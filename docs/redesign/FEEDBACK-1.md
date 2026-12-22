@@ -106,10 +106,12 @@ Anleitung, Werkzeuge, Grenzen und Ablauf: `NIGHT-RUN.md`. **Wo diese Datei etwas
 - [ ] Laden im Player: nur der drehende Kreis.
 
 ### F13 Player für Live TV
-- [ ] Knöpfe rund wie im DEV-Stand, in Schwarz. Der dunkle Hintergrund der Leiste ist zu groß, viel kleiner.
-- [ ] Sendername, Logo, Sendung, Fortschritt und „Danach" nach **oben links**, LIVE bleibt oben rechts. Unten bleiben nur „Zuletzt gesehen", die Knöpfe und der Hinweistext.
-- [ ] Eigene Einstellungen statt derselben wie im Filmplayer: nur, was bei Live TV sinnvoll ist. Untertitel nur, wenn der Sender welche hat. Score-Overlay stört, wenn man nie Sport schaut: ab Werk aus dem Menü, einschaltbar.
-- [ ] Einstellung zum Anpassen: welche Knöpfe im Live-Player erscheinen und in welcher Reihenfolge, getrennt vom Filmplayer (vorhanden: `PlayerButtonPrefs.kt`).
+- [x] Knöpfe rund wie im DEV-Stand, in Schwarz. Der dunkle Hintergrund der Leiste ist zu groß, viel kleiner.
+- [x] Sendername, Logo, Sendung, Fortschritt und „Danach" nach **oben links**, LIVE bleibt oben rechts. Unten bleiben nur „Zuletzt gesehen", die Knöpfe und der Hinweistext.
+- [x] Eigene Einstellungen statt derselben wie im Filmplayer: nur, was bei Live TV sinnvoll ist. Untertitel nur, wenn der Sender welche hat. Score-Overlay stört, wenn man nie Sport schaut: ab Werk aus dem Menü, einschaltbar.
+- [x] Einstellung zum Anpassen: welche Knöpfe im Live-Player erscheinen und in welcher Reihenfolge, getrennt vom Filmplayer (vorhanden: `PlayerButtonPrefs.kt`).
+
+(F13: gebaut und im Bild geprüft, nicht am Gerät, T-420. Ob ein Sender Untertitel meldet, ist nur am Gerät zu sehen.)
 
 ### F14 Gesamtprüfung
 - [ ] Jeden Haken dieser Datei am Code und im Bild nachprüfen, Code-Review des Unterschieds seit 9c36b620, `TESTLISTE.md` erneuern.

@@ -841,7 +841,7 @@ _Look superseded by B-450 to B-453 (T-391: key look); what happens on a key pres
 ### B-091 Player focus, live red and corners use the design tokens (T-138, look replaced by T-393)
 
 - Expected: the focused control button, archive row, guide row and guide block in the player are filled with the deep accent colour and keep light text; the play button keeps the accent and gets a white ring. The LIVE mark uses the red of the LIVE label. Buttons are keys with small corners (before T-393: white focus, round shapes). Playback, guide content and keys are unchanged.
-- Marker: `val c = keyButtonColors(hot && enabled, main)` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
+- Marker: `val c = if (disc && !main) discColors(hot && enabled, on) else keyButtonColors(hot && enabled, main)` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
 - Marker: `val Live = DS.SignLive` in `app/src/main/java/com/ipvio/stream/PlayerTheme.kt`
 - Test steps (not device tested): see `docs/tasks/T-138-player-look.md`.
 
@@ -2053,9 +2053,9 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-234 Touch: player with channel list and guide buttons, pause, closing by tap, scrolling panels, guide and archive by touch (T-224h)
 
 - Expected: on a phone or tablet (not on TV) 1. The live control bar starts with "Channel list" and "TV guide" buttons (the remote opens them with Left and Right); on a channel with a working live buffer a "Pause" / "Play" button sits between rewind and fast-forward. All round buttons, the skip pill and the seek bar are at least 48 real dp. 2. Two double-taps in a row on the right edge switch to the next channel twice (not twice to the same one); the double-tap seek step follows a changed jump size. 3. A tap on a control button, the seek bar or while scrolling the channel list keeps the control bar (and the channel list, 15 s) open; the bar still hides after the set time without touch. 4. A tap on the picture closes an open panel or the channel list; a tap inside a panel or list (padding, title) does not. In the TV guide a tap on the picture does nothing; its header has a close button. 5. Panels are as high as the screen allows (before about 60 %); Subtitle style, Clock, End time and the two delay panels scroll when higher. 6. The channel list header has a "Categories" pill that opens the category column; a tap on a category selects it. 7. In the TV guide a tap on a category selects it and a horizontal drag on the grid moves the time window (right = earlier). 8. In the archive panel a tap on a channel or a day selects it. On TV and Fire TV nothing of this appears or changes: no extra buttons, the same panel height, tap on the picture toggles the bar only while nothing is open.
-- Marker: `PRoundButton(label = "Senderliste", caption = "Senderliste", onLabel = setLabel, onClick = { controls = false; openChannels() }) {` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
-- Marker: `PRoundButton(label = "TV-Guide", caption = "TV-Guide", onLabel = setLabel, onClick = { controls = false; showGuide = true }) {` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
-- Marker: `PRoundButton(label = if (playing) "Pause" else "Abspielen", onLabel = setLabel, onClick = { togglePlay() }) {` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `PDiscButton(label = "Senderliste", caption = "Senderliste", onLabel = setLabel, onClick = { controls = false; openChannels() }) {` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `PDiscButton(label = "TV-Guide", caption = "TV-Guide", onLabel = setLabel, onClick = { controls = false; showGuide = true }) {` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `PDiscButton(label = if (playing) "Pause" else "Abspielen", onLabel = setLabel, onClick = { togglePlay() }) {` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `Modifier.fillMaxSize().pointerInput(cur.live, PlayerTouchLogic.gestureKey(touchUi, cur.itemId, step)) {` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `.touchInteract { interact = System.currentTimeMillis() }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `PlayerTouchLogic.TapAction.CLOSE_PANEL -> { panelParent = Panel.NONE; panel = Panel.NONE }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
@@ -4112,7 +4112,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-458 Player: menu "Settings" with a short first level (T-393)
 
-- Expected: the first level has at most seven rows: Audio & subtitles, picture format, video quality, playback speed (movies and series) or extra picture (live), sleep timer, last channel (live), "More settings". All other rows are under "More settings". With an extra picture running, "Extra picture" (in the menu and on its key) opens its own menu: sound, arrangement, size, position, swap, "Turn off extra picture". Left goes back one level and Back too, the cursor returns to the row it came from; on the first level only Back closes. No setting is gone.
+- Expected: the first level has at most seven rows: Audio & subtitles, picture format, video quality, playback speed (movies and series) or extra picture (live), sleep timer, last channel (live), "More settings". All other rows are under "More settings". With an extra picture running, "Extra picture" (in the menu and on its key) opens its own menu: sound, arrangement, size, position, swap, "Turn off extra picture". Left goes back one level and Back too, the cursor returns to the row it came from; on the first level only Back closes. No setting is gone. **Since T-420 this is the menu of films and series only; a live channel has its own (B-521).**
 - Marker: `fun top(live: Boolean, lastChannel: Boolean): List<Int>` in `app/src/main/java/com/ipvio/stream/PlayerMenuLogic.kt`
 - Marker: `panelGrand = if (parent == Panel.NONE) Panel.NONE else panelParent` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps (**not device tested**): 1. Settings > More settings > Seek step, then Left three times: seek step, more, settings; the third Left does nothing, Back closes and the cursor is on the settings key. 2. Settings > Audio & subtitles > Subtitle style, Back twice: the settings menu. 3. Live: Extra picture, choose a channel, open Extra picture again: all its settings; "Turn off extra picture" ends it. 4. Switches ("Show end time", "Tech info") change at once and the menu stays open.
@@ -4240,3 +4240,21 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `PageTrailerPlayer(trailer)` in `app/src/main/java/com/ipvio/stream/DiscoverScreen.kt`
 - Test steps (**not device tested**, Fire TV): 1. Movie page: the colours as above, on a bright and on a dark picture. 2. Set "Favorite": accent icon and edge. 3. "Trailer" > "Play in app" on a movie, a series and in Discover: picture and sound, then Back. 4. Home screen with trailer: after 3 s "Watch now" and "Stop trailer", cursor on "Stop trailer"; OK stops it and a second press opens nothing.
 - Status: not device tested. JVM `TrailerViewLogicTest`.
+
+### B-520 Live TV player: round black keys at the left, the programme at the top left (T-420)
+
+- Expected: the controls of a live channel show at the top left the logo, number, channel name, below it time, show, progress and "Next"; LIVE (and REC) stay at the top right. At the bottom only "Recently watched", the keys and the hint line, over a dimming that is smaller than before. The keys are round, black with a fine edge, aligned left (right in Arabic and Hebrew); the focused one follows the "Focus" setting (white by default) and shows its name below. Which keys and their order are chosen in Settings > Live TV > "Player buttons (Live TV)", found by the settings search; "Score overlay" is off until it is added there, also for an earlier choice. Films and series keep their square keys. Switching channels, channel list, TV guide, time shift, recording, second picture and Back are as before.
+- Marker: `fun PDiscButton(` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
+- Marker: `) { LiveInfoBlock(curItem, cur.title, if (curIdx >= 0) curIdx + 1 else 0, epg) }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `fun resolve(stored: String?, former: String?): List<String>` in `app/src/main/java/com/ipvio/stream/PlayerButtonsLogic.kt`
+- Marker: `SettingHit("Player-Tasten (Live TV)", 8,` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps (**not device tested**, Fire TV, phone): 1. A live channel, OK: the layout as above, on a bright and on a dark picture. 2. Move over the keys and Up to "Recently watched". 3. Settings > Live TV: add "Score overlay", change the order: the player follows. 4. Somebody who had chosen keys before still has them, without "Score overlay". 5. Reset the Live TV page: the default keys. 6. Back up and restore. 7. Phone: every key can be tapped, "Channel list" and "TV guide" included.
+- Status: not device tested. JVM `PlayerButtonsLogicTest`.
+
+### B-521 Live TV player: its own menu "Settings" (T-420)
+
+- Expected: one level, only what makes sense for a live channel: "Audio & subtitles" (only "Audio" when the channel has no subtitles; subtitle style and delay only with subtitles), sound delay, picture format, video quality (only with a choice), extra picture, sleep timer, last channel, playback speed (only with time shift, or when it is not normal), seek step (only with time shift or an archive), clock in the picture, tech info, open externally. The key and the window "Audio" without subtitles show the sound only. The menu of films and series is unchanged (B-393).
+- Marker: `fun live(subtitles: Boolean, quality: Boolean, lastChannel: Boolean, seekable: Boolean, speed: Boolean): List<Int>` in `app/src/main/java/com/ipvio/stream/PlayerMenuLogic.kt`
+- Marker: `audioOnly = cur.live && !hasSubtitles(player, tracksVer)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps (**not device tested**, Fire TV): 1. A channel without subtitles: "Settings" lists "Audio", no subtitle rows; the window "Audio" closes with Left and Back. 2. A channel with subtitles: "Audio & subtitles", style and delay, and subtitles can be switched. 3. Time shift on: speed and seek step appear. 4. Every row opens and Back returns to it.
+- Status: not device tested. JVM `PlayerMenuLogicTest`. Whether a stream reports subtitles it does not really carry can only be seen on a device.
