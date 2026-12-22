@@ -1,8 +1,10 @@
-## UPDATE 2026-12-22 - T-276 plan version 3: collections, Anime hub, Kids hub (branch claude/t276-hubs-plan)
+## UPDATE 2026-12-22 - T-276a smart categories, logic (branch claude/t276a-smartcat-logic, contains the plan)
 
-- Plan only, **no code change**: `docs/tasks/T-276-smart-categories-PLAN.md` (issue #466). 53 collections whose rules were tested on a TMDB extract of 4,803 movies; "Mind-bending" failed and is left out. Hubs Anime and Kids reuse the Movies page; Kids has an age setting.
-- Open: decisions D13 to D15; series rules and current data are unchecked (needs a real TMDB key); T-276c waits for PR #468.
-- Next: approval, then T-276a.
+- Plan version 3 approved (issue #466, D13 to D15 as recommended): `docs/tasks/T-276-smart-categories-PLAN.md`.
+- Done in code, not called anywhere yet: `CollectionRules.kt` (53 collections, Anime and Kids categories, TMDB list address), `SmartCatLogic.kt` (anime and kids rules, ages, marks, loading order).
+- Tests: `CollectionRulesTest` 7/7, `SmartCatLogicTest` 19/19 with kotlinc. Not run: Gradle, Android compile, device.
+- Open: series rules and current TMDB data are unchecked (quality gate in T-276c, needs a real key and PR #468).
+- Next: T-276b (`smartcat.db`, settings store, ADR 0012).
 
 ## UPDATE 2026-12-21 (21) - T-379f Match frame rate "Always" (branch claude/t377f-frame-rate-always, from claude/t377g-report-fixes)
 

@@ -2,7 +2,8 @@
 
 GitHub issue: #466.
 
-Status: **version 3 is a proposal, waiting for approval** (22 Dec 2026). Nothing is implemented.
+Status: **version 3 approved** (maintainer, 22 Dec 2026, with the recommendations D13 to D15). T-276a is done in code (section 14),
+nothing is visible yet. Next: T-276b.
 Version 1 (approved 14 Dec 2026, decisions D1 to D10) is on branch `claude/serene-lamport-jxs5wk`; section 10 lists what
 of it still holds.
 
@@ -40,7 +41,7 @@ TMDB lists all titles with a keyword (`/discover/movie`, `/discover/tv` with `wi
 pipe = or). One answer holds 20 titles. The app loads the best-known titles of each collection and compares the TMDB ids with
 the playlist on the device.
 
-- Cost depends on the number of collections, not on the playlist: at most 25 pages x 2 types x 57 lists = **2,850 requests**,
+- Cost depends on the number of collections, not on the playlist: at most 25 pages x 2 types x 57 lists, without the types a list does not have = **2,800 requests**,
   less in practice because short lists end earlier. One request per title would be up to 48,000 for 48,000 titles.
 - First pass: 5 pages of every list (at most 570 requests), so all categories fill quickly. The rest follows in the background.
 - Refresh after 30 days, spread out. New playlist titles need no request, only a comparison.
@@ -152,8 +153,9 @@ Sidebar: "Anime" (id 14) and "Kids" (id 15) after Series, hidden until switched 
 
 ### 6.1 Anime
 
-Rule: Animation genre and (language `ja` or country JP), or Animation genre and TMDB keyword 210024 "anime". Uses data that
-is already on the device. This replaces the score of version 1, which put every Japanese live-action movie on the "To check" list.
+Rule: Animation genre and (language `ja`, or JP as the **only** country, or on TMDB's list for keyword 210024 "anime"). JP next to
+other countries does not count: Western cartoons drawn in Japan have that too (tightened in T-276a). Genre, language and
+country are already on the device. This replaces the score of version 1, which put every Japanese live-action movie on the "To check" list.
 
 Categories: Shounen (207826), Seinen (195668), Isekai (237451), Mecha (10046), Anime movies, and by genre: Action and
 adventure, Fantasy and sci-fi, Comedy, Drama, Mystery, Family. The four keyword ids were found on TMDB pages with titles that
@@ -219,7 +221,7 @@ The playlist database, the TMDB cache format, the player, playlist sources and E
 
 | ID | Content | Depends on | Visible |
 |---|---|---|---|
-| T-276a | `SmartCatLogic`, `CollectionRules`, JVM tests | - | no |
+| T-276a (done in code) | `SmartCatLogic`, `CollectionRules`, JVM tests | - | no |
 | T-276b | `smartcat.db`, settings store, ADR 0012 | a | no |
 | T-276c | Quality gate with a real key (script for the maintainer), loading with consent, pause, continue | b, PR #468 | no |
 | T-276d | Collections in Categories, on Movies and Series, on Home; settings page | c | **yes** |
@@ -239,7 +241,7 @@ Still valid from version 1: D1 plain SQLite, D2 marks per profile, D3 marks in t
 D5 setup row only with a key, D6 genre "Anime" stays, D7 an anime is not "Animation". Replaced: the anime score, D8, D9, D10.
 Decided on 22 Dec 2026: hubs Anime and Kids, 30 to 50 categories, nothing that cannot be filtered, age setting.
 
-| # | Open question | Recommendation |
+| # | Question | Decision (approved 22 Dec 2026) |
 |---|---|---|
 | D13 | Default age in the Kids hub | 6 |
 | D14 | Convert US ratings when the own country has none? | Yes, with the mapping in 6.2 |
@@ -274,5 +276,7 @@ free number when a subtask starts.
 
 ## 14. Test results
 
-Plan only, no app code changed. Done: filter test of section 4 and 5 on 4,803 movies; code read on `dev` at `d7834887`.
-Not done: any request to the TMDB API, any check of series rules.
+- Filter test of section 4 and 5 on 4,803 movies (planning).
+- T-276a: `CollectionRulesTest` 7/7 and `SmartCatLogicTest` 19/19, run with kotlinc 2.2.10 outside Gradle. The 53 movie rules, read
+  from the compiled code, give the same titles on the extract as in planning.
+- Not run: Gradle, Android compile, device. Not done: any request to the TMDB API, any check of series rules.
