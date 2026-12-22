@@ -313,3 +313,10 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 - Für F8: Reiter `SportHubLogic.TABS` und Abschnitte der Übersicht `SportHubLogic.SECTIONS` sind geordnete Listen mit festen Kennungen (`Tab.id`, `Section.id`). Ausblenden der Reiter gibt es schon (`hidden`), Reihenfolge und Abschnitte noch nicht gespeichert.
 - Entschieden: Aus „Alle" heraus wählt der erste Haken nur diese Sportart (eigener Zustand, nicht wie bei Playlists erst alles abhaken). Der Schalter „Nur im Archiv" im Spielplan ist weg, dafür der Reiter Archiv. Die Sportauswahl wird jetzt gespeichert (neuer Schlüssel `sports`).
 
+
+## Zusammenführung F10 bis F13 auf `redesign-b`
+
+- `redesign-b-f11`, `redesign-b-f10` und `redesign` sind in `redesign-b` gemergt. Konflikte nur in `Lang.kt`, `CHANGELOG.md`, Register und dieser Datei; beide Seiten sind erhalten. Keine T- oder B-Nummer ist dadurch doppelt.
+- Tests, Build und Prüfskripte sind grün. Player, Einstellungsseiten, Auswahlfenster und die Liste der Live-Player-Tasten wurden im Bild geprüft, nicht am Gerät.
+- Offen (nicht durch das Zusammenführen entstanden): Auf OLED-Schwarz, also auch im Stil „Schwaches Gerät", sind Eingabefelder nicht zu erkennen (Suche und API-Schlüssel), weil `KeyWell` dort Schwarz ist.
+- Offen (aus F11): Im Stil Kompakt werden Sendernamen auf den Live-Karten der Startseite abgeschnitten.
