@@ -69,7 +69,7 @@ private val CATS = listOf(
     Cat(AIcon.Storage, "Speicher", "Cache, Verlauf, Fortsetzen"),
     Cat(AIcon.Pulse, "Diagnose", "Status und Fehlersuche"),
     Cat(AIcon.Download, "Import & Trakt", "Letterboxd, MyAnimeList, Trakt"),
-    Cat(AIcon.Live, "Boomer Mode", "Ganz einfach: große Kacheln zum Auswählen"),
+    Cat(AIcon.Live, "Einfacher Modus", "Ganz einfach: große Kacheln zum Auswählen"),
     Cat(AIcon.Sliders, "Startseite anpassen", "Reihen, Karten und Banner"),
     Cat(AIcon.Live, "Sports Hub", "Sportarten, Wettbewerbe, Hinweise, Bereiche"),
     Cat(AIcon.Info, "Über IPVIO Stream", "Version, Quellen, Updates"),
@@ -152,6 +152,7 @@ private val SETTING_HITS = listOf(
     SettingHit("Diagnose und Bericht", 14, "log bericht fehler status"),
     SettingHit("Import von Letterboxd, Trakt, MyAnimeList", 15, "import trakt letterboxd"),
     SettingHit("Startseite anpassen (Reihen und Widgets)", 17, "home startseite reihen"),
+    SettingHit("Einfacher Modus", StudioLogic.BOOMER, "boomer senioren eltern großeltern große kacheln"),
     SettingHit("Sports Hub", 18, "sport liga"),
     SettingHit("Update-Prüfung", 19, "update version"),
     SettingHit("Alles zurücksetzen", 20, "reset standard"),
@@ -228,6 +229,8 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
     fun go(p: Int, row: String? = null) {
         // T-388: the four Appearance pages open next to the real app, not as a page of this list
         if (StudioLogic.isStudio(p)) { ViewLive.open(p, MenuLogic.SETTINGS, row); return }
+        // T-389: the simple mode opens there too; protected by the PIN it is a page of this list until the PIN is right
+        if (p == StudioLogic.BOOMER && !BoomerExitLogic.lockShown(Parental.pinSet, Boomer.lock)) { ViewLive.open(p, MenuLogic.SETTINGS); return }
         if (FocusSwapLogic.swapParks(page, p)) park.park()
         page = p
     }

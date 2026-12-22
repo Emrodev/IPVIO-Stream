@@ -16,13 +16,9 @@ class RestTouchLogicTest {
     }
 
     @Test
-    fun simpleModeOverlayTakesTapsAndHidesPreviewOnTouchOnly() {
+    fun simpleModeOverlayTakesTapsOnTouchOnly() {
         assertTrue(RestTouchLogic.boomerOverlayTakesTaps(true))
         assertFalse(RestTouchLogic.boomerOverlayTakesTaps(false))
-        assertFalse(RestTouchLogic.boomerPreviewShown(true))
-        assertTrue(RestTouchLogic.boomerPreviewShown(false))
-        assertFalse(RestTouchLogic.layoutPreviewShown(true))
-        assertTrue(RestTouchLogic.layoutPreviewShown(false))
     }
 
     @Test

@@ -15,12 +15,6 @@ object RestTouchLogic {
     /** B2: the PIN overlay of simple mode takes the taps next to the pad, so they do not reach the tiles below. */
     fun boomerOverlayTakesTaps(touch: Boolean): Boolean = touch
 
-    /** B3: the preview next to the simple mode appearance chips is hidden on touch (the chips get the whole width). */
-    fun boomerPreviewShown(touch: Boolean): Boolean = !touch
-
-    /** P14: the miniature next to the menu and Home layout editors is hidden on touch (the rows get the whole width). */
-    fun layoutPreviewShown(touch: Boolean): Boolean = !touch
-
     /** B4: Back closes an opened series in Downloads first. On touch only (TV keeps today's Back). */
     fun downloadsBackClosesSeries(touch: Boolean, seriesOpen: Boolean): Boolean = touch && seriesOpen
 

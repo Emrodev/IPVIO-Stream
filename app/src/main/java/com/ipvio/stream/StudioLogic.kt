@@ -11,6 +11,8 @@ object StudioLogic {
     const val DESIGN = 3
     const val MENU = 4
     const val HOME = 17
+    /** Settings of the simple mode (T-389). Not in [PAGES]: it is no page of Appearance and may ask for the PIN first ([BoomerPage]). */
+    const val BOOMER = 16
     val PAGES: Set<Int> = setOf(VIEW, DESIGN, MENU, HOME)
 
     fun isStudio(page: Int): Boolean = page in PAGES

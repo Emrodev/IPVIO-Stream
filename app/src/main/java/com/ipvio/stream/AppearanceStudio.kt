@@ -221,7 +221,7 @@ private fun Rail(st: StudioState, onDone: () -> Unit, modifier: Modifier) {
             }) { st.undo() }
             StudioAction("Zurücksetzen", AIcon.Refresh, true, Modifier.weight(1f), StudioInfo("Diese Seite zurücksetzen", spot) {
                 listOf("Stellt alle Einstellungen dieser Seite auf den Standard. „Rückgängig“ holt deine Einstellungen zurück.")
-            }) { st.grabbed = null; st.change("reset") { SettingsReset.page(st.ctx, page) } }
+            }) { st.grabbed = null; st.change("reset") { if (page == StudioLogic.BOOMER) Boomer.reset(st.ctx) else SettingsReset.page(st.ctx, page) } }
         }
         key(st.sub) {
             Column(

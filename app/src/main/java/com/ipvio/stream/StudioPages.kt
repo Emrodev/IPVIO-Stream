@@ -21,6 +21,7 @@ internal object StudioPages {
         StudioLogic.VIEW -> "Ansicht"
         StudioLogic.DESIGN -> "Design und Farbe"
         StudioLogic.MENU -> "Menü"
+        StudioLogic.BOOMER -> "Einfacher Modus"
         else -> "Startseite anpassen"
     }
 
@@ -29,6 +30,7 @@ internal object StudioPages {
         StudioLogic.VIEW -> "Standard-Ansicht"
         StudioLogic.DESIGN -> StudioSub.STYLE.title
         StudioLogic.MENU -> "Position"
+        StudioLogic.BOOMER -> BoomerLogic.TV
         else -> "Startseite"
     }
 
@@ -44,6 +46,7 @@ internal object StudioPages {
                 StudioLogic.VIEW -> ViewRail(st)
                 StudioLogic.DESIGN -> DesignRail(st)
                 StudioLogic.MENU -> MenuRail(st)
+                StudioLogic.BOOMER -> BoomerRail(st)
                 else -> HomeRail(st)
             }
         }
@@ -51,7 +54,7 @@ internal object StudioPages {
 }
 
 private const val WEAK_OFF = "Aus, solange bei „Geräteleistung“ „Schwaches Gerät“ gewählt ist (Einstellungen > Allgemein)."
-private const val EMPTY_NOW = "Eingeschaltet, aber gerade leer: Erscheint, sobald es etwas zu zeigen gibt."
+internal const val EMPTY_NOW = "Eingeschaltet, aber gerade leer: Erscheint, sobald es etwas zu zeigen gibt."
 
 private fun rgb(v: Int) = Look.color(v)
 
@@ -105,8 +108,8 @@ private fun HomeRail(st: StudioState) {
     if (st.touch) Hint(TOUCH_BLOCKS)
 }
 
-private const val TOUCH_BLOCKS = "Tippen nimmt eine Zeile auf, die Pfeile verschieben sie. Das Auge zeigt oder versteckt sie."
-private fun blockKeys(st: StudioState): String =
+internal const val TOUCH_BLOCKS = "Tippen nimmt eine Zeile auf, die Pfeile verschieben sie. Das Auge zeigt oder versteckt sie."
+internal fun blockKeys(st: StudioState): String =
     if (st.grabbed != null) "Hoch und Runter verschieben die Zeile, OK oder Zurück legt sie ab." else "OK nimmt die Zeile auf, dann verschieben Hoch und Runter sie. Rechts liegt das Auge zum Zeigen und Verstecken."
 
 // ───────── View: lists and categories ─────────

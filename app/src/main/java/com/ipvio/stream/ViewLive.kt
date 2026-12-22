@@ -47,6 +47,9 @@ object ViewLive {
 
     fun close() { active = false; demoId = null; missing = false; Look.trial = null }
 
+    /** T-389: the app behind is the simple mode screen, although the mode is off. */
+    val simple: Boolean get() = active && page == StudioLogic.BOOMER
+
     /** The preview is quiet: no trailer and no channel preview runs in it. */
     val demo: StudioLogic.Demo get() = if (active) spot.demo else StudioLogic.Demo.NONE
 }

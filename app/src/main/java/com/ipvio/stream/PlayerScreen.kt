@@ -256,7 +256,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     val hasDur by remember { derivedStateOf { dur > 0 } }
     val activeSeg by remember { derivedStateOf { val p = pos; segs.firstOrNull { p >= it.start && p < it.end - 1000 } } }
     val showNextCard by remember(hasNext) {
-        derivedStateOf { hasNext && !cur.live && dur > 0 && dur - pos < 30_000 && !nextDismissed }
+        derivedStateOf { hasNext && !Boomer.enabled && !cur.live && dur > 0 && dur - pos < 30_000 && !nextDismissed }
     }
 
     // Lambdas for timelines etc.: read only when drawing, not when composing.
@@ -1230,14 +1230,15 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     }
                     return@onKeyEvent (k == Key.DirectionLeft || k == Key.DirectionRight)
                 }
-                // Boomer mode: only left/right (switch channel); everything else does nothing, no menu opens
-                if (Boomer.enabled && cur.live && cur.archive == null) {
-                    when (k) {
-                        Key.DirectionLeft, Key.MediaPrevious -> zap(-1)
-                        Key.DirectionRight, Key.MediaNext -> zap(1)
-                        else -> {}
-                    }
-                    return@onKeyEvent true
+                // Boomer mode (T-389): arrows and channel keys switch the channel, OK shows its name; in a movie OK pauses and Left / Right jump.
+                // No menu ever opens, and keys that are not ours (volume) stay with the TV
+                if (Boomer.enabled) when (BoomerPlayerLogic.act(boomerKey(k), cur.live && cur.archive == null, LiveSettings.upIsNext)) {
+                    BoomerPlayerLogic.Act.PREVIOUS -> { zap(-1); return@onKeyEvent true }
+                    BoomerPlayerLogic.Act.NEXT -> { zap(1); return@onKeyEvent true }
+                    BoomerPlayerLogic.Act.SHOW_NAME -> { bannerTick++; return@onKeyEvent true }
+                    BoomerPlayerLogic.Act.IGNORE -> return@onKeyEvent true
+                    BoomerPlayerLogic.Act.SYSTEM -> return@onKeyEvent false
+                    BoomerPlayerLogic.Act.NORMAL -> {}
                 }
                 when {
                     k == Key.MediaPlayPause || k == Key.Spacebar -> { togglePlay(); true }
@@ -1280,7 +1281,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                         Key.DirectionCenter, Key.Enter -> {
                             val seg = activeSeg
                             if (showNextCard) { playEpisode(epList[epIdx + 1]); true }
-                            else if (seg != null && segVisible) { skipSeg(seg); true }
+                            else if (seg != null && segVisible && !Boomer.enabled) { skipSeg(seg); true }
                             else if (cur.live) { controls = true; true }
                             // Like YouTube, Netflix & co.: during/shortly after seeking, OK confirms the target position and keeps playing
                             // instead of pausing (that happened because one wants to "confirm" the seek).
@@ -1299,7 +1300,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                                 val was = player.isPlaying
                                 togglePlay()
                                 flash = Flash(if (was) PIcon.Pause else PIcon.Play, null)
-                                if (was) { focusSeek = false; controls = true }
+                                if (was && !Boomer.enabled) { focusSeek = false; controls = true }
                                 true
                             }
                         }
@@ -1460,7 +1461,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         }
 
         // Episode title when an episode starts
-        if (epBanner && !controls && panel == Panel.NONE && !showGuide && !cur.live) {
+        if (epBanner && !Boomer.enabled && !controls && panel == Panel.NONE && !showGuide && !cur.live) {
             Column(
                 Modifier.align(Alignment.TopStart).padding(start = PT.MarginX, top = PT.MarginY)
                     .clip(RoundedCornerShape(DS.RadiusS)).background(Color(0x80000000)).padding(horizontal = 14.dp, vertical = 8.dp)
@@ -1503,7 +1504,11 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         if (banner && cur.live && !Boomer.enabled && !controls && !showChannels && !showGuide) {
             LiveBanner(curItem, cur.title, if (curIdx >= 0) curIdx + 1 else 0, epg, Modifier.align(Alignment.BottomStart))
         }
-        if (Boomer.enabled) BoomerPlayerOverlay(cur.title, bannerTick, boomerFail) { onBack() }
+        // The two messages without a retry never reach the error handler, so they end the simple player as well
+        if (Boomer.enabled) BoomerPlayerOverlay(
+            cur.title, bannerTick, live = cur.live && cur.archive == null, paused = !pWhenReady, failed = boomerFail || msg == STALKER_NO_ADDRESS || msg == PlayerLogic.MSG_FORMAT,
+            keys = BoomerPlayerKeys({ onBack() }, { togglePlay() }, { d -> if (cur.live) zap(d) else stepSeek(d) })
+        )
 
         if (panel == Panel.SUBSTYLE) {
             val fg = Color(SubStyle.COLORS[AppSettings.subColor].second.toInt())
@@ -1520,7 +1525,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
 
         // ---------------------------------------------------------------- Skip & next episode
         val seg0 = activeSeg?.takeIf { segVisible || controls }
-        if ((seg0 != null || showNextCard) && panel == Panel.NONE && !showChannels && !showGuide) {
+        if ((seg0 != null || showNextCard) && !Boomer.enabled && panel == Panel.NONE && !showChannels && !showGuide) {
             Column(
                 Modifier.align(Alignment.BottomEnd).padding(end = PT.MarginX, bottom = if (controls) 236.dp else 84.dp),
                 horizontalAlignment = Alignment.End,

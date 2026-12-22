@@ -3,7 +3,7 @@ package com.ipvio.stream
 import android.content.Context
 
 /**
- * T-388: every setting of the four Appearance pages as one value, for undo. [now] reads it, [apply] writes back only what differs,
+ * T-388: every setting of the four Appearance pages and the simple mode as one value, for undo. [now] reads it, [apply] writes back only what differs,
  * through the existing setters, so every value lands in its usual key.
  */
 internal data class StudioValues(
@@ -12,10 +12,19 @@ internal data class StudioValues(
     val cinema: Boolean, val perRow: Int, val kinoPerRow: Int, val sort: Int, val catList: Boolean, val gridCols: Int, val gridRows: Int,
     val menuPos: Int, val menuLabels: Boolean, val menuOrder: List<Int>, val menuHidden: List<Int>,
     val style: Int, val accent: Int, val custom: Int, val custom2: Int, val bg: Int, val motion: Int, val scale: Int,
-    val font: Int, val textScale: Int, val clock: Boolean, val fitX: Int, val fitY: Int
+    val font: Int, val textScale: Int, val clock: Boolean, val fitX: Int, val fitY: Int, val simple: Simple
 ) {
+    /** T-389: the simple mode (not whether it is on, and not the PIN itself). */
+    data class Simple(val order: List<String>, val hidden: Set<String>, val size: Int, val logos: Boolean, val lock: Boolean, val tv: List<String>, val films: List<String>)
+
     fun apply(c: Context) {
         val n = now()
+        if (simple.order != n.simple.order || simple.hidden != n.simple.hidden) BoomerLayout.set(c, simple.order, simple.hidden)
+        if (simple.size != n.simple.size) Boomer.setSize(c, simple.size)
+        if (simple.logos != n.simple.logos) Boomer.setLogos(c, simple.logos)
+        if (simple.lock != n.simple.lock) Boomer.setLock(c, simple.lock)
+        if (simple.tv != n.simple.tv) Boomer.setCustom(c, simple.tv)
+        if (simple.films != n.simple.films) Boomer.setVod(c, simple.films)
         if (homeClassic != n.homeClassic) General.setHomeClassic(c, homeClassic)
         if (heroSec != n.heroSec) General.setHeroSec(c, heroSec)
         if (trailerHome != n.trailerHome) General.setTrailerHome(c, trailerHome)
@@ -47,7 +56,8 @@ internal data class StudioValues(
             BrowsePrefs.detail, General.perRow, General.kinoPerRow, AppSettings.browseSort, CatPrefs.listView, AppSettings.gridCols, AppSettings.gridRows,
             SidebarPrefs.pos, SidebarPrefs.labels, AppSettings.menuOrder.toList(), AppSettings.menuHidden.toList(),
             Look.styleIdx, Look.accentIdx, Look.custom, Look.custom2, Look.bgIdx, Look.motionChoice, Look.uiScale,
-            General.fontIdx, General.textScaleIdx, General.showClock, General.fitX, General.fitY
+            General.fontIdx, General.textScaleIdx, General.showClock, General.fitX, General.fitY,
+            Simple(BoomerLayout.order, BoomerLayout.hidden, Boomer.size, Boomer.logos, Boomer.lock, Boomer.custom.toList(), Boomer.vod.toList())
         )
     }
 }
