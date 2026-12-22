@@ -52,8 +52,8 @@ class SmartCatFetchLogicTest {
 
     @Test
     fun onlyListsOfWhatIsSwitchedOnAreLoaded() {
-        fun keys(s: Settings) = s.lists().map { it.key }.toSet()
-        assertEquals(CollectionRules.LISTS, Settings().lists())
+        fun keys(s: Settings) = s.lists(hubs = true).map { it.key }.toSet()
+        assertEquals(CollectionRules.LISTS, Settings().lists(hubs = true))
         assertFalse("slasher" in keys(Settings(off = setOf("slasher"))))
         // The Kids hub uses the list of the general collection
         assertTrue("dragons" in keys(Settings(off = setOf("dragons"))))
@@ -63,6 +63,9 @@ class SmartCatFetchLogicTest {
         assertTrue("x_anime" in keys(Settings(anime = false, kids = false, hideAnime = true)))
         assertTrue("x_adultanimation" in keys(Settings(anime = false, kids = false, hideKids = true)))
         assertTrue("x_anime" in keys(Settings(anime = false)))   // "Anime for kids"
+        // Until the hubs exist only the lists of the general collections are requested
+        assertEquals(CollectionRules.GENERAL.filter { !it.local }, Settings(hideAnime = true, hideKids = true).lists())
+        assertEquals(2_400, SmartCatLogic.maxRequests(Settings().lists()))
     }
 
     @Test

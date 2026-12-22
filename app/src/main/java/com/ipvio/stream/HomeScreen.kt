@@ -227,7 +227,10 @@ private suspend fun catReqOf(ctx: Context, tab: Int, data: HomeData): CatReq {
     val db = if (PlaylistStore.dbKey != null) withContext(BgWork.io) { runCatching { dbProvider(ctx, kind, prov0) }.getOrNull() } else null
     val prov = db?.first ?: prov0
     val vodNoun = if (tab == 1) "Filme" else "Serien"
-    return CatReq("$vodNoun · Kategorien", imported + g, imported + prov, SORT_NEW, area = if (tab == 1) CatOrder.MOVIE else CatOrder.SERIES,
+    // T-276d: the smart collections follow the genres (source "Auto genres"); none while they are off
+    val colls = if (data.partial) emptyMap() else SmartCatTitles.get(ctx, data, data.rowMovies, data.rowSeries, Parental.adultOffHome).of(kind)
+        .mapKeys { SmartCatTexts.name(it.key) }
+    return CatReq("$vodNoun · Kategorien", imported + g + colls, imported + prov, SORT_NEW, area = if (tab == 1) CatOrder.MOVIE else CatOrder.SERIES,
         counts = db?.second ?: emptyMap(), dbKind = if (db != null) kind else null)
 }
 
@@ -480,6 +483,22 @@ fun HomeScreen(
     val seriesG = remember(genS, data.seriesP, catVer, ignVer) { orderedGroups(genS, data.seriesP, CatOrder.SERIES, Kind.SERIES) }
     val topM = dbLists?.topM ?: data.topM
     val topS = dbLists?.topS ?: data.topS
+    // T-276d: smart collections. A newly loaded part of the lists is taken over only after 8 s without a key (as the genre progress above),
+    // so the rows do not change under the cursor; a change of the settings counts at once
+    var collVer by remember { mutableIntStateOf(SmartCatFetch.version) }
+    LaunchedEffect(SmartCatFetch.version) {
+        while (!Calm.isCalm(CalmLogic.HOME_QUIET_MS)) delay(2_000)
+        collVer = SmartCatFetch.version
+    }
+    val colls by produceState(SmartCatTitles.cached(data, collVer, noAdult) ?: SmartCatTitles.EMPTY, data, collVer, SmartCatSettings.version, noAdult) {
+        if (data.partial || data.byId.isEmpty()) return@produceState
+        val hit = SmartCatTitles.cached(data, collVer, noAdult)
+        if (hit == null) delay(300)   // several switches in a row
+        value = hit ?: SmartCatTitles.get(ctx, data, data.rowMovies, data.rowSeries, noAdult, collVer)
+    }
+    val homeColls = remember(colls) { SmartCatTitles.today(colls.both, 5) }
+    val vodColls = remember(colls, tab) { if (tab in 1..2) SmartCatTitles.today(colls.of(if (tab == 1) Kind.MOVIE else Kind.SERIES), VodPageLogic.COLLS_MAX) else emptyList() }
+    val vodCollCount = if (tab in 1..2) colls.of(if (tab == 1) Kind.MOVIE else Kind.SERIES).size else 0
     val byId = data.byId
     // T-285c: a title chosen on a row of the home snapshot opens once the full list is there (looked up by id; nothing when it is
     // gone). "Show all" and the categories need the full list and do nothing until then (about 1–2 s after the first frame).
@@ -1171,6 +1190,10 @@ fun HomeScreen(
                                     "mg" -> if (!data.partial) { movieG.entries.take(3).forEach { (g, l) ->
                                         item(key = "mg:$g", contentType = "row") { ItemsRow("Filme · $g", l, cardW, snapOpen) { snapBrowse(BrowseReq("Filme · $g", l, SORT_NEW)) } }
                                     } }
+                                    // T-276d: up to 5 smart collections, others every day; empty while the smart categories are off
+                                    HomeLayout.COLLECTIONS -> homeColls.forEach { (g, l) ->
+                                        item(key = "coll:$g", contentType = "row") { ItemsRow(g, l, cardW, snapOpen) { snapBrowse(BrowseReq(g, l, SORT_PLAYLIST)) } }
+                                    }
                                 }
                             }
                             // Build own home screen: entry at the end of the page
@@ -1193,7 +1216,8 @@ fun HomeScreen(
                                     empty = (if (isM) movies else series).isEmpty(), hero = heroItems, trend = trendK, top = if (isM) topM else topS,
                                     resume = resumeK, watch = watchK, recent = histK,
                                     new = if (isM) newMovies else newSeries, newAll = if (isM) rowMovies else rowSeries,
-                                    newDb = BrowseDbReq(if (isM) Kind.MOVIE else Kind.SERIES, null), groups = if (isM) movieG else seriesG
+                                    newDb = BrowseDbReq(if (isM) Kind.MOVIE else Kind.SERIES, null), groups = if (isM) movieG else seriesG,
+                                    colls = vodColls, collCount = vodCollCount
                                 ),
                                 states[tab], scope, heroH, cardW, header, snapOpen, snapPlay, snapResume, snapBrowse
                             )
@@ -1306,7 +1330,9 @@ fun HomeScreen(
 private class VodPage(
     val id: Int, val noun: String, val popTitle: String, val empty: Boolean, val hero: List<Item>, val trend: List<Item>, val top: List<Item>,
     val resume: List<Pair<Entry, Item>>, val watch: List<Item>, val recent: List<Item>,
-    val new: List<Item>, val newAll: List<Item>, val newDb: BrowseDbReq?, val groups: Map<String, List<Item>>
+    val new: List<Item>, val newAll: List<Item>, val newDb: BrowseDbReq?, val groups: Map<String, List<Item>>,
+    /** T-276d: today's smart collections (name, titles) and how many there are in all. */
+    val colls: List<Pair<String, List<Item>>> = emptyList(), val collCount: Int = 0
 )
 
 /**
@@ -1352,7 +1378,8 @@ private fun LazyListScope.vodPage(
     if (!p.empty && new.isNotEmpty()) item(key = "new$id") { ItemsRow("Neu hinzugefügt", new, cardW, onOpen) { onBrowse(BrowseReq("Neu hinzugefügt · $noun", newAll, SORT_NEW, db = newDb)) } }
     if (VodPageLogic.showsTop(top.size)) item(key = "best$id") { ItemsRow("Top bewertet", top, cardW, onOpen) { onBrowse(BrowseReq("Top bewertet · $noun", top, SORT_RATING)) } }
     p.groups.entries.take(VodPageLogic.GROUPS_MAX).forEach { (g, l) -> item(key = "G$id:$g", contentType = "row") { ItemsRow(g, l, cardW, onOpen) { onBrowse(BrowseReq(g, l, SORT_NEW)) } } }
-    if (VodPageLogic.showsMoreHint(p.groups.size)) item(key = "more$id", contentType = "hint") { EmptyHint("Weitere Kategorien findest du unter „Kategorien“ oben.") }
+    p.colls.forEach { (g, l) -> item(key = "C$id:$g", contentType = "row") { ItemsRow(g, l, cardW, onOpen) { onBrowse(BrowseReq(g, l, SORT_PLAYLIST)) } } }
+    if (VodPageLogic.showsMoreHint(p.groups.size, p.collCount)) item(key = "more$id", contentType = "hint") { EmptyHint("Weitere Kategorien findest du unter „Kategorien“ oben.") }
 }
 
 /** T-107: "Watch now" and "Stop trailer" over the calm trailer. Drawn only while visible; the selected one is filled. */

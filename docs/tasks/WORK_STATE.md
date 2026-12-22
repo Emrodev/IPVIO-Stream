@@ -1,3 +1,10 @@
+## UPDATE 2026-12-22 - T-276d smart categories visible (branch claude/t276d-smartcat-ui, on top of T-276c)
+
+- Done in code: rows on Movies, Series and Home (block `coll`), collections in "Categories", settings tab with consent dialog, 16 languages. Off by default.
+- Hub lists are not requested yet (`SmartCatPrefsLogic.HUBS_READY`); T-276f must ask the user again before it sets this to true.
+- Run with kotlinc: 62/62 (T-276a to d and `VodPageLogic`). Gradle `compileDebugKotlin` passed; full Gradle test run and APK not finished yet. Not run: device (B-451, B-452).
+- Next: T-276f (Anime hub).
+
 ## UPDATE 2026-12-22 - T-276c smart categories, loading (branch claude/t276c-smartcat-fetch, on top of PR #474)
 
 - Done in code: `SmartCatFetch.kt`, `SmartCatFetchLogic.kt`, `MetaRepo.discoverPage`, `Settings.lists()`; started after the genre detection in `MainActivity.kt`. It does nothing until the user agreed; that question comes in T-276d.

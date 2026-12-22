@@ -12,10 +12,13 @@ object VodPageLogic {
     /** Category rows on the page; the others are behind the "Categories" button. */
     const val GROUPS_MAX = 12
 
+    /** T-276d: rows of smart collections below the category rows; another set every day. */
+    const val COLLS_MAX = 10
+
     fun <T> popular(trend: List<T>, top: List<T>): List<T> = if (trend.size >= TREND_MIN) trend else top
     fun showsPopular(popular: Int): Boolean = popular >= POPULAR_MIN
     fun showsTop(top: Int): Boolean = top >= TOP_MIN
-    fun showsMoreHint(groups: Int): Boolean = groups > GROUPS_MAX
+    fun showsMoreHint(groups: Int, colls: Int = 0): Boolean = groups > GROUPS_MAX || colls > COLLS_MAX
 
     /** The pointer to the buttons at the top: only while the page has neither a big picture nor a popular row. */
     fun showsHint(empty: Boolean, hero: Boolean, popular: Int): Boolean = !empty && !hero && !showsPopular(popular)

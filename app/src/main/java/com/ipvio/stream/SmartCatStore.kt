@@ -7,7 +7,7 @@ import java.io.File
 
 /**
  * T-276b: `smartcat.db` in the app's files (ADR 0012): the TMDB lists of the smart collections and the age ratings of the Kids
- * hub. A cache, not in the backup. Tables and statements are in [SmartCatDbLogic]. Not called anywhere yet (T-276c).
+ * hub. A cache, not in the backup. Tables and statements are in [SmartCatDbLogic]. Filled by [SmartCatFetch], read by [SmartCatTitles].
  *
  * Every function reads or writes the disk: background thread only ([BgWork.io]). The file is created by the first call, so
  * nothing may call this while the smart categories are off.
@@ -71,6 +71,9 @@ class SmartCatStore private constructor(c: Context) :
             while (q.moveToNext()) out[q.getInt(0)] = SmartCatDbLogic.ageOf(q.getInt(1), q.getLong(2))
             out
         }
+
+    /** "Update now": complete lists count as old, so the next pass loads them again; their titles stay until then. */
+    fun expire() = run(listOf(SmartCatDbLogic.Stmt(SmartCatDbLogic.EXPIRE_SQL)))
 
     /** Drops the lists of collections this version no longer has. */
     fun prune() = run(SmartCatDbLogic.prune(states(), CollectionRules.LISTS.map { it.key }.toSet()))

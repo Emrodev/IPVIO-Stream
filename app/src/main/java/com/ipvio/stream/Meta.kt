@@ -266,9 +266,10 @@ object MetaRepo {
     /** When memory is tight: empty the cache in working memory (data still lies on the device). */
     fun trim() { synchronized(mem) { mem.clear() }; seasons.clear() }
 
-    fun cached(i: Item): Meta? = key(i).let { k ->
+    fun cached(i: Item): Meta? = cachedKey(key(i))
+    /** [cached] for a title key ([Item.mk]), e.g. one of [knownKeys]. */
+    fun cachedKey(k: String): Meta? =
         memGet(k) ?: slim[k] ?: (if (!enabled() || k in misses) provMem["P|$k"] else null)   // provider info only without a TMDB hit
-    }
     fun missed(i: Item): Boolean = key(i) in misses
 
     /**

@@ -56,6 +56,8 @@ open class BlockLayout(private val prefName: String, val blocks: List<LayoutBloc
 
     fun block(id: String): LayoutBlock? = blocks.firstOrNull { it.id == id }
     open fun shown(id: String): Boolean = id !in hidden
+    /** T-276d: false = the block belongs to a feature that is off; the page does not list it. */
+    open fun available(c: Context, id: String): Boolean = true
 
     /** Remove unknown entries, append missing ones (new blocks) at the end, the fixed block always first. */
     private fun normalize(l: List<String>): List<String> {
@@ -80,13 +82,8 @@ open class BlockLayout(private val prefName: String, val blocks: List<LayoutBloc
     open fun setShown(c: Context, id: String, on: Boolean) { hidden = if (on) hidden - id else hidden + id; save(c) }
 
     fun move(c: Context, id: String, delta: Int) {
-        val i = order.indexOf(id)
-        val j = i + delta
-        val min = if (fixedId != null) 1 else 0
-        if (i < min || j < min || j >= order.size) return
-        val l = order.toMutableList()
-        l.removeAt(i); l.add(j, id)
-        order = l; save(c)
+        order = BlockOrderLogic.move(order, id, delta, if (fixedId != null) 1 else 0) { available(c, it) } ?: return
+        save(c)
     }
 
     open fun reset(c: Context) { order = blocks.map { it.id }; hidden = defaultHidden; save(c) }
@@ -111,11 +108,17 @@ private val HOME_BLOCKS = listOf(
     LayoutBlock("news", "Neue Serien", "Zuletzt hinzugefügte Serien"),
     LayoutBlock("tops", "Beste Serien", "Die am besten bewerteten Serien"),
     LayoutBlock("sg", "Serien nach Genre", "Reihen für die häufigsten Serien-Genres"),
-    LayoutBlock("mg", "Filme nach Genre", "Reihen für die häufigsten Film-Genres")
+    LayoutBlock("mg", "Filme nach Genre", "Reihen für die häufigsten Film-Genres"),
+    LayoutBlock(HomeLayout.COLLECTIONS, SmartCatTexts.HOME_BLOCK, SmartCatTexts.HOME_BLOCK_SUB)   // T-276d
 )
 
 /** Home screen: new blocks are hidden by default so it looks as before until someone switches them on. */
 object HomeLayout : BlockLayout("ipvio_homelayout", HOME_BLOCKS, setOf("favch", "hist")) {
+    /** T-276d: the rows of the smart categories. New at the end of every stored order, but listed only while they are on. */
+    const val COLLECTIONS = "coll"
+    override fun available(c: Context, id: String): Boolean =
+        id != COLLECTIONS || SmartCatSettings.settings(c).active(MetaRepo.enabled())
+
     /**
      * T-163: the tile row exists on the classic home. On the new home it is an own switch (default off), so that the new home looks
      * as before until someone switches the tiles on; the layout's own "hidden" list keeps serving the classic home.
@@ -155,9 +158,10 @@ internal fun BlockLayoutPage(ctx: Context, layout: BlockLayout, intro: String) {
     var focused by remember { mutableStateOf<String?>(null) }
     // Back drops a picked-up row first; only then the page is left
     BackHandler(enabled = grabbed != null) { grabbed = null }
+    val listed = remember(layout, SmartCatSettings.version) { layout.blocks.map { it.id }.filter { layout.available(ctx, it) }.toSet() }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
         Column(Modifier.weight(1f).widthIn(max = 760.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            layout.order.forEachIndexed { i, id ->
+            layout.order.filter { it in listed }.forEachIndexed { i, id ->
                 val b = layout.block(id) ?: return@forEachIndexed
                 key(id) {
                     BlockRow(
@@ -172,7 +176,7 @@ internal fun BlockLayoutPage(ctx: Context, layout: BlockLayout, intro: String) {
             }
         }
         // T-224l (P14): no miniature on a phone, the rows get the whole width
-        if (RestTouchLogic.layoutPreviewShown(mobile)) BlockPreview(layout, grabbed ?: focused, Modifier.width(300.dp))
+        if (RestTouchLogic.layoutPreviewShown(mobile)) BlockPreview(layout, listed, grabbed ?: focused, Modifier.width(300.dp))
     }
     ConfirmPill("Auf Standard zurücksetzen") { grabbed = null; layout.reset(ctx) }
 }
@@ -229,9 +233,9 @@ internal fun BlockRow(
  * The block that has the focus or is picked up is outlined and named below. No real titles are loaded here.
  */
 @Composable
-private fun BlockPreview(layout: BlockLayout, activeId: String?, modifier: Modifier = Modifier) {
+private fun BlockPreview(layout: BlockLayout, listed: Set<String>, activeId: String?, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(DS.RadiusCard)
-    val shown = layout.displayOrder().filter { layout.shown(it) }
+    val shown = layout.displayOrder().filter { it in listed && layout.shown(it) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(
             Modifier.fillMaxWidth().clip(shape).background(DS.Overlay1).border(DS.Line, DS.Hairline, shape).padding(10.dp),

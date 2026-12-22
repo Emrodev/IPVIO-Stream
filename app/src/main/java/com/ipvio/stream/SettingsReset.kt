@@ -49,6 +49,8 @@ object SettingsReset {
                 // content language too. Before, only the ignored groups were cleared, so hidden categories and switched-off
                 // languages stayed off and the reset looked like it did nothing. Private categories stay private.
                 HiddenCats.showAll(ctx)
+                SmartCatSettings.reset(ctx)   // T-276d: off again, the loaded lists stay
+                SmartCatFetch.restart(ctx)
                 LangFilter.init(ctx)
                 if (LangFilter.hidden.isNotEmpty()) LangFilter.setAndApply(ctx, emptySet())
             }

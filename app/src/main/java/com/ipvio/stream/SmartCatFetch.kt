@@ -19,7 +19,7 @@ import kotlinx.coroutines.launch
  * the connection was lost the next start goes on with the next page.
  *
  * Nothing is requested, and the database is not even created, until the smart categories are on **and** the user agreed
- * ([SmartCatPrefsLogic.Settings.mayLoad]). The settings page with that question comes in T-276d; until then this never runs.
+ * ([SmartCatPrefsLogic.Settings.mayLoad]). The question is in `SmartCatSettingsBlock.kt`.
  */
 object SmartCatFetch {
     private val scope = CoroutineScope(SupervisorJob() + BgWork.io + BgWork.guard)
@@ -34,15 +34,15 @@ object SmartCatFetch {
     var version by mutableIntStateOf(0)
         private set
 
-    /** Starts or continues the loading with the current settings. A running pass ends first. Also call it after a change of the settings. */
+    /** Starts or continues the loading with the current settings. A running pass ends first. Also call it after a change of the settings. [refresh]: load complete lists again. */
     @Synchronized
-    fun restart(ctx: Context) {
+    fun restart(ctx: Context, refresh: Boolean = false) {
         val app = ctx.applicationContext
         val old = job
         job = scope.launch {
             old?.cancelAndJoin()
             val s = SmartCatSettings.settings(app)
-            if (s.mayLoad(MetaRepo.enabled())) run(SmartCatStore.get(app), s.lists())
+            if (s.mayLoad(MetaRepo.enabled())) run(SmartCatStore.get(app), s.lists(), refresh)
         }
     }
 
@@ -50,13 +50,14 @@ object SmartCatFetch {
     @Synchronized
     fun stop() { job?.cancel() }
 
-    private suspend fun run(store: SmartCatStore, lists: List<CollectionRules.Coll>) {
+    private suspend fun run(store: SmartCatStore, lists: List<CollectionRules.Coll>, refresh: Boolean) {
         val t0 = System.currentTimeMillis()
         val skip = HashSet<Pair<String, Boolean>>()
         pages = 0
         running = true
         try {
             store.prune()
+            if (refresh) store.expire()
             val light = DevicePerf.profile.reduceVisuals || DevicePerf.profile.genreDelayMs >= DevicePerfLogic.GENRE_DELAY_LIGHT_MS
             var attempt = 1
             while (true) {

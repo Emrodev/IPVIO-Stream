@@ -3933,8 +3933,18 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 ### B-451 Smart categories: no TMDB request without consent (T-276c)
 
 - Expected: the lists of the smart categories are loaded only when the smart categories are on, a TMDB key works and the user agreed. Otherwise there is no request and no file `smartcat.db`. The loading pauses while something plays and while keys are pressed, and goes on with the next page after a restart of the app.
-- Marker: `if (s.mayLoad(MetaRepo.enabled())) run(SmartCatStore.get(app), s.lists())` in `app/src/main/java/com/ipvio/stream/SmartCatFetch.kt`
+- Marker: `if (s.mayLoad(MetaRepo.enabled())) run(SmartCatStore.get(app), s.lists(), refresh)` in `app/src/main/java/com/ipvio/stream/SmartCatFetch.kt`
 - Marker: `fun mayLoad(keyWorks: Boolean): Boolean = active(keyWorks) && consent` in `app/src/main/java/com/ipvio/stream/SmartCatPrefsLogic.kt`
 - Marker: `while (AppNav.playing) delay(2_000)` in `app/src/main/java/com/ipvio/stream/SmartCatFetch.kt`
 - Test steps (**not device tested**; steps 2 and 3 need the settings page of T-276d): 1. Update the app and use it as usual: Settings > Diagnostics has no line "Smart categories". 2. Switch the smart categories on and agree: after the loading Diagnostics shows "Smart categories end" with the number of pages. 3. Close the app during the loading and start it again: it goes on, the pages already loaded are not requested again.
 - Status: **not device tested**. JVM `SmartCatFetchLogicTest`, `SmartCatPrefsLogicTest` run with kotlinc.
+
+### B-452 Smart categories: rows, categories page and settings (T-276d)
+
+- Expected: off by default, and then no row, no entry in "Categories" and no block in Settings > Customize home. Settings > Genres & categories > "Smart categories" switches them on; the first time a dialog shows the number of TMDB requests with the focus on "Cancel", and "Cancel" leaves everything off. When on: up to 10 rows below the category rows of Movies and Series, the Home block "Collections" with up to 5 rows (another set every day, best-known titles first), and in "Categories" with the source "Auto genres" the collections after the genres. A collection with fewer than 8 titles is not shown. Titles of private categories never appear. New results appear only after 8 seconds without a key.
+- Marker: `if (v && !s.consent) ask = true` in `app/src/main/java/com/ipvio/stream/SmartCatSettingsBlock.kt`
+- Marker: `if (!s.active(MetaRepo.enabled())) return EMPTY` in `app/src/main/java/com/ipvio/stream/SmartCatTitles.kt`
+- Marker: `HomeLayout.COLLECTIONS -> homeColls.forEach { (g, l) ->` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `imported + g + colls` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Test steps (**not device tested**): 1. Update: Movies, Series, Home and "Categories" look as before. 2. Settings > Genres & categories > "Smart categories": switch on, "Cancel" in the dialog: still off. 3. Switch on, "Agree and load": the line "Loading lists" counts up. 4. Movies: scroll down, rows such as "Slashers" follow the category rows; open a title and "Show all", go back: the focus is on the same place. 5. Home: rows at the end; Settings > Customize home lists "Collections", hide and move it. 6. Movies > "Categories" > source "Auto genres": the collections are at the end of the list. 7. Switch one collection off: it is gone everywhere. 8. Main switch off: everything is as in step 1.
+- Status: **not device tested**. JVM `SmartCatTextsTest`, `BlockOrderLogicTest`, `SmartCatLogicTest`.

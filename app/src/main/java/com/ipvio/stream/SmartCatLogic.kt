@@ -91,6 +91,21 @@ object SmartCatLogic {
         return out
     }
 
+    /**
+     * T-276d: the list of a collection that is decided on the device ([CollectionRules.Coll.local]): TMDB ids of the titles whose
+     * genres fit [rule], most votes first, as long as a TMDB list can get. A title without a TMDB id is left out.
+     */
+    fun <M> localIds(metas: List<M>, rule: CollectionRules.Rule, idOf: (M) -> Int, genresOf: (M) -> Collection<Int>, votesOf: (M) -> Int): List<Int> =
+        metas.filter { idOf(it) > 0 && CollectionRules.genresFit(rule, genresOf(it)) }.sortedByDescending(votesOf)
+            .map(idOf).distinct().take(LIST_MAX)
+
+    /** One row with movies and series: in turns, then the rest of the longer list. */
+    fun <T> mix(a: List<T>, b: List<T>): List<T> {
+        val out = ArrayList<T>(a.size + b.size)
+        for (i in 0 until maxOf(a.size, b.size)) { a.getOrNull(i)?.let(out::add); b.getOrNull(i)?.let(out::add) }
+        return out
+    }
+
     /** Collections of the Home rows on [epochDay]: another set every day, every collection gets its turn. */
     fun dailyRows(keys: List<String>, epochDay: Long, n: Int = 5): List<String> {
         if (keys.size <= n) return keys
@@ -104,6 +119,9 @@ object SmartCatLogic {
     const val FIRST_PAGES = 5
     const val MAX_PAGES = 25
     const val REFRESH_MS = 30L * 24 * 3600 * 1000
+
+    /** Most titles of one list: [MAX_PAGES] pages of 20. */
+    const val LIST_MAX = MAX_PAGES * 20
 
     /** Stored state of one list. [totalPages] null = not known yet; [fetchedAt] = time of the last loaded page. */
     data class ListState(
@@ -138,6 +156,14 @@ object SmartCatLogic {
             return Step(c.key, isTv, (s?.pagesDone ?: 0) + 1, restart = s == null && old != null)
         }
         return null
+    }
+
+    /** For the settings page: lists that can be used (first round loaded, or complete) and all lists. */
+    fun progress(states: Collection<ListState>, lists: List<CollectionRules.Coll>): Pair<Int, Int> {
+        val byKey = states.associateBy { it.key to it.isTv }
+        val all = lists.flatMap { c -> listOf(false, true).filter { c.rule(it) != null }.map { c to it } }
+        val ready = all.count { (c, tv) -> byKey[c.key to tv]?.let { it.version == c.version && (complete(it) || it.pagesDone >= FIRST_PAGES) } == true }
+        return ready to all.size
     }
 
     /** Most requests a complete load can need; shown to the user before the start. */

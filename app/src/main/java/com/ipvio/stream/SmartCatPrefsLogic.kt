@@ -23,6 +23,12 @@ object SmartCatPrefsLogic {
     const val K_OFF = "off"
     const val K_MARKS = "marks"
 
+    /**
+     * T-276d: the Anime and Kids hubs do not exist yet (T-276f, T-276g), so their lists are not requested. Whoever sets this to true
+     * must ask the user again: the number of requests they agreed to gets higher.
+     */
+    const val HUBS_READY = false
+
     /** Keys of the switches. */
     val FLAGS = setOf(K_ON, K_CONSENT, K_ANIME, K_KIDS, K_HIDE_ANIME, K_HIDE_KIDS, K_KIDS_UNRATED)
 
@@ -45,19 +51,20 @@ object SmartCatPrefsLogic {
         /**
          * The TMDB lists these settings need, so nothing is requested for what is switched off. The anime and adult animation
          * lists belong to the rules of the hubs ([SmartCatLogic.isAnime], [SmartCatLogic.isKids]), also when a hub only hides its titles.
+         * Without [hubs] only the general collections count.
          */
-        fun lists(): List<CollectionRules.Coll> {
+        fun lists(hubs: Boolean = HUBS_READY): List<CollectionRules.Coll> {
             val keys = HashSet<String>()
             for (c in CollectionRules.ALL) {
                 val area = when (c.area) {
                     CollectionRules.Area.GENERAL -> true
-                    CollectionRules.Area.ANIME -> anime
-                    CollectionRules.Area.KIDS -> kids
+                    CollectionRules.Area.ANIME -> hubs && anime
+                    CollectionRules.Area.KIDS -> hubs && kids
                 }
                 if (area && collOn(c.key) && !c.local) keys += c.list
             }
-            if (anime || kids || hideAnime) keys += CollectionRules.ANIME_LIST
-            if (kids || hideKids) keys += CollectionRules.ADULT_ANIMATION_LIST
+            if (hubs && (anime || kids || hideAnime)) keys += CollectionRules.ANIME_LIST
+            if (hubs && (kids || hideKids)) keys += CollectionRules.ADULT_ANIMATION_LIST
             return CollectionRules.LISTS.filter { it.key in keys }
         }
     }

@@ -2,8 +2,8 @@
 
 GitHub issue: #466.
 
-Status: **version 3 approved** (maintainer, 22 Dec 2026, with the recommendations D13 to D15). T-276a, T-276b, T-276c and T-276e are done in code (section 14),
-nothing is visible yet. Next: T-276d, the first visible part.
+Status: **version 3 approved** (maintainer, 22 Dec 2026, with the recommendations D13 to D15). T-276a to T-276e are done in code (section 14),
+T-276d is the first visible part. Next: T-276f (Anime hub).
 Version 1 (approved 14 Dec 2026, decisions D1 to D10) is on branch `claude/serene-lamport-jxs5wk`; section 10 lists what
 of it still holds.
 
@@ -195,7 +195,7 @@ profile PIN.
 
 - Movies and Series > Categories: own groups next to the automatic genres.
 - Movies and Series page: rows after the genre rows. Home: one block "Collections" with up to 5 rows that change daily.
-- Settings > Smart categories: main switch, one switch per collection and hub, age setting, progress, "Update now".
+- Settings > Genres & categories > tab "Smart categories" (changed in T-276d: the overview grid has no free place for a tile): main switch, one switch per collection and hub, age setting, progress, "Update now".
   Nothing is requested before the user agrees in a dialog that shows the number of requests.
 - Title page: "Categories..." to add or remove a title by hand. This wins over every rule.
 
@@ -232,7 +232,7 @@ The playlist database, the TMDB cache format, the player, playlist sources and E
 | T-276a (done in code) | `SmartCatLogic`, `CollectionRules`, JVM tests | - | no |
 | T-276b (done in code) | `smartcat.db`, settings store, ADR 0012 | a | no |
 | T-276c (done in code) | Quality gate with a real key (script for the maintainer), loading with consent, pause, continue | b, PR #468 | no |
-| T-276d | Collections in Categories, on Movies and Series, on Home; settings page | c | **yes** |
+| T-276d (done in code) | Collections in Categories, on Movies and Series, on Home; settings page | c | **yes** |
 | T-276e (done in code) | Split of the Movies branch in `HomeScreen.kt`, no visible change | - | no |
 | T-276f | **Anime hub** | d, e | **yes** |
 | T-276g | **Kids hub** with age setting | f | **yes** |
@@ -299,6 +299,11 @@ free number when a subtask starts.
   a PC with stand-ins for Android and a real SQLite: no request and no database without consent, a failed page is asked again, pause
   while playing, stop and continue, 404 skips one list, a refused key ends the pass. Live: 8 lists, 75 requests, 14 s.
   Age ratings for the Kids hub are not loaded yet: they come with T-276g, the only part that needs them.
+- T-276d: matching in `SmartCatTitles.kt`, texts in `SmartCatTexts.kt` / `DictT276.kt` (16 languages, not checked by native speakers).
+  Only the lists of the general collections are requested (at most 2,400 requests) while `SmartCatPrefsLogic.HUBS_READY` is false.
+  **T-276f must ask the user again** before it loads the hub lists. The age setting and the hub switches come with the hubs.
+  Large playlists (database mode): a title counts with the provider's TMDB id or one found by the genre detection; the settings page
+  shows no number of recognised titles there.
 - T-276e: old and new page code, both taken from the source text, ran with stand-ins for Compose on 7,680 combinations of filled and
   empty lists: same rows, keys, titles, focus targets and click results. `VodPageLogicTest` 4/4 (kotlinc). Recomposition and
   speed are not covered by this.
