@@ -45,6 +45,25 @@ abstract class AppShotBase {
         }
     }
 
+    /** A tap for a list of keys, in dp of the screen (touch). */
+    protected fun tap(x: Int, y: Int): Int = 1_000_000 + x * 1000 + y
+
+    /** Keys and taps go to the open dialog window (for example the quick settings panel), else to the page. */
+    private fun send(a: android.app.Activity, k: Int) {
+        val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }
+        if (k < 1_000_000) {
+            for (e in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) KeyEvent(e, k).let { if (dialog != null) dialog.dispatchKeyEvent(it) else a.dispatchKeyEvent(it) }
+            return
+        }
+        val d = a.resources.displayMetrics.density
+        val x = (k - 1_000_000) / 1000 * d; val y = k % 1000 * d
+        val t = android.os.SystemClock.uptimeMillis()
+        for (e in listOf(android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP)) {
+            val m = android.view.MotionEvent.obtain(t, t + 40, e, x, y, 0)
+            if (dialog != null) dialog.dispatchTouchEvent(m) else a.dispatchTouchEvent(m)
+        }
+    }
+
     protected fun app(tab: Int, touch: Boolean, vararg steps: Pair<String, List<Int>>, weak: Boolean = false, before: (android.content.Context) -> Unit = {}) {
         val app = RuntimeEnvironment.getApplication()
         // 60 frames per second instead of 1000 (the Robolectric default)
@@ -70,7 +89,7 @@ abstract class AppShotBase {
         // The page is laid out and focusable only after a first picture; keys before it are lost
         captureScreenRoboImage("build/shots/first-${javaClass.simpleName}.png"); pump(40)
         for ((name, keys) in steps) {
-            for (k in keys) { a.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, k)); a.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, k)); pump(10) }
+            for (k in keys) { send(a, k); pump(10) }
             captureScreenRoboImage("build/shots/$name.png")
         }
         c.pause().stop().destroy()
