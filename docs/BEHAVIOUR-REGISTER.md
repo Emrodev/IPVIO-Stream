@@ -4518,3 +4518,11 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `QrImage(address, 240.dp, quiet = 4)` in `app/src/main/java/com/ipvio/stream/PhoneEdit.kt`
 - Test steps (**not device tested**, Fire TV): 1. Open the window, scan with the phone camera: the page opens; type the code from the TV. 2. Change a name, save: the TV takes it over.
 - Status: picture decoded to the shown address; not device tested.
+
+### B-604 Stored downloads are known right after a start (T-476)
+
+- Expected: a started download shows at once on the Downloads page with its progress. After the app was closed, every stored download (running, waiting, paused, failed, finished) is on the page again without any other action, and the button on its title shows its state, not "Download".
+- Marker: `override fun onInitialized(downloadManager: DownloadManager) = loaded(app, downloadManager)` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
+- Marker: `fun progressAfterLoad(engine: List<Pair<String, Int>>, finishedListed: List<String>): Map<String, Int>` in `app/src/main/java/com/ipvio/stream/DownloadLoadLogic.kt`
+- Test steps (**not device tested**, Fire TV): 1. Start the download of a movie, open "Downloads": it is there, the percentage moves. 2. Pause it, close the app completely, open it: it is on the page, its movie page shows the state. 3. The same with a finished one; "Play" works without internet.
+- Status: restart and start played with the Media3 engine on the build machine; not device tested. JVM `DownloadLoadLogicTest`.

@@ -54,6 +54,7 @@ Es gelten die Grundregeln und der „Ablauf je Aufgabe" aus `FEEDBACK-1.md`. Wo 
 ## G7 Seitenleiste, Suche, Playlist mit dem Handy
 - [x] Seitenleiste: Die Einträge sind nach oben gerutscht. Senkrecht zentrieren.
 - [x] Downloads im Menü ab Werk an.
+- [ ] Nachtrag: „Downloads erscheint nicht, wenn ich einen starte, und eingeschaltet im Menü sehe ich trotzdem keine Downloads.“ (Zwei Ursachen behoben: Menü-Sperre und unbekannte Downloads nach einem Neustart, T-476. Am Gerät offen, ob ein gestarteter Download wirklich lädt.)
 - [x] Suche: Nach X (Text löschen) springt der Cursor in die Seitenleiste. Er soll auf X stehen bleiben.
 - [x] „Playlist mit dem Handy bearbeiten" zeigt keinen QR-Code.
 
