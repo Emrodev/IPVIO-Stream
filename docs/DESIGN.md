@@ -213,9 +213,9 @@ These rules apply to every focusable element.
 | Dialog | opaque, 22 dp, centred |
 | Popup (dropdown) | 6 dp, no border |
 | Toast | opaque pill at the bottom |
-| Update prompt | dialog (glass, centred, with the news) |
-| Sports alert | glass pill at the bottom, like a toast |
-| Sports match | glass pill, one line |
+| Update prompt | dialog (opaque, centred, with the news) |
+| Sports alert | opaque pill at the bottom, like a toast |
+| Sports match | opaque pill, one line |
 
 ### 4.5 States
 
@@ -257,7 +257,7 @@ The player is a protected area (CLAUDE.md section 5). These are design targets o
 | Controls | bar at the bottom on a dimming of its own, solid keys (T-393, before: free icons) |
 | Seek bar | thin bar with a preview picture above the knob |
 | Channel info when zapping | as today: dark overlay with gradient |
-| Next episode | glass card at the bottom right, picture and countdown, OK starts at once |
+| Next episode | opaque card at the bottom right, picture and countdown, OK starts at once |
 | Technical info | compact, monospace digits |
 | Subtitle search | grouped by language |
 
