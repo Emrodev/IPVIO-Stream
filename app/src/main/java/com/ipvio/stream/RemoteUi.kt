@@ -85,7 +85,7 @@ fun RemoteOverlay(modifier: Modifier = Modifier) {
                     color = Muted, fontSize = 15.sp
                 )
             }
-            CompositionLocalProvider(LocalKeyLook provides true) { PillButton("Schließen", Modifier.focusRequester(focus)) { close() } }
+            PillButton("Schließen", Modifier.focusRequester(focus)) { close() }
         }
     }
 }

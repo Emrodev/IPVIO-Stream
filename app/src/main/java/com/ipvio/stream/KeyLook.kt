@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,19 +39,13 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/**
- * Redesign ("key look", docs/redesign/STATUS.md): solid keys with 9 dp corners, focus = deep accent colour with light text.
- * Pages move to it one by one. The shared controls read this switch; with false they look exactly as before.
- */
-val LocalKeyLook = compositionLocalOf { false }
-
 /** Fill of a focused element in the key look: the accent, dark enough for white text ([ThemeMath.focusFillRgb]). */
 val KeyFocusFill: Color get() = Color(ThemeMath.focusFillRgb(Accent1.toArgb() and 0xFFFFFF) or (0xFF shl 24))
 
 /** Colours of a focused control: key look (light text stays light) or the white focus of the other pages. */
 @Composable
 fun focusColors(): ButtonColors =
-    if (LocalKeyLook.current) ButtonColors(KeyFocusFill, Color.White, Accent2) else ButtonColors(DS.FocusFill, DS.FocusInk, DS.FocusFill)
+    ButtonColors(KeyFocusFill, Color.White, Accent2)
 
 /** Darker lower edge that makes a filled surface look like a key. Put it after the background. Flat on a weak device. */
 fun Modifier.keyEdge(): Modifier = if (DevicePerf.reduceVisuals) this else drawBehind {
@@ -67,11 +59,6 @@ fun Modifier.keyClip(shape: Shape, lifted: () -> Boolean): Modifier = graphicsLa
     this.shape = shape
     clip = true
 }
-
-/** Switches the content below to the key look, on every device (T-394). [on] = false for pages that have not moved yet. */
-@Composable
-fun KeyLookScope(on: Boolean = true, content: @Composable () -> Unit) =
-    CompositionLocalProvider(LocalKeyLook provides on, content = content)
 
 /** Glass capsule that carries several buttons (header icons, tabs, "Show all"); tinted with the page colour so it reads on bright pictures. Flat and opaque on a weak device. */
 fun Modifier.keyGlass(shape: Shape): Modifier =
@@ -87,11 +74,6 @@ fun keyButtonColors(focused: Boolean, primary: Boolean): ButtonColors = when {
     focused -> ButtonColors(KeyFocusFill, Color.White, Accent2)
     else -> ButtonColors(Surf2, Color.White)
 }
-
-/** [keyButtonColors] on a page in the key look, else the glass and white focus of the other pages. */
-@Composable
-fun controlColors(focused: Boolean, primary: Boolean): ButtonColors =
-    if (LocalKeyLook.current) keyButtonColors(focused, primary) else buttonColors(focused, primary)
 
 /** Text of a category row in the key look: no surface at rest, the chosen one in the accent colour. */
 fun keyCategoryInk(focused: Boolean, selected: Boolean): Color = if (focused) Color.White else if (selected) Accent2 else Tok.TextMid

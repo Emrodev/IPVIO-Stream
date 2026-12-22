@@ -26,9 +26,9 @@ abstract class SetupShotBase : PartShotBase() {
 class SetupTvTest : SetupShotBase() {
     @Test fun shot() = parts(false,
         Part("ways0") { err(null); AddPlaylistScreen {} },
-        Part("card") { androidx.compose.runtime.CompositionLocalProvider(LocalKeyLook provides true) { androidx.compose.foundation.layout.Row(androidx.compose.ui.Modifier.setupPage(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(androidx.compose.ui.unit.Dp(36f))) {
+        Part("card") { androidx.compose.foundation.layout.Row(androidx.compose.ui.Modifier.setupPage(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(androidx.compose.ui.unit.Dp(36f))) {
             androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.weight(1.3f), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(androidx.compose.ui.unit.Dp(12f))) { AddWaysButtons(false, rememberStartFocus(), {}, {}, {}, {}, {}) }
-            PhoneCard(androidx.compose.ui.Modifier.weight(0.85f), "http://192.0.2.15:8899", "1234") } } },
+            PhoneCard(androidx.compose.ui.Modifier.weight(0.85f), "http://192.0.2.15:8899", "1234") } },
         Part("form", listOf(OK) + wait + listOf(R, OK, D)) { err(null); AddPlaylistScreen {} },
         Part("fail", listOf(OK) + wait + listOf(R, OK, D, D, D, D, D, OK) + wait) { err(null); AddPlaylistScreen {} },
         Part("edit", listOf(OK) + wait + listOf(D, D, D, D, OK) + wait + listOf(OK)) { err(null); AddPlaylistScreen {} })
@@ -41,7 +41,7 @@ class SetupTv2Test : SetupShotBase() {
         Part("land1", listOf(D, D, D, R)) { ContentPicker(ask) },
         Part("cats", listOf(R, OK) + wait + listOf(D, D, D, D)) { ContentPicker(ask) },
         Part("steps") { loading(-1, 18_400_000); set(PlaylistStore, "phase", "Filme werden geladen …"); PlaylistLoadingOverlay() },
-        Part("done") { set(PlaylistStore, "loading", false); demo("http://server.example.invalid/liste.m3u"); KeyLookScope { androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(androidx.compose.ui.unit.Dp(12f))) { ImportResult(true, rememberStartFocus(), {}, {}) } } },
+        Part("done") { set(PlaylistStore, "loading", false); demo("http://server.example.invalid/liste.m3u"); androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(androidx.compose.ui.unit.Dp(12f))) { ImportResult(true, rememberStartFocus(), {}, {}) } },
         Part("disc") { DiscoverSetupStep {} })
 }
 

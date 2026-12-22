@@ -57,7 +57,6 @@ The tokens live in `object DS` in `Ui.kt` and in `Look.kt`. New UI code uses the
 |---|---|---|
 | `RadiusCard` | 6 dp | posters, live tiles, episode pictures, popups, settings tiles, notices |
 | `RadiusField` | 12 dp | input fields, sidebar items |
-| `RadiusPanel` | 22 dp | dialogs, toggle and select rows |
 | `RadiusPill` | full (50 %) | buttons, tabs, filter pills, toasts, small pills |
 | `RadiusBadge` | 6 dp | badges (LIVE, 4K, NEW, ARCHIVE, DEMO) |
 
@@ -96,13 +95,13 @@ Rules:
 
 ## 3. Focus and motion
 
-**Key look (redesign, T-385, T-386; since T-394 also on phone and tablet, see 4.8).** Pages that set `LocalKeyLook` (movie and series page, home, Movies, Series, Categories, the title list, Favorites, My list, History, Live TV, Sports Hub, Archive, Search, Discover, Downloads, person page, TV guide, first setup with content choice, and Settings; sidebar and header on every page) follow the maintainer's newer choice instead of the white focus below: the focused element is filled with `KeyFocusFill` (the accent, dark enough for white text) and its text stays light; the main action keeps the accent and gets a white ring; keys have 9 dp corners (`DS.RadiusKey`) and a darker lower edge; the focused element may have a shadow (`Modifier.keyClip`, off with "Motion: Off" and "Weak device"). Pictures keep the white frame. Secondary buttons show only the icon, the label appears below on focus. All other pages still follow the table.
+**Key look (redesign, T-385 to T-395).** Every page, window and menu on TV, phone and tablet has it; there is no switch and no second look any more. It is the maintainer's newer choice and replaces the white focus of the older sections below: the focused element is filled with `KeyFocusFill` (the accent, dark enough for white text) and its text stays light; the main action keeps the accent and gets a white ring; keys have 9 dp corners (`DS.RadiusKey`) and a darker lower edge; the focused element may have a shadow (`Modifier.keyClip`, off with "Motion: Off" and "Weak device"). Pictures keep the white frame. Secondary buttons show only the icon, the label appears below on focus.
 
-Parts of the key look (all in `KeyLook.kt` unless named). A page moves with `KeyLookScope { … }`; the parts read the switch themselves.
+Parts of the key look (all in `KeyLook.kt` unless named). A new page gets it by using these parts.
 
 | Part | Rule | Code |
 |---|---|---|
-| Buttons, chips, filters | solid `Surf2` with the darker edge; chosen = accent line and accent text; main action = accent | `controlColors`, `FilterPill`, `FilterTile`, `PillButton`, `SmallPill`, `FocusButton` |
+| Buttons, chips, filters | solid `Surf2` with the darker edge; chosen = accent line and accent text; main action = accent | `keyButtonColors`, `FilterPill`, `FilterTile`, `PillButton`, `SmallPill`, `FocusButton` |
 | Tiles and rows that are a surface | solid `Surf`, no line, focus fills the whole surface | `keySurface`, `Modifier.keyClip` |
 | Groups of small buttons | one glass capsule (header icons, tabs, "Show all") | `Modifier.keyGlass` |
 | Categories | plain text; chosen = accent and bold | `keyCategoryInk` |
@@ -131,8 +130,8 @@ These rules apply to every focusable element.
 
 | Rule | Decided | Today in code |
 |---|---|---|
-| Focus colour | White everywhere (buttons, rows, tabs, cards, sidebar) | white on buttons, accent highlight on rows and cards |
-| Focus on buttons, rows, tabs | White fill, dark ink | mixed |
+| Focus colour | Deep accent fill (`KeyFocusFill`) with light text for everything that is a surface; white frame or ring for pictures, input fields and the main action | the same |
+| Focus on buttons, rows, tabs | Deep accent fill, light text (`focusColors`, `keyButtonColors`) | the same |
 | Focus on pictures (poster, live tile, episode) | 4 dp white border | 3 dp highlight border + shadow |
 | Focus on input fields | White ring with a small gap around the field | highlight border |
 | Scale | 1.04 | 1.07 |
@@ -149,18 +148,17 @@ These rules apply to every focusable element.
 
 | Component | Rest | Focus |
 |---|---|---|
-| Primary button (e.g. "Play") | Pill, glass fill with 1 dp line | white fill, dark ink |
-| Secondary button (Trailer, My list, small pills) | Pill, glass fill with 1 dp line | white fill, dark ink |
-| Tabs in the header | Pill, glass; the active tab has a dot in front | white fill |
-| Round header buttons | icon only, no surface | white fill |
-| Toggle row (settings) | 22 dp, surface | white fill, dark ink, scale 1.04 |
-| Select row (settings) | 6 dp, plain surface | white fill |
-| Input field | 12 dp, line only | white ring with gap |
-| Dangerous action (delete, reset) | red outline and red text (error colour) | white fill, red ink |
-| Multiple choice | eye icon: visible / hidden | white fill |
-| Colour choice (swatches) | small app preview per colour | 4 dp white border |
-| PIN entry | dots plus a number pad of pills | white fill on the key |
-| Filter | dropdown pills ("Genre: Thriller ▾") | white fill |
+| Main action (e.g. "Play") | solid key in the accent colour, 9 dp, icon and text | keeps the accent, white ring |
+| Other buttons (Trailer, My list, small buttons) | solid key `Surf2`, icon only on TV, icon and text on touch | deep accent fill, light text, name below |
+| Tabs in the header | text and icon in one glass bar | deep accent fill |
+| Header icons | icon in the glass capsule, no surface of its own | deep accent fill |
+| Setting rows (switch, selection) | solid `Surf`, 9 dp, value in the accent colour | deep accent fill |
+| Input field | sunken (`KeyWell`), 9 dp | white ring with gap |
+| Dangerous action (delete, reset) | red text | deep accent fill |
+| Multiple choice | eye icon or check box | deep accent fill |
+| Colour choice (swatches) | round swatch, the app shows the colour | white ring |
+| PIN entry | dots plus a number pad of keys | deep accent fill on the key |
+| Filter | keys that open a menu ("Genre: Thriller"); active = accent line and text | deep accent fill |
 
 ### 4.2 Cards and rows
 
@@ -168,8 +166,8 @@ These rules apply to every focusable element.
 |---|---|
 | Poster card | 6 dp, 2:3, **no title under the poster** (the title shows in the banner above the row) |
 | Continue watching | poster 2:3 like every other row (as today) |
-| Live tile | 6 dp, white focus border, progress of the current show |
-| Progress | 3 dp hairline at the bottom edge, no track |
+| Live tile | 9 dp, solid; focus fills the tile; progress of the current show |
+| Progress | 3 dp hairline at the bottom edge of a picture; 5 dp bar with a track on a surface (`KeyProgress`) |
 | Marks on posters | icons only, in a small dark circle |
 | New episodes | outline badge "NEW" in accent |
 | Locked content | blurred picture with a lock |
@@ -178,7 +176,7 @@ These rules apply to every focusable element.
 | Seasons | round numbers only |
 | Cast | round photos, name below |
 | Rating | inside the meta text, with a divider (no badge); IMDb as text "IMDb 7.4" (T-214) |
-| Badges | 6 dp, outline only |
+| Badges | light label with dark ink on pictures (`KeySign`), outline without a surface |
 | Edge of a row with more content | small arrow at the edge |
 
 ### 4.3 Text blocks

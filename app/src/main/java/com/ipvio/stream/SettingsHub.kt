@@ -368,18 +368,17 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
 private fun SettingsCard(cat: Cat, idx: Int, modifier: Modifier, danger: Boolean = false, compact: Boolean = false, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val s by animateFloatAsState(if (f) focusScale(1.04f) else 1f, focusTween(), label = "sc")
-    val shape = RoundedCornerShape(if (LocalKeyLook.current) DS.RadiusKey else DS.RadiusCard)
+    val shape = RoundedCornerShape(DS.RadiusKey)
     // Key look (T-388): solid tile, focus = the deep accent colour with light text
-    val key = LocalKeyLook.current
     val focus = focusColors()
     val ink = if (f) focus.text else Color.White
     // T-394: on a phone the tiles are narrow for the readable text size, so the name may take a second line
     val small = currentSizeClass() == SizeClass.PHONE
     // Polish: a destructive tile keeps the red outline at rest (as the confirm buttons), so it is not taken for a normal setting
     Row(
-        modifier.height(maxOf(dpx(84), if (small) 80.dp else 0.dp)).focusZoom { s }.then(if (key) Modifier.keyClip(shape) { f } else Modifier.clip(shape))
-            .background(if (key) keySurface(f) else if (f) DS.FocusFill else DS.Overlay1)
-            .border(if (f && !key) DS.PictureFocusBorder else DS.Line, if (f) focus.line else if (danger) DS.Error else if (key) Color.Transparent else DS.GlassLine, shape)
+        modifier.height(maxOf(dpx(84), if (small) 80.dp else 0.dp)).focusZoom { s }.keyClip(shape) { f }
+            .background(keySurface(f))
+            .border(DS.Line, if (f) focus.line else if (danger) DS.Error else Color.Transparent, shape)
             .onFocusChanged { f = it.isFocused }
             .trackFocus()
             .clickable(onClick = onClick)
@@ -402,14 +401,13 @@ private fun SettingsCard(cat: Cat, idx: Int, modifier: Modifier, danger: Boolean
 @Composable
 private fun SettingsBack(modifier: Modifier, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val key = LocalKeyLook.current
     val focus = focusColors()
-    val shape = if (key) RoundedCornerShape(DS.RadiusKey) else CircleShape
+    val shape = RoundedCornerShape(DS.RadiusKey)
     Box(
         modifier.size(touchHeight(dpx(52))).clip(shape)
-            .background(if (f) focus.bg else if (key) Surf2 else Tok.Glass)
-            .then(if (key) Modifier.keyEdge() else Modifier)
-            .border(DS.Line, if (f) focus.line else if (key) Color.Transparent else DS.GlassLine, shape)
+            .background(if (f) focus.bg else Surf2)
+            .keyEdge()
+            .border(DS.Line, if (f) focus.line else Color.Transparent, shape)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
@@ -447,17 +445,16 @@ internal fun SectionTitle(text: String) {
 internal fun ChoiceChip(label: String, selected: Boolean, dots: List<Color> = emptyList(), modifier: Modifier = Modifier, onFocus: ((Boolean) -> Unit)? = null, check: Boolean = true, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val sc by animateFloatAsState(if (f) focusScale(1.05f) else 1f, focusTween(), label = "chip")
-    val key = LocalKeyLook.current
     val focus = focusColors()
-    val shape = RoundedCornerShape(if (key) DS.RadiusKey else DS.RadiusField)   // B-132: chips are rectangles
+    val shape = RoundedCornerShape(DS.RadiusKey)   // B-132: chips are rectangles
     // Focus like all buttons. Selected (without focus): lighter surface, light border and check mark; key look: accent line and text.
     val chosen = selected && check
     Row(
         // Polish: 48 dp touch height (Android minimum), was 46 dp
         modifier.focusZoom { sc }.height(touchHeight(48.dp)).clip(shape)
-            .background(if (f) focus.bg else if (key) Surf2 else if (selected) DS.Overlay3 else Surf)
-            .then(if (key) Modifier.keyEdge() else Modifier)
-            .border(if (key) DS.Line else DS.Border, if (f) focus.line else if (key) (if (selected) AccentMark else Color.Transparent) else if (selected) Color.White.copy(alpha = 0.6f) else DS.Hairline, shape)
+            .background(if (f) focus.bg else Surf2)
+            .keyEdge()
+            .border(DS.Line, if (f) focus.line else if (selected) AccentMark else Color.Transparent, shape)
             .onFocusChanged { if (f != it.isFocused) { f = it.isFocused; onFocus?.invoke(it.isFocused) } }
             .clickable(onClick = onClick)
             .padding(horizontal = 18.dp),
@@ -465,7 +462,7 @@ internal fun ChoiceChip(label: String, selected: Boolean, dots: List<Color> = em
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         dots.forEach { Box(Modifier.size(18.dp).clip(CircleShape).background(it).border(1.dp, if (f) focus.text.copy(alpha = .3f) else DS.Overlay3, CircleShape)) }
-        Text(label, color = if (f) focus.text else if (key && selected) Accent2 else Color.White, fontSize = DS.TextBody, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+        Text(label, color = if (f) focus.text else if (selected) Accent2 else Color.White, fontSize = DS.TextBody, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
         if (chosen) AppIcon(AIcon.Check, if (f) focus.text else Accent2, size = 18.dp)
     }
 }
@@ -474,15 +471,14 @@ internal fun ChoiceChip(label: String, selected: Boolean, dots: List<Color> = em
 @Composable
 internal fun ToggleRow(title: String, desc: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val key = LocalKeyLook.current
     val focus = focusColors()
-    val shape = RoundedCornerShape(if (key) DS.RadiusKey else DS.RadiusField)   // B-132: switch rows are rectangles
+    val shape = RoundedCornerShape(DS.RadiusKey)   // B-132: switch rows are rectangles
     // T-123 (DESIGN.md 4): focus = filled row, white with dark ink or the deep accent colour with light text (key look)
     val bgC by animateColorAsState(if (f) focus.bg else Surf, focusTween(), label = "toggleBg")
     Row(
         Modifier.fillMaxWidth().widthIn(max = 760.dp).clip(shape)
             .background(bgC)
-            .border(DS.Line, if (f) focus.line else if (key) Color.Transparent else DS.Hairline, shape)
+            .border(DS.Line, if (f) focus.line else Color.Transparent, shape)
             .onFocusChanged { f = it.isFocused }
             .clickable { onChange(!checked) }
             .heightIn(min = touchMin())
@@ -491,14 +487,9 @@ internal fun ToggleRow(title: String, desc: String?, checked: Boolean, onChange:
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(title, color = if (f) focus.text else Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-            if (desc != null) Text(desc, color = if (f) focus.text.copy(alpha = if (key) 0.9f else 0.7f) else Muted, fontSize = 15.sp, lineHeight = 17.sp)
+            if (desc != null) Text(desc, color = if (f) focus.text.copy(alpha = 0.9f) else Muted, fontSize = 15.sp, lineHeight = 17.sp)
         }
-        if (key) QuickSwitchMark(checked, f) else Box(
-            Modifier.width(54.dp).height(30.dp).clip(RoundedCornerShape(DS.RadiusPillPercent))
-                .background(if (checked) Accent1 else if (f) DS.FocusInk.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.27f)).padding(3.dp)
-        ) {
-            Box(Modifier.align(if (checked) Alignment.CenterEnd else Alignment.CenterStart).size(24.dp).clip(CircleShape).background(Color.White))
-        }
+        QuickSwitchMark(checked, f)
         Text(if (checked) "An" else "Aus", color = if (f) focus.text else if (checked) Accent2 else Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(30.dp))
     }
 }
@@ -525,15 +516,14 @@ private fun appVersion(ctx: Context): String =
 internal fun SelectRow(label: String, value: String, options: List<String>, selected: Int, active: Boolean = false, onPick: (Int) -> Unit) {
     var f by remember { mutableStateOf(false) }
     var open by remember { mutableStateOf(false) }
-    val key = LocalKeyLook.current
     val focus = focusColors()
-    val shape = RoundedCornerShape(if (key) DS.RadiusKey else DS.RadiusField)   // B-132: select rows are rectangles
+    val shape = RoundedCornerShape(DS.RadiusKey)   // B-132: select rows are rectangles
     val bgC by animateColorAsState(if (f) focus.bg else Surf, focusTween(), label = "selectBg")
     Box {
         Row(
             Modifier.fillMaxWidth().widthIn(max = 760.dp).clip(shape)
                 .background(bgC)
-                .border(DS.Line, if (f) focus.line else if (key) Color.Transparent else DS.Hairline, shape)
+                .border(DS.Line, if (f) focus.line else Color.Transparent, shape)
                 .onFocusChanged { f = it.isFocused }
                 .clickable { open = true }
                 .heightIn(min = touchMin())
@@ -541,7 +531,7 @@ internal fun SelectRow(label: String, value: String, options: List<String>, sele
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(label, color = if (f) focus.text else Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1)
-            Text(value, color = if (f) focus.text else if (active || key) Accent2 else DS.TextSoft, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 380.dp))
+            Text(value, color = if (f) focus.text else Accent2, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 380.dp))
             AppIcon(AIcon.Caret, if (f) focus.text else Muted, size = 18.dp)
         }
         if (open) OptionPopup(options, selected, { open = false }) { onPick(it); open = false }

@@ -42,20 +42,19 @@ internal val LocalInWindow = compositionLocalOf { false }
 /**
  * T-391: every dialog of the app. A dialog is a window of its own and starts with the density and the text direction of the system: without
  * this it ignores the display size and the text size of the app and is not mirrored in Arabic and Hebrew. Do not call `Dialog` directly.
- * [keyLook] = null keeps the look of the page that opens it. [dim] is the darkening of the page behind (null = the system's value).
+ * [dim] is the darkening of the page behind (null = the system's value).
  */
 @Composable
 internal fun AppDialog(
     onDismissRequest: () -> Unit, properties: DialogProperties = DialogProperties(usePlatformDefaultWidth = false),
-    keyLook: Boolean? = true, dim: Float? = null, content: @Composable () -> Unit
+    dim: Float? = null, content: @Composable () -> Unit
 ) {
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
-    val look = keyLook ?: LocalKeyLook.current
     Dialog(onDismissRequest = onDismissRequest, properties = properties) {
         if (dim != null) (LocalView.current.parent as? DialogWindowProvider)?.window?.setDimAmount(dim)
         CompositionLocalProvider(
-            LocalDensity provides density, LocalLayoutDirection provides direction, LocalKeyLook provides look, LocalInWindow provides true, content = content
+            LocalDensity provides density, LocalLayoutDirection provides direction, LocalInWindow provides true, content = content
         )
     }
 }
@@ -67,7 +66,7 @@ internal fun AppPopup(position: PopupPositionProvider, onDismissRequest: () -> U
     val direction = LocalLayoutDirection.current
     Popup(popupPositionProvider = position, onDismissRequest = onDismissRequest, properties = PopupProperties(focusable = true)) {
         CompositionLocalProvider(
-            LocalDensity provides density, LocalLayoutDirection provides direction, LocalKeyLook provides true, LocalInWindow provides true, content = content
+            LocalDensity provides density, LocalLayoutDirection provides direction, LocalInWindow provides true, content = content
         )
     }
 }

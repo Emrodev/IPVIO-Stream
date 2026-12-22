@@ -145,31 +145,29 @@ internal fun HubPageFrame(
     val frame: @Composable (@Composable () -> Unit) -> Unit = { page ->
         // T-394: next to the list the page is part of the hub, not a window
         if (pane != null) { androidx.activity.compose.BackHandler { pane.close() }; page() }
-        else AppDialog(onBack, keyLook = null) { page() }
+        else AppDialog(onBack) { page() }
     }
     frame {
         run {
-            KeyLookScope {
-                val backReq = remember { FocusRequester() }
-                LaunchedEffect(Unit) {
-                    delay(60)
-                    if (!focusSoon(400) { runCatching { first.requestFocus() }.getOrDefault(false) }) runCatching { backReq.requestFocus() }
-                }
-                Column(
-                    (if (pane != null) Modifier.fillMaxSize().padding(top = 6.dp, end = 20.dp, bottom = 12.dp).clip(RoundedCornerShape(DS.RadiusKey)).background(Tok.Card).padding(horizontal = 18.dp)
-                    else Modifier.fillMaxSize().background(Bg).padding(horizontal = DS.PageX)).padding(top = if (isTouch()) 12.dp else DS.PageY),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        if (pane != null) HubIconKey(AIcon.Close, "Schließen", false, pane.close) else HubBack(backReq, onBack)
-                        if (heading) Column(Modifier.weight(1f)) {
-                            Text(title, color = Tok.TextHi, fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, raw = rawTitle)
-                            if (sub.isNotBlank()) Text(raw = true, text = sub, color = Tok.TextLow, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                        end?.invoke(this)
+            val backReq = remember { FocusRequester() }
+            LaunchedEffect(Unit) {
+                delay(60)
+                if (!focusSoon(400) { runCatching { first.requestFocus() }.getOrDefault(false) }) runCatching { backReq.requestFocus() }
+            }
+            Column(
+                (if (pane != null) Modifier.fillMaxSize().padding(top = 6.dp, end = 20.dp, bottom = 12.dp).clip(RoundedCornerShape(DS.RadiusKey)).background(Tok.Card).padding(horizontal = 18.dp)
+                else Modifier.fillMaxSize().background(Bg).padding(horizontal = DS.PageX)).padding(top = if (isTouch()) 12.dp else DS.PageY),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    if (pane != null) HubIconKey(AIcon.Close, "Schließen", false, pane.close) else HubBack(backReq, onBack)
+                    if (heading) Column(Modifier.weight(1f)) {
+                        Text(title, color = Tok.TextHi, fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, raw = rawTitle)
+                        if (sub.isNotBlank()) Text(raw = true, text = sub, color = Tok.TextLow, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    content()
+                    end?.invoke(this)
                 }
+                content()
             }
         }
     }

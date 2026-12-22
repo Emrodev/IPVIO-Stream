@@ -150,7 +150,7 @@ fun SeasonDownloadButton(item: Item, eps: List<Episode>, urlOf: (Episode) -> Str
 fun EpisodePickButton(item: Item, eps: List<Episode>, urlOf: (Episode) -> String, h: Int) {
     val ctx = LocalContext.current
     var open by remember { mutableStateOf(false) }
-    HeroButton("Folgen wählen", if (LocalKeyLook.current) AIcon.Lists else AIcon.Download, false, Modifier, h) { open = true }
+    HeroButton("Folgen wählen", AIcon.Lists, false, Modifier, h) { open = true }
     if (open) EpisodePickDialog(ctx, item, eps, urlOf) { open = false }
 }
 
@@ -442,7 +442,7 @@ fun DownloadsTab(tab: Int, onTab: (Int) -> Unit, onPlay: (DownloadStore.Entry) -
     val ctx = LocalContext.current
     val sideFocus = remember { FocusRequester() }
     // The sidebar padding goes on the content only; on the box it would also push the sidebar to the right.
-    KeyLookScope { Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize()) {
         Column(
             Modifier.fillMaxSize().sidebarPad().padding(start = 48.dp, end = DS.PageX, top = 28.dp).returnLevel().verticalScroll(rememberScrollState()),   // T-228
             verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -451,7 +451,7 @@ fun DownloadsTab(tab: Int, onTab: (Int) -> Unit, onPlay: (DownloadStore.Entry) -
             DownloadList(ctx, onPlay, onFind = { onTab(1) })
         }
         Sidebar(tab, onTab, Modifier.align(SidebarPrefs.align()), sideFocus) { }
-    } }
+    }
 }
 
 /** Media3 download states (Java constants of androidx.media3.exoplayer.offline.Download). */

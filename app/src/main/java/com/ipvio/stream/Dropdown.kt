@@ -41,21 +41,20 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 fun FilterPill(text: String, active: Boolean, modifier: Modifier = Modifier, icon: FIcon? = null, caret: Boolean = false, aicon: AIcon? = null, raw: Boolean = false, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val s by animateFloatAsState(if (f) focusScale(1.06f) else 1f, label = "fp")
-    val key = LocalKeyLook.current
-    val shape = RoundedCornerShape(if (key) DS.RadiusKey else DS.RadiusField)   // B-132: filter pills are rectangles
+    val shape = RoundedCornerShape(DS.RadiusKey)   // B-132: filter pills are rectangles
     val focus = focusColors()
     // Consistent with the buttons of the detail page (round 15): slightly transparent with a fine border, selection filled light
     val c = ButtonColors(
-        if (f) focus.bg else if (key) Surf2 else if (active) Color.White.copy(alpha = 0.3f) else DS.Overlay3,
-        if (f) focus.text else if (key && active) Accent2 else Color.White
+        if (f) focus.bg else Surf2,
+        if (f) focus.text else if (active) Accent2 else Color.White
     )
     Box(
         modifier.focusZoom { s }
             .height(touchHeight(dpx(42)))   // T-224a: 48 real dp on touch
             .clip(shape)
             .background(c.bg)
-            .then(if (key) Modifier.keyEdge() else Modifier)
-            .border(1.dp, if (f) focus.line else if (key) (if (active) AccentMark else Color.Transparent) else if (active) Color.White.copy(alpha = 0.7f) else DS.Overlay4, shape)
+            .keyEdge()
+            .border(1.dp, if (f) focus.line else if (active) AccentMark else Color.Transparent, shape)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
             .padding(horizontal = dpx(18)),
@@ -78,17 +77,16 @@ fun FilterPill(text: String, active: Boolean, modifier: Modifier = Modifier, ico
 fun FilterTile(value: String, label: String?, active: Boolean, modifier: Modifier = Modifier, icon: FIcon? = null, caret: Boolean = false, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val s by animateFloatAsState(if (f) focusScale(1.05f) else 1f, label = "ft")
-    val key = LocalKeyLook.current
     val focus = focusColors()
-    val shape = RoundedCornerShape(if (key) DS.RadiusKey else DS.RadiusField)   // B-132: filter tiles are rectangles
-    val ink = if (f) focus.text else if (key && active) Accent2 else Color.White
+    val shape = RoundedCornerShape(DS.RadiusKey)   // B-132: filter tiles are rectangles
+    val ink = if (f) focus.text else if (active) Accent2 else Color.White
     Row(
         modifier.focusZoom { s }
             .widthIn(min = dpx(150)).height(touchHeight(dpx(54)))   // T-224a
             .clip(shape)
-            .background(if (f) focus.bg else if (key) Surf2 else if (active) Color.White.copy(alpha = 0.3f) else DS.Overlay2)
-            .then(if (key) Modifier.keyEdge() else Modifier)
-            .border(1.dp, if (f) focus.line else if (key) (if (active) AccentMark else Color.Transparent) else if (active) Color.White.copy(alpha = 0.7f) else DS.Overlay3, shape)
+            .background(if (f) focus.bg else Surf2)
+            .keyEdge()
+            .border(1.dp, if (f) focus.line else if (active) AccentMark else Color.Transparent, shape)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
             .padding(horizontal = dpx(14)),
@@ -119,14 +117,13 @@ fun DropdownTile(
 @Composable
 fun ActiveChip(text: String, close: Boolean = true, modifier: Modifier = Modifier, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val key = LocalKeyLook.current
     val focus = focusColors()
-    val shape = RoundedCornerShape(if (key) DS.RadiusKey else DS.RadiusS)
+    val shape = RoundedCornerShape(DS.RadiusKey)
     val ink = if (f) focus.text else Color.White
     Row(
         modifier.height(touchHeight(dpx(32))).clip(shape)   // T-224a
-            .background(if (f) focus.bg else if (key) Surf2 else DS.Overlay2)
-            .border(1.dp, if (f) focus.line else if (key) Color.Transparent else DS.Overlay3, shape)
+            .background(if (f) focus.bg else Surf2)
+            .border(1.dp, if (f) focus.line else Color.Transparent, shape)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
             .padding(horizontal = dpx(12)),
@@ -217,7 +214,7 @@ fun OptionRow(text: String, selected: Boolean, modifier: Modifier = Modifier, ic
 fun StepButton(plus: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val sc by animateFloatAsState(if (f) focusScale(1.1f) else 1f, label = "step")
-    val colors = controlColors(f, primary = false)
+    val colors = keyButtonColors(f, primary = false)
     Box(
         modifier.size(touchHeight(38.dp)).focusZoom { sc }   // T-224a
             .clip(CircleShape)

@@ -46,7 +46,7 @@ fun DiscoverIntro(first: Modifier = Modifier, onAnswer: (I.Answer) -> Unit) {
             Modifier.padding(top = dpx(18)),
             horizontalArrangement = Arrangement.spacedBy(dpx(14), Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(dpx(12))
         ) {
-            PillButton(I.label(I.Answer.TURN_ON), first, light = LocalKeyLook.current, icon = AIcon.Sparkle) { onAnswer(I.Answer.TURN_ON) }
+            PillButton(I.label(I.Answer.TURN_ON), first, light = true, icon = AIcon.Sparkle) { onAnswer(I.Answer.TURN_ON) }
             PillButton(I.label(I.Answer.CUSTOMIZE), icon = AIcon.Gear) { onAnswer(I.Answer.CUSTOMIZE) }
             PillButton(I.label(I.Answer.SKIP)) { onAnswer(I.Answer.SKIP) }
         }
@@ -72,9 +72,7 @@ fun DiscoverSetupStep(onDone: (I.Answer) -> Unit) {
     BackHandler { answer(I.BACK) }
     LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(150)) { runCatching { first.requestFocus() }.getOrDefault(false) } }
     // T-392: key look, "Turn on" is the main action; the page scrolls on a low phone screen
-    CompositionLocalProvider(LocalKeyLook provides true) {
-        Box(Modifier.fillMaxSize().setupPage().padding(horizontal = DS.PageX, vertical = if (isTouch()) dpx(8) else DS.PageY), contentAlignment = Alignment.Center) {
-            Box(Modifier.verticalScroll(rememberScrollState()).padding(dpx(12))) { DiscoverIntro(Modifier.focusRequester(first), answer) }
-        }
+    Box(Modifier.fillMaxSize().setupPage().padding(horizontal = DS.PageX, vertical = if (isTouch()) dpx(8) else DS.PageY), contentAlignment = Alignment.Center) {
+        Box(Modifier.verticalScroll(rememberScrollState()).padding(dpx(12))) { DiscoverIntro(Modifier.focusRequester(first), answer) }
     }
 }

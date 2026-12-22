@@ -225,7 +225,7 @@ val SideStart: androidx.compose.ui.unit.Dp get() = if (SidebarPrefs.pos == Sideb
 /** Redesign: the bar is the same on every page, so it has the key look also on pages that have not moved yet. */
 @Composable
 fun Sidebar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activeFocus: FocusRequester, onFocusIn: (Boolean) -> Unit) =
-    KeyLookScope { SidebarBar(tab, onTab, modifier, activeFocus, onFocusIn) }
+    SidebarBar(tab, onTab, modifier, activeFocus, onFocusIn)
 
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable

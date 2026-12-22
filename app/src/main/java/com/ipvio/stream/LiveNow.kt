@@ -127,9 +127,7 @@ fun LiveNowPanel(ch: Item?, modifier: Modifier = Modifier, compact: Boolean = fa
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(16))) {
                     Text(raw = true, text = hhmm(nowE.start), color = Muted, fontSize = spx(17))
                     // T-114 (DESIGN.md 4.2): 3 dp line, no track
-                    if (LocalKeyLook.current) KeyProgress(frac, false, Modifier.weight(1f)) else Box(Modifier.weight(1f).height(DS.ProgressHeight)) {
-                        Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(AccentMark))
-                    }
+                    KeyProgress(frac, false, Modifier.weight(1f))
                     Text(raw = true, text = hhmm(nowE.end), color = Muted, fontSize = spx(17))
                 }
             }
@@ -137,8 +135,7 @@ fun LiveNowPanel(ch: Item?, modifier: Modifier = Modifier, compact: Boolean = fa
                 next.forEachIndexed { i, e ->
                     Column(
                         Modifier.weight(1f).then(
-                            if (LocalKeyLook.current) Modifier.clip(RoundedCornerShape(DS.RadiusKey)).background(Surf)
-                            else Modifier.clip(RoundedCornerShape(DS.RadiusPanel)).background(DS.Overlay1).border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel))
+                            Modifier.clip(RoundedCornerShape(DS.RadiusKey)).background(Surf)
                         ).padding(dpx(18)),
                         verticalArrangement = Arrangement.spacedBy(dpx(6))
                     ) {
@@ -156,24 +153,5 @@ fun LiveNowPanel(ch: Item?, modifier: Modifier = Modifier, compact: Boolean = fa
 /** "LIVE" with a pulsing dot (calm without animations). T-114 (DESIGN.md 4.2): outline badge in the live red instead of a red block. */
 @Composable
 fun LiveBadge() {
-    if (LocalKeyLook.current) { KeySign("LIVE", fill = DS.SignLive, ink = Color.White); return }   // key look: still, nothing redraws
-    // The dot pulses in small steps (10 per second) instead of on every frame. The continuous animation made the whole
-    // Live TV screen redraw 60 times per second, also while the channel list scrolls (expensive on Fire TV sticks).
-    var a by remember { mutableFloatStateOf(1f) }
-    if (Look.motion != 0) LaunchedEffect(Unit) {
-        var i = 0
-        while (true) {
-            kotlinx.coroutines.delay(100)
-            i = (i + 1) % 16
-            a = 1f - 0.7f * (if (i <= 8) i / 8f else (16 - i) / 8f)
-        }
-    }
-    Row(
-        Modifier.clip(RoundedCornerShape(DS.RadiusBadge)).background(DS.Scrim).border(DS.Line, DS.LiveRed.copy(alpha = 0.6f), RoundedCornerShape(DS.RadiusBadge))
-            .padding(horizontal = dpx(12), vertical = dpx(4)),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(8))
-    ) {
-        Box(Modifier.size(dpx(9)).graphicsLayer { alpha = if (Look.motion == 0) 1f else a }.clip(RoundedCornerShape(DS.RadiusPillPercent)).background(DS.LiveRed))
-        Text(raw = true, text = "LIVE", color = DS.LiveRed, fontSize = spx(15), fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
-    }
+    KeySign("LIVE", fill = DS.SignLive, ink = Color.White)   // still, nothing redraws
 }

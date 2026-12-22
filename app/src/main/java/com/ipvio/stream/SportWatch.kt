@@ -372,7 +372,7 @@ internal fun ChannelPicker(g: SportData.Game, live: List<Item>, onClose: () -> U
     val pool: List<Item>? = (ListWorkLogic.forInput(poolFor, live) ?: SportWatch.readySportChannels(live))?.ifEmpty { live }
     val first = remember { FocusRequester() }
     LaunchedEffect(pool != null) { focusSoon(400) { runCatching { first.requestFocus() }.getOrDefault(false) } }
-    AppDialog(onClose, keyLook = null) {
+    AppDialog(onClose) {
         run {
             val shape = RoundedCornerShape(DS.RadiusCapsule)
             Column(

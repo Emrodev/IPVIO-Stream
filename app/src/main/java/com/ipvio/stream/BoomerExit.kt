@@ -85,7 +85,7 @@ internal fun BoomerExit(step: BoomerExitLogic.Step, g: BoomerLogic.Grid, go: (Bo
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(56.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(24.dp)) {
                         // The shared PIN pad, drawn larger for this page
                         val d = LocalDensity.current
-                        CompositionLocalProvider(LocalDensity provides Density(d.density * PAD_SCALE, d.fontScale), LocalKeyLook provides true) {
+                        CompositionLocalProvider(LocalDensity provides Density(d.density * PAD_SCALE, d.fontScale)) {
                             PinPad(
                                 "Einfachen Modus beenden", "Gib die PIN ein.", err,
                                 { if (Parental.verify(ctx, it)) go(BoomerExitLogic.Step.LEFT) else err = Parental.pinError() },

@@ -236,7 +236,7 @@ fun AddPlaylistScreen(onDone: (openSimpleMode: Boolean) -> Unit) {
 
     // T-140, T-224c: the screen is never drawn smaller than the design (before: x0.85 to x0.92). T-392: one layout for TV, tablet and phone.
     // The screen scrolls without animation (the app-wide soft scrolling made this screen trail behind the cursor).
-    CompositionLocalProvider(LocalKeyLook provides true, androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides InstantSpec) {
+    CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides InstantSpec) {
         Box(
             Modifier.fillMaxSize().setupPage().aboveKeyboard()
                 .padding(horizontal = if (compact) 12.dp else if (tv) DS.PageX else 28.dp, vertical = if (compact) 6.dp else if (tv) DS.PageY else 12.dp),

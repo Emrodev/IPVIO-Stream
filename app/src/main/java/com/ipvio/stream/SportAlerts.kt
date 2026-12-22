@@ -302,10 +302,10 @@ fun ScoreOverlayDialog(onClose: () -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     SportAlerts.init(ctx)
     androidx.compose.runtime.DisposableEffect(Unit) { SportAlerts.preview = true; onDispose { SportAlerts.preview = false } }
-    AppDialog(onClose, keyLook = null, dim = 0.25f) {
+    AppDialog(onClose, dim = 0.25f) {
         val first = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
         androidx.compose.runtime.LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(120)) { runCatching { first.requestFocus() }.getOrDefault(false) } }   // T-230 (C2): as soon as it can take the focus
-        KeyLookScope { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             val shape = RoundedCornerShape(DS.RadiusCapsule)
             Column(
                 Modifier.widthIn(max = 760.dp).clip(shape).background(KeyWell).border(DS.Line, DS.GlassLine, shape)
@@ -335,7 +335,7 @@ fun ScoreOverlayDialog(onClose: () -> Unit) {
                     FilterPill("Schließen", false) { onClose() }
                 }
             }
-        } }
+        }
     }
 }
 

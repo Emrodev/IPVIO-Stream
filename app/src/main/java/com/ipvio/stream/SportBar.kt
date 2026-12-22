@@ -180,7 +180,7 @@ internal fun HubFilterButton(filter: HubFilter) {
         filter.sport?.let { Lang.tr(SportData.sportLabel(it)) }, filter.favOnly, Lang.tr("Alle Sportarten"), Lang.tr("Nur Favoriten"), Lang.tr("Favoriten"))
     Box {
         HubChip(label, null, filter.active, Modifier.widthIn(max = 230.dp), icon = FIcon.Genre, caret = true, height = 34.dp) { open = true }
-        if (open) KeyLookScope {
+        if (open) {
             val names = listOf(Lang.tr("Nur Favoriten") + ": " + Lang.tr(if (filter.favOnly) "An" else "Aus"), Lang.tr("Alle Sportarten")) +
                 sports.map { s -> Lang.tr(s.label) + (SportFilterLogic.chipCount(filter.counts[s.key] ?: 0)?.let { "  ·  $it" } ?: "") }
             val icons = listOf(if (filter.favOnly) AIcon.Star else AIcon.StarOutline) + List(sports.size + 1) { null }
@@ -219,7 +219,7 @@ internal fun HubDropdown(
     var open by remember { mutableStateOf(false) }
     Box(modifier) {
         HubChip(if (label.isBlank()) value else Lang.tr(label) + ": " + value, null, active, caret = true, height = height) { open = true }
-        if (open) KeyLookScope { OptionPopup(options, selected, { open = false }) { onPick(it); open = false } }
+        if (open) OptionPopup(options, selected, { open = false }) { onPick(it); open = false }
     }
 }
 
@@ -255,7 +255,7 @@ internal fun HubDayBar(day: Int, chips: List<Int>, range: IntRange, end: (@Compo
             Box {
                 val spoken = Lang.tr("Datum")
                 HubKey({ open = true }, Modifier.size(touchHeight(48.dp)).semantics { contentDescription = spoken }, fill = Surf2, edge = true) { FilterIcon(FIcon.Year, hubHi(), 21.dp) }
-                if (open) KeyLookScope {
+                if (open) {
                     val all = range.toList()
                     val labels = all.map { d ->
                         when (d) { -1 -> Lang.tr("Gestern") + " · "; 0 -> Lang.tr("Heute") + " · "; 1 -> Lang.tr("Morgen") + " · "; else -> "" } + dayLabel(now + d * 86_400L)

@@ -638,26 +638,24 @@ internal fun HubNewsRow(leagues: List<SportData.League>, pad: Modifier) {
     open?.let { a ->
         val first = remember { FocusRequester() }
         LaunchedEffect(Unit) { focusSoon(400) { runCatching { first.requestFocus() }.getOrDefault(false) } }
-        AppDialog({ open = null }, keyLook = null) {
-            run { KeyLookScope {
-                val shape = RoundedCornerShape(DS.RadiusCapsule)
-                Column(
-                    Modifier.padding(24.dp).widthIn(max = 620.dp).clip(shape).background(KeyWell).border(DS.Line, DS.GlassLine, shape).padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(11.dp)
-                ) {
-                    val body: @Composable ColumnScope.() -> Unit = {
-                        if (a.image != null && !DevicePerf.reduceVisuals) AsyncImage(a.image, null, Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(DS.RadiusKey)), contentScale = ContentScale.Crop)
-                        Text(raw = true, text = a.league, color = Accent2, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                        Text(raw = true, text = a.headline, color = Tok.TextHi, fontSize = 23.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
-                        if (a.text.isNotBlank()) Text(raw = true, text = a.text, color = Tok.TextMid, fontSize = 17.sp, lineHeight = 23.sp)
-                    }
-                    // T-224k (T4): on touch the text scrolls and "Close" stays below it; TV keeps the column as it was
-                    if (SportTouchLogic.newsScrolls(isTouch())) {
-                        Column(Modifier.weight(1f, fill = false).verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(11.dp)) { body() }
-                    } else body()
-                    PillButton("Schließen", Modifier.focusRequester(first)) { open = null }
+        AppDialog({ open = null }) {
+            val shape = RoundedCornerShape(DS.RadiusCapsule)
+            Column(
+                Modifier.padding(24.dp).widthIn(max = 620.dp).clip(shape).background(KeyWell).border(DS.Line, DS.GlassLine, shape).padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(11.dp)
+            ) {
+                val body: @Composable ColumnScope.() -> Unit = {
+                    if (a.image != null && !DevicePerf.reduceVisuals) AsyncImage(a.image, null, Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(DS.RadiusKey)), contentScale = ContentScale.Crop)
+                    Text(raw = true, text = a.league, color = Accent2, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(raw = true, text = a.headline, color = Tok.TextHi, fontSize = 23.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
+                    if (a.text.isNotBlank()) Text(raw = true, text = a.text, color = Tok.TextMid, fontSize = 17.sp, lineHeight = 23.sp)
                 }
-            } }
+                // T-224k (T4): on touch the text scrolls and "Close" stays below it; TV keeps the column as it was
+                if (SportTouchLogic.newsScrolls(isTouch())) {
+                    Column(Modifier.weight(1f, fill = false).verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(11.dp)) { body() }
+                } else body()
+                PillButton("Schließen", Modifier.focusRequester(first)) { open = null }
+            }
         }
     }
 }

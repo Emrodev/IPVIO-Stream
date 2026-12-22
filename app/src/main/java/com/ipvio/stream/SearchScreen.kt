@@ -379,7 +379,7 @@ fun SearchScreen(
         else -> rm.isEmpty() && rs.isEmpty() && liveCards.isEmpty() && sportCards.isEmpty()
     }
 
-    CompositionLocalProvider(LocalKeyLook provides true) { Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize()) {
         // Backdrop of the focused title; the left panel covers its part. Darkened (dim 0.5) so white text stays readable. Plain page on a weak device
         if (!DevicePerf.reduceVisuals) BillboardBackdrop(preview, Modifier.fillMaxSize(), dim = 0.5f)
         // T-394: next to each other; held upright the results stand below the input
@@ -645,7 +645,7 @@ fun SearchScreen(
             { id -> if (id == tab) scope.launch { state.scrollToItem(0) }; onTab(id) },
             Modifier.align(SidebarPrefs.align()), sideFocus
         ) { inSidebar = it }
-    } }
+    }
 }
 
 /**

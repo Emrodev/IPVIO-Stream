@@ -63,7 +63,7 @@ fun EpgPickerHost(modifier: Modifier = Modifier) {
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(100)) { runCatching { first.requestFocus() }.getOrDefault(false) } }   // T-230 (C2): as soon as it can take the focus
     // T-224e (L7): on touch the scrim closes the picker and the card swallows taps
-    Box(modifier.fillMaxSize().background(DS.Scrim).touchScrim { close() }, contentAlignment = Alignment.Center) { CompositionLocalProvider(LocalKeyLook provides true, LocalInWindow provides true) {
+    Box(modifier.fillMaxSize().background(DS.Scrim).touchScrim { close() }, contentAlignment = Alignment.Center) { CompositionLocalProvider(LocalInWindow provides true) {
         Column(
             Modifier.width(720.dp).fillMaxHeight(0.9f).touchCard().windowSurface().padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)

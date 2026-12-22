@@ -146,7 +146,7 @@ fun PlaylistLoadingOverlay() {
             // T-224c (touch): a visible "Cancel" button; it does what the second Back press does (the details stay saved)
             if (FirstStartTouchLogic.showBackButton(currentSizeClass())) {
                 Spacer(Modifier.height(16.dp))
-                CompositionLocalProvider(LocalKeyLook provides true) { FocusButton("Abbrechen") { PlaylistStore.cancel() } }
+                FocusButton("Abbrechen") { PlaylistStore.cancel() }
             }
         }
     }
@@ -157,7 +157,7 @@ fun PlaylistLoadingOverlay() {
 private fun SlowHint(onChoose: () -> Unit, onClose: () -> Unit) {
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(150)) { runCatching { first.requestFocus() }.getOrDefault(false) } }   // T-230 (C2): as soon as it can take the focus
-    CompositionLocalProvider(LocalKeyLook provides true) { Column(
+    Column(
         Modifier.fillMaxWidth().windowSurface().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -175,7 +175,7 @@ private fun SlowHint(onChoose: () -> Unit, onClose: () -> Unit) {
             ListButton("Sprachen wählen", Modifier.weight(1f).focusRequester(first), primary = true, center = true) { onChoose() }
             ListButton("Weiter warten", Modifier.weight(1f), center = true) { onClose() }
         }
-    } }
+    }
 }
 
 /**
@@ -185,11 +185,9 @@ private fun SlowHint(onChoose: () -> Unit, onClose: () -> Unit) {
 @Composable
 private fun LangPicker(ask: PlaylistStore.LangAsk) {
     var step by remember(ask) { mutableIntStateOf(0) }
-    CompositionLocalProvider(LocalKeyLook provides true) {
-        Box(Modifier.fillMaxSize().setupPage(), contentAlignment = if (step == 0) Alignment.Center else Alignment.TopCenter) {
-            if (step == 0) LangIntro(ask, onSelect = { step = 1 })
-            else LangSelect(ask, onBack = { step = 0 })
-        }
+    Box(Modifier.fillMaxSize().setupPage(), contentAlignment = if (step == 0) Alignment.Center else Alignment.TopCenter) {
+        if (step == 0) LangIntro(ask, onSelect = { step = 1 })
+        else LangSelect(ask, onBack = { step = 0 })
     }
 }
 

@@ -667,9 +667,9 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 ### B-071 Live TV with the new look (T-114)
 
-- Expected: in Live TV the focused category row and the focused channel row are white with dark text and icons (readable, no shadow). Quality marks and "+N" are outlines, the guide progress is a thin line without a track, the LIVE badge is a red outline. Behaviour is unchanged: keys, focus order, scrolling, menus.
-- Marker: `private class RowInk(val hi: Color, val mid: Color, val acc: Color, val gold: Color)` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
-- Marker: `DS.LiveRed.copy(alpha = 0.6f)` in `app/src/main/java/com/ipvio/stream/LiveNow.kt`
+- Expected: in Live TV the focused category row and the focused channel row have the deep accent fill with light text and icons (changed by B-443). Quality marks and "+N" are outlines, the guide progress is a bar with a track, the LIVE badge is a red label. Behaviour is unchanged: keys, focus order, scrolling, menus.
+- Marker: `val fill by animateColorAsState(keySurface(f), focusTween(), label = "chlKey")` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `KeySign("LIVE", fill = DS.SignLive, ink = Color.White)` in `app/src/main/java/com/ipvio/stream/LiveNow.kt`
 - Test steps: see `docs/tasks/T-114-design-stage-b-live-tv.md`.
 
 ### B-072 Home parts with the new look (T-115)
@@ -734,8 +734,8 @@ _Look superseded by B-450 to B-453 (T-391: key look); what happens on a key pres
 
 ### B-079 Home, detail, search and browse screens with the new look (T-122)
 
-- Expected: wide cards on Home, episode pictures on the detail page and sport cards in the search have the white 4 dp focus frame; the episode row has no shadow; the focused season entry is white with dark text. Behaviour unchanged.
-- Marker: `val fb = animateColorAsState(if (f && !key) DS.FocusFill else Color.Transparent, focusTween(), label = "epFb")` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Expected: wide cards on Home, episode pictures on the detail page and sport cards in the search have the white 4 dp focus frame; the focused episode row and season entry have the deep accent fill with light text (changed by B-442). Behaviour unchanged.
+- Marker: `.keyClip(shape) { f }.background(if (f) KeyFocusFill else Tok.Card)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `.drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Test steps: see `docs/tasks/T-122-design-stage-c-screens.md`.
 - Status: not device tested.
@@ -1190,7 +1190,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-134 Detail screen (movies and series): one primary action, the other actions are square buttons; names and jumps are chips; cast tabs are tabs (impeccable critique of the detail screen)
 
 - Expected: on the detail page, the primary action ("Abspielen", "Erneut abspielen", "Trailer stoppen") is a pill in the accent colour with dark text. The other actions ("Von vorn", "Meine Liste", "Favorit", "Trailer", "Extern", "Gesehen", "Staffel gesehen", "Als gesehen markieren", "Aus Zuletzt geschaut entfernen") are 12 dp square buttons with a fine outline and white text. Actor names, "Mehr lesen" and "Zu Folge springen" are square chips; "Springen" (the primary jump action) stays a pill. The cast tabs (Alle, Darsteller, Crew) are top-level tabs, and the film/series filter is a chip. The same hero buttons also appear on the home screen.
-- Marker: `// Button hierarchy (B-134)` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
+- Marker: `if (primary) KeyRole.MAIN else if (toggle) KeyRole.SWITCH else KeyRole.ACTION` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`   // shapes since T-385: 9 dp corners, see B-442
 - Marker: `// B-134: the cast tabs are top-level tabs` in `app/src/main/java/com/ipvio/stream/CastUi.kt`
 - Test steps (**not device tested**, Fire TV, tablet, phone): 1. Open a movie: "Abspielen" is the one accent pill; the other buttons are square outlined buttons. 2. Focus moves across the buttons; the focused one is white. 3. A series: "Gesehen" and "Staffel gesehen" are square; the episode list still works. 4. Cast: the tabs look like tabs, the film/series filter like chips. 5. The home screen hero: "Jetzt ansehen" is the accent pill, the other hero buttons are square.
 - Status: not device tested. Code only; no build here.
@@ -2042,7 +2042,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 - Expected: on a phone or tablet (not on TV) 1. The trailer behind the header does **not** start by itself (decision D6); the buttons stay visible. The "Trailer" button asks "Play in app" or "Open with YouTube" (also when the automatic trailer setting is on) (audit M9). 2. The button rows (Play / Continue, My list, Favorite, Trailer, External, episode picker, season download, Watched, movie download, "Remove from Continue watching") and the option rows (quality, language, source) wrap onto the next line instead of being cut off at the right edge (M10). 3. A long press on an episode opens a small menu with "Mark as watched" / "Mark as unwatched" and "Download"; the first episode of the list shows the hint "Touch and hold an episode = watched or download"; a tap still plays (M11). 4. On the person page the left column (photo, name, facts, biography, "Read more") scrolls, so the biography is never cut off (M23). TV and Fire TV: unchanged (the trailer starts after 2 s when the setting is on, the "Trailer" button always asks (see B-262), single-line button rows, long OK marks an episode watched and the Menu key starts its download, the person column does not scroll).
 - Marker: `val trailerAuto = trailerOk && DetailTouchLogic.autoTrailer(touchDevice)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
-- Marker: `ActionRow(Modifier.onFocusChanged { topRowFocused = it.hasFocus }, dpx(12)) {` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `ActionRow(Modifier.onFocusChanged { topRowFocused = it.hasFocus }, dpx(12), wrap = true) {` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `.tapOrHold(if (touchMenu != null) ({ menuOpen = true }) else null, onClick)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `if (DetailTouchLogic.trailerButtonAsks()) trailerMenu = true else openTrailer(ctx, meta?.trailerKey, item.title)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `if (DetailTouchLogic.profileScrolls(isTouch())) Modifier.verticalScroll(profileScroll) else Modifier` in `app/src/main/java/com/ipvio/stream/CastUi.kt`
@@ -2274,7 +2274,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `Row(Modifier.fillMaxWidth().enterRemembered(tabChoice), horizontalArrangement = Arrangement.spacedBy(8.dp)) {` in `app/src/main/java/com/ipvio/stream/CastUi.kt`
 - Marker: `tabChoice.target = ContentFocus.req` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
 - Marker: `Modifier.offset(x = (-14).dp).enterRemembered(pillChoice)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
-- Marker: `Modifier.enterRemembered(tabChoice).then(if (key)` in `app/src/main/java/com/ipvio/stream/Header.kt`
+- Marker: `Modifier.enterRemembered(tabChoice).keyGlass(` in `app/src/main/java/com/ipvio/stream/Header.kt`
 - Test steps (**not device tested**, Fire TV): cases 1 to 5 above; in each row also press Left / Right at both ends (the sidebar and the neighbouring elements are reached as before) and come from the sidebar with Right (the sidebar's own target, unchanged).
 - Status: not device tested. JVM test `FocusSwapLogicTest` run with kotlinc 2.0.21. `focus-check.py` 0 findings.
 
@@ -3943,8 +3943,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-442 Movie and series page on TV: icon buttons with the name on focus, accent focus (T-385)
 
 - Expected: on TV and Fire TV only the main button ("Play", "Continue", "Play again") shows text. Every other button of the page shows an icon; its name appears below it while it has the focus and nothing moves. A download that is running keeps its percentage visible. Switches (My list, Favorite, Watched) have an outline, and an accent icon when they are on; actions are filled. The focused button, season, episode row, "Up next" card, dropdown and menu row is filled with a deep accent colour with light text; the main button keeps its colour and gets a white ring. Posters and cast photos keep the white frame. The movie page has all buttons in one row (it wraps when needed). Screen readers read the name. Phone and tablet have the same keys, each with its text (T-394, B-459). On a weak device (`DevicePerf.reduceVisuals`) the same page shows without shadows, without the full-screen background on the series page and with a smaller background on the movie page. The episode list of the series page ends at the bottom edge of the screen.
-- Marker: `val LocalKeyLook = compositionLocalOf { false }` in `app/src/main/java/com/ipvio/stream/KeyLook.kt`
-- Marker: `CompositionLocalProvider(LocalKeyLook provides true) {` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `fun focusColors(): ButtonColors =` in `app/src/main/java/com/ipvio/stream/KeyLook.kt`
 - Marker: `fun focusFillRgb(accent: Int): Int {` in `app/src/main/java/com/ipvio/stream/ThemeMath.kt`
 - Test steps (**not device tested**, Fire TV or Android TV): 1. Open a movie: "Play" has text and a white ring, the other buttons are icons. 2. Move Right through all of them: the name appears below each one, the row does not move. 3. OK on My list and Favorite: the icon changes and stays in the accent colour. 4. The same on a series, also "Show more" and its second row. 5. Up, Down, Left and Right between buttons, seasons, "Up next", episodes and cast work as before. 6. Movie and series page inside the list view: Up on the button row brings back the title row. 7. Switch the colour theme and the background: the focused text is readable. 8. Set "Weak device": no shadow, no zoom. 9. Phone: buttons have text as before.
 - Status: not device tested. JVM `KeyLookLogicTest`, `DetailTouchLogicTest`.
@@ -3952,12 +3951,10 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-443 Home, Movies, Series, Categories and Live TV on TV: key look (T-386)
 
 - Expected: on TV and Fire TV these pages, the title list ("All Movies" and every "Show all") and Favorites, My list and History use the look of B-442: the focused button, tile, row, category and header item is filled with the deep accent colour and its text stays light; posters and other pictures keep the white frame. The sidebar and the header have this look on every page. The header tabs lie in one glass bar, the three icons on the right in one capsule with accent icons, the search is a dark sunken field. "Show all" is a small glass button and shows the number of titles when it is known. "Watch now" has text, "More info" and "Add to list" are icons with the name below on focus. Channel tiles are solid with a large logo and a progress bar. Channel rows keep a fixed height: a large logo up to the left edge, channel, show, bar and the next show; the small size shows the next show only in the focused row. Categories at rest are plain text, the chosen one is in the accent colour. Marks on pictures are light labels, LIVE is red. Order of the elements, key paths, long OK, Menu key and the memory of category and title are unchanged. Phone and tablet look as before. Weak device: no glow behind Live TV, no picture behind Categories, no shade next to the open sidebar, a home banner with a quarter of the memory, plain strips instead of gradients under captions, no dimming of the other cards, no shadows.
-- Marker: `fun home(tab: Int): Boolean = tab in 0..3` in `app/src/main/java/com/ipvio/stream/KeyLookPages.kt`
-- Marker: `KeyLookScope { SidebarBar(tab, onTab, modifier, activeFocus, onFocusIn) }` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
 - Marker: `private val KEY_ROW_DIMS = arrayOf(` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Marker: `fun keyCategoryInk(focused: Boolean, selected: Boolean): Color` in `app/src/main/java/com/ipvio/stream/KeyLook.kt`
 - Test steps (**not device tested**, Fire TV or Android TV): 1. Home: Right and Down through banner, tiles, channel row and posters; the focus is always clear, text stays light. 2. Banner: the name of the icon button appears below it, nothing moves. 3. Up from a row to "Show all", OK, Back: the focus returns to it. 4. Header: Right through tabs and icons, Down back into the page. 5. Movies > Categories: choose a category, Right into the titles, Left back to the same category; open a title and come back to it. 6. Live TV: the same with categories and channels, long OK on a channel opens its menu, Up on the first row goes to the last. 7. View > channel rows small, normal, large: rows do not change height while scrolling, the name is not cut early. 8. A second colour theme and a light accent: focused text is readable. 9. "Weak device" on: pages scroll at least as smoothly as before. 10. Settings and Sports Hub: only sidebar and header look new, everything can still be reached. 11. Phone in landscape: as before.
-- Status: not device tested. JVM `KeyLookPagesTest`, `KeyLookLogicTest`.
+- Status: not device tested. JVM `KeyColorsTest`, `KeyLookLogicTest`.
 
 ### B-444 Quick settings: one panel on the start page, Live TV, TV guide, Categories and Sports Hub (T-387)
 
@@ -4039,7 +4036,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 - Expected: every dialog and every menu is almost black with a hairline and 14 (dialog) or 9 dp corners (menu), without shadow or blur. It follows the display size and text size of the app and is mirrored in Arabic and Hebrew; a menu then hangs on the right edge of its button. A window is never taller than the screen, long texts scroll. Where something is removed or a safeguard is given up ("Reset all settings?", "Delete list?", unencrypted connection) the cursor starts on the harmless answer, which stands first. "Delete list" from the long-press menu of an own channel list asks first, like the button above the channels. Every window has a focused element at once, also the download notice, the quality list, the episode list and "Watched".
 - Marker: `internal fun AppDialog(` in `app/src/main/java/com/ipvio/stream/AppWindow.kt`
-- Marker: `LocalDensity provides density, LocalLayoutDirection provides direction, LocalKeyLook provides look, LocalInWindow provides true` in `app/src/main/java/com/ipvio/stream/AppWindow.kt`
+- Marker: `LocalDensity provides density, LocalLayoutDirection provides direction, LocalInWindow provides true` in `app/src/main/java/com/ipvio/stream/AppWindow.kt`
 - Marker: `PillButton(no, Modifier.focusRequester(start)) { onNo() }` in `app/src/main/java/com/ipvio/stream/AppWindow.kt`
 - Marker: `fun x(anchorLeft: Int, anchorRight: Int, window: Int, menu: Int, rtl: Boolean): Int` in `app/src/main/java/com/ipvio/stream/PopupLogic.kt`
 - Marker: `else deleteId = ml.id` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`

@@ -6,16 +6,8 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Redesign key look: which home areas have moved, and the colour rules the shared parts follow. */
-class KeyLookPagesTest {
-    @Test
-    fun homeMoviesSeriesLiveListsAndSportsHaveMoved() {
-        for (t in listOf(MenuLogic.HOME, 1, 2, 3, MenuLogic.FAVS, MenuLogic.MYLIST, MenuLogic.VERLAUF, MenuLogic.SETTINGS, MenuLogic.SPORT)) assertTrue("tab $t", KeyLookPages.home(t))
-    }
-
-    @Test
-    fun archiveHasMovedToo() = assertTrue(KeyLookPages.home(MenuLogic.ARCHIVE))
-
+/** Key look: the colour rules the shared parts follow. */
+class KeyColorsTest {
     @Test
     fun focusedSecondaryButtonKeepsLightText() {
         assertEquals(androidx.compose.ui.graphics.Color.White, keyButtonColors(focused = true, primary = false).text)

@@ -336,16 +336,15 @@ fun Modifier.focusGlow(focused: Boolean, shape: androidx.compose.ui.graphics.Sha
 fun FocusButton(text: String, modifier: Modifier = Modifier, primary: Boolean = false, compact: Boolean = false, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val s by animateFloatAsState(if (f) focusScale(1.07f) else 1f, focusTween(), label = "btn")
-    val key = LocalKeyLook.current
-    val shape = if (key) RoundedCornerShape(DS.RadiusKey) else RoundedCornerShape(DS.RadiusPillPercent)
-    val c = controlColors(f, primary)
+    val shape = RoundedCornerShape(DS.RadiusKey)
+    val c = keyButtonColors(f, primary)
     Box(
         modifier
             .focusZoom { s }
-            .then(if (key) Modifier.focusRing(f && primary, DS.RadiusKey) else Modifier)
+            .focusRing(f && primary, DS.RadiusKey)
             .clip(shape)
             .background(c.bg)
-            .then(if (key) Modifier.keyEdge() else Modifier)
+            .keyEdge()
             .border(DS.Line, c.line, shape)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
@@ -369,15 +368,14 @@ fun ListButton(
 ) {
     var f by remember { mutableStateOf(false) }
     val sc by animateFloatAsState(if (f) focusScale(1.04f) else 1f, focusTween(), label = "listBtn")
-    val key = LocalKeyLook.current
-    val c = controlColors(f, primary)
-    val shape = if (key) RoundedCornerShape(DS.RadiusKey) else RoundedCornerShape(DS.RadiusPillPercent)
-    val fill = if (key) c.bg else if (f) DS.FocusFill else if (primary) Accent1 else DS.Overlay1
-    val ink = if (key) c.text else if (f) DS.FocusInk else if (primary) OnAccent else Color.White
+    val c = keyButtonColors(f, primary)
+    val shape = RoundedCornerShape(DS.RadiusKey)
+    val fill = c.bg
+    val ink = c.text
     androidx.compose.foundation.layout.Row(
         modifier.focusZoom { sc }
-            .then(if (key) Modifier.focusRing(f && primary, DS.RadiusKey) else Modifier)
-            .clip(shape).background(fill).then(if (key) Modifier.keyEdge() else Modifier)
+            .focusRing(f && primary, DS.RadiusKey)
+            .clip(shape).background(fill).keyEdge()
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
             .heightIn(min = touchHeight(DS.ButtonHeight))   // T-224a: 48 real dp on touch
@@ -436,15 +434,14 @@ fun Field(
     // T-113 (docs/DESIGN.md 4.1): line only at rest; on focus a white ring with a small gap, drawn outside the field so
     // the layout does not move. Before: surface, 16 dp, frame in the highlight colour.
     // T-391, key look: sunken and darker than the page; in a window, which is almost black itself, a solid surface. No line at rest
-    val key = LocalKeyLook.current
-    val radius = if (key) DS.RadiusKey else DS.RadiusField
+    val radius = DS.RadiusKey
     val shape = RoundedCornerShape(radius)
     Box(
         modifier
             .fillMaxWidth().height(height)
             .focusRing(f, radius)
-            .clip(shape).background(if (!key) DS.Overlay1 else if (LocalInWindow.current) Surf else KeyWell)
-            .border(DS.Line, if (f) Color.White else if (key) Color.Transparent else DS.GlassLine, shape)
+            .clip(shape).background(if (LocalInWindow.current) Surf else KeyWell)
+            .border(DS.Line, if (f) Color.White else Color.Transparent, shape)
             .padding(start = padStart, end = 20.dp),
         contentAlignment = Alignment.CenterStart
     ) {

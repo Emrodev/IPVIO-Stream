@@ -171,7 +171,7 @@ fun DiscoverScreen(tab: Int, onTab: (Int) -> Unit, onPlay: (Item) -> Unit, onOpe
     val focused = if (showResults) ses.cards.getOrNull(ses.index) else null
 
     // The sidebar padding goes on the content only (as on the Downloads tab)
-    KeyLookScope { Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize()) {
         if (focused != null && !DevicePerf.reduceVisuals) {
             // T-377: the focused result fills the background; the text sits in the middle, so the shade is even across the
             // width (darker at the top for the header and at the bottom for the posters) instead of the Home shade from the left
@@ -227,7 +227,7 @@ fun DiscoverScreen(tab: Int, onTab: (Int) -> Unit, onPlay: (Item) -> Unit, onOpe
             }
         }
         Sidebar(tab, onTab, Modifier.align(SidebarPrefs.align()), sideFocus) { }
-    } }
+    }
 }
 
 /** T-275f, T-377: the guided flow (welcome, questions) and the results (ready state). */

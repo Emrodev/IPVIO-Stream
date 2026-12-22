@@ -158,7 +158,7 @@ fun PersonScreen(ref: PersonRef, all: List<Item>, onOpen: (Item) -> Unit, onBack
     val tabChoice = remember { FocusChoice(chosenTab) }
     val profileScroll = rememberScrollState()
 
-    KeyLookScope { Box(Modifier.fillMaxSize().background(Bg)) {
+    Box(Modifier.fillMaxSize().background(Bg)) {
         Row(Modifier.fillMaxSize().padding(horizontal = DS.PageX, vertical = 36.dp), horizontalArrangement = Arrangement.spacedBy(36.dp)) {
             // Left: profile, facts and biography
             // T-224g (M23): on phone and tablet the column scrolls, so the biography and "Read more" are never cut off
@@ -208,7 +208,7 @@ fun PersonScreen(ref: PersonRef, all: List<Item>, onOpen: (Item) -> Unit, onBack
                 }
             }
         }
-    } }
+    }
 }
 
 @Composable

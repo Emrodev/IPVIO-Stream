@@ -186,8 +186,8 @@ class PartPagesTest : PartShotBase() {
         parts(false,
             Part("edit") { PlaylistEditDialog(androidx.compose.ui.platform.LocalContext.current, 0, androidx.compose.runtime.rememberCoroutineScope(), {}) {} },
             Part("news") { set(WhatsNew, "show", true); set(WhatsNew, "name", "1.5.1"); WhatsNewHost() },
-            Part("archive", listOf(R)) { set(WhatsNew, "show", false); KeyLookScope { ArchivePage(live) { _, _, _ -> } }; androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.delay(300); runCatching { ContentFocus.req.requestFocus() } } },
-            Part("question") { KeyLookScope { DiscoverQuestion(DiscoverScreenLogic.DEFAULT, 1, true, true, null) { _, _ -> } } },
+            Part("archive", listOf(R)) { set(WhatsNew, "show", false); ArchivePage(live) { _, _, _ -> }; androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.delay(300); runCatching { ContentFocus.req.requestFocus() } } },
+            Part("question") { DiscoverQuestion(DiscoverScreenLogic.DEFAULT, 1, true, true, null) { _, _ -> } },
             Part("person") { PersonScreen(PersonRef(1, "Jella Osterkamp", null), emptyList(), {}, {}) },
             Part("rows") { AppPopup(screenCenter, {}) { androidx.compose.foundation.layout.Column(Modifier.windowSurface().padding(20.dp)) { ToggleRow("Schalter", "Text", true) {}; ListButton("Eintrag", primary = true) {} } } })
     }

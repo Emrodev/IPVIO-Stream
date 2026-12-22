@@ -92,18 +92,17 @@ fun PillButton(text: String, modifier: Modifier = Modifier, light: Boolean = fal
     var f by remember { mutableStateOf(false) }
     val pulse = rememberPulse()
     val s by animateFloatAsState(if (f) focusScale(1.07f) else 1f, focusTween(), label = "pill")
-    val key = LocalKeyLook.current
-    val shape = if (key) RoundedCornerShape(DS.RadiusKey) else RoundedCornerShape(DS.RadiusPillPercent)
-    val c = controlColors(f, primary = light)
+    val shape = RoundedCornerShape(DS.RadiusKey)
+    val c = keyButtonColors(f, primary = light)
     val redAtRest = danger && !light && !f
     val lineColor = if (redAtRest) DS.Danger else c.line
     val textColor = if (redAtRest) DS.Danger else c.text
     Box(
         modifier.focusZoom { s * pulse.scale }
-            .then(if (key) Modifier.focusRing(f && light, DS.RadiusKey) else Modifier)
+            .focusRing(f && light, DS.RadiusKey)
             .clip(shape)
             .background(c.bg)
-            .then(if (key) Modifier.keyEdge() else Modifier)
+            .keyEdge()
             .border(DS.Line, lineColor, shape)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = { pulse.pulse(); onClick() })
@@ -120,9 +119,8 @@ fun SmallPill(text: String, modifier: Modifier = Modifier, icon: AIcon? = null, 
     var f by remember { mutableStateOf(false) }
     val pulse = rememberPulse()
     val s by animateFloatAsState(if (f) focusScale(1.07f) else 1f, focusTween(), label = "small")
-    val key = LocalKeyLook.current
-    val shape = RoundedCornerShape(if (key) DS.RadiusKey else DS.RadiusField)   // B-132: small buttons are rectangles, pills stay on PillButton
-    val c = controlColors(f, primary = false)
+    val shape = RoundedCornerShape(DS.RadiusKey)   // B-132: small buttons are rectangles, pills stay on PillButton
+    val c = keyButtonColors(f, primary = false)
     // Decision (B-131): the default is a touch target of 48 dp with 15 sp text. compact = true keeps the old
     // 14 sp / about 34 dp look; the player guide and multi view use it so the protected player is not changed.
     // T-224a: on touch at least 48 real dp, compact or not (touchHeight is the TV value on TV)
@@ -131,7 +129,7 @@ fun SmallPill(text: String, modifier: Modifier = Modifier, icon: AIcon? = null, 
             .clip(shape)
             .defaultMinSize(minHeight = touchHeight(if (compact) 0.dp else 48.dp))
             .background(c.bg)
-            .then(if (key) Modifier.keyEdge() else Modifier)
+            .keyEdge()
             .border(DS.Line, c.line, shape)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = { pulse.pulse(); onClick() })
@@ -147,7 +145,7 @@ fun SmallPill(text: String, modifier: Modifier = Modifier, icon: AIcon? = null, 
 @Composable
 fun Badge(text: String, bg: Color = Color.Transparent, fg: Color = Color.White, icon: AIcon? = null, iconTint: Color = fg) {
     // Key look: a mark with a surface is a light label with dark ink; LIVE is red, a warning keeps its colour
-    if (LocalKeyLook.current && bg != Color.Transparent) {
+    if (bg != Color.Transparent) {
         KeySign(text, icon, if (fg == DS.LiveRed) DS.SignLive else if (fg == DS.Warning) DS.Warning else DS.SignFill, if (fg == DS.LiveRed) Color.White else DS.SignInk)
         return
     }
@@ -289,13 +287,10 @@ fun LiveCard(item: Item, onClick: () -> Unit, modifier: Modifier = Modifier, onL
     val ctx = LocalContext.current
     var f by remember { mutableStateOf(false) }
     val s by animateFloatAsState(if (f) focusScale(1.08f) else 1f, focusTween(), label = "live")
-    val key = LocalKeyLook.current
-    val border = animateColorAsState(if (f && !key) DS.FocusFill else Color.Transparent, focusTween(), label = "lborder")   // T-096: read in the draw phase; T-113: white
-    val shape = RoundedCornerShape(if (key) DS.RadiusKey else DS.RadiusCard)
+    val shape = RoundedCornerShape(DS.RadiusKey)
     Column(
         modifier.focusZoom { s }
-            .then(if (key) Modifier.keyClip(shape) { f }.background(keySurface(f)) else Modifier.focusGlow(f, shape).clip(shape).background(Surf))
-            .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { border.value }
+            .keyClip(shape) { f }.background(keySurface(f))
             .onFocusChanged { f = it.isFocused }
             // Long OK: toggles the favorite, unless the row gives its own action (e.g. remove from "Recently watched")
             .favKeys { if (onLong != null) onLong() else Library.toggleFav(ctx, item.id) }
@@ -304,7 +299,7 @@ fun LiveCard(item: Item, onClick: () -> Unit, modifier: Modifier = Modifier, onL
     ) {
         Box(
             Modifier.fillMaxWidth().height(110.dp)
-                .then(if (key) Modifier.background(DS.Overlay1) else Modifier.background(Brush.linearGradient(listOf(colorFor(item).copy(alpha = .8f), Surf2)))),
+                .background(DS.Overlay1),
             contentAlignment = Alignment.Center
         ) {
             if (item.logo != null) ArtImage(item.logo, item.title, Modifier.fillMaxSize().padding(20.dp), contentScale = ContentScale.Fit)
@@ -318,10 +313,10 @@ fun LiveCard(item: Item, onClick: () -> Unit, modifier: Modifier = Modifier, onL
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
             Text(raw = true, text = item.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             // Search (T-051b): the running show and a progress bar; otherwise the channel group
-            if (nowTitle != null) Text(raw = true, text = nowTitle, color = if (key && f) Color.White else Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            else Text(raw = true, text = item.group, color = if (key && f) Color.White else Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (nowTitle != null) Text(raw = true, text = nowTitle, color = if (f) Color.White else Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            else Text(raw = true, text = item.group, color = if (f) Color.White else Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             // T-113: hairline without track
-            if (progress != null) if (key) KeyProgress(progress, f, Modifier.padding(top = 6.dp)) else Box(Modifier.padding(top = 6.dp).fillMaxWidth(progress.coerceIn(0f, 1f)).height(DS.ProgressHeight).background(Accent2))
+            if (progress != null) KeyProgress(progress, f, Modifier.padding(top = 6.dp))
         }
     }
 }

@@ -155,12 +155,10 @@ fun DetailScreen(
         return
     }
     // Redesign pilot: movie and series page on TV in the key look; phone and tablet have no cursor and keep their labelled buttons
-    CompositionLocalProvider(LocalKeyLook provides true) {
-        DetailScreenFull(
-            if (need) full ?: item else item, all, onPlay, onPerson, onOpenItem, onBack,
-            embedded, autoFocus, onTopUp, showActions, onRestoreOpen
-        )
-    }
+    DetailScreenFull(
+        if (need) full ?: item else item, all, onPlay, onPerson, onOpenItem, onBack,
+        embedded, autoFocus, onTopUp, showActions, onRestoreOpen
+    )
 }
 
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
@@ -543,7 +541,6 @@ private fun DetailScreenFull(
     // T-380: the target design has taller pills in its first row (about 46 design pixels)
     val bh = if (twoCol) 46 else 44
     // Icon-only buttons need clearly different icons
-    val keyLook = LocalKeyLook.current
     // T-380: "Up next" card at the top of the episode panel: the episode Play starts (resume point), or the first one
     val nextEp: Episode? = if (!twoCol || eps.isEmpty()) null else {
         val rse = resumeSE
@@ -561,7 +558,7 @@ private fun DetailScreenFull(
         }
     }
     val stopTrailerBtn: @Composable () -> Unit = {
-                                if (trailerVisible) HeroButton(if (trailerPaused) "Trailer weiter" else "Trailer stoppen", if (trailerPaused) AIcon.Play else if (keyLook) AIcon.Stop else AIcon.Close, false, Modifier, bh) { trailerByUser = true; trailerPaused = !trailerPaused }
+                                if (trailerVisible) HeroButton(if (trailerPaused) "Trailer weiter" else "Trailer stoppen", if (trailerPaused) AIcon.Play else AIcon.Stop, false, Modifier, bh) { trailerByUser = true; trailerPaused = !trailerPaused }
     }
     val playBtns: @Composable () -> Unit = {
                                 if (resume != null) {
@@ -577,7 +574,7 @@ private fun DetailScreenFull(
                                         val t = WatchStore.target(ctx, item, resume)
                                         onPlay(t.second, t.first, resume.pos)
                                     }
-                                    HeroButton("Von vorn", if (keyLook) AIcon.Restart else AIcon.Rewind, false, Modifier, bh) { playUrl?.let { onPlay(it, item.title + (if (item.kind == Kind.SERIES) " S" + season + "E" + (eps.firstOrNull()?.num ?: 1) else ""), 0L) } }
+                                    HeroButton("Von vorn", AIcon.Restart, false, Modifier, bh) { playUrl?.let { onPlay(it, item.title + (if (item.kind == Kind.SERIES) " S" + season + "E" + (eps.firstOrNull()?.num ?: 1) else ""), 0L) } }
                                 } else {
                                     // Watched movie: "Play again" instead of "Play"
                                     val seenMovie = item.kind == Kind.MOVIE && progress[ResumeLogic.key(0, 0)]?.done == true
@@ -594,8 +591,8 @@ private fun DetailScreenFull(
                                 HeroButton(if (fav) "Favorit" else "Zu Favoriten", if (fav) AIcon.HeartFilled else AIcon.Heart, false, Modifier, bh, toggle = true, on = fav, label = HomeQuickLogic.favLabel(fav)) { Library.toggleFav(ctx, item.id) }
     }
     val trailerBtns: @Composable () -> Unit = {
-                                if (trailerAuto) HeroButton(if (trailerPaused) "Trailer weiter" else "Trailer stoppen", if (trailerPaused) AIcon.Play else if (keyLook) AIcon.Stop else AIcon.Close, false, Modifier, bh) { trailerByUser = true; trailerPaused = !trailerPaused }
-                                HeroButton("Trailer", if (keyLook) AIcon.Film else AIcon.Play, false, Modifier, bh) {
+                                if (trailerAuto) HeroButton(if (trailerPaused) "Trailer weiter" else "Trailer stoppen", if (trailerPaused) AIcon.Play else AIcon.Stop, false, Modifier, bh) { trailerByUser = true; trailerPaused = !trailerPaused }
+                                HeroButton("Trailer", AIcon.Film, false, Modifier, bh) {
                                     // T-244 (#339): the button always asks; the automatic trailer setting only controls the header preview
                                     if (DetailTouchLogic.trailerButtonAsks()) trailerMenu = true else openTrailer(ctx, meta?.trailerKey, item.title)
                                 }
@@ -642,7 +639,7 @@ private fun DetailScreenFull(
                                     if (seasons.isNotEmpty()) {
                                         // One button for both cases: it opens a small choice (this season or the whole series)
                                         var watchedOpen by remember { mutableStateOf(false) }
-                                        HeroButton("Gesehen", if (keyLook) AIcon.Eye else AIcon.Check, false, Modifier, bh, toggle = true, on = allSeen || seasonSeen) { watchedOpen = true }
+                                        HeroButton("Gesehen", AIcon.Eye, false, Modifier, bh, toggle = true, on = allSeen || seasonSeen) { watchedOpen = true }
                                         if (watchedOpen) WatchedChoiceDialog(
                                             seasonLabel = if (seasonSeen) "Staffel zurücksetzen" else "Staffel gesehen",
                                             allLabel = if (allSeen) "Serie zurücksetzen" else "Serie gesehen",
@@ -651,12 +648,12 @@ private fun DetailScreenFull(
                                             onClose = { watchedOpen = false }
                                         )
                                     } else {
-                                        HeroButton(if (seasonSeen) "Staffel zurücksetzen" else "Staffel gesehen", if (keyLook) AIcon.Eye else if (seasonSeen) AIcon.Rewind else AIcon.Check, false, Modifier, bh, toggle = true, on = seasonSeen) { toggleSeason() }
+                                        HeroButton(if (seasonSeen) "Staffel zurücksetzen" else "Staffel gesehen", AIcon.Eye, false, Modifier, bh, toggle = true, on = seasonSeen) { toggleSeason() }
                                     }
                                 } else if (item.kind == Kind.MOVIE) {
                                     val k = ResumeLogic.key(0, 0)
                                     val seen = progress[k]?.done == true
-                                    HeroButton(if (seen) "Als ungesehen markieren" else "Als gesehen markieren", if (keyLook) AIcon.Eye else if (seen) AIcon.Rewind else AIcon.Check, false, Modifier, bh, toggle = true, on = seen) {
+                                    HeroButton(if (seen) "Als ungesehen markieren" else "Als gesehen markieren", AIcon.Eye, false, Modifier, bh, toggle = true, on = seen) {
                                         EpProgress.mark(ctx, item.id, listOf(k), !seen)
                                         if (!seen) dropResume(listOf(k))
                                         progVer++
@@ -998,7 +995,7 @@ private fun DetailScreenFull(
                                     pickDlBtns()
                                     vodHistBtns()
                                 }
-                            } else if (keyLook) {
+                            } else {
                                 // All buttons in one row that wraps, the same buttons in the same order (TV: icons only; phone and tablet: with text)
                                 ActionRow(Modifier.onFocusChanged { topRowFocused = it.hasFocus }, dpx(12), wrap = true) {
                                     if (trailerVisible) stopTrailerBtn()
@@ -1012,24 +1009,6 @@ private fun DetailScreenFull(
                                         vodHistBtns()
                                     }
                                 }
-                            } else {
-                            // Two rows: Play/Resume/From start on top, below List, Favorite, Trailer, External. So nothing is
-                            // cut off at the right edge any more.
-                            ActionRow(Modifier.onFocusChanged { topRowFocused = it.hasFocus }, dpx(12)) {
-                                if (trailerVisible) stopTrailerBtn()
-                                playBtns()
-                            }
-                            if (!trailerVisible) ActionRow(Modifier, dpx(12)) {
-                                listFavBtns()
-                                trailerBtns()
-                                externBtn()
-                            }
-                            // Watched by hand: movie, season, whole series (also reachable per episode: long OK / menu key on the row)
-                            if (!trailerVisible) ActionRow(Modifier, dpx(12)) {
-                                pickDlBtns()
-                                watchedBtn()
-                                vodHistBtns()
-                            }
                             }
                         }
                         // Serien-Detail (B-135): the playback options are one button, opened on demand
@@ -1163,19 +1142,17 @@ private fun EpisodeRow(ep: Episode, em: EpMeta?, v: Variant, prog: ResumeLogic.E
     // T-224g (M11): on touch a long press opens the menu (watched, download) that long OK and the Menu key reach on TV
     var menuOpen by remember { mutableStateOf(false) }
     // Key look: the row is a solid key in the focus colour, light text
-    val key = LocalKeyLook.current
-    val quiet = if (key && f) Tok.TextHi else Muted
-    val signal = if (key && f) Tok.TextHi else Accent2
-    val shape = RoundedCornerShape(if (key) DS.RadiusKey else DS.RadiusCard)
+    val quiet = if (f) Tok.TextHi else Muted
+    val signal = if (f) Tok.TextHi else Accent2
+    val shape = RoundedCornerShape(DS.RadiusKey)
     // T-122 (DESIGN.md 3): the focused episode picture gets the white 4 dp frame; the row itself only a faint surface, no shadow
     val sc by androidx.compose.animation.core.animateFloatAsState(if (f) focusScale(1.02f) else 1f, focusTween(), label = "ep")
-    val fb = animateColorAsState(if (f && !key) DS.FocusFill else Color.Transparent, focusTween(), label = "epFb")
     // T-380 (compact): small picture, title line, length line, chevron
     val hint = if (prog?.done == true) "OK lange drücken = als ungesehen markieren" else "OK lange drücken = als gesehen markieren"
     Row(
-        modifier.zIndex(if (key && f) 1f else 0f).fillMaxWidth().padding(vertical = dpx(if (compact) 4 else 6))
+        modifier.zIndex(if (f) 1f else 0f).fillMaxWidth().padding(vertical = dpx(if (compact) 4 else 6))
             .focusZoom(pivotX = 0f) { sc }
-            .then(if (key) Modifier.keyClip(shape) { f }.background(if (f) KeyFocusFill else Tok.Card) else Modifier.clip(shape).background(if (f) DS.Overlay1 else Color.Transparent))
+            .keyClip(shape) { f }.background(if (f) KeyFocusFill else Tok.Card)
             .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
             .favKeys(onToggleSeen)
             // T-052a: menu key starts the download of this episode
@@ -1187,8 +1164,7 @@ private fun EpisodeRow(ep: Episode, em: EpMeta?, v: Variant, prog: ResumeLogic.E
         if (menuOpen && touchMenu != null) OptionPopup(touchMenu, -1, { menuOpen = false }) { i -> menuOpen = false; onTouchMenu(i) }
         Box(
             Modifier.width(dpx(if (compact) 106 else 300)).height(dpx(if (compact) 60 else 169)).clip(RoundedCornerShape(DS.RadiusCard))
-                .background(Brush.linearGradient(listOf(lerp(Surf2, Accent1, 0.22f), Surf2)))
-                .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value },
+                .background(Brush.linearGradient(listOf(lerp(Surf2, Accent1, 0.22f), Surf2))),
             contentAlignment = Alignment.Center
         ) {
             if (em?.still != null) AsyncImage(em.still, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -1385,7 +1361,7 @@ private fun NextUpCard(ep: Episode, em: EpMeta?, modifier: Modifier, onClick: ()
 @Composable
 private fun SeasonEntry(season: Int, selected: Boolean, count: Int, seen: Int, modifier: Modifier, onRight: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(if (LocalKeyLook.current) DS.RadiusKey else DS.RadiusField)
+    val shape = RoundedCornerShape(DS.RadiusKey)
     val focus = focusColors()
     val bgC by animateColorAsState(if (f) focus.bg else Surf2, focusTween(), label = "seasonBg")   // T-394: the same key as the season chips of the TV
     val ink = if (f) focus.text else if (selected) Accent2 else Tok.TextHi

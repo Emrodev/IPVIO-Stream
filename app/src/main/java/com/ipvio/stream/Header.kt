@@ -76,8 +76,7 @@ fun HeaderBar(
     onLeftEdge: () -> Boolean = { false },
     /** The search pill; false on the Settings tab, which has its own search for settings (T-163). */
     showSearch: Boolean = true
-) = KeyLookScope {   // redesign: the header is the same on every page, so it has the key look also on pages that have not moved yet
-    val key = LocalKeyLook.current
+) {   // redesign: the header is the same on every page, so it has the key look also on pages that have not moved yet
     // T-375: with several playlists and a clock the left group (search, tabs) was squeezed and cut. The header shrinks step by step:
     // search as magnifier, narrower playlist pill, tabs as icons ([HeaderCompactLogic])
     androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
@@ -101,8 +100,8 @@ fun HeaderBar(
                 // HeaderFocus.returnTo (a direct request) keeps its own target.
                 val tabChoice = remember { FocusChoice() }
                 Row(
-                    Modifier.enterRemembered(tabChoice).then(if (key) Modifier.keyGlass(RoundedCornerShape(DS.RadiusPillPercent)).padding(dpx(3)) else Modifier),
-                    horizontalArrangement = Arrangement.spacedBy(dpx(if (key) 2 else 8)), verticalAlignment = Alignment.CenterVertically
+                    Modifier.enterRemembered(tabChoice).keyGlass(RoundedCornerShape(DS.RadiusPillPercent)).padding(dpx(3)),
+                    horizontalArrangement = Arrangement.spacedBy(dpx(2)), verticalAlignment = Alignment.CenterVertically
                 ) {
                     tabs.forEachIndexed { i, t ->
                         NavTab(t, if (i == 0) (if (firstIsContent) ContentFocus.req else HeaderFocus.firstTab) else null, tabChoice, iconOnly = HeaderCompactLogic.tabIcons(level, touch))
@@ -144,9 +143,7 @@ fun HeaderBar(
         }
         // A6: bell and profile share one glass group (no surface per icon). Height 52 dp = header height.
         Row(
-            (if (key) Modifier.keyGlass(RoundedCornerShape(DS.RadiusCapsule))
-            else Modifier.clip(RoundedCornerShape(DS.RadiusPillPercent)).background(DS.Overlay1).border(DS.Line, DS.GlassLine, RoundedCornerShape(DS.RadiusPillPercent)))
-                .padding(dpx(2)),
+            Modifier.keyGlass(RoundedCornerShape(DS.RadiusCapsule)).padding(dpx(2)),
             verticalAlignment = Alignment.CenterVertically
         ) {
             ReloadButton()   // T-171 (#232)
@@ -172,18 +169,17 @@ fun HeaderBar(
 @Composable
 private fun SearchPill(w: Int, onClick: () -> Unit, onLeft: () -> Boolean, iconOnly: Boolean = false) {
     var f by remember { mutableStateOf(false) }
-    val key = LocalKeyLook.current
     val focus = focusColors()
     val spoken = Lang.tr("Suche")
-    val shape = RoundedCornerShape(if (key) DS.RadiusKey else DS.RadiusField)   // B-132: the search is an input field, a rectangle
+    val shape = RoundedCornerShape(DS.RadiusKey)   // B-132: the search is an input field, a rectangle
     Row(
         // Left: into the sidebar. Without it Compose found nothing to the left and Android entered the screen again
         // from the right edge, so the focus jumped to the profile circle.
         Modifier.onPreviewKeyEvent { e ->
             e.type == KeyEventType.KeyDown && e.key == Key.DirectionLeft && SidebarPrefs.pos == SidebarPrefs.LEFT && onLeft()
         }.width(dpx(w)).height(touchHeight(dpx(50))).clip(shape)   // T-224a
-            .background(if (f) focus.bg else if (key) KeyWell else Color.Black.copy(alpha = 0.8f))
-            .border(1.dp, if (f) focus.line else if (key) DS.Hairline else DS.GlassLine, shape)
+            .background(if (f) focus.bg else KeyWell)
+            .border(1.dp, if (f) focus.line else DS.Hairline, shape)
             .onFocusChanged { f = it.isFocused }
             .trackFocus()
             .then(if (iconOnly) Modifier.semantics { contentDescription = spoken } else Modifier)
@@ -201,9 +197,7 @@ private fun SearchPill(w: Int, onClick: () -> Unit, onLeft: () -> Boolean, iconO
 @Composable
 private fun NavTab(t: HeaderTab, fixedReq: FocusRequester?, choice: FocusChoice? = null, iconOnly: Boolean = false) {
     var f by remember { mutableStateOf(false) }
-    val key = LocalKeyLook.current   // key look: the tabs lie in one glass bar, the focus fills its place without growing
     val focus = focusColors()
-    val s by animateFloatAsState(if (f && !key) focusScale(1.05f) else 1f, focusTween(), label = "navtab")
     val shape = RoundedCornerShape(DS.RadiusPillPercent)
     // Back from "All …", "Newly added", "Top rated" or "Categories": highlight the same tab again
     // Only ONE focusRequester per element (two on one element: the return focus did not work for the first tab)
@@ -218,10 +212,10 @@ private fun NavTab(t: HeaderTab, fixedReq: FocusRequester?, choice: FocusChoice?
     }
     val spoken = Lang.tr(t.label)
     Row(
-        Modifier.focusZoom { s }.height(touchHeight(dpx(44))).clip(shape)   // T-224a
-            // T-113: glass pill with a hairline at rest, white on focus (docs/DESIGN.md 4.1)
-            .background(if (f) focus.bg else if (key) Color.Transparent else DS.Overlay1)
-            .border(DS.Line, if (f) focus.line else if (key) Color.Transparent else DS.GlassLine, shape)
+        Modifier.height(touchHeight(dpx(44))).clip(shape)   // T-224a
+            // The tabs lie in one glass bar, the focus fills its place without growing
+            .background(if (f) focus.bg else Color.Transparent)
+            .border(DS.Line, if (f) focus.line else Color.Transparent, shape)
             .onFocusChanged { f = it.isFocused; if (it.isFocused) choice?.target = back }   // T-230: remembered by the tab row
             .trackFocus(back)
             .then(if (iconOnly && !f) Modifier.semantics { contentDescription = spoken } else Modifier)
@@ -238,11 +232,10 @@ private fun NavTab(t: HeaderTab, fixedReq: FocusRequester?, choice: FocusChoice?
 @Composable
 private fun RoundHeaderButton(icon: AIcon, name: String, modifier: Modifier = Modifier, onClick: () -> Unit, extra: @Composable () -> Unit = {}) {
     var f by remember { mutableStateOf(false) }
-    val key = LocalKeyLook.current
     val focus = focusColors()
     val spoken = Lang.tr(name)
     Box(
-        modifier.size(touchHeight(dpx(48))).clip(if (key) RoundedCornerShape(DS.RadiusCapsuleKey) else CircleShape)   // T-224a: 48 real dp on touch
+        modifier.size(touchHeight(dpx(48))).clip(RoundedCornerShape(DS.RadiusCapsuleKey))   // T-224a: 48 real dp on touch
             // T-113: icon only at rest (no surface, no ring), white circle on focus (docs/DESIGN.md 4.1)
             .background(if (f) focus.bg else Color.Transparent)
             .onFocusChanged { f = it.isFocused }
@@ -251,7 +244,7 @@ private fun RoundHeaderButton(icon: AIcon, name: String, modifier: Modifier = Mo
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        AppIcon(icon, if (f) focus.text else if (key) Accent2 else Color.White, size = touchIcon(dpx(22)))
+        AppIcon(icon, if (f) focus.text else Accent2, size = touchIcon(dpx(22)))
         extra()
     }
 }
@@ -260,13 +253,12 @@ private fun RoundHeaderButton(icon: AIcon, name: String, modifier: Modifier = Mo
 @Composable
 private fun TextHeaderButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val key = LocalKeyLook.current
     val focus = focusColors()
     Box(
-        modifier.height(touchHeight(dpx(48))).clip(if (key) RoundedCornerShape(DS.RadiusKey) else CircleShape)   // T-224a
+        modifier.height(touchHeight(dpx(48))).clip(RoundedCornerShape(DS.RadiusKey))   // T-224a
             // T-113: icon only at rest (no surface, no ring), white circle on focus (docs/DESIGN.md 4.1)
-            .background(if (f) focus.bg else if (key) Surf2 else Color.Transparent)
-            .then(if (key) Modifier.keyEdge() else Modifier)
+            .background(if (f) focus.bg else Surf2)
+            .keyEdge()
             .onFocusChanged { f = it.isFocused }
             .trackFocus()
             .clickable(onClick = onClick)
@@ -344,13 +336,12 @@ private fun ClockPill() {
     val dfmt = java.text.SimpleDateFormat("EEE, d. MMM", java.util.Locale.getDefault())
     dfmt.timeZone = General.zone()
     // Key look: the same glass as the icons next to it, so the time reads on a bright banner picture
-    val key = LocalKeyLook.current
     Column(
-        if (key) Modifier.keyGlass(RoundedCornerShape(DS.RadiusCapsule)).height(maxOf(dpx(52), touchMin() + dpx(4))).padding(horizontal = dpx(14)) else Modifier,
-        verticalArrangement = if (key) Arrangement.Center else Arrangement.Top, horizontalAlignment = Alignment.End
+        Modifier.keyGlass(RoundedCornerShape(DS.RadiusCapsule)).height(maxOf(dpx(52), touchMin() + dpx(4))).padding(horizontal = dpx(14)),
+        verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.End
     ) {
-        Text(fmt.format(java.util.Date(now)), color = Color.White, fontSize = spx(if (key) 18 else 20), lineHeight = if (key) spx(21) else androidx.compose.ui.unit.TextUnit.Unspecified, fontWeight = FontWeight.SemiBold, maxLines = 1, raw = true)
-        Text(dfmt.format(java.util.Date(now)), color = if (key) Tok.TextMid else Tok.TextLow, fontSize = spx(if (key) 14 else 15), lineHeight = if (key) spx(17) else androidx.compose.ui.unit.TextUnit.Unspecified, maxLines = 1, raw = true)
+        Text(fmt.format(java.util.Date(now)), color = Color.White, fontSize = spx(18), lineHeight = spx(21), fontWeight = FontWeight.SemiBold, maxLines = 1, raw = true)
+        Text(dfmt.format(java.util.Date(now)), color = Tok.TextMid, fontSize = spx(14), lineHeight = spx(17), maxLines = 1, raw = true)
     }
 }
 

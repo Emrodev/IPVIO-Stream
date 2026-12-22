@@ -786,7 +786,7 @@ private fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, on
     androidx.activity.compose.BackHandler { onDismiss() }
     // Focus on "Save", not in the text field: otherwise the on-screen keyboard opens immediately and "Back" first closes it, only then the window
     LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(100)) { runCatching { fr.requestFocus() }.getOrDefault(false) } }   // T-230 (C2)
-    CompositionLocalProvider(LocalKeyLook provides true, LocalInWindow provides true) { Box(Modifier.fillMaxSize().background(DS.Scrim).touchScrim(onDismiss), contentAlignment = Alignment.Center) {
+    CompositionLocalProvider(LocalInWindow provides true) { Box(Modifier.fillMaxSize().background(DS.Scrim).touchScrim(onDismiss), contentAlignment = Alignment.Center) {
         Column(
             Modifier.width(520.dp).touchCard().windowSurface().padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -807,14 +807,13 @@ private fun CatRow(
     onFocus: () -> Unit, onRight: () -> Unit, onFav: () -> Unit, icon: AIcon? = null, raw: Boolean = false, floating: Boolean = false, onClick: () -> Unit
 ) {
     var f by remember { mutableStateOf(false) }
-    val key = LocalKeyLook.current   // key look: only text at rest, the chosen category in the accent colour
     val focus = focusColors()
-    val shape = RoundedCornerShape(if (key) DS.RadiusKey else DS.RadiusField)
+    val shape = RoundedCornerShape(DS.RadiusKey)
     // T-114 (DESIGN.md 3): focus = white fill with dark ink, colours follow with the shared focus timing
     val bgC by animateColorAsState(
-        if (floating) Accent2.copy(alpha = 0.30f) else if (f) focus.bg else if (key) Color.Transparent else if (selected) AccentMark.copy(alpha = 0.16f) else Color.Transparent, focusTween(), label = "catBg")
-    val ink by animateColorAsState(if (key && !floating) keyCategoryInk(f, selected) else if (f && !floating) DS.FocusInk else Color.White, focusTween(), label = "catInk")
-    val inkMuted by animateColorAsState(if (key && !floating && (f || selected)) keyCategoryInk(f, selected) else if (f && !floating && !key) DS.FocusInk.copy(alpha = 0.7f) else Muted, focusTween(), label = "catMuted")
+        if (floating) Accent2.copy(alpha = 0.30f) else if (f) focus.bg else Color.Transparent, focusTween(), label = "catBg")
+    val ink by animateColorAsState(if (!floating) keyCategoryInk(f, selected) else Color.White, focusTween(), label = "catInk")
+    val inkMuted by animateColorAsState(if (!floating && (f || selected)) keyCategoryInk(f, selected) else Muted, focusTween(), label = "catMuted")
     Row(
         modifier.fillMaxWidth().clip(shape)
             .focusZoom { if (floating) ThemeMath.FOCUS_SCALE_MAX else 1f }
@@ -866,8 +865,7 @@ private fun ChannelLine(item: Item, modifier: Modifier, inList: ChList?, onNewLi
     var menu by remember { mutableStateOf(false) }
     Box {
     if (menu) ChannelMenu(item, inList, onNewList, variants, onVariant, favShown) { menu = false }
-    val key = LocalKeyLook.current
-    val shape = RoundedCornerShape(if (key) DS.RadiusKey else DS.RadiusPanel)
+    val shape = RoundedCornerShape(DS.RadiusKey)
     // Wait briefly before loading the guide data: rows that only fly past while scrolling are cancelled and cost nothing
     // While Up/Down is held no guide data is loaded: the row would grow by two lines and the list would re-measure while it scrolls
     // Start with the cached guide data: a row that comes into view is composed once with its program, not first empty
@@ -882,45 +880,20 @@ private fun ChannelLine(item: Item, modifier: Modifier, inList: ChList?, onNewLi
     }
     // T-114 (DESIGN.md 3): the focused channel row is white with dark ink, no shadow; the colours follow with the shared focus timing
     val sc by androidx.compose.animation.core.animateFloatAsState(if (f) focusScale(1.03f) else 1f, focusTween(), label = "chl")
-    if (key) {
-        val kd = KEY_ROW_DIMS[General.channelRowSize.coerceIn(0, 2)]
-        val fill by animateColorAsState(keySurface(f), focusTween(), label = "chlKey")
-        Row(
-            modifier.fillMaxWidth().height(kd.height)   // fixed height, as below
-                .focusZoom(pivotX = 0f) { sc }
-                .keyClip(shape) { f }
-                .background(fill)
-                .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
-                .menuKeys(onMenu = { menu = true }, onLong = { menu = true })
-                .tapOrHold(onLong = { menu = true }, onClick = onClick)
-                .padding(end = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) { KeyChannelContent(item, epg, variants.size, kd, f) }
-        return@Box
-    }
-    val bgC by animateColorAsState(if (f) DS.FocusFill else DS.Overlay1, focusTween(), label = "chlBg")
-    val ink = RowInk(
-        hi = animateColorAsState(if (f) DS.FocusInk else Tok.TextHi, focusTween(), label = "chlHi").value,
-        mid = animateColorAsState(if (f) DS.FocusInk.copy(alpha = 0.7f) else Muted, focusTween(), label = "chlMid").value,
-        acc = animateColorAsState(if (f) DS.FocusInk else Accent2, focusTween(), label = "chlAcc").value,
-        gold = animateColorAsState(if (f) DS.FocusInk else DS.Gold, focusTween(), label = "chlGold").value
-    )
-    val dims = ROW_DIMS[General.channelRowSize.coerceIn(0, 2)]
+    val kd = KEY_ROW_DIMS[General.channelRowSize.coerceIn(0, 2)]
+    val fill by animateColorAsState(keySurface(f), focusTween(), label = "chlKey")
     Row(
-        modifier.fillMaxWidth().height(dims.height)   // fixed height: rows no longer grow when guide data arrives, so the list never re-measures while scrolling
+        modifier.fillMaxWidth().height(kd.height)   // fixed height: rows do not grow when guide data arrives, so the list never measures again while it scrolls
             .focusZoom(pivotX = 0f) { sc }
-            .clip(shape)
-            .background(bgC)
+            .keyClip(shape) { f }
+            .background(fill)
             .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
             .menuKeys(onMenu = { menu = true }, onLong = { menu = true })
-            .tapOrHold(onLong = { menu = true }, onClick = onClick)   // T-224e (L1): long press on touch = Menu key / long OK
-            .padding(dims.pad),
+            .tapOrHold(onLong = { menu = true }, onClick = onClick)
+            .padding(end = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        ChannelLineContent(item, epg, variants.size, dims, ink)
-    }
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
+    ) { KeyChannelContent(item, epg, variants.size, kd, f) }
     }
 }
 
@@ -1065,7 +1038,7 @@ fun ReminderCard(r: Reminder, modifier: Modifier, onClose: () -> Unit, onSwitch:
         onClose()
     }
     // T-114 (DESIGN.md 4.4): glass panel with a hairline instead of an accent frame
-    CompositionLocalProvider(LocalKeyLook provides true) { Row(
+    Row(
         modifier.widthIn(max = 760.dp).windowSurface().padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -1078,7 +1051,7 @@ fun ReminderCard(r: Reminder, modifier: Modifier, onClose: () -> Unit, onSwitch:
         }
         PillButton("Umschalten", Modifier.focusRequester(fr), light = true) { onSwitch() }
         PillButton("Schließen") { onClose() }
-    } }
+    }
 }
 
 

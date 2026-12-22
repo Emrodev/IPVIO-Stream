@@ -1351,9 +1351,8 @@ private fun CalmButtons(fade: () -> Float, modifier: Modifier) {
 @Composable
 private fun CalmButton(text: String, icon: AIcon, selected: Boolean) {
     val h = 52
-    val key = LocalKeyLook.current
     val focus = focusColors()
-    val shape = if (key) RoundedCornerShape(DS.RadiusKey) else RoundedCornerShape(DS.RadiusPillPercent)
+    val shape = RoundedCornerShape(DS.RadiusKey)
     Row(
         Modifier.height(dpx(h)).clip(shape)
             .background(if (selected) focus.bg else Color.Black.copy(alpha = 0.4f))
@@ -1529,7 +1528,6 @@ private fun Hero(
             }
         }
     }
-    val key = LocalKeyLook.current
     val fadeMs = if (BbSwitch.off(BillboardPerfLogic.HERO_CUT)) 0 else HeroSlideLogic.fadeMs(Mem.tier(ctx), Look.motion)
     val item = featured[idx.coerceIn(0, featured.lastIndex)]
 
@@ -1560,7 +1558,7 @@ private fun Hero(
         header(Modifier.align(Alignment.TopStart))
         Column(
             // Key look on TV: the buttons reserve a line for their label below, so the block itself needs less room at the bottom
-            Modifier.align(Alignment.BottomStart).padding(start = dpx(39), bottom = dpx((if (home) 34 else 26) - (if (key && !isTouch()) 24 else 0)), end = if (Design.narrow) dpx(39) else 0.dp).widthIn(max = dpx(780)),
+            Modifier.align(Alignment.BottomStart).padding(start = dpx(39), bottom = dpx((if (home) 34 else 26) - (if (!isTouch()) 24 else 0)), end = if (Design.narrow) dpx(39) else 0.dp).widthIn(max = dpx(780)),
             verticalArrangement = Arrangement.spacedBy(dpx(10))
         ) {
             if (!BbSwitch.off(BillboardPerfLogic.NO_HERO_TEXT)) Crossfade(item, animationSpec = tween(0), label = "heroText") { c ->

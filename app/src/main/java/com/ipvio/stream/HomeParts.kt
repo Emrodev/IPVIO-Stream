@@ -211,33 +211,7 @@ fun HeroButton(text: String, icon: AIcon, primary: Boolean, modifier: Modifier =
     toggle: Boolean = false, on: Boolean = false, label: String = text, showText: Boolean = false,
     onClick: () -> Unit
 ) {
-    if (LocalKeyLook.current) {
-        KeyButton(text, icon, if (primary) KeyRole.MAIN else if (toggle) KeyRole.SWITCH else KeyRole.ACTION, modifier, h, on, label, showText, onClick)
-        return
-    }
-    var f by remember { mutableStateOf(false) }
-    val pulse = rememberPulse()
-    val s by animateFloatAsState(if (f) focusScale(1.06f) else 1f, focusTween(), label = "herobtn")
-    // Button hierarchy (B-134): the primary action is a pill in the accent colour; the other actions are square buttons
-    val shape = if (primary) RoundedCornerShape(DS.RadiusPillPercent) else RoundedCornerShape(DS.RadiusField)
-    val ink = if (f) DS.FocusInk else if (primary) OnAccent else Color.White
-    // T-147 step 1: on tablet and phone the button is at least 48 dp high (touch); on TV the focus ring marks it, no minimum.
-    // T-224a: 48 real dp (touchHeight follows the UI factor; before 48 app dp, about 35 real dp on a phone)
-    val btnH = touchHeight(dpx(h))
-    Row(
-        modifier.focusZoom { s * pulse.scale }.height(btnH).clip(shape)
-            .background(if (f) DS.FocusFill else if (primary) Accent1 else DS.Overlay3)
-            .border(DS.Line, if (f) DS.FocusFill else if (primary) Accent1 else DS.GlassLine, shape)
-            .onFocusChanged { f = it.isFocused }
-            .trackFocus()
-            .clickable(onClick = { pulse.pulse(); onClick() })
-            .padding(horizontal = dpx(h * 0.6f)),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(dpx(h * 0.28f))
-    ) {
-        AppIcon(icon, if (f) DS.FocusInk else if (primary) OnAccent else Color.White, size = dpx(h * 0.4f))
-        Text(text, color = ink, fontSize = spx(h * 0.34f), fontWeight = FontWeight.SemiBold, maxLines = 1)
-    }
+    KeyButton(text, icon, if (primary) KeyRole.MAIN else if (toggle) KeyRole.SWITCH else KeyRole.ACTION, modifier, h, on, label, showText, onClick)
 }
 
 /** Uniform button of the detail page (seasons, director, read more …): same look and height as the main buttons. */
@@ -248,15 +222,14 @@ fun DetailPill(text: String, modifier: Modifier = Modifier, light: Boolean = fal
     val s by animateFloatAsState(if (f) focusScale(1.06f) else 1f, focusTween(), label = "detpill")
     // B-134: detail chips (names, jumps) are rectangles; only the light primary action stays a pill.
     // Key look: a filled key; [light] (the chosen one) has an accent outline and accent text
-    val key = LocalKeyLook.current
     val focus = focusColors()
-    val shape = if (key) RoundedCornerShape(DS.RadiusKey) else if (light) RoundedCornerShape(DS.RadiusPillPercent) else RoundedCornerShape(DS.RadiusField)
-    val ink = if (f) focus.text else if (key && light) Accent2 else Color.White
+    val shape = RoundedCornerShape(DS.RadiusKey)
+    val ink = if (f) focus.text else if (light) Accent2 else Color.White
     Row(
         modifier.focusZoom { s * pulse.scale }.height(touchHeight(dpx(h))).clip(shape)   // T-224a
-            .background(if (f) focus.bg else if (key) Surf2 else if (light) Color.White.copy(alpha = 0.4f) else DS.Overlay3)
-            .then(if (key) Modifier.keyEdge() else Modifier)
-            .border(DS.Line, if (f) focus.line else if (key) (if (light) AccentMark else Color.Transparent) else if (light) Color.White.copy(alpha = 0.7f) else DS.GlassLine, shape)
+            .background(if (f) focus.bg else Surf2)
+            .keyEdge()
+            .border(DS.Line, if (f) focus.line else if (light) AccentMark else Color.Transparent, shape)
             .onFocusChanged { f = it.isFocused }
             .trackFocus()
             .clickable(onClick = { pulse.pulse(); onClick() })
@@ -282,7 +255,6 @@ fun RowTitle(
     total: Int? = null,
     onAll: (() -> Unit)?
 ) {
-    val key = LocalKeyLook.current
     val focus = focusColors()
     Row(
         Modifier.fillMaxWidth().padding(start = dpx(29), end = dpx(28), top = dpx(28)),
@@ -303,7 +275,7 @@ fun RowTitle(
             Row(
                 (if (linkReq != null) Modifier.focusRequester(linkReq) else Modifier)
                     .bringIntoViewRequester(bring)
-                    .then(if (key && !f && !touch) Modifier.keyGlass(shape) else Modifier.clip(shape).background(if (f) focus.bg else Color.Transparent))
+                    .then(if (!f && !touch) Modifier.keyGlass(shape) else Modifier.clip(shape).background(if (f) focus.bg else Color.Transparent))
                     .onFocusChanged {
                         f = it.isFocused
                         // Bring the row with some space above into view so the highlight never gets stuck at the edge
@@ -350,13 +322,13 @@ fun RowTitle(
                     .trackFocus()
                     .clickable(onClick = onAll)
                     .touchTarget()   // T-224d (M13): 48 real dp on touch, nothing on TV
-                    .then(if (key && touch) Modifier.wrapContentSize().keyGlass(shape) else Modifier)   // T-394: the capsule is as low as on TV, the touch target around it is not
-                    .padding(horizontal = dpx(if (key) 16 else 10), vertical = dpx(if (key) 6 else 4)),
+                    .then(if (touch) Modifier.wrapContentSize().keyGlass(shape) else Modifier)   // T-394: the capsule is as low as on TV, the touch target around it is not
+                    .padding(horizontal = dpx(16), vertical = dpx(6)),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(10))
             ) {
-                val ink = if (f) focus.text else if (key) Tok.TextMid else SoftInk
+                val ink = if (f) focus.text else Tok.TextMid
                 Text("Alle anzeigen", color = ink, fontSize = spx(16))
-                if (key && total != null) Text("$total", color = Color.White, fontSize = spx(16), fontWeight = FontWeight.SemiBold, raw = true)
+                if (total != null) Text("$total", color = Color.White, fontSize = spx(16), fontWeight = FontWeight.SemiBold, raw = true)
                 AppIcon(AIcon.Right, ink, size = dpx(15))
             }
         }
@@ -401,64 +373,22 @@ fun QuickTiles(tiles: List<QuickTile>) {
 private fun QuickTileCard(t: QuickTile, modifier: Modifier) {
     var f by remember { mutableStateOf(false) }
     val s by animateFloatAsState(if (f) focusScale(1.05f) else 1f, focusTween(), label = "qt")
-    if (LocalKeyLook.current) {
-        // Key look: a solid key; the colour of the area stays in the icon, no picture and no gradients under the text
-        val ks = RoundedCornerShape(DS.RadiusKey)
-        Row(
-            modifier.height(touchHeight(dpx(88))).focusZoom { s }.keyClip(ks) { f }.background(keySurface(f)).keyEdge()
-                .onFocusChanged { f = it.isFocused }
-                .trackFocus()
-                .clickable(onClick = t.onClick)
-                .padding(start = dpx(20), end = dpx(16)),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(16))
-        ) {
-            MenuIcon(t.icon, if (f) Color.White else t.iconColor, Modifier.size(dpx(34)))
-            Column(Modifier.weight(1f)) {
-                Text(t.title, color = Color.White, fontSize = spx(18), fontWeight = FontWeight.Bold, maxLines = 1)
-                Text(t.sub, color = if (f) Color.White else Tok.TextLow, fontSize = DS.TextHint, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            AppIcon(AIcon.Right, if (f) Color.White else Tok.TextLow, size = dpx(18))
-        }
-        return
-    }
-    val shape = RoundedCornerShape(DS.RadiusCard)
-    val fb = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "qtb")
-    Box(
-        modifier.height(dpx(88)).focusZoom { s }.focusGlow(f, shape).clip(shape)
-            .background(Brush.horizontalGradient(listOf(t.c1, t.c2)))
-            .border(DS.Line, t.iconColor.copy(alpha = .22f), shape)
-            .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }
+    // Key look: a solid key; the colour of the area stays in the icon, no picture and no gradients under the text
+    val ks = RoundedCornerShape(DS.RadiusKey)
+    Row(
+        modifier.height(touchHeight(dpx(88))).focusZoom { s }.keyClip(ks) { f }.background(keySurface(f)).keyEdge()
             .onFocusChanged { f = it.isFocused }
             .trackFocus()
             .clickable(onClick = t.onClick)
+            .padding(start = dpx(20), end = dpx(16)),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(16))
     ) {
-        // Motif on the right (drawn, matching the area), softly blended into the gradient
-        if (t.image != null) AsyncImage(smallBackdrop(t.image), null, Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(0.72f), contentScale = ContentScale.Crop)
-        else if (t.logos.isNotEmpty()) Row(
-            Modifier.align(Alignment.CenterEnd).fillMaxHeight().padding(end = dpx(46)),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(8))
-        ) {
-            t.logos.take(3).forEach { u ->
-                Box(Modifier.size(dpx(52)).clip(CircleShape).background(DS.Overlay3).padding(dpx(8)), contentAlignment = Alignment.Center) {
-                    AsyncImage(u, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-                }
-            }
+        MenuIcon(t.icon, if (f) Color.White else t.iconColor, Modifier.size(dpx(34)))
+        Column(Modifier.weight(1f)) {
+            Text(t.title, color = Color.White, fontSize = spx(18), fontWeight = FontWeight.Bold, maxLines = 1)
+            Text(t.sub, color = if (f) Color.White else Tok.TextLow, fontSize = DS.TextHint, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        else Canvas(Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(0.62f)) { tileArt(t.icon, t.iconColor) }
-        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to t.c1, 0.38f to t.c1.copy(alpha = .85f), 0.7f to t.c1.copy(alpha = .15f), 1f to Color.Transparent)))
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.33f))))
-        Row(
-            Modifier.fillMaxSize().padding(start = dpx(22), end = dpx(20)),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(dpx(16))
-        ) {
-            MenuIcon(t.icon, t.iconColor, Modifier.size(dpx(34)))
-            Column(Modifier.weight(1f)) {
-                Text(t.title, color = Color.White, fontSize = spx(18), fontWeight = FontWeight.Bold, maxLines = 1)
-                Text(t.sub, color = Tok.TextMid, fontSize = DS.TextHint, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            }
-            AppIcon(AIcon.Right, Color.White, size = dpx(18))
-        }
+        AppIcon(AIcon.Right, if (f) Color.White else Tok.TextLow, size = dpx(18))
     }
 }
 
@@ -524,16 +454,13 @@ fun ChannelNowCard(item: Item, modifier: Modifier, cardHeight: Dp = dpx(110), on
     val ctx = LocalContext.current
     var f by remember { mutableStateOf(false) }
     val s by animateFloatAsState(if (f) focusScale(1.06f) else 1f, focusTween(), label = "chnow")
-    val key = LocalKeyLook.current   // key look: solid tile, large logo, thick bar; the focus fills the tile
-    val fb = animateColorAsState(if (f && !key) DS.FocusFill else Color.Transparent, focusTween(), label = "chb")
-    val shape = RoundedCornerShape(if (key) DS.RadiusKey else DS.RadiusCard)
-    val soft = if (key && f) Color.White else null
+    val shape = RoundedCornerShape(DS.RadiusKey)
+    val soft = if (f) Color.White else null
     val epg by produceState(emptyList<EpgEntry>(), item.id) { value = Epg.now(item) }
     val nowE = Epg.current(epg)
     Column(
         modifier.height(if (isTouch()) maxOf(cardHeight, 84.dp) else cardHeight).focusZoom { s }   // T-394: three lines of the larger text on touch
-            .then(if (key) Modifier.keyClip(shape) { f }.background(keySurface(f)) else Modifier.focusGlow(f, shape).clip(shape).background(CardBg).border(DS.Line, CardLine, shape))
-            .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }
+            .keyClip(shape) { f }.background(keySurface(f))
             // T-104: marks the big preview like the title cards (channel info and a muted preview)
             .billboardFocus(item) { f = it }
             .trackFocus()
@@ -549,11 +476,9 @@ fun ChannelNowCard(item: Item, modifier: Modifier, cardHeight: Dp = dpx(110), on
             if (still != null) Box(Modifier.width(dpx(104)).height(dpx(58)).clip(RoundedCornerShape(DS.RadiusCard)).background(Color.Black)) {
                 AsyncImage(still, item.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 // Typeset: badge on a picture, 12 sp (was 10 sp). Documented exception to B-108 (badge, not running text)
-                if (key) Box(Modifier.align(Alignment.BottomStart).padding(dpx(4))) { KeySign("LIVE", fill = DS.SignLive, ink = Color.White, small = true) }
-                else Text(raw = true, text = "LIVE", color = DS.LiveRed, fontSize = spx(12), fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier.align(Alignment.BottomStart).padding(dpx(4)).clip(RoundedCornerShape(DS.RadiusBadge)).background(DS.Scrim).border(DS.Line, DS.LiveRed.copy(alpha = 0.6f), RoundedCornerShape(DS.RadiusBadge)).padding(horizontal = dpx(5), vertical = dpx(1)))
+                Box(Modifier.align(Alignment.BottomStart).padding(dpx(4))) { KeySign("LIVE", fill = DS.SignLive, ink = Color.White, small = true) }
                 if (Library.isFav(item.id)) AppIcon(AIcon.Star, DS.Gold, Modifier.align(Alignment.TopEnd).padding(dpx(3)), dpx(14))
-            } else Box(Modifier.size(dpx(if (key) 68 else 58)), contentAlignment = Alignment.Center) {
+            } else Box(Modifier.size(dpx(68)), contentAlignment = Alignment.Center) {
                 if (item.logo != null) AsyncImage(item.logo, item.title, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
                 else Text(raw = true, text = item.title.take(3).uppercase(), color = Color.White, fontSize = spx(22), fontWeight = FontWeight.ExtraBold)
                 if (Library.isFav(item.id)) AppIcon(AIcon.Star, DS.Gold, Modifier.align(Alignment.TopEnd), dpx(14))
@@ -573,9 +498,7 @@ fun ChannelNowCard(item: Item, modifier: Modifier, cardHeight: Dp = dpx(110), on
         Spacer(Modifier.height(dpx(8)))
         val frac = if (nowE == null) 0f else ((System.currentTimeMillis() / 1000 - nowE.start).toFloat() / (nowE.end - nowE.start).coerceAtLeast(1)).coerceIn(0f, 1f)
         // T-115 (DESIGN.md 4.2): 3 dp line, no track
-        if (key) { if (nowE != null) KeyProgress(frac, f) } else Box(Modifier.fillMaxWidth().height(DS.ProgressHeight)) {
-            Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(AccentMark))
-        }
+        if (nowE != null) KeyProgress(frac, f)
     }
 }
 
@@ -1033,16 +956,13 @@ fun ChannelDetailCard(item: Item, modifier: Modifier, reorder: List<Item>? = nul
     // Favorites tab: menu key / long OK opens the move menu instead of toggling the favorite at once
     var favMenu by remember { mutableStateOf(false) }
     val s by animateFloatAsState(if (f) focusScale(1.04f) else 1f, focusTween(), label = "chd")
-    val key = LocalKeyLook.current
-    val shape = RoundedCornerShape(if (key) DS.RadiusKey else DS.RadiusCard)
-    val soft = if (key && f) Color.White else null
-    val fb = animateColorAsState(if (f && !key) DS.FocusFill else Color.Transparent, focusTween(), label = "chdb")
+    val shape = RoundedCornerShape(DS.RadiusKey)
+    val soft = if (f) Color.White else null
     val epg by produceState<List<EpgEntry>?>(null, item.id) { value = Epg.now(item) }
     val nowE = epg?.let { Epg.current(it) }
     Column(
         modifier.then(if (reorder != null) Modifier.followFav(item.id) else Modifier).height(dpx(172)).focusZoom { s }
-            .then(if (key) Modifier.keyClip(shape) { f }.background(keySurface(f)) else Modifier.focusGlow(f, shape).clip(shape).background(CardBg).border(DS.Line, CardLine, shape))
-            .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }
+            .keyClip(shape) { f }.background(keySurface(f))
             .onFocusChanged { f = it.isFocused }
             .trackFocus()
             .then(if (reorder != null) Modifier.menuKeys({ favMenu = true }, { favMenu = true }) else Modifier.favKeys { Library.toggleFav(ctx, item.id) })
@@ -1072,9 +992,7 @@ fun ChannelDetailCard(item: Item, modifier: Modifier, reorder: List<Item>? = nul
             }
         }
         val frac = if (nowE == null) 0f else ((System.currentTimeMillis() / 1000 - nowE.start).toFloat() / (nowE.end - nowE.start).coerceAtLeast(1)).coerceIn(0f, 1f)
-        if (key) { if (nowE != null) KeyProgress(frac, f, Modifier.padding(top = dpx(10))) } else Box(Modifier.padding(top = dpx(10)).fillMaxWidth().height(DS.ProgressHeight)) {
-            Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(AccentMark))
-        }
+        if (nowE != null) KeyProgress(frac, f, Modifier.padding(top = dpx(10)))
     }
 }
 

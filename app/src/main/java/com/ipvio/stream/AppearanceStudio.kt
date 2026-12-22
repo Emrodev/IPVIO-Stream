@@ -154,7 +154,7 @@ internal fun AppearanceStudio(ctx: Context, goTab: (Int) -> Unit, closeLists: ()
         properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false, decorFitsSystemWindows = false)
     ) {
         (LocalView.current.parent as? DialogWindowProvider)?.window?.setDimAmount(0f)
-        CompositionLocalProvider(LocalDensity provides density, LocalLayoutDirection provides direction, LocalKeyLook provides true, LocalStudio provides st, LocalBringIntoViewSpec provides RailSpec) {
+        CompositionLocalProvider(LocalDensity provides density, LocalLayoutDirection provides direction, LocalStudio provides st, LocalBringIntoViewSpec provides RailSpec) {
             var self by remember { mutableStateOf(Rect.Zero) }
             Box(Modifier.fillMaxSize().onGloballyPositioned { self = Rect(it.positionOnScreen(), it.size.toSize()) }, contentAlignment = AbsoluteAlignment.TopLeft) {
                 if (self == Rect.Zero) return@Box

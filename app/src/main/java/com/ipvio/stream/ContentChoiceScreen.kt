@@ -93,7 +93,7 @@ fun ContentPicker(ask: PlaylistStore.ContentAsk) {
         if (phoneUp && !changing) phoneCard = true
         onDispose { server?.stop() }
     }
-    CompositionLocalProvider(LocalKeyLook provides true) { Box(Modifier.fillMaxSize().setupPage().aboveKeyboard(), contentAlignment = Alignment.TopCenter) {
+    Box(Modifier.fillMaxSize().setupPage().aboveKeyboard(), contentAlignment = Alignment.TopCenter) {
         if (step == 0) ContentCountries(
             ask, rows, excluded, last = country?.key, keptCategories = kept.first, backHint = backHint,
             onExcluded = { excluded = it },
@@ -114,7 +114,7 @@ fun ContentPicker(ask: PlaylistStore.ContentAsk) {
             onPhone = if (phoneUp) ({ phoneCard = true }) else null
         )
         if (phoneCard && server != null && ip != null) PhoneChoiceCard(ip, server, phoneOpen) { phoneCard = false }
-    } }
+    }
 }
 
 /**

@@ -1024,7 +1024,7 @@ private fun AppContent() {
         // The focus must not stay on a hidden card (keys would go there until the page takes the focus)
         LaunchedEffect(homeHidden) { if (homeHidden && homeFocus[0]) runCatching { focusManager.clearFocus(force = true) } }
         if (HomeKeepLogic.composeHome(homeBase, pageOnTop, homeHidden)) {
-            KeepAliveBox(homeHidden, Modifier.fillMaxSize().onFocusChanged { homeFocus[0] = it.hasFocus }.screenEnter(tab)) { KeyLookScope(KeyLookPages.home(tab)) { HomeScreen(
+            KeepAliveBox(homeHidden, Modifier.fillMaxSize().onFocusChanged { homeFocus[0] = it.hasFocus }.screenEnter(tab)) { HomeScreen(
                 tab = tab, onTab = { goTab(it) }, states = states,
                 onOpen = open,
                 onPlayNow = { i -> LastFocus.pending = i.id; if (i.kind == Kind.SERIES) pushTop(i) else { if (i.kind != Kind.LIVE && !i.id.startsWith("rec:")) pushTop(i); start(i, i.title, i.url) } },
@@ -1040,7 +1040,7 @@ private fun AppContent() {
                 onAdd = { DemoMode.exit(); adding = true },
                 hidden = homeHidden,
                 startupPending = startupPending
-            ) } }
+            ) }
         }
         when {
             p != null -> WithChannels { all, liveAll ->
@@ -1105,14 +1105,14 @@ private fun AppContent() {
                     onPerson = { pushTop(it) }, onOpenItem = { pushTop(it) }, onBack = { popTop() }
                 ) }
             } } }
-            b != null -> Box(Modifier.fillMaxSize().screenEnter()) { WithChannels { all, _ -> KeyLookScope { BrowseScreen(
+            b != null -> Box(Modifier.fillMaxSize().screenEnter()) { WithChannels { all, _ -> BrowseScreen(
                 b, gridState, tab, onOpen = open,
                 onBack = { browse = null },
                 onGoTab = { if (it != MenuLogic.EPG) { browse = null; cats = null }; goTab(it) },
                 // Started from the cinema view: put the title's detail page underneath so "Back" lands there (not in the cinema view again)
                 all = all, onPlay = { i, t, url, pos -> if (i.kind != Kind.LIVE) pushTop(i); start(i, t, url, pos) }, onPerson = { pushTop(it) }
-            ) } } }
-            c != null -> Box(Modifier.fillMaxSize().screenEnter()) { KeyLookScope { CategoriesScreen(
+            ) } }
+            c != null -> Box(Modifier.fillMaxSize().screenEnter()) { CategoriesScreen(
                 c, tab,
                 onPick = { name, list, sort, genre ->
                     // #27: a provider category keeps the categories of its page, so the Category pill can switch between them
@@ -1127,7 +1127,7 @@ private fun AppContent() {
                     if (it == MenuLogic.SETTINGS && StudioLogic.isStudio(SettingsNav.openPage)) studioCats = c
                     if (it != MenuLogic.EPG) cats = null; goTab(it)
                 }
-            ) } }
+            ) }
             adding -> Box(Modifier.fillMaxSize().screenEnter()) { AddPlaylistScreen { simpleMode ->
                 adding = false
                 if (simpleMode) ViewLive.open(StudioLogic.BOOMER, MenuLogic.HOME)   // T-392: the settings of the simple mode with its preview; nothing is on yet
