@@ -8,7 +8,9 @@ The maintainer (December 2026): the design system is fixed; every new element ha
 
 `docs/DESIGN.md`, `docs/design/implementation-status-2026-12.md` (moved history), `CLAUDE.md` (section 13, new section 19), `.claude/skills/ui-system/SKILL.md`, `.github/pull_request_template.md`, `CONTRIBUTING.md` (new), `README.md`, `PRODUCT.md`, `docs/FEATURES.md` (style list), superseded notes in older design documents, `CHANGELOG.md`.
 
-No app code, no workflow change.
+`.github/workflows/pr-checks.yml`: `ui-check.sh`, `focus-check.py` and `untranslated-check.py` as blocking steps (approved by the maintainer after the first report).
+
+No app code.
 
 ## Acceptance criteria
 
@@ -25,4 +27,4 @@ Documentation only. `behaviour-check` 1606 markers, 0 missing; `ui-check`, `focu
 
 ## Status
 
-Done. Open: running the three UI checks in CI (needs approval).
+Done. The CI steps run only on pull requests into `dev` and `main`; no run has happened yet. Open: the T24 row in `docs/TESTING.md` still says "not in CI" (left alone because of the parallel merge of `dev`).
