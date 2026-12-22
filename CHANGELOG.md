@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Feedback after the second device test
+
+- **Discover no longer shows old pages over each other after a trailer** (T-470, B-570, B-571): after "Stop trailer" or Back, the pages before stayed on the screen under the next ones. The same fault could show on other pages with a large background picture. Checked in the picture tool, not on a device.
+- **Trailer: the app stays open if the web view behind it dies** (T-470, B-572), and "Last crash" in Diagnostics now names a place also for a crash inside a library (B-573). The reported crash could not be reproduced.
+
 ### Feedback after the first device test
 
 - **Input fields visible on "OLED black"** (T-460, B-560): search, API keys, XMLTV and every other input field, and the search keys that open one, now have a fine line at rest. Before, they were black on black, also in the style "Weak device".
