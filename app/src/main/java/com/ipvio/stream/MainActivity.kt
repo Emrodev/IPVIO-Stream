@@ -289,6 +289,7 @@ class MainActivity : ComponentActivity() {
         LiveSync.onBackground()
         super.onStop()
         WatchNext.publish(this)   // T-361: after super.onStop, so the player has saved its position
+        MetaRepo.saveInBackground(this)   // T-381
     }
 
     /** Home key (or app switch) by the user – not on the screensaver and not on trailer/external player. */

@@ -2,7 +2,7 @@
 
 - Done: page 1 of all lists checked; four keywords TMDB removed are replaced; Shoujo, Slice of life and School added; "Mind-bending" tested again and still left out (7 of 25).
 - Tests: `CollectionRulesTest` 9/9 and `SmartCatLogicTest` 19/19 with kotlinc.
-- Open in T-276c: loading in the app with consent, pause, continue, detection for titles without a TMDB id (`title_id`). Waits for PR #468.
+- Open in T-276c: loading in the app with consent, pause, continue, detection for titles without a TMDB id (`title_id`). PR #468 is in `dev` and merged into this branch.
 
 ## UPDATE 2026-12-22 - T-276e shared page for Movies and Series (branch claude/t276e-vod-page, on top of T-276b)
 
@@ -25,6 +25,13 @@
 - Tests: `CollectionRulesTest` 7/7, `SmartCatLogicTest` 19/19 with kotlinc. Not run: Gradle, Android compile, device.
 - Open: series rules and current TMDB data are unchecked (quality gate in T-276c, needs a real key and PR #468).
 - Next: T-276b (`smartcat.db`, settings store, ADR 0012).
+
+## UPDATE 2026-12-21 - T-381 Genre detection counts only answered titles (branch fix/T-381-genre-detection-failures, from dev)
+
+- Done: failed TMDB requests no longer count; retry with growing waits; index saved every 500 titles and in onStop. `docs/tasks/T-381-genre-detection-failed-requests.md`. Unit tests and build pass.
+- Three stale markers of B-274 and B-396 are updated in a separate commit (they failed rule-checks on dev).
+- Tried on an emulator and an Android TV 11 device (B-440). Open: a cut network or 429 on a real device.
+- Next free: T-382, B-441, TESTING T251.
 
 ## UPDATE 2026-12-21 (21) - T-379f Match frame rate "Always" (branch claude/t377f-frame-rate-always, from claude/t377g-report-fixes)
 
