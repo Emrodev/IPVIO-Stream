@@ -67,16 +67,16 @@ fun ArchivePage(live: List<Item>, onPlay: (Item, EpgEntry, List<Item>) -> Unit) 
     val showsReq = remember { FocusRequester() }
 
     Column(Modifier.fillMaxSize().padding(horizontal = DS.PageX, vertical = DS.PageY)) {
-        Text("Archiv", color = Tok.TextHi, fontSize = spx(30), fontWeight = FontWeight.Bold)
+        Text("Archiv", color = Color.White, fontSize = spx(38), fontWeight = FontWeight.ExtraBold)
         Text(
             if (channels.isEmpty()) Lang.tr("Sendungen nachträglich ansehen") else channels.size.toString() + " " + Lang.tr("Sender mit Archiv"),
             color = Muted, fontSize = DS.TextBody, raw = true, modifier = Modifier.padding(top = dpx(4), bottom = dpx(18))
         )
         if (channels.isEmpty() || ch == null) {
-            HubEmpty(
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { EmptyState(
                 AIcon.Catchup, "Kein Sender mit Archiv",
                 "Ob es ein Archiv gibt und wie weit es zurückreicht, bestimmt dein Anbieter. Wird für einen Sender ein Archiv gemeldet, erscheint er hier."
-            )
+            ) }
             return@Column
         }
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(dpx(32))) {

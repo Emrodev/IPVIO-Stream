@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -330,17 +331,17 @@ private fun ClockPill() {
         }
     }
     val h24 = when (General.timeFmt) { 1 -> true; 2 -> false; else -> General.sys24 }
-    val fmt = java.text.SimpleDateFormat(if (h24) "HH:mm" else "h:mm a", java.util.Locale.getDefault())
+    val fmt = java.text.SimpleDateFormat(if (h24) "HH:mm" else "h:mm a", Lang.locale())
     fmt.timeZone = General.zone()
-    val dfmt = java.text.SimpleDateFormat("EEE, d. MMM", java.util.Locale.getDefault())
+    val dfmt = java.text.SimpleDateFormat("EEE, d. MMM", Lang.locale())
     dfmt.timeZone = General.zone()
     // Key look: the same glass as the icons next to it, so the time reads on a bright banner picture
     Column(
         Modifier.keyGlass(RoundedCornerShape(DS.RadiusCapsule)).height(maxOf(dpx(52), touchMin() + dpx(4))).padding(horizontal = dpx(14)),
         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.End
     ) {
-        Text(fmt.format(java.util.Date(now)), color = Color.White, fontSize = spx(18), lineHeight = spx(21), fontWeight = FontWeight.SemiBold, maxLines = 1, raw = true)
-        Text(dfmt.format(java.util.Date(now)), color = Tok.TextMid, fontSize = spx(14), lineHeight = spx(17), maxLines = 1, raw = true)
+        Text(fmt.format(java.util.Date(now)), color = Color.White, fontSize = spx(18), lineHeight = spx(21), fontWeight = FontWeight.SemiBold, maxLines = 1, raw = true, modifier = Modifier.height(dpx(21)).wrapContentHeight(unbounded = true))
+        Text(dfmt.format(java.util.Date(now)), color = Tok.TextMid, fontSize = spx(14), lineHeight = spx(17), maxLines = 1, raw = true, modifier = Modifier.height(dpx(17)).wrapContentHeight(unbounded = true))
     }
 }
 

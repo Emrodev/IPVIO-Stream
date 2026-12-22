@@ -556,7 +556,7 @@ internal fun HubTodayRow(g: SportData.Game, onMenu: () -> Unit, onClick: () -> U
     FRow(onClick, fill = Surf, minHeight = 42.dp, onMenu = onMenu) {
         val kind = statusKind(g)
         val status = statusText(g)
-        Box(Modifier.width(62.dp)) {
+        Box(Modifier.widthIn(min = 62.dp, max = 96.dp)) {
             if (kind == 1) LiveMark(status)
             else HubNum(if (kind == 0) status else SportFilterLogic.scheduleLead(kind, status)?.badge ?: status, if (kind == 0) hubHi() else hubLow(), if (kind == 0 && status.length <= 5) 17.sp else 15.sp)
         }

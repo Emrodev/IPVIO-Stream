@@ -438,7 +438,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                             if (hot == "SEARCH") Modifier.focusRequester(ContentFocus.req) else Modifier,
                             onFocus = { hot = "SEARCH"; sel = "SEARCH"; catFocusIdx = i },
                             onRight = { runCatching { kbFirst.requestFocus() } },
-                            onFav = {}, icon = AIcon.Edit, raw = true
+                            onFav = {}, icon = AIcon.Search, raw = true
                         ) { hot = "SEARCH"; sel = "SEARCH"; runCatching { kbFirst.requestFocus() } }   // touch: no focus change on tap
                         return@itemsIndexed
                     }
@@ -504,7 +504,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                     val count = when {
                         n == FAV_CAT -> favs.size
                         n == "ALL" -> live.size
-                        n == "HOME" -> 0
+                        n == "HOME" -> -1   // T-396: a page, not a list: no number
                         n == "REC" -> recs.size
                         LiveGenre.isGenreKey(n) -> genres[n]?.size ?: 0
                         ml != null -> ChannelListLogic.resolve(ml, byIdLazy.value).size

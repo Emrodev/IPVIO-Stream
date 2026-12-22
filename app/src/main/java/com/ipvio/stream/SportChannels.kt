@@ -123,7 +123,7 @@ internal fun HubChannels(hub: HubCtx, filter: HubFilter) {
         }
         sportNowItems(hub, shows, pad, top = 2.dp)
         if (shows.soon.isNotEmpty()) {
-            item(key = "ut") { HubHead("Später", pad, action = if (shows.soon.size <= SOON) null else if (allSoon) "Weniger" else "Alle zeigen") { allSoon = !allSoon } }
+            item(key = "ut") { HubHead("Später", pad, action = if (shows.soon.size <= SOON) null else if (allSoon) "Weniger" else "Alle anzeigen") { allSoon = !allSoon } }
             items(shows.soon.take(if (allSoon) 60 else SOON), key = { "u" + it.ch.id + "|" + it.prog.start }) { s ->   // T-263: unique LazyColumn keys
                 val today = SportLogic.startsIn(1, s.prog.start, shows.nowSec, zone)
                 val rkey = SportReminderLogic.broadcastKey(s.ch.id, s.prog.start)

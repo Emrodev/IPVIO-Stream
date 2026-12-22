@@ -438,11 +438,11 @@ internal fun LeagueCenterPage(l: SportData.League, hub: HubCtx, start: String? =
                     else if (today.isEmpty()) item(key = "te") { Text(if (team) "Heute keine Spiele." else "Gerade keine Ereignisse.", color = Tok.TextLow, fontSize = 16.sp, modifier = Modifier.padding(start = 12.dp)) }
                     items(today.take(20), key = { "g" + it.key }) { g -> GameRow(g, hub, comp = false) }
                     standings.orEmpty().firstOrNull()?.let { grp ->
-                        item(key = "st") { HubSectionTitle("Tabelle", action = "Alle zeigen") { tab = "Tabelle" } }
+                        item(key = "st") { HubSectionTitle("Tabelle", action = "Alle anzeigen") { tab = "Tabelle" } }
                         hubStandingsItems(SportStandings.Group(grp.name, grp.cols, grp.rows.take(5)), standings.orEmpty().size, onTeam, wide = true)
                     }
                     leaders.orEmpty().firstOrNull()?.let { c ->
-                        item(key = "lt") { HubSectionTitle(topTitle, action = "Alle zeigen") { tab = topTitle } }
+                        item(key = "lt") { HubSectionTitle(topTitle, action = "Alle anzeigen") { tab = topTitle } }
                         leaderItems(c, l, hub, 3)
                     }
                 }
@@ -556,11 +556,11 @@ internal fun TeamCenterPage(l: SportData.League, t: SportData.Team, hub: HubCtx)
                             ) { det.next.firstOrNull()?.let { hub.open(it) } }
                         }
                         if (det.last.isNotEmpty()) {
-                            item(key = "lt") { HubSectionTitle("Neueste Ergebnisse", action = "Alle zeigen") { tab = "Ergebnisse" } }
+                            item(key = "lt") { HubSectionTitle("Neueste Ergebnisse", action = "Alle anzeigen") { tab = "Ergebnisse" } }
                             items(det.last.take(5), key = { "ol" + it.key }) { g -> TeamResultRow(g, t.id, hub) }
                         }
                         if (det.next.isNotEmpty()) {
-                            item(key = "nt") { HubSectionTitle("Nächste Spiele", action = "Alle zeigen") { tab = "Spielplan" } }
+                            item(key = "nt") { HubSectionTitle("Nächste Spiele", action = "Alle anzeigen") { tab = "Spielplan" } }
                             items(det.next.take(3), key = { "on" + it.key }) { g -> GameRow(g, hub, day = dayLabel(g.start)) }
                         }
                     }

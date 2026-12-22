@@ -176,7 +176,7 @@ private fun LazyListScope.todayGames(m: TodayModel, hub: HubCtx, pad: Modifier) 
     }
     if (m.live.isNotEmpty()) item(key = "live") {
         Column(pad) {
-            HubHead("Läuft jetzt", count = m.live.size, top = 14.dp, action = if (m.live.size > LIVE_CARDS) "Alle zeigen" else null) { hub.go(SportHubLogic.Area.TODAY, SportHubLogic.Sub.LIVE) }
+            HubHead("Läuft jetzt", count = m.live.size, top = 14.dp, action = if (m.live.size > LIVE_CARDS) "Alle anzeigen" else null) { hub.go(SportHubLogic.Area.TODAY, SportHubLogic.Sub.LIVE) }
             HubGrid(m.live.take(LIVE_CARDS)) { g, mod -> HubLiveCard(g, hub.lineOf(g), mod, { hub.menu(g) }) { hub.open(g) } }
         }
     }
