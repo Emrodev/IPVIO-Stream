@@ -12,7 +12,9 @@ data class Variant(val url: String, val label: String, val quality: String?, val
 
 data class Episode(
     val season: Int, val num: Int, val title: String, val url: String,
-    val variants: List<Variant> = emptyList(), val quality: String? = null
+    val variants: List<Variant> = emptyList(), val quality: String? = null,
+    /** T-387: the provider's own details, only for episodes loaded when a series is opened (not stored). */
+    val info: EpInfo? = null
 )
 
 /**
@@ -85,7 +87,7 @@ class EpisodeTable private constructor(
         fun prefixOf(url: String): String = url.substring(0, url.lastIndexOf('/') + 1)
 
         /**
-         * Compact form of an episode list. If something does not fit the scheme (unusual title, quality, number,
+         * Compact form of an episode list. If something does not fit the scheme (unusual title, quality, number, provider details,
          * more than 120 distinct address beginnings), the list stays as it is – nothing is lost.
          */
         fun of(list: List<Episode>, pool: StringPool? = null): List<Episode> {
@@ -103,6 +105,7 @@ class EpisodeTable private constructor(
             for (i in 0 until n) {
                 val e = list[i]
                 if (e.season !in 0..0xFFFF || e.num !in 0..0xFFFF || e.title != EpTitles.of(e.num)) return list
+                if (e.info != null) return list   // T-387: the table has no place for the provider's details
                 val qc = qCode(e.quality)
                 if (qc < 0) return list
                 se[i] = (e.season shl 16) or e.num

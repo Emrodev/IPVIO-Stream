@@ -47,6 +47,15 @@
 - Tried on an emulator and an Android TV 11 device (B-440). Open: a cut network or 429 on a real device.
 - Next free: T-382, B-441, TESTING T251.
 
+## UPDATE 2026-12-21 (22) - T-384, T-385, T-387: Stalker search and index, Xtream episode details (three branches from dev)
+
+- T-384 (PR #469, `feat/T-384-portal-search-speedup`): portal search reads page 1 everywhere first, time left and countdown.
+- T-385 (PR #470, `feat/T-385-title-index`, builds on #469): slow title index with delta updates from the list's title counts. 3153 unit tests green, emulator tested with the mock.
+- T-387 (PR #471, `fix/T-387-xtream-episode-details`, issue #373 point 1): provider episode details where TMDB has none. 3127 unit tests green, emulator tested with the mock.
+- All three need the maintainer's approval (protected areas) and a device test. `rule-checks` fails on 3 markers that are already missing on dev (Mem.kt, LiveRecoverLogic.kt, PlayerScreen.kt).
+- Open: a removed Stalker title is not marked on its page (portals without `movie_id` support would give false alarms); issue #373 points 2 to 4; #346 and #347 need approval; #367 waits for the reporter.
+- Next: T-386 (one Play button per language, planned, no code yet). Next free: T-388, B-447 (B-445 is kept for T-386).
+
 ## UPDATE 2026-12-21 (21) - T-379f Match frame rate "Always" (branch claude/t377f-frame-rate-always, from claude/t377g-report-fixes)
 
 - Done in code, **not compiled, not device tested**: new `FrameRateModeLogic.kt` (pure: mode, display mode pick, rate choice) and `DisplayRate.kt` (Android 12+ surface call with the always strategy, Android 6 to 11 preferred display mode, restore); `FrameRateProbe` uses them in Always (declared rate at the first frame, probe result), `PlaybackPrefs.fpsAlways` (new key `fps_always`), the setting is a three value choice in Settings > Player, Media3's strategy stays off in Always (`PlayerBuild`, `PlayerHandover`), kept-player signature, reset, `DisplayRate.restore` when the player screen closes; 3 rows in `DictT379.kt`.
@@ -3121,4 +3130,3 @@ Everything is in `docs/tasks/RECAP-2026-12-10.md` (code changes, decisions, rele
 - Done: `DetailScreen.kt` (two columns on TV only, buttons moved into lambdas, second row behind "Show more", compact episode rows, season chips), `DetailTouchLogic.twoColumn` + test, B-433, CHANGELOG, TESTING T243.
 - Checks: behaviour-check 0 missing; ui-check 0 over baseline; protected-check no change; brace balance only. Not compiled, JVM test not run, not device tested.
 - Open: compile in Android Studio, device test of B-433 (focus order season chips and episodes, trailer, long seasons); cast and similar rows are now in the left column (compact); check on the device that everything fits on one screen. Pushed to dev (e86e1b92); the cast change follows.
-

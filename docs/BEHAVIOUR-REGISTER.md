@@ -3962,3 +3962,12 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `if (isActive && srcType == "Stalker") CatalogIndexLine()` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps: 1. Replica mock with `"replica_max_total": 70` and `"replica_plant": ["The Altruists"]`, reload the list: the mock log shows one `sortby=added` request per second from p=2; Settings > Playlists shows the line and bar. 2. Play a channel: the requests stop, the line says "Title index paused"; stop playing: they go on. 3. Restart the app during the index: it goes on at the page where it stopped. 4. When the line says "complete", restart and search "altruists": the titles appear, and the mock log has no `search=` request. 5. B-414 still works while the index is not complete. 6. Complete index, Reload the list: no `sortby=added` request after the list load. 7. Set `"replica_max_total": 30`, Reload: categories are read again from p=2, one at a time.
 - Status: steps 1, 2, 3 (app killed with `am force-stop`), 4, 6 and 7 emulator tested 2026-12-21; step 5 not run on the final build. **Not device tested.**
+
+### B-446 Episode details from the Xtream provider (T-387)
+
+- Expected: on the page of an Xtream series, an episode shows the provider's own title, image, length, date, rating and description wherever TMDB has none, for example for a series without a TMDB match. TMDB's details come first. The series name and the "S01E05" mark at the start of a provider title are removed; a title that all episodes share is not shown. Without any details the episode is still "Episode N". Loading a whole playlist does not read these fields.
+- Marker: `fun metaOf(ep: Episode): EpMeta? = XtreamEpisodeInfoLogic.fill(tmdbMetaOf(ep), ep.info, ep.num)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `return XtreamEpisodeInfoLogic.dropSharedTitle(out)` in `app/src/main/java/com/ipvio/stream/XtreamApi.kt`
+- Marker: `if (e.info != null) return list` in `app/src/main/java/com/ipvio/stream/Models.kt`
+- Test steps: 1. Mock as Xtream, no TMDB key: open the series "Savage Circuit": episode 1 is "The Arrival" with image, length and description, episode 3 has an Arabic title, episode 4 is "Episode 4". 2. With a TMDB key, open a well-known series: TMDB's titles and images are shown as before.
+- Status: step 1 emulator tested 2026-12-21; step 2 not run. **Not device tested.**
