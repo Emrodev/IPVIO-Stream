@@ -1,3 +1,9 @@
+## UPDATE 2026-12-22 - T-276 rest of the plan, scheduled (branch claude/t276f-anime-hub)
+
+- Maintainer: finish T-276g, h, i and j without further questions, on this branch; push only, no pull request, no merge.
+- Maintainer: the backup carries the smart category switches and marks, but never the consent to TMDB requests; after a restore the app asks again.
+- Start: 23 Dec 2026, 01:00 Europe/Berlin (scheduled task in the session). Nothing of T-276g is changed yet.
+
 ## UPDATE 2026-12-22 - T-276f Anime hub (branch claude/t276f-anime-hub, on top of T-276d)
 
 - Done in code: menu entry 14 "Anime" after Series, shown only while the hub is on; page like Movies with All / Movies / Series; own categories; settings switch that asks again (consent key `consentAnime`, at most 2,800 requests). `HUBS_READY` is gone; Kids lists are still not requested.
