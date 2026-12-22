@@ -10,6 +10,7 @@ import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.background
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
@@ -545,6 +546,8 @@ private fun AppContent() {
     LaunchedEffect(browse) { browse?.let { StalkerMore.attach(ctx, it) } ?: StalkerMore.detach() }
     var cats by remember { mutableStateOf<CatReq?>(null) }
     var playing by remember { mutableStateOf<PlayReq?>(null) }
+    val starts = remember { IntArray(1) }   // T-389: counts playback starts
+    val scope = rememberCoroutineScope()
     LaunchedEffect(playing != null) { AppUpdate.playbackActive = playing != null }   // T-175 (#255): no update window during playback
     var tab by remember { mutableStateOf(SettingsLogic.resolveStartTab(General.startTab, AppSettings.menuOrder.toList(), AppSettings.menuHidden.toList())) }
     // W-002: the start page is the movie or series area: open its categories as well
@@ -742,7 +745,26 @@ private fun AppContent() {
                 }
             }
         }
+        starts[0]++
         playing = PlayReq(title, playUrl, item.id, item.kind == Kind.LIVE, startMs, tmdb, season, ep, alts, note)
+    }
+
+    /** "Continue watching": opens the title's page and plays from the resume point. */
+    fun resume(item: Item, e: Entry) {
+        if (item.kind != Kind.LIVE) pushTop(item)
+        fun play() {
+            // current address from the loaded playlist instead of the stored one (providers change addresses)
+            val t = WatchStore.target(ctx, item, e)
+            start(item, t.first, t.second, e.pos)
+        }
+        if (LazySeries.loaded(item)) { play(); return }
+        // T-389: a series that was not opened yet has only its placeholder episode S01E01, which is no stream (B-448)
+        val startsBefore = starts[0]
+        val page = top
+        scope.launch {
+            LazySeries.load(ctx, item)   // if it fails, play() still has the stored address of every other episode
+            if (ResumeLogic.startAfterLoad(startsBefore, starts[0], top === page)) play()
+        }
     }
 
     /** EPG (sidebar/tile): start the last watched channel (otherwise the first) and show the TV guide right away. */
@@ -900,7 +922,7 @@ private fun AppContent() {
         val byId = all.firstOrNull { it.id == r.id }?.let { mapOf(it.id to it) } ?: return@LaunchedOnList
         val (e, item) = WatchNextLogic.row(WatchStore.entries, byId, Parental.adultOffHome).firstOrNull() ?: return@LaunchedOnList
         General.startupHandled = true
-        // T-361: after a start a series still has its placeholder episode, which has no address: load the episodes first (B-410).
+        // T-361: after a start a series still has its placeholder episode, which has no address: load the episodes first (B-448).
         // The request stays set until then: clearing it cancels this effect
         val before = playing
         val ready = !LazySeries.isStub(item) || LazySeries.load(ctx, item) != null
@@ -949,11 +971,7 @@ private fun AppContent() {
             else if (last != null && last.kind != Kind.LIVE && General.resumeVod) {
                 // only with a remembered position (fully watched movies do not start from the beginning; for series possibly the next episode)
                 val e = WatchStore.entries.firstOrNull { it.itemId == last.id }
-                if (e != null) {
-                    pushTop(last)
-                    val t = WatchStore.target(ctx, last, e)
-                    start(last, t.first, t.second, e.pos)
-                }
+                if (e != null) resume(last, e)
             }
         }
     }
@@ -1001,10 +1019,7 @@ private fun AppContent() {
                 onPlayNow = { i -> LastFocus.pending = i.id; if (i.kind == Kind.SERIES) pushTop(i) else { if (i.kind != Kind.LIVE && !i.id.startsWith("rec:")) pushTop(i); start(i, i.title, i.url) } },
                 onResume = { e, i ->
                     LastFocus.pending = i.id
-                    if (i.kind != Kind.LIVE) pushTop(i)
-                    // current address from the loaded playlist instead of the stored one (providers change addresses)
-                    val t = WatchStore.target(ctx, i, e)
-                    start(i, t.first, t.second, e.pos)
+                    resume(i, e)
                 },
                 onBrowse = { browse = BrowseState(it) },
                 onCategories = { cats = it },
@@ -1107,9 +1122,7 @@ private fun AppContent() {
                 },
                 onResume = { e, i ->
                     LastFocus.pending = i.id
-                    pushTop(i)
-                    val t = WatchStore.target(ctx, i, e)
-                    start(i, t.first, t.second, e.pos)
+                    resume(i, e)
                 }
             ) }
             tab == 4 && searchOpen -> Box(Modifier.fillMaxSize().screenEnter()) { SearchScreen(
