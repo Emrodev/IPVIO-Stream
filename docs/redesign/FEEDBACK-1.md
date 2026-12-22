@@ -26,8 +26,8 @@ Anleitung, Werkzeuge, Grenzen und Ablauf: `NIGHT-RUN.md`. **Wo diese Datei etwas
 ## Aufgaben
 
 ### F1 Fokusfarbe und Ladeanzeige (ganze App)
-- [ ] Einstellung „Fokus" unter Design und Farbe: Weiß (Standard), Akzentfarbe, nur Umrandung. Wirkt überall, auch im Player, in Fenstern und auf Kacheln. Im Studio sofort zu sehen. Schrift und Symbole auf jeder Variante gut lesbar.
-- [ ] Ladeanimation mit den Vierecken nur noch bei „Playlist hinzufügen". Sonst der drehende Kreis, auch im Player; wo gar keine Anzeige nötig ist, keine.
+- [x] Einstellung „Fokus" unter Design und Farbe: Weiß (Standard), Akzentfarbe, nur Umrandung. Wirkt überall, auch im Player, in Fenstern und auf Kacheln. Im Studio sofort zu sehen. Schrift und Symbole auf jeder Variante gut lesbar.
+- [x] Ladeanimation mit den Vierecken nur noch bei „Playlist hinzufügen". Sonst der drehende Kreis, auch im Player; wo gar keine Anzeige nötig ist, keine.
 
 ### F2 Glas, Kopfzeile, Seitenleiste
 - [ ] Startseite, Filme, Serien: Glas entfernen, auch am Knopf „Alle anzeigen".

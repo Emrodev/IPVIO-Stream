@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Feedback after the first device test
+
+- **Focus colour is yours to choose** (T-397, B-464): the focus is white with dark text again. Settings > Design and colour > "Focus" offers "White" (default), "Accent colour" (the filled accent look) and "Outline only". It applies everywhere, also in the player, in menus and on tiles.
+- **Loading sign** (T-397, B-465): the animation with the four keys only shows while a playlist is added. Everywhere else a small turning circle appears, and only when the wait is longer than a moment.
+
 ### Redesign (T-384 to T-396)
 
 One new look for the whole app on TV, phone and tablet. The layout of the pages stays; the elements are new. Stored playlists, logins, favourites, history, settings and backups are kept. New texts are in all 16 languages (own translations, not yet checked by native speakers). **Not device tested.**

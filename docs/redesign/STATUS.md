@@ -254,3 +254,12 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 - **Screenshots der echten App funktionieren:** Roborazzi 1.82.0 mit Robolectric 4.19-beta-1 (sdk 36) rendert `MainActivity` im Demo-Modus für TV und Telefon in rund 35 s. Nur in einer Wegwerfkopie probiert, nicht im Projekt. Vorlage: `evidence/SpikeShotTest.kt.txt`. Dort waren zusätzlich zwei Testschalter in `MainActivity` eingebaut (Startbildschirm überspringen, Reiter wählen).
 - Dafür nötig: `isIncludeAndroidResources = true`; Maven-Central-Spiegel `https://maven-central.storage-download.googleapis.com/maven2` in `settings.gradle.kts` und als `robolectric.dependency.repo.url` (nur in dieser Umgebung, weil `gcp.mirrors.maven.org` gesperrt ist).
 - Bilder vom heutigen Stand: `evidence/vorher-telefon-quer.jpg` (normaler Betrieb) und `evidence/vorher-tv-telefon.jpg` (TV, dazu Telefon hochkant erzwungen).
+
+## F1 Fokusfarbe und Ladeanzeige (T-397, 22.12.2026)
+
+- Erledigt und geprüft (nicht am Gerät). Details, geprüfte Dateien und Entscheidungen: `docs/tasks/T-397-focus-look-and-loading-sign.md`, Register B-464 und B-465.
+- Für die nächsten Aufgaben: Jedes neue fokussierbare Element braucht `focusFill` + `focusOutline` + `FocusInkScope` (DESIGN.md Abschnitt 3). Flächen mit eigenem Grund darin `FocusInkScope(false)`, Senderlogos `LogoPlate`, blasse Flächen `focusTint`. Keine eigenen dunklen Farben je Seite, kein `KeyFocusFill` mehr.
+- Warten: `LoadingCircle` / `LoadingLine`, nie `KeyLoader` (nur Playlist hinzufügen, Test `LoadingSignSourceTest`).
+- Ohne Rückfrage entschieden: Hauptknopf im Fokus bei Weiß auch weiß (wie DEV); „Kategorien werden gelesen" gehört zum Hinzufügen und behält die Vierecke; Neuladen in den Einstellungen zeigt den Kreis.
+- Impeccable: `audit` der geänderten Teile ohne offenen Befund.
+- Bildwerkzeug: Maven-Drosselung: in `~/.gradle/init.d/mirror.gradle.kts` die URL der Central-Repositories ersetzen (`withType(MavenArtifactRepository)`), nur Zusatz-Repositories anhängen reicht nicht.

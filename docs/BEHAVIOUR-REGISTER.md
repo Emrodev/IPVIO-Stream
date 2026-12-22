@@ -661,7 +661,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `const val FOCUS_SCALE_MAX = 1.04f` in `app/src/main/java/com/ipvio/stream/ThemeMath.kt`
 - Marker: `fun Modifier.focusGlow(focused: Boolean, shape: androidx.compose.ui.graphics.Shape): Modifier = this` in `app/src/main/java/com/ipvio/stream/Ui.kt`
 - Marker: `.drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { border.value }` in `app/src/main/java/com/ipvio/stream/Components.kt`
-- Marker: `.background(if (f) focus.bg else Color.Transparent)` in `app/src/main/java/com/ipvio/stream/Dropdown.kt`
+- Marker: `.background(focusFill(f, Color.Transparent)).focusOutline(f, shape)` in `app/src/main/java/com/ipvio/stream/Dropdown.kt`
 - Test steps: see `docs/tasks/T-113-design-stage-a.md`.
 - Status: not device tested.
 
@@ -682,7 +682,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 ### B-073 Sports Hub with the new look (T-116)
 
 - Expected: in the Sports Hub every focused row, card, tile and button is filled with the deep accent colour and its text stays light (T-390, before: white frame or white row). Tables have striped rows. The game alert is a solid card at the bottom, centred, and takes no focus; the score window stands in the chosen corner.
-- Marker: `modifier.keyClip(shape) { f }.background(if (hot) KeyFocusFill else fill)` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
+- Marker: `modifier.keyClip(shape) { f }.background(focusFill(hot, fill)).focusOutline(hot, shape)` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
 - Marker: `contentAlignment = Alignment.BottomCenter) {` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
 - Test steps: Sports Hub: move over cards, rows and tabs: the text stays readable on the focus. Wait for an alert (or press OK on "Score overlay" in the quick settings): it takes no focus.
 - Status: rebuilt in T-390, not device tested.
@@ -735,7 +735,7 @@ _Look superseded by B-450 to B-453 (T-391: key look); what happens on a key pres
 ### B-079 Home, detail, search and browse screens with the new look (T-122)
 
 - Expected: wide cards on Home, episode pictures on the detail page and sport cards in the search have the white 4 dp focus frame; the focused episode row and season entry have the deep accent fill with light text (changed by B-442). Behaviour unchanged.
-- Marker: `.keyClip(shape) { f }.background(if (f) KeyFocusFill else Tok.Card)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `.keyClip(shape) { f }.background(focusFill(f, Tok.Card))` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `.drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Test steps: see `docs/tasks/T-122-design-stage-c-screens.md`.
 - Status: not device tested.
@@ -744,8 +744,8 @@ _Look superseded by B-450 to B-453 (T-391: key look); what happens on a key pres
 
 - Expected: toggle rows (22 dp) and select rows (6 dp) are white with dark text on focus; OK still toggles or opens the list. Chips are white on focus, swatches get a white 4 dp border, settings tiles have 6 dp corners.
 - Since T-388 (B-445): on TV the focused row, chip and tile is filled with the deep accent colour and keeps light text (key look); phone and tablet keep the white focus until their own package.
-- Marker: `val bgC by animateColorAsState(if (f) focus.bg else Surf, focusTween(), label = "toggleBg")` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
-- Marker: `val bgC by animateColorAsState(if (f) focus.bg else Surf, focusTween(), label = "selectBg")` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `val bgC by animateColorAsState(focusFill(f, Surf), focusTween(), label = "toggleBg")` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `val bgC by animateColorAsState(focusFill(f, Surf), focusTween(), label = "selectBg")` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps: see `docs/tasks/T-123-design-stage-c-settings.md`.
 - Status: not device tested.
 
@@ -4055,7 +4055,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-452 Loading: four keys and the number of entries (T-391)
 
-- Expected: while a playlist loads four keys light up one after another, below them the number of entries read so far in large digits and the current step. A bar with the percentage appears only when the server names the size. With "Motion: off" and on a weak device the keys stand still (they fill up when the size is known) and the number moves. Back twice within 3 seconds cancels, the details stay saved, the hint after 15 minutes is unchanged. The same small sign replaces the spinning circle on the detail page, in Discover, the search, the archive, the Sports Hub and the settings. The player keeps its circle.
+- Expected: while a playlist loads four keys light up one after another, below them the number of entries read so far in large digits and the current step. A bar with the percentage appears only when the server names the size. With "Motion: off" and on a weak device the keys stand still (they fill up when the size is known) and the number moves. Back twice within 3 seconds cancels, the details stay saved, the hint after 15 minutes is unchanged. Since T-397 the four keys are only used while a playlist is added (B-465).
 - Marker: `fun KeyLoader(` in `app/src/main/java/com/ipvio/stream/LoadKeys.kt`
 - Marker: `fun stepMs(mode: LoopAnimLogic.Mode): Long?` in `app/src/main/java/com/ipvio/stream/LoadKeysLogic.kt`
 - Marker: `if (now - lastBack < 3000) PlaylistStore.cancel()` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
@@ -4103,7 +4103,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-457 Player: control bar in the key look, readable on every picture (T-393)
 
-- Expected: every key is solid and shows only its icon; the name stands below the key with the focus, never past the edge of the screen. Play / Pause is the only key in the accent colour, with a white ring on focus. A thing that is on (favorite, extra picture, score overlay, a changed picture format) has its icon in the accent colour. The dimming belongs to the title and to the bar, so the text on it is readable on a white picture; on a weak device it is one plain surface, and the bar appears without a fade. Messages, loading, the seek display and the clock-like values stand on solid plates. Loading shows the four keys (with one word where they stand still) and gives way to the short confirmation. On phone and tablet a short name always stands below the keys, and every key is at least 48 real dp. **All keys of the remote, the gestures, the times after which things close and the order of the buttons are as before.** The end time stands next to the remaining time.
+- Expected: every key is solid and shows only its icon; the name stands below the key with the focus, never past the edge of the screen. Play / Pause is the only key in the accent colour, with a white ring on focus. A thing that is on (favorite, extra picture, score overlay, a changed picture format) has its icon in the accent colour. The dimming belongs to the title and to the bar, so the text on it is readable on a white picture; on a weak device it is one plain surface, and the bar appears without a fade. Messages, loading, the seek display and the clock-like values stand on solid plates. Loading shows the small turning circle (T-397, B-465) and gives way to the short confirmation. On phone and tablet a short name always stands below the keys, and every key is at least 48 real dp. **All keys of the remote, the gestures, the times after which things close and the order of the buttons are as before.** The end time stands next to the remaining time.
 - Marker: `internal fun Modifier.playerFoot(fade: Dp): Modifier =` in `app/src/main/java/com/ipvio/stream/PlayerTheme.kt`
 - Marker: `PlayerBarLogic.labelX(key, h.roundToPx(), p.width` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
 - Marker: `PlayerLoading(Modifier.align(midAlign)) { flash == null && scrubTarget < 0 }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
@@ -4155,3 +4155,23 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `fun visibleFillRgb(fill: Int, bg: Int): Int` in `app/src/main/java/com/ipvio/stream/ThemeMath.kt`
 - Test steps (**not device tested**): 1. Own colour #1A1040: the main button is visible on Home and on a movie page. 2. Own colour yellow: dark text on the button, light text on the focus.
 - Status: not device tested. JVM `VisibleFillTest`.
+
+### B-464 Focus look: white, accent colour or outline only (T-397)
+
+- Expected: Settings > Design and colour > "Focus" offers "White" (default for everyone who chose nothing), "Accent colour" and "Outline only". White: the focused element is white and every text, icon, mark and progress bar on it is dark and readable; channel logos stand on a dark field. Accent colour: the deep accent fill with light text (the look of the first redesign build). Outline only: the element keeps its surface and gets a 3 dp white ring. It applies to buttons, rows, tiles, tabs, chips, keyboards, windows, menus, the sidebar, the player, the TV guide, the Sports Hub, the studio and Boomer Mode. Posters and live pictures keep their white frame in all three. The main button always looks different with the focus than at rest. Undo, "Reset" of the page, the backup and the settings search know the setting.
+- Marker: `fun focusFill(focused: Boolean, rest: Color = Color.Transparent): Color` in `app/src/main/java/com/ipvio/stream/KeyLook.kt`
+- Marker: `fun onWhite(argb: Int): Int` in `app/src/main/java/com/ipvio/stream/FocusLogic.kt`
+- Marker: `color = onFocusInk(` in `app/src/main/java/com/ipvio/stream/Lang.kt`
+- Marker: `val ink = onFocusInk(tint)` in `app/src/main/java/com/ipvio/stream/AppIcons.kt`
+- Marker: `Look.focusStyle = FocusLogic.sanitize(p.getInt("look_focus", FocusLogic.WHITE))` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Test steps (**not device tested**, Fire TV): 1. After the update the focus is white with dark text. 2. Walk over Home, a movie, a series (season and episode list), Live TV, the TV guide, Settings, a menu, the Sports Hub and the player: nothing is light on white. 3. Settings > Design and colour > "Focus": Left and Right change the look at once, "Undo" brings it back. 4. "Accent colour" and "Outline only": the focus is visible everywhere, also in the keyboards. 5. Channels with white logos stay visible on the focused row. 6. Phone: a pressed button or row follows the chosen look, a pressed poster keeps the light film.
+- Status: not device tested. JVM `FocusLogicTest`, `KeyColorsTest`, `SettingsResetLogicTest`.
+
+### B-465 Loading sign: the four keys only while a playlist is added (T-397)
+
+- Expected: the four keys show on the loading screen of a playlist and while its categories are read during adding. Every other wait (player, detail page, Discover, search, archive, Sports Hub, update, reload in the settings) shows a small turning circle, after about a third of a second (player: half a second), so a short wait shows nothing. With "Motion: off" and on a weak device the circle stands still.
+- Marker: `internal fun LoadingCircle(` in `app/src/main/java/com/ipvio/stream/LoadKeys.kt`
+- Marker: `const val SHOW_AFTER_MS = 350L` in `app/src/main/java/com/ipvio/stream/LoadingWaitLogic.kt`
+- Marker: `LoadingCircle(48.dp, modifier, LoadingWaitLogic.PLAYER_SHOW_AFTER_MS)` in `app/src/main/java/com/ipvio/stream/PlayerOverlays.kt`
+- Test steps (**not device tested**): 1. Add a playlist: the keys. 2. Start a channel and a movie, jump in a movie: a circle only when it takes longer, no flashing plate. 3. Open a series that loads its episodes, search, open the Sports Hub: circle, never the keys. 4. Weak device: the circle stands still and costs nothing.
+- Status: not device tested. JVM `LoadingSignSourceTest`.

@@ -9,7 +9,7 @@ This file is the single source for how the UI looks. The skill `/ui-system` (`.c
 IPVIO looks like a calm cinema remote, not a generic app template:
 
 - Content first. Posters and pictures carry the colour; the chrome stays dark and quiet.
-- Focus is the **deep accent colour with light text**; pictures and the main action get a white frame (section 3).
+- Focus is **white with dark text** unless the user picks another look (accent colour, outline only); pictures get a white frame (section 3).
 - Fast and plain motion: small scale-up, no bounce, no glow, no shadows on focus.
 - Few shapes: small radius (6 dp) for pictures, full pills for anything you press, outlines for marks.
 - Lines rather than filled boxes for secondary things (icons, marks, input fields, the guide).
@@ -95,28 +95,28 @@ Rules:
 
 ## 3. Focus and motion
 
-**Key look (redesign, T-385 to T-395).** Every page, window and menu on TV, phone and tablet has it; there is no switch and no second look any more. It is the maintainer's newer choice and replaces the white focus of the older sections below: the focused element is filled with `KeyFocusFill` (the accent, dark enough for white text) and its text stays light; the main action keeps the accent and gets a white ring; keys have 9 dp corners (`DS.RadiusKey`) and a darker lower edge; the focused element may have a shadow (`Modifier.keyClip`, off with "Motion: Off" and "Weak device"). Pictures keep the white frame. Secondary buttons show only the icon, the label appears below on focus.
+**Key look (redesign, T-385 to T-395).** Every page, window and menu on TV, phone and tablet has it; there is no switch and no second look any more. It is the maintainer's newer choice and replaces the white focus of the older sections below: the focused element takes the focus look the user chose (T-397, below; default white with dark text; with "Accent colour" or "Outline only" the main action keeps the accent and gets a white ring); keys have 9 dp corners (`DS.RadiusKey`) and a darker lower edge; the focused element may have a shadow (`Modifier.keyClip`, off with "Motion: Off" and "Weak device"). Pictures keep the white frame. Secondary buttons show only the icon, the label appears below on focus.
 
 Parts of the key look (all in `KeyLook.kt` unless named). A new page gets it by using these parts.
 
 | Part | Rule | Code |
 |---|---|---|
 | Buttons, chips, filters | solid `Surf2` with the darker edge; chosen = accent line and accent text; main action = accent | `keyButtonColors`, `FilterPill`, `FilterTile`, `PillButton`, `SmallPill`, `FocusButton` |
-| Tiles and rows that are a surface | solid `Surf`, no line, focus fills the whole surface | `keySurface`, `Modifier.keyClip` |
+| Tiles and rows that are a surface | solid `Surf`, no line, focus fills the whole surface | `keySurface`, `Modifier.keyClip`, `Modifier.focusOutline` |
 | Groups of small buttons | one glass capsule (header icons, tabs, "Show all") | `Modifier.keyGlass` |
 | Categories | plain text; chosen = accent and bold | `keyCategoryInk` |
-| Progress of a running show | 5 dp bar with a track, white on the focus | `KeyProgress` |
+| Progress of a running show | 5 dp bar with a track; on the focus dark (white look) or white (accent look) | `KeyProgress` |
 | Marks on pictures | light label with dark ink, LIVE red, warning amber; without a surface the mark stays an outline | `Badge`, `KeySign` (`Components.kt`) |
 | Channel rows | fixed height, logo to the left edge; small: next show only on focus | `KEY_ROW_DIMS` (`LiveTab.kt`) |
 | Menus | almost black with a hairline | `OptionPopup` |
 | Quick settings (T-387) | one button (`QuickSettings`), always last in the header, name below on focus; one solid panel at the right edge (`QuickPanel`), 35 percent dim, no motion; only existing settings of the page behind, at most 7 rows, the last row opens the settings page. A page passes a list of `QuickEntry` (`Switch`, `Choice`, `Menu`); which rows show is decided in `QuickPanelLogic` with a test | `QuickPanel.kt`, `QuickPages.kt`, `QuickPanelLogic.kt` |
 | Settings pages (T-388) | solid `Surf` rows without a line, value in the accent colour, focus fills the row; chosen chip and tab = accent line or underline and accent text; groups on a solid surface | `ToggleRow`, `SelectRow`, `ChoiceChip`, `SettingsTabBar`, `ListButton`, `Modifier.settingsPanel` |
 | Appearance studio (T-388) | settings that change the look sit in a rail of 380 app dp at the end; the real app is drawn smaller next to it and never covered; the explanation of the marked row stands below it. Row = title above, value below; Left and Right step the value, OK opens the list; colours are a list one level deeper with a trial while highlighted; every change goes through `StudioState.change`, so Undo knows it. A new look setting gets a row with a `Spot` (where it is seen), never its own preview picture | `AppearanceStudio.kt`, `StudioRows.kt`, `StudioPages.kt`, `StudioLogic.kt` |
-| Simple mode (T-389) | own scale for three metres: text 22 to 40 sp, two or three tiles per row, buttons at least 68 dp; **every button shows icon and text**; focus = accent fill plus a 5 dp white frame, no motion on any device; sizes from `BoomerLogic.grid` only; one question per screen, the safe answer has the focus | `BoomerButton`, `BoomerTile` (`Boomer.kt`), `BoomerExit.kt`, `BoomerLogic.kt` |
+| Simple mode (T-389) | own scale for three metres: text 22 to 40 sp, two or three tiles per row, buttons at least 68 dp; **every button shows icon and text**; focus = the chosen focus look plus a 5 dp white frame, no motion on any device; sizes from `BoomerLogic.grid` only; one question per screen, the safe answer has the focus | `BoomerButton`, `BoomerTile` (`Boomer.kt`), `BoomerExit.kt`, `BoomerLogic.kt` |
 | Sports Hub (T-390) | every element is a `HubKey` (surface, focus, press, menu, on TV and touch); texts inside read their ink from `hubHi`, `hubLow`, `hubMark`. One row for a game, `HubGameRow`: marks and channel keep their place when empty, scores in two columns. Every number that changes or stands in a column is a `HubNum` (digits of equal width). Text at least 15 sp. A game names its channel, not a count. Every state is a `HubEmpty` (what, why, next step) or a `HubNotice` above usable content | `SportBar.kt`, `SportUi.kt`, `SportStateLogic.kt` |
 | Windows and menus (T-391) | every window goes through `AppDialog`, every menu through `AppPopup` (display size, text size, mirrored, key look); almost black with a hairline, 14 dp corners (menu 9 dp), no shadow, no blur; content in `WindowCard` with `WindowTitle`, `WindowText`, `WindowButtons`; the cursor starts on `rememberStartFocus`. A question that removes something is an `AskDialog`: harmless answer first and with the cursor, the other one red, both with text | `AppWindow.kt`, `PopupLogic.kt` |
 | Number pad and keyboard (T-391) | solid keys like a remote; special keys (delete, cancel, layer) darker with a hairline; never mirrored for numbers | `InputKey`, `NumberKeys`, `PinPad` (`KeyPad.kt`) |
-| Loading (T-391) | `KeyLoader`: four keys, one lit after the other in steps, next to a number or a word (`LoadingLine`); stands still with motion off and on a weak device; a bar only when the size is known. In the player on a solid plate (`PlayerLoading`), with one word where the keys stand still | `LoadKeys.kt`, `LoadKeysLogic.kt` |
+| Loading (T-391, T-397) | only while a playlist is added: `KeyLoader`, four keys. Everywhere else `LoadingCircle` / `LoadingLine` (a small turning circle, shown after 350 ms, player 500 ms); both stand still with motion off and on a weak device; a bar only when the size is known. In the player on a solid plate (`PlayerLoading`), with one word where the keys stand still | `LoadKeys.kt`, `LoadKeysLogic.kt` |
 | TV guide (T-391) | solid fields without a line; running = tinted, past = darker, focus = accent fill with a line; colours from one `GuideInk` per guide | `PlayerGuide.kt` |
 | Icon key in a header (T-391) | `HeaderKey`: icon, name below on focus, next to the icon on touch | `QuickPanel.kt` |
 | Setup pages (T-392) | same layout and look on TV and touch: `Modifier.setupPage` (plain colour on a weak device), `aboveKeyboard` on touch. A way to go on is a `WayRow`: icon, name, one line that says who needs it; exactly one is the main action. An error is a `ProblemBox` above the form: message, next step, buttons that do it (cursor on the first). A choice of many things uses `CheckTile`: check box (all, some, none), chosen = accent line, no animation | `AddPlaylistParts.kt`, `LoadingOverlay.kt`, `ImportFlowLogic.kt` |
@@ -129,12 +129,18 @@ Parts of the key look (all in `KeyLook.kt` unless named). A new page gets it by 
 | Very dark own colour (T-396) | `Accent1` is lifted until it stands out from the page (`ThemeMath.visibleFillRgb`); built-in themes never change | `Look.kt` |
 | Weak device | flat capsules, plain strip under captions, no dimmed neighbours, no page pictures | `keyGlass`, `captionShade`, `dimsRow` |
 
+**The three focus looks (T-397, `look_focus`, `FocusLogic`).** White is the default; "Accent colour" is the deep accent fill with light text; "Outline only" keeps the surface and draws a 3 dp white ring. A new focusable element needs three things:
+
+1. fill: `focusFill(focused, rest)` (never a colour of its own), then `focusOutline(focused, shape)`;
+2. content inside `FocusInkScope(focused)`: on white, `Text`, `AppIcon`, `PlayerIcon`, `MenuIcon`, `FilterIcon` and `KeyProgress` turn their colour into a readable dark one by themselves. Do not choose dark colours per screen;
+3. surfaces with their own fill inside it (a label, a chip) get `FocusInkScope(false)`, faint surfaces `focusTint`, channel logos `LogoPlate`. Windows and menus start without the scope.
+
 These rules apply to every focusable element.
 
 | Rule | Decided | Today in code |
 |---|---|---|
-| Focus colour | Deep accent fill (`KeyFocusFill`) with light text for everything that is a surface; white frame or ring for pictures, input fields and the main action | the same |
-| Focus on buttons, rows, tabs | Deep accent fill, light text (`focusColors`, `keyButtonColors`) | the same |
+| Focus colour | The user's choice "Focus" (below) for everything that is a surface; white frame or ring for pictures and input fields | the same |
+| Focus on buttons, rows, tabs | `focusFill` + `focusOutline` + `FocusInkScope`, or the ready colours of `focusColors` and `keyButtonColors` | the same |
 | Focus on pictures (poster, live tile, episode) | 4 dp white border | 3 dp highlight border + shadow |
 | Focus on input fields | White ring with a small gap around the field | highlight border |
 | Scale | 1.04 | 1.07 |
@@ -152,16 +158,16 @@ These rules apply to every focusable element.
 | Component | Rest | Focus |
 |---|---|---|
 | Main action (e.g. "Play") | solid key in the accent colour, 9 dp, icon and text | keeps the accent, white ring |
-| Other buttons (Trailer, My list, small buttons) | solid key `Surf2`, icon only on TV, icon and text on touch | deep accent fill, light text, name below |
-| Tabs in the header | text and icon in one glass bar | deep accent fill |
-| Header icons | icon in the glass capsule, no surface of its own | deep accent fill |
-| Setting rows (switch, selection) | solid `Surf`, 9 dp, value in the accent colour | deep accent fill |
+| Other buttons (Trailer, My list, small buttons) | solid key `Surf2`, icon only on TV, icon and text on touch | the focus look, name below |
+| Tabs in the header | text and icon in one glass bar | the focus look |
+| Header icons | icon in the glass capsule, no surface of its own | the focus look |
+| Setting rows (switch, selection) | solid `Surf`, 9 dp, value in the accent colour | the focus look |
 | Input field | sunken (`KeyWell`), 9 dp | white ring with gap |
-| Dangerous action (delete, reset) | red text | deep accent fill |
-| Multiple choice | eye icon or check box | deep accent fill |
+| Dangerous action (delete, reset) | red text | the focus look |
+| Multiple choice | eye icon or check box | the focus look |
 | Colour choice (swatches) | round swatch, the app shows the colour | white ring |
 | PIN entry | dots plus a number pad of keys | deep accent fill on the key |
-| Filter | keys that open a menu ("Genre: Thriller"); active = accent line and text | deep accent fill |
+| Filter | keys that open a menu ("Genre: Thriller"); active = accent line and text | the focus look |
 
 ### 4.2 Cards and rows
 
