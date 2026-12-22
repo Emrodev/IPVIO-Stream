@@ -21,6 +21,7 @@ Es gelten die Grundregeln und der „Ablauf je Aufgabe" aus `FEEDBACK-1.md`. Wo 
 | G6 | Einstellungen | T-475 | B-595 bis B-599 |
 | G7 | Seitenleiste, Suche, Playlist mit dem Handy | T-476 | B-600 bis B-604 |
 | G8 | Einstellungssuche in allen Sprachen | T-477 | B-605 bis B-609 |
+| G9 | Downloads automatisch löschen | T-478 | B-610 bis B-614 |
 
 ## G1 Discover: kaputte Anzeige und Absturz
 - [x] Nach dem Abspielen des Trailers und dann Zurück liegen mehrere Seiten übereinander (Ergebnisse, Fragen 3 und 4 gleichzeitig). Passiert nur nach dem Trailer. (T-470: Ursache im Bildwerkzeug nachgestellt und behoben, nicht am Gerät.)
@@ -70,6 +71,9 @@ Es gelten die Grundregeln und der „Ablauf je Aufgabe" aus `FEEDBACK-1.md`. Wo 
 - [x] Die Suche in den Einstellungen vergleicht nur deutsche Namen und Stichwörter. Sie soll in jeder Sprache der App finden, was auf dem Bildschirm steht (auf Englisch zum Beispiel „Card size"). Vom Nutzer nach dem Fund in G6 freigegeben.
 
 (G8: gebaut, als JVM-Test über alle 16 Sprachen und im Bild geprüft, nicht am Gerät. T-477.)
+
+## G9 Downloads automatisch löschen
+- [ ] „Automatisch löschen" löscht vermutlich nie etwas, weil fertige Downloads in der geprüften Liste fehlen (auch in `dev`). Reparieren, sodass fertige Downloads nach der eingestellten Regel gelöscht werden. Vom Nutzer freigegeben („Automatisch löschen Downloads reparieren pls").
 
 ## Kein Fehler der App
 - Google Drive fehlt in der Sicherung nur in der Testversion der Cloud: Dort gibt es keine Google-Zugangsdaten (`secrets.properties`). Im Bau des Nutzers ist der Reiter da.
