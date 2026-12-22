@@ -24,4 +24,14 @@ A change in `app/src/main` comes with a test in `app/src/test/java/com/ipvio/str
 - go through the checklist in section 8 ("Adding a new element"),
 - run `.claude/scripts/ui-check.sh`, `.claude/scripts/focus-check.py` and `.claude/scripts/untranslated-check.py`.
 
+CI runs these three scripts on every pull request into `dev` or `main` and **blocks** the merge when one fails:
+
+| Failing check | What to do |
+|---|---|
+| `ui-check.sh` (new hard-coded colour or corner radius) | use the shared component or a token; never raise the baseline |
+| `focus-check.py` (focus rule that never runs, zoom before the focus node) | follow section 3 of the design document |
+| `untranslated-check.py` (German text without an English column) | add the row to a `Dict*.kt` file |
+
+They do not catch everything, so the checklist still applies.
+
 If your idea does not fit the design, open an issue and ask before building it.
