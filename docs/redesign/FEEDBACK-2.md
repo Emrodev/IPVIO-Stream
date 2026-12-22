@@ -64,7 +64,9 @@ Es gelten die Grundregeln und der „Ablauf je Aufgabe" aus `FEEDBACK-1.md`. Wo 
 (G7: gebaut und im Bild geprüft, nicht am Gerät. T-476.)
 
 ## G8 Einstellungssuche in allen Sprachen
-- [ ] Die Suche in den Einstellungen vergleicht nur deutsche Namen und Stichwörter. Sie soll in jeder Sprache der App finden, was auf dem Bildschirm steht (auf Englisch zum Beispiel „Card size"). Vom Nutzer nach dem Fund in G6 freigegeben.
+- [x] Die Suche in den Einstellungen vergleicht nur deutsche Namen und Stichwörter. Sie soll in jeder Sprache der App finden, was auf dem Bildschirm steht (auf Englisch zum Beispiel „Card size"). Vom Nutzer nach dem Fund in G6 freigegeben.
+
+(G8: gebaut, als JVM-Test über alle 16 Sprachen und im Bild geprüft, nicht am Gerät. T-477.)
 
 ## Kein Fehler der App
 - Google Drive fehlt in der Sicherung nur in der Testversion der Cloud: Dort gibt es keine Google-Zugangsdaten (`secrets.properties`). Im Bau des Nutzers ist der Reiter da.

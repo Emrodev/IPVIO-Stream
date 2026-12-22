@@ -34,6 +34,13 @@ object Lang {
 
     private fun register() {
         val t0 = android.os.SystemClock.elapsedRealtime()
+        registerDictionaries()
+        loadMs = android.os.SystemClock.elapsedRealtime() - t0
+        loaded = true
+    }
+
+    /** Every dictionary the app has, without Android, so JVM tests see the same texts as the app (T-477). */
+    internal fun registerDictionaries() {
         I18nCore.load(DictW, DictA, DictB, DictC, DictD, DictE, DictF, DictG, DictH, DictI, DictJ, DictK, DictL, DictM, DictN, DictO, DictP, DictEn1, DictEn2, DictEn3, DictEn4, DictPm, DictT051, DictT055, DictSport, DictT031, DictAudio, DictPhone, DictT070, DictT071, DictT078, DictT079, DictTrailer, DictT080, DictT081, DictT082, DictT083, DictT084, DictRel153, DictT106, DictT109, DictT160, DictLastMod, DictT153, DictT180, DictMdbList, DictT234, DictT275)
         // UI loop texts (DictUi.kt): settings search, home block, live row, sidebar, player and settings names
         loadUiTexts()
@@ -71,7 +78,7 @@ object Lang {
         loadT379Texts()  // T-379b: honest 403 texts of the player
         loadT387Texts(); loadT388Texts(); loadT389Texts(); loadT390Texts(); loadT391Texts(); loadT392Texts(); loadT393Texts(); loadT394Texts(); loadT396Texts(); loadT397Texts(); loadT400Texts(); loadT402Texts(); loadT430Texts(); loadT403Texts()  // T-387: shared quick settings panel
         loadT405Texts()
-        loadT404Texts(); loadT473Texts()
+        loadT404Texts(); loadT473Texts(); loadT477Texts()
         loadT362Texts()  // T-362: "Always show playback options" switch
         // 1.4.5: only registered here; I18nCore parses a language the first time it is used (German: never)
         I18nCore.loadColumn(I18nCore.CODES.indexOf("nl"), DictNl1, DictNl2, DictNl3, DictNl4, DictNl5, DictNl6, DictEnNl, DictNlW, DictT051Nl, DictT055Nl, DictT070Nl, DictT071Nl, DictT078Nl, DictT079Nl, DictTrailerNl, DictT080Nl, DictT081Nl, DictT106Nl, DictT109Nl, DictLastModNl)
@@ -133,8 +140,6 @@ object Lang {
             I18nCore.loadColumn(I18nCore.CODES.indexOf(code), block)
         // T-223: last, so these translations win over older columns for the same German key (applyColumns: later blocks win)
         loadT223Texts()
-        loadMs = android.os.SystemClock.elapsedRealtime() - t0
-        loaded = true
     }
 
     /**

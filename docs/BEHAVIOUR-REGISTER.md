@@ -4621,3 +4621,26 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `fun progressAfterLoad(engine: List<Pair<String, Int>>, finishedListed: List<String>): Map<String, Int>` in `app/src/main/java/com/ipvio/stream/DownloadLoadLogic.kt`
 - Test steps (**not device tested**, Fire TV): 1. Start the download of a movie, open "Downloads": it is there, the percentage moves. 2. Pause it, close the app completely, open it: it is on the page, its movie page shows the state. 3. The same with a finished one; "Play" works without internet.
 - Status: restart and start played with the Media3 engine on the build machine; not device tested. JVM `DownloadLoadLogicTest`.
+
+### B-605 Settings search works in every language (T-477)
+
+- Expected: the search of the settings finds pages and single settings by the names shown in the chosen language; German and English names find them in every language. Words of other languages are not searched. After a change of the app language the search uses the new one. Hits are shown in the chosen language.
+- Marker: `SettingsSearchLogic.Index(SETTING_HITS.map { SettingsSearchLogic.Source(it.label, it.words) }, lang, I18nCore::translate)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `private val langs = listOf(li, 0, 1).distinct()` in `app/src/main/java/com/ipvio/stream/SettingsSearchLogic.kt`
+- Test steps (**not device tested**, Fire TV and phone): 1. App in English: search "card size", OK on the hit opens "Customize home" on that row. 2. App in Turkish: "kart" finds it too. 3. App in Arabic: type a word of the shown name. 4. Change the language and search again.
+- Status: pictures (English, Turkish, Arabic, no hit); not device tested. JVM `SettingsSearchIndexTest` (all 16 languages).
+
+### B-606 Settings search: how input is compared (T-477)
+
+- Expected: case, accents, vowel marks, ß/ss, Turkish dotless and dotted i and punctuation do not matter; parts of words and several words in any order count; German ae/oe/ue find umlauts. German finds at least what it found before. Hits by name stand before hits by keyword.
+- Marker: `fun plain(s: String): String` in `app/src/main/java/com/ipvio/stream/SettingsSearchLogic.kt`
+- Marker: `return byName + rest` in `app/src/main/java/com/ipvio/stream/SettingsSearchLogic.kt`
+- Test steps (**not device tested**): 1. German: "groesse", "grosse" and "Größe" find the same. 2. "size card" in English finds "Card size".
+- Status: JVM `SettingsSearchIndexTest`; not device tested.
+
+### B-607 Settings search: keywords are translated (T-477)
+
+- Expected: the keywords of a single setting (for example "dark" for the colour theme) are found in the chosen language. A new or changed word list in `SETTING_HITS` needs its row in `DictT477.kt`.
+- Marker: `loadT477Texts()` in `app/src/main/java/com/ipvio/stream/Lang.kt`
+- Test steps (**not device tested**): App in English: "dark" finds "Color theme", "child lock" finds "PIN".
+- Status: JVM `SettingsSearchIndexTest`; not device tested. Translations not checked by native speakers.

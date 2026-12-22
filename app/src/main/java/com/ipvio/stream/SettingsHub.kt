@@ -49,9 +49,9 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.gestures.animateScrollBy
 
-private class Cat(val icon: AIcon, val title: String, val sub: String)
+internal class Cat(val icon: AIcon, val title: String, val sub: String)
 
-private val CATS = listOf(
+internal val CATS = listOf(
     Cat(AIcon.Gear, "Allgemein", "Start, Beenden, Autostart"),
     Cat(AIcon.Globe, "Sprache & Region", "Sprache, Uhrzeit, Zeitzone"),
     Cat(AIcon.Grid, "Ansicht", "Raster oder Kino, Sortierung, Kategorien"),
@@ -83,9 +83,9 @@ private val CATS = listOf(
 )
 
 /** Settings search (B-140): one setting, the page it is on (index into [CATS]) and the words that find it. [row] = row of the studio to go to (T-388). */
-private class SettingHit(val label: String, val page: Int, val words: String = "", val row: String? = null)
+internal class SettingHit(val label: String, val page: Int, val words: String = "", val row: String? = null)
 
-private val SETTING_HITS = listOf(
+internal val SETTING_HITS = listOf(
     SettingHit("Startseite (Starttab, Autostart)", 0, "start tab beim start"),
     SettingHit("Letzten Sender beim Start abspielen", 0, "autostart live sender"),
     SettingHit("Letzten Film oder Serie beim Start fortsetzen", 0, "weiterschauen resume"),
@@ -328,12 +328,20 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                 }
             }
             val q = query.trim()
+            // T-477 (B-605): searched in the shown language (and German and English); prepared once per language, at the first input
+            val lang = Lang.index
+            val finder = remember(lang) {
+                lazy {
+                    SettingsSearchLogic.Index(CATS.map { SettingsSearchLogic.Source(it.title, it.sub) }, lang, I18nCore::translate) to
+                        SettingsSearchLogic.Index(SETTING_HITS.map { SettingsSearchLogic.Source(it.label, it.words) }, lang, I18nCore::translate)
+                }
+            }
             val perRow = if (Design.narrow) 2 else 5   // T-394: two columns on a phone held upright
             if (q.isNotEmpty()) {
                 // A search lists the matching tiles in one block, without the group headings
-                val hits = CATS.indices.filter { CATS[it].title.contains(q, ignoreCase = true) || CATS[it].sub.contains(q, ignoreCase = true) }
+                val hits = remember(q, lang) { finder.value.first.find(q) }
                 // Single settings: where they are ("label · page"), a click opens the page (B-140)
-                val itemHits = SETTING_HITS.indices.filter { SETTING_HITS[it].label.contains(q, ignoreCase = true) || SETTING_HITS[it].words.contains(q, ignoreCase = true) }
+                val itemHits = remember(q, lang) { finder.value.second.find(q) }
                 itemHits.forEach { i ->
                     val h = SETTING_HITS[i]
                     // both parts are translated on their own (the joined text is no dictionary key)

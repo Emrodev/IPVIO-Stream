@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Settings search in every language (T-477)
+
+- **The search in the settings works in every language of the app** (B-605 to B-607): it compared only the German names, so "Card size" found nothing in English. It now finds what is on the screen, plus German and English names in every language, without regard to capitals or accents and with several words in any order. Hits by name come first. The keywords behind the settings are translated too. Not tested on a device; translations not checked by native speakers.
+
 ### Settings (T-475)
 
 - **Explanations stand in the box of their setting** (B-595): texts that stood loose under a switch, a selection or a button are now inside the box of that setting. Not yet on "Playlists".
