@@ -23,7 +23,7 @@ Pakete, nach jedem: Tests, Bilder, Doku, Commit, Push, hier abhaken:
 - [x] 2 Startseite, Filme und Serien, Live TV (T-386): Tests und Build ohne Fehler, nicht am Gerät geprüft. Seitenleiste und Kopfzeile sind am TV auf jeder Seite neu. „Endlose Frames" war ein Fehler des Bildwerkzeugs, nicht der App
 - [x] 3 Schnelleinstellungen als Sidebar (T-387): ein gemeinsames Panel auf Startseite, Live TV, TV-Guide, Kategorien und Sports Hub. Tests und Build ohne Fehler, nicht am Gerät geprüft
 - [x] 4 Einstellungen, vor allem Appearance (T-388): Studio mit Leiste und echter App daneben, übrige Einstellungsseiten im neuen Look, Schnelleinstellungen auf Filme und Serien. 3160 Tests ohne Fehler, Build ohne Fehler, Registerprüfung wie vorher (3 alte Marker), nicht am Gerät geprüft
-- [ ] 5 Einfacher Modus (mit T-384)
+- [x] 5 Einfacher Modus (mit T-384, T-389): drei Bereiche, sichtbarer Ausgang, eigene Serienseite, einfacher Player, Einstellungen im Studio. 3192 Tests ohne Fehler (2 übersprungen), Build ohne Fehler, Registerprüfung wie vorher (3 alte Marker), nicht am Gerät geprüft
 - [ ] 6 Sports Hub
 - [ ] 7 Suche, TV-Guide, Dialoge, Laden, Ersteinrichtung, Playlist-Import
 - [ ] 8 Player-Leiste
@@ -109,6 +109,18 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 - Entschieden: „Spalten" und „Zeilen" wirken nur auf die grauen Platzhalter beim Laden, sie bleiben und heißen jetzt so; Empfehlung: entfernen. „Vorschau beim Markieren" steht bei den Listen, weil sie auf der Startseite nie wirkt. „Klassisch" bleibt.
 - Bildwerkzeug: Eine Taste direkt nach dem Öffnen einer Seite trifft noch das alte Bild; erst zeichnen, dann weiterdrücken. Drosselt Maven Central mit 429, hilft ein Init-Skript mit dem Spiegel in `~/.gradle/init.d`.
 
+## Einfacher Modus (T-389)
+
+- Aufgabe mit Critique, Entscheidungen und Audit: `docs/tasks/T-389-boomer-mode.md`. Register B-446.
+- Entschieden: Auf Deutsch heißt er „Einfacher Modus", auf Englisch bleibt „Boomer Mode" (so im Auftrag). Falls das Englische auch freundlicher werden soll („Simple Mode"), genügen die englischen Spalten in `DictT389.kt`.
+- Entschieden: Reihenfolge der drei Bereiche bleibt änderbar. „Fernsehen" ist nicht abschaltbar. Die Uhr ist immer da. Ohne eigene Auswahl zeigt „Filme und Serien" Favoriten und Meine Liste, sonst die neuesten Titel; wer das nicht will, schaltet den Bereich ab.
+- Entschieden: Die Einstellungsseite verlangt die PIN nur, wenn der Ausgang geschützt ist.
+- Das Studio kann jetzt auch Seiten außerhalb von „Aussehen" zeigen (`StudioLogic.BOOMER`, `ViewLive.simple`). Paket 6 kann es für den Sports Hub genauso machen.
+- Paket 7: Der leise Einstieg beim ersten Start fehlt noch, er gehört zur Ersteinrichtung. `PinPad` ist noch das gemeinsame alte Feld, im Ausgang nur größer gezeichnet.
+- Paket 8: Im Player sind nur die Zweige mit `Boomer.enabled` geändert. `BoomerPlayerOverlay` hat keine Steuerleiste; bitte so lassen.
+- Paket 9: `RestTouchLogic.layoutHintKey` wird nur noch von Tests benutzt.
+- Bildwerkzeug: Nach einem Seitenwechsel braucht der Fokus dort mehrere Sekunden Testzeit; eine unbenutzte Taste (F12) als Pause hilft. Je Schritt ein Bild, sonst gehen Tasten verloren.
+
 ## Impeccable-Checkliste
 
 | Phase | Befehl | Stand |
@@ -125,6 +137,7 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 | 5 | Paket 2: `critique` vorher, `audit` (16/20), `polish` | erledigt 21.12., Befunde in `docs/tasks/T-386-key-look-home-live.md` |
 | 5 | Paket 3: `critique` vorher, `audit` (17/20), `polish` | erledigt 22.12., Befunde in `docs/tasks/T-387-quick-settings-panel.md` |
 | 5 | Paket 4: `critique` vorher (14/40), `audit` (17/20), `clarify`, `polish` | erledigt 22.12., Befunde in `APPEARANCE.md` und `docs/tasks/T-388-appearance-studio.md` |
+| 5 | Paket 5: `critique` vorher (17/40), `audit` (17/20), `clarify`, `polish` | erledigt 22.12., Befunde in `docs/tasks/T-389-boomer-mode.md` |
 | 6 | `audit`, `optimize` (ganze App), `critique` | offen |
 | alle | `overdrive` | verboten |
 

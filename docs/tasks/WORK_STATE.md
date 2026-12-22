@@ -1,3 +1,8 @@
+## UPDATE 2026-12-22 - T-389 Boomer Mode (branch redesign, package 5)
+
+- Done in code: T-384 merged; simple mode reworked, settings in the studio. Task `docs/tasks/T-389-boomer-mode.md`, B-446, TESTING T252, CHANGELOG. State of the redesign: `docs/redesign/STATUS.md`.
+- Not run: device. Next: package 6 (Sports Hub). Next free: T-390, B-447, TESTING T253.
+
 ## UPDATE 2026-12-21 (22) - T-384 Boomer Mode can be left without a PIN (branch fix/boomer-restore-lockout, from dev)
 
 - Done in code: new `BoomerExitLogic.kt` (pure), used by both exit gestures in `BoomerHome`. Task `docs/tasks/T-384-boomer-exit-without-pin.md`, B-441, TESTING T251, CHANGELOG.

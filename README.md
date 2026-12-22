@@ -66,7 +66,7 @@ You can add free keys yourself: TMDB and OMDb for posters, descriptions, cast an
 
 ### Boomer mode
 
-A very simple interface for people who should not need the whole app: big channel tiles, no menu and no search. Set it up under **Settings > Boomer Mode**. In the player, only left and right change the channel.
+A very simple interface for people who should not need the whole app: channels, continue watching, movies and series as big tiles, no menu and no search. Set it up under **Settings > Boomer Mode**. In the player the arrow keys change the channel. "Exit Boomer Mode" is at the very end of the page; the PIN for it is optional.
 
 ### Your phone as the remote
 
