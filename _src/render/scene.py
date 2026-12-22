@@ -1,9 +1,7 @@
 """Renders the pictures of the home page. Usage:
 python3 scene.py room <screen.png> <out.png> [width]    living room, prints where the screen is
-python3 scene.py remote <mark.png> <out.png> [width]    remote from the front, transparent
-python3 scene.py turn <mark.png> <outdir> <frames>      the remote turning, transparent
 python3 scene.py phone <phone.png> <screen.png> <out.png> [width]
-Needs: pip install bpy numpy, and outfit_bold.ttf of the app (res/font) in the current folder"""
+Needs: pip install bpy numpy"""
 import bpy, sys, math, os, random
 from mathutils import Vector
 from bpy_extras.object_utils import world_to_camera_view
@@ -103,37 +101,6 @@ if mode == "room":
     p = [world_to_camera_view(S, c, Vector((1.11+sx*1.42, -.1795, 1.74+sz*h/2))) for sx, sz in ((-1, 1), (1, -1))]
     print("SCREEN left %.3f%% top %.3f%% width %.3f%% height %.3f%%" % (p[0].x*100, (1-p[0].y)*100, (p[1].x-p[0].x)*100, (p[0].y-p[1].y)*100))
 
-def remote(mark):
-    root = bpy.data.objects.new("root", None); S.collection.objects.link(root); k = .1    # 1 unit = 10 mm
-    body = mat("body", (.013, .014, .019), .34, .25, coat=.35); btn = mat("btn", (.034, .037, .048), .42); ring = mat("ring", (.02, .022, .03), .22, .5, coat=.5); ink = mat("ink", (.9, .92, .95), .5, emit=(.8, .86, 1), e=.55)
-    box((0, 0, 0), (4.7, 16.2, 1.35), body, .62, 12, root)
-    cyl((0, 4.1, .66), 1.86, .12, mat("grv", (.004, .004, .006), .6), .02, root); cyl((0, 4.1, .72), 1.78, .16, ring, .07, root); cyl((0, 4.1, .78), .80, .14, mat("ok", (.05, .055, .072), .3, .2, coat=.4), .06, root)
-    def txt(s, x, y, z, size):
-        c = bpy.data.curves.new("t", "FONT"); c.body = s; c.size = size; c.align_x = "CENTER"; c.align_y = "CENTER"; c.extrude = .004; c.font = bpy.data.fonts.load("outfit_bold.ttf"); o = bpy.data.objects.new("t", c); o.location = (x, y, z); c.materials.append(ink); o.parent = root; S.collection.objects.link(o)
-    def line(pts, z, r=.045, cyc=False):
-        c = bpy.data.curves.new("l", "CURVE"); c.dimensions = "3D"; c.bevel_depth = r; s = c.splines.new("POLY"); s.points.add(len(pts)-1); s.use_cyclic_u = cyc
-        for q, p in zip(s.points, pts): q.co = (p[0], p[1], z, 1)
-        o = bpy.data.objects.new("l", c); c.materials.append(ink); o.scale.z = .25; o.location.z = z*.75; o.parent = root; S.collection.objects.link(o)
-    txt("OK", 0, 4.1, .853, .62)
-    for dx, dy in ((0, 1), (0, -1), (1, 0), (-1, 0)):
-        cx, cy = dx*1.31, 4.1+dy*1.31; q = .17; line([(cx-dy*q-dx*q*.55, cy-dx*q-dy*q*.55), (cx+dx*q*.45, cy+dy*q*.45), (cx+dy*q-dx*q*.55, cy+dx*q-dy*q*.55)], .82)
-    for x, y in ((-1.2, 1.15), (1.2, 1.15), (0, -.35)): cyl((x, y, .7), .56, .2, btn, .07, root)
-    line([(-1.0, .98), (-.98, 1.28), (-1.42, 1.28)], .82); line([(-1.27, 1.44), (-1.44, 1.28), (-1.27, 1.12)], .82)
-    line([(.94, 1.15), (1.2, 1.4), (1.46, 1.15)], .82); line([(1.02, 1.12), (1.02, .9), (1.38, .9), (1.38, 1.12)], .82)
-    line([(-.2, -.17), (.04, -.35), (-.2, -.53)], .82, cyc=True); line([(.18, -.17), (.18, -.53)], .82); line([(.32, -.17), (.32, -.53)], .82)
-    for x, s in ((-1.3, "VOL"), (1.3, "CH")): box((x, -1.95, .7), (.92, 2.1, .22), btn, .1, 6, root).modifiers["b"].width = .1; txt(s, x, -1.95, .825, .29); txt("+", x, -1.3, .825, .55); txt("–", x, -2.6, .825, .5)
-    for x, c in ((-1.42, (.75, .02, .03)), (-.47, (.03, .5, .08)), (.47, (.85, .5, .01)), (1.42, (.02, .14, .75))): box((x, -3.75, .69), (.7, .34, .2), mat("k", c, .35, emit=c, e=.25), .08, 5, root)
-    plane((0, -5.6, .684), 1.25, 1.25, picture(mark, 1.1, True), parent=root)
-    cyl((0, 7.2, .66), .09, .06, mat("mic", (0, 0, 0), .5), parent=root); return root
-def studio():
-    world((.02, .025, .04), 1); area((-9, 5, 6), (0, 0, 0), 3, 14, 1500, G); area((9, 8, 5), (0, 1, 0), 3, 12, 1700, B); area((8, -9, 5), (0, -3, 0), 4, 9, 1500, M); area((-3, 9, 15), (0, 1, 0), 9, 5, 1500, (1, .97, .94)); area((0, -4, 18), (0, 0, 0), 4, 14, 500, (.9, .95, 1))
-if mode == "remote":
-    remote(a[1]); studio(); W = int(a[3]) if len(a) > 3 else 420; c = cam((0, 0, 60), (0, 0, 0), 100); c.data.type = "ORTHO"; c.data.ortho_scale = 17; shot(a[2], W, W*17//5, 110, True); print("ortho frame 5.0 x 17 units")
-if mode == "turn":
-    r = remote(a[1]); studio(); c = cam((0, -4, 40), (0, 0, 0), 72); os.makedirs(a[2], exist_ok=True); n = int(a[3])
-    for i in range(n):
-        t = i/(n-1); u = t*t*(3-2*t); r.rotation_euler = (-1.0+.95*u, .55-1.15*u+.25*math.sin(t*math.pi), 1.15-1.35*u); f = f"{a[2]}/{i:02d}.png"
-        if not os.path.exists(f): shot(f, 640, 720, 44, True)
 if mode == "phone":
     W = int(a[4]) if len(a) > 4 else 900
     top = mat("t", (.05, .026, .016), .2, noise=((.13, .07, .04), (.6, 5, 5)), coat=.4); box((0, 0, -.1), (60, 26, .2), top, .05)

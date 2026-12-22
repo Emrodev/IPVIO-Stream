@@ -153,7 +153,7 @@ def page(lang, path, title, desc, main, root, alt=True, index=True, css="", crum
     h = root + pre
     extra = js = ""
     if css == "home":
-        extra = f'<link rel="stylesheet" href="{root}home.css"><link rel="stylesheet" href="{root}tv.css">'; js = f'<script src="{root}tv.js" defer></script><script src="{root}home.js" defer></script>'
+        extra = f'<link rel="stylesheet" href="{root}home.css">'; js = f'<script src="{root}app.js" defer></script><script src="{root}home.js" defer></script>'
     if crumbs: extra += '\n<script type="application/ld+json">' + json.dumps({"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": i+1, "name": n, "item": BASE + pre + u} for i, (n, u) in enumerate(crumbs)]}, ensure_ascii=False).replace("<", "\\u003c") + "</script>"
     return f'''<!DOCTYPE html>
 <html lang="{lang}" data-root="{root}">

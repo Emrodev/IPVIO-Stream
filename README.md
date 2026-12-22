@@ -5,7 +5,8 @@ This branch holds only the website (GitHub Pages). The app is on `main` and `dev
 | Change | File |
 |---|---|
 | Home page texts and structure | `_src/home.py` |
-| Home page look, demo TV, scrolling | `_src/static/home.css`, `home.js`, `tv.css`, `tv.js` |
+| Home page look, scrolling | `_src/static/home.css`, `home.js` |
+| Click-through app preview: screens and click areas | `_src/screens.py`, `_src/static/app.js`, pictures in `_src/static/img/app/` |
 | Guides | `_src/en.md` and `_src/de.md` (same pages in both) |
 | Pictures | `_src/static/img/<name>.webp`, `.png` or `.jpg`; add `-de` or `-en` for one language |
 | Design and behaviour | `_src/static/style.css`, `_src/static/site.js` |
@@ -14,7 +15,9 @@ Then run `python3 _src/build.py` (only Python 3 needed) and commit everything. T
 
 ## Pictures of the home page
 
-All pictures are our own Blender renders of made-up titles; no real films, people or channel logos. `_src/render/art.py` (landscapes), `scene.py` (living room, remote, phone), `views.js` (views of the demo TV and the share picture), then `_src/pictures.py <folder>` turns them into small web files. The logo comes from `ic_brand_mark.png` and `ic_brand_wordmark.png` of the app. If the living room changes, copy the printed `SCREEN` values into `.tvbox` in `home.css`.
+All pictures are our own Blender renders of made-up titles; no real films, people or channel logos. `_src/render/art.py` (landscapes), `scene.py` (living room, phone), `views.js` (share picture), then `_src/pictures.py <folder>` turns them into small web files. The logo comes from `ic_brand_mark.png` and `ic_brand_wordmark.png` of the app. If the living room changes, copy the printed `SCREEN` values into `.tvbox` in `home.css`.
+
+The app screens are real screenshots (1920 x 1080, English) of the app with a made-up playlist: run `_src/demo/server.py <renders folder> <work folder> 8181`, add it to the app as Xtream login `demo` / `demo`, take the screenshots, name them `app-<screen>.png` and run `_src/pictures.py` on the folder. Never use screenshots with a real playlist, real channel logos or film posters.
 
 ## Turn the website on (once, needs repository admin)
 
