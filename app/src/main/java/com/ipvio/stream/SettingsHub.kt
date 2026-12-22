@@ -723,6 +723,8 @@ private fun GeneralPage(ctx: Context) {
     ToggleRow("Letzten Film / letzte Serie beim Start fortsetzen", "Wenn du zuletzt einen Film oder eine Serie gesehen hast, läuft sie nach dem Start an der gemerkten Stelle weiter (bei einer fertigen Folge mit der nächsten).", General.resumeVod) { General.setResumeVod(ctx, it) }
     // T-361: only where there is a TV home screen that shows it
     if (remember { WatchNext.supported(ctx) }) ToggleRow("Weiterschauen auf dem TV-Startbildschirm", "Angefangene Filme und Serien des aktiven Profils erscheinen auf dem Startbildschirm von Android TV und Google TV. Auswählen setzt an der gemerkten Stelle fort.", General.watchNext) { General.setWatchNext(ctx, it) }
+    // T-383: the Discover picks as the recommendations row of the TV home screen
+    if (remember { PreviewRow.supported(ctx) }) ToggleRow("Empfehlungen auf dem TV-Startbildschirm", "Vorschläge aus Discover erscheinen auf der Empfehlungsseite des TV-Startbildschirms. Benötigt Discover und einen TMDB-Schlüssel. Auswählen öffnet die Detailseite.", General.recommendRow) { General.setRecommendRow(ctx, it); PreviewRow.publish(ctx) }
     ToggleRow("Filme und Serien direkt zu den Kategorien", "„Filme“ und „Serien“ im Menü öffnen sofort die Kategorien statt der Startseite des Bereichs. Zurück führt zur Startseite des Bereichs.", General.vodCats) { General.setVodCats(ctx, it) }
 
     SectionTitle("Bedienung")
@@ -1155,6 +1157,7 @@ internal fun diagReportLines(ctx: Context): List<Pair<String, String>> {
         "Inhalte" to "${counts.first} Sender · ${counts.second} Filme · ${counts.third} Serien",
         "Ladezustand" to (if (PlaylistStore.loading) "lädt …" else PlaylistStore.error ?: "bereit"),
         "Programm (EPG)" to "${Xmltv.status} · ${Xmltv.channelCount} Sender",
+        "Titelindex" to (CatalogIndex.state?.let { CatalogIndexLogic.line(it.read, it.all, it.titles, it.leftMs, it.paused, it.complete, Lang::tr) } ?: "–"),
         "Metadaten" to (if (MetaRepo.enabled()) (if (Classifier.running) "lädt ${Classifier.progress}/${Classifier.total}" else "aktiv") else "kein TMDB-Schlüssel"),
         "Speicher" to (Mem.totalMb(ctx).toString() + " MB · " + listOf("wenig", "mittel", "viel")[Mem.tier(ctx)]),
         "Letzter Fehler" to err,
@@ -1671,6 +1674,7 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
                 val plMode = PlaylistMode.version.let { PlaylistMode.get(ctx, pl.url) }   // version: redraw after a change
                 Text(PlaylistStore.hostOf(pl.url) + "  ·  " + srcType + (if (plMode != PlaylistMode.ALL) "  ·  " + PlaylistMode.label(plMode) else ""),
                     color = if (plMode != PlaylistMode.ALL) Accent2 else Muted, fontSize = 15.sp, maxLines = 1, raw = true)
+                if (isActive && srcType == "Stalker") CatalogIndexLine()   // T-385: slow title index of the portal
                 // #286: subscription end of an Xtream login (one small request when the page opens, kept for 10 minutes)
                 XtreamLogic.fromUrl(pl.url)?.let { acct ->
                     val ex by produceState<XtreamExpiryLogic.Expiry?>(XtreamExpiryLogic.Cache.get(pl.url), pl.url) {
