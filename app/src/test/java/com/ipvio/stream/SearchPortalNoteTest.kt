@@ -89,7 +89,8 @@ class SearchPortalNoteTest {
         val screen = src("SearchScreen.kt") ?: return
         // Inside LaunchedEffect(q): a new text or leaving the screen cancels the wait
         val effect = screen.substringAfter("LaunchedEffect(q) {\n        StalkerFind.typing(q)").substringBefore("val portalNote")
-        assertTrue(effect.contains("delay(StalkerFind.searchFreeInMs() + 1000)"))
+        assertTrue(effect.contains("val wait = StalkerFind.searchFreeInMs() + 1000"))
+        assertTrue(effect.contains("delay(wait)"))
         assertTrue(effect.contains("var retries = StalkerFindLogic.SEARCH_RETRIES"))
     }
 
@@ -139,6 +140,8 @@ class SearchPortalNoteTest {
     fun theSearchScreenShowsTheNoteOnTheHitCountLine() {
         val screen = src("SearchScreen.kt") ?: return
         assertTrue(screen.contains("val running = { portal = q to StalkerFind.SearchResult(StalkerFindLogic.Phase.RUNNING) }"))
-        assertTrue(screen.contains("(portalNote?.let { \" · \$it\" } ?: \"\")"))
+        // T-365: the line is drawn by PortalLine, which gets the note after the look-up and adds the clock itself
+        assertTrue(screen.contains("portalProgress, portalWait, portalNote,"))
+        assertTrue(screen.contains("Text(count + (text?.let { \" · \$it\" } ?: \"\"),"))
     }
 }

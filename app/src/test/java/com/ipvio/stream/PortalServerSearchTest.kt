@@ -102,4 +102,54 @@ class PortalServerSearchTest {
         assertEquals("Portal {0}/{1}", row[1])
         assertEquals("Portail {0}/{1}", row[7])
     }
+
+    @Test fun `two searches in a row each get page 1 of every category within one budget window`() {
+        val categories = 130
+        assertTrue(2 * categories <= L.SERVER_SEARCH_BUDGET)
+    }
+
+    @Test fun `further pages only use requests above the reserve for the next search`() {
+        // 300 left, 130 kept for the next search: 170 to spare
+        assertEquals(3, L.extraPages(listOf(2, 2, 1), left = 300, reserve = 130))
+        // 135 left: only 5 to spare, the third category does not fit and stops the list (search order is kept)
+        assertEquals(2, L.extraPages(listOf(2, 2, 2, 1), left = 135, reserve = 130))
+        assertEquals(0, L.extraPages(listOf(2), left = 100, reserve = 130))
+        assertEquals(0, L.extraPages(emptyList(), left = 300, reserve = 0))
+    }
+
+    @Test fun `time left is estimated from the categories done so far`() {
+        assertEquals(30_000L, L.etaMs(done = 40, all = 120, elapsedMs = 15_000))
+        assertEquals(null, L.etaMs(done = 2, all = 120, elapsedMs = 1_000))
+        // Fewer than a tenth done: too early to tell
+        assertEquals(null, L.etaMs(done = 6, all = 120, elapsedMs = 600))
+        assertEquals(1_000L, L.etaMs(done = 3, all = 4, elapsedMs = 3_000))
+        assertEquals(null, L.etaMs(done = 120, all = 120, elapsedMs = 20_000))
+        assertEquals(null, L.etaMs(done = 10, all = 120, elapsedMs = 0))
+    }
+
+    @Test fun `clock shows minutes and seconds rounded up`() {
+        assertEquals("0:00", L.clock(0))
+        assertEquals("0:01", L.clock(1))
+        assertEquals("0:08", L.clock(7_200))
+        assertEquals("1:40", L.clock(100_000))
+        assertEquals("0:00", L.clock(-5))
+    }
+
+    @Test fun `wait bar fills as the wait runs out`() {
+        assertEquals(0f, L.waitFraction(100_000, 100_000), 0f)
+        assertEquals(0.75f, L.waitFraction(25_000, 100_000), 0.0001f)
+        assertEquals(1f, L.waitFraction(0, 100_000), 0f)
+        assertEquals(1f, L.waitFraction(5, 0), 0f)
+    }
+
+    @Test fun `time and wait notes are translated with their placeholders`() {
+        loadT365Texts()
+        listOf(L.PROGRESS_ETA_NOTE to listOf("{0}", "{1}", "{2}"), L.WAIT_NOTE to listOf("{0}")).forEach { (key, marks) ->
+            val row = DictT365.lines().first { it.startsWith("$key¦") }.split("¦")
+            assertEquals(16, row.size)
+            row.forEach { cell -> marks.forEach { assertTrue(cell, cell.contains(it)) } }
+        }
+        assertEquals("Portal {0}/{1} · {2} left", DictT365.lines().first { it.startsWith(L.PROGRESS_ETA_NOTE) }.split("¦")[1])
+        assertEquals("Portal search continues in {0}", DictT365.lines().first { it.startsWith(L.WAIT_NOTE) }.split("¦")[1])
+    }
 }

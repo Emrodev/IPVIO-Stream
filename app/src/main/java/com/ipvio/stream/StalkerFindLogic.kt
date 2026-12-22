@@ -210,16 +210,55 @@ object StalkerFindLogic {
      * T-365: categories searched at the same time with the portal's own search. Small, because the account allows one device
      * and the portal may block a box that sends many requests at once.
      */
-    const val SERVER_SEARCH_PARALLEL = 4
+    const val SERVER_SEARCH_PARALLEL = 6
 
     /** T-365: most pages of matches read per category (about 14 to 20 titles each); more matches are rare for one word. */
     const val SERVER_SEARCH_PAGES = 3
 
     /**
-     * T-365: requests of the portal's own search within [SEARCH_WINDOW_MS]. One request per category, so one search over all
-     * categories of a big portal (about 130) fits, with room for a few second pages.
+     * T-365: requests of the portal's own search within [SEARCH_WINDOW_MS]. Page 1 of every category comes first (about 130
+     * on a big portal); pages 2 and 3 only use what is left above [extraPages]' reserve, so a second search right after
+     * still finds the budget for its own page 1 everywhere.
      */
-    const val SERVER_SEARCH_BUDGET = 200
+    const val SERVER_SEARCH_BUDGET = 300
+
+    /**
+     * T-365: how many of the categories with more pages of matches ([pages]: pages still to read each, in search order) get
+     * them now: as many as fit into the [left] requests while [reserve] stay free (page 1 of every category for the next
+     * search text). The rest is left out; the search still counts as done, only not as complete.
+     */
+    fun extraPages(pages: List<Int>, left: Int, reserve: Int): Int {
+        var free = left - reserve
+        var n = 0
+        for (p in pages) { if (p > free) break; free -= p; n++ }
+        return n
+    }
+
+    /**
+     * T-365: time left of the running portal search, from the [elapsedMs] its first [done] of [all] categories took.
+     * null while too few are done to tell (fewer than a tenth, at least 3: the first answers come faster than the rest) or
+     * when all are done.
+     */
+    fun etaMs(done: Int, all: Int, elapsedMs: Long): Long? {
+        if (done < maxOf(3, all / 10) || done >= all || elapsedMs <= 0) return null
+        return elapsedMs * (all - done) / done
+    }
+
+    /** T-365: a time as "m:ss" (rounded up to the next second; never negative), the same in every language. */
+    fun clock(ms: Long): String {
+        val s = ((ms.coerceAtLeast(0) + 999) / 1000)
+        return "${s / 60}:${(s % 60).toString().padStart(2, '0')}"
+    }
+
+    /** T-365: the progress note with the time left: "Portal 40/120 · 0:08 left" (German key, translated by the caller). */
+    const val PROGRESS_ETA_NOTE = "Portal {0}/{1} · noch {2}"
+
+    /** T-365: the note while an unfinished portal search waits for its request budget: "Portal search continues in 1:40". */
+    const val WAIT_NOTE = "Portal-Suche geht weiter in {0}"
+
+    /** T-365: share of a wait of [totalMs] that is over when [leftMs] remain (0 to 1), for the bar under the hit count. */
+    fun waitFraction(leftMs: Long, totalMs: Long): Float =
+        if (totalMs <= 0) 1f else (1f - leftMs.toFloat() / totalMs).coerceIn(0f, 1f)
 
     /** T-365: at least this long between the starts of two portal search requests (at most 10 per second in all). */
     const val SERVER_SEARCH_GAP_MS = 100L
