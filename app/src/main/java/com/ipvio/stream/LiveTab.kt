@@ -32,7 +32,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
@@ -399,7 +398,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                 }
             }
             LazyColumn(
-                Modifier.width(if (Design.narrow) 190.dp else 270.dp).fillMaxHeight().padding(start = if (Design.narrow) 8.dp else 24.dp, end = 8.dp).onPreviewKeyEvent { e ->
+                Modifier.width(if (Design.narrow) 190.dp else if (isTouch()) 204.dp else 228.dp).fillMaxHeight().padding(start = 8.dp, end = 8.dp).onPreviewKeyEvent { e ->
                     // T-265: a held Up/Down is throttled (not while a category is being moved)
                     val code = e.nativeKeyEvent.keyCode
                     if (e.type == KeyEventType.KeyUp && HeldKeyLogic.isDpad(code)) { liveCatHeld.release(code, android.os.SystemClock.uptimeMillis()); false }
@@ -604,7 +603,10 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
             if (sel == "HOME" && live.isNotEmpty()) Box(Modifier.weight(2f).fillMaxHeight().padding(end = 24.dp)) {
                 LiveHome(live, genres.filterKeys { it !in HiddenCats.list }, favs, firstChan, homeState, onOpen = { ch, l -> ZapContext.list = l; ZapContext.key = "ALL"; onOpen(ch) })
             } else {
-            Column(Modifier.weight(0.9f).fillMaxHeight().padding(end = 24.dp)) {
+            // T-399: the list takes room from the panel on the right; the search keeps half for its keyboard
+            val listShare = if (sel == "SEARCH") 1f else 1.3f
+            val panelShare = if (sel == "SEARCH") 1f else if (isTouch()) 0.75f else 0.85f
+            Column(Modifier.weight(listShare).fillMaxHeight().padding(end = 16.dp)) {
                 // Own list: rename and delete clearly visible above the channels (before only via long OK on the list)
                 if (curList != null) {
                     // T-224e (L4): the three buttons are shared by the TV row and the touch layout
@@ -709,7 +711,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
             }
             // Right: what is on the selected channel
             // T-394: held upright there is no room for it; the search then has its field above the list
-            if (!Design.narrow) Box(Modifier.weight(1.1f).fillMaxHeight().padding(start = dpx(30), end = dpx(60), top = dpx(if (sel == "SEARCH") 70 else 150))) {
+            if (!Design.narrow) Box(Modifier.weight(panelShare).fillMaxHeight().padding(start = dpx(20), end = dpx(40), top = dpx(if (sel == "SEARCH") 70 else 150))) {
                 if (sel == "SEARCH") Column(Modifier.fillMaxSize()) {
                     // Compact info on top, then the input field directly above the keyboard (the field has room, the info is smaller)
                     Box(Modifier.weight(1f).fillMaxWidth()) { FocusedNowPanel(focusedState, list.firstOrNull(), compact = true) }
@@ -827,7 +829,7 @@ private fun CatRow(
                 .favKeys { onFav() }
                 .tapOrHold(onLong = { onFav() }, onClick = onClick)   // T-224e (L2): long press on touch opens the category menu
                 .touchTarget()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(horizontal = 10.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
         ) {
             Row(Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -840,18 +842,6 @@ private fun CatRow(
         }
     }
 }
-
-/**
- * Key look (docs/redesign, 15.6 and 15.9): the row as one solid key. Large logo up to the edge, channel, show and bar; normal and
- * large also show the next show, small shows it only while focused. [logo] is the width of the logo field, the height is fixed.
- */
-private class KeyRowDims(val height: Dp, val logo: Dp, val title: TextUnit, val epg: TextUnit, val small: Boolean, val icon: Dp)
-
-private val KEY_ROW_DIMS = arrayOf(
-    KeyRowDims(68.dp, 62.dp, 16.sp, 13.sp, true, 15.dp),
-    KeyRowDims(90.dp, 80.dp, 18.sp, 14.sp, false, 18.dp),
-    KeyRowDims(104.dp, 92.dp, 21.sp, 16.sp, false, 20.dp)
-)
 
 @Composable
 private fun ChannelLine(item: Item, modifier: Modifier, inList: ChList?, onNewList: () -> Unit, onFocus: () -> Unit = {}, variants: List<Item> = emptyList(), onVariant: (Item) -> Unit = {}, favShown: List<Item>? = null, onClick: () -> Unit) {
@@ -873,66 +863,93 @@ private fun ChannelLine(item: Item, modifier: Modifier, inList: ChList?, onNewLi
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Epg.now(item) }   // off the main thread: the guide lookup must not block scrolling
     }
     // T-114 (DESIGN.md 3): the focused channel row has the deep accent fill and light text; the colours follow with the shared focus timing
+    val nowE = Epg.current(epg)
     val sc by androidx.compose.animation.core.animateFloatAsState(if (f) focusScale(1.03f) else 1f, focusTween(), label = "chl")
-    val kd = KEY_ROW_DIMS[General.channelRowSize.coerceIn(0, 2)]
+    val kd = ChannelRowLogic.dims(General.channelRowSize)
     val fill by animateColorAsState(keySurface(f), focusTween(), label = "chlKey")
     FocusInkScope(f) {
         Row(
-            modifier.fillMaxWidth().height(kd.height)   // fixed height: rows do not grow when guide data arrives, so the list never measures again while it scrolls
+            modifier.fillMaxWidth().height(kd.height.dp)   // fixed height: rows do not grow when guide data arrives, so the list never measures again while it scrolls
                 .focusZoom(pivotX = 0f) { sc }
                 .keyClip(shape) { f }
                 .background(fill)
+                .edgeProgress(nowE?.let { channelProgress(it) }, f)
                 .focusOutline(f, shape)
                 .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
                 .menuKeys(onMenu = { menu = true }, onLong = { menu = true })
                 .tapOrHold(onLong = { menu = true }, onClick = onClick)
-                .padding(end = 12.dp),
+                .padding(end = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) { KeyChannelContent(item, epg, variants.size, kd, f) }
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) { KeyChannelContent(item, epg, nowE, variants.size, kd, f) }
     }
     }
 }
 
-/** Content of a channel row in the key look, see [KeyRowDims]. */
+/** Content of a channel row in the key look: the logo up to the edge and the text lines ([ChannelRowLines]). */
 @Composable
-private fun RowScope.KeyChannelContent(item: Item, epg: List<EpgEntry>, variantCount: Int, d: KeyRowDims, f: Boolean) {
-    val nowE = Epg.current(epg)
-    val nextE = epg.firstOrNull { nowE != null && it.start >= nowE.end }
+private fun RowScope.KeyChannelContent(item: Item, epg: List<EpgEntry>, nowE: EpgEntry?, variantCount: Int, d: ChannelRowLogic.Dims, f: Boolean) {
     val soft = if (f) Color.White else Muted
-    KeyChannelLogo(Xmltv.logoFor(item), item.title, d.logo)
-    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (d.small && f) 0.dp else 3.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(raw = true, text = item.title, color = Color.White, fontSize = d.title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            val lq = remember(item.id) { LiveQuality.get(item.id) ?: item.quality }
-            if (lq != null) KeyMark(lq, soft)
-            if (variantCount > 1) KeyMark("+" + (variantCount - 1), soft)
-        }
-        if (nowE != null) {
-            Text(raw = true, text = nowE.title, color = if (f) Color.White else Tok.TextMid, fontSize = d.epg, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val next = nextE?.let { "${hhmm(it.start)}  ${it.title}" } ?: (hhmm(nowE.start) + " – " + hhmm(nowE.end))
-            if (!(d.small && f)) KeyProgress((System.currentTimeMillis() / 1000 - nowE.start).toFloat() / (nowE.end - nowE.start).coerceAtLeast(1), f, Modifier.padding(vertical = 1.dp))
-            if (!d.small || f) Text(raw = true, text = next, color = soft, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        } else Text(raw = true, text = item.group, color = soft, fontSize = d.epg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    KeyChannelLogo(Xmltv.logoFor(item), item.title, d.logo.dp)
+    // the space at the bottom belongs to the progress line
+    ChannelRowLines(item, epg, nowE, d, Color.White, soft, Modifier.weight(1f).padding(bottom = DS.EdgeProgress)) {
+        val lq = remember(item.id) { LiveQuality.get(item.id) ?: item.quality }
+        if (lq != null) KeyMark(if (d.nextLine) lq else ChannelRowLogic.shortQuality(lq), soft)
+        if (variantCount > 1) KeyMark("+" + (variantCount - 1), soft)
+        if (Catchup.version >= 0 && Catchup.has(item)) AppIcon(AIcon.Catchup, if (f) Color.White else Accent2, size = d.icon.dp)
+        if (DeadLinks.count >= 0 && DeadLinks.isDead(item.url)) AppIcon(AIcon.Warning, if (f) Color.White else DS.Warning, size = d.icon.dp)
+        if (Library.isFav(item.id)) AppIcon(AIcon.Star, if (f) Color.White else DS.Gold, size = d.icon.dp)
     }
-    if (Catchup.version >= 0 && Catchup.has(item)) AppIcon(AIcon.Catchup, if (f) Color.White else Accent2, size = d.icon)
-    if (DeadLinks.count >= 0 && DeadLinks.isDead(item.url)) AppIcon(AIcon.Warning, if (f) Color.White else DS.Warning, size = d.icon)
-    if (Library.isFav(item.id)) AppIcon(AIcon.Star, if (f) Color.White else DS.Gold, size = d.icon)
+}
+
+/** Share of the running show that is over. */
+internal fun channelProgress(e: EpgEntry): Float =
+    ((System.currentTimeMillis() / 1000 - e.start).toFloat() / (e.end - e.start).coerceAtLeast(1)).coerceIn(0f, 1f)
+
+/**
+ * T-399: the lines of a channel row, also used by the channel list of the player. The channel name has the first line to itself;
+ * the running show stands below with its time; [marks] (quality, versions, archive, favorite) sit at the end of the last line.
+ */
+@Composable
+internal fun ChannelRowLines(
+    item: Item, epg: List<EpgEntry>, nowE: EpgEntry?, d: ChannelRowLogic.Dims, titleInk: Color, soft: Color, modifier: Modifier,
+    weight: FontWeight = FontWeight.Bold, marks: @Composable RowScope.() -> Unit
+) {
+    val nextE = if (nowE != null && d.nextLine) epg.firstOrNull { it.start >= nowE.end } else null
+    val three = nowE != null && d.nextLine
+    Column(modifier) {
+        Text(raw = true, text = item.title, color = titleInk, fontSize = d.title.sp, fontWeight = weight, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                raw = true, text = nowE?.title ?: item.group, color = if (nowE != null) titleInk else soft, fontSize = d.epg.sp,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
+            )
+            if (nowE != null) Text(raw = true, text = ChannelRowLogic.time(hhmm(nowE.start), hhmm(nowE.end)), color = soft, fontSize = 12.sp, style = TNUM, maxLines = 1)
+            if (!three) marks()
+        }
+        if (three) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                raw = true, text = nextE?.let { "${hhmm(it.start)}  ${it.title}" }.orEmpty(), color = soft, fontSize = 12.sp,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
+            )
+            marks()
+        }
+    }
 }
 
 /** Outline mark in a channel row (quality, number of variants). */
 @Composable
 private fun KeyMark(text: String, ink: Color) = Text(
-    raw = true, text = text, color = ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1,
-    modifier = Modifier.border(DS.Line, ink.copy(alpha = 0.6f), RoundedCornerShape(DS.RadiusSign)).padding(horizontal = 5.dp)
+    raw = true, text = text, color = ink, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+    modifier = Modifier.border(DS.Line, ink.copy(alpha = 0.6f), RoundedCornerShape(DS.RadiusSign)).padding(horizontal = 4.dp)
 )
 
 /** Logo field of a channel row in the key look: full height at the left edge. Plain parameters, so a focus change skips it. */
 @Composable
 private fun KeyChannelLogo(logo: String?, title: String, width: Dp) {
     LogoPlate(Modifier.width(width).fillMaxHeight(), DS.Overlay1) {
-        if (logo != null) AsyncImage(logo, null, Modifier.fillMaxSize().padding(8.dp), contentScale = ContentScale.Fit)
-        else Text(raw = true, text = title.take(2).uppercase(), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        if (logo != null) AsyncImage(logo, null, Modifier.fillMaxSize().padding(6.dp), contentScale = ContentScale.Fit)
+        else Text(raw = true, text = title.take(2).uppercase(), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
     }
 }
 

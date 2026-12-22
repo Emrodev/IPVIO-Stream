@@ -3,6 +3,7 @@ package com.ipvio.stream
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -386,41 +387,36 @@ private fun ChannelRow(item: Item, current: Boolean, modifier: Modifier, onFocus
     }
     FocusInkScope(f) {
         Row(
-            modifier.fillMaxWidth().padding(vertical = 3.dp).clip(shape)
+            modifier.fillMaxWidth().padding(vertical = 3.dp).heightIn(min = PLAYER_ROW.height.dp).clip(shape)
                 .background(if (current && !f) Surf2 else keySurface(f))
+                .edgeProgress(nowE?.let { channelProgress(it) }, f)
                 .focusOutline(f, shape)
                 .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
                 .menuKeys(onMenu = { menu = true }, onLong = onLong)
                 .tapOrHold(onLong = onLong, onClick = onClick)   // T-224m (V8): long press on touch = long OK
-                .padding(10.dp),
+                .padding(horizontal = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            LogoPlate(Modifier.size(46.dp).clip(RoundedCornerShape(DS.RadiusXs)), DS.Overlay1) {
+            LogoPlate(Modifier.size(42.dp).clip(RoundedCornerShape(DS.RadiusXs)), DS.Overlay1) {
                 val glogo = Xmltv.logoFor(item)   // T-153: guide logo as fallback
                 if (glogo != null) AsyncImage(glogo, null, Modifier.fillMaxSize().padding(4.dp), contentScale = ContentScale.Fit)
                 else Text(raw = true, text = item.title.take(2).uppercase(), color = PT.T2, fontSize = DS.TextBody, fontWeight = FontWeight.Bold)
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    item.title, color = if (current && !f) Accent2 else Color.White, fontSize = 17.sp,
-                    fontWeight = if (current) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis
-                )
-                if (nowE != null) {
-                    val frac = ((System.currentTimeMillis() / 1000 - nowE.start).toFloat() / (nowE.end - nowE.start).coerceAtLeast(1)).coerceIn(0f, 1f)
-                    Text(
-                        "${hhmm(nowE.start)}  ${nowE.title}", color = if (f) Color.White else PT.T2, fontSize = DS.TextSmall,
-                        style = TNUM, maxLines = 1, overflow = TextOverflow.Ellipsis
-                    )
-                    KeyProgress(frac, f)
-                } else Text(raw = true, text = item.group, color = if (f) Color.White else PT.T2, fontSize = DS.TextSmall, maxLines = 1)
+            ChannelRowLines(
+                item, epg, nowE, PLAYER_ROW, if (current && !f) Accent2 else Color.White, if (f) Color.White else PT.T2,
+                Modifier.weight(1f).padding(bottom = DS.EdgeProgress), if (current) FontWeight.Bold else FontWeight.SemiBold
+            ) {
+                if (Catchup.version >= 0 && Catchup.has(item)) AppIcon(AIcon.Catchup, if (f) Color.White else Accent2, size = PLAYER_ROW.icon.dp)
+                if (DeadLinks.isDead(item.url)) AppIcon(AIcon.Warning, if (f) Color.White else PT.Gold, size = PLAYER_ROW.icon.dp)
+                if (Library.isFav(item.id)) AppIcon(AIcon.Star, if (f) Color.White else PT.Gold, size = PLAYER_ROW.icon.dp)
             }
-            if (Catchup.version >= 0 && Catchup.has(item)) AppIcon(AIcon.Catchup, if (f) Color.White else Accent2, size = 18.dp)
-            if (DeadLinks.isDead(item.url)) AppIcon(AIcon.Warning, if (f) Color.White else PT.Gold, size = 18.dp)
-            if (Library.isFav(item.id)) AppIcon(AIcon.Star, if (f) Color.White else PT.Gold, size = 18.dp)
         }
     }
 }
+
+/** T-399: the channel list in the player always uses the small row, whatever the Live TV setting says. */
+private val PLAYER_ROW = ChannelRowLogic.dims(ChannelRowLogic.DEFAULT_SIZE)
 
 /**
  * Recently watched channels (wish from the Wishbox): a row in the live controls (OK while watching) to switch back quickly.

@@ -146,6 +146,8 @@ object DS {
     /** Key look: larger corner (windows, panels), progress bar with a track. */
     val RadiusCapsule = 14.dp
     val KeyProgress = 5.dp
+    /** T-399: progress line at the bottom edge of a channel row. */
+    val EdgeProgress = 3.dp
     val KeyTrack = Color(0x33FFFFFF)
     /** Track of a progress bar or switch on the white focus fill. */
     val FocusTrack = Color(0x330B0F19)

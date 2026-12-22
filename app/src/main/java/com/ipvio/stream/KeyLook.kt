@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
@@ -130,6 +131,30 @@ fun KeyProgress(frac: Float, focused: Boolean, modifier: Modifier = Modifier) {
     val bar = if (dark) Color(FocusLogic.onWhite(Accent2.toArgb())) else if (focused && Look.focusStyle == FocusLogic.ACCENT) Color.White else Accent2
     Box(modifier.fillMaxWidth().height(DS.KeyProgress).clip(shape).background(if (dark) DS.FocusTrack else DS.KeyTrack)) {
         Box(Modifier.fillMaxWidth(frac.coerceIn(0f, 1f)).fillMaxHeight().background(bar))
+    }
+}
+
+/**
+ * T-399: progress of the running show as a thin line along the bottom edge of a row, over its whole width, like the bar of a
+ * title card. Drawn over the content, so it costs no extra layout node; the row clips it to its round corners. With a ring
+ * around the focused row the line stands inside the ring. [frac] = null draws nothing.
+ */
+@Composable
+fun Modifier.edgeProgress(frac: Float?, focused: Boolean): Modifier {
+    if (frac == null) return this
+    val dark = LocalFocusInk.current || (focused && FocusLogic.darkInk(Look.focusStyle))
+    val bar = if (dark) Color(FocusLogic.onWhite(Accent2.toArgb())) else if (focused && Look.focusStyle == FocusLogic.ACCENT) Color.White else Accent2
+    val track = if (dark) DS.FocusTrack else DS.KeyTrack
+    val ring = focused && FocusLogic.ring(Look.focusStyle)
+    return drawWithContent {
+        drawContent()
+        val inset = if (ring) DS.FocusOutline.toPx() else 0f
+        val h = DS.EdgeProgress.toPx()
+        val w = size.width - 2 * inset
+        val done = w * frac.coerceIn(0f, 1f)
+        val y = size.height - inset - h
+        drawRect(track, Offset(inset, y), Size(w, h))
+        drawRect(bar, Offset(if (layoutDirection == LayoutDirection.Rtl) inset + w - done else inset, y), Size(done, h))
     }
 }
 
