@@ -3910,3 +3910,12 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `var fpsAlways by mutableStateOf(false)` in `app/src/main/java/com/ipvio/stream/Playback.kt`
 - Test steps (**not device tested**): 1. After the update the setting shows "Only seamless" (or "Off" if it was off): behaviour unchanged. 2. Choose "Always" on a 60 Hz TV that cannot switch seamlessly, play a 25 or 50 fps channel: after a short black picture the TV runs at 50 Hz (check the TV's info display), motion is even; the report has the "Frame rate: always" line. 3. A 24 fps movie: 24 or 48 Hz. 4. Leave the player on Android 6 to 11: the TV goes back to its normal mode. 5. Fire TV: with its own "Match original frame rate" set to always, nothing breaks; with it off, the app's switch works or the report says "no matching mode". 6. Switch back to "Only seamless": no black picture on a start.
 - Status: **not device tested**, **not compiled**. Device behaviour of Fire TV and Google TV system settings is unverified. JVM `FrameRateModeLogicTest` run with kotlinc.
+
+### B-446 Episode details from the Xtream provider (T-387)
+
+- Expected: on the page of an Xtream series, an episode shows the provider's own title, image, length, date, rating and description wherever TMDB has none, for example for a series without a TMDB match. TMDB's details come first. The series name and the "S01E05" mark at the start of a provider title are removed; a title that all episodes share is not shown. Without any details the episode is still "Episode N". Loading a whole playlist does not read these fields.
+- Marker: `fun metaOf(ep: Episode): EpMeta? = XtreamEpisodeInfoLogic.fill(tmdbMetaOf(ep), ep.info, ep.num)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `return XtreamEpisodeInfoLogic.dropSharedTitle(out)` in `app/src/main/java/com/ipvio/stream/XtreamApi.kt`
+- Marker: `if (e.info != null) return list` in `app/src/main/java/com/ipvio/stream/Models.kt`
+- Test steps: 1. Mock as Xtream, no TMDB key: open the series "Savage Circuit": episode 1 is "The Arrival" with image, length and description, episode 3 has an Arabic title, episode 4 is "Episode 4". 2. With a TMDB key, open a well-known series: TMDB's titles and images are shown as before.
+- Status: step 1 emulator tested 2026-12-21; step 2 not run. **Not device tested.**

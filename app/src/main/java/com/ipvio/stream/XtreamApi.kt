@@ -124,13 +124,15 @@ class XtreamApi(private val client: OkHttpClient, private val ua: String) {
     /**
      * Reads a flat JSON object (texts and numbers; for lists only the first value, e.g. "category_ids").
      * T-308: only the keys [XtreamFieldsLogic.wanted] are kept; every other value is skipped without making a text of it.
+     * T-387: with [details] (only when one series is opened) also the episode's title and its "info" object ([XtreamEpisodeInfoLogic]).
      */
-    private fun flat(r: JsonReader): Map<String, String> {
+    private fun flat(r: JsonReader, details: Boolean = false): Map<String, String> {
         val f = HashMap<String, String>(XtreamFieldsLogic.TABLE)
         r.beginObject()
         while (r.hasNext()) {
             val n = r.nextName()
-            if (!XtreamFieldsLogic.wanted(n)) { r.skipValue(); continue }
+            if (details && n == "info" && r.peek() == JsonToken.BEGIN_OBJECT) { infoFields(r, f); continue }
+            if (!XtreamFieldsLogic.wanted(n) && !(details && XtreamEpisodeInfoLogic.wanted(n))) { r.skipValue(); continue }
             when (r.peek()) {
                 JsonToken.STRING, JsonToken.NUMBER -> f[n] = r.nextString()
                 JsonToken.BOOLEAN -> f[n] = r.nextBoolean().toString()
@@ -187,7 +189,9 @@ class XtreamApi(private val client: OkHttpClient, private val ua: String) {
      * Goes through the episodes of a series and reports each to [sink] (episode as flat fields, season from the key).
      * "episodes" is, depending on the provider, an object (season → list) or a list. false = error (after a second attempt).
      */
-    private fun walkEpisodes(a: XtreamLogic.Acct, seriesId: String, sink: (Map<String, String>, Int?) -> Unit, reset: () -> Unit): Boolean {
+    private fun walkEpisodes(
+        a: XtreamLogic.Acct, seriesId: String, sink: (Map<String, String>, Int?) -> Unit, reset: () -> Unit, details: Boolean = false,
+    ): Boolean {
         for (attempt in 0 until 2) {
             lastWhy = ""
             try {
@@ -206,11 +210,11 @@ class XtreamApi(private val client: OkHttpClient, private val ua: String) {
                                     jr.beginObject()
                                     while (jr.hasNext()) {
                                         val season = jr.nextName().trim().toIntOrNull()
-                                        epList(jr, season, sink)
+                                        epList(jr, season, sink, details)
                                     }
                                     jr.endObject()
                                 }
-                                JsonToken.BEGIN_ARRAY -> epList(jr, null, sink)
+                                JsonToken.BEGIN_ARRAY -> epList(jr, null, sink, details)
                                 else -> jr.skipValue()
                             }
                         }
@@ -229,14 +233,26 @@ class XtreamApi(private val client: OkHttpClient, private val ua: String) {
         return false
     }
 
-    private fun epList(jr: JsonReader, season: Int?, sink: (Map<String, String>, Int?) -> Unit) {
+    /** The wanted texts and numbers of an episode's "info" object into [f] (key with [XtreamEpisodeInfoLogic.PRE]). */
+    private fun infoFields(r: JsonReader, f: HashMap<String, String>) {
+        r.beginObject()
+        while (r.hasNext()) {
+            val n = r.nextName()
+            val t = r.peek()
+            if (XtreamEpisodeInfoLogic.wantedInfo(n) && (t == JsonToken.STRING || t == JsonToken.NUMBER)) f[XtreamEpisodeInfoLogic.PRE + n] = r.nextString()
+            else r.skipValue()
+        }
+        r.endObject()
+    }
+
+    private fun epList(jr: JsonReader, season: Int?, sink: (Map<String, String>, Int?) -> Unit, details: Boolean) {
         if (jr.peek() != JsonToken.BEGIN_ARRAY) { jr.skipValue(); return }
         jr.beginArray()
         while (jr.hasNext()) {
             when (jr.peek()) {
-                JsonToken.BEGIN_OBJECT -> sink(flat(jr), season)
+                JsonToken.BEGIN_OBJECT -> sink(flat(jr, details), season)
                 // Some providers nest one level deeper
-                JsonToken.BEGIN_ARRAY -> epList(jr, season, sink)
+                JsonToken.BEGIN_ARRAY -> epList(jr, season, sink, details)
                 else -> jr.skipValue()
             }
         }
@@ -259,13 +275,13 @@ class XtreamApi(private val client: OkHttpClient, private val ua: String) {
         var out = ArrayList<Episode>()
         val ok = walkEpisodes(a, seriesId, { f, season ->
             XtreamLogic.episodeParts(a, f, season)?.let { (se, n, url) ->
-                if (seen.add((se.toLong() shl 32) or n.toLong())) out.add(Episode(se, n, EpTitles.of(n), url, emptyList(), null))
+                if (seen.add((se.toLong() shl 32) or n.toLong())) out.add(Episode(se, n, EpTitles.of(n), url, emptyList(), null, XtreamEpisodeInfoLogic.of(f)))
             }
-        }, { seen.clear(); out = ArrayList() })
+        }, { seen.clear(); out = ArrayList() }, details = true)
         if (!ok) { Diag.note(XtreamLogic.episodeFailNote(lastWhy.ifEmpty { "no answer" })); return null }
         out.sortWith(compareBy({ it.season }, { it.num }))
         Diag.note(XtreamLogic.episodeNote(out.map { it.url }, out.map { it.season }.distinct().size))
-        return out
+        return XtreamEpisodeInfoLogic.dropSharedTitle(out)
     }
 
     /** Ids of the categories whose name is in [cut] (names passed through [LoadLogic.normGroup]); empty without [cut]. */
