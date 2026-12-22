@@ -1,7 +1,7 @@
-## UPDATE 2026-12-22 - T-276 plan version 2: collections and hubs (branch claude/t276-hubs-plan)
+## UPDATE 2026-12-22 - T-276 plan version 3: collections, Anime hub, Kids hub (branch claude/t276-hubs-plan)
 
-- Plan only, **no code change**: `docs/tasks/T-276-smart-categories-PLAN.md` (issue #466). New: collections ("Slasher", "Mind-bending"), hubs Anime, Kids and Horror, keywords by reverse lookup instead of one request per title.
-- Open: decisions D11 to D15; several TMDB keyword ids are unverified; T-276c waits for PR #468.
+- Plan only, **no code change**: `docs/tasks/T-276-smart-categories-PLAN.md` (issue #466). 53 collections whose rules were tested on a TMDB extract of 4,803 movies; "Mind-bending" failed and is left out. Hubs Anime and Kids reuse the Movies page; Kids has an age setting.
+- Open: decisions D13 to D15; series rules and current data are unchecked (needs a real TMDB key); T-276c waits for PR #468.
 - Next: approval, then T-276a.
 
 ## UPDATE 2026-12-21 (21) - T-379f Match frame rate "Always" (branch claude/t377f-frame-rate-always, from claude/t377g-report-fixes)
