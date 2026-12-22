@@ -41,20 +41,18 @@ internal fun LiveBufferSection(ctx: Context) {
     ) { LiveSettings.setTimeshift(ctx, it) }
     val mbs = LiveSettings.BUFFER_MB
     val mbLabels = mbs.map { if (it >= 1024) "${it / 1024} GB" else "$it MB" }
-    SelectRow("Puffergröße", mbLabels[mbs.indexOf(LiveSettings.bufferMb).coerceAtLeast(0)], mbLabels, mbs.indexOf(LiveSettings.bufferMb).coerceAtLeast(0)) {
+    SelectRow("Puffergröße", mbLabels[mbs.indexOf(LiveSettings.bufferMb).coerceAtLeast(0)], mbLabels, mbs.indexOf(LiveSettings.bufferMb).coerceAtLeast(0), help = listOf("Ungefähr: 512 MB reichen für 10–20 Minuten in HD. Der Puffer wird beim Schließen des Players gelöscht.")) {
         LiveSettings.setBufferMb(ctx, mbs[it])
     }
-    Hint("Ungefähr: 512 MB reichen für 10–20 Minuten in HD. Der Puffer wird beim Schließen des Players gelöscht.")
     val dirs = remember { Recorder.dirs(ctx) }
     val labels = dirs.mapIndexed { i, f -> Recorder.dirLabel(ctx, i, f) }
-    SelectRow("Speicherort für Aufnahmen", labels.getOrElse(LiveSettings.recDir) { labels.first() }, labels, LiveSettings.recDir.coerceIn(0, labels.lastIndex)) {
+    SelectRow("Speicherort für Aufnahmen", labels.getOrElse(LiveSettings.recDir) { labels.first() }, labels, LiveSettings.recDir.coerceIn(0, labels.lastIndex), help = listOf("Aufnehmen: im Player bei einem Sender auf den roten Knopf. Die laufende Sendung wird bis zu ihrem Ende laut TV-Guide aufgenommen, beginnt sie schon im Puffer, auch von ihrem Anfang an. Schaust du währenddessen einen anderen Sender, braucht das eine zweite Verbindung zu deinem Anbieter. Aufnahmen liegen im App-Ordner und werden beim Deinstallieren der App gelöscht.")) {
         LiveSettings.setRecDir(ctx, it)
     }
     val pads = listOf(0, 2, 3, 5, 10, 15)
     SelectRow("Nachlauf nach Sendungsende", "${LiveSettings.recPad} min", pads.map { "$it min" }, pads.indexOf(LiveSettings.recPad).coerceAtLeast(0)) {
         LiveSettings.setRecPad(ctx, pads[it])
     }
-    Hint("Aufnehmen: im Player bei einem Sender auf den roten Knopf. Die laufende Sendung wird bis zu ihrem Ende laut TV-Guide aufgenommen, beginnt sie schon im Puffer, auch von ihrem Anfang an. Schaust du währenddessen einen anderen Sender, braucht das eine zweite Verbindung zu deinem Anbieter. Aufnahmen liegen im App-Ordner und werden beim Deinstallieren der App gelöscht.")
     // #280: copies of the finished recordings in Google Drive (only when Drive is connected)
     if (DriveSync.available() && DriveSync.connected) {
         var recAuto by remember { mutableStateOf(DriveSync.autoRecordings(ctx)) }

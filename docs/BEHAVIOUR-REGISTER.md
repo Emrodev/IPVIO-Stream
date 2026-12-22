@@ -311,7 +311,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
   Refused while a video plays or a download runs ("Stop playback before moving the downloads." / "Pause or wait for the running downloads…").
   If the copy fails, the downloads stay at the old place.
 - Marker: `suspend fun moveTo(c: Context, base: File): String?` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
-- Marker: `if (chosen != current) {` in `app/src/main/java/com/ipvio/stream/DownloadUi.kt`
+- Marker: `if (chosen != current) SettingBox {` in `app/src/main/java/com/ipvio/stream/DownloadUi.kt`
 - Test steps: Settings > Storage: with a finished download, choose the SD card, press "Move and restart": the app restarts; the download is still listed and plays. Choose the internal storage again: same result. With a download running, the move is refused with the message. Check the free space on the SD card: the downloads are there in the app folder of the SD card.
 - Status: not device tested.
 
@@ -1246,7 +1246,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 ### B-140 Settings search also finds single settings and shows the page they are on
 
 - Expected: in Settings, the search field matches the tile names and, in addition, single settings by name and search words (for example "Untertitel", "Trailer", "Zeitzone", "PIN"). Each hit is a row "setting · page"; a click opens that page. "Keine Treffer" only when nothing matches.
-- Marker: `val itemHits = SETTING_HITS.filter` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `val itemHits = SETTING_HITS.indices.filter` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `private val SETTING_HITS = listOf(` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps (**not device tested**, Fire TV): 1. Settings: type "untertitel". The row "Untertitel-Stil · Ton & Untertitel" appears; OK opens that page. 2. Type "pin": "PIN · Jugendschutz". 3. Type "xyz": "Keine Treffer".
 - Status: not device tested. Code only. The index is maintained by hand; new settings must be added to SETTING_HITS.
@@ -1965,7 +1965,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 - Marker: `val maxTries = PlaybackTuningLogic.errorRetries(PlaybackPrefs.retryLevel, liveNow)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `wdTries < PlaybackTuningLogic.watchdogTries(PlaybackPrefs.retryLevel)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `retryLevel = PlaybackTuningLogic.clamp(p.getInt("retry_level", PlaybackTuningLogic.NORMAL))` in `app/src/main/java/com/ipvio/stream/Playback.kt`
-- Marker: `SelectRow("Automatische Neuversuche", retryNames[PlaybackPrefs.retryLevel], retryNames, PlaybackPrefs.retryLevel)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `SelectRow("Automatische Neuversuche", retryNames[PlaybackPrefs.retryLevel], retryNames, PlaybackPrefs.retryLevel, help = listOf(` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps (**not device tested**, TV and Fire TV): 1. After the update the row shows "Normal". 2. Movie, pull the network cable: "(1/3)" … "(3/3)", then the source switch or the error text, as before. 3. Choose "More", repeat: the text counts to 6. 4. Choose "Fewer": one retry. 5. App language English and Arabic: the message is translated with the right numbers. 6. Settings > About > reset the player settings: back to "Normal".
 - Status: not device tested. JVM tests `PlaybackTuningLogicTest` 6/6 and `DictT222Test` 7/7 run with kotlinc 2.0.21.
 
@@ -3783,8 +3783,8 @@ _Look superseded by B-444 (T-387: shared panel, key look, 35 percent dim); rows,
 ### B-425 Settings overview: System first, Backup tile, Diagnostics in the footer (T-376a)
 
 - Expected: the Settings overview shows the groups left to right in this order: "System" (General, Language & region, Memory, Backup), "Account" (Profiles, API keys, Parental controls, Discover), "Content" (Genres & categories, Playlists, Import & Trakt, Sports Hub), "Playback" (Player, Audio & subtitles, Live TV & guide, Boomer Mode), "Appearance" (View, Design and color, Customize home, Menu). The footer below holds About IPVIO Stream, Diagnostics and Reset all on the left and Donate alone at the bottom right. Everything fits on one screen without scrolling. The focus starts on "General". The Backup tile has the subtitle "Google Drive, phone, file" and opens the backup page (the same content as before, now its own page). Memory has the tabs Cache, History and Downloads (no Backup tab). The settings search finds "Backup", "Restore backup" and "Google Drive" on the Backup page. Page numbers 0..22 are unchanged, Backup is page 23.
-- Marker: `"System" to listOf(0, 1, 13, SettingsNav.BACKUP)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
-- Marker: `val FOOTER: List<Int> = listOf(19, 14, 20)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `"System" to listOf(0, 1, 13, SettingsNav.BACKUP, 14)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `val FOOTER: List<Int> get() = listOf(RESET, DONATE, 19)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `const val FIRST = 0` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `SettingsNav.BACKUP -> BackupPage(ctx)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `const val TILE_SUB = "Google Drive, Handy, Datei"` in `app/src/main/java/com/ipvio/stream/BackupFlowLogic.kt`
@@ -4007,7 +4007,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Expected: the tiles View, Design and colour, Customize Home and Menu open the same studio: a rail with the settings at the right (left in Arabic and Hebrew) and the real app, complete and smaller, next to it. The rail covers nothing of the app. The preview goes to the place the marked setting changes (a row of the home screen, the list "All movies", the categories, the open menu) and frames the marked home row or menu entry; the text below explains the setting. Left and Right change a value at once, OK opens the list. A highlighted colour, design, style or background is drawn on the whole app and is stored only with OK (weak device: only OK changes it). A row is picked up with OK, moved with Up and Down, dropped with OK or Back; the eye to the right shows or hides it. The order in the rail is the order on the home screen. "Undo" takes back one change per press, also a reset; "Reset" sets exactly the settings of this page to the default. Back goes one level: drop the row, close the list, close the studio. After that the tile of the overview has the focus, or, opened from quick settings or the button on the home screen, the area it was opened from is there again (Categories stay open). Home key or a starting playback closes the studio. Search in the settings goes to the row itself. On a phone or tablet a tap opens the list, a picked-up row has two arrows, the studio has a close button. Nothing is stored under a new name. On a weak device the banner of the preview stands still; no trailer and no channel preview runs in it on any device.
 - Marker: `internal fun AppearanceStudio(` in `app/src/main/java/com/ipvio/stream/AppearanceStudio.kt`
 - Marker: `if (id == MenuLogic.SETTINGS && StudioLogic.isStudio(SettingsNav.openPage)) {` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
-- Marker: `if (StudioLogic.isStudio(p)) { ViewLive.open(p, MenuLogic.SETTINGS, row); return }` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `if (StudioLogic.isStudio(p)) { keepSearch(); ViewLive.open(p, MenuLogic.SETTINGS, row); return }` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `HomeLayout.set(ctx, StudioLogic.storedOrder(next, General.homeClassic, General.homeTiles))` in `app/src/main/java/com/ipvio/stream/StudioPages.kt`
 - Marker: `fun undo() {` in `app/src/main/java/com/ipvio/stream/AppearanceStudio.kt`
 - Marker: `private suspend fun findBlock(` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
@@ -4472,3 +4472,34 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `SportHubPrefs.preview(hub)` in `app/src/main/java/com/ipvio/stream/StudioValues.kt`
 - Test steps (**not device tested**, Fire TV): 1. Open "Density", move over the three values, Back: the hub is as before. 2. The same with OK: the value stays, "Undo" takes it back.
 - Status: pictures; not device tested. JVM `SportHubPreviewTest`.
+
+### B-595 Settings: every explanation stands inside the box of its setting (T-475)
+
+- Expected: on the settings pages a text below a switch or a selection is inside the same box, under title and value. Texts for chips, buttons, fields and lists share a box with their controls. A text for a whole group stands directly under the heading. The texts are readable with the cursor on the row, on every focus style. Not changed: "Playlists" (its own task), the studio pages and dialogs.
+- Marker: `internal fun SettingBox(` in `app/src/main/java/com/ipvio/stream/SettingBox.kt`
+- Marker: `private fun RowHelp(text: String, focused: Boolean)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps (**not device tested**, Fire TV): 1. "General", "Player" (all tabs), "Audio & subtitles", "Live TV & guide": every text belongs clearly to one box. 2. Cursor on a row with a long text: readable. 3. Cursor on the last button of a page: the text in its box is not cut off. 4. Long lists (channel order, recordings, MDBList lists) still scroll with the cursor.
+- Status: pictures; not device tested.
+
+### B-596 API keys: one box per service (T-475)
+
+- Expected: each service (TMDB, OMDb, OpenSubtitles, SubDL, MDBList) has its own box with name, field, result of the check and where to get the key. The five boxes and "Save and check" are on one TV screen at the normal text size.
+- Marker: `private fun KeyEntry(title: String,` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps (**not device tested**): 1. Settings > API keys: the boxes are clearly apart. 2. Type a key, "Save and check": the result stands under its field. 3. "Enter on phone" still shows the QR code.
+- Status: pictures; not device tested.
+
+### B-597 Settings search: X and Back return to the overview (T-475)
+
+- Expected: with text in the search field an X stands at its right end (Right from the field). X or Back empty the search and the cursor is on the field. After opening a hit, Back returns to the hits with the cursor on that hit; Back again returns to the overview. After leaving the settings the search is empty.
+- Marker: `private fun SearchClear(` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `fun back(page: Int, query: String): Back` in `app/src/main/java/com/ipvio/stream/SettingsSearchLogic.kt`
+- Test steps (**not device tested**, Fire TV): 1. Search "player", Right to the X, OK. 2. Search again, open a hit, Back, Back. 3. The same with a hit that opens the studio (German app, "Karte"). 4. Search, go to another menu entry, come back: the field is empty. 5. With the on-screen keyboard open, Back closes the keyboard first.
+- Status: pictures and JVM `SettingsSearchLogicTest`; not device tested.
+
+### B-598 Settings overview: equal tiles, Reset all, Donate and About as small buttons (T-475)
+
+- Expected: all tiles of the overview have the same size. "Diagnostics" is a tile of the group "System". "Reset all" (red outline, still asks), "Donate" and "About" are small buttons at the bottom right; on a phone held upright they stand below the tiles. Down from the columns above and Right from "Diagnostics" reach them.
+- Marker: `val tileBlock:` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `val footer: @Composable (Modifier) -> Unit` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps (**not device tested**, Fire TV): 1. Move through the overview in all four directions. 2. Open each small button and go Back: the cursor is on that button. 3. A long language (Ukrainian) and the largest text size: nothing cut off.
+- Status: pictures; not device tested. JVM `SettingsGroupsTest`.

@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Settings (T-475)
+
+- **Explanations stand in the box of their setting** (B-595): texts that stood loose under a switch, a selection or a button are now inside the box of that setting. Not yet on "Playlists".
+- **API keys** (B-596): one box per service with name, field, result and where to get the key.
+- **Overview** (B-598): all tiles have the same size; "Diagnostics" is a tile under "System"; "Reset all", "Donate" and "About" are small buttons at the bottom right.
+- **Search** (B-597): an X in the field and the Back key return to the normal overview; after opening a hit, Back shows the hits again. Not tested on a device.
+
 ### Feedback after the first device test
 
 - **Input fields visible on "OLED black"** (T-460, B-560): search, API keys, XMLTV and every other input field, and the search keys that open one, now have a fine line at rest. Before, they were black on black, also in the style "Weak device".

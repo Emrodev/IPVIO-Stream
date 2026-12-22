@@ -20,6 +20,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -158,6 +161,13 @@ private val SETTING_HITS = listOf(
     SettingHit("Discover", DiscoverSettingsLogic.PAGE, "empfehlung vorschlag stimmung mood picker")
 )
 
+/** The search of the overview while a studio page replaces the hub (T-475, [SettingsSearchLogic.restore]). */
+private object SettingsSearchMemory {
+    private var kept: SettingsSearchLogic.Search? = null
+    fun keep(s: SettingsSearchLogic.Search) { kept = s }
+    fun take(): SettingsSearchLogic.Search? = kept.also { kept = null }
+}
+
 /** Open a settings page directly (e.g. profile circle at the top with only one profile: page "Profiles"). */
 object SettingsNav {
     const val PROFILES = 10
@@ -183,17 +193,17 @@ internal object SettingsGroups {
     /** Heading and tile indices, in display order. */
     val GROUPS: List<Pair<String, List<Int>>> = listOf(
         // T-376: System first, Appearance last (maintainer decision)
-        "System" to listOf(0, 1, 13, SettingsNav.BACKUP), // General, Language & Region, Memory, Backup
+        "System" to listOf(0, 1, 13, SettingsNav.BACKUP, 14), // General, Language & Region, Memory, Backup, Diagnostics (T-475)
         "Konto" to listOf(10, 11, 12, 22),              // Profiles, API keys, Parental control, Discover (T-275d)
         "Inhalte" to listOf(7, 9, 15, 18),              // Genres & categories, Playlists, Import & Trakt, Sports Hub
         "Wiedergabe" to listOf(5, 6, 8, 16),            // Player, Audio & subtitles, Live TV & guide, Boomer Mode
         "Aussehen" to listOf(2, 3, 17, 4)               // View, Design and colour, Customize Home, Menu
     )
-    /** Set apart below the groups, without a heading: About, Diagnostics (T-376) and Reset all (bottom left). */
-    val FOOTER: List<Int> = listOf(19, 14, 20)
-    /** Donate: apart from every other tile, bottom right of the overview, always visible (T-161). */
+    /** Small buttons at the bottom right of the overview, no tiles of the grid (T-475): Reset all, Donate, About. */
+    val FOOTER: List<Int> get() = listOf(RESET, DONATE, 19)
+    /** Donate: always visible in the overview (T-161). */
     const val DONATE = 21
-    /** "Reset all": the only tile with the danger outline at rest. */
+    /** "Reset all": the only button with the danger outline at rest. */
     const val RESET = 20
     /** The tile that gets the focus when the overview opens (top left). */
     const val FIRST = 0
@@ -204,18 +214,24 @@ internal object SettingsGroups {
 fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
     val ctx = LocalContext.current
     var page by remember { mutableIntStateOf(-1) }
+    // T-475: what was searched when a studio page was opened from the hits; after any other way out of the settings the search is empty
+    val kept = remember { SettingsSearchLogic.restore(SettingsSearchMemory.take(), ViewLive.tile >= 0) }
     // T-388: back from the studio the cursor is on the tile it was opened with
     val start = remember { ViewLive.tile.takeIf { it in CATS.indices } ?: SettingsGroups.FIRST }
     LaunchedEffect(Unit) { ViewLive.tile = -1 }
     var last by remember { mutableIntStateOf(start) }
     // Search in the overview: filters the tiles by title and subtitle and finds single settings (B-140)
-    var query by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf(kept.query) }
+    var openedHit by remember { mutableIntStateOf(kept.hit) }
     LaunchedEffect(SettingsNav.openPage) {
         val p = SettingsNav.openPage
         if (p >= 0) { SettingsNav.openPage = -1; last = p; if (StudioLogic.isStudio(p)) ViewLive.open(p, MenuLogic.SETTINGS) else page = p }
     }
     // The first tile of the overview is the top left one ("Allgemein" since T-376, before "Ansicht", B-125), so that is where focus starts
-    val cardFocus = remember { List(CATS.size) { if (it == start) ContentFocus.req else FocusRequester() } }
+    val cardFocus = remember { List(CATS.size) { if (it == start && kept.hit < 0) ContentFocus.req else FocusRequester() } }
+    val hitFocus = remember { List(SETTING_HITS.size) { if (it == kept.hit) ContentFocus.req else FocusRequester() } }
+    val searchFocus = remember { FocusRequester() }
+    val clearFocus = remember { FocusRequester() }
     val backFocus = remember { FocusRequester() }
     // T-077: the page scrolls in edge mode while the settings are open (see SmoothSpec in MainActivity)
     DisposableEffect(Unit) {
@@ -225,22 +241,33 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
     // T-230 (audit B1): opening or closing a page replaces the element under the cursor. The focus waits on an invisible
     // anchor of the hub during the swap (FocusPark.kt), so it no longer falls into the sidebar for a frame.
     val park = rememberFocusPark()
+    // A studio page replaces the hub: keep the search for the way back
+    fun keepSearch() { if (query.isNotEmpty()) SettingsSearchMemory.keep(SettingsSearchLogic.Search(query, openedHit)) }
+    fun clearSearch() {
+        runCatching { searchFocus.requestFocus() }   // first, so the cursor does not fall out with the hits or the X
+        query = ""; openedHit = -1
+    }
     fun go(p: Int, row: String? = null) {
-        if (row == SPORT_STUDIO_ROW) { openSportStudio(MenuLogic.SETTINGS); return }   // T-404
+        if (row == SPORT_STUDIO_ROW) { keepSearch(); openSportStudio(MenuLogic.SETTINGS); return }   // T-404
         // T-388: the four Appearance pages open next to the real app, not as a page of this list
-        if (StudioLogic.isStudio(p)) { ViewLive.open(p, MenuLogic.SETTINGS, row); return }
+        if (StudioLogic.isStudio(p)) { keepSearch(); ViewLive.open(p, MenuLogic.SETTINGS, row); return }
         // T-389: the simple mode opens there too; protected by the PIN it is a page of this list until the PIN is right
-        if (p == StudioLogic.BOOMER && !BoomerExitLogic.lockShown(Parental.pinSet, Boomer.lock)) { ViewLive.open(p, MenuLogic.SETTINGS); return }
+        if (p == StudioLogic.BOOMER && !BoomerExitLogic.lockShown(Parental.pinSet, Boomer.lock)) { keepSearch(); ViewLive.open(p, MenuLogic.SETTINGS); return }
         if (FocusSwapLogic.swapParks(page, p)) park.park()
         page = p
     }
-    BackHandler(enabled = page >= 0) { go(-1) }
+    BackHandler(enabled = SettingsSearchLogic.back(page, query) == SettingsSearchLogic.Back.TO_OVERVIEW) { go(-1) }
+    BackHandler(enabled = SettingsSearchLogic.back(page, query) == SettingsSearchLogic.Back.CLEAR_SEARCH) { clearSearch() }
     // T-331: the hub lives in the shared home LazyColumn. A sub-page can scroll that list far down, and the shorter hub would
     // keep the offset. Back to the hub always starts from the top.
     val scrollTop = LocalScrollTop.current
     LaunchedEffect(page) {
         if (SettingsHubScrollLogic.resetsScroll(page)) runCatching { scrollTop?.invoke() }
-        park.land(fallback = { (if (page < 0) cardFocus[SettingsGroups.FIRST] else backFocus).requestFocus() }) { if (page < 0) cardFocus[last].requestFocus() else backFocus.requestFocus() }
+        // back from a sub page the cursor is on the hit or tile it was opened with
+        val opened = { if (query.isNotEmpty() && openedHit >= 0) hitFocus[openedHit] else cardFocus[last] }
+        park.land(fallback = { (if (page >= 0) backFocus else if (query.isNotEmpty()) searchFocus else cardFocus[SettingsGroups.FIRST]).requestFocus() }) {
+            if (page < 0) opened().requestFocus() else backFocus.requestFocus()
+        }
     }
 
     // No verticalScroll of its own: the settings tab sits in a LazyColumn that scrolls itself.
@@ -259,20 +286,44 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                 }
             }
             val search: @Composable (Modifier) -> Unit = { m ->
-                Field(query, { query = it }, "Suche", m, height = touchHeight(44.dp), textSize = 16.sp, padStart = 14.dp,
-                    leading = { AppIcon(AIcon.Search, Muted, size = 18.dp) })
+                Field(query, { query = it; openedHit = -1 }, "Suche", m, height = touchHeight(44.dp), textSize = 16.sp, padStart = 14.dp,
+                    inner = Modifier.focusRequester(searchFocus).focusProperties { if (query.isNotEmpty()) right = clearFocus },
+                    leading = { AppIcon(AIcon.Search, Muted, size = 18.dp) },
+                    // T-475 (B-597): the X at the right end brings the overview back
+                    trailing = if (query.isEmpty()) null else ({ SearchClear(Modifier.focusRequester(clearFocus).focusProperties { left = searchFocus }) { clearSearch() } }))
             }
             if (Design.narrow) { head(); search(Modifier.fillMaxWidth()) }
             else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(18))) {
                 Box(Modifier.weight(1f)) { head() }
                 search(Modifier.width(320.dp))
             }
-            // One row of equally high tiles; null = an empty column
-            val tileRow: @Composable (List<Int?>) -> Unit = { row ->
-                Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(dpx(10))) {
-                    row.forEach { idx ->
-                        if (idx == null) Spacer(Modifier.weight(1f))
-                        else SettingsCard(CATS[idx], idx, Modifier.weight(1f).fillMaxHeight().focusRequester(cardFocus[idx]), danger = idx == SettingsGroups.RESET) { last = idx; go(idx) }
+            // T-475 (B-598): every tile of a block is as high as the highest one (the rows share the intrinsic height of the column).
+            // null = an empty column; [extra] lies over the empty columns of the last row
+            val tileBlock: @Composable (List<List<Int?>>, (@Composable BoxScope.() -> Unit)?) -> Unit = { rows, extra ->
+                Column(Modifier.height(IntrinsicSize.Max), verticalArrangement = Arrangement.spacedBy(dpx(10))) {
+                    rows.forEachIndexed { r, row ->
+                        Box(Modifier.weight(1f).fillMaxWidth()) {
+                            Row(Modifier.fillMaxHeight(), horizontalArrangement = Arrangement.spacedBy(dpx(10))) {
+                                row.forEach { idx ->
+                                    if (idx == null) Spacer(Modifier.weight(1f))
+                                    else SettingsCard(CATS[idx], idx, Modifier.weight(1f).fillMaxHeight().focusRequester(cardFocus[idx]), danger = idx == SettingsGroups.RESET) { openedHit = -1; last = idx; go(idx) }
+                                }
+                            }
+                            if (r == rows.lastIndex) extra?.invoke(this)
+                        }
+                    }
+                }
+            }
+            // T-475: Reset all, Donate and About are small buttons, not tiles of the grid
+            val footer: @Composable (Modifier) -> Unit = { m ->
+                CompositionLocalProvider(LocalDenseSettings provides true) {
+                    Box(m) {
+                        PillRow(Alignment.CenterVertically) {
+                            SettingsGroups.FOOTER.forEach { idx ->
+                                val icon = if (idx == SettingsGroups.DONATE) AIcon.HeartFilled else CATS[idx].icon
+                                PillButton(CATS[idx].title, Modifier.focusRequester(cardFocus[idx]), icon = icon, danger = idx == SettingsGroups.RESET) { openedHit = -1; last = idx; go(idx) }
+                            }
+                        }
                     }
                 }
             }
@@ -282,16 +333,17 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                 // A search lists the matching tiles in one block, without the group headings
                 val hits = CATS.indices.filter { CATS[it].title.contains(q, ignoreCase = true) || CATS[it].sub.contains(q, ignoreCase = true) }
                 // Single settings: where they are ("label · page"), a click opens the page (B-140)
-                val itemHits = SETTING_HITS.filter { it.label.contains(q, ignoreCase = true) || it.words.contains(q, ignoreCase = true) }
-                itemHits.forEach { h ->
+                val itemHits = SETTING_HITS.indices.filter { SETTING_HITS[it].label.contains(q, ignoreCase = true) || SETTING_HITS[it].words.contains(q, ignoreCase = true) }
+                itemHits.forEach { i ->
+                    val h = SETTING_HITS[i]
                     // both parts are translated on their own (the joined text is no dictionary key)
-                    ListButton(Lang.tr(h.label) + "  ·  " + Lang.tr(CATS[h.page].title), Modifier.fillMaxWidth().widthIn(max = 760.dp)) { last = h.page; go(h.page, h.row) }
+                    ListButton(Lang.tr(h.label) + "  ·  " + Lang.tr(CATS[h.page].title), Modifier.fillMaxWidth().widthIn(max = 760.dp).focusRequester(hitFocus[i])) { openedHit = i; last = h.page; go(h.page, h.row) }
                 }
                 if (hits.isEmpty() && itemHits.isEmpty()) Text("Keine Treffer", color = Muted, fontSize = DS.TextHint)
-                hits.chunked(perRow).forEach { row -> tileRow(row + List(perRow - row.size) { null }) }
+                if (hits.isNotEmpty()) tileBlock(hits.chunked(perRow).map { row -> row + List(perRow - row.size) { null } }, null)
             } else {
-                // T-161: one screen, no scrolling. One column per group (heading on top, up to 4 tiles below), then the footer row.
-                // Left/Right moves between groups, Up/Down inside a group (focus search by position).
+                // T-161: one screen, no scrolling. One column per group (heading on top, the tiles below), the small buttons at
+                // the bottom right. Left/Right moves between groups, Up/Down inside a group (focus search by position).
                 // T-440: built row by row, so the tiles of a row are equally high and nothing is cut off
                 (if (Design.narrow) SettingsGroups.GROUPS.chunked(2) else listOf(SettingsGroups.GROUPS)).forEach { groups ->
                     val missing = if (Design.narrow) 2 - groups.size else 0
@@ -299,11 +351,10 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                         groups.forEach { (heading, _) -> Box(Modifier.weight(1f)) { GroupTitle(heading) } }
                         repeat(missing) { Spacer(Modifier.weight(1f)) }
                     }
-                    SettingsDensityLogic.tileRows(groups.map { it.second }).forEach { row -> tileRow(row + List(missing) { null }) }
+                    val rows = SettingsDensityLogic.tileRows(groups.map { it.second }).map { it + List(missing) { null } }
+                    tileBlock(rows, if (Design.narrow) null else ({ footer(Modifier.align(Alignment.BottomEnd)) }))
                 }
-                if (Design.narrow) (SettingsGroups.FOOTER + SettingsGroups.DONATE).chunked(2).forEach { row -> tileRow(row) }
-                // empty columns in between, so Donate stands alone at the right edge, under the last group
-                else tileRow(SettingsGroups.FOOTER + List(SettingsGroups.GROUPS.size - SettingsGroups.FOOTER.size - 1) { null } + SettingsGroups.DONATE)
+                if (Design.narrow) footer(Modifier.fillMaxWidth())
             }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(18))) {
@@ -355,11 +406,13 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
             // Every settings tab ends with a way back to the defaults. It resets only the settings of the tab that is open.
             if (SettingsResetLogic.hasReset(page)) {
                 SectionTitle("Zurücksetzen")
-                ConfirmPill("Diese Seite zurücksetzen") {
-                    SettingsReset.page(ctx, page)
-                    settingsToast(ctx, "Diese Seite wurde zurückgesetzt.")
+                SettingBox {
+                    Hint("Setzt nur die Einstellungen dieser Seite auf die Standardwerte zurück. Alle anderen Seiten bleiben unverändert. Um alles auf einmal zurückzusetzen, nutze Einstellungen > Alles zurücksetzen.")
+                    ConfirmPill("Diese Seite zurücksetzen") {
+                        SettingsReset.page(ctx, page)
+                        settingsToast(ctx, "Diese Seite wurde zurückgesetzt.")
+                    }
                 }
-                Hint("Setzt nur die Einstellungen dieser Seite auf die Standardwerte zurück. Alle anderen Seiten bleiben unverändert. Um alles auf einmal zurückzusetzen, nutze Einstellungen > Alles zurücksetzen.")
             }
             Spacer(Modifier.height(8.dp))
             }
@@ -401,6 +454,21 @@ private fun SettingsCard(cat: Cat, idx: Int, modifier: Modifier, danger: Boolean
             }
             Text(cat.sub, color = if (f) ink.copy(alpha = 0.85f) else Tok.TextMid, fontSize = spx(15))
         }
+    }
+}
+
+/** The X at the right end of the search field (T-475): empties the search. */
+@Composable
+private fun SearchClear(modifier: Modifier, onClick: () -> Unit) {
+    var f by remember { mutableStateOf(false) }
+    val spoken = Lang.tr("Alles löschen")
+    val shape = RoundedCornerShape(DS.RadiusKey)
+    FocusInkScope(f) {
+        Box(
+            modifier.size(touchHeight(36.dp)).clip(shape).background(focusFill(f, Color.Transparent)).focusOutline(f, shape)
+                .onFocusChanged { f = it.isFocused }.semantics { contentDescription = spoken }.clickable(onClick = onClick),
+            contentAlignment = Alignment.Center
+        ) { AppIcon(AIcon.Close, if (f) focusColors().text else Color.White, size = 18.dp) }
     }
 }
 
@@ -489,7 +557,7 @@ internal fun ChoiceChip(label: String, selected: Boolean, dots: List<Color> = em
 
 /** Switch row as in standard apps: title, explanation and an on/off switch. OK toggles. */
 @Composable
-internal fun ToggleRow(title: String, desc: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun ToggleRow(title: String, desc: String?, checked: Boolean, more: String? = null, onChange: (Boolean) -> Unit) {
     var f by remember { mutableStateOf(false) }
     val focus = focusColors()
     val shape = RoundedCornerShape(DS.RadiusKey)   // B-132: switch rows are rectangles
@@ -510,7 +578,8 @@ internal fun ToggleRow(title: String, desc: String?, checked: Boolean, onChange:
         ) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(title, color = if (f) focus.text else Color.White, fontSize = m.rowTitle.sp, fontWeight = FontWeight.SemiBold)
-                if (desc != null) Text(desc, color = if (f) focus.text.copy(alpha = 0.9f) else Muted, fontSize = 15.sp, lineHeight = 17.sp)
+                if (desc != null) RowHelp(desc, f)
+                if (more != null) RowHelp(more, f)
             }
             QuickSwitchMark(checked, f)
             // T-396: as wide as the longer of the two words (a fixed width broke "Увімк." in two), so the switch does not move
@@ -520,6 +589,12 @@ internal fun ToggleRow(title: String, desc: String?, checked: Boolean, onChange:
             }
         }
     }
+}
+
+/** Explanation inside a setting row (T-475): readable at rest and on every focus style. */
+@Composable
+private fun RowHelp(text: String, focused: Boolean) {
+    Text(text, color = if (focused) focusColors().text.copy(alpha = 0.9f) else Muted, fontSize = 15.sp, lineHeight = 17.sp)
 }
 
 /**
@@ -539,9 +614,9 @@ internal fun ConfirmPill(label: String, danger: Boolean = true, modifier: Modifi
 private fun appVersion(ctx: Context): String =
     runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "?"
 
-/** Selection row in the same style as ToggleRow: title left, current value right, OK opens the list. */
+/** Selection row in the same style as ToggleRow: title left, current value right, explanation below in the same box; OK opens the list. */
 @Composable
-internal fun SelectRow(label: String, value: String, options: List<String>, selected: Int, active: Boolean = false, onPick: (Int) -> Unit) {
+internal fun SelectRow(label: String, value: String, options: List<String>, selected: Int, active: Boolean = false, help: List<String> = emptyList(), onPick: (Int) -> Unit) {
     var f by remember { mutableStateOf(false) }
     var open by remember { mutableStateOf(false) }
     val focus = focusColors()
@@ -550,7 +625,7 @@ internal fun SelectRow(label: String, value: String, options: List<String>, sele
     val m = settingsMetrics()
     Box {
         FocusInkScope(f) {
-            Row(
+            Column(
                 Modifier.fillMaxWidth().widthIn(max = m.rowMaxWidth.dp).clip(shape)
                     .background(bgC)
                     .focusOutline(f, shape)
@@ -559,11 +634,14 @@ internal fun SelectRow(label: String, value: String, options: List<String>, sele
                     .clickable { open = true }
                     .heightIn(min = touchMin())
                     .padding(horizontal = 18.dp, vertical = m.selectPadV.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
+                verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)
             ) {
-                Text(label, color = if (f) focus.text else Color.White, fontSize = m.rowTitle.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1)
-                Text(value, color = if (f) focus.text else Accent2, fontSize = m.rowTitle.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 380.dp))
-                AppIcon(AIcon.Caret, if (f) focus.text else Muted, size = 18.dp)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Text(label, color = if (f) focus.text else Color.White, fontSize = m.rowTitle.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1)
+                    Text(value, color = if (f) focus.text else Accent2, fontSize = m.rowTitle.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 380.dp))
+                    AppIcon(AIcon.Caret, if (f) focus.text else Muted, size = 18.dp)
+                }
+                help.forEach { RowHelp(it, f) }
             }
         }
         if (open) OptionPopup(options, selected, { open = false }) { onPick(it); open = false }
@@ -575,18 +653,15 @@ private fun RegionPage(ctx: Context) {
     val langOpts = listOf("Automatisch (Gerät)") + I18nCore.NATIVE
     val li = if (General.lang.isBlank()) 0 else I18nCore.CODES.indexOf(General.lang) + 1
     SectionTitle("Sprache")
-    SelectRow("Sprache der App", if (li == 0) "Automatisch (Gerät)" else I18nCore.NATIVE[li - 1], langOpts, li) {
+    SelectRow("Sprache der App", if (li == 0) "Automatisch (Gerät)" else I18nCore.NATIVE[li - 1], langOpts, li, help = listOf("Alle Menüs und Hinweise erscheinen in dieser Sprache. Beschreibungen, Besetzung und Titel-Infos kommen von TMDB und werden in derselben Sprache geladen, sobald du einen Titel öffnest. Namen von Sendern, Filmen und Kategorien stammen von deinem Anbieter und bleiben unverändert.")) {
         General.setLang(ctx, if (it == 0) "" else I18nCore.CODES[it - 1])
     }
-    Hint("Alle Menüs und Hinweise erscheinen in dieser Sprache. Beschreibungen, Besetzung und Titel-Infos kommen von TMDB und werden in derselben Sprache geladen, sobald du einen Titel öffnest. Namen von Sendern, Filmen und Kategorien stammen von deinem Anbieter und bleiben unverändert.")
     SectionTitle("Uhrzeit")
     val fmts = listOf("Automatisch (Gerät)", "24 Stunden (14:30)", "12 Stunden (2:30 PM)")
     SelectRow("Zeitformat", fmts[General.timeFmt], fmts, General.timeFmt) { General.setTimeFmt(ctx, it) }
     val zoneOpts = SettingsLogic.ZONES.map { if (it.id.isEmpty()) "Systemzeit (Gerät: " + java.util.TimeZone.getDefault().id + ")" else it.label }
     val zi = SettingsLogic.ZONES.indexOfFirst { it.id == General.tzId }.coerceAtLeast(0)
-    SelectRow("Zeitzone", zoneOpts[zi], zoneOpts, zi) { General.setTz(ctx, SettingsLogic.ZONES[it].id) }
-    Text("Uhrzeit jetzt: " + hhmm(System.currentTimeMillis() / 1000), color = Accent2, fontSize = 16.sp)
-    Hint("Gilt für alle Uhrzeiten, zum Beispiel im TV-Guide und in der Live-TV-Infoleiste. „Systemzeit“ nutzt die Einstellung deines Geräts. Zeigt die App Uhrzeiten falsch an, steht dein Fernseher vermutlich auf UTC; wähle dann hier deine Zeitzone.")
+    SelectRow("Zeitzone", zoneOpts[zi], zoneOpts, zi, help = listOf("Uhrzeit jetzt: " + hhmm(System.currentTimeMillis() / 1000), "Gilt für alle Uhrzeiten, zum Beispiel im TV-Guide und in der Live-TV-Infoleiste. „Systemzeit“ nutzt die Einstellung deines Geräts. Zeigt die App Uhrzeiten falsch an, steht dein Fernseher vermutlich auf UTC; wähle dann hier deine Zeitzone.")) { General.setTz(ctx, SettingsLogic.ZONES[it].id) }
 }
 
 @Composable
@@ -624,13 +699,17 @@ private fun ParentalPage(ctx: Context, onExit: () -> Unit) {
             },
             { err = null; step = 0 })
         else -> {
+            // What the switch does now is part of its box (T-475)
             ToggleRow(
                 "Inhalte für Erwachsene ausblenden",
                 "Blendet Kategorien und Titel mit Begriffen wie XXX, Adult oder 18+ in der ganzen App aus: Startseite, Suche, Listen und Live-TV.",
-                Parental.hideAdult
+                Parental.hideAdult,
+                more = when {
+                    Parental.hideAdult -> "Der Schutz ist aktiv."
+                    hiddenCount > 0 -> "$hiddenCount Einträge in deiner Playlist würden ausgeblendet."
+                    else -> "Kein Erwachsenen-Inhalt erkannt."
+                }
             ) { Parental.setHide(ctx, it) }
-            if (Parental.hideAdult) Text("Der Schutz ist aktiv.", color = Accent2, fontSize = 15.sp)
-            else Text(if (hiddenCount > 0) "$hiddenCount Einträge in deiner Playlist würden ausgeblendet." else "Kein Erwachsenen-Inhalt erkannt.", color = Muted, fontSize = 15.sp)
             // Only adult content off the home pages; Live TV, categories and search keep it
             if (!Parental.hideAdult) ToggleRow(
                 "Erwachsenen-Inhalte nie auf den Startseiten",
@@ -639,13 +718,15 @@ private fun ParentalPage(ctx: Context, onExit: () -> Unit) {
             ) { Parental.setHomeHide(ctx, it) }
             PrivateCatsSection(ctx)
             SectionTitle("PIN")
-            Text(if (Parental.pinSet) "PIN ist gesetzt" else "Keine PIN gesetzt", color = if (Parental.pinSet) Accent2 else Muted, fontSize = 16.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                // #82: changing an existing PIN asks for the current PIN first (step 5), like removing it
-                PillButton(if (Parental.pinSet) "PIN ändern" else "PIN festlegen", light = !Parental.pinSet) { err = null; step = if (Parental.pinSet) 5 else 2 }
-                if (Parental.pinSet) PillButton("PIN entfernen") { err = null; step = 4 }
+            SettingBox {
+                Text(if (Parental.pinSet) "PIN ist gesetzt" else "Keine PIN gesetzt", color = if (Parental.pinSet) Accent2 else Muted, fontSize = 16.sp)
+                Hint("Mit einer PIN lässt sich der Schutz nur nach Eingabe der PIN ändern. Die Erkennung arbeitet mit Stichwörtern in Kategorie- und Titelnamen und ist kein vollständiger Filter. Beim Zurücksetzen aller Einstellungen bleibt die PIN erhalten.")
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // #82: changing an existing PIN asks for the current PIN first (step 5), like removing it
+                    PillButton(if (Parental.pinSet) "PIN ändern" else "PIN festlegen", light = !Parental.pinSet) { err = null; step = if (Parental.pinSet) 5 else 2 }
+                    if (Parental.pinSet) PillButton("PIN entfernen") { err = null; step = 4 }
+                }
             }
-            Hint("Mit einer PIN lässt sich der Schutz nur nach Eingabe der PIN ändern. Die Erkennung arbeitet mit Stichwörtern in Kategorie- und Titelnamen und ist kein vollständiger Filter. Beim Zurücksetzen aller Einstellungen bleibt die PIN erhalten.")
         }
     }
 }
@@ -664,29 +745,31 @@ private fun GeneralPage(ctx: Context) {
     }
     val granted = remember(tick, General.autoStart) { canStartFromBoot(ctx) }
     if (General.autoStart) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            IconLabel(
-                if (granted) AIcon.Check else AIcon.Warning,
-                if (granted) "Berechtigung erteilt" else "Berechtigung „Über anderen Apps einblenden“ fehlt",
-                if (granted) DS.Success else DS.Warning, 15.sp, iconSize = 16.dp, maxLines = 2
-            )
-            if (!granted) SmallPill("Einstellung öffnen") { openOverlaySettings(ctx) }
-            SmallPill("Prüfen") { tick++; reportOverlayState(ctx) }
+        SettingBox {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                IconLabel(
+                    if (granted) AIcon.Check else AIcon.Warning,
+                    if (granted) "Berechtigung erteilt" else "Berechtigung „Über anderen Apps einblenden“ fehlt",
+                    if (granted) DS.Success else DS.Warning, 15.sp, iconSize = 16.dp, maxLines = 2
+                )
+                if (!granted) SmallPill("Einstellung öffnen") { openOverlaySettings(ctx) }
+                SmallPill("Prüfen") { tick++; reportOverlayState(ctx) }
+            }
+            Hint("Ab Android 10 erlaubt das System den Autostart nur mit dieser Berechtigung. Manche Geräte (z. B. einzelne Fire-TV-Modelle) blockieren den Autostart trotzdem; das kann die App nicht ändern.")
         }
-        Hint("Ab Android 10 erlaubt das System den Autostart nur mit dieser Berechtigung. Manche Geräte (z. B. einzelne Fire-TV-Modelle) blockieren den Autostart trotzdem; das kann die App nicht ändern.")
     }
     val tabs = listOf("Start", "Filme", "Serien", "Live TV", "Suche")
     val shown = SettingsLogic.resolveStartTab(General.startTab, AppSettings.menuOrder.toList(), AppSettings.menuHidden.toList())
-    SelectRow("Startseite", tabs[shown], tabs, shown) { General.setStartTab(ctx, it) }
-    Hint("Diese Seite öffnet sich beim Start der App. Versteckte Menüpunkte sind nicht wählbar.")
-    ToggleRow("Letzten Sender beim Start abspielen", "Wenn du zuletzt Live TV gesehen hast, läuft dieser Sender direkt nach dem Start.", General.resumeLive) { General.setResumeLive(ctx, it) }
-    // #210: a fixed start channel instead of the last one
-    run {
-        val chosen = remember(General.startChannel) { PlaylistStore.channels.firstOrNull { it.id == General.startChannel } }
-        if (chosen != null) {
-            Hint(Lang.tr("Startsender: {0}").replace("{0}", chosen.title) + ". " + Lang.tr("Er läuft beim Start immer, auch wenn du zuletzt etwas anderes gesehen hast."))
-            PillButton("Startsender entfernen") { General.setStartChannel(ctx, "") }
-        } else Hint(SettingsTouchLogic.hint(isTouch(), SettingsTouchLogic.START_CHANNEL_TV))
+    SelectRow("Startseite", tabs[shown], tabs, shown, help = listOf("Diese Seite öffnet sich beim Start der App. Versteckte Menüpunkte sind nicht wählbar.")) { General.setStartTab(ctx, it) }
+    // #210: a fixed start channel instead of the last one. Both belong to this switch, so their text is in its box (T-475)
+    val chosen = remember(General.startChannel) { PlaylistStore.channels.firstOrNull { it.id == General.startChannel } }
+    ToggleRow(
+        "Letzten Sender beim Start abspielen", "Wenn du zuletzt Live TV gesehen hast, läuft dieser Sender direkt nach dem Start.", General.resumeLive,
+        more = if (chosen == null) SettingsTouchLogic.hint(isTouch(), SettingsTouchLogic.START_CHANNEL_TV) else null
+    ) { General.setResumeLive(ctx, it) }
+    if (chosen != null) SettingBox {
+        Hint(Lang.tr("Startsender: {0}").replace("{0}", chosen.title) + ". " + Lang.tr("Er läuft beim Start immer, auch wenn du zuletzt etwas anderes gesehen hast."))
+        PillButton("Startsender entfernen") { General.setStartChannel(ctx, "") }
     }
     ToggleRow("Letzten Film / letzte Serie beim Start fortsetzen", "Wenn du zuletzt einen Film oder eine Serie gesehen hast, läuft sie nach dem Start an der gemerkten Stelle weiter (bei einer fertigen Folge mit der nächsten).", General.resumeVod) { General.setResumeVod(ctx, it) }
     // T-361: only where there is a TV home screen that shows it
@@ -700,13 +783,12 @@ private fun GeneralPage(ctx: Context) {
     ToggleRow("Bildschirm beim Stöbern wach halten", "An: Der Fernseher geht nicht in den Bildschirmschoner oder Ruhezustand, solange die App offen ist. Aus: nur während der Wiedergabe.", General.keepAwakeBrowse) { General.setKeepAwakeBrowse(ctx, it) }
     // T-070: device performance (Automatic / Weak device / Strong device), see DevicePerfLogic
     val perfNames = listOf("Automatisch", "Schwaches Gerät", "Starkes Gerät")
-    SelectRow("Geräteleistung", perfNames[DevicePerf.mode], perfNames, DevicePerf.mode) {
+    SelectRow("Geräteleistung", perfNames[DevicePerf.mode], perfNames, DevicePerf.mode, help = listOf("Automatisch: bei wenig Arbeitsspeicher die schlichte Fassung, sonst alles. Schwaches Gerät: immer schlicht, ohne Animationen, Hintergrundbild und Vorschau, mit kleineren Bildern. Starkes Gerät: alles an, auch bei wenig Arbeitsspeicher.")) {
         // T-097: picking "Weak device" by hand also switches Movies/Series to the lighter grid view (can be switched back there)
         val was = DevicePerf.mode
         DevicePerf.set(ctx, it)
         if (DevicePerfLogic.switchesToGrid(was, it)) { BrowsePrefs.init(ctx); BrowsePrefs.set(ctx, false) }
     }
-    Hint("Automatisch: bei wenig Arbeitsspeicher die schlichte Fassung, sonst alles. Schwaches Gerät: immer schlicht, ohne Animationen, Hintergrundbild und Vorschau, mit kleineren Bildern. Starkes Gerät: alles an, auch bei wenig Arbeitsspeicher.")
     ToggleRow("Trailer automatisch abspielen", "Auf der Detailseite startet der Trailer nach 2 Sekunden hinter dem Titel, solange die Knöpfe oben ausgewählt sind. Braucht einen TMDB-Schlüssel.", General.trailerPreview) { General.setTrailerPreview(ctx, it) }
     ToggleRow("Trailer auf der Startseite", "Auf der Startseite startet der Trailer des ausgewählten Titels nach 2 Sekunden hinter dem großen Bild. Braucht einen TMDB-Schlüssel.", General.trailerHome) { General.setTrailerHome(ctx, it) }
     // Phone/tablet: landscape (the UI is built for the TV)
@@ -758,9 +840,13 @@ private fun StoragePage(ctx: Context) {
     // T-376: the "Backup" tab moved to its own tile (Settings > System > Backup)
     SettingsTabs(listOf("Zwischenspeicher", "Verlauf", "Downloads"), "storage") { tab ->
     if (tab == 0) {
+    Hint("Geleerte Daten lädt die App bei Bedarf neu. Titel-Infos und Bilder erscheinen danach kurz später. Der Playlist-Zwischenspeicher macht den Start schnell; ohne ihn wartet die App auf den Download.")
     General.AREAS.forEachIndexed { i, a ->
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Column(Modifier.width(420.dp)) {
+        Row(
+            Modifier.fillMaxWidth().widthIn(max = settingsMetrics().rowMaxWidth.dp).settingsPanel().padding(horizontal = 18.dp, vertical = settingsMetrics().togglePadV.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Column(Modifier.weight(1f)) {
                 Text(a.name + "  ·  " + SettingsLogic.fmtBytes(sizes[i]), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
                 Text(a.note, color = Muted, fontSize = 15.sp)
             }
@@ -768,15 +854,16 @@ private fun StoragePage(ctx: Context) {
         }
     }
     Text("Gesamt: " + SettingsLogic.fmtBytes(sizes.sum()), color = Accent2, fontSize = 15.sp)
-    Hint("Geleerte Daten lädt die App bei Bedarf neu. Titel-Infos und Bilder erscheinen danach kurz später. Der Playlist-Zwischenspeicher macht den Start schnell; ohne ihn wartet die App auf den Download.")
     }
     if (tab == 1) {
-    PillRow {
-        ConfirmPill("Suchverlauf löschen") { AppSettings.clearSearch(ctx) }
-        ConfirmPill("Zuletzt geschaut löschen") { General.clearHistory(ctx) }
-        ConfirmPill("Weiterschauen löschen") { General.clearResume(ctx) }
+    SettingBox {
+        Hint("Meine Liste und Favoriten bleiben immer erhalten.")
+        PillRow {
+            ConfirmPill("Suchverlauf löschen") { AppSettings.clearSearch(ctx) }
+            ConfirmPill("Zuletzt geschaut löschen") { General.clearHistory(ctx) }
+            ConfirmPill("Weiterschauen löschen") { General.clearResume(ctx) }
+        }
     }
-    Hint("Meine Liste und Favoriten bleiben immer erhalten.")
     }
     if (tab == 2) DownloadsSettings(ctx)
     }
@@ -804,6 +891,7 @@ private fun PlayerPage(ctx: Context) {
     }
     }
     if (tab == 1) {
+    Hint("Intro-Zeiten stammen aus der Community-Datenbank TheIntroDB und gibt es nicht für jede Serie. Die Stream-Info erscheint nur bei Filmen und Serien.")
     ToggleRow("Intro überspringen anbieten", "Zeigt bei Serien einen Knopf „Intro überspringen“, wenn Intro-Zeiten bekannt sind.", AppSettings.skipIntro) {
         AppSettings.setPlayer(ctx, it, AppSettings.showInfo, AppSettings.seekStep)
     }
@@ -819,7 +907,10 @@ private fun PlayerPage(ctx: Context) {
     }
     if (tab == 2) {
     if (AppSettings.clockOn) { Text("Vorschau", color = Muted, fontSize = 15.sp); ClockSample() }
-    ToggleRow("Uhrzeit im Bild", "Zeigt die aktuelle Uhrzeit beim Abspielen in einer Ecke (nicht, solange die Steuerleiste offen ist).", AppSettings.clockOn) {
+    ToggleRow(
+        "Uhrzeit im Bild", "Zeigt die aktuelle Uhrzeit beim Abspielen in einer Ecke (nicht, solange die Steuerleiste offen ist).", AppSettings.clockOn,
+        more = if (AppSettings.clockOn) "Die Uhr folgt der Zeitzone und dem 12/24-Stunden-Format aus den Einstellungen. Im Player geht es auch über Einstellungen > Uhrzeit." else null
+    ) {
         AppSettings.setClock(ctx, it, AppSettings.clockPos, AppSettings.clockOpacity, AppSettings.clockSize)
     }
     if (AppSettings.clockOn) {
@@ -844,7 +935,6 @@ private fun PlayerPage(ctx: Context) {
                 AppSettings.setClockBg(ctx, true, bops[it])
             }
         }
-        Hint("Die Uhr folgt der Zeitzone und dem 12/24-Stunden-Format aus den Einstellungen. Im Player geht es auch über Einstellungen > Uhrzeit.")
     }
     ToggleRow("Endzeit im Bild", "Zeigt, um wie viel Uhr der Film endet, beim Abspielen in einer Ecke (nicht, solange die Steuerleiste offen ist). Eigene Einstellungen, unabhängig von der Uhr.", AppSettings.endOverlayOn) {
         AppSettings.setEndOverlay(ctx, it, AppSettings.endOverlayPos, AppSettings.endOverlayOpacity, AppSettings.endOverlaySize)
@@ -878,34 +968,29 @@ private fun PlayerPage(ctx: Context) {
     }
     if (tab == 3) {
     val bufNames = listOf("Automatisch", "Normal", "Groß", "Sehr groß")
-    SelectRow("Puffer (bei langsamem Internet)", bufNames[AppSettings.bufferMode], bufNames, AppSettings.bufferMode) { AppSettings.setBufferMode(ctx, it) }
-    Hint("Ein größerer Puffer lädt mehr Film im Voraus und verhindert Ruckeln bei schwacher Leitung; dafür dauert der Start etwas länger und es wird mehr Speicher gebraucht. „Automatisch“ beginnt normal und vergrößert den Puffer von selbst, wenn es mehrfach ruckelt (aktuell Stufe ${AppSettings.bufferLearned}). Gilt ab dem nächsten gestarteten Titel.")
+    SelectRow("Puffer (bei langsamem Internet)", bufNames[AppSettings.bufferMode], bufNames, AppSettings.bufferMode, help = listOf("Ein größerer Puffer lädt mehr Film im Voraus und verhindert Ruckeln bei schwacher Leitung; dafür dauert der Start etwas länger und es wird mehr Speicher gebraucht. „Automatisch“ beginnt normal und vergrößert den Puffer von selbst, wenn es mehrfach ruckelt (aktuell Stufe ${AppSettings.bufferLearned}). Gilt ab dem nächsten gestarteten Titel.")) { AppSettings.setBufferMode(ctx, it) }
     // T-222: playback tuning (new keys in ipvio_playback; the defaults keep the old behaviour)
     PlaybackPrefs.init(ctx)
     val retryNames = listOf("Weniger – schneller aufgeben", "Normal", "Mehr – länger versuchen")
-    SelectRow("Automatische Neuversuche", retryNames[PlaybackPrefs.retryLevel], retryNames, PlaybackPrefs.retryLevel) { PlaybackPrefs.setRetryLevel(ctx, it) }
-    Hint("Wie oft der Player nach einem Verbindungsfehler selbst neu startet, bevor er eine Meldung zeigt oder eine andere Quelle nimmt: Filme und Serien 1, 3 oder 6 Mal, Live TV 20, 50 oder 100 Mal. „Mehr“ hilft bei Anbietern, die oft kurz abbrechen; „Weniger“ zeigt einen Fehler schneller.")
+    SelectRow("Automatische Neuversuche", retryNames[PlaybackPrefs.retryLevel], retryNames, PlaybackPrefs.retryLevel, help = listOf("Wie oft der Player nach einem Verbindungsfehler selbst neu startet, bevor er eine Meldung zeigt oder eine andere Quelle nimmt: Filme und Serien 1, 3 oder 6 Mal, Live TV 20, 50 oder 100 Mal. „Mehr“ hilft bei Anbietern, die oft kurz abbrechen; „Weniger“ zeigt einen Fehler schneller.")) { PlaybackPrefs.setRetryLevel(ctx, it) }
     ToggleRow("Live-Vorschau auf der Startseite", "Spielt einen markierten Sender auf der Startseite ohne Ton im großen Bild. Das braucht eine zweite Verbindung zum Anbieter und etwas Arbeitsspeicher. Aus: nur das letzte Standbild oder das Logo.", PlaybackPrefs.homePreview) {
         PlaybackPrefs.setHomePreview(ctx, it)
     }
     // T-379f: Off / Only seamless are the old switch (autoFps off / on); Always is the new key fps_always (counts only with autoFps on)
     val fpsNames = listOf("Aus", "Nur nahtlos", "Immer (kurz schwarzes Bild)")
     val fpsMode = FrameRateModeLogic.choice(FrameRateModeLogic.mode(AppSettings.autoFps, PlaybackPrefs.fpsAlways))
-    SelectRow("Bildrate anpassen", fpsNames[fpsMode], fpsNames, fpsMode) {
+    SelectRow("Bildrate anpassen", fpsNames[fpsMode], fpsNames, fpsMode, help = listOf("Passt die Bildwiederholrate des Fernsehers an den Film an (z. B. 24 Bilder), wenn der Fernseher das ohne Bildaussetzer kann. Bei Fire TV zusätzlich in den Geräteeinstellungen „Originale Bildrate anpassen“ prüfen.", "„Nur nahtlos“ wechselt nur, wenn der Fernseher ohne Bildaussetzer umschalten kann (wie bisher). „Immer“ stellt den Fernseher auch dann auf die Bildrate des Titels ein, wenn er dabei kurz schwarz wird; das beseitigt Ruckeln bei Sendern mit 25 oder 50 Bildern auf einem 60-Hz-Fernseher. Mit Android 6 bis 11 wird dafür ein Anzeigemodus gewählt und beim Schließen des Players zurückgesetzt. Gilt ab dem nächsten gestarteten Titel.")) {
         val (auto, always) = FrameRateModeLogic.fromChoice(it)
         AppSettings.setAutoFps(ctx, auto)
         PlaybackPrefs.setFpsAlways(ctx, always)
     }
-    Hint("Passt die Bildwiederholrate des Fernsehers an den Film an (z. B. 24 Bilder), wenn der Fernseher das ohne Bildaussetzer kann. Bei Fire TV zusätzlich in den Geräteeinstellungen „Originale Bildrate anpassen“ prüfen.")
-    Hint("„Nur nahtlos“ wechselt nur, wenn der Fernseher ohne Bildaussetzer umschalten kann (wie bisher). „Immer“ stellt den Fernseher auch dann auf die Bildrate des Titels ein, wenn er dabei kurz schwarz wird; das beseitigt Ruckeln bei Sendern mit 25 oder 50 Bildern auf einem 60-Hz-Fernseher. Mit Android 6 bis 11 wird dafür ein Anzeigemodus gewählt und beim Schließen des Players zurückgesetzt. Gilt ab dem nächsten gestarteten Titel.")
-    Hint("Intro-Zeiten stammen aus der Community-Datenbank TheIntroDB und gibt es nicht für jede Serie. Die Stream-Info erscheint nur bei Filmen und Serien.")
     }
     if (tab == 4) {
     DualPrefs.init(ctx)
+    Hint("Gilt für Bild-in-Bild. Deine Auswahl wird gespeichert.")
     SelectRow("Anordnung", DualPrefs.ARRANGE_NAMES[DualPrefs.split], DualPrefs.ARRANGE_NAMES, DualPrefs.split) { DualPrefs.set(ctx, split = it) }
     SelectRow("Fenstergröße", DualPrefs.SIZE_NAMES[DualPrefs.size], DualPrefs.SIZE_NAMES, DualPrefs.size) { DualPrefs.set(ctx, size = it) }
     SelectRow("Position", DualPrefs.CORNER_NAMES[DualPrefs.corner], DualPrefs.CORNER_NAMES, DualPrefs.corner) { DualPrefs.set(ctx, corner = it) }
-    Hint("Gilt für Bild-in-Bild. Deine Auswahl wird gespeichert.")
     }
     if (tab == 5) {
     SourceSettingsSection(ctx)
@@ -961,16 +1046,19 @@ private fun DiagPage(ctx: Context) {
     val ip = remember { PhoneImport.localIp() }
     val server = remember { PhoneImport { }.apply { crash = { phoneDiagReport(ctx) } } }
     DisposableEffect(Unit) { onDispose { server.stop() } }
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        PillButton("Bericht kopieren") {
-            val text = shown.joinToString("\n") { it.first + ": " + it.second }
-            runCatching {
-                val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
-                cm?.setPrimaryClip(android.content.ClipData.newPlainText("IPVIO Diagnose", text))
+    SettingBox {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            PillButton("Bericht kopieren") {
+                val text = shown.joinToString("\n") { it.first + ": " + it.second }
+                runCatching {
+                    val cm = ctx.getSystemService(android.content.ClipboardManager::class.java)
+                    cm?.setPrimaryClip(android.content.ClipData.newPlainText("IPVIO Diagnose", text))
+                }
             }
+            if (!serving) PillButton("Am Handy öffnen", light = true, icon = AIcon.Phone) { serving = server.start() }
+            else PillButton("Am Handy beenden", light = true) { server.stop(); serving = false }
         }
-        if (!serving) PillButton("Am Handy öffnen", light = true, icon = AIcon.Phone) { serving = server.start() }
-        else PillButton("Am Handy beenden", light = true) { server.stop(); serving = false }
+        Hint("Der Bericht enthält keine Adressen, Benutzernamen oder Passwörter. „Bericht kopieren“ legt ihn nur in die Zwischenablage des Fernsehers. Zum Schicken am Handy nutze „Am Handy öffnen“.")
     }
     // T-102: no "Reload playlist" here any more (the same button is in Settings > Playlists); a running load still shows here
     PlaylistLoadInline()   // T-100
@@ -997,7 +1085,6 @@ private fun DiagPage(ctx: Context) {
             }
         }
     }
-    Hint("Der Bericht enthält keine Adressen, Benutzernamen oder Passwörter. „Bericht kopieren“ legt ihn nur in die Zwischenablage des Fernsehers. Zum Schicken am Handy nutze „Am Handy öffnen“.")
     // T-079: the whole report is one focus stop. Up and Down scroll it; at the top or the bottom the focus leaves the box.
     // Before, every line was a focus stop, so the remote needed many presses to get to the end.
     val scroll = rememberScrollState()
@@ -1057,18 +1144,20 @@ private fun AudioPage(ctx: Context) {
     SubChoiceRow("Größe", SubStyle.SIZES.map { it.first }, AppSettings.subSize, { i -> pSize = i }) { setSub(size = it) }
     SubChoiceRow("Farbe", SubStyle.COLORS.map { it.first }, AppSettings.subColor, { i -> pColor = i }) { setSub(color = it) }
     SubChoiceRow("Hintergrund", SubStyle.BGS.map { it.first }, AppSettings.subBg, { i -> pBg = i }) { setSub(bg = it) }
-    SubChoiceRow("Rand", SubStyle.EDGES, AppSettings.subEdge, { i -> pEdge = i }) { setSub(edge = it) }
-    Hint("Rand: „Schatten“ legt einen weichen dunklen Schatten unter die Schrift, „Kontur“ zeichnet einen schwarzen Rand rundherum (besser lesbar auf hellem Bild), „Kein“ lässt die Schrift pur.")
+    SubChoiceRow("Rand", SubStyle.EDGES, AppSettings.subEdge, { i -> pEdge = i }, help = "Rand: „Schatten“ legt einen weichen dunklen Schatten unter die Schrift, „Kontur“ zeichnet einen schwarzen Rand rundherum (besser lesbar auf hellem Bild), „Kein“ lässt die Schrift pur.") { setSub(edge = it) }
 }
 
-/** A row of choice fields; [onProbe] gets the highlighted entry (null = none highlighted). */
+/** A box with the name and the choice fields of one subtitle setting; [onProbe] gets the highlighted entry (null = none highlighted). */
 @Composable
-private fun SubChoiceRow(title: String, names: List<String>, selected: Int, onProbe: (Int?) -> Unit, onPick: (Int) -> Unit) {
-    Text(title, color = Muted, fontSize = 15.sp)
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        names.forEachIndexed { i, n ->
-            ChoiceChip(n, selected == i, onFocus = { on -> if (on) onProbe(i) else onProbe(null) }) { onPick(i) }
+private fun SubChoiceRow(title: String, names: List<String>, selected: Int, onProbe: (Int?) -> Unit, help: String? = null, onPick: (Int) -> Unit) {
+    SettingBox {
+        Text(title, color = Color.White, fontSize = settingsMetrics().rowTitle.sp, fontWeight = FontWeight.SemiBold)
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            names.forEachIndexed { i, n ->
+                ChoiceChip(n, selected == i, onFocus = { on -> if (on) onProbe(i) else onProbe(null) }) { onPick(i) }
+            }
         }
+        if (help != null) Hint(help)
     }
 }
 
@@ -1139,12 +1228,14 @@ private fun FilterPage(ctx: Context) {
 /** Automatic genres (TMDB), as a tab of the filter page. */
 @Composable
 private fun GenresFilterBlock(ctx: Context) {
-    ToggleRow("Automatische Genres", "Aus = Kategorien deines Anbieters (Standard). Umschalten geht auch direkt in der Ansicht „Kategorien“.", AppSettings.ipvioFilter) { AppSettings.set(ctx, it) }
+    ToggleRow(
+        "Automatische Genres", "Aus = Kategorien deines Anbieters (Standard). Umschalten geht auch direkt in der Ansicht „Kategorien“.", AppSettings.ipvioFilter,
+        more = "Automatische Genres sortieren Titel nach Genre (Anime = Animation aus Japan). Beim ersten Mal dauert das einige Minuten, danach ist alles gespeichert. Aus = die Kategorien deines Anbieters in der Reihenfolge deines Anbieters. In der Ansicht „Kategorien“ kannst du jederzeit zwischen beiden wechseln."
+    ) { AppSettings.set(ctx, it) }
     val all = PlaylistStore.channels
     // T-108 (E19): database mode: the whole playlist, not the window in memory
     val vod = remember(all) { PlaylistStore.dbVodTotal ?: all.count { it.kind != Kind.LIVE } }
     if (!Classifier.supported(vod)) Hint("Deine Bibliothek ist für automatische Genres zu groß (über 60.000 Filme und Serien). Es werden die Kategorien deines Anbieters verwendet. Blende unter „Playlists“ > „Sprachen der Inhalte“ Sprachen aus, die du nicht brauchst – dann passt es wieder.")
-    Hint("Automatische Genres sortieren Titel nach Genre (Anime = Animation aus Japan). Beim ersten Mal dauert das einige Minuten, danach ist alles gespeichert. Aus = die Kategorien deines Anbieters in der Reihenfolge deines Anbieters. In der Ansicht „Kategorien“ kannst du jederzeit zwischen beiden wechseln.")
     if (!MetaRepo.enabled()) Text("Automatische Genres brauchen einen TMDB-Schlüssel (Einstellungen > API-Schlüssel).", color = DS.Error, fontSize = 15.sp)
     if (Classifier.running) Text("${Classifier.phase} werden geladen … ${Classifier.progress} / ${Classifier.total}", color = Accent2, fontSize = 15.sp)
 }
@@ -1372,34 +1463,39 @@ private fun LivePage(ctx: Context) {
     SectionTitle("TV-Programm (EPG)")
     Text("Programm bei $xtream von ${counts.first} Sendern möglich", color = Muted, fontSize = 15.sp)
     Text("XMLTV: ${Xmltv.status}", color = Accent2, fontSize = 15.sp)
-    ToggleRow("Vorschau im TV-Guide", "OK auf einem Sender im TV-Guide zeigt ihn erst in einem kleinen Fenster ohne Ton, der Guide bleibt offen. Ein zweites OK öffnet den Sender im Vollbild. Braucht eine zweite Verbindung deines Anbieters und ist auf schwachen Geräten aus. Standard: aus.", LiveSettings.guidePreview) { LiveSettings.setGuidePreview(ctx, it) }
-    if (DevicePerf.reduceVisuals) Hint("Auf diesem Gerät aus, damit die App flüssig läuft. Ändern: Einstellungen > Allgemein > Geräteleistung.")
+    ToggleRow(
+        "Vorschau im TV-Guide", "OK auf einem Sender im TV-Guide zeigt ihn erst in einem kleinen Fenster ohne Ton, der Guide bleibt offen. Ein zweites OK öffnet den Sender im Vollbild. Braucht eine zweite Verbindung deines Anbieters und ist auf schwachen Geräten aus. Standard: aus.", LiveSettings.guidePreview,
+        more = if (DevicePerf.reduceVisuals) "Auf diesem Gerät aus, damit die App flüssig läuft. Ändern: Einstellungen > Allgemein > Geräteleistung." else null
+    ) { LiveSettings.setGuidePreview(ctx, it) }
     ToggleRow("Genre-Kategorien in Live TV", "Sport, Filme, Dokumentationen, Kinder, Nachrichten und Musik stehen vor den Kategorien deines Anbieters. Aus = nur die Kategorien deines Anbieters, in seiner Reihenfolge, direkt nach „Alle Sender“.", LiveSettings.genres) { LiveSettings.setGenres(ctx, it) }
     ToggleRow("Sender-Qualitäten bündeln", SettingsTouchLogic.hint(isTouch(), SettingsTouchLogic.BUNDLE_TV), General.bundleLive) { General.setBundleLive(ctx, it) }
     val rowSizes = listOf("Klein", "Normal", "Groß")
-    SelectRow("Senderzeilen", rowSizes[General.channelRowSize], rowSizes, General.channelRowSize) { General.setChannelRowSize(ctx, it) }
-    Hint("Kleinere Zeilen zeigen mehr Sender auf einmal, das hilft auf großen Fernsehern. Größere Zeilen lassen sich aus der Ferne leichter lesen.")
-    Hint("Die App sucht die Programmdaten automatisch (Xtream-Schnittstelle oder XMLTV-Adresse aus der Playlist). Wenn dein Anbieter eine eigene XMLTV-Adresse nennt, trage sie hier ein.")
-    Field(url, { url = it }, "https://…/xmltv.php?username=…&password=…")
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        PillButton("Speichern & laden", light = true) {
-            Xmltv.setCustom(ctx, url)
-            Xmltv.start(ctx, PlaylistStore.epgUrls, PlaylistStore.channels, force = true)
+    SelectRow("Senderzeilen", rowSizes[General.channelRowSize], rowSizes, General.channelRowSize, help = listOf("Kleinere Zeilen zeigen mehr Sender auf einmal, das hilft auf großen Fernsehern. Größere Zeilen lassen sich aus der Ferne leichter lesen.")) { General.setChannelRowSize(ctx, it) }
+    SettingBox {
+        Hint("Die App sucht die Programmdaten automatisch (Xtream-Schnittstelle oder XMLTV-Adresse aus der Playlist). Wenn dein Anbieter eine eigene XMLTV-Adresse nennt, trage sie hier ein.")
+        Field(url, { url = it }, "https://…/xmltv.php?username=…&password=…")
+        Hint("Mehrere eigene XMLTV-Adressen: mit Leerzeichen trennen.")
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            PillButton("Speichern & laden", light = true) {
+                Xmltv.setCustom(ctx, url)
+                Xmltv.start(ctx, PlaylistStore.epgUrls, PlaylistStore.channels, force = true)
+            }
+            // T-093: a reload by hand always downloads the guide again (the stored copy is skipped)
+            PillButton("Neu laden") { Xmltv.start(ctx, PlaylistStore.epgUrls, PlaylistStore.channels, force = true) }
         }
-        // T-093: a reload by hand always downloads the guide again (the stored copy is skipped)
-        PillButton("Neu laden") { Xmltv.start(ctx, PlaylistStore.epgUrls, PlaylistStore.channels, force = true) }
     }
     // T-153: own guide as fallback or first, guide logos, own choice per channel
-    Hint("Mehrere eigene XMLTV-Adressen: mit Leerzeichen trennen.")
     ToggleRow("Eigenen TV-Guide zuerst verwenden", "Aus: das Programm des Anbieters zuerst, dein TV-Guide füllt nur die Lücken. An: dein TV-Guide zuerst.", Xmltv.ownFirst) {
         Xmltv.setOwnFirst(ctx, it)
         Xmltv.start(ctx, PlaylistStore.epgUrls, PlaylistStore.channels, force = true)
     }
     ToggleRow("Logos aus dem TV-Guide bevorzugen", "Aus: Logos aus dem TV-Guide nur für Sender ohne eigenes Logo. An: immer das Logo aus dem TV-Guide, wenn es eines gibt.", Xmltv.preferGuideLogos) { Xmltv.setPreferGuideLogos(ctx, it) }
-    Hint(SettingsTouchLogic.hint(isTouch(), SettingsTouchLogic.GUIDE_FIX_TV))
-    Spacer(Modifier.height(4.dp))
-    Text("Favoriten: ${Library.favs.size} Sender · ${CatFavs.list.size} Kategorien", color = Color.White, fontSize = 17.sp)
-    Hint(SettingsTouchLogic.hint(isTouch(), SettingsTouchLogic.FAVS_TV))
+    // Both texts are about single channels, not about a switch above: each has a box of its own (T-475)
+    SettingBox { Hint(SettingsTouchLogic.hint(isTouch(), SettingsTouchLogic.GUIDE_FIX_TV)) }
+    SettingBox {
+        Text("Favoriten: ${Library.favs.size} Sender · ${CatFavs.list.size} Kategorien", color = Color.White, fontSize = settingsMetrics().rowTitle.sp, fontWeight = FontWeight.SemiBold)
+        Hint(SettingsTouchLogic.hint(isTouch(), SettingsTouchLogic.FAVS_TV))
+    }
     ChannelListsSection(ctx)
     CatchupSection()
     LiveBufferSection(ctx)
@@ -1564,6 +1660,8 @@ private fun ProfilesPage(ctx: Context, onExit: () -> Unit) {
     }
     Text("Aktiv: " + Profiles.activeName(), color = Accent2, fontSize = 18.sp, fontWeight = FontWeight.Bold)
     Hint("Jedes Profil hat eigenen Verlauf, eigene Favoriten, Ansicht, Player-Einstellungen und eigenen Jugendschutz. Playlist, Sprache und Aktualisierung sind für alle gleich.")
+    Hint("Ein Profil mit PIN lässt sich nur mit dieser PIN öffnen. Die PIN setzt du bei dem Profil mit „PIN hinzufügen“. Das Schloss zeigt, welche Profile eine PIN haben.")
+    Hint("Beim Wechseln startet die App kurz neu.")
     // T-079: PIN flow of one profile: 0 = current PIN (change only), 1 = new PIN, 2 = repeat it
     var pinFor by remember { mutableIntStateOf(-1) }
     var pinStep by remember { mutableIntStateOf(1) }
@@ -1611,7 +1709,6 @@ private fun ProfilesPage(ctx: Context, onExit: () -> Unit) {
     }
     // T-079: the PIN is set per profile with its own button (not right after "Add profile")
     if (Profiles.list.size < Profiles.MAX) PillButton("Profil hinzufügen") { Profiles.add(ctx) }
-    Hint("Ein Profil mit PIN lässt sich nur mit dieser PIN öffnen. Die PIN setzt du bei dem Profil mit „PIN hinzufügen“. Das Schloss zeigt, welche Profile eine PIN haben.")
     if (pinFor >= 0) {
         val pinName = Profiles.list.firstOrNull { it.id == pinFor }?.let { Profiles.displayName(it) } ?: ""
         val title = when (pinStep) {
@@ -1648,7 +1745,6 @@ private fun ProfilesPage(ctx: Context, onExit: () -> Unit) {
         }
     }
     ToggleRow("Beim Start fragen: Wer schaut?", "Zeigt beim Öffnen der App die Profilauswahl, sobald es mehr als ein Profil gibt.", Profiles.askAtStart) { Profiles.setAsk(ctx, it) }
-    Hint("Beim Wechseln startet die App kurz neu.")
 }
 
 /**
@@ -1672,7 +1768,8 @@ private fun ApiKeysPage(ctx: Context) {
     var mdbKey by remember { mutableStateOf("") }
     var mdbStatus by remember { mutableStateOf("") }
     // Phone entry first: the button must be visible without scrolling (its QR block appears right below it)
-    ApiKeysPhoneEntry(ctx) { got ->
+    // T-475: it shares the first line with what the keys are for, so that all services stay on one screen
+    ApiKeysPhoneEntry(ctx, "Die App enthält keine eigenen Schlüssel. Mit deinen eigenen, kostenlosen Schlüsseln zeigt sie Poster, Beschreibungen, Besetzung, Trailer, automatische Genres sowie IMDb- und Rotten-Tomatoes-Wertungen. Ohne Schlüssel übernimmt sie Beschreibung, Cover und Bewertung von deinem Anbieter (bei Xtream-Zugängen).") { got ->
         // Keep the keys the phone did not send, store the rest; "Speichern und prüfen" then checks them as usual
         got["tmdb"]?.let { tmdb = Config.clean(it); tmdbStatus = "" }
         got["omdb"]?.let { omdb = Config.clean(it); omdbStatus = "" }
@@ -1684,11 +1781,10 @@ private fun ApiKeysPage(ctx: Context) {
         Config.saveSubs(ctx, osKey, sdKey)
         tmdb = Config.ownTmdb(ctx); omdb = Config.ownOmdb(ctx); osKey = Config.OS_KEY; sdKey = Config.SD_KEY
     }
-    Hint("Die App enthält keine eigenen Schlüssel. Mit deinen eigenen, kostenlosen Schlüsseln zeigt sie Poster, Beschreibungen, Besetzung, Trailer, automatische Genres sowie IMDb- und Rotten-Tomatoes-Wertungen. Ohne Schlüssel übernimmt sie Beschreibung, Cover und Bewertung von deinem Anbieter (bei Xtream-Zugängen).")
 
     KeyEntry(
         "TMDB (Film-Infos)",
-        { Field(tmdb, { tmdb = it; tmdbStatus = "" }, "TMDB API-Schlüssel (v3)") },
+        { Field(tmdb, { tmdb = it; tmdbStatus = "" }, "TMDB API-Schlüssel (v3)", height = keyFieldHeight()) },
         "Kostenlos unter themoviedb.org: Konto anlegen, anmelden, dann Einstellungen > API > API-Schlüssel anfordern und den 32-stelligen „API Key“ eintragen. Dieses Produkt verwendet die TMDB-API, wird aber nicht von TMDB unterstützt oder zertifiziert.",
     ) {
         // Polish: a failed check is shown in the warning colour, a valid key in the accent (was grey for both)
@@ -1696,83 +1792,100 @@ private fun ApiKeysPage(ctx: Context) {
     }
     KeyEntry(
         "OMDb (IMDb- und Rotten-Tomatoes-Wertung)",
-        { Field(omdb, { omdb = it; omdbStatus = "" }, "OMDb API-Schlüssel") },
+        { Field(omdb, { omdb = it; omdbStatus = "" }, "OMDb API-Schlüssel", height = keyFieldHeight()) },
         "Kostenlos unter omdbapi.com > API Key (FREE). Danach den Aktivierungslink in der E-Mail anklicken, sonst funktioniert der Schlüssel nicht. Geht auch ohne TMDB-Schlüssel.",
     ) { KeyStatus(omdbStatus) }
+    // Two services, one box each (T-475): the name says which one
     KeyEntry(
-        "Untertitel online suchen",
-        { Field(osKey, { osKey = it; osStatus = "" }, "OpenSubtitles API-Schlüssel") },
+        Lang.tr("Untertitel online suchen") + " · OpenSubtitles",
+        { Field(osKey, { osKey = it; osStatus = "" }, "OpenSubtitles API-Schlüssel", height = keyFieldHeight()) },
         "Kostenlos unter opensubtitles.com: Konto anlegen, dann unter „API consumers“ eine App anlegen und den API-Schlüssel eintragen. Ohne Anmeldung sind nur wenige Downloads pro Tag möglich.",
     ) { KeyStatus(osStatus) }
     KeyEntry(
-        null,
-        { Field(sdKey, { sdKey = it; sdStatus = "" }, "SubDL API-Schlüssel") },
+        Lang.tr("Untertitel online suchen") + " · SubDL",
+        { Field(sdKey, { sdKey = it; sdStatus = "" }, "SubDL API-Schlüssel", height = keyFieldHeight()) },
         "Kostenlos unter subdl.com > Konto > API. Im Player unter „Audio & Untertitel“ > „Untertitel online suchen“ werden beide Dienste gefragt.",
     ) { KeyStatus(sdStatus) }
 
     // T-211 (B-206): MDBList key; saving or removing it does not change the TMDB or OMDb keys
     KeyEntry(
         "MDBList (weitere Wertungen)",
-        { Field(mdbKey, { mdbKey = it; mdbStatus = "" }, "MDBList API-Schlüssel", password = true) },
+        { Field(mdbKey, { mdbKey = it; mdbStatus = "" }, "MDBList API-Schlüssel", password = true, height = keyFieldHeight()) },
         "Kostenlos unter mdblist.com: anmelden, dann unter Einstellungen > API einen Schlüssel erzeugen. Die Detailseite zeigt damit zusätzlich Wertungen von Metacritic, Letterboxd und Trakt. Der Schlüssel wird verschlüsselt nur auf diesem Gerät gespeichert und nicht gesichert.",
     ) {
         if (MdbListApi.hasKey && mdbStatus.isBlank()) Text("Ein MDBList-Schlüssel ist gespeichert.", color = Accent2, fontSize = 15.sp)
         KeyStatus(mdbStatus)
+        // T-354: the key is saved with "Speichern und prüfen" below (like the other keys); only removing has its own button
+        if (MdbListApi.hasKey) ConfirmPill("MDBList-Schlüssel entfernen") { MdbListApi.clearKey(ctx); mdbKey = ""; mdbStatus = "" }
     }
-    // T-354: the key is saved with "Speichern und prüfen" below (like the other keys); only removing has its own button
-    if (MdbListApi.hasKey) ConfirmPill("MDBList-Schlüssel entfernen") { MdbListApi.clearKey(ctx); mdbKey = ""; mdbStatus = "" }
     // T-211 (B-208): MDBList lists as categories in Movies and Series (only with a key)
     if (MdbListApi.hasKey) MdbListListsSection(ctx)
 
-    Hint("Die Schlüssel bleiben nur auf diesem Gerät. Nach dem Eintragen die App einmal neu starten, damit alle Bereiche die Infos laden. Intro- und Abspann-Zeiten kommen von TheIntroDB und brauchen keinen Schlüssel.")
-    // Buttons last: text below the last focusable element was cut off at the bottom of the page
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        PillButton(if (busy) "Bitte warten …" else "Speichern und prüfen", light = true, icon = AIcon.Check) {
-            if (busy) return@PillButton
-            busy = true
-            Config.save(ctx, tmdb, omdb)
-            Config.saveSubs(ctx, osKey, sdKey)
-            tmdb = Config.ownTmdb(ctx); omdb = Config.ownOmdb(ctx); osKey = Config.OS_KEY; sdKey = Config.SD_KEY
-            // T-354: a typed MDBList key is saved here too; an empty field keeps the stored key
-            val mdbTyped = MdbListLogic.cleanKey(mdbKey)
-            val mdbSaved = mdbTyped.isEmpty() || MdbListApi.saveKey(ctx, mdbTyped)
-            if (!mdbSaved) mdbStatus = "Dieses Gerät kann den Schlüssel nicht sicher speichern. Er wurde nicht gespeichert."
-            if (mdbTyped.isNotEmpty() && mdbSaved) mdbKey = ""   // emptied, so the key is not shown as plain text
-            scope.launch {
-                tmdbStatus = if (tmdb.isEmpty()) "" else KeyCheck.tmdb(tmdb) ?: "Schlüssel gültig"
-                omdbStatus = if (omdb.isEmpty()) "" else KeyCheck.omdb(omdb) ?: "Schlüssel gültig"
-                osStatus = if (osKey.isEmpty()) "" else KeyCheck.openSubtitles(osKey) ?: "Schlüssel gültig"
-                sdStatus = if (sdKey.isEmpty()) "" else KeyCheck.subdl(sdKey) ?: "Schlüssel gültig"
-                if (mdbTyped.isNotEmpty() && mdbSaved) mdbStatus = MdbListApi.check(mdbTyped) ?: "Schlüssel gültig"
-                busy = false
+    // Keys, restart and the two buttons in one box: the text says what happens after saving
+    SettingBox(padV = KEY_BOX_PAD) {
+        val buttons: @Composable () -> Unit = {
+        PillRow {
+            PillButton(if (busy) "Bitte warten …" else "Speichern und prüfen", light = true, icon = AIcon.Check) {
+                if (busy) return@PillButton
+                busy = true
+                Config.save(ctx, tmdb, omdb)
+                Config.saveSubs(ctx, osKey, sdKey)
+                tmdb = Config.ownTmdb(ctx); omdb = Config.ownOmdb(ctx); osKey = Config.OS_KEY; sdKey = Config.SD_KEY
+                // T-354: a typed MDBList key is saved here too; an empty field keeps the stored key
+                val mdbTyped = MdbListLogic.cleanKey(mdbKey)
+                val mdbSaved = mdbTyped.isEmpty() || MdbListApi.saveKey(ctx, mdbTyped)
+                if (!mdbSaved) mdbStatus = "Dieses Gerät kann den Schlüssel nicht sicher speichern. Er wurde nicht gespeichert."
+                if (mdbTyped.isNotEmpty() && mdbSaved) mdbKey = ""   // emptied, so the key is not shown as plain text
+                scope.launch {
+                    tmdbStatus = if (tmdb.isEmpty()) "" else KeyCheck.tmdb(tmdb) ?: "Schlüssel gültig"
+                    omdbStatus = if (omdb.isEmpty()) "" else KeyCheck.omdb(omdb) ?: "Schlüssel gültig"
+                    osStatus = if (osKey.isEmpty()) "" else KeyCheck.openSubtitles(osKey) ?: "Schlüssel gültig"
+                    sdStatus = if (sdKey.isEmpty()) "" else KeyCheck.subdl(sdKey) ?: "Schlüssel gültig"
+                    if (mdbTyped.isNotEmpty() && mdbSaved) mdbStatus = MdbListApi.check(mdbTyped) ?: "Schlüssel gültig"
+                    busy = false
+                }
+            }
+            if (tmdb.isNotEmpty() || omdb.isNotEmpty() || osKey.isNotEmpty() || sdKey.isNotEmpty() || MdbListApi.hasKey) ConfirmPill("Schlüssel entfernen") {
+                tmdb = ""; omdb = ""; tmdbStatus = ""; omdbStatus = ""; Config.save(ctx, "", "")
+                osKey = ""; sdKey = ""; osStatus = ""; sdStatus = ""; Config.saveSubs(ctx, "", "")
+                // T-211: "remove keys" also removes the MDBList key
+                mdbKey = ""; mdbStatus = ""; MdbListApi.clearKey(ctx)
             }
         }
-        if (tmdb.isNotEmpty() || omdb.isNotEmpty() || osKey.isNotEmpty() || sdKey.isNotEmpty() || MdbListApi.hasKey) ConfirmPill("Schlüssel entfernen") {
-            tmdb = ""; omdb = ""; tmdbStatus = ""; omdbStatus = ""; Config.save(ctx, "", "")
-            osKey = ""; sdKey = ""; osStatus = ""; sdStatus = ""; Config.saveSubs(ctx, "", "")
-            // T-211: "remove keys" also removes the MDBList key
-            mdbKey = ""; mdbStatus = ""; MdbListApi.clearKey(ctx)
+        }
+        if (Design.narrow) { Hint("Die Schlüssel bleiben nur auf diesem Gerät. Nach dem Eintragen die App einmal neu starten, damit alle Bereiche die Infos laden. Intro- und Abspann-Zeiten kommen von TheIntroDB und brauchen keinen Schlüssel."); buttons() }
+        else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            Box(Modifier.weight(1f)) { Hint("Die Schlüssel bleiben nur auf diesem Gerät. Nach dem Eintragen die App einmal neu starten, damit alle Bereiche die Infos laden. Intro- und Abspann-Zeiten kommen von TheIntroDB und brauchen keinen Schlüssel.") }
+            buttons()
         }
     }
 }
 
 /**
- * One API key (T-440): name and field on the left, where to get it on the right; on a phone held upright below each other.
- * [title] is null for a second key of the same group; [status] stands under the explanation.
+ * One service of the API keys page, one box (T-475, B-596): name, field and result on the left, where to get the key on the
+ * right; on a phone held upright below each other. [status] stands under the field it belongs to.
  */
 @Composable
-private fun KeyEntry(title: String?, field: @Composable () -> Unit, help: String, status: @Composable () -> Unit) {
+private fun KeyEntry(title: String, field: @Composable () -> Unit, help: String, status: @Composable () -> Unit) {
     val input: @Composable () -> Unit = {
-        if (title != null) Text(title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Text(title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         field()
+        status()
     }
-    val about: @Composable () -> Unit = { Hint(help); status() }
-    if (Design.narrow) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { input(); about() }
-    else Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.Bottom) {
-        Column(Modifier.width(360.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { input() }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) { about() }
+    SettingBox(padV = KEY_BOX_PAD) {
+        if (Design.narrow) { input(); Hint(help) }
+        else Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+            Column(Modifier.width(340.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) { input() }
+            Box(Modifier.weight(1f)) { Hint(help) }
+        }
     }
 }
+
+/** The key boxes are flatter than other boxes, so that the five services stay on one screen (T-475). */
+private val KEY_BOX_PAD = 4.dp
+
+@Composable
+private fun keyFieldHeight() = touchHeight(40.dp)
 
 /** Result of a key check: valid in the accent colour, everything else as a warning. */
 @Composable
@@ -1792,39 +1905,41 @@ private fun MdbListListsSection(ctx: Context) {
     var adding by remember { mutableStateOf(false) }
     val refs = remember(MdbListLists.version) { MdbListLists.refs(ctx) }
     SectionTitle("MDBList-Listen")
-    Field(input, { input = it; msg = "" }, "Listenadresse oder Listen-ID")
-    Hint("Adresse einer öffentlichen Liste von mdblist.com (z. B. mdblist.com/lists/name/liste) oder ihre Nummer. Jede Liste erscheint unter Filme und Serien als Kategorie „MDBList · Name“ mit den Titeln, die in deiner Playlist sind. Bis zu 10 Listen, Aktualisierung einmal am Tag.")
-    // T-227 (audit A5): "Remove list" first moves the cursor to the button of the next list (else the previous one, else
-    // "Add list"), otherwise it fell into the sidebar
-    val listFocus = rememberFocusRemove()
-    val addList = remember { FocusRequester() }
-    val listKeys = refs.map { it.key }
-    // One state per list (key), so a removal does not hand the "confirm" state to the next row
-    for (r in refs) androidx.compose.runtime.key(r.key) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(raw = true, text = MdbListListsLogic.categoryTitle(r), color = Tok.TextHi, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false))
-            ConfirmPill("Liste entfernen", modifier = listFocus.target(r.key)) {
-                listFocus.before(listKeys, r.key) { addList.takeFocus() }
-                MdbListLists.remove(ctx, r); msg = ""
+    SettingBox {
+        Field(input, { input = it; msg = "" }, "Listenadresse oder Listen-ID")
+        Hint("Adresse einer öffentlichen Liste von mdblist.com (z. B. mdblist.com/lists/name/liste) oder ihre Nummer. Jede Liste erscheint unter Filme und Serien als Kategorie „MDBList · Name“ mit den Titeln, die in deiner Playlist sind. Bis zu 10 Listen, Aktualisierung einmal am Tag.")
+        // T-227 (audit A5): "Remove list" first moves the cursor to the button of the next list (else the previous one, else
+        // "Add list"), otherwise it fell into the sidebar
+        val listFocus = rememberFocusRemove()
+        val addList = remember { FocusRequester() }
+        val listKeys = refs.map { it.key }
+        // One state per list (key), so a removal does not hand the "confirm" state to the next row
+        for (r in refs) androidx.compose.runtime.key(r.key) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(raw = true, text = MdbListListsLogic.categoryTitle(r), color = Tok.TextHi, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false))
+                ConfirmPill("Liste entfernen", modifier = listFocus.target(r.key)) {
+                    listFocus.before(listKeys, r.key) { addList.takeFocus() }
+                    MdbListLists.remove(ctx, r); msg = ""
+                }
             }
         }
-    }
-    val shown = msg.ifBlank { MdbListLists.status }
-    if (shown.isNotBlank()) Text(shown, color = if (shown == "Liste hinzugefügt" || shown == "Listen aktualisiert") Accent2 else DS.Warning, fontSize = 16.sp)
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        // Always shown (a button that disappears loses the TV focus); an empty field does nothing
-        PillButton(if (adding) "Bitte warten …" else "Liste hinzufügen", Modifier.focusRequester(addList), icon = AIcon.Plus) {
-            if (adding || input.isBlank()) return@PillButton
-            adding = true
-            scope.launch {
-                msg = MdbListLists.add(ctx, input)
-                if (msg == "Liste hinzugefügt") input = ""
-                adding = false
+        val shown = msg.ifBlank { MdbListLists.status }
+        if (shown.isNotBlank()) Text(shown, color = if (shown == "Liste hinzugefügt" || shown == "Listen aktualisiert") Accent2 else DS.Warning, fontSize = 16.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            // Always shown (a button that disappears loses the TV focus); an empty field does nothing
+            PillButton(if (adding) "Bitte warten …" else "Liste hinzufügen", Modifier.focusRequester(addList), icon = AIcon.Plus) {
+                if (adding || input.isBlank()) return@PillButton
+                adding = true
+                scope.launch {
+                    msg = MdbListLists.add(ctx, input)
+                    if (msg == "Liste hinzugefügt") input = ""
+                    adding = false
+                }
             }
-        }
-        if (refs.isNotEmpty()) PillButton(if (MdbListLists.running) "Bitte warten …" else "Listen jetzt aktualisieren", icon = AIcon.Refresh) {
-            if (!MdbListLists.running) { msg = ""; MdbListLists.refreshAsync(ctx) }
+            if (refs.isNotEmpty()) PillButton(if (MdbListLists.running) "Bitte warten …" else "Listen jetzt aktualisieren", icon = AIcon.Refresh) {
+                if (!MdbListLists.running) { msg = ""; MdbListLists.refreshAsync(ctx) }
+            }
         }
     }
 }
@@ -1834,7 +1949,7 @@ private fun MdbListListsSection(ctx: Context) {
  * [onKeys] runs on the main thread with the non-blank keys ("tmdb", "omdb", "os", "sd").
  */
 @Composable
-private fun ApiKeysPhoneEntry(ctx: Context, onKeys: (Map<String, String>) -> Unit) {
+private fun ApiKeysPhoneEntry(ctx: Context, intro: String, onKeys: (Map<String, String>) -> Unit) {
     var serving by remember { mutableStateOf(false) }
     var received by remember { mutableStateOf(false) }
     val ip = remember { PhoneImport.localIp() }
@@ -1848,8 +1963,15 @@ private fun ApiKeysPhoneEntry(ctx: Context, onKeys: (Map<String, String>) -> Uni
     }
     DisposableEffect(Unit) { onDispose { server.stop() } }
     // One button for both states, so it keeps the focus (swapping it for another block lost the focus and opened the sidebar)
-    PillButton(if (serving) "Eingabe am Handy beenden" else "Am Handy eingeben", icon = AIcon.Phone) {
-        if (serving) { server.stop(); serving = false } else { received = false; serving = server.start() }
+    val button: @Composable () -> Unit = {
+        PillButton(if (serving) "Eingabe am Handy beenden" else "Am Handy eingeben", icon = AIcon.Phone) {
+            if (serving) { server.stop(); serving = false } else { received = false; serving = server.start() }
+        }
+    }
+    if (Design.narrow) { Hint(intro); button() }
+    else Row(Modifier.widthIn(max = settingsMetrics().rowMaxWidth.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        Box(Modifier.weight(1f)) { Hint(intro) }
+        button()
     }
     if (serving) {
         Column(
@@ -1875,16 +1997,18 @@ private fun ApiKeysPhoneEntry(ctx: Context, onKeys: (Map<String, String>) -> Uni
 @Composable
 private fun AboutPage(ctx: Context) {
     Text("IPVIO Stream · Version " + appVersion(ctx), color = Color.White, fontSize = 18.sp)
-    Hint("IPVIO Stream ist ein Player und liefert selbst keine Inhalte. Nutze nur Quellen, für die du eine Berechtigung hast.")
-    Hint("Dieses Produkt verwendet die TMDB-API, wird aber nicht von TMDB unterstützt oder zertifiziert. Wertungen: OMDb. Intro-Zeiten: TheIntroDB.")
-    Hint("IPVIO Stream ist freie Software unter der GNU General Public License v3 (GPL-3.0). Verwendete Bibliotheken: AndroidX/Jetpack Compose, Media3 (Apache 2.0), OkHttp, Coil (Apache 2.0), Jellyfin FFmpeg-Decoder (GPL-3.0), Schriften Outfit und Inter (SIL Open Font License).")
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        PillButton("Systemeinstellungen der App") {
-            runCatching {
-                ctx.startActivity(
-                    android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + ctx.packageName))
-                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_NO_USER_ACTION)
-                )
+    SettingBox {
+        Hint("IPVIO Stream ist ein Player und liefert selbst keine Inhalte. Nutze nur Quellen, für die du eine Berechtigung hast.")
+        Hint("Dieses Produkt verwendet die TMDB-API, wird aber nicht von TMDB unterstützt oder zertifiziert. Wertungen: OMDb. Intro-Zeiten: TheIntroDB.")
+        Hint("IPVIO Stream ist freie Software unter der GNU General Public License v3 (GPL-3.0). Verwendete Bibliotheken: AndroidX/Jetpack Compose, Media3 (Apache 2.0), OkHttp, Coil (Apache 2.0), Jellyfin FFmpeg-Decoder (GPL-3.0), Schriften Outfit und Inter (SIL Open Font License).")
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            PillButton("Systemeinstellungen der App") {
+                runCatching {
+                    ctx.startActivity(
+                        android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + ctx.packageName))
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK or android.content.Intent.FLAG_ACTIVITY_NO_USER_ACTION)
+                    )
+                }
             }
         }
     }
@@ -1899,10 +2023,12 @@ private fun settingsToast(ctx: Context, message: String) {
 @Composable
 private fun ResetAllPage(ctx: Context) {
     var ask by remember { mutableStateOf(false) }
-    Hint("Setzt alle Einstellungen auf die Standardwerte zurück: Ansicht, Design, Menü, Player, Ton, Genres, Live TV und mehr. Playlists, Favoriten, Verlauf, Fortsetzen-Positionen und die PIN der Kindersicherung bleiben erhalten. Den Cache leerst du unter Speicher.")
-    // Polish: the reset is a danger action, so it has the red outline at rest (as "Alles zurücksetzen" in the overview, B-126)
-    PillButton("Alle Einstellungen zurücksetzen", icon = AIcon.Warning, danger = true) { ask = true }
-    Hint("Nur eine Seite zurücksetzen? Jede Einstellungsseite hat unten ihren eigenen Zurücksetzen-Knopf.")
+    SettingBox {
+        Hint("Setzt alle Einstellungen auf die Standardwerte zurück: Ansicht, Design, Menü, Player, Ton, Genres, Live TV und mehr. Playlists, Favoriten, Verlauf, Fortsetzen-Positionen und die PIN der Kindersicherung bleiben erhalten. Den Cache leerst du unter Speicher.")
+        // Polish: the reset is a danger action, so it has the red outline at rest (as "Alles zurücksetzen" in the overview, B-126)
+        PillButton("Alle Einstellungen zurücksetzen", icon = AIcon.Warning, danger = true) { ask = true }
+        Hint("Nur eine Seite zurücksetzen? Jede Einstellungsseite hat unten ihren eigenen Zurücksetzen-Knopf.")
+    }
     // The cursor starts on "Cancel", so a stray OK press cannot reset anything
     if (ask) AskDialog(
         "Alle Einstellungen zurücksetzen?",
@@ -1924,6 +2050,7 @@ private fun UpdateSection(ctx: Context) {
     var auto by remember { mutableStateOf(AppUpdate.auto(ctx)) }
     val info = AppUpdate.available
     val scope = rememberCoroutineScope()
+    Hint("Updates kommen von der Projektseite auf GitHub. Deine Playlists, Favoriten, der Verlauf und die Einstellungen bleiben bei einem Update erhalten. Android fragt vor der Installation einmal nach.")
     Text("Installiert: Version " + AppUpdate.currentName(ctx), color = Muted, fontSize = 16.sp)
     ToggleRow("Automatisch nach Updates suchen", "Einmal am Tag. Ein neues Update erscheint in der Glocke oben rechts.", auto) { auto = it; AppUpdate.setAuto(ctx, it) }
     // Buttons last: text below the last focusable element was cut off at the bottom of the page
@@ -1947,7 +2074,6 @@ private fun UpdateSection(ctx: Context) {
         }
     }
     StatusLine(status, color = Muted)
-    Hint("Updates kommen von der Projektseite auf GitHub. Deine Playlists, Favoriten, der Verlauf und die Einstellungen bleiben bei einem Update erhalten. Android fragt vor der Installation einmal nach.")
     var url by remember { mutableStateOf(AppUpdate.url(ctx).takeIf { it != AppUpdate.DEFAULT_URL }.orEmpty()) }
     Field(url, { url = it; AppUpdate.setUrl(ctx, it) }, "Eigene Update-Adresse (leer = GitHub)")
 }
