@@ -283,26 +283,31 @@ Die App sieht in deinem Drive nur ihren eigenen Ordner *IPVIO Stream Sync*.
 Die Meldung am Fernseher verrät schon viel.
 ## Was zeigt der Fernseher?
 ? Wähle deine Meldung
-= Zugang abgelehnt (401 oder 403)
+= Zugang abgelehnt (401 oder 403) {401 403}
 Der Server nimmt deine Zugangsdaten nicht an.
 1. Prüfe Benutzername und Passwort Zeichen für Zeichen. Groß- und Kleinschreibung zählt.
 2. Prüfe, ob dein Abo noch läuft.
 3. Geht der Login in einer anderen App? Dann [melde es uns](report-problem). Manche Anbieter sperren bestimmte Apps.
-= Nicht gefunden (404) oder Server nicht gefunden
+= Nicht gefunden (404) oder Server nicht gefunden {404 dns}
 Die Adresse ist falsch oder veraltet.
 1. Such nach Tippfehlern, Leerzeichen und einem fehlenden Port wie *:8080*.
 2. Frag deinen Anbieter nach der aktuellen Adresse.
-= 512 oder Verbindung abgelehnt
+= 512 oder Verbindung abgelehnt {512 refused}
 Der Server weist dich ab. Meist ist die Adresse alt oder gesperrt. Frag deinen Anbieter nach der aktuellen.
-= Zeitüberschreitung, keine Verbindung oder 5xx
+= Zeitüberschreitung, keine Verbindung oder 5xx {timeout 5xx}
 1. Öffne eine andere App, zum Beispiel YouTube, und prüfe so dein Internet.
 2. Starte Router und Fernseher neu.
 3. Geht das Internet, hat der Anbieter ein Problem. Versuch es in einer Stunde wieder.
-= Zu groß für den Speicher dieses Geräts
+= Der Anbieter begrenzt die Verbindungen (429, 458, 509) {429 458 509}
+1. Beende IPVIO Stream und andere Player auf allen Geräten.
+2. Warte eine Minute und lade die Playlist noch einmal.
+= Das Zertifikat passt nicht, oder die sichere Verbindung ist fehlgeschlagen {tls}
+Frag deinen Anbieter nach der aktuellen Adresse. Prüfe auch, ob Datum und Uhrzeit am Fernseher stimmen.
+= Zu groß für den Speicher dieses Geräts {memory}
 Lade weniger Sprachen. Die App bietet dafür gleich [[Sprachen wählen]] an. Mehr unter [Kategorien und Sprachen ausblenden](categories-languages).
-= Zu wenig freier Speicherplatz
+= Zu wenig freier Speicherplatz {storage}
 Lösch unbenutzte Apps auf dem Fernseher und versuch es noch einmal.
-= Das Portal hat keine Sender geliefert
+= Das Portal hat keine Sender geliefert {portal empty}
 Prüfe die MAC-Adresse mit deinem Anbieter. Sie beginnt meist mit *00:1A:79*.
 = Es lädt ewig
 Große Playlists brauchen beim ersten Mal mehrere Minuten. Bewegt sich lange nichts, brich ab und wähle nur deine Sprachen und Kategorien.
@@ -330,8 +335,37 @@ Oft sind alle Verbindungen belegt. Schalte [[Live-Vorschau auf der Startseite]] 
 Vielleicht kann dein Gerät dieses Format nicht. Probier eine niedrigere [[Qualität]]. Hast du die *Tunneling-Wiedergabe* eingeschaltet, schalte sie wieder aus.
 = Es steht immer „Verbindung unterbrochen – neuer Versuch“
 Der Stream bricht ab. Weiter zu [Das Bild ruckelt oder bleibt stehen](buffering).
-## Du siehst eine Fehlermeldung?
-Schlag sie nach unter [Was die Fehlermeldungen bedeuten](error-messages).
+## Welche Meldung zeigt der Fernseher?
+? Wähle deine Meldung
+= Zugang abgelehnt (401 oder 403) {401 403}
+1. Prüfe dein Abo. Vielleicht ist es abgelaufen: [[Einstellungen > Playlists]] zeigt das Datum, wenn dein Anbieter es sendet.
+2. Prüfe Benutzername und Passwort. Hast du neue Zugangsdaten bekommen? Dann ändere sie in der Playlist.
+3. Schalte ein VPN zum Testen aus. Oder ein, falls dein Anbieter eines verlangt.
+= Dieser Sender oder Titel verweigert den Zugriff (403) {geo}
+Dein Zugang ist in Ordnung. Oft gibt es diesen Sender nur in einigen Ländern oder nur auf der Website des Senders. Probiere einen anderen. Geht der auch nicht, schau bei *Zugang abgelehnt*.
+= Nicht mehr vorhanden (404 oder 410) {404 410}
+Dein Anbieter hat ihn entfernt oder verschoben. Wähle [[Neu laden]] unter [[Einstellungen > Playlists]] und versuche es noch einmal.
+= Maximale Verbindungen erreicht (429, 458, 509) {429 458 509}
+1. Beende IPVIO Stream und andere Player auf allen Geräten.
+2. Warte eine Minute und versuche es noch einmal.
+3. Passiert das oft? Schalte [[Live-Vorschau auf der Startseite]] unter [[Einstellungen > Player > Netzwerk und Bildrate]] aus. Sie braucht eine zweite Verbindung.
+= Der Server lehnt die Verbindung ab (512) {512}
+Meist ist die Server-Adresse alt oder gesperrt. Frag deinen Anbieter nach der aktuellen Adresse.
+= Der Anbieter hat ein Problem (500 bis 599) {5xx}
+Hier hilft nur warten. Versuche es später noch einmal oder wähle einen anderen Sender.
+= Keine Verbindung zum Anbieter {timeout}
+1. Öffne eine andere App, zum Beispiel YouTube, und prüfe dein Internet.
+2. Starte Router und Fernseher neu.
+3. Das Internet geht? Dann ist der Server des Anbieters gestört. Versuche es später noch einmal.
+= Das Zertifikat passt nicht {tls}
+Frag deinen Anbieter nach der aktuellen Adresse. Prüfe auch, ob Datum und Uhrzeit am Fernseher stimmen.
+= Das Gerät kann das Format nicht abspielen, oder der Stream ist fehlerhaft {format}
+1. Halte **OK** auf dem Sender oder Titel und wähle eine niedrigere [[Qualität]], zum Beispiel HD statt 4K.
+2. Hast du die *Tunneling-Wiedergabe* eingeschaltet? Schalte sie wieder aus.
+3. Probiere einen anderen Sender. Geht nur dieser nicht, ist der Stream beim Anbieter kaputt.
+= Das Portal hat keine Abspiel-Adresse geliefert {portal}
+Warte ein paar Minuten und versuche es noch einmal. Bleibt es so, frag deinen Anbieter, ob deine MAC-Adresse noch aktiv ist.
+! Deine Meldung ist nicht dabei? Schau unter [Was die Fehlermeldungen bedeuten](error-messages).
 
 === error-messages | fix | fehler,code,401,403,404,410,429,458,509,512,500,503,zertifikat,format,fehlerhaft
 # Was die Fehlermeldungen bedeuten

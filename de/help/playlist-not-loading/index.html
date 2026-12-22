@@ -23,27 +23,33 @@
 <article data-slug="playlist-not-loading"><p class="crumb"><a href="../">Alle Anleitungen</a> <i>›</i> Etwas funktioniert nicht</p><h1>Die Playlist lädt nicht</h1><p class="lead">Die Meldung am Fernseher verrät schon viel.</p>
 <h2>Was zeigt der Fernseher?</h2>
 <div class="pick"><p class="q">Wähle deine Meldung</p>
-<details name="p"><summary>Zugang abgelehnt (401 oder 403)</summary><div>
+<details name="p" data-e="401 403"><summary>Zugang abgelehnt (401 oder 403)</summary><div>
 <p>Der Server nimmt deine Zugangsdaten nicht an.</p>
 <ol><li><span>Prüfe Benutzername und Passwort Zeichen für Zeichen. Groß- und Kleinschreibung zählt.</span></li><li><span>Prüfe, ob dein Abo noch läuft.</span></li><li><span>Geht der Login in einer anderen App? Dann <a href="../report-problem/">melde es uns</a>. Manche Anbieter sperren bestimmte Apps.</span></li></ol>
 </div></details>
-<details name="p"><summary>Nicht gefunden (404) oder Server nicht gefunden</summary><div>
+<details name="p" data-e="404 dns"><summary>Nicht gefunden (404) oder Server nicht gefunden</summary><div>
 <p>Die Adresse ist falsch oder veraltet.</p>
 <ol><li><span>Such nach Tippfehlern, Leerzeichen und einem fehlenden Port wie <em>:8080</em>.</span></li><li><span>Frag deinen Anbieter nach der aktuellen Adresse.</span></li></ol>
 </div></details>
-<details name="p"><summary>512 oder Verbindung abgelehnt</summary><div>
+<details name="p" data-e="512 refused"><summary>512 oder Verbindung abgelehnt</summary><div>
 <p>Der Server weist dich ab. Meist ist die Adresse alt oder gesperrt. Frag deinen Anbieter nach der aktuellen.</p>
 </div></details>
-<details name="p"><summary>Zeitüberschreitung, keine Verbindung oder 5xx</summary><div>
+<details name="p" data-e="timeout 5xx"><summary>Zeitüberschreitung, keine Verbindung oder 5xx</summary><div>
 <ol><li><span>Öffne eine andere App, zum Beispiel YouTube, und prüfe so dein Internet.</span></li><li><span>Starte Router und Fernseher neu.</span></li><li><span>Geht das Internet, hat der Anbieter ein Problem. Versuch es in einer Stunde wieder.</span></li></ol>
 </div></details>
-<details name="p"><summary>Zu groß für den Speicher dieses Geräts</summary><div>
+<details name="p" data-e="429 458 509"><summary>Der Anbieter begrenzt die Verbindungen (429, 458, 509)</summary><div>
+<ol><li><span>Beende IPVIO Stream und andere Player auf allen Geräten.</span></li><li><span>Warte eine Minute und lade die Playlist noch einmal.</span></li></ol>
+</div></details>
+<details name="p" data-e="tls"><summary>Das Zertifikat passt nicht, oder die sichere Verbindung ist fehlgeschlagen</summary><div>
+<p>Frag deinen Anbieter nach der aktuellen Adresse. Prüfe auch, ob Datum und Uhrzeit am Fernseher stimmen.</p>
+</div></details>
+<details name="p" data-e="memory"><summary>Zu groß für den Speicher dieses Geräts</summary><div>
 <p>Lade weniger Sprachen. Die App bietet dafür gleich <span class="ui">Sprachen wählen</span> an. Mehr unter <a href="../categories-languages/">Kategorien und Sprachen ausblenden</a>.</p>
 </div></details>
-<details name="p"><summary>Zu wenig freier Speicherplatz</summary><div>
+<details name="p" data-e="storage"><summary>Zu wenig freier Speicherplatz</summary><div>
 <p>Lösch unbenutzte Apps auf dem Fernseher und versuch es noch einmal.</p>
 </div></details>
-<details name="p"><summary>Das Portal hat keine Sender geliefert</summary><div>
+<details name="p" data-e="portal empty"><summary>Das Portal hat keine Sender geliefert</summary><div>
 <p>Prüfe die MAC-Adresse mit deinem Anbieter. Sie beginnt meist mit <em>00:1A:79</em>.</p>
 </div></details>
 <details name="p"><summary>Es lädt ewig</summary><div>

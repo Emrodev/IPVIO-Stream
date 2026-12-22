@@ -118,7 +118,9 @@ def body(a, arts, lang, root):
         elif s.startswith("? "):
             out.append(f'<div class="pick"><p class="q">{I(s[2:])}</p>'); group = True
         elif s.startswith("= "):
-            close(); out.append(f'<details name="p"><summary>{I(s[2:])}</summary><div>'); opt = True
+            close(); m = re.match(r"(.*?)(?: \{([a-z0-9 ]+)\})?$", s[2:])
+            code = f' data-e="{m[2]}"' if m[2] else ""
+            out.append(f'<details name="p"{code}><summary>{I(m[1])}</summary><div>'); opt = True
         elif re.match(r"\d+\. ", s) or s.startswith("- "):
             tag = "ul" if s[0] == "-" else "ol"; items = []
             while i < len(L) and re.match(r"\d+\. |- ", L[i]): items.append("<li><span>" + I(re.sub(r"^(\d+\.|-) ", "", L[i])) + "</span></li>"); i += 1
@@ -188,7 +190,6 @@ def lists(arts, h, lang, tag="h2"):
     return "".join(f'<section class="cat {c}"><{tag}>{t["cats"][c]}</{tag}><ul>' + "".join(f'<li><a href="{h}help/{a["slug"]}/">{e(a["title"])}</a></li>' for a in arts.values() if a["cat"] == c) + "</ul></section>" for c in CATS)
 
 def main():
-    for d in ("help", "de", "go", "img", "fonts"): shutil.rmtree(f"{OUT}/{d}", ignore_errors=True)
     shutil.copytree(f"{SRC}/static", OUT, dirs_exist_ok=True)
     urls, allarts = [], {l: load(l) for l in T}
     if set(allarts["en"]) != set(allarts["de"]): sys.exit("en.md and de.md have different pages")
@@ -217,14 +218,14 @@ def main():
 <aside><h2>{t["next"]}</h2><ul>{"".join(f'<li><a href="../{x["slug"]}/">{e(x["title"])}</a></li>' for x in rel)}</ul></aside>'''
             tpl = f'<script type="application/json" id="tpl">{json.dumps(t["tpl"], ensure_ascii=False)}</script>' if a["slug"] == "report-problem" else ""
             write(f'{pre}help/{a["slug"]}/index.html', page(lang, f'help/{a["slug"]}/', f'{a["title"]} · IPVIO Stream', a["sum"], m + tpl, r, css="art")); urls.append(f'{pre}help/{a["slug"]}/')
-        plain = lambda a: re.sub(r"[\[\]*|#{}]|\([a-z-]+\)|^[=?!] ", " ", " ".join(a["body"]))
+        plain = lambda a: re.sub(r"\{[a-z0-9 ]+\}|[\[\]*|#{}]|\([a-z-]+\)|^[=?!] ", " ", " ".join(a["body"]))
         write(f"{pre}search.json", json.dumps([dict(s=a["slug"], t=a["title"], d=a["sum"], k=a["kw"], b=re.sub(r"\s+", " ", plain(a))) for a in arts.values()], ensure_ascii=False))
-    # QR target: go/?t=<slug>&l=<lang>&v=<app version>&d=<device>
+    # QR target: go/?t=<slug>&e=<error code>&l=<lang>&v=<app version>&d=<device>
     slugs = json.dumps(sorted(allarts["en"]))
     write("go/index.html", f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>IPVIO Stream help</title><link rel="stylesheet" href="../style.css">
-<script>{{const p=new URLSearchParams(location.search),s={slugs},t=p.get("t"),l=(p.get("l")||navigator.language||"en").toLowerCase().startsWith("de")?"de/":"";
-try{{for(const k of["v","d"])if(p.get(k))sessionStorage.setItem("ipvio-"+k,p.get(k).slice(0,60))}}catch(e){{}}
-location.replace("../"+l+"help/"+(s.includes(t)?t+"/":""))}}</script></head><body><main><p><a href="../help/">Open the help</a> · <a href="../de/help/">Hilfe öffnen</a></p></main></body></html>
+<script>{{const p=new URLSearchParams(location.search),s={slugs},t=p.get("t"),e=p.get("e")||"",l=(p.get("l")||navigator.language||"en").toLowerCase().startsWith("de")?"de/":"";
+try{{for(const k of["v","d","e"])sessionStorage.setItem("ipvio-"+k,(p.get(k)||"").slice(0,60))}}catch(x){{}}
+location.replace("../"+l+"help/"+(s.includes(t)?t+"/"+(/^[a-z0-9]{{1,12}}$/.test(e)?"?e="+e:""):""))}}</script></head><body><main><p><a href="../help/">Open the help</a> · <a href="../de/help/">Hilfe öffnen</a></p></main></body></html>
 ''')
     t = T["en"]
     nf = page("en", "", t["missing"], t["desc"], f'<section class="ask top"><h1>{t["missing"]}</h1><p>{t["missp"]}</p>{search("en", "/IPVIO-Stream/")}<p><a href="/IPVIO-Stream/de/help/">Hilfe auf Deutsch</a></p></section>', "/IPVIO-Stream/", index=False)

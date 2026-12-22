@@ -40,8 +40,40 @@
 <p>Der Stream bricht ab. Weiter zu <a href="../buffering/">Das Bild ruckelt oder bleibt stehen</a>.</p>
 </div></details>
 </div>
-<h2>Du siehst eine Fehlermeldung?</h2>
-<p>Schlag sie nach unter <a href="../error-messages/">Was die Fehlermeldungen bedeuten</a>.</p>
+<h2>Welche Meldung zeigt der Fernseher?</h2>
+<div class="pick"><p class="q">Wähle deine Meldung</p>
+<details name="p" data-e="401 403"><summary>Zugang abgelehnt (401 oder 403)</summary><div>
+<ol><li><span>Prüfe dein Abo. Vielleicht ist es abgelaufen: <span class="ui">Einstellungen <i>›</i> Playlists</span> zeigt das Datum, wenn dein Anbieter es sendet.</span></li><li><span>Prüfe Benutzername und Passwort. Hast du neue Zugangsdaten bekommen? Dann ändere sie in der Playlist.</span></li><li><span>Schalte ein VPN zum Testen aus. Oder ein, falls dein Anbieter eines verlangt.</span></li></ol>
+</div></details>
+<details name="p" data-e="geo"><summary>Dieser Sender oder Titel verweigert den Zugriff (403)</summary><div>
+<p>Dein Zugang ist in Ordnung. Oft gibt es diesen Sender nur in einigen Ländern oder nur auf der Website des Senders. Probiere einen anderen. Geht der auch nicht, schau bei <em>Zugang abgelehnt</em>.</p>
+</div></details>
+<details name="p" data-e="404 410"><summary>Nicht mehr vorhanden (404 oder 410)</summary><div>
+<p>Dein Anbieter hat ihn entfernt oder verschoben. Wähle <span class="ui">Neu laden</span> unter <span class="ui">Einstellungen <i>›</i> Playlists</span> und versuche es noch einmal.</p>
+</div></details>
+<details name="p" data-e="429 458 509"><summary>Maximale Verbindungen erreicht (429, 458, 509)</summary><div>
+<ol><li><span>Beende IPVIO Stream und andere Player auf allen Geräten.</span></li><li><span>Warte eine Minute und versuche es noch einmal.</span></li><li><span>Passiert das oft? Schalte <span class="ui">Live-Vorschau auf der Startseite</span> unter <span class="ui">Einstellungen <i>›</i> Player <i>›</i> Netzwerk und Bildrate</span> aus. Sie braucht eine zweite Verbindung.</span></li></ol>
+</div></details>
+<details name="p" data-e="512"><summary>Der Server lehnt die Verbindung ab (512)</summary><div>
+<p>Meist ist die Server-Adresse alt oder gesperrt. Frag deinen Anbieter nach der aktuellen Adresse.</p>
+</div></details>
+<details name="p" data-e="5xx"><summary>Der Anbieter hat ein Problem (500 bis 599)</summary><div>
+<p>Hier hilft nur warten. Versuche es später noch einmal oder wähle einen anderen Sender.</p>
+</div></details>
+<details name="p" data-e="timeout"><summary>Keine Verbindung zum Anbieter</summary><div>
+<ol><li><span>Öffne eine andere App, zum Beispiel YouTube, und prüfe dein Internet.</span></li><li><span>Starte Router und Fernseher neu.</span></li><li><span>Das Internet geht? Dann ist der Server des Anbieters gestört. Versuche es später noch einmal.</span></li></ol>
+</div></details>
+<details name="p" data-e="tls"><summary>Das Zertifikat passt nicht</summary><div>
+<p>Frag deinen Anbieter nach der aktuellen Adresse. Prüfe auch, ob Datum und Uhrzeit am Fernseher stimmen.</p>
+</div></details>
+<details name="p" data-e="format"><summary>Das Gerät kann das Format nicht abspielen, oder der Stream ist fehlerhaft</summary><div>
+<ol><li><span>Halte <b>OK</b> auf dem Sender oder Titel und wähle eine niedrigere <span class="ui">Qualität</span>, zum Beispiel HD statt 4K.</span></li><li><span>Hast du die <em>Tunneling-Wiedergabe</em> eingeschaltet? Schalte sie wieder aus.</span></li><li><span>Probiere einen anderen Sender. Geht nur dieser nicht, ist der Stream beim Anbieter kaputt.</span></li></ol>
+</div></details>
+<details name="p" data-e="portal"><summary>Das Portal hat keine Abspiel-Adresse geliefert</summary><div>
+<p>Warte ein paar Minuten und versuche es noch einmal. Bleibt es so, frag deinen Anbieter, ob deine MAC-Adresse noch aktiv ist.</p>
+</div></details>
+</div>
+<p class="note">Deine Meldung ist nicht dabei? Schau unter <a href="../error-messages/">Was die Fehlermeldungen bedeuten</a>.</p>
 <div class="solved" data-solved><p>Hat das geholfen?</p><button type="button" data-a="y">Ja</button><button type="button" data-a="n">Nein</button><p data-r="y" hidden>Super, viel Spaß beim Schauen.</p><p data-r="n" hidden>Dann schauen wir uns das gemeinsam an. <a href="../report-problem/?t=channel-not-playing">Problem melden</a></p></div></article>
 <aside><h2>Mehr dazu</h2><ul><li><a href="../error-messages/">Was die Fehlermeldungen bedeuten</a></li><li><a href="../buffering/">Das Bild ruckelt oder bleibt stehen</a></li><li><a href="../no-sound/">Kein Ton oder zu leise</a></li><li><a href="../guide-empty/">Der TV-Guide ist leer oder falsch</a></li></ul></aside>
 </main>

@@ -21,6 +21,14 @@ for (const box of $$("[data-remote]")) {
   show();
 }
 
+// A QR code of the app names the error (?e=403): open the matching answer
+const code = new URLSearchParams(location.search).get("e") || "";
+if (/^[a-z0-9]{1,12}$/.test(code)) {
+  const all = $$("details[data-e]"), has = c => all.find(x => x.dataset.e.split(" ").includes(c));
+  const d = has(code) || (/^5\d\d$/.test(code) ? has("5xx") : null);
+  if (d) { d.open = true; d.classList.add("hit"); d.scrollIntoView({ block: "center" }); $("summary", d).focus({ preventScroll: true }); }
+}
+
 // Search
 const q = $("#q");
 if (q) {
@@ -72,7 +80,7 @@ if (solved) solved.addEventListener("click", ev => {
 const tpl = $("#tpl");
 if (tpl) {
   const text = JSON.parse(tpl.textContent).replace("{d}", get("d")).replace("{v}", get("v"));
-  const about = (new URLSearchParams(location.search).get("t") || "").replace(/[^a-z-]/g, "").replace(/-/g, " ");
+  const about = (new URLSearchParams(location.search).get("t") || "").replace(/[^a-z-]/g, "").replace(/-/g, " ") + (/^[a-z0-9]{1,12}$/.test(get("e")) ? " (" + get("e") + ")" : "");
   for (const a of $$("[data-report]")) {
     const p = new URLSearchParams(a.dataset.report === "reddit" ? { title: about, text } : { title: about, body: text });
     a.href += "?" + p;

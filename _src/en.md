@@ -283,26 +283,31 @@ The app only sees its own folder *IPVIO Stream Sync* in your Drive.
 The message on the TV already tells you a lot.
 ## What does the TV show?
 ? Choose your message
-= Access denied (401 or 403)
+= Access denied (401 or 403) {401 403}
 The server does not accept your login.
 1. Check user name and password letter by letter. Capital letters matter.
 2. Check whether your subscription is still active.
 3. Does the login work in another app? Then [report it to us](report-problem). Some providers block certain apps.
-= Not found (404) or server not found
+= Not found (404) or server not found {404 dns}
 The address is wrong or out of date.
 1. Look for typing mistakes, spaces and a missing port such as *:8080*.
 2. Ask your provider for the current address.
-= 512 or connection refused
+= 512 or connection refused {512 refused}
 The server is refusing you. Usually the address is old or blocked. Ask your provider for the current address.
-= Timeout, no connection, or 5xx
+= Timeout, no connection, or 5xx {timeout 5xx}
 1. Open another app, for example YouTube, to check your internet.
 2. Restart your router and TV.
 3. If the internet works, the provider has a problem. Try again in an hour.
-= Too large for the memory of this device
+= The provider limits the connections (429, 458, 509) {429 458 509}
+1. Stop IPVIO Stream and other players on all your devices.
+2. Wait one minute and load the playlist again.
+= The certificate does not match, or the secure connection failed {tls}
+Ask your provider for the current address. Also check that date and time on the TV are correct.
+= Too large for the memory of this device {memory}
 Load fewer languages. The app offers this directly with *Choose languages*. More in [Hide categories and languages](categories-languages).
-= Not enough free storage
+= Not enough free storage {storage}
 Delete unused apps on the TV and try again.
-= The portal returned no channels
+= The portal returned no channels {portal empty}
 Check the MAC address with your provider. It usually starts with *00:1A:79*.
 = It loads forever
 Large playlists can take several minutes the first time. If nothing moves for a long time, cancel, and choose only your languages and categories.
@@ -330,8 +335,37 @@ Often all connections are in use. Switch off [[Live preview on the home screen]]
 Your device may not support this video format. Try a lower [[Quality]]. If you switched on *Tunneled playback*, switch it off again.
 = It keeps saying "Connection lost, retrying"
 The stream breaks off. Go to [The picture stutters or stops](buffering).
-## You see an error message?
-Look it up in [What the error messages mean](error-messages).
+## Which message does the TV show?
+? Choose your message
+= Access denied (401 or 403) {401 403}
+1. Check your subscription. It may have expired: [[Settings > Playlists]] shows the date if your provider sends it.
+2. Check user name and password. Has your provider given you new ones? Then change them in the playlist.
+3. Switch a VPN off to test, or on if your provider needs one.
+= This channel or title refuses access (403) {geo}
+Your login is fine. This one is often available only in some countries or only on the broadcaster's website. Try another channel. If it fails too, look at *Access denied*.
+= No longer exists (404 or 410) {404 410}
+Your provider removed it or moved it. Choose [[Reload]] under [[Settings > Playlists]] and try again.
+= Maximum connections reached (429, 458, 509) {429 458 509}
+1. Stop IPVIO Stream and other players on all your devices.
+2. Wait one minute and try again.
+3. Does it happen often? Switch off [[Live preview on the home screen]] under [[Settings > Player > Network and frame rate]]. It uses a second connection.
+= The server refuses the connection (512) {512}
+The server address is usually old or blocked. Ask your provider for the current address.
+= The provider has a problem (500 to 599) {5xx}
+You can only wait here. Try again later, or choose another channel.
+= No connection to the provider {timeout}
+1. Open another app, for example YouTube, to check your internet.
+2. Restart your router and TV.
+3. Does the internet work? Then the provider's server is down. Try again later.
+= The certificate does not match {tls}
+Ask your provider for the current address. Also check that date and time on the TV are correct.
+= This device cannot play the format, or the stream is faulty {format}
+1. Hold **OK** on the channel or title and choose a lower [[Quality]], for example HD instead of 4K.
+2. If you switched on *Tunneled playback*, switch it off again.
+3. Try another channel. If only this one fails, the stream is broken at the provider.
+= The portal returned no playback address {portal}
+Wait a few minutes and try again. If it stays, ask your provider whether your MAC address is still active.
+! Your message is not here? See [What the error messages mean](error-messages).
 
 === error-messages | fix | error,code,401,403,404,410,429,458,509,512,500,503,certificate,format,faulty
 # What the error messages mean
