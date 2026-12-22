@@ -1,7 +1,6 @@
 package com.ipvio.stream
 
 import android.view.KeyEvent
-import androidx.compose.runtime.LaunchedEffect
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -13,7 +12,7 @@ abstract class SetupShotBase : PartShotBase() {
     protected val names = listOf("DE | Kino", "DE | Sport", "DE | Doku", "AT | Lokal", "CH: Regional", "TR | Filmler", "TR | Diziler", "EN | Movies", "UK | News", "FR | Cinéma", "PL | Sport", "EU | Sport", "AR | Aflam", "IT | Cinema", "4K Filme", "Neuheiten", "Kinder")
     protected val ask = PlaylistStore.ContentAsk(names.map { ContentChoiceLogic.Category(it, Kind.LIVE, 0, LangTagLogic.detect(it) ?: LangTagLogic.UNKNOWN) }, "de")
     /** An unused key as a pause: the cursor needs some test time after a change of the page. */
-    protected val wait = List(8) { KeyEvent.KEYCODE_F12 }
+    protected val wait = List(4) { KeyEvent.KEYCODE_F12 }
     protected fun err(m: String?) { PlaylistStore.error = m }
     protected fun demo(url: String) {
         val c = org.robolectric.RuntimeEnvironment.getApplication()
@@ -30,8 +29,9 @@ class SetupTvTest : SetupShotBase() {
         Part("card") { androidx.compose.runtime.CompositionLocalProvider(LocalKeyLook provides true) { androidx.compose.foundation.layout.Row(androidx.compose.ui.Modifier.setupPage(), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(androidx.compose.ui.unit.Dp(36f))) {
             androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.weight(1.3f), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(androidx.compose.ui.unit.Dp(12f))) { AddWaysButtons(false, rememberStartFocus(), {}, {}, {}, {}, {}) }
             PhoneCard(androidx.compose.ui.Modifier.weight(0.85f), "http://192.0.2.15:8899", "1234") } } },
-        Part("form", listOf(OK) + wait + listOf(R) + wait + listOf(OK) + wait + listOf(D)) { err(null); AddPlaylistScreen {} },
-        Part("fail", listOf(OK) + wait + wait + wait) { AddPlaylistScreen {}; LaunchedEffect(Unit) { kotlinx.coroutines.delay(6000); err("Zugang abgelehnt (403). Benutzername, Passwort oder Abo prüfen.") } })
+        Part("form", listOf(OK) + wait + listOf(R, OK, D)) { err(null); AddPlaylistScreen {} },
+        Part("fail", listOf(OK) + wait + listOf(R, OK, D, D, D, D, D, OK) + wait) { err(null); AddPlaylistScreen {} },
+        Part("edit", listOf(OK) + wait + listOf(D, D, D, D, OK) + wait + listOf(OK)) { err(null); AddPlaylistScreen {} })
 }
 
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w960dp-h540dp-land-television-xhdpi")
@@ -39,7 +39,7 @@ class SetupTv2Test : SetupShotBase() {
     @Test fun shot() = parts(false,
         Part("land0") { err(null); ContentPicker(ask) },
         Part("land1", listOf(D, D, D, R)) { ContentPicker(ask) },
-        Part("cats", listOf(R, OK, D, D, D, D)) { ContentPicker(ask) },
+        Part("cats", listOf(R, OK) + wait + listOf(D, D, D, D)) { ContentPicker(ask) },
         Part("steps") { loading(-1, 18_400_000); set(PlaylistStore, "phase", "Filme werden geladen …"); PlaylistLoadingOverlay() },
         Part("done") { set(PlaylistStore, "loading", false); demo("http://server.example.invalid/liste.m3u"); KeyLookScope { androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(androidx.compose.ui.unit.Dp(12f))) { ImportResult(true, rememberStartFocus(), {}, {}) } } },
         Part("disc") { DiscoverSetupStep {} })

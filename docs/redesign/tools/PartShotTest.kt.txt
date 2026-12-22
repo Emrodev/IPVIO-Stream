@@ -88,6 +88,7 @@ abstract class PartShotBase {
                 val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }
                 for (e in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) KeyEvent(e, k).let { if (dialog != null) dialog.dispatchKeyEvent(it) else a.dispatchKeyEvent(it) }
                 pump(5)
+                captureScreenRoboImage("build/shots/${p.name}.png")   // the layout is only computed while drawing: without a picture the next key meets the old page
             }
             captureScreenRoboImage("build/shots/${p.name}.png")
         }

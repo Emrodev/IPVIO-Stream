@@ -96,7 +96,7 @@ Wird ein Paket nicht ganz fertig: Der Branch muss trotzdem bauen und die Tests b
 ### 7a Suche, TV-Guide, Dialoge, Laden, PIN, kleine Seiten (erledigt, T-391)
 Siehe `STATUS.md`, Abschnitt T-391.
 
-### 7b Ersteinrichtung und Playlist-Import
+### 7b Ersteinrichtung und Playlist-Import (erledigt, T-392)
 `AddPlaylistScreen.kt`, `AddPlaylistRestoreUi.kt`, `ListImportUi.kt`, `ContentChoiceScreen.kt`, `LangPicker` in `LoadingOverlay.kt`, `DiscoverSetupStep`, der leise Einstieg in den Einfachen Modus. `FUNCTIONAL_PROPOSALS.md` Abschnitt 4; Parser und Quellen bleiben unberührt.
 
 ### 8 Player-Leiste

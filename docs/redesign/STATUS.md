@@ -7,7 +7,7 @@ Diese Datei zuerst lesen und hier weitermachen. Auftrag und Regeln stehen in `BR
 - **Runde 1:** `elements.html`, 29 Elemente. Hochgeladen (nur für den Nutzer): https://claude.ai/artifact/29aPzFRPGR44XqfVi4BCQD, Datenbank `picks/current`
 - **Runde 2:** `elements-2.html`, nur die sechs Punkte mit Notiz (5, 7, 8, 15, 23, 27), Karten ab .6. Hochgeladen: https://claude.ai/artifact/UMVCixjAU7ekY2AirEqbGM, Datenbank `picks/runde2` (`notes.rest` = Einwände zur Verteilung der übrigen Favoriten)
 - **Runde 3:** `elements-3.html`, Auswahl auf Seriendetail, Startseite und Live TV. Hochgeladen: https://claude.ai/artifact/M2T6LjbgHdxn2Ew5wvTMAV, Datenbank `picks/runde3` (`foc` 6/7/8/1 = 1.6 Farbrahmen, 1.7 Satte Farbe, 1.8 Weißer Ring, 1.1 Heute; `btn` 10/11 = 5.10 Zwei Stärken, 5.11 Alle gleich; `notes`)
-- **Nächstes Paket:** 7, Suche, TV-Guide, Dialoge, Laden, Ersteinrichtung, Playlist-Import (siehe Nachtauftrag). Zum Schluss fällt der Schalter `LocalKeyLook` weg.
+- **Nächstes Paket:** 8, Player-Leiste (siehe Nachtauftrag). Zum Schluss fällt der Schalter `LocalKeyLook` weg.
 
 ## Nachtauftrag (21.12.2026, abends)
 
@@ -26,7 +26,7 @@ Pakete, nach jedem: Tests, Bilder, Doku, Commit, Push, hier abhaken:
 - [x] 5 Einfacher Modus (mit T-384, T-389): drei Bereiche, sichtbarer Ausgang, eigene Serienseite, einfacher Player, Einstellungen im Studio. 3192 Tests ohne Fehler (2 übersprungen), Build ohne Fehler, Registerprüfung wie vorher (3 alte Marker), nicht am Gerät geprüft
 - [x] 6 Sports Hub (T-390): vier Bereiche statt acht Reiter, ein Filter, eine Spielzeile mit Sendername, klare Zustände. 3192 Tests ohne Fehler (2 übersprungen), Build ohne Fehler, Registerprüfung wie vorher (3 alte Marker), nicht am Gerät geprüft
 - [x] 7a Suche, TV-Guide, Dialoge, Laden, PIN, Downloads und kleine Seiten (T-391): Tests und Build ohne Fehler (Zahlen im Abschnitt unten), Registerprüfung wie vorher (3 alte Marker), nicht am Gerät geprüft
-- [ ] 7b Ersteinrichtung und Playlist-Import
+- [x] 7b Ersteinrichtung und Playlist-Import (T-392): ohne Eingriff in Parser, Quellen und Speicherung; was dafür offen bleibt, steht im Abschnitt unten. 3237 Tests ohne Fehler (2 übersprungen), Build ohne Fehler, Registerprüfung wie vorher (3 alte Marker), nicht am Gerät geprüft
 - [ ] 8 Player-Leiste
 - [ ] 8b Handy und Tablet im neuen Look
 - [ ] 9 Gesamtprüfung und Testliste für den Nutzer
@@ -149,6 +149,20 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 - Nicht gezeichnet: Ergebnisse von Discover, gefüllte Downloads, Update-Fenster, Qualität und Folgen wählen, lange Sprachen, Tablet. Wie flüssig der TV-Guide beim Blättern ist, kann nur das Gerät zeigen; pro Feld wird jetzt weniger gezeichnet als vorher.
 - Bildwerkzeug: `PartShotTest.kt.txt` zeichnet einzelne Fenster und Seitenteile nacheinander in einem Lauf, auch gespiegelt und auf dem Handy.
 
+## Ersteinrichtung und Import (T-392)
+
+- Aufgabe mit Critique, Entscheidungen und Audit: `docs/tasks/T-392-first-setup-import.md`. Register B-454 bis B-456.
+- Prüfungen: 3237 Tests ohne Fehler (2 übersprungen), `assembleDebug` ohne Fehler, `ui-check` und `untranslated-check` ohne neue Funde (11 Teilstücke von Fehlertexten in der Ausnahmeliste), `behaviour-check` nur die 3 alten Marker.
+- Neu für den Nutzer: „Mit dem Handy eintragen" steht am TV zuerst. Filme, Serien und Live TV lassen sich gleich im Formular abwählen. Nach einem Fehler steht da, was zu tun ist, samt Knopf. Nach dem Laden kommt eine Seite mit den Zahlen. Gefragt wird nach Ländern statt nach Sprachen.
+- Entschieden: Der leise Einstieg in den Einfachen Modus steht auf der Ergebnisseite nach der allerersten Playlist, nicht auf dem Startbild, weil der Modus ohne Sender nichts zeigen kann. Er öffnet Einstellungen mit Vorschau und schaltet nichts ein; die Discover-Frage bleibt dann weg.
+- Entschieden: Gespeichert wird weiter nur die Liste der abgewählten Kategorien. Wo ein Name nur eine Sprache verrät, steht die Sprache statt eines Landes.
+- **Bewusst offen, nicht nachts gebaut** (Eingriff in Quellen oder Speicherung, Gründe in der Aufgabendatei): abgewählte Arten gar nicht erst herunterladen; eine fehlende Art einzeln nachladen; Länder als gespeicherte Regel für spätere Aktualisierungen (heute kommt eine neue Kategorie eines abgewählten Landes herein); Auswahl in Sicherung und Übertragung; `tvg-country` und Kürzel in Sendernamen; Länder auf der Handy-Seite der Auswahl. Empfehlung: einzeln, mit echter Playlist zum Testen, das getrennte Laden zuerst.
+- Beim Lesen gefunden und behoben: Nach einem gescheiterten Laden waren die Schalter für Filme und Serien zurückgesetzt, und ein wieder eingeschalteter Inhalt blieb trotzdem aus.
+- Fertige Teile: `setupPage`, `aboveKeyboard` (für Paket 8b: jede Seite mit Eingabefeldern auf dem Handy), `WayRow`, `ProblemBox`, `CheckTile`. `ModeTab` und `EyeToggle` sind im Key-Look, die Bearbeitung einer Playlist nutzt das Auge mit.
+- Noch altes Aussehen nach 7b: nur die Player-Dateien (8) und die Seiten, die über `KeyLookScope` nur am TV neu sind (8b).
+- Nicht gezeichnet: Tablet, Hochformat, offene Tastatur (nur am Gerät prüfbar), großes QR-Bild, Google-Drive-Anmeldung, Auswahl am Handy, Sprachfrage bei sehr großen Listen, lange Sprachen.
+- Bildwerkzeug: `SetupShotTest.kt.txt`. `PartShotTest` zeichnet jetzt nach jeder Taste, weil das Layout dort erst beim Zeichnen entsteht; damit gehen nach einem Seitenwechsel keine Tasten mehr verloren.
+
 ## Impeccable-Checkliste
 
 | Phase | Befehl | Stand |
@@ -168,6 +182,7 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 | 5 | Paket 5: `critique` vorher (17/40), `audit` (17/20), `clarify`, `polish` | erledigt 22.12., Befunde in `docs/tasks/T-389-boomer-mode.md` |
 | 5 | Paket 6: `critique` vorher (18/40), `audit` (17/20), `clarify`, `polish` | erledigt 22.12., Befunde in `docs/tasks/T-390-sports-hub.md` |
 | 5 | Paket 7a: `critique` vorher (20/40), `audit` (17/20), `harden`, `polish` | erledigt 22.12., Befunde in `docs/tasks/T-391-search-guide-windows.md` |
+| 5 | Paket 7b: `critique` vorher (18/40), `audit` (17/20), `onboard`, `clarify`, `polish` | erledigt 22.12., Befunde in `docs/tasks/T-392-first-setup-import.md` |
 | 6 | `audit`, `optimize` (ganze App), `critique` | offen |
 | alle | `overdrive` | verboten |
 
