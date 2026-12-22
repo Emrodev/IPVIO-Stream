@@ -26,16 +26,18 @@ Es gelten die Grundregeln und der „Ablauf je Aufgabe" aus `FEEDBACK-1.md`. Wo 
 - [ ] Geht man weiter zurück bis zur Seite „Los geht's", stürzt die App ab. (T-470: hier nicht nachstellbar, ohne Absturz durchgespielt. Mögliche Ursache abgesichert, Diagnose ergänzt. Am Gerät prüfen; bei erneutem Absturz „Letzter Absturz" in der Diagnose ablesen.)
 
 ## G2 Filmplayer
-- [ ] Hauptknöpfe (Zurück, Spulen, Pause, Weiter) genau in die Mitte, die Einstellungsknöpfe rechtsbündig.
-- [ ] Knöpfe viel zu groß: etwa 30 bis 40 % kleiner.
+- [x] Hauptknöpfe (Zurück, Spulen, Pause, Weiter) genau in die Mitte, die Einstellungsknöpfe rechtsbündig.
+- [x] Knöpfe viel zu groß: etwa 30 bis 40 % kleiner.
+
+(G2: T-471, gebaut und im Bild geprüft, nicht am Gerät. Auf schmalen Handys, und bei Archivsendungen auch auf breiteren, stehen die rechten Knöpfe in einer eigenen Zeile darunter.)
 
 ## G3 Live TV und TV-Guide
 - [ ] Rechts unter der Vorschau stehen die beiden Karten der nächsten Sendungen nebeneinander. Neu: untereinander, über die ganze Breite, dadurch mehr kommende Sendungen.
 - [ ] Scrollen in Live TV und TV-Guide ist nicht ganz flüssig. Unnötige Arbeit beim Scrollen suchen und beheben.
 
 ## G4 Sports Hub, Reiter Sender
-- [ ] Dasselbe Spiel steht unter den kommenden Sendungen siebenmal, einmal je Sender. Neu: jedes Spiel einmal mit Anzahl der Sender, OK zeigt die Sender zur Auswahl.
-- [ ] Im Reiter Sender nach einem Spiel suchen können und dessen Sender bekommen.
+- [x] Dasselbe Spiel steht unter den kommenden Sendungen siebenmal, einmal je Sender. Neu: jedes Spiel einmal mit Anzahl der Sender, OK zeigt die Sender zur Auswahl.
+- [x] Im Reiter Sender nach einem Spiel suchen können und dessen Sender bekommen.
 
 ## G5 Filter, Kinoansicht, Detailseiten
 - [ ] Filter Bewertung: kein eigenes Fenster, wieder die Auswahlliste wie vor F4. Das Jahresfenster bleibt.
@@ -50,10 +52,12 @@ Es gelten die Grundregeln und der „Ablauf je Aufgabe" aus `FEEDBACK-1.md`. Wo 
 - [ ] Suche in den Einstellungen: Mit Zurück oder einer X-Taste kommt man wieder zur normalen Übersicht, ohne den Text zu löschen oder die Seite zu wechseln.
 
 ## G7 Seitenleiste, Suche, Playlist mit dem Handy
-- [ ] Seitenleiste: Die Einträge sind nach oben gerutscht. Senkrecht zentrieren.
-- [ ] Downloads im Menü ab Werk an.
-- [ ] Suche: Nach X (Text löschen) springt der Cursor in die Seitenleiste. Er soll auf X stehen bleiben.
-- [ ] „Playlist mit dem Handy bearbeiten" zeigt keinen QR-Code.
+- [x] Seitenleiste: Die Einträge sind nach oben gerutscht. Senkrecht zentrieren.
+- [x] Downloads im Menü ab Werk an.
+- [x] Suche: Nach X (Text löschen) springt der Cursor in die Seitenleiste. Er soll auf X stehen bleiben.
+- [x] „Playlist mit dem Handy bearbeiten" zeigt keinen QR-Code.
+
+(G7: gebaut und im Bild geprüft, nicht am Gerät. T-476.)
 
 ## Kein Fehler der App
 - Google Drive fehlt in der Sicherung nur in der Testversion der Cloud: Dort gibt es keine Google-Zugangsdaten (`secrets.properties`). Im Bau des Nutzers ist der Reiter da.

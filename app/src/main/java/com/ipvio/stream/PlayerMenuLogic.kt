@@ -95,6 +95,18 @@ object PlayerMenuLogic {
 /** T-393: small decisions about the bar of the player (pure logic). */
 object PlayerBarLogic {
     /**
+     * T-471: true when the right group of the film bar fits beside the centred transport group with at least [gap] between
+     * them. All values in the same unit; [width] is the room of the whole line.
+     */
+    fun sideFits(width: Int, mainW: Int, sideW: Int, gap: Int): Boolean = (width - mainW) / 2 >= sideW + gap
+
+    /**
+     * T-471: how much the content of a small key is scaled: with the key ([size] of [full]), a tenth more so the icons stay
+     * readable from the sofa, never above its own size.
+     */
+    fun contentScale(size: Float, full: Float): Float = (size / full * 1.1f).coerceAtMost(1f)
+
+    /**
      * Left edge of the name below a button: centred under it, but never closer than [margin] to an edge of the screen. All values in pixels,
      * [buttonX] and the result count from the left edge of the screen.
      */

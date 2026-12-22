@@ -476,7 +476,7 @@ fun Field(
                 }
         )
         if (leading != null) Box(Modifier.align(Alignment.CenterStart)) { leading() }
-        if (value.isEmpty()) Text(hint, color = Muted, fontSize = size, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = if (leading != null) LEADING_SPACE else 0.dp))
+        if (value.isEmpty()) Text(hint, color = Muted, fontSize = size, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = if (leading != null) LEADING_SPACE else 0.dp, end = if (trailing != null) 48.dp else 0.dp))
         if (trailing != null) Box(Modifier.align(Alignment.CenterEnd)) { trailing() }
     }
 }
