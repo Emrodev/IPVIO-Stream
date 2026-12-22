@@ -78,6 +78,11 @@ fun DiscoverSetupStep(onDone: (I.Answer) -> Unit) {
             .padding(horizontal = DS.PageX, vertical = DS.PageY),
         contentAlignment = Alignment.Center
     ) {
-        DiscoverIntro(Modifier.focusRequester(first), answer)
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(dpx(28))) {
+            DiscoverIntro(Modifier.focusRequester(first), answer)
+            // T-276j (decision D5): the step exists only with a TMDB key; a hint, nothing to press or to switch on here
+            Text(SmartCatTexts.SETUP_HINT, color = Tok.TextLow, fontSize = spx(17), lineHeight = spx(24), textAlign = TextAlign.Center,
+                modifier = Modifier.widthIn(max = dpx(900)))
+        }
     }
 }

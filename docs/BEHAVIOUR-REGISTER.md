@@ -3994,6 +3994,13 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Test steps (**not device tested**): 1. Switches off: Movies, Series, search and Home as before. 2. "Show anime only in the Anime hub" on: an anime is missing from Movies, "All movies", search and the Home rows, and is in the Anime hub. 3. Start it from the hub, leave: it is in "Continue watching". 4. The same for the Kids switch. 5. Switch off: everything is back without a restart. 6. Large playlist (database mode): repeat 2 with "All movies" and search.
 - Status: **not device tested**. JVM `HubHideSettingsTest` (when a rule applies); the filtering itself needs a device.
 
+### B-457 Line about the smart categories in the setup (T-276j)
+
+- Expected: the Discover setup step of a new install (shown only with a working TMDB key) has one more line that names the smart categories, the Anime and Kids hub and where to switch them on. Nothing to press; focus and answers are as before.
+- Marker: `Text(SmartCatTexts.SETUP_HINT` in `app/src/main/java/com/ipvio/stream/DiscoverIntro.kt`
+- Test steps (**not device tested**): 1. Fresh install with a TMDB key, add the first playlist: the step shows the line under the three buttons, nothing is cut off. 2. The focus starts on the first button, Down does not move to the line. 3. Without a key there is no step.
+- Status: **not device tested**.
+
 ### B-444 Slow title index of a Stalker portal; search finds every title without the portal (T-385)
 
 - Expected: on a Stalker list the app reads every further page of each movie and series category in the background, one request per second, and keeps the titles compressed on the device. It waits while something plays or a portal search runs, and after a "429" or no answer. Settings > Playlists shows under the active playlist "Title index: n/total pages · time left" with a bar ("Title index paused" while it waits), then "Title index: N titles, complete". After a restart it goes on where it stopped. Search finds indexed titles at once; with a complete index it sends no portal request. After each list load the title count of each finished category is compared with the index: no request when it fits, a read from page 1 until a known title when it grew, and a new read of only that category when it shrank by more than a page (at most every 2 weeks). Without a list load, page 1 of each category is asked once a week.

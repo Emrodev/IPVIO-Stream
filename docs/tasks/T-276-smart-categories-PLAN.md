@@ -238,7 +238,7 @@ The playlist database, the TMDB cache format, the player, playlist sources and E
 | T-276g (done in code) | **Kids hub** with age setting | f | **yes** |
 | T-276h (done in code) | Marks on the title page, backup of the marks | d | yes |
 | T-276i (done in code) | Hide hub titles from Movies, Series, search and Home (switch per hub, off by default) | f, g | yes |
-| T-276j | Measurement on a large playlist, setup row | all | partly |
+| T-276j (setup line done; device measurement open) | Measurement on a large playlist, setup row | all | partly |
 
 Each subtask: own branch from `dev`, own pull request, register and TESTING entries, CHANGELOG, device test steps.
 T-276c waits for PR #468, which changes the same places in `Classifier.run` and `Meta.kt`.
@@ -325,4 +325,10 @@ free number when a subtask starts.
   is hidden while the hub is off. Known gaps: previews and counts of provider categories in very large playlists can still
   include the titles; TV home screen recommendations, Discover and Boomer Mode are not filtered. Right after the start the
   titles can show for a moment until the rule is built.
+- T-276j: setup line (a hint, not a switch, D5) in the Discover setup step. Measurement of the pure logic only, 100,000 synthetic
+  titles on the build machine's JVM (best of 5): 56 lists of 500 ids matched 11 ms, one local list 5 ms, anime rule 2 ms, kids rule
+  3 ms, order of the age requests 8 ms, 5,000 marks read 2 ms. A TV is many times slower, and the database reads, `MetaRepo`
+  lookups and Compose are not included. Requests: at most 2,950 for all lists, plus one per title with the genre Kids, Family or
+  Animation for the Kids hub (at 150 to 400 ms pause plus the request, 10,000 titles take about an hour or more; estimate).
+  **Open:** measurement on a device with a large playlist.
 
