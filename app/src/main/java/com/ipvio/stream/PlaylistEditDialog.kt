@@ -1,13 +1,14 @@
 package com.ipvio.stream
 
 import android.content.Context
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -86,7 +87,7 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
             Text(PlaylistStore.hostOf(url), color = Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             // Scroll without the app-wide soft scrolling: with it the list trailed slowly behind the focus (same fix as the add screen)
             CompositionLocalProvider(LocalBringIntoViewSpec provides InstantSpec) {
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {   // room for the focus ring of the first field
                 Field(name, { name = it }, "Name der Playlist", inner = Modifier.focusRequester(first))
                 if (stalker == null && acct != null) {
                     Field(xHost, { xHost = it; addressErr = null }, "Server (z. B. http://server.tld:8080)")
