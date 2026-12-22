@@ -131,6 +131,24 @@ object ThemeMath {
         return if (contrast(high, bg) > cf) high else fill
     }
 
+    /** T-396: smallest contrast of an accent surface (main button, checked box) against the page. Every built-in colour theme reaches it on every background. */
+    const val FILL_MIN = 1.75
+
+    /**
+     * T-396: colour 1 as a surface on [bg]. A freely chosen colour can be almost as dark as the page, then the main button was darker than the buttons next
+     * to it. Such a colour is lifted in its own hue (first brighter, then paler) until it stands out; every other colour is returned unchanged.
+     */
+    fun visibleFillRgb(fill: Int, bg: Int): Int {
+        if (contrast(fill, bg) >= FILL_MIN) return fill
+        val (h, s0, v0) = rgbToHsv(fill)
+        var s = s0
+        var v = v0
+        while (v < 1f && contrast(hsv(h, s, v), bg) < FILL_LIFT) v = (v + 0.01f).coerceAtMost(1f)
+        while (s > 0f && contrast(hsv(h, s, v), bg) < FILL_LIFT) s = (s - 0.01f).coerceAtLeast(0f)
+        return hsv(h, s, v)
+    }
+    private const val FILL_LIFT = 2.2
+
     /**
      * Text color on an accent surface: white as long as it is well readable (contrast >= 4), otherwise the better readable
      * of white and dark navy. So even very light colors like #39FF13 remain usable as a surface.

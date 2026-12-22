@@ -133,18 +133,18 @@ object Look {
     val bg: Color get() = trial?.bg ?: c(BGS[bgIdx.coerceIn(0, BGS.lastIndex)].bg)
     val surf: Color get() = trial?.surf ?: c(BGS[bgIdx.coerceIn(0, BGS.lastIndex)].surf)
     val surf2: Color get() = trial?.surf2 ?: c(BGS[bgIdx.coerceIn(0, BGS.lastIndex)].surf2)
-    val accent1: Color get() = trial?.fill ?: c(fillRgb())
+    val accent1: Color get() = trial?.fill ?: c(ThemeMath.visibleFillRgb(fillRgb(), bgRgb()))
     val accent2: Color get() = trial?.high ?: c(highRgb())
     /** T-215: accent marks on the page (icons, lines, stripes, selected borders): colour 1, or colour 2 where colour 1 is too dark. */
     val accentMark: Color get() = trial?.let { c(ThemeMath.markRgb(rgb(it.fill), rgb(it.high), rgb(it.bg))) } ?: c(ThemeMath.markRgb(fillRgb(), highRgb(), bgRgb()))
     /** Text on color-1 surfaces (white or navy, whichever is readable). */
-    val onAccent: Color get() = trial?.onFill ?: c(ThemeMath.onAccent(fillRgb()))
+    val onAccent: Color get() = trial?.onFill ?: c(ThemeMath.onAccent(ThemeMath.visibleFillRgb(fillRgb(), bgRgb())))
     private fun rgb(col: Color): Int = col.toArgb() and 0xFFFFFF
 
     /** Colors of a design (even one only chosen tentatively) – for the preview in the settings, changes nothing in the app. */
     fun palette(accent: Int = accentIdx, cust: Int = custom, cust2: Int = custom2, bgI: Int = bgIdx): LookPalette {
         val b = BGS[bgI.coerceIn(0, BGS.lastIndex)]
-        val fill = if (accent in ACCENTS.indices) ACCENTS[accent].fill else cust
+        val fill = ThemeMath.visibleFillRgb(if (accent in ACCENTS.indices) ACCENTS[accent].fill else cust, b.bg)
         val high = when {
             accent in ACCENTS.indices -> ACCENTS[accent].highlight
             cust2 >= 0 -> cust2
