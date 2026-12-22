@@ -238,3 +238,13 @@ class ShotThemeTest : DetailShotBase() {
         run(serie, serieMeta, "t0" to listOf(L, L, L, L, L, L, L, L), "t1" to listOf(R, R, R))
     }
 }
+
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Config(sdk = [36], qualifiers = "w960dp-h540dp-land-television-xhdpi")
+class ShotEpisodeWalkTest : DetailShotBase() {
+    // T-474: e1..e4 walk down the list (the cursor keeps the second place), e5 one up
+    @Test fun shot() = run(serie, serieMeta, others, "e0" to listOf(L, L, L, L, L, L, L, L, R, R, R, R, R, R, R, R, R, R, REST), "e1" to listOf(D, REST), "e2" to listOf(D, REST), "e3" to listOf(D, REST),
+        "e4" to listOf(D, REST), "e5" to listOf(D, REST), "e6" to listOf(D, REST), "e7" to listOf(D, REST), "e8" to listOf(D, REST), "e9" to listOf(D, REST), "e10" to listOf(U, REST), "e11" to listOf(U, REST))
+}

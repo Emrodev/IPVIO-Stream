@@ -334,6 +334,14 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 - Bildwerkzeug: Tasten gehen nicht in Auswahllisten (`Popup`); ein eigener Test schickt sie an das oberste Fenster (`WindowManagerGlobal`).
 - Vor der Gesamtprüfung F14 muss `dev` gemergt werden (`dev` hat seit dem Abzweig neue Einstellungen).
 
+## G5 Filter, Kinoansicht, Detailseiten (T-474, 22.12.2026)
+
+- Erledigt, im Bild und mit Tasten im Bildwerkzeug geprüft, nicht am Gerät. Register B-590 bis B-593.
+- Ohne Rückfrage entschieden: Der Knopf der Schnelleinstellungen folgt dem letzten Filter; bei vielen Filtern bleibt er rechts stehen. Mit aktivem Filter führt Runter erst zu den Chips, dann zum Titel. Die Folgenzeilen bleiben beim Halten von Hoch oder Runter klein. In der zweispaltigen Ansicht steht die markierte Folge an zweiter Stelle der Liste.
+- Gefunden und behoben: Bei 0 Treffern verdeckte die Kinoansicht den Leer-Hinweis.
+- Beobachtet, nicht behoben (auch ohne diese Änderung): Im Bildwerkzeug steht der Cursor beim Öffnen der Rasteransicht in der Seitenleiste statt auf dem ersten Titel. Am Gerät prüfen.
+- Neu im Bildwerkzeug: `BrowseShotTest.kt.txt` (Titelliste, Kinoansicht und Raster).
+
 ## G1 Discover nach dem Trailer (T-470, 22.12.2026)
 
 - Ursache der übereinanderliegenden Seiten: Das Fenster hat keinen Hintergrund (T-296), die Wurzel lässt ihre Füllung unter dem großen Bild aus. `BillboardCover.covers` war kein Compose-Zustand; verschwand das Bild in einer eigenen Zeichenebene (`screenEnter`), zeichnete die Wurzel nie neu. Scharf erst nach dem Trailer, weil er die Wurzel einmal neu zeichnen lässt. Behoben in `BillboardBake.kt` und `BillboardBackdropBaked.kt`, dazu meldet die versteckte Startseite nichts mehr (`onScreen`). Außerhalb des Discover-Gebiets, weil die Ursache dort liegt.

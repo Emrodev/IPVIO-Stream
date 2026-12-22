@@ -111,6 +111,7 @@ Parts of the key look (all in `KeyLook.kt` unless named). A new page gets it by 
 | Tiles and rows that are a surface | solid `Surf`, no line, focus fills the whole surface | `keySurface`, `Modifier.keyClip`, `Modifier.focusOutline` |
 | No glass (T-398) | every surface is opaque; no translucent capsule or pill anywhere | |
 | Header icons | one solid container (`Surf2`, 9 dp, lower edge) with reload, notifications, profile and, last, quick settings | `HeaderBar`, `QuickSettings(grouped = true)` |
+| Title lists (T-474) | the quick settings button is the last element of the filter row. Detail pages: "Play", then the black title buttons together, then the blue ones | `BrowseScreen.kt`, `DetailButtonLogic` |
 | Tabs in the header, "Show all" | each a solid key of its own; "Show all" small and calm | `Modifier.solidKey` |
 | Clock | plain text without a container, with a shade behind the letters (`DS.TextShade`) | `ClockPill` |
 | Menu (sidebar) | no logo; on TV only as wide as the icon and its focus fill | `TouchLayoutLogic.RAIL_TV`, `SidebarWidthLogic` |
@@ -122,7 +123,7 @@ Parts of the key look (all in `KeyLook.kt` unless named). A new page gets it by 
 | Channel rows (T-399) | fixed height, logo to the left edge. Line 1 = the channel name alone; line 2 = running show and time; normal and large add the next show; marks and icons at the end of the last line; progress = 3 dp line along the bottom edge. Small is the default | `ChannelRowLogic`, `ChannelRowLines` (`LiveTab.kt`), `Modifier.edgeProgress` (`KeyLook.kt`) |
 | Menus | almost black with a hairline | `OptionPopup` |
 | Quick settings (T-387) | one button (`QuickSettings`), always last in the header, name below on focus; one solid panel at the right edge (`QuickPanel`), 35 percent dim, no motion; only existing settings of the page behind, at most 7 rows, the last row opens the settings page. A page passes a list of `QuickEntry` (`Switch`, `Choice`, `Menu`); which rows show is decided in `QuickPanelLogic` with a test | `QuickPanel.kt`, `QuickPages.kt`, `QuickPanelLogic.kt` |
-| Filter windows (T-400) | a window with the number of matching titles at the top, keys for the usual choices (chosen = accent line), a value changed with Left and Right where a range is needed, "Reset" for this filter and "Done". Every choice acts at once | `FilterWindows.kt`, `FilterRangeLogic.kt` |
+| Filter windows (T-400; only the year since T-474, rating is a `DropdownTile` list) | a window with the number of matching titles at the top, keys for the usual choices (chosen = accent line), a value changed with Left and Right where a range is needed, "Reset" for this filter and "Done". Every choice acts at once | `FilterWindows.kt`, `FilterRangeLogic.kt` |
 | Search button that opens a field (T-400) | button and field have one size, icon and text in the same place; nothing moves when it opens | `CategoriesScreen.kt` |
 | Card sizes (T-400) | three clearly different numbers per row for every card type, from one table | `CardSizeLogic.kt` |
 | Settings pages (T-388) | solid `Surf` rows without a line, value in the accent colour, focus fills the row; chosen chip and tab = accent line or underline and accent text; groups on a solid surface | `ToggleRow`, `SelectRow`, `ChoiceChip`, `SettingsTabBar`, `ListButton`, `Modifier.settingsPanel` |
@@ -147,7 +148,7 @@ Parts of the key look (all in `KeyLook.kt` unless named). A new page gets it by 
 | Very dark own colour (T-396) | `Accent1` is lifted until it stands out from the page (`ThemeMath.visibleFillRgb`); built-in themes never change | `Look.kt` |
 | Weak device | plain strip under captions, no dimmed neighbours, no page pictures | `captionShade`, `dimsRow` |
 | Buttons of a series (T-402) | one line that never wraps and scrolls sideways when it does not fit; no "more" button; one "Download" with a small menu | `KeyRow`, `KeyRowLogic`, `SeriesDownloadButton` |
-| Growing row (T-402) | only the focused episode grows, after 0.35 s of rest, without animation on a weak device | `EpisodeNavLogic` |
+| Growing row (T-402, T-474) | only the focused episode is big, at once and without animation or zoom; small while Up or Down is held. The list stands still around the cursor (second place) | `EpisodeNavLogic` |
 | Key hint (T-402) | one short line of small text in the top right corner of the series page, TV only, not a button | `KeyHint` |
 
 **Button colours (T-401, the maintainer's rule).** A button's colour says what it acts on. Every screen uses these roles (`KeyRole`, `keyRest` in `KeyLook.kt`); no screen picks a button colour of its own.

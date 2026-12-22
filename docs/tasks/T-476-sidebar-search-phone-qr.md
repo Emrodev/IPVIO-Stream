@@ -20,6 +20,15 @@ Source: `docs/redesign/FEEDBACK-2.md`, task G7 (ordered and approved by the main
 - **Start itself:** `enqueue` → service → engine → list works on the build machine; the new entry has progress 0 at once. Whether the file really loads on the device is **unverified**.
 - Not changed: an episode started with the menu key before the provider notice was ever accepted shows only a hint and starts nothing (as in DEV); the series button "Download" asks the notice itself. `DetailScreen.kt` unchanged.
 
+## Addendum 2: a started download and the entry stays away
+
+- **Button to store:** movie, "Pick episodes" and "Pick season" pressed with remote keys on the detail page (Robolectric, real engine): each one creates its downloads (1, 1, 6). Compared with `origin/dev`: the buttons call the same `enqueue` / `startEpisodeDownload`; service, storage place and notice are unchanged. No loss by the redesign found.
+- **Found (also in DEV):** `DownloadManager.currentDownloads` leaves failed downloads out, and nothing else listed them. A download the provider refused vanished from the page; "Retry" could never appear. `DownloadStore` now keeps the failed ones from the engine's index.
+- **Silent cases closed:** an episode that could not be queued said "started" and nothing followed; a movie had no confirmation; a failure had no reason. Failures and waiting are named (`DownloadFailureLogic`, texts in `DictT476.kt`).
+- **Not explained:** why the menu entry stayed away right after a start on the device. With the code of that build a queued download should have shown the entry until it failed (it stayed) or until the app was closed (it was gone). The menu no longer depends on it.
+- **Open, not changed:** "Delete automatically after N days" also filters `currentDownloads` for finished downloads and therefore probably never deletes anything (present in DEV).
+- **Unverified:** real provider, real storage, the download service on Fire TV. `DetailScreen.kt` unchanged.
+
 ## Other search fields
 
 Category search, Live TV channel search and TV guide search have no X that disappears (their "clear" key is part of the keyboard). The Sports Hub team search (task G4) has no X either. The settings search belongs to G6.

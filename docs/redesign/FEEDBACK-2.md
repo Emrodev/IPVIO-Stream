@@ -41,14 +41,16 @@ Es gelten die Grundregeln und der „Ablauf je Aufgabe" aus `FEEDBACK-1.md`. Wo 
 - [x] Im Reiter Sender nach einem Spiel suchen können und dessen Sender bekommen.
 
 ## G5 Filter, Kinoansicht, Detailseiten
-- [ ] Filter Bewertung: kein eigenes Fenster, wieder die Auswahlliste wie vor F4. Das Jahresfenster bleibt.
-- [ ] Kinoansicht: Mit Hoch kommt man nicht zu den Filtern, der Cursor springt immer auf die Schnelleinstellungen. Den Knopf der Schnelleinstellungen in dieselbe Zeile wie die Filter setzen.
-- [ ] Film- und Seriendetail: Die schwarzen Knöpfe sind die wichtigsten und stehen zusammen, direkt nach Abspielen.
-- [ ] Serie: Die markierte Folge wird ohne Animation sofort groß.
+- [x] Filter Bewertung: kein eigenes Fenster, wieder die Auswahlliste wie vor F4. Das Jahresfenster bleibt.
+- [x] Kinoansicht: Mit Hoch kommt man nicht zu den Filtern, der Cursor springt immer auf die Schnelleinstellungen. Den Knopf der Schnelleinstellungen in dieselbe Zeile wie die Filter setzen.
+- [x] Film- und Seriendetail: Die schwarzen Knöpfe sind die wichtigsten und stehen zusammen, direkt nach Abspielen.
+- [x] Serie: Die markierte Folge wird ohne Animation sofort groß.
+
+(G5: T-474, im Bild und mit Tasten im Bildwerkzeug geprüft, nicht am Gerät. Ob es auf dem Gerät ruhig wirkt, kann nur der Gerätetest zeigen.)
 
 ## G6 Einstellungen
 - [x] API-Schlüssel: Man sieht nicht sicher, welcher Text zu welchem Feld gehört. Klar trennen, etwa mit Linien.
-- [ ] Allgemein und alle anderen Unterseiten: Erklärtext gehört in den Behälter der Einstellung, nicht darunter ins Leere. (Alle außer „Playlists“: die Seite gehört G7.)
+- [x] Allgemein und alle anderen Unterseiten: Erklärtext gehört in den Behälter der Einstellung, nicht darunter ins Leere.
 - [x] Übersicht: Die Kacheln der untersten Reihe sind kleiner als die anderen. Alle gleich groß. Für „Alles zurücksetzen", „Spenden" und „Über" eine passende Stelle finden.
 - [x] Suche in den Einstellungen: Mit Zurück oder einer X-Taste kommt man wieder zur normalen Übersicht, ohne den Text zu löschen oder die Seite zu wechseln.
 
@@ -58,6 +60,7 @@ Es gelten die Grundregeln und der „Ablauf je Aufgabe" aus `FEEDBACK-1.md`. Wo 
 - [x] Seitenleiste: Die Einträge sind nach oben gerutscht. Senkrecht zentrieren.
 - [x] Downloads im Menü ab Werk an.
 - [ ] Nachtrag: „Downloads erscheint nicht, wenn ich einen starte, und eingeschaltet im Menü sehe ich trotzdem keine Downloads.“ (Zwei Ursachen behoben: Menü-Sperre und unbekannte Downloads nach einem Neustart, T-476. Am Gerät offen, ob ein gestarteter Download wirklich lädt.)
+- [ ] Download gestartet, Eintrag bleibt weg: Weg vom Knopf bis zum Speicher prüfen, Seite mit allen Zuständen, klare Meldung bei Fehlern, Bestätigung beim Start. (Gebaut und auf dem Baurechner mit der echten Engine geprüft, T-476: Knöpfe legen an; gescheiterte Downloads verschwanden von der Seite, jetzt nicht mehr. Am Gerät offen.)
 - [x] Suche: Nach X (Text löschen) springt der Cursor in die Seitenleiste. Er soll auf X stehen bleiben.
 - [x] „Playlist mit dem Handy bearbeiten" zeigt keinen QR-Code.
 

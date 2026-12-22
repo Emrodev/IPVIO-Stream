@@ -60,7 +60,10 @@ fun VodDownloadButton(item: Item, url: String, h: Int) {
     val st = DownloadStore.progress[DownloadLogic.keyFor(item)]
 
     fun start(variant: String?) {
-        message = if (DownloadStore.enqueue(ctx, item, url, variant)) "" else "Nicht genug freier Speicher für einen Download."
+        val why = DownloadStore.enqueue(ctx, item, url, variant)
+        message = why.orEmpty()
+        // T-476: a short confirmation, as for an episode
+        if (why == null) AppToast.show(ctx, Lang.tr("Download gestartet: {0}").replace("{0}", item.title))
     }
 
     // HLS: load the master playlist and offer its qualities; a single file or a media playlist starts at once
@@ -402,7 +405,7 @@ private fun DownloadRow(
         DownloadState.COMPLETED -> "Fertig"
         DownloadState.FAILED -> "Fehlgeschlagen"
         DownloadState.STOPPED -> "Pausiert"
-        DownloadState.QUEUED -> "Wartet"
+        DownloadState.QUEUED -> DownloadStore.waitsFor(ctx) ?: "Wartet"
         else -> Lang.tr("Lädt {0} %").replace("{0}", r.percent.toString())
     }
     DownloadCard {
@@ -419,6 +422,9 @@ private fun DownloadRow(
             Column(titleMod.padding(horizontal = 8.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(raw = true, text = r.title, color = Tok.TextHi, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 IconLabel(if (bad) AIcon.Warning else null, Lang.tr(status) + "  ·  " + SettingsLogic.fmtBytes(r.bytes), if (f) Color.White else if (bad) DS.Warning else Tok.TextMid, 15.sp, iconSize = 15.dp, raw = true)
+                if (r.state == DownloadState.FAILED) DownloadStore.whyFailed(r.id)?.let {
+                    Text(raw = true, text = it, color = if (f) Color.White else DS.Warning, fontSize = 15.sp, maxLines = 2)
+                }
                 // T-127 (DESIGN.md 4.5): fills while it loads or is paused
                 if (r.state == DownloadState.DOWNLOADING || r.state == DownloadState.STOPPED) KeyProgress(r.percent / 100f, f, Modifier.padding(top = 2.dp))
             }
