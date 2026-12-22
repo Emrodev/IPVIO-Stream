@@ -64,7 +64,7 @@ abstract class AppShotBase {
         }
     }
 
-    protected fun app(tab: Int, touch: Boolean, vararg steps: Pair<String, List<Int>>, weak: Boolean = false, before: (android.content.Context) -> Unit = {}) {
+    protected fun app(tab: Int, touch: Boolean, vararg steps: Pair<String, List<Int>>, weak: Boolean = false, items: List<Item>? = null, before: (android.content.Context) -> Unit = {}) {
         val app = RuntimeEnvironment.getApplication()
         // 60 frames per second instead of 1000 (the Robolectric default)
         org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(16))
@@ -79,6 +79,7 @@ abstract class AppShotBase {
         DemoMode.enter()
         val c = Robolectric.buildActivity(MainActivity::class.java).setup()
         DemoMode.enter()
+        items?.let { PlaylistStore.showDemo(it) }   // own channels instead of the demo titles
         val a = c.get()
         c.windowFocusChanged(true)
         // Frames only when the test moves the clock. Otherwise an endless-looking loop: frames follow each other without a layout in between
