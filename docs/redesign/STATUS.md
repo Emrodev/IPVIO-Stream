@@ -7,7 +7,7 @@ Diese Datei zuerst lesen und hier weitermachen. Auftrag und Regeln stehen in `BR
 - **Runde 1:** `elements.html`, 29 Elemente. Hochgeladen (nur für den Nutzer): https://claude.ai/artifact/29aPzFRPGR44XqfVi4BCQD, Datenbank `picks/current`
 - **Runde 2:** `elements-2.html`, nur die sechs Punkte mit Notiz (5, 7, 8, 15, 23, 27), Karten ab .6. Hochgeladen: https://claude.ai/artifact/UMVCixjAU7ekY2AirEqbGM, Datenbank `picks/runde2` (`notes.rest` = Einwände zur Verteilung der übrigen Favoriten)
 - **Runde 3:** `elements-3.html`, Auswahl auf Seriendetail, Startseite und Live TV. Hochgeladen: https://claude.ai/artifact/M2T6LjbgHdxn2Ew5wvTMAV, Datenbank `picks/runde3` (`foc` 6/7/8/1 = 1.6 Farbrahmen, 1.7 Satte Farbe, 1.8 Weißer Ring, 1.1 Heute; `btn` 10/11 = 5.10 Zwei Stärken, 5.11 Alle gleich; `notes`)
-- **Nächstes Paket:** 3, Schnelleinstellungen als Sidebar (siehe Nachtauftrag). Zum Schluss fällt der Schalter `LocalKeyLook` weg.
+- **Nächstes Paket:** 4, Einstellungen, vor allem Appearance (siehe Nachtauftrag). Zum Schluss fällt der Schalter `LocalKeyLook` weg.
 
 ## Nachtauftrag (21.12.2026, abends)
 
@@ -21,7 +21,7 @@ Pakete, nach jedem: Tests, Bilder, Doku, Commit, Push, hier abhaken:
 
 - [x] 1 Film- und Seriendetail (T-385): 3123 Tests ohne Fehler, nicht am Gerät geprüft
 - [x] 2 Startseite, Filme und Serien, Live TV (T-386): Tests und Build ohne Fehler, nicht am Gerät geprüft. Seitenleiste und Kopfzeile sind am TV auf jeder Seite neu. „Endlose Frames" war ein Fehler des Bildwerkzeugs, nicht der App
-- [ ] 3 Schnelleinstellungen als Sidebar
+- [x] 3 Schnelleinstellungen als Sidebar (T-387): ein gemeinsames Panel auf Startseite, Live TV, TV-Guide, Kategorien und Sports Hub. Tests und Build ohne Fehler, nicht am Gerät geprüft
 - [ ] 4 Einstellungen, vor allem Appearance
 - [ ] 5 Einfacher Modus (mit T-384)
 - [ ] 6 Sports Hub
@@ -91,6 +91,14 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 - Entschieden: Senderzeilen einspaltig neben dem Logo, weil die Spalte neben dem Programmfeld nur rund 290 dp breit ist. „Alle anzeigen" behält den Text und zeigt die Zahl nur, wenn sie stimmt. Schnellkacheln und Kategoriekacheln ohne Bild und Verlauf.
 - Offen fürs Gerät: Im Bildwerkzeug hat die Kategorienseite nach dem Öffnen keinen sichtbaren Fokus, vor dem Umbau genauso.
 
+## Schnelleinstellungen (T-387)
+
+- Neue Seite anschließen: `QuickSettings { close, leave -> QuickPanel(…) }` als letztes Element der Kopfzeile; in `HeaderBar` über den Parameter `quick`. Zeilen als Liste aus `QuickEntry.Switch`, `Choice`, `Menu`. Welche Zeilen erscheinen, steht in `QuickPanelLogic` mit Test. Der umgebenden Zeile `zIndex(1f)` geben, sonst liegt der Name des Knopfs unter dem Inhalt.
+- Entschieden: Hintergrund nur noch 35 statt 62 Prozent abgedunkelt, damit man die Wirkung sieht. Panel deckend. Live TV hat keine Kopfzeile, der Knopf steht dort oben rechts über dem Programmfeld. „Vorschau beim Markieren" fehlt auf der Startseite, weil sie dort nichts bewirkt; „Klassisch" fehlt, weil es entfällt. Im TV-Guide öffnen Zoom und Zeilenhöhe eine Liste statt durchzuschalten. „Alle Live-TV-Einstellungen" im TV-Guide beendet den Sender. Handy quer: Panel rechts statt Blatt von unten.
+- Offen: Die Startseiten von Filmen und Serien haben noch keinen Knopf (war nicht beauftragt, geht mit einem Parameter). Paket 6 (Sports Hub) hat Panel und Knopf schon. Paket 8 kann `QuickPanel` für den Player nutzen.
+- Nicht gezeichnet: das offene Panel der Kategorienseite (Bildwerkzeug ohne Fokus dort, siehe T-386), Auswahllisten im Panel, mehrere Playlists.
+- Bildwerkzeug: Tasten gehen jetzt auch in offene Dialogfenster, `tap(x, y)` tippt auf dem Handy. Antwortet Maven Central mit 429, hilft der Spiegel aus der Prüfumgebung.
+
 ## Impeccable-Checkliste
 
 | Phase | Befehl | Stand |
@@ -105,6 +113,7 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 | 4 | `document` nach Freigabe des Piloten (DESIGN.md) | offen |
 | 5 | je Bildschirm: `audit`, Korrekturen, `polish`; dazu `adapt`, `harden`, `onboard`, `clarify`, `animate` wo passend | Tabelle folgt mit dem Inventar |
 | 5 | Paket 2: `critique` vorher, `audit` (16/20), `polish` | erledigt 21.12., Befunde in `docs/tasks/T-386-key-look-home-live.md` |
+| 5 | Paket 3: `critique` vorher, `audit` (17/20), `polish` | erledigt 22.12., Befunde in `docs/tasks/T-387-quick-settings-panel.md` |
 | 6 | `audit`, `optimize` (ganze App), `critique` | offen |
 | alle | `overdrive` | verboten |
 
