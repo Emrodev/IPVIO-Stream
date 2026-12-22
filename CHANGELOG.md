@@ -4,7 +4,7 @@
 
 ### Settings (T-475)
 
-- **Explanations stand in the box of their setting** (B-595): texts that stood loose under a switch, a selection or a button are now inside the box of that setting. Not yet on "Playlists".
+- **Explanations stand in the box of their setting** (B-595): texts that stood loose under a switch, a selection or a button are now inside the box of that setting, on "Playlists" too. "Open content languages" now stands under "Content languages" with its explanation.
 - **API keys** (B-596): one box per service with name, field, result and where to get the key.
 - **Overview** (B-598): all tiles have the same size; "Diagnostics" is a tile under "System"; "Reset all", "Donate" and "About" are small buttons at the bottom right.
 - **Search** (B-597): an X in the field and the Back key return to the normal overview; after opening a hit, Back shows the hits again. Not tested on a device.

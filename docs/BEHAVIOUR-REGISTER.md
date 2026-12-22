@@ -4474,7 +4474,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-595 Settings: every explanation stands inside the box of its setting (T-475)
 
-- Expected: on the settings pages a text below a switch or a selection is inside the same box, under title and value. Texts for chips, buttons, fields and lists share a box with their controls. A text for a whole group stands directly under the heading. The texts are readable with the cursor on the row, on every focus style. Not changed: "Playlists" (its own task), the studio pages and dialogs.
+- Expected: on the settings pages a text below a switch or a selection is inside the same box, under title and value. Texts for chips, buttons, fields and lists share a box with their controls. A text for a whole group stands directly under the heading. The texts are readable with the cursor on the row, on every focus style. On "Playlists", "Open content languages" stands in the box under "Content languages", and last and next update are in the row "Update playlist". Not changed: the studio pages and dialogs.
 - Marker: `internal fun SettingBox(` in `app/src/main/java/com/ipvio/stream/SettingBox.kt`
 - Marker: `private fun RowHelp(text: String, focused: Boolean)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps (**not device tested**, Fire TV): 1. "General", "Player" (all tabs), "Audio & subtitles", "Live TV & guide": every text belongs clearly to one box. 2. Cursor on a row with a long text: readable. 3. Cursor on the last button of a page: the text in its box is not cut off. 4. Long lists (channel order, recordings, MDBList lists) still scroll with the cursor.

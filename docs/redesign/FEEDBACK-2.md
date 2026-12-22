@@ -47,7 +47,7 @@ Es gelten die Grundregeln und der „Ablauf je Aufgabe" aus `FEEDBACK-1.md`. Wo 
 
 ## G6 Einstellungen
 - [x] API-Schlüssel: Man sieht nicht sicher, welcher Text zu welchem Feld gehört. Klar trennen, etwa mit Linien.
-- [ ] Allgemein und alle anderen Unterseiten: Erklärtext gehört in den Behälter der Einstellung, nicht darunter ins Leere. (Alle außer „Playlists“: die Seite gehört G7.)
+- [x] Allgemein und alle anderen Unterseiten: Erklärtext gehört in den Behälter der Einstellung, nicht darunter ins Leere.
 - [x] Übersicht: Die Kacheln der untersten Reihe sind kleiner als die anderen. Alle gleich groß. Für „Alles zurücksetzen", „Spenden" und „Über" eine passende Stelle finden.
 - [x] Suche in den Einstellungen: Mit Zurück oder einer X-Taste kommt man wieder zur normalen Übersicht, ohne den Text zu löschen oder die Seite zu wechseln.
 

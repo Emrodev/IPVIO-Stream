@@ -35,7 +35,9 @@ Header beside the search: crowds the title line and puts a destructive button ne
 | Discover: missing key, reset profile, clear history | under rows / buttons | inside the switch / one box per action |
 | About, update, reset all, "Reset this page" | loose | box or under the heading |
 | Unchanged: group texts directly under a heading or tab bar (DNS moved into its row), Sports Hub settings, filter tabs, import list, donate, player buttons, restore from Drive (already a panel), studio pages, dialogs, setup | | |
-| **Not changed: Playlists page** (task G7, T-476) and `TransferUi.kt` | | still loose texts on "Playlists" |
+| Playlists (after G7 was done): login note, key store warning | at the end / above the heading | under "My playlists" |
+| Playlists: reload from scratch, content languages | under the button / loose | box with its button ("Open content languages" moved up from below "Series") |
+| Playlists: update plan, last and next update | under the last row | inside the row "Update playlist" |
 
 ## Acceptance criteria
 As G6.
