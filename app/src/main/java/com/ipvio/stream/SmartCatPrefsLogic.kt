@@ -1,0 +1,93 @@
+package com.ipvio.stream
+
+import com.ipvio.stream.SmartCatLogic.Mark
+
+/**
+ * T-276b: what the user chose for the smart categories: keys, defaults and formats of the preferences file `ipvio_smartcat`,
+ * one per profile. Pure logic, no Android imports, covered by `SmartCatPrefsLogicTest`. [SmartCatSettings] reads and writes it.
+ */
+object SmartCatPrefsLogic {
+
+    /** Name of the preferences file, opened per profile through `Profiles.sp`. New name, nothing renamed. */
+    const val FILE = "ipvio_smartcat"
+
+    // ---- Keys in FILE. Stored data: do not rename (CLAUDE.md section 5). ----
+    const val K_ON = "on"
+    const val K_CONSENT = "consent"
+    const val K_ANIME = "anime"
+    const val K_KIDS = "kids"
+    const val K_HIDE_ANIME = "hideAnime"
+    const val K_HIDE_KIDS = "hideKids"
+    const val K_KIDS_UNRATED = "kidsUnrated"
+    const val K_KIDS_AGE = "kidsAge"
+    const val K_OFF = "off"
+    const val K_MARKS = "marks"
+
+    /** Keys of the switches. */
+    val FLAGS = setOf(K_ON, K_CONSENT, K_ANIME, K_KIDS, K_HIDE_ANIME, K_HIDE_KIDS, K_KIDS_UNRATED)
+
+    /**
+     * [on] = main switch. [consent] = the user agreed to the TMDB requests; without it nothing is loaded. [off] = collections
+     * the user switched off (all others are on, also new ones). The hub switches keep their value while [on] is off.
+     */
+    data class Settings(
+        val on: Boolean = false, val consent: Boolean = false, val anime: Boolean = true, val kids: Boolean = true,
+        val hideAnime: Boolean = false, val hideKids: Boolean = false, val kidsUnrated: Boolean = false,
+        val kidsAge: Int = SmartCatLogic.AGE_DEFAULT, val off: Set<String> = emptySet()
+    ) {
+        /** [keyWorks]: a TMDB key is there (`MetaRepo.enabled`). */
+        fun active(keyWorks: Boolean): Boolean = on && keyWorks
+        fun animeHub(keyWorks: Boolean): Boolean = active(keyWorks) && anime
+        fun kidsHub(keyWorks: Boolean): Boolean = active(keyWorks) && kids
+        fun mayLoad(keyWorks: Boolean): Boolean = active(keyWorks) && consent
+        fun collOn(key: String): Boolean = key !in off
+    }
+
+    /** A stored age that is no step counts as the next lower step, never as a higher one. */
+    fun age(stored: Int): Int = SmartCatLogic.AGE_STEPS.lastOrNull { it <= stored } ?: SmartCatLogic.AGE_STEPS.first()
+
+    fun decodeOff(raw: String?): Set<String> = raw.orEmpty().split(',').map { it.trim() }.filter { it.isNotEmpty() }.toSet()
+    fun encodeOff(off: Set<String>): String = off.sorted().joinToString(",")
+
+    /** Does the change open the Kids hub for more titles? Then a profile with a PIN asks for it first. */
+    fun loosensKids(before: Settings, after: Settings): Boolean =
+        after.kidsAge > before.kidsAge || (after.kidsUnrated && !before.kidsUnrated)
+
+    // ---- Marks by hand ----
+
+    /** Targets of the hubs; every other target is the key of a collection. */
+    const val T_ANIME = "anime"
+    const val T_KIDS = "kids"
+
+    /** Upper bound of the marks of one profile. A new mark beyond it is refused; no older one is dropped silently. */
+    const val MARKS_MAX = 5_000
+
+    /** One mark: hub or collection and the title key `Item.mk` (it stays the same after a playlist refresh). */
+    data class MarkKey(val target: String, val mk: String)
+
+    /** One line per mark: target, code, title key, separated by tabs. Broken lines and unknown codes are skipped. */
+    fun decodeMarks(raw: String?): Map<MarkKey, Mark> {
+        val out = LinkedHashMap<MarkKey, Mark>()
+        for (line in raw.orEmpty().split('\n')) {
+            val p = line.split('\t', limit = 3)
+            if (p.size != 3 || p[0].isEmpty() || p[2].isEmpty()) continue
+            val m = p[1].toIntOrNull()?.let(Mark::of) ?: continue
+            if (m != Mark.AUTO) out[MarkKey(p[0], p[2])] = m
+        }
+        return out
+    }
+
+    fun encodeMarks(m: Map<MarkKey, Mark>): String =
+        m.entries.joinToString("\n") { it.key.target + "\t" + it.value.code + "\t" + it.key.mk }
+
+    /**
+     * The marks after setting [key] to [mark] ([Mark.AUTO] removes it), or null when it cannot be stored: the list is full or
+     * the key holds a line break or, in the target, a tab.
+     */
+    fun setMark(marks: Map<MarkKey, Mark>, key: MarkKey, mark: Mark): Map<MarkKey, Mark>? {
+        if (mark == Mark.AUTO) return marks - key
+        if (key.target.isEmpty() || key.mk.isEmpty() || key.target.any { it == '\t' || it == '\n' } || '\n' in key.mk) return null
+        if (key !in marks && marks.size >= MARKS_MAX) return null
+        return marks + (key to mark)
+    }
+}

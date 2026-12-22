@@ -3920,3 +3920,12 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `MetaRepo.saveInBackground(this)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Test steps: 1. With a TMDB key and a new list, switch the network off while "Detecting genres" runs: the number stays. 2. Switch it on again: the number moves on within 5 minutes. 3. Leave the app, stop it, start it again: the number starts about where it was.
 - Status: offline and refused-key paths tried on an emulator; counting on and keeping it across a restart tried on an Android TV 11 device. A cut network and 429 not tried on a device.
+
+### B-450 Movies and Series: rows of the page (T-276e)
+
+- Expected: Movies and Series show, from top to bottom: big picture with the tabs, "Popular movies" / "Popular series", "Continue watching", "My list", "Recently watched", "Recently added", "Top rated", then up to 12 category rows; with more categories a hint to "Categories" follows. Empty rows are left out. T-276e only moved the code; nothing changed on screen.
+- Marker: `private fun LazyListScope.vodPage(` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `val pop = VodPageLogic.popular(p.trend, top)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `const val GROUPS_MAX = 12` in `app/src/main/java/com/ipvio/stream/VodPageLogic.kt`
+- Test steps (**not device tested**): 1. Open Movies: picture and rows in the order above; the same for Series. 2. Move down through the rows: the big preview follows the selected title, scrolling is as smooth as before. 3. In a lower row open a title and press Back: the same card has the focus. 4. "Show all" of "Recently added" and of a category row opens the right list; Back returns to that row. 5. In the first row press Up from "Show all" (profile) and Left (button in the picture). 6. Press Back in a lower row: tabs at the top, then the sidebar. 7. "Continue watching": OK plays on, a long press removes the card. 8. Repeat step 2 with the classic home screen.
+- Status: **not device tested**, not compiled with Gradle. JVM `VodPageLogicTest` run with kotlinc.

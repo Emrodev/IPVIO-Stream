@@ -12,6 +12,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -43,6 +44,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -1184,39 +1186,17 @@ fun HomeScreen(
                         }
                         1, 2 -> {
                             val isM = tab == 1
-                            val base = if (isM) movies else series
-                            val top = if (isM) topM else topS
                             val noun = if (isM) "Filme" else "Serien"
-                            val kind = if (isM) Kind.MOVIE else Kind.SERIES
-                            val groups = if (isM) movieG else seriesG
-                            if (heroItems.isNotEmpty()) item(key = "hero$tab") { Hero(heroItems, heroH, false, snapOpen, snapPlay, header, { heroScroll(states[tab]) }) { scope.launch { states[tab].animateScrollToItem(0) } } }
-                            else item(key = "top$tab") { header(Modifier) }
-                            // Popular (trending, otherwise top rated) directly under the big picture. First row:
-                            // "Show all" up = profile at the top right, left = "To list" in the picture
-                            val tt = trendK
-                            val pop = if (tt.size >= 5) tt else top
-                            if (pop.size >= 3) item(key = "pop$tab") {
-                                ItemsRow(if (isM) "Beliebte Filme" else "Beliebte Serien", pop, cardW, snapOpen,
-                                    upReq = HeaderFocus.profile, leftReq = if (heroItems.isNotEmpty()) HeroFocus.second else null) {
-                                    snapBrowse(BrowseReq((if (isM) "Beliebte Filme" else "Beliebte Serien"), pop, SORT_PLAYLIST))
-                                }
-                            }
-                            if (base.isNotEmpty() && heroItems.isEmpty() && pop.size < 3) item(key = "hint$tab") { EmptyHint("Oben findest du alle $noun, Neuheiten, Top bewertet und Kategorien.") }
-                            val rl = resumeK
-                            if (rl.isNotEmpty()) item(key = "res$tab") { ResumeRow(rl, cardW, snapResume) }
-                            val wl = watchK
-                            if (wl.isNotEmpty()) item(key = "wl$tab") { ItemsRow("Meine Liste", wl, cardW, snapOpen) { snapBrowse(BrowseReq("Meine Liste · $noun", wl, SORT_PLAYLIST)) } }
-                            val recent = histK
-                            if (recent.isNotEmpty()) item(key = "hr$tab") { ItemsRow("Zuletzt geschaut", recent, cardW, snapOpen) { snapBrowse(BrowseReq("Zuletzt geschaut · $noun", recent, SORT_PLAYLIST)) } }
-                            if (base.isEmpty()) {
-                                item(key = "empty$tab", contentType = "hint") { EmptyHint("Keine $noun in dieser Playlist") }
-                                item(key = "emptyMode$tab", contentType = "hint") { EmptyHint(CONTENT_MODE_HINT.format(if (isM) "Filme" else "Serien", "Nur Live TV")) }
-                            }
-                            if (base.isNotEmpty() && (if (isM) newMovies else newSeries).isNotEmpty()) item(key = "new$tab") { ItemsRow("Neu hinzugefügt", if (isM) newMovies else newSeries, cardW, snapOpen) { snapBrowse(BrowseReq("Neu hinzugefügt · $noun", if (isM) rowMovies else rowSeries, SORT_NEW, db = BrowseDbReq(if (isM) Kind.MOVIE else Kind.SERIES, null))) } }
-                            if (top.size >= 8) item(key = "best$tab") { ItemsRow("Top bewertet", top, cardW, snapOpen) { snapBrowse(BrowseReq("Top bewertet · $noun", top, SORT_RATING)) } }
-                            groups.entries.take(12).forEach { (g, l) -> item(key = "G$tab:$g", contentType = "row") { ItemsRow(g, l, cardW, snapOpen) { snapBrowse(BrowseReq(g, l, SORT_NEW)) } } }
-                            if (groups.size > 12) item(key = "more$tab", contentType = "hint") { EmptyHint("Weitere Kategorien findest du unter „Kategorien“ oben.") }
-
+                            vodPage(
+                                VodPage(
+                                    id = tab, noun = noun, popTitle = if (isM) "Beliebte Filme" else "Beliebte Serien",
+                                    empty = (if (isM) movies else series).isEmpty(), hero = heroItems, trend = trendK, top = if (isM) topM else topS,
+                                    resume = resumeK, watch = watchK, recent = histK,
+                                    new = if (isM) newMovies else newSeries, newAll = if (isM) rowMovies else rowSeries,
+                                    newDb = BrowseDbReq(if (isM) Kind.MOVIE else Kind.SERIES, null), groups = if (isM) movieG else seriesG
+                                ),
+                                states[tab], scope, heroH, cardW, header, snapOpen, snapPlay, snapResume, snapBrowse
+                            )
                         }
                         MenuLogic.FAVS -> {
                             // Round 14: besides channels also movies and series (detail page > "Add to favorites")
@@ -1316,6 +1296,63 @@ fun HomeScreen(
             Modifier.align(SidebarPrefs.align()).graphicsLayer { alpha = 1f - calmA() }, sideFocus
         ) { inSidebar = it }
     }
+}
+
+/**
+ * T-276e: what the page of one area (Movies, Series, later the Anime and Kids hub) shows. [id] = menu id of the area; it is part
+ * of the row keys, which the big preview, the focus and the scroll position depend on. [newAll] and [newDb]: the list behind
+ * "Show all" of the new titles. The texts are dictionary keys.
+ */
+private class VodPage(
+    val id: Int, val noun: String, val popTitle: String, val empty: Boolean, val hero: List<Item>, val trend: List<Item>, val top: List<Item>,
+    val resume: List<Pair<Entry, Item>>, val watch: List<Item>, val recent: List<Item>,
+    val new: List<Item>, val newAll: List<Item>, val newDb: BrowseDbReq?, val groups: Map<String, List<Item>>
+)
+
+/**
+ * T-276e: the rows of an area page, moved out of [HomeScreen] unchanged; which rows appear is decided in [VodPageLogic].
+ *
+ * [p] is a new object on every run of the list content. The rows must not use it directly: a click handler that holds [p] is new
+ * each time as well, and every card of the row would be composed again. So its values are read into locals first.
+ */
+private fun LazyListScope.vodPage(
+    p: VodPage, state: LazyListState, scope: CoroutineScope, heroH: Dp, cardW: Int, header: @Composable (Modifier) -> Unit,
+    onOpen: (Item) -> Unit, onPlay: (Item) -> Unit, onResume: (Entry, Item) -> Unit, onBrowse: (BrowseReq) -> Unit
+) {
+    val id = p.id
+    val noun = p.noun
+    val hero = p.hero
+    if (hero.isNotEmpty()) item(key = "hero$id") { Hero(hero, heroH, false, onOpen, onPlay, header, { heroScroll(state) }) { scope.launch { state.animateScrollToItem(0) } } }
+    else item(key = "top$id") { header(Modifier) }
+    // Popular (trending, otherwise top rated) directly under the big picture. First row:
+    // "Show all" up = profile at the top right, left = "To list" in the picture
+    val top = p.top
+    val pop = VodPageLogic.popular(p.trend, top)
+    val popTitle = p.popTitle
+    if (VodPageLogic.showsPopular(pop.size)) item(key = "pop$id") {
+        ItemsRow(popTitle, pop, cardW, onOpen,
+            upReq = HeaderFocus.profile, leftReq = if (hero.isNotEmpty()) HeroFocus.second else null) {
+            onBrowse(BrowseReq(popTitle, pop, SORT_PLAYLIST))
+        }
+    }
+    if (VodPageLogic.showsHint(p.empty, hero.isNotEmpty(), pop.size)) item(key = "hint$id") { EmptyHint("Oben findest du alle $noun, Neuheiten, Top bewertet und Kategorien.") }
+    val rl = p.resume
+    if (rl.isNotEmpty()) item(key = "res$id") { ResumeRow(rl, cardW, onResume) }
+    val wl = p.watch
+    if (wl.isNotEmpty()) item(key = "wl$id") { ItemsRow("Meine Liste", wl, cardW, onOpen) { onBrowse(BrowseReq("Meine Liste · $noun", wl, SORT_PLAYLIST)) } }
+    val recent = p.recent
+    if (recent.isNotEmpty()) item(key = "hr$id") { ItemsRow("Zuletzt geschaut", recent, cardW, onOpen) { onBrowse(BrowseReq("Zuletzt geschaut · $noun", recent, SORT_PLAYLIST)) } }
+    if (p.empty) {
+        item(key = "empty$id", contentType = "hint") { EmptyHint("Keine $noun in dieser Playlist") }
+        item(key = "emptyMode$id", contentType = "hint") { EmptyHint(CONTENT_MODE_HINT.format(noun, "Nur Live TV")) }
+    }
+    val new = p.new
+    val newAll = p.newAll
+    val newDb = p.newDb
+    if (!p.empty && new.isNotEmpty()) item(key = "new$id") { ItemsRow("Neu hinzugefügt", new, cardW, onOpen) { onBrowse(BrowseReq("Neu hinzugefügt · $noun", newAll, SORT_NEW, db = newDb)) } }
+    if (VodPageLogic.showsTop(top.size)) item(key = "best$id") { ItemsRow("Top bewertet", top, cardW, onOpen) { onBrowse(BrowseReq("Top bewertet · $noun", top, SORT_RATING)) } }
+    p.groups.entries.take(VodPageLogic.GROUPS_MAX).forEach { (g, l) -> item(key = "G$id:$g", contentType = "row") { ItemsRow(g, l, cardW, onOpen) { onBrowse(BrowseReq(g, l, SORT_NEW)) } } }
+    if (VodPageLogic.showsMoreHint(p.groups.size)) item(key = "more$id", contentType = "hint") { EmptyHint("Weitere Kategorien findest du unter „Kategorien“ oben.") }
 }
 
 /** T-107: "Watch now" and "Stop trailer" over the calm trailer. Drawn only while visible; the selected one is filled. */

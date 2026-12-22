@@ -1,3 +1,31 @@
+## UPDATE 2026-12-22 - T-276c, first part: quality gate on live TMDB data (branch claude/t276e-vod-page, PR #474)
+
+- Done: page 1 of all lists checked; four keywords TMDB removed are replaced; Shoujo, Slice of life and School added; "Mind-bending" tested again and still left out (7 of 25).
+- Tests: `CollectionRulesTest` 9/9 and `SmartCatLogicTest` 19/19 with kotlinc.
+- Open in T-276c: loading in the app with consent, pause, continue, detection for titles without a TMDB id (`title_id`). PR #468 is in `dev` and merged into this branch.
+
+## UPDATE 2026-12-22 - T-276e shared page for Movies and Series (branch claude/t276e-vod-page, on top of T-276b)
+
+- Done in code, no visible change intended: the Movies and Series rows of `HomeScreen.kt` are the function `vodPage` with `VodPage`; row rules in `VodPageLogic.kt`.
+- Tests: `VodPageLogicTest` 4/4 with kotlinc; old and new code compared on 7,680 input combinations. Not run: Gradle, Android compile, device.
+- Open: device test B-450; `behaviour-check.sh` reports 3 markers already missing on `dev` (PR #468).
+- Next: T-276c, needs PR #468 in `dev` and a real TMDB key.
+
+## UPDATE 2026-12-22 - T-276b smart categories, storage (branch claude/t276b-smartcat-store, on top of T-276a)
+
+- Done in code, not called anywhere yet: `SmartCatDbLogic.kt`, `SmartCatStore.kt` (`smartcat.db`), `SmartCatPrefsLogic.kt`, `SmartCatSettings.kt` (`ipvio_smartcat`), ADR 0012. Changed: `Profiles.SCOPED` has the new file.
+- Tests: 40/40 with kotlinc (T-276a and b); statements run against a real SQLite on a PC. Not run: Gradle, full Android compile, device.
+- Open: `behaviour-check.sh` reports 3 markers that are already missing on `dev` (PR #468).
+- Next: T-276c needs PR #468 in `dev` and a real TMDB key. T-276d needs T-276c. Free to start now: T-276e. Table `title_id` of the plan is not built yet (T-276c).
+
+## UPDATE 2026-12-22 - T-276a smart categories, logic (branch claude/t276a-smartcat-logic, contains the plan)
+
+- Plan version 3 approved (issue #466, D13 to D15 as recommended): `docs/tasks/T-276-smart-categories-PLAN.md`.
+- Done in code, not called anywhere yet: `CollectionRules.kt` (53 collections, Anime and Kids categories, TMDB list address), `SmartCatLogic.kt` (anime and kids rules, ages, marks, loading order).
+- Tests: `CollectionRulesTest` 7/7, `SmartCatLogicTest` 19/19 with kotlinc. Not run: Gradle, Android compile, device.
+- Open: series rules and current TMDB data are unchecked (quality gate in T-276c, needs a real key and PR #468).
+- Next: T-276b (`smartcat.db`, settings store, ADR 0012).
+
 ## UPDATE 2026-12-21 - T-381 Genre detection counts only answered titles (branch fix/T-381-genre-detection-failures, from dev)
 
 - Done: failed TMDB requests no longer count; retry with growing waits; index saved every 500 titles and in onStop. `docs/tasks/T-381-genre-detection-failed-requests.md`. Unit tests and build pass.
