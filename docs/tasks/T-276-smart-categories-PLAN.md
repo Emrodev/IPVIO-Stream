@@ -2,8 +2,8 @@
 
 GitHub issue: #466.
 
-Status: **version 3 approved** (maintainer, 22 Dec 2026, with the recommendations D13 to D15). T-276a and T-276b are done in code (section 14),
-nothing is visible yet. Next: T-276e (T-276c waits for PR #468 and a real key, T-276d needs T-276c).
+Status: **version 3 approved** (maintainer, 22 Dec 2026, with the recommendations D13 to D15). T-276a, T-276b and T-276e are done in code (section 14),
+nothing is visible yet. Next: T-276c (waits for PR #468 and a real key); T-276d, f and g build on it.
 Version 1 (approved 14 Dec 2026, decisions D1 to D10) is on branch `claude/serene-lamport-jxs5wk`; section 10 lists what
 of it still holds.
 
@@ -145,11 +145,15 @@ A hub is **the Movies page with a filter**: same big picture, rows, cards, focus
 `1, 2 ->`). Differences:
 
 - Movies **and** series, with a switch at the top: All, Movies, Series.
-- Rows: Popular, Continue watching, My List, Recently watched, Newly added, Top rated, then the hub's categories.
+- Rows: Popular, Continue watching, My List, Recently watched, Recently added, Top rated, then the hub's categories.
 - The "Categories" button shows **only the hub's categories**; "All" shows only the hub's titles.
 - Every row uses only the hub's titles. Search stays global in this task.
 
 Sidebar: "Anime" (id 14) and "Kids" (id 15) after Series, hidden until switched on, per profile.
+
+For T-276f and T-276g: the rows are now `vodPage` in `HomeScreen.kt` (T-276e). The hubs still need their own lists for `VodPage`,
+the area tabs and big picture candidates (today `tab in 1..2`), a scroll state per hub, and the row keys `hero14`, `top14`,
+`hint14` (and `15`) in `BillboardLogic.HIDDEN_ROWS` and `CLASSIC_HIDDEN_ROWS`; without those the big preview covers the hub's picture.
 
 ### 6.1 Anime
 
@@ -227,7 +231,7 @@ The playlist database, the TMDB cache format, the player, playlist sources and E
 | T-276b (done in code) | `smartcat.db`, settings store, ADR 0012 | a | no |
 | T-276c | Quality gate with a real key (script for the maintainer), loading with consent, pause, continue | b, PR #468 | no |
 | T-276d | Collections in Categories, on Movies and Series, on Home; settings page | c | **yes** |
-| T-276e | Split of the Movies branch in `HomeScreen.kt`, no visible change | - | no |
+| T-276e (done in code) | Split of the Movies branch in `HomeScreen.kt`, no visible change | - | no |
 | T-276f | **Anime hub** | d, e | **yes** |
 | T-276g | **Kids hub** with age setting | f | **yes** |
 | T-276h | Marks on the title page, backup of the marks | d | yes |
@@ -284,4 +288,7 @@ free number when a subtask starts.
 - T-276b: `SmartCatDbLogicTest` 7/7, `SmartCatPrefsLogicTest` 7/7 (kotlinc). The statements ran against a real SQLite 3.46 on a PC:
   load, refresh in place, shorter list, changed rule, ratings, prune, clear, rebuild. `SmartCatStore` and `SmartCatSettings` compile
   against the Android 7.0 classes, with stand-ins for `Profiles` and the Compose state.
+- T-276e: old and new page code, both taken from the source text, ran with stand-ins for Compose on 7,680 combinations of filled and
+  empty lists: same rows, keys, titles, focus targets and click results. `VodPageLogicTest` 4/4 (kotlinc). Recomposition and
+  speed are not covered by this.
 - Not run: Gradle, full Android compile, device. Not done: any request to the TMDB API, any check of series rules.

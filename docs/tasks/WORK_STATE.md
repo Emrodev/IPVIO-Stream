@@ -1,3 +1,10 @@
+## UPDATE 2026-12-22 - T-276e shared page for Movies and Series (branch claude/t276e-vod-page, on top of T-276b)
+
+- Done in code, no visible change intended: the Movies and Series rows of `HomeScreen.kt` are the function `vodPage` with `VodPage`; row rules in `VodPageLogic.kt`.
+- Tests: `VodPageLogicTest` 4/4 with kotlinc; old and new code compared on 7,680 input combinations. Not run: Gradle, Android compile, device.
+- Open: device test B-450; `behaviour-check.sh` reports 3 markers already missing on `dev` (PR #468).
+- Next: T-276c, needs PR #468 in `dev` and a real TMDB key.
+
 ## UPDATE 2026-12-22 - T-276b smart categories, storage (branch claude/t276b-smartcat-store, on top of T-276a)
 
 - Done in code, not called anywhere yet: `SmartCatDbLogic.kt`, `SmartCatStore.kt` (`smartcat.db`), `SmartCatPrefsLogic.kt`, `SmartCatSettings.kt` (`ipvio_smartcat`), ADR 0012. Changed: `Profiles.SCOPED` has the new file.

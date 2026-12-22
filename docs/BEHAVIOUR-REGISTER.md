@@ -3910,3 +3910,12 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `var fpsAlways by mutableStateOf(false)` in `app/src/main/java/com/ipvio/stream/Playback.kt`
 - Test steps (**not device tested**): 1. After the update the setting shows "Only seamless" (or "Off" if it was off): behaviour unchanged. 2. Choose "Always" on a 60 Hz TV that cannot switch seamlessly, play a 25 or 50 fps channel: after a short black picture the TV runs at 50 Hz (check the TV's info display), motion is even; the report has the "Frame rate: always" line. 3. A 24 fps movie: 24 or 48 Hz. 4. Leave the player on Android 6 to 11: the TV goes back to its normal mode. 5. Fire TV: with its own "Match original frame rate" set to always, nothing breaks; with it off, the app's switch works or the report says "no matching mode". 6. Switch back to "Only seamless": no black picture on a start.
 - Status: **not device tested**, **not compiled**. Device behaviour of Fire TV and Google TV system settings is unverified. JVM `FrameRateModeLogicTest` run with kotlinc.
+
+### B-450 Movies and Series: rows of the page (T-276e)
+
+- Expected: Movies and Series show, from top to bottom: big picture with the tabs, "Popular movies" / "Popular series", "Continue watching", "My list", "Recently watched", "Recently added", "Top rated", then up to 12 category rows; with more categories a hint to "Categories" follows. Empty rows are left out. T-276e only moved the code; nothing changed on screen.
+- Marker: `private fun LazyListScope.vodPage(` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `val pop = VodPageLogic.popular(p.trend, top)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `const val GROUPS_MAX = 12` in `app/src/main/java/com/ipvio/stream/VodPageLogic.kt`
+- Test steps (**not device tested**): 1. Open Movies: picture and rows in the order above; the same for Series. 2. Move down through the rows: the big preview follows the selected title, scrolling is as smooth as before. 3. In a lower row open a title and press Back: the same card has the focus. 4. "Show all" of "Recently added" and of a category row opens the right list; Back returns to that row. 5. In the first row press Up from "Show all" (profile) and Left (button in the picture). 6. Press Back in a lower row: tabs at the top, then the sidebar. 7. "Continue watching": OK plays on, a long press removes the card. 8. Repeat step 2 with the classic home screen.
+- Status: **not device tested**, not compiled with Gradle. JVM `VodPageLogicTest` run with kotlinc.
