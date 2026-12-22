@@ -67,7 +67,10 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.draw.scale
+import androidx.compose.foundation.Indication
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -79,6 +82,8 @@ import androidx.compose.ui.unit.sp
 /**
  * The player button of the live and the film bar (T-420, T-450): a round black key with a fine edge, the name below while it
  * has the focus (on touch always). [main] stays the accent key, [on] marks a thing that is switched on.
+ * T-471: a [compact] key (film bar) is drawn smaller; its content is scaled with it and on touch the target stays at least
+ * 48 real dp.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
@@ -90,6 +95,7 @@ fun PDiscButton(
     caption: String? = null,
     main: Boolean = false,
     on: Boolean = false,
+    compact: Boolean = false,
     onLabel: (String) -> Unit = {},
     onClick: () -> Unit,
     content: @Composable (Color) -> Unit
@@ -100,34 +106,70 @@ fun PDiscButton(
     val hot = f || pressed
     val sc by animateFloatAsState(if (f) focusScale(1.06f) else 1f, focusTween(), label = "pbtn")
     val touch = isTouch()
-    val h = if (touch && main) touchMin() + 12.dp else touchHeight(size)   // T-224h (V17): at least 48 real dp on touch
+    // A compact key (T-471) shows less than 48 real dp on touch, only its target keeps that size
+    val h = if (compact) { if (touch) maxOf(size, touchMin() * (size.value / PT.BtnSize.value)) else size }
+        else if (touch && main) touchMin() + 12.dp else touchHeight(size)   // T-224h (V17): at least 48 real dp on touch
+    val hit = if (compact) maxOf(h, touchMin()) else h
     val radius = h / 2
     val shape = RoundedCornerShape(radius)
     val c = if (main) keyButtonColors(hot && enabled, true) else discColors(hot && enabled, on)
     val spoken = Lang.tr(label)
     Box {
         FocusInkScope(hot && enabled) {
-            Box(
-                modifier
-                    .focusProperties { canFocus = enabled }
-                    // T-231 (focus audit B5): zoom drawn inside the focus node, so the focus search sees the real size (see FocusZoom.kt)
-                    .focusZoom { sc }
-                    .focusRing(f && main, radius)
-                    .size(h)
-                    .keyClip(shape) { f }
-                    .background(if (enabled) c.bg else Bg.copy(alpha = 0.6f))
-                    .focusOutline(f && !main, shape)
-                    .border(DS.Line, if (main) Color.Transparent else c.line, shape)
-                    .onFocusChanged { f = it.isFocused; if (it.isFocused) onLabel("") }   // the line of the bar is free for the name of this key
-                    .semantics { contentDescription = spoken }
-                    .clickable(press, LocalIndication.current, enabled = enabled, role = Role.Button, onClick = onClick),
-                contentAlignment = Alignment.Center
-            ) {
-                content(if (!enabled) Tok.TextLow.copy(alpha = 0.6f) else if (on && !hot) Accent2 else c.text)
+            val base = modifier
+                .focusProperties { canFocus = enabled }
+                // T-231 (focus audit B5): zoom drawn inside the focus node, so the focus search sees the real size (see FocusZoom.kt)
+                .focusZoom { sc }
+            val look = Modifier
+                .focusRing(f && main, radius)
+                .size(h)
+                .keyClip(shape) { f }
+                .background(if (enabled) c.bg else Bg.copy(alpha = 0.6f))
+                .focusOutline(f && !main, shape)
+                .border(DS.Line, if (main) Color.Transparent else c.line, shape)
+            fun Modifier.press(indication: Indication?) = this
+                .onFocusChanged { f = it.isFocused; if (it.isFocused) onLabel("") }   // the line of the bar is free for the name of this key
+                .semantics { contentDescription = spoken }
+                .clickable(press, indication, enabled = enabled, role = Role.Button, onClick = onClick)
+            val ink = if (!enabled) Tok.TextLow.copy(alpha = 0.6f) else if (on && !hot) Accent2 else c.text
+            val inside: @Composable () -> Unit = {
+                if (compact) Box(Modifier.scale(PlayerBarLogic.contentScale(h.value, (if (main) PT.BtnPrimary else PT.BtnSize).value))) { content(ink) }
+                else content(ink)
             }
+            // The target is larger than the drawn key only for compact keys on touch: then the press shows in the key colour alone
+            if (hit > h) Box(base.size(hit).press(null), contentAlignment = Alignment.Center) { Box(look, contentAlignment = Alignment.Center) { inside() } }
+            else Box(base.then(look).press(LocalIndication.current), contentAlignment = Alignment.Center) { inside() }
         }
-        if (touch) { if (caption != null) KeyCaption(caption, h) }
-        else if (f && label.isNotEmpty()) KeyName(label, h)
+        if (touch) { if (caption != null) KeyCaption(caption, hit) }
+        else if (f && label.isNotEmpty()) KeyName(label, hit)
+    }
+}
+
+/**
+ * T-471: the keys of the film bar. [transport] stands exactly in the middle of the width, [side] at its end in the same line
+ * (mirrored in right-to-left languages). Where [side] does not fit beside the middle group (narrow phones), it gets its own
+ * line below, still at the end.
+ */
+@Composable
+fun PFilmKeys(modifier: Modifier, gap: Dp, sideGap: Dp, transport: @Composable () -> Unit, side: @Composable () -> Unit) {
+    Layout(
+        contents = listOf<@Composable () -> Unit>(
+            { Row(horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.CenterVertically) { transport() } },
+            { Row(horizontalArrangement = Arrangement.spacedBy(sideGap), verticalAlignment = Alignment.CenterVertically) { side() } }
+        ),
+        modifier = modifier
+    ) { (mains, sides), constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val m = mains.first().measure(loose)
+        val r = sides.first().measure(loose)
+        val width = constraints.maxWidth
+        val oneLine = PlayerBarLogic.sideFits(width, m.width, r.width, PT.FilmGroupGap.roundToPx())
+        val height = if (oneLine) maxOf(m.height, r.height) else m.height + PT.FilmBtnGap.roundToPx() + r.height
+        layout(width, height) {
+            // Same line: both groups centred on the middle of the keys (names on touch hang below and do not shift them)
+            m.placeRelative((width - m.width) / 2, if (oneLine) (height - m.height) / 2 else 0)
+            r.placeRelative(width - r.width, if (oneLine) (height - r.height) / 2 else height - r.height)
+        }
     }
 }
 

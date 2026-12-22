@@ -26,8 +26,10 @@ Es gelten die Grundregeln und der „Ablauf je Aufgabe" aus `FEEDBACK-1.md`. Wo 
 - [ ] Geht man weiter zurück bis zur Seite „Los geht's", stürzt die App ab.
 
 ## G2 Filmplayer
-- [ ] Hauptknöpfe (Zurück, Spulen, Pause, Weiter) genau in die Mitte, die Einstellungsknöpfe rechtsbündig.
-- [ ] Knöpfe viel zu groß: etwa 30 bis 40 % kleiner.
+- [x] Hauptknöpfe (Zurück, Spulen, Pause, Weiter) genau in die Mitte, die Einstellungsknöpfe rechtsbündig.
+- [x] Knöpfe viel zu groß: etwa 30 bis 40 % kleiner.
+
+(G2: T-471, gebaut und im Bild geprüft, nicht am Gerät. Auf schmalen Handys, und bei Archivsendungen auch auf breiteren, stehen die rechten Knöpfe in einer eigenen Zeile darunter.)
 
 ## G3 Live TV und TV-Guide
 - [ ] Rechts unter der Vorschau stehen die beiden Karten der nächsten Sendungen nebeneinander. Neu: untereinander, über die ganze Breite, dadurch mehr kommende Sendungen.

@@ -101,6 +101,7 @@ One new look for the whole app on TV, phone and tablet. The layout of the pages 
 
 - **Live TV player** (T-420, B-520, B-521): round black keys at the left; channel, programme and "Next" at the top left, a much smaller dimming below. The menu "Settings" of a channel has one level with only what fits Live TV; subtitles show only when the channel has them. "Score overlay" is no longer among the keys until you add it in Settings > Live TV. Not tested on a device.
 - **Movie and series player** (T-450, B-550, B-551): round black keys in one centred row. The menu "Settings" is one list again, without "More settings". Not tested on a device.
+- **Movie and series player keys** (T-471, B-575, B-576): about 35 % smaller; previous, seek, Play / Pause and next exactly in the middle, the other keys at the right of the same line. Down from the timeline returns to the key you came from. The Live TV player is unchanged. Not tested on a device.
 
 ### Appearance studio (T-430)
 
