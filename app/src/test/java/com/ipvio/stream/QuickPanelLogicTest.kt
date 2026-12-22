@@ -9,7 +9,7 @@ import org.junit.Test
 class QuickPanelLogicTest {
     private val on = listOf(true, false)
     private val pages: List<List<QuickPanelLogic.Row>> =
-        on.flatMap { listOf(QuickPanelLogic.home(it), QuickPanelLogic.live(it), QuickPanelLogic.guide(it), QuickPanelLogic.categories(it)) }
+        on.flatMap { listOf(QuickPanelLogic.home(it), QuickPanelLogic.live(it), QuickPanelLogic.guide(it), QuickPanelLogic.categories(it), QuickPanelLogic.vod(it)) }
 
     @Test fun noPageHasMoreThanSevenRows() {
         pages.forEach { assertTrue(it.toString(), it.size in 2..QuickPanelLogic.MAX_ROWS) }
@@ -27,6 +27,7 @@ class QuickPanelLogicTest {
         assertFalse(QuickPanelLogic.Row.GUIDE_PREVIEW in QuickPanelLogic.guide(touch = true))
         assertFalse(QuickPanelLogic.Row.COLUMNS in QuickPanelLogic.categories(listView = false))
         assertTrue(QuickPanelLogic.Row.BANNER in QuickPanelLogic.home(banner = true))
+        assertFalse(QuickPanelLogic.Row.BANNER in QuickPanelLogic.vod(banner = false))
         assertTrue(QuickPanelLogic.Row.PLAYLIST in QuickPanelLogic.live(playlists = true))
         assertTrue(QuickPanelLogic.Row.GUIDE_PREVIEW in QuickPanelLogic.guide(touch = false))
         assertTrue(QuickPanelLogic.Row.COLUMNS in QuickPanelLogic.categories(listView = true))
@@ -37,6 +38,7 @@ class QuickPanelLogicTest {
         assertEquals(8, QuickPanelLogic.settingsPage(QuickPanelLogic.live(true).last()))
         assertEquals(8, QuickPanelLogic.settingsPage(QuickPanelLogic.guide(true).last()))
         assertEquals(2, QuickPanelLogic.settingsPage(QuickPanelLogic.categories(true).last()))
+        assertEquals(2, QuickPanelLogic.settingsPage(QuickPanelLogic.vod(true).last()))
     }
 
     @Test fun unknownStoredValueShowsTheFirstOption() {

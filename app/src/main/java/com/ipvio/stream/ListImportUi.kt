@@ -68,7 +68,7 @@ internal fun ListImportPage(ctx: Context) {
         else TraktSyncPanel(ctx) { traktVer++ }
     } else {
         Column(
-            Modifier.clip(RoundedCornerShape(DS.RadiusCard)).background(DS.Overlay1).padding(16.dp),
+            Modifier.settingsPanel().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (ip == null) Text("Das Gerät ist nicht mit einem WLAN verbunden.", color = DS.Warning, fontSize = 16.sp)
@@ -109,7 +109,7 @@ private fun TraktSyncPanel(ctx: android.content.Context, onDisconnected: () -> U
     val last = remember(running) { TraktSync.lastSyncMs(ctx) }
     val summary = remember(running) { TraktSync.lastSummary(ctx) }
     Column(
-        Modifier.clip(RoundedCornerShape(DS.RadiusCard)).background(DS.Overlay1).padding(16.dp),
+        Modifier.settingsPanel().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text("Mit Trakt verbunden", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)

@@ -120,7 +120,7 @@ internal fun VpnSection(ctx: Context) {
     if (!serving) PillButton("Import im WLAN starten", icon = AIcon.Phone) { serving = server.start() }
     else {
         Column(
-            Modifier.clip(RoundedCornerShape(DS.RadiusCard)).background(DS.Overlay1).padding(16.dp),
+            Modifier.settingsPanel().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (ip == null) Text("Das Gerät ist nicht mit einem WLAN verbunden.", color = DS.Warning, fontSize = 16.sp)

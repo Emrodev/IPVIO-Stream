@@ -10,12 +10,12 @@ import org.junit.Test
 class KeyLookPagesTest {
     @Test
     fun homeMoviesSeriesLiveAndTheListsHaveMoved() {
-        for (t in listOf(MenuLogic.HOME, 1, 2, 3, MenuLogic.FAVS, MenuLogic.MYLIST, MenuLogic.VERLAUF)) assertTrue("tab $t", KeyLookPages.home(t))
+        for (t in listOf(MenuLogic.HOME, 1, 2, 3, MenuLogic.FAVS, MenuLogic.MYLIST, MenuLogic.VERLAUF, MenuLogic.SETTINGS)) assertTrue("tab $t", KeyLookPages.home(t))
     }
 
     @Test
     fun areasWithTheirOwnPackageKeepTheirLook() {
-        for (t in listOf(MenuLogic.SETTINGS, MenuLogic.SPORT, MenuLogic.ARCHIVE)) assertFalse("tab $t", KeyLookPages.home(t))
+        for (t in listOf(MenuLogic.SPORT, MenuLogic.ARCHIVE)) assertFalse("tab $t", KeyLookPages.home(t))
     }
 
     @Test

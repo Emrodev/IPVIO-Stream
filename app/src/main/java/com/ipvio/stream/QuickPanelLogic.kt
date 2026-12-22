@@ -14,7 +14,7 @@ object QuickPanelLogic {
     /** Title and description are German keys (translated where they are shown). */
     enum class Row(val title: String) {
         // Home
-        CARD_SIZE("Kartengröße"), CARD_ART("Bilder bei Filmen und Serien"), BANNER("Banner wechselt"),
+        CARD_SIZE("Kartengröße"), CARD_ART("Bilder bei Filmen und Serien"), BANNER("Banner wechselt"), STRAIGHT_CATS("Filme und Serien direkt zu den Kategorien"),
         TEXT_SIZE("Schriftgröße"), CLOCK("Uhr anzeigen"), ALL_HOME("Startseite anpassen"),
         // Live TV
         CHANNEL_ROWS("Senderzeilen"), CAT_ORDER("Sortierung der Kategorien"), GENRES("Genre-Kategorien in Live TV"),
@@ -31,6 +31,10 @@ object QuickPanelLogic {
     /** [banner] = the start page shows its banner (it can be switched off under "Customize home"). */
     fun home(banner: Boolean): List<Row> =
         listOfNotNull(Row.CARD_SIZE, Row.CARD_ART, Row.BANNER.takeIf { banner }, Row.TEXT_SIZE, Row.CLOCK, Row.ALL_HOME)
+
+    /** T-388: start pages of Movies and Series. [banner] = the page has its big picture. */
+    fun vod(banner: Boolean): List<Row> =
+        listOfNotNull(Row.CARD_SIZE, Row.CARD_ART, Row.BANNER.takeIf { banner }, Row.STRAIGHT_CATS, Row.ALL_VIEW)
 
     /** [playlists] = more than one playlist is stored. */
     fun live(playlists: Boolean): List<Row> =

@@ -50,7 +50,7 @@ internal fun SettingsTabs(names: List<String>, key: String, content: @Composable
 
 /**
  * The tab bar of the settings pages (T-163): text tabs on a hairline, the chosen one bold with an underline, the focused one
- * a white pill (DESIGN.md 3). With [selectOnFocus] the page switches as soon as a tab is highlighted (View page).
+ * a white pill (DESIGN.md 3). With [selectOnFocus] the page switches as soon as a tab is highlighted (Archive page).
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -81,13 +81,21 @@ private fun SettingsTab(label: String, selected: Boolean, selectOnFocus: Boolean
     var f by remember { mutableStateOf(false) }
     // The underline is drawn behind the text: a child with fillMaxWidth inside a wrapping Column would stretch every tab to the
     // full width and the tabs would stack instead of sitting side by side.
-    val line = if (selected && !f) Color.White else Color.Transparent
-    Text(label, color = if (f) DS.FocusInk else if (selected) Color.White else Muted, fontSize = 18.sp,
+    val key = LocalKeyLook.current   // key look: the chosen tab in the accent colour, focus = deep accent with light text
+    val focus = focusColors()
+    val line = if (selected && !f) (if (key) AccentMark else Color.White) else Color.Transparent
+    Text(label, color = if (f) focus.text else if (selected) (if (key) Accent2 else Color.White) else Muted, fontSize = 18.sp,
         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1,
-        modifier = Modifier.clip(RoundedCornerShape(DS.RadiusField)).background(if (f) DS.FocusFill else Color.Transparent)
+        modifier = Modifier.clip(RoundedCornerShape(if (key) DS.RadiusKey else DS.RadiusField)).background(if (f) focus.bg else Color.Transparent)
             .then(if (requester != null) Modifier.focusRequester(requester) else Modifier)
             .onFocusChanged { f = it.isFocused; if (f && selectOnFocus) onClick() }
             .clickable(onClick = onClick)
             .drawBehind { drawRect(line, topLeft = Offset(0f, size.height - 3.dp.toPx()), size = Size(size.width, 3.dp.toPx())) }
             .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 13.dp))
 }
+
+/** Surface around a group of a settings page (a profile, a playlist, a box with a QR code): solid in the key look (T-388), the light overlay elsewhere. */
+@Composable
+internal fun Modifier.settingsPanel(active: Boolean = false): Modifier =
+    if (LocalKeyLook.current) clip(RoundedCornerShape(DS.RadiusKey)).background(Surf)
+    else clip(RoundedCornerShape(DS.RadiusCard)).background(if (active) DS.Overlay2 else DS.Overlay1)

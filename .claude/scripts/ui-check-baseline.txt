@@ -10,4 +10,4 @@ color app/src/main/java/com/ipvio/stream/PlayerScreen.kt 15
 color app/src/main/java/com/ipvio/stream/PlayerTech.kt 1
 radius app/src/main/java/com/ipvio/stream/PlayerTech.kt 1
 color app/src/main/java/com/ipvio/stream/PlayerTheme.kt 7
-color app/src/main/java/com/ipvio/stream/SettingsHub.kt 6
+color app/src/main/java/com/ipvio/stream/SettingsHub.kt 3

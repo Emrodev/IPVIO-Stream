@@ -473,6 +473,13 @@ object AppSettings {
             .putString("menu_hidden", menuHidden.joinToString(",")).apply()
     }
 
+    /** T-388: order and hidden entries at once (undo of the Appearance studio). */
+    fun setMenu(c: Context, order: List<Int>, hidden: List<Int>) {
+        menuOrder.clear(); menuOrder.addAll(order)
+        menuHidden.clear(); menuHidden.addAll(hidden)
+        saveMenu(c)
+    }
+
     fun moveMenu(c: Context, id: Int, delta: Int) {
         val moved = MenuLogic.move(menuOrder.toList(), id, delta)
         if (moved == menuOrder.toList()) return

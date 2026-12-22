@@ -3,11 +3,18 @@ package com.ipvio.stream
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 
-/** T-387: quick settings of the start page. The same settings as Settings > View, General and "Customize home"; nothing new is stored. */
+/** T-387: quick settings of the start page. The same settings as Settings > General and "Customize home"; nothing new is stored. */
 @Composable
-internal fun HomeQuickSettings(onClose: () -> Unit, onAll: () -> Unit) {
+internal fun HomeQuickSettings(onClose: () -> Unit, onAll: () -> Unit) = PageQuickSettings("Startseite", QuickPanelLogic.home(banner = HomeLayout.shown("hero")), onClose, onAll)
+
+/** T-388: quick settings of the start pages of Movies and Series. [banner] = the page shows its big picture. */
+@Composable
+internal fun VodQuickSettings(series: Boolean, banner: Boolean, onClose: () -> Unit, onAll: () -> Unit) =
+    PageQuickSettings(if (series) "Serien" else "Filme", QuickPanelLogic.vod(banner), onClose, onAll)
+
+@Composable
+private fun PageQuickSettings(page: String, rows: List<QuickPanelLogic.Row>, onClose: () -> Unit, onAll: () -> Unit) {
     val ctx = LocalContext.current
-    val rows = QuickPanelLogic.home(banner = HomeLayout.shown("hero"))
     val entries = rows.mapNotNull { row ->
         when (row) {
             QuickPanelLogic.Row.CARD_SIZE ->
@@ -20,13 +27,14 @@ internal fun HomeQuickSettings(onClose: () -> Unit, onAll: () -> Unit) {
                     General.setHeroSec(ctx, secs[it])
                 }
             }
+            QuickPanelLogic.Row.STRAIGHT_CATS -> QuickEntry.Switch(row.title, General.vodCats) { General.setVodCats(ctx, it) }
             QuickPanelLogic.Row.TEXT_SIZE ->
                 QuickEntry.Choice(row.title, General.TEXT_SCALES.map { Lang.tr(it) }, General.textScaleIdx) { General.setTextScale(ctx, it) }
             QuickPanelLogic.Row.CLOCK -> QuickEntry.Switch(row.title, General.showClock) { General.setShowClock(ctx, it) }
             else -> null
         }
     }
-    QuickPanel("Startseite", entries, rows.last().title, onClose, onAll)
+    QuickPanel(page, entries, rows.last().title, onClose, onAll)
 }
 
 /** T-387: quick settings of Live TV. [onPlaylist] runs when the choice of playlists changed (the chosen category may be gone). */

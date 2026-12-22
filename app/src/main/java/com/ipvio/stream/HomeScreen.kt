@@ -643,20 +643,24 @@ fun HomeScreen(
     LaunchedEffect(AppNav.openBrowseSignal) {
         if (AppNav.openBrowseSignal > 0) { AppNav.openBrowseSignal = 0; if (tab == 1) snapBrowse(BrowseReq("Alle $vodNoun", vodBase, SORT_NEW, db = vodDb)) }
     }
-    // Asked by the View settings preview: bring the home rows into view (they are far down the list)
-    LaunchedEffect(AppNav.homeScrollKey) {
-        val want = AppNav.homeScrollKey
-        if (want.isEmpty()) return@LaunchedEffect
-        AppNav.homeScrollKey = ""
-        if (tab != 0) return@LaunchedEffect
+    // T-388: the studio brings the block into view that the marked setting changes, and follows it when it moves. Jumps without
+    // animation; the whole list is searched, because a lazy list only knows the items on screen.
+    val homeOrderNow = if (ViewLive.active) HomeLayout.order to HomeLayout.hidden else null
+    LaunchedEffect(ViewLive.active, ViewLive.spot, homeOrderNow, General.homeTiles, General.homeClassic, tab) {
+        ViewLive.missing = false
+        val spot = ViewLive.spot
+        if (!ViewLive.active || tab != MenuLogic.HOME || spot.screen != StudioLogic.Screen.HOME) return@LaunchedEffect
+        delay(120)   // a quick move over several rows of the rail jumps once
         val st = states[0]
-        if (want == "top") { st.scrollToItem(0); return@LaunchedEffect }
-        val keys = want.split("|")
-        repeat(25) {
-            val hit = st.layoutInfo.visibleItemsInfo.filter { it.key in keys }.minByOrNull { it.index }
-            if (hit != null) { st.scrollToItem(hit.index); return@LaunchedEffect }
-            if (!st.canScrollForward) return@LaunchedEffect
-            st.animateScrollBy(700f)
+        if (spot.keys.isEmpty()) { st.scrollToItem(0); return@LaunchedEffect }
+        if (spot.mark && !HomeLayout.shown(spot.keys[0])) return@LaunchedEffect
+        repeat(STUDIO_TRIES) {
+            val at = findBlock(st, spot.keys)
+            if (at == 0) { ViewLive.missing = false; st.scrollToItem(0); return@LaunchedEffect }
+            if (at > 0) { ViewLive.missing = false; st.scrollToItem(at, -(st.layoutInfo.viewportSize.height * 0.25f).toInt()); return@LaunchedEffect }
+            st.scrollToItem(0)
+            ViewLive.missing = spot.mark && st.layoutInfo.totalItemsCount > 0
+            delay(600)   // the row can still be on its way (just opened)
         }
     }
     val navTabs = if (!isVod) emptyList() else listOf(
@@ -682,6 +686,9 @@ fun HomeScreen(
             // T-387: quick settings of the start page
             quick = if (tab == MenuLogic.HOME) ({ close, leave ->
                 HomeQuickSettings(onClose = close, onAll = { leave(); SettingsNav.openPage = QuickPanelLogic.PAGE_HOME; onTab(MenuLogic.SETTINGS) })
+            }) else if (isVod) ({ close, leave ->
+                // T-388: the start pages of Movies and Series; "All view settings" leads to the lists
+                VodQuickSettings(tab == 2, heroItems.isNotEmpty(), onClose = close, onAll = { leave(); SettingsNav.openPage = QuickPanelLogic.PAGE_VIEW; onTab(MenuLogic.SETTINGS) })
             }) else null,
             // Without a big picture (no title images yet): the first tab is the target from the sidebar
             firstIsContent = isVod && heroItems.isEmpty(),
@@ -950,15 +957,15 @@ fun HomeScreen(
     // My list and Recently watched. And only if the row is low enough not to cover the info.
     val listTop = remember { floatArrayOf(0f) }
     // T-103: also in Continue watching, My list and Recently watched (the preview stays while the focus is in any title row)
-    // T-106: in the live preview of Settings > View, tab "Start page", the big preview is shown with a sample title so the
-    // choice "Big preview" / "Classic" is visible at once (the focus is in the settings bar, not on a card)
-    val viewDemo = ViewLive.active && ViewLive.tab == 3
+    // T-106: while "Big preview" / "Classic" is edited in the studio, the big preview is shown with a sample title so the
+    // choice is visible at once (the focus is in the rail, not on a card)
+    val viewDemo = ViewLive.demo == StudioLogic.Demo.BIG
     LaunchedEffect(viewDemo, rowMovies) {
         if (viewDemo && (Billboard.focused == null || Billboard.focused?.kind == Kind.LIVE)) rowMovies.firstOrNull()?.let { Billboard.focused = it }
     }
     val bbOnState = remember(tab) {
         derivedStateOf {
-            if (bbTab && ViewLive.active && ViewLive.tab == 3 && Billboard.focused != null) return@derivedStateOf true
+            if (bbTab && ViewLive.demo == StudioLogic.Demo.BIG && Billboard.focused != null) return@derivedStateOf true
             if (!bbTab || !Billboard.cardFocus || Billboard.focused == null) return@derivedStateOf false
             val co = Billboard.focusCo
             if (co == null || !co.isAttached) return@derivedStateOf false
@@ -1039,7 +1046,7 @@ fun HomeScreen(
         }
         true
     }) {
-        if (bbTab) BillboardLayer(bbA, calmA, bbItemState, hidden, Modifier.padding(start = SideStart + dpx(56), top = dpx(64) + (if (SidebarPrefs.pos == SidebarPrefs.TOP) TopBarH else 0.dp)))
+        if (bbTab) BillboardLayer(bbA, calmA, bbItemState, hidden || ViewLive.active, Modifier.padding(start = SideStart + dpx(56), top = dpx(64) + (if (SidebarPrefs.pos == SidebarPrefs.TOP) TopBarH else 0.dp)))
         // C4 (UI loop): demo mode marker, outline badge in the top right corner
         // In the free middle of the header (between search and clock), so it covers no content or header button
         if (DemoMode.active) Box(Modifier.fillMaxSize().padding(top = dpx(22)), contentAlignment = Alignment.TopCenter) { Badge("DEMO", fg = Accent2) }
@@ -1125,6 +1132,17 @@ fun HomeScreen(
                         edge.coerceIn(0f, size.height * 0.75f)
                     } else 0f
                     if (ct > 1f && !BbSwitch.off(BillboardPerfLogic.NO_LIST_CLIP)) clipRect(top = ct) { this@drawWithContent.drawContent() } else drawContent()
+                    // T-388: frame around the block the marked row of the studio is about
+                    val spot = ViewLive.spot
+                    if (ViewLive.active && spot.mark && tab == MenuLogic.HOME) {
+                        val hits = states[tab].layoutInfo.visibleItemsInfo.filter { StudioLogic.isBlock(it.key, spot.keys[0]) }
+                        if (hits.isNotEmpty()) {
+                            val w = DS.PictureFocusBorder.toPx()
+                            val y0 = hits.first().offset + w / 2; val y1 = hits.last().offset + hits.last().size - w / 2
+                            drawRoundRect(AccentMark, androidx.compose.ui.geometry.Offset(w, y0), androidx.compose.ui.geometry.Size(size.width - 2 * w, y1 - y0),
+                                androidx.compose.ui.geometry.CornerRadius(DS.RadiusField.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(w))
+                        }
+                    }
                 }, state = states[tab], contentPadding = PaddingValues(bottom = dpx(420))) {
                     when (tab) {
                         0 -> {
@@ -1304,8 +1322,6 @@ fun HomeScreen(
                     }
                 } }
             }
-            // Design settings: the preview stays fixed at the top right, the settings scroll away below
-            if (DesignPreview.visible) DesignPreviewPanel(Modifier.align(Alignment.TopEnd).padding(top = dpx(84), end = DS.PageX))
         }
         if (picker) {
             BackHandler(enabled = !hidden) { picker = false }
@@ -1468,6 +1484,22 @@ private fun WideCard(item: Item, sub: String?, progress: Float, modifier: Modifi
 /** Second button in the big picture ("More info" / "To list"): target for Left from "Show all" of the first row. */
 object HeroFocus { val second = FocusRequester() }
 
+/** T-388: how often the studio looks for a block that is not there yet. */
+private const val STUDIO_TRIES = 4
+
+/** Index of the first item of one of the blocks [keys] in list order, -1 = not there. Pages through the list without drawing in between. */
+private suspend fun findBlock(st: LazyListState, keys: List<String>): Int {
+    var from = 0
+    while (from < st.layoutInfo.totalItemsCount) {
+        st.scrollToItem(from)
+        val seen = st.layoutInfo.visibleItemsInfo.filter { it.index >= from }
+        if (seen.isEmpty()) return -1
+        seen.firstOrNull { i -> keys.any { StudioLogic.isBlock(i.key, it) } }?.let { return it.index }
+        from = seen.last().index + 1
+    }
+    return -1
+}
+
 /** How far the big picture is pushed up (for the parallax effect); 0 when it is no longer at the top. */
 private fun heroScroll(st: LazyListState): Int = if (st.firstVisibleItemIndex == 0) st.firstVisibleItemScrollOffset else 0
 
@@ -1486,7 +1518,8 @@ private fun Hero(
         while (true) {
             delay(HeroSlideLogic.TICK_MS)
             val now = android.os.SystemClock.uptimeMillis()
-            val on = HeroSlideLogic.running(now, StartGate.homeShownAtMs, Calm.lastKeyUptime())
+            // T-388: the preview of the studio stands still on a weak device
+            val on = HeroSlideLogic.running(now, StartGate.homeShownAtMs, Calm.lastKeyUptime()) && !(ViewLive.active && DevicePerf.reduceVisuals)
             if (on && !wasRunning) shownSince = now
             wasRunning = on
             if (on && HeroSlideLogic.due(now, shownSince, General.heroSec) && !Billboard.active &&

@@ -353,12 +353,15 @@ fun ListButton(
 ) {
     var f by remember { mutableStateOf(false) }
     val sc by animateFloatAsState(if (f) focusScale(1.04f) else 1f, focusTween(), label = "listBtn")
-    val shape = RoundedCornerShape(DS.RadiusPillPercent)
-    val fill = if (f) DS.FocusFill else if (primary) Accent1 else DS.Overlay1
-    val ink = if (f) DS.FocusInk else if (primary) OnAccent else Color.White
+    val key = LocalKeyLook.current
+    val c = controlColors(f, primary)
+    val shape = if (key) RoundedCornerShape(DS.RadiusKey) else RoundedCornerShape(DS.RadiusPillPercent)
+    val fill = if (key) c.bg else if (f) DS.FocusFill else if (primary) Accent1 else DS.Overlay1
+    val ink = if (key) c.text else if (f) DS.FocusInk else if (primary) OnAccent else Color.White
     androidx.compose.foundation.layout.Row(
         modifier.focusZoom { sc }
-            .clip(shape).background(fill)
+            .then(if (key) Modifier.focusRing(f && primary, DS.RadiusKey) else Modifier)
+            .clip(shape).background(fill).then(if (key) Modifier.keyEdge() else Modifier)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
             .heightIn(min = touchHeight(DS.ButtonHeight))   // T-224a: 48 real dp on touch

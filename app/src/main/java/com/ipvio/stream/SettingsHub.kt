@@ -55,9 +55,9 @@ private class Cat(val icon: AIcon, val title: String, val sub: String)
 private val CATS = listOf(
     Cat(AIcon.Gear, "Allgemein", "Start, Beenden, Autostart"),
     Cat(AIcon.Globe, "Sprache & Region", "Sprache, Uhrzeit, Zeitzone"),
-    Cat(AIcon.Grid, "Ansicht", "Kartengröße, Seitenleiste, Raster"),
+    Cat(AIcon.Grid, "Ansicht", "Raster oder Kino, Sortierung, Kategorien"),
     Cat(AIcon.Sparkle, "Design und Farbe", "Farben, Schrift, Animationen"),
-    Cat(AIcon.Lists, "Menü", "Reihenfolge und Einträge"),
+    Cat(AIcon.Lists, "Menü", "Position, Reihenfolge und Einträge"),
     Cat(AIcon.Play, "Player", "Spulen, Intro, Qualität, defekte Links"),
     Cat(AIcon.Music, "Ton & Untertitel", "Sprachen, CC, Untertitel-Stil"),
     Cat(AIcon.Tag, "Genres & Kategorien", "Automatische Genres, Kategorien"),
@@ -70,7 +70,7 @@ private val CATS = listOf(
     Cat(AIcon.Pulse, "Diagnose", "Status und Fehlersuche"),
     Cat(AIcon.Download, "Import & Trakt", "Letterboxd, MyAnimeList, Trakt"),
     Cat(AIcon.Live, "Boomer Mode", "Ganz einfach: große Kacheln zum Auswählen"),
-    Cat(AIcon.Sliders, "Startseite anpassen", "Reihen und Widgets wählen und ordnen"),
+    Cat(AIcon.Sliders, "Startseite anpassen", "Reihen, Karten und Banner"),
     Cat(AIcon.Live, "Sports Hub", "Sportarten, Wettbewerbe, Hinweise, Bereiche"),
     Cat(AIcon.Info, "Über IPVIO Stream", "Version, Quellen, Updates"),
     // Resets every settings tab at once (each tab 0..8 has its own reset for just that tab)
@@ -83,8 +83,8 @@ private val CATS = listOf(
     Cat(AIcon.History, "Sicherung", BackupFlowLogic.TILE_SUB)
 )
 
-/** Settings search (B-140): one setting, the page it is on (index into [CATS]) and the words that find it. */
-private class SettingHit(val label: String, val page: Int, val words: String = "")
+/** Settings search (B-140): one setting, the page it is on (index into [CATS]) and the words that find it. [row] = row of the studio to go to (T-388). */
+private class SettingHit(val label: String, val page: Int, val words: String = "", val row: String? = null)
 
 private val SETTING_HITS = listOf(
     SettingHit("Startseite (Starttab, Autostart)", 0, "start tab beim start"),
@@ -102,16 +102,22 @@ private val SETTING_HITS = listOf(
     SettingHit("Sprache der App", 1, "language deutsch englisch"),
     SettingHit("Zeitformat", 1, "uhr 24 stunden 12"),
     SettingHit("Zeitzone", 1, "uhr zone region"),
-    SettingHit("Kartengröße", 2, "karten poster grid ansicht"),
-    SettingHit("Bilder bei Filmen und Serien (Cover oder Szenenbild)", 2, "cover szenenbild ansicht"),
-    SettingHit("Vorschau beim Markieren", 2, "preview vorschau"),
-    SettingHit("Seitenleiste (links, rechts, oben)", 2, "sidebar menü"),
-    SettingHit("Schriftgröße der ganzen App", 2, "text schrift font"),
-    SettingHit("Farbthema", 3, "theme farbe color design"),
-    SettingHit("Eigene Farben", 3, "farbe color"),
-    SettingHit("Animationen", 3, "bewegung motion"),
-    SettingHit("Bildschirmrand einstellen (Kalibrierung)", 3, "kalibrieren overscan rand"),
-    SettingHit("Uhr anzeigen", 3, "uhr clock"),
+    SettingHit("Kartengröße", SettingsNav.HOME, "karten poster grid ansicht", "Kartengröße"),
+    SettingHit("Bilder bei Filmen und Serien (Cover oder Szenenbild)", SettingsNav.HOME, "cover szenenbild ansicht", "Bilder bei Filmen und Serien"),
+    SettingHit("Vorschau beim Markieren", 2, "preview vorschau", "Vorschau beim Markieren"),
+    SettingHit("Banner wechselt", SettingsNav.HOME, "banner slideshow startseite", "Banner wechselt"),
+    SettingHit("Standard-Ansicht", 2, "raster kino liste grid cinema", "Standard-Ansicht"),
+    SettingHit("Titel pro Zeile", 2, "raster spalten kino grid columns"),
+    SettingHit("Standardsortierung", 2, "sortierung sort", "Standardsortierung"),
+    SettingHit("Ansicht der Kategorien", 2, "kategorien kacheln liste", "Ansicht der Kategorien"),
+    SettingHit("Seitenleiste (links, rechts, oben)", 4, "sidebar menü", "Position"),
+    SettingHit("Schriftgröße der ganzen App", 3, "text schrift font", "Schriftgröße"),
+    SettingHit("Farbthema", 3, "theme farbe color design", "Farbthema"),
+    SettingHit("Eigene Farben", 3, "farbe color", "Eigene Farben"),
+    SettingHit("Anzeigegröße", 3, "größe skalierung scale size", "Anzeigegröße"),
+    SettingHit("Animationen", 3, "bewegung motion", "Animationen"),
+    SettingHit("Bildschirmrand einstellen (Kalibrierung)", 3, "kalibrieren overscan rand", "Bildschirmrand einstellen"),
+    SettingHit("Uhr anzeigen", 3, "uhr clock", "Uhr anzeigen"),
     SettingHit("Reihenfolge des Menüs", 4, "menü reihenfolge sidebar"),
     SettingHit("Sprung links und rechts (Spulen)", 5, "player spulen seek"),
     SettingHit("Standard-Bildformat", 5, "player format aspect"),
@@ -198,15 +204,18 @@ internal object SettingsGroups {
 fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
     val ctx = LocalContext.current
     var page by remember { mutableIntStateOf(-1) }
-    var last by remember { mutableIntStateOf(0) }
+    // T-388: back from the studio the cursor is on the tile it was opened with
+    val start = remember { ViewLive.tile.takeIf { it in CATS.indices } ?: SettingsGroups.FIRST }
+    LaunchedEffect(Unit) { ViewLive.tile = -1 }
+    var last by remember { mutableIntStateOf(start) }
     // Search in the overview: filters the tiles by title and subtitle and finds single settings (B-140)
     var query by remember { mutableStateOf("") }
     LaunchedEffect(SettingsNav.openPage) {
         val p = SettingsNav.openPage
-        if (p >= 0) { SettingsNav.openPage = -1; last = p; page = p }
+        if (p >= 0) { SettingsNav.openPage = -1; last = p; if (StudioLogic.isStudio(p)) ViewLive.open(p, MenuLogic.SETTINGS) else page = p }
     }
     // The first tile of the overview is the top left one ("Allgemein" since T-376, before "Ansicht", B-125), so that is where focus starts
-    val cardFocus = remember { List(CATS.size) { if (it == SettingsGroups.FIRST) ContentFocus.req else FocusRequester() } }
+    val cardFocus = remember { List(CATS.size) { if (it == start) ContentFocus.req else FocusRequester() } }
     val backFocus = remember { FocusRequester() }
     // T-077: the page scrolls in edge mode while the settings are open (see SmoothSpec in MainActivity)
     DisposableEffect(Unit) {
@@ -216,7 +225,9 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
     // T-230 (audit B1): opening or closing a page replaces the element under the cursor. The focus waits on an invisible
     // anchor of the hub during the swap (FocusPark.kt), so it no longer falls into the sidebar for a frame.
     val park = rememberFocusPark()
-    fun go(p: Int) {
+    fun go(p: Int, row: String? = null) {
+        // T-388: the four Appearance pages open next to the real app, not as a page of this list
+        if (StudioLogic.isStudio(p)) { ViewLive.open(p, MenuLogic.SETTINGS, row); return }
         if (FocusSwapLogic.swapParks(page, p)) park.park()
         page = p
     }
@@ -250,7 +261,7 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                 val itemHits = SETTING_HITS.filter { it.label.contains(q, ignoreCase = true) || it.words.contains(q, ignoreCase = true) }
                 itemHits.forEach { h ->
                     // both parts are translated on their own (the joined text is no dictionary key)
-                    ListButton(Lang.tr(h.label) + "  ·  " + Lang.tr(CATS[h.page].title), Modifier.fillMaxWidth().widthIn(max = 760.dp)) { last = h.page; go(h.page) }
+                    ListButton(Lang.tr(h.label) + "  ·  " + Lang.tr(CATS[h.page].title), Modifier.fillMaxWidth().widthIn(max = 760.dp)) { last = h.page; go(h.page, h.row) }
                 }
                 if (hits.isEmpty() && itemHits.isEmpty()) Text("Keine Treffer", color = Muted, fontSize = DS.TextHint)
                 hits.chunked(5).forEach { row ->
@@ -310,9 +321,6 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
             when (page) {
                 0 -> GeneralPage(ctx)
                 1 -> RegionPage(ctx)
-                2 -> ViewPage(ctx)
-                3 -> DesignPage(ctx)
-                4 -> MenuPage(ctx)
                 5 -> PlayerPage(ctx)
                 6 -> AudioPage(ctx)
                 7 -> FilterPage(ctx)
@@ -325,7 +333,6 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                 14 -> DiagPage(ctx)
                 15 -> ListImportPage(ctx)
                 16 -> BoomerPage(ctx) { go(-1) }
-                SettingsNav.HOME -> HomeLayoutPage(ctx)
                 SettingsNav.SPORT -> SportSettingsPage(ctx)
                 19 -> AboutPage(ctx)
                 SettingsNav.RESET_ALL -> ResetAllPage(ctx)
@@ -357,13 +364,16 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
 private fun SettingsCard(cat: Cat, idx: Int, modifier: Modifier, danger: Boolean = false, compact: Boolean = false, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val s by animateFloatAsState(if (f) focusScale(1.04f) else 1f, focusTween(), label = "sc")
-    val shape = RoundedCornerShape(DS.RadiusCard)
-    val ink = if (f) DS.FocusInk else Color.White
+    val shape = RoundedCornerShape(if (LocalKeyLook.current) DS.RadiusKey else DS.RadiusCard)
+    // Key look (T-388): solid tile, focus = the deep accent colour with light text
+    val key = LocalKeyLook.current
+    val focus = focusColors()
+    val ink = if (f) focus.text else Color.White
     // Polish: a destructive tile keeps the red outline at rest (as the confirm buttons), so it is not taken for a normal setting
     Row(
-        modifier.height(dpx(84)).focusZoom { s }.clip(shape)
-            .background(if (f) DS.FocusFill else DS.Overlay1)
-            .border(if (f) DS.PictureFocusBorder else DS.Line, if (f) DS.FocusFill else if (danger) DS.Error else DS.GlassLine, shape)
+        modifier.height(dpx(84)).focusZoom { s }.then(if (key) Modifier.keyClip(shape) { f } else Modifier.clip(shape))
+            .background(if (key) keySurface(f) else if (f) DS.FocusFill else DS.Overlay1)
+            .border(if (f && !key) DS.PictureFocusBorder else DS.Line, if (f) focus.line else if (danger) DS.Error else if (key) Color.Transparent else DS.GlassLine, shape)
             .onFocusChanged { f = it.isFocused }
             .trackFocus()
             .clickable(onClick = onClick)
@@ -371,12 +381,12 @@ private fun SettingsCard(cat: Cat, idx: Int, modifier: Modifier, danger: Boolean
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(dpx(if (compact) 12 else 16))
     ) {
-        Box(Modifier.size(dpx(if (compact) 42 else 48)).clip(CircleShape).background(if (f) DS.FocusInk.copy(alpha = .10f) else DS.Overlay2), contentAlignment = Alignment.Center) {
-            AppIcon(cat.icon, if (f) DS.FocusInk else if (danger) DS.Error else AccentMark, size = dpx(if (compact) 24 else 28))
+        Box(Modifier.size(dpx(if (compact) 42 else 48)).clip(CircleShape).background(if (f) ink.copy(alpha = .12f) else DS.Overlay2), contentAlignment = Alignment.Center) {
+            AppIcon(cat.icon, if (f) ink else if (danger) DS.Error else AccentMark, size = dpx(if (compact) 24 else 28))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dpx(3))) {
             Text(cat.title, color = ink, fontSize = spx(if (compact) 18 else 20), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(cat.sub, color = if (f) DS.FocusInk.copy(alpha = 0.7f) else Tok.TextMid, fontSize = spx(15), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(cat.sub, color = if (f) ink.copy(alpha = 0.85f) else Tok.TextMid, fontSize = spx(15), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         if (!compact) AppIcon(AIcon.Right, ink, size = dpx(18))   // the grid is narrow: the tile itself shows it opens
     }
@@ -386,14 +396,18 @@ private fun SettingsCard(cat: Cat, idx: Int, modifier: Modifier, danger: Boolean
 @Composable
 private fun SettingsBack(modifier: Modifier, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
+    val key = LocalKeyLook.current
+    val focus = focusColors()
+    val shape = if (key) RoundedCornerShape(DS.RadiusKey) else CircleShape
     Box(
-        modifier.size(dpx(52)).clip(CircleShape)
-            .background(if (f) DS.FocusFill else Tok.Glass)
-            .border(DS.Line, if (f) DS.FocusFill else DS.GlassLine, CircleShape)
+        modifier.size(touchHeight(dpx(52))).clip(shape)
+            .background(if (f) focus.bg else if (key) Surf2 else Tok.Glass)
+            .then(if (key) Modifier.keyEdge() else Modifier)
+            .border(DS.Line, if (f) focus.line else if (key) Color.Transparent else DS.GlassLine, shape)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
-    ) { AppIcon(AIcon.Left, if (f) DS.FocusInk else Color.White, size = dpx(24)) }
+    ) { AppIcon(AIcon.Left, if (f) focus.text else Color.White, size = dpx(24)) }
 }
 
 /**
@@ -427,54 +441,26 @@ internal fun SectionTitle(text: String) {
 internal fun ChoiceChip(label: String, selected: Boolean, dots: List<Color> = emptyList(), modifier: Modifier = Modifier, onFocus: ((Boolean) -> Unit)? = null, check: Boolean = true, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val sc by animateFloatAsState(if (f) focusScale(1.05f) else 1f, focusTween(), label = "chip")
-    val shape = RoundedCornerShape(DS.RadiusField)   // B-132: chips are rectangles
-    // Focus like all buttons: white surface, dark text. Selected (without focus): lighter surface, light border and check mark.
+    val key = LocalKeyLook.current
+    val focus = focusColors()
+    val shape = RoundedCornerShape(if (key) DS.RadiusKey else DS.RadiusField)   // B-132: chips are rectangles
+    // Focus like all buttons. Selected (without focus): lighter surface, light border and check mark; key look: accent line and text.
+    val chosen = selected && check
     Row(
         // Polish: 48 dp touch height (Android minimum), was 46 dp
         modifier.focusZoom { sc }.height(48.dp).clip(shape)
-            .background(if (f) DS.FocusFill else if (selected) DS.Overlay3 else Surf)
-            .border(DS.Border, if (f) DS.FocusFill else if (selected) Color.White.copy(alpha = 0.6f) else DS.Hairline, shape)
+            .background(if (f) focus.bg else if (key) Surf2 else if (selected) DS.Overlay3 else Surf)
+            .then(if (key) Modifier.keyEdge() else Modifier)
+            .border(if (key) DS.Line else DS.Border, if (f) focus.line else if (key) (if (selected) AccentMark else Color.Transparent) else if (selected) Color.White.copy(alpha = 0.6f) else DS.Hairline, shape)
             .onFocusChanged { if (f != it.isFocused) { f = it.isFocused; onFocus?.invoke(it.isFocused) } }
             .clickable(onClick = onClick)
             .padding(horizontal = 18.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        dots.forEach { Box(Modifier.size(18.dp).clip(CircleShape).background(it).border(1.dp, if (f) DS.FocusInk.copy(alpha = .3f) else DS.Overlay3, CircleShape)) }
-        Text(label, color = if (f) DS.FocusInk else Color.White, fontSize = DS.TextBody, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
-        if (selected && check) AppIcon(AIcon.Check, if (f) DS.FocusInk else Accent2, size = 18.dp)
-    }
-}
-
-/** Chip for the sub pages of "View" (ViewSettings.kt). */
-@Composable
-internal fun ViewChip(label: String, selected: Boolean, onFocus: (Boolean) -> Unit, onClick: () -> Unit) =
-    ChoiceChip(label, selected, onFocus = onFocus, check = false, onClick = onClick)   // headings: no check mark (only real settings get one)
-
-/** Round color swatch for the custom color. */
-@Composable
-private fun Swatch(rgb: Int, selected: Boolean, onFocus: ((Boolean) -> Unit)? = null, onClick: () -> Unit) {
-    var f by remember { mutableStateOf(false) }
-    val sc by animateFloatAsState(if (f) focusScale(1.18f) else 1f, focusTween(), label = "sw")
-    val col = Color(0xFF000000.toInt() or rgb)
-    val ink = if (ThemeMath.luminance(rgb) > 0.45) Color.Black else Color.White
-    // C36: the swatch plus a small app preview under it: a pill in this colour with a sample word in the matching ink
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Box(
-            // Polish: 48 dp touch size (Android minimum), was 44 dp
-            Modifier.focusZoom { sc }.size(48.dp).clip(CircleShape).background(col)
-                .border(if (f) DS.PictureFocusBorder else DS.Line, if (f) DS.FocusFill else Color.White.copy(alpha = 0.27f), CircleShape)
-                .onFocusChanged { if (f != it.isFocused) { f = it.isFocused; onFocus?.invoke(it.isFocused) } }
-                .clickable(onClick = onClick),
-            contentAlignment = Alignment.Center
-        ) {
-            if (selected) AppIcon(AIcon.Check, ink, size = 22.dp)
-        }
-        Box(
-            // Typeset: the sample word is 15 sp (was 10 sp, too small for the TV); the pill is 22 dp high to hold it
-            Modifier.width(48.dp).height(22.dp).clip(RoundedCornerShape(DS.RadiusField)).background(col),
-            contentAlignment = Alignment.Center
-        ) { Text("Aa", color = ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, raw = true) }
+        dots.forEach { Box(Modifier.size(18.dp).clip(CircleShape).background(it).border(1.dp, if (f) focus.text.copy(alpha = .3f) else DS.Overlay3, CircleShape)) }
+        Text(label, color = if (f) focus.text else if (key && selected) Accent2 else Color.White, fontSize = DS.TextBody, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+        if (chosen) AppIcon(AIcon.Check, if (f) focus.text else Accent2, size = 18.dp)
     }
 }
 
@@ -482,29 +468,31 @@ private fun Swatch(rgb: Int, selected: Boolean, onFocus: ((Boolean) -> Unit)? = 
 @Composable
 internal fun ToggleRow(title: String, desc: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(DS.RadiusField)   // B-132: switch rows are rectangles
-    // T-123 (DESIGN.md 4): focus = white row with dark ink
-    val bgC by animateColorAsState(if (f) DS.FocusFill else Surf, focusTween(), label = "toggleBg")
+    val key = LocalKeyLook.current
+    val focus = focusColors()
+    val shape = RoundedCornerShape(if (key) DS.RadiusKey else DS.RadiusField)   // B-132: switch rows are rectangles
+    // T-123 (DESIGN.md 4): focus = filled row, white with dark ink or the deep accent colour with light text (key look)
+    val bgC by animateColorAsState(if (f) focus.bg else Surf, focusTween(), label = "toggleBg")
     Row(
         Modifier.fillMaxWidth().widthIn(max = 760.dp).clip(shape)
             .background(bgC)
-            .border(DS.Line, if (f) DS.FocusFill else DS.Hairline, shape)
+            .border(DS.Line, if (f) focus.line else if (key) Color.Transparent else DS.Hairline, shape)
             .onFocusChanged { f = it.isFocused }
             .clickable { onChange(!checked) }
             .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(title, color = if (f) DS.FocusInk else Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-            if (desc != null) Text(desc, color = if (f) DS.FocusInk.copy(alpha = 0.7f) else Muted, fontSize = 15.sp, lineHeight = 17.sp)
+            Text(title, color = if (f) focus.text else Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            if (desc != null) Text(desc, color = if (f) focus.text.copy(alpha = if (key) 0.9f else 0.7f) else Muted, fontSize = 15.sp, lineHeight = 17.sp)
         }
-        Box(
+        if (key) QuickSwitchMark(checked, f) else Box(
             Modifier.width(54.dp).height(30.dp).clip(RoundedCornerShape(DS.RadiusPillPercent))
                 .background(if (checked) Accent1 else if (f) DS.FocusInk.copy(alpha = 0.25f) else Color.White.copy(alpha = 0.27f)).padding(3.dp)
         ) {
             Box(Modifier.align(if (checked) Alignment.CenterEnd else Alignment.CenterStart).size(24.dp).clip(CircleShape).background(Color.White))
         }
-        Text(if (checked) "An" else "Aus", color = if (f) DS.FocusInk else if (checked) Accent2 else Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(30.dp))
+        Text(if (checked) "An" else "Aus", color = if (f) focus.text else if (checked) Accent2 else Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(30.dp))
     }
 }
 
@@ -530,21 +518,23 @@ private fun appVersion(ctx: Context): String =
 internal fun SelectRow(label: String, value: String, options: List<String>, selected: Int, active: Boolean = false, onPick: (Int) -> Unit) {
     var f by remember { mutableStateOf(false) }
     var open by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(DS.RadiusField)   // B-132: select rows are rectangles
-    val bgC by animateColorAsState(if (f) DS.FocusFill else Surf, focusTween(), label = "selectBg")
+    val key = LocalKeyLook.current
+    val focus = focusColors()
+    val shape = RoundedCornerShape(if (key) DS.RadiusKey else DS.RadiusField)   // B-132: select rows are rectangles
+    val bgC by animateColorAsState(if (f) focus.bg else Surf, focusTween(), label = "selectBg")
     Box {
         Row(
             Modifier.fillMaxWidth().widthIn(max = 760.dp).clip(shape)
                 .background(bgC)
-                .border(DS.Line, if (f) DS.FocusFill else DS.Hairline, shape)
+                .border(DS.Line, if (f) focus.line else if (key) Color.Transparent else DS.Hairline, shape)
                 .onFocusChanged { f = it.isFocused }
                 .clickable { open = true }
                 .padding(horizontal = 18.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text(label, color = if (f) DS.FocusInk else Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1)
-            Text(value, color = if (f) DS.FocusInk else if (active) Accent2 else DS.TextSoft, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 380.dp))
-            AppIcon(AIcon.Caret, if (f) DS.FocusInk else Muted, size = 18.dp)
+            Text(label, color = if (f) focus.text else Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1)
+            Text(value, color = if (f) focus.text else if (active || key) Accent2 else DS.TextSoft, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 380.dp))
+            AppIcon(AIcon.Caret, if (f) focus.text else Muted, size = 18.dp)
         }
         if (open) OptionPopup(options, selected, { open = false }) { onPick(it); open = false }
     }
@@ -814,9 +804,6 @@ private fun StoragePage(ctx: Context) {
 }
 
 @Composable
-private fun MenuPage(ctx: Context) = MenuEditorPage(ctx)
-
-@Composable
 private fun PlayerPage(ctx: Context) {
     SettingsTabs(listOf("Wiedergabe", "Intro und nächste Folge", "Uhr im Bild", "Netzwerk und Bildrate", "Zusatzbild", "Quelle & Qualität"), "player") { tab ->
     if (tab == 0) {
@@ -948,192 +935,6 @@ private fun PlayerPage(ctx: Context) {
     }
 }
 
-@Composable
-private fun DesignPage(ctx: Context) {
-    fun save(accent: Int = Look.accentIdx, custom: Int = Look.custom, bg: Int = Look.bgIdx, motion: Int = Look.motionChoice, scale: Int = Look.uiScale, custom2: Int = Look.custom2) =
-        AppSettings.setLook(ctx, accent, custom, bg, motion, scale, custom2)
-    fun col(rgb: Int) = Color(0xFF000000.toInt() or rgb)
-    // Show the preview at the top right (fixed, does not scroll along); show highlighted colors only there
-    DisposableEffect(Unit) {
-        DesignPreview.clear(); DesignPreview.visible = true
-        onDispose { DesignPreview.visible = false; DesignPreview.clear() }
-    }
-    // When moving on, "focus gone" may arrive only after "focus there" of the next entry: clear only the own preview
-    fun hover(on: Boolean, label: String, set: () -> Unit) {
-        if (on) { DesignPreview.clear(); set(); DesignPreview.label = label }
-        else if (DesignPreview.label == label) DesignPreview.clear()
-    }
-
-    // Space stays on the right for the preview
-    Column(Modifier.padding(end = DesignPreview.WIDTH + 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-    SettingsTabs(listOf("Stil", "Farbthema", "Hintergrund", "Animationen", "Anzeigegröße", "Bildschirm anpassen", "Schriftart"), "design") { tab ->
-    if (tab == 0) {
-    // T-212b (issue #300, docs/design/issue-300-themes-plan.md): a style sets background, menu, home screen and cards
-    // through the existing settings; the colour theme stays. Highlighting previews it and lists what changes, OK applies it.
-    val current = AppSettings.styleValues()
-    var marked by remember { mutableStateOf<Int?>(null) }
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        StyleLogic.STYLES.forEach { s ->
-            val name = STYLE_NAMES[s.id]
-            ThemeCard(name, col(Look.BGS[s.values.bg.coerceIn(0, Look.BGS.lastIndex)].bg), Accent1, Accent2, Look.styleIdx == s.id, Modifier.weight(1f),
-                onFocus = { on ->
-                    if (on) marked = s.id else if (marked == s.id) marked = null
-                    hover(on, Lang.tr(name)) { DesignPreview.bg = s.values.bg; DesignPreview.menuPos = s.values.menuPos }
-                }) {
-                AppSettings.applyStyle(ctx, s.id)
-                AppToast.show(ctx, Lang.tr("Stil „{0}“ übernommen").replace("{0}", Lang.tr(name)))
-            }
-        }
-    }
-    val shown = marked ?: Look.styleIdx
-    Text(STYLE_DESCRIPTIONS[StyleLogic.sanitize(shown)], color = Tok.TextMid, fontSize = DS.TextBody)
-    val changes = StyleLogic.changes(current, shown)
-    Text(raw = true,
-        text = if (changes.isEmpty()) Lang.tr("Dieser Stil ist eingestellt.")
-            else Lang.tr("Ändert: {0}").replace("{0}", changes.joinToString(" · ") { Lang.tr(styleSettingLabel(it)) }),
-        color = Muted, fontSize = DS.TextHint, lineHeight = 22.sp, modifier = Modifier.widthIn(max = 680.dp))
-    if (Profiles.list.size > 1 && changes.any { it.deviceWide }) Hint("Die Einstellungen der Startseite gelten für alle Profile.")
-    Hint("Ein Stil stellt Anordnung, Menü, Startseite und Hintergrund ein. Dein Farbthema bleibt. Danach kannst du alles einzeln ändern.")
-    }
-    if (tab == 1) {
-    Look.DESIGNS.chunked(3).forEach { row ->
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            row.forEach { d ->
-                val a = Look.ACCENTS[d.accent.coerceIn(0, Look.ACCENTS.lastIndex)]
-                val on = Look.accentIdx == d.accent && Look.bgIdx == d.bg
-                ThemeCard(d.name, col(Look.BGS[d.bg.coerceIn(0, Look.BGS.lastIndex)].bg), col(a.fill), col(a.highlight), on, Modifier.weight(1f),
-                    onFocus = { hover(it, Lang.tr(d.name)) { DesignPreview.accent = d.accent; DesignPreview.bg = d.bg } }) { save(accent = d.accent, bg = d.bg) }
-            }
-            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
-        }
-    }
-    Hint("Ein Klick stellt Farbe und Hintergrund passend ein. Darunter kannst du alles weiter von Hand ändern.")
-    SectionTitle("Farbthema")
-    val ids = Look.ACCENTS.indices.toList() + Look.CUSTOM
-    ids.chunked(3).forEach { row ->
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            row.forEach { i ->
-                if (i == Look.CUSTOM) {
-                    val c2 = if (Look.custom2 >= 0) Look.custom2 else Look.autoHighRgb()
-                    ThemeCard("Eigene Farben", col(Look.BGS[Look.bgIdx.coerceIn(0, Look.BGS.lastIndex)].bg), col(Look.custom), col(c2), Look.accentIdx == i, Modifier.weight(1f),
-                        onFocus = { hover(it, Lang.tr("Eigene Farben")) { DesignPreview.accent = i } }) { save(accent = i) }
-                } else {
-                    val p = Look.ACCENTS[i]
-                    ThemeCard(p.name, col(Look.BGS[Look.bgIdx.coerceIn(0, Look.BGS.lastIndex)].bg), col(p.fill), col(p.highlight), Look.accentIdx == i, Modifier.weight(1f),
-                        onFocus = { hover(it, Lang.tr(p.name)) { DesignPreview.accent = i } }) { save(accent = i) }
-                }
-            }
-            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
-        }
-    }
-
-    if (Look.accentIdx == Look.CUSTOM) {
-        SectionTitle("Eigene Farben")
-        // Both colors freely selectable: first select the color above, then swatch or hex code
-        var slot by remember { mutableIntStateOf(0) }
-        val c2 = if (Look.custom2 >= 0) Look.custom2 else Look.autoHighRgb()
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            ChoiceChip("Farbe 1 · Flächen", slot == 0, listOf(col(Look.custom))) { slot = 0 }
-            ChoiceChip(if (Look.custom2 >= 0) "Farbe 2 · Hervorhebung" else "Farbe 2 · automatisch", slot == 1, listOf(col(c2))) { slot = 1 }
-        }
-        val current = if (slot == 0) Look.custom else c2
-        fun pick(rgb: Int) { if (slot == 0) save(custom = rgb) else save(custom2 = rgb) }
-        Look.SWATCHES.chunked(8).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                row.forEach { c ->
-                    Swatch(c, c == current, onFocus = { on ->
-                        hover(on, ThemeMath.hexOf(c)) { if (slot == 0) DesignPreview.custom = c else DesignPreview.custom2 = c }
-                    }) { pick(c) }
-                }
-            }
-        }
-        var hex by remember(slot, current) { mutableStateOf(ThemeMath.hexOf(current)) }
-        val parsed = ThemeMath.parseHex(hex)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.width(240.dp)) { Field(hex, { hex = it.take(7) }, "#RRGGBB") }
-            PillButton(if (parsed != null) "Übernehmen" else "Ungültig", light = parsed != null) { parsed?.let { pick(it) } }
-            if (slot == 1 && Look.custom2 >= 0) PillButton("Automatisch") { save(custom2 = -1) }
-        }
-        if (Look.custom2 >= 0 && ThemeMath.contrast(Look.custom2, Look.BGS[Look.bgIdx.coerceIn(0, Look.BGS.lastIndex)].bg) < 3.0) {
-            Text("Farbe 2 ist auf diesem Hintergrund schwer lesbar.", color = DS.Warning, fontSize = 15.sp)
-        }
-        Hint("Farbe 1 färbt Knöpfe, Balken und markierte Flächen – die Schrift darauf wird automatisch hell oder dunkel, damit sie lesbar bleibt. Farbe 2 färbt Hervorhebungen, Rahmen und farbige Schrift. „Automatisch“ berechnet Farbe 2 passend zu Farbe 1.")
-    }
-
-    }
-    if (tab == 2) {
-    Look.BGS.indices.chunked(3).forEach { row ->
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            row.forEach { i ->
-                val b = Look.BGS[i]
-                val a = Look.ACCENTS[Look.accentIdx.coerceIn(0, Look.ACCENTS.lastIndex)]
-                ThemeCard(b.name, Color(0xFF000000.toInt() or b.bg), col(a.fill), col(a.highlight), Look.bgIdx == i, Modifier.weight(1f),
-                    onFocus = { hover(it, Lang.tr(b.name)) { DesignPreview.bg = i } }) { save(bg = i) }
-            }
-            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
-        }
-    }
-
-    }
-    if (tab == 3) {
-    // Round 14: choice as fields (like the colors) – highlighting shows the effect in the preview, OK adopts it
-    SectionTitle("Animationen")
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Look.MOTION.forEachIndexed { i, n ->
-            ChoiceChip(n, Look.motionChoice == i, onFocus = { hover(it, Lang.tr(n)) { DesignPreview.motion = i } }) { save(motion = i) }
-        }
-    }
-    // T-070: the choice is kept, but "Weak device" switches the animations off
-    if (DevicePerf.reduceVisuals) Hint("Aus, solange bei „Geräteleistung“ „Schwaches Gerät“ gewählt ist (Einstellungen > Allgemein).")
-    }
-    if (tab == 4) {
-    Look.SCALES.indices.chunked(3).forEach { row ->
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            row.forEach { i ->
-                val n = Look.SCALES[i]
-                ChoiceChip(n, Look.uiScale == i, onFocus = { hover(it, Lang.tr(n)) { DesignPreview.scale = i } }) { save(scale = i) }
-            }
-        }
-    }
-    val cfg = LocalConfiguration.current
-    val factor = ThemeMath.uiFactor(Look.uiScale, cfg.screenWidthDp, cfg.screenHeightDp)
-    Hint("Oberfläche aktuell ×" + String.format(java.util.Locale.US, "%.2f", factor) + " (Bildschirm " + cfg.screenWidthDp + " dp breit).")
-    Hint("Standard ist 85 %: mehr Inhalt, Elemente bleiben gut lesbar. „Automatisch“ vergrößert die App auf sehr breiten Bildschirmen.")
-    Hint("Animationen „Aus“ schaltet die Vergrößerung beim Fokus ab, „Dezent“ macht sie schwächer. Das schont schwache Geräte.")
-
-    }
-    if (tab == 5) {
-    // T-224j (P1): an overscan tool for TVs, keys only; hidden on a phone or tablet (the saved margin is kept)
-    if (SettingsTouchLogic.showEdgeCalibration(isTouch())) {
-        var calibrate by remember { mutableStateOf(false) }
-        PillButton("Bildschirmrand einstellen", light = true, icon = AIcon.Sliders) { calibrate = true }
-        Hint("Zeigt einen Rahmen mit vier Ecken am Fernseher: Stelle den Rand ein, bis alle vier Ecken sichtbar sind. Hilft, wenn dein Fernseher Menü oder Texte am Rand abschneidet.")
-        if (calibrate) FitCalibration { calibrate = false }
-    }
-    ToggleRow("Uhr anzeigen", null, General.showClock) { General.setShowClock(ctx, it) }
-    }
-    if (tab == 6) {
-    General.FONTS.indices.chunked(3).forEach { row ->
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            row.forEach { i ->
-                val n = General.FONTS[i]
-                ChoiceChip(n, General.fontIdx == i, onFocus = { hover(it, Lang.tr(n)) { DesignPreview.font = i } }) { General.setFont(ctx, i) }
-            }
-        }
-    }
-    Hint("Outfit (Standard) und Inter sind in die App eingebaut, die übrigen Schriften stammen von deinem Gerät.")
-    SectionTitle("Schriftgröße")
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        General.TEXT_SCALES.forEachIndexed { i, n ->
-            ChoiceChip(n, General.textScaleIdx == i, onFocus = { hover(it, Lang.tr(n)) { DesignPreview.textScale = i } }) { General.setTextScale(ctx, i) }
-        }
-    }
-    Hint("Fünf klare Systemschriften, die auf jedem Gerät vorhanden sind. Die Schriftgröße wirkt zusätzlich zur Anzeigegröße.")
-    }
-    }
-    }
-}
-
 /** Diagnostics report as label and value pairs (T-055). The TV page and the phone page both show it. */
 internal fun diagReportLines(ctx: Context): List<Pair<String, String>> {
     val cfg = ctx.resources.configuration
@@ -1170,26 +971,6 @@ internal fun diagReportLines(ctx: Context): List<Pair<String, String>> {
         "Weiterschauen" to (ResumeLog.also { it.init(ctx) }.lines.take(12).joinToString("\n") { ResumeLog.display(it) }.ifBlank { "noch nichts gemerkt" }),
         "Letzter Absturz" to (CrashLog.last(ctx)?.let { it.first + "  (" + DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(it.second)) + ")" } ?: "keiner")
     )
-}
-
-/** T-212b: German keys of the style names and descriptions, by style id (see [StyleLogic.STYLES]). */
-private val STYLE_NAMES = listOf("IPVIO", "Minimal", "Modern dunkel")
-private val STYLE_DESCRIPTIONS = listOf(
-    "Der Standard: große Vorschau, Menü links, Tiefblau.",
-    "Ruhig: klassische Startseite, stehendes Banner, ohne Trailer, Graphit.",
-    "Menü oben, Szenenbilder, breite Vorschau, OLED-Schwarz."
-)
-
-/** T-212b: German key of the label for one setting in the change list of a style. */
-private fun styleSettingLabel(s: StyleLogic.Setting): String = when (s) {
-    StyleLogic.Setting.BACKGROUND -> "Hintergrund"
-    StyleLogic.Setting.MENU_POSITION -> "Menü"
-    StyleLogic.Setting.MENU_LABELS -> "Immer mit Text"
-    StyleLogic.Setting.HOME -> "Startseite"
-    StyleLogic.Setting.BANNER -> "Banner wechselt"
-    StyleLogic.Setting.TRAILER -> "Trailer auf der Startseite"
-    StyleLogic.Setting.CARD_PICTURE -> "Kartenbild"
-    StyleLogic.Setting.PREVIEW -> "Beim Markieren"
 }
 
 @Composable
@@ -1659,7 +1440,7 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
         val isActive = i == PlaylistStore.active
         val shown = PlaylistStore.isShown(i)
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.RadiusCard)).background(if (isActive) DS.Overlay2 else DS.Overlay1).padding(14.dp),
+            Modifier.fillMaxWidth().settingsPanel(isActive).padding(14.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Column(Modifier.weight(1f)) {
@@ -1821,7 +1602,7 @@ private fun ProfilesPage(ctx: Context, onExit: () -> Unit) {
         val isActive = p.id == Profiles.active
         // Layout: the name on its own line, the actions underneath (scrolls sideways when they do not fit, e.g. on a phone)
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.RadiusCard)).background(if (isActive) DS.Overlay2 else DS.Overlay1).padding(14.dp),
+            Modifier.fillMaxWidth().settingsPanel(isActive).padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -2062,7 +1843,7 @@ private fun ApiKeysPhoneEntry(ctx: Context, onKeys: (Map<String, String>) -> Uni
     }
     if (serving) {
         Column(
-            Modifier.clip(RoundedCornerShape(DS.RadiusCard)).background(DS.Overlay1).padding(16.dp),
+            Modifier.settingsPanel().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (ip == null) Text("Das Gerät ist nicht mit einem WLAN verbunden.", color = DS.Warning, fontSize = 16.sp)

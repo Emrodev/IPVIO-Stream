@@ -10,6 +10,7 @@ import androidx.compose.foundation.LocalOverscrollFactory
 import androidx.compose.foundation.background
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
@@ -777,8 +778,17 @@ private fun AppContent() {
             delay(40)
         }
     }
+    // T-388: categories screen the studio was opened from; it is there again when the studio closes
+    var studioCats by remember { mutableStateOf<CatReq?>(null) }
     fun goTab(id: Int) {
         if (id == MenuLogic.EPG) { openEpg(); return }
+        // T-388: a link to one of the Appearance pages opens the studio; it closes back to the area it was opened from
+        if (id == MenuLogic.SETTINGS && StudioLogic.isStudio(SettingsNav.openPage)) {
+            val page = SettingsNav.openPage
+            SettingsNav.openPage = -1
+            ViewLive.open(page, from = tab)
+            return
+        }
         tab = id; CatMemory.reset()
         // W-002: movies/series straight to their categories (the area opens them when its data is ready)
         AppNav.pendingVodCats = if (General.vodCats && !ViewLive.active && (id == 1 || id == 2)) id else -1
@@ -957,7 +967,7 @@ private fun AppContent() {
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().holeBackground(Bg, skipWhenCovered = true).fitScreenInset(playing == null)) {   // T-296: no fill while the billboard picture covers it
+    BoxWithConstraints(Modifier.fillMaxSize().studioFrame().holeBackground(Bg, skipWhenCovered = true).fitScreenInset(playing == null)) {   // T-296: no fill while the billboard picture covers it
         val focusManager = LocalFocusManager.current
         val homeFocus = remember { BooleanArray(1) }
         // Scale of the design from the available width (see Design)
@@ -1088,7 +1098,10 @@ private fun AppContent() {
                 },
                 onOpen = open,
                 onBack = { cats = null },
-                onGoTab = { if (it != MenuLogic.EPG) cats = null; goTab(it) }
+                onGoTab = {
+                    if (it == MenuLogic.SETTINGS && StudioLogic.isStudio(SettingsNav.openPage)) studioCats = c
+                    if (it != MenuLogic.EPG) cats = null; goTab(it)
+                }
             ) } }
             adding -> Box(Modifier.fillMaxSize().screenEnter()) { AddPlaylistScreen { adding = false } }
             // T-275g: setup step of Discover (new users only, see above); "Customize" opens Settings > Discover
@@ -1137,11 +1150,20 @@ private fun AppContent() {
         EpgPickerHost()
         // W-004: not over the player or the add screen, and not at the same time as the update dialog
         if (p == null && !adding && !discoverSetup && (AppUpdate.available == null || AppUpdate.promptDismissed)) WhatsNewHost()
-        // Live preview of the View settings: bar at the bottom, the real app stays visible
-        if (ViewLive.active) ViewLivePanel(ctx, goTab = { goTab(it) }, closeCats = { cats = null; browse = null }) {
-            ViewLive.active = false
-            SettingsNav.openPage = 2
-            goTab(MenuLogic.SETTINGS)
+        // T-388: Appearance studio: settings in a rail, the real app smaller next to it (studioFrame)
+        if (ViewLive.active) {
+            val rows = rememberCoroutineScope()
+            fun closeStudio(to: Int) {
+                cats = studioCats; browse = null; studioCats = null
+                if (to == MenuLogic.SETTINGS) ViewLive.tile = ViewLive.page
+                goTab(to)   // while the studio is still open: "Movies and series straight to the categories" does not apply to the way back
+                ViewLive.close()
+                rows.launch { states[MenuLogic.HOME].scrollToItem(0) }
+            }
+            AppearanceStudio(ctx, goTab = { goTab(it) }, closeLists = { cats = null; browse = null }) { closeStudio(ViewLive.returnTab) }
+            // Playback from outside (a reminder) and the Home key end the studio
+            val homeAt = remember { AppNav.homeSignal }
+            LaunchedEffect(playing, AppNav.homeSignal) { if (playing != null || AppNav.homeSignal != homeAt) { studioCats = null; ViewLive.close() } }
         }
         // Genre detection in the background: unobtrusive at the top right, never in the player
         if (p == null && !adding) MetaBadge(Modifier.align(Alignment.TopEnd).padding(top = 16.dp, end = MetaBadgeEnd))

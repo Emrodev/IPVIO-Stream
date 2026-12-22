@@ -89,6 +89,9 @@ open class BlockLayout(private val prefName: String, val blocks: List<LayoutBloc
         order = l; save(c)
     }
 
+    /** T-388: order and hidden blocks at once (moving in the shown order, undo). Unknown ids are dropped, missing ones appended. */
+    fun set(c: Context, order: List<String>, hidden: Set<String> = this.hidden) { this.order = normalize(order); this.hidden = hidden; save(c) }
+
     open fun reset(c: Context) { order = blocks.map { it.id }; hidden = defaultHidden; save(c) }
 
     /** The blocks in the order the screen really shows them (the live miniature uses this). */
@@ -142,7 +145,7 @@ private val BOOMER_BLOCKS = listOf(
 object BoomerLayout : BlockLayout("ipvio_boomerlayout", BOOMER_BLOCKS, setOf("wl", "hist", "newm", "news"))
 
 /**
- * Settings page for a block builder (T-162): one row per block, OK picks a row up, Up/Down moves it, OK drops it. The right-hand
+ * Settings page for the block builder of the simple mode (T-162; the home screen moved to the studio, T-388): one row per block, OK picks a row up, Up/Down moves it, OK drops it. The right-hand
  * side is a live miniature of the screen. [intro] is the page specific hint above the list.
  */
 @Composable
@@ -259,15 +262,6 @@ private fun BlockPreview(layout: BlockLayout, activeId: String?, modifier: Modif
             }
         }
     }
-}
-
-/** Settings page „Startseite anpassen“. */
-@Composable
-internal fun HomeLayoutPage(ctx: Context) {
-    BlockLayoutPage(
-        ctx, HomeLayout,
-        "Schalte Reihen und Widgets der Startseite ein oder aus und lege ihre Reihenfolge fest. Die Änderung gilt sofort."
-    )
 }
 
 /** "Clock and date" widget for the home screen. */

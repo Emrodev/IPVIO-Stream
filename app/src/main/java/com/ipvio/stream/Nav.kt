@@ -126,8 +126,6 @@ object AppNav {
     var pendingVodCats by androidx.compose.runtime.mutableIntStateOf(-1)
     /** Same for the "All movies" grid (consumed by the movie area). */
     var openBrowseSignal by androidx.compose.runtime.mutableIntStateOf(0)
-    /** View settings preview: scroll the home screen to the first of these block keys ("a|b"); "" = nothing, "top" = to the top. */
-    var homeScrollKey by androidx.compose.runtime.mutableStateOf("")
     /** Player open? Then the background refresh postpones reloading the playlist (no stutter in the middle of a movie). */
     @Volatile var playing = false
     /** T-376d: `BackupFlowLogic.NOTE_*` code of the restart after a restore; shown once as a toast, then cleared. Never stored. */

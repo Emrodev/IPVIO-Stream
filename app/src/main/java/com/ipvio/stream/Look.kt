@@ -2,8 +2,10 @@ package com.ipvio.stream
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 
 /** A color theme: name, surface (under white text) and highlight (on a dark ground). */
 class AccentPreset(val name: String, val fill: Int, val highlight: Int)
@@ -121,17 +123,23 @@ object Look {
         else -> autoHighRgb()
     }
 
-    private fun c(rgb: Int) = Color(0xFF000000.toInt() or rgb)
+    /** Opaque colour of an 0xRRGGBB value. */
+    fun color(rgb: Int) = Color(0xFF000000.toInt() or rgb)
+    private fun c(rgb: Int) = color(rgb)
 
-    val bg: Color get() = c(BGS[bgIdx.coerceIn(0, BGS.lastIndex)].bg)
-    val surf: Color get() = c(BGS[bgIdx.coerceIn(0, BGS.lastIndex)].surf)
-    val surf2: Color get() = c(BGS[bgIdx.coerceIn(0, BGS.lastIndex)].surf2)
-    val accent1: Color get() = c(fillRgb())
-    val accent2: Color get() = c(highRgb())
+    /** T-388: colours of a highlighted choice in the studio. The whole app is drawn with them, nothing is stored; null = the stored design. */
+    var trial by mutableStateOf<LookPalette?>(null)
+
+    val bg: Color get() = trial?.bg ?: c(BGS[bgIdx.coerceIn(0, BGS.lastIndex)].bg)
+    val surf: Color get() = trial?.surf ?: c(BGS[bgIdx.coerceIn(0, BGS.lastIndex)].surf)
+    val surf2: Color get() = trial?.surf2 ?: c(BGS[bgIdx.coerceIn(0, BGS.lastIndex)].surf2)
+    val accent1: Color get() = trial?.fill ?: c(fillRgb())
+    val accent2: Color get() = trial?.high ?: c(highRgb())
     /** T-215: accent marks on the page (icons, lines, stripes, selected borders): colour 1, or colour 2 where colour 1 is too dark. */
-    val accentMark: Color get() = c(ThemeMath.markRgb(fillRgb(), highRgb(), bgRgb()))
+    val accentMark: Color get() = trial?.let { c(ThemeMath.markRgb(rgb(it.fill), rgb(it.high), rgb(it.bg))) } ?: c(ThemeMath.markRgb(fillRgb(), highRgb(), bgRgb()))
     /** Text on color-1 surfaces (white or navy, whichever is readable). */
-    val onAccent: Color get() = c(ThemeMath.onAccent(fillRgb()))
+    val onAccent: Color get() = trial?.onFill ?: c(ThemeMath.onAccent(fillRgb()))
+    private fun rgb(col: Color): Int = col.toArgb() and 0xFFFFFF
 
     /** Colors of a design (even one only chosen tentatively) – for the preview in the settings, changes nothing in the app. */
     fun palette(accent: Int = accentIdx, cust: Int = custom, cust2: Int = custom2, bgI: Int = bgIdx): LookPalette {

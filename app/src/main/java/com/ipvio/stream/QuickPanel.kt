@@ -167,7 +167,7 @@ internal fun QuickPanel(page: String, entries: List<QuickEntry>, link: String, o
 }
 
 @Composable
-private fun QuickClose(onClose: () -> Unit) {
+internal fun QuickClose(onClose: () -> Unit) {
     val spoken = Lang.tr("Schließen")
     Box(
         Modifier.size(touchHeight(44.dp)).clip(RoundedCornerShape(DS.RadiusKey))
@@ -207,9 +207,9 @@ private fun QuickEntryRow(e: QuickEntry, compact: Boolean, modifier: Modifier) {
     }
 }
 
-/** Row of the panel: solid, focus (or a finger) fills it with the deep accent colour, text stays light. [quiet] = no surface at rest (the link row). */
+/** Row of the panel: solid, focus (or a finger) fills it with the deep accent colour, text stays light. [quiet] = no surface at rest (the link row), [fill] = a surface of its own (a row that is picked up). */
 @Composable
-private fun QuickRow(modifier: Modifier, minHeight: Dp = 50.dp, role: Role = Role.Button, quiet: Boolean = false, onClick: () -> Unit, content: @Composable RowScope.(Boolean) -> Unit) {
+internal fun QuickRow(modifier: Modifier, minHeight: Dp = 50.dp, role: Role = Role.Button, quiet: Boolean = false, fill: Color? = null, onClick: () -> Unit, content: @Composable RowScope.(Boolean) -> Unit) {
     var f by remember { mutableStateOf(false) }
     val press = remember { MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
@@ -217,7 +217,7 @@ private fun QuickRow(modifier: Modifier, minHeight: Dp = 50.dp, role: Role = Rol
     val shape = RoundedCornerShape(DS.RadiusKey)
     Row(
         modifier.fillMaxWidth().keyClip(shape) { f }
-            .background(if (quiet && !hot) Color.Transparent else keySurface(hot))
+            .background(fill ?: if (quiet && !hot) Color.Transparent else keySurface(hot))
             .onFocusChanged { f = it.isFocused }
             .clickable(press, androidx.compose.foundation.LocalIndication.current, role = role, onClick = onClick)
             .heightIn(min = touchHeight(minHeight))
@@ -244,7 +244,7 @@ private fun QuickValue(value: String, f: Boolean, active: Boolean) {
 
 /** On = accent track with the knob at the end; on the focus fill the track turns white, so on and off stay apart there too. */
 @Composable
-private fun QuickSwitchMark(on: Boolean, f: Boolean) {
+internal fun QuickSwitchMark(on: Boolean, f: Boolean) {
     val shape = RoundedCornerShape(DS.RadiusPillPercent)
     Box(
         Modifier.size(width = 38.dp, height = 22.dp).clip(shape).background(if (!on) DS.KeyTrack else if (f) Color.White else AccentMark),

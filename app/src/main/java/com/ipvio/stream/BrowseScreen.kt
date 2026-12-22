@@ -108,9 +108,7 @@ internal class Facets(val genres: List<String>, val countries: List<Pair<String,
 
 object BrowsePrefs {
     var detail by mutableStateOf(true)
-    /** View settings preview of the grid tab: show the grid even if cinema is the saved view. */
-    var forceGrid by mutableStateOf(false)
-    val cinema: Boolean get() = detail && !forceGrid
+    val cinema: Boolean get() = detail
     private var inited = false
     fun init(c: Context) {
         if (inited) return

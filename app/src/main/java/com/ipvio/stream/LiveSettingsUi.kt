@@ -78,7 +78,7 @@ private fun RecordingsList(ctx: Context) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         for (f in list.take(40)) {
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.RadiusCard)).background(DS.Overlay1).padding(12.dp),
+                Modifier.fillMaxWidth().settingsPanel().padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Column(Modifier.weight(1f)) {

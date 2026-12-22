@@ -459,7 +459,8 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 ### B-044 Settings > View: home screen "Big preview" or "Classic" (T-106)
 
 - Expected: Settings > View, tab "Start page", offers "Start page: Big preview / Classic"; in the live preview of that tab the home shows the big preview with a sample movie so the choice is visible at once. "Big preview" (default) is the home screen of B-041 to B-043. "Classic" restores the earlier preview: bigger title (84 / 66 / 54), two description lines, no preview in Continue watching, My list, Recently watched and the Live TV row, no live preview, the logo on the live cards. "Trailer on the home screen" stays its own switch.
-- Marker: `Chips(listOf("Große Vorschau", "Klassisch"), if (General.homeClassic) 1 else 0, hHome)` in `app/src/main/java/com/ipvio/stream/ViewSettings.kt`
+- Since T-388 (B-445): this choice is the first row of Settings > Customize Home; the real home screen next to it shows the big preview with a sample movie.
+- Marker: `"Startseite", listOf("Große Vorschau", "Klassisch"), if (General.homeClassic) 1 else 0, StudioLogic.BIG,` in `app/src/main/java/com/ipvio/stream/StudioPages.kt`
 - Marker: `if (item.kind == Kind.LIVE && !BillboardLogic.liveInPreview(General.homeClassic)) return` in `app/src/main/java/com/ipvio/stream/Billboard.kt`
 - Marker: `homeClassic = p.getBoolean("home_classic", false)` in `app/src/main/java/com/ipvio/stream/General.kt`
 - Test steps: see `docs/tasks/T-106-classic-home-choice.md`.
@@ -688,8 +689,8 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 ### B-074 View settings previews with the new look (T-117)
 
 - Expected: the design preview panel in Settings > Design and color shows a sample card with a white focus frame; the chosen colour shows in the progress line, the outline "4K" badge and the play icon. The mini pictures in Settings > View use small corners, and the banner and cinema pictures fade from the bottom only. Behaviour is unchanged: highlighting a choice shows the preview, OK applies it, "Start live preview" opens the real app.
-- Marker: `.border(DS.PictureFocusBorder, DS.FocusFill, card)` in `app/src/main/java/com/ipvio/stream/DesignPreview.kt`
-- Marker: `fade from the bottom only` in `app/src/main/java/com/ipvio/stream/ViewSettings.kt`
+- Since T-388 (B-445): the mini pictures and the design preview panel are gone; the real app, drawn smaller, is the preview.
+- Marker: `fun Modifier.studioFrame()` in `app/src/main/java/com/ipvio/stream/ViewLive.kt`
 - Test steps: see `docs/tasks/T-117-design-stage-b-view-settings.md`.
 
 ### B-075 Simple mode and downloads with the new look (T-118)
@@ -733,8 +734,9 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 ### B-080 Settings rows, chips and tiles with the new look (T-123)
 
 - Expected: toggle rows (22 dp) and select rows (6 dp) are white with dark text on focus; OK still toggles or opens the list. Chips are white on focus, swatches get a white 4 dp border, settings tiles have 6 dp corners.
-- Marker: `val bgC by animateColorAsState(if (f) DS.FocusFill else Surf, focusTween(), label = "toggleBg")` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
-- Marker: `val bgC by animateColorAsState(if (f) DS.FocusFill else Surf, focusTween(), label = "selectBg")` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Since T-388 (B-445): on TV the focused row, chip and tile is filled with the deep accent colour and keeps light text (key look); phone and tablet keep the white focus until their own package.
+- Marker: `val bgC by animateColorAsState(if (f) focus.bg else Surf, focusTween(), label = "toggleBg")` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `val bgC by animateColorAsState(if (f) focus.bg else Surf, focusTween(), label = "selectBg")` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps: see `docs/tasks/T-123-design-stage-c-settings.md`.
 - Status: not device tested.
 
@@ -1010,7 +1012,8 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 ### B-114 Colour choice: each swatch has a small preview pill (UI loop, queue C36)
 
 - Expected: under each colour swatch of the custom colours (Settings > Design) a small pill in the same colour shows the word "Aa" in a matching readable colour. Choosing and focusing work as before.
-- Marker: `// C36: the swatch plus a small app preview` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Since T-388 (B-445): the swatches are rounded squares in Design and colour > Custom colours.
+- Marker: `// C36: the swatch plus a small app preview` in `app/src/main/java/com/ipvio/stream/StudioRows.kt`
 - Test steps (**not device tested**, Fire TV, tablet, phone): 1. Settings > Design > custom colours: each swatch has a pill with "Aa". 2. The pill matches the swatch colour; the "Aa" is readable on dark and light colours. 3. Choosing a colour still applies it. 4. The swatch rows fit the screen.
 - Status: not device tested. Code only; no build here.
 
@@ -1062,7 +1065,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 ### B-121 Colour choice: the "Aa" sample in each swatch is 15 sp (UI loop, impeccable typeset on the settings pages)
 
 - Expected: the small "Aa" pill under each custom colour swatch (Settings > Design) shows its word at 15 sp (was 10 sp) and is 22 dp high. The colour and the choice are unchanged.
-- Marker: `// Typeset: the sample word is 15 sp` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `// Typeset: the sample word is 15 sp` in `app/src/main/java/com/ipvio/stream/StudioRows.kt`
 - Test steps (**not device tested**, Fire TV, tablet, phone): 1. Settings > Design > custom colours: the "Aa" in each pill is readable from the sofa. 2. The pills do not overlap the next swatch row. 3. Choosing a colour still applies it.
 - Status: not device tested. Code only; no build here.
 
@@ -1403,6 +1406,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 ### B-160 Home layout editor: pick up, move, drop, live miniature (T-162)
 
 - Expected: Settings > Startseite anpassen (and Boomer Mode > what the screen shows) lists one row per block. OK picks a row up, Up/Down moves it, OK or Back drops it; the pill at the right shows/hides it; the miniature on the right follows at once. The big slideshow stays on top. The home screen has no edit bars; its "Startseite anpassen" button opens this Settings page. Order and visibility are stored as before (`order`, `hidden`).
+- Since T-388 (B-445): Customize Home is a page of the Appearance studio with the real home screen instead of the miniature; the simple mode keeps the editor and its miniature.
 - Marker: `internal fun BlockRow(` in `app/src/main/java/com/ipvio/stream/HomeLayout.kt`
 - Marker: `private fun BlockPreview(` in `app/src/main/java/com/ipvio/stream/HomeLayout.kt`
 - Marker: `BackHandler(enabled = grabbed != null) { grabbed = null }` in `app/src/main/java/com/ipvio/stream/HomeLayout.kt`
@@ -1414,14 +1418,14 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 ### B-161 Settings: tab bar, Menu editor, colour cards, no search field (T-163)
 
 - Expected: every settings page with sections (Design and Color, Player, Storage, Genres and Categories, Sports Hub, View) shows its sections as a tab bar: text tabs on a hairline, the chosen one bold with an underline, the focused one a white pill. On the View page highlighting a tab switches the page at once; on the other pages OK chooses it. Settings > Menu uses the same editor as "Customize home": OK picks an entry up, Up/Down moves it, OK or Back drops it, a pill shows or hides it; Start and Settings are marked "Immer sichtbar" and cannot be hidden. The miniature on the right shows the sidebar in its position (left, right, top), with or without text. Design and Color shows designs, colours and backgrounds as cards with a small app preview, 3 per row; focusing a card still drives the preview panel. The Settings tab has no header search pill at the top left (it has its own search for settings, B-126, B-140). The tabs of the View live bar are the same tab bar; its choices are segmented controls and "Fertig" is a white pill. On the new home screen the tile row "Kacheln" can be switched on in Customize home (default off); on the classic home it works as before.
+- Since T-388 (B-445): View, Design and colour and Menu have no tabs, cards or miniatures any more: they are pages of the Appearance studio. The other pages keep the tab bar; its focused tab has the deep accent colour.
 - Marker: `internal fun SettingsTabBar(` in `app/src/main/java/com/ipvio/stream/SettingsTabs.kt`
-- Marker: `internal fun MenuEditorPage(` in `app/src/main/java/com/ipvio/stream/MenuEditor.kt`
-- Marker: `internal fun ThemeCard(` in `app/src/main/java/com/ipvio/stream/ThemeCard.kt`
-- Marker: `ThemeCard(d.name, ` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `private fun MenuRail(` in `app/src/main/java/com/ipvio/stream/StudioPages.kt`
+- Marker: `internal fun StudioPick(` in `app/src/main/java/com/ipvio/stream/StudioRows.kt`
+- Marker: `StudioPick(d.name, ` in `app/src/main/java/com/ipvio/stream/StudioPages.kt`
 - Test steps: Settings: the search for settings is under the title, no search pill at the top left. Design and Color: tabs look like the bar, Left/Right moves across them, OK opens one; theme cards: focus shows the preview, OK chooses (check mark). View: Left/Right across the tabs switches the page. Menu: pick up an entry, move it, drop it; hide one (the miniature loses it); Start and Settings show "Immer sichtbar"; change Settings > View > Sidebar position and check the miniature. "Standard-Reihenfolge wiederherstellen" restores the default.
 - Marker: `showSearch = tab != MenuLogic.SETTINGS` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `override fun shown(id: String): Boolean = if (newHomeTiles(id)) General.homeTiles else super.shown(id)` in `app/src/main/java/com/ipvio/stream/HomeLayout.kt`
-- Marker: `private fun LSegment(` in `app/src/main/java/com/ipvio/stream/ViewLive.kt`
 - Test steps (added): Customize home on the new home: "Kacheln" shows as hidden; switch it on: the tile row appears on the home screen at the chosen place; off: it is gone; on the classic home the tiles work as before. View > Start live preview: tabs side by side, choices as one segmented control, "Fertig" as a white pill.
 - Status: not device tested.
 
@@ -1793,11 +1797,11 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 ### B-209 Settings: style choice on Design and color (T-212b, issue #300)
 
 - Expected: Settings > "Design and color" opens on the new first tab "Style" with three cards: "IPVIO", "Minimal", "Modern dark". Each card shows the style's background with the user's own colour theme; the current style has a check ("IPVIO" on every install that never picked one). Highlighting a card shows the background and menu position in the preview panel, a one-line description and "Changes: …" with the settings that would change (or "This style is set."); nothing is written on highlight. OK applies the style through the existing settings and shows a toast. A style sets background, menu position, menu "Always with text", start page mode, "Banner changes", "Trailer on the home screen", card picture and "When highlighted"; it never changes the colour theme, animations, display size, fonts, card size, home rows or menu entries. With more than one profile, a line says that home screen settings apply to all profiles. The other tabs keep their content (one position further right).
-- Marker: `SettingsTabs(listOf("Stil", "Farbthema", "Hintergrund", "Animationen", "Anzeigegröße", "Bildschirm anpassen", "Schriftart"), "design")` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
-- Marker: `AppSettings.applyStyle(ctx, s.id)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Since T-388 (B-445): the styles are a list in Design and colour > Style. Highlighting shows the background on the real app, OK applies the whole style, Undo takes it back.
+- Marker: `STYLE("Stil"), DESIGNS("Fertige Designs"), ACCENT("Farbthema"), CUSTOM("Eigene Farben"), BACKGROUND("Hintergrund")` in `app/src/main/java/com/ipvio/stream/AppearanceStudio.kt`
+- Marker: `AppSettings.applyStyle(st.ctx, s.id)` in `app/src/main/java/com/ipvio/stream/StudioPages.kt`
 - Marker: `fun applyStyle(c: Context, style: Int)` in `app/src/main/java/com/ipvio/stream/Store.kt`
 - Marker: `Look.styleIdx = StyleLogic.sanitize(p.getInt(StyleLogic.KEY, StyleLogic.IPVIO))` in `app/src/main/java/com/ipvio/stream/Store.kt`
-- Marker: `val menuPos = DesignPreview.menuPos ?: SidebarPrefs.pos` in `app/src/main/java/com/ipvio/stream/DesignPreview.kt`
 - Test steps (**not device tested**, TV and Fire TV): 1. Update over an install with its own colour theme, menu on the right and "Classic" start page: every screen looks as before; Design and color opens on "Style" with "IPVIO" checked; the line under the cards lists what "IPVIO" would change. 2. Highlight "Minimal": the preview shows Graphite; the line lists the changes; press Back: nothing changed. 3. OK on "Minimal": toast, Graphite, Classic start page, still banner, no trailer; the colour theme is unchanged; "This style is set." 4. OK on "Modern dark": menu at the top (preview and app), OLED black, still-image cards, wide preview on highlight; Up from the content reaches the menu on Home, Live TV, Movies, Series and Settings. 5. With a second profile: the profile line appears; switch profile: its background and menu are its own, start page, banner, trailer and card settings follow the device-wide choice. 6. OK on "IPVIO": defaults return, the colour theme stays. 7. "Reset" on Design and color: the style goes back to "IPVIO" (the other settings of the style are reset by their own pages). 8. Other tabs (Color theme, Background, Animations, Display size, Fit screen, Font) work as before.
 - Status: not device tested. JVM tests `StyleLogicTest` and `DictT212Test` run with kotlinc 2.0.21 (not Gradle); the Compose code was not compiled here.
 
@@ -2061,12 +2065,12 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 - Expected: on a phone or tablet (not on TV) 1. Settings > View > Clock has no "Adjust screen" button (an overscan tool for TVs that works with the arrow keys only); the saved margin is kept. 2. (Settings > General has no "Colour keys" section on any device since T-332; the saved key bindings are kept.) 3. The rows of long pills wrap onto a second line instead of being cut off: "Clear search history" / "Clear recently watched" / "Clear continue watching", the three backup buttons (two rows), "Add another playlist" / "Reload active playlist" / "Edit with phone", the "Reset" row of the learned 4K limit and the reminder rows. 4. In Settings > Downloads the title of a download takes the free width, so "Play", "Pause" and "Delete" stay on screen. 5. The Live view panel (chips, segments, "Done", plus and minus) is at least 48 real dp high. 6. The phone search card scrolls and "Close" can be reached. 7. The hints that named long OK or the Menu key (fixed start channel, "Bundle channel qualities", wrong or missing programme, favourites, own channel lists) say "touch and hold" instead. On TV and Fire TV all of this looks and works as before.
 - Marker: `fun showEdgeCalibration(touch: Boolean): Boolean = !touch` in `app/src/main/java/com/ipvio/stream/SettingsTouchLogic.kt`
-- Marker: `if (SettingsTouchLogic.showEdgeCalibration(isTouch())) {` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `if (SettingsTouchLogic.showEdgeCalibration(isTouch())) {` in `app/src/main/java/com/ipvio/stream/StudioPages.kt`
 - Marker: `internal fun PillRow(verticalAlignment: Alignment.Vertical = Alignment.Top, content: @Composable () -> Unit) {` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `Hint(SettingsTouchLogic.hint(isTouch(), SettingsTouchLogic.FAVS_TV))` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `Hint(SettingsTouchLogic.hint(isTouch(), SettingsTouchLogic.LISTS_TV))` in `app/src/main/java/com/ipvio/stream/SettingsExtra.kt`
 - Marker: `if (SettingsTouchLogic.titleFillsRow(isTouch())) Modifier.weight(1f) else Modifier.width(420.dp)` in `app/src/main/java/com/ipvio/stream/DownloadUi.kt`
-- Marker: `Modifier.height(touchHeight(SettingsTouchLogic.LIVE_CONTROL_DP.dp))` in `app/src/main/java/com/ipvio/stream/ViewLive.kt`
+- Marker: `modifier.size(touchHeight(StudioKeySize))` in `app/src/main/java/com/ipvio/stream/AppearanceStudio.kt`
 - Marker: `if (SettingsTouchLogic.cardScrolls(isTouch())) Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()) else Modifier` in `app/src/main/java/com/ipvio/stream/RemoteUi.kt`
 - Marker: `fun loadT224jTexts() {` in `app/src/main/java/com/ipvio/stream/DictT224j.kt`
 - Test steps (**not device tested**, phone in landscape, then Fire TV): 1. Settings > View (Clock tab): no "Adjust screen" button. Settings > General: no "Colour keys" section. 2. Settings > Data: the three "Clear ..." pills wrap, none is cut at the right edge. Settings > Backup: all three "Save backup ..." / "Load backup ..." pills are fully visible. Settings > Playlists: the three buttons below the list are visible. 3. Settings > Downloads (with a download): the title is shorter, "Play" / "Pause" / "Delete" are visible and tappable. 4. Home > Live TV > Settings (view panel): every chip, segment, "Done" and the plus / minus buttons react at the first tap. 5. Settings > Live TV: the hints about favourites, the guide and the bundle toggle say "touch and hold"; Settings > General with a start channel set or not: same. 6. Open the phone search card (tablet, sidebar entry): it scrolls, "Close" works. 7. TV / Fire TV: "Adjust screen" is there, the hints name long OK and the Menu key, the pill rows are one line, the downloads title is as wide as before.
@@ -2101,7 +2105,6 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `RestTouchLogic.logBoxHeightDp(isTouch())` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `RestTouchLogic.whatsNewKeyHintShown(isTouch())` in `app/src/main/java/com/ipvio/stream/WhatsNew.kt`
 - Marker: `if (RestTouchLogic.layoutPreviewShown(mobile)) BlockPreview(` in `app/src/main/java/com/ipvio/stream/HomeLayout.kt`
-- Marker: `if (RestTouchLogic.layoutPreviewShown(mobile)) MenuPreview(` in `app/src/main/java/com/ipvio/stream/MenuEditor.kt`
 - Marker: `fun loadT224lTexts() {` in `app/src/main/java/com/ipvio/stream/DictT224l.kt`
 - Test steps (**not device tested**, phone in landscape, then Fire TV): 1. Settings > Menu: show "Archiv"; open it on a playlist with archive channels: tap the third channel: its days and shows appear; tap another channel: its shows replace them; long press a show: the description appears below; tap a show: it plays from the archive. 2. Simple mode: Settings > Simple mode, "Appearance": the chips fill the width, no preview. Start the mode, hold the title to open the PIN pad, tap next to the pad: no tile starts. 3. Downloads: open a series ("Folgen anzeigen"), press Back: the series closes and the list stays; Back again leaves. 4. Install an old build and let it offer an update with long notes (or open What's new): the notes scroll, the buttons stay visible; What's new shows no "Up/Down" hint. 5. Settings > About: tap "PayPal: ..." and "Ko-Fi: ...": the browser opens the same link as the QR code; the text above says to tap a link. 6. Settings > Menu and Home layout: the hint says "Tap: ...", no miniature, "Up" / "Down" pills move rows. 7. TV / Fire TV: archive page, simple mode, About links (plain text), both editors with the old hints and miniatures look and work as before; downloads Back now closes an open series on TV too (B-244).
 - Status: not device tested. JVM tests `RestTouchLogicTest` (7) and `DictT224lTest` (4) run with kotlinc 2.0.21. Four new texts in `DictT224l.kt` (16 languages, not yet checked by native speakers). Unverified: how a long press on an archive show is discovered (no hint text); the 160 dp cap of the update notes on a small phone.
@@ -2612,7 +2615,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 ### B-293 Start-up focus: the sidebar stays closed until the first key; no focus move after it (T-285g)
 
 - Expected: at a start the sidebar does not open by itself: until the first D-pad, OK or Back key (volume, media and colour keys do not count; the OK on the start-up profile picker does not count) a focused sidebar entry stays in the closed bar, filled white, without the dark shade over the content. The first such key opens it as before. The start-up step moves the focus to "Watch now" as soon as the big picture is drawn (also the one picked from the stored covers), only until the first such key; after it nothing is moved again in this app run. Never on touch. "Always show labels" and the bar at the top are unchanged. The cached home rows wait at most 0.3 s for the stored covers, so rows, info and the big picture come in one frame.
-- Marker: `val opened = focusIn && StartKeys.pressed && !ViewLive.active` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
+- Marker: `val opened = (focusIn && StartKeys.pressed && !ViewLive.active) ||` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
 - Marker: `if (opened && !SidebarPrefs.labels && !DevicePerf.reduceVisuals) Box(` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
 - Marker: `if (StartKeys.pressed) { HomeFlags.heroDone = true; return@LaunchedEffect }` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `if (hidden || tab != 0 || touch || HomeFlags.heroDone || LastFocus.pending != null) return@LaunchedEffect` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
@@ -3347,7 +3350,7 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 _Look superseded by B-444 (T-387: shared panel, key look, 35 percent dim); rows, order, descriptions and stored values hold._
 
 - Expected: the panel on the right edge is 352 dp wide (about 37 percent of the screen, before 380 dp); the hub behind it is shaded clearly (62 percent, before 25). Heading "Quick settings" 22.5 sp bold (before 26), the line "For the whole Sports Hub · Back closes" muted under it. Seven rows with 6 dp between them, each at least 49.5 dp high with small corners and a faint fill; title 15 sp semibold (up to two lines), a muted description line under it, at the right either a small switch (34.5 x 19.5 dp: green track and dark knob at the right when on, faint track and light knob at the left when off; no "On" / "Off" text) or the current value in green (muted when the score overlay is off, no caret). The three selection rows now have a description line like the switch rows: "Delay" ("Alert later, in step with the stream"), "Score overlay" ("Position on screen"), "Start area" ("Tab on opening"). "Reminder for games you marked" and "Hide results" carry a small gold outlined "NEW" badge after the title (static, in the language of the app). The row under the cursor is white with dark ink and grows slightly (1.03); the first row has the focus when the panel opens. OK on a switch row flips it, OK on a selection row opens the option list below it, OK on "All Sports Hub settings" closes the panel and opens Settings > Sports Hub. Order, settings, stored values and Back are unchanged (B-359); the Settings pages keep their own rows. Still a switch for the reminder (open decision D2: the draft shows a "15 min before" choice).
-- Marker: `private fun QuickSwitchMark(` in `app/src/main/java/com/ipvio/stream/QuickPanel.kt`
+- Marker: `internal fun QuickSwitchMark(` in `app/src/main/java/com/ipvio/stream/QuickPanel.kt`
 - Marker: `private fun QuickEntryRow(` in `app/src/main/java/com/ipvio/stream/QuickPanel.kt`
 - Marker: `setDimAmount(QuickPanelLogic.DIM)` in `app/src/main/java/com/ipvio/stream/QuickPanel.kt`
 - Marker: `fun overlayPick(index: Int): Pair<Boolean, Int?>` in `app/src/main/java/com/ipvio/stream/SportQuickLogic.kt`
@@ -3945,3 +3948,16 @@ _Look superseded by B-444 (T-387: shared panel, key look, 35 percent dim); rows,
 - Marker: `if (toSettings) goTab(MenuLogic.SETTINGS)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Test steps (**not device tested**, Fire TV or Android TV, then a phone in landscape): 1. Home: Up to the header, Right to the last icon: the name appears below it. OK, choose another card size and font size: the page behind changes at once. Back: the focus is on the button. 2. Last row: Settings > Customize Home opens. 3. Live TV: open a category, Right into the channels, Right again: the button. OK, "Channel rows" small and large: the rows change. Back, Left: the channel from before has the focus. 4. Live TV "Home": Up from the first card row reaches the button; scroll down: it is gone, scroll up: it is back. 5. Two playlists: change "Playlist" in the panel, the panel stays open. 6. TV guide: the button at the end of the title row; zoom, row height and past programs change the grid; Back closes only the panel, not the guide; "All Live TV settings" stops the channel and opens Settings > Live TV. 7. Categories and Sports Hub: all rows as before, Back returns to the button. 8. "Weak device": opens without delay. 9. Phone: tap the button, tap next to the panel, the close button and Back all close it; the rows fit without scrolling on Home and Live TV.
 - Status: not device tested. JVM `QuickPanelLogicTest`, `DictT387Test`, `SportQuickLogicTest`.
+
+### B-445 Appearance studio: settings in a rail, the real app next to it (T-388)
+
+- Expected: the tiles View, Design and colour, Customize Home and Menu open the same studio: a rail with the settings at the right (left in Arabic and Hebrew) and the real app, complete and smaller, next to it. The rail covers nothing of the app. The preview goes to the place the marked setting changes (a row of the home screen, the list "All movies", the categories, the open menu) and frames the marked home row or menu entry; the text below explains the setting. Left and Right change a value at once, OK opens the list. A highlighted colour, design, style or background is drawn on the whole app and is stored only with OK (weak device: only OK changes it). A row is picked up with OK, moved with Up and Down, dropped with OK or Back; the eye to the right shows or hides it. The order in the rail is the order on the home screen. "Undo" takes back one change per press, also a reset; "Reset" sets exactly the settings of this page to the default. Back goes one level: drop the row, close the list, close the studio. After that the tile of the overview has the focus, or, opened from quick settings or the button on the home screen, the area it was opened from is there again (Categories stay open). Home key or a starting playback closes the studio. Search in the settings goes to the row itself. On a phone or tablet a tap opens the list, a picked-up row has two arrows, the studio has a close button. Nothing is stored under a new name. On a weak device the banner of the preview stands still; no trailer and no channel preview runs in it on any device.
+- Marker: `internal fun AppearanceStudio(` in `app/src/main/java/com/ipvio/stream/AppearanceStudio.kt`
+- Marker: `if (id == MenuLogic.SETTINGS && StudioLogic.isStudio(SettingsNav.openPage)) {` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `if (StudioLogic.isStudio(p)) { ViewLive.open(p, MenuLogic.SETTINGS, row); return }` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `HomeLayout.set(ctx, StudioLogic.storedOrder(next, General.homeClassic, General.homeTiles))` in `app/src/main/java/com/ipvio/stream/StudioPages.kt`
+- Marker: `fun undo() {` in `app/src/main/java/com/ipvio/stream/AppearanceStudio.kt`
+- Marker: `private suspend fun findBlock(` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `var trial by mutableStateOf<LookPalette?>(null)` in `app/src/main/java/com/ipvio/stream/Look.kt`
+- Test steps (**not device tested**, Fire TV or Android TV, then a phone in landscape): 1. Settings > Customize Home: the home screen is complete next to the rail, the first row has the focus. Go down: the preview follows, the marked row has a frame. 2. OK on "New movies", Up three times, Back: the row is three places higher in the rail and in the preview; Back again closes to the tile "Customize Home". 3. Right to the eye, OK: the row disappears; Undo: it is back. 4. Hold Right on "Card size", then Undo once: the old size is back. 5. Design and colour > Color theme: move over the colours, the whole app follows; Back without OK: the old colour. OK on one, Undo. 6. Display size 130 % and 85 %: rail and preview stay complete. 7. Menu: "Position" Top and Right; move and hide an entry. 8. View: "Default view", "Category view": the preview opens the list and the categories; "Preview on focus": one card there opens by itself. 9. Reset, then Undo. 10. Home > quick settings > "Customize home", then Back: home. Categories > quick settings > last row, Back: the categories. 11. Search "font size" in the settings: the row "Font size" has the focus. 12. "Weak device" on: the preview is calm and the remote reacts at once. 13. Phone: tap a value, pick up a row and use the arrows, close with the cross. 14. Movies and Series: the last button of the header opens the quick settings.
+- Status: not device tested. JVM `StudioLogicTest`, `SettingsResetLogicTest`, `QuickPanelLogicTest`, `DictT388Test`. Pictures from the picture tool (TV, phone landscape, Hebrew) looked at.

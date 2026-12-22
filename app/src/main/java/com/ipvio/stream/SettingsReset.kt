@@ -22,10 +22,11 @@ object SettingsReset {
         when (page) {
             SettingsResetLogic.GENERAL -> resetPhoneOrientation(ctx)
             SettingsResetLogic.VIEW -> {
-                SidebarPrefs.set(ctx, SidebarPrefs.LEFT, false)
                 BrowsePrefs.set(ctx, true)
                 CatPrefs.set(ctx, true)
             }
+            SettingsResetLogic.MENU -> SidebarPrefs.set(ctx, SidebarPrefs.LEFT, false)
+            SettingsResetLogic.HOME -> HomeLayout.reset(ctx)
             SettingsResetLogic.PLAYER -> {
                 DualPrefs.init(ctx)
                 DualPrefs.set(ctx, split = 0, size = 1, corner = 0)

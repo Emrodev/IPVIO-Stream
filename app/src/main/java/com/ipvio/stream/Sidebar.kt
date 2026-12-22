@@ -229,7 +229,8 @@ private fun SidebarBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activ
     // While the View live preview is open the app is only looked at: the bar does not open by itself (only "always with text" does)
     // T-285g: and not before the first D-pad, OK or Back key since the start: the first focus can land here before the big
     // picture is there, and the bar opened and closed again by itself (the focused entry is still shown filled white)
-    val opened = focusIn && StartKeys.pressed && !ViewLive.active
+    // T-388: the menu page of the studio shows the bar open, so the names can be read
+    val opened = (focusIn && StartKeys.pressed && !ViewLive.active) || ViewLive.demo == StudioLogic.Demo.MENU
     val expanded = opened || SidebarPrefs.labels
     val fm = LocalFocusManager.current
     val scope = rememberCoroutineScope()
@@ -319,7 +320,7 @@ private fun SidebarBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activ
             Box(Modifier.size(dpx(40)), contentAlignment = Alignment.Center) { BrandMark(Modifier.fillMaxSize()) }
             Spacer(Modifier.width(dpx(18)))
             visible.forEach { id ->
-                SideItem(id, MENU_LABELS[id], id == tab, true, if (id == anchorId) Modifier.focusRequester(activeFocus) else Modifier, horizontal = true, dimmed = id == dimmedId) { onPick(id) }
+                SideItem(id, MENU_LABELS[id], id == tab, true, Modifier.studioMark(ViewLive.demo == StudioLogic.Demo.MENU && ViewLive.spot.menuId == id).then(if (id == anchorId) Modifier.focusRequester(activeFocus) else Modifier), horizontal = true, dimmed = id == dimmedId) { onPick(id) }
             }
             if (!touch) PhoneSearchItem(true, Modifier, horizontal = true)   // T-224d: no phone-search entry on touch (H2)
         }
@@ -361,7 +362,7 @@ private fun SidebarBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activ
                 verticalArrangement = Arrangement.spacedBy(dpx(fit.gap))
             ) {
                 visible.forEach { id ->
-                    SideItem(id, MENU_LABELS[id], id == tab, expanded, if (id == anchorId) Modifier.focusRequester(activeFocus) else Modifier, dimmed = id == dimmedId, itemH = fit.itemH) { onPick(id) }
+                    SideItem(id, MENU_LABELS[id], id == tab, expanded, Modifier.studioMark(ViewLive.demo == StudioLogic.Demo.MENU && ViewLive.spot.menuId == id).then(if (id == anchorId) Modifier.focusRequester(activeFocus) else Modifier), dimmed = id == dimmedId, itemH = fit.itemH) { onPick(id) }
                 }
                 if (touch) Spacer(Modifier.height(dpx(22)))
             }

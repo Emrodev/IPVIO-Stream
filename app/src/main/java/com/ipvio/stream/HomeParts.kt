@@ -800,12 +800,12 @@ fun RowPosterCard(item: Item, baseW: Dp, modifier: Modifier, overlay: Int = 0, a
     val wide = General.previewStyle == 1
     // T-070: no preview with "Weak device"
     val canOpen = expand && !DevicePerf.reduceVisuals && (if (wide) m?.backdrop != null else m != null)
-    // View settings live preview: one card shows its highlighted state so the preview style can be judged on a real title
-    val demo = ViewLive.active && ViewLive.tab == 0 && ViewLive.demoId == item.id
+    // Studio (T-388): one card shows its highlighted state so the preview style can be judged on a real title
+    val demo = ViewLive.demo == StudioLogic.Demo.CARD && ViewLive.demoId == item.id
     val fx = f || demo
     val geo = remember { floatArrayOf(0f, 0f) }
-    LaunchedEffect(ViewLive.active, ViewLive.tab, ViewLive.demoId, canOpen) {
-        if (ViewLive.active && ViewLive.tab == 0 && ViewLive.demoId == null && canOpen) {
+    LaunchedEffect(ViewLive.demo, ViewLive.demoId, canOpen) {
+        if (ViewLive.demo == StudioLogic.Demo.CARD && ViewLive.demoId == null && canOpen) {
             kotlinx.coroutines.delay(1_000)
             val vh = viewW.height.coerceAtLeast(1)
             if (ViewLive.demoId == null && geo[1] > vh * 0.04f && geo[1] < vh * 0.62f && geo[0] in 0.05f..0.45f) ViewLive.demoId = item.id
@@ -883,7 +883,7 @@ fun RowPosterCard(item: Item, baseW: Dp, modifier: Modifier, overlay: Int = 0, a
         Box(Modifier.fillMaxSize().drawBehind { val d = 1f - dimA; if (d > 0.01f) drawRect(Color.Black.copy(alpha = d)) })
     }
     }
-    // Position only for the View settings live preview (otherwise this ran for every card on every scroll frame)
+    // Position only for the studio (otherwise this ran for every card on every scroll frame)
     val focusMod = (if (ViewLive.active) Modifier.onGloballyPositioned { c -> geo[0] = (c.positionInRoot().x + c.size.width / 2f) / viewW.width.coerceAtLeast(1); geo[1] = c.positionInRoot().y } else Modifier)
         .billboardFocus(item) { f = it }.trackFocus()
         .then(if (quick) Modifier.menuKeys({ quickMenu = true }, { quickMenu = true }) else Modifier)
