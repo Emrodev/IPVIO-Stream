@@ -4,6 +4,7 @@
 
 ### Feedback after the first device test
 
+- **Channel list in Live TV shows more** (T-399, B-467): every row has the full channel name on its own line, with the running show and its time below; quality, archive and favourite no longer take room from the name. The progress is a thin line along the bottom of the row. "Small" is now the row size for everyone who never chose one (a chosen size stays). The list is wider, the categories sit closer to the menu, and the channel list in the player uses the same rows.
 - **No more glass, tidier header, narrower menu** (T-398, B-466): the see-through bars and pills are gone; tabs, "Show all" and the icons at the top are solid like the other buttons. Time and date stand there as plain text. The quick settings button now sits in the same group as reload, notifications and profile. The menu has no logo any more and is narrower, so every page has more room
 - **Progress line while reloading** (T-398, B-398): reloading a playlist shows a thin line at the top of every page again. It shows how far the download is when the server says how large it is, and a moving piece when it does not
 - **Focus colour is yours to choose** (T-397, B-464): the focus is white with dark text again. Settings > Design and colour > "Focus" offers "White" (default), "Accent colour" (the filled accent look) and "Outline only". It applies everywhere, also in the player, in menus and on tiles.

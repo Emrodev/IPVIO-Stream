@@ -1,3 +1,8 @@
+## UPDATE 2026-12-22 (9) - T-399 Live TV channel rows (branch redesign, feedback F3)
+
+- Done in code. Task `docs/tasks/T-399-live-channel-rows.md`, B-467, CHANGELOG. 3278 tests, 0 failures. State of the feedback round: `docs/redesign/FEEDBACK-1.md`.
+- Not run: device. Next: F4. Next free: T-400, B-468.
+
 ## UPDATE 2026-12-22 (8) - T-396 final check of the redesign (branch redesign, package 9b, the last one)
 
 - Done in code. Task `docs/tasks/T-396-redesign-final-check.md`, B-461 to B-463, TESTING T259, CHANGELOG ordered. 3258 tests, 0 failures. State of the redesign: `docs/redesign/STATUS.md`.

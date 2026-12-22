@@ -112,7 +112,7 @@ Parts of the key look (all in `KeyLook.kt` unless named). A new page gets it by 
 | Categories | plain text; chosen = accent and bold | `keyCategoryInk` |
 | Progress of a running show | 5 dp bar with a track; on the focus dark (white look) or white (accent look) | `KeyProgress` |
 | Marks on pictures | light label with dark ink, LIVE red, warning amber; without a surface the mark stays an outline | `Badge`, `KeySign` (`Components.kt`) |
-| Channel rows | fixed height, logo to the left edge; small: next show only on focus | `KEY_ROW_DIMS` (`LiveTab.kt`) |
+| Channel rows (T-399) | fixed height, logo to the left edge. Line 1 = the channel name alone; line 2 = running show and time; normal and large add the next show; marks and icons at the end of the last line; progress = 3 dp line along the bottom edge. Small is the default | `ChannelRowLogic`, `ChannelRowLines` (`LiveTab.kt`), `Modifier.edgeProgress` (`KeyLook.kt`) |
 | Menus | almost black with a hairline | `OptionPopup` |
 | Quick settings (T-387) | one button (`QuickSettings`), always last in the header, name below on focus; one solid panel at the right edge (`QuickPanel`), 35 percent dim, no motion; only existing settings of the page behind, at most 7 rows, the last row opens the settings page. A page passes a list of `QuickEntry` (`Switch`, `Choice`, `Menu`); which rows show is decided in `QuickPanelLogic` with a test | `QuickPanel.kt`, `QuickPages.kt`, `QuickPanelLogic.kt` |
 | Settings pages (T-388) | solid `Surf` rows without a line, value in the accent colour, focus fills the row; chosen chip and tab = accent line or underline and accent text; groups on a solid surface | `ToggleRow`, `SelectRow`, `ChoiceChip`, `SettingsTabBar`, `ListButton`, `Modifier.settingsPanel` |

@@ -37,9 +37,9 @@ Anleitung, Werkzeuge, Grenzen und Ablauf: `NIGHT-RUN.md`. **Wo diese Datei etwas
 - [x] Seitenleiste schmaler: Logo ganz weg, damit alle Seiten mehr Platz haben.
 
 ### F3 Live TV: Senderliste
-- [ ] Logos weiter nach links, der Abstand zur Seitenleiste ist zu groß.
-- [ ] Bei „Normal" fehlen Infos, oft sogar der Name des Senders. „Klein" wird Standard. Gestaltung überarbeiten: Sender **und** laufende Sendung müssen in der Zeile lesbar sein, ohne die Vorschau rechts anzusehen, in jeder Größe.
-- [ ] Fortschrittslinie dünner und an den unteren Rand der Zeile, wie der Balken auf den Titelkarten.
+- [x] Logos weiter nach links, der Abstand zur Seitenleiste ist zu groß.
+- [x] Bei „Normal" fehlen Infos, oft sogar der Name des Senders. „Klein" wird Standard. Gestaltung überarbeiten: Sender **und** laufende Sendung müssen in der Zeile lesbar sein, ohne die Vorschau rechts anzusehen, in jeder Größe.
+- [x] Fortschrittslinie dünner und an den unteren Rand der Zeile, wie der Balken auf den Titelkarten.
 
 ### F4 Filme, Serien, Kategorien, Filter, Kinoansicht
 - [ ] Diashow auf Filme und Serien: neben Abspielen der Knopf **Info** wie auf der Startseite statt „Zur Liste".

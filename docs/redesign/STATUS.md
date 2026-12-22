@@ -270,3 +270,11 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 - Für die nächsten Aufgaben: `keyGlass` und `Tok.Glass` gibt es nicht mehr; kleine Tasten mit eigener Fläche nehmen `Modifier.solidKey`. Die Seitenleiste ist am TV 68 Designpixel breit (vorher 92), Seiten rechnen über `DS.SidebarW`. Der Knopf der Schnelleinstellungen sitzt in der Kopfzeile im Behälter (`grouped = true`), auf den anderen Seiten hat er weiter seine eigene Fläche.
 - Ohne Rückfrage entschieden: Reiter sind einzelne Tasten statt einer gemeinsamen Leiste; „Alle anzeigen" ist eine kleine deckende Taste; der Ladebalken liegt über allen Seiten (nicht im Player und nicht im Einfachen Modus) und wandert, wenn die Größe unbekannt ist; am Handy dürfen Namen in der Leiste zweizeilig sein.
 - Offen: Warum der Balken am Gerät nicht zu sehen war, ist unbestätigt (Code wie im DEV-Stand war vorhanden).
+
+## F3 Live TV: Senderliste (T-399, 22.12.2026)
+
+- Erledigt und im Bild geprüft (nicht am Gerät). Details und Maße: `docs/tasks/T-399-live-channel-rows.md`, Register B-467.
+- Für die nächsten Aufgaben: Senderzeilen bauen `ChannelRowLines` + `Modifier.edgeProgress` (`ChannelRowLogic` für die Maße). Standardgröße ist „Klein" (`ChannelRowLogic.DEFAULT_SIZE`).
+- Ohne Rückfrage entschieden: bei 12-Stunden-Uhr nur die Startzeit; „Klein" zeigt von der Qualitätsmarke nur die Auflösung; die Liste im Player nutzt immer „Klein"; der große Titel in der Vorschau rechts ist kleiner; Kacheln (Suche, Favoriten), Archiv und TV-Guide sind andere Elemente und bleiben.
+- Bildwerkzeug: Bei 429 die Central-URL in `~/.gradle/init.d` ersetzen (`beforeSettings` und `allprojects`), sonst scheitert schon `foojay-resolver`.
+- Offen: flüssiges Scrollen mit sehr langen Listen nur am Code beurteilt (kein zusätzliches Layout je Zeile, feste Höhen).
