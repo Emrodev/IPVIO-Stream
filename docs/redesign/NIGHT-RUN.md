@@ -99,5 +99,8 @@ Wird ein Paket nicht ganz fertig: Der Branch muss trotzdem bauen und die Tests b
 ### 8 Player-Leiste
 `PlayerControls.kt`, `PlayerPanels.kt`, `PlayerSettingsPanels.kt`, `PlayerOverlays.kt`, `PlayerTheme.kt`. Nur das Aussehen und die oberste Menüebene. Wiedergabe, Puffer, Tastenlogik und `PlayerScreen.kt` außerhalb der Darstellung nicht anfassen.
 
+### 8b Handy und Tablet
+Der neue Look gilt bisher nur am TV. Auf dem Handy stehen noch alte Formen nebeneinander (Startseite: runde Taste neben eckiger). Alle Seiten im Querformat (850×392) und auf dem Tablet auf dieselben Formen, Farben, Ränder und Flächen umstellen. Text auf den Knöpfen bleibt, Tippflächen mindestens 48 dp, gedrückter Zustand statt Fokus, kein Hochformat erzwingen, Querformat bleibt Standard. Danach braucht `LocalKeyLook` nur noch die Frage „Text oder Symbol".
+
 ### 9 Gesamtprüfung
 Jede Seite noch einmal ansehen: Passen alle zusammen? Reste des alten Aussehens und den Schalter `LocalKeyLook` entfernen. `impeccable audit` und `polish` über die ganze App, `/code-review` über den Unterschied zu `dev`, Befunde beheben. Alle Tests, Build, Registerprüfung. `dev` in `redesign` mergen, falls `dev` weiter ist. Danach `docs/redesign/TESTLISTE.md` schreiben: kurze Schritte für Fire TV und Handy, das Wichtigste zuerst, dazu eine ehrliche Liste dessen, was offen oder ungeprüft ist.

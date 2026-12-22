@@ -27,6 +27,7 @@ Pakete, nach jedem: Tests, Bilder, Doku, Commit, Push, hier abhaken:
 - [ ] 6 Sports Hub
 - [ ] 7 Suche, TV-Guide, Dialoge, Laden, Ersteinrichtung, Playlist-Import
 - [ ] 8 Player-Leiste
+- [ ] 8b Handy und Tablet im neuen Look
 - [ ] 9 Gesamtprüfung und Testliste für den Nutzer
 
 ## Antworten aus Runde 1 (21.12.2026)
