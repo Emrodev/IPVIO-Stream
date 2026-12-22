@@ -69,7 +69,7 @@ object Lang {
         loadT376Texts()  // T-376: backup and restore flow texts
         loadT377Texts()  // T-377: guided Discover flow texts
         loadT379Texts()  // T-379b: honest 403 texts of the player
-        loadT387Texts(); loadT388Texts(); loadT389Texts(); loadT390Texts(); loadT391Texts(); loadT392Texts(); loadT393Texts(); loadT394Texts(); loadT396Texts(); loadT397Texts(); loadT400Texts()  // T-387: shared quick settings panel
+        loadT387Texts(); loadT388Texts(); loadT389Texts(); loadT390Texts(); loadT391Texts(); loadT392Texts(); loadT393Texts(); loadT394Texts(); loadT396Texts(); loadT397Texts(); loadT400Texts(); loadT402Texts()  // T-387: shared quick settings panel
         loadT405Texts()
         loadT362Texts()  // T-362: "Always show playback options" switch
         // 1.4.5: only registered here; I18nCore parses a language the first time it is used (German: never)
