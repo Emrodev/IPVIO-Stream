@@ -98,6 +98,7 @@ internal val SETTING_HITS = listOf(
     SettingHit("Trailer automatisch abspielen", 0, "trailer detail"),
     SettingHit("Trailer auf der Startseite", 0, "trailer startseite"),
     SettingHit("Auf dem Handy im Querformat", 0, "handy querformat landscape"),
+    SettingHit("Empfehlungen auf dem TV-Startbildschirm", 0, "empfehlung vorschlag startbildschirm android google tv"),   // T-479
     SettingHit("Sprache der App", 1, "language deutsch englisch"),
     SettingHit("Zeitformat", 1, "uhr 24 stunden 12"),
     SettingHit("Zeitzone", 1, "uhr zone region"),
@@ -131,6 +132,8 @@ internal val SETTING_HITS = listOf(
     SettingHit("Untertitel-Stil", 6, "untertitel subtitles cc"),
     SettingHit("Ton und Sprachen der Spur", 6, "audio ton sprache"),
     SettingHit("Automatische Genres", 7, "genre kategorien"),
+    SettingHit(SmartCatTexts.TAB, 7, "smart categories slasher sammlung netflix anime", SmartCatTexts.TAB),
+    SettingHit(SmartCatTexts.ANIME_HUB, 7, "anime bereich menü", SmartCatTexts.TAB),   // T-479
     SettingHit("TV-Programm (EPG)", 8, "live guide programm epg"),
     SettingHit("Genre-Kategorien in Live TV", 8, "live tv kategorie"),
     SettingHit("Senderzeilen", 8, "live sender zeilen"),
@@ -183,6 +186,9 @@ object SettingsNav {
     /** T-376: Settings > Backup (own tile in System). */
     const val BACKUP = 23
     var openPage by androidx.compose.runtime.mutableIntStateOf(-1)
+    /** T-479: tab (German name) the next tab bar opens with; taken once. */
+    var openTab: String? = null
+    fun takeTab(): String? = openTab.also { openTab = null }
 }
 
 /**
@@ -253,6 +259,7 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
         if (StudioLogic.isStudio(p)) { keepSearch(); ViewLive.open(p, MenuLogic.SETTINGS, row); return }
         // T-389: the simple mode opens there too; protected by the PIN it is a page of this list until the PIN is right
         if (p == StudioLogic.BOOMER && !BoomerExitLogic.lockShown(Parental.pinSet, Boomer.lock)) { keepSearch(); ViewLive.open(p, MenuLogic.SETTINGS); return }
+        if (p == 7 && row != null) SettingsNav.openTab = row   // T-479: a hit of a tab opens that tab
         if (FocusSwapLogic.swapParks(page, p)) park.park()
         page = p
     }
@@ -782,6 +789,8 @@ private fun GeneralPage(ctx: Context) {
     ToggleRow("Letzten Film / letzte Serie beim Start fortsetzen", "Wenn du zuletzt einen Film oder eine Serie gesehen hast, läuft sie nach dem Start an der gemerkten Stelle weiter (bei einer fertigen Folge mit der nächsten).", General.resumeVod) { General.setResumeVod(ctx, it) }
     // T-361: only where there is a TV home screen that shows it
     if (remember { WatchNext.supported(ctx) }) ToggleRow("Weiterschauen auf dem TV-Startbildschirm", "Angefangene Filme und Serien des aktiven Profils erscheinen auf dem Startbildschirm von Android TV und Google TV. Auswählen setzt an der gemerkten Stelle fort.", General.watchNext) { General.setWatchNext(ctx, it) }
+    // T-383: the Discover picks as the recommendations row of the TV home screen
+    if (remember { PreviewRow.supported(ctx) }) ToggleRow("Empfehlungen auf dem TV-Startbildschirm", "Vorschläge aus Discover erscheinen auf der Empfehlungsseite des TV-Startbildschirms. Benötigt Discover und einen TMDB-Schlüssel. Auswählen öffnet die Detailseite.", General.recommendRow) { General.setRecommendRow(ctx, it); PreviewRow.publish(ctx) }
     ToggleRow("Filme und Serien direkt zu den Kategorien", "„Filme“ und „Serien“ im Menü öffnen sofort die Kategorien statt der Startseite des Bereichs. Zurück führt zur Startseite des Bereichs.", General.vodCats) { General.setVodCats(ctx, it) }
 
     SectionTitle("Bedienung")
@@ -1027,6 +1036,7 @@ internal fun diagReportLines(ctx: Context): List<Pair<String, String>> {
         "Inhalte" to "${counts.first} Sender · ${counts.second} Filme · ${counts.third} Serien",
         "Ladezustand" to (if (PlaylistStore.loading) "lädt …" else PlaylistStore.error ?: "bereit"),
         "Programm (EPG)" to "${Xmltv.status} · ${Xmltv.channelCount} Sender",
+        "Titelindex" to (CatalogIndex.state?.let { CatalogIndexLogic.line(it.read, it.all, it.titles, it.leftMs, it.paused, it.complete, Lang::tr) } ?: "–"),
         "Metadaten" to (if (MetaRepo.enabled()) (if (Classifier.running) "lädt ${Classifier.progress}/${Classifier.total}" else "aktiv") else "kein TMDB-Schlüssel"),
         "Speicher" to (Mem.totalMb(ctx).toString() + " MB · " + listOf("wenig", "mittel", "viel")[Mem.tier(ctx)]),
         "Letzter Fehler" to err,
@@ -1213,7 +1223,7 @@ private fun FilterPage(ctx: Context) {
         onDispose { val (b, dr) = latest; IgnoredGroups.applyDraft(ctx, dr - b, b - dr) }
     }
     // One place for everything that filters the playlist. The tabs, from the biggest cut to the smallest:
-    SettingsTabs(listOf("Sprachen der Inhalte", "Gruppen ignorieren", "Kategorien ein- und ausblenden", "Automatische Genres"), "filter") { tab ->
+    SettingsTabs(listOf("Sprachen der Inhalte", "Gruppen ignorieren", "Kategorien ein- und ausblenden", "Automatische Genres", SmartCatTexts.TAB), "filter") { tab ->
         when (tab) {
             0 -> {
                 // Polish: the hints of this page were English in a German screen; now German like the rest of the app
@@ -1228,7 +1238,8 @@ private fun FilterPage(ctx: Context) {
                 Hint("3. Einzelne Kategorien ausblenden oder nach einem Namen suchen und alle Treffer auf einmal umschalten. Wirkt sofort, ohne Neuladen. Gruppen und Kategorien nutzen dieselbe Ausblendliste, was du in einem der beiden Tabs ausblendest, summiert sich.")
                 CategoryFilterSection(d)
             }
-            else -> GenresFilterBlock(ctx)
+            3 -> GenresFilterBlock(ctx)
+            else -> SmartCatSettingsBlock(ctx)   // T-276d
         }
     }
 }
@@ -1535,6 +1546,7 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
                 val plMode = PlaylistMode.version.let { PlaylistMode.get(ctx, pl.url) }   // version: redraw after a change
                 Text(PlaylistStore.hostOf(pl.url) + "  ·  " + srcType + (if (plMode != PlaylistMode.ALL) "  ·  " + PlaylistMode.label(plMode) else ""),
                     color = if (plMode != PlaylistMode.ALL) Accent2 else Muted, fontSize = 15.sp, maxLines = 1, raw = true)
+                if (isActive && srcType == "Stalker") CatalogIndexLine()   // T-385: slow title index of the portal
                 // #286: subscription end of an Xtream login (one small request when the page opens, kept for 10 minutes)
                 XtreamLogic.fromUrl(pl.url)?.let { acct ->
                     val ex by produceState<XtreamExpiryLogic.Expiry?>(XtreamExpiryLogic.Cache.get(pl.url), pl.url) {

@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -41,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -53,6 +55,11 @@ object SearchState {
     var query by mutableStateOf("")
     /** Quick filter: 0 all, 1 movies, 2 series, 3 live TV, 4 sports hub. Survives switching between keyboard and results. */
     var filter by mutableIntStateOf(0)
+}
+
+/** T-276f: the switch of the Anime hub ([AnimeHubLogic.VIEW_NAMES]); kept while the app runs, not stored. */
+private object AnimeHubView {
+    var view by mutableIntStateOf(AnimeHubLogic.ALL)
 }
 
 /** Titles of the big picture per area (tab) with the candidate ids they were picked from. */
@@ -221,7 +228,10 @@ private suspend fun catReqOf(ctx: Context, tab: Int, data: HomeData): CatReq {
     val db = if (PlaylistStore.dbKey != null) withContext(BgWork.io) { runCatching { dbProvider(ctx, kind, prov0) }.getOrNull() } else null
     val prov = db?.first ?: prov0
     val vodNoun = if (tab == 1) "Filme" else "Serien"
-    return CatReq("$vodNoun · Kategorien", imported + g, imported + prov, SORT_NEW, area = if (tab == 1) CatOrder.MOVIE else CatOrder.SERIES,
+    // T-276d: the smart collections follow the genres (source "Auto genres"); none while they are off
+    val colls = if (data.partial) emptyMap() else SmartCatTitles.get(ctx, data, data.rowMovies, data.rowSeries, Parental.adultOffHome).of(kind)
+        .mapKeys { SmartCatTexts.name(it.key) }
+    return CatReq("$vodNoun · Kategorien", imported + g + colls, imported + prov, SORT_NEW, area = if (tab == 1) CatOrder.MOVIE else CatOrder.SERIES,
         counts = db?.second ?: emptyMap(), dbKind = if (db != null) kind else null)
 }
 
@@ -474,6 +484,37 @@ fun HomeScreen(
     val seriesG = remember(genS, data.seriesP, catVer, ignVer) { orderedGroups(genS, data.seriesP, CatOrder.SERIES, Kind.SERIES) }
     val topM = dbLists?.topM ?: data.topM
     val topS = dbLists?.topS ?: data.topS
+    // T-276d: smart collections. A newly loaded part of the lists is taken over only after 8 s without a key (as the genre progress above),
+    // so the rows do not change under the cursor; a change of the settings counts at once
+    var collVer by remember { mutableIntStateOf(SmartCatFetch.version) }
+    LaunchedEffect(SmartCatFetch.version) {
+        while (!Calm.isCalm(CalmLogic.HOME_QUIET_MS)) delay(2_000)
+        collVer = SmartCatFetch.version
+    }
+    val colls by produceState(SmartCatTitles.cached(data, collVer, noAdult) ?: SmartCatTitles.EMPTY, data, collVer, SmartCatSettings.version, noAdult) {
+        if (data.partial || data.byId.isEmpty()) return@produceState
+        val hit = SmartCatTitles.cached(data, collVer, noAdult)
+        if (hit == null) delay(300)   // several switches in a row
+        value = hit ?: SmartCatTitles.get(ctx, data, data.rowMovies, data.rowSeries, noAdult, collVer)
+    }
+    val homeColls = remember(colls) { SmartCatTitles.today(colls.both, 5) }
+    val vodColls = remember(colls, tab) { if (tab in 1..2) SmartCatTitles.today(colls.of(if (tab == 1) Kind.MOVIE else Kind.SERIES), VodPageLogic.COLLS_MAX) else emptyList() }
+    val vodCollCount = if (tab in 1..2) colls.of(if (tab == 1) Kind.MOVIE else Kind.SERIES).size else 0
+    // T-276f: the Anime hub. Null = not the hub, or its titles are not matched yet (a skeleton is shown)
+    val hub = tab == MenuLogic.ANIME
+    val animeBuilt by produceState<SmartCatTitles.Anime?>(null, data, collVer, SmartCatSettings.version, noAdult, hub, MetaRepo.indexReady) {
+        if (!hub || data.partial || data.byId.isEmpty()) return@produceState
+        value = SmartCatTitles.anime(ctx, data, data.rowMovies, data.rowSeries, noAdult, collVer)
+    }
+    val anime = if (hub) SmartCatTitles.cachedAnime(data, collVer, noAdult) ?: animeBuilt else null
+    val animeView = AnimeHubView.view
+    val hubList = remember(anime, animeView) { anime?.let { AnimeHubLogic.pick(animeView, it.movies, it.series) }.orEmpty() }
+    val hubCats = remember(anime, animeView) {
+        anime?.let { a -> AnimeHubLogic.categories(animeView, a.movieColls, a.seriesColls).mapKeys { SmartCatTexts.name(it.key) } }.orEmpty()
+    }
+    val hubRows = remember(hubCats) { hubCats.toList() }
+    val hubTop by produceState<List<Item>>(emptyList(), hubList) { value = withContext(Dispatchers.Default) { topRated(hubList) } }
+    val hubNew = remember(hubList) { RecentSortLogic.homeRowN(hubList, HomeDb.NEW_ROW, { it.added }) { it.group } }
     val byId = data.byId
     // T-285c: a title chosen on a row of the home snapshot opens once the full list is there (looked up by id; nothing when it is
     // gone). "Show all" and the categories need the full list and do nothing until then (about 1–2 s after the first frame).
@@ -588,6 +629,11 @@ fun HomeScreen(
         if (byId.isNotEmpty() && !data.partial) NewEpisodes.checkLoading(ctx, Library.favs.mapNotNull { byId[it] }.filter { it.kind == Kind.SERIES })   // T-348
     }
 
+    // T-276f: the hub was switched off (settings, profile) while it is the open area
+    LaunchedEffect(hub, SmartCatSettings.version, Profiles.active) {
+        if (hub && !SmartCatSettings.settings(ctx).animeHub(MetaRepo.enabled())) onTab(0)
+    }
+
     SideEffect { if (!hidden) { NavState.tab = tab; ContentFocus.tab = if (tab in 0 until MenuLogic.COUNT) tab else -1 } }
 
     // Header (search, reminders, profile) and quick access as in the design
@@ -595,8 +641,14 @@ fun HomeScreen(
     val ready = remember { mutableStateListOf<Item>() }
     // Also use the sizes of movies/series as a key: if the computed home screen arrives only after the list (and without trend titles,
     // i.e. the same empty trend list), the selection stayed empty and the big picture was missing.
-    val candidates = remember(all, trendItems, rowMovies.size, rowSeries.size, tab) {
+    // Only anime, of the kind the switch shows
+    val hubFilter: (Item) -> Boolean = { i -> anime != null && AnimeHubLogic.shows(animeView, i.kind == Kind.SERIES) && anime.has(i) }
+    val trendHub = remember(anime, animeView, trendItems) { trendItems.filter(hubFilter) }
+    val watchHub = remember(anime, animeView, watchHome) { watchHome.filter(hubFilter) }
+    val recentHub = remember(anime, animeView, histHome) { histHome.filter(hubFilter) }
+    val candidates = remember(all, trendItems, rowMovies.size, rowSeries.size, tab, trendHub, hubNew) {
         when (tab) {
+            MenuLogic.ANIME -> (trendHub.take(8) + hubNew)
             1 -> (trendItems.filter { it.kind == Kind.MOVIE }.take(8) + rowMovies.takeLast(30).reversed())
             2 -> (trendItems.filter { it.kind == Kind.SERIES }.take(8) + rowSeries.takeLast(30).reversed())
             else -> HomeSnapshotLogic.heroCandidates(trendItems, rowMovies, rowSeries) { it.id }
@@ -619,8 +671,11 @@ fun HomeScreen(
     val vodDb = if (tab in 1..2) BrowseDbReq(if (tab == 1) Kind.MOVIE else Kind.SERIES, null) else null
     val vodTop = if (tab == 1) topM else topS
     val vodNoun = if (tab == 1) "Filme" else "Serien"
+    val isAreaPage = isVod || hub   // T-276f: Movies, Series and the Anime hub look and behave alike
     val openCats: () -> Unit = {
-        scope.launch { snapCats(catReqOf(ctx, tab, data)) }
+        // The hub's own categories and nothing else
+        if (hub) snapCats(CatReq("Anime · Kategorien", hubCats, emptyMap(), SORT_NEW, fixed = true))
+        else scope.launch { snapCats(catReqOf(ctx, tab, data)) }
     }
     // One header button per imported service (Letterboxd, Trakt, MyAnimeList) that has titles in this area
     val importedTabs = if (!isVod) emptyList() else remember(tab, byId) {
@@ -659,7 +714,21 @@ fun HomeScreen(
             delay(600)   // the row can still be on its way (just opened)
         }
     }
-    val navTabs = if (!isVod) emptyList() else listOf(
+    // T-276f: the switch All / Movies / Series, then the buttons of Movies and Series with the hub's titles
+    val hubTabs = if (!hub) emptyList() else AnimeHubLogic.VIEW_NAMES.mapIndexed { i, name ->
+        val id = "tb:view$i$tab"
+        HeaderTab(name, listOf(AIcon.Grid, AIcon.Play, AIcon.Layers)[i], id, selected = animeView == i) {
+            AnimeHubView.view = i
+            // The return mark is only needed when the header moves to another row; dropped afterwards
+            scope.launch { delay(1_000); if (HeaderFocus.returnTo == id) HeaderFocus.returnTo = null }
+        }
+    } + listOf(
+        HeaderTab("Kategorien", AIcon.Categories, "tb:cats$tab") { openCats() },
+        HeaderTab("Top bewertet", AIcon.Star, "tb:top$tab") { snapBrowse(BrowseReq("Top bewertet · Anime", hubTop, SORT_RATING)) },
+        HeaderTab("Neu hinzugefügt", AIcon.Sparkle, "tb:new$tab") { snapBrowse(BrowseReq("Neu hinzugefügt · Anime", hubList, SORT_NEW)) },
+        HeaderTab("Alle Anime", AIcon.Lists, "tb:all$tab") { snapBrowse(BrowseReq("Alle Anime", hubList, SORT_NEW)) }
+    )
+    val navTabs = if (hub) hubTabs else if (!isVod) emptyList() else listOf(
         HeaderTab("Kategorien", AIcon.Categories, "tb:cats$tab") { openCats() },
         HeaderTab("Top bewertet", AIcon.Star, "tb:top$tab") { snapBrowse(BrowseReq("Top bewertet · $vodNoun", vodTop, SORT_RATING)) },
         HeaderTab("Neu hinzugefügt", AIcon.Sparkle, "tb:new$tab") { snapBrowse(BrowseReq("Neu hinzugefügt · $vodNoun", vodBase, SORT_NEW, db = vodDb)) },
@@ -682,12 +751,15 @@ fun HomeScreen(
             // T-387: quick settings of the start page
             quick = if (tab == MenuLogic.HOME) ({ close, leave ->
                 HomeQuickSettings(onClose = close, onAll = { leave(); SettingsNav.openPage = QuickPanelLogic.PAGE_HOME; onTab(MenuLogic.SETTINGS) })
-            }) else if (isVod) ({ close, leave ->
-                // T-388: the start pages of Movies and Series; "All view settings" leads to the lists
-                VodQuickSettings(tab == 2, heroItems.isNotEmpty(), onClose = close, onAll = { leave(); SettingsNav.openPage = QuickPanelLogic.PAGE_VIEW; onTab(MenuLogic.SETTINGS) })
+            }) else if (isAreaPage) ({ close, leave ->
+                // T-388: the start pages of Movies and Series; "All view settings" leads to the lists. T-479: the Anime hub too
+                VodQuickSettings(
+                    if (hub) "Anime" else if (tab == 2) "Serien" else "Filme", heroItems.isNotEmpty(), onClose = close,
+                    onAll = { leave(); SettingsNav.openPage = QuickPanelLogic.PAGE_VIEW; onTab(MenuLogic.SETTINGS) }, straightCats = !hub
+                )
             }) else null,
             // Without a big picture (no title images yet): the first tab is the target from the sidebar
-            firstIsContent = isVod && heroItems.isEmpty(),
+            firstIsContent = isAreaPage && heroItems.isEmpty(),
             showSearch = tab != MenuLogic.SETTINGS
         )
     }
@@ -793,7 +865,7 @@ fun HomeScreen(
             if (LastFocus.pending != null) {
                 LastFocus.pending = null
                 val st = states[tab]
-                val atTop = (tab == 0 && st.firstVisibleItemIndex == 0) || (tab in 1..2 && st.firstVisibleItemIndex <= 1)
+                val atTop = (tab == 0 && st.firstVisibleItemIndex == 0) || ((tab in 1..2 || hub) && st.firstVisibleItemIndex <= 1)
                 if (atTop) runCatching { ContentFocus.req.requestFocus() }
             }
         }
@@ -815,7 +887,7 @@ fun HomeScreen(
             if (LastFocus.pending != null) {
                 LastFocus.pending = null
                 val st = states[tab]
-                val atTop = (tab == 0 && st.firstVisibleItemIndex == 0) || (tab in 1..2 && st.firstVisibleItemIndex <= 1)
+                val atTop = (tab == 0 && st.firstVisibleItemIndex == 0) || ((tab in 1..2 || hub) && st.firstVisibleItemIndex <= 1)
                 if (atTop) runCatching { ContentFocus.req.requestFocus() }
             }
         } else if (AppNav.focusTab == tab) {
@@ -882,7 +954,7 @@ fun HomeScreen(
         else runCatching { sideFocus.requestFocus() }
     }
     // Movies/series: Back from the rows leads first to the tabs at the top, from there into the sidebar
-    BackHandler(enabled = !hidden && !inSidebar && !inHeader && isVod && all.isNotEmpty() && !touch) {
+    BackHandler(enabled = !hidden && !inSidebar && !inHeader && isAreaPage && all.isNotEmpty() && !touch) {
         scope.launch {
             runCatching { states[tab].scrollToItem(0) }
             repeat(8) {
@@ -916,6 +988,7 @@ fun HomeScreen(
             favLiveHome.take(n) + favVod.take(n)
         withContext(BgWork.io) { PlaylistStore.writeHomeSnapshot(ctx, all, picked, profile) }
     }
+    val resumeHub = remember(anime, animeView, resumeList) { resumeList.filter { hubFilter(it.second) } }
     // Movies/series tab: the same lists filtered by kind, kept between recompositions
     val vodKind = if (tab == 1) Kind.MOVIE else Kind.SERIES
     val resumeK = remember(resumeList, vodKind) { resumeList.filter { it.second.kind == vodKind } }
@@ -926,7 +999,7 @@ fun HomeScreen(
 
     // Round 17b (Cinematic Remake): background and info follow the selected title once the big picture has scrolled away
     // T-070: "Weak device" without the background picture: Home, Movies and Series then scroll like Favorites and My list
-    val bbTab = tab in 0..2 && !DevicePerf.reduceVisuals
+    val bbTab = (tab in 0..2 || hub) && !DevicePerf.reduceVisuals
     val bbState = states[tab.coerceIn(0, states.lastIndex)]
     // Round 18: even when the big picture is still partly visible (e.g. first row "Popular series"), the background shows
     // the info of the selected title – and the big picture (slideshow) pauses.
@@ -1050,6 +1123,8 @@ fun HomeScreen(
                 // The settings page stays mounted while the list is empty or being rebuilt (e.g. after a playlist mode switch):
                 // replacing it would drop the focus, and the next OK press could land on "Add playlist"
                 !keepSettings && StartupLogic.showSkeleton(PlaylistStore.loading, startupPending, PlaylistStore.error != null, all.isEmpty(), computing) -> SkeletonHome()
+                // T-276f: until the hub's titles are matched, not "no anime"
+                hub && anime == null && all.isNotEmpty() -> SkeletonHome()
                 !keepSettings && all.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         val err = PlaylistStore.error
@@ -1167,6 +1242,10 @@ fun HomeScreen(
                                     "mg" -> if (!data.partial) { movieG.entries.take(3).forEach { (g, l) ->
                                         item(key = "mg:$g", contentType = "row") { ItemsRow("Filme · $g", l, cardW, snapOpen, total = l.size) { snapBrowse(BrowseReq("Filme · $g", l, SORT_NEW)) } }
                                     } }
+                                    // T-276d: up to 5 smart collections, others every day; empty while the smart categories are off
+                                    HomeLayout.COLLECTIONS -> homeColls.forEach { (g, l) ->
+                                        item(key = "coll:$g", contentType = "row") { ItemsRow(g, l, cardW, snapOpen, total = l.size) { snapBrowse(BrowseReq(g, l, SORT_PLAYLIST)) } }
+                                    }
                                 }
                             }
                             // Build own home screen: entry at the end of the page
@@ -1182,39 +1261,30 @@ fun HomeScreen(
                         }
                         1, 2 -> {
                             val isM = tab == 1
-                            val base = if (isM) movies else series
-                            val top = if (isM) topM else topS
                             val noun = if (isM) "Filme" else "Serien"
-                            val kind = if (isM) Kind.MOVIE else Kind.SERIES
-                            val groups = if (isM) movieG else seriesG
-                            if (heroItems.isNotEmpty()) item(key = "hero$tab") { Hero(heroItems, heroH, false, snapOpen, snapPlay, header, { heroScroll(states[tab]) }) { scope.launch { states[tab].animateScrollToItem(0) } } }
-                            else item(key = "top$tab") { header(Modifier) }
-                            // Popular (trending, otherwise top rated) directly under the big picture. First row:
-                            // "Show all" up = profile at the top right, left = "To list" in the picture
-                            val tt = trendK
-                            val pop = if (tt.size >= 5) tt else top
-                            if (pop.size >= 3) item(key = "pop$tab") {
-                                ItemsRow(if (isM) "Beliebte Filme" else "Beliebte Serien", pop, cardW, snapOpen,
-                                    total = pop.size, upReq = HeaderFocus.profile, leftReq = if (heroItems.isNotEmpty()) HeroFocus.second else null) {
-                                    snapBrowse(BrowseReq((if (isM) "Beliebte Filme" else "Beliebte Serien"), pop, SORT_PLAYLIST))
-                                }
-                            }
-                            if (base.isNotEmpty() && heroItems.isEmpty() && pop.size < 3) item(key = "hint$tab") { EmptyHint("Oben findest du alle $noun, Neuheiten, Top bewertet und Kategorien.") }
-                            val rl = resumeK
-                            if (rl.isNotEmpty()) item(key = "res$tab") { ResumeRow(rl, cardW, snapResume) }
-                            val wl = watchK
-                            if (wl.isNotEmpty()) item(key = "wl$tab") { ItemsRow("Meine Liste", wl, cardW, snapOpen, total = wl.size) { snapBrowse(BrowseReq("Meine Liste · $noun", wl, SORT_PLAYLIST)) } }
-                            val recent = histK
-                            if (recent.isNotEmpty()) item(key = "hr$tab") { ItemsRow("Zuletzt geschaut", recent, cardW, snapOpen, total = recent.size) { snapBrowse(BrowseReq("Zuletzt geschaut · $noun", recent, SORT_PLAYLIST)) } }
-                            if (base.isEmpty()) {
-                                item(key = "empty$tab", contentType = "hint") { EmptyHint("Keine $noun in dieser Playlist") }
-                                item(key = "emptyMode$tab", contentType = "hint") { EmptyHint(CONTENT_MODE_HINT.format(if (isM) "Filme" else "Serien", "Nur Live TV")) }
-                            }
-                            if (base.isNotEmpty() && (if (isM) newMovies else newSeries).isNotEmpty()) item(key = "new$tab") { ItemsRow("Neu hinzugefügt", if (isM) newMovies else newSeries, cardW, snapOpen) { snapBrowse(BrowseReq("Neu hinzugefügt · $noun", if (isM) rowMovies else rowSeries, SORT_NEW, db = BrowseDbReq(if (isM) Kind.MOVIE else Kind.SERIES, null))) } }
-                            if (top.size >= 8) item(key = "best$tab") { ItemsRow("Top bewertet", top, cardW, snapOpen, total = top.size) { snapBrowse(BrowseReq("Top bewertet · $noun", top, SORT_RATING)) } }
-                            groups.entries.take(12).forEach { (g, l) -> item(key = "G$tab:$g", contentType = "row") { ItemsRow(g, l, cardW, snapOpen, total = l.size) { snapBrowse(BrowseReq(g, l, SORT_NEW)) } } }
-                            if (groups.size > 12) item(key = "more$tab", contentType = "hint") { EmptyHint("Weitere Kategorien findest du unter „Kategorien“ oben.") }
-
+                            vodPage(
+                                VodPage(
+                                    id = tab, noun = noun, popTitle = if (isM) "Beliebte Filme" else "Beliebte Serien",
+                                    empty = (if (isM) movies else series).isEmpty(), hero = heroItems, trend = trendK, top = if (isM) topM else topS,
+                                    resume = resumeK, watch = watchK, recent = histK,
+                                    new = if (isM) newMovies else newSeries, newAll = if (isM) rowMovies else rowSeries,
+                                    newDb = BrowseDbReq(if (isM) Kind.MOVIE else Kind.SERIES, null), groups = if (isM) movieG else seriesG,
+                                    colls = vodColls, collCount = vodCollCount
+                                ),
+                                states[tab], scope, heroH, cardW, header, snapOpen, snapPlay, snapResume, snapBrowse
+                            )
+                        }
+                        MenuLogic.ANIME -> {
+                            // T-276f: the same page as Movies and Series; every list holds only anime of the kind the switch shows
+                            vodPage(
+                                VodPage(
+                                    id = tab, noun = "Anime", popTitle = SmartCatTexts.ANIME_POPULAR, empty = hubList.isEmpty(),
+                                    hero = heroItems, trend = trendHub, top = hubTop,
+                                    resume = resumeHub, watch = watchHub, recent = recentHub,
+                                    new = hubNew, newAll = hubList, newDb = null, groups = emptyMap(), colls = hubRows, modeHint = false
+                                ),
+                                states[tab], scope, heroH, cardW, header, snapOpen, snapPlay, snapResume, snapBrowse
+                            )
                         }
                         MenuLogic.FAVS -> {
                             // Round 14: besides channels also movies and series (detail page > "Add to favorites")
@@ -1313,6 +1383,71 @@ fun HomeScreen(
         ) { inSidebar = it }
     }
 }
+
+/**
+ * T-276e: what the page of one area (Movies, Series, later the Anime and Kids hub) shows. [id] = menu id of the area; it is part
+ * of the row keys, which the big preview, the focus and the scroll position depend on. [newAll] and [newDb]: the list behind
+ * "Show all" of the new titles. The texts are dictionary keys.
+ */
+private class VodPage(
+    val id: Int, val noun: String, val popTitle: String, val empty: Boolean, val hero: List<Item>, val trend: List<Item>, val top: List<Item>,
+    val resume: List<Pair<Entry, Item>>, val watch: List<Item>, val recent: List<Item>,
+    val new: List<Item>, val newAll: List<Item>, val newDb: BrowseDbReq?, val groups: Map<String, List<Item>>,
+    /** T-276d: today's smart collections (name, titles) and how many there are in all. */
+    val colls: List<Pair<String, List<Item>>> = emptyList(), val collCount: Int = 0,
+    /** T-276f: false = an empty page does not point to the playlist's content mode (Anime hub: titles may not be recognised yet). */
+    val modeHint: Boolean = true
+)
+
+/**
+ * T-276e: the rows of an area page, moved out of [HomeScreen] unchanged; which rows appear is decided in [VodPageLogic].
+ *
+ * [p] is a new object on every run of the list content. The rows must not use it directly: a click handler that holds [p] is new
+ * each time as well, and every card of the row would be composed again. So its values are read into locals first.
+ */
+private fun LazyListScope.vodPage(
+    p: VodPage, state: LazyListState, scope: CoroutineScope, heroH: Dp, cardW: Int, header: @Composable (Modifier) -> Unit,
+    onOpen: (Item) -> Unit, onPlay: (Item) -> Unit, onResume: (Entry, Item) -> Unit, onBrowse: (BrowseReq) -> Unit
+) {
+    val id = p.id
+    val noun = p.noun
+    val hero = p.hero
+    if (hero.isNotEmpty()) item(key = "hero$id") { Hero(hero, heroH, false, onOpen, onPlay, header, { heroScroll(state) }) { scope.launch { state.animateScrollToItem(0) } } }
+    else item(key = "top$id") { header(Modifier) }
+    // Popular (trending, otherwise top rated) directly under the big picture. First row:
+    // "Show all" up = profile at the top right, left = "To list" in the picture
+    val top = p.top
+    val pop = VodPageLogic.popular(p.trend, top)
+    val popTitle = p.popTitle
+    if (VodPageLogic.showsPopular(pop.size)) item(key = "pop$id") {
+        ItemsRow(popTitle, pop, cardW, onOpen,
+            total = pop.size, upReq = HeaderFocus.profile, leftReq = if (hero.isNotEmpty()) HeroFocus.second else null) {
+            onBrowse(BrowseReq(popTitle, pop, SORT_PLAYLIST))
+        }
+    }
+    if (VodPageLogic.showsHint(p.empty, hero.isNotEmpty(), pop.size)) item(key = "hint$id") { EmptyHint("Oben findest du alle $noun, Neuheiten, Top bewertet und Kategorien.") }
+    val rl = p.resume
+    if (rl.isNotEmpty()) item(key = "res$id") { ResumeRow(rl, cardW, onResume) }
+    val wl = p.watch
+    if (wl.isNotEmpty()) item(key = "wl$id") { ItemsRow("Meine Liste", wl, cardW, onOpen, total = wl.size) { onBrowse(BrowseReq("Meine Liste · $noun", wl, SORT_PLAYLIST)) } }
+    val recent = p.recent
+    if (recent.isNotEmpty()) item(key = "hr$id") { ItemsRow("Zuletzt geschaut", recent, cardW, onOpen, total = recent.size) { onBrowse(BrowseReq("Zuletzt geschaut · $noun", recent, SORT_PLAYLIST)) } }
+    if (p.empty) {
+        item(key = "empty$id", contentType = "hint") { EmptyHint("Keine $noun in dieser Playlist") }
+        if (p.modeHint) {
+            item(key = "emptyMode$id", contentType = "hint") { EmptyHint(CONTENT_MODE_HINT.format(noun, "Nur Live TV")) }
+        }
+    }
+    val new = p.new
+    val newAll = p.newAll
+    val newDb = p.newDb
+    if (!p.empty && new.isNotEmpty()) item(key = "new$id") { ItemsRow("Neu hinzugefügt", new, cardW, onOpen) { onBrowse(BrowseReq("Neu hinzugefügt · $noun", newAll, SORT_NEW, db = newDb)) } }
+    if (VodPageLogic.showsTop(top.size)) item(key = "best$id") { ItemsRow("Top bewertet", top, cardW, onOpen, total = top.size) { onBrowse(BrowseReq("Top bewertet · $noun", top, SORT_RATING)) } }
+    p.groups.entries.take(VodPageLogic.GROUPS_MAX).forEach { (g, l) -> item(key = "G$id:$g", contentType = "row") { ItemsRow(g, l, cardW, onOpen, total = l.size) { onBrowse(BrowseReq(g, l, SORT_NEW)) } } }
+    p.colls.forEach { (g, l) -> item(key = "C$id:$g", contentType = "row") { ItemsRow(g, l, cardW, onOpen, total = l.size) { onBrowse(BrowseReq(g, l, SORT_PLAYLIST)) } } }
+    if (VodPageLogic.showsMoreHint(p.groups.size, p.collCount)) item(key = "more$id", contentType = "hint") { EmptyHint("Weitere Kategorien findest du unter „Kategorien“ oben.") }
+}
+
 
 /** T-107, T-401: "Watch now" and "Stop trailer" over the calm trailer. Drawn only while visible; the selected one is filled. */
 @Composable

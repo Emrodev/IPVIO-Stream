@@ -11,7 +11,9 @@ import androidx.compose.ui.platform.LocalContext
 @Composable
 internal fun CatQuickSettings(
     series: Boolean, area: String?, provider: Boolean, az: Boolean, onAz: (Boolean) -> Unit,
-    mode: Int, onSource: (Int) -> Unit, onClose: () -> Unit, onAll: () -> Unit
+    mode: Int, onSource: (Int) -> Unit, onClose: () -> Unit, onAll: () -> Unit,
+    /** T-276f: false = the page has one source only (Anime hub). */
+    source: Boolean = true
 ) {
     val ctx = LocalContext.current
     val rows = QuickPanelLogic.categories(CatPrefs.listView)
@@ -26,7 +28,7 @@ internal fun CatQuickSettings(
                     CatPrefs.setTitleSort(ctx, if (i == 0) CatSortLogic.FOLLOW else sortIds[i - 1])
                 }
             }
-            QuickPanelLogic.Row.SOURCE ->
+            QuickPanelLogic.Row.SOURCE -> if (!source) null else
                 QuickEntry.Choice(row.title, listOf("Anbieter-Kategorien", "Auto-Genres").map { Lang.tr(it) }, if (mode == 0) 1 else 0) { onSource(it) }
             QuickPanelLogic.Row.CAT_ORDER -> {
                 val orders = listOf("Standard", "A–Z", "Eigene Reihenfolge").map { Lang.tr(it) }

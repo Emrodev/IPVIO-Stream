@@ -48,6 +48,6 @@ Fixed in polish: the cursor stood on the exit button after loading; it was lost 
 - `RestTouchLogic.layoutHintKey` is only used by tests now (clean-up in package 9).
 
 ## Status
-Implemented on `redesign`. Not device tested. Device steps: B-446.
+Implemented on `redesign`. Not device tested. Device steps: B-622.
 
 Checks run: `testDebugUnitTest` 3192 tests, 0 failures, 2 skipped; `assembleDebug`; behaviour-check 3 missing markers (all older); ui-check 0 over baseline (baseline lowered); protected-check clean; untranslated-check clean.

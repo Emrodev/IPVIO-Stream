@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.sp
  */
 @Composable
 internal fun SettingsTabs(names: List<String>, key: String, content: @Composable (Int) -> Unit) {
-    var tab by remember(key) { mutableIntStateOf(0) }
+    var tab by remember(key) { mutableIntStateOf(names.indexOf(SettingsNav.takeTab()).coerceAtLeast(0)) }
     val shown = tab.coerceIn(0, names.lastIndex)
     SettingsTabBar(names, shown) { tab = it }
     content(shown)

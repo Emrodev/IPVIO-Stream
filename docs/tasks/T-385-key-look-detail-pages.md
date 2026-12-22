@@ -14,7 +14,7 @@ Bring the maintainer's element choices (docs/redesign/STATUS.md, rounds 1 to 3) 
 - Series page: the episode area ended above the bottom edge at the default display size (also before this task); it now uses the UI scale and covers the page margin.
 
 ## Acceptance criteria
-- B-442, B-433, B-134 and B-139 still hold. Phone and tablet unchanged. Other pages unchanged.
+- B-620, B-433, B-134 and B-139 still hold. Phone and tablet unchanged. Other pages unchanged.
 
 ## Risks
 - Movie page: the buttons are in one row instead of three, so Up and Down between button rows is now Left and Right.

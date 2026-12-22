@@ -313,12 +313,14 @@ private fun DetailScreenFull(
         }
     }
     val epMetas = epCache[metaSeason] ?: emptyList()
-    fun metaOf(ep: Episode): EpMeta? {
+    fun tmdbMetaOf(ep: Episode): EpMeta? {
         val g = group ?: return null
         if (g.tmdbSeason < 0) return null
         val n = EpisodeLogic.tmdbNum(g, ep.num)
         return epMetas.firstOrNull { it.num == n } ?: if (g.offset > 0) epMetas.firstOrNull { it.num == ep.num } else null
     }
+    // T-387 (#373): what TMDB does not know about an episode comes from the provider
+    fun metaOf(ep: Episode): EpMeta? = XtreamEpisodeInfoLogic.fill(tmdbMetaOf(ep), ep.info, ep.num)
 
     val playFocus = remember { FocusRequester() }
     // T-380: series on TV: info, buttons, cast and similar titles on the left, seasons and episodes on the right (DetailTouchLogic.twoColumn)

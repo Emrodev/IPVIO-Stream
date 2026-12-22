@@ -32,6 +32,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -53,7 +54,10 @@ object HeaderFocus {
 }
 
 /** Tabs at the top next to the search (movies/series: All, Newly added, Top rated, Categories). */
-class HeaderTab(val label: String, val icon: AIcon, val id: String, val onClick: () -> Unit)
+class HeaderTab(val label: String, val icon: AIcon, val id: String,
+    /** T-276f: not null = one choice of a switch: keeps its label, and the chosen one is tinted. */
+    val selected: Boolean? = null,
+    val onClick: () -> Unit)
 
 /**
  * Header (round 14): search field, on movies/series the tabs, on the right bell (reminders)
@@ -88,7 +92,7 @@ fun HeaderBar(
     val room = maxWidth.value / Design.k * (if (touch) minOf(1f, 16f * Design.k / typeSize(16f)) else 1f)
     val level = HeaderCompactLogic.level(
         room, inline.map { Lang.tr(it.label).length }, showSearch,
-        PlaylistStore.lists.size > 1, General.showClock, quick != null
+        PlaylistStore.lists.size > 1, General.showClock, quick != null, labelled = inline.count { it.selected != null }
     )
     val quickText = HeaderCompactLogic.quickText(
         room, inline.map { Lang.tr(it.label).length }, showSearch,
@@ -215,7 +219,9 @@ private fun NavTab(t: HeaderTab, fixedReq: FocusRequester?, choice: FocusChoice?
     FocusInkScope(f) {
         Row(
             Modifier.height(touchHeight(dpx(44))).solidKey(shape, f)   // T-224a; the focus fills the key without growing
-                .border(DS.Line, if (f) focus.line else Color.Transparent, shape)
+                // T-276f: the chosen part of a switch keeps an accent outline, accent ink and its label
+                .border(DS.Line, if (f) focus.line else if (t.selected == true) Accent2 else Color.Transparent, shape)
+                .then(if (t.selected != null) Modifier.semantics { selected = t.selected } else Modifier)
                 .onFocusChanged { f = it.isFocused; if (it.isFocused) choice?.target = back }   // T-230: remembered by the tab row
                 .trackFocus(back)
                 .then(if (iconOnly && !f) Modifier.semantics { contentDescription = spoken } else Modifier)
@@ -224,8 +230,8 @@ private fun NavTab(t: HeaderTab, fixedReq: FocusRequester?, choice: FocusChoice?
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(dpx(9))
         ) {
-            AppIcon(t.icon, if (f) focus.text else Tok.TextMid, size = maxOf(dpx(18), touchDp(16)))
-            if (!iconOnly || f) Text(t.label, color = if (f) focus.text else Color.White, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1)
+            AppIcon(t.icon, if (f) focus.text else if (t.selected == true) Accent2 else Tok.TextMid, size = maxOf(dpx(18), touchDp(16)))
+            if (!iconOnly || f || t.selected != null) Text(t.label, color = if (f) focus.text else if (t.selected == true) Accent2 else Color.White, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
     }
 }

@@ -9,8 +9,8 @@ internal fun HomeQuickSettings(onClose: () -> Unit, onAll: () -> Unit) = PageQui
 
 /** T-388: quick settings of the start pages of Movies and Series. [banner] = the page shows its big picture. */
 @Composable
-internal fun VodQuickSettings(series: Boolean, banner: Boolean, onClose: () -> Unit, onAll: () -> Unit) =
-    PageQuickSettings(if (series) "Serien" else "Filme", QuickPanelLogic.vod(banner), onClose, onAll)
+internal fun VodQuickSettings(page: String, banner: Boolean, onClose: () -> Unit, onAll: () -> Unit, straightCats: Boolean = true) =
+    PageQuickSettings(page, QuickPanelLogic.vod(banner, straightCats), onClose, onAll)
 
 @Composable
 private fun PageQuickSettings(page: String, rows: List<QuickPanelLogic.Row>, onClose: () -> Unit, onAll: () -> Unit) {

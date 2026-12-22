@@ -161,6 +161,18 @@ fun MenuIcon(id: Int, color: Color, modifier: Modifier = Modifier) {
                 drawPath(star(.42f, .44f, .32f, .09f), color, style = sw)
                 drawPath(star(.78f, .78f, .12f, .035f), color, style = sw)
             }
+            14 -> { // Anime (T-276f): a five-point star, outline
+                val p = Path()
+                for (k in 0 until 10) {
+                    val a = Math.toRadians(k * 36.0 - 90.0)
+                    val r = if (k % 2 == 0) .42f else .18f
+                    val x = (.5f + r * kotlin.math.cos(a).toFloat()) * s
+                    val y = (.52f + r * kotlin.math.sin(a).toFloat()) * s
+                    if (k == 0) p.moveTo(x, y) else p.lineTo(x, y)
+                }
+                p.close()
+                drawPath(p, color, style = sw)
+            }
             else -> {
                 for (y in listOf(.26f, .5f, .74f)) line(.12f, y, .88f, y)
             }
@@ -265,7 +277,9 @@ private fun SidebarBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activ
     // T-476: Downloads is shown like every other entry (before: only once a download existed). Asking the store still starts
     // the download engine after the first frame (T-095), so queued downloads go on after a restart of the app.
     LaunchedEffect(Unit) { DownloadStore.hasAny(ctx) }
-    val visible = DiscoverMenuLogic.gate(MenuLogic.visible(AppSettings.menuOrder, AppSettings.menuHidden), discover)
+    // T-276f: the Anime entry only while its hub is switched on (per profile)
+    val animeHub = remember(SmartCatSettings.version, Profiles.active, tab) { SmartCatSettings.settings(ctx).animeHub(MetaRepo.enabled()) }
+    val visible = AnimeHubLogic.gate(DiscoverMenuLogic.gate(MenuLogic.visible(AppSettings.menuOrder, AppSettings.menuHidden), discover), animeHub)
     // T-394: nothing opens the bar on touch, so its entries carry their names below the icons
     val railStyle = TextStyle(fontSize = spx(RAIL_TEXT), fontWeight = FontWeight.Bold)
     val railPx = remember(textMeasurer, density, Design.k, Design.minSp, langCode, visible, touch) {

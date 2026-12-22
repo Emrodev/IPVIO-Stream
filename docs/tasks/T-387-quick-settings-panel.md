@@ -43,6 +43,6 @@ Fixed in polish: scale of the panel on phones, close button and tap outside, nam
 - Up from the first card row of Live TV > "Home" now reaches the button (before: nothing).
 
 ## Status
-Implemented on `redesign`. Not device tested. Device steps: B-444.
+Implemented on `redesign`. Not device tested. Device steps: B-621.
 
 Checks run: `testDebugUnitTest`, `assembleDebug`, `behaviour-check.sh` (3 markers missing, the same as before), `ui-check.sh` (nothing new). Drawn: start page, Live TV, TV guide, Sports Hub on a weak device, start page, Live TV and guide on a phone; the key path to the button and back on the start page and in Live TV. Not drawn: the open panel of the Categories page (the picture tool has no focus there, known from T-386), option lists inside the panel, several playlists, guide to settings.

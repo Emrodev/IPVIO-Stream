@@ -49,11 +49,11 @@ object Profiles {
     const val MAX = 5
     const val META = "ipvio_profiles"
 
-    /** Files that are separate per profile (cleared when a profile is deleted). T-275c: `ipvio_discover` (Discover settings and profile). */
+    /** Files that are separate per profile (cleared when a profile is deleted). T-275c: `ipvio_discover` (Discover settings and profile). T-276b: `ipvio_smartcat`. */
     private val SCOPED = listOf(
         "ipvio_settings", "ipvio_lib", "ipvio_quality", "ipvio_hist", "ipvio_watch", "ipvio_catfavs",
         "ipvio_variants", "ipvio_guide", "ipvio_browse", "ipvio_cat", "ipvio_general", "ipvio_lang",
-        "ipvio_chlists", "ipvio_tracks", "ipvio_eprog", DiscoverPrefsLogic.FILE
+        "ipvio_chlists", "ipvio_tracks", "ipvio_eprog", DiscoverPrefsLogic.FILE, SmartCatPrefsLogic.FILE
     )
 
     val list = mutableStateListOf<Profile>()

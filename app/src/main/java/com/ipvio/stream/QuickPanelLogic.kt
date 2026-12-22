@@ -34,9 +34,12 @@ object QuickPanelLogic {
     fun home(banner: Boolean): List<Row> =
         listOfNotNull(Row.CARD_SIZE, Row.CARD_ART, Row.BANNER.takeIf { banner }, Row.TEXT_SIZE, Row.CLOCK, Row.ALL_HOME)
 
-    /** T-388: start pages of Movies and Series. [banner] = the page has its big picture. */
-    fun vod(banner: Boolean): List<Row> =
-        listOfNotNull(Row.CARD_SIZE, Row.CARD_ART, Row.BANNER.takeIf { banner }, Row.STRAIGHT_CATS, Row.ALL_VIEW)
+    /**
+     * T-388: start pages of Movies and Series. [banner] = the page has its big picture. [straightCats] = false on the Anime hub
+     * (T-479): "straight to categories" does not act there.
+     */
+    fun vod(banner: Boolean, straightCats: Boolean = true): List<Row> =
+        listOfNotNull(Row.CARD_SIZE, Row.CARD_ART, Row.BANNER.takeIf { banner }, Row.STRAIGHT_CATS.takeIf { straightCats }, Row.ALL_VIEW)
 
     /** [playlists] = more than one playlist is stored. */
     fun live(playlists: Boolean): List<Row> =

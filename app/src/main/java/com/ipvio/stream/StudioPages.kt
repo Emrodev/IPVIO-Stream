@@ -90,7 +90,9 @@ private fun HomeRail(st: StudioState) {
 
     StudioHeading("Reihen und Widgets")
     val classic = General.homeClassic; val tiles = General.homeTiles
-    val order = StudioLogic.shownOrder(HomeLayout.order, classic, tiles)
+    // T-276d: the block of the smart collections is listed only while they are on
+    val listed = remember(SmartCatSettings.version, Profiles.active) { HomeLayout.blocks.map { it.id }.filter { HomeLayout.available(ctx, it) }.toSet() }
+    val order = StudioLogic.shownOrder(HomeLayout.order, classic, tiles).filter { it in listed }
     order.forEachIndexed { i, id ->
         val b = HomeLayout.block(id) ?: return@forEachIndexed
         // key(id): the row and the focus on it move together with the block
@@ -103,7 +105,8 @@ private fun HomeRail(st: StudioState) {
                 info = StudioInfo(b.title, StudioLogic.block(id), if (grab) blockKeys(st) else null) { listOfNotNull(b.sub, if (on && ViewLive.missing) EMPTY_NOW else null) },
                 onMove = { d ->
                     val now = StudioLogic.shownOrder(HomeLayout.order, General.homeClassic, General.homeTiles)
-                    val next = StudioLogic.moveShown(now, id, d, fixedFirst = true) { it == "tiles" && !General.homeClassic && !General.homeTiles }
+                    // A step goes past the switched-off tile row and past blocks the page does not list
+                    val next = StudioLogic.moveShown(now, id, d, fixedFirst = true) { it !in listed || it == "tiles" && !General.homeClassic && !General.homeTiles }
                     if (next != now) HomeLayout.set(ctx, StudioLogic.storedOrder(next, General.homeClassic, General.homeTiles))
                 },
                 onToggle = { HomeLayout.setShown(ctx, id, !HomeLayout.shown(id)) }
@@ -170,7 +173,11 @@ private fun MenuRail(st: StudioState) {
         listOf("Aus: nur Symbole, die Texte erscheinen beim Hineingehen. An: Symbole und Texte sind immer zu sehen (braucht mehr Platz).")
     ) { SidebarPrefs.set(ctx, labels = it) }
     StudioHeading("Reihenfolge und Einträge")
-    AppSettings.menuOrder.toList().forEachIndexed { i, id ->
+    // T-276f: the Anime entry is listed only while its hub is switched on
+    val absent = remember(SmartCatSettings.version, Profiles.active) {
+        if (SmartCatSettings.settings(ctx).animeHub(MetaRepo.enabled())) emptySet() else setOf(MenuLogic.ANIME)
+    }
+    AppSettings.menuOrder.filter { it !in absent }.forEachIndexed { i, id ->
         key(id) {
             val canHide = id != MenuLogic.HOME && id != MenuLogic.SETTINGS
             val on = id !in AppSettings.menuHidden
@@ -179,7 +186,7 @@ private fun MenuRail(st: StudioState) {
                 info = StudioInfo(MENU_LABELS[id], StudioLogic.menu(id), blockKeys(st)) {
                     listOf(if (!on) "Versteckt" else if (canHide) "Gezeigt" else "Immer sichtbar")
                 },
-                onMove = { AppSettings.moveMenu(ctx, id, it) }, onToggle = { AppSettings.toggleMenu(ctx, id) }
+                onMove = { AppSettings.moveMenu(ctx, id, it, absent) }, onToggle = { AppSettings.toggleMenu(ctx, id) }
             )
         }
     }

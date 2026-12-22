@@ -49,7 +49,7 @@ object StudioLogic {
     fun sport(key: String): Spot = Spot(Screen.SPORT, if (key.isEmpty()) emptyList() else listOf(key))
 
     /** Does the home list item [key] belong to the block [block]? Genre blocks are several items ("sg:Drama"). */
-    fun isBlock(key: Any?, block: String): Boolean = key is String && (key == block || (block == "sg" || block == "mg") && key.startsWith("$block:"))
+    fun isBlock(key: Any?, block: String): Boolean = key is String && (key == block || (block == "sg" || block == "mg" || block == "coll") && key.startsWith("$block:"))
 
     /** Where the small app sits in the window. All values in the unit of the window size; [scale] applies to both directions. */
     data class Frame(val x: Float, val y: Float, val scale: Float, val rail: Float)

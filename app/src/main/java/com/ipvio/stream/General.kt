@@ -27,6 +27,7 @@ object General {
     var resumeVod by mutableStateOf(false)
     /** T-361: show "Continue watching" on the Android TV home screen (Watch Next). Off by default. */
     var watchNext by mutableStateOf(false)
+    var recommendRow by mutableStateOf(false)   // T-383
     var confirmExit by mutableStateOf(true)
     /** T-160c: binding per colour key, press and hold (8 slots, all empty at first, see [ColourKeyLogic]); stored as "colour_keys". */
     var colourKeys by mutableStateOf(ColourKeyLogic.DEFAULTS)
@@ -141,6 +142,7 @@ object General {
         startChannel = p.getString("start_channel", "") ?: ""
         resumeVod = p.getBoolean("resume_vod", false)
         watchNext = p.getBoolean("watch_next", false)
+        recommendRow = p.getBoolean("recommend_row", false)   // T-383
         confirmExit = p.getBoolean("confirm_exit", true)
         colourKeys = ColourKeyLogic.parse(p.getString("colour_keys", null))
         // T-339: on for everyone once (new key marks it done), a later choice of the user stays
@@ -206,6 +208,7 @@ object General {
     fun setResumeLive(c: Context, v: Boolean) { resumeLive = v; prefs(c).edit().putBoolean("resume_live", v).apply() }
     fun setResumeVod(c: Context, v: Boolean) { resumeVod = v; prefs(c).edit().putBoolean("resume_vod", v).apply() }
     fun setWatchNext(c: Context, v: Boolean) { watchNext = v; prefs(c).edit().putBoolean("watch_next", v).apply() }
+    fun setRecommendRow(c: Context, v: Boolean) { recommendRow = v; prefs(c).edit().putBoolean("recommend_row", v).apply() }   // T-383
     fun setBundleLive(c: Context, v: Boolean) { bundleLive = v; prefs(c).edit().putBoolean("bundle_live", v).apply() }
     fun setChannelRowSize(c: Context, v: Int) { channelRowSize = v.coerceIn(0, 2); prefs(c).edit().putInt("channel_row_size", channelRowSize).apply() }
     fun setVodCats(c: Context, v: Boolean) { vodCats = v; prefs(c).edit().putBoolean("vod_cats", v).apply() }

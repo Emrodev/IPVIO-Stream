@@ -212,6 +212,14 @@ class Catalog private constructor(
         return query(CatalogLogic.TMDB_VERSIONS_SQL, arrayOf(tmdb.toString(), CatalogLogic.kindCode(kind).toString()), ::rowOf).mapNotNull { item(it) }
     }
 
+    /** T-276d: title keys ([Item.mk]) of the entries of [kind] whose provider TMDB id is in [ids]. */
+    fun mksByTmdb(ids: Collection<Int>, kind: Kind): Set<String> {
+        val out = HashSet<String>()
+        for (chunk in CatalogLogic.chunks(ids.map { it.toString() }))
+            query(CatalogLogic.byTmdbSql(chunk.size), (chunk + CatalogLogic.kindCode(kind).toString()).toTypedArray(), ::rowOf).forEach { r -> item(r)?.let { out.add(it.mk) } }
+        return out
+    }
+
     /** T-108 (E20): titles with the title key [hash] ([CatalogLogic.libHash]) of [kind] in playlist order, no episodes. */
     fun byLib(hash: Long, kind: Kind): List<Item> =
         query(CatalogLogic.BY_LIB_SQL, arrayOf(hash.toString(), CatalogLogic.kindCode(kind).toString()), ::rowOf).mapNotNull { item(it) }

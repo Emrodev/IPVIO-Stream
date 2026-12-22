@@ -56,6 +56,8 @@ open class BlockLayout(private val prefName: String, val blocks: List<LayoutBloc
 
     fun block(id: String): LayoutBlock? = blocks.firstOrNull { it.id == id }
     open fun shown(id: String): Boolean = id !in hidden
+    /** T-276d: false = the block belongs to a feature that is off; the page does not list it. */
+    open fun available(c: Context, id: String): Boolean = true
 
     /** Remove unknown entries, append missing ones (new blocks) at the end, the fixed block always first. */
     private fun normalize(l: List<String>): List<String> {
@@ -80,13 +82,8 @@ open class BlockLayout(private val prefName: String, val blocks: List<LayoutBloc
     open fun setShown(c: Context, id: String, on: Boolean) { hidden = if (on) hidden - id else hidden + id; save(c) }
 
     fun move(c: Context, id: String, delta: Int) {
-        val i = order.indexOf(id)
-        val j = i + delta
-        val min = if (fixedId != null) 1 else 0
-        if (i < min || j < min || j >= order.size) return
-        val l = order.toMutableList()
-        l.removeAt(i); l.add(j, id)
-        order = l; save(c)
+        order = BlockOrderLogic.move(order, id, delta, if (fixedId != null) 1 else 0) { available(c, it) } ?: return
+        save(c)
     }
 
     /** T-388: order and hidden blocks at once (moving in the shown order, undo). Unknown ids are dropped, missing ones appended. */
@@ -114,11 +111,17 @@ private val HOME_BLOCKS = listOf(
     LayoutBlock("news", "Neue Serien", "Zuletzt hinzugefügte Serien"),
     LayoutBlock("tops", "Beste Serien", "Die am besten bewerteten Serien"),
     LayoutBlock("sg", "Serien nach Genre", "Reihen für die häufigsten Serien-Genres"),
-    LayoutBlock("mg", "Filme nach Genre", "Reihen für die häufigsten Film-Genres")
+    LayoutBlock("mg", "Filme nach Genre", "Reihen für die häufigsten Film-Genres"),
+    LayoutBlock(HomeLayout.COLLECTIONS, SmartCatTexts.HOME_BLOCK, SmartCatTexts.HOME_BLOCK_SUB)   // T-276d
 )
 
 /** Home screen: new blocks are hidden by default so it looks as before until someone switches them on. */
 object HomeLayout : BlockLayout("ipvio_homelayout", HOME_BLOCKS, setOf("favch", "hist")) {
+    /** T-276d: the rows of the smart categories. New at the end of every stored order, but listed only while they are on. */
+    const val COLLECTIONS = "coll"
+    override fun available(c: Context, id: String): Boolean =
+        id != COLLECTIONS || SmartCatSettings.settings(c).active(MetaRepo.enabled())
+
     /**
      * T-163: the tile row exists on the classic home. On the new home it is an own switch (default off), so that the new home looks
      * as before until someone switches the tiles on; the layout's own "hidden" list keeps serving the classic home.
@@ -146,6 +149,7 @@ private val BOOMER_BLOCKS = listOf(
  * stay known, so a stored layout is still read ([BoomerLogic.OLD_FILM_ROWS]) and nothing in it is dropped. Ask [BoomerLogic.shown], not [shown].
  */
 object BoomerLayout : BlockLayout("ipvio_boomerlayout", BOOMER_BLOCKS, setOf("wl", "hist", "newm", "news"))
+
 
 /** "Clock and date" widget for the home screen. */
 @Composable

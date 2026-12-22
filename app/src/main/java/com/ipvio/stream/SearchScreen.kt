@@ -283,8 +283,11 @@ fun SearchScreen(
     // New titles change the list, so the index and the hits above are made again by themselves.
     // T-363: how the portal look-up of this text is going, shown next to the hit count (only for the text it was made for)
     var portal by remember { mutableStateOf<Pair<String, StalkerFind.SearchResult>?>(null) }
+    // T-365: an unfinished portal search waits for its request budget: when it goes on (ms), and how long the wait is
+    var waitUntil by remember { mutableStateOf<Pair<Long, Long>?>(null) }
     LaunchedEffect(q) {
         StalkerFind.typing(q)
+        waitUntil = null
         if (q.trim().length >= StalkerFindLogic.MIN_QUERY && !DemoMode.active) {
             delay(1500)
             val running = { portal = q to StalkerFind.SearchResult(StalkerFindLogic.Phase.RUNNING) }
@@ -295,7 +298,10 @@ fun SearchScreen(
                 portal = q to StalkerFind.SearchResult(StalkerFindLogic.afterUnfinished(retries), r.added)
                 if (retries == 0) break
                 retries--
-                delay(StalkerFind.searchFreeInMs() + 1000)
+                val wait = StalkerFind.searchFreeInMs() + 1000
+                waitUntil = System.currentTimeMillis() + wait to wait
+                delay(wait)
+                waitUntil = null
                 val before = r.added
                 r = StalkerFind.search(ctx, q, running).let { StalkerFind.SearchResult(it.phase, it.added + before) }
             }
@@ -303,11 +309,11 @@ fun SearchScreen(
         }
     }
     // T-365: while the portal's own search runs it counts the categories: "40 of 120" and a bar under the hit count
-    val portalProgress = StalkerFind.progress?.takeIf { it.first == q.trim().lowercase() &&
+    val portalProgress = StalkerFind.progress?.takeIf { it.text == q.trim().lowercase() &&
         portal?.takeIf { p -> p.first == q }?.second?.phase == StalkerFindLogic.Phase.RUNNING }
-    val portalNote = portalProgress?.let { (_, done, all) ->
-        Lang.tr(StalkerFindLogic.PROGRESS_NOTE).replace("{0}", done.toString()).replace("{1}", all.toString())
-    } ?: portal?.takeIf { it.first == q }?.second?.let { r ->
+    // T-365: the wait of an unfinished portal search for its request budget, shown as a countdown
+    val portalWait = waitUntil?.takeIf { portal?.first == q && portal?.second?.phase == StalkerFindLogic.Phase.WAITING }
+    val portalNote = portal?.takeIf { it.first == q }?.second?.let { r ->
         r.phase?.let { Lang.tr(StalkerFindLogic.note(it, r.added)).replace("{0}", r.added.toString()) }
     }
     val searching = q.length >= 2 && found.first != q
@@ -432,20 +438,10 @@ fun SearchScreen(
                 }
                 Spacer(Modifier.height(sk(12)))
                 val kinds = listOf(rm0.size, rs0.size, liveAll.size, sportAll.size).count { it > 0 }
-                Text(Lang.tr(if (kinds <= 1) "Treffer: {0}" else "{0} Treffer in {1} Kategorien").replace("{0}", countAll.toString()).replace("{1}", kinds.toString()) +
-                    (portalNote?.let { " · $it" } ?: ""),
-                    color = Muted, fontSize = skf(19), modifier = Modifier.padding(start = sk(4)), raw = true,
-                    maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)   // T-363: one line, so the keyboard below never moves
-                // T-365: progress of the portal search; the same height with and without the bar, so the keyboard never moves
-                Spacer(Modifier.height(sk(10)))
-                Box(Modifier.fillMaxWidth().height(DS.ProgressHeight)) {
-                    if (portalProgress != null) {
-                        Box(Modifier.fillMaxSize().background(DS.KeyTrack))
-                        Box(Modifier.fillMaxWidth(StalkerFindLogic.progressFraction(portalProgress.second, portalProgress.third))
-                            .fillMaxHeight().background(Accent2))
-                    }
-                }
-                Spacer(Modifier.height(sk(24) - sk(10) - DS.ProgressHeight))
+                PortalLine(
+                    Lang.tr(if (kinds <= 1) "Treffer: {0}" else "{0} Treffer in {1} Kategorien").replace("{0}", countAll.toString()).replace("{1}", kinds.toString()),
+                    portalProgress, portalWait, portalNote,
+                )
                 // Fixed area: the same height in both states, so the keyboard below never moves
                 // T-224i: on touch the area takes the free height (no app keyboard below) and scrolls, so taller rows are never cut
                 Column(
@@ -1158,4 +1154,39 @@ private fun PersonCard(p: PersonRef, w: Dp, modifier: Modifier = Modifier, onCli
         Text(raw = true, text = p.name, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
             maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, textAlign = TextAlign.Center)
     }
+}
+
+/**
+ * T-363/T-365: the hit count line with the portal note, and the thin bar under it. Its own composable, so the clock for
+ * the time left and the countdown ([progress] running, or [wait]: until when and how long) ticks here once a second
+ * instead of recomposing the whole search screen. [note]: the note after the look-up (no clock).
+ */
+@Composable
+private fun PortalLine(count: String, progress: StalkerFind.Progress?, wait: Pair<Long, Long>?, note: String?) {
+    val now by produceState(System.currentTimeMillis(), progress != null, wait) {
+        while (progress != null || wait != null) { value = System.currentTimeMillis(); delay(1000) }
+    }
+    val waitLeft = wait?.let { (until, total) -> (until - now).coerceAtLeast(0) to total }
+    val text = progress?.let { pr ->
+        val eta = StalkerFindLogic.etaMs(pr.done, pr.all, now - pr.started)
+        Lang.tr(if (eta == null) StalkerFindLogic.PROGRESS_NOTE else StalkerFindLogic.PROGRESS_ETA_NOTE)
+            .replace("{0}", pr.done.toString()).replace("{1}", pr.all.toString()).replace("{2}", StalkerFindLogic.clock(eta ?: 0))
+    } ?: waitLeft?.let { (left, _) ->
+        Lang.tr(StalkerFindLogic.WAIT_NOTE).replace("{0}", StalkerFindLogic.clock(left))
+    } ?: note
+    Text(count + (text?.let { " · $it" } ?: ""),
+        color = Muted, fontSize = skf(19), modifier = Modifier.padding(start = sk(4)), raw = true,
+        maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)   // T-363: one line, so the keyboard below never moves
+    // T-365: progress of the portal search; the same height with and without the bar, so the keyboard never moves
+    Spacer(Modifier.height(sk(10)))
+    Box(Modifier.fillMaxWidth().height(DS.ProgressHeight)) {
+        val share = progress?.let { StalkerFindLogic.progressFraction(it.done, it.all) }
+            ?: waitLeft?.let { (left, total) -> StalkerFindLogic.waitFraction(left, total) }
+        if (share != null) {
+            Box(Modifier.fillMaxSize().background(DS.KeyTrack))
+            // The wait fills in a calmer colour than the search itself
+            Box(Modifier.fillMaxWidth(share).fillMaxHeight().background(if (progress != null) Accent2 else Muted))
+        }
+    }
+    Spacer(Modifier.height(sk(24) - sk(10) - DS.ProgressHeight))
 }

@@ -41,6 +41,7 @@ This file is the contract for what the app must keep doing. A feature is removed
 | Feature | Code anchor | Code present | Device tested | Notes |
 |---|---|---|---|---|
 | Trailer behind the detail page header (Prime Video style) and on the home screen | `TrailerPreview.kt`, `TrailerLogic.kt` | yes | yes | WebView under the Compose view with a hole in the backgrounds (`TrailerHole`); see CHANGELOG |
+| Discover picks on the Android TV home screen (preview channel "Recommended for you") | `PreviewRow.kt`, `PreviewRowLogic.kt` | yes | no | Off by default; needs Discover and a TMDB key; API 26 and up with a TV provider |
 | "Continue watching" on the Android TV home screen (Watch Next) | `WatchNext.kt`, `WatchNextLogic.kt` | yes | no | Off by default; API 26 and up with a TV provider |
 | Home screen | `HomeScreen.kt`, `HomeParts.kt` | yes | unknown | Reported as lost after updates, see Known issues |
 | Favorites for channels, movies and series | `Store.kt` (`Library`), `CatFavs.kt` | yes | unknown | |
@@ -56,6 +57,17 @@ This file is the contract for what the app must keep doing. A feature is removed
 | Styles: IPVIO, Minimal, Modern dark (background, menu, start page and cards in one step; colour theme stays) | `StyleLogic.kt`, `SettingsHub.kt` (`DesignPage`), `Store.kt` (`AppSettings.applyStyle`) | yes | no | T-212, issue #300; `docs/DESIGN.md` 2.6 |
 | Demo mode ("Continue without playlist") | `DemoMode.kt` | yes | no | Memory only, nothing saved |
 | Live quality bundles, reminders, screen-edge calibration | `Live.kt`, `FitCalibration.kt` | yes | unknown | |
+
+## Smart categories
+
+Plan: `docs/tasks/T-276-smart-categories-PLAN.md`. Storage: [ADR 0012](adr/0012-smart-category-storage.md).
+
+| Feature | Code anchor | Code present | Device tested | Notes |
+|---|---|---|---|---|
+| 53 collections on Home, Movies, Series and in "Categories" | `CollectionRules.kt`, `SmartCatTitles.kt`, `HomeScreen.kt` | yes (`CollectionRulesTest`, `SmartCatLogicTest`) | no | T-276d, B-452. Off by default |
+| Loading of the TMDB lists with consent, pause and continue | `SmartCatFetch.kt`, `SmartCatStore.kt` | yes (`SmartCatFetchLogicTest`, `SmartCatDbLogicTest`) | no | T-276c, B-451 |
+| Anime hub: menu entry, switch All / Movies / Series, own categories | `AnimeHubLogic.kt`, `SmartCatTitles.kt` (`anime`), `HomeScreen.kt`, `Sidebar.kt` | yes (`AnimeHubLogicTest`) | no | T-276f, B-453. Off by default, asks again before it loads the anime lists |
+| Settings tab "Smart categories" | `SmartCatSettingsBlock.kt`, `SmartCatTexts.kt`, `DictT276.kt` | yes (`SmartCatTextsTest`) | no | 16 languages, not reviewed by native speakers |
 
 ## Discover
 

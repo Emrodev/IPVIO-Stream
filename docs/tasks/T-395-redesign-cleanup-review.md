@@ -31,7 +31,7 @@ Package 9a of the redesign. One look without a switch, no code left over from th
 ## Checks
 - `testDebugUnitTest`: 3250 tests, 0 failures, 2 skipped (3258 before; tests of removed code are gone, 3 are new). `assembleDebug` passes.
 - `behaviour-check` 0 missing, `ui-check` nothing new, `focus-check` 0 findings.
-- Not run: any device. Test steps are in B-180, B-446, B-447, B-454 and B-455.
+- Not run: any device. Test steps are in B-180, B-622, B-447, B-454 and B-455.
 
 ## Risks
 - The fixes of the setup and of Boomer Mode depend on focus and loading times that only a device shows.

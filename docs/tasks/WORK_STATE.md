@@ -30,17 +30,17 @@
 
 ## UPDATE 2026-12-22 (3) - T-391 search, TV guide, windows, loading, PIN pad (branch redesign, package 7a)
 
-- Done in code. Task `docs/tasks/T-391-search-guide-windows.md`, B-450 to B-453, TESTING T254, CHANGELOG. State of the redesign: `docs/redesign/STATUS.md`.
+- Done in code. Task `docs/tasks/T-391-search-guide-windows.md`, B-624 to B-627, TESTING T254, CHANGELOG. State of the redesign: `docs/redesign/STATUS.md`.
 - Not run: device. Next: package 7b (first start, playlist import). Next free: T-392, B-454, TESTING T255.
 
 ## UPDATE 2026-12-22 (2) - T-390 Sports Hub (branch redesign, package 6)
 
-- Done in code: four areas, one filter, one game row, states, new look on every page of the hub. Task `docs/tasks/T-390-sports-hub.md`, B-447 to B-449, TESTING T253, CHANGELOG. State of the redesign: `docs/redesign/STATUS.md`.
+- Done in code: four areas, one filter, one game row, states, new look on every page of the hub. Task `docs/tasks/T-390-sports-hub.md`, B-447 to B-449, TESTING T277, CHANGELOG. State of the redesign: `docs/redesign/STATUS.md`.
 - Not run: device. Next: package 7. Next free: T-391, B-450, TESTING T254.
 
 ## UPDATE 2026-12-22 - T-389 Boomer Mode (branch redesign, package 5)
 
-- Done in code: T-384 merged; simple mode reworked, settings in the studio. Task `docs/tasks/T-389-boomer-mode.md`, B-446, TESTING T252, CHANGELOG. State of the redesign: `docs/redesign/STATUS.md`.
+- Done in code: T-384 merged; simple mode reworked, settings in the studio. Task `docs/tasks/T-389-boomer-mode.md`, B-622, TESTING T276, CHANGELOG. State of the redesign: `docs/redesign/STATUS.md`.
 - Not run: device. Next: package 6 (Sports Hub). Next free: T-390, B-447, TESTING T253.
 
 ## UPDATE 2026-12-21 (22) - T-384 Boomer Mode can be left without a PIN (branch fix/boomer-restore-lockout, from dev)
@@ -49,12 +49,89 @@
 - Checks: Gradle `testDebugUnitTest` green (all tests, `BoomerExitLogicTest` 2/2), so the app compiles; ui-check and english-check clean; behaviour-check 3 missing markers, all from earlier commits (`Mem.kt`, `LiveRecoverLogic.kt`, `PlayerScreen.kt`). Not run: device.
 - Next: maintainer device test B-441, then a pull request into dev. Next free: T-385, B-442, TESTING T252.
 
+## UPDATE 2026-12-22 - T-276f Anime hub (branch claude/t276f-anime-hub, on top of T-276d)
+
+- Done in code: menu entry 14 "Anime" after Series, shown only while the hub is on; page like Movies with All / Movies / Series; own categories; settings switch that asks again (consent key `consentAnime`, at most 2,800 requests). `HUBS_READY` is gone; Kids lists are still not requested.
+- Gradle `testDebugUnitTest --rerun-tasks`: 3,197 tests, 0 failed, 2 skipped; `assembleDebug` builds. Menu order expectations in `CoreLogicTest` and `DiscoverMenuLogicTest` now contain id 14.
+- Not run: device (B-453). No live TMDB check of the anime lists.
+- Next: T-276g (Kids hub): needs its own consent (`lists(kidsLists = true)`) and the age ratings.
+
+## UPDATE 2026-12-22 - T-276d smart categories visible (branch claude/t276d-smartcat-ui, on top of T-276c)
+
+- Done in code: rows on Movies, Series and Home (block `coll`), collections in "Categories", settings tab with consent dialog, 16 languages. Off by default.
+- Hub lists are not requested yet (`SmartCatPrefsLogic.HUBS_READY`); T-276f must ask the user again before it sets this to true.
+- Run with kotlinc: 62/62 (T-276a to d and `VodPageLogic`). Gradle `testDebugUnitTest`: 3,186 tests, 0 failed, 2 skipped; `assembleDebug` builds. Not run: device (B-451, B-452).
+- Next: T-276f (Anime hub).
+
+## UPDATE 2026-12-22 - T-276c smart categories, loading (branch claude/t276c-smartcat-fetch, on top of PR #474)
+
+- Done in code: `SmartCatFetch.kt`, `SmartCatFetchLogic.kt`, `MetaRepo.discoverPage`, `Settings.lists()`; started after the genre detection in `MainActivity.kt`. It does nothing until the user agreed; that question comes in T-276d.
+- Table `title_id` dropped: the genre detection already keeps the TMDB id per title. Age ratings move to T-276g.
+- Tests: 48/48 with kotlinc (T-276a, b, c); loader run on a PC with stand-ins, also against live TMDB (75 requests). Not run: Gradle, device.
+- Next: T-276d (collections in Categories, Movies, Series and Home; settings page with consent).
+
+## UPDATE 2026-12-22 - T-276c, first part: quality gate on live TMDB data (branch claude/t276e-vod-page, PR #474)
+
+- Done: page 1 of all lists checked; four keywords TMDB removed are replaced; Shoujo, Slice of life and School added; "Mind-bending" tested again and still left out (7 of 25).
+- Tests: `CollectionRulesTest` 9/9 and `SmartCatLogicTest` 19/19 with kotlinc.
+- Open in T-276c: loading in the app with consent, pause, continue, detection for titles without a TMDB id (`title_id`). PR #468 is in `dev` and merged into this branch.
+
+## UPDATE 2026-12-22 - T-276e shared page for Movies and Series (branch claude/t276e-vod-page, on top of T-276b)
+
+- Done in code, no visible change intended: the Movies and Series rows of `HomeScreen.kt` are the function `vodPage` with `VodPage`; row rules in `VodPageLogic.kt`.
+- Tests: `VodPageLogicTest` 4/4 with kotlinc; old and new code compared on 7,680 input combinations. Not run: Gradle, Android compile, device.
+- Open: device test B-450; `behaviour-check.sh` reports 3 markers already missing on `dev` (PR #468).
+- Next: T-276c, needs PR #468 in `dev` and a real TMDB key.
+
+## UPDATE 2026-12-22 - T-276b smart categories, storage (branch claude/t276b-smartcat-store, on top of T-276a)
+
+- Done in code, not called anywhere yet: `SmartCatDbLogic.kt`, `SmartCatStore.kt` (`smartcat.db`), `SmartCatPrefsLogic.kt`, `SmartCatSettings.kt` (`ipvio_smartcat`), ADR 0012. Changed: `Profiles.SCOPED` has the new file.
+- Tests: 40/40 with kotlinc (T-276a and b); statements run against a real SQLite on a PC. Not run: Gradle, full Android compile, device.
+- Open: `behaviour-check.sh` reports 3 markers that are already missing on `dev` (PR #468).
+- Next: T-276c needs PR #468 in `dev` and a real TMDB key. T-276d needs T-276c. Free to start now: T-276e. Table `title_id` of the plan is not built yet (T-276c).
+
+## UPDATE 2026-12-22 - T-276a smart categories, logic (branch claude/t276a-smartcat-logic, contains the plan)
+
+- Plan version 3 approved (issue #466, D13 to D15 as recommended): `docs/tasks/T-276-smart-categories-PLAN.md`.
+- Done in code, not called anywhere yet: `CollectionRules.kt` (53 collections, Anime and Kids categories, TMDB list address), `SmartCatLogic.kt` (anime and kids rules, ages, marks, loading order).
+- Tests: `CollectionRulesTest` 7/7, `SmartCatLogicTest` 19/19 with kotlinc. Not run: Gradle, Android compile, device.
+- Open: series rules and current TMDB data are unchecked (quality gate in T-276c, needs a real key and PR #468).
+- Next: T-276b (`smartcat.db`, settings store, ADR 0012).
+
+## UPDATE 2026-12-21 - T-381 Genre detection counts only answered titles (branch fix/T-381-genre-detection-failures, from dev)
+
+- Done: failed TMDB requests no longer count; retry with growing waits; index saved every 500 titles and in onStop. `docs/tasks/T-381-genre-detection-failed-requests.md`. Unit tests and build pass.
+- Three stale markers of B-274 and B-396 are updated in a separate commit (they failed rule-checks on dev).
+- Tried on an emulator and an Android TV 11 device (B-440). Open: a cut network or 429 on a real device.
+- Next free: T-382, B-441, TESTING T251.
+
+## UPDATE 2026-12-21 (22) - T-384, T-385, T-387: Stalker search and index, Xtream episode details (three branches from dev)
+
+- T-384 (PR #469, `feat/T-384-portal-search-speedup`): portal search reads page 1 everywhere first, time left and countdown.
+- T-385 (PR #470, `feat/T-385-title-index`, builds on #469): slow title index with delta updates from the list's title counts. 3153 unit tests green, emulator tested with the mock.
+- T-387 (PR #471, `fix/T-387-xtream-episode-details`, issue #373 point 1): provider episode details where TMDB has none. 3127 unit tests green, emulator tested with the mock.
+- All three need the maintainer's approval (protected areas) and a device test. `rule-checks` fails on 3 markers that are already missing on dev (Mem.kt, LiveRecoverLogic.kt, PlayerScreen.kt).
+- Open: a removed Stalker title is not marked on its page (portals without `movie_id` support would give false alarms); issue #373 points 2 to 4; #346 and #347 need approval; #367 waits for the reporter.
+- Next: T-386 (one Play button per language, planned, no code yet). Next free: T-388, B-447 (B-445 is kept for T-386).
+
+## UPDATE 2026-12-21 - T-383 Discover picks on the TV home screen (branch feat/T-383-tv-recommendations, from dev)
+
+- Done: switch "Recommendations on the TV home screen" (off by default), a preview channel with the Discover picks; `docs/tasks/T-383-tv-recommendations.md`. Tried on an Android TV 11 device with a third-party launcher (an earlier base).
+- IDs: T-383, B-442, TESTING T252. T-381, T-382, B-440, B-441, T250, T251 are taken by local branches for genre detection.
+- Next free: T-390, B-449, TESTING T254.
+
 ## UPDATE 2026-12-21 (21) - T-379f Match frame rate "Always" (branch claude/t377f-frame-rate-always, from claude/t377g-report-fixes)
 
 - Done in code, **not compiled, not device tested**: new `FrameRateModeLogic.kt` (pure: mode, display mode pick, rate choice) and `DisplayRate.kt` (Android 12+ surface call with the always strategy, Android 6 to 11 preferred display mode, restore); `FrameRateProbe` uses them in Always (declared rate at the first frame, probe result), `PlaybackPrefs.fpsAlways` (new key `fps_always`), the setting is a three value choice in Settings > Player, Media3's strategy stays off in Always (`PlayerBuild`, `PlayerHandover`), kept-player signature, reset, `DisplayRate.restore` when the player screen closes; 3 rows in `DictT379.kt`.
 - Tests: `FrameRateModeLogicTest` 12/12, `DictT379Test` 8/8 with kotlinc. Not run: Gradle, Android compile, device.
 - Open: Fire TV and Google TV system behaviour unverified; a format change inside a stream (adaptive quality) is not re-applied (first frame and probe only); the display mode path is untested on any API 23 to 30 device; `Display.Mode` list of TV boxes may lack 50 Hz modes (then the report says "no matching mode").
 - T-379 chain complete in code (a to g). Next free: T-380, B-439, TESTING T249.
+
+## UPDATE 2026-12-21 - T-389, "Continue watching" on a series that was not opened yet (branch fix/T-389-resume-first-episode, from dev)
+
+- Resuming S1E1 (first episode of a combined season) after a fresh start failed with the "episodes could not be loaded" message: `WatchStore.target` found the stand-in episode. The three resume paths in `MainActivity.kt` now load the episodes first (`resume`). Task file `docs/tasks/T-389-resume-first-episode.md`, B-448, T253.
+- Seen on an Android TV 11 device without the fix. Checked on the same device with the fix on 2026-12-22: the "Continue watching" row played on the first press. The colour key "Continue watching" path (`RemoteHub.playReq`) has the same kind of gap and is not changed.
+- IDs: T-381 to T-388, B-440 to B-447, TESTING T250 to T252 are taken by other open branches. Next free: T-390, B-449, TESTING T254.
 
 ## UPDATE 2026-12-21 (20) - T-379g Report fixes (branch claude/t377g-report-fixes, from claude/t377e-buffer-tuning)
 
@@ -3123,4 +3200,3 @@ Everything is in `docs/tasks/RECAP-2026-12-10.md` (code changes, decisions, rele
 - Done: `DetailScreen.kt` (two columns on TV only, buttons moved into lambdas, second row behind "Show more", compact episode rows, season chips), `DetailTouchLogic.twoColumn` + test, B-433, CHANGELOG, TESTING T243.
 - Checks: behaviour-check 0 missing; ui-check 0 over baseline; protected-check no change; brace balance only. Not compiled, JVM test not run, not device tested.
 - Open: compile in Android Studio, device test of B-433 (focus order season chips and episodes, trailer, long seasons); cast and similar rows are now in the left column (compact); check on the device that everything fits on one screen. Pushed to dev (e86e1b92); the cast change follows.
-

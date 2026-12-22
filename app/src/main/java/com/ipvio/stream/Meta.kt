@@ -3,7 +3,10 @@ package com.ipvio.stream
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withLock
@@ -138,6 +141,8 @@ object MetaRepo {
                 }
             }
         } catch (e: Exception) {
+        } catch (e: OutOfMemoryError) {
+            indexIncomplete = true   // T-381: never write a partly read index over the stored one
         } finally {
             // T-093: new version first, so a screen that reacts to [indexReady] already sees it
             if (slim.isNotEmpty()) Classifier.version++
@@ -147,8 +152,19 @@ object MetaRepo {
         }
     }
 
-    suspend fun saveIndex(c: Context) = withContext(Dispatchers.IO) {
-        if (!dirty) return@withContext
+    @Volatile private var indexIncomplete = false
+    /** T-381: one writer at a time (the detection and leaving the app). */
+    private val saveLock = Mutex()
+    private val saveScope = CoroutineScope(SupervisorJob() + BgWork.io + BgWork.guard)
+
+    /** T-381: keeps what was found when the viewer leaves the app; the system may end it there. */
+    fun saveInBackground(c: Context) { val app = c.applicationContext; saveScope.launch { saveIndex(app) } }
+
+    suspend fun saveIndex(c: Context) = withContext(Dispatchers.IO) { saveLock.withLock { saveIndexLocked(c) } }
+
+    private fun saveIndexLocked(c: Context) {
+        // before the index is read, the memory holds only a few titles
+        if (!dirty || !indexReady || indexIncomplete) return
         dirty = false
         try {
             val tmp = File(dir(c), "_slim.tmp")
@@ -250,9 +266,10 @@ object MetaRepo {
     /** When memory is tight: empty the cache in working memory (data still lies on the device). */
     fun trim() { synchronized(mem) { mem.clear() }; seasons.clear() }
 
-    fun cached(i: Item): Meta? = key(i).let { k ->
+    fun cached(i: Item): Meta? = cachedKey(key(i))
+    /** [cached] for a title key ([Item.mk]), e.g. one of [knownKeys]. */
+    fun cachedKey(k: String): Meta? =
         memGet(k) ?: slim[k] ?: (if (!enabled() || k in misses) provMem["P|$k"] else null)   // provider info only without a TMDB hit
-    }
     fun missed(i: Item): Boolean = key(i) in misses
 
     /**
@@ -268,14 +285,28 @@ object MetaRepo {
 
     /** T-233: TMDB requests sent since the app started (the genre detection logs how many a pass used). */
     val tmdbRequests = java.util.concurrent.atomic.AtomicInteger()
+    /** T-381: TMDB requests without a usable answer (no connection, 429, server error) since the app started. */
+    val transientFailures = java.util.concurrent.atomic.AtomicInteger()
+    /** T-381: the last TMDB answer refused the key. */
+    @Volatile var keyRejected = false
 
-    private fun httpGet(url: String): String? = try {
-        if (url.startsWith("https://api.themoviedb.org/")) tmdbRequests.incrementAndGet()
-        client.newCall(Request.Builder().url(url).build()).execute().use { r ->
-            if (r.isSuccessful) r.body?.string() else null
+    private fun httpGet(url: String): String? {
+        val tmdb = url.startsWith("https://api.themoviedb.org/")
+        if (tmdb) tmdbRequests.incrementAndGet()
+        return try {
+            client.newCall(Request.Builder().url(url).build()).execute().use { r ->
+                if (tmdb) {
+                    if (ClassifierLogic.transientStatus(r.code)) transientFailures.incrementAndGet()
+                    keyRejected = ClassifierLogic.keyRejected(r.code)
+                }
+                if (r.isSuccessful) r.body?.string() else null
+            }
+        } catch (e: java.io.IOException) {
+            if (tmdb) transientFailures.incrementAndGet()
+            null
+        } catch (e: Exception) {
+            null
         }
-    } catch (e: Exception) {
-        null
     }
 
     private suspend fun get(url: String): String? = withContext(Dispatchers.IO) {
@@ -283,6 +314,33 @@ object MetaRepo {
     }
 
     private suspend fun getNow(url: String): String? = withContext(Dispatchers.IO) { httpGet(url) }
+
+    /**
+     * T-276c: one page of a TMDB list ([CollectionRules.discoverPath]). Says why there is no answer, so a failed request is never
+     * taken for an empty list. It keeps its own result and does not touch the counters the genre detection reads (T-381).
+     */
+    suspend fun discoverPage(path: String): SmartCatFetchLogic.Answer = withContext(Dispatchers.IO) {
+        gate.withPermit {
+            tmdbRequests.incrementAndGet()
+            try {
+                client.newCall(Request.Builder().url("https://api.themoviedb.org$path&api_key=${Config.TMDB_KEY}").build()).execute().use { r ->
+                    val body = if (r.isSuccessful) r.body?.string() else null
+                    if (body == null) return@use SmartCatFetchLogic.failure(r.code)
+                    val o = JSONObject(body)
+                    val a = o.getJSONArray("results")
+                    SmartCatFetchLogic.Answer.Page(o.getInt("total_pages"), (0 until a.length()).map { x ->
+                        val t = a.getJSONObject(x)
+                        val g = t.optJSONArray("genre_ids")
+                        SmartCatFetchLogic.Title(t.getInt("id"), if (g == null) emptyList() else (0 until g.length()).map { g.getInt(it) })
+                    })
+                }
+            } catch (e: java.io.IOException) {
+                SmartCatFetchLogic.Answer.Retry
+            } catch (e: org.json.JSONException) {
+                SmartCatFetchLogic.Answer.Retry   // e.g. the login page of a public Wi-Fi
+            }
+        }
+    }
 
     private fun dir(c: Context): File = File(c.filesDir, "meta3").also { it.mkdirs() }
 
@@ -345,7 +403,9 @@ object MetaRepo {
         if (results.length() == 0) {
             // #218: "Tulsa King 2022" finds nothing at TMDB: search again without the year at the end
             MatchLogic.trailingYear(MatchLogic.searchTitle(i.title))?.let { (base, y) ->
-                search(i, tv, base, y)?.takeIf { it.length() > 0 }?.let { results = it }
+                // T-381: a failed second search is no answer: do not store "not found"
+                val again = search(i, tv, base, y) ?: return null
+                if (again.length() > 0) results = again
             }
         }
         try {

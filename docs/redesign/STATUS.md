@@ -117,7 +117,7 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 
 ## Einfacher Modus (T-389)
 
-- Aufgabe mit Critique, Entscheidungen und Audit: `docs/tasks/T-389-boomer-mode.md`. Register B-446.
+- Aufgabe mit Critique, Entscheidungen und Audit: `docs/tasks/T-389-boomer-mode.md`. Register B-622.
 - Entschieden: Auf Deutsch heißt er „Einfacher Modus", auf Englisch bleibt „Boomer Mode" (so im Auftrag). Falls das Englische auch freundlicher werden soll („Simple Mode"), genügen die englischen Spalten in `DictT389.kt`.
 - Entschieden: Reihenfolge der drei Bereiche bleibt änderbar. „Fernsehen" ist nicht abschaltbar. Die Uhr ist immer da. Ohne eigene Auswahl zeigt „Filme und Serien" Favoriten und Meine Liste, sonst die neuesten Titel; wer das nicht will, schaltet den Bereich ab.
 - Entschieden: Die Einstellungsseite verlangt die PIN nur, wenn der Ausgang geschützt ist.
@@ -142,7 +142,7 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 
 ## Suche, TV-Guide, Dialoge, Laden, PIN (T-391)
 
-- Aufgabe mit Critique, Entscheidungen und Audit: `docs/tasks/T-391-search-guide-windows.md`. Register B-450 bis B-453.
+- Aufgabe mit Critique, Entscheidungen und Audit: `docs/tasks/T-391-search-guide-windows.md`. Register B-624 bis B-627.
 - Prüfungen: 3209 Tests ohne Fehler (2 übersprungen), `assembleDebug` ohne Fehler, `ui-check` ohne neue Funde (16 feste Farben weniger, Grundlinie gesenkt), `untranslated-check` ohne Funde, `behaviour-check` nur die 3 alten Marker.
 - Fenster immer mit `AppDialog`/`AppPopup` öffnen, nie mit `Dialog`/`Popup` (Test `AppWindowSourceTest`). Damit sind alle Fenster in Arabisch und Hebräisch gespiegelt und folgen der Anzeigegröße. Rückfragen mit `AskDialog`.
 - Fertige Teile: `WindowCard`, `InputKey`/`NumberKeys`/`PinPad`, `KeyLoader`/`LoadingLine`, `HeaderKey`. `KeyButton` zeigt auf Touch jetzt immer seinen Text und ist dort 48 dp hoch, der Schalter `LocalKeyLook` ist damit auch auf dem Handy benutzbar (hilft Paket 8b).
