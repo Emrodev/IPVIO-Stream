@@ -23,6 +23,8 @@ Anleitung, Werkzeuge, Grenzen und Ablauf: `NIGHT-RUN.md`. **Wo diese Datei etwas
 - Die schlichte Fassung geht auf schwachen Geräten weiter von selbst an, zusätzlich zum neuen Stil (F11).
 - **Modell: Alle Sessions laufen mit Sonnet, Aufwand mittel. Nie Opus.** Die Haupt-Session verteilt und prüft nur.
 
+> F10 bis F13 baut der zweite Arbeitsstrang auf `redesign-b`, siehe `PARALLEL.md`. Der erste Strang hört nach F9 auf und wartet auf den Nutzer.
+
 ## Aufgaben
 
 ### F1 Fokusfarbe und Ladeanzeige (ganze App)
