@@ -1,10 +1,30 @@
-# Testliste zum Redesign (F1 bis F13)
+# Testliste zum Redesign (F1 bis F13 und G1 bis G8)
 
 Stand 22.12.2026, Branch `redesign`. Geprüft sind Build, automatische Tests und gezeichnete Bilder. Die Änderungen nach deinem ersten Test sind **noch nicht am Gerät** gelaufen.
 
 Punkt abhaken, wenn es wie beschrieben passiert. Sonst Gerät, Seite und letzte Taste notieren.
 
-**Vor dem Update:** Sicherung machen (Einstellungen > Sicherung) und die neue Version über die alte installieren. Der Testbau (`assembleDebug`) ist eine eigene App und fängt leer an; „Daten noch da“ prüfst du nur mit einem Bau mit deinem Schlüssel.
+**Vor dem Update:** Sicherung machen (Einstellungen > Sicherung) und die neue Version über die alte installieren. Der Testbau (`assembleBench`, optimiert, oder `assembleDebug`, langsamer) ist eine eigene App und fängt leer an; „Daten noch da“ prüfst du nur mit einem Bau mit deinem Schlüssel.
+
+## Runde 2: deine letzten Punkte (G1 bis G8, etwa 15 Minuten)
+
+1. [ ] **Discover.** Vier Fragen beantworten > Trailer starten > stoppen > immer weiter Zurück bis „Los geht's". Einmal mit dem Knopf stoppen, einmal mit Zurück. → Nichts liegt übereinander, kein Absturz. Stürzt es ab: Einstellungen > Diagnose > „Letzter Absturz" notieren.
+2. [ ] **Filmplayer.** → Pause genau in der Mitte, Einstellungen rechts, Knöpfe klein, aber vom Sofa erkennbar.
+3. [ ] **Live TV.** → Rechts stehen die kommenden Sendungen untereinander über die ganze Breite.
+4. [ ] **Scrollen.** Senderliste und TV-Guide mit gedrückter Taste. → Flüssig?
+5. [ ] **Sports Hub > Sender.** → Jedes Spiel einmal mit Senderzahl; OK zeigt die Sender, ein Sender startet.
+6. [ ] **Sports Hub > Sender > Suche.** Mannschaft eingeben. → Spiel und Sender erscheinen; X und Zurück leeren die Suche.
+7. [ ] **Filter Bewertung.** → Auswahlliste wie früher, kein eigenes Fenster.
+8. [ ] **Kinoansicht.** Hoch. → Cursor auf den Filtern, Schnelleinstellungen am Ende der Zeile. Runter führt zum vorigen Titel.
+9. [ ] **Film- und Seriendetail.** → Schwarze Knöpfe zusammen direkt nach Abspielen.
+10. [ ] **Folgen.** Einzeln und mit gedrückter Taste durchgehen. → Markierte Folge sofort groß, die Liste bleibt ruhig.
+11. [ ] **Einstellungen, Übersicht.** → Kacheln gleich groß; Zurücksetzen, Spende und Über unten rechts.
+12. [ ] **Allgemein, API-Schlüssel, Playlists.** → Bei jedem Text ist klar, wozu er gehört.
+13. [ ] **Suche in den Einstellungen.** Treffer öffnen, Zurück, Zurück. → Erst die Treffer, dann die Übersicht. X geht auch. App auf Englisch: „card size" findet etwas.
+14. [ ] **Seitenleiste.** → Einträge senkrecht in der Mitte, Downloads dabei; ausblenden und einblenden wirkt sofort.
+15. [ ] **Download.** Film und Folge starten. → Meldung, Eintrag mit Fortschritt auf der Seite. App ganz schließen und öffnen: steht noch da. Bei „Fehlgeschlagen" den Grund notieren.
+16. [ ] **Suche.** Text eingeben, X drücken. → Cursor bleibt auf X.
+17. [ ] **Playlist mit dem Handy bearbeiten.** → QR-Code da, das Handy öffnet die Seite, die Änderung kommt an.
 
 ## Schnelltest am Fire TV (etwa 15 Minuten)
 
@@ -34,7 +54,7 @@ Punkt abhaken, wenn es wie beschrieben passiert. Sonst Gerät, Seite und letzte 
 
 ### Kategorien, Filter, Kinoansicht
 - [ ] Kategorien: Suche öffnen. → Das Feld bleibt so groß wie der Knopf.
-- [ ] Filter „Jahr“ und „Bewertung“: Werte wählen, zurücksetzen.
+- [ ] Filter „Jahr“ (Fenster) und „Bewertung“ (Auswahlliste): Werte wählen, zurücksetzen.
 - [ ] Kinoansicht: Schnelleinstellungen, Trailer auf der Infoseite an und aus, „In der App abspielen“.
 
 ### Film- und Serienseite
@@ -115,9 +135,12 @@ Bei wenig Arbeitsspeicher geht die schlichte Fassung von selbst an (Einstellunge
 
 **Nur am Gerät prüfbar:** Trailerwiedergabe (Bild und Ton), Tempo, Speicher, Fernbedienung, Wiedergabe, Bildschirmtastatur, Gesten, echte Playlists, Downloads, Google Drive, Trakt.
 
-**Nicht gezeichnet:** Update-Fenster, laufende Downloads, Trailer-Ansicht auf Startseite und in Discover, Archiv im Sports Hub mit Treffern, „Sports Hub anpassen“ am Tablet und gespiegelt.
+**Nicht gezeichnet:** Update-Fenster, Trailer-Ansicht auf der Startseite, Archiv im Sports Hub mit Treffern, „Sports Hub anpassen“ am Tablet und gespiegelt.
 
 **Bekannt:**
+- Der Absturz in Discover ließ sich am Rechner nicht auslösen. Ob er weg ist, zeigt nur das Gerät.
+- „Automatisch löschen" bei Downloads löscht vermutlich nie etwas (auch in `dev`). Nicht geändert, weil eine Behebung Dateien löscht.
+- Google Drive fehlt in Bauten ohne `secrets.properties` und ist in deinem eigenen Bau da.
 - Bei der normalen Kartengröße kann ein sehr langer Sendername auf den Live-Karten der Startseite mit „…“ enden.
 - Neue Texte in 16 Sprachen hat kein Muttersprachler gelesen.
 - Einstellungen: Von unten nach oben landet der Cursor auf dem nächsten Reiter, nicht auf dem offenen.

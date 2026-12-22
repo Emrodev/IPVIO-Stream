@@ -34,7 +34,7 @@ Pakete, nach jedem: Tests, Bilder, Doku, Commit, Push, hier abhaken:
 
 ## Rückmeldung nach dem ersten Gerätetest
 
-Plan, Regeln und Haken: `FEEDBACK-1.md` (F1 bis F14). Je Aufgabe eine Session, eine nach der anderen.
+Zweite Runde (G1 bis G8, alle gebaut; am Gerät noch offen): `FEEDBACK-2.md`. Plan, Regeln und Haken der ersten Runde: `FEEDBACK-1.md` (F1 bis F14). Je Aufgabe eine Session, eine nach der anderen.
 
 ## Antworten aus Runde 1 (21.12.2026)
 
