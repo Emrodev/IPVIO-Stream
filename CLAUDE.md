@@ -123,7 +123,7 @@ Maintained in `docs/` (English), kept in line with the code:
 - `DIAGRAMS.md` – C4 level 1 and 2 in Mermaid
 - `adr/NNNN-title.md` – one decision record per architectural decision (not for every small change)
 - `FEATURES.md`, `IPTV.md`, `PLAYER.md`, `SECURITY.md`, `TESTING.md`, `TECH-DEBT.md`, `REFACTORING-PROGRESS.md`
-- `DESIGN.md` – the UI design rules (tokens, focus, motion, components, logo). Apply them with the skill `/ui-system`; `.claude/scripts/ui-check.sh` blocks new hard-coded colours and radii
+- `DESIGN.md` – the binding design system (section 19): tokens, focus, motion, components, which component for what, adding a new element. Apply it with the skill `/ui-system`; `.claude/scripts/ui-check.sh` reports new hard-coded colours and radii
 - `RELEASE.md` (exists); `CHANGELOG.md` at repo root, updated for every task
 - `release-notes/vX.Y.md` – user-facing notes for every GitHub release (section 18)
 
@@ -181,3 +181,12 @@ Whenever a release is prepared (version bump in `app/build.gradle.kts`, a `relea
 4. **Report:** tell the maintainer which notes file the release will use.
 
 The assistant does not publish releases; the maintainer does.
+
+## 19. Design system (mandatory)
+
+The redesign is the standard of the app (maintainer decision, December 2026). `docs/DESIGN.md` is that standard and applies to **every visible change**, new or changed, on TV, phone and tablet.
+
+- Run the skill `/ui-system` **before** writing UI code. Use the component from DESIGN.md section 7; go through the checklist in section 8.
+- Run `.claude/scripts/ui-check.sh` and `.claude/scripts/focus-check.py` before reporting a UI change.
+- **Deviate only with the maintainer's decision.** If something does not fit the system, ask first.
+- A new shared component or rule is documented in DESIGN.md in the same change.

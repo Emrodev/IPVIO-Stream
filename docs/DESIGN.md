@@ -1,78 +1,81 @@
 # IPVIO Stream design rules
 
-Status: **decided; stage A implemented** (T-112 rules, T-113 stage A, December 2026). The maintainer picked every rule below element by element from visual drafts. The "Today in code" columns describe the code before T-113; section 8 lists what T-113 already moved. The rest follows in later tasks, step by step. Each step has a visible effect on users, so each needs its own approved plan (CLAUDE.md section 6).
+**Status: binding. The redesign is the standard of the app** (maintainer decision, December 2026). These rules apply to **every new and every changed element** on screen, on TV, phone and tablet. A new element has to fit them. If it cannot, do not deviate: ask the maintainer first (section 8).
 
-This file is the single source for how the UI looks. The skill `/ui-system` (`.claude/skills/ui-system/SKILL.md`) applies it, and `.claude/scripts/ui-check.sh` stops new hard-coded values from slipping in.
+This file is the single source for how the UI looks and behaves. Sources of the rules: the maintainer's picks (`docs/redesign/STATUS.md`) and both rounds of device feedback (`docs/redesign/FEEDBACK-1.md`, `FEEDBACK-2.md`), checked against the code of the `redesign` branch. Where the code still differs, section 9 says so; do not copy those places.
+
+The skill `/ui-system` applies this file. `.claude/scripts/ui-check.sh` and `focus-check.py` catch part of it. Older design documents are superseded.
+
+Quick links: [which component for what](#7-which-component-for-what) · [adding a new element](#8-adding-a-new-element) · [button colours and focus](#3-focus-and-motion)
 
 ## 1. Character
 
 IPVIO looks like a calm cinema remote, not a generic app template:
 
 - Content first. Posters and pictures carry the colour; the chrome stays dark and quiet.
+- Solid surfaces: **no glass** anywhere, no blur.
+- Buttons are **keys**: solid, with small corners (9 dp in the IPVIO style) and a darker lower edge. Not pills.
 - Focus is **white with dark text** unless the user picks another look (accent colour, outline only); pictures get a white frame (section 3).
-- Fast and plain motion: small scale-up, no bounce, no glow, no shadows on focus.
-- Few shapes: small radius (6 dp) for pictures, full pills for anything you press, outlines for marks.
-- Lines rather than filled boxes for secondary things (icons, marks, input fields, the guide).
+- **Compact:** more content at a glance matters more than large surfaces (exception: Boomer mode).
+- Fast and plain motion: a small scale-up, no bounce. An animation that does not run smoothly is left out.
+- Lines rather than filled boxes for secondary things (icons, marks).
 
 What we avoid (the "generic AI app look"): coloured glows, big soft shadows, gradients on buttons, a gradient on every surface, many different corner radii, emoji icons, bouncy motion.
 
 ## 2. Tokens
 
-The tokens live in `object DS` in `Ui.kt` and in `Look.kt`. New UI code uses the tokens, never raw numbers or `Color(0x…)`. Where a token is missing, add it to `DS` first.
+The tokens live in `object DS` and `object Tok` in `Ui.kt` and in `Look.kt`. New UI code uses them, never raw numbers or `Color(0x…)`. Where a token is missing, add it to `DS` first.
 
 ### 2.1 Colours
 
-| Token | Decided | Today in code |
+| Use | Value | Token |
 |---|---|---|
-| Background (default theme for new installs) | Deep blue `#070B14` | IPVIO Navy `#0B0F19` |
-| Accent | Brand green `#4ADE80`, highlight `#86EFAC` (unchanged, user-selectable themes stay) | same |
-| Brand gradient (logo only) | `#4ADE80` → `#2DD4BF` | green → blue in the 3D logo |
-| Focus fill | White `#FFFFFF`, ink `#0B0F19` | `DS.FocusFill`, `DS.FocusInk` (same) |
-| Error | `#FF4D4F` | `DS.Danger` `#FF6B6B` |
-| Warning | `#FFB020` | `DS.Gold` `#FFD166` |
-| Success | `#22C55E` | accent green |
-| Surfaces | White overlays `DS.Overlay1`–`Overlay4`, `DS.Hairline` | same |
+| Background of new installs | "Deep blue" `#070B14` (a stored choice is kept) | `Look.bg`, `Look.DEFAULT_BG` |
+| Surfaces | the theme's surface and key colour | `Surf`, `Surf2`, `KeyWell`, `DS.Overlay1`–`Overlay4`, `DS.Hairline` |
+| Accent | brand green `#4ADE80` / `#86EFAC` by default; the user can pick another theme | `Accent1`, `Accent2`, `OnAccent` |
+| Text | | `Tok.TextHi`, `Tok.TextMid`, `Tok.TextLow`, `Muted` |
+| Focus fill | by the user's focus look | `focusFill`, `DS.FocusFill`, `DS.FocusInk` |
+| Black title button | `#07080A` with a fine light edge | `DS.KeyBlack`, `DS.KeyBlackLine` |
+| Error / warning / success | `#FF4D4F` / `#FFB020` / `#22C55E` | `DS.Error`, `DS.Warning`, `DS.Success` |
+| LIVE label | red with white text | `DS.SignLive` (on a surface), `DS.LiveRed` (outline badge) |
+| Stars, 4K | gold | `DS.Gold` |
 
 - Status colours are the same in every colour theme.
-- Accent marks (T-215): icons, progress lines, stripes, dots and selected borders in the accent, and their faint tints, use `AccentMark`: colour 1 where it reaches 3:1 against the page background, otherwise colour 2 (`ThemeMath.markRgb`). Fills behind text (buttons, checked boxes) stay colour 1 with `OnAccent` text. The IPVIO green always reaches 3:1, so the default look does not change.
-- Existing users keep the background they picked. Only the default for new installs changes (stored choice is user data, CLAUDE.md section 5).
+- Accent marks (T-215): icons, progress lines, stripes, dots and selected borders in the accent use `AccentMark` (colour 1 where it reaches 3:1 against the page, otherwise colour 2). Fills behind text stay colour 1 with `OnAccent` text.
 
 ### 2.2 Type
 
-| Use | Decided | Today in code |
-|---|---|---|
-| Font pair | **Manrope** for titles and headings, **Inter** for everything else | Outfit + Inter |
-| Page title (detail pages) | Manrope 44 bold | Inter 40 bold |
-| Section header (above rows) | Manrope 26 bold, no mark on the left, item count on the right | Inter 22 bold, accent bar on the left |
-| Body text (descriptions) | Inter 18 light, white | Inter 16 |
-| Small text (meta, hints, times) | 15 sp semibold | mostly 13 sp grey |
-| Technical values (player info) | monospace digits (tabular figures), compact | – |
-
-- Manrope is not in `res/font` yet. Adding the font files is part of the font implementation task (a new asset, no new dependency).
-- Every place where a draft said "Outfit" now means Manrope.
+- Fonts: **Outfit** (default) and **Inter** are built in; the user can pick another font and four text sizes. Code never sets a font family of its own.
+- Sizes come from `DS.TextCaption` … `DS.TextSection` or `spx()`. Section heading: 26 sp bold, no bar on the left (`SectionHeader`). Settings sub pages are denser and never below 15 sp.
+- The first decision named Manrope for headings. It is **not in the app** (section 9).
 
 ### 2.3 Corner radius
 
-| Token | Value | Used for |
-|---|---|---|
-| `RadiusCard` | 6 dp | posters, live tiles, episode pictures, popups, settings tiles, notices |
-| `RadiusField` | 12 dp | input fields, sidebar items |
-| `RadiusPill` | full (50 %) | buttons, tabs, filter pills, toasts, small pills |
-| `RadiusBadge` | 6 dp | badges (LIVE, 4K, NEW, ARCHIVE, DEMO) |
+The corners follow the chosen style (2.6); the values are those of the IPVIO style. Use the token, never the number.
 
-Today `DS` has 8, 12, 16, 20 and 24 dp, and the code also uses 2, 4, 5, 6, 10 and 14 dp directly. The new scale replaces them.
+| Token | IPVIO | Used for |
+|---|---|---|
+| `DS.RadiusCard` | 6 dp | posters, pictures, episode pictures, notices |
+| `DS.RadiusKey` | 9 dp | buttons, chips, filters, tiles, rows, menus, input fields, toast |
+| `DS.RadiusField` | 12 dp | sidebar entries |
+| `DS.RadiusCapsule` | 14 dp | windows, panels, player surfaces |
+| `DS.RadiusBadge` | 6 dp | badges |
+| `DS.RadiusSign` | 4 dp | small light labels on pictures (`KeySign`) |
+| `DS.RadiusPillPercent` | round | progress bars and round play marks, **not buttons** |
+
+`RadiusXs` to `RadiusXl` are the old scale: do not use them in new code.
 
 ### 2.4 Spacing and density
 
-- Density: **compact**. Gap between cards in a row: 12 dp.
-- Page margins stay as today: `DS.PageX` 48 dp, `DS.PageY` 28 dp (TV-safe area).
-- Sizes are given in design units and scaled with `dpx()` / `spx()` (`DesignK.kt`), as today.
+- Compact: about 12 dp between cards in a row.
+- Page margins: `DS.PageX` (48 dp, 20 dp on an upright phone), `DS.PageY` 28 dp (TV-safe area).
+- Sizes in design units through `dpx()` / `spx()` (`DesignK.kt`).
 
 ### 2.5 Lines
 
-- Border at rest: 1 dp hairline (`DS.Hairline`).
-- Focus border on pictures: 4 dp white.
-- Icons: line icons, 2 dp stroke, round ends.
+- Border at rest: 1 dp (`DS.Line`); input fields always have it (`DS.FieldEdge`).
+- Focus frame on pictures: 4 dp white (`DS.PictureFocusBorder`).
+- Icons: line icons from `AppIcons.kt` (`AppIcon`), round ends. No emoji.
 
 ### 2.6 Styles
 
@@ -101,7 +104,7 @@ Rules:
 
 ## 3. Focus and motion
 
-**Key look (redesign, T-385 to T-395).** Every page, window and menu on TV, phone and tablet has it; there is no switch and no second look any more. It is the maintainer's newer choice and replaces the white focus of the older sections below: the focused element takes the focus look the user chose (T-397, below; default white with dark text; with "Accent colour" or "Outline only" the main action keeps the accent and gets a white ring); keys have 9 dp corners (`DS.RadiusKey`) and a darker lower edge; the focused element may have a shadow (`Modifier.keyClip`, off with "Motion: Off" and "Weak device"). Pictures keep the white frame. Secondary buttons show only the icon, the label appears below on focus.
+The key look (T-385 to T-478) is on every page, window and menu on TV, phone and tablet. There is no switch and no second look. The focused element takes the focus look the user chose (below); keys have a darker lower edge; a focused key may be lifted by a shadow (`Modifier.keyClip`, off with "Motion: Off", on a weak device and in flat styles). Pictures keep the white frame. Secondary buttons of the detail pages show only the icon on TV, the name appears below on focus.
 
 Parts of the key look (all in `KeyLook.kt` unless named). A new page gets it by using these parts.
 
@@ -171,124 +174,104 @@ A switched-on button (in My list, favorite, watched, reminder set) keeps its col
 
 These rules apply to every focusable element.
 
-| Rule | Decided | Today in code |
-|---|---|---|
-| Focus colour | The user's choice "Focus" (below) for everything that is a surface; white frame or ring for pictures and input fields | the same |
-| Focus on buttons, rows, tabs | `focusFill` + `focusOutline` + `FocusInkScope`, or the ready colours of `focusColors` and `keyButtonColors` | the same |
-| Focus on pictures (poster, live tile, episode) | 4 dp white border | 3 dp highlight border + shadow |
-| Focus on input fields | White ring with a small gap around the field | highlight border |
-| Scale | 1.04 | 1.07 |
-| Zoom and the focus node | The zoom of a focusable element is drawn inside its focus node: the D-pad search and touch use the real size, the zoom is only drawn | T-229: `Modifier.focusZoom { s }` (`FocusZoom.kt`) in place of `graphicsLayer { scaleX = s; scaleY = s }`; `.claude/scripts/focus-check.py` reports a `graphicsLayer` zoom before `clickable` / `focusable`; open: player buttons |
-| Duration | 160 ms, ease out, **no overshoot** | 200 ms |
-| Shadow / glow | none | dark shadow (glow removed in round 14) |
-| Screen change | hard cut, no animation | short settle (T-093) |
+| Rule | Value |
+|---|---|
+| Focus colour | The user's choice "Focus" for everything that is a surface; white frame or ring for pictures and input fields |
+| Focus on buttons, rows, tabs | `focusFill` + `focusOutline` + `FocusInkScope`, or the ready colours of `focusColors` and `keyButtonColors` |
+| Focus on pictures | 4 dp white frame |
+| Focus on input fields | white ring with a small gap (`focusRing`) |
+| Scale | at most 1.04 (`focusScale` caps it) |
+| Zoom and the focus node | draw the zoom inside the focus node with `Modifier.focusZoom { s }`, never a `graphicsLayer` scale before `clickable` / `focusable` (`focus-check.py`) |
+| Duration | 160 ms, ease out, no overshoot (`focusTween()`) |
+| Shadow / glow | no glow; only the lift of a focused key |
 
 ## 4. Components
 
-"Accent" means the user's accent colour from `Look.kt`.
+"Accent" means the user's accent colour from `Look.kt`. Which function draws what: section 7.
 
 ### 4.1 Buttons and controls
 
 | Component | Rest | Focus |
 |---|---|---|
-| Main action (e.g. "Play") | solid key in the accent colour, 9 dp, icon and text | keeps the accent, white ring |
-| Other buttons (Trailer, My list, small buttons) | solid key `Surf2`, icon only on TV, icon and text on touch | the focus look, name below |
+| Main action (e.g. "Play") | solid key in the accent colour, icon and text | the focus look; with "Accent colour" or "Outline only" it keeps the accent and gets a white ring |
+| Title buttons ("My list", "Favorite", "Trailer", "Watched") | black key, icon only on TV | the focus look, name below |
+| Other buttons | solid key `Surf2` | the focus look |
 | Tabs in the header | text and icon, each a solid key | the focus look |
-| Header icons | icon in the solid container, no surface of its own | the focus look |
-| Setting rows (switch, selection) | solid `Surf`, 9 dp, value in the accent colour | the focus look |
-| Input field | sunken (`KeyWell`) on a page, `Surf` in a window; a fine line at rest (`DS.FieldEdge`, T-460: on "OLED black" the fill alone is invisible), also on a button that opens a field; white ring on focus | `Field` (`Ui.kt`), `FieldLogic.kt` |
-| Dangerous action (delete, reset) | red text | the focus look |
+| Header icons | icons in one solid container | the focus look |
+| Setting rows (switch, selection) | solid `Surf`, value in the accent colour | the focus look |
+| Input field | sunken (`KeyWell`) on a page, `Surf` in a window, fine line | white ring |
+| Dangerous action (delete, reset) | red | the focus look |
 | Multiple choice | eye icon or check box | the focus look |
-| Colour choice (swatches) | round swatch, the app shows the colour | white ring |
-| PIN entry | dots plus a number pad of keys | deep accent fill on the key |
-| Filter | keys that open a menu ("Genre: Thriller"); active = accent line and text | the focus look |
+| Colour choice | round swatch, the app shows the colour | white ring |
+| PIN entry | dots plus a number pad of keys | the focus look |
+| Filter | keys that open a menu; active = accent line and text | the focus look |
+
+A button that exists for touch or TV only is an exception, not the rule: same parts, same colours (4.8).
 
 ### 4.2 Cards and rows
 
-| Component | Decided |
+| Component | Rule |
 |---|---|
-| Poster card | 6 dp, 2:3, **no title under the poster** (the title shows in the banner above the row) |
-| Continue watching | poster 2:3 like every other row (as today) |
-| Live tile | 9 dp, solid; focus fills the tile; progress of the current show |
-| Progress | 3 dp hairline at the bottom edge of a picture; 5 dp bar with a track on a surface (`KeyProgress`) |
-| Marks on posters | icons only, in a small dark circle |
-| New episodes | outline badge "NEW" in accent |
-| Locked content | blurred picture with a lock |
-| Now playing | pulsing dot plus "Live" |
-| Episodes | row with picture, text and progress |
-| Seasons | round numbers only |
-| Cast | a tile with the round photo at the start, name and role next to it; all tiles equally high (T-402) |
-| Rating | inside the meta text, with a divider (no badge); IMDb as text "IMDb 7.4" (T-214) |
-| Badges | light label with dark ink on pictures (`KeySign`), outline without a surface |
-| Edge of a row with more content | small arrow at the edge |
+| Row posters (home, movies, series) | 2:3, **no title under the poster**; the highlighted card shows its info on the poster or grows into a wide picture (user setting) |
+| Poster cards in grids and lists (`PosterCard`) | 2:3 with title and one line below |
+| Live tile | solid surface; focus fills the tile; progress of the current show |
+| Card sizes | three clearly different numbers per row, only from `CardSizeLogic` |
+| Channel rows | fixed height, the channel name alone on line 1, running show on line 2; small is the default |
+| Progress | 3 dp line at the bottom edge of a picture or channel row; 5 dp bar with a track on a surface (`KeyProgress`) |
+| Marks on pictures | light label with dark ink (`KeySign`), LIVE red, warning amber; without a surface an outline badge |
+| Episodes | row with picture and text; the focused row is big at once, without animation |
+| Seasons | keys, black like the title buttons |
+| Cast | tile with the round photo at the start, name and role next to it; all tiles equally high |
+| Rating | text in the meta line with dividers, IMDb as "IMDb 7.4" (T-214); grid posters show a star mark |
 
 ### 4.3 Text blocks
 
-| Component | Decided |
+| Component | Rule |
 |---|---|
-| Kicker (small label above banner and detail titles: kind, New, quality) | text only, in colour 2 (`Accent2`), no bar in front (T-213) |
-| Meta line under a title | text with dividers ("2019 \| 2 h 4 min \| 16+"), the year in accent |
-| Rating row on the detail page | IMDb, Rotten Tomatoes and the optional MDBList ratings in one row, all as text with their English brand labels (T-240); no brand logos |
-| Section header | see 2.2 |
-| Settings groups | heading plus one line of explanation |
-| Key hints | grey text at the bottom with dividers |
+| Kicker (small label above banner and detail titles) | text only, in `Accent2`, no bar (T-213) |
+| Meta line | text with dividers, the year in accent |
+| Rating row on the detail page | all ratings as text with their English brand labels, no brand logos (T-240) |
+| Settings texts | **a text always belongs to a surface**: inside its setting row or in a `SettingBox` with its control; a text for a whole group stands directly under the heading (T-475) |
+| Key hints | one short line of small text, TV only, not a button |
 | Notice | accent stripe on the left, no surface |
-| Steps | numbers joined by a line (1 — 2 — 3) |
+| Steps | numbers joined by a line |
 
 ### 4.4 Overlays
 
-| Component | Decided |
+| Component | Rule |
 |---|---|
-| Dialog | opaque, 22 dp, centred |
-| Popup (dropdown) | 6 dp, no border |
-| Toast | opaque pill at the bottom |
-| Update prompt | dialog (opaque, centred, with the news) |
-| Sports alert | opaque pill at the bottom, like a toast |
-| Sports match | opaque pill, one line |
+| Window (dialog) | opaque, almost black with a hairline, 14 dp corners, centred, no shadow, no blur |
+| Menu (dropdown) | opaque, 9 dp, hairline |
+| Short message (toast) | light label with dark ink at the bottom, takes no focus |
+| Update prompt | a window |
+| Quick settings | one solid panel at the end of the screen, page dimmed by 35 percent, no motion |
 
 ### 4.5 States
 
-| State | Decided |
+| State | Rule |
 |---|---|
-| Loading | spinner only, in accent |
-| Loading screen at start | logo with counters (channels, movies, series counting up) |
-| Empty | ghost posters (dashed outlines) |
-| Error | large text on the left, error code in grey |
-| Downloads | ring that fills |
+| Loading | small turning circle after 350 ms (player 500 ms); a bar only when the size is known; the four keys (`KeyLoader`) **only while a playlist is added** |
+| Reload of a list | 3 dp line at the top of the page |
+| Empty page | dashed posters, title, reason, next step (`EmptyState`); an empty part of a page `HubEmpty` |
+| Error | what happened, the next step, a button that does it (`ProblemBox`, `HubEmpty`, `HubNotice`) |
 
 ### 4.6 Screens
 
-| Screen | Decided |
+| Screen | Rule |
 |---|---|
-| Page background | vignette (edges slightly darker) on the theme colour |
-| Home banner (billboard) | fade from the bottom, plus a reading shade from the left in the theme background behind title, meta line and description (T-220, maintainer 10 Dec 2026: text was hard to read on bright pictures); the right part of the picture stays free |
-| Sidebar | as today (12 dp, white focus) |
-| Settings overview | tile grid, 6 dp tiles with icon |
-| Search | own keyboard on the left, results on the right |
-| Category list | plain list with counts on the right |
-| Profiles | big circles with initial, name below |
+| Home banner | fade from the bottom plus a reading shade behind the text (`sideGradient`, T-220); the far side of the picture stays free |
+| Sidebar | entries centred vertically, no logo, focus look; the open page has a faint accent tint |
+| Settings overview | tiles of equal height: icon and name on one line, description below, never cut off |
+| Appearance and "customize" pages | the studio: a rail with the settings, the real app next to it |
+| Search | keyboard at the start, the focused hit beside it |
 | Phone pairing | QR code on the left, steps on the right |
-| Sports table | striped rows |
-| Multi view | names in a bar under each picture |
-| Simple mode | big channel numbers, name below |
-| TV guide | lines only, no blocks |
-| Archive in the guide | outline badge "ARCHIVE" |
-| Demo hint | outline badge "DEMO" in a corner |
-| Picture size calibration | corners only |
-| Phone pages | follow the phone's light or dark setting |
+| Sports Hub | dense; see section 3 |
+| Boomer mode | its own larger scale; every button shows icon and text |
+| Phone pages (in the browser) | follow the phone's light or dark setting |
 
 ### 4.7 Player
 
-The player is a protected area (CLAUDE.md section 5). These are design targets only; each needs an approved plan.
-
-| Part | Decided |
-|---|---|
-| Controls | bar at the bottom on a dimming of its own, solid keys (T-393, before: free icons) |
-| Seek bar | thin bar with a preview picture above the knob |
-| Channel info when zapping | as today: dark overlay with gradient |
-| Next episode | opaque card at the bottom right, picture and countdown, OK starts at once |
-| Technical info | compact, monospace digits |
-| Subtitle search | grouped by language |
+The player is a protected area (CLAUDE.md section 5): a change needs an approved plan. The look is the "Player" row in section 3: round black keys with a fine edge, one accent key (Play / Pause), one menu level, no blur and no glow, text on the picture only on its own dimming.
 
 ### 4.8 Touch (tablet and phone, T-224a)
 
@@ -306,7 +289,7 @@ every helper below returns the TV value on TV.
 | `isTouch(): Boolean` | tablet or phone |
 
 The shared controls already use them: `PillButton`, `SmallPill` (also `compact`), `FocusButton`, `ListButton`, `HeroButton`,
-`DetailPill`, `FilterPill`, `FilterTile`, `ActiveChip`, `OptionRow`, `StepButton`, `TopTab`, the header buttons and tabs,
+`DetailPill`, `FilterPill`, `FilterTile`, `ActiveChip`, `OptionRow`, `TopTab`, the header buttons and tabs,
 `SideItem`. The player controls follow too (T-224h: `PDiscButton`, `PSkipPill`, `PSeekBar`). On touch `App()` also sets Compose's
 `minimumTouchTargetSize` to the same value, so taps just outside a small target still hit it (**unverified**, device test).
 
@@ -347,83 +330,90 @@ Chosen mark: **a remote with a round hole and a white play sign**.
 
 ## 6. Rules for new code
 
-1. Use `DS` / `Look` tokens and the shared components (`FocusButton`, `PillButton`, `SmallPill`, `Badge`, `PosterCard`, `LiveCard`, `SectionHeader`, `Field`). Do not copy their look into a screen.
+1. Look for the shared component first (section 7). Do not copy its look into a screen, and do not call `Dialog` or `Popup` directly.
 2. No new `Color(0x…)` outside `Ui.kt`, `Look.kt` and `Brand.kt`.
-3. No new `RoundedCornerShape(n.dp)` with a raw number. Use the radius tokens.
-4. Focus comes from the shared parts of the key look (section 3): scale 1.04, 160 ms, no glow. Never an own focus colour.
-5. Every new UI text goes through the dictionaries (German key, English column), as today.
-6. Run `.claude/scripts/ui-check.sh` before reporting a UI change.
+3. No new corner radius as a raw number: use the tokens of 2.3.
+4. Focus comes from the shared parts of section 3. Never an own focus colour.
+5. Logic that decides something (which rows show, sizes, order) goes into a `*Logic.kt` file with a test.
+6. Every text goes through the dictionaries (German key), with a translation in **all 16 languages** of `I18nCore.CODES`.
+7. Run `ui-check.sh`, `focus-check.py` and `untranslated-check.py` before reporting a UI change.
 
-## 7. Implementation order (proposal, each step needs approval)
+## 7. Which component for what
 
-1. Tokens: add the new radius, colour and type tokens to `DS`; keep the old ones until no code uses them.
-2. Focus and motion (scale, duration, white focus on rows and cards).
-3. Buttons, tabs, rows, fields, badges.
-4. Cards, section headers, meta line, poster without title.
-5. Overlays, states, settings screens.
-6. Font change to Manrope.
-7. Default background for new installs, status colours.
-8. Logo and app icons.
-9. Player parts (protected area).
+All files are in `app/src/main/java/com/ipvio/stream/`.
 
-## 8. Implementation status
+| Purpose | Use | File |
+|---|---|---|
+| Main action of a page | `HeroButton(…, primary = true)` (`KeyRole.MAIN`) | `HomeParts.kt`, `KeyLook.kt` |
+| Black and blue buttons of a title page | `HeroButton(…, title = true)` (black) or plain `HeroButton` (blue): `KeyButton`, `KeyRole`, `keyRest` | `HomeParts.kt`, `KeyLook.kt` |
+| Buttons in one line that never wraps | `KeyRow` | `KeyLook.kt` |
+| Ordinary button, small button | `PillButton`, `SmallPill` (keys despite the names) | `Components.kt` |
+| Button on older pages, list button | `FocusButton`, `ListButton` | `Ui.kt` |
+| Small solid key of your own | `Modifier.solidKey` | `KeyLook.kt` |
+| Header, header icon key | `HeaderBar`, `HeaderKey` | `Header.kt`, `QuickPanel.kt` |
+| Tabs | `TopTab` (header), `SettingsTabBar` (inside settings) | `TopTab.kt`, `SettingsTabs.kt` |
+| Filters | `FilterPill`, `FilterTile`, `DropdownTile`, `ActiveChip`; Sports Hub `HubFilterButton` | `Dropdown.kt`, `SportBar.kt` |
+| List of choices (menu) | `OptionPopup`, `OptionRow` | `Dropdown.kt` |
+| Window | `AppDialog` with `WindowCard`, `WindowTitle`, `WindowText`, `WindowButtons`, `rememberStartFocus` | `AppWindow.kt` |
+| Yes / no question | `AskDialog` | `AppWindow.kt` |
+| Menu on an element | `AppPopup` | `AppWindow.kt` |
+| Quick settings of a page | `QuickSettings`, `QuickPanel`; rows decided in `QuickPanelLogic` | `QuickPanel.kt`, `QuickPanelLogic.kt` |
+| Row poster | `RowPosterCard` | `HomeParts.kt` |
+| Other home cards | `PosterTile`, `LandscapeCard`, `ChannelNowCard`, `ChannelDetailCard` | `HomeParts.kt` |
+| Poster card with title, live tile | `PosterCard`, `LiveCard` | `Components.kt` |
+| Cards per row (small, normal, large) | `CardSizeLogic.perRow` | `CardSizeLogic.kt` |
+| Channel row | `ChannelRowLines` + `Modifier.edgeProgress`, measures in `ChannelRowLogic` | `LiveTab.kt`, `KeyLook.kt`, `ChannelRowLogic.kt` |
+| Episode row | `EpisodeRow` (private: extend it there) | `DetailScreen.kt` |
+| Row heading | `SectionHeader` | `Components.kt` |
+| Input field | `Field` | `Ui.kt` |
+| Setting: switch, selection, chip | `ToggleRow`, `SelectRow`, `ChoiceChip` | `SettingsHub.kt` |
+| Box for a control with its text; group surface | `SettingBox`, `Modifier.settingsPanel` | `SettingBox.kt`, `SettingsTabs.kt` |
+| Setting that changes the look (studio page) | `StudioChoice`, `StudioSwitch`, `StudioLink` | `StudioRows.kt`, `StudioPages.kt`, `AppearanceStudio.kt` |
+| Loading | `LoadingCircle`, `LoadingLine`; list reload `ReloadLine`; `KeyLoader` only when adding a playlist | `LoadKeys.kt`, `LoadingOverlay.kt` |
+| Empty page | `EmptyState`; in the Sports Hub `HubEmpty` | `Visuals.kt`, `SportUi.kt` |
+| Problem with a next step | `ProblemBox` (setup), `HubNotice` (Sports Hub) | `AddPlaylistParts.kt`, `SportUi.kt` |
+| Short message | `AppToast.show` | `AppToast.kt` |
+| Badge or mark | `Badge`, `KeySign` | `Components.kt` |
+| Player keys and menu | `PDiscButton`, `PSkipPill`, `PSeekBar`, `PPanelRow` | `PlayerControls.kt` |
+| Player surfaces and messages | `playerSurface`, `playerHead`, `playerFoot`; `PlayerLoading`, `PlayerMessage`, `PlayerFlash` | `PlayerTheme.kt`, `PlayerOverlays.kt` |
+| Trailer | `TrailerPreview` under the page with `TrailerControls`; pages without automatic trailer `PageTrailer`, `PageTrailerPlayer`, `PageTrailerControls`. Never a WebView in a window | `TrailerPreview.kt`, `TrailerView.kt`, `PageTrailer.kt` |
+| Person page | `PersonScreen`, `PersonCard` | `CastUi.kt` |
+| Sports Hub element | `HubKey`, `HubGameCell`, `HubNum` | `SportBar.kt`, `SportUi.kt` |
+| Boomer mode button | `BoomerButton` | `Boomer.kt` |
+| Number pad, keys | `PinPad`, `NumberKeys`, `InputKey` | `KeyPad.kt` |
+| Setup page | `Modifier.setupPage`, `aboveKeyboard`, `WayRow`, `CheckTile` | `AddPlaylistParts.kt`, `LoadingOverlay.kt` |
 
-**Branch `ui/redesign` (maintainer decision, 3 Dec 2026):** all redesign work collects on its own integration branch, so `dev` and the playlist database work stay free of UI changes until the redesign is ready.
-- `ui/redesign` starts from `dev` and holds T-112 and T-113.
-- Every design package: branch from `ui/redesign`, pull request into `ui/redesign` (not into `dev`). CI (`build.yml`) runs on these pull requests.
-- Before each package and after every merge into `dev`: merge `origin/dev` into `ui/redesign` (a merge commit, no rebase, no force push). Conflicts then stay small and are solved on the UI side.
-- Do not change the files of the open playlist branches (check with `git diff --name-only origin/dev...origin/<branch>`).
-- `ui/redesign` goes into `dev` by one pull request when the maintainer says so (after the playlist branches are merged and stage C is done, or earlier as a milestone).
-- A separate branch does not remove conflicts, it moves them to the regular merge of `dev` into `ui/redesign`.
+## 8. Adding a new element
 
+1. Search section 7 and the code for a component that does the job. Use it.
+2. Only if none fits: build **one shared component** (not a copy inside a screen) from the tokens and focus parts, and add it to section 7 (and to section 3 or 4 if it has rules) in the same change.
+3. Check every item:
+   - [ ] Focus in all three looks: "White", "Accent colour", "Outline only".
+   - [ ] All seven styles (2.6), also the flat "Weak device" style with 0 dp corners.
+   - [ ] A weak device (`DevicePerf.reduceVisuals`): no motion, no lift, plain surfaces.
+   - [ ] Phone in landscape (and upright, `Design.narrow`); touch targets (4.8).
+   - [ ] Large and very large text: nothing cut off.
+   - [ ] Mirrored languages (Arabic, Hebrew).
+   - [ ] Remote control: reachable with the arrow keys, where the cursor starts, where Back leads, where the cursor is after the action.
+   - [ ] An explanation text sits in the same container as its setting.
+   - [ ] No bad animation: if it does not run smoothly, no animation.
+   - [ ] A new setting is in backup, reset and settings search; who chose nothing gets the default.
+   - [ ] Texts in all 16 languages.
+   - [ ] `ui-check.sh`, `focus-check.py`, `untranslated-check.py`, `behaviour-check.sh` clean; screenshots or device steps.
+4. **Does it not fit the system? Do not deviate. Ask the maintainer.** A new rule exists only after their decision, and it is written here in the same change.
 
-**Stage A (T-113, not device tested):** focus scale capped at 1.04 everywhere (also the player buttons), 160 ms, no shadow, no bounce; radius, line and progress tokens in `DS`; buttons, small pills and header tabs as glass with a 1 dp line and white focus; round header buttons without a surface; posters and live tiles 6 dp with a 4 dp white focus frame and a progress hairline; badges as outlines (on pictures with a dark scrim underneath for readability); section headers 26 sp without the accent bar; input fields with a line and a white focus ring; dropdown popups 6 dp without border, white focused row.
+## 9. Where the code still differs
 
-**Stage B, package 1 (T-114, Live TV, not device tested):** `LiveTab.kt`, `ViewLive.kt`, `LiveNow.kt` moved to the tokens: white focused rows with dark ink, 22 dp channel rows, outline marks, 3 dp progress line without track, outline LIVE badge, glass reminder card.
+Known gaps, found in December 2026. They are not permission to repeat them; fixing one is its own task with approval (CLAUDE.md section 6).
 
-**Stage B, package 2 (T-115, home parts, not device tested):** `HomeParts.kt`, `HomeLayout.kt`, `Billboard.kt`: cards with a 4 dp white frame and 6 dp corners, outline LIVE/NOW marks, 3 dp progress line, glass hero buttons, billboard fade from the bottom only, `Kicker` without glow.
+| Rule | Code today |
+|---|---|
+| Manrope for headings (first decision) | not added; Outfit is the default |
+| Corner radius from the style tokens | `RadiusM` / `RadiusL` / `RadiusXl` still in `Boomer.kt`, `Profiles.kt`, `CategoriesScreen.kt`, `BrowseScreen.kt`, `PlayerScreen.kt`, `PlayerGuide.kt`, `HomeScreen.kt`, `MetaBadge.kt`; they do not follow the style |
+| 160 ms, no overshoot | `FilterPill`, `FilterTile` (`Dropdown.kt`), `PersonCard` (`SearchScreen.kt`) and missing titles (`CastUi.kt`) zoom with Compose's default animation |
+| No glow | radial colour gradients behind the game header (`SportUi.kt`) and in the Live TV backdrop (`LiveNow.kt`) |
+| One status colour per state | the old `DS.Danger` is still used next to `DS.Error` |
+| Screen change as a hard cut (first decision) | a short settle animation on screen change (T-093) |
+| Not found in the code (first decisions) | item count on section headings, blurred picture for locked content, preview picture above the seek bar, arrow at the edge of a row |
 
-**Stage B, package 3 (T-116, Sports Hub, not device tested):** `SportTab.kt`, `SportUi.kt`, `SportTable.kt`, `SportAlerts.kt`: cards with a 4 dp white frame, outline LIVE badge, striped table rows, glass pill alerts at the bottom. List rows (`FRow`) lose the accent frame but are not white yet (row contents set their own colours; later step).
-
-**Stage B, package 4 (T-117, View settings previews; replaced by the Appearance studio in T-388):** `ViewSettings.kt`, `DesignPreview.kt`: the small pictures follow the new look (white focus frame, outline badge, glass pills, bottom-only fade). The real chips and swatches are in `SettingsHub.kt` (locked) and follow in stage C.
-
-**Stage B, package 5 (T-118, simple mode and downloads, not device tested):** `Boomer.kt`, `DownloadUi.kt`: white focused rows, `DS.Success` for chosen items, glass pill for the channel name, dialogs 22 dp. The simple-mode tile highlight stays the user's setting (colour, thickness, 1.06 enlargement). Not done: big channel numbers, download ring.
-
-**Stage B, package 6 (T-119, playlist and import, not device tested):** `AddPlaylistScreen.kt`, `PlaylistEditDialog.kt`, `ListImportUi.kt`: vignette background, notice with an accent stripe, steps joined by a line, 22 dp edit dialog, gold warnings and standard error red. Not done: phone pairing layout with the QR on the left.
-
-**Stage B, package 7a (T-120, dialogs, not device tested):** `UpdatePrompt.kt`, `WhatsNew.kt`, `PhoneEdit.kt`, `RemoteUi.kt`, `LoadingOverlay.kt`, `DriveUi.kt`, `VpnSettings.kt`, `TransferUi.kt`, `LiveSettingsUi.kt`: 22 dp windows with a hairline, white language rows, info boxes on the overlay token, gold warnings, standard error red. Not done: loading screen counters.
-
-**Stage B, package 7b (T-121, overlays, not device tested):** `GuideSearch.kt`, `FitCalibration.kt`, `MultiView.kt`, `DualView.kt`, `Sidebar.kt`: 22 dp search window with white focus rows, status colours as tokens, glass stream label, sidebar on tokens. Not done: calibration corners only.
-
-**Stage C, package 1 (T-122, screens, not device tested):** `HomeScreen.kt`, `DetailScreen.kt`, `SearchScreen.kt`, `BrowseScreen.kt`, `CastUi.kt`: white 4 dp frame on wide cards, episode pictures and sport cards, no shadow on the episode row, white season entry. Not done: seasons as round numbers, quick tile colours stay.
-
-**Stage C, package 2 (T-123, settings, not device tested):** `SettingsHub.kt`: toggle rows 22 dp and select rows 6 dp white with dark ink on focus, chips and swatches with white focus, tiles 6 dp.
-
-**Stage C, package 3 (T-124, toasts and empty states, not device tested):** `AppToast.kt` (glass pill at the bottom, falls back to the system toast without a host), 20 call sites moved, `EmptyState` with ghost posters. Not done: player toasts (protected), error state with large text.
-
-**Stage C, package 4 (T-125, errors and status colours, not device tested):** `DS.Error`, `DS.Warning` added, 22 files moved to them, `DS.Success` for good states, `ErrorState` for failed loads. Not done: the grey error code (no site has one), player error texts.
-
-**Stage C, package 5 (T-126, default background, not device tested):** new installs start with "Tiefblau" (`Look.DEFAULT_BG`), stored choices are kept (`LookDefaultsLogic`). Not done: active tab dot (no active tab exists on the Home screen), logo and app icons (protected, own task).
-
-**Stage C, package 6 (T-127, seasons and download ring, not device tested):** `DetailScreen.kt` seasons as round numbers, `ProgressRing` in `Visuals.kt`, used in the download list. Not done: loading screen counters (no live counts in the playlist core), posters without title (titles stay, maintainer brief).
-
-**Stage C, package 7 (T-128, calibration and pairing, not device tested):** `FitCalibration.kt` corner marks, `AddPlaylistScreen.kt` QR on the left. Not done: big channel numbers in simple mode (no channel number in the data), loading screen counters (playlist core).
-
-**Stage C, package 8 (T-129, logo, not device tested):** the chosen mark in the in-app mark, adaptive and themed icon, TV banner and legacy icons (`docs/brand/make_assets.py`). Not done: Manrope wordmark (no new font).
-
-**Stage C, package 9 (T-130, leftovers, not device tested):** `Header.kt`, `Dropdown.kt`, `SportWatch.kt`, `UpdateCard.kt` on the tokens.
-
-**Stage C, package 10 (T-131, open points, not device tested):** simple mode channel numbers (position in the row), grey error code in `ErrorState` (sports). Not done: loading screen counters (playlist core, wait for the database branches), active tab dot (no active tab exists).
-
-**Styles (T-212a to T-212c, issue #300, not device tested):** section 2.6. Style tab first on Design and color (`SettingsHub.kt`), `StyleLogic.kt`, `AppSettings.applyStyle`, preview with the menu position (`DesignPreview.kt`), neutral quick tiles (`DS.TileNeutral`, `HomeScreen.kt`). Register B-209, B-210.
-
-**Kicker without bar (T-213, not device tested):** `Kicker` (`Billboard.kt`) shows its text only, in every style; the row keeps the old bar height, so titles do not move. Register B-211.
-
-**IMDb rating as text (T-214, not device tested):** `ScoreRow` (`HomeParts.kt`, banner meta line, poster info, expanded card) and the episode rows (`DetailScreen.kt`) show "IMDb 7.4" as text; `DS.ImdbYellow` is removed. The TMDB fallback in episode rows stays a badge. Register B-212.
-
-**Accent marks (T-215, not device tested):** `AccentMark` (`Ui.kt`, `Look.accentMark`, `ThemeMath.markRgb`) for marks in 18 screen files (sidebar, settings tiles, header popup, quick menu editor, live list, playlist steps and notices, loading lines, progress lines, season and choice borders, sports, archive). Not changed: protected player and guide files (`PlayerControls.kt`, `PlayerGuide.kt`, `PlayerArchive.kt`) and fills. Register B-213. The "Slate" preset is lighter (#7C8BA1 / #B8C2D0, was #475569 / #E2E8F0), register B-216.
-
-**Detail page hints and genre card (T-216, T-217, not device tested):** the options row of a series page shows only with a choice (`DetailOptionsLogic`); the home header keeps room for the genre detection card (`HeaderRoomLogic`). Register B-214, B-215. All follow-up tasks of the styles critique (T-213 to T-217) are done.
-
-**Open:** Manrope font, posters without title, active tab dot, toggle and select rows, settings screens, dialogs, toasts, empty and error states, status colours, default background, logo, player parts, and the screens changed by the playlist branches (after those are merged into `dev`).
-
+History of the first redesign stages: [design/implementation-status-2026-12.md](design/implementation-status-2026-12.md).

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **The design system is documented as the binding standard** (T-480): `docs/DESIGN.md` now matches the redesign and says which component to use and how to add a new element; new `CONTRIBUTING.md`. No change in the app.
+
 ### Automatic deletion of downloads (T-478)
 
 - **"Delete automatically" now really deletes** (B-610 to B-613): it never removed anything, because it looked for finished downloads where the download engine lists only unfinished ones. **If you set it to 14, 30 or 90 days earlier, it takes effect with this update:** finished downloads that were last played longer ago than that are deleted, files included, shortly after the app starts. Downloads never played start counting with the first start after the update. "Off" (the default) deletes nothing.

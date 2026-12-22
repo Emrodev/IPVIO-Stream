@@ -32,7 +32,7 @@ Living room, TV at about 3 m, remote with D-pad and OK. Often a weak device (Fir
 ## Capabilities and Constraints
 
 - Live TV with TV guide, catch-up, rewind, recording; movies and series; sports hub; profiles with parental PIN; backup and transfer; Google Drive sync; phone as remote. See `docs/FEATURES.md`.
-- Android 7.0 (API 24) or newer. Stack: Kotlin, Jetpack Compose without material3, Media3/ExoPlayer. Material 3 components are not used. The visual authority will be `docs/redesign/DESIGN_SYSTEM.md` (phase 4 of the redesign); until then there is none. Platform rules that still apply: 48 dp touch targets, sp units, system Back always works.
+- Android 7.0 (API 24) or newer. Stack: Kotlin, Jetpack Compose without material3, Media3/ExoPlayer. Material 3 components are not used. The visual authority is `docs/DESIGN.md`. Platform rules that still apply: 48 dp touch targets, sp units, system Back always works.
 - The app never ships channels, playlists, films or series.
 - Protected areas (player, IPTV core, stored names and keys, UI string keys) change only with an approved plan (CLAUDE.md section 5).
 - Size classes TV, tablet, phone exist since T-140; the tablet and phone still show the TV layout with touch adjustments, landscape by default. Own layouts are part of the redesign.
@@ -40,7 +40,7 @@ Living room, TV at about 3 m, remote with D-pad and OK. Often a weak device (Fir
 
 ## Brand Commitments
 
-Name "IPVIO Stream". No visual commitments: the redesign (`docs/redesign/BRIEF.md`) starts from zero, including colours, typography, logo, app icon and TV banner. `docs/DESIGN.md` describes the look that is being replaced and is not a reference.
+Name "IPVIO Stream". The redesign is done and is the standard of the app; `docs/DESIGN.md` is the binding reference for every new or changed element.
 
 ## Evidence on Hand
 

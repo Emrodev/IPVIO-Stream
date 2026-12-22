@@ -11,6 +11,15 @@
 
 <!-- Required when the box above is not checked. Otherwise write "none". -->
 
+## UI changes
+
+<!-- Only if anything on screen changes. Otherwise write "none". -->
+
+- [ ] Follows [docs/DESIGN.md](../blob/HEAD/docs/DESIGN.md) (checklist in section 8)
+- [ ] Shared components used (section 7); a new one is listed there
+- [ ] `.claude/scripts/ui-check.sh` and `focus-check.py` are clean
+- [ ] Screenshots or device test steps are attached
+
 ## Docs
 
 - [ ] `CHANGELOG.md` updated, if the change is visible to users
