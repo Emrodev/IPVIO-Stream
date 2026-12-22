@@ -34,6 +34,8 @@ open(f'{S}/app/build.gradle.kts','w').write(b)
 ed('app/src/main/java/com/ipvio/stream/MainActivity.kt',
  ('mutableStateOf(PlaylistStore.savedUrl(ctx) == null || resumeAdd)','mutableStateOf(!DemoMode.active && (PlaylistStore.savedUrl(ctx) == null || resumeAdd))'),
  ('var tab by remember { mutableStateOf(SettingsLogic','var tab by remember { mutableStateOf(System.getProperty("shot.tab")?.toInt() ?: SettingsLogic'))
+# a bright picture in the player: only drawn when the test asks for it
+ed('app/src/main/java/com/ipvio/stream/PlayerScreen.kt',('        // ---------------------------------------------------------------- Messages\n','        if (System.getProperty("shot.picture") == "white") Box(Modifier.fillMaxSize().background(Color.White))\n'))
 P
 args=(); set -f; for p in $pat; do args+=(--tests "$p"); done; set +f
 cd "$S"; rm -rf app/build/shots; rc=0; timeout 400 ./gradlew testDebugUnitTest "${args[@]}" -q > "$D/shots.log" 2>&1 || rc=$?
