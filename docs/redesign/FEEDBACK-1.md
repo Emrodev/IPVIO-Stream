@@ -107,3 +107,15 @@ Anleitung, Werkzeuge, Grenzen und Ablauf: `NIGHT-RUN.md`. **Wo diese Datei etwas
 
 ### F14 Gesamtprüfung
 - [ ] Jeden Haken dieser Datei am Code und im Bild nachprüfen, Code-Review des Unterschieds seit 9c36b620, `TESTLISTE.md` erneuern.
+
+## Ablauf je Aufgabe
+
+1. `git fetch origin redesign dev`, Branch `redesign` auschecken und aktualisieren. Lesen: `CLAUDE.md`, diese Datei ganz, `NIGHT-RUN.md`, `docs/DESIGN.md` Abschnitt 3, die letzten Aufgabendateien in `docs/tasks/`, die das Gebiet betreffen.
+2. Nur die eigene Aufgabe bauen. Keine Rückfragen; bei Zweifeln die empfohlene Lösung nehmen und in `STATUS.md` festhalten. Keine Subagenten, kein Modellwechsel, keine weitere Session.
+3. Fokussierbares: `focusFill`, `focusOutline`, `FocusInkScope`, `LogoPlate` (siehe `DESIGN.md`). Warten: `LoadingCircle`, `LoadingLine`. Fenster: `AppDialog`, `AppPopup`, `AskDialog`. Logik in `*Logic.kt` mit Tests. Neue Texte in alle vorhandenen Sprachen.
+4. Skills `ui-system` und `impeccable` (critique vorher, audit und polish danach; `overdrive` gesperrt).
+5. Mit `docs/redesign/tools/shots.sh` zeichnen und jeden Bogen wirklich ansehen: TV in Ruhe und mit Fokus, schwaches Gerät, Handy quer. Jeden Punkt der Aufgabe im Bild wiederfinden. Bilder nur zur eigenen Kontrolle. Bei 429 von Maven Central hilft der Spiegel aus `STATUS.md` in `~/.gradle/init.d`.
+6. Prüfen: `testDebugUnitTest`, `assembleDebug`, `behaviour-check` (0 fehlende Marker), `ui-check`, `focus-check`, `untranslated-check`, `protected-check` gegen `origin/dev`.
+7. Register, `CHANGELOG.md`, `DESIGN.md` bei neuen Regeln, Aufgabendatei mit der nächsten freien Nummer, Haken hier. Einen Haken nur setzen, wenn der Punkt gebaut **und** geprüft ist; sonst den Grund dazuschreiben.
+8. Kleine englische Commits nach `redesign` pushen. Kein PR, kein Merge nach `dev` oder `main`, kein Release, kein Force-Push.
+9. Zum Schluss, auch bei Teilerfolg, mit `send_message` (claude-code-remote) an die Haupt-Session berichten: letzter Commit, was geändert ist, welche Prüfungen mit welchem Ergebnis liefen, was offen oder ungeprüft ist, was die nächsten Aufgaben wissen müssen.
