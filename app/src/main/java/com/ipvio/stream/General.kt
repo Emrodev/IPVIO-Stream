@@ -72,7 +72,7 @@ object General {
      */
     val ASPECT_NAMES = listOf("Einpassen", "Zuschneiden", "Strecken", "Zoom 115 %", "Zoom 133 %", "4:3", "16:9", "Originalgröße")
     /** Card size in the rows ("View" button at the top): 0 = small, 1 = normal, 2 = large. */
-    var cardSize by mutableIntStateOf(2)
+    var cardSize by mutableIntStateOf(CardSizeLogic.DEFAULT)
     /** Titles per row in rows, grid and categories ("View" button): 0 = automatic by card size. */
     var perRow by mutableIntStateOf(0)
     /** Titles per row in the cinema view (separate from the grid, 0 = automatic) */
@@ -185,7 +185,7 @@ object General {
         sportLive = p.getBoolean("sport_live", true)
         fitX = p.getInt("fit_x", 0).coerceIn(0, 10)
         fitY = p.getInt("fit_y", 0).coerceIn(0, 10)
-        cardSize = p.getInt("card_size", 2).coerceIn(0, 2)
+        cardSize = p.getInt("card_size", CardSizeLogic.DEFAULT).coerceIn(0, 2)
         perRow = p.getInt("per_row", 0).let { if (it == 0) 0 else it.coerceIn(3, 14) }
         kinoPerRow = p.getInt("kino_per_row", 0).let { if (it == 0) 0 else it.coerceIn(3, 14) }
         cardArt = p.getInt("card_art", 0).coerceIn(0, 1)

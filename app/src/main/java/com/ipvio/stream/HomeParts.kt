@@ -102,10 +102,10 @@ fun cardGrid(contentW: Dp, size: Int = General.cardSize, perRow: Int = 0): CardG
     val gap = dpx(16)
     val pgap = dpx(14)
     fun col(n: Int, g: Dp) = (contentW - g * (n - 1)) / n
-    // "View" button: small = more cards per row, large = fewer
-    val land = cardCols(intArrayOf(8, 6, 5)[size.coerceIn(0, 2)])
-    val poster = cardCols(if (perRow > 0) perRow else intArrayOf(10, 8, 6)[size.coerceIn(0, 2)])
-    val wide = cardCols(intArrayOf(5, 4, 3)[size.coerceIn(0, 2)])
+    // Card size: small = more cards per row, large = fewer (CardSizeLogic). [perRow] = "Titles per row", which overrides it for posters
+    val land = CardSizeLogic.perRow(CardSizeLogic.Card.LAND, size, Design.narrow)
+    val poster = if (perRow > 0) cardCols(perRow) else CardSizeLogic.perRow(CardSizeLogic.Card.POSTER, size, Design.narrow)
+    val wide = CardSizeLogic.perRow(CardSizeLogic.Card.WIDE, size, Design.narrow)
     return CardGrid(col(land, gap), col(poster, pgap), col(land, gap), gap, col(wide, gap), pgap)
 }
 
@@ -830,8 +830,7 @@ fun CardGridRows(list: List<Item>, style: Int, firstReq: FocusRequester?, onOpen
     val g = LocalCardGrid.current
     val live = list.firstOrNull()?.kind == Kind.LIVE
     // same column count as cardGrid ("Ansicht" button)
-    val sz = General.cardSize.coerceIn(0, 2)
-    val perRow = cardCols(if (style == CARD_LAND || live) intArrayOf(8, 6, 5)[sz] else intArrayOf(10, 8, 6)[sz])
+    val perRow = CardSizeLogic.perRow(if (style == CARD_LAND || live) CardSizeLogic.Card.LAND else CardSizeLogic.Card.POSTER, General.cardSize, Design.narrow)
     val gap = if (style == CARD_LAND || live) g.gap else g.posterGap
     Column(Modifier.padding(start = RowPadX, end = RowPadX, top = dpx(12)), verticalArrangement = Arrangement.spacedBy(gap)) {
         list.chunked(perRow).forEachIndexed { r, row ->
@@ -855,8 +854,7 @@ fun CardGridRows(list: List<Item>, style: Int, firstReq: FocusRequester?, onOpen
  */
 fun LazyListScope.cardGridItems(key: String, list: List<Item>, style: Int, firstReq: FocusRequester?, onOpen: (Item) -> Unit, reorder: List<Item>? = null) {
     val live = list.firstOrNull()?.kind == Kind.LIVE
-    val sz = General.cardSize.coerceIn(0, 2)
-    val perRow = cardCols(if (style == CARD_LAND || live) intArrayOf(8, 6, 5)[sz] else intArrayOf(10, 8, 6)[sz])
+    val perRow = CardSizeLogic.perRow(if (style == CARD_LAND || live) CardSizeLogic.Card.LAND else CardSizeLogic.Card.POSTER, General.cardSize, Design.narrow)
     val rows = (list.size + perRow - 1) / perRow
     items(rows, key = { "$key#$it" }, contentType = { "cardrow$style" }) { r ->
         CardGridRow(list.subList(r * perRow, minOf(list.size, (r + 1) * perRow)), r == 0, style, live, if (r == 0) firstReq else null, onOpen, reorder)
@@ -937,7 +935,7 @@ fun ChannelDetailCard(item: Item, modifier: Modifier, reorder: List<Item>? = nul
 /** Favorites > Channels: three wide cards per row (two for "Large"). */
 @Composable
 fun ChannelDetailRows(list: List<Item>, firstReq: FocusRequester?, onOpen: (Item) -> Unit, reorder: List<Item>? = null) {
-    val perRow = if (Design.narrow) 1 else intArrayOf(4, 3, 2)[General.cardSize.coerceIn(0, 2)]
+    val perRow = CardSizeLogic.perRow(CardSizeLogic.Card.CHANNEL_DETAIL, General.cardSize, Design.narrow)
     Column(Modifier.padding(start = RowPadX, end = RowPadX, top = dpx(12)), verticalArrangement = Arrangement.spacedBy(dpx(16))) {
         list.chunked(perRow).forEachIndexed { r, row ->
             Row(horizontalArrangement = Arrangement.spacedBy(dpx(16))) {

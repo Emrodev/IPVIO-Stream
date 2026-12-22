@@ -102,11 +102,6 @@ object BillboardLogic {
     fun heroHeightDp(screenDp: Int, classic: Boolean, default: Int): Int =
         if (classic) default else (screenDp - LIVE_ROW_DP).coerceIn(default, MAX_HERO_DP)
 
-    /** Poster cards per row in the new home screen (maintainer, 1 Dec 2026: about 8 per screen); 0 = the size setting decides. */
-    const val POSTERS_PER_ROW = 8
-
-    fun posterPerRow(cardSize: Int, classic: Boolean): Int = if (classic || cardSize <= 0) 0 else POSTERS_PER_ROW
-
     /** Where the top edge of the selected row sits (share of the screen height): the cinema view keeps the rows low, with a gap below. */
     fun rowPivot(classic: Boolean): Float = if (classic) 0.5f else CINEMA_PIVOT
     const val CINEMA_PIVOT = 0.66f

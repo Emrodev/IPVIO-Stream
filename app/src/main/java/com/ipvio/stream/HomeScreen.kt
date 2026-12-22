@@ -1029,10 +1029,8 @@ fun HomeScreen(
         if (DemoMode.active) Box(Modifier.fillMaxSize().padding(top = dpx(22)), contentAlignment = Alignment.TopCenter) { Badge("DEMO", fg = Accent2) }
         BoxWithConstraints(Modifier.fillMaxSize().sidebarPad()) {
             // Card widths and height of the big picture from the available space (as in the design: everything at a glance)
-            // T-107: the new home shows 8 poster cards per row (the "Large" size showed 6); "Small" keeps its 10
-            val grid = remember(maxWidth, Design.k, Design.narrow, General.cardSize, General.homeClassic) {
-                cardGrid(maxWidth - RowPadX * 2, perRow = BillboardLogic.posterPerRow(General.cardSize, General.homeClassic))
-            }
+            // T-400: the card size alone decides the cards per row (Normal, the default, keeps 8 posters; T-107 forced 8 for Large too)
+            val grid = remember(maxWidth, Design.k, Design.narrow, General.cardSize) { cardGrid(maxWidth - RowPadX * 2) }
             // Design: big picture 420 px high (start), 345 px (movies/series)
             // T-107: in the new home screen the big picture fills the screen down to the Live TV row (reference picture)
             val heroH = if (tab == 0) {
@@ -1564,11 +1562,8 @@ private fun Hero(
                 // Polish: 48 dp minimum touch height on the other screens (was 46 dp)
                 val h = if (home) 52 else 48
                 HeroButton("Jetzt ansehen", AIcon.Play, true, Modifier.focusRequester(ContentFocus.req), h) { onPlay(item) }
-                if (home) HeroButton("Mehr Infos", AIcon.Info, false, Modifier.focusRequester(HeroFocus.second), h = h) { onOpen(item) }
-                else {
-                    val inList = Library.isWatch(item.id)
-                    HeroButton(if (inList) "In Meiner Liste" else "Zur Liste", if (inList) AIcon.Check else AIcon.Plus, false, Modifier.focusRequester(HeroFocus.second), h = h, toggle = true, on = inList) { Library.toggleWatch(ctx, item.id) }
-                }
+                // Start page, Movies and Series: the same second button ("My list" is on the detail page)
+                HeroButton("Mehr Infos", AIcon.Info, false, Modifier.focusRequester(HeroFocus.second), h = h) { onOpen(item) }
             }
         }
         if (featured.size > 1) Row(
