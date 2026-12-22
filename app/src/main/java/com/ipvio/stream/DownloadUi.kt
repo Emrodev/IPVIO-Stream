@@ -258,7 +258,7 @@ fun DownloadsSettings(ctx: Context) {
     var moving by remember { mutableStateOf(false) }
     var moveMsg by remember { mutableStateOf<String?>(null) }
     SelectRow("Speicherort der Downloads", labels[chosen], labels, chosen) { i -> chosen = i; moveMsg = null }
-    if (chosen != current) {
+    if (chosen != current) SettingBox {
         Text("Die Downloads werden an den neuen Ort verschoben. Danach startet die App neu.", color = Muted, fontSize = 15.sp)
         ConfirmPill(if (moving) "Verschiebe …" else "Verschieben und neu starten", danger = false) {
             if (!moving) {
@@ -273,11 +273,11 @@ fun DownloadsSettings(ctx: Context) {
     }
     moveMsg?.let { Text(it, color = DS.Error, fontSize = 15.sp) }
     SelectRow("Automatisch löschen", if (autoIdx == 0) "Aus" else Lang.tr("{0} Tage").replace("{0}", dayChoices[autoIdx].toString()),
-        listOf("Aus", "14 Tage", "30 Tage", "90 Tage"), autoIdx, active = autoIdx > 0) { i ->
+        listOf("Aus", "14 Tage", "30 Tage", "90 Tage"), autoIdx, active = autoIdx > 0,
+        help = listOf("Nicht genutzte Downloads werden nach der gewählten Zeit gelöscht. Als genutzt gilt der Tag, an dem du den Download zuletzt abgespielt hast.")) { i ->
         autoIdx = i
         DownloadStore.setAutoDeleteDays(ctx, dayChoices[i])
     }
-    Text("Nicht genutzte Downloads werden nach der gewählten Zeit gelöscht. Als genutzt gilt der Tag, an dem du den Download zuletzt abgespielt hast.", color = Muted, fontSize = 15.sp)
     ToggleRow("Nur im WLAN laden", "Downloads warten, wenn kein ungemessenes Netz (WLAN oder Ethernet) da ist.", wifi) {
         wifi = it
         DownloadStore.setWifiOnly(ctx, it)

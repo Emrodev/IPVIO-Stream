@@ -25,12 +25,11 @@ internal fun DnsSection(ctx: Context) {
     var result by remember { mutableStateOf<String?>(null) }
 
     SectionTitle("DNS-Server")
-    Hint("Der DNS-Server löst die Adressen der Anbieter und Dienste auf, mit denen die App spricht. Hilft, wenn ein Anbieter beim Provider gesperrt ist, und für mehr Privatsphäre. Antwortet der Server nicht, nutzt die App den DNS des Geräts. Gilt nicht für den Videostream selbst und nicht für ein VPN.")
-    SelectRow("DNS-Server", if (custom) presets[4] else presets[presetIdx], presets, if (custom) 4 else presetIdx, active = AppDns.servers.isNotEmpty()) {
+    SelectRow("DNS-Server", if (custom) presets[4] else presets[presetIdx], presets, if (custom) 4 else presetIdx, active = AppDns.servers.isNotEmpty(), help = listOf("Der DNS-Server löst die Adressen der Anbieter und Dienste auf, mit denen die App spricht. Hilft, wenn ein Anbieter beim Provider gesperrt ist, und für mehr Privatsphäre. Antwortet der Server nicht, nutzt die App den DNS des Geräts. Gilt nicht für den Videostream selbst und nicht für ein VPN.")) {
         if (it == 4) { custom = true; text = AppDns.text() }
         else { custom = false; AppDns.set(ctx, values[it]); current = AppDns.text(); result = null }
     }
-    if (custom) {
+    if (custom) SettingBox {
         Field(text, { text = it }, "IP-Adresse oder https://…/dns-query (bis zu 3, mit Leerzeichen getrennt)")
         if (text.isNotBlank() && DnsLogic.parseServers(text).isEmpty()) Hint("Ungültig: eine IP-Adresse wie 1.1.1.1 oder eine https-Adresse eingeben.")
         PillButton("DNS speichern", light = true) {

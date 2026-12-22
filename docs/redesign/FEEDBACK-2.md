@@ -20,6 +20,7 @@ Es gelten die Grundregeln und der „Ablauf je Aufgabe" aus `FEEDBACK-1.md`. Wo 
 | G5 | Filter, Kinoansicht, Film- und Seriendetail | T-474 | B-590 bis B-594 |
 | G6 | Einstellungen | T-475 | B-595 bis B-599 |
 | G7 | Seitenleiste, Suche, Playlist mit dem Handy | T-476 | B-600 bis B-604 |
+| G8 | Einstellungssuche in allen Sprachen | T-477 | B-605 bis B-609 |
 
 ## G1 Discover: kaputte Anzeige und Absturz
 - [x] Nach dem Abspielen des Trailers und dann Zurück liegen mehrere Seiten übereinander (Ergebnisse, Fragen 3 und 4 gleichzeitig). Passiert nur nach dem Trailer. (T-470: Ursache im Bildwerkzeug nachgestellt und behoben, nicht am Gerät.)
@@ -40,16 +41,20 @@ Es gelten die Grundregeln und der „Ablauf je Aufgabe" aus `FEEDBACK-1.md`. Wo 
 - [x] Im Reiter Sender nach einem Spiel suchen können und dessen Sender bekommen.
 
 ## G5 Filter, Kinoansicht, Detailseiten
-- [ ] Filter Bewertung: kein eigenes Fenster, wieder die Auswahlliste wie vor F4. Das Jahresfenster bleibt.
-- [ ] Kinoansicht: Mit Hoch kommt man nicht zu den Filtern, der Cursor springt immer auf die Schnelleinstellungen. Den Knopf der Schnelleinstellungen in dieselbe Zeile wie die Filter setzen.
-- [ ] Film- und Seriendetail: Die schwarzen Knöpfe sind die wichtigsten und stehen zusammen, direkt nach Abspielen.
-- [ ] Serie: Die markierte Folge wird ohne Animation sofort groß.
+- [x] Filter Bewertung: kein eigenes Fenster, wieder die Auswahlliste wie vor F4. Das Jahresfenster bleibt.
+- [x] Kinoansicht: Mit Hoch kommt man nicht zu den Filtern, der Cursor springt immer auf die Schnelleinstellungen. Den Knopf der Schnelleinstellungen in dieselbe Zeile wie die Filter setzen.
+- [x] Film- und Seriendetail: Die schwarzen Knöpfe sind die wichtigsten und stehen zusammen, direkt nach Abspielen.
+- [x] Serie: Die markierte Folge wird ohne Animation sofort groß.
+
+(G5: T-474, im Bild und mit Tasten im Bildwerkzeug geprüft, nicht am Gerät. Ob es auf dem Gerät ruhig wirkt, kann nur der Gerätetest zeigen.)
 
 ## G6 Einstellungen
-- [ ] API-Schlüssel: Man sieht nicht sicher, welcher Text zu welchem Feld gehört. Klar trennen, etwa mit Linien.
-- [ ] Allgemein und alle anderen Unterseiten: Erklärtext gehört in den Behälter der Einstellung, nicht darunter ins Leere.
-- [ ] Übersicht: Die Kacheln der untersten Reihe sind kleiner als die anderen. Alle gleich groß. Für „Alles zurücksetzen", „Spenden" und „Über" eine passende Stelle finden.
-- [ ] Suche in den Einstellungen: Mit Zurück oder einer X-Taste kommt man wieder zur normalen Übersicht, ohne den Text zu löschen oder die Seite zu wechseln.
+- [x] API-Schlüssel: Man sieht nicht sicher, welcher Text zu welchem Feld gehört. Klar trennen, etwa mit Linien.
+- [x] Allgemein und alle anderen Unterseiten: Erklärtext gehört in den Behälter der Einstellung, nicht darunter ins Leere.
+- [x] Übersicht: Die Kacheln der untersten Reihe sind kleiner als die anderen. Alle gleich groß. Für „Alles zurücksetzen", „Spenden" und „Über" eine passende Stelle finden.
+- [x] Suche in den Einstellungen: Mit Zurück oder einer X-Taste kommt man wieder zur normalen Übersicht, ohne den Text zu löschen oder die Seite zu wechseln.
+
+(G6: gebaut und im Bild geprüft, nicht am Gerät. T-475.)
 
 ## G7 Seitenleiste, Suche, Playlist mit dem Handy
 - [x] Seitenleiste: Die Einträge sind nach oben gerutscht. Senkrecht zentrieren.
@@ -60,6 +65,9 @@ Es gelten die Grundregeln und der „Ablauf je Aufgabe" aus `FEEDBACK-1.md`. Wo 
 - [x] „Playlist mit dem Handy bearbeiten" zeigt keinen QR-Code.
 
 (G7: gebaut und im Bild geprüft, nicht am Gerät. T-476.)
+
+## G8 Einstellungssuche in allen Sprachen
+- [ ] Die Suche in den Einstellungen vergleicht nur deutsche Namen und Stichwörter. Sie soll in jeder Sprache der App finden, was auf dem Bildschirm steht (auf Englisch zum Beispiel „Card size"). Vom Nutzer nach dem Fund in G6 freigegeben.
 
 ## Kein Fehler der App
 - Google Drive fehlt in der Sicherung nur in der Testversion der Cloud: Dort gibt es keine Google-Zugangsdaten (`secrets.properties`). Im Bau des Nutzers ist der Reiter da.
