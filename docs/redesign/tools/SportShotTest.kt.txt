@@ -137,3 +137,20 @@ class SportMenuTest : SportShotBase() {
     private val F12 = android.view.KeyEvent.KEYCODE_F12
     @Test fun shot() = app(MenuLogic.SPORT, false, "menu0" to listOf(F12, F12), "menu1" to listOf(R, D, D, D, MENU, F12, F12), items = channels) { seedSport(it); HubMemory.area = SportHubLogic.Area.SCHEDULE }
 }
+
+/** Channels of a game (from its page) and the settings page of the hub. */
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "en-w960dp-h540dp-land-television-xhdpi")
+class SportWatchTest : SportShotBase() {
+    private val F12 = android.view.KeyEvent.KEYCODE_F12
+    @Test fun shot() = app(MenuLogic.SPORT, false, "wat0" to listOf(F12, F12), "wat1" to listOf(R, D, D, OK, F12, F12, F12, F12), "wat2" to listOf(R, OK, F12, F12, F12, F12, F12), items = channels) { seedSport(it) }
+}
+
+/** Yesterday, with archive hits put in by hand. */
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "en-w960dp-h540dp-land-television-xhdpi")
+class SportPastTest : SportShotBase() {
+    private val F12 = android.view.KeyEvent.KEYCODE_F12
+    @Test fun shot() = app(MenuLogic.SPORT, false, "past0" to listOf(F12, F12), "past1" to listOf(R, D, F12, F12), items = channels) {
+        seedSport(it); HubMemory.area = SportHubLogic.Area.SCHEDULE; HubMemory.day = -1
+        SportArchiveMemory.add(mapOf("Nordliga|y1" to listOf(SportArchiveLogic.Hit(channels[0], EpgEntry("x", "", 0, 1), 0L))))
+    }
+}

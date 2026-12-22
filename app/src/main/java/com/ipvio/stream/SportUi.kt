@@ -474,7 +474,7 @@ internal fun HubAddTile(height: Dp, modifier: Modifier = Modifier, text: String 
 internal fun LazyListScope.hubStandingsItems(grp: SportStandings.Group, groupCount: Int, onTeam: ((SportData.Team) -> Unit)?, mark: String? = null, wide: Boolean = false) {
     if (SportFilterLogic.showGroupName(groupCount, grp.name)) item(key = "n" + grp.name) { HubGroupTitle(grp.name) }
     item(key = "h" + grp.name + grp.cols.size) { HubStandingsHead(grp, wide) }
-    items(grp.rows.size, key = { i -> "t" + grp.name + i }) { i -> grp.rows[i].let { HubStandingsRow(it, i, grp.cols.size, !mark.isNullOrBlank() && it.team.id == mark, onTeam, wide) } }
+    items(grp.rows.size) { i -> grp.rows[i].let { HubStandingsRow(it, i, grp.cols.size, !mark.isNullOrBlank() && it.team.id == mark, onTeam, wide) } }
 }
 
 /** Names of the columns. */
@@ -585,7 +585,7 @@ internal fun HubHero(g: SportData.Game, line: ChanLine, modifier: Modifier, onMa
             (if (g.solo) listOf(g.title) else listOf(g.home.name, g.away.name)).forEach {
                 Text(raw = true, text = it, color = Tok.TextHi, fontSize = 23.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            HubChannelLine(line, size = 16.sp)
+            if (g.state != 2) HubChannelLine(line, size = 16.sp)
             Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 if (main != SportStateLogic.Main.NONE) HubMainButton(main, onClick = onMain)
                 // On touch the whole card opens the game
