@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Live TV after the second device test
+
+- **More coming shows** (T-472, B-580): on Live TV the shows after the running one stand one below the other beside the channel list, with the start time and the first one marked "Next". As many as fit completely are shown. Not tested on a device.
+- **Less work while scrolling** (T-472, B-581): the rows of the channel list are no longer rebuilt on every frame of the focus colour fade, and the TV guide formats its times once per show. How much smoother this feels has not been measured on a device.
+
 ### Feedback after the first device test
 
 - **Input fields visible on "OLED black"** (T-460, B-560): search, API keys, XMLTV and every other input field, and the search keys that open one, now have a fine line at rest. Before, they were black on black, also in the style "Weak device".

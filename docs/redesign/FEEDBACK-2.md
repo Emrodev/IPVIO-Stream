@@ -30,8 +30,8 @@ Es gelten die Grundregeln und der „Ablauf je Aufgabe" aus `FEEDBACK-1.md`. Wo 
 - [ ] Knöpfe viel zu groß: etwa 30 bis 40 % kleiner.
 
 ## G3 Live TV und TV-Guide
-- [ ] Rechts unter der Vorschau stehen die beiden Karten der nächsten Sendungen nebeneinander. Neu: untereinander, über die ganze Breite, dadurch mehr kommende Sendungen.
-- [ ] Scrollen in Live TV und TV-Guide ist nicht ganz flüssig. Unnötige Arbeit beim Scrollen suchen und beheben.
+- [x] Rechts unter der Vorschau stehen die beiden Karten der nächsten Sendungen nebeneinander. Neu: untereinander, über die ganze Breite, dadurch mehr kommende Sendungen. (Gebaut und im Bild geprüft, nicht am Gerät. T-472.)
+- [x] Scrollen in Live TV und TV-Guide ist nicht ganz flüssig. Unnötige Arbeit beim Scrollen suchen und beheben. (Gesucht und gezählt: in der Senderliste behoben, im Guide nur Kleinigkeit. **Ob es sich flüssiger anfühlt, ist nicht gemessen.** T-472.)
 
 ## G4 Sports Hub, Reiter Sender
 - [ ] Dasselbe Spiel steht unter den kommenden Sendungen siebenmal, einmal je Sender. Neu: jedes Spiel einmal mit Anzahl der Sender, OK zeigt die Sender zur Auswahl.

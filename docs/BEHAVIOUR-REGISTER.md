@@ -4472,3 +4472,18 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `SportHubPrefs.preview(hub)` in `app/src/main/java/com/ipvio/stream/StudioValues.kt`
 - Test steps (**not device tested**, Fire TV): 1. Open "Density", move over the three values, Back: the hub is as before. 2. The same with OK: the value stays, "Undo" takes it back.
 - Status: pictures; not device tested. JVM `SportHubPreviewTest`.
+
+### B-580 Live TV: the coming shows stand one below the other (T-472)
+
+- Expected: below the running show of the panel on the right, the coming shows are flat rows over the whole width of the panel: start time at the left, title beside it on one line, the first one marked "Danach" (translated). As many rows as fit completely are shown, never a cut one; the number follows the screen, the font size and the length of the description. The first show of another day than the one above it (for the first row: than today) has the day written above it. All times use the chosen clock format and time zone. Only data that is already loaded is used (at most the seven shows after the running one), so moving through the channel list asks the network for nothing more. Nothing in the panel can be focused. Without coming shows there are no rows; without any guide data the panel says so, as before. The channel search shows no rows, as before.
+- Marker: `private fun UpcomingList(epg: List<EpgEntry>, nowE: EpgEntry?, modifier: Modifier)` in `app/src/main/java/com/ipvio/stream/LiveNow.kt`
+- Marker: `val count = UpcomingLogic.fit(` in `app/src/main/java/com/ipvio/stream/LiveNow.kt`
+- Test steps (**not device tested**, Fire TV): 1. Live TV > "All channels": rows below the running show, the first marked, none cut at the bottom. 2. A channel with a long show title, one with little or no guide data. 3. In the evening: the day is written above the first show after midnight. 4. 12-hour clock and the largest font size: times stay in one line, titles stay aligned. 5. Left and Right behave as before; the rows never get the focus. 6. Phone in landscape.
+- Status: pictures; not device tested. JVM `UpcomingLogicTest`.
+
+### B-581 Live TV and TV guide: a step of the cursor composes only what changed (T-472)
+
+- Expected: moving Up and Down in the channel list looks and behaves as before (fade of the focus colour, held key, wrap at the ends, remembered channel, hold OK). The colour fade of a channel row is only drawn; the content of the row is not composed again on each frame of it.
+- Marker: `.drawBehind { drawRect(fill.value) }` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Test steps (**not device tested**, Fire TV stick, release build): 1. Press Down slowly and then hold it in a long channel list, compare with the build before. 2. The focused row fades to the focus colour in all three focus looks. 3. The same in the TV guide.
+- Status: counted with `docs/redesign/tools/ScrollCountTest.kt.txt`; smoothness not measured, not device tested.

@@ -18,6 +18,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -866,13 +867,14 @@ private fun ChannelLine(item: Item, modifier: Modifier, inList: ChList?, onNewLi
     val nowE = Epg.current(epg)
     val sc by androidx.compose.animation.core.animateFloatAsState(if (f) focusScale(1.03f) else 1f, focusTween(), label = "chl")
     val kd = ChannelRowLogic.dims(General.channelRowSize)
-    val fill by animateColorAsState(keySurface(f), focusTween(), label = "chlKey")
+    // T-472: read while drawing only; read in composition it composed the whole content of two rows again on every frame of the fade
+    val fill = animateColorAsState(keySurface(f), focusTween(), label = "chlKey")
     FocusInkScope(f) {
         Row(
             modifier.fillMaxWidth().height(kd.height.dp)   // fixed height: rows do not grow when guide data arrives, so the list never measures again while it scrolls
                 .focusZoom(pivotX = 0f) { sc }
                 .keyClip(shape) { f }
-                .background(fill)
+                .drawBehind { drawRect(fill.value) }
                 .edgeProgress(nowE?.let { channelProgress(it) }, f)
                 .focusOutline(f, shape)
                 .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
@@ -917,6 +919,9 @@ internal fun ChannelRowLines(
 ) {
     val nextE = if (nowE != null && d.nextLine) epg.firstOrNull { it.start >= nowE.end } else null
     val three = nowE != null && d.nextLine
+    // T-472: formatting a clock time is not repeated each time the row gains or loses the focus
+    val time = remember(nowE, General.timeFmt, General.sys24, General.tzId) { nowE?.let { ChannelRowLogic.time(hhmm(it.start), hhmm(it.end)) }.orEmpty() }
+    val next = remember(nextE, General.timeFmt, General.sys24, General.tzId) { nextE?.let { "${hhmm(it.start)}  ${it.title}" }.orEmpty() }
     Column(modifier) {
         Text(raw = true, text = item.title, color = titleInk, fontSize = d.title.sp, fontWeight = weight, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -924,12 +929,12 @@ internal fun ChannelRowLines(
                 raw = true, text = nowE?.title ?: item.group, color = if (nowE != null) titleInk else soft, fontSize = d.epg.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
             )
-            if (nowE != null) Text(raw = true, text = ChannelRowLogic.time(hhmm(nowE.start), hhmm(nowE.end)), color = soft, fontSize = 12.sp, style = TNUM, maxLines = 1)
+            if (nowE != null) Text(raw = true, text = time, color = soft, fontSize = 12.sp, style = TNUM, maxLines = 1)
             if (!three) marks()
         }
         if (three) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                raw = true, text = nextE?.let { "${hhmm(it.start)}  ${it.title}" }.orEmpty(), color = soft, fontSize = 12.sp,
+                raw = true, text = next, color = soft, fontSize = 12.sp,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
             )
             marks()

@@ -37,7 +37,9 @@ import java.util.concurrent.TimeUnit
 /** Windows and parts of a page, one after the other in the same activity: name, keys, content. Without the rest of the app, so it is quick. */
 abstract class PartShotBase {
     protected class Part(val name: String, val keys: List<Int> = emptyList(), val content: @Composable () -> Unit)
-    private val watchdog = kotlin.concurrent.thread(isDaemon = true) { Thread.sleep(100_000); System.err.println("SHOT gave up: the page never comes to rest"); Runtime.getRuntime().halt(3) }
+    /** More time for a run with many steps, on top of the 100 s. */
+    @Volatile protected var moreMs = 0L
+    private val watchdog = kotlin.concurrent.thread(isDaemon = true) { Thread.sleep(100_000); if (moreMs > 0) Thread.sleep(moreMs); System.err.println("SHOT gave up: the page never comes to rest"); Runtime.getRuntime().halt(3) }
     protected val R = KeyEvent.KEYCODE_DPAD_RIGHT; protected val D = KeyEvent.KEYCODE_DPAD_DOWN; protected val L = KeyEvent.KEYCODE_DPAD_LEFT; protected val OK = KeyEvent.KEYCODE_DPAD_CENTER
     protected val shows = listOf("Nebel über Halvern", "Küche ohne Strom", "Lage am Abend", "Wer zuletzt kocht", "Suppe um Mitternacht", "Kurz notiert")
     protected val live = (0..13).map { Item("p$it", Kind.LIVE, listOf("Halvern TV", "Kanal Nord", "Deich Eins", "Insel Plus", "Hafen Info", "Moor Kino")[it % 6] + if (it < 6) "" else " $it", null, "", null, if (it % 2 == 0) "Allgemein" else "Regional") }
@@ -56,6 +58,8 @@ abstract class PartShotBase {
     /** Sets a private `by mutableStateOf` property of an object. */
     @Suppress("UNCHECKED_CAST")
     protected fun set(o: Any, name: String, v: Any?) { (o.javaClass.getDeclaredField(name + "\$delegate").apply { isAccessible = true }.get(o) as androidx.compose.runtime.MutableState<Any?>).value = v }
+    /** Called before the n-th key of a part (ScrollCountTest starts counting with it). */
+    protected var beforeKey: (Int) -> Unit = {}
     private fun pump(n: Int) = repeat(n) { Thread.sleep(20); ShadowLooper.idleMainLooper(100, TimeUnit.MILLISECONDS) }
 
     @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -84,7 +88,8 @@ abstract class PartShotBase {
             at = i; pump(8)
             views(a.window.decorView).firstOrNull { it.javaClass.simpleName == "AndroidComposeView" }?.takeIf { !it.hasFocus() }?.requestFocus()
             pump(16)
-            for (k in p.keys) {
+            for ((n, k) in p.keys.withIndex()) {
+                beforeKey(n)
                 val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog()?.takeIf { it.isShowing }
                 for (e in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) KeyEvent(e, k).let { if (dialog != null) dialog.dispatchKeyEvent(it) else a.dispatchKeyEvent(it) }
                 pump(5)

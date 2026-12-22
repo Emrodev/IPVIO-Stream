@@ -652,6 +652,8 @@ private fun GuideRow(
                     val isNow = nowSec >= e.start && nowSec < e.end
                     val past = e.end <= nowSec
                     var bf by remember { mutableStateOf(false) }
+                    // T-472: not formatted again each time the field gains or loses the focus
+                    val times = remember(e, General.timeFmt, General.sys24, General.tzId) { hhmm(e.start) + " – " + hhmm(e.end) }
                     val reminded = Reminders.isSet(ch.id, e.start)
                     val inArchive = past && CatchupLogic.canPlay(cu, e.start, e.end, nowSec)
                     val dw = if (bf) maxOf(w, 200f) else w
@@ -730,7 +732,7 @@ private fun GuideRow(
                                     fontSize = DS.TextSmall, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, raw = true
                                 )
                                 Text(
-                                    raw = true, text = hhmm(e.start) + " – " + hhmm(e.end), color = if (bf) Color.White else if (past && !inArchive) ink.pastText else Tok.TextMid,
+                                    raw = true, text = times, color = if (bf) Color.White else if (past && !inArchive) ink.pastText else Tok.TextMid,
                                     fontSize = 13.sp, lineHeight = 16.sp, style = TNUM, maxLines = 1
                                 )
                             }
