@@ -14,6 +14,15 @@ Anleitung, Werkzeuge, Grenzen und Ablauf: `NIGHT-RUN.md`. **Wo diese Datei etwas
 - Neue Einstellungen kommen in Backup, Zurücksetzen und Einstellungssuche. Wer nichts gewählt hat, bekommt den neuen Standard.
 - Handy und Tablet ziehen mit, soweit es dort passt. Schwache Geräte bleiben schlicht.
 
+## Entscheidungen des Nutzers (22.12.2026)
+
+- Live-Player: Knöpfe **links** (F13). Filmplayer: zentriert (F12).
+- Sports Hub: alle acht Reiter wie im DEV-Stand, jeder ausblendbar (F7, F8).
+- Score-Overlay im Live-Player ab Werk ausgeblendet, in den Einstellungen einschaltbar (F13).
+- Untertitel bei Live TV nur zeigen, wenn der Sender welche hat (F13).
+- Die schlichte Fassung geht auf schwachen Geräten weiter von selbst an, zusätzlich zum neuen Stil (F11).
+- **Modell: Alle Sessions laufen mit Sonnet, Aufwand mittel. Nie Opus.** Die Haupt-Session verteilt und prüft nur.
+
 ## Aufgaben
 
 ### F1 Fokusfarbe und Ladeanzeige (ganze App)
