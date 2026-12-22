@@ -51,7 +51,7 @@ functions per press of Down, half a second apart, list scrolling. Held keys and 
 
 Before: the state after F14, measured before any change.
 
-| TV guide (3 steps) | before | after |
+| TV guide (3 steps, 14 channels; fewer than in the list, the picture tool is too slow for more) | before | after |
 |---|---|---|
 | All functions of the app per step | 100 | 103 (same; the difference comes from the clock of the run) |
 | `GuideRow` (two concerned rows and the one coming into view) | 3 | 3 |
