@@ -1,3 +1,9 @@
+## UPDATE 2026-12-22 - T-276 plan version 2: collections and hubs (branch claude/t276-hubs-plan)
+
+- Plan only, **no code change**: `docs/tasks/T-276-smart-categories-PLAN.md` (issue #466). New: collections ("Slasher", "Mind-bending"), hubs Anime, Kids and Horror, keywords by reverse lookup instead of one request per title.
+- Open: decisions D11 to D15; several TMDB keyword ids are unverified; T-276c waits for PR #468.
+- Next: approval, then T-276a.
+
 ## UPDATE 2026-12-21 (21) - T-379f Match frame rate "Always" (branch claude/t377f-frame-rate-always, from claude/t377g-report-fixes)
 
 - Done in code, **not compiled, not device tested**: new `FrameRateModeLogic.kt` (pure: mode, display mode pick, rate choice) and `DisplayRate.kt` (Android 12+ surface call with the always strategy, Android 6 to 11 preferred display mode, restore); `FrameRateProbe` uses them in Always (declared rate at the first frame, probe result), `PlaybackPrefs.fpsAlways` (new key `fps_always`), the setting is a three value choice in Settings > Player, Media3's strategy stays off in Always (`PlayerBuild`, `PlayerHandover`), kept-player signature, reset, `DisplayRate.restore` when the player screen closes; 3 rows in `DictT379.kt`.
