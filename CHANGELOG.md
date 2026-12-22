@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Feedback after the second device test
+
+- **Menu entries in the middle again** (T-476, B-600): the entries of the sidebar stand in the middle of the screen, the phone search stays at the bottom; with the menu at the top they are centred too. Not tested on a device.
+- **"Downloads" is in the menu** (T-476, B-601): also before the first download. If you hid it yourself, it stays hidden; resetting the menu shows it.
+- **Search: the X keeps the cursor** (T-476, B-602): after clearing, the X stays in its place, dimmed, instead of the cursor jumping to the menu. "Clear history" keeps the cursor in the search too.
+- **Edit playlists on the phone shows a QR code** (T-476, B-603), next to the address and the code. Not tested on a device.
+
 ### Feedback after the first device test
 
 - **Input fields visible on "OLED black"** (T-460, B-560): search, API keys, XMLTV and every other input field, and the search keys that open one, now have a fine line at rest. Before, they were black on black, also in the style "Weak device".

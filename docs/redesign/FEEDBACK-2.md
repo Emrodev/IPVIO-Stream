@@ -50,10 +50,12 @@ Es gelten die Grundregeln und der „Ablauf je Aufgabe" aus `FEEDBACK-1.md`. Wo 
 - [ ] Suche in den Einstellungen: Mit Zurück oder einer X-Taste kommt man wieder zur normalen Übersicht, ohne den Text zu löschen oder die Seite zu wechseln.
 
 ## G7 Seitenleiste, Suche, Playlist mit dem Handy
-- [ ] Seitenleiste: Die Einträge sind nach oben gerutscht. Senkrecht zentrieren.
-- [ ] Downloads im Menü ab Werk an.
-- [ ] Suche: Nach X (Text löschen) springt der Cursor in die Seitenleiste. Er soll auf X stehen bleiben.
-- [ ] „Playlist mit dem Handy bearbeiten" zeigt keinen QR-Code.
+- [x] Seitenleiste: Die Einträge sind nach oben gerutscht. Senkrecht zentrieren.
+- [x] Downloads im Menü ab Werk an.
+- [x] Suche: Nach X (Text löschen) springt der Cursor in die Seitenleiste. Er soll auf X stehen bleiben.
+- [x] „Playlist mit dem Handy bearbeiten" zeigt keinen QR-Code.
+
+(G7: gebaut und im Bild geprüft, nicht am Gerät. T-476.)
 
 ## Kein Fehler der App
 - Google Drive fehlt in der Sicherung nur in der Testversion der Cloud: Dort gibt es keine Google-Zugangsdaten (`secrets.properties`). Im Bau des Nutzers ist der Reiter da.

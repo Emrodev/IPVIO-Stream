@@ -114,6 +114,7 @@ Parts of the key look (all in `KeyLook.kt` unless named). A new page gets it by 
 | Tabs in the header, "Show all" | each a solid key of its own; "Show all" small and calm | `Modifier.solidKey` |
 | Clock | plain text without a container, with a shade behind the letters (`DS.TextShade`) | `ClockPill` |
 | Menu (sidebar) | no logo; on TV only as wide as the icon and its focus fill | `TouchLayoutLogic.RAIL_TV`, `SidebarWidthLogic` |
+| Menu entries | the group sits in the middle of the screen (top bar: centred), phone search at the bottom | `SidebarFitLogic.topSpace` |
 | Reload of a list | a 3 dp line at the top of every page; a share only when the size is known | `ReloadLine` |
 | Categories | plain text; chosen = accent and bold | `keyCategoryInk` |
 | Progress of a running show | 5 dp bar with a track; on the focus dark (white look) or white (accent look) | `KeyProgress` |

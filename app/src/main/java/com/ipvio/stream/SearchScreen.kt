@@ -23,6 +23,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -403,7 +405,7 @@ fun SearchScreen(
                             Modifier.fillMaxWidth(),
                             inner = Modifier.focusRequester(ContentFocus.req).onFocusChanged { fieldFocused = it.isFocused || it.hasFocus },
                             onDone = { SearchState.query.trim().takeIf { it.length >= 2 }?.let { AppSettings.addSearch(ctx, it) } },
-                            height = fieldH
+                            height = fieldH, trailing = {}   // T-476: keeps the text clear of the X
                         )
                     } else {
                         // Tappable: OK or a tap opens the device keyboard for typing (the app keyboard below stays available).
@@ -412,13 +414,20 @@ fun SearchScreen(
                             SearchState.query, { SearchState.query = it.take(60) }, "Filme, Serien oder Sender suchen…",
                             Modifier.fillMaxWidth(),
                             onDone = { SearchState.query.trim().takeIf { it.length >= 2 }?.let { AppSettings.addSearch(ctx, it) } },
-                            height = fieldH
+                            height = fieldH, trailing = {}
                         )
                     }
-                    // Clear button (X) at the right end of the field
-                    if (SearchState.query.isNotEmpty()) InputKey(
-                        "", Modifier.align(Alignment.CenterEnd).padding(end = if (touch) 0.dp else sk(14)).width(touchHeight(sk(48))), if (touch) fieldH else sk(48), skf(20),
-                        special = true, icon = AIcon.Close, spoken = "Alles löschen"
+                    // Clear button (X) at the right end of the field. T-476: it keeps its place when the text is gone, dimmed,
+                    // so the cursor stays on it (before: it vanished with the text and the cursor jumped to the sidebar).
+                    // Without text it is no stop for the cursor unless the cursor is already there.
+                    var onClearKey by remember { mutableStateOf(false) }
+                    val hasText = SearchState.query.isNotEmpty()
+                    InputKey(
+                        "", Modifier.align(Alignment.CenterEnd).padding(end = if (touch) 0.dp else sk(14)).width(touchHeight(sk(48)))
+                            .alpha(if (hasText || onClearKey) 1f else 0.4f)
+                            .focusProperties { canFocus = SearchClearLogic.focusable(hasText, onClearKey) },
+                        if (touch) fieldH else sk(48), skf(20),
+                        special = true, icon = AIcon.Close, spoken = "Alles löschen", onFocus = { onClearKey = it }
                     ) { SearchState.query = "" }
                 }
                 Spacer(Modifier.height(sk(12)))
@@ -473,7 +482,10 @@ fun SearchScreen(
                         var showAllHistory by remember { mutableStateOf(false) }
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text(Lang.tr("Letzte Suchen"), color = Muted, fontSize = skf(20), fontWeight = FontWeight.Bold, raw = true, modifier = Modifier.weight(1f))
-                            if (allRecent.isNotEmpty()) SearchLink("Verlauf löschen") { AppSettings.clearSearch(ctx) }
+                            if (allRecent.isNotEmpty()) SearchLink("Verlauf löschen") {
+                                // T-476: this link and the chips go away with the history; the cursor stays in the search screen
+                                AppSettings.clearSearch(ctx); runCatching { ContentFocus.req.requestFocus() }
+                            }
                         }
                         if (allRecent.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(sk(10)), verticalAlignment = Alignment.CenterVertically) {
                             recent.forEachIndexed { i, term ->

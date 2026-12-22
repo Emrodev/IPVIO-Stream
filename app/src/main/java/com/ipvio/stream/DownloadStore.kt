@@ -309,7 +309,7 @@ object DownloadStore {
         }, 500L)
     }
 
-    /** True when at least one download exists (the sidebar tab is shown only then). */
+    /** True when at least one download exists. The sidebar asks once after its first frame, which starts the engine. */
     fun hasAny(c: Context): Boolean {
         // T-095: called while the sidebar is composed. The engine is no longer started here (it changed the download state
         // and the log in the middle of a composition, and opened its database in the first frame): it starts right after
