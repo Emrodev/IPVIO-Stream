@@ -84,7 +84,7 @@ fun BoxScope.TracksPanel(
                 PColumnHeader("Audio")
                 if (audio.isEmpty()) {
                     Text(
-                        "Keine Auswahl verfügbar", color = Muted, fontSize = 15.sp,
+                        "Keine Auswahl verfügbar", color = PT.T2, fontSize = DS.TextBody,
                         modifier = Modifier.focusRequester(audioFocus).focusable().padding(16.dp)
                     )
                 } else {
@@ -129,7 +129,7 @@ fun BoxScope.TracksPanel(
                     if (subs.isEmpty()) {
                         item {
                             Text(
-                                "Dieser Stream enthält keine Untertitel.", color = Muted, fontSize = 14.sp,
+                                "Dieser Stream enthält keine Untertitel.", color = PT.T2, fontSize = DS.TextHint,
                                 modifier = Modifier.padding(16.dp)
                             )
                         }
@@ -249,6 +249,6 @@ fun SyncRows(valueMs: Int, fine: Int, coarse: Int, focus: FocusRequester, later:
         PPanelRow(Lang.tr(later) + " (+" + PlayerSync.label(coarse).drop(1) + ")", false, raw = true) { onSet(valueMs + coarse) }
         PPanelRow(Lang.tr(earlier) + " (−" + PlayerSync.label(coarse).drop(1) + ")", false, raw = true) { onSet(valueMs - coarse) }
         PPanelRow("Zurücksetzen", valueMs == 0) { onSet(0) }
-        Text(hint, color = Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 8.dp))
+        Text(hint, color = PT.T2, fontSize = DS.TextHint, modifier = Modifier.padding(top = 8.dp))
     }
 }

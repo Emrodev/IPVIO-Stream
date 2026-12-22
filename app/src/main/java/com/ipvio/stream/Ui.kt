@@ -6,7 +6,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -47,7 +46,6 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.runtime.State
 import androidx.compose.ui.draw.drawBehind
@@ -522,19 +520,6 @@ fun rememberLoopPhase(
             s
         }
         LoopAnimLogic.Mode.OFF -> remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
-    }
-}
-
-/** Plain loading circle (replaces the one from material3). Still with "Motion: off", in steps on a weak device (T-310). */
-@Composable
-fun Spinner(color: Color, modifier: Modifier = Modifier) {
-    val p = rememberLoopPhase(1100)
-    Canvas(modifier.graphicsLayer { rotationZ = p.value * 360f }) {
-        val w = size.minDimension * 0.09f
-        val tl = androidx.compose.ui.geometry.Offset(w / 2, w / 2)
-        val sz = androidx.compose.ui.geometry.Size(size.width - w, size.height - w)
-        drawArc(color.copy(alpha = 0.18f), 0f, 360f, false, tl, sz, style = Stroke(w))
-        drawArc(color, -90f, 100f, false, tl, sz, style = Stroke(w, cap = StrokeCap.Round))
     }
 }
 

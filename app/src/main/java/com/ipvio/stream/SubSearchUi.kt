@@ -54,7 +54,7 @@ fun BoxScope.SubSearchPanel(
         val what = if (q.tmdbId > 0) q.title.ifBlank { "TMDB " + q.tmdbId } else q.title
         Text(
             what + (if (q.isEpisode) " · S${q.season}E${q.episode}" else q.year?.let { " ($it)" } ?: ""),
-            color = PT.T2, fontSize = 15.sp, maxLines = 1, raw = true, modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)
+            color = PT.T2, fontSize = DS.TextHint, maxLines = 1, raw = true, modifier = Modifier.padding(start = 14.dp, bottom = 8.dp)
         )
         val r = result
         when {
