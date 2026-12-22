@@ -164,3 +164,30 @@ class AppSearchPhoneTest : AppShotBase() {
 class AppDownloadsTest : AppShotBase() {
     @Test fun shot() = app(MenuLogic.DOWNLOADS, false, "dl0" to listOf(R, KeyEvent.KEYCODE_F12))
 }
+
+/** Larger windows and the small pages. */
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w960dp-h540dp-land-television-xhdpi")
+class PartPagesTest : PartShotBase() {
+    private fun catchup() {
+        val f = Catchup::class.java.declaredFields.first { it.name.startsWith("map") }.apply { isAccessible = true }
+        val m = live.take(8).associate { it.id to CatchupInfo(1, 7) }
+        val v = f.get(Catchup)
+        @Suppress("UNCHECKED_CAST")
+        if (v is androidx.compose.runtime.MutableState<*>) (v as androidx.compose.runtime.MutableState<Any?>).value = m else f.set(Catchup, m)
+    }
+    @Test fun shot() {
+        seedGuide(); catchup()
+        @Suppress("UNCHECKED_CAST")
+        (CreditsRepo::class.java.getDeclaredField("persons").apply { isAccessible = true }.get(CreditsRepo) as MutableMap<String, PersonInfo>).let { m ->
+            for (l in listOf("de", "en")) m["1$l"] = PersonInfo(1, "Jella Osterkamp", "Jella Osterkamp wuchs am Deich auf und spielte zuerst Theater. ".repeat(8), null, "12.03.1984", "Halvern", "Acting", shows.mapIndexed { i, t -> Ref(i + 1, i % 2 == 0, t, null, "20${10 + i}", null) })
+        }
+        PlaylistStore.lists.add(PL("Halvern", "http://server.example.invalid/liste.m3u"))
+        parts(false,
+            Part("edit") { PlaylistEditDialog(androidx.compose.ui.platform.LocalContext.current, 0, androidx.compose.runtime.rememberCoroutineScope(), {}) {} },
+            Part("news") { set(WhatsNew, "show", true); set(WhatsNew, "name", "1.5.1"); WhatsNewHost() },
+            Part("archive", listOf(R)) { set(WhatsNew, "show", false); KeyLookScope { ArchivePage(live) { _, _, _ -> } }; androidx.compose.runtime.LaunchedEffect(Unit) { kotlinx.coroutines.delay(300); runCatching { ContentFocus.req.requestFocus() } } },
+            Part("question") { KeyLookScope { DiscoverQuestion(DiscoverScreenLogic.DEFAULT, 1, true, true, null) { _, _ -> } } },
+            Part("person") { PersonScreen(PersonRef(1, "Jella Osterkamp", null), emptyList(), {}, {}) },
+            Part("rows") { AppPopup(screenCenter, {}) { androidx.compose.foundation.layout.Column(Modifier.windowSurface().padding(20.dp)) { ToggleRow("Schalter", "Text", true) {}; ListButton("Eintrag", primary = true) {} } } })
+    }
+}
