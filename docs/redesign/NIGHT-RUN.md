@@ -23,7 +23,7 @@ Stand 21.12.2026. Jede Seite bekommt eine eigene Session. Diese Datei enthält a
 
 ## Regeln der neuen Elemente
 
-- `LocalKeyLook provides DetailTouchLogic.keyLook(isTouch())` (TV) schaltet eine Seite um. Gemeinsame Bausteine lesen den Schalter und bleiben ohne ihn unverändert. Paket 9 entfernt den Schalter.
+- Alle Seiten haben den neuen Look, einen Umschalter gibt es seit T-395 nicht mehr. Neue Seiten nehmen die Bausteine aus `KeyLook.kt`.
 - **Fokus:** `focusColors()` = tiefe Akzentfläche, Text hell. Hauptknopf behält den Akzent und bekommt den weißen Ring. Bilder behalten den weißen Rahmen, in Filmreihen wird der Rest dunkler (nicht auf schwachen Geräten).
 - **Knöpfe:** `KeyButton`. Aktionen gefüllt, Schalter mit Umriss, 9 dp Ecken (`DS.RadiusKey`).
 - **Flächen:** deckende Zeilen, Haarlinie nur bei Glas und Fenstern, Schatten nur auf dem Fokus.
@@ -69,7 +69,7 @@ docs/redesign/tools/shots.sh OUT.png '*ShotMovieTest *AppHomeTest' m0 m3 home0 h
 4. Umbauen, in kleinen Commits.
 5. Einen Kontrollbogen ansehen und Fehler beheben.
 6. `impeccable audit`, dann `impeccable polish`; Befunde beheben.
-7. Prüfen: `testDebugUnitTest`, `assembleDebug`, `.claude/scripts/behaviour-check.sh`, `.claude/scripts/ui-check.sh`. Im Register fehlten schon vor dem Umbau 3 Marker (`Mem.kt`, `LiveRecoverLogic.kt`, `PlayerScreen.kt`); mehr dürfen es nicht werden.
+7. Prüfen: `testDebugUnitTest`, `assembleDebug`, `.claude/scripts/behaviour-check.sh`, `.claude/scripts/ui-check.sh`. Im Register fehlten schon vor dem Umbau 3 Marker (`Mem.kt`, `LiveRecoverLogic.kt`, `PlayerScreen.kt`); seit T-395 sind es 0.
 8. Doku: `CHANGELOG.md`, `docs/BEHAVIOUR-REGISTER.md`, Aufgabendatei, `docs/DESIGN.md` bei neuen Regeln, Haken und kurze Notiz in `STATUS.md` samt Impeccable-Tabelle.
 9. Pushen nach `redesign`. Wird der Push abgelehnt: holen, mergen, erneut pushen.
 10. Kurz melden: was geändert ist, welche Prüfungen liefen und mit welchem Ergebnis, was offen oder ungeprüft ist, welche Schritte am Gerät zu testen sind.
@@ -106,4 +106,5 @@ Siehe `STATUS.md`, Abschnitt T-391.
 Der neue Look gilt bisher nur am TV. Auf dem Handy stehen noch alte Formen nebeneinander (Startseite: runde Taste neben eckiger). Alle Seiten im Querformat (850×392) und auf dem Tablet auf dieselben Formen, Farben, Ränder und Flächen umstellen. Text auf den Knöpfen bleibt, Tippflächen mindestens 48 dp, gedrückter Zustand statt Fokus, kein Hochformat erzwingen, Querformat bleibt Standard. Danach braucht `LocalKeyLook` nur noch die Frage „Text oder Symbol".
 
 ### 9 Gesamtprüfung
-Jede Seite noch einmal ansehen: Passen alle zusammen? Reste des alten Aussehens und den Schalter `LocalKeyLook` entfernen. `impeccable audit` und `polish` über die ganze App, `/code-review` über den Unterschied zu `dev`, Befunde beheben. Alle Tests, Build, Registerprüfung. `dev` in `redesign` mergen, falls `dev` weiter ist. Danach `docs/redesign/TESTLISTE.md` schreiben: kurze Schritte für Fire TV und Handy, das Wichtigste zuerst, dazu eine ehrliche Liste dessen, was offen oder ungeprüft ist.
+9a (Aufräumen, Code-Prüfung, T-395) ist erledigt, siehe `STATUS.md`. Offen ist 9b: ansehen, `audit`, `polish`, Testliste.
+Jede Seite noch einmal ansehen: Passen alle zusammen? `impeccable audit` und `polish` über die ganze App, `/code-review` über den Unterschied zu `dev`, Befunde beheben. Alle Tests, Build, Registerprüfung. `dev` in `redesign` mergen, falls `dev` weiter ist. Danach `docs/redesign/TESTLISTE.md` schreiben: kurze Schritte für Fire TV und Handy, das Wichtigste zuerst, dazu eine ehrliche Liste dessen, was offen oder ungeprüft ist.

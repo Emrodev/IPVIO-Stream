@@ -7,7 +7,7 @@ Diese Datei zuerst lesen und hier weitermachen. Auftrag und Regeln stehen in `BR
 - **Runde 1:** `elements.html`, 29 Elemente. Hochgeladen (nur für den Nutzer): https://claude.ai/artifact/29aPzFRPGR44XqfVi4BCQD, Datenbank `picks/current`
 - **Runde 2:** `elements-2.html`, nur die sechs Punkte mit Notiz (5, 7, 8, 15, 23, 27), Karten ab .6. Hochgeladen: https://claude.ai/artifact/UMVCixjAU7ekY2AirEqbGM, Datenbank `picks/runde2` (`notes.rest` = Einwände zur Verteilung der übrigen Favoriten)
 - **Runde 3:** `elements-3.html`, Auswahl auf Seriendetail, Startseite und Live TV. Hochgeladen: https://claude.ai/artifact/M2T6LjbgHdxn2Ew5wvTMAV, Datenbank `picks/runde3` (`foc` 6/7/8/1 = 1.6 Farbrahmen, 1.7 Satte Farbe, 1.8 Weißer Ring, 1.1 Heute; `btn` 10/11 = 5.10 Zwei Stärken, 5.11 Alle gleich; `notes`)
-- **Nächstes Paket:** 9, Gesamtprüfung (siehe Nachtauftrag). Dabei fällt der Schalter `LocalKeyLook` weg.
+- **Nächstes Paket:** 9b, alle Seiten zusammen ansehen und Testliste (siehe Nachtauftrag).
 
 ## Nachtauftrag (21.12.2026, abends)
 
@@ -29,7 +29,8 @@ Pakete, nach jedem: Tests, Bilder, Doku, Commit, Push, hier abhaken:
 - [x] 7b Ersteinrichtung und Playlist-Import (T-392): ohne Eingriff in Parser, Quellen und Speicherung; was dafür offen bleibt, steht im Abschnitt unten. 3237 Tests ohne Fehler (2 übersprungen), Build ohne Fehler, Registerprüfung wie vorher (3 alte Marker), nicht am Gerät geprüft
 - [x] 8 Player: Leiste, Menüs, Einblendungen, Senderliste, Archiv, Mehrfachansicht (T-393): nur Darstellung und Menüebenen. 3246 Tests ohne Fehler (2 übersprungen), Build ohne Fehler, Registerprüfung wie vorher (3 alte Marker), nicht am Gerät geprüft
 - [x] 8b Handy und Tablet im neuen Look (T-394): jede Seite auf Touch mit denselben Bausteinen wie am TV, Hochformat benutzbar, Sports Hub am Tablet quer zweispaltig. 3258 Tests ohne Fehler (2 übersprungen), Build ohne Fehler, Registerprüfung wie vorher (3 alte Marker), nicht am Gerät geprüft
-- [ ] 9 Gesamtprüfung und Testliste für den Nutzer
+- [x] 9a Aufräumen und Code-Prüfung (T-395): Umschalter und alter Code weg, 7 Befunde der Prüfung behoben. 3250 Tests ohne Fehler (2 übersprungen), Build ohne Fehler, Registerprüfung 0 fehlende Marker, nicht am Gerät geprüft
+- [ ] 9b Alle Seiten zusammen ansehen, `audit` und `polish` über die ganze App, Testliste für den Nutzer (`TESTLISTE.md`)
 
 ## Antworten aus Runde 1 (21.12.2026)
 
@@ -190,6 +191,18 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 - Offen: Auf Detailseiten gibt es auf Touch keinen sichtbaren Zurück-Knopf (war so, Zurück-Geste geht). Eingabefelder außerhalb der Ersteinrichtung verlassen sich wie bisher darauf, dass Android die Seite über die Tastatur schiebt (`aboveKeyboard` nur in der Ersteinrichtung); am Gerät prüfen, vor allem Live TV > Sender suchen quer. „Categories" im Suchknopf der Kategorienseite ist nicht übersetzt (war so, auch am TV).
 - Nicht gezeichnet: Tablet hochkant, Player auf Tablet und hochkant, offene Tastatur, lange Sprachen, Arabisch und Hebräisch auf dem Handy, mehrere Playlists in der Kopfzeile, Kameraausschnitt. Alles ohne Gerät.
 - Bildwerkzeug: `TouchShotTest.kt.txt` zeichnet dieselbe Seite auf Handy, Tablet, hochkant und TV (je Seite eine Klasse). `press(x, y)` hält den Finger gedrückt. Mehr Klassen auf einmal: `SHOT_TIMEOUT=900` vor `shots.sh`.
+
+## Aufräumen und Code-Prüfung (T-395)
+
+- Aufgabe mit allen Befunden: `docs/tasks/T-395-redesign-cleanup-review.md`.
+- `dev` ist nicht weiter als die gemeinsame Basis (`d7834887`), es gab nichts zu mergen.
+- Der Umschalter ist weg (`LocalKeyLook`, `KeyLookScope`, `KeyLookPages`, `keyLook` in `AppDialog`). Eine neue Seite nimmt einfach die Bausteine. 99 Bilder vorher und nachher unterscheiden sich nur in Uhr- und Programmzeiten.
+- **Behobene Fehler:** großes QR-Bild lag nach der Anmeldung vom Handy über dem Ergebnis; „Auswahl ändern" wirkte bei Portalen und gespeicherten Playlists nicht; abgewählte Inhalte kamen nach einem Neustart zurück; Einfacher Modus: Serie fortsetzen nach einem App-Start, Absturz bei doppeltem Sender, alte Filmseite nach dem Beenden; Sports Hub: „Spielplan" behielt den Archivfilter.
+- Entschieden: Die wirkungslose Fokusregel der Reiter in den Einstellungen ist entfernt statt repariert. Sie wieder einzuschalten machte die Reiter am echten Fire TV unerreichbar (`27d5d8bc`), das geht nur mit Gerät. Nach oben landet der Fokus also auf dem nächstgelegenen Reiter, nicht auf dem offenen.
+- Entschieden: 132 Wörterbucheinträge, die seit dem Redesign nirgends mehr wörtlich vorkommen, bleiben (Schlüssel können zur Laufzeit zusammengesetzt sein; 425 waren schon vorher unbenutzt). `UpdateCard.kt` bleibt, weil `FEATURES.md` das so festhält und es nicht vom Redesign stammt.
+- Entschieden: Die drei alten Registermarker waren nur veraltet, das Verhalten ist da. Die Registerprüfung muss ab jetzt 0 fehlende Marker zeigen.
+- Für 9b: Zuerst am Gerät zu testen sind Anmeldung vom Handy, „Weiterschauen" im Einfachen Modus direkt nach einem App-Start und die Reiter der Einstellungen (jeder mit Links und Rechts erreichbar).
+- Bildwerkzeug: Bilder aus einem eigenen `git worktree` zeichnen, dann kann nebenher weitergebaut werden.
 
 ## Impeccable-Checkliste
 
