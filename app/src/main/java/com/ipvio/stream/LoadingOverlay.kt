@@ -1,7 +1,6 @@
 package com.ipvio.stream
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -31,11 +30,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.text.NumberFormat
@@ -114,6 +116,12 @@ fun PlaylistLoadingOverlay() {
             } else Text("Playlist wird geladen", color = Tok.TextHi, fontSize = DS.TextSection, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(10.dp))
             Text(PlaylistStore.phase, color = Tok.TextMid, fontSize = DS.TextLead, textAlign = TextAlign.Center)
+            // T-392: Live TV, movies and series one by one, where the source delivers them in parts (Xtream interface, Stalker). Read from the phase text only
+            var stage by remember { mutableStateOf<Int?>(null) }
+            LaunchedEffect(PlaylistStore.phase) { ImportFlowLogic.stage(PlaylistStore.phase)?.let { stage = maxOf(it, stage ?: 0) } }
+            val ctx = LocalContext.current
+            val mask = remember { PlaylistStore.pending(ctx)?.url?.let { PlaylistMode.types(ctx, it) } ?: PlaylistModeLogic.ALL }
+            stage?.let { ImportSteps(ImportFlowLogic.states(it, mask), Modifier.padding(top = 18.dp)) }
             Spacer(Modifier.height(20.dp))
             // Same height with and without the bar, so nothing jumps when the size becomes known
             Box(Modifier.width(barW).height(DS.KeyProgress)) { if (known) KeyProgress(target, focused = false) }
@@ -177,12 +185,11 @@ private fun SlowHint(onChoose: () -> Unit, onClose: () -> Unit) {
 @Composable
 private fun LangPicker(ask: PlaylistStore.LangAsk) {
     var step by remember(ask) { mutableIntStateOf(0) }
-    Box(
-        Modifier.fillMaxSize().background(Brush.radialGradient(listOf(lerp(Bg, Color.White, 0.035f), lerp(Bg, Color.Black, 0.45f)), radius = 1500f)),
-        contentAlignment = if (step == 0) Alignment.Center else Alignment.TopCenter
-    ) {
-        if (step == 0) LangIntro(ask, onSelect = { step = 1 })
-        else LangSelect(ask, onBack = { step = 0 })
+    CompositionLocalProvider(LocalKeyLook provides true) {
+        Box(Modifier.fillMaxSize().setupPage(), contentAlignment = if (step == 0) Alignment.Center else Alignment.TopCenter) {
+            if (step == 0) LangIntro(ask, onSelect = { step = 1 })
+            else LangSelect(ask, onBack = { step = 0 })
+        }
     }
 }
 
@@ -270,7 +277,7 @@ private fun LangSelect(ask: PlaylistStore.LangAsk, onBack: () -> Unit) {
             }
         }
         LazyVerticalGrid(
-            GridCells.Fixed(3), Modifier.weight(1f),
+            GridCells.Adaptive(250.dp), Modifier.weight(1f),
             contentPadding = PaddingValues(4.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -284,32 +291,49 @@ private fun LangSelect(ask: PlaylistStore.LangAsk, onBack: () -> Unit) {
 /** One language: name in the language itself (so everyone recognizes theirs), abbreviation and number of titles. */
 @Composable
 internal fun LangTile(code: String, count: String, checked: Boolean, onClick: () -> Unit) {
-    var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(DS.RadiusField)
     val unknown = code == LangTagLogic.UNKNOWN
-    // T-120 (DESIGN.md 3): focus = white row with dark ink; a chosen language keeps its accent surface and line
-    val bgC by animateColorAsState(if (f) DS.FocusFill else if (checked) lerp(Surf, AccentMark, 0.18f) else Surf, focusTween(), label = "langBg")
-    val ink = if (f) DS.FocusInk else Color.White
-    val inkMuted = if (f) DS.FocusInk.copy(alpha = 0.7f) else Muted
+    CheckTile(
+        if (unknown) Lang.tr("Ohne Kennung") else LangTagLogic.name(code), count, if (unknown) "" else code.uppercase(),
+        if (checked) ContentChoiceLogic.State.ALL else ContentChoiceLogic.State.NONE, onClick = onClick
+    )
+}
+
+/**
+ * T-392: the one tile of the language, country and category choice: check box (all, some, none), name, one line below, a short mark at the end and an
+ * arrow for a tile that opens. Key look: solid surface, chosen = accent line, focus = accent fill with light text. No animation, so a page of tiles is
+ * cheap to scroll. [title] is shown as given. [onLong] = OK held, long press on touch.
+ */
+@Composable
+internal fun CheckTile(
+    title: String, sub: String, tag: String, state: ContentChoiceLogic.State, modifier: Modifier = Modifier, opens: Boolean = false,
+    onLong: (() -> Unit)? = null, onClick: () -> Unit
+) {
+    var f by remember { mutableStateOf(false) }
+    val shape = RoundedCornerShape(DS.RadiusKey)
+    val checked = state != ContentChoiceLogic.State.NONE
+    val low = if (f) Color.White else Tok.TextMid
     Row(
-        Modifier.fillMaxWidth().height(68.dp).clip(shape)
-            .background(bgC)
-            .border(if (checked && !f) DS.Border else DS.Line, if (f) DS.FocusFill else if (checked) AccentMark else DS.Hairline, shape)
+        modifier.fillMaxWidth().height(touchHeight(62.dp)).clip(shape).background(keySurface(f))
+            .border(DS.Line, if (f) Accent2 else if (checked) AccentMark else Color.Transparent, shape)
             .onFocusChanged { f = it.isFocused }
-            .clickable(onClick = onClick)
-            .padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
+            .semantics { toggleableState = when (state) { ContentChoiceLogic.State.ALL -> ToggleableState.On; ContentChoiceLogic.State.SOME -> ToggleableState.Indeterminate; else -> ToggleableState.Off } }
+            .tapOrHold(onLong, onClick)   // T-224c: plain clickable on TV
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Box(
-            Modifier.size(24.dp).clip(RoundedCornerShape(DS.RadiusBadge)).background(if (checked) Accent1 else DS.Overlay2),
+            Modifier.size(22.dp).clip(RoundedCornerShape(DS.RadiusBadge)).background(if (checked) Accent1 else DS.KeyTrack),
             contentAlignment = Alignment.Center
-        ) { if (checked) AppIcon(AIcon.Check, OnAccent, size = 18.dp) }
-        Column(Modifier.weight(1f)) {
-            if (unknown) Text("Ohne Kennung", color = ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            else Text(LangTagLogic.name(code), color = ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, raw = true)
-            Text(count, color = inkMuted, fontSize = 15.sp, maxLines = 1)
+        ) {
+            if (state == ContentChoiceLogic.State.ALL) AppIcon(AIcon.Check, OnAccent, size = 16.dp)
+            else if (state == ContentChoiceLogic.State.SOME) Box(Modifier.size(width = 12.dp, height = 3.dp).background(OnAccent))
         }
-        if (!unknown) Text(code.uppercase(), color = inkMuted, fontSize = 15.sp, fontWeight = FontWeight.Bold, raw = true)
+        Column(Modifier.weight(1f)) {
+            Text(title, color = Color.White, fontSize = 16.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = if (sub.isEmpty()) 2 else 1, overflow = TextOverflow.Ellipsis, raw = true)
+            if (sub.isNotEmpty()) Text(sub, color = low, fontSize = DS.TextHint, lineHeight = 19.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (tag.isNotEmpty()) Text(tag, color = low, fontSize = DS.TextHint, fontWeight = FontWeight.Bold, maxLines = 1, raw = true)
+        if (opens) AppIcon(AIcon.Right, low, size = 18.dp)
     }
 }
 

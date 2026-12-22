@@ -658,7 +658,7 @@ private fun AppContent() {
         }
         if (wasAdding && !adding && noPlaylistAtStart) {
             val fresh = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).let { it.firstInstallTime == it.lastUpdateTime } }.getOrDefault(false)
-            discoverSetup = BoomerLogic.allows(BoomerLogic.Notice.DISCOVER, Boomer.enabled) && DiscoverIntroLogic.askInSetup(
+            discoverSetup = !ViewLive.active && BoomerLogic.allows(BoomerLogic.Notice.DISCOVER, Boomer.enabled) && DiscoverIntroLogic.askInSetup(
                 noPlaylistAtStart, PlaylistStore.savedUrl(ctx) != null, fresh, DiscoverStore.settings(ctx).on, MetaRepo.enabled(), autoTest = AutoTest.running
             )
         }
@@ -1123,7 +1123,10 @@ private fun AppContent() {
                     if (it != MenuLogic.EPG) cats = null; goTab(it)
                 }
             ) } }
-            adding -> Box(Modifier.fillMaxSize().screenEnter()) { AddPlaylistScreen { adding = false } }
+            adding -> Box(Modifier.fillMaxSize().screenEnter()) { AddPlaylistScreen { simpleMode ->
+                adding = false
+                if (simpleMode) ViewLive.open(StudioLogic.BOOMER, MenuLogic.HOME)   // T-392: the settings of the simple mode with its preview; nothing is on yet
+            } }
             // T-275g: setup step of Discover (new users only, see above); "Customize" opens Settings > Discover
             discoverSetup -> Box(Modifier.fillMaxSize().screenEnter()) { DiscoverSetupStep { a ->
                 discoverSetup = false

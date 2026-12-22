@@ -705,6 +705,8 @@ _Look superseded by B-450 to B-453 (T-391: key look); what happens on a key pres
 
 ### B-076 Add playlist, edit dialog and import with the new look (T-119)
 
+_T-392: look, order of the first step and place of the content types changed, see B-454 to B-456; what is written there goes before this entry._
+
 - Expected: the add playlist screen has the theme colour with slightly darker edges and no coloured glow; the "Important to know" box is a green stripe with text; the phone card shows the steps as outline numbers joined by a thin line, and the QR code still takes the focus (white 4 dp frame) and opens the big QR on OK. The edit dialog and the import boxes have small or 22 dp corners; warnings are gold, errors red. Behaviour is unchanged: adding, editing, loading, phone transfer, import.
 - Marker: `DS.PictureFocusBorder else 0.dp, DS.FocusFill` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt`
 - Marker: `WindowCard(760.dp, gap = 12.dp) {` in `app/src/main/java/com/ipvio/stream/PlaylistEditDialog.kt` (T-391)
@@ -716,7 +718,7 @@ _Look superseded by B-450 to B-453 (T-391: key look); what happens on a key pres
 _Look superseded by B-450 to B-453 (T-391: key look); what happens on a key press holds._
 
 - Expected: update, what's new, phone edit, remote and slow-load windows have 22 dp corners and a thin line. In the language list the focused row is white with dark text; chosen languages keep the accent surface. Warnings are gold, errors red. Behaviour unchanged.
-- Marker: `val bgC by animateColorAsState(if (f) DS.FocusFill else if (checked) lerp(Surf, AccentMark, 0.18f) else Surf, focusTween(), label = "langBg")` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
+- Marker: `internal fun CheckTile(` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt` (T-392: accent line = chosen, accent fill = focus)
 - Marker: `WindowTitle("Update verfügbar")` in `app/src/main/java/com/ipvio/stream/UpdatePrompt.kt` (T-391)
 - Test steps: see `docs/tasks/T-120-design-stage-b-dialogs.md`.
 
@@ -783,6 +785,8 @@ _Look superseded by B-450 to B-453 (T-391: key look); what happens on a key pres
 
 ### B-085 Calibration corners and phone pairing layout (T-128)
 
+_T-392: look, order of the first step and place of the content types changed, see B-454 to B-456; what is written there goes before this entry._
+
 - Expected: the screen margin test draws red corner marks at the picture edge and white corner marks with a green dot at the safe frame; the arrow keys still change the margin and OK saves. The phone card on the add playlist screen has the QR code on the left (focusable, OK opens the big QR) and the steps on the right.
 - Marker: `// T-128 (DESIGN.md 4.6): corners only. Outer edge of the picture: four red corner marks` in `app/src/main/java/com/ipvio/stream/FitCalibration.kt`
 - Marker: `// Layout: the QR code sits on top, the steps and the address run underneath` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt`
@@ -847,6 +851,8 @@ _Look superseded by B-450 to B-453 (T-391: key look); what happens on a key pres
 
 ### B-093 Choose content before loading (T-109c, switch on for new installs, off for existing users)
 
+_T-392: look, order of the first step and place of the content types changed, see B-454 to B-456; what is written there goes before this entry._
+
 - Expected: the switch Settings > Playlists > "Choose content before loading" is on from the start for everyone who has not switched it by hand, so the first playlist already asks without any setting. With it on, adding a playlist asks every time, whatever its size, once the list is downloaded and before it is read. Step 1 "Which languages do you watch?": one tile per language found in the category names (app language and English start selected; if the list has neither, every language starts selected); "Load", "Next", "Select all", "Select none", "Load everything". Step 2 "Select categories": tiles like the language tiles (four per row, compact buttons and search field), the biggest first (most entries; a folder by the sum of its categories): folder tiles by common beginning ("DE", "FR", "4K" ...) first, then single categories, each with its entry count and language code. OK on a folder tile opens it (heading "Select categories · DE", Back closes), OK held selects or drops the whole folder, OK on a category tile unchecks it; a search field finds characters and prefixes ("24/7", "DE |", "|"); filter All / Live TV / Movies / Series; "Select all" / "Select none" act on what the search shows. A search shows the matching categories as tiles without folders. A language tile and the categories are one choice: a tile drops or keeps all categories of that language, and single categories can be changed afterwards. Everything without a language starts selected. "Load" reads only the chosen categories; the playlist shows no category that was left out. Back from step 2 returns to step 1; Back on step 1 shows a hint, the second press cancels the load. With the switch off, or for a playlist added before, nothing changes. The choice is stored per playlist and applies to every later reload of that playlist.
 - Marker: `fun scanCategories(reader: java.io.Reader` in `app/src/main/java/com/ipvio/stream/Models.kt`
 - Marker: `private suspend fun askContent(` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
@@ -899,9 +905,11 @@ _Look superseded by B-450 to B-453 (T-391: key look); what happens on a key pres
 
 ### B-099 Add Playlist on TV: two steps, the phone first (T-140 step 3)
 
+_T-392: look, order of the first step and place of the content types changed, see B-454 to B-456; what is written there goes before this entry._
+
 - Expected (TV only; tablet and phone keep the old one-screen layout until T-140 step 4): step 1 shows the large QR code (220 dp) with the address and the code, the line "Waiting for your phone …", and on the left the buttons "Enter manually", "Restore backup from another device" and "Continue without playlist" (or "Cancel" when a playlist already exists). Focus starts on "Enter manually". Step 2 (manual entry) shows three mode choices (M3U link, Xtream-Login, Stalker portal; the chosen one has a dot) and only the fields of that mode; "Advanced" opens the user agent ("Identifier: VLC"), the box model (Stalker) and the backup servers (Xtream); "Add" adds, "Back" returns to step 1. Back in step 2 returns to step 1; Back in step 1 cancels only when a playlist already exists. An interrupted entry opens step 2 with its fields filled in. A login sent from the phone fills the fields, switches to step 2 and starts loading as before. The screen is no longer shrunk (no density override on TV); the notice "Good to know" is unchanged and sits at the bottom of the left column.
 - Marker: `object AddPlaylistStepLogic` in `app/src/main/java/com/ipvio/stream/AddPlaylistStepLogic.kt`
-- Marker: `private fun PhoneCardTv(` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt`
+- Marker: `internal fun PhoneCard(` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt` (T-392: one card for TV and tablet)
 - Marker: `internal fun ModeTab(` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt` (internal since T-275f; the Discover picker has its own `ChoiceChip` since T-376)
 - Test steps (**not device tested**, Fire TV): 1. First start (no playlist): step 1 shows, focus on "Enter manually", QR on the right is readable from the sofa; the phone page opens from the QR and sends a login: loading starts. 2. OK on "Enter manually": step 2; M3U, Xtream and Stalker each show only their fields; the chosen mode has a dot. 3. Xtream: "Advanced" shows the user agent, "+ Backup-Server" and its hint; "Add" with a wrong login shows the error under the fields. 4. Back in step 2: step 1, not the home screen; Back in step 1 does nothing (no playlist yet). 5. Add a playlist, then Settings > Playlists > add another: step 1 shows "Cancel"; Back and Cancel return to the app. 6. Kill the app while a list loads, reopen: step 2 with the fields filled in, loading resumes. 7. "Restore a backup" and "Continue without playlist" work as before. 8. Compare the text size with the old build: hints and notice are larger.
 - Also (T-140, maintainer decision): the "Check for updates" card of the first start is gone, so nothing covers the QR code or the phone code on step 1. All buttons of the TV screen have one size and the phone card starts at the same height as the left column. Test step: first start without a playlist: no card appears over the phone code; Settings still has "Check for updates automatically".
@@ -1008,6 +1016,8 @@ _Look superseded by B-450 to B-453 (T-391: key look); what happens on a key pres
 
 ### B-112 Add playlist on TV: phone pairing has the QR code on the left and the steps on the right (UI loop, queue C22)
 
+_T-392: look, order of the first step and place of the content types changed, see B-454 to B-456; what is written there goes before this entry._
+
 - Expected: in the phone card of Add playlist, the QR code sits on top and the text underneath (B-122); the text "Wartet auf das Handy …", the network note, the address and the code sit on the right. Pressing OK on the QR code still opens the large QR dialog. Update: the QR code is 150 dp (as in the phone card T-128) and the gap is 20 dp, so the text column is wide enough to read.
 - Marker: `// Layout: the QR code sits on top, the steps and the address run underneath` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt`
 - Test steps (**not device tested**, Fire TV, tablet, phone): 1. Add playlist on the TV: the QR code is left, the text and address right. 2. The address and the code are fully visible, also on a small TV. 3. OK on the QR code opens the large QR code. 4. Without a network the warning text still shows.
@@ -1083,6 +1093,8 @@ _Look superseded by B-450 to B-453 (T-391: key look); what happens on a key pres
 - Status: not device tested. Code only; no build here.
 
 ### B-122 Add playlist: phone cards show the QR code on top and the text underneath (both cards); settings type roles 16/18 sp (UI loop, layout and typeset)
+
+_T-392: look, order of the first step and place of the content types changed, see B-454 to B-456; what is written there goes before this entry._
 
 - Expected: in the phone card of Add playlist (the card with the four steps and the first TV card), the QR code is on top and the steps, the address and the code are underneath at full width. Pressing OK on the QR code still opens the large QR dialog. In the settings, row labels and row values are 18 sp (were 17 sp), and the tab labels of the view settings are 16 sp (were 17 sp).
 - Marker: `// Layout: the QR code sits on top, the steps and the address run underneath` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt`
@@ -2161,13 +2173,15 @@ _Look superseded by B-450 to B-453 (T-391: key look); what happens on a key pres
 
 ### B-229 Touch: first start without the remote (Add playlist, loading, content choice) (T-224c)
 
+_T-392: look, order of the first step and place of the content types changed, see B-454 to B-456; what is written there goes before this entry._
+
 - Expected (phone and tablet only, except the TV button rows of Choose content, T-343): **Add playlist** is no longer drawn a second time smaller (no x0.92 or x0.85 density on top of the app factor), so text and fields are the design size; the mode buttons, the "Paste from clipboard" / "File from device" buttons and the action row ("Add", "Cancel" or "Continue without playlist") wrap into more lines instead of scrolling sideways, and every button is 48 real dp high (B-227). **Loading** shows a "Cancel" button under the footer text that cancels at once (the load stops, the entered details stay saved, as with the second Back); the column scrolls, so the slow-load hint and its buttons cannot be pushed off the screen. The **language step** of a very large playlist has "Cancel" (intro) and "Back" (selection) buttons. **Choose content** has "Cancel" on the language step and "Back" (to the languages) or "Cancel" (when opened from the settings, or when there is no language step) on the category step; inside an open folder "Back" closes the folder. On the category step the heading, help text, buttons, search field and filter row scroll away with the grid (one grid, the header is its first full-width item), button rows wrap, the search field and the tiles are 48 real dp high, and a long press on a folder tile selects or drops the whole folder (the touch twin of long OK). Back (gesture or key) behaves as before everywhere.
 - Also (T-376c): on touch the Add playlist screen has the same steps as TV (step 1, manual entry, Restore backup); its buttons are `ListButton` rows or compact buttons, 48 real dp high; the content type switches are behind "Advanced".
 - Marker: `fun addPlaylistDensity(c: SizeClass, compact: Boolean): Float = 1f` in `app/src/main/java/com/ipvio/stream/FirstStartTouchLogic.kt`
 - Marker: `FocusButton("Abbrechen") { PlaylistStore.cancel() }` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
 - Marker: `val header: @Composable ColumnScope.() -> Unit = {` in `app/src/main/java/com/ipvio/stream/ContentChoiceScreen.kt`
-- Marker: `.tapOrHold(onLong, onClick)` in `app/src/main/java/com/ipvio/stream/ContentChoiceScreen.kt`
-- Marker: `FlowRow(Modifier.padding(horizontal = 8.dp, vertical = 5.dp)` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt`
+- Marker: `.tapOrHold(onLong, onClick)` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt` (T-392: shared tile)
+- Marker: `FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt`
 - Test steps (**not device tested**, phone in landscape, then Fire TV): 1. Phone, first start: Add playlist text and fields are clearly larger than before; every button is easy to hit; on a narrow phone the buttons wrap into lines, none sits off screen; scroll the form by swiping. 2. Choose "Xtream-Login", type a server, user and password by touch, tap "Add". 3. While it loads: tap "Cancel": the load stops within a second or two and Add playlist is back with the entered details. 4. Load a very large list (or a slow one): the screen scrolls by swiping; after 15 minutes the hint buttons are reachable. 5. With "Choose content before loading" on: the language step has "Cancel"; "Next" goes to the categories; there "Back" returns to the languages; open a folder, "Back" closes it; swipe: the heading scrolls away with the list; long press a folder tile: all its categories are selected or dropped; "Load" starts the load. 6. Settings > Playlists > "Choose content": the category step shows "Cancel" and it closes the screen. 7. Fire TV: Add playlist, loading and content choice look and behave as before (no extra buttons, header fixed above the grid, Back twice cancels, long OK on a folder).
 - Status: not device tested. JVM test `FirstStartTouchLogicTest` 4/4 run with kotlinc 2.0.21. Not changed on purpose: the help text of the folder step still names the OK key (a touch wording needs a new dictionary file, audit S5, minor); the QR phone card stays hidden on a compact screen (audit A4).
 
@@ -3697,7 +3711,7 @@ _Look superseded by B-444 (T-387: shared panel, key look, 35 percent dim); rows,
 - Marker: `fun setTypes(c: Context, url: String, mask: Int) {` in `app/src/main/java/com/ipvio/stream/PlaylistMode.kt`
 - Marker: `fun modeHides(hidden: Set<String>, kind: Kind): Boolean = when (kind) {` in `app/src/main/java/com/ipvio/stream/LangTagLogic.kt`
 - Marker: `internal val TYPE_SWITCHES = listOf(` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt`
-- Marker: `// T-371 (#440), T-376c: which content types the playlist loads; only behind "Advanced"` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt`
+- Marker: `// T-371 (#440), T-392: which content types the playlist keeps; in sight, not behind "Advanced"` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt`
 - Test steps: 1. Edit a playlist, switch Movies off, Apply: no movies on Home, in Search and in the Movies section; Live TV and Series work; no download starts. 2. Switch Movies on again: movies are back. 3. Try to switch off the last type: message, nothing changes. 4. Add a new playlist (M3U, Xtream, Stalker) with Series off: after loading there are no series. 5. Restart the app, change the address of the playlist: the switches keep their state. 6. A playlist that was "Live TV only" before the update: only the Live TV switch is on and it does not reload. 7. Phone edit page: untick Movies, Save: the TV shows the same. Untick all: refused. 8. Section menu (Movies): a playlist without Movies is greyed out. 9. "Choose content" of a playlist still opens and keeps its selection. 10. Database mode and memory mode.
 - Status: JVM tests `PlaylistModeLogicTest`, `DictT371Test` written, **not run** (no Gradle here). **Not device tested.**
 ### B-420 The Source dropdown puts versions in a subtitle language after the audio language (T-370, issue #437)
@@ -3767,9 +3781,11 @@ _Look superseded by B-444 (T-387: shared panel, key look, 35 percent dim); rows,
 
 ### B-427 First start: "Restore backup" asks which way (Google Drive, Wi-Fi, file); same steps on TV and touch (T-376c)
 
+_T-392: look, order of the first step and place of the content types changed, see B-454 to B-456; what is written there goes before this entry._
+
 - Expected: the Add playlist screen (first start, or Settings > Playlists > add) has three steps on **TV and on phone/tablet**. Step 1: "Add playlist" (main action, opens the manual entry), "Restore backup", "Continue without playlist" (or "Cancel" when a playlist exists) and the notice "Good to know". On TV the phone card (QR code to send a login) stays on the right; on touch the phone card stays where it was (right side, wide screens only). Step "Restore backup" asks "Where does the backup come from?" with up to three buttons: **From Google Drive** (only in a build with a Google client; connect with the code inline, then the backups of the account, then the same restore card as Settings > Backup including the sync password field; success restarts the app), **From phone or computer (Wi-Fi)** (QR code, address and code of the `/restore` page of this screen, with the steps "On the old device: Settings > Backup > Phone (Wi-Fi) > download the backup. Then open this address and upload the file."), **From a file on this device** (hidden on Fire TV; elsewhere the file picker; a picker that is missing or cancelled at once shows the app's own message pointing to Google Drive and the Wi-Fi transfer). "Back" returns to step 1 (also the Back key). The manual entry has the mode choice and fields as before; the content type switches (Live TV, Movies, Series) are behind "Advanced" on TV and touch; the old "Restore backup from another device" block at the bottom of the touch form is gone. No path on this screen shows the system message "You don't have an app that can do this". An interrupted entry opens the manual entry with its fields; a login sent from the phone fills the manual entry and loads; "Continue without playlist" starts the demo mode.
 - Marker: `fun firstStartWays(driveAvailable: Boolean, fireTv: Boolean)` in `app/src/main/java/com/ipvio/stream/BackupFlowLogic.kt`
-- Marker: `enum class Step { WAYS, MANUAL, RESTORE }` in `app/src/main/java/com/ipvio/stream/AddPlaylistStepLogic.kt`
+- Marker: `enum class Step { WAYS, MANUAL, RESTORE, DONE }` in `app/src/main/java/com/ipvio/stream/AddPlaylistStepLogic.kt`
 - Marker: `internal fun RestoreStep(` in `app/src/main/java/com/ipvio/stream/AddPlaylistRestoreUi.kt`
 - Marker: `internal fun AddWaysButtons(` in `app/src/main/java/com/ipvio/stream/AddPlaylistRestoreUi.kt`
 - Marker: `DriveRestore(ctx, r, DriveSync.passphrase(ctx).orEmpty())` in `app/src/main/java/com/ipvio/stream/AddPlaylistRestoreUi.kt`
@@ -4053,3 +4069,29 @@ _Look superseded by B-444 (T-387: shared panel, key look, 35 percent dim); rows,
 - Marker: `if (q.isNotBlank() && searched != q) LoadingLine("Suche …")` in `app/src/main/java/com/ipvio/stream/GuideSearch.kt`
 - Marker: `"Noch keine Downloads"` in `app/src/main/java/com/ipvio/stream/DownloadUi.kt`
 - Test steps (**not device tested**, Fire TV): 1. Search: type a title, go down through tiles and rows, back to the field with Back. 2. Search "xqzzw": Down from the tiles lands on "New search", OK clears the text and the cursor is on the keyboard. 3. TV guide: hold Down through 50 channels, then Right through the shows: as smooth as before the change. 4. Downloads without and with a finished download. 5. Archive, Discover, a person page: the focus is always visible.
+
+### B-454 First setup: what is needed, the phone first, content types in sight (T-392)
+
+- Expected: the Add playlist screen says at the top that a link or login details from the provider are needed and that the app brings no content. Every way has an icon, a name and one line that says who needs it. On TV and tablet with a network the first way is "Enter it on your phone" (main action, has the cursor; OK shows the large QR code with address, code and steps), then "Enter it here", "Restore backup" and "Continue without playlist" (or "Cancel"). Without a network, and on a phone, "Enter it here" is first. The phone card with QR code, address and code stands next to every step on TV and tablet; the QR code opens large on OK. "Enter it here" asks what the provider gave you, explains each of the three kinds in one line and shows only its fields; the switches "Live TV", "Movies" and "Series" are in sight (before: behind "Advanced"); the last one cannot be switched off. "Advanced" keeps the user agent, box model, serial number, device IDs and backup servers. What was entered, also the switches, stays after a failed load. A playlist that is already saved keeps its own switches when it is added again. On touch the page ends above the open keyboard.
+- Marker: `internal fun WayRow(` in `app/src/main/java/com/ipvio/stream/AddPlaylistParts.kt`
+- Marker: `if (onPhone != null) WayRow(AIcon.Phone,` in `app/src/main/java/com/ipvio/stream/AddPlaylistRestoreUi.kt`
+- Marker: `window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)` in `app/src/main/java/com/ipvio/stream/AddPlaylistParts.kt`
+- Marker: `if (PlaylistStore.loading) { PlaylistLoadingOverlay(); return }` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt`
+- Test steps (**not device tested**): 1. Fire TV, fresh install: the cursor is on "Enter it on your phone"; OK shows the large QR code; scan it, enter a login, send: the TV starts to load. 2. "Enter it here": change between the three kinds, type a login, Back returns to the first step. 3. Without Wi-Fi: "Enter it here" is first, the card says why the phone does not work. 4. Phone in landscape: tap the password field: it stays visible above the keyboard, also on Android 10 or older; after closing the page other screens behave as before. 5. Restore, demo mode, file and clipboard work as before.
+
+### B-455 Setup: the next step after an error, progress per type, a result page, the way to Boomer Mode (T-392)
+
+- Expected: when a load fails, the form shows the message of the app, one line with the next step (login, address, server, nothing chosen, file) and buttons that do it: "Try again", "Change details" (cursor on the first field), "Choose languages", "Change selection". The cursor stands on the first button. "Load cancelled" is no error (accent colour, no warning sign). While a provider delivers in parts (Xtream interface, Stalker portal), the loading screen names Live TV, Movies and Series with "Next", "Loading", "Done" or "Not selected"; for a single file nothing is shown there. After a playlist was added, a page says "Your playlist is ready" with the numbers of channels, movies and series, how many categories were chosen and how many have no clear country, and "Start watching" (cursor) and "Change selection". Only after the very first playlist a quiet line offers "Look at Boomer Mode": it opens the settings of the mode with its preview, nothing is switched on, and the Discover question does not appear on top. Back closes the page. The automatic device test skips the page.
+- Marker: `fun help(message: String): Help {` in `app/src/main/java/com/ipvio/stream/ImportFlowLogic.kt`
+- Marker: `internal fun ImportResult(` in `app/src/main/java/com/ipvio/stream/AddPlaylistParts.kt`
+- Marker: `stage?.let { ImportSteps(ImportFlowLogic.states(it, mask)` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
+- Marker: `if (simpleMode) ViewLive.open(StudioLogic.BOOMER, MenuLogic.HOME)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Test steps (**not device tested**): 1. Wrong password: message, next step, cursor on "Change details"; OK puts the cursor on the server field. 2. Router off: "Try again" is first and works once the network is back. 3. Add an Xtream login: the three lines move on; Back twice cancels, the form is still filled in. 4. Result page: numbers match Settings > Playlists; "Change selection" opens the choice, afterwards the page is back. 5. First playlist: "Look at Boomer Mode", then close the settings: the normal home screen, mode off. 6. Second playlist: no line about Boomer Mode.
+
+### B-456 Content choice by country (T-392, replaces the language step of B-093)
+
+- Expected: the first step of "Choose content before loading" lists countries, read from the category names, with the number of categories. "No clear country" is always in the list, first and selected. The countries with the device's language and English start selected, also rows without a known language; if none fits, everything is selected. Germany, Austria and Switzerland are three rows plus one tile for all of them. Arabic and English without a country are language rows; "EU", "Scandinavia" and "Latin America" are collections. "AR" is Arabic, never Argentina. Words like "IT", "NO", "BE" count only with a bar, colon or bracket behind them. OK keeps or drops a country, holding OK shows its categories; Back returns to the same tile. "Load", "Load everything", "Select all", "Select none", the choice on the phone and the category page stay. What is stored is unchanged: the list of the categories left out. A new category of a country that was left out is therefore still loaded by a later update.
+- Marker: `fun keyOf(name: String, lang: String): String {` in `app/src/main/java/com/ipvio/stream/CountryTagLogic.kt`
+- Marker: `ask.initial ?: CountryTagLogic.startExcluded(rows, ask.appLang)` in `app/src/main/java/com/ipvio/stream/ContentChoiceScreen.kt`
+- Marker: `private fun ContentCountries(` in `app/src/main/java/com/ipvio/stream/ContentChoiceScreen.kt`
+- Test steps (**not device tested**): 1. Add a large playlist: check that the countries are plausible and that "No clear country" is selected. 2. Hold OK on a country: its categories; drop one, Back: the tile shows a dash. 3. "Load": only the chosen categories are there. 4. Settings > Playlists > "Choose content": opens the categories with the stored choice, as before. 5. Choose on the phone: as before (languages there).
