@@ -13,12 +13,14 @@ object StudioLogic {
     const val HOME = 17
     /** Settings of the simple mode (T-389). Not in [PAGES]: it is no page of Appearance and may ask for the PIN first ([BoomerPage]). */
     const val BOOMER = 16
+    /** T-404: "Customize Sports Hub". Not a tile of the settings overview: it is opened in the hub, on the Sports Hub page or by the search. */
+    const val SPORT_HUB = 100
     val PAGES: Set<Int> = setOf(VIEW, DESIGN, MENU, HOME)
 
     fun isStudio(page: Int): Boolean = page in PAGES
 
     /** Screen of the app the preview shows. */
-    enum class Screen { HOME, BROWSE, CATEGORIES }
+    enum class Screen { HOME, BROWSE, CATEGORIES, SPORT }
 
     /** State the preview shows on top: one highlighted card, the big preview, the open menu. */
     enum class Demo { NONE, CARD, BIG, MENU }
@@ -41,7 +43,10 @@ object StudioLogic {
     fun block(id: String) = Spot(Screen.HOME, listOf(id), mark = true)
 
     /** What a page shows before a row has been chosen. */
-    fun start(page: Int): Spot = when (page) { VIEW -> BROWSE; MENU -> menu(); else -> TOP }
+    fun start(page: Int): Spot = when (page) { VIEW -> BROWSE; MENU -> menu(); SPORT_HUB -> sport(""); else -> TOP }
+
+    /** T-404: a tab, a part of the overview or the start tab of the Sports Hub ([SportHubLogic.tabKey], [SportHubLogic.sectionKey]). */
+    fun sport(key: String): Spot = Spot(Screen.SPORT, if (key.isEmpty()) emptyList() else listOf(key))
 
     /** Does the home list item [key] belong to the block [block]? Genre blocks are several items ("sg:Drama"). */
     fun isBlock(key: Any?, block: String): Boolean = key is String && (key == block || (block == "sg" || block == "mg") && key.startsWith("$block:"))

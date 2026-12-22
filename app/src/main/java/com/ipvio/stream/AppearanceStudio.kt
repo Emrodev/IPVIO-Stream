@@ -129,7 +129,7 @@ internal fun Modifier.studioRow(id: String, info: StudioInfo): Modifier {
 @Composable
 internal fun AppearanceStudio(ctx: Context, goTab: (Int) -> Unit, closeLists: () -> Unit, onDone: () -> Unit) {
     val touch = isTouch()
-    val st = remember(ViewLive.page) { CatPrefs.init(ctx); BrowsePrefs.init(ctx); StudioState(ctx, touch).also { it.landing = ViewLive.row ?: StudioPages.first(ViewLive.page) } }
+    val st = remember(ViewLive.page) { CatPrefs.init(ctx); BrowsePrefs.init(ctx); SportHubPrefs.init(ctx); StudioState(ctx, touch).also { it.landing = ViewLive.row ?: StudioPages.first(ViewLive.page) } }
     // The app behind opens the screen of the marked setting; a quick move over several rows opens nothing
     val screen = ViewLive.spot.screen
     var shown by remember { mutableStateOf<StudioLogic.Screen?>(null) }
@@ -143,6 +143,7 @@ internal fun AppearanceStudio(ctx: Context, goTab: (Int) -> Unit, closeLists: ()
             StudioLogic.Screen.HOME -> goTab(MenuLogic.HOME)
             StudioLogic.Screen.BROWSE -> { goTab(1); delay(wait); AppNav.openBrowseSignal++ }
             StudioLogic.Screen.CATEGORIES -> { goTab(1); delay(wait); AppNav.openCatsSignal++ }
+            StudioLogic.Screen.SPORT -> goTab(MenuLogic.SPORT)
         }
     }
     val density = LocalDensity.current
@@ -221,7 +222,7 @@ private fun Rail(st: StudioState, onDone: () -> Unit, modifier: Modifier) {
             }) { st.undo() }
             StudioAction("Zurücksetzen", AIcon.Refresh, true, Modifier.weight(1f), StudioInfo("Diese Seite zurücksetzen", spot) {
                 listOf("Stellt alle Einstellungen dieser Seite auf den Standard. „Rückgängig“ holt deine Einstellungen zurück.")
-            }) { st.grabbed = null; st.change("reset") { if (page == StudioLogic.BOOMER) Boomer.reset(st.ctx) else SettingsReset.page(st.ctx, page) } }
+            }) { st.grabbed = null; st.change("reset") { when (page) { StudioLogic.BOOMER -> Boomer.reset(st.ctx); StudioLogic.SPORT_HUB -> SportHubPrefs.resetLayout(st.ctx); else -> SettingsReset.page(st.ctx, page) } } }
         }
         key(st.sub) {
             Column(

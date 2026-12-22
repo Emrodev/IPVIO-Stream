@@ -20,6 +20,7 @@ internal fun SportSettingsPage(ctx: Context) {
     if (overlay) ScoreOverlayDialog { overlay = false }
 
     Hint("Wähle, was der Sports Hub zeigt. Ausgeschaltete Sportarten und Wettbewerbe erscheinen nicht und werden nicht abgefragt. Die Ergebnisse kommen von ESPN (inoffizielle Quelle).")
+    PillButton("Sports Hub anpassen") { openSportStudio(MenuLogic.SETTINGS) }
     ToggleRow("Live-Ergebnisse", "Ergebnisse, Tabellen und Spielpläne von ESPN", General.sportLive) { General.setSportLive(ctx, it) }
 
     SettingsTabs(listOf("Sportarten", "Wettbewerbe", "Hinweise", "Reiter des Sports Hub"), "sportsettings") { tab ->
@@ -72,9 +73,8 @@ internal fun SportSettingsPage(ctx: Context) {
         ToggleRow("Ergebnisse verbergen", "Zeigt – : – statt der Ergebnisse beendeter Spiele", SportHubPrefs.hideResults) { SportHubPrefs.setHideResults(ctx, it) }
         SectionTitle("Reiter des Sports Hub")
         Hint("Blende Reiter aus, die du nicht brauchst. Mindestens ein Reiter bleibt immer.")
-        val hidden = SportHubPrefs.hidden()
-        val shown = SportHubLogic.visible(hidden)
-        SportHubLogic.TABS.forEach { t -> ToggleRow(tabName(t), null, t in shown) { SportHubPrefs.showTab(ctx, t, it) } }
+        val shown = SportHubPrefs.layout().tabs
+        SportHubPrefs.tabOrder.forEach { t -> ToggleRow(tabName(t), null, t in shown) { SportHubPrefs.showTab(ctx, t, it) } }
         val start = SportHubPrefs.startingTab()
         SelectRow("Start-Reiter", Lang.tr(tabName(start)), shown.map { Lang.tr(tabName(it)) }, shown.indexOf(start).coerceAtLeast(0)) { SportHubPrefs.setStart(ctx, shown[it]) }
             }

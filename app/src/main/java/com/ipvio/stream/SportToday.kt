@@ -40,7 +40,7 @@ import kotlinx.coroutines.job
 import kotlinx.coroutines.withContext
 
 /** Everything Today shows, computed off the main thread (filters, sorting and the channel match per game are too slow in composition). */
-private class TodayModel(
+internal class TodayModel(
     val games: List<SportData.Game>,
     /** Running games: the ones on the user's channels first ([SportOverviewLogic.watchableFirst]). */
     val live: List<SportData.Game>,
@@ -136,10 +136,20 @@ internal fun HubToday(feed: SportFeed.State, hub: HubCtx, filter: HubFilter, onS
     val shows = if (state == SportStateLogic.Today.GAMES || state == SportStateLogic.Today.LOADING) null else rememberSportShows(filter)
     val pad = Modifier.padding(horizontal = DS.PageX)
     val per = hubColumns()
+    val layout = SportHubPrefs.layout()
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 2.dp, bottom = 20.dp)) {
         if (state == SportStateLogic.Today.GAMES && service == SportStateLogic.Feed.STALE) item(key = "stale") { Box(pad.padding(bottom = 9.dp)) { HubStaleNotice(leagues) { onRetry() } } }
+        // T-404: every part switched off: say so and lead to the studio
+        if (layout.sections.isEmpty()) {
+            item(key = "custom") { Box(pad) { HubNoParts() } }
+            return@LazyColumn
+        }
         when (state) {
-            SportStateLogic.Today.GAMES -> todayGames(m ?: return@LazyColumn, hub, pad, per)
+            SportStateLogic.Today.GAMES -> {
+                val games = m ?: return@LazyColumn
+                if (layout.sections.none { games.has(it) }) item(key = "custom") { Box(pad) { HubNoParts() } }
+                else todayGames(games, hub, pad, per, layout)
+            }
             SportStateLogic.Today.LOADING -> item(key = "load") { Box(pad) { HubLoading("Lade Spiele …") } }
             SportStateLogic.Today.RESULTS_OFF -> item(key = "off") { Box(pad) { HubResultsOff(ctx) } }
             SportStateLogic.Today.NO_LEAGUES -> item(key = "none") {
@@ -162,31 +172,50 @@ internal fun HubToday(feed: SportFeed.State, hub: HubCtx, filter: HubFilter, onS
     }
 }
 
-private fun LazyListScope.todayGames(m: TodayModel, hub: HubCtx, pad: Modifier, per: Int) {
-    for (section in SportHubLogic.SECTIONS) when (section) {
+/** Has [s] something to show? */
+internal fun TodayModel.has(s: SportHubLogic.Section): Boolean = when (s) {
+    SportHubLogic.Section.FEATURED -> top != null
+    SportHubLogic.Section.LIVE -> live.isNotEmpty()
+    SportHubLogic.Section.UPCOMING -> upcoming.isNotEmpty()
+    SportHubLogic.Section.FINALS -> finals.isNotEmpty()
+    SportHubLogic.Section.NEWS -> newsLeagues.isNotEmpty()
+}
+
+/** T-404: a studio row marks its part in the preview. */
+private fun marked(s: SportHubLogic.Section): Modifier = Modifier.studioMark(ViewLive.active && ViewLive.spot.keys.firstOrNull() == SportHubLogic.sectionKey(s))
+
+/** The parts of the overview, in the user's order. [news] draws the news row (the studio preview has its own, without a request). */
+internal fun LazyListScope.todayGames(
+    m: TodayModel, hub: HubCtx, pad: Modifier, per: Int, layout: SportHubLogic.Layout,
+    news: @Composable (List<SportData.League>, Modifier) -> Unit = { l, p -> HubNewsRow(l, p) }
+) {
+    for (section in layout.sections) when (section) {
         SportHubLogic.Section.FEATURED -> m.top?.let { top ->
             item(key = section.id) {
                 val hero = @Composable { mod: Modifier -> HubHero(top, hub.lineOf(top), mod, { hub.watch(top) }, { hub.open(top) }) }
-                if (hubNarrow() || Design.narrow) Column(pad, verticalArrangement = Arrangement.spacedBy(8.dp)) { hero(Modifier); YourGamesPanel(m.yours, hub, Modifier.fillMaxWidth()) }
-                else Row(pad.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    hero(Modifier.weight(1f).fillMaxHeight())
-                    YourGamesPanel(m.yours, hub, Modifier.width(270.dp))
+                Box(marked(section)) {
+                    if (!layout.yours) Box(pad) { hero(Modifier) }
+                    else if (hubNarrow() || Design.narrow || hubLarge()) Column(pad, verticalArrangement = Arrangement.spacedBy(8.dp)) { hero(Modifier); YourGamesPanel(m.yours, hub, Modifier.fillMaxWidth()) }
+                    else Row(pad.fillMaxWidth().height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        hero(Modifier.weight(1f).fillMaxHeight())
+                        YourGamesPanel(m.yours, hub, Modifier.width(270.dp))
+                    }
                 }
             }
         }
         SportHubLogic.Section.LIVE -> if (m.live.isNotEmpty()) {
-            item(key = section.id) { HubHead("Läuft jetzt", pad, count = m.live.size, top = 8.dp, action = if (m.live.size > LIVE_GAMES) "Alle anzeigen" else null) { hub.go(SportHubLogic.Tab.LIVE) } }
+            item(key = section.id) { HubHead("Läuft jetzt", marked(section).then(pad), count = m.live.size, top = 8.dp, action = if (m.live.size > LIVE_GAMES) "Alle anzeigen" else null) { hub.go(SportHubLogic.Tab.LIVE) } }
             hubCells(m.live.take(LIVE_GAMES), per, { "l" + it.key }, pad) { g, mod -> GameCell(g, hub, mod) }
         }
         SportHubLogic.Section.UPCOMING -> if (m.upcoming.isNotEmpty()) {
-            item(key = section.id) { HubHead("Als Nächstes", pad, top = 4.dp, action = "Spielplan") { hub.schedule() } }
+            item(key = section.id) { HubHead("Als Nächstes", marked(section).then(pad), top = 4.dp, action = "Spielplan") { hub.schedule() } }
             hubCells(m.upcoming.take(NEXT_GAMES), per, { "u" + it.key }, pad) { g, mod -> GameCell(g, hub, mod) }
         }
         SportHubLogic.Section.FINALS -> if (m.finals.isNotEmpty()) {
-            item(key = section.id) { HubHead("Ergebnisse von heute", pad, top = 4.dp, action = "Im Archiv ansehen") { hub.schedule(archive = true) } }
+            item(key = section.id) { HubHead("Ergebnisse von heute", marked(section).then(pad), top = 4.dp, action = "Im Archiv ansehen") { hub.schedule(archive = true) } }
             hubCells(m.finals.take(NEXT_GAMES), per, { "f" + it.key }, pad) { g, mod -> GameCell(g, hub, mod) }
         }
-        SportHubLogic.Section.NEWS -> if (m.newsLeagues.isNotEmpty()) item(key = section.id) { HubNewsRow(m.newsLeagues, pad) }
+        SportHubLogic.Section.NEWS -> if (m.newsLeagues.isNotEmpty()) item(key = section.id) { Box(marked(section)) { news(m.newsLeagues, pad) } }
     }
 }
 
@@ -290,3 +319,9 @@ internal fun HubLive(feed: SportFeed.State, hub: HubCtx, filter: HubFilter) {
         if (shown.isNotEmpty()) HubHint(listOf("OK: Zum Spiel", "Menü oder OK lang: Ansehen und Erinnern"))
     }
 }
+
+/** T-404: the overview has nothing to show because of the user's own choice of parts. */
+@Composable
+internal fun HubNoParts() = HubEmpty(
+    AIcon.Sliders, "Die Übersicht ist leer", "Deine ausgewählten Abschnitte sind ausgeschaltet oder gerade leer.", "Anpassen"
+) { openSportStudio(MenuLogic.SPORT) }

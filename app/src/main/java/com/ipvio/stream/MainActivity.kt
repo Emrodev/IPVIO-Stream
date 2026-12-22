@@ -1184,6 +1184,7 @@ private fun AppContent() {
             fun closeStudio(to: Int) {
                 cats = studioCats; browse = null; studioCats = null
                 if (to == MenuLogic.SETTINGS) ViewLive.tile = ViewLive.page
+                if (to == MenuLogic.SETTINGS && ViewLive.page == StudioLogic.SPORT_HUB) SettingsNav.openPage = SettingsNav.SPORT   // T-404: back to the page it was opened from
                 goTab(to)   // while the studio is still open: "Movies and series straight to the categories" does not apply to the way back
                 ViewLive.close()
                 rows.launch { states[MenuLogic.HOME].scrollToItem(0) }

@@ -33,6 +33,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -266,6 +269,20 @@ internal fun <T> HubGrid(items: List<T>, per: Int = 4, card: @Composable (T, Mod
 
 // ───────── Games ─────────
 
+/**
+ * T-404: width of the first column of a game: at least [min], else as wide as the longest status word of the language, so
+ * "Postponed", "Cancelled" and "Finished" are never cut, and all rows keep the same columns.
+ */
+@Composable
+internal fun statusColumn(min: Dp, size: TextUnit): Dp {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val words = listOf("Beendet", "Verschoben", "Abgesagt").map { Lang.tr(it) }.filter { it.length <= SportFilterLogic.LEAD_MAX } + "CANC"
+    val style = TextStyle(fontSize = size, fontWeight = FontWeight.SemiBold, fontFamily = General.fontFamily())
+    val widest = remember(words, style, density) { words.maxOf { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width } }
+    return maxOf(min, with(density) { widest.toDp() } + 2.dp)
+}
+
 /** T-390: channel line of a game: found (the name of the first channel, "+2" for more), still searched, or none. */
 internal class ChanLine(val state: SportStateLogic.Channel, val text: String)
 
@@ -295,7 +312,8 @@ private fun HubSide(t: SportData.Team, other: SportData.Team, state: Int, end: B
                 if (score != null) HubNum(score, hubLow(), 12.5.sp)
             }
         }
-        if (end) { label(); LiveCrest(t.logo, t.abbr.ifBlank { t.short }, 20.dp) } else { LiveCrest(t.logo, t.abbr.ifBlank { t.short }, 20.dp); label() }
+        val crest: @Composable () -> Unit = { if (SportHubPrefs.rowCrests) LiveCrest(t.logo, t.abbr.ifBlank { t.short }, 20.dp) }
+        if (end) { label(); crest() } else { crest(); label() }
     }
 }
 
@@ -330,11 +348,13 @@ internal fun HubGameRow(
     val kind = statusKind(g)
     val long = !g.solo && SportFilterLogic.longScore(g.home.score, g.away.score) && !SportFilterLogic.hidesScore(SportHubPrefs.hideResults, g.state)
     val lead = SportFilterLogic.scheduleLead(kind, statusText(g))
+    @Suppress("NAME_SHADOWING") val comp = comp && SportHubPrefs.rowLeague
+    @Suppress("NAME_SHADOWING") val line = line.takeIf { SportHubPrefs.rowChannel }
     val under = listOfNotNull(g.groupName.takeIf { comp }, lead?.note)
     // T-394: the game shown next to the list is marked
     val shown = LocalHubPane.current?.game == g.key
     FRow(onClick, fill = if (shown) androidx.compose.ui.graphics.lerp(Surf, AccentMark, 0.22f) else Surf, minHeight = 34.dp, onMenu = onMenu) {
-        Column(Modifier.width(62.dp)) {
+        Column(Modifier.width(statusColumn(62.dp, 12.5.sp))) {
             if (lead == null) {
                 val t = hhmm(g.start)
                 HubNum(t, hubHi(), if (t.length > 5) 11.5.sp else 12.5.sp)
@@ -393,7 +413,10 @@ private val CHANNEL_COL = 140.dp
 
 /** T-403: columns of the game and channel lists: two, one where the hub is narrow (phone held upright, tablet with a page beside it). */
 @Composable
-internal fun hubColumns(): Int = if (hubNarrow() || Design.narrow) 1 else 2
+internal fun hubColumns(): Int = if (hubNarrow() || Design.narrow || hubLarge()) 1 else 2
+
+/** T-404: the size "Large": games and the featured strip stand in one column, so no name is cut. */
+internal fun hubLarge(): Boolean = SportHubPrefs.density == SportHubLogic.Density.LARGE.id
 
 /** T-403: [list] in rows of [per] as items of a list, so a long list stays lazy. Every cell gets an equal share of the width. */
 internal fun <T> LazyListScope.hubCells(list: List<T>, per: Int, key: (T) -> String, modifier: Modifier = Modifier, cell: @Composable (T, Modifier) -> Unit) {
@@ -423,7 +446,7 @@ internal fun HubGameCell(
     val shown = LocalHubPane.current?.game == g.key
     HubKey(onClick, modifier.heightIn(min = touchHeight(40.dp)), fill = if (shown) androidx.compose.ui.graphics.lerp(Surf, AccentMark, 0.22f) else Surf, onMenu = onMenu, alignment = Alignment.CenterStart) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 3.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Column(Modifier.width(54.dp)) {
+            Column(Modifier.width(statusColumn(54.dp, 11.5.sp))) {
                 if (lead == null) {
                     val t = hhmm(g.start)
                     HubNum(t, hubHi(), if (t.length > 5) 11.5.sp else 15.sp)
@@ -436,15 +459,15 @@ internal fun HubGameCell(
                 if (g.solo) Text(raw = true, text = gameTitle(g), color = hubHi(), fontSize = 14.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     CellName(g.home, g.away, g.state, true, Modifier.weight(1f))
-                    LiveCrest(g.home.logo, g.home.abbr.ifBlank { g.home.short }, 18.dp)
+                    if (SportHubPrefs.rowCrests) LiveCrest(g.home.logo, g.home.abbr.ifBlank { g.home.short }, 18.dp)
                     val parts = SportFilterLogic.scoreParts(SportHubPrefs.hideResults, g.state, g.home.score, g.away.score)
                     HubNum(if (parts == null) "–" else parts.first + " : " + parts.second, if (parts == null) hubLow() else hubHi(), 14.sp, Modifier.widthIn(min = 46.dp), align = TextAlign.Center)
-                    LiveCrest(g.away.logo, g.away.abbr.ifBlank { g.away.short }, 18.dp)
+                    if (SportHubPrefs.rowCrests) LiveCrest(g.away.logo, g.away.abbr.ifBlank { g.away.short }, 18.dp)
                     CellName(g.away, g.home, g.state, false, Modifier.weight(1f))
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                     val info = listOfNotNull(
-                        if (long) (g.home.score ?: "–") + " · " + (g.away.score ?: "–") else null, g.groupName.takeIf { comp }, lead?.note,
+                        if (long) (g.home.score ?: "–") + " · " + (g.away.score ?: "–") else null, g.groupName.takeIf { comp && SportHubPrefs.rowLeague }, lead?.note,
                         if (g.solo && g.state != 0 && !hide) g.field.firstOrNull()?.let { "1. " + it.name } else null
                     ).joinToString(" · ")
                     Text(raw = true, text = info, color = hubLow(), fontSize = 12.sp, lineHeight = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
@@ -453,7 +476,7 @@ internal fun HubGameCell(
                     if (archive != null) Row(Modifier.widthIn(max = 160.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         AppIcon(AIcon.History, hubMark(), size = 12.dp)
                         Text(raw = true, text = archive, color = hubMark(), fontSize = 12.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    } else if (line != null) HubChannelLine(line, Modifier.widthIn(max = 160.dp), size = 12.sp)
+                    } else if (line != null && SportHubPrefs.rowChannel) HubChannelLine(line, Modifier.widthIn(max = 160.dp), size = 12.sp)
                 }
             }
             if (isTouch()) {
@@ -598,7 +621,8 @@ internal fun HubTodayRow(g: SportData.Game, onMenu: () -> Unit, onClick: () -> U
     FRow(onClick, fill = Surf, minHeight = 28.dp, onMenu = onMenu) {
         val kind = statusKind(g)
         val status = statusText(g)
-        Box(Modifier.widthIn(min = 46.dp, max = 72.dp)) {
+        val lead = statusColumn(46.dp, 12.5.sp)
+        Box(Modifier.widthIn(min = 46.dp, max = maxOf(72.dp, lead))) {
             if (kind == 1) LiveMark(status)
             else HubNum(if (kind == 0) status else SportFilterLogic.scheduleLead(kind, status)?.badge ?: status, if (kind == 0) hubHi() else hubLow(), if (kind == 0 && status.length <= 5) 13.5.sp else 12.5.sp)
         }

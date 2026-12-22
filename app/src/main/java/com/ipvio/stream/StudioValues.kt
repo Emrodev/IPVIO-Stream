@@ -12,13 +12,16 @@ internal data class StudioValues(
     val cinema: Boolean, val perRow: Int, val kinoPerRow: Int, val sort: Int, val catList: Boolean, val gridCols: Int, val gridRows: Int,
     val menuPos: Int, val menuLabels: Boolean, val menuOrder: List<Int>, val menuHidden: List<Int>,
     val style: Int, val accent: Int, val custom: Int, val custom2: Int, val bg: Int, val motion: Int, val scale: Int,
-    val focus: Int, val font: Int, val textScale: Int, val clock: Boolean, val fitX: Int, val fitY: Int, val simple: Simple
+    val focus: Int, val font: Int, val textScale: Int, val clock: Boolean, val fitX: Int, val fitY: Int, val simple: Simple,
+    /** T-404: the arrangement of the Sports Hub. */
+    val hub: SportHubLogic.Layout
 ) {
     /** T-389: the simple mode (not whether it is on, and not the PIN itself). */
     data class Simple(val order: List<String>, val hidden: Set<String>, val size: Int, val logos: Boolean, val lock: Boolean, val tv: List<String>, val films: List<String>)
 
     fun apply(c: Context) {
         val n = now()
+        if (hub != n.hub) SportHubPrefs.apply(c, hub)
         if (simple.order != n.simple.order || simple.hidden != n.simple.hidden) BoomerLayout.set(c, simple.order, simple.hidden)
         if (simple.size != n.simple.size) Boomer.setSize(c, simple.size)
         if (simple.logos != n.simple.logos) Boomer.setLogos(c, simple.logos)
@@ -58,7 +61,8 @@ internal data class StudioValues(
             SidebarPrefs.pos, SidebarPrefs.labels, AppSettings.menuOrder.toList(), AppSettings.menuHidden.toList(),
             Look.styleIdx, Look.accentIdx, Look.custom, Look.custom2, Look.bgIdx, Look.motionChoice, Look.uiScale,
             Look.focusStyle, General.fontIdx, General.textScaleIdx, General.showClock, General.fitX, General.fitY,
-            Simple(BoomerLayout.order, BoomerLayout.hidden, Boomer.size, Boomer.logos, Boomer.lock, Boomer.custom.toList(), Boomer.vod.toList())
+            Simple(BoomerLayout.order, BoomerLayout.hidden, Boomer.size, Boomer.logos, Boomer.lock, Boomer.custom.toList(), Boomer.vod.toList()),
+            SportHubPrefs.layout()
         )
     }
 }

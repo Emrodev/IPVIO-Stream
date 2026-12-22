@@ -151,6 +151,7 @@ private val SETTING_HITS = listOf(
     SettingHit("Startseite anpassen (Reihen und Widgets)", 17, "home startseite reihen"),
     SettingHit("Einfacher Modus", StudioLogic.BOOMER, "boomer senioren eltern großeltern große kacheln"),
     SettingHit("Sports Hub", 18, "sport liga"),
+    SettingHit("Sports Hub anpassen", 18, "sport reiter abschnitte dichte reihenfolge übersicht start-reiter anpassen", SPORT_STUDIO_ROW),
     SettingHit("Update-Prüfung", 19, "update version"),
     SettingHit("Alles zurücksetzen", 20, "reset standard"),
     SettingHit("Discover", DiscoverSettingsLogic.PAGE, "empfehlung vorschlag stimmung mood picker")
@@ -224,6 +225,7 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
     // anchor of the hub during the swap (FocusPark.kt), so it no longer falls into the sidebar for a frame.
     val park = rememberFocusPark()
     fun go(p: Int, row: String? = null) {
+        if (row == SPORT_STUDIO_ROW) { openSportStudio(MenuLogic.SETTINGS); return }   // T-404
         // T-388: the four Appearance pages open next to the real app, not as a page of this list
         if (StudioLogic.isStudio(p)) { ViewLive.open(p, MenuLogic.SETTINGS, row); return }
         // T-389: the simple mode opens there too; protected by the PIN it is a page of this list until the PIN is right

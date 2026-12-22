@@ -22,6 +22,7 @@ internal object StudioPages {
         StudioLogic.DESIGN -> "Design und Farbe"
         StudioLogic.MENU -> "Menü"
         StudioLogic.BOOMER -> "Einfacher Modus"
+        StudioLogic.SPORT_HUB -> "Sports Hub anpassen"
         else -> "Startseite anpassen"
     }
 
@@ -31,6 +32,7 @@ internal object StudioPages {
         StudioLogic.DESIGN -> StudioSub.STYLE.title
         StudioLogic.MENU -> "Position"
         StudioLogic.BOOMER -> BoomerLogic.TV
+        StudioLogic.SPORT_HUB -> SPORT_FIRST_ROW
         else -> "Startseite"
     }
 
@@ -47,6 +49,7 @@ internal object StudioPages {
                 StudioLogic.DESIGN -> DesignRail(st)
                 StudioLogic.MENU -> MenuRail(st)
                 StudioLogic.BOOMER -> BoomerRail(st)
+                StudioLogic.SPORT_HUB -> SportHubRail(st)
                 else -> HomeRail(st)
             }
         }

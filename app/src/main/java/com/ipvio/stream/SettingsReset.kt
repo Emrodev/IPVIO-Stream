@@ -76,6 +76,7 @@ object SettingsReset {
         for (p in SettingsResetLogic.RESETTABLE) page(ctx, p)
         AppSettings.resetAll(ctx)
         General.resetAll(ctx)
+        SportHubPrefs.resetLayout(ctx)   // T-404: order, parts and size of the Sports Hub
     }
 
     /** Phones and tablets: back to the default (landscape). Does nothing on TV devices. */
