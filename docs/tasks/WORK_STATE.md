@@ -1,3 +1,10 @@
+## UPDATE 2026-12-22 - issues #478 and #479 (branch claude/inspiring-meitner-76e6jm)
+
+- T-390 (#479, B-454, T276): "Last modified" in the database mode uses the added date of API series. T-391 (#478, B-455, T277): API 401/403 falls back to get.php.
+- Run in a cloud container (Android SDK 37.1, JDK 25): `testDebugUnitTest` and `assembleDebug` passed; behaviour-check 0 missing. Not run: device.
+- #477 (T-226): approved by the maintainer (slice 1/20, stored files are kept as the plan says); implementation comes from the contributor.
+- Next: maintainer merges the PR, device steps B-454 and B-455; waiting for answers on #373 and #478. Next free: T-392, B-456, TESTING T278.
+
 ## UPDATE 2026-12-22 - T-276f Anime hub (branch claude/t276f-anime-hub, on top of T-276d)
 
 - Done in code: menu entry 14 "Anime" after Series, shown only while the hub is on; page like Movies with All / Movies / Series; own categories; settings switch that asks again (consent key `consentAnime`, at most 2,800 requests). `HUBS_READY` is gone; Kids lists are still not requested.

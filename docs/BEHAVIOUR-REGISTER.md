@@ -1371,7 +1371,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 - Expected: TV shows > Sort offers "Last modified" as the last choice; Movies do not offer it. With it, series whose provider `last_modified` date is newest come first; series without a date follow in the "recently added" order. Works for Xtream API playlists and for get.php lists (matched by name to the provider's series list), and in database mode. The other sort choices keep their positions and their stored values.
 - Marker: `internal const val SORT_LAST_MODIFIED = SeriesModLogic.SORT_INDEX` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
-- Marker: `SORT_LAST_MODIFIED -> BrowseDb.Pass(all, { SeriesMod.of(it).toDouble() }, true)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `SORT_LAST_MODIFIED -> BrowseDb.Pass(all, { SeriesModLogic.sortDate(SeriesMod.of(it), it.added).toDouble() }, true)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Marker: `SORTS.indices.filter { it != SORT_LAST_MODIFIED || browseKind == Kind.SERIES }` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Marker: `BrowseDbLogic.passBase(sort).takeIf { dbMode }` in `app/src/main/java/com/ipvio/stream/BrowseDb.kt`
 - Marker: `SeriesMod.save(c, key(u), acct.base, api.seriesMod)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
@@ -4002,3 +4002,19 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `General.setRecommendRow(ctx, it); PreviewRow.publish(ctx)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps: 1. Discover on with a TMDB key; open Discover once so the pool exists. 2. Switch on, leave the app with Home and wait a minute: the launcher's recommendations page has the row. 3. Select a card: the title's page opens. 4. Switch Discover off or the new switch off: the row goes. 5. Switch profile: the other profile's picks only. 6. Fire TV and phone: the switch is not shown.
 - Status: tried on an Android TV 11 device with a third-party launcher 2026-12-21: the row appeared with Discover picks and selecting a card opened the title's page (movies and series). Google TV, Fire TV and other launchers **not tried**. JVM tests `PreviewRowLogicTest`.
+
+### B-454 "Last modified" of series also sorts in the database mode (T-390, #479)
+
+- Expected: in Series, "Last modified" shows the series with the newest provider change first, also for large playlists (database mode) loaded through the provider's API.
+- Marker: `fun sortDate(mod: Long, added: Long)` in `app/src/main/java/com/ipvio/stream/SeriesModLogic.kt`
+- Marker: `SeriesModLogic.sortDate(SeriesMod.of(it), it.added).toDouble()` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Test steps: 1. Xtream login with a large list, reload the playlist. 2. Open all series, choose "Last modified". 3. Series with new episodes are at the top (compare with another player).
+- Status: not device tested.
+
+### B-455 Xtream: an HTTP 401 or 403 of the API falls back to get.php (T-391, #478)
+
+- Expected: a provider that answers `player_api.php` with HTTP 401 or 403 but delivers `get.php` loads as in 1.5.7, and later loads go to `get.php` at once. A login the provider itself reports as refused ends with the error message without a second request.
+- Marker: `fun isRefusal(message: String?, status: Int)` in `app/src/main/java/com/ipvio/stream/XtreamFirstLogic.kt`
+- Marker: `apiProblem = e.incomplete || XtreamFirstLogic.apiBlocked(e.status)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps: 1. Xtream login on a provider that blocks the API: the playlist loads. 2. Settings > Diagnostics > Log shows "the API did not deliver" and then the get.php load. 3. Wrong password: the error appears as before.
+- Status: not device tested (no such provider here).
