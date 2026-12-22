@@ -62,6 +62,9 @@ internal fun SmartCatSettingsBlock(ctx: Context) {
             if (v && !s.consentAnime) askAnime = true
             else { SmartCatSettings.setFlag(ctx, SmartCatPrefsLogic.K_ANIME, v); SmartCatFetch.restart(ctx) }
         }
+        if (s.animeHub(keyWorks)) ToggleRow(T.HIDE_ANIME, T.HIDE_DESC, s.hideAnime) { v ->
+            SmartCatSettings.setFlag(ctx, SmartCatPrefsLogic.K_HIDE_ANIME, v)
+        }
         // T-276g: the Kids hub has its own consent: its lists and one request per title for the age rating
         ToggleRow(T.KIDS_HUB, T.KIDS_HUB_DESC, s.kidsHub(keyWorks)) { v ->
             if (v && !s.consentKids) askKids = true
@@ -80,6 +83,7 @@ internal fun SmartCatSettingsBlock(ctx: Context) {
                 guarded(s.copy(kidsUnrated = v)) { SmartCatSettings.setFlag(ctx, SmartCatPrefsLogic.K_KIDS_UNRATED, v) }
             }
             if (SmartCatFetch.agesAll > 0) Hint(T.ages(SmartCatFetch.agesDone, SmartCatFetch.agesAll))
+            ToggleRow(T.HIDE_KIDS, T.HIDE_DESC, s.hideKids) { v -> SmartCatSettings.setFlag(ctx, SmartCatPrefsLogic.K_HIDE_KIDS, v) }
         }
         if (s.kids) {
             Hint(T.NOT_A_LOCK)

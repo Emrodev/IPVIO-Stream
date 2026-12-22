@@ -154,12 +154,16 @@ private class HomeData(
     /** T-285c: built from the home snapshot (part of the playlist) while the full list is not there yet. */
     val partial: Boolean = false,
     /** T-291c: the genres of this list come from the database (more than 60,000 movies and series), not from [movies] / [series]. */
-    val genresDb: Boolean = false
+    val genresDb: Boolean = false,
+    /** T-276i: the lists the hubs are made of: [rowMovies] / [rowSeries] and the trending titles before hub titles are hidden. */
+    val hubMovies: List<Item> = rowMovies, val hubSeries: List<Item> = rowSeries, val hubTrend: List<Item> = trendItems
 )
 
 private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>, noAdult: Boolean = false, dbTotal: Int? = null, liveCached: Boolean = true, partial: Boolean = false): HomeData {
-    val movies0 = ArrayList<Item>(); val series0 = ArrayList<Item>()
-    for (i in all) when (i.kind) { Kind.MOVIE -> movies0.add(i); Kind.SERIES -> series0.add(i); Kind.LIVE -> {} }
+    val moviesEvery = ArrayList<Item>(); val seriesEvery = ArrayList<Item>()
+    for (i in all) when (i.kind) { Kind.MOVIE -> moviesEvery.add(i); Kind.SERIES -> seriesEvery.add(i); Kind.LIVE -> {} }
+    // T-276i: everything below is Movies, Series and Home: without the hidden hub titles. byId and the hubs keep them.
+    val movies0 = HubHide.filter(moviesEvery); val series0 = HubHide.filter(seriesEvery)
     // T-264: live channels and their groups come from the index of this list (see LiveHomeCache); the categories page asks without the cache
     val liveIdx = if (liveCached) LiveHomeCache.get(all, PlaylistStore.catOrder) else LiveHomeCache.build(all, PlaylistStore.catOrder)
     val live = liveIdx.live
@@ -197,10 +201,16 @@ private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>,
     val trendItems = HomeDbLogic.trendOf(rm, rs, trend)
     val rowMP = if (rm === movies) movieGlobalP else providerGroups(rm)
     val rowSP = if (rs === series) seriesP else providerGroups(rs)
+    // T-276i: only while something is hidden the hubs need their own lists
+    fun hubRows(l: List<Item>) = if (noAdult) l.filterNot { ParentalLogic.isAdult(it.group, it.title) } else l
+    val hm = if (movies0.size == moviesEvery.size) rm else
+        hubRows(mergeMovies(PrivateCats.filter(PlaylistLogic.firstPerKey(moviesEvery) { titleKey(it) + "|" + it.lang })))
+    val hs = if (series0.size == seriesEvery.size) rs else hubRows(LangVersions.merge(PrivateCats.filter(seriesEvery)))
+    val ht = if (hm === rm && hs === rs) trendItems else HomeDbLogic.trendOf(hm, hs, trend)
     return HomeData(
         live, movies, series, liveIdx.index.groups, movieP, seriesP,
         if (ipvio) ipvioGroups(rm) else rowMP, if (ipvio) ipvioGroups(rs) else rowSP,
-        topRated(rm), topRated(rs), all.associateBy { it.id }, trendItems, genresOk, rm, rs, partial, genresDb
+        topRated(rm), topRated(rs), all.associateBy { it.id }, trendItems, genresOk, rm, rs, partial, genresDb, hm, hs, ht
     )
 }
 
@@ -294,7 +304,7 @@ private fun keepLiveLists(d: HomeData, prev: HomeData?): HomeData {
     val liveP = if (d.liveP === prev.liveP) prev.liveP else if (d.liveP.size == prev.liveP.size && d.liveP.keys.zip(prev.liveP.keys).all { (a, b) -> a == b } &&
         d.liveP.all { (k, l) -> sameItems(l, prev.liveP[k]) }) prev.liveP else d.liveP
     if (live === d.live && liveP === d.liveP) return d
-    return HomeData(live, d.movies, d.series, liveP, d.movieP, d.seriesP, d.movieG, d.seriesG, d.topM, d.topS, d.byId, d.trendItems, d.genresOk, d.rowMovies, d.rowSeries, d.partial, d.genresDb)
+    return HomeData(live, d.movies, d.series, liveP, d.movieP, d.seriesP, d.movieG, d.seriesG, d.topM, d.topS, d.byId, d.trendItems, d.genresOk, d.rowMovies, d.rowSeries, d.partial, d.genresDb, d.hubMovies, d.hubSeries, d.hubTrend)
 }
 
 private fun sameItems(a: List<Item>, b: List<Item>?): Boolean {
@@ -418,7 +428,9 @@ fun HomeScreen(
     val wantIpvio = AppSettings.ipvioFilter
     val noAdult = Parental.adultOffHome
     // Private categories (T-028) change the rows too: their version is part of the cache key
-    val verP = ver * 1000 + PrivateCats.version
+    // T-276i: so do the hidden hub titles
+    LaunchedEffect(SmartCatSettings.version, SmartCatFetch.version, SmartCatFetch.ageVersion, Profiles.active, MetaRepo.indexReady) { HubHide.refresh(ctx) }
+    val verP = ver * 1000 + PrivateCats.version + HubHide.version * 1_000_000
     val cached = HomeCache.get(all, order, wantIpvio, verP, trend, noAdult)
     // When inputs change, the previous state stays visible until the new result (produceState keeps the value)
     val dataState = produceState(cached, all, order, wantIpvio, verP, trend, noAdult) {
@@ -511,7 +523,7 @@ fun HomeScreen(
     val hubAge = if (kidsTab) SmartCatFetch.ageVersion else 0
     val hubBuilt by produceState<Pair<Int, SmartCatTitles.Hub?>?>(null, data, collVer, SmartCatSettings.version, noAdult, tab, MetaRepo.indexReady, hubAge) {
         if (!hub || data.partial || data.byId.isEmpty()) return@produceState
-        value = tab to SmartCatTitles.hub(ctx, tab, data, data.rowMovies, data.rowSeries, noAdult, collVer)
+        value = tab to SmartCatTitles.hub(ctx, tab, data, data.hubMovies, data.hubSeries, noAdult, collVer)
     }
     // The stored state belongs to one hub; it is never shown on the other one
     val hubData = if (hub) SmartCatTitles.cachedHub(tab, data, collVer, noAdult) ?: hubBuilt?.takeIf { it.first == tab }?.second else null
@@ -656,7 +668,7 @@ fun HomeScreen(
     // i.e. the same empty trend list), the selection stayed empty and the big picture was missing.
     // Only titles of the hub, of the kind the switch shows
     val hubFilter: (Item) -> Boolean = { i -> hubData != null && AnimeHubLogic.shows(hubView, i.kind == Kind.SERIES) && hubData.has(i) }
-    val trendHub = remember(hubData, hubView, trendItems) { trendItems.filter(hubFilter) }
+    val trendHub = remember(hubData, hubView, data.hubTrend) { data.hubTrend.filter(hubFilter) }
     val watchHub = remember(hubData, hubView, watchHome) { watchHome.filter(hubFilter) }
     val recentHub = remember(hubData, hubView, histHome) { histHome.filter(hubFilter) }
     val candidates = remember(all, trendItems, rowMovies.size, rowSeries.size, tab, trendHub, hubNew) {

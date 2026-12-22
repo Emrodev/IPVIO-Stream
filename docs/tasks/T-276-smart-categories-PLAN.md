@@ -237,7 +237,7 @@ The playlist database, the TMDB cache format, the player, playlist sources and E
 | T-276f (done in code) | **Anime hub** | d, e | **yes** |
 | T-276g (done in code) | **Kids hub** with age setting | f | **yes** |
 | T-276h (done in code) | Marks on the title page, backup of the marks | d | yes |
-| T-276i | Hide hub titles from Movies, Series, search and Home (switch per hub, off by default) | f, g | yes |
+| T-276i (done in code) | Hide hub titles from Movies, Series, search and Home (switch per hub, off by default) | f, g | yes |
 | T-276j | Measurement on a large playlist, setup row | all | partly |
 
 Each subtask: own branch from `dev`, own pull request, register and TESTING entries, CHANGELOG, device test steps.
@@ -321,4 +321,8 @@ free number when a subtask starts.
 - T-276h: `SmartCatMarks.kt` (button "Categories" on the title page: hubs and general collections; the hubs' own categories cannot
   be marked), marks applied in `SmartCatTitles`, `ipvio_smartcat` in `Backup.NAMES` without the consent keys, `SmartCatMarksTest`.
   Because a restore leaves no consent, nothing of the smart categories is shown until the user switches them on again.
+- T-276i: `HubHide.kt`. The viewer's own rows (continue watching, My List, recently watched, favorites) are not filtered, and nothing
+  is hidden while the hub is off. Known gaps: previews and counts of provider categories in very large playlists can still
+  include the titles; TV home screen recommendations, Discover and Boomer Mode are not filtered. Right after the start the
+  titles can show for a moment until the rule is built.
 

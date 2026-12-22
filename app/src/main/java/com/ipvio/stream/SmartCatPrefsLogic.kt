@@ -51,6 +51,9 @@ object SmartCatPrefsLogic {
         /** T-276g: the Kids entry and page: only after the user agreed to its lists and age ratings ([consentKids]). */
         fun kidsHub(keyWorks: Boolean): Boolean = mayLoad(keyWorks) && kids && consentKids
         fun mayLoad(keyWorks: Boolean): Boolean = active(keyWorks) && consent
+        /** T-276i: titles of a hub are left out elsewhere only while that hub is on, so they can always be found there. */
+        fun hidesAnime(keyWorks: Boolean): Boolean = hideAnime && animeHub(keyWorks)
+        fun hidesKids(keyWorks: Boolean): Boolean = hideKids && kidsHub(keyWorks)
         fun collOn(key: String): Boolean = key !in off
 
         /**

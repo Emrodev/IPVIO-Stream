@@ -380,7 +380,7 @@ private fun browseWant(c: Context, req: BrowseReq, k: BrowseKey): BrowseDbLogic.
         country = k.country != null, lang = k.lang != null, source = k.source >= 0,
         severalPlaylists = PlaylistStore.sourceNames.size > 1, sublist = PlaylistStore.sublistOn, stalker = stalker,
         hideAdult = Parental.hideAdult, hideBroken = DeadLinks.hide, ignored = !IgnoredGroups.isEmpty,
-        privateWhole = PrivateCats.active && db?.category == null
+        privateWhole = (PrivateCats.active && db?.category == null) || HubHide.active   // T-276i: hidden hub titles need the pass
     )
 }
 
@@ -427,7 +427,7 @@ private fun passOf(k: BrowseKey, whole: Boolean): BrowseDb.Pass {
     val keep = keepOf(k)
     val shown = PlaylistStore.shownFilter()
     val priv = whole && PrivateCats.active
-    val all: (Item) -> Boolean = { i -> keep(i) && shown(i) && !(priv && PrivateCats.filter(listOf(i)).isEmpty()) }
+    val all: (Item) -> Boolean = { i -> keep(i) && shown(i) && !HubHide.hides(i) && !(priv && PrivateCats.filter(listOf(i)).isEmpty()) }
     return when (k.sort) {
         1 -> BrowseDb.Pass(all, { (MetaRepo.cached(it)?.votes ?: -1).toDouble() }, true)
         2 -> BrowseDb.Pass(all, { MetaRepo.cached(it)?.score() ?: -1.0 }, true)

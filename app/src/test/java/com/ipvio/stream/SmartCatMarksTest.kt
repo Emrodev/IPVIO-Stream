@@ -49,3 +49,17 @@ class SmartCatMarksTest {
         assertEquals(setOf("c"), L.marked(marks, "slasher", Mark.IN))
     }
 }
+
+class HubHideSettingsTest {
+    private val both = L.Settings(on = true, consent = true, consentAnime = true, consentKids = true)
+
+    @org.junit.Test fun titlesAreHiddenOnlyWhileTheHubIsOn() {
+        org.junit.Assert.assertFalse(both.hidesAnime(true) || both.hidesKids(true))
+        val hide = both.copy(hideAnime = true, hideKids = true)
+        org.junit.Assert.assertTrue(hide.hidesAnime(true) && hide.hidesKids(true))
+        org.junit.Assert.assertFalse(hide.copy(anime = false).hidesAnime(true))
+        org.junit.Assert.assertFalse(hide.copy(consentKids = false).hidesKids(true))
+        org.junit.Assert.assertFalse(hide.copy(on = false).hidesKids(true))
+        org.junit.Assert.assertFalse(hide.hidesAnime(false))
+    }
+}

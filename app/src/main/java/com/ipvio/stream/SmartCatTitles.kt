@@ -77,7 +77,7 @@ internal object SmartCatTitles {
                 val mks = HashSet<String>(cat.mksByTmdb(wanted, kind))
                 metas.forEach { (k, m) -> if (m.tmdbId in wanted) mks.add(k) }
                 mks.addAll(addedAll)
-                fromDb(cat, mks, kind, noAdult)
+                HubHide.filter(fromDb(cat, mks, kind, noAdult))   // T-276i: the general collections are part of Movies and Series
             }
             val byTmdb = HashMap<Int, ArrayList<Item>>()
             val byKey = HashMap<String, Item>()

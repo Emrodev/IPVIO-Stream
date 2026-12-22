@@ -102,12 +102,17 @@ object SmartCatTexts {
     const val MARKS_REMOVED = "Entfernt"
     const val MARKS_PIN_HINT = "Titel in den Kinderbereich aufzunehmen braucht die PIN dieses Profils."
 
+    /** T-276i */
+    const val HIDE_ANIME = "Anime nur im Anime-Bereich zeigen"
+    const val HIDE_KIDS = "Kindertitel nur im Kinderbereich zeigen"
+    const val HIDE_DESC = "Die Titel fehlen dann bei Filmen, Serien, in der Suche und auf der Startseite. „Weiterschauen“, „Meine Liste“, „Zuletzt geschaut“ und Favoriten bleiben."
+
     /** Texts that already have a row in an older dictionary. */
     val REUSED = setOf("Horror", CANCEL, UPDATE, "Komödie", "Drama", "Mystery", "Familie", "Musik", PIN_TITLE, MARKS, MARKS_ADDED, MARKS_REMOVED)
     /** Every text above (numbers as examples): each needs a translation (test). */
     fun all(): List<String> = GROUPS.map { it.first } + NAMES.values + listOf(
         TAB, MAIN, MAIN_DESC, NO_KEY, ASK_TITLE, askText(2450), AGREE, CANCEL, loading(3, 80), loaded(3, 80), coverage(5, 9), UPDATE, minHint(8), HOME_BLOCK, HOME_BLOCK_SUB, ANIME_HUB, ANIME_HUB_DESC, ANIME_POPULAR,
         KIDS_HUB, KIDS_HUB_DESC, KIDS_POPULAR, KIDS_NOUN, AGE_LABEL, upTo(6), UNRATED, UNRATED_DESC, NOT_A_LOCK, OPEN_PROFILES, PIN_TITLE, PIN_HINT,
-        ages(3, 80), COUNTING, askKidsText(2450), MARKS, MARKS_ADDED, MARKS_REMOVED, MARKS_PIN_HINT
+        ages(3, 80), COUNTING, askKidsText(2450), MARKS, MARKS_ADDED, MARKS_REMOVED, MARKS_PIN_HINT, HIDE_ANIME, HIDE_KIDS, HIDE_DESC
     )
 }
