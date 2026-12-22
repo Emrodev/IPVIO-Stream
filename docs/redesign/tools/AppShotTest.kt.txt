@@ -20,11 +20,30 @@ abstract class AppShotBase {
     protected val OK = KeyEvent.KEYCODE_DPAD_CENTER; protected val BACK = KeyEvent.KEYCODE_BACK; protected val MENU = KeyEvent.KEYCODE_MENU
     /** A page that requests a frame without end keeps the paused clock from advancing: give up after 100 s, the pictures so far are kept. */
     private val main = Thread.currentThread()
+    /** More time for a run with many steps, on top of the 100 s. */
+    @Volatile protected var moreMs = 0L
+    /** Runs before the keys of a step, for example to open the next page. */
+    protected var onStep: (String) -> Unit = {}
     private val watchdog = kotlin.concurrent.thread(isDaemon = true) {
-        Thread.sleep(94_000)
+        Thread.sleep(94_000); if (moreMs > 0) Thread.sleep(moreMs)
         // Where the main thread is while it never comes to rest
         repeat(6) { System.err.println("SHOT stack: " + main.stackTrace.filter { it.className.startsWith("com.ipvio") || "foundation" in it.className || "animation" in it.className }.take(6).joinToString(" < ") { it.className.substringAfterLast('.') + "." + it.methodName + ":" + it.lineNumber }); Thread.sleep(1_000) }
         System.err.println("SHOT gave up: the page never comes to rest"); Runtime.getRuntime().halt(3)
+    }
+    /** Off = the old behaviour, to see whether something depends on it. */
+    protected var layoutEachFrame = true
+    private var page: android.app.Activity? = null
+    /**
+     * On a device every frame ends with a layout, so an effect that asks for the focus finds the new page already laid out. Robolectric lays out only
+     * while a picture is taken; without this callback a page opened by a key had no cursor in the pictures (categories, movie page), although the app
+     * was right. The delay puts it behind the callback of Compose in the same frame.
+     */
+    private val layout = object : android.view.Choreographer.FrameCallback {
+        override fun doFrame(t: Long) {
+            val a = page ?: return
+            views(a.window.decorView).forEach { (it as? androidx.compose.ui.node.RootForTest)?.measureAndLayoutForTest() }
+            android.view.Choreographer.getInstance().postFrameCallbackDelayed(this, 12)
+        }
     }
     private fun pump(n: Int) = repeat(n) { Thread.sleep(25); ShadowLooper.idleMainLooper(120, TimeUnit.MILLISECONDS) }
 
@@ -87,15 +106,18 @@ abstract class AppShotBase {
         c.windowFocusChanged(true)
         // Frames only when the test moves the clock. Otherwise an endless-looking loop: frames follow each other without a layout in between
         org.robolectric.shadows.ShadowChoreographer.setPaused(true)
+        if (layoutEachFrame) { page = a; android.view.Choreographer.getInstance().postFrameCallback(layout) }
         pump(60)
         views(a.window.decorView).firstOrNull { it.javaClass.simpleName == "AndroidComposeView" }?.requestFocus()
         pump(40)
         // The page is laid out and focusable only after a first picture; keys before it are lost
         captureScreenRoboImage("build/shots/first-${javaClass.simpleName}.png"); pump(40)
         for ((name, keys) in steps) {
+            onStep(name); pump(3)
             for (k in keys) { send(a, k); pump(10) }
             captureScreenRoboImage("build/shots/$name.png")
         }
+        page = null
         c.pause().stop().destroy()
     }
 }
