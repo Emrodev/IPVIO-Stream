@@ -169,7 +169,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
   Result covers under a category heading show no "Movie"/"Series" word (the heading already says it).
 - Marker: `onUp: () -> Boolean = { false }` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
 - Marker: `PosterCard(x, { onOpen(x) }, Modifier.width(sk(168)).restoreFocus(x.id).then(fr), kindBadge = false)` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
-- Marker: `else if (kindBadge) Badge(kindLabel(item.kind), DS.Scrim)` in `app/src/main/java/com/ipvio/stream/Components.kt`
+- Marker: `else if (kindBadge) { if (smallKind) KeySign(kindLabel(item.kind), small = true) else Badge(kindLabel(item.kind), DS.Scrim) }` in `app/src/main/java/com/ipvio/stream/Components.kt`
 - Test steps: Search with recent searches; on "1" press Up: the first recent search is focused. Open a category (e.g. Movies) with hits: the covers show no kind word.
 - Status: not device tested.
 
@@ -3254,6 +3254,7 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Expected (T-275i): the button "My profile" next to Settings (picker and results) shows the counts of liked, "Not interested" and watched titles, points by genre (percent) and the moods picked; Back or the button again returns.
 - Expected (T-275i, profile): liked and "Not interested" titles are listed by name (from the playlist; a title no longer there shows its key), each with "Undo" that removes it from the profile; the list scrolls with the D-pad.
 - Expected (T-275i, genre row): "Any" and eight genres, then "Show more"; it opens the other genres. A hidden genre that is stored as the last choice opens the row at once.
+- **T-405 changed this entry: see B-500 to B-503** (row without the shown title, OK on a poster picks it, "Info" opens the detail page, header keys "Discover profile" and "Discover settings", no accent dot).
 - Status: **not device tested**. JVM tests in `DiscoverScreenLogicTest` and `DiscoverGenreTest` (T-275i). T-275i changed this entry: genre step, action hint, suggestions heading, "More like this" keeps the cards on screen. **T-377 changed the layout and flow of this entry: see B-430.** The picker rows are now one question per screen; Back on the results goes to the last question; the action hint line and the explanation stripe are gone (the shown title's poster carries an accent dot, the explanation is a line with a sparkle); a title is never shown twice in one visit.
 
 ### B-361 Discover first-run intro and setup step for new users (T-275g)
@@ -3820,7 +3821,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `fun startStage(picker: Boolean): Stage = if (picker) Stage.WELCOME else Stage.RESULTS` in `app/src/main/java/com/ipvio/stream/DiscoverScreenLogic.kt`
 - Marker: `internal fun DiscoverWelcome(on: Boolean, last: Choice?, onStart: () -> Unit, onLast: (Choice) -> Unit) {` in `app/src/main/java/com/ipvio/stream/DiscoverFlow.kt`
 - Marker: `internal fun DiscoverQuestion(choice: Choice, step: Int, forward: Boolean, busy: Boolean, coverage: Int?, onPick: (Choice, Boolean) -> Unit) {` in `app/src/main/java/com/ipvio/stream/DiscoverFlow.kt`
-- Marker: `trailer.ask(PageTrailer.Ask(item.id, trailerKey, item.title, meta?.trailerLang) { onPlay(item) })` in `app/src/main/java/com/ipvio/stream/DiscoverScreen.kt`
+- Marker: `V.Press.PLAY -> found?.key?.let { key -> trailer.ask(PageTrailer.Ask(item.id, key, item.title, found.lang) { onPlay(item) }) }` in `app/src/main/java/com/ipvio/stream/DiscoverScreen.kt`
 - Marker: `val sessionIds = HashSet(skipIds).apply { addAll(shown.ids) }` in `app/src/main/java/com/ipvio/stream/DiscoverScreen.kt`
 - Test steps (Fire TV, **not device tested**): 1. Open Discover: welcome screen centred, posters fill in (ghost outlines first), "Let's go" focused; Up reaches "My profile" and "Settings"; Back goes Home. 2. "Let's go": question 1 with the rail; the stored genre is focused; OK: question 2 slides in, the rail shows the genre under step 1. 3. Back: question 1 again (slides in from the left), Back again: welcome. 4. Answer all four: spinner under the chips, then the results; Play focused; the poster of the shown title has the dot; Right along the buttons then Down to the posters: the picture, title and dot follow the focused poster, the buttons stay where they are. 5. Trailer (a well-known movie): plays full screen in the app; Back closes it and the focus is on Trailer again. A title without a trailer has no Trailer button. 6. "Next" five times: no title repeats. 7. "More like this" on a title, then "More like this" on one of the new titles: none of the first titles comes back; repeat until "No similar titles in your playlist" shows and the cards stay. 8. Back on the results: the last question; "Change choice": the first question with the answers kept. 9. Pick the same choice again several times until the line "Every matching title has been shown. The suggestions start over." shows. 10. Leave Discover and open it again: welcome screen; "Same as last time" shows the four answers and opens their results. 11. Settings > Discover: "Mood choice (MoodPicker)" off: Discover opens on the results, no "Change choice", Back leaves. 12. Private category with a well-rated title and parental control on: the welcome strip never shows it. 13. English, German, Arabic (right to left) and Russian or Ukrainian: no German text in English, the rail labels and chips are not cut; font scale 1.3. 14. Reduced motion (Settings > View or the system's animation scale 0): the questions change without sliding. 15. Phone/tablet: tap the chips, "Change choice" works without a Back key.
 - Status: **not device tested, not compiled with Gradle.** JVM tests in `DiscoverFlowLogicTest` and `DiscoverScreenLogicTest` ran here with kotlinc 2.0.21 (30 of 30 passed). The Compose files were type-checked here against Compose Multiplatform 1.7 desktop jars with stubs for the app's own components (frontend only; the Compose compiler plugin and the real Android build did not run).
@@ -4240,3 +4241,32 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `PageTrailerPlayer(trailer)` in `app/src/main/java/com/ipvio/stream/DiscoverScreen.kt`
 - Test steps (**not device tested**, Fire TV): 1. Movie page: the colours as above, on a bright and on a dark picture. 2. Set "Favorite": accent icon and edge. 3. "Trailer" > "Play in app" on a movie, a series and in Discover: picture and sound, then Back. 4. Home screen with trailer: after 3 s "Watch now" and "Stop trailer", cursor on "Stop trailer"; OK stops it and a second press opens nothing.
 - Status: not device tested. JVM `TrailerViewLogicTest`.
+
+### B-500 Discover header: small square keys of its own (T-405)
+
+- Expected: the Discover welcome screen and results end their header with "Discover profile" and "Discover settings", on the results also "Change choice" at the start: small square keys with symbol and text, as high as the keys of the page headers. No round or large pills.
+- Marker: `HeaderKey(V.PROFILE_KEY, AIcon.Star, true)` in `app/src/main/java/com/ipvio/stream/DiscoverScreen.kt`
+- Test steps (**not device tested**): 1. Fire TV: welcome screen and results, Up to the keys, OK on each. 2. Phone in landscape: the keys do not cover the title. 3. A long language (German, Portuguese): no overlap.
+- Status: not device tested.
+
+### B-501 Discover results: the row holds the other titles only (T-405)
+
+- Expected: under the actions the heading "Matching titles" and larger posters with a small "Movie" / "Series" mark that is fully readable. The title shown large is never in the row. OK on a poster shows it large and the title shown before takes its place; the cursor stays there. "More info" next to "Play" opens the detail page. With one title left the row and its heading are gone. Phone: the results scroll.
+- Marker: `fun <T> row(cards: List<T>): List<T> = cards.drop(1)` in `app/src/main/java/com/ipvio/stream/DiscoverViewLogic.kt`
+- Marker: `ses.cards = V.pick(ses.cards, i)` in `app/src/main/java/com/ipvio/stream/DiscoverScreen.kt`
+- Test steps (**not device tested**): 1. Results: compare the large title and the row, also after "Next". 2. Down, OK on a poster: it is on top, the old one in its place. 3. "More info", Back. 4. Phone: swipe up to the row.
+- Status: not device tested. JVM `DiscoverViewLogicTest`.
+
+### B-502 Discover "Trailer" button stays in place (T-405)
+
+- Expected: the button is always there. It is muted when TMDB knows no trailer (OK then says so) and keeps its last look while the answer for a new title is open; nothing moves. The trailers of the titles on screen and of the next one are asked in advance, one after the other. The asked trailer ends when another title is shown; after "Stop trailer" the cursor is on "Trailer".
+- Marker: `fun dimmed(current: Trailer?, last: Trailer?): Boolean` in `app/src/main/java/com/ipvio/stream/DiscoverViewLogic.kt`
+- Test steps (**not device tested**, Fire TV): 1. Press "Next" several times: the button does not jump. 2. "Trailer": picture and sound; "Stop trailer": cursor on "Trailer". 3. A title without a trailer: muted, OK shows the line.
+- Status: not device tested; real video not run here. JVM `DiscoverViewLogicTest`.
+
+### B-503 Discover results: the cursor stays on the pressed button (T-405)
+
+- Expected: after "Next", "Not interested", "More like this", "My list" and a button that widens the choice the cursor stays where it was. If the widening button disappears, it goes to "Next". The first open of the results starts on "Play".
+- Marker: `if (V.movesToPlay(from)) ses.focusTick++` in `app/src/main/java/com/ipvio/stream/DiscoverScreen.kt`
+- Test steps (**not device tested**, Fire TV): 1. Press each button and watch the cursor. 2. Open the detail page with "More info", Back: the cursor is on "Play" or "More info".
+- Status: not device tested. JVM `DiscoverViewLogicTest`.

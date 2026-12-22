@@ -4,6 +4,7 @@
 
 ### Feedback after the first device test
 
+- **Discover** (T-405, B-500 to B-503): "Discover profile", "Discover settings" and "Change choice" are small square keys. The row under the suggestion is headed "Matching titles", has larger posters with a small, fully readable "Movie" or "Series" mark and no longer repeats the title shown large; OK on a poster brings it to the top and "More info" opens its page. The "Trailer" button stays in place when the title changes and is muted when there is no trailer. The cursor stays on the button you press, also after "More like this". On a phone the results can be scrolled. Not tested on a device.
 - **Trailer view** (T-401, B-400, B-472): while a trailer plays there are only "Play" and "Stop trailer". Left and Right move between them without ending the trailer; only "Stop trailer" or Back ends it. A second or held OK no longer starts the film, and the automatic trailer does not start again while the page stays open. Changed on request: before, any key stopped the trailer. On the start page the cursor now starts on "Stop trailer".
 - **"Play in app" shows the picture** (T-401, B-472): it now uses the same player as the automatic trailer, on movie and series pages, in the cinema view and in Discover. The separate trailer window with its black picture is gone. "Resume trailer" starts at once. Not tested on a device.
 - **Button colours** (T-401, B-472): "My list", "Favorite", "Trailer" and "Watched" are black, all other buttons keep the blue key colour, "Play" and "Resume" stay as they are.

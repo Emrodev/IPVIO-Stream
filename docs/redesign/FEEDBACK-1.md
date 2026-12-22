@@ -82,13 +82,15 @@ Anleitung, Werkzeuge, Grenzen und Ablauf: `NIGHT-RUN.md`. **Wo diese Datei etwas
 - [ ] Der Nutzer entscheidet selbst, welche Elemente er sieht und in welcher Reihenfolge, wie bei „Startseite anpassen": im Studio, mit Live-Vorschau, Rückgängig und Zurücksetzen. Dazu Reiter ein- und ausblenden und die Dichte.
 
 ### F9 Discover
-- [ ] „Mein Profil" und „Einstellungen" sind viel zu groß. Kleiner, Symbol mit Text, eckig, und klar als Discover-Knöpfe erkennbar, nicht zu verwechseln mit dem Profil der Kopfzeile.
-- [ ] Ergebnisse: „Auswahl ändern", Profil, Einstellungen ebenfalls viel kleiner.
-- [ ] Titel unten etwas größer, die Marke „FILM" wird abgeschnitten und muss kleiner werden. Überschrift über der Reihe, etwa „Passende Titel".
-- [ ] Trailer zeigt nur Schwarz (Lösung aus F5 benutzen).
-- [ ] Der große Titel oben darf nicht auch an erster Stelle der Vorschläge unten stehen.
-- [ ] Bei jedem Druck auf „Weiter" oder „Kein Interesse" verschwindet der Trailer-Knopf und kommt wieder. Er soll ruhig stehen bleiben.
-- [ ] Nach „Mehr davon" springt der Cursor auf Abspielen. Der Cursor bleibt immer auf dem gedrückten Knopf.
+- [x] „Mein Profil" und „Einstellungen" sind viel zu groß. Kleiner, Symbol mit Text, eckig, und klar als Discover-Knöpfe erkennbar, nicht zu verwechseln mit dem Profil der Kopfzeile.
+- [x] Ergebnisse: „Auswahl ändern", Profil, Einstellungen ebenfalls viel kleiner.
+- [x] Titel unten etwas größer, die Marke „FILM" wird abgeschnitten und muss kleiner werden. Überschrift über der Reihe, etwa „Passende Titel".
+- [ ] Trailer zeigt nur Schwarz (Lösung aus F5 benutzen). (Angeschlossen und im Bild geprüft; ob Bild und Ton wirklich kommen, ist nur am Gerät prüfbar.)
+- [x] Der große Titel oben darf nicht auch an erster Stelle der Vorschläge unten stehen.
+- [x] Bei jedem Druck auf „Weiter" oder „Kein Interesse" verschwindet der Trailer-Knopf und kommt wieder. Er soll ruhig stehen bleiben.
+- [x] Nach „Mehr davon" springt der Cursor auf Abspielen. Der Cursor bleibt immer auf dem gedrückten Knopf.
+
+(F9: T-405, gebaut und im Bild geprüft, nicht am Gerät. „Auswahl ändern" steht nur auf den Ergebnissen.)
 
 ### F10 Einstellungen
 - [ ] Suchfeld viel zu hoch und groß.
