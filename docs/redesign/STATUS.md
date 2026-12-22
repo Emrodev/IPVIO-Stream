@@ -333,3 +333,9 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 - Prüfungen: `testDebugUnitTest` 3362 Tests ohne Fehler (2 übersprungen), `assembleDebug`, `behaviour-check` 0 fehlende Marker (1553), `ui-check`, `focus-check`, `untranslated-check`, `protected-check` gegen d7834887 ohne Änderung. Nicht am Gerät.
 - Bildwerkzeug: Tasten gehen nicht in Auswahllisten (`Popup`); ein eigener Test schickt sie an das oberste Fenster (`WindowManagerGlobal`).
 - Vor der Gesamtprüfung F14 muss `dev` gemergt werden (`dev` hat seit dem Abzweig neue Einstellungen).
+
+## G1 Discover nach dem Trailer (T-470, 22.12.2026)
+
+- Ursache der übereinanderliegenden Seiten: Das Fenster hat keinen Hintergrund (T-296), die Wurzel lässt ihre Füllung unter dem großen Bild aus. `BillboardCover.covers` war kein Compose-Zustand; verschwand das Bild in einer eigenen Zeichenebene (`screenEnter`), zeichnete die Wurzel nie neu. Scharf erst nach dem Trailer, weil er die Wurzel einmal neu zeichnen lässt. Behoben in `BillboardBake.kt` und `BillboardBackdropBaked.kt`, dazu meldet die versteckte Startseite nichts mehr (`onScreen`). Außerhalb des Discover-Gebiets, weil die Ursache dort liegt.
+- Absturz: nicht nachstellbar. Abgesichert: `onRenderProcessGone` im Trailer (ohne das beendet Android die App), „Letzter Absturz" nennt auch Stellen in Bibliotheken.
+- Bildwerkzeug: Es zeichnet jedes Bild neu und zeigt stehengebliebene Reste nicht; nachweisen lässt sich das nur über eine Sonde auf der Wurzel. `DiscoverShotBase` beendet nach 100 s den ganzen Lauf.

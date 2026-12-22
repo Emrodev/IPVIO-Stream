@@ -22,8 +22,8 @@ Es gelten die Grundregeln und der „Ablauf je Aufgabe" aus `FEEDBACK-1.md`. Wo 
 | G7 | Seitenleiste, Suche, Playlist mit dem Handy | T-476 | B-600 bis B-604 |
 
 ## G1 Discover: kaputte Anzeige und Absturz
-- [ ] Nach dem Abspielen des Trailers und dann Zurück liegen mehrere Seiten übereinander (Ergebnisse, Fragen 3 und 4 gleichzeitig). Passiert nur nach dem Trailer.
-- [ ] Geht man weiter zurück bis zur Seite „Los geht's", stürzt die App ab.
+- [x] Nach dem Abspielen des Trailers und dann Zurück liegen mehrere Seiten übereinander (Ergebnisse, Fragen 3 und 4 gleichzeitig). Passiert nur nach dem Trailer. (T-470: Ursache im Bildwerkzeug nachgestellt und behoben, nicht am Gerät.)
+- [ ] Geht man weiter zurück bis zur Seite „Los geht's", stürzt die App ab. (T-470: hier nicht nachstellbar, ohne Absturz durchgespielt. Mögliche Ursache abgesichert, Diagnose ergänzt. Am Gerät prüfen; bei erneutem Absturz „Letzter Absturz" in der Diagnose ablesen.)
 
 ## G2 Filmplayer
 - [x] Hauptknöpfe (Zurück, Spulen, Pause, Weiter) genau in die Mitte, die Einstellungsknöpfe rechtsbündig.

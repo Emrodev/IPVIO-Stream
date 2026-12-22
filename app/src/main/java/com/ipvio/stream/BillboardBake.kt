@@ -209,7 +209,11 @@ class BakedDeck {
 /**
  * T-296: lets the root background know that the billboard paints a rect opaque. [BakedBackdrop] sets [covers] while it is composed; the root
  * background asks it in its draw step. The answer reads Compose states (fade, hole, pictures), so it is right for the frame being drawn.
+ *
+ * T-470: [covers] itself is a Compose state too. The root keeps what it last drew until a state it read changes, and the window has no
+ * background of its own: with a plain field, a billboard that left a page inside its own layer (`screenEnter`) never made the root
+ * fill again, so old pages stayed on the screen under the next ones.
  */
 object BillboardCover {
-    @Volatile var covers: ((androidx.compose.ui.geometry.Rect) -> Boolean)? = null
+    var covers by mutableStateOf<((androidx.compose.ui.geometry.Rect) -> Boolean)?>(null)
 }

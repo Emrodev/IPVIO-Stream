@@ -115,8 +115,7 @@ object CrashLog {
         val prev = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
             runCatching {
-                val frames = e.stackTrace.filter { it.className.startsWith("com.ipvio") }.take(4)
-                    .joinToString(" < ") { it.fileName + ":" + it.lineNumber }
+                val frames = CrashFramesLogic.line(e.stackTrace)
                 val kind = e.javaClass.simpleName + (if (e is OutOfMemoryError) " (Speicher voll)" else "")
                 app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                     .putString("last", kind + (if (frames.isNotEmpty()) " · " + frames else ""))
