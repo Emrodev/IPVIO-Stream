@@ -1245,9 +1245,9 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 
 ### B-140 Settings search also finds single settings and shows the page they are on
 
-- Expected: in Settings, the search field matches the tile names and, in addition, single settings by name and search words (for example "Untertitel", "Trailer", "Zeitzone", "PIN"). Each hit is a row "setting · page"; a click opens that page. "Keine Treffer" only when nothing matches.
-- Marker: `val itemHits = SETTING_HITS.indices.filter` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
-- Marker: `private val SETTING_HITS = listOf(` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Expected: in Settings, the search field matches the tile names and, in addition, single settings by name and search words (for example "Untertitel", "Trailer", "Zeitzone", "PIN"), in the shown language (B-605). Each hit is a row "setting · page"; a click opens that page. "Keine Treffer" only when nothing matches.
+- Marker: `val itemHits = remember(q, lang) { finder.value.second.find(q) }` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `internal val SETTING_HITS = listOf(` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps (**not device tested**, Fire TV): 1. Settings: type "untertitel". The row "Untertitel-Stil · Ton & Untertitel" appears; OK opens that page. 2. Type "pin": "PIN · Jugendschutz". 3. Type "xyz": "Keine Treffer".
 - Status: not device tested. Code only. The index is maintained by hand; new settings must be added to SETTING_HITS.
 

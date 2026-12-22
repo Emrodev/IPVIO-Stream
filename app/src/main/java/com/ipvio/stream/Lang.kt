@@ -78,11 +78,7 @@ object Lang {
         loadT379Texts()  // T-379b: honest 403 texts of the player
         loadT387Texts(); loadT388Texts(); loadT389Texts(); loadT390Texts(); loadT391Texts(); loadT392Texts(); loadT393Texts(); loadT394Texts(); loadT396Texts(); loadT397Texts(); loadT400Texts(); loadT402Texts(); loadT430Texts(); loadT403Texts()  // T-387: shared quick settings panel
         loadT405Texts()
-<<<<<<< HEAD
-        loadT404Texts(); loadT473Texts(); loadT477Texts()
-=======
-        loadT404Texts(); loadT473Texts(); loadT476Texts()
->>>>>>> origin/redesign
+        loadT404Texts(); loadT473Texts(); loadT476Texts(); loadT477Texts()
         loadT362Texts()  // T-362: "Always show playback options" switch
         // 1.4.5: only registered here; I18nCore parses a language the first time it is used (German: never)
         I18nCore.loadColumn(I18nCore.CODES.indexOf("nl"), DictNl1, DictNl2, DictNl3, DictNl4, DictNl5, DictNl6, DictEnNl, DictNlW, DictT051Nl, DictT055Nl, DictT070Nl, DictT071Nl, DictT078Nl, DictT079Nl, DictTrailerNl, DictT080Nl, DictT081Nl, DictT106Nl, DictT109Nl, DictLastModNl)
