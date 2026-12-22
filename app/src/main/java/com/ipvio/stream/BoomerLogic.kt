@@ -45,14 +45,17 @@ object BoomerLogic {
      */
     fun tiles(live: List<Item>, favs: List<String>, hist: List<String>, custom: List<String> = emptyList(), max: Int = 12): List<Item> {
         val byId = live.associateBy { it.id }
-        val c = custom.mapNotNull { byId[it] }
+        val c = custom.mapNotNull { byId[it] }.distinct()
         if (c.isNotEmpty()) return c
         val f = favs.mapNotNull { byId[it] }.distinct()
         if (f.isNotEmpty()) return f
         val h = hist.mapNotNull { byId[it] }.distinct()
         if (h.isNotEmpty()) return h.take(max)
-        return live.take(max)
+        return live.asSequence().distinctBy { it.id }.take(max).toList()   // T-395: the id is the key of the tile, twice the same one is a crash
     }
+
+    /** T-395: only series have a page of their own while the mode is [on]; a movie page kept in the background would appear when the mode ends. [kind] null = a person. */
+    fun hasPage(on: Boolean, kind: Kind?): Boolean = !on || kind == Kind.SERIES
 
     /**
      * Movies and series: the ones picked by hand, then the rows that are still switched on from before T-389 ([old], in their order).

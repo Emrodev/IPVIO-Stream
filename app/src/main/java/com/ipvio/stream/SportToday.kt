@@ -151,7 +151,7 @@ internal fun HubToday(feed: SportFeed.State, hub: HubCtx, filter: HubFilter, onS
                 item(key = "empty") {
                     Box(pad) {
                         if (filter.active && feed.games.isNotEmpty()) HubEmpty(AIcon.Info, "Keine Spiele für diese Auswahl.", "Den Filter findest du oben rechts.", "Filter zurücksetzen") { filter.pick(null, false); hub.stay(SportHubLogic.Area.TODAY) }
-                        else HubEmpty(AIcon.Info, "Heute keine Spiele in deinen Ligen.", "Darunter stehen die nächsten Spiele deiner Teams und Sport aus dem TV-Programm.", "Spielplan öffnen") { hub.go(SportHubLogic.Area.SCHEDULE) }
+                        else HubEmpty(AIcon.Info, "Heute keine Spiele in deinen Ligen.", "Darunter stehen die nächsten Spiele deiner Teams und Sport aus dem TV-Programm.", "Spielplan öffnen") { hub.schedule() }
                     }
                 }
                 item(key = "teams") { TeamsAround(hub, filter, pad) }
@@ -181,12 +181,12 @@ private fun LazyListScope.todayGames(m: TodayModel, hub: HubCtx, pad: Modifier) 
         }
     }
     if (m.upcoming.isNotEmpty()) {
-        item(key = "up") { HubHead("Als Nächstes", pad, action = "Spielplan") { HubMemory.day = 0; hub.go(SportHubLogic.Area.SCHEDULE) } }
+        item(key = "up") { HubHead("Als Nächstes", pad, action = "Spielplan") { hub.schedule() } }
         items(m.upcoming.take(6), key = { "u" + it.key }) { g -> Box(pad.padding(bottom = 6.dp)) { GameRow(g, hub) } }
     }
     if (m.finals.isNotEmpty()) item(key = "fin") {
         Column(pad) {
-            HubHead("Ergebnisse von heute", action = "Im Archiv ansehen") { HubMemory.day = 0; HubMemory.onlyArchive = true; hub.go(SportHubLogic.Area.SCHEDULE) }
+            HubHead("Ergebnisse von heute", action = "Im Archiv ansehen") { hub.schedule(archive = true) }
             HubGrid(m.finals.take(8)) { g, mod -> HubResultCard(g, mod) { hub.open(g) } }
         }
     }
@@ -270,7 +270,7 @@ internal fun HubLive(feed: SportFeed.State, hub: HubCtx, filter: HubFilter, req:
                 shown.isEmpty() -> item(key = "empty") {
                     HubEmpty(AIcon.Live, if (liveG.isEmpty()) "Gerade läuft nichts" else "Keine Spiele für diese Auswahl.",
                         if (liveG.isEmpty()) "Sobald ein Spiel deiner Ligen beginnt, erscheint es hier." else "Ändere die Filter oder schau in den Spielplan.",
-                        "Spielplan öffnen") { hub.go(SportHubLogic.Area.SCHEDULE) }
+                        "Spielplan öffnen") { hub.schedule() }
                 }
                 else -> items(shown, key = { "g" + it.key }) { g -> GameRow(g, hub) }
             }

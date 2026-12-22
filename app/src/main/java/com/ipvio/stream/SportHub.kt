@@ -123,6 +123,8 @@ class HubCtx(val nav: HubNav, val live: List<Item>, private val onPlay: (Item, L
     fun stay(area: SportHubLogic.Area, sub: SportHubLogic.Sub? = null) = goArea(area, sub)
     fun menu(g: SportData.Game?) { menuFor = g }
     fun go(area: SportHubLogic.Area, sub: SportHubLogic.Sub? = null) = goArea(area, sub)
+    /** Opens the schedule of today. T-395: the archive filter of an earlier link never stays on, it would hide every coming game. */
+    fun schedule(archive: Boolean = false) { HubMemory.day = 0; HubMemory.onlyArchive = archive; go(SportHubLogic.Area.SCHEDULE) }
 }
 
 /** The channel line of [g]; empty results stay "searching" while the channel match of the whole list still runs. */

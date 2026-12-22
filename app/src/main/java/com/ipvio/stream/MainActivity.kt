@@ -541,7 +541,11 @@ private fun AppContent() {
     val trail = remember { mutableStateListOf<Any>() }
     val detail = top as? Item
     val personTop = top as? PersonRef
-    fun pushTop(x: Any) { top?.let { trail.add(it) }; top = x; (x as? Item)?.let { PlaylistStore.noteOpened(it) } }   // T-108f (F4)
+    fun pushTop(x: Any) {
+        (x as? Item)?.let { PlaylistStore.noteOpened(it) }   // T-108f (F4)
+        if (!BoomerLogic.hasPage(Boomer.enabled, (x as? Item)?.kind)) return
+        top?.let { trail.add(it) }; top = x
+    }
     fun popTop() { top = trail.removeLastOrNull() }
     var browse by remember { mutableStateOf<BrowseState?>(null) }
     // Stalker portal: load the opened category on demand, stop when leaving
@@ -811,12 +815,19 @@ private fun AppContent() {
     // T-389: tiles of the simple mode. A movie starts at once and Back leads to the tiles, a series opens the simple series page.
     // Remembered: new function objects would rebuild its rows (and move the cursor) with every recomposition
     val retry = rememberCoroutineScope()
+    var resuming by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     val playSimple: (Item, List<Item>) -> Unit = remember { { ch, list -> ZapContext.list = list; ZapContext.key = null; start(ch, ch.title, ch.url) } }
     val openSimple: (Item) -> Unit = remember { { i -> if (i.kind == Kind.SERIES) pushTop(i) else { PlaylistStore.noteOpened(i); start(i, i.title, i.url) } } }
     val resumeSimple: (Entry, Item) -> Unit = remember { { e, i ->
         PlaylistStore.noteOpened(i)
-        val t = WatchStore.target(ctx, i, e)
-        start(i, t.first, t.second, e.pos)
+        fun resume() { val t = WatchStore.target(ctx, i, e); start(i, t.first, t.second, e.pos) }
+        // T-395: after an app start a series still has its placeholder episode, which has no address: load the episodes first (as for Watch Next)
+        if (i.kind != Kind.SERIES || !LazySeries.isStub(i) || LazySeries.full(i) !== i) resume()
+        else if (resuming?.isActive != true) resuming = retry.launch {
+            val before = playing
+            val ready = LazySeries.load(ctx, i) != null
+            if (playing === before && top == null) { if (ready) resume() else pushTop(i) }   // the series page says why and tries again
+        }
     } }
 
     // Reminder notification tapped: open the channel as soon as the list is loaded

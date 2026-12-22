@@ -68,6 +68,8 @@ fun AddPlaylistScreen(onDone: (openSimpleMode: Boolean) -> Unit) {
     // T-140 (TV): a device without a file picker opens a help window with the phone address instead of an error text.
     // null = closed, otherwise the kind of file the phone should send
     var phoneHelp by remember { mutableStateOf<PhoneHelp?>(null) }
+    // T-395: a load that starts (the login came from the phone) ends the big QR window; it lay over the result or the error afterwards
+    LaunchedEffect(PlaylistStore.loading) { if (PlaylistStore.loading) phoneHelp = null }
     // T-392: a finished load shows what came in; the automatic device test goes on at once, as before
     fun loaded() { PlaylistStore.error = null; if (AutoTest.running) onDone(false) else step = AddStep.DONE }
     // Backup servers (optional): after an interrupted entry, restore the ones already saved
@@ -80,6 +82,7 @@ fun AddPlaylistScreen(onDone: (openSimpleMode: Boolean) -> Unit) {
                 val u = if (inp.isXtream) PlaylistStore.xtreamUrl(inp.host, inp.user, inp.pass) else inp.url
                 stalker = false
                 step = AddStep.MANUAL
+                phoneHelp = null
                 if (inp.isXtream) { xtream = true; host = inp.host; user = inp.user; pass = inp.pass } else { xtream = false; url = inp.url }
                 if (u == null) PlaylistStore.error = "Angaben unvollständig: Server, Benutzername und Passwort nötig."
                 else {
@@ -171,7 +174,8 @@ fun AddPlaylistScreen(onDone: (openSimpleMode: Boolean) -> Unit) {
     // #90: some providers reject the VLC user-agent (403); this playlist can send the app's own identifier instead
     var nativeUa by remember { mutableStateOf(false) }
     // T-371 (#440): content types of the new playlist (all on = nothing stored)
-    var types by remember { mutableStateOf(PlaylistModeLogic.ALL) }
+    // T-395: an interrupted playlist keeps the types chosen for it, so "Try again" after an app start loads the same
+    var types by remember { mutableStateOf(pend?.let { PlaylistMode.types(ctx, it.url) } ?: PlaylistModeLogic.ALL) }
     var typesErr by remember { mutableStateOf<String?>(null) }
     // T-376c: the rarely needed fields (and the content type switches, problem 5) sit behind "Advanced", on TV and touch
     var advanced by remember { mutableStateOf(backups.any { it.isNotBlank() } || sn.isNotBlank() || devId.isNotBlank() || devId2.isNotBlank()) }
@@ -179,27 +183,30 @@ fun AddPlaylistScreen(onDone: (openSimpleMode: Boolean) -> Unit) {
     var stbModel by remember { mutableStateOf(StalkerModelLogic.DEFAULT) }
     if (PlaylistStore.loading) { PlaylistLoadingOverlay(); return }
 
+    fun address(): String? = if (stalker) StalkerLogic.source(portal, mac, sn, devId, devId2, stbModel)?.encode() else if (xtream) PlaylistStore.xtreamUrl(host, user, pass) else url
+
     // Same start for "Add" and "Choose languages"; the second one asks for the languages first (#73, 19 Nov feedback)
-    fun startLoad(chooseLanguages: Boolean) {
+    fun startLoad(chooseLanguages: Boolean, reset: Boolean = false) {
         if (PlaylistStore.loading) return
-        val finalUrl = if (stalker) StalkerLogic.source(portal, mac, sn, devId, devId2, stbModel)?.encode() else if (xtream) PlaylistStore.xtreamUrl(host, user, pass) else url
+        val finalUrl = address()
         if (finalUrl == null) PlaylistStore.error = if (stalker) "Angaben unvollständig: Portal-Adresse und MAC-Adresse (z. B. 00:1A:79:12:34:56) nötig." else "Angaben unvollständig: Server, Benutzername und Passwort nötig."
         else if (xtream && !stalker && !backupsValid(backups)) PlaylistStore.error = BACKUP_INVALID
         else {
             if (xtream && !stalker) PlaylistStore.setBackups(ctx, finalUrl, backups.toList())
             PlaylistStore.setNativeUa(ctx, finalUrl, !stalker && nativeUa)
-            // T-371: before the load reads it. T-392: a type switched on again after a failed try is stored too; a playlist that is already there keeps its own setting
-            if (types != PlaylistModeLogic.ALL || (isNew(finalUrl) && PlaylistMode.types(ctx, finalUrl) != types)) PlaylistMode.setTypes(ctx, finalUrl, types)
+            // T-371: before the load reads it. T-392: a type switched on again after a failed try is stored too; a playlist that is already there keeps its own setting,
+            // except after "Change selection" ([reset])
+            if (ImportFlowLogic.storesTypes(types, PlaylistMode.types(ctx, finalUrl), isNew(finalUrl), reset)) PlaylistMode.setTypes(ctx, finalUrl, types)
             if (chooseLanguages) PlaylistStore.requestLanguageChoice()
             scope.launch { if (PlaylistStore.load(ctx, finalUrl, true)) loaded() }
         }
     }
-    // T-392: "Change selection" after a choice that left nothing: everything on again, and the question for the content comes once more
+    // T-392: "Change selection" after a choice that left nothing: everything on again, and the question for the content comes once more.
+    // T-395: also for a portal and for a playlist that is already saved (its choice left nothing, so the same error came back)
     fun startOver() {
-        val u = if (stalker) null else if (xtream) PlaylistStore.xtreamUrl(host, user, pass) else url
         types = PlaylistModeLogic.ALL
-        if (u != null && isNew(u)) ContentChoiceStore.clear(ctx, u)
-        startLoad(false)
+        address()?.let { ContentChoiceStore.clear(ctx, it) }
+        startLoad(false, reset = true)
     }
 
     val phoneAddress = if (serving && ip != null) "http://" + ip + ":" + receiver.port else null

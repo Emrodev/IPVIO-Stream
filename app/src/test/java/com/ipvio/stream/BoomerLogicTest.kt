@@ -51,6 +51,19 @@ class BoomerLogicTest {
         assertEquals(2, BoomerLogic.tiles(live, emptyList(), emptyList(), max = 2).size)
         assertTrue(BoomerLogic.tiles(emptyList(), listOf("b"), listOf("a")).isEmpty())
     }
+    @Test fun aChannelThatIsTwiceInThePlaylistGivesOneTile() {
+        // the tile key is the id: a second one would end the app
+        val twice = listOf(item("a"), item("a"), item("b"))
+        assertEquals(listOf("a", "b"), BoomerLogic.tiles(twice, emptyList(), emptyList()).map { it.id })
+        assertEquals(listOf("b", "a"), BoomerLogic.tiles(twice, emptyList(), emptyList(), custom = listOf("b", "a", "b")).map { it.id })
+    }
+    @Test fun onlySeriesHaveAPageInTheSimpleMode() {
+        assertTrue(BoomerLogic.hasPage(on = true, kind = Kind.SERIES))
+        assertFalse(BoomerLogic.hasPage(on = true, kind = Kind.MOVIE))
+        assertFalse(BoomerLogic.hasPage(on = true, kind = null))
+        assertTrue(BoomerLogic.hasPage(on = false, kind = Kind.MOVIE))
+        assertTrue(BoomerLogic.hasPage(on = false, kind = null))
+    }
     @Test fun pickedTitlesComeBeforeTheOldRowsAndWithoutBothTheFavoritesShow() {
         val none = { emptyList<Item>() }
         assertEquals(listOf("p", "o"), BoomerLogic.films(films("p"), films("o", "p"), films("f"), films("w"), none).map { it.id })

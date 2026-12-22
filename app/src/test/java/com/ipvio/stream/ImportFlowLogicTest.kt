@@ -82,4 +82,13 @@ class ImportFlowLogicTest {
         assertFalse(ImportFlowLogic.offersSimple(firstPlaylist = false, simpleOn = false))
         assertFalse(ImportFlowLogic.offersSimple(firstPlaylist = true, simpleOn = true))
     }
+
+    @Test fun typesAreStoredOnlyWhenTheyMatter() {
+        val all = PlaylistModeLogic.ALL; val live = PlaylistModeLogic.LIVE
+        assertTrue(ImportFlowLogic.storesTypes(live, all, isNew = true, reset = false))
+        assertFalse(ImportFlowLogic.storesTypes(all, all, isNew = true, reset = false))
+        assertTrue(ImportFlowLogic.storesTypes(all, live, isNew = true, reset = false))    // switched on again after a failed try
+        assertFalse(ImportFlowLogic.storesTypes(all, live, isNew = false, reset = false))  // a saved playlist keeps its own setting
+        assertTrue(ImportFlowLogic.storesTypes(all, live, isNew = false, reset = true))    // "Change selection"
+    }
 }

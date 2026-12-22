@@ -73,6 +73,13 @@ object ImportFlowLogic {
         Act.RETRY -> "Erneut versuchen"; Act.EDIT -> "Angaben ändern"; Act.LANGUAGES -> "Sprachen wählen"; Act.CHOICE -> "Auswahl ändern"
     }
 
+    /**
+     * Whether the content types of the form are stored before a load. All types on = nothing to store, except for a new playlist
+     * with an older choice ([stored]) or when the user starts over ([reset]).
+     */
+    fun storesTypes(types: Int, stored: Int, isNew: Boolean, reset: Boolean): Boolean =
+        types != PlaylistModeLogic.ALL || ((isNew || reset) && stored != types)
+
     // ---- When it is there ----
 
     /** Categories of a finished choice: all seen, left out, and kept ones without a country. */
