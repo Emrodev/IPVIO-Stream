@@ -1,0 +1,59 @@
+# Rückmeldung nach dem zweiten Gerätetest (22.12.2026) und Plan
+
+Der Nutzer hat F1 bis F13 am Fernseher getestet und ist „recht happy". Diese Punkte sind bestellt und freigegeben. **Alle Aufgaben laufen gleichzeitig**, jede in einer eigenen Session (Sonnet, Aufwand mittel, nie Opus), ohne Rückfragen. Kein PR, kein Merge nach oder von `dev` und `main`, kein Release.
+
+Es gelten die Grundregeln und der „Ablauf je Aufgabe" aus `FEEDBACK-1.md`. Wo diese Datei etwas anderes sagt, gilt diese.
+
+## Parallelbetrieb
+
+- Nur die Dateien des eigenen Gebiets ändern. Gemeinsame Teile (`KeyLook.kt`, `Ui.kt`, `Components.kt`) nur klein und ohne Umbenennen.
+- Neue Übersetzungen in eine eigene Datei `DictT47x.kt`. Aufgaben- und Registernummern sind fest vergeben (Tabelle).
+- Vor jedem Push `git fetch origin redesign` und `git merge origin/redesign`. Kein Rebase, kein Force-Push. Konflikte in CHANGELOG, Register, STATUS und hier: beide Seiten behalten. Nach dem letzten Merge Tests und Build noch einmal laufen lassen.
+- `TESTLISTE.md` ändert niemand, das macht die Haupt-Session.
+
+| Aufgabe | Gebiet | Task | Register |
+|---|---|---|---|
+| G1 | Discover | T-470 | B-570 bis B-574 |
+| G2 | Filmplayer | T-471 | B-575 bis B-579 |
+| G3 | Live TV und TV-Guide | T-472 | B-580 bis B-584 |
+| G4 | Sports Hub, Sender | T-473 | B-585 bis B-589 |
+| G5 | Filter, Kinoansicht, Film- und Seriendetail | T-474 | B-590 bis B-594 |
+| G6 | Einstellungen | T-475 | B-595 bis B-599 |
+| G7 | Seitenleiste, Suche, Playlist mit dem Handy | T-476 | B-600 bis B-604 |
+
+## G1 Discover: kaputte Anzeige und Absturz
+- [ ] Nach dem Abspielen des Trailers und dann Zurück liegen mehrere Seiten übereinander (Ergebnisse, Fragen 3 und 4 gleichzeitig). Passiert nur nach dem Trailer.
+- [ ] Geht man weiter zurück bis zur Seite „Los geht's", stürzt die App ab.
+
+## G2 Filmplayer
+- [ ] Hauptknöpfe (Zurück, Spulen, Pause, Weiter) genau in die Mitte, die Einstellungsknöpfe rechtsbündig.
+- [ ] Knöpfe viel zu groß: etwa 30 bis 40 % kleiner.
+
+## G3 Live TV und TV-Guide
+- [ ] Rechts unter der Vorschau stehen die beiden Karten der nächsten Sendungen nebeneinander. Neu: untereinander, über die ganze Breite, dadurch mehr kommende Sendungen.
+- [ ] Scrollen in Live TV und TV-Guide ist nicht ganz flüssig. Unnötige Arbeit beim Scrollen suchen und beheben.
+
+## G4 Sports Hub, Reiter Sender
+- [ ] Dasselbe Spiel steht unter den kommenden Sendungen siebenmal, einmal je Sender. Neu: jedes Spiel einmal mit Anzahl der Sender, OK zeigt die Sender zur Auswahl.
+- [ ] Im Reiter Sender nach einem Spiel suchen können und dessen Sender bekommen.
+
+## G5 Filter, Kinoansicht, Detailseiten
+- [ ] Filter Bewertung: kein eigenes Fenster, wieder die Auswahlliste wie vor F4. Das Jahresfenster bleibt.
+- [ ] Kinoansicht: Mit Hoch kommt man nicht zu den Filtern, der Cursor springt immer auf die Schnelleinstellungen. Den Knopf der Schnelleinstellungen in dieselbe Zeile wie die Filter setzen.
+- [ ] Film- und Seriendetail: Die schwarzen Knöpfe sind die wichtigsten und stehen zusammen, direkt nach Abspielen.
+- [ ] Serie: Die markierte Folge wird ohne Animation sofort groß.
+
+## G6 Einstellungen
+- [ ] API-Schlüssel: Man sieht nicht sicher, welcher Text zu welchem Feld gehört. Klar trennen, etwa mit Linien.
+- [ ] Allgemein und alle anderen Unterseiten: Erklärtext gehört in den Behälter der Einstellung, nicht darunter ins Leere.
+- [ ] Übersicht: Die Kacheln der untersten Reihe sind kleiner als die anderen. Alle gleich groß. Für „Alles zurücksetzen", „Spenden" und „Über" eine passende Stelle finden.
+- [ ] Suche in den Einstellungen: Mit Zurück oder einer X-Taste kommt man wieder zur normalen Übersicht, ohne den Text zu löschen oder die Seite zu wechseln.
+
+## G7 Seitenleiste, Suche, Playlist mit dem Handy
+- [ ] Seitenleiste: Die Einträge sind nach oben gerutscht. Senkrecht zentrieren.
+- [ ] Downloads im Menü ab Werk an.
+- [ ] Suche: Nach X (Text löschen) springt der Cursor in die Seitenleiste. Er soll auf X stehen bleiben.
+- [ ] „Playlist mit dem Handy bearbeiten" zeigt keinen QR-Code.
+
+## Kein Fehler der App
+- Google Drive fehlt in der Sicherung nur in der Testversion der Cloud: Dort gibt es keine Google-Zugangsdaten (`secrets.properties`). Im Bau des Nutzers ist der Reiter da.
