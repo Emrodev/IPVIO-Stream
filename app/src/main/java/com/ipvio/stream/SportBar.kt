@@ -66,10 +66,14 @@ internal val LocalHubFocus = compositionLocalOf { false }
 @Composable internal fun hubMark(): Color = if (LocalHubFocus.current) Color.White else Accent2
 @Composable internal fun hubStar(): Color = if (LocalHubFocus.current) Color.White else DS.Gold
 
+/** T-394: set inside the two columns of a tablet: the game shown at the right and how to close it. Null = the hub has the whole screen. */
+internal class HubPane(val game: String, val close: () -> Unit)
+internal val LocalHubPane = androidx.compose.runtime.compositionLocalOf<HubPane?> { null }
+
 /** Is the hub too narrow for the columns of a game row (phone held upright)? The rows put competition and channel on a second line then. */
 @Composable
 internal fun hubNarrow(): Boolean =
-    SportTouchLogic.narrow(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp, LocalUiFactor.current)
+    LocalHubPane.current != null || SportTouchLogic.narrow(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp, LocalUiFactor.current)
 
 /** Number with digits of equal width, so scores, times and table columns stand under each other. [text] is shown as given. */
 @Composable

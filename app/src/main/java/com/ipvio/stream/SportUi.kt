@@ -141,7 +141,13 @@ internal fun HubPageFrame(
     /** T-321i: false = only the back key on the top row (the Team Center draws its own header below). */
     heading: Boolean = true, end: (@Composable RowScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit
 ) {
-    AppDialog(onBack, keyLook = null) {
+    val pane = LocalHubPane.current
+    val frame: @Composable (@Composable () -> Unit) -> Unit = { page ->
+        // T-394: next to the list the page is part of the hub, not a window
+        if (pane != null) { androidx.activity.compose.BackHandler { pane.close() }; page() }
+        else AppDialog(onBack, keyLook = null) { page() }
+    }
+    frame {
         run {
             KeyLookScope {
                 val backReq = remember { FocusRequester() }
@@ -150,11 +156,12 @@ internal fun HubPageFrame(
                     if (!focusSoon(400) { runCatching { first.requestFocus() }.getOrDefault(false) }) runCatching { backReq.requestFocus() }
                 }
                 Column(
-                    Modifier.fillMaxSize().background(Bg).padding(horizontal = DS.PageX).padding(top = if (isTouch()) 12.dp else DS.PageY),
+                    (if (pane != null) Modifier.fillMaxSize().padding(top = 6.dp, end = 20.dp, bottom = 12.dp).clip(RoundedCornerShape(DS.RadiusKey)).background(Tok.Card).padding(horizontal = 18.dp)
+                    else Modifier.fillMaxSize().background(Bg).padding(horizontal = DS.PageX)).padding(top = if (isTouch()) 12.dp else DS.PageY),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        HubBack(backReq, onBack)
+                        if (pane != null) HubIconKey(AIcon.Close, "Schließen", false, pane.close) else HubBack(backReq, onBack)
                         if (heading) Column(Modifier.weight(1f)) {
                             Text(title, color = Tok.TextHi, fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, raw = rawTitle)
                             if (sub.isNotBlank()) Text(raw = true, text = sub, color = Tok.TextLow, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -324,7 +331,9 @@ internal fun HubGameRow(
     val long = !g.solo && SportFilterLogic.longScore(g.home.score, g.away.score) && !SportFilterLogic.hidesScore(SportHubPrefs.hideResults, g.state)
     val lead = SportFilterLogic.scheduleLead(kind, statusText(g))
     val under = listOfNotNull(g.groupName.takeIf { comp }, lead?.note)
-    FRow(onClick, fill = Surf, minHeight = 48.dp, onMenu = onMenu) {
+    // T-394: the game shown next to the list is marked
+    val shown = LocalHubPane.current?.game == g.key
+    FRow(onClick, fill = if (shown) androidx.compose.ui.graphics.lerp(Surf, AccentMark, 0.22f) else Surf, minHeight = 48.dp, onMenu = onMenu) {
         Column(Modifier.width(80.dp)) {
             if (lead == null) {
                 val t = hhmm(g.start)

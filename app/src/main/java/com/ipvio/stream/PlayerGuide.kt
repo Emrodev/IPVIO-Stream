@@ -508,13 +508,13 @@ private fun GuideDetailPanel(sel: EpgEntry?, ch: Item?, nowSec: Long, modifier: 
             if (ch != null && e == null) {
                 Text(raw = true, text = ch.title, color = Tok.TextHi, fontSize = 22.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(if (loaded == null) "lädt …" else "Kein Programm verfügbar", color = Tok.TextMid, fontSize = DS.TextHint)
-                Text("Zurück: zum Sender, dann zur Kategorie, dann schließen.", color = Tok.TextLow, fontSize = DS.TextSmall)
+                if (!isTouch()) Text("Zurück: zum Sender, dann zur Kategorie, dann schließen.", color = Tok.TextLow, fontSize = DS.TextSmall)
                 return@Column
             }
             if (e == null || ch == null) {
                 Text("TV-Guide", color = Tok.TextHi, fontSize = 22.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold)
-                Text("Wähle eine Sendung mit den Pfeiltasten, OK schaltet auf den Sender.", color = Tok.TextMid, fontSize = DS.TextHint)
-                Text("Zurück: zum Sender, dann zur Kategorie, dann schließen.", color = Tok.TextLow, fontSize = DS.TextSmall)
+                Text(if (isTouch()) "Tippe auf eine Sendung, um zu ihrem Sender zu schalten." else "Wähle eine Sendung mit den Pfeiltasten, OK schaltet auf den Sender.", color = Tok.TextMid, fontSize = DS.TextHint)
+                if (!isTouch()) Text("Zurück: zum Sender, dann zur Kategorie, dann schließen.", color = Tok.TextLow, fontSize = DS.TextSmall)
                 return@Column
             }
             val isNow = nowSec >= e.start && nowSec < e.end

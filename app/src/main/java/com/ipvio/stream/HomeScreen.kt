@@ -1053,7 +1053,7 @@ fun HomeScreen(
         BoxWithConstraints(Modifier.fillMaxSize().sidebarPad()) {
             // Card widths and height of the big picture from the available space (as in the design: everything at a glance)
             // T-107: the new home shows 8 poster cards per row (the "Large" size showed 6); "Small" keeps its 10
-            val grid = remember(maxWidth, Design.k, General.cardSize, General.homeClassic) {
+            val grid = remember(maxWidth, Design.k, Design.narrow, General.cardSize, General.homeClassic) {
                 cardGrid(maxWidth - RowPadX * 2, perRow = BillboardLogic.posterPerRow(General.cardSize, General.homeClassic))
             }
             // Design: big picture 420 px high (start), 345 px (movies/series)
@@ -1061,7 +1061,7 @@ fun HomeScreen(
             val heroH = if (tab == 0) {
                 val screenDp = (maxHeight.value / dpx(1).value).toInt()
                 dpx(BillboardLogic.heroHeightDp(screenDp, General.homeClassic, 540))
-            } else dpx(450)
+            } else dpx(if (Design.narrow) 640 else 450)   // upright the header has a second line
             val keepSettings = AddFlowLogic.keepsSettingsPage(tab, PlaylistStore.lists.isNotEmpty())
             // T-347 (#387): reload with the list on screen: a thin progress line at the top
             if (all.isNotEmpty()) HomeReloadBar(Modifier.align(Alignment.TopCenter))
@@ -1248,7 +1248,7 @@ fun HomeScreen(
                                 item(key = "favh") { RowTitle("Favoriten", null, null, onAll = null) }
                                 item(key = "fave") {
                                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                        EmptyState(AIcon.Heart, "Noch keine Favoriten", "Auf einem Sender OK gedrückt halten, bei Filmen und Serien auf der Detailseite „Zu Favoriten“ wählen.",
+                                        EmptyState(AIcon.Heart, "Noch keine Favoriten", if (isTouch()) "Einen Sender lange berühren, bei Filmen und Serien auf der Detailseite „Zu Favoriten“ wählen." else "Auf einem Sender OK gedrückt halten, bei Filmen und Serien auf der Detailseite „Zu Favoriten“ wählen.",
                                             action = "Zu Live TV", actionModifier = Modifier.focusRequester(ContentFocus.req)) { onTab(3) }
                                     }
                                 }
@@ -1417,7 +1417,7 @@ private fun ResumeRow(list: List<Pair<Entry, Item>>, cardW: Int, onResume: (Entr
         Row(Modifier.padding(start = dpx(29), top = dpx(26), end = dpx(28)), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(dpx(16))) {
             // Typeset: row heading 26 sp, as the other row headings (was 23 sp)
             Text("Weiterschauen", color = Color.White, fontSize = spx(26), fontWeight = FontWeight.Bold)
-            Text("OK lange drücken = entfernen", color = Muted, fontSize = DS.TextHint, modifier = Modifier.padding(bottom = dpx(3)))
+            Text(if (isTouch()) "Lange berühren = entfernen" else "OK lange drücken = entfernen", color = Muted, fontSize = DS.TextHint, modifier = Modifier.padding(bottom = dpx(3)))
         }
         LazyRow(
             state = RowStates.get("${NavState.tab}|resume"),
@@ -1559,8 +1559,8 @@ private fun Hero(
         }
         header(Modifier.align(Alignment.TopStart))
         Column(
-            // Key look: the buttons reserve a line for their label below, so the block itself needs less room at the bottom
-            Modifier.align(Alignment.BottomStart).padding(start = dpx(39), bottom = dpx((if (home) 34 else 26) - (if (key) 24 else 0))).widthIn(max = dpx(780)),
+            // Key look on TV: the buttons reserve a line for their label below, so the block itself needs less room at the bottom
+            Modifier.align(Alignment.BottomStart).padding(start = dpx(39), bottom = dpx((if (home) 34 else 26) - (if (key && !isTouch()) 24 else 0)), end = if (Design.narrow) dpx(39) else 0.dp).widthIn(max = dpx(780)),
             verticalArrangement = Arrangement.spacedBy(dpx(10))
         ) {
             if (!BbSwitch.off(BillboardPerfLogic.NO_HERO_TEXT)) Crossfade(item, animationSpec = tween(0), label = "heroText") { c ->

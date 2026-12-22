@@ -399,7 +399,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                 }
             }
             LazyColumn(
-                Modifier.width(270.dp).fillMaxHeight().padding(start = 24.dp, end = 8.dp).onPreviewKeyEvent { e ->
+                Modifier.width(if (Design.narrow) 190.dp else 270.dp).fillMaxHeight().padding(start = if (Design.narrow) 8.dp else 24.dp, end = 8.dp).onPreviewKeyEvent { e ->
                     // T-265: a held Up/Down is throttled (not while a category is being moved)
                     val code = e.nativeKeyEvent.keyCode
                     if (e.type == KeyEventType.KeyUp && HeldKeyLogic.isDpad(code)) { liveCatHeld.release(code, android.os.SystemClock.uptimeMillis()); false }
@@ -647,11 +647,14 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                         color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     PillButton("Fertig", light = true) { finishAdd() }
                 }
+                if (Design.narrow && sel == "SEARCH") Field(
+                    query, { query = it.take(40) }, "Sender suchen", Modifier.fillMaxWidth().padding(bottom = 12.dp), inner = Modifier.focusRequester(kbFirst)
+                )
                 if (list.isEmpty()) EmptyState(
                     if (sel == FAV_CAT) AIcon.Heart else AIcon.Live,
                     if (sel == FAV_CAT) "Noch keine Favoriten" else if (sel == "SEARCH") (if (query.isBlank()) "Sender suchen" else "Keine Treffer") else if (curList != null) "Diese Liste ist noch leer" else "Keine Sender",
                     when {
-                        sel == "SEARCH" -> "Tippe rechts mit der Tastatur. Gesucht wird im Sendernamen und in der Kategorie."
+                        sel == "SEARCH" -> if (isTouch()) "Gesucht wird im Sendernamen und in der Kategorie." else "Tippe rechts mit der Tastatur. Gesucht wird im Sendernamen und in der Kategorie."
                         // T-224e (L1): touch wording ("touch and hold" instead of "hold OK")
                         sel == FAV_CAT -> if (isTouch()) "Einen Sender lange berühren und „Zu Favoriten“ wählen." else "Auf einem Sender OK gedrückt halten und „Zu Favoriten“ wählen."
                         curList != null -> if (isTouch()) "In „Alle Sender“ oder einer Kategorie einen Sender lange berühren und „Zu …“ wählen." else "In „Alle Sender“ oder einer Kategorie auf einem Sender OK gedrückt halten und „Zu …“ wählen."
@@ -705,7 +708,8 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                 }
             }
             // Right: what is on the selected channel
-            Box(Modifier.weight(1.1f).fillMaxHeight().padding(start = dpx(30), end = dpx(60), top = dpx(if (sel == "SEARCH") 70 else 150))) {
+            // T-394: held upright there is no room for it; the search then has its field above the list
+            if (!Design.narrow) Box(Modifier.weight(1.1f).fillMaxHeight().padding(start = dpx(30), end = dpx(60), top = dpx(if (sel == "SEARCH") 70 else 150))) {
                 if (sel == "SEARCH") Column(Modifier.fillMaxSize()) {
                     // Compact info on top, then the input field directly above the keyboard (the field has room, the info is smaller)
                     Box(Modifier.weight(1f).fillMaxWidth()) { FocusedNowPanel(focusedState, list.firstOrNull(), compact = true) }
@@ -747,7 +751,8 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                         else if (sel == "SEARCH" && e.key == Key.DirectionDown) focusOk(kbFirst)
                         else if (list.isEmpty()) backToCategory()
                         else { enterChannels(); true }
-                    }
+                    },
+                text = !Design.narrow
             ) { close, leave ->
                 // The chosen category may not exist in the new selection of playlists: then "All channels" (the start page always exists)
                 LiveQuickSettings(onPlaylist = { if (sel != "HOME") sel = "ALL" }, onClose = close, onAll = { leave(); onSettings() })

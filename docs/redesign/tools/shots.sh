@@ -38,7 +38,7 @@ ed('app/src/main/java/com/ipvio/stream/MainActivity.kt',
 ed('app/src/main/java/com/ipvio/stream/PlayerScreen.kt',('        // ---------------------------------------------------------------- Messages\n','        if (System.getProperty("shot.picture") == "white") Box(Modifier.fillMaxSize().background(Color.White))\n'))
 P
 args=(); set -f; for p in $pat; do args+=(--tests "$p"); done; set +f
-cd "$S"; rm -rf app/build/shots; rc=0; timeout 400 ./gradlew testDebugUnitTest "${args[@]}" -q > "$D/shots.log" 2>&1 || rc=$?
+cd "$S"; rm -rf app/build/shots; rc=0; timeout "${SHOT_TIMEOUT:-400}" ./gradlew testDebugUnitTest "${args[@]}" -q > "$D/shots.log" 2>&1 || rc=$?
 grep -E '^e:|FAILED|Exception|Error|SHOT' "$D/shots.log" | head -15 || true
 if [ $# -gt 0 ]; then python3 -c 'import PIL' 2>/dev/null || pip install -q pillow; python3 - "$out" "$@" <<'P'
 import sys,os
@@ -53,5 +53,5 @@ for k,x in enumerate(im): c.paste(x,((k%2)*970,(k//2)*h))
 c.save(sys.argv[1])
 P
 echo "sheet: $out"; fi
-[ $rc -eq 124 ] && echo "timed out after 400 s: see $D/shots.log"
+[ $rc -eq 124 ] && echo "timed out: see $D/shots.log"
 exit $rc

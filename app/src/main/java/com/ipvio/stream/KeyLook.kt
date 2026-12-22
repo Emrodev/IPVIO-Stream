@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /**
  * Redesign ("key look", docs/redesign/STATUS.md): solid keys with 9 dp corners, focus = deep accent colour with light text.
@@ -67,10 +68,10 @@ fun Modifier.keyClip(shape: Shape, lifted: () -> Boolean): Modifier = graphicsLa
     clip = true
 }
 
-/** Switches the content below to the key look (TV only). [on] = false for pages that have not moved yet. */
+/** Switches the content below to the key look, on every device (T-394). [on] = false for pages that have not moved yet. */
 @Composable
 fun KeyLookScope(on: Boolean = true, content: @Composable () -> Unit) =
-    CompositionLocalProvider(LocalKeyLook provides (on && DetailTouchLogic.keyLook(isTouch())), content = content)
+    CompositionLocalProvider(LocalKeyLook provides on, content = content)
 
 /** Glass capsule that carries several buttons (header icons, tabs, "Show all"); tinted with the page colour so it reads on bright pictures. Flat and opaque on a weak device. */
 fun Modifier.keyGlass(shape: Shape): Modifier =
@@ -121,7 +122,7 @@ enum class KeyRole { MAIN, ACTION, SWITCH }
 /**
  * Button of the detail pages in the key look. [KeyRole.MAIN] shows icon and text. The others show the icon only; [label] appears
  * below while the button has the focus. The line for it is always reserved, so nothing moves. [showText] keeps the text visible
- * (for example a download percentage). [on] = the switch is on: icon in the accent colour.
+ * (for example a download percentage). Without a cursor (phone, tablet) every button keeps its text ([DetailTouchLogic.iconOnly]). [on] = the switch is on: icon in the accent colour.
  */
 @Composable
 fun KeyButton(
@@ -133,7 +134,7 @@ fun KeyButton(
     val main = role == KeyRole.MAIN
     val shape = RoundedCornerShape(DS.RadiusKey)
     val touch = isTouch()
-    val wide = main || showText || touch   // no cursor on touch, so the text stays
+    val wide = main || showText || !DetailTouchLogic.iconOnly(touch)
     val height = touchHeight(dpx(h))
     val ink = if (main) OnAccent else Color.White
     val fill = when {
@@ -155,12 +156,12 @@ fun KeyButton(
                 .trackFocus()
                 .semantics { if (!wide) contentDescription = spoken }
                 .clickable(onClick = { pulse.pulse(); onClick() })
-                .padding(horizontal = if (wide) dpx(h * 0.42f) else 0.dp),
+                .padding(horizontal = if (wide) maxOf(dpx(h * 0.42f), touchDp(14)) else 0.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(dpx(h * 0.22f), Alignment.CenterHorizontally)
         ) {
-            AppIcon(icon, if (on && !f) Accent2 else ink, size = dpx(h * 0.44f))
-            if (wide) Text(text, color = ink, fontSize = spx(h * 0.36f), fontWeight = FontWeight.SemiBold, maxLines = 1)
+            AppIcon(icon, if (on && !f) Accent2 else ink, size = touchIcon(dpx(h * 0.44f)))
+            if (wide) Text(text, color = ink, fontSize = if (touch) maxOf(typeSize(h * 0.36f), 13f / LocalUiFactor.current).sp else spx(h * 0.36f), fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
         // Zero size for the layout: a long label may run past the button, the row does not move
         if (f && !wide) Box(

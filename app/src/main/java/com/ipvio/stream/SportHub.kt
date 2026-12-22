@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -110,7 +112,12 @@ class HubCtx(val nav: HubNav, val live: List<Item>, private val onPlay: (Item, L
         play(h.channel, ranked.map { it.channel })
     }
     /** T-390: OK on a game opens its page everywhere in the hub; the page starts on "Watch live", so a second OK starts the channel. */
-    fun open(g: SportData.Game) = nav.open(HubPage.Match(g))
+    fun open(g: SportData.Game) { if (split && nav.stack.isEmpty()) showPane(g) else nav.open(HubPage.Match(g)) }
+    /** T-394: tablet held sideways: a game of the list opens next to it instead of above it ([SportTouchLogic.split]). */
+    internal var split by mutableStateOf(false)
+    internal var pane by mutableStateOf(HubMemory.pane)
+        private set
+    internal fun showPane(g: SportData.Game?) { pane = g; HubMemory.pane = g }
     /** After an action that removes the pressed button (retry, reset the filter): the area stays, the cursor goes to its head. */
     fun stay(area: SportHubLogic.Area, sub: SportHubLogic.Sub? = null) = goArea(area, sub)
     fun menu(g: SportData.Game?) { menuFor = g }
@@ -125,6 +132,8 @@ internal fun HubCtx.lineOf(g: SportData.Game): ChanLine = line(g, LocalMatchPend
 internal object HubMemory {
     /** Pages that were open when a live stream started (restored when the hub comes back). */
     var keep: List<HubPage> = emptyList()
+    /** T-394: the game shown next to the list (tablet). */
+    var pane: SportData.Game? = null
     var area: SportHubLogic.Area? = null   // null = not opened yet in this session: the start area of the settings applies
     var sub: SportHubLogic.Sub? = null
     var sport: String? = null
@@ -236,7 +245,16 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
     }
     // T-337: true while the channel match runs; the rows then say "searching", never "no channel" (not indented on purpose)
     CompositionLocalProvider(LocalMatchPending provides SportWatch.matchPending(live)) {
-    Column(Modifier.fillMaxSize().onFocusChanged { hubFocused = it.hasFocus }) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val split = SportTouchLogic.split(currentSizeClass(), maxWidth.value, maxHeight.value)
+    SideEffect { hub.split = split }
+    // Turned upright with a game next to the list: its page takes the whole screen
+    LaunchedEffect(split) { if (!split) hub.pane?.let { hub.showPane(null); nav.open(HubPage.Match(it)) } }
+    val side = hub.pane?.takeIf { split }
+    val pane = remember(side?.key) { side?.let { g -> HubPane(g.key) { hub.showPane(null) } } }
+    CompositionLocalProvider(LocalHubPane provides pane) {
+    Row(Modifier.fillMaxSize()) {
+    Column(Modifier.weight(1f).fillMaxHeight().onFocusChanged { hubFocused = it.hasFocus }) {
         // zIndex: the name below the focused quick settings button lies over the page
         Row(
             Modifier.fillMaxWidth().zIndex(1f).enterRemembered(tabChoice).padding(top = if (touch) 6.dp else 12.dp, bottom = 6.dp, end = DS.PageX).onFocusChanged { inTabRow = it.hasFocus },
@@ -266,6 +284,10 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
             sub == SportHubLogic.Sub.TEAMS -> HubTeams(hub, filter, subReq, onSettings) { hub.go(SportHubLogic.Area.MINE) }
             else -> HubMine(feed, hub, filter)
         }
+    }
+    if (side != null) Box(Modifier.weight(1f).fillMaxHeight()) { key(side.key) { MatchCenterPage(side, hub) } }
+    }
+    }
     }
     HubFocusRestore(nav)
     nav.stack.forEachIndexed { i, p ->

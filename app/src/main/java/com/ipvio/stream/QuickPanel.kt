@@ -105,7 +105,7 @@ internal fun HeaderKey(name: String, icon: AIcon, showText: Boolean, modifier: M
                 .heightIn(min = h).padding(horizontal = if (showText) dpx(16) else 0.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(9), Alignment.CenterHorizontally)
         ) {
-            AppIcon(icon, colors.text, size = dpx(22))
+            AppIcon(icon, colors.text, size = touchIcon(dpx(22)))
             if (showText) Text(name, color = colors.text, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
         // Zero size for the layout: the name hangs below the button and runs to the left, away from the screen edge

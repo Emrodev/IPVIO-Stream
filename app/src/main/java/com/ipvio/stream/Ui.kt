@@ -24,12 +24,14 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -119,7 +121,7 @@ object DS {
     /** Space of the collapsed sidebar (round 14: icons only, expands over the content when entered). */
     val SidebarW: Dp get() = if (SidebarPrefs.labels) SidebarOpenW else SidebarCollapsedW
     /** Collapsed sidebar (icons only). */
-    val SidebarCollapsedW: Dp get() = dpx(92)
+    val SidebarCollapsedW: Dp get() = dpx(SidebarPrefs.rail)
     /** Width of the expanded sidebar: fits the longest entry (issue #283, see [SidebarPrefs.openW]). */
     val SidebarOpenW: Dp get() = SidebarPrefs.openW
 
@@ -299,6 +301,24 @@ fun touchHeight(h: Dp): Dp = maxOf(h, touchMin())
 fun Modifier.touchTarget(): Modifier {
     val t = touchMin()
     return if (t == 0.dp) this else this.defaultMinSize(minWidth = t, minHeight = t)
+}
+
+/** T-394: [v] real dp on tablet and phone, in the app dp the layout uses; 0 on TV. For a minimum: `maxOf(dpx(16), touchDp(14))`. */
+@Composable
+fun touchDp(v: Int): Dp = if (isTouch()) (v / LocalUiFactor.current).dp else 0.dp
+
+/** T-394: size of an icon inside a button: [d] on TV; on touch at least 18 real dp. */
+@Composable
+fun touchIcon(d: Dp): Dp = maxOf(d, touchDp(18))
+
+/**
+ * T-394: two parts of a page next to each other ([start] is [startWidth] wide, [end] takes the rest); [stacked] puts them below each other instead, [start]
+ * is then [startHeight] high. Each part gets the modifier with its size.
+ */
+@Composable
+fun SidePanes(modifier: Modifier, stacked: Boolean, startWidth: Dp, startHeight: Dp, start: @Composable (Modifier) -> Unit, end: @Composable (Modifier) -> Unit) {
+    if (stacked) androidx.compose.foundation.layout.Column(modifier) { start(Modifier.fillMaxWidth().height(startHeight)); end(Modifier.weight(1f).fillMaxWidth()) }
+    else androidx.compose.foundation.layout.Row(modifier) { start(Modifier.width(startWidth).fillMaxHeight()); end(Modifier.weight(1f).fillMaxHeight()) }
 }
 
 /** T-113: the animation of every focus change (scale, colour): [ThemeMath.FOCUS_MS] ms, ease out, no overshoot. */

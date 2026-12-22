@@ -200,6 +200,12 @@ object SidebarPrefs {
 
     fun updateOpenW(w: androidx.compose.ui.unit.Dp) { openW = w }
 
+    /** T-394: width of the closed bar in design pixels: icons only on TV, with the names below them on touch ([TouchLayoutLogic.railWidth]). */
+    var rail: Float by androidx.compose.runtime.mutableFloatStateOf(TouchLayoutLogic.RAIL_TV)
+        private set
+
+    fun updateRail(px: Float) { rail = px }
+
     fun align(): Alignment = when (pos) { RIGHT -> Alignment.CenterEnd; TOP -> Alignment.TopCenter; else -> Alignment.CenterStart }
 }
 
@@ -258,6 +264,12 @@ private fun SidebarBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activ
         AppSettings.menuOrder.filter { it !in AppSettings.menuHidden && (it != MenuLogic.DOWNLOADS || DownloadStore.hasAny(ctx)) },
         discover
     )
+    // T-394: nothing opens the bar on touch, so its entries carry their names below the icons
+    val railStyle = TextStyle(fontSize = spx(RAIL_TEXT), fontWeight = FontWeight.Bold)
+    val railPx = remember(textMeasurer, density, Design.k, Design.minSp, langCode, visible, touch) {
+        if (!touch) 0f else with(density) { visible.maxOfOrNull { textMeasurer.measure(Lang.tr(MENU_LABELS[it]), railStyle, maxLines = 1).size.width }?.toDp()?.value ?: 0f } / Design.k
+    }
+    LaunchedEffect(railPx, touch) { SidebarPrefs.updateRail(TouchLayoutLogic.railWidth(railPx, touch)) }
     val dimmedId = if (discover == DiscoverMenuLogic.Entry.DIMMED) MenuLogic.DISCOVER else -1
     val activeVisible = tab in visible
     // Entry that receives the "active" focus requester: the active tab, or the first entry when the active tab is hidden
@@ -327,6 +339,7 @@ private fun SidebarBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activ
         return
     }
 
+    val rail = touch && !expanded
     val right = pos == SidebarPrefs.RIGHT
     // T-353: the physical side (Arabic and Hebrew mirror the layout, so the bar at the start edge is on the right)
     val physRight = SidebarWidthLogic.sideOnRight(right, SidebarWidthLogic.isRtl(Lang.code()))
@@ -351,10 +364,10 @@ private fun SidebarBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activ
                     drawLine(DS.Hairline, Offset(x, 0f), Offset(x, size.height), 1f)
                 }
                 .then(group)
-                .padding(start = dpx(16), end = dpx(16), top = dpx(22))
+                .padding(start = dpx(if (rail) 6 else 16), end = dpx(if (rail) 6 else 16), top = dpx(if (rail) 14 else 22))
         ) {
-            Box(Modifier.padding(start = dpx(6)).size(dpx(48)), contentAlignment = Alignment.Center) { BrandMark(Modifier.fillMaxSize()) }
-            Spacer(Modifier.height(dpx(34)))
+            Box(if (rail) Modifier.fillMaxWidth().height(dpx(48)) else Modifier.padding(start = dpx(6)).size(dpx(48)), contentAlignment = Alignment.Center) { BrandMark(Modifier.size(dpx(48))) }
+            Spacer(Modifier.height(dpx(if (rail) 12 else 34)))
             // T-224d (H2): on touch the entries scroll (all of them are about 830 design px, a phone has about 750) and the
             // phone-search entry is left out; TV keeps the fixed column with the entry at the very bottom
             Column(
@@ -362,7 +375,7 @@ private fun SidebarBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activ
                 verticalArrangement = Arrangement.spacedBy(dpx(fit.gap))
             ) {
                 visible.forEach { id ->
-                    SideItem(id, MENU_LABELS[id], id == tab, expanded, Modifier.studioMark(ViewLive.demo == StudioLogic.Demo.MENU && ViewLive.spot.menuId == id).then(if (id == anchorId) Modifier.focusRequester(activeFocus) else Modifier), dimmed = id == dimmedId, itemH = fit.itemH) { onPick(id) }
+                    SideItem(id, MENU_LABELS[id], id == tab, expanded, Modifier.studioMark(ViewLive.demo == StudioLogic.Demo.MENU && ViewLive.spot.menuId == id).then(if (id == anchorId) Modifier.focusRequester(activeFocus) else Modifier), dimmed = id == dimmedId, itemH = fit.itemH, rail = rail) { onPick(id) }
                 }
                 if (touch) Spacer(Modifier.height(dpx(22)))
             }
@@ -374,6 +387,9 @@ private fun SidebarBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activ
         }
     }
 }
+
+/** T-394: design size of the names below the icons on touch; the smallest text size of the device applies ([Design.minSp]). */
+private const val RAIL_TEXT = 20f
 
 /** "Phone search" button: opens the card with the QR code (see [RemoteOverlay]). */
 @Composable
@@ -401,7 +417,7 @@ private fun PhoneSearchItem(expanded: Boolean, modifier: Modifier, horizontal: B
 }
 
 @Composable
-private fun SideItem(id: Int, label: String, active: Boolean, expanded: Boolean, modifier: Modifier, horizontal: Boolean = false, dimmed: Boolean = false, itemH: Float = 56f, onClick: () -> Unit) {
+private fun SideItem(id: Int, label: String, active: Boolean, expanded: Boolean, modifier: Modifier, horizontal: Boolean = false, dimmed: Boolean = false, itemH: Float = 56f, rail: Boolean = false, onClick: () -> Unit) {
     var fRaw by remember { mutableStateOf(false) }
     val f = fRaw && !ViewLive.active
     val shape = RoundedCornerShape(DS.RadiusField)
@@ -409,6 +425,21 @@ private fun SideItem(id: Int, label: String, active: Boolean, expanded: Boolean,
     // T-275e: a dimmed entry (Discover off, shown by the user's choice) keeps the focus look; at rest it is faint, with "Off"
     val focus = focusColors()
     val ink = if (f) focus.text else if (active) AccentMark else if (dimmed) Tok.TextLow.copy(alpha = .6f) else SidebarInk
+    if (rail) {
+        Column(
+            modifier.fillMaxWidth().clip(shape).background(if (active) AccentMark.copy(alpha = .16f) else Color.Transparent)
+                .onFocusChanged { fRaw = it.isFocused }
+                .clickable(onClick = onClick)
+                .heightIn(min = touchMin()).padding(vertical = dpx(4)),
+            verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            MenuIcon(id, ink, Modifier.size(maxOf(dpx(26), touchDp(20))))
+            Spacer(Modifier.height(dpx(3)))
+            Text(label, color = if (active) AccentMark else if (dimmed) Tok.TextLow else Tok.TextMid, fontSize = spx(RAIL_TEXT),
+                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        }
+        return
+    }
     Row(
         // T-224a: 48 real dp on touch (touchHeight is the design height on TV)
         (if (horizontal) modifier.height(touchHeight(dpx(48))) else modifier.fillMaxWidth().height(touchHeight(dpx(itemH)))).clip(shape)

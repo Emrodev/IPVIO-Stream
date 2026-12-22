@@ -591,7 +591,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                 Spacer(Modifier.weight(1f))
                 // Position and hint now sit discreetly in the header instead of above the titles
                 if (list.isNotEmpty()) {
-                    Text("Zurück = Filter", color = Muted, fontSize = 15.sp)
+                    if (!isTouch()) Text("Zurück = Filter", color = Muted, fontSize = 15.sp)
                     FocusCounter(state, list.size)
                 }
                 // Space for the genre display at the top right so it covers nothing
@@ -735,7 +735,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                     // info (over the neighbors; in the right columns to the left). Column count follows "View" above.
                     val g = cardGrid(maxWidth, perRow = General.perRow)
                     val land = General.cardArt == 1
-                    val ncols = if (land) intArrayOf(8, 6, 5)[General.cardSize.coerceIn(0, 2)] else if (General.perRow > 0) General.perRow else intArrayOf(10, 8, 6)[General.cardSize.coerceIn(0, 2)]
+                    val ncols = cardCols(if (land) intArrayOf(8, 6, 5)[General.cardSize.coerceIn(0, 2)] else if (General.perRow > 0) General.perRow else intArrayOf(10, 8, 6)[General.cardSize.coerceIn(0, 2)])
                     val gap = if (land) g.gap else g.posterGap
                     val cardW = (maxWidth - gap * (ncols - 1)) / ncols
                     Box(Modifier.fillMaxSize()) {

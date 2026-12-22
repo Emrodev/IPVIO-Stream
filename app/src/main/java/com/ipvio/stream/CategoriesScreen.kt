@@ -275,7 +275,7 @@ fun CategoriesScreen(
                 Text("  ${shown.size}", color = Muted, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, raw = true, modifier = Modifier.padding(start = 6.dp, top = 8.dp))
                 Spacer(Modifier.weight(1f))
                 // The same hint as in Live TV: how to reach the menu of a category (favorite, move, private)
-                if (CatPrefs.listView && area != null && !(mode == 0 && req.ipvio.isEmpty())) Column(horizontalAlignment = Alignment.End) {
+                if (!Design.narrow && CatPrefs.listView && area != null && !(mode == 0 && req.ipvio.isEmpty())) Column(horizontalAlignment = Alignment.End) {
                     Text(if (isTouch()) "Kategorie lange berühren = Favorit" else "OK halten = Kategorie als Favorit", color = Muted, fontSize = 15.sp)   // T-224f: touch wording
                     // T-375: the quick menu of a title (T-366) is not found by itself
                     Text(if (isTouch()) "Titel lange berühren = Schnellmenü" else "Menütaste oder OK halten auf einem Titel = Schnellmenü", color = Muted, fontSize = 15.sp)
@@ -499,7 +499,7 @@ private fun ListMode(
         }
     }
     Row(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.returnLevel().width(250.dp).fillMaxHeight(), state = catState, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        LazyColumn(Modifier.returnLevel().width(if (Design.narrow) 180.dp else 250.dp).fillMaxHeight(), state = catState, verticalArrangement = Arrangement.spacedBy(3.dp)) {
             itemsIndexed(entries, key = { i, e -> rowKeys.getOrElse(i) { e.first + "#" + i } }, contentType = { _, _ -> "cat" }) { i, e ->
                 var moveMenu by remember { mutableStateOf(false) }
                 val all = if (isTopEntry(e.first)) e.second else StalkerMore.withAdded(e.first, e.second)
@@ -557,7 +557,7 @@ private fun ListMode(
         }
         BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().padding(start = 24.dp).onFocusChanged { inPreview = it.hasFocus }) {
             // Grid: 2 rows with large covers (default 5 columns = 10 titles), columns adjustable in the "View" button
-            val cols = if (General.perRow > 0) General.perRow.coerceIn(3, 7) else 5
+            val cols = cardCols(if (General.perRow > 0) General.perRow.coerceIn(3, 7) else 5)
             val gap = 14.dp
             val byWidth = (maxWidth - gap * (cols - 1)) / cols
             val posterW = minOf(byWidth, ((maxHeight - gap - 48.dp) / 2f) / 1.5f)
@@ -658,7 +658,7 @@ private fun TileMode(
     // T-358: database mode with a Stalker portal: the database count holds only the first portal page
     val tileCount: (String, List<Item>) -> Int? = { n, l -> countOf(n)?.let { CatStalkerLogic.count(it, StalkerMore.total(ctx, n, setOfNotNull(l.firstOrNull()?.kind)), StalkerMore.added[n]?.size ?: 0, it) } }
     LazyVerticalGrid(
-        columns = GridCells.Fixed(3),
+        columns = GridCells.Fixed(if (Design.narrow) 1 else 3),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         contentPadding = PaddingValues(vertical = 8.dp, horizontal = 4.dp),
@@ -731,7 +731,7 @@ private fun SearchIconPill(onClick: () -> Unit) {
     val focus = focusColors()
     val shape = if (key) RoundedCornerShape(DS.RadiusKey) else RoundedCornerShape(DS.RadiusPillPercent)
     Box(
-        Modifier.height(dpx(if (key) 42 else 50)).width(dpx(190)).clip(shape)
+        (if (isTouch()) Modifier.height(touchMin()).widthIn(min = dpx(190)) else Modifier.height(dpx(if (key) 42 else 50)).width(dpx(190))).clip(shape)
             .background(if (f) focus.bg else if (key) KeyWell else Color.Black.copy(alpha = 0.8f))
             .border(1.dp, if (f) focus.line else if (key) DS.Hairline else DS.GlassLine, shape)
             .onFocusChanged { f = it.isFocused }

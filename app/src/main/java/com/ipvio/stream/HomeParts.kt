@@ -106,14 +106,17 @@ val LocalScrollTop = compositionLocalOf<(suspend () -> Unit)?> { null }
 
 val LocalCardGrid = compositionLocalOf { CardGrid(183.dp, 141.dp, 183.dp, 16.dp, 330.dp, 12.dp) }
 
+/** Cards per row on this screen: [per] in landscape and on TV, fewer on a phone held upright (T-394). */
+fun cardCols(per: Int): Int = TouchLayoutLogic.columns(per, Design.narrow)
+
 fun cardGrid(contentW: Dp, size: Int = General.cardSize, perRow: Int = 0): CardGrid {
     val gap = dpx(16)
     val pgap = dpx(14)
     fun col(n: Int, g: Dp) = (contentW - g * (n - 1)) / n
     // "View" button: small = more cards per row, large = fewer
-    val land = intArrayOf(8, 6, 5)[size.coerceIn(0, 2)]
-    val poster = if (perRow > 0) perRow else intArrayOf(10, 8, 6)[size.coerceIn(0, 2)]
-    val wide = intArrayOf(5, 4, 3)[size.coerceIn(0, 2)]
+    val land = cardCols(intArrayOf(8, 6, 5)[size.coerceIn(0, 2)])
+    val poster = cardCols(if (perRow > 0) perRow else intArrayOf(10, 8, 6)[size.coerceIn(0, 2)])
+    val wide = cardCols(intArrayOf(5, 4, 3)[size.coerceIn(0, 2)])
     return CardGrid(col(land, gap), col(poster, pgap), col(land, gap), gap, col(wide, gap), pgap)
 }
 
@@ -296,10 +299,11 @@ fun RowTitle(
             val bring = remember { BringIntoViewRequester() }
             val dens = androidx.compose.ui.platform.LocalDensity.current
             val fm = androidx.compose.ui.platform.LocalFocusManager.current
+            val touch = isTouch()
             Row(
                 (if (linkReq != null) Modifier.focusRequester(linkReq) else Modifier)
                     .bringIntoViewRequester(bring)
-                    .then(if (key && !f) Modifier.keyGlass(shape) else Modifier.clip(shape).background(if (f) focus.bg else Color.Transparent))
+                    .then(if (key && !f && !touch) Modifier.keyGlass(shape) else Modifier.clip(shape).background(if (f) focus.bg else Color.Transparent))
                     .onFocusChanged {
                         f = it.isFocused
                         // Bring the row with some space above into view so the highlight never gets stuck at the edge
@@ -346,6 +350,7 @@ fun RowTitle(
                     .trackFocus()
                     .clickable(onClick = onAll)
                     .touchTarget()   // T-224d (M13): 48 real dp on touch, nothing on TV
+                    .then(if (key && touch) Modifier.wrapContentSize().keyGlass(shape) else Modifier)   // T-394: the capsule is as low as on TV, the touch target around it is not
                     .padding(horizontal = dpx(if (key) 16 else 10), vertical = dpx(if (key) 6 else 4)),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(10))
             ) {
@@ -371,6 +376,18 @@ class QuickTile(
 /** Five equally wide tiles across the whole row. */
 @Composable
 fun QuickTiles(tiles: List<QuickTile>) {
+    // Held upright: two tiles next to each other, the rest below
+    if (Design.narrow) {
+        Column(Modifier.fillMaxWidth().padding(start = RowPadX, end = RowPadX, top = dpx(18)), verticalArrangement = Arrangement.spacedBy(dpx(16))) {
+            tiles.chunked(2).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(dpx(16))) {
+                    row.forEach { t -> QuickTileCard(t, Modifier.weight(1f)) }
+                    repeat(2 - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+        return
+    }
     Row(
         Modifier.fillMaxWidth().padding(start = RowPadX + dpx(2), end = RowPadX, top = dpx(18))
             .onFocusChanged { if (it.hasFocus) Billboard.cardFocus = false },
@@ -388,7 +405,7 @@ private fun QuickTileCard(t: QuickTile, modifier: Modifier) {
         // Key look: a solid key; the colour of the area stays in the icon, no picture and no gradients under the text
         val ks = RoundedCornerShape(DS.RadiusKey)
         Row(
-            modifier.height(dpx(88)).focusZoom { s }.keyClip(ks) { f }.background(keySurface(f)).keyEdge()
+            modifier.height(touchHeight(dpx(88))).focusZoom { s }.keyClip(ks) { f }.background(keySurface(f)).keyEdge()
                 .onFocusChanged { f = it.isFocused }
                 .trackFocus()
                 .clickable(onClick = t.onClick)
@@ -514,7 +531,7 @@ fun ChannelNowCard(item: Item, modifier: Modifier, cardHeight: Dp = dpx(110), on
     val epg by produceState(emptyList<EpgEntry>(), item.id) { value = Epg.now(item) }
     val nowE = Epg.current(epg)
     Column(
-        modifier.height(cardHeight).focusZoom { s }
+        modifier.height(if (isTouch()) maxOf(cardHeight, 84.dp) else cardHeight).focusZoom { s }   // T-394: three lines of the larger text on touch
             .then(if (key) Modifier.keyClip(shape) { f }.background(keySurface(f)) else Modifier.focusGlow(f, shape).clip(shape).background(CardBg).border(DS.Line, CardLine, shape))
             .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }
             // T-104: marks the big preview like the title cards (channel info and a muted preview)
@@ -957,7 +974,7 @@ fun CardGridRows(list: List<Item>, style: Int, firstReq: FocusRequester?, onOpen
     val live = list.firstOrNull()?.kind == Kind.LIVE
     // same column count as cardGrid ("Ansicht" button)
     val sz = General.cardSize.coerceIn(0, 2)
-    val perRow = if (style == CARD_LAND || live) intArrayOf(8, 6, 5)[sz] else intArrayOf(10, 8, 6)[sz]
+    val perRow = cardCols(if (style == CARD_LAND || live) intArrayOf(8, 6, 5)[sz] else intArrayOf(10, 8, 6)[sz])
     val gap = if (style == CARD_LAND || live) g.gap else g.posterGap
     Column(Modifier.padding(start = RowPadX, end = RowPadX, top = dpx(12)), verticalArrangement = Arrangement.spacedBy(gap)) {
         list.chunked(perRow).forEachIndexed { r, row ->
@@ -982,7 +999,7 @@ fun CardGridRows(list: List<Item>, style: Int, firstReq: FocusRequester?, onOpen
 fun LazyListScope.cardGridItems(key: String, list: List<Item>, style: Int, firstReq: FocusRequester?, onOpen: (Item) -> Unit, reorder: List<Item>? = null) {
     val live = list.firstOrNull()?.kind == Kind.LIVE
     val sz = General.cardSize.coerceIn(0, 2)
-    val perRow = if (style == CARD_LAND || live) intArrayOf(8, 6, 5)[sz] else intArrayOf(10, 8, 6)[sz]
+    val perRow = cardCols(if (style == CARD_LAND || live) intArrayOf(8, 6, 5)[sz] else intArrayOf(10, 8, 6)[sz])
     val rows = (list.size + perRow - 1) / perRow
     items(rows, key = { "$key#$it" }, contentType = { "cardrow$style" }) { r ->
         CardGridRow(list.subList(r * perRow, minOf(list.size, (r + 1) * perRow)), r == 0, style, live, if (r == 0) firstReq else null, onOpen, reorder)
@@ -1064,7 +1081,7 @@ fun ChannelDetailCard(item: Item, modifier: Modifier, reorder: List<Item>? = nul
 /** Favorites > Channels: three wide cards per row (two for "Large"). */
 @Composable
 fun ChannelDetailRows(list: List<Item>, firstReq: FocusRequester?, onOpen: (Item) -> Unit, reorder: List<Item>? = null) {
-    val perRow = intArrayOf(4, 3, 2)[General.cardSize.coerceIn(0, 2)]
+    val perRow = if (Design.narrow) 1 else intArrayOf(4, 3, 2)[General.cardSize.coerceIn(0, 2)]
     Column(Modifier.padding(start = RowPadX, end = RowPadX, top = dpx(12)), verticalArrangement = Arrangement.spacedBy(dpx(16))) {
         list.chunked(perRow).forEachIndexed { r, row ->
             Row(horizontalArrangement = Arrangement.spacedBy(dpx(16))) {

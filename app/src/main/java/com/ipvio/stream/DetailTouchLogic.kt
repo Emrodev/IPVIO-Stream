@@ -43,6 +43,6 @@ object DetailTouchLogic {
     fun twoColumn(isSeries: Boolean, embedded: Boolean, showActions: Boolean, touch: Boolean): Boolean =
         isSeries && !embedded && showActions && !touch
 
-    /** Redesign pilot: icon-only keys whose label appears on focus need a cursor, so TV only. */
-    fun keyLook(touch: Boolean): Boolean = !touch
+    /** The one difference of the key look between TV and touch: a name that appears only on focus needs a cursor, so touch keeps the text. */
+    fun iconOnly(touch: Boolean): Boolean = !touch
 }

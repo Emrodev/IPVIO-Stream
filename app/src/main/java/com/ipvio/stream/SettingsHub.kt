@@ -252,6 +252,7 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
             // Search for settings (B-140). The header search pill is hidden on this tab (T-163), so there is one search here.
             Field(query, { query = it }, "Suche", Modifier.fillMaxWidth())
             val q = query.trim()
+            val perRow = if (Design.narrow) 2 else 5   // T-394: two columns on a phone held upright
             if (q.isNotEmpty()) {
                 // A search lists the matching tiles in one block, without the group headings
                 val hits = CATS.indices.filter { CATS[it].title.contains(q, ignoreCase = true) || CATS[it].sub.contains(q, ignoreCase = true) }
@@ -262,19 +263,19 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                     ListButton(Lang.tr(h.label) + "  ·  " + Lang.tr(CATS[h.page].title), Modifier.fillMaxWidth().widthIn(max = 760.dp)) { last = h.page; go(h.page, h.row) }
                 }
                 if (hits.isEmpty() && itemHits.isEmpty()) Text("Keine Treffer", color = Muted, fontSize = DS.TextHint)
-                hits.chunked(5).forEach { row ->
+                hits.chunked(perRow).forEach { row ->
                     Row(horizontalArrangement = Arrangement.spacedBy(dpx(12))) {
                         row.forEach { idx ->
                             SettingsCard(CATS[idx], idx, Modifier.weight(1f).focusRequester(cardFocus[idx]), danger = idx == SettingsGroups.RESET, compact = true) { last = idx; go(idx) }
                         }
-                        repeat(5 - row.size) { Spacer(Modifier.weight(1f)) }
+                        repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             } else {
                 // T-161: one screen, no scrolling. One column per group (heading on top, up to 4 tiles below), then the footer row.
                 // Left/Right moves between groups, Up/Down inside a group (focus search by position).
-                Row(horizontalArrangement = Arrangement.spacedBy(dpx(12))) {
-                    SettingsGroups.GROUPS.forEach { (heading, indices) ->
+                (if (Design.narrow) SettingsGroups.GROUPS.chunked(2) else listOf(SettingsGroups.GROUPS)).forEach { groups -> Row(horizontalArrangement = Arrangement.spacedBy(dpx(12))) {
+                    groups.forEach { (heading, indices) ->
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dpx(12))) {
                             SectionTitle(heading)
                             indices.forEach { idx ->
@@ -282,8 +283,13 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                             }
                         }
                     }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(dpx(12))) {
+                    if (Design.narrow && groups.size < 2) Spacer(Modifier.weight(1f))
+                } }
+                if (Design.narrow) (SettingsGroups.FOOTER + SettingsGroups.DONATE).chunked(2).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(dpx(12))) {
+                        row.forEach { idx -> SettingsCard(CATS[idx], idx, Modifier.weight(1f).focusRequester(cardFocus[idx]), danger = idx == SettingsGroups.RESET, compact = true) { last = idx; go(idx) } }
+                    }
+                } else Row(horizontalArrangement = Arrangement.spacedBy(dpx(12))) {
                     SettingsGroups.FOOTER.forEach { idx ->
                         SettingsCard(CATS[idx], idx, Modifier.weight(1f).focusRequester(cardFocus[idx]), danger = idx == SettingsGroups.RESET, compact = true) { last = idx; go(idx) }
                     }
@@ -367,9 +373,11 @@ private fun SettingsCard(cat: Cat, idx: Int, modifier: Modifier, danger: Boolean
     val key = LocalKeyLook.current
     val focus = focusColors()
     val ink = if (f) focus.text else Color.White
+    // T-394: on a phone the tiles are narrow for the readable text size, so the name may take a second line
+    val small = currentSizeClass() == SizeClass.PHONE
     // Polish: a destructive tile keeps the red outline at rest (as the confirm buttons), so it is not taken for a normal setting
     Row(
-        modifier.height(dpx(84)).focusZoom { s }.then(if (key) Modifier.keyClip(shape) { f } else Modifier.clip(shape))
+        modifier.height(maxOf(dpx(84), if (small) 80.dp else 0.dp)).focusZoom { s }.then(if (key) Modifier.keyClip(shape) { f } else Modifier.clip(shape))
             .background(if (key) keySurface(f) else if (f) DS.FocusFill else DS.Overlay1)
             .border(if (f && !key) DS.PictureFocusBorder else DS.Line, if (f) focus.line else if (danger) DS.Error else if (key) Color.Transparent else DS.GlassLine, shape)
             .onFocusChanged { f = it.isFocused }
@@ -383,7 +391,7 @@ private fun SettingsCard(cat: Cat, idx: Int, modifier: Modifier, danger: Boolean
             AppIcon(cat.icon, if (f) ink else if (danger) DS.Error else AccentMark, size = dpx(if (compact) 24 else 28))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dpx(3))) {
-            Text(cat.title, color = ink, fontSize = spx(if (compact) 18 else 20), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(cat.title, color = ink, fontSize = spx(if (compact) 18 else 20), fontWeight = FontWeight.Bold, maxLines = if (small) 2 else 1, overflow = TextOverflow.Ellipsis)
             Text(cat.sub, color = if (f) ink.copy(alpha = 0.85f) else Tok.TextMid, fontSize = spx(15), maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         if (!compact) AppIcon(AIcon.Right, ink, size = dpx(18))   // the grid is narrow: the tile itself shows it opens
@@ -405,7 +413,7 @@ private fun SettingsBack(modifier: Modifier, onClick: () -> Unit) {
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
-    ) { AppIcon(AIcon.Left, if (f) focus.text else Color.White, size = dpx(24)) }
+    ) { AppIcon(AIcon.Left, if (f) focus.text else Color.White, size = touchIcon(dpx(24))) }
 }
 
 /**
@@ -446,7 +454,7 @@ internal fun ChoiceChip(label: String, selected: Boolean, dots: List<Color> = em
     val chosen = selected && check
     Row(
         // Polish: 48 dp touch height (Android minimum), was 46 dp
-        modifier.focusZoom { sc }.height(48.dp).clip(shape)
+        modifier.focusZoom { sc }.height(touchHeight(48.dp)).clip(shape)
             .background(if (f) focus.bg else if (key) Surf2 else if (selected) DS.Overlay3 else Surf)
             .then(if (key) Modifier.keyEdge() else Modifier)
             .border(if (key) DS.Line else DS.Border, if (f) focus.line else if (key) (if (selected) AccentMark else Color.Transparent) else if (selected) Color.White.copy(alpha = 0.6f) else DS.Hairline, shape)
@@ -477,6 +485,7 @@ internal fun ToggleRow(title: String, desc: String?, checked: Boolean, onChange:
             .border(DS.Line, if (f) focus.line else if (key) Color.Transparent else DS.Hairline, shape)
             .onFocusChanged { f = it.isFocused }
             .clickable { onChange(!checked) }
+            .heightIn(min = touchMin())
             .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -527,6 +536,7 @@ internal fun SelectRow(label: String, value: String, options: List<String>, sele
                 .border(DS.Line, if (f) focus.line else if (key) Color.Transparent else DS.Hairline, shape)
                 .onFocusChanged { f = it.isFocused }
                 .clickable { open = true }
+                .heightIn(min = touchMin())
                 .padding(horizontal = 18.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {

@@ -47,6 +47,8 @@ abstract class AppShotBase {
 
     /** A tap for a list of keys, in dp of the screen (touch). */
     protected fun tap(x: Int, y: Int): Int = 1_000_000 + x * 1000 + y
+    /** Finger down without up: the pressed look. Last step of a run. */
+    protected fun press(x: Int, y: Int): Int = 10_000_000 + x * 1000 + y
 
     /** Keys and taps go to the open dialog window (for example the quick settings panel), else to the page. */
     private fun send(a: android.app.Activity, k: Int) {
@@ -56,9 +58,10 @@ abstract class AppShotBase {
             return
         }
         val d = a.resources.displayMetrics.density
-        val x = (k - 1_000_000) / 1000 * d; val y = k % 1000 * d
+        val hold = k >= 10_000_000
+        val x = (k - if (hold) 10_000_000 else 1_000_000) / 1000 * d; val y = k % 1000 * d
         val t = android.os.SystemClock.uptimeMillis()
-        for (e in listOf(android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP)) {
+        for (e in listOfNotNull(android.view.MotionEvent.ACTION_DOWN, android.view.MotionEvent.ACTION_UP.takeIf { !hold })) {
             val m = android.view.MotionEvent.obtain(t, t + 40, e, x, y, 0)
             if (dialog != null) dialog.dispatchTouchEvent(m) else a.dispatchTouchEvent(m)
         }

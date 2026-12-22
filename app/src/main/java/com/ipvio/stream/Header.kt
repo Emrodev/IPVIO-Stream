@@ -30,6 +30,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -79,14 +81,35 @@ fun HeaderBar(
     // T-375: with several playlists and a clock the left group (search, tabs) was squeezed and cut. The header shrinks step by step:
     // search as magnifier, narrower playlist pill, tabs as icons ([HeaderCompactLogic])
     androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
+    val touch = isTouch()
+    // T-394: held upright the tabs get a line of their own below the buttons
+    val below = Design.narrow && tabs.isNotEmpty()
+    val inline = if (below) emptyList() else tabs
+    // The widths below are for text at its design size; on touch it is larger, so there is less room
+    val room = maxWidth.value / Design.k * (if (touch) minOf(1f, 16f * Design.k / typeSize(16f)) else 1f)
     val level = HeaderCompactLogic.level(
-        maxWidth.value / Design.k, tabs.map { Lang.tr(it.label).length }, showSearch,
+        room, inline.map { Lang.tr(it.label).length }, showSearch,
         PlaylistStore.lists.size > 1, General.showClock, quick != null
     )
     val quickText = HeaderCompactLogic.quickText(
-        maxWidth.value / Design.k, tabs.map { Lang.tr(it.label).length }, showSearch,
+        room, inline.map { Lang.tr(it.label).length }, showSearch,
         PlaylistStore.lists.size > 1, General.showClock, Lang.tr(QUICK_TITLE).length
     )
+    val clock = General.showClock && !Design.narrow   // T-394: held upright the search and the buttons need the room
+    val tabRow: @Composable () -> Unit = {
+                // T-230 (audit B7): Up from the content into the tabs goes to the last focused tab, not to the nearest one.
+                // HeaderFocus.returnTo (a direct request) keeps its own target.
+                val tabChoice = remember { FocusChoice() }
+                Row(
+                    Modifier.enterRemembered(tabChoice).then(if (key) Modifier.keyGlass(RoundedCornerShape(DS.RadiusPillPercent)).padding(dpx(3)) else Modifier),
+                    horizontalArrangement = Arrangement.spacedBy(dpx(if (key) 2 else 8)), verticalAlignment = Alignment.CenterVertically
+                ) {
+                    tabs.forEachIndexed { i, t ->
+                        NavTab(t, if (i == 0) (if (firstIsContent) ContentFocus.req else HeaderFocus.firstTab) else null, tabChoice, iconOnly = HeaderCompactLogic.tabIcons(level, touch))
+                    }
+                }
+    }
+    Column {
     Row(
         // T-224a: on touch the row grows so its buttons reach 48 real dp, plus the 2 px frame of the bell group
         // (touchMin is 0 on TV, so the row stays 52 design px there)
@@ -97,23 +120,13 @@ fun HeaderBar(
         // keep their size. Before, a long playlist name squeezed the profile circle until it was almost invisible.
         // T-224d (M24): on touch the left group scrolls sideways, so the last tab is never cut off and unreachable
         Row(
-            Modifier.weight(1f).clipToBounds().then(if (isTouch()) Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()) else Modifier),
+            Modifier.weight(1f).clipToBounds().then(if (touch) Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()) else Modifier),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (showSearch) SearchPill(if (level >= 1) HeaderCompactLogic.SEARCH_ICON else if (tabs.isEmpty()) 467 else 330, onSearch, onLeftEdge, iconOnly = level >= 1)
-            if (tabs.isNotEmpty()) {
+            if (showSearch) SearchPill(if (level >= 1) HeaderCompactLogic.SEARCH_ICON else if (inline.isEmpty()) 467 else 330, onSearch, onLeftEdge, iconOnly = level >= 1)
+            if (inline.isNotEmpty()) {
                 Spacer(Modifier.width(dpx(22)))
-                // T-230 (audit B7): Up from the content into the tabs goes to the last focused tab, not to the nearest one.
-                // HeaderFocus.returnTo (a direct request) keeps its own target.
-                val tabChoice = remember { FocusChoice() }
-                Row(
-                    Modifier.enterRemembered(tabChoice).then(if (key) Modifier.keyGlass(RoundedCornerShape(DS.RadiusPillPercent)).padding(dpx(3)) else Modifier),
-                    horizontalArrangement = Arrangement.spacedBy(dpx(if (key) 2 else 8)), verticalAlignment = Alignment.CenterVertically
-                ) {
-                    tabs.forEachIndexed { i, t ->
-                        NavTab(t, if (i == 0) (if (firstIsContent) ContentFocus.req else HeaderFocus.firstTab) else null, tabChoice, iconOnly = level >= 3)
-                    }
-                }
+                tabRow()
             }
         }
         Spacer(Modifier.width(dpx(14)))
@@ -125,7 +138,7 @@ fun HeaderBar(
             Spacer(Modifier.width(dpx(14)))
         }
         // Time and date right next to the notification bell (the only clock on screen)
-        if (General.showClock) {
+        if (clock) {
             ClockPill()
             Spacer(Modifier.width(dpx(14)))
         }
@@ -151,6 +164,8 @@ fun HeaderBar(
             Spacer(Modifier.width(HeaderRoomLogic.reserveDp(MetaBadgeWidth.value, MetaBadgeEnd.value, dpx(36).value).dp))
         }
     }
+    if (below) Box(Modifier.fillMaxWidth().padding(top = dpx(10)).horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(horizontal = dpx(38))) { tabRow() }
+    }
     }
 }
 
@@ -159,6 +174,7 @@ private fun SearchPill(w: Int, onClick: () -> Unit, onLeft: () -> Boolean, iconO
     var f by remember { mutableStateOf(false) }
     val key = LocalKeyLook.current
     val focus = focusColors()
+    val spoken = Lang.tr("Suche")
     val shape = RoundedCornerShape(if (key) DS.RadiusKey else DS.RadiusField)   // B-132: the search is an input field, a rectangle
     Row(
         // Left: into the sidebar. Without it Compose found nothing to the left and Android entered the screen again
@@ -170,12 +186,13 @@ private fun SearchPill(w: Int, onClick: () -> Unit, onLeft: () -> Boolean, iconO
             .border(1.dp, if (f) focus.line else if (key) DS.Hairline else DS.GlassLine, shape)
             .onFocusChanged { f = it.isFocused }
             .trackFocus()
+            .then(if (iconOnly) Modifier.semantics { contentDescription = spoken } else Modifier)
             .clickable(onClick = onClick)
             .padding(horizontal = dpx(20)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(dpx(14))
     ) {
-        MenuIcon(4, if (f) focus.text else Tok.TextMid, Modifier.size(dpx(22)))
+        MenuIcon(4, if (f) focus.text else Tok.TextMid, Modifier.size(touchIcon(dpx(22))))
         if (!iconOnly) Text("Suche nach Sendern, Filmen, Serien …", color = if (f) focus.text else Tok.TextLow, fontSize = spx(16), maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -199,6 +216,7 @@ private fun NavTab(t: HeaderTab, fixedReq: FocusRequester?, choice: FocusChoice?
             focusSoon(4_000) { runCatching { back.requestFocus() }.getOrDefault(false) }
         }
     }
+    val spoken = Lang.tr(t.label)
     Row(
         Modifier.focusZoom { s }.height(touchHeight(dpx(44))).clip(shape)   // T-224a
             // T-113: glass pill with a hairline at rest, white on focus (docs/DESIGN.md 4.1)
@@ -206,31 +224,34 @@ private fun NavTab(t: HeaderTab, fixedReq: FocusRequester?, choice: FocusChoice?
             .border(DS.Line, if (f) focus.line else if (key) Color.Transparent else DS.GlassLine, shape)
             .onFocusChanged { f = it.isFocused; if (it.isFocused) choice?.target = back }   // T-230: remembered by the tab row
             .trackFocus(back)
+            .then(if (iconOnly && !f) Modifier.semantics { contentDescription = spoken } else Modifier)
             .clickable { HeaderFocus.returnTo = t.id; t.onClick() }
             .padding(horizontal = dpx(18)),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(dpx(9))
     ) {
-        AppIcon(t.icon, if (f) focus.text else Tok.TextMid, size = dpx(18))
+        AppIcon(t.icon, if (f) focus.text else Tok.TextMid, size = maxOf(dpx(18), touchDp(16)))
         if (!iconOnly || f) Text(t.label, color = if (f) focus.text else Color.White, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
 @Composable
-private fun RoundHeaderButton(icon: AIcon, modifier: Modifier = Modifier, onClick: () -> Unit, extra: @Composable () -> Unit = {}) {
+private fun RoundHeaderButton(icon: AIcon, name: String, modifier: Modifier = Modifier, onClick: () -> Unit, extra: @Composable () -> Unit = {}) {
     var f by remember { mutableStateOf(false) }
     val key = LocalKeyLook.current
     val focus = focusColors()
+    val spoken = Lang.tr(name)
     Box(
         modifier.size(touchHeight(dpx(48))).clip(if (key) RoundedCornerShape(DS.RadiusCapsuleKey) else CircleShape)   // T-224a: 48 real dp on touch
             // T-113: icon only at rest (no surface, no ring), white circle on focus (docs/DESIGN.md 4.1)
             .background(if (f) focus.bg else Color.Transparent)
             .onFocusChanged { f = it.isFocused }
             .trackFocus()
+            .semantics { contentDescription = spoken }
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        AppIcon(icon, if (f) focus.text else if (key) Accent2 else Color.White, size = dpx(22))
+        AppIcon(icon, if (f) focus.text else if (key) Accent2 else Color.White, size = touchIcon(dpx(22)))
         extra()
     }
 }
@@ -266,7 +287,7 @@ private fun BellButton(onReminder: (Reminder) -> Unit, onNewEpisode: (String) ->
     val news = NewEpisodes.list.toList()
     val upd = AppUpdate.available
     Box {
-        RoundHeaderButton(AIcon.Bell, onClick = { open = true }) {
+        RoundHeaderButton(AIcon.Bell, "Benachrichtigungen", onClick = { open = true }) {
             // Dot: red for new episodes or an app update, otherwise in the design color once reminders are set
             if (list.isNotEmpty() || news.isNotEmpty() || upd != null) Box(Modifier.padding(start = dpx(22), bottom = dpx(22)).size(dpx(9)).clip(CircleShape).background(if (news.isNotEmpty() || upd != null) DS.Error else Accent1))
         }
@@ -302,7 +323,7 @@ private fun BellButton(onReminder: (Reminder) -> Unit, onNewEpisode: (String) ->
 @Composable
 private fun ReloadButton() {
     val ctx = androidx.compose.ui.platform.LocalContext.current
-    RoundHeaderButton(AIcon.Refresh, onClick = {
+    RoundHeaderButton(AIcon.Refresh, "Aktive Playlist neu laden", onClick = {
         if (PlaylistStore.reloadActiveAsync(ctx)) AppToast.show(ctx, Lang.tr("Aktive Playlist neu laden"))
     })
 }
@@ -325,7 +346,7 @@ private fun ClockPill() {
     // Key look: the same glass as the icons next to it, so the time reads on a bright banner picture
     val key = LocalKeyLook.current
     Column(
-        if (key) Modifier.keyGlass(RoundedCornerShape(DS.RadiusCapsule)).height(dpx(52)).padding(horizontal = dpx(14)) else Modifier,
+        if (key) Modifier.keyGlass(RoundedCornerShape(DS.RadiusCapsule)).height(maxOf(dpx(52), touchMin() + dpx(4))).padding(horizontal = dpx(14)) else Modifier,
         verticalArrangement = if (key) Arrangement.Center else Arrangement.Top, horizontalAlignment = Alignment.End
     ) {
         Text(fmt.format(java.util.Date(now)), color = Color.White, fontSize = spx(if (key) 18 else 20), lineHeight = if (key) spx(21) else androidx.compose.ui.unit.TextUnit.Unspecified, fontWeight = FontWeight.SemiBold, maxLines = 1, raw = true)
@@ -358,5 +379,5 @@ private fun PlaylistSwitchButton() {
 /** Profile: only a circle with a person icon (round 14, without "Hello, name"). */
 @Composable
 private fun ProfileCircle(onClick: () -> Unit) {
-    RoundHeaderButton(AIcon.Person, Modifier.focusRequester(HeaderFocus.profile), onClick = onClick)
+    RoundHeaderButton(AIcon.Person, "Profile", Modifier.focusRequester(HeaderFocus.profile), onClick = onClick)
 }

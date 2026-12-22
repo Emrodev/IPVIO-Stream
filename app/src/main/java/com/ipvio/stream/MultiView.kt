@@ -72,7 +72,7 @@ fun MultiViewScreen(live: List<Item>, onClose: () -> Unit) {
                 Text("Mehrfachansicht", color = Tok.TextHi, fontSize = 22.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
                 SmallPill(MultiViewLogic.LAYOUT_NAMES[layout], icon = AIcon.Grid) { layout = (layout + 1) % MultiViewLogic.LAYOUT_NAMES.size }
                 SmallPill("Schließen", icon = AIcon.Close) { onClose() }
-                Text("OK = Ton hierher, OK lange = Sender wechseln", color = Tok.TextMid, fontSize = DS.TextHint)
+                Text(if (isTouch()) "Tippen = Ton hierher, lange berühren = Sender wechseln" else "OK = Ton hierher, OK lange = Sender wechseln", color = Tok.TextMid, fontSize = DS.TextHint)
             }
             @Composable
             fun tile(i: Int, m: Modifier) {

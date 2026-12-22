@@ -18,6 +18,9 @@ object HeaderCompactLogic {
     const val GAP = 14
     const val PADDING = 74   // start 38 + end 36
 
+    /** Tabs show only their icon: the name appears on focus, so never on touch, where the row scrolls sideways instead. */
+    fun tabIcons(level: Int, touch: Boolean): Boolean = level >= 3 && !touch
+
     /** Estimated width of one tab with its label. */
     fun tabWidth(labelChars: Int, iconOnly: Boolean): Int = if (iconOnly) 62 else 63 + 10 * labelChars
 

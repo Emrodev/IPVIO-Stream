@@ -155,7 +155,7 @@ fun DetailScreen(
         return
     }
     // Redesign pilot: movie and series page on TV in the key look; phone and tablet have no cursor and keep their labelled buttons
-    CompositionLocalProvider(LocalKeyLook provides DetailTouchLogic.keyLook(isTouch())) {
+    CompositionLocalProvider(LocalKeyLook provides true) {
         DetailScreenFull(
             if (need) full ?: item else item, all, onPlay, onPerson, onOpenItem, onBack,
             embedded, autoFocus, onTopUp, showActions, onRestoreOpen
@@ -822,7 +822,7 @@ private fun DetailScreenFull(
             }
         } else Row(paneMark, horizontalArrangement = Arrangement.spacedBy(dpx(28))) {
                     LazyColumn(
-                        Modifier.width(dpx(96)).fillMaxHeight(),
+                        Modifier.width(maxOf(dpx(96), touchDp(72))).fillMaxHeight(),
                         state = seasonRowState,
                         verticalArrangement = Arrangement.spacedBy(dpx(6)),
                         contentPadding = PaddingValues(vertical = dpx(8))
@@ -999,7 +999,7 @@ private fun DetailScreenFull(
                                     vodHistBtns()
                                 }
                             } else if (keyLook) {
-                                // Icon-only buttons need little space: all of them in one row, the same buttons in the same order
+                                // All buttons in one row that wraps, the same buttons in the same order (TV: icons only; phone and tablet: with text)
                                 ActionRow(Modifier.onFocusChanged { topRowFocused = it.hasFocus }, dpx(12), wrap = true) {
                                     if (trailerVisible) stopTrailerBtn()
                                     playBtns()
@@ -1162,7 +1162,7 @@ private fun EpisodeRow(ep: Episode, em: EpMeta?, v: Variant, prog: ResumeLogic.E
     var f by remember { mutableStateOf(false) }
     // T-224g (M11): on touch a long press opens the menu (watched, download) that long OK and the Menu key reach on TV
     var menuOpen by remember { mutableStateOf(false) }
-    // Key look: the row is a solid key in the focus colour, light text; without it (phone, tablet) as before
+    // Key look: the row is a solid key in the focus colour, light text
     val key = LocalKeyLook.current
     val quiet = if (key && f) Tok.TextHi else Muted
     val signal = if (key && f) Tok.TextHi else Accent2
@@ -1387,19 +1387,20 @@ private fun SeasonEntry(season: Int, selected: Boolean, count: Int, seen: Int, m
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(if (LocalKeyLook.current) DS.RadiusKey else DS.RadiusField)
     val focus = focusColors()
-    val bgC by animateColorAsState(if (f) focus.bg else if (selected) AccentMark.copy(alpha = 0.18f) else DS.Overlay1, focusTween(), label = "seasonBg")
-    val ink = if (f) focus.text else if (selected) Tok.TextHi else Tok.TextMid
+    val bgC by animateColorAsState(if (f) focus.bg else Surf2, focusTween(), label = "seasonBg")   // T-394: the same key as the season chips of the TV
+    val ink = if (f) focus.text else if (selected) Accent2 else Tok.TextHi
     Column(
         modifier.fillMaxWidth().clip(shape).background(bgC)
-            .border(DS.Line, if (f) focus.line else if (selected) AccentMark else DS.GlassLine, shape)
+            .keyEdge().border(if (selected) DS.Border else DS.Line, if (f) focus.line else if (selected) AccentMark else Color.Transparent, shape)
             .onFocusChanged { f = it.isFocused }
             .onPreviewKeyEvent { ev ->
                 if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionRight) { if (ev.nativeKeyEvent.repeatCount == 0) onRight(); true } else false
             }
             .clickable(onClick = onRight)
+            .heightIn(min = touchMin())
             .padding(horizontal = dpx(8), vertical = dpx(8)),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(dpx(2))
+        verticalArrangement = Arrangement.spacedBy(dpx(2), Alignment.CenterVertically)
     ) {
         Text(Lang.tr("Staffel") + " " + season, color = ink, fontSize = spx(17), fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, raw = true)
         if (count > 0) Text("$seen / $count", color = if (f) focus.text.copy(alpha = 0.8f) else Muted, fontSize = spx(15), maxLines = 1, raw = true)

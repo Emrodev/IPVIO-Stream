@@ -392,6 +392,8 @@ fun App(pick: Boolean = false) {
         LocalViewConfiguration provides touchCfg,
         LocalBringIntoViewSpec provides SmoothSpec,
         LocalOverscrollFactory provides null,
+        // T-394: pressed look on phone and tablet; TV has the focus instead
+        androidx.compose.foundation.LocalIndication provides (if (isTouch()) KeyPress else androidx.compose.foundation.LocalIndication.current),
         // T-029: Arabic is laid out right to left (the other languages stay left to right)
         androidx.compose.ui.platform.LocalLayoutDirection provides
             (if (Lang.code() == "ar" || Lang.code() == "he") androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr)
@@ -984,8 +986,11 @@ private fun AppContent() {
         val focusManager = LocalFocusManager.current
         val homeFocus = remember { BooleanArray(1) }
         // Scale of the design from the available width (see Design)
-        val dk = maxWidth.value / Design.WIDTH
-        SideEffect { if (Design.k != dk) Design.k = dk }
+        val touch = isTouch()
+        val dk = TouchLayoutLogic.scale(maxWidth.value, maxHeight.value, touch)
+        val slim = TouchLayoutLogic.narrow(maxWidth.value, touch)
+        val minSp = TouchLayoutLogic.minText(touch, LocalUiFactor.current)
+        SideEffect { if (Design.k != dk) Design.k = dk; Design.narrow = slim; Design.minSp = minSp }
         val p = playing
         val d = detail
         val b = browse

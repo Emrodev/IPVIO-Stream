@@ -382,11 +382,12 @@ fun SearchScreen(
     CompositionLocalProvider(LocalKeyLook provides true) { Box(Modifier.fillMaxSize()) {
         // Backdrop of the focused title; the left panel covers its part. Darkened (dim 0.5) so white text stays readable. Plain page on a weak device
         if (!DevicePerf.reduceVisuals) BillboardBackdrop(preview, Modifier.fillMaxSize(), dim = 0.5f)
-        Row(Modifier.fillMaxSize().sidebarPad()) {
+        // T-394: next to each other; held upright the results stand below the input
+        SidePanes(Modifier.fillMaxSize().sidebarPad(), Design.narrow, sk(601), sk(600), start = { pane ->
             // Left panel (sketch: 601 px wide, 37 px side margins, own background, thin line on the right):
             // heading, field, hit count, fixed area (suggestions or last searches), on-screen keyboard
             Column(
-                Modifier.width(sk(601)).fillMaxHeight().background(if (DevicePerf.reduceVisuals) Bg else Bg.copy(alpha = 0.94f))
+                pane.background(if (DevicePerf.reduceVisuals) Bg else Bg.copy(alpha = 0.94f))
                     .drawBehind { drawLine(DS.Hairline, Offset(size.width - 1f, 0f), Offset(size.width - 1f, size.height), 2f) }
                     .padding(start = sk(37), end = sk(37), top = sk(44), bottom = sk(40))
             ) {
@@ -523,8 +524,9 @@ fun SearchScreen(
                 )
                 }
             }
+        }, end = { pane ->
             // Right side (sketch: 64 px margins): hero of the focused hit, its buttons, category tiles, result rows
-            Column(Modifier.weight(1f).fillMaxHeight()) {
+            Column(pane) {
                 // Fixed height, so the tiles below do not jump when the focused hit changes
                 SearchHeroInfo(preview, Modifier.fillMaxWidth().height(sk(337)).padding(start = sk(64), end = sk(64), top = sk(56)))
                 Spacer(Modifier.height(sk(20)))
@@ -637,7 +639,7 @@ fun SearchScreen(
                 }
                 }
             }
-        }
+        })
         Sidebar(
             tab,
             { id -> if (id == tab) scope.launch { state.scrollToItem(0) }; onTab(id) },

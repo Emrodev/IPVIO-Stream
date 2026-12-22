@@ -30,8 +30,8 @@ class KeyLookLogicTest {
     }
 
     @Test
-    fun keyLookNeedsACursor() {
-        assertTrue(DetailTouchLogic.keyLook(touch = false))
-        assertFalse(DetailTouchLogic.keyLook(touch = true))
+    fun namesOnFocusNeedACursor() {
+        assertTrue(DetailTouchLogic.iconOnly(touch = false))
+        assertFalse(DetailTouchLogic.iconOnly(touch = true))
     }
 }

@@ -23,6 +23,13 @@ object SportTouchLogic {
     /** T-390: [screenDp] = width of the screen in system dp, [uiFactor] = the factor the app scales its layout with. */
     fun narrow(screenDp: Int, uiFactor: Float): Boolean = uiFactor > 0f && screenDp / uiFactor < NARROW_DP
 
+    /** T-394: on a tablet held sideways the page of a game opens next to the list. [widthAppDp], [heightAppDp] = size of the hub in the dp of the layout. */
+    fun split(size: SizeClass, widthAppDp: Float, heightAppDp: Float): Boolean =
+        size == SizeClass.TABLET && widthAppDp > heightAppDp && widthAppDp >= SPLIT_DP
+
+    /** T-394: smallest width of the hub for two columns, each about as wide as a phone held upright. */
+    const val SPLIT_DP = 800f
+
     /** T-390: cards per row: half as many on a narrow screen, at least two. */
     fun columns(per: Int, narrow: Boolean): Int = if (narrow) maxOf(2, per / 2) else per
 }
