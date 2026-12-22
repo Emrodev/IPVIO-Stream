@@ -1,5 +1,7 @@
 # IPVIO: full UI/UX redesign
 
+> **Superseded as a design reference (December 2026):** the redesign is finished; [docs/DESIGN.md](../DESIGN.md) is the binding result.
+
 > **Correction by the maintainer, 21 Dec 2026 (takes precedence):** keep the existing layouts and structure. Redesign the elements only, chosen one by one in `elements.html`. See `STATUS.md`.
 
 ## Goal

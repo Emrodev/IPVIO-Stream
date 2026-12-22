@@ -299,6 +299,8 @@ Releases published before the attestation step was added have no attestation.
 | [GOOGLE_DRIVE](docs/GOOGLE_DRIVE.md) | Live sync and backup over Google Drive |
 | [FEATURES](docs/FEATURES.md) | Feature list with the code locations |
 | [ARCHITECTURE](docs/ARCHITECTURE.md) | How the app is structured |
+| [CONTRIBUTING](CONTRIBUTING.md) | Branches, tests and the design standard for contributors |
+| [DESIGN](docs/DESIGN.md) | The binding design system for everything on screen |
 | [RELEASE](docs/RELEASE.md) | Signing, releases and in-app updates |
 | [SECURITY](docs/SECURITY.md) | Security notes and known open items |
 | [CHANGELOG](CHANGELOG.md) | What changed in each version |

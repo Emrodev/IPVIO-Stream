@@ -109,8 +109,9 @@ ktlint, detekt, Android Lint, mobsfscan, OSV-Scanner. Rules:
 ## 12. CI
 
 - `.github/workflows/build.yml`: unit tests and a debug build on push to `main` and `dev` and on pull requests.
+- `.github/workflows/pr-checks.yml`: on pull requests into `dev` and `main`. It blocks on the behaviour register (7a), protected identifiers (5) and the design checks (section 19). The test-change warning, the German-word check and mobsfscan only report.
 - `.github/workflows/release.yml`: runs on push to `main` (a merge from `dev`). Steps: unit tests, lint report, signed release build, then a GitHub release `v<versionName>` with `IPVIO-Stream.apk` and `update.json`. The publish step runs only when the tests are green. An existing tag stops the run.
-- Changing either workflow needs the maintainer's approval (section 6).
+- Changing a workflow needs the maintainer's approval (section 6).
 - Actions in `release.yml` are pinned to commit SHAs. `build.yml` still uses `@v4` tags (open item).
 - The signing key and its passwords are GitHub secrets only. Never in the repository or in logs.
 - README badges only show workflows that exist and succeed.
@@ -123,7 +124,7 @@ Maintained in `docs/` (English), kept in line with the code:
 - `DIAGRAMS.md` – C4 level 1 and 2 in Mermaid
 - `adr/NNNN-title.md` – one decision record per architectural decision (not for every small change)
 - `FEATURES.md`, `IPTV.md`, `PLAYER.md`, `SECURITY.md`, `TESTING.md`, `TECH-DEBT.md`, `REFACTORING-PROGRESS.md`
-- `DESIGN.md` – the UI design rules (tokens, focus, motion, components, logo). Apply them with the skill `/ui-system`; `.claude/scripts/ui-check.sh` blocks new hard-coded colours and radii
+- `DESIGN.md` – the binding design system (section 19): tokens, focus, motion, components, which component for what, adding a new element. Apply it with the skill `/ui-system`; `.claude/scripts/ui-check.sh` reports new hard-coded colours and radii
 - `RELEASE.md` (exists); `CHANGELOG.md` at repo root, updated for every task
 - `release-notes/vX.Y.md` – user-facing notes for every GitHub release (section 18)
 
@@ -181,3 +182,14 @@ Whenever a release is prepared (version bump in `app/build.gradle.kts`, a `relea
 4. **Report:** tell the maintainer which notes file the release will use.
 
 The assistant does not publish releases; the maintainer does.
+
+## 19. Design system (mandatory)
+
+The redesign is the standard of the app (maintainer decision, December 2026). `docs/DESIGN.md` is that standard and applies to **every visible change**, new or changed, on TV, phone and tablet.
+
+- Run the skill `/ui-system` **before** writing UI code. Use the component from DESIGN.md section 7; go through the checklist in section 8.
+- Run `.claude/scripts/ui-check.sh` and `.claude/scripts/focus-check.py` before reporting a UI change.
+- **Deviate only with the maintainer's decision.** If something does not fit the system, ask first.
+- A new shared component or rule is documented in DESIGN.md in the same change.
+- **CI blocks** pull requests into `dev` and `main` on `ui-check.sh`, `focus-check.py` and `untranslated-check.py`. When one fails, fix the code: use the shared component or token, fix the focus chain, add the missing English column. **Never raise the ui-check baseline.**
+- The checks do not catch everything (for example a named colour such as `Color.Red` used for focus). A green CI does not replace the checklist.

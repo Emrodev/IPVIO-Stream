@@ -4,7 +4,8 @@ Status: implemented on `redesign`, checked on the build machine, **not device te
 
 ## Goal
 
-Bring `dev` (`bf14d3a4`, merge base `d7834887`) into `redesign`, so that `redesign` can go into `dev` without conflicts. Look and handling come from the redesign, new functions and fixes from `dev`.
+Bring `dev` (`bf14d3a4`, merge base `d7834887`) into `redesign`, so that `redesign` can go into `dev` without conflicts.
+While this ran, T-480 (design standard, new CI design checks) arrived on `redesign`; it is merged too and the new checks were run. Look and handling come from the redesign, new functions and fixes from `dev`.
 
 ## What came from `dev` and where it is now
 
