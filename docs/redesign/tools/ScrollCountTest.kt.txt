@@ -50,7 +50,7 @@ abstract class ScrollCountBase {
         val short = cache(Epg); val full = cache(EpgFull)
         live.forEachIndexed { i, ch ->
             var s = now - 900 - 300L * (i % 5)
-            val l = (0..11).map { k -> val len = listOf(1800L, 2700L, 3600L, 1500L)[(i + k) % 4]; EpgEntry("Sendung $i-$k", "Beschreibung der Sendung.", s, s + len).also { s += len } }
+            val l = (0..11).map { k -> val len = listOf(1800L, 2700L, 3600L, 1500L)[(i + k) % 4]; EpgEntry("Show $i-$k", "Description of the show.", s, s + len).also { s += len } }
             short[ch.id] = (System.currentTimeMillis() + 3_600_000) to l.take(8)
             full[ch.id] = (System.currentTimeMillis() + 3_600_000) to l
         }

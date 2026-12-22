@@ -670,7 +670,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 ### B-071 Live TV with the new look (T-114)
 
 - Expected: in Live TV the focused category row and the focused channel row have the deep accent fill with light text and icons (changed by B-443). Quality marks and "+N" are outlines, the guide progress is a bar with a track, the LIVE badge is a red label. Behaviour is unchanged: keys, focus order, scrolling, menus.
-- Marker: `val fill by animateColorAsState(keySurface(f), focusTween(), label = "chlKey")` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `val fill = animateColorAsState(keySurface(f), focusTween(), label = "chlKey")` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Marker: `KeySign("LIVE", fill = DS.SignLive, ink = Color.White)` in `app/src/main/java/com/ipvio/stream/LiveNow.kt`
 - Test steps: see `docs/tasks/T-114-design-stage-b-live-tv.md`.
 

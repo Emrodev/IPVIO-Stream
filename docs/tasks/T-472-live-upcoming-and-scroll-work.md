@@ -63,7 +63,10 @@ without layouts; it was not seen with layouts and is **not verified** on a devic
 
 ## Test results
 
-See the report of the session; numbers are written here after the last merge.
+After the merge of `origin/redesign` (bc5c2d2): `testDebugUnitTest` 3446 tests, 0 failures, 2 skipped; `assembleDebug`
+built; `behaviour-check` 1600 markers, 0 missing; `ui-check`, `focus-check` 0 findings; `untranslated-check` 0 findings.
+`protected-check` against `origin/dev` lists three preference files (`ipvio_previewrow`, `ipvio_recommended`,
+`ipvio_smartcat`); this task does not touch them.
 
 Pictures (`UpcomingShotTest.kt.txt`, `PartShotTest`): TV with many, one and no coming show, no guide, long title, midnight,
 12-hour clock, large text, weak device, phone landscape; TV guide on TV and phone.
