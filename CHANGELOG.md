@@ -4,6 +4,12 @@
 
 ### Feedback after the first device test
 
+- **Movies and Series slideshow** (T-400, B-468): next to "Watch now" stands "More info", as on the start page, in place of "Add to list". "My list" is on the detail page.
+- **Card size** (T-400, B-469): "Small", "Normal" and "Large" are three clearly different sizes now; before, "Normal" and "Large" showed the same 8 posters. "Normal" is the size of everyone who never chose one and looks as before on the start page; a chosen "Large" is really larger now (6 posters per row).
+- **Category search** (T-400, B-469): the search field is the same size as its button, so nothing moves when it opens.
+- **Year and rating filter** (T-400, B-470): new windows with keys for decades and single years, "From" and "To" that change with Left and Right, the number of titles shown at once, and "Reset" for this filter alone.
+- **Cinema view** (T-400, B-471): quick settings in the header of the title lists (view, titles per row, card size, automatic trailer); "View" and "Titles per row" moved there from the filter row. The automatic trailer now also runs on the info page of the cinema view, and "Play in app" there plays behind the page, until "Stop trailer" or Back.
+
 - **Channel list in Live TV shows more** (T-399, B-467): every row has the full channel name on its own line, with the running show and its time below; quality, archive and favourite no longer take room from the name. The progress is a thin line along the bottom of the row. "Small" is now the row size for everyone who never chose one (a chosen size stays). The list is wider, the categories sit closer to the menu, and the channel list in the player uses the same rows.
 - **No more glass, tidier header, narrower menu** (T-398, B-466): the see-through bars and pills are gone; tabs, "Show all" and the icons at the top are solid like the other buttons. Time and date stand there as plain text. The quick settings button now sits in the same group as reload, notifications and profile. The menu has no logo any more and is narrower, so every page has more room
 - **Progress line while reloading** (T-398, B-398): reloading a playlist shows a thin line at the top of every page again. It shows how far the download is when the server says how large it is, and a moving piece when it does not

@@ -42,12 +42,14 @@ Anleitung, Werkzeuge, Grenzen und Ablauf: `NIGHT-RUN.md`. **Wo diese Datei etwas
 - [x] Fortschrittslinie dünner und an den unteren Rand der Zeile, wie der Balken auf den Titelkarten.
 
 ### F4 Filme, Serien, Kategorien, Filter, Kinoansicht
-- [ ] Diashow auf Filme und Serien: neben Abspielen der Knopf **Info** wie auf der Startseite statt „Zur Liste".
-- [ ] Schnelleinstellungen: Kartengröße „Normal" und „Groß" sind gleich groß. Fehler beheben, drei klar verschiedene Größen.
-- [ ] Kategorienseite: Beim Öffnen der Suche wird das Eingabefeld riesig. Es soll gleich groß bleiben.
-- [ ] Filter: Jahresauswahl neu gestalten, sie ist unschön und schlecht zu bedienen. Bewertung gleich mit, im selben Muster.
-- [ ] Kinoansicht: Knopf für Schnelleinstellungen mit den Ansichtseinstellungen. Dazu eine neue Einstellung, ob der Trailer auf der Infoseite von selbst läuft.
-- [ ] Kinoansicht, Detail nach Runter: Auch dort den Trailer in der App abspielen können.
+- [x] Diashow auf Filme und Serien: neben Abspielen der Knopf **Info** wie auf der Startseite statt „Zur Liste".
+- [x] Schnelleinstellungen: Kartengröße „Normal" und „Groß" sind gleich groß. Fehler beheben, drei klar verschiedene Größen.
+- [x] Kategorienseite: Beim Öffnen der Suche wird das Eingabefeld riesig. Es soll gleich groß bleiben.
+- [x] Filter: Jahresauswahl neu gestalten, sie ist unschön und schlecht zu bedienen. Bewertung gleich mit, im selben Muster.
+- [x] Kinoansicht: Knopf für Schnelleinstellungen mit den Ansichtseinstellungen. Dazu eine neue Einstellung, ob der Trailer auf der Infoseite von selbst läuft.
+- [x] Kinoansicht, Detail nach Runter: Auch dort den Trailer in der App abspielen können.
+
+(F4: gebaut und im Bild geprüft, nicht am Gerät. Trailerwiedergabe selbst ließ sich hier nicht abspielen. T-400.)
 
 ### F5 Filmdetail und Trailer
 - [ ] Knopffarben nach der Grundregel oben. Abspielen bleibt, wie es ist.

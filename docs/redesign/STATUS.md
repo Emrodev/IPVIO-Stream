@@ -278,3 +278,11 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 - Ohne Rückfrage entschieden: bei 12-Stunden-Uhr nur die Startzeit; „Klein" zeigt von der Qualitätsmarke nur die Auflösung; die Liste im Player nutzt immer „Klein"; der große Titel in der Vorschau rechts ist kleiner; Kacheln (Suche, Favoriten), Archiv und TV-Guide sind andere Elemente und bleiben.
 - Bildwerkzeug: Bei 429 die Central-URL in `~/.gradle/init.d` ersetzen (`beforeSettings` und `allprojects`), sonst scheitert schon `foojay-resolver`.
 - Offen: flüssiges Scrollen mit sehr langen Listen nur am Code beurteilt (kein zusätzliches Layout je Zeile, feste Höhen).
+
+## F4 Filme, Serien, Kategorien, Filter, Kinoansicht (T-400, 22.12.2026)
+
+- Erledigt und im Bild geprüft (nicht am Gerät). Details: `docs/tasks/T-400-movies-filters-cinema.md`, Register B-468 bis B-471.
+- Für F5: „In der App abspielen" läuft in der Kinoansicht schon über den Weg des automatischen Trailers (`trailerAsked` in `DetailScreen.kt`); auf der vollen Detailseite nur die Bedingung `embedded` entfernen. Der automatische Trailer stoppt weiter bei jedem Tastendruck (`cursorStill`), das ist der gemeldete Sprung.
+- Ohne Rückfrage entschieden: Standard der Kartengröße ist jetzt „Normal" (sieht auf der Startseite aus wie vorher); ein selbst gewähltes „Groß" ist jetzt wirklich größer (6 Poster). Filter wirken sofort, ohne „Anwenden". Bewertung ohne halbe Stufen. „Ansicht" und „Titel pro Zeile" stehen in den Schnelleinstellungen statt in der Filterzeile. Kinoansicht nutzt die vorhandene Einstellung „Trailer automatisch abspielen".
+- Offen: Trailerwiedergabe in der Kinoansicht ungeprüft (nur am Gerät möglich).
+
