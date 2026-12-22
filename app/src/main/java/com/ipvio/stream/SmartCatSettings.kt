@@ -9,8 +9,8 @@ import com.ipvio.stream.SmartCatPrefsLogic as L
 
 /**
  * T-276b: settings and marks of the smart categories, stored per profile in `ipvio_smartcat` through [Profiles.sp] (ADR 0012).
- * Keys and formats are in [SmartCatPrefsLogic]. Not called anywhere yet (settings page T-276d, marks T-276h, which also adds the
- * file to `Backup.NAMES`).
+ * Keys and formats are in [SmartCatPrefsLogic]. Settings page: `SmartCatSettingsBlock.kt`. The marks come
+ * with T-276h, which also adds the file to `Backup.NAMES`.
  */
 object SmartCatSettings {
     /** Steps with every change, so screens and the sidebar read the settings again. */
@@ -51,6 +51,18 @@ object SmartCatSettings {
     fun setCollection(c: Context, key: String, on: Boolean) {
         val off = settings(c).off
         sp(c).edit().putString(L.K_OFF, L.encodeOff(if (on) off - key else off + key)).apply()
+        version++
+    }
+
+    /** The user agreed to the requests: switches the smart categories on. */
+    fun agree(c: Context) {
+        sp(c).edit().putBoolean(L.K_CONSENT, true).putBoolean(L.K_ON, true).apply()
+        version++
+    }
+
+    /** "Reset this page": every switch back to its default (off, no consent). The marks by hand are user data and stay. */
+    fun reset(c: Context) {
+        sp(c).edit().apply { (L.FLAGS + L.K_KIDS_AGE + L.K_OFF).forEach { remove(it) } }.apply()
         version++
     }
 

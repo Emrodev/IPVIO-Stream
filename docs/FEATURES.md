@@ -57,6 +57,16 @@ This file is the contract for what the app must keep doing. A feature is removed
 | Demo mode ("Continue without playlist") | `DemoMode.kt` | yes | no | Memory only, nothing saved |
 | Live quality bundles, reminders, screen-edge calibration | `Live.kt`, `FitCalibration.kt` | yes | unknown | |
 
+## Smart categories
+
+Plan: `docs/tasks/T-276-smart-categories-PLAN.md`. Storage: [ADR 0012](adr/0012-smart-category-storage.md).
+
+| Feature | Code anchor | Code present | Device tested | Notes |
+|---|---|---|---|---|
+| 53 collections on Home, Movies, Series and in "Categories" | `CollectionRules.kt`, `SmartCatTitles.kt`, `HomeScreen.kt` | yes (`CollectionRulesTest`, `SmartCatLogicTest`) | no | T-276d, B-452. Off by default |
+| Loading of the TMDB lists with consent, pause and continue | `SmartCatFetch.kt`, `SmartCatStore.kt` | yes (`SmartCatFetchLogicTest`, `SmartCatDbLogicTest`) | no | T-276c, B-451 |
+| Settings tab "Smart categories" | `SmartCatSettingsBlock.kt`, `SmartCatTexts.kt`, `DictT276.kt` | yes (`SmartCatTextsTest`) | no | 16 languages, not reviewed by native speakers |
+
 ## Discover
 
 Branch `claude/t-275-discover` (T-275a to T-275h), not in `dev` yet. Plan: `docs/tasks/T-275-ipvio-discover-PLAN.md` on `claude/upbeat-darwin-bldxit`. Storage: [ADR 0011](adr/0011-discover-storage.md).

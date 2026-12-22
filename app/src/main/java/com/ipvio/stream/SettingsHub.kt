@@ -125,6 +125,7 @@ private val SETTING_HITS = listOf(
     SettingHit("Untertitel-Stil", 6, "untertitel subtitles cc"),
     SettingHit("Ton und Sprachen der Spur", 6, "audio ton sprache"),
     SettingHit("Automatische Genres", 7, "genre kategorien"),
+    SettingHit(SmartCatTexts.TAB, 7, "smart categories slasher sammlung netflix"),
     SettingHit("TV-Programm (EPG)", 8, "live guide programm epg"),
     SettingHit("Genre-Kategorien in Live TV", 8, "live tv kategorie"),
     SettingHit("Senderzeilen", 8, "live sender zeilen"),
@@ -1356,7 +1357,7 @@ private fun FilterPage(ctx: Context) {
         onDispose { val (b, dr) = latest; IgnoredGroups.applyDraft(ctx, dr - b, b - dr) }
     }
     // One place for everything that filters the playlist. The tabs, from the biggest cut to the smallest:
-    SettingsTabs(listOf("Sprachen der Inhalte", "Gruppen ignorieren", "Kategorien ein- und ausblenden", "Automatische Genres"), "filter") { tab ->
+    SettingsTabs(listOf("Sprachen der Inhalte", "Gruppen ignorieren", "Kategorien ein- und ausblenden", "Automatische Genres", SmartCatTexts.TAB), "filter") { tab ->
         when (tab) {
             0 -> {
                 // Polish: the hints of this page were English in a German screen; now German like the rest of the app
@@ -1371,7 +1372,8 @@ private fun FilterPage(ctx: Context) {
                 Hint("3. Einzelne Kategorien ausblenden oder nach einem Namen suchen und alle Treffer auf einmal umschalten. Wirkt sofort, ohne Neuladen. Gruppen und Kategorien nutzen dieselbe Ausblendliste, was du in einem der beiden Tabs ausblendest, summiert sich.")
                 CategoryFilterSection(d)
             }
-            else -> GenresFilterBlock(ctx)
+            3 -> GenresFilterBlock(ctx)
+            else -> SmartCatSettingsBlock(ctx)   // T-276d
         }
     }
 }

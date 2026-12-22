@@ -193,4 +193,31 @@ class SmartCatLogicTest {
         assertTrue(SmartCatLogic.maxRequests() <= 2_950)
         assertEquals(3 * SmartCatLogic.MAX_PAGES, SmartCatLogic.maxRequests(two))
     }
+
+    @Test
+    fun genreCollectionsAreRankedByVotesOnTheDevice() {
+        val metas = listOf(Triple(1, listOf(35, 27), 10), Triple(2, listOf(35), 99), Triple(3, listOf(27, 35, 18), 50), Triple(-1, listOf(27, 35), 70), Triple(3, listOf(27, 35), 50))
+        val rule = CollectionRules.GENERAL.first { it.key == "horrorcomedy" }.movie!!
+        assertEquals(listOf(3, 1), SmartCatLogic.localIds(metas, rule, { it.first }, { it.second }, { it.third }))
+        val many = List(700) { Triple(it + 1, listOf(27, 35), it) }
+        assertEquals(500, SmartCatLogic.localIds(many, rule, { it.first }, { it.second }, { it.third }).size)
+    }
+
+    @Test
+    fun aMixedRowTakesTurns() {
+        assertEquals(listOf("a", "x", "b", "c"), SmartCatLogic.mix(listOf("a", "b", "c"), listOf("x")))
+        assertEquals(listOf("x", "y"), SmartCatLogic.mix(emptyList(), listOf("x", "y")))
+    }
+
+    @Test
+    fun progressCountsListsThatCanBeUsed() {
+        val lists = CollectionRules.LISTS.filter { it.key in setOf("slasher", "foundfootage") }   // 2 types + movies only
+        assertEquals(0 to 3, SmartCatLogic.progress(emptyList(), lists))
+        val st = listOf(
+            SmartCatLogic.ListState("slasher", false, 1, 5, 40, 1L), SmartCatLogic.ListState("slasher", true, 1, 1, 1, 1L),
+            SmartCatLogic.ListState("foundfootage", false, 1, 4, 40, 1L)
+        )
+        assertEquals(2 to 3, SmartCatLogic.progress(st, lists))
+        assertEquals(1 to 3, SmartCatLogic.progress(st.map { if (it.isTv) it.copy(version = 0) else it }, lists))
+    }
 }

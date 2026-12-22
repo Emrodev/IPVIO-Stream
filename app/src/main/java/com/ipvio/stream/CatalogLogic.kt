@@ -486,6 +486,12 @@ object CatalogLogic {
             ") AND kind = $ARG"
     }
 
+    /** T-276d: every entry of one kind with one of these TMDB ids ([n] placeholders). Partial index `item_tmdb`, as [TMDB_VERSIONS_SQL]. */
+    fun byTmdbSql(n: Int): String {
+        require(n in 1..MAX_ARGS) { "ids" }
+        return "SELECT $COLS FROM item WHERE tmdb IS NOT NULL AND tmdb IN (" + List(n) { "?" }.joinToString(",") + ") AND kind = $ARG"
+    }
+
     /** Episode block of a series by its row. */
     const val EPISODES_SQL = "SELECT pre, data FROM episodes WHERE series = ?"
 

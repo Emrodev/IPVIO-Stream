@@ -673,7 +673,7 @@ private fun AppContent() {
     // T-070: 30 s instead of 8 s on weak devices and with little memory (DevicePerfLogic)
     // T-093: not while a playlist load is running (its new list would restart the detection anyway)
     // T-096: and only in a moment without keys (the detection itself also pauses while keys are pressed)
-    LaunchedOnList { all -> kotlinx.coroutines.delay(DevicePerf.profile.genreDelayMs); awaitListIdle(); StartQueue.runSettled(StartQueueLogic.RANK_GENRE) { if (!DemoMode.active) Classifier.restart(ctx, all) } }   // T-318c: it starts its own long job
+    LaunchedOnList { all -> kotlinx.coroutines.delay(DevicePerf.profile.genreDelayMs); awaitListIdle(); StartQueue.runSettled(StartQueueLogic.RANK_GENRE) { if (!DemoMode.active) { Classifier.restart(ctx, all); SmartCatFetch.restart(ctx) } } }   // T-318c: it starts its own long job; T-276c: does nothing until the user agreed
     // T-099: language versions of every title (detail page and language filter reach the versions that lists leave out)
     LaunchedOnList { all -> if (all.isNotEmpty()) { StartQueue.run(StartQueueLogic.RANK_LANG) { withContext(BgWork.io) { runCatching { LangVersions.build(all) } } } } }   // T-313, T-318c
     // Private categories (T-028): ids of their titles, so history and resume can skip them
