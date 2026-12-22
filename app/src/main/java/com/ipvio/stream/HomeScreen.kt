@@ -1040,8 +1040,6 @@ fun HomeScreen(
                 dpx(BillboardLogic.heroHeightDp(screenDp, General.homeClassic, 540))
             } else dpx(if (Design.narrow) 640 else 450)   // upright the header has a second line
             val keepSettings = AddFlowLogic.keepsSettingsPage(tab, PlaylistStore.lists.isNotEmpty())
-            // T-347 (#387): reload with the list on screen: a thin progress line at the top
-            if (all.isNotEmpty()) HomeReloadBar(Modifier.align(Alignment.TopCenter))
             when {
                 // Download/parse without a shown list: loading screen with progress (and possibly language selection)
                 // On the settings tab only when a language choice is waiting: a mode switch re-parses the stored copy (heavy)
@@ -1333,7 +1331,7 @@ private fun CalmButton(text: String, icon: AIcon, selected: Boolean) {
     FocusInkScope(selected) {
         Row(
             Modifier.height(dpx(h)).clip(shape)
-                .background(focusFill(selected, Color.Black.copy(alpha = 0.4f))).focusOutline(selected, shape)
+                .background(focusFill(selected, Surf2)).focusOutline(selected, shape)
                 .border(DS.Line, if (selected) focus.line else DS.GlassLine, shape)
                 .padding(horizontal = dpx(h * 0.6f)),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(h * 0.28f))

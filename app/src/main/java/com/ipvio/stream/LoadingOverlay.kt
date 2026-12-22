@@ -387,16 +387,30 @@ fun PlaylistLoadInline() {
 }
 
 /**
- * T-347 (#387): a thin progress line at the top of Home while a playlist reload runs and the list stays on screen (the full
- * loading screen shows only when there is no list). Same numbers as [PlaylistLoadInline]: bytes read against the size the server
- * reports; without a size a short part is filled. Draws nothing when no load runs; takes no focus.
+ * Thin line of a running load. With a known share it shows that share ([fraction]); without one a short piece moves through, so
+ * it is not read as "30 percent done". With motion off and on a weak device the piece stands in the middle.
  */
 @Composable
-fun HomeReloadBar(modifier: Modifier = Modifier) {
-    if (!PlaylistStore.loading) return
-    val f = ReloadStatusLogic.fraction(PlaylistStore.totalBytes, PlaylistStore.bytesRead, PlaylistStore.downloadDone)
-    // T-391: jumps to the new value; easing it would draw every frame of Home while the list loads
-    Box(modifier.fillMaxWidth().height(3.dp).background(DS.KeyTrack)) {
-        Box(Modifier.fillMaxHeight().fillMaxWidth(f ?: 0.3f).background(AccentMark))
+private fun LoadProgressLine(fraction: Float?, modifier: Modifier = Modifier) {
+    BoxWithConstraints(modifier.fillMaxWidth().height(3.dp).background(DS.KeyTrack)) {
+        // Jumps to the new value: easing it would draw every frame of the page behind while the list loads (T-391)
+        if (fraction != null) Box(Modifier.fillMaxHeight().fillMaxWidth(fraction).background(AccentMark))
+        else {
+            val seg = maxWidth * 0.28f
+            val moving = Look.motion > 0 && !DevicePerf.reduceVisuals
+            val sweep = if (moving) rememberLoopPhase(2400, stepMs = LoopAnimLogic.BAR_STEP_MS) else null   // T-310
+            val x = if (sweep != null) (maxWidth + seg) * (-0.3f + 1.35f * sweep.value) - seg else (maxWidth - seg) / 2
+            Box(Modifier.offset(x = x).width(seg).fillMaxHeight().background(AccentMark))
+        }
     }
+}
+
+/**
+ * T-347 (#387): the line at the top of every page while a playlist reload runs and the list stays on screen (the full loading
+ * screen shows only when there is no list). Bytes read against the size the server reports; takes no focus.
+ */
+@Composable
+fun ReloadLine(modifier: Modifier = Modifier) {
+    if (!ReloadStatusLogic.showLine(PlaylistStore.loading, PlaylistStore.heavy, PlaylistStore.channels.isNotEmpty())) return
+    LoadProgressLine(ReloadStatusLogic.fraction(PlaylistStore.totalBytes, PlaylistStore.bytesRead, PlaylistStore.downloadDone), modifier)
 }

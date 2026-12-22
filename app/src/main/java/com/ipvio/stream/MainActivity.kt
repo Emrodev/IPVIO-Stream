@@ -1171,6 +1171,8 @@ private fun AppContent() {
             // Home screen: drawn above the screens (T-069b)
             else -> {}
         }
+        // T-347 (#387): reload with the list on screen: a thin progress line above every page, not in the player or Simple mode
+        if (p == null && !adding && !discoverSetup && !simple) ReloadLine(Modifier.align(Alignment.TopCenter))
         if (RemoteUi.show) RemoteOverlay(Modifier.align(Alignment.Center))
         // T-153: guide channel picker of the channel menu (Live TV and player)
         EpgPickerHost()
