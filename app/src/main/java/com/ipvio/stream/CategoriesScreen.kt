@@ -52,7 +52,9 @@ data class CatReq(
     /** T-108e (E16): database mode: titles per provider category from the database (the lists hold only the window). */
     val counts: Map<String, Int> = emptyMap(),
     /** T-108e (E16): database mode: kind of the provider categories; the preview of a category is read from the database. */
-    val dbKind: Kind? = null
+    val dbKind: Kind? = null,
+    /** T-276f: the categories are [ipvio] and nothing else (Anime hub): no other source to choose, no provider category behind a name. */
+    val fixed: Boolean = false
 )
 
 /**
@@ -160,7 +162,7 @@ fun CategoriesScreen(
     LaunchedEffect(areaVer, srcNames) {
         if (section != 0 && (areaVer to srcNames) != openedWith) runCatching { cur = catReqFor(ctx, section) }
     }
-    var mode by remember { mutableIntStateOf(if (AppSettings.ipvioFilter && req.ipvio.isNotEmpty()) 0 else 1) }
+    var mode by remember { mutableIntStateOf(if (req.fixed || (AppSettings.ipvioFilter && req.ipvio.isNotEmpty())) 0 else 1) }
     var az by remember { mutableStateOf(false) }
     val area = req.area
     if (area != null) { CatOrder.init(ctx); VodCatFavs.init(ctx) }
@@ -216,7 +218,7 @@ fun CategoriesScreen(
         } else {
             // T-360 (#433): Back from this list reopens the folder it was picked in
             if (mode == 1 && folder != null) CatMemory.pickedInFolder[req.title] = true
-            onPick(name, items, s, if (mode == 0 && name != "Sonstige" && req.ipvio.containsKey(name)) name else null) }
+            onPick(name, items, s, if (mode == 0 && !req.fixed && name != "Sonstige" && req.ipvio.containsKey(name)) name else null) }
     }
     // Opening or closing a folder replaces the rows under the focus: put the focus on the first row of the new list
     // (before, it fell to the sidebar, which opened, and the list kept the old position)
@@ -252,7 +254,7 @@ fun CategoriesScreen(
     BrowseSiblings.entries = entries   // #27: the Category pill of the opened list switches between these
     val restoring = remember { CatMemory.restore[req.title] == true || (folder != null && CatMemory.restore[CatFolderMemoryLogic.listTitle(req.title, folder!!)] == true) }
     var bgItem by remember { mutableStateOf<Item?>(null) }
-    LaunchedEffect(Unit) { if (!restoring) runCatching { firstFocus.requestFocus() } }
+    LaunchedEffect(Unit) { if (!restoring) runCatching { (if (req.fixed && req.ipvio.isEmpty()) pillFocus else firstFocus).requestFocus() } }
 
     Box(Modifier.fillMaxSize().background(Bg)) {
         FocusParkAnchor(park)   // T-230: size 0, stays while the rows are swapped
@@ -296,7 +298,7 @@ fun CategoriesScreen(
                     val modes = listOf("Anbieter-Kategorien", "Auto-Genres")
                     val sel = if (mode == 0) 1 else 0
                     // Polish: the switch picks the source of the categories, so it is called "Quelle" (was "Filter")
-                    DropdownPill("Quelle", modes[sel], modes, sel, modifier = Modifier.focusRequester(pillFocus), icon = FIcon.Genre) {
+                    if (!req.fixed) DropdownPill("Quelle", modes[sel], modes, sel, modifier = Modifier.focusRequester(pillFocus), icon = FIcon.Genre) {
                         mode = if (it == 1) 0 else 1
                         folder = null
                         AppSettings.set(ctx, mode == 0)
@@ -307,7 +309,9 @@ fun CategoriesScreen(
                         DropdownPill("Sortierung", sorts[si], sorts, si, icon = FIcon.Sort) { CatOrder.setMode(ctx, area, it) }
                     } else {
                         val sorts = listOf("Standard", "A–Z")
-                        DropdownPill("Sortierung", sorts[if (az) 1 else 0], sorts, if (az) 1 else 0, icon = FIcon.Sort) { az = it == 1 }
+                        // Without the "Source" pill this one is where Back and Up from the grid go
+                        DropdownPill("Sortierung", sorts[if (az) 1 else 0], sorts, if (az) 1 else 0,
+                            modifier = if (req.fixed) Modifier.focusRequester(pillFocus) else Modifier, icon = FIcon.Sort) { az = it == 1 }
                     }
                     // T-375: "View" and "Columns" are only in the quick settings (panel after the pills)
                     // T-098: which playlists the categories come from (checkbox per playlist, as on the home screen)
@@ -317,12 +321,13 @@ fun CategoriesScreen(
                     if (quickOpen) CatQuickSettings(
                         series = area == CatOrder.SERIES, area = area, provider = saved, az = az, onAz = { az = it },
                         mode = mode, onSource = { mode = if (it == 1) 0 else 1; folder = null; AppSettings.set(ctx, mode == 0) },
-                        onClose = { quickOpen = false }, onAll = { quickOpen = false; SettingsNav.openPage = 2; onGoTab(MenuLogic.SETTINGS) }
+                        source = !req.fixed, onClose = { quickOpen = false }, onAll = { quickOpen = false; SettingsNav.openPage = 2; onGoTab(MenuLogic.SETTINGS) }
                     )
                 }
             }
             Spacer(Modifier.height(12.dp))
-            if (mode == 0 && req.ipvio.isEmpty()) AutoGenresOff()
+            if (req.fixed && req.ipvio.isEmpty()) Text(SmartCatTexts.minHint(SmartCatLogic.MIN_TITLES), color = Muted, fontSize = 18.sp)
+            else if (mode == 0 && req.ipvio.isEmpty()) AutoGenresOff()
             else {
                 if (mode == 0 && Classifier.running) Text("Genres werden gerade im Hintergrund erkannt. Die Kategorien erscheinen nach und nach.", color = Muted, fontSize = 15.sp, modifier = Modifier.padding(bottom = 8.dp))
                                 // T-369 (#430): the sort is the user's choice (default: newest first), for auto genres and provider categories alike
@@ -347,7 +352,7 @@ fun CategoriesScreen(
                 if (searching && query.isNotBlank() && shown.isEmpty()) Text("No category found", color = Muted, fontSize = 18.sp)
                 else if (CatPrefs.listView) key(title, query) {
                     ListMode(title, shown, catSort, firstFocus, pillFocus, pickOrOpen, onOpen, onMove, mode == 1, countOf,
-                        if (dbKind == null) null else dbPrevFn, favSet, if (area == null) null else ({ n: String -> VodCatFavs.toggle(ctx, area, n) })) { bgItem = it }
+                        if (dbKind == null) null else dbPrevFn, favSet, if (area == null) null else ({ n: String -> VodCatFavs.toggle(ctx, area, n) }), stalker = !req.fixed) { bgItem = it }
                 }
                 else TileMode(shown, catSort, firstFocus, pickOrOpen, countOf)
             }
@@ -391,6 +396,8 @@ private fun ListMode(
     onMove: ((String, Int) -> Unit)?, provider: Boolean,
     countOf: (String) -> Int? = { null }, dbPrev: (suspend (String) -> List<Item>?)? = null,
     favs: Set<String> = emptySet(), onFav: ((String) -> Unit)? = null,
+    /** T-276f: false = a category is not a provider category, so nothing is loaded from a Stalker portal under its name. */
+    stalker: Boolean = true,
     onFocusItem: (Item) -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -409,7 +416,7 @@ private fun ListMode(
     val catState = rememberLazyListState(maxOf(sel - 3, 0))
     val previewState = remember(cur?.first) { androidx.compose.foundation.lazy.grid.LazyGridState() }
     // Stalker portal: titles of the category loaded on demand belong to it (see [StalkerMore])
-    val more = cur?.let { StalkerMore.added[it.first] }
+    val more = cur?.takeIf { stalker }?.let { StalkerMore.added[it.first] }
     // T-108e (E16): database mode: the preview of the category is read from the database (memory holds only the window)
     val fromDb by produceState<List<Item>?>(null, cur?.first) {
         value = null
@@ -422,7 +429,7 @@ private fun ListMode(
         val unique = { l: List<Item> -> TopRatedLogic.collapse(l, { it.tmdb }, { MetaRepo.cached(it)?.tmdbId ?: 0 }, { it.kind == Kind.SERIES }) }
         if (c == null) emptyList<Item>()
         else if (isTopEntry(c.first)) unique(c.second).take(40)
-        else unique(StalkerMore.withAdded(c.first, c.second)).takeLast(40).reversed()
+        else unique(if (stalker) StalkerMore.withAdded(c.first, c.second) else c.second).takeLast(40).reversed()
     }.filterNot { CatPlaceholder.isPlaceholder(it) }
     // T-358: database mode with a Stalker portal: the titles loaded later are not in the database, add them to its preview
     val prev = CatStalkerLogic.preview(fromDb, more.orEmpty(), 40) { it.id } ?: prev0
@@ -430,7 +437,7 @@ private fun ListMode(
     // Stayed on the category briefly: fetch the next portion from the portal (not while scrolling quickly)
     LaunchedEffect(cur?.first) {
         val c = cur ?: return@LaunchedEffect
-        if (isTopEntry(c.first)) return@LaunchedEffect
+        if (!stalker || isTopEntry(c.first)) return@LaunchedEffect
         kotlinx.coroutines.delay(600)
         StalkerMore.prefetch(ctx, c.first, c.second.mapTo(HashSet()) { it.kind })
     }
@@ -503,12 +510,12 @@ private fun ListMode(
         LazyColumn(Modifier.returnLevel().width(250.dp).fillMaxHeight(), state = catState, verticalArrangement = Arrangement.spacedBy(3.dp)) {
             itemsIndexed(entries, key = { i, e -> rowKeys.getOrElse(i) { e.first + "#" + i } }, contentType = { _, _ -> "cat" }) { i, e ->
                 var moveMenu by remember { mutableStateOf(false) }
-                val all = if (isTopEntry(e.first)) e.second else StalkerMore.withAdded(e.first, e.second)
+                val all = if (!stalker || isTopEntry(e.first)) e.second else StalkerMore.withAdded(e.first, e.second)
                 val isFloating = floating == e.first
                 val privKind = if (provider && !isTopEntry(e.first)) e.second.firstOrNull()?.kind else null
                 Box {
                     CatListRow(
-                        e.first, CatStalkerLogic.count(countOf(e.first), StalkerMore.total(ctx, e.first, setOfNotNull(e.second.firstOrNull()?.kind)), StalkerMore.added[e.first]?.size ?: 0, all.size), i == sel,
+                        e.first, if (!stalker) all.size else CatStalkerLogic.count(countOf(e.first), StalkerMore.total(ctx, e.first, setOfNotNull(e.second.firstOrNull()?.kind)), StalkerMore.added[e.first]?.size ?: 0, all.size), i == sel,
                         (if (i == sel) Modifier.focusRequester(firstFocus) else Modifier).then(
                             if (isFloating && onMove != null) Modifier.onPreviewKeyEvent { k ->
                                 // While floating every key belongs to the move: Up/Down move, OK puts it down, Left/Right do nothing

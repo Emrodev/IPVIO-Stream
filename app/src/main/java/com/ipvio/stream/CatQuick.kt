@@ -51,7 +51,9 @@ import androidx.compose.ui.unit.sp
 @Composable
 internal fun CatQuickSettings(
     series: Boolean, area: String?, provider: Boolean, az: Boolean, onAz: (Boolean) -> Unit,
-    mode: Int, onSource: (Int) -> Unit, onClose: () -> Unit, onAll: () -> Unit
+    mode: Int, onSource: (Int) -> Unit, onClose: () -> Unit, onAll: () -> Unit,
+    /** T-276f: false = the page has one source only (Anime hub). */
+    source: Boolean = true
 ) {
     val ctx = LocalContext.current
     androidx.compose.ui.window.Dialog(onDismissRequest = onClose, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
@@ -79,7 +81,7 @@ internal fun CatQuickSettings(
                     // 2. Source of the categories
                     val modes = listOf("Anbieter-Kategorien", "Auto-Genres").map { Lang.tr(it) }
                     val msel = if (mode == 0) 1 else 0
-                    QuickSelectRow("Quelle", null, modes[msel], modes, msel, true, Modifier) { onSource(it) }
+                    if (source) QuickSelectRow("Quelle", null, modes[msel], modes, msel, true, Modifier) { onSource(it) }
                     // 3. Order of the categories (the "Sorting" pill)
                     val orders = listOf("Standard", "A–Z", "Eigene Reihenfolge").map { Lang.tr(it) }
                     if (provider && area != null) {

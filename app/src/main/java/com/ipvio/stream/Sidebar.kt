@@ -160,6 +160,18 @@ fun MenuIcon(id: Int, color: Color, modifier: Modifier = Modifier) {
                 drawPath(star(.42f, .44f, .32f, .09f), color, style = sw)
                 drawPath(star(.78f, .78f, .12f, .035f), color, style = sw)
             }
+            14 -> { // Anime (T-276f): a five-point star, outline
+                val p = Path()
+                for (k in 0 until 10) {
+                    val a = Math.toRadians(k * 36.0 - 90.0)
+                    val r = if (k % 2 == 0) .42f else .18f
+                    val x = (.5f + r * kotlin.math.cos(a).toFloat()) * s
+                    val y = (.52f + r * kotlin.math.sin(a).toFloat()) * s
+                    if (k == 0) p.moveTo(x, y) else p.lineTo(x, y)
+                }
+                p.close()
+                drawPath(p, color, style = sw)
+            }
             else -> {
                 for (y in listOf(.26f, .5f, .74f)) line(.12f, y, .88f, y)
             }
@@ -248,10 +260,12 @@ fun Sidebar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activeFocus: Foc
     // choice). Read again when a Discover switch changes, the profile changes or another area opens (e.g. after a key was added).
     val discover = remember(DiscoverGate.version, Profiles.active, tab) { discoverEntry(ctx) }
     // T-052a: the Downloads entry is shown only when at least one download exists
-    val visible = DiscoverMenuLogic.gate(
+    // T-276f: the Anime entry only while its hub is switched on (per profile)
+    val animeHub = remember(SmartCatSettings.version, Profiles.active, tab) { SmartCatSettings.settings(ctx).animeHub(MetaRepo.enabled()) }
+    val visible = AnimeHubLogic.gate(DiscoverMenuLogic.gate(
         AppSettings.menuOrder.filter { it !in AppSettings.menuHidden && (it != MenuLogic.DOWNLOADS || DownloadStore.hasAny(ctx)) },
         discover
-    )
+    ), animeHub)
     val dimmedId = if (discover == DiscoverMenuLogic.Entry.DIMMED) MenuLogic.DISCOVER else -1
     val activeVisible = tab in visible
     // Entry that receives the "active" focus requester: the active tab, or the first entry when the active tab is hidden

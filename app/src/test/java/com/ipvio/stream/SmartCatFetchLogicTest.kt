@@ -52,8 +52,8 @@ class SmartCatFetchLogicTest {
 
     @Test
     fun onlyListsOfWhatIsSwitchedOnAreLoaded() {
-        fun keys(s: Settings) = s.lists(hubs = true).map { it.key }.toSet()
-        assertEquals(CollectionRules.LISTS, Settings().lists(hubs = true))
+        fun keys(s: Settings) = s.lists(animeLists = true, kidsLists = true).map { it.key }.toSet()
+        assertEquals(CollectionRules.LISTS, Settings().lists(animeLists = true, kidsLists = true))
         assertFalse("slasher" in keys(Settings(off = setOf("slasher"))))
         // The Kids hub uses the list of the general collection
         assertTrue("dragons" in keys(Settings(off = setOf("dragons"))))
@@ -63,9 +63,21 @@ class SmartCatFetchLogicTest {
         assertTrue("x_anime" in keys(Settings(anime = false, kids = false, hideAnime = true)))
         assertTrue("x_adultanimation" in keys(Settings(anime = false, kids = false, hideKids = true)))
         assertTrue("x_anime" in keys(Settings(anime = false)))   // "Anime for kids"
-        // Until the hubs exist only the lists of the general collections are requested
+        // Without the consent to the hub only the lists of the general collections are requested, as before the hub
         assertEquals(CollectionRules.GENERAL.filter { !it.local }, Settings(hideAnime = true, hideKids = true).lists())
         assertEquals(2_400, SmartCatLogic.maxRequests(Settings().lists()))
+    }
+
+    /** T-276f: the consent to the Anime hub adds the anime lists and nothing of the Kids hub. */
+    @Test
+    fun theAnimeConsentAddsOnlyAnimeLists() {
+        val before = Settings().lists()
+        val after = Settings(consentAnime = true).lists()
+        val added = (after - before.toSet()).map { it.key }.toSet()
+        assertEquals(CollectionRules.ANIME.filter { !it.local }.map { it.key }.toSet() + CollectionRules.ANIME_LIST, added)
+        assertTrue(after.none { it.key.startsWith("k_") || it.key == CollectionRules.ADULT_ANIMATION_LIST })
+        assertEquals(2_800, SmartCatLogic.maxRequests(after))
+        assertEquals(before, Settings(consentAnime = true, anime = false).lists())   // switched off: no anime request
     }
 
     @Test

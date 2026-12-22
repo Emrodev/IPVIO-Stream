@@ -18,7 +18,12 @@ class SmartCatPrefsLogicTest {
         val s = Settings()
         assertFalse(s.active(true) || s.animeHub(true) || s.kidsHub(true) || s.mayLoad(true))
         val on = s.copy(on = true)
-        assertTrue(on.animeHub(true) && on.kidsHub(true) && on.collOn("slasher"))
+        assertTrue(on.kidsHub(true) && on.collOn("slasher"))
+        // T-276f: the Anime hub needs both consents; who agreed before it existed does not get it
+        assertFalse(on.animeHub(true) || on.copy(consent = true).animeHub(true) || on.copy(consentAnime = true).animeHub(true))
+        val hub = on.copy(consent = true, consentAnime = true)
+        assertTrue(hub.animeHub(true))
+        assertFalse(hub.animeHub(false) || hub.copy(on = false).animeHub(true) || hub.copy(anime = false).animeHub(true))
         assertFalse(on.mayLoad(true))                          // no request without consent
         assertTrue(on.copy(consent = true).mayLoad(true))
         assertFalse(on.copy(consent = true).mayLoad(false))    // no TMDB key

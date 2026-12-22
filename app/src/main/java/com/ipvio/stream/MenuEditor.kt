@@ -1,5 +1,6 @@
 package com.ipvio.stream
 
+import androidx.compose.ui.platform.LocalContext
 import android.content.Context
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -44,9 +45,10 @@ internal fun MenuEditorPage(ctx: Context) {
     var grabbed by remember { mutableStateOf<Int?>(null) }
     var focused by remember { mutableStateOf<Int?>(null) }
     BackHandler(enabled = grabbed != null) { grabbed = null }
+    val absent = menuAbsent(ctx)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
         Column(Modifier.weight(1f).widthIn(max = 760.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            AppSettings.menuOrder.toList().forEachIndexed { i, id ->
+            AppSettings.menuOrder.filter { it !in absent }.forEachIndexed { i, id ->
                 // key(id): the row (and the focus on it) moves together with the entry, so the cursor follows it
                 key(id) {
                     val canHide = id != 0 && id != 5   // Start and Settings stay visible
@@ -55,7 +57,7 @@ internal fun MenuEditorPage(ctx: Context) {
                         canGrab = true, canHide = canHide, note = if (canHide) null else "Immer sichtbar",
                         onFocus = { if (it) focused = id else if (focused == id) focused = null },
                         onGrab = { grabbed = if (grabbed == id) null else id },
-                        onMove = { AppSettings.moveMenu(ctx, id, it) },
+                        onMove = { AppSettings.moveMenu(ctx, id, it, absent) },
                         onToggle = { if (canHide) AppSettings.toggleMenu(ctx, id) }
                     )
                 }
@@ -67,11 +69,18 @@ internal fun MenuEditorPage(ctx: Context) {
     ConfirmPill("Standard-Reihenfolge wiederherstellen") { grabbed = null; AppSettings.setMenuDefault(ctx) }
 }
 
+/** T-276f: entries the editor does not list: the Anime hub while it is switched off. */
+@Composable
+private fun menuAbsent(ctx: Context): Set<Int> = remember(SmartCatSettings.version, Profiles.active) {
+    if (SmartCatSettings.settings(ctx).animeHub(MetaRepo.enabled())) emptySet() else setOf(MenuLogic.ANIME)
+}
+
 /** Miniature of the sidebar next to a content area; the focused or picked-up entry is outlined. */
 @Composable
 private fun MenuPreview(activeId: Int?, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(DS.RadiusCard)
-    val shown = AppSettings.menuOrder.filter { it !in AppSettings.menuHidden }
+    val absent = menuAbsent(LocalContext.current)
+    val shown = AppSettings.menuOrder.filter { it !in AppSettings.menuHidden && it !in absent }
     val pos = SidebarPrefs.pos
     val labels = SidebarPrefs.labels
     val top = pos == SidebarPrefs.TOP
