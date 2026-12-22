@@ -679,8 +679,10 @@ fun HomeScreen(
             onProfile = { if (Profiles.list.size > 1) picker = true else { SettingsNav.openPage = SettingsNav.PROFILES; onTab(MenuLogic.SETTINGS) } },
             tabs = navTabs,
             areaTab = tab,
-            // Round 20: the View button is gone (now in Settings > View), only bell and profile at the top right
-            showView = false,
+            // T-387: quick settings of the start page
+            quick = if (tab == MenuLogic.HOME) ({ close, leave ->
+                HomeQuickSettings(onClose = close, onAll = { leave(); SettingsNav.openPage = QuickPanelLogic.PAGE_HOME; onTab(MenuLogic.SETTINGS) })
+            }) else null,
             // Without a big picture (no title images yet): the first tab is the target from the sidebar
             firstIsContent = isVod && heroItems.isEmpty(),
             showSearch = tab != MenuLogic.SETTINGS
@@ -1093,12 +1095,13 @@ fun HomeScreen(
                     }
                 }
                 tab == 3 -> {
+                    val liveSettings = { SettingsNav.openPage = QuickPanelLogic.PAGE_LIVE; onTab(MenuLogic.SETTINGS) }
                     // T-289: over the snapshot the channels of the database; the same order as the stored list, so the hand-over keeps the position
                     val early = liveEarly?.takeIf { data.partial }
                     if (early != null) {
                         val favEarly = Library.favs.mapNotNull { early.byId[it] }
-                        LiveTab(early.idx.live, early.idx.index.groups, favEarly, snapOpen, snapPlay)
-                    } else LiveTab(live, liveP, favLive, snapOpen, snapPlay)
+                        LiveTab(early.idx.live, early.idx.index.groups, favEarly, snapOpen, snapPlay, onSettings = liveSettings)
+                    } else LiveTab(live, liveP, favLive, snapOpen, snapPlay, onSettings = liveSettings)
                 }
                 tab == MenuLogic.ARCHIVE -> ArchivePage(live) { c, e, l -> ZapContext.list = l; ZapContext.key = null; AppNav.archiveShow = c.id to e; snapOpen(c) }
                 tab == MenuLogic.SPORT -> SportHub(live, onSettings = { SettingsNav.openPage = SettingsNav.SPORT; onTab(MenuLogic.SETTINGS) }) { ch, l -> ZapContext.list = l; ZapContext.key = null; snapOpen(ch) }

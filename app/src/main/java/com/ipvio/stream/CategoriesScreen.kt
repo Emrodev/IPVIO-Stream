@@ -19,6 +19,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -148,7 +149,6 @@ fun CategoriesScreen(
     val ctx = LocalContext.current
     CatPrefs.init(ctx)
     CatPrefs.initSort(ctx)
-    var quickOpen by remember { mutableStateOf(false) }
     // T-098: playlist selection on this page (same selection as the movies/series home screen). A change rebuilds the
     // categories for the selected playlists; until then the page keeps showing the previous ones.
     val section = when (start.area) { CatOrder.MOVIE -> 1; CatOrder.SERIES -> 2; else -> 0 }
@@ -282,7 +282,7 @@ fun CategoriesScreen(
                 }
             }
             Spacer(Modifier.height(10.dp))
-            Box(Modifier.onFocusChanged { inPills = it.hasFocus }) {
+            Box(Modifier.zIndex(1f).onFocusChanged { inPills = it.hasFocus }) {   // zIndex: the name of the quick settings button lies over the list
                 // T-224f (M8): on touch the pill row scrolls sideways, so the last pills are not cut off
                 Row(Modifier.then(if (isTouch()) Modifier.horizontalScroll(rememberScrollState()) else Modifier), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     // Search (#225, T-336): the first pill is wide and reads "Categories"; OK turns it into the input field in place
@@ -312,13 +312,12 @@ fun CategoriesScreen(
                     // T-375: "View" and "Columns" are only in the quick settings (panel after the pills)
                     // T-098: which playlists the categories come from (checkbox per playlist, as on the home screen)
                     if (section != 0 && PlaylistStore.lists.size > 1) SectionPlaylistPill(section)
-                    // T-369: quick settings of the categories (panel like the Sports Hub one)
-                    FilterPill("", false, aicon = AIcon.Sliders) { quickOpen = true }
-                    if (quickOpen) CatQuickSettings(
+                    // T-369, T-387: quick settings of the categories (the shared panel)
+                    QuickSettings { close, leave -> CatQuickSettings(
                         series = area == CatOrder.SERIES, area = area, provider = saved, az = az, onAz = { az = it },
                         mode = mode, onSource = { mode = if (it == 1) 0 else 1; folder = null; AppSettings.set(ctx, mode == 0) },
-                        onClose = { quickOpen = false }, onAll = { quickOpen = false; SettingsNav.openPage = 2; onGoTab(MenuLogic.SETTINGS) }
-                    )
+                        onClose = close, onAll = { leave(); SettingsNav.openPage = QuickPanelLogic.PAGE_VIEW; onGoTab(MenuLogic.SETTINGS) }
+                    ) }
                 }
             }
             Spacer(Modifier.height(12.dp))

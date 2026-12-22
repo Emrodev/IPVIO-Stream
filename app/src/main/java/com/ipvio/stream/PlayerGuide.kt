@@ -60,8 +60,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.lerp
 import coil.compose.AsyncImage
@@ -112,6 +110,8 @@ fun Guide(
     all: List<Item> = list,
     /** Channel chosen from another category: continue switching with this list. */
     onPickIn: ((Item, List<Item>) -> Unit)? = null,
+    /** T-387: opens Settings > Live TV (leaves the player). */
+    onSettings: () -> Unit = {},
     onPick: (Item) -> Unit
 ) {
     val ctx = LocalContext.current
@@ -126,8 +126,6 @@ fun Guide(
     LaunchedEffect(Unit) { while (true) { delay(30_000); nowSec = System.currentTimeMillis() / 1000 } }
     // dp per minute: "Small" shows a good 3 hours at once, "Medium" a good 2 hours
     val zooms = listOf(3.5f, 5f, 8f)
-    val zoomNames = listOf("Klein", "Mittel", "Groß")
-    val rowNames = listOf("Kompakt", "Normal", "Groß")
     val rowHeights = listOf(54, 66, 82)
     val dpm = zooms[GuidePrefs.zoom]
     val rowH = rowHeights[GuidePrefs.rowSize]
@@ -146,7 +144,6 @@ fun Guide(
     var inBlock by remember { mutableStateOf(false) }
     var inCats by remember { mutableStateOf(false) }
     var rowReq by remember { mutableStateOf<FocusRequester?>(null) }
-    var showSettings by remember { mutableStateOf(false) }
     var showSearch by remember { mutableStateOf(false) }
     // Categories on the left (as in the design): current list, all channels, favorites, own lists, provider groups
     // #216 / T-165: provider groups in the category order of Live TV (CatOrder.version: recompute after a change there)
@@ -274,7 +271,7 @@ fun Guide(
         Row(Modifier.fillMaxWidth().height(headerH.dp)) {
             Column(Modifier.weight(1f).fillMaxHeight().padding(end = 20.dp)) {
                 // Header: title, date and time, Now and View
-                Row(Modifier.fillMaxWidth().height(titleH.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.fillMaxWidth().height(titleH.dp).zIndex(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     MenuIcon(3, Accent1, Modifier.size(30.dp))
                     Column(Modifier.weight(1f)) {
                         Text("TV-Guide", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
@@ -293,47 +290,14 @@ fun Guide(
                     SmallPill("Jetzt", icon = AIcon.Dot, compact = true) { backToNow() }
                     // T-224h (V5): the guide has no empty area to tap, so touch gets a close button
                     if (touch) SmallPill("", icon = AIcon.Close, compact = true) { onClose() }
-                    Box {
-                        SmallPill("", icon = AIcon.Gear, compact = true) { showSettings = true }
-                        if (showSettings) {
-                            val first = remember { FocusRequester() }
-                            LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
-                            Popup(
-                                alignment = Alignment.TopStart, offset = IntOffset(0, 80),
-                                onDismissRequest = { showSettings = false }, properties = PopupProperties(focusable = true)
-                            ) {
-                                Column(
-                                    Modifier.width(380.dp).clip(RoundedCornerShape(DS.RadiusL)).background(Tok.GlassStrong).padding(18.dp),
-                                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                                ) {
-                                    Text("TV-Guide – Ansicht", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                                        Text("Zoom", color = Color.White, fontSize = 15.sp)
-                                        SmallPill(zoomNames[GuidePrefs.zoom], Modifier.focusRequester(first), compact = true) { GuidePrefs.zoom = (GuidePrefs.zoom + 1) % 3; GuidePrefs.save(ctx) }
-                                    }
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                                        Text("Zeilenhöhe", color = Color.White, fontSize = 15.sp)
-                                        SmallPill(rowNames[GuidePrefs.rowSize], compact = true) { GuidePrefs.rowSize = (GuidePrefs.rowSize + 1) % 3; GuidePrefs.save(ctx) }
-                                    }
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                                        Text("Vergangene Sendungen", color = Color.White, fontSize = 15.sp)
-                                        SmallPill(if (GuidePrefs.hidePast) "Ausblenden" else "Abdunkeln", compact = true) { GuidePrefs.hidePast = !GuidePrefs.hidePast; GuidePrefs.save(ctx) }
-                                    }
-                                    // T-168 (#221): the same switch as Settings > Live TV; turning it off closes a running preview
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                                        Text("Vorschau im TV-Guide", color = Color.White, fontSize = 15.sp, modifier = Modifier.weight(1f).padding(end = 8.dp))
-                                        SmallPill(if (LiveSettings.guidePreview) "An" else "Aus", compact = true) {
-                                            val on = !LiveSettings.guidePreview
-                                            LiveSettings.setGuidePreview(ctx, on)
-                                            if (!on) { LivePreviewHub.stopNow(); previewItem = null }
-                                        }
-                                    }
-                                    if (DevicePerf.reduceVisuals) Text("Aus, solange bei „Geräteleistung“ „Schwaches Gerät“ gewählt ist (Einstellungen > Allgemein).", color = Muted, fontSize = 13.sp)
-                                    Text("Zurück: Sendung, Sender, Kategorie, dann schließen", color = Muted, fontSize = 13.sp)
-                                    Text("Jetzt ${hhmm(nowSec)} · Zeitzone ${epgZone().id} (änderbar unter Einstellungen > Sprache & Region)", color = Muted, fontSize = 13.sp)
-                                }
-                            }
-                        }
+                    // T-387: quick settings (before: a small window at a gear button). Always the last element of the header
+                    QuickSettings { close, leave ->
+                        val done = { GuideBack.mutedUntil = System.currentTimeMillis() + 400; close() }
+                        GuideQuickSettings(
+                            nowText = Lang.tr("Jetzt ${hhmm(nowSec)} · Zeitzone ${epgZone().id} (änderbar unter Einstellungen > Sprache & Region)"),
+                            onPreviewOff = { LivePreviewHub.stopNow(); previewItem = null },
+                            onClose = done, onAll = { leave(); LivePreviewHub.stopNow(); previewItem = null; onSettings() }
+                        )
                     }
                 }
                 if (showDetail) GuideDetailPanel(infoE, infoItem, nowSec, Modifier.weight(1f).fillMaxWidth().padding(top = 4.dp))

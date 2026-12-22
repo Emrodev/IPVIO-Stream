@@ -1047,11 +1047,15 @@ private fun AppContent() {
                         // Live TV tab is 3 (see LiveTab: ContentFocus.tab = 3). Without this, a stream started from Home returns to Home.
                         // Exception: a stream started in the Sports Hub returns to the hub (maintainer, 23 Nov 2026); the hub restores
                         // its open pages and tab itself (HubMemory)
-                        if ((p.live || p.archive != null) && tab != MenuLogic.SPORT) {
+                        // T-387: "All Live TV settings" in the TV guide leads to the settings instead
+                        val toSettings = AppNav.settingsAfterPlayer
+                        AppNav.settingsAfterPlayer = false
+                        if (!toSettings && (p.live || p.archive != null) && tab != MenuLogic.SPORT) {
                             LastFocus.pending = History.ids.firstOrNull { id -> liveAll.any { it.id == id } }
                             tab = 3
                         }
                         playing = null
+                        if (toSettings) goTab(MenuLogic.SETTINGS)
                     }
                 }
             }

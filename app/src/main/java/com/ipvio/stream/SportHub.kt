@@ -36,6 +36,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusRequester
@@ -229,7 +230,7 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
     Column(Modifier.fillMaxSize().onFocusChanged { hubFocused = it.hasFocus }) {
         // T-321b: transparent tab bar after the draft (icons, accent underline on the chosen tab, no fill); the quick settings
         // button is a square at the right end, outside the scrolling row
-        Row(Modifier.fillMaxWidth().enterRemembered(tabChoice).padding(vertical = 10.dp).onFocusChanged { inTabRow = it.hasFocus }, verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().zIndex(1f).enterRemembered(tabChoice).padding(vertical = 10.dp).onFocusChanged { inTabRow = it.hasFocus }, verticalAlignment = Alignment.CenterVertically) {
             LazyRow(
                 Modifier.weight(1f),
                 contentPadding = PaddingValues(start = DS.PageX, end = 12.dp),
@@ -246,9 +247,11 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
                     }
                 }
             }
-            // T-262a/T-262h: quick settings button at the end of the row, only an icon; it opens the quick settings panel
-            // (SportQuick.kt), whose last row opens Settings > Sports Hub
-            HubIconButton(AIcon.Sliders, Modifier.padding(end = DS.PageX).trackFocus()) { quickOpen = true }
+            // T-262a/T-262h/T-387: quick settings button at the end of the row; its panel (SportQuick.kt) ends with Settings > Sports Hub.
+            // zIndex of the row: the name below the focused button lies over the page
+            QuickSettings(Modifier.padding(end = DS.PageX), onOpen = { quickOpen = it }) { close, leave ->
+                SportQuickSettings(onClose = close, onAll = { leave(); onSettings() })
+            }
         }
         if (!General.sportLive && tab != 6) {
             HubEmpty(AIcon.Live, "Live-Ergebnisse sind aus", "Ergebnisse, Tabellen und Spielpläne kommen von ESPN (inoffizielle Quelle). Schalte sie ein, um den Sports Hub zu nutzen.",
@@ -268,7 +271,6 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
             } else HubChannels(hub, sport, favOnly, sportReq, { sport = it; HubMemory.sport = it }, { favOnly = it; HubMemory.favOnly = it }) { allChannels = true }
         }
     }
-    if (quickOpen) SportQuickSettings(onClose = { quickOpen = false }, onAll = { quickOpen = false; onSettings() })
     HubFocusRestore(nav)
     nav.stack.forEachIndexed { i, p ->
         key(i, p) {

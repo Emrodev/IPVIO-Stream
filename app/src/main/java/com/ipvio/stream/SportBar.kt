@@ -173,23 +173,6 @@ internal fun HubTab(text: String, active: Boolean, modifier: Modifier = Modifier
     }
 }
 
-/** T-321b: the square quick settings button at the end of the tab bar (draft: `.ib`, 37.5 dp, hairline border, [DS.RadiusHub] corners). */
-@Composable
-internal fun HubIconButton(aicon: AIcon, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(DS.RadiusHub)
-    Box(
-        modifier
-            .size(touchHeight(37.5.dp))
-            .clip(shape)
-            .background(if (f) DS.FocusFill else Color.Transparent)
-            .border(1.dp, if (f) DS.FocusFill else DS.Hairline, shape)
-            .onFocusChanged { f = it.isFocused }
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) { AppIcon(aicon, if (f) DS.FocusInk else Tok.TextMid, size = 16.dp) }
-}
-
 /**
  * T-321c: day chip of the Schedule (draft: `.day`, 132 x 60 px = 99 x 45 dp): two lines, the day name in bold on top ("Today", "Monday"),
  * the date under it ("Mon 21 Apr"). Chosen: accent outline and faint accent fill; focus: white fill, dark ink. Hub-local ([FilterPill] stays).

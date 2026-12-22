@@ -32,10 +32,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
 import kotlinx.coroutines.launch
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -57,8 +54,8 @@ object HeaderFocus {
 class HeaderTab(val label: String, val icon: AIcon, val id: String, val onClick: () -> Unit)
 
 /**
- * Header (round 14): search field, on movies/series the tabs, on the right "View" (card size/images), bell (reminders)
- * and the profile circle. The functions behind it already existed; only tabs and View are new.
+ * Header (round 14): search field, on movies/series the tabs, on the right bell (reminders)
+ * and the profile circle, last the quick settings button of the page (T-387).
  */
 @Composable
 fun HeaderBar(
@@ -68,7 +65,8 @@ fun HeaderBar(
     onProfile: () -> Unit,
     onNewEpisode: (String) -> Unit = {},
     tabs: List<HeaderTab> = emptyList(),
-    showView: Boolean = false,
+    /** T-387: panel of the quick settings button at the end of the header; null = this page has none. */
+    quick: (@Composable (close: () -> Unit, leave: () -> Unit) -> Unit)? = null,
     firstIsContent: Boolean = false,
     /** Area for the playlist selection: 1 movies, 2 series, otherwise the general switch. */
     areaTab: Int = -1,
@@ -83,7 +81,11 @@ fun HeaderBar(
     androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
     val level = HeaderCompactLogic.level(
         maxWidth.value / Design.k, tabs.map { Lang.tr(it.label).length }, showSearch,
-        PlaylistStore.lists.size > 1, General.showClock, showView
+        PlaylistStore.lists.size > 1, General.showClock, quick != null
+    )
+    val quickText = HeaderCompactLogic.quickText(
+        maxWidth.value / Design.k, tabs.map { Lang.tr(it.label).length }, showSearch,
+        PlaylistStore.lists.size > 1, General.showClock, Lang.tr(QUICK_TITLE).length
     )
     Row(
         // T-224a: on touch the row grows so its buttons reach 48 real dp, plus the 2 px frame of the bell group
@@ -115,10 +117,6 @@ fun HeaderBar(
             }
         }
         Spacer(Modifier.width(dpx(14)))
-        if (showView) {
-            ViewButton()
-            Spacer(Modifier.width(dpx(14)))
-        }
         if (PlaylistStore.lists.size > 1) {
             // At most 280 design pixels wide: a long playlist name is cut instead of pushing the icons out
             Box(Modifier.widthIn(max = dpx(if (level >= 2) HeaderCompactLogic.PLAYLIST_NARROW else 280))) {
@@ -141,6 +139,11 @@ fun HeaderBar(
             ReloadButton()   // T-171 (#232)
             BellButton(onReminder, onNewEpisode)
             ProfileCircle(onProfile)
+        }
+        // T-387: always the last element. On touch the name stands next to the icon only where the header has room for it
+        if (quick != null) {
+            Spacer(Modifier.width(dpx(14)))
+            QuickSettings(text = quickText, panel = quick)
         }
         // T-217: while the genre detection card shows at the top right (MetaBadge), keep room for it, as BrowseScreen does,
         // so the bell and profile buttons stay visible and reachable
@@ -250,80 +253,6 @@ private fun TextHeaderButton(label: String, modifier: Modifier = Modifier, onCli
         contentAlignment = Alignment.Center
     ) {
         Text(label, color = if (f) focus.text else Color.White, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1)
-    }
-}
-
-/** "View": card size and image type of the rows (applies immediately, is remembered). */
-@Composable
-private fun ViewButton() {
-    val ctx = androidx.compose.ui.platform.LocalContext.current
-    var open by remember { mutableStateOf(false) }
-    val key = LocalKeyLook.current
-    Box(if (key) Modifier.keyGlass(RoundedCornerShape(DS.RadiusCapsule)).padding(dpx(2)) else Modifier) {
-        RoundHeaderButton(AIcon.Sliders, onClick = { open = true })
-        if (open) {
-            val first = remember { FocusRequester() }
-            LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
-            Popup(
-                alignment = Alignment.TopEnd, offset = IntOffset(0, 140),
-                onDismissRequest = { open = false }, properties = PopupProperties(focusable = true)
-            ) {
-                Column(
-                    Modifier.width(dpx(600)).clip(RoundedCornerShape(if (key) DS.RadiusKey else DS.RadiusPanel)).background(if (key) KeyWell else Tok.GlassStrong)
-                        .border(DS.Line, if (key) DS.GlassLine else DS.Hairline, RoundedCornerShape(if (key) DS.RadiusKey else DS.RadiusPanel)).padding(dpx(22)),
-                    verticalArrangement = Arrangement.spacedBy(dpx(14))
-                ) {
-                    Text("Ansicht", color = Color.White, fontSize = spx(20), fontWeight = FontWeight.Bold)
-                    Text("Kartengröße", color = Muted, fontSize = spx(15))
-                    Row(horizontalArrangement = Arrangement.spacedBy(dpx(8))) {
-                        listOf("Klein", "Normal", "Groß").forEachIndexed { i, l ->
-                            ChoiceChip(l, General.cardSize == i, if (i == General.cardSize) Modifier.focusRequester(first) else Modifier) {
-                                General.setCardView(ctx, i, General.cardArt)
-                            }
-                        }
-                    }
-                    Text("Bilder bei Filmen und Serien", color = Muted, fontSize = spx(15))
-                    Row(horizontalArrangement = Arrangement.spacedBy(dpx(8))) {
-                        listOf("Cover", "Szenenbild").forEachIndexed { i, l ->
-                            ChoiceChip(l, General.cardArt == i, Modifier) { General.setCardView(ctx, General.cardSize, i) }
-                        }
-                    }
-                    Text("Vorschau beim Markieren", color = Muted, fontSize = spx(15))
-                    Row(horizontalArrangement = Arrangement.spacedBy(dpx(8))) {
-                        listOf("Infos auf dem Poster", "Breites Szenenbild").forEachIndexed { i, l ->
-                            ChoiceChip(l, General.previewStyle == i, Modifier) { General.setPreviewStyle(ctx, i) }
-                        }
-                    }
-                    Text("Schriftgröße (gilt für die ganze App)", color = Muted, fontSize = spx(15))
-                    Row(horizontalArrangement = Arrangement.spacedBy(dpx(8))) {
-                        General.TEXT_SCALES.forEachIndexed { i, l ->
-                            ChoiceChip(l, General.textScaleIdx == i, Modifier) { General.setTextScale(ctx, i) }
-                        }
-                    }
-                    Text("Zurück schließt dieses Fenster", color = Muted, fontSize = spx(15))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ChoiceChip(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    var f by remember { mutableStateOf(false) }
-    val key = LocalKeyLook.current
-    val focus = focusColors()
-    val shape = RoundedCornerShape(if (key) DS.RadiusKey else DS.RadiusField)   // B-132: chips are rectangles
-    Row(
-        modifier.height(touchHeight(dpx(42))).clip(shape)   // T-224a
-            .background(if (f) focus.bg else if (key) Surf2 else if (selected) AccentMark.copy(alpha = .22f) else DS.Overlay1)
-            .border(1.dp, if (f) focus.line else if (selected) AccentMark else Color.Transparent, shape)
-            .onFocusChanged { f = it.isFocused }
-            .clickable(onClick = onClick)
-            .padding(horizontal = dpx(16)),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(8))
-    ) {
-        if (selected) AppIcon(AIcon.Check, if (f) focus.text else AccentMark, size = dpx(16))
-        Text(label, color = if (f) focus.text else Color.White, fontSize = spx(15), fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 

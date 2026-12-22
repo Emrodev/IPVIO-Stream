@@ -33,6 +33,10 @@ object HeaderCompactLogic {
         return w + RIGHT_GROUP
     }
 
+    /** T-387: room for the name next to the icon of the quick settings button (touch), without shrinking anything else. */
+    fun quickText(availableDesignPx: Float, tabChars: List<Int>, showSearch: Boolean, playlist: Boolean, clock: Boolean, nameChars: Int): Boolean =
+        need(0, tabChars, showSearch, playlist, clock, true) + 41 + 10 * nameChars <= availableDesignPx
+
     /** The lowest level whose need fits [availableDesignPx]; the highest level when nothing fits. */
     fun level(availableDesignPx: Float, tabChars: List<Int>, showSearch: Boolean, playlist: Boolean, clock: Boolean, view: Boolean): Int {
         for (l in 0..3) if (need(l, tabChars, showSearch, playlist, clock, view) <= availableDesignPx) return l

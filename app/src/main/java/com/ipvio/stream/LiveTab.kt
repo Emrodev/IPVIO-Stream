@@ -114,7 +114,7 @@ private fun FocusedBackdrop(focused: State<Item?>, modifier: Modifier) { LiveBac
 private fun FocusedNowPanel(focused: State<Item?>, fallback: Item?, compact: Boolean = false) { LiveNowPanel(focused.value ?: fallback, compact = compact) }
 
 @Composable
-fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: List<Item>, onOpen: (Item) -> Unit, onPlayNow: (Item) -> Unit = onOpen) {
+fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: List<Item>, onOpen: (Item) -> Unit, onPlayNow: (Item) -> Unit = onOpen, onSettings: () -> Unit = {}) {
     val ctx = LocalContext.current
     // T-286: U3, the first channels are drawn (once per app process); counted from the moment the tab was opened
     val openedAt = remember { SpeedLog.now() }
@@ -379,6 +379,9 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
         // T-069d: the info follows after 200 ms of rest (before 300 ms)
         snapshotFlow { focusTarget }.collectLatest { t -> if (focusedState.value != null) kotlinx.coroutines.delay(200); focusedState.value = t }
     }
+    // T-387: list of the "Start" page of Live TV; the quick settings button leaves with its first row, like the header of the start page
+    val homeState = remember { LazyListState() }
+    val quickOnTop by remember { derivedStateOf { homeState.firstVisibleItemIndex == 0 && homeState.firstVisibleItemScrollOffset < 24 } }
     Box(Modifier.fillMaxSize()) {
         FocusedBackdrop(focusedState, Modifier.fillMaxSize())
         Row(Modifier.fillMaxSize().padding(top = 20.dp)) {
@@ -598,7 +601,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
             }
             // With no live channels at all the plain list shows the hint instead of an empty home
             if (sel == "HOME" && live.isNotEmpty()) Box(Modifier.weight(2f).fillMaxHeight().padding(end = 24.dp)) {
-                LiveHome(live, genres.filterKeys { it !in HiddenCats.list }, favs, firstChan, onOpen = { ch, l -> ZapContext.list = l; ZapContext.key = "ALL"; onOpen(ch) })
+                LiveHome(live, genres.filterKeys { it !in HiddenCats.list }, favs, firstChan, homeState, onOpen = { ch, l -> ZapContext.list = l; ZapContext.key = "ALL"; onOpen(ch) })
             } else {
             Column(Modifier.weight(0.9f).fillMaxHeight().padding(end = 24.dp)) {
                 // Own list: rename and delete clearly visible above the channels (before only via long OK on the list)
@@ -729,6 +732,25 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
             }
                     }
 }
+        // T-387: Live TV has no header, so the quick settings button stands alone where a header ends (free space above the info panel).
+        // Right from a channel leads to it, Left or Down goes back into the page. Not in the touch search: its input field is there.
+        if (LiveTouchLogic.quickButton(isTouch(), home = sel == "HOME" && live.isNotEmpty(), atTop = quickOnTop, search = sel == "SEARCH")) {
+            val badge = Classifier.running && Classifier.total > 0
+            QuickSettings(
+                Modifier.align(Alignment.TopEnd).padding(top = dpx(16), end = dpx(36))
+                    .padding(end = if (badge) HeaderRoomLogic.reserveDp(MetaBadgeWidth.value, MetaBadgeEnd.value, dpx(36).value).dp else 0.dp)
+                    .onPreviewKeyEvent { e ->
+                        if (e.type != KeyEventType.KeyDown || (e.key != Key.DirectionLeft && e.key != Key.DirectionDown)) false
+                        else if (sel == "HOME") focusOk(firstChan)
+                        else if (sel == "SEARCH" && e.key == Key.DirectionDown) focusOk(kbFirst)
+                        else if (list.isEmpty()) backToCategory()
+                        else { enterChannels(); true }
+                    }
+            ) { close, leave ->
+                // The chosen category may not exist in the new selection of playlists: then "All channels" (the start page always exists)
+                LiveQuickSettings(onPlaylist = { if (sel != "HOME") sel = "ALL" }, onClose = close, onAll = { leave(); onSettings() })
+            }
+        }
         ask?.let { a -> NameDialog(a.title, a.initial, onDismiss = { ask = null }) { a.onSave(it); ask = null } }
     }
 }
@@ -1056,7 +1078,7 @@ fun ReminderCard(r: Reminder, modifier: Modifier, onClose: () -> Unit, onSwitch:
 
 /** Start in the Live TV area: last watched, favorites and a row of channels per genre. */
 @Composable
-private fun LiveHome(live: List<Item>, genres: Map<String, List<Item>>, favs: List<Item>, firstReq: FocusRequester, onOpen: (Item, List<Item>) -> Unit) {
+private fun LiveHome(live: List<Item>, genres: Map<String, List<Item>>, favs: List<Item>, firstReq: FocusRequester, state: LazyListState, onOpen: (Item, List<Item>) -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     // T-069: one pass that keeps only the watched channels, instead of a map of every channel on each visit
     val recent = remember(live, History.ids.size) { Parental.filter(ScreenCacheLogic.inOrder(History.ids.toList(), live) { it.id }).take(24) }
@@ -1067,7 +1089,7 @@ private fun LiveHome(live: List<Item>, genres: Map<String, List<Item>>, favs: Li
     if (rows.isEmpty()) rows.add("Alle Sender" to live.take(40))
     // T-266: row titles can repeat (a genre label equal to "Favoriten"): unique keys, a duplicate key would crash the list
     val rowKeys = LazyKeysLogic.unique(rows.map { it.first })
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 48.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = PaddingValues(bottom = 48.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         itemsIndexed(rows, key = { i, _ -> rowKeys[i] }, contentType = { _, _ -> "row" }) { ri, r ->
             Column {
                 Text(r.first, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp, top = 12.dp))

@@ -79,10 +79,11 @@ fun SectionPlaylistPopup(tab: Int, onChanged: () -> Unit = {}, onDismiss: () -> 
     Popup(popupPositionProvider = belowAnchor, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
         // Without a focused row the remote cannot reach the menu (D-pad and OK did nothing); same as OptionPopup
         LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(50)) { runCatching { first.requestFocus() }.getOrDefault(false) } }   // T-230 (C2): as soon as it can take the focus
-        val shape = RoundedCornerShape(DS.RadiusM)
+        val key = LocalKeyLook.current   // same surface as OptionPopup
+        val shape = RoundedCornerShape(if (key) DS.RadiusKey else DS.RadiusM)
         Column(
             Modifier.width(320.dp).heightIn(max = 400.dp).clip(shape)
-                .background(Surf.copy(alpha = 0.97f)).border(1.dp, DS.Overlay3, shape).padding(8.dp)
+                .background(if (key) KeyWell else Surf.copy(alpha = 0.97f)).border(1.dp, if (key) DS.GlassLine else DS.Overlay3, shape).padding(8.dp)
                 // Left or Right closes the list, like Back (T-077)
                 .onPreviewKeyEvent { e: KeyEvent ->
                     if (e.type == KeyEventType.KeyDown && (e.key == Key.DirectionLeft || e.key == Key.DirectionRight)) { onDismiss(); true } else false
