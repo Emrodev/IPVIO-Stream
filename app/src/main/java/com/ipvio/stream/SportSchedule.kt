@@ -9,6 +9,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -66,12 +69,12 @@ private fun matchChannel(ch: Item, shows: List<EpgEntry>, games: List<SportData.
 internal class ArchiveSearch(val running: Boolean, val channels: Boolean)
 
 /**
- * T-262g, T-390: looks for the finished ones of [games] in the archives of the user's channels (before: the Archive tab). The guide of each channel is
- * read, four at a time, at most [SportArchiveLogic.MAX_CHANNELS]; what is found appears at once in [SportArchiveMemory]. [run] false = no search; a day ([offset] to today) before the longest
- * archive of the playlist is not searched either.
+ * T-262g, T-390: looks for the finished ones of [games] in the archives of the user's channels. The guide of each channel is read, four at
+ * a time, at most [SportArchiveLogic.MAX_CHANNELS]; what is found appears at once in [SportArchiveMemory]. [run] false = no search; a day
+ * ([offset] to today) before the longest archive of the playlist is not searched either. [pool] = the channels of [rememberArchivePool].
  */
 @Composable
-private fun rememberArchiveSearch(hub: HubCtx, offset: Int, games: List<SportData.Game>, run: Boolean): ArchiveSearch {
+private fun rememberArchivePool(hub: HubCtx): List<Item>? {
     val live = hub.live
     val catchupVersion = Catchup.version
     val ready = SportWatch.sportReady
@@ -79,6 +82,13 @@ private fun rememberArchiveSearch(hub: HubCtx, offset: Int, games: List<SportDat
     val pool by produceState<List<Item>?>(null, live, catchupVersion, ready) {
         value = withContext(Dispatchers.Default) { (SportWatch.readySportChannels(live) ?: live.filter { SportLogic.isSportChannel(it) }).filter { Catchup.has(it) } }
     }
+    return pool
+}
+
+@Composable
+private fun rememberArchiveSearch(hub: HubCtx, pool: List<Item>?, offset: Int, games: List<SportData.Game>, run: Boolean): ArchiveSearch {
+    val live = hub.live
+    val catchupVersion = Catchup.version
     val ended = games.filter { SportArchiveLogic.isCandidate(it.state, statusKind(it)) }
     val day = ended.map { it.key }.sorted().joinToString("|")
     val searching by produceState(false, pool, day, offset, run) {
@@ -113,15 +123,9 @@ private fun rememberArchiveSearch(hub: HubCtx, offset: Int, games: List<SportDat
 /** Games of a day; [done] = every league has answered. */
 private class DayGames(val games: List<SportData.Game>, val done: Boolean)
 
-/**
- * Schedule (T-262d, T-390): day row (7 days back, 14 ahead, calendar), then the games of the day by kick-off time. Finished games carry their
- * result and, when a channel has the show in its archive, the mark "Archive" with the channel; "In the archive only" leaves just those.
- */
+/** The games of day [day] (offset to today) of all active leagues; each league adds its games as soon as it answers. */
 @Composable
-internal fun HubSchedule(hub: HubCtx, filter: HubFilter) {
-    var day by remember { mutableIntStateOf(HubMemory.day) }
-    var onlyArchive by remember { mutableStateOf(HubMemory.onlyArchive) }
-    var retry by remember { mutableIntStateOf(0) }
+private fun rememberDayGames(day: Int, retry: Int): DayGames {
     val leaguesKey = SportLeagues.off.joinToString("|")
     val data by produceState(DayGames(emptyList(), false), day, leaguesKey, retry) {
         value = DayGames(emptyList(), false)
@@ -150,57 +154,119 @@ internal fun HubSchedule(hub: HubCtx, filter: HubFilter) {
             value = DayGames(all(), true)
         }
     }
+    return data
+}
+
+/**
+ * Schedule (T-262d, T-390, T-403): day row (7 days back, 14 ahead, calendar), then the games of the day by kick-off time in two columns.
+ * A finished game of a past day carries the archive mark with the channel when a channel has the show. The filter "archive only" moved to
+ * the Archive tab, so it can never stay on and hide the coming games.
+ */
+@Composable
+internal fun HubSchedule(hub: HubCtx, filter: HubFilter) {
+    var day by remember { mutableIntStateOf(HubMemory.day) }
+    var retry by remember { mutableIntStateOf(0) }
+    val data = rememberDayGames(day, retry)
     val list = current(data.games)
     filter.Counts(SportFilterLogic.counts(list, filter.favOnly, { SportData.sportOf(it) }, { SportHubFavs.isFavGame(it) }))
-    val archiveOnly = onlyArchive && day <= 0
-    val search = rememberArchiveSearch(hub, day, list, data.done && SportStateLogic.searchesArchive(day, onlyArchive))
+    val search = rememberArchiveSearch(hub, rememberArchivePool(hub), day, list, data.done && SportStateLogic.searchesArchive(day, false))
     val hits = SportArchiveMemory.hits
-    val shown = SportFilterLogic.scheduleOrder(filter.of(list).filter { !archiveOnly || it.key in hits }, { it.start }, { popularity(it) }, { it.groupName })
+    val shown = SportFilterLogic.scheduleOrder(filter.of(list), { it.start }, { popularity(it) }, { it.groupName })
     val leagues = SportLeagues.enabled()
     val service = SportStateLogic.feed(leagues.map { SportData.state(it) }, list.size)
+    val per = hubColumns()
+    val pad = Modifier.padding(horizontal = DS.PageX)
     Column(Modifier.fillMaxSize()) {
         HubDayBar(
             day, SportFilterLogic.scheduleChips(day), SportFilterLogic.SCHEDULE_RANGE,
-            end = if (day <= 0 && search.channels) ({ HubToggle("Nur im Archiv", onlyArchive) { onlyArchive = !onlyArchive; HubMemory.onlyArchive = onlyArchive } }) else null
+            end = if (search.running && day < 0) ({ LoadingCircle(14.dp) }) else null
         ) { day = it; HubMemory.day = it }
-        // T-321c: heading "Today – Saturday, 19 April"
-        val daySec = System.currentTimeMillis() / 1000 + day * 86_400L
-        val kindOfDay = SportFilterLogic.dayChipKind(day)
-        val rel = when (kindOfDay) { -1 -> Lang.tr("Gestern"); 0 -> Lang.tr("Heute"); 1 -> Lang.tr("Morgen"); else -> "" }
-        Row(Modifier.fillMaxWidth().padding(start = DS.PageX, end = DS.PageX, top = 12.dp, bottom = 3.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(raw = true, text = SportFilterLogic.dayHeading(kindOfDay, rel, headingDayLabel(daySec)), color = Tok.TextHi, fontSize = 22.sp, fontWeight = FontWeight.Bold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            if (search.running && shown.isNotEmpty()) {
-                LoadingCircle(16.dp)
-                Text("Suche im Archiv …", color = Tok.TextLow, fontSize = 15.sp, modifier = Modifier.padding(start = 9.dp))
-            }
-        }
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = DS.PageX, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (service == SportStateLogic.Feed.STALE) item(key = "stale") { HubStaleNotice(leagues) { retry++ } }
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 4.dp)) {
+            if (service == SportStateLogic.Feed.STALE) item(key = "stale") { Box(pad.padding(bottom = 4.dp)) { HubStaleNotice(leagues) { retry++ } } }
+            fun state(key: String, content: @Composable () -> Unit) = item(key = key) { Box(pad) { content() } }
             when {
-                leagues.isEmpty() -> item(key = "none") { HubEmpty(AIcon.Info, "Keine Liga aktiv.", "Alle Wettbewerbe sind ausgeschaltet. Schalte in den Einstellungen die ein, die du verfolgen willst.") }
-                shown.isNotEmpty() -> items(shown, key = { "g" + it.key }) { g ->
+                leagues.isEmpty() -> state("none") { HubEmpty(AIcon.Info, "Keine Liga aktiv.", "Alle Wettbewerbe sind ausgeschaltet. Schalte in den Einstellungen die ein, die du verfolgen willst.") }
+                shown.isNotEmpty() -> hubCells(shown, per, { "g" + it.key }, pad) { g, mod ->
                     val found = hits[g.key]
-                    if (found.isNullOrEmpty()) GameRow(g, hub) else HubGameRow(g, null, { hub.menu(g) }, archive = found.first().channel.title) { hub.open(g) }
+                    if (found.isNullOrEmpty()) GameCell(g, hub, mod) else HubGameCell(g, null, { hub.menu(g) }, mod, archive = found.first().channel.title) { hub.open(g) }
                 }
-                !data.done -> item(key = "load") { HubLoading("Lade Spiele …") }
-                service == SportStateLogic.Feed.FAILED -> item(key = "err") {
-                    HubEmpty(AIcon.Warning, "Der Ergebnisdienst antwortet gerade nicht.", "Prüfe die Internetverbindung oder versuche es später noch einmal.", "Erneut versuchen", code = SportData.lastError) { retry++; hub.stay(SportHubLogic.Area.SCHEDULE) }
-                }
-                archiveOnly && search.running -> item(key = "search") { HubLoading("Suche im Archiv …") }
-                archiveOnly -> item(key = "noarchive") {
-                    HubEmpty(AIcon.History, "Keine Spiele im Archiv", "Beendete Spiele erscheinen hier, wenn ihre Sendung im TV-Programm eines Senders mit Archiv steht. Ob es ein Archiv gibt und wie weit es zurückreicht, bestimmt dein Anbieter.", "Filter zurücksetzen") { onlyArchive = false; HubMemory.onlyArchive = false; hub.stay(SportHubLogic.Area.SCHEDULE) }
+                !data.done -> state("load") { HubLoading("Lade Spiele …") }
+                service == SportStateLogic.Feed.FAILED -> state("err") {
+                    HubEmpty(AIcon.Warning, "Der Ergebnisdienst antwortet gerade nicht.", "Prüfe die Internetverbindung oder versuche es später noch einmal.", "Erneut versuchen", code = SportData.lastError) { retry++; hub.stay(SportHubLogic.Tab.SCHEDULE) }
                 }
                 // Tennis, racing, fights, golf and cricket: the service lists only the current events, so "no games" would be wrong
-                day != 0 && filter.sport?.let { SportData.hasDays(it) } == false -> item(key = "nodays") {
-                    HubEmpty(AIcon.Info, "Für diese Sportart gibt es keinen Kalender.", "Der Ergebnisdienst zeigt hier nur die laufenden Turniere und Wochenenden.", "Heute") { day = 0; HubMemory.day = 0; hub.stay(SportHubLogic.Area.SCHEDULE) }
+                day != 0 && filter.sports.isNotEmpty() && filter.sports.none { SportData.hasDays(it) } -> state("nodays") {
+                    HubEmpty(AIcon.Info, "Für diese Sportart gibt es keinen Kalender.", "Der Ergebnisdienst zeigt hier nur die laufenden Turniere und Wochenenden.", "Heute") { day = 0; HubMemory.day = 0; hub.stay(SportHubLogic.Tab.SCHEDULE) }
                 }
-                filter.active && list.isNotEmpty() -> item(key = "filtered") { HubEmpty(AIcon.Info, "Keine Spiele für diese Auswahl.", "Den Filter findest du oben rechts.", "Filter zurücksetzen") { filter.pick(null, false); hub.stay(SportHubLogic.Area.SCHEDULE) } }
-                else -> item(key = "empty") {
+                filter.active && list.isNotEmpty() -> state("filtered") { HubEmpty(AIcon.Info, "Keine Spiele für diese Auswahl.", "Den Filter findest du oben rechts.", "Filter zurücksetzen") { filter.reset(); hub.stay(SportHubLogic.Tab.SCHEDULE) } }
+                else -> state("empty") {
                     HubEmpty(AIcon.Info, "Keine Spiele an diesem Tag", "An diesem Tag ist in deinen Ligen nichts angesetzt. Tennis, Formel 1, UFC, Golf und Cricket zeigt ESPN nur für die laufenden Turniere und Wochenenden.")
                 }
             }
         }
         if (shown.isNotEmpty()) HubHint(listOf("OK: Zum Spiel", "Menü oder OK lang: Ansehen und Erinnern"))
+    }
+}
+
+/**
+ * Archive (T-262g, back as a tab in T-403): the sports as keys, the days back to the archive of the playlist, and the finished games of the
+ * day that a channel has in its archive. OK plays the show from its start, Menu or long OK the menu of the game.
+ */
+@Composable
+internal fun HubArchive(hub: HubCtx, filter: HubFilter) {
+    val ctx = LocalContext.current
+    var day by remember { mutableIntStateOf(HubMemory.archiveDay) }
+    var retry by remember { mutableIntStateOf(0) }
+    val pool = rememberArchivePool(hub)
+    val range = SportArchiveLogic.range(pool?.let { Catchup.maxDays(it) } ?: 0)
+    val shownDay = day.coerceIn(range.first, range.last)
+    val data = rememberDayGames(shownDay, retry)
+    val list = current(data.games)
+    val search = rememberArchiveSearch(hub, pool, shownDay, list, data.done)
+    val hits = SportArchiveMemory.hits
+    val rows = list.filter { it.key in hits }
+    filter.Counts(SportFilterLogic.counts(rows, filter.favOnly, { SportData.sportOf(it) }, { SportHubFavs.isFavGame(it) }))
+    val shown = SportArchiveLogic.order(filter.of(rows), { it.start }, { popularity(it) }, { it.groupName })
+    val leagues = SportLeagues.enabled()
+    val service = SportStateLogic.feed(leagues.map { SportData.state(it) }, list.size)
+    val per = hubColumns()
+    val pad = Modifier.padding(horizontal = DS.PageX)
+    val now = System.currentTimeMillis() / 1000
+    Column(Modifier.fillMaxSize()) {
+        HubSportChips(filter)
+        LazyRow(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = DS.PageX, vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+            items(range.reversed().toList(), key = { it }) { d ->
+                val sec = now + d * 86_400L
+                val top = when (d) { 0 -> Lang.tr("Heute"); -1 -> Lang.tr("Gestern"); else -> weekdayShort(sec) }
+                HubDayChip(top, shortDateLabel(sec), d == shownDay) { day = d; HubMemory.archiveDay = d }
+            }
+            item(key = "hide") {
+                HubChip("Ergebnisse verbergen", null, SportHubPrefs.hideResults, aicon = if (SportHubPrefs.hideResults) AIcon.Check else null, translate = true) { SportHubPrefs.setHideResults(ctx, !SportHubPrefs.hideResults) }
+            }
+            if (search.running && shown.isNotEmpty()) item(key = "busy") {
+                Row(verticalAlignment = Alignment.CenterVertically) { LoadingCircle(14.dp); Text("Suche im Archiv …", color = Tok.TextLow, fontSize = 12.sp, modifier = Modifier.padding(start = 6.dp)) }
+            }
+        }
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 4.dp)) {
+            fun state(key: String, content: @Composable () -> Unit) = item(key = key) { Box(pad) { content() } }
+            when {
+                shown.isNotEmpty() -> hubCells(shown, per, { "a" + it.key }, pad) { g, mod ->
+                    val found = hits[g.key].orEmpty()
+                    HubGameCell(g, null, { hub.menu(g) }, mod, archive = found.firstOrNull()?.channel?.title) { hub.playArchive(found) }
+                }
+                !search.running && !search.channels -> state("nochannel") {
+                    HubEmpty(AIcon.Catchup, "Kein Sender mit Archiv", "Beendete Spiele erscheinen hier, wenn ihre Sendung im TV-Programm eines Senders mit Archiv steht. Ob es ein Archiv gibt und wie weit es zurückreicht, bestimmt dein Anbieter.")
+                }
+                service == SportStateLogic.Feed.FAILED -> state("err") {
+                    HubEmpty(AIcon.Warning, "Der Ergebnisdienst antwortet gerade nicht.", "Prüfe die Internetverbindung oder versuche es später noch einmal.", "Erneut versuchen", code = SportData.lastError) { retry++; hub.stay(SportHubLogic.Tab.ARCHIVE) }
+                }
+                !data.done || search.running -> state("search") { HubLoading("Suche im Archiv …") }
+                filter.active && rows.isNotEmpty() -> state("filtered") { HubEmpty(AIcon.Info, "Keine Spiele für diese Auswahl.", "Ändere die Filter oder schau in den Spielplan.", "Filter zurücksetzen") { filter.reset(); hub.stay(SportHubLogic.Tab.ARCHIVE) } }
+                else -> state("empty") {
+                    HubEmpty(AIcon.History, "Keine Spiele im Archiv", "Beendete Spiele erscheinen hier, wenn ihre Sendung im TV-Programm eines Senders mit Archiv steht. Ob es ein Archiv gibt und wie weit es zurückreicht, bestimmt dein Anbieter.")
+                }
+            }
+        }
+        if (shown.isNotEmpty()) HubHint(listOf("OK: von Anfang abspielen", "Nur Spiele auf Sendern mit Archiv"))
     }
 }

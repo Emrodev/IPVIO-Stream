@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -85,8 +86,8 @@ object SportFeed {
 /** T-337: the channel match of the hub is still running (see [SportWatch.matchPending]); read by the channel lines. */
 internal val LocalMatchPending = compositionLocalOf { false }
 
-/** What the areas and pages of the hub need: page stack, channels, play, the menu of a game, change of the area. */
-class HubCtx(val nav: HubNav, val live: List<Item>, private val onPlay: (Item, List<Item>) -> Unit, private val goArea: (SportHubLogic.Area, SportHubLogic.Sub?) -> Unit) {
+/** What the tabs and pages of the hub need: page stack, channels, play, the menu of a game, change of the tab. */
+class HubCtx(val nav: HubNav, val live: List<Item>, private val onPlay: (Item, List<Item>) -> Unit, private val goTab: (SportHubLogic.Tab) -> Unit) {
     /** Game whose menu is open (Menu key or long OK on a game). */
     internal var menuFor by mutableStateOf<SportData.Game?>(null)
         private set
@@ -119,50 +120,50 @@ class HubCtx(val nav: HubNav, val live: List<Item>, private val onPlay: (Item, L
     internal var pane by mutableStateOf(HubMemory.pane)
         private set
     internal fun showPane(g: SportData.Game?) { pane = g; HubMemory.pane = g }
-    /** After an action that removes the pressed button (retry, reset the filter): the area stays, the cursor goes to its head. */
-    fun stay(area: SportHubLogic.Area, sub: SportHubLogic.Sub? = null) = goArea(area, sub)
+    /** After an action that removes the pressed button (retry, reset the filter): the tab stays, the cursor goes to it. */
+    fun stay(tab: SportHubLogic.Tab) = goTab(tab)
     fun menu(g: SportData.Game?) { menuFor = g }
-    fun go(area: SportHubLogic.Area, sub: SportHubLogic.Sub? = null) = goArea(area, sub)
-    /** Opens the schedule of today. T-395: the archive filter of an earlier link never stays on, it would hide every coming game. */
-    fun schedule(archive: Boolean = false) { HubMemory.day = 0; HubMemory.onlyArchive = archive; go(SportHubLogic.Area.SCHEDULE) }
+    fun go(tab: SportHubLogic.Tab) = goTab(tab)
+    /** Opens the schedule of today, or with [archive] the archive of today. */
+    fun schedule(archive: Boolean = false) {
+        HubMemory.day = 0; HubMemory.archiveDay = 0
+        go(if (archive) SportHubLogic.Tab.ARCHIVE else SportHubLogic.Tab.SCHEDULE)
+    }
 }
 
 /** The channel line of [g]; empty results stay "searching" while the channel match of the whole list still runs. */
 @Composable
 internal fun HubCtx.lineOf(g: SportData.Game): ChanLine = line(g, LocalMatchPending.current)
 
-/** Area and filter survive leaving the hub (e.g. after watching and back from the player). */
+/** Tab and "Favorites only" survive leaving the hub (e.g. after watching and back from the player); the chosen sports are stored. */
 internal object HubMemory {
     /** Pages that were open when a live stream started (restored when the hub comes back). */
     var keep: List<HubPage> = emptyList()
     /** T-394: the game shown next to the list (tablet). */
     var pane: SportData.Game? = null
-    var area: SportHubLogic.Area? = null   // null = not opened yet in this session: the start area of the settings applies
-    var sub: SportHubLogic.Sub? = null
-    var sport: String? = null
+    var tab: SportHubLogic.Tab? = null   // null = not opened yet in this session: the start tab of the settings applies
     var favOnly = false
     var day = 0
-    var onlyArchive = false
+    var archiveDay = 0
+    /** T-403: entry of the left column of "All sports channels". */
+    var channelGroup = ""
 }
 
-/** Name of an area (German key); also used by the settings page and the quick settings. */
-internal fun areaName(a: SportHubLogic.Area): String = when (a) {
-    SportHubLogic.Area.TODAY -> "Heute"
-    SportHubLogic.Area.SCHEDULE -> "Spielplan"
-    SportHubLogic.Area.MINE -> "Meine Teams & Ligen"
-    SportHubLogic.Area.CHANNELS -> "Sender"
-}
-
-private fun areaIcon(a: SportHubLogic.Area): AIcon = when (a) {
-    SportHubLogic.Area.TODAY -> AIcon.Live
-    SportHubLogic.Area.SCHEDULE -> AIcon.Catchup
-    SportHubLogic.Area.MINE -> AIcon.Star
-    SportHubLogic.Area.CHANNELS -> AIcon.Play
+/** Name of a tab (German key); also used by the settings page and the quick settings. */
+internal fun tabName(t: SportHubLogic.Tab): String = when (t) {
+    SportHubLogic.Tab.OVERVIEW -> "Übersicht"
+    SportHubLogic.Tab.LIVE -> "Live"
+    SportHubLogic.Tab.SCHEDULE -> "Spielplan"
+    SportHubLogic.Tab.LEAGUES -> "Ligen"
+    SportHubLogic.Tab.TEAMS -> "Teams"
+    SportHubLogic.Tab.FAVORITES -> "Favoriten"
+    SportHubLogic.Tab.CHANNELS -> "Sender"
+    SportHubLogic.Tab.ARCHIVE -> "Archiv"
 }
 
 /**
- * Sports Hub, T-390: four areas (Today, Schedule, My teams & leagues, Channels) and one filter in the tab row. Game, league, team, player
- * and channel choice open as pages above them; Back closes them. Before: eight tabs, a sport bar and a second channel page.
+ * Sports Hub, T-403: eight tabs (Overview, Live, Schedule, Leagues, Teams, Favorites, Channels, Archive) and one sport filter for all of
+ * them. Game, league, team, player, channel choice and "All sports channels" open as pages above the tabs; Back closes them.
  */
 @Composable
 fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>) -> Unit) {
@@ -174,21 +175,25 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
     SportFix.init(ctx)
     SportHubPrefs.init(ctx)
     SportAlerts.init(ctx)
-    var area by remember { mutableStateOf(HubMemory.area ?: SportHubPrefs.startArea()) }
-    var sub by remember { mutableStateOf(HubMemory.sub) }
-    val filter = remember { HubFilter(HubMemory.sport, HubMemory.favOnly) { s, f -> HubMemory.sport = s; HubMemory.favOnly = f } }
+    var tab by remember { mutableStateOf(HubMemory.tab ?: SportHubPrefs.startingTab()) }
+    val filter = remember { HubFilter(SportHubPrefs.sports, HubMemory.favOnly) { s, f -> SportHubPrefs.pickSports(ctx, s); HubMemory.favOnly = f } }
     var quickOpen by remember { mutableStateOf(false) }   // T-262h: quick settings panel
     var retry by remember { mutableIntStateOf(0) }
     val nav = remember { HubNav().also { n -> HubMemory.keep.forEach { n.open(it) }; HubMemory.keep = emptyList() } }
-    // Focus after a jump inside the hub: on the head of a list below an area, else on the chosen tab. The element that was pressed is gone then
-    val subReq = remember { FocusRequester() }
+    // Focus after a jump inside the hub goes to the chosen tab: the element that was pressed is gone then
     var jump by remember { mutableIntStateOf(0) }
     val touch = isTouch()
+    val tabList = rememberLazyListState()
+    // The chosen tab must be in the row (it holds the focus target); a tab far to the right is scrolled into view
+    LaunchedEffect(tab) {
+        val i = SportHubLogic.tabRow(SportHubPrefs.hidden(), tab).indexOf(tab)
+        if (i >= 0 && tabList.layoutInfo.visibleItemsInfo.none { it.index == i }) tabList.scrollToItem(i)
+    }
     LaunchedEffect(jump) {
-        if (jump > 0 && !touch) focusSoon(600) { runCatching { (if (sub != null) subReq else ContentFocus.req).requestFocus() }.getOrDefault(false) }
+        if (jump > 0 && !touch) focusSoon(600) { runCatching { ContentFocus.req.requestFocus() }.getOrDefault(false) }
     }
     val hub = remember(live, nav) {
-        HubCtx(nav, live, onPlay) { a, s -> area = a; sub = s; HubMemory.area = a; HubMemory.sub = s; jump++ }
+        HubCtx(nav, live, onPlay) { t -> tab = t; HubMemory.tab = t; jump++ }
     }
 
     // Today's games of all active leagues, each league with its own refresh interval
@@ -238,14 +243,10 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
     val tabChoice = remember { FocusChoice() }
     tabChoice.target = ContentFocus.req
     // T-323: Back in the content goes to the chosen tab first, only from there into the sidebar (Home's handler), like Movies and Series.
-    // In a list below an area Back first returns to the area.
     var hubFocused by remember { mutableStateOf(false) }
     var inTabRow by remember { mutableStateOf(false) }
-    val backStep = SportHubLogic.back(hubFocused || (touch && sub != null), inTabRow, nav.stack.isNotEmpty(), quickOpen, sub != null)
-    BackHandler(enabled = backStep != SportHubLogic.Back.PASS) {
-        if (backStep == SportHubLogic.Back.CLOSE_SUB) { sub = null; HubMemory.sub = null }
-        jump++
-    }
+    val backStep = SportHubLogic.back(hubFocused, inTabRow, nav.stack.isNotEmpty(), quickOpen)
+    BackHandler(enabled = backStep != SportHubLogic.Back.PASS) { jump++ }
     // T-337: true while the channel match runs; the rows then say "searching", never "no channel" (not indented on purpose)
     CompositionLocalProvider(LocalMatchPending provides SportWatch.matchPending(live)) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -260,36 +261,37 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
     Column(Modifier.weight(1f).fillMaxHeight().onFocusChanged { hubFocused = it.hasFocus }) {
         // zIndex: the name below the focused quick settings button lies over the page
         val tabs: @Composable (Modifier) -> Unit = { m ->
-            LazyRow(m, contentPadding = PaddingValues(start = DS.PageX - 13.dp, end = 6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                items(SportHubLogic.tabRow(SportHubPrefs.hidden(), area), key = { it.name }) { a ->
+            LazyRow(m, state = tabList, contentPadding = PaddingValues(start = DS.PageX - 9.dp, end = 6.dp)) {
+                items(SportHubLogic.tabRow(SportHubPrefs.hidden(), tab), key = { it.name }) { t ->
                     // The chosen tab is where the focus lands when coming from the sidebar
-                    HubTab(areaName(a), a == area, if (a == area) ContentFocus.req else null, if (touch) null else areaIcon(a)) {
-                        area = a; sub = null; HubMemory.area = a; HubMemory.sub = null
-                    }
+                    HubTab(Lang.tr(tabName(t)), t == tab, if (t == tab) ContentFocus.req else null) { tab = t; HubMemory.tab = t }
                 }
             }
         }
-        if (Design.narrow) tabs(Modifier.fillMaxWidth().padding(top = 6.dp))   // T-394: held upright the areas have a line of their own
+        if (Design.narrow) tabs(Modifier.fillMaxWidth().padding(top = 4.dp))   // T-394: held upright the tabs have a line of their own
         Row(
-            Modifier.fillMaxWidth().zIndex(1f).enterRemembered(tabChoice).padding(top = if (touch) 6.dp else 12.dp, bottom = 6.dp, end = DS.PageX).onFocusChanged { inTabRow = it.hasFocus },
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)
+            Modifier.fillMaxWidth().zIndex(1f).enterRemembered(tabChoice).padding(top = if (touch) 4.dp else 8.dp, bottom = 2.dp, end = DS.PageX).onFocusChanged { inTabRow = it.hasFocus },
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             if (Design.narrow) Spacer(Modifier.weight(1f)) else tabs(Modifier.weight(1f))
-            HubFilterButton(filter)
+            // Channels and Archive show the sports as keys of their own
+            if (tab != SportHubLogic.Tab.CHANNELS && tab != SportHubLogic.Tab.ARCHIVE) HubFilterButton(filter)
             QuickSettings(text = false, onOpen = { quickOpen = it }) { close, leave ->
                 SportQuickSettings(onClose = close, onAll = { leave(); onSettings() })
             }
         }
+        val resultsOff: @Composable () -> Unit = { Column(Modifier.fillMaxSize().padding(horizontal = DS.PageX, vertical = 4.dp)) { HubResultsOff(ctx) } }
         when {
-            // The channels and the TV guide need no results service; every other area says that the results are off
-            area == SportHubLogic.Area.CHANNELS -> HubChannels(hub, filter)
-            area == SportHubLogic.Area.TODAY && sub == SportHubLogic.Sub.LIVE && General.sportLive -> HubLive(feed, hub, filter, subReq) { hub.go(SportHubLogic.Area.TODAY) }
-            area == SportHubLogic.Area.TODAY -> HubToday(feed, hub, filter, onSettings) { retry++ }
-            !General.sportLive -> Column(Modifier.fillMaxSize().padding(horizontal = DS.PageX, vertical = 8.dp)) { HubResultsOff(ctx) }
-            area == SportHubLogic.Area.SCHEDULE -> HubSchedule(hub, filter)
-            sub == SportHubLogic.Sub.LEAGUES -> HubLeagues(hub, filter, subReq) { hub.go(SportHubLogic.Area.MINE) }
-            sub == SportHubLogic.Sub.TEAMS -> HubTeams(hub, filter, subReq, onSettings) { hub.go(SportHubLogic.Area.MINE) }
-            else -> HubMine(feed, hub, filter)
+            // The channels and the TV guide need no results service; every other tab says that the results are off
+            tab == SportHubLogic.Tab.CHANNELS -> HubChannels(hub, filter)
+            tab == SportHubLogic.Tab.OVERVIEW -> HubToday(feed, hub, filter, onSettings) { retry++ }
+            !General.sportLive -> resultsOff()
+            tab == SportHubLogic.Tab.LIVE -> HubLive(feed, hub, filter)
+            tab == SportHubLogic.Tab.SCHEDULE -> HubSchedule(hub, filter)
+            tab == SportHubLogic.Tab.LEAGUES -> HubLeagues(hub, filter)
+            tab == SportHubLogic.Tab.TEAMS -> HubTeams(hub, filter, onSettings)
+            tab == SportHubLogic.Tab.FAVORITES -> HubMine(feed, hub, filter)
+            else -> HubArchive(hub, filter)
         }
     }
     if (side != null) Box(Modifier.weight(1f).fillMaxHeight()) { key(side.key) { MatchCenterPage(side, hub) } }
@@ -305,6 +307,7 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
                 is HubPage.Team -> TeamCenterPage(p.l, p.t, hub)
                 is HubPage.Player -> SportPlayerPage(p.l, p.id, p.name, hub)
                 is HubPage.Watch -> WatchPage(p.g, hub)
+                is HubPage.AllChannels -> AllChannelsPage(hub)
             }
         }
     }
@@ -325,7 +328,7 @@ internal fun popularity(g: SportData.Game): Int = SportData.POPULAR.indexOf(g.le
 
 /** Games of [list] under the filter of the hub. */
 internal fun HubFilter.of(list: List<SportData.Game>): List<SportData.Game> =
-    SportFilterLogic.filter(list, sport, favOnly, { SportData.sportOf(it) }, { SportHubFavs.isFavGame(it) })
+    SportFilterLogic.filter(list, sports, favOnly, { SportData.sportOf(it) }, { SportHubFavs.isFavGame(it) })
 
 /** Can the user be reminded of [g]? Only of a game that has not started. */
 internal fun canRemind(g: SportData.Game): Boolean = g.state == 0 && statusKind(g) == 0
