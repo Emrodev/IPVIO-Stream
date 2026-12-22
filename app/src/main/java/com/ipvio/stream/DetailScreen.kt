@@ -6,9 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -16,6 +13,8 @@ import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.*
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.input.InputMode
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -609,6 +608,8 @@ private fun DetailScreenFull(
     val playBtns: @Composable () -> Unit = {
                                 val play = Modifier.focusRequester(playFocus).onFocusChanged { playFocused = it.isFocused }
                                 HeroButton(playLabel, if (resume == null && seenMovie) AIcon.Rewind else AIcon.Play, true, play, bh) { playMain() }
+    }
+    val fromStartBtn: @Composable () -> Unit = {
                                 if (resume != null) HeroButton("Von vorn", AIcon.Restart, false, Modifier, bh) { playFromStart() }
     }
     val listFavBtns: @Composable () -> Unit = {
@@ -687,9 +688,9 @@ private fun DetailScreenFull(
                                     }
                                 }
     }
-    val vodHistBtns: @Composable () -> Unit = {
-                                // T-052a: download of a movie file (step 1); polish P1 (film): with the watched buttons
-                                playUrl?.let { VodDownloadButton(item, it, bh) }
+    // T-052a: download of a movie file (step 1)
+    val vodDlBtn: @Composable () -> Unit = { playUrl?.let { VodDownloadButton(item, it, bh) } }
+    val historyBtn: @Composable () -> Unit = {
                                 if (item.id in History.ids) {
                                     // T-226 (audit A4): the button disappears with the click; move the cursor to its left neighbour (or
                                     // "Play") first, otherwise it fell into the sidebar
@@ -762,7 +763,14 @@ private fun DetailScreenFull(
                                 }
                             }
                         }
-                        LazyColumn(Modifier.fillMaxWidth().weight(1f), state = epListState, contentPadding = PaddingValues(bottom = dpx(40))) {
+                        // T-474: while Up or Down is held the rows stay small; they open again on release
+                        var held by remember { mutableStateOf(false) }
+                        // T-474: no animated scrolling in the list. Two columns: the list is placed by the focus itself (below)
+                        CompositionLocalProvider(LocalBringIntoViewSpec provides if (twoCol) StillSpec else if (touchDevice) LocalBringIntoViewSpec.current else InstantSpec) {
+                        LazyColumn(Modifier.fillMaxWidth().weight(1f).onFocusChanged { if (!it.hasFocus) held = false }.onPreviewKeyEvent { ev ->
+                            if (ev.key == Key.DirectionUp || ev.key == Key.DirectionDown) held = ev.type == KeyEventType.KeyDown && ev.nativeKeyEvent.repeatCount > 0
+                            false
+                        }, state = epListState, contentPadding = PaddingValues(bottom = dpx(40))) {
                             itemsIndexed(shown, key = { j0, ep -> "e${ep.season}_${ep.num}_$j0" }) { j, ep ->
                                 val i = (group?.from ?: 0) + j
                                 val em = metaOf(ep)
@@ -788,7 +796,23 @@ private fun DetailScreenFull(
                                                 else -> false
                                             }
                                         },
-                                    onFocus = { epFocusIdx[0] = i; focusedIdx = i },
+                                    onFocus = {
+                                        epFocusIdx[0] = i; focusedIdx = i
+                                        if (twoCol) {
+                                            // T-474: the cursor keeps its place (second row); applied in the same frame as the new row heights
+                                            epListState.requestScrollToItem(EpisodeNavLogic.topRow(j))
+                                            // A very low list (large display size): the big row must not be cut off at the bottom
+                                            scope.launch {
+                                                withFrameNanos { }; withFrameNanos { }
+                                                val info = epListState.layoutInfo
+                                                val me = info.visibleItemsInfo.firstOrNull { it.index == j }
+                                                // only judge a layout that already has the list in its new place
+                                                val placed = info.visibleItemsInfo.firstOrNull()?.index == EpisodeNavLogic.topRow(j)
+                                                if (focusedIdx == i && placed && me != null && me.offset + me.size > info.viewportEndOffset) epListState.requestScrollToItem(j)
+                                            }
+                                        }
+                                    },
+                                    held = held,
                                     onToggleSeen = {
                                         val k = ResumeLogic.key(ep.season, ep.num)
                                         val seen = progress[k]?.done == true
@@ -819,6 +843,7 @@ private fun DetailScreenFull(
                                     onPlay(local ?: v.url, item.title + " S" + ep.season + "E" + ep.num, 0L)
                                 }
                             }
+                        }
                         }
     }
     // Episodes area. Wide (twoCol): season chips in a row, the episodes in a panel below. Otherwise (round 16): seasons on the
@@ -1016,16 +1041,18 @@ private fun DetailScreenFull(
                         ) {
                             // T-402: a series has every button in one row that scrolls sideways when it does not fit; never a second row.
                             // The movie page wraps as before (TV: icons only; phone and tablet: with text).
+                            // T-474: the order is fixed in [DetailButtonLogic]: the black title buttons together, right after "Play"
                             val buttons: @Composable () -> Unit = {
-                                    playBtns()
-                                    if (trailerAsked && !trailerVisible) LoadingCircle(dpx(bh))
-                                    listFavBtns()
-                                    if (twoCol) watchedBtn()
-                                    trailerBtns()
-                                    externBtn()
-                                    pickDlBtns()
-                                    if (!twoCol) watchedBtn()
-                                    vodHistBtns()
+                                for (slot in DetailButtonLogic.ORDER) when (slot) {
+                                    DetailButtonLogic.Slot.PLAY -> { playBtns(); if (trailerAsked && !trailerVisible) LoadingCircle(dpx(bh)) }
+                                    DetailButtonLogic.Slot.LIST_FAVORITE -> listFavBtns()
+                                    DetailButtonLogic.Slot.WATCHED -> watchedBtn()
+                                    DetailButtonLogic.Slot.TRAILER -> trailerBtns()
+                                    DetailButtonLogic.Slot.FROM_START -> fromStartBtn()
+                                    DetailButtonLogic.Slot.EXTERN -> externBtn()
+                                    DetailButtonLogic.Slot.DOWNLOAD -> { pickDlBtns(); vodDlBtn() }
+                                    DetailButtonLogic.Slot.REMOVE_HISTORY -> historyBtn()
+                                }
                             }
                             val rowFocus = Modifier.onFocusChanged { topRowFocused = it.hasFocus }
                             if (item.kind == Kind.SERIES) KeyRow(rowFocus, dpx(if (twoCol) 8 else 12)) { buttons() }
@@ -1169,8 +1196,14 @@ private fun ActionRow(modifier: Modifier, gap: Dp, centered: Boolean = false, wr
     }
 }
 
+/** T-474: the scroll container never moves by itself for the focused element. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+private val StillSpec = object : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = 0f
+}
+
 @Composable
-private fun EpisodeRow(ep: Episode, em: EpMeta?, v: Variant, prog: ResumeLogic.EpPos?, modifier: Modifier, onFocus: () -> Unit, onToggleSeen: () -> Unit, dlState: Int? = null, onMenu: (() -> Unit)? = null, touchMenu: List<String>? = null, onTouchMenu: (Int) -> Unit = {}, touchHint: Boolean = false, compact: Boolean = false, onClick: () -> Unit) {
+private fun EpisodeRow(ep: Episode, em: EpMeta?, v: Variant, prog: ResumeLogic.EpPos?, modifier: Modifier, onFocus: () -> Unit, onToggleSeen: () -> Unit, dlState: Int? = null, onMenu: (() -> Unit)? = null, touchMenu: List<String>? = null, onTouchMenu: (Int) -> Unit = {}, touchHint: Boolean = false, compact: Boolean = false, held: Boolean = false, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     // T-224g (M11): on touch a long press opens the menu (watched, download) that long OK and the Menu key reach on TV
     var menuOpen by remember { mutableStateOf(false) }
@@ -1178,33 +1211,19 @@ private fun EpisodeRow(ep: Episode, em: EpMeta?, v: Variant, prog: ResumeLogic.E
     val quiet = if (f) Tok.TextHi else Muted
     val signal = if (f) Tok.TextHi else Accent2
     val shape = RoundedCornerShape(DS.RadiusKey)
-    // T-122 (DESIGN.md 3): the focused episode picture gets the white 4 dp frame; the row itself only a faint surface, no shadow
-    val sc by androidx.compose.animation.core.animateFloatAsState(if (f) focusScale(1.02f) else 1f, focusTween(), label = "ep")
     // T-380 (compact): small picture, title line, length line, chevron
-    // T-402 (compact): after a short rest the focused row grows and shows date, description and progress (EpisodeNavLogic)
-    var open by remember { mutableStateOf(false) }
-    val canOpen = compact && EpisodeNavLogic.canExpand(em?.overview)
-    val bring = remember { BringIntoViewRequester() }
-    LaunchedEffect(f, canOpen) {
-        if (!f || !canOpen) { open = false; return@LaunchedEffect }
-        delay(EpisodeNavLogic.EXPAND_DELAY_MS)
-        open = true
-        // the grown row must not run out of the list at the bottom
-        delay(200)
-        bring.bringIntoView()
-    }
+    // T-474 (compact): the focused row is big at once, with date, description and progress; no zoom, no animation (EpisodeNavLogic)
+    val open = EpisodeNavLogic.opens(f, compact, em?.overview, held)
     val hint = if (prog?.done == true) "OK lange drücken = als ungesehen markieren" else "OK lange drücken = als gesehen markieren"
     FocusInkScope(f) {
         Row(
-            modifier.zIndex(if (f) 1f else 0f).fillMaxWidth().bringIntoViewRequester(bring).padding(vertical = dpx(if (compact) 4 else 6))
-                .focusZoom(pivotX = 0f) { sc }
+            modifier.fillMaxWidth().padding(vertical = dpx(if (compact) 4 else 6))
                 .keyClip(shape) { f }.background(focusFill(f, Tok.Card)).focusOutline(f, shape)
                 .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
                 .favKeys(onToggleSeen)
                 // T-052a: menu key starts the download of this episode
                 .then(if (onMenu != null) Modifier.onPreviewKeyEvent { ev -> if (ev.type == KeyEventType.KeyDown && ev.key == Key.Menu) { onMenu(); true } else false } else Modifier)
                 .tapOrHold(if (touchMenu != null) ({ menuOpen = true }) else null, onClick)
-                .then(if (compact && !DevicePerf.reduceVisuals) Modifier.animateContentSize(focusTween()) else Modifier)
                 .padding(horizontal = dpx(if (compact) 9 else 14), vertical = dpx(if (compact) 8 else 14)),
             horizontalArrangement = Arrangement.spacedBy(dpx(if (compact) 14 else 22)), verticalAlignment = if (open) Alignment.Top else Alignment.CenterVertically
         ) {
