@@ -287,8 +287,8 @@ fun CategoriesScreen(
                 Row(Modifier.then(if (isTouch()) Modifier.horizontalScroll(rememberScrollState()) else Modifier), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     // Search (#225, T-336): the first pill is wide and reads "Categories" (translated); OK turns it into the input field in place
                     if (searching) {
-                        Field(query, { query = it.take(60) }, "Kategorien", Modifier.width(dpx(300)), autoOpen = true, height = dpx(50),
-                            leading = { MenuIcon(MenuLogic.SEARCH, Tok.TextMid, Modifier.size(18.dp)) })
+                        Field(query, { query = it.take(60) }, "Kategorien", Modifier.width(catSearchWidth()), autoOpen = true, height = catSearchHeight(),
+                            leading = { MenuIcon(MenuLogic.SEARCH, Tok.TextMid, Modifier.size(18.dp)) }, textSize = spx(16), padStart = CAT_SEARCH_PAD)
                     } else {
                         SearchIconPill { searching = true }
                     }
@@ -722,6 +722,18 @@ private fun CatTile(name: String, items: List<Item>, modifier: Modifier, count: 
 }
 
 /** Explains why the automatic genres are empty (library too large) and what you can do. */
+/**
+ * T-400: the search button of the category page and the field it turns into share one size, so nothing moves when the search
+ * opens. Icon and text also stay where they are ([CAT_SEARCH_PAD], 18 dp icon, 12 dp gap, as in [Field]).
+ */
+@Composable
+private fun catSearchHeight() = if (isTouch()) touchMin() else dpx(42)
+
+@Composable
+private fun catSearchWidth() = maxOf(dpx(300), if (isTouch()) touchDp(190) else 190.dp)
+
+private val CAT_SEARCH_PAD = 12.dp
+
 /** Search button of the Categories pill row (#225): a wide pill with the search icon and the text "Categories", same focus colours as the header search. */
 @Composable
 private fun SearchIconPill(onClick: () -> Unit) {
@@ -730,17 +742,17 @@ private fun SearchIconPill(onClick: () -> Unit) {
     val shape = RoundedCornerShape(DS.RadiusKey)
     FocusInkScope(f) {
         Box(
-            (if (isTouch()) Modifier.height(touchMin()).widthIn(min = dpx(190)) else Modifier.height(dpx(42)).width(dpx(190))).clip(shape)
+            Modifier.height(catSearchHeight()).width(catSearchWidth()).clip(shape)
                 .background(focusFill(f, KeyWell)).focusOutline(f, shape)
                 .border(1.dp, if (f) focus.line else DS.Hairline, shape)
                 .onFocusChanged { f = it.isFocused }
                 .trackFocus()
                 .clickable(onClick = onClick)
-                .padding(horizontal = touchDp(12)),
-            contentAlignment = Alignment.Center
+                .padding(horizontal = CAT_SEARCH_PAD),
+            contentAlignment = Alignment.CenterStart
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MenuIcon(MenuLogic.SEARCH, if (f) focus.text else Tok.TextMid, Modifier.size(dpx(22)))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                MenuIcon(MenuLogic.SEARCH, if (f) focus.text else Tok.TextMid, Modifier.size(18.dp))
                 Text("Kategorien", color = if (f) focus.text else Tok.TextMid, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         }
