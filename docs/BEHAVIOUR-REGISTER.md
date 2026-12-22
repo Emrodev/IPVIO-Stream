@@ -4696,3 +4696,39 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `loadT477Texts()` in `app/src/main/java/com/ipvio/stream/Lang.kt`
 - Test steps (**not device tested**): App in English: "dark" finds "Color theme", "child lock" finds "PIN".
 - Status: JVM `SettingsSearchIndexTest`; not device tested. Translations not checked by native speakers.
+
+### B-610 Automatic deletion removes finished downloads (T-478)
+
+- Expected: with "Delete automatically" at 14, 30 or 90 days, a finished download not used for more than that time is removed after the app starts or after the choice (not while browsing the choices): file, entry and storage total together, and the open page updates. "Used" is the last play; never played counts from the first check; nothing counts from before the download finished. Diagnostics says how many were removed, without titles or addresses.
+- Marker: `val index = readIndex(m)` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
+- Marker: `bg.launch { cleanup(c) }` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
+- Test steps (**not device tested**): 1. Download two movies and let them finish. 2. Settings > Storage, "Delete automatically": 14 days. Both stay. 3. Set the date of the device 20 days ahead, play one, restart the app: the other one is gone, the played one stays, the total is smaller. 4. Set the date back.
+- Status: JVM `DownloadAutoDeleteLogicTest`; real engine `docs/redesign/tools/DownloadCleanupTest.kt.txt` on the build machine.
+
+### B-611 Automatic deletion never removes anything else (T-478)
+
+- Expected: "Off", or a stored value the page does not offer, removes nothing. Running, waiting, paused and failed downloads and recordings are never removed. A download without files in the folder of the active profile stays.
+- Marker: `if (days !in CHOICES || nowMs < EARLIEST_MS)` in `app/src/main/java/com/ipvio/stream/DownloadAutoDeleteLogic.kt`
+- Test steps (**not device tested**): with "Delete automatically" set, pause one download, restart the app: it is still there. Set "Off" with old downloads: all stay.
+- Status: JVM `DownloadAutoDeleteLogicTest`; not device tested.
+
+### B-612 Automatic deletion waits while something plays (T-478)
+
+- Expected: nothing is removed while the player is open; the check follows afterwards.
+- Marker: `while (AppNav.playing) delay(PLAYING_POLL_MS)` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
+- Test steps (**not device tested**): start a film right after the app start while a download is due: it plays to the end; leave the player and wait some seconds.
+- Status: real engine test on the build machine; not device tested.
+
+### B-613 Automatic deletion does not trust a wrong clock (T-478)
+
+- Expected: with a clock before 2025 nothing is removed. A time of use or of completion in the future keeps the download; a missing or unreadable time of use starts counting at the check.
+- Marker: `private fun trusted(ms: Long, nowMs: Long) = ms in EARLIEST_MS..nowMs` in `app/src/main/java/com/ipvio/stream/DownloadAutoDeleteLogic.kt`
+- Test steps (**not device tested**): set the date of the device to 2020, restart the app: all downloads stay.
+- Status: JVM `DownloadAutoDeleteLogicTest`; not device tested.
+
+### B-614 Deleting a finished HLS download leaves no parts behind (T-478)
+
+- Expected: the engine removes a download it knows; the app only clears the storage itself for a download the engine does not know.
+- Marker: `if (runCatching { manager(c0).downloadIndex.getDownload(id) == null }.getOrDefault(false))` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
+- Test steps (**not device tested**): note the free storage, download an HLS title, delete it on the Downloads page: the free storage is back.
+- Status: real engine test on the build machine; not device tested.

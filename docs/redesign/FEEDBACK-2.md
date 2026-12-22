@@ -73,7 +73,7 @@ Es gelten die Grundregeln und der „Ablauf je Aufgabe" aus `FEEDBACK-1.md`. Wo 
 (G8: gebaut, als JVM-Test über alle 16 Sprachen und im Bild geprüft, nicht am Gerät. T-477.)
 
 ## G9 Downloads automatisch löschen
-- [ ] „Automatisch löschen" löscht vermutlich nie etwas, weil fertige Downloads in der geprüften Liste fehlen (auch in `dev`). Reparieren, sodass fertige Downloads nach der eingestellten Regel gelöscht werden. Vom Nutzer freigegeben („Automatisch löschen Downloads reparieren pls").
+- [x] „Automatisch löschen" löscht vermutlich nie etwas, weil fertige Downloads in der geprüften Liste fehlen (auch in `dev`). Reparieren, sodass fertige Downloads nach der eingestellten Regel gelöscht werden. Vom Nutzer freigegeben („Automatisch löschen Downloads reparieren pls"). (T-478: repariert, mit der echten Engine auf dem Baurechner geprüft, nicht am Gerät. Eine früher gesetzte Einstellung löscht nach dem Update wirklich.)
 
 ## Kein Fehler der App
 - Google Drive fehlt in der Sicherung nur in der Testversion der Cloud: Dort gibt es keine Google-Zugangsdaten (`secrets.properties`). Im Bau des Nutzers ist der Reiter da.

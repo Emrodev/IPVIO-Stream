@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Automatic deletion of downloads (T-478)
+
+- **"Delete automatically" now really deletes** (B-610 to B-613): it never removed anything, because it looked for finished downloads where the download engine lists only unfinished ones. **If you set it to 14, 30 or 90 days earlier, it takes effect with this update:** finished downloads that were last played longer ago than that are deleted, files included, shortly after the app starts. Downloads never played start counting with the first start after the update. "Off" (the default) deletes nothing.
+- Only finished downloads are removed, never running, waiting, paused or failed ones and never recordings; nothing is removed while something plays, or while the clock of the device is obviously wrong.
+- **Deleting a finished HLS download by hand frees all its space** (B-614): parts of it could stay on the storage without being listed.
+- A finished download that had dropped out of the Downloads page is shown again if its files are still there. Checked with the real download engine on the build machine, not tested on a device.
+
 ### Live TV after the second device test
 
 - **More coming shows** (T-472, B-580): on Live TV the shows after the running one stand one below the other beside the channel list, with the start time and the first one marked "Next". As many as fit completely are shown. Not tested on a device.
