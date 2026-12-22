@@ -263,3 +263,10 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 - Ohne Rückfrage entschieden: Hauptknopf im Fokus bei Weiß auch weiß (wie DEV); „Kategorien werden gelesen" gehört zum Hinzufügen und behält die Vierecke; Neuladen in den Einstellungen zeigt den Kreis.
 - Impeccable: `audit` der geänderten Teile ohne offenen Befund.
 - Bildwerkzeug: Maven-Drosselung: in `~/.gradle/init.d/mirror.gradle.kts` die URL der Central-Repositories ersetzen (`withType(MavenArtifactRepository)`), nur Zusatz-Repositories anhängen reicht nicht.
+
+## F2 Glas, Kopfzeile, Seitenleiste (T-398, 22.12.2026)
+
+- Erledigt und geprüft (nicht am Gerät). Details: `docs/tasks/T-398-glass-header-sidebar.md`, Register B-398 und B-466.
+- Für die nächsten Aufgaben: `keyGlass` und `Tok.Glass` gibt es nicht mehr; kleine Tasten mit eigener Fläche nehmen `Modifier.solidKey`. Die Seitenleiste ist am TV 68 Designpixel breit (vorher 92), Seiten rechnen über `DS.SidebarW`. Der Knopf der Schnelleinstellungen sitzt in der Kopfzeile im Behälter (`grouped = true`), auf den anderen Seiten hat er weiter seine eigene Fläche.
+- Ohne Rückfrage entschieden: Reiter sind einzelne Tasten statt einer gemeinsamen Leiste; „Alle anzeigen" ist eine kleine deckende Taste; der Ladebalken liegt über allen Seiten (nicht im Player und nicht im Einfachen Modus) und wandert, wenn die Größe unbekannt ist; am Handy dürfen Namen in der Leiste zweizeilig sein.
+- Offen: Warum der Balken am Gerät nicht zu sehen war, ist unbestätigt (Code wie im DEV-Stand war vorhanden).

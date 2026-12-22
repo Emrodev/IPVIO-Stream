@@ -58,12 +58,13 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Test steps (**not device tested**, Fire TV, tablet, phone): 1. Play a title in language A, switch to language B in the player. 2. Leave, open the title, set "Sprache" to A, press "Fortsetzen": playback is in A. 3. Set "Sprache" to B and resume: B. 4. Subtitles chosen earlier for the title are still on or off as before.
 - Status: not device tested. JVM test `PlaybackLogicTest` (3 new asserts) written, not run here.
 
-### B-398 Home: a thin progress line while a playlist reloads (T-347, issue #387)
+### B-398 A thin progress line while a playlist reloads (T-347, T-398, issue #387)
 
-- Expected: while a playlist reload runs and the list stays on Home, a thin line (3 dp) at the top shows the progress: the share of the bytes read against the size the server reports; without a size a short part is filled. It disappears when the load ends. With no list on screen the full loading screen is shown as before.
-- Marker: `if (all.isNotEmpty()) HomeReloadBar(Modifier.align(Alignment.TopCenter))` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
-- Marker: `fun HomeReloadBar(modifier: Modifier = Modifier) {` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
-- Test steps (**not device tested**, Fire TV, phone): 1. With a list on Home, Settings > Playlists > "Reload": the thin line at the top appears and grows; it disappears at the end. 2. The Home rows do not move and the focus stays. 3. Without a list (first load) the loading screen appears as before.
+- Expected: while a playlist is downloaded or read and a list stays on screen, a thin line (3 dp) at the top of every page shows the progress: the share of the bytes read against the size the server reports. Without a size a short piece moves through (with "Motion: off" and on a weak device it stands in the middle); it never claims a share it does not know. The line is not drawn in the player, in Boomer Mode, on the add screen or during the quiet wait before the refresh at the start. It takes no focus. With no list on screen the full loading screen is shown as before.
+- Marker: `if (p == null && !adding && !discoverSetup && !simple) ReloadLine(Modifier.align(Alignment.TopCenter))` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `fun ReloadLine(modifier: Modifier = Modifier) {` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
+- Marker: `fun showLine(loading: Boolean, heavy: Boolean, hasList: Boolean): Boolean` in `app/src/main/java/com/ipvio/stream/ReloadStatusLogic.kt`
+- Test steps (**not device tested**, Fire TV, phone): 1. With a list on Home press the reload icon at the top: the line appears and grows or moves; it disappears at the end. 2. Change to Live TV or Sports while it loads: the line stays. 3. The rows do not move and the focus stays. 4. Without a list (first load) the loading screen appears as before.
 - Status: not device tested. The fraction logic is the existing `ReloadStatusLogic` (JVM tested before).
 
 ### B-399 Bell: new episodes of favorite series are found also for series never opened (T-348, issue #333)
@@ -996,7 +997,7 @@ _Look superseded by B-450 to B-453 (T-391: key look); what happens on a key pres
 ### B-109 Bell and profile share one glass group in the header (UI loop, queue A6)
 
 - Expected: the bell and the profile circle in the top-right header sit in one glass capsule (`DS.Overlay1`, hairline `DS.GlassLine`). Each icon keeps its own white focus circle; the focus order and the profile focus request are unchanged. The View button, the playlist button and the clock stay outside the group.
-- Marker: `// A6: bell and profile share one glass group` in `app/src/main/java/com/ipvio/stream/Header.kt`
+- Marker: `// A6: reload, bell, profile and (T-387, always last) quick settings share one solid container` in `app/src/main/java/com/ipvio/stream/Header.kt`
 - Test steps (**not device tested**, Fire TV, tablet, phone): 1. Home screen: the bell and profile look like one capsule at rest. 2. Move focus with the remote: bell, then profile; each shows the white circle, and the capsule does not move. 3. Open the bell list and the profile: both still open. 4. With several playlists and the clock on: the header row still fits on one line.
 - Status: not device tested. Code only; no build here.
 
@@ -1065,7 +1066,7 @@ _Look superseded by B-450 to B-453 (T-391: key look); what happens on a key pres
 ### B-119 Settings overview: neutral tiles instead of a coloured gradient per area (UI loop, queue C28)
 
 - Expected: the nine tiles of the Settings overview are neutral dark glass with a hairline border and a 6 dp radius. The icon is in the accent colour on a soft circle. The title, the description and the arrow are white. On focus the tile turns white with dark text and a white frame, as the other tiles do. The per-area colour gradients are gone. Each tile still opens its own page.
-- Marker: `Settings tile: neutral dark glass with a hairline` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `Settings tile: neutral dark surface with a hairline` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps (**not device tested**, Fire TV, tablet, phone): 1. Settings overview: all tiles look the same (neutral), no colour gradients. 2. Move focus across the tiles: the focused tile turns white with dark text. 3. Each tile opens its page; the page numbers are unchanged. 4. The Back button works as before.
 - Status: not device tested. Visual change; the per-area colour gradients were removed in the same change (`catColors`).
 
@@ -2271,7 +2272,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `Row(Modifier.fillMaxWidth().enterRemembered(tabChoice), horizontalArrangement = Arrangement.spacedBy(8.dp)) {` in `app/src/main/java/com/ipvio/stream/CastUi.kt`
 - Marker: `tabChoice.target = ContentFocus.req` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
 - Marker: `Modifier.offset(x = (-14).dp).enterRemembered(pillChoice)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
-- Marker: `Modifier.enterRemembered(tabChoice).keyGlass(` in `app/src/main/java/com/ipvio/stream/Header.kt`
+- Marker: `Modifier.enterRemembered(tabChoice),` in `app/src/main/java/com/ipvio/stream/Header.kt`
 - Test steps (**not device tested**, Fire TV): cases 1 to 5 above; in each row also press Left / Right at both ends (the sidebar and the neighbouring elements are reached as before) and come from the sidebar with Right (the sidebar's own target, unchanged).
 - Status: not device tested. JVM test `FocusSwapLogicTest` run with kotlinc 2.0.21. `focus-check.py` 0 findings.
 
@@ -4175,3 +4176,13 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `LoadingCircle(48.dp, modifier, LoadingWaitLogic.PLAYER_SHOW_AFTER_MS)` in `app/src/main/java/com/ipvio/stream/PlayerOverlays.kt`
 - Test steps (**not device tested**): 1. Add a playlist: the keys. 2. Start a channel and a movie, jump in a movie: a circle only when it takes longer, no flashing plate. 3. Open a series that loads its episodes, search, open the Sports Hub: circle, never the keys. 4. Weak device: the circle stands still and costs nothing.
 - Status: not device tested. JVM `LoadingSignSourceTest`.
+
+### B-466 Header and sidebar without glass and without the logo (T-398)
+
+- Expected: the header icons (reload, notifications, profile and, last, quick settings) lie in one solid container with 9 dp corners; the quick settings button shows its name below while it has the focus and gets the focus back when the panel closes. Time and date are plain text with a shade. The tabs of Movies and Series and "Show all" are solid keys. The menu has no logo, on the left, the right and at the top. On TV the closed bar holds only the icons; on touch each name stands below its icon, a long name takes a second line.
+- Marker: `if (quick != null) QuickSettings(text = quickText, grouped = true, panel = quick)` in `app/src/main/java/com/ipvio/stream/Header.kt`
+- Marker: `fun Modifier.solidKey(shape: Shape, focused: Boolean): Modifier` in `app/src/main/java/com/ipvio/stream/KeyLook.kt`
+- Marker: `const val RAIL_TV = 68f` in `app/src/main/java/com/ipvio/stream/TouchLayoutLogic.kt`
+- Marker: `.padding(top = dpx(SidebarFitLogic.HEADER))` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
+- Test steps (**not device tested**, Fire TV, phone): 1. Home: Up to the header, Right to the last icon: "Quick settings" appears below, OK opens the panel, Back returns to the icon. 2. Look at the time over a bright picture. 3. Walk the menu with "Always with text" off and on, position left, right and top. 4. Phone: no logo, every menu name can be read, also in a long language.
+- Status: not device tested. JVM tests `TouchLayoutLogicTest`, `SidebarWidthLogicTest`, `SidebarFitLogicTest`, `HeaderCompactLogicTest`, `ReloadStatusLogicTest`.

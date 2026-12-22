@@ -4,6 +4,8 @@
 
 ### Feedback after the first device test
 
+- **No more glass, tidier header, narrower menu** (T-398, B-466): the see-through bars and pills are gone; tabs, "Show all" and the icons at the top are solid like the other buttons. Time and date stand there as plain text. The quick settings button now sits in the same group as reload, notifications and profile. The menu has no logo any more and is narrower, so every page has more room
+- **Progress line while reloading** (T-398, B-398): reloading a playlist shows a thin line at the top of every page again. It shows how far the download is when the server says how large it is, and a moving piece when it does not
 - **Focus colour is yours to choose** (T-397, B-464): the focus is white with dark text again. Settings > Design and colour > "Focus" offers "White" (default), "Accent colour" (the filled accent look) and "Outline only". It applies everywhere, also in the player, in menus and on tiles.
 - **Loading sign** (T-397, B-465): the animation with the four keys only shows while a playlist is added. Everywhere else a small turning circle appears, and only when the wait is longer than a moment.
 

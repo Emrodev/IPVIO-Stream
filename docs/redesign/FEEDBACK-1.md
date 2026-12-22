@@ -30,11 +30,11 @@ Anleitung, Werkzeuge, Grenzen und Ablauf: `NIGHT-RUN.md`. **Wo diese Datei etwas
 - [x] Ladeanimation mit den Vierecken nur noch bei „Playlist hinzufügen". Sonst der drehende Kreis, auch im Player; wo gar keine Anzeige nötig ist, keine.
 
 ### F2 Glas, Kopfzeile, Seitenleiste
-- [ ] Startseite, Filme, Serien: Glas entfernen, auch am Knopf „Alle anzeigen".
-- [ ] Uhrzeit ohne Behälter.
-- [ ] Knopf der Schnelleinstellungen in den Behälter zu Aktualisieren, Hinweisen und Profil setzen.
-- [ ] Beim Aktualisieren der Playlist fehlt der dünne Ladebalken, der zeigt, wie weit es ist. Wieder einbauen.
-- [ ] Seitenleiste schmaler: Logo ganz weg, damit alle Seiten mehr Platz haben.
+- [x] Startseite, Filme, Serien: Glas entfernen, auch am Knopf „Alle anzeigen".
+- [x] Uhrzeit ohne Behälter.
+- [x] Knopf der Schnelleinstellungen in den Behälter zu Aktualisieren, Hinweisen und Profil setzen.
+- [x] Beim Aktualisieren der Playlist fehlt der dünne Ladebalken, der zeigt, wie weit es ist. Wieder einbauen.
+- [x] Seitenleiste schmaler: Logo ganz weg, damit alle Seiten mehr Platz haben.
 
 ### F3 Live TV: Senderliste
 - [ ] Logos weiter nach links, der Abstand zur Seitenleiste ist zu groß.

@@ -103,7 +103,12 @@ Parts of the key look (all in `KeyLook.kt` unless named). A new page gets it by 
 |---|---|---|
 | Buttons, chips, filters | solid `Surf2` with the darker edge; chosen = accent line and accent text; main action = accent | `keyButtonColors`, `FilterPill`, `FilterTile`, `PillButton`, `SmallPill`, `FocusButton` |
 | Tiles and rows that are a surface | solid `Surf`, no line, focus fills the whole surface | `keySurface`, `Modifier.keyClip`, `Modifier.focusOutline` |
-| Groups of small buttons | one glass capsule (header icons, tabs, "Show all") | `Modifier.keyGlass` |
+| No glass (T-398) | every surface is opaque; no translucent capsule or pill anywhere | |
+| Header icons | one solid container (`Surf2`, 9 dp, lower edge) with reload, notifications, profile and, last, quick settings | `HeaderBar`, `QuickSettings(grouped = true)` |
+| Tabs in the header, "Show all" | each a solid key of its own; "Show all" small and calm | `Modifier.solidKey` |
+| Clock | plain text without a container, with a shade behind the letters (`DS.TextShade`) | `ClockPill` |
+| Menu (sidebar) | no logo; on TV only as wide as the icon and its focus fill | `TouchLayoutLogic.RAIL_TV`, `SidebarWidthLogic` |
+| Reload of a list | a 3 dp line at the top of every page; a share only when the size is known | `ReloadLine` |
 | Categories | plain text; chosen = accent and bold | `keyCategoryInk` |
 | Progress of a running show | 5 dp bar with a track; on the focus dark (white look) or white (accent look) | `KeyProgress` |
 | Marks on pictures | light label with dark ink, LIVE red, warning amber; without a surface the mark stays an outline | `Badge`, `KeySign` (`Components.kt`) |
@@ -127,7 +132,7 @@ Parts of the key look (all in `KeyLook.kt` unless named). A new page gets it by 
 | Right-to-left (T-396) | a horizontal shade behind text is a `sideGradient`, never `Brush.horizontalGradient`; `AppIcon` mirrors arrows by itself; a zero-size label is placed with `layoutDirection`, because `placeRelative` does not mirror there | `KeyLook.kt`, `AppIcons.kt` |
 | Empty page (T-396) | a page of the menu without content shows `EmptyState` (dashed posters, title, reason, next step) in the middle; an empty part of a page that goes on below shows `HubEmpty` at the start | `Visuals.kt`, `SportUi.kt` |
 | Very dark own colour (T-396) | `Accent1` is lifted until it stands out from the page (`ThemeMath.visibleFillRgb`); built-in themes never change | `Look.kt` |
-| Weak device | flat capsules, plain strip under captions, no dimmed neighbours, no page pictures | `keyGlass`, `captionShade`, `dimsRow` |
+| Weak device | plain strip under captions, no dimmed neighbours, no page pictures | `captionShade`, `dimsRow` |
 
 **The three focus looks (T-397, `look_focus`, `FocusLogic`).** White is the default; "Accent colour" is the deep accent fill with light text; "Outline only" keeps the surface and draws a 3 dp white ring. A new focusable element needs three things:
 
@@ -159,8 +164,8 @@ These rules apply to every focusable element.
 |---|---|---|
 | Main action (e.g. "Play") | solid key in the accent colour, 9 dp, icon and text | keeps the accent, white ring |
 | Other buttons (Trailer, My list, small buttons) | solid key `Surf2`, icon only on TV, icon and text on touch | the focus look, name below |
-| Tabs in the header | text and icon in one glass bar | the focus look |
-| Header icons | icon in the glass capsule, no surface of its own | the focus look |
+| Tabs in the header | text and icon, each a solid key | the focus look |
+| Header icons | icon in the solid container, no surface of its own | the focus look |
 | Setting rows (switch, selection) | solid `Surf`, 9 dp, value in the accent colour | the focus look |
 | Input field | sunken (`KeyWell`), 9 dp | white ring with gap |
 | Dangerous action (delete, reset) | red text | the focus look |
@@ -205,9 +210,9 @@ These rules apply to every focusable element.
 
 | Component | Decided |
 |---|---|
-| Dialog | glass, 22 dp, centred |
+| Dialog | opaque, 22 dp, centred |
 | Popup (dropdown) | 6 dp, no border |
-| Toast | glass pill at the bottom |
+| Toast | opaque pill at the bottom |
 | Update prompt | dialog (glass, centred, with the news) |
 | Sports alert | glass pill at the bottom, like a toast |
 | Sports match | glass pill, one line |
