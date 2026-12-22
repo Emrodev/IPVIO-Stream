@@ -275,8 +275,12 @@ fun RowTitle(
     upReq: FocusRequester? = null, leftReq: FocusRequester? = null,
     /** State of the card row below: if the first card is shifted/not composed, scroll to the start first */
     rowState: LazyListState? = null,
+    /** Key look: number of titles "Show all" opens; null = not known, only the text is shown. */
+    total: Int? = null,
     onAll: (() -> Unit)?
 ) {
+    val key = LocalKeyLook.current
+    val focus = focusColors()
     Row(
         Modifier.fillMaxWidth().padding(start = dpx(29), end = dpx(28), top = dpx(28)),
         verticalAlignment = Alignment.CenterVertically
@@ -295,7 +299,7 @@ fun RowTitle(
             Row(
                 (if (linkReq != null) Modifier.focusRequester(linkReq) else Modifier)
                     .bringIntoViewRequester(bring)
-                    .clip(shape).background(if (f) DS.FocusFill else Color.Transparent)
+                    .then(if (key && !f) Modifier.keyGlass(shape) else Modifier.clip(shape).background(if (f) focus.bg else Color.Transparent))
                     .onFocusChanged {
                         f = it.isFocused
                         // Bring the row with some space above into view so the highlight never gets stuck at the edge
@@ -342,11 +346,13 @@ fun RowTitle(
                     .trackFocus()
                     .clickable(onClick = onAll)
                     .touchTarget()   // T-224d (M13): 48 real dp on touch, nothing on TV
-                    .padding(horizontal = dpx(10), vertical = dpx(4)),
+                    .padding(horizontal = dpx(if (key) 16 else 10), vertical = dpx(if (key) 6 else 4)),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(10))
             ) {
-                Text("Alle anzeigen", color = if (f) DS.FocusInk else SoftInk, fontSize = spx(16))
-                AppIcon(AIcon.Right, if (f) DS.FocusInk else SoftInk, size = dpx(15))
+                val ink = if (f) focus.text else if (key) Tok.TextMid else SoftInk
+                Text("Alle anzeigen", color = ink, fontSize = spx(16))
+                if (key && total != null) Text("$total", color = Color.White, fontSize = spx(16), fontWeight = FontWeight.SemiBold, raw = true)
+                AppIcon(AIcon.Right, ink, size = dpx(15))
             }
         }
     }
@@ -378,6 +384,26 @@ fun QuickTiles(tiles: List<QuickTile>) {
 private fun QuickTileCard(t: QuickTile, modifier: Modifier) {
     var f by remember { mutableStateOf(false) }
     val s by animateFloatAsState(if (f) focusScale(1.05f) else 1f, focusTween(), label = "qt")
+    if (LocalKeyLook.current) {
+        // Key look: a solid key; the colour of the area stays in the icon, no picture and no gradients under the text
+        val ks = RoundedCornerShape(DS.RadiusKey)
+        Row(
+            modifier.height(dpx(88)).focusZoom { s }.keyClip(ks) { f }.background(keySurface(f)).keyEdge()
+                .onFocusChanged { f = it.isFocused }
+                .trackFocus()
+                .clickable(onClick = t.onClick)
+                .padding(start = dpx(20), end = dpx(16)),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(16))
+        ) {
+            MenuIcon(t.icon, if (f) Color.White else t.iconColor, Modifier.size(dpx(34)))
+            Column(Modifier.weight(1f)) {
+                Text(t.title, color = Color.White, fontSize = spx(18), fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(t.sub, color = if (f) Color.White else Tok.TextLow, fontSize = DS.TextHint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            AppIcon(AIcon.Right, if (f) Color.White else Tok.TextLow, size = dpx(18))
+        }
+        return
+    }
     val shape = RoundedCornerShape(DS.RadiusCard)
     val fb = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "qtb")
     Box(
@@ -481,14 +507,15 @@ fun ChannelNowCard(item: Item, modifier: Modifier, cardHeight: Dp = dpx(110), on
     val ctx = LocalContext.current
     var f by remember { mutableStateOf(false) }
     val s by animateFloatAsState(if (f) focusScale(1.06f) else 1f, focusTween(), label = "chnow")
-    val fb = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "chb")
-    val shape = RoundedCornerShape(DS.RadiusCard)
+    val key = LocalKeyLook.current   // key look: solid tile, large logo, thick bar; the focus fills the tile
+    val fb = animateColorAsState(if (f && !key) DS.FocusFill else Color.Transparent, focusTween(), label = "chb")
+    val shape = RoundedCornerShape(if (key) DS.RadiusKey else DS.RadiusCard)
+    val soft = if (key && f) Color.White else null
     val epg by produceState(emptyList<EpgEntry>(), item.id) { value = Epg.now(item) }
     val nowE = Epg.current(epg)
     Column(
-        modifier.height(cardHeight).focusZoom { s }.focusGlow(f, shape).clip(shape)
-            .background(CardBg)
-            .border(DS.Line, CardLine, shape)
+        modifier.height(cardHeight).focusZoom { s }
+            .then(if (key) Modifier.keyClip(shape) { f }.background(keySurface(f)) else Modifier.focusGlow(f, shape).clip(shape).background(CardBg).border(DS.Line, CardLine, shape))
             .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }
             // T-104: marks the big preview like the title cards (channel info and a muted preview)
             .billboardFocus(item) { f = it }
@@ -505,10 +532,11 @@ fun ChannelNowCard(item: Item, modifier: Modifier, cardHeight: Dp = dpx(110), on
             if (still != null) Box(Modifier.width(dpx(104)).height(dpx(58)).clip(RoundedCornerShape(DS.RadiusCard)).background(Color.Black)) {
                 AsyncImage(still, item.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 // Typeset: badge on a picture, 12 sp (was 10 sp). Documented exception to B-108 (badge, not running text)
-                Text(raw = true, text = "LIVE", color = DS.LiveRed, fontSize = spx(12), fontWeight = FontWeight.ExtraBold,
+                if (key) Box(Modifier.align(Alignment.BottomStart).padding(dpx(4))) { KeySign("LIVE", fill = DS.SignLive, ink = Color.White, small = true) }
+                else Text(raw = true, text = "LIVE", color = DS.LiveRed, fontSize = spx(12), fontWeight = FontWeight.ExtraBold,
                     modifier = Modifier.align(Alignment.BottomStart).padding(dpx(4)).clip(RoundedCornerShape(DS.RadiusBadge)).background(DS.Scrim).border(DS.Line, DS.LiveRed.copy(alpha = 0.6f), RoundedCornerShape(DS.RadiusBadge)).padding(horizontal = dpx(5), vertical = dpx(1)))
                 if (Library.isFav(item.id)) AppIcon(AIcon.Star, DS.Gold, Modifier.align(Alignment.TopEnd).padding(dpx(3)), dpx(14))
-            } else Box(Modifier.size(dpx(58)), contentAlignment = Alignment.Center) {
+            } else Box(Modifier.size(dpx(if (key) 68 else 58)), contentAlignment = Alignment.Center) {
                 if (item.logo != null) AsyncImage(item.logo, item.title, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
                 else Text(raw = true, text = item.title.take(3).uppercase(), color = Color.White, fontSize = spx(22), fontWeight = FontWeight.ExtraBold)
                 if (Library.isFav(item.id)) AppIcon(AIcon.Star, DS.Gold, Modifier.align(Alignment.TopEnd), dpx(14))
@@ -516,19 +544,19 @@ fun ChannelNowCard(item: Item, modifier: Modifier, cardHeight: Dp = dpx(110), on
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dpx(2))) {
                 Text(raw = true, text = item.title, color = Color.White, fontSize = spx(15), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (nowE != null) {
-                    Text(raw = true, text = nowE.title, color = Tok.TextMid, fontSize = DS.TextHint, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(raw = true, text = hhmm(nowE.start) + " – " + hhmm(nowE.end), color = Tok.TextLow, fontSize = DS.TextHint, maxLines = 1)
+                    Text(raw = true, text = nowE.title, color = soft ?: Tok.TextMid, fontSize = DS.TextHint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(raw = true, text = hhmm(nowE.start) + " – " + hhmm(nowE.end), color = soft ?: Tok.TextLow, fontSize = DS.TextHint, maxLines = 1)
                 } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(6))) {
                     // C17: red dot plus "Live" when no programme title is known (static dot, no redraw per frame)
                     Box(Modifier.size(dpx(8)).clip(CircleShape).background(DS.LiveRed))
-                    Text("Live", color = Tok.TextLow, fontSize = DS.TextHint, maxLines = 1)
+                    Text("Live", color = soft ?: Tok.TextLow, fontSize = DS.TextHint, maxLines = 1)
                 }
             }
         }
         Spacer(Modifier.height(dpx(8)))
         val frac = if (nowE == null) 0f else ((System.currentTimeMillis() / 1000 - nowE.start).toFloat() / (nowE.end - nowE.start).coerceAtLeast(1)).coerceIn(0f, 1f)
         // T-115 (DESIGN.md 4.2): 3 dp line, no track
-        Box(Modifier.fillMaxWidth().height(DS.ProgressHeight)) {
+        if (key) { if (nowE != null) KeyProgress(frac, f) } else Box(Modifier.fillMaxWidth().height(DS.ProgressHeight)) {
             Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(AccentMark))
         }
     }
@@ -574,7 +602,7 @@ fun PosterTile(item: Item, modifier: Modifier, reorder: List<Item>? = null, onCl
     val shape = RoundedCornerShape(DS.RadiusCard)
     val fb = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "ptb")
     val rowF = LocalRowFocus.current
-    val dimA by animateFloatAsState(if (rowF && !f) 0.5f else 1f, tween(if (Look.motion == 0) 0 else 320), label = "dim")
+    val dimA by animateFloatAsState(if (dimsRow(rowF, f)) 0.5f else 1f, tween(if (Look.motion == 0) 0 else 320), label = "dim")
     var tileOk by remember(m?.poster) { mutableStateOf(false) }   // T-296: poster loaded, the gradient under it is not painted
     val img: String? = when {
         item.kind == Kind.LIVE -> Xmltv.logoFor(item)
@@ -624,7 +652,7 @@ fun LandscapeCard(item: Item, modifier: Modifier, reorder: List<Item>? = null, q
     val shape = RoundedCornerShape(DS.RadiusCard)
     val fb = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "lnb")
     val rowF = LocalRowFocus.current
-    val dimA by animateFloatAsState(if (rowF && !f) 0.5f else 1f, tween(if (Look.motion == 0) 0 else 320), label = "dim")
+    val dimA by animateFloatAsState(if (dimsRow(rowF, f)) 0.5f else 1f, tween(if (Look.motion == 0) 0 else 320), label = "dim")
     val img = m?.backdrop?.let { smallBackdrop(it) } ?: m?.poster?.let { cardPoster(it) } ?: item.logo
     // T-296: a TMDB picture (opaque JPEG) hides the gradient under it once loaded; a provider cover or logo (maybe with transparency) does not
     var imgOk by remember(img) { mutableStateOf(false) }
@@ -643,7 +671,7 @@ fun LandscapeCard(item: Item, modifier: Modifier, reorder: List<Item>? = null, q
         if (quickMenu && quick) HomeQuickMenu(item) { quickMenu = false }
         if (img == null) ArtPlaceholder(item, Modifier.fillMaxSize(), showTitle = false)
         else AsyncImage(img, item.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, onSuccess = { imgOk = true })
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.96f))))
+        Box(Modifier.fillMaxSize().captionShade(0.35f, 0.44f, Color.Black.copy(alpha = 0.96f)))
         if (item.kind != Kind.SERIES && DeadLinks.isDead(item.url)) AppIcon(AIcon.Warning, DS.Warning, Modifier.align(Alignment.TopStart).padding(dpx(8)), dpx(18))
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = dpx(12), end = dpx(12), bottom = dpx(10))) {
             Text(raw = true, text = item.title, color = Color.White, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -680,7 +708,7 @@ const val CARD_TOP10 = 2
 fun CardRow(
     title: String, list: List<Item>, style: Int, onOpen: (Item) -> Unit, onAll: (() -> Unit)?,
     state: LazyListState, linkReq: FocusRequester = remember { FocusRequester() }, firstCard: FocusRequester = remember { FocusRequester() },
-    raw: Boolean = false, upReq: FocusRequester? = null, leftReq: FocusRequester? = null
+    raw: Boolean = false, upReq: FocusRequester? = null, leftReq: FocusRequester? = null, total: Int? = null
 ) {
     val g = LocalCardGrid.current
     val live = list.firstOrNull()?.kind == Kind.LIVE
@@ -689,7 +717,7 @@ fun CardRow(
     CenterFollow(state, cur)
     val shownList = remember(list) { list.take(60) }   // same list object across recompositions
     Column {
-        RowTitle(title, linkReq, firstCard, raw = raw, upReq = upReq, leftReq = leftReq, rowState = state, onAll = onAll)
+        RowTitle(title, linkReq, firstCard, raw = raw, upReq = upReq, leftReq = leftReq, rowState = state, total = total, onAll = onAll)
         // Enough space above/below for the enlargement on highlight (otherwise the cover is cropped)
         // If the row has focus, the other
         // cards step back (LocalRowFocus); sideways the calm scrolling (SmoothSpec) applies, not the holding of the home screen.
@@ -806,7 +834,7 @@ fun RowPosterCard(item: Item, baseW: Dp, modifier: Modifier, overlay: Int = 0, a
     val s by animateFloatAsState(if (fx && (!open || !wide)) focusScale(if (wide) 1.05f else 1.12f) else 1f, focusTween(), label = "ps")
     // 17b: in the selected row the other cards step back
     val rowF = LocalRowFocus.current
-    val dimA by animateFloatAsState(if (rowF && !f) 0.5f else 1f, tween(if (Look.motion == 0) 0 else 320), label = "dim")
+    val dimA by animateFloatAsState(if (dimsRow(rowF, f)) 0.5f else 1f, tween(if (Look.motion == 0) 0 else 320), label = "dim")
     val shape = RoundedCornerShape(DS.RadiusCard)
     val fb = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "psb")
     // The expanded scene image draws its own frame
@@ -988,14 +1016,15 @@ fun ChannelDetailCard(item: Item, modifier: Modifier, reorder: List<Item>? = nul
     // Favorites tab: menu key / long OK opens the move menu instead of toggling the favorite at once
     var favMenu by remember { mutableStateOf(false) }
     val s by animateFloatAsState(if (f) focusScale(1.04f) else 1f, focusTween(), label = "chd")
-    val shape = RoundedCornerShape(DS.RadiusCard)
-    val fb = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "chdb")
+    val key = LocalKeyLook.current
+    val shape = RoundedCornerShape(if (key) DS.RadiusKey else DS.RadiusCard)
+    val soft = if (key && f) Color.White else null
+    val fb = animateColorAsState(if (f && !key) DS.FocusFill else Color.Transparent, focusTween(), label = "chdb")
     val epg by produceState<List<EpgEntry>?>(null, item.id) { value = Epg.now(item) }
     val nowE = epg?.let { Epg.current(it) }
     Column(
-        modifier.then(if (reorder != null) Modifier.followFav(item.id) else Modifier).height(dpx(172)).focusZoom { s }.focusGlow(f, shape).clip(shape)
-            .background(CardBg)
-            .border(DS.Line, CardLine, shape)
+        modifier.then(if (reorder != null) Modifier.followFav(item.id) else Modifier).height(dpx(172)).focusZoom { s }
+            .then(if (key) Modifier.keyClip(shape) { f }.background(keySurface(f)) else Modifier.focusGlow(f, shape).clip(shape).background(CardBg).border(DS.Line, CardLine, shape))
             .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }
             .onFocusChanged { f = it.isFocused }
             .trackFocus()
@@ -1012,21 +1041,21 @@ fun ChannelDetailCard(item: Item, modifier: Modifier, reorder: List<Item>? = nul
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dpx(4))) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(8))) {
-                    Text(raw = true, text = item.title, color = Tok.TextLow, fontSize = spx(15), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    Text(raw = true, text = item.title, color = soft ?: Tok.TextLow, fontSize = spx(15), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     // Typeset: status badge 12 sp (was 11 sp); same badge exception as LIVE
-                    if (nowE != null) Text("JETZT", color = AccentMark, fontSize = spx(12), fontWeight = FontWeight.ExtraBold,
-                        modifier = Modifier.clip(RoundedCornerShape(DS.RadiusBadge)).border(DS.Line, AccentMark.copy(alpha = 0.6f), RoundedCornerShape(DS.RadiusBadge)).padding(horizontal = dpx(6), vertical = dpx(1)))
+                    if (nowE != null) Text("JETZT", color = soft ?: AccentMark, fontSize = spx(12), fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier.clip(RoundedCornerShape(DS.RadiusBadge)).border(DS.Line, (soft ?: AccentMark).copy(alpha = 0.6f), RoundedCornerShape(DS.RadiusBadge)).padding(horizontal = dpx(6), vertical = dpx(1)))
                 }
                 Text(
                     raw = true, text = nowE?.title ?: if (epg == null) "" else "Kein Programm verfügbar",
                     color = Color.White, fontSize = spx(21), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
-                if (nowE != null) Text(raw = true, text = hhmm(nowE.start) + " – " + hhmm(nowE.end) + "  ·  " + ((nowE.end - nowE.start) / 60) + " Min", color = Tok.TextLow, fontSize = DS.TextHint, maxLines = 1)
-                if (nowE != null && nowE.desc.isNotBlank()) Text(raw = true, text = nowE.desc, color = Tok.TextMid, fontSize = spx(15), lineHeight = spx(20), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (nowE != null) Text(raw = true, text = hhmm(nowE.start) + " – " + hhmm(nowE.end) + "  ·  " + ((nowE.end - nowE.start) / 60) + " Min", color = soft ?: Tok.TextLow, fontSize = DS.TextHint, maxLines = 1)
+                if (nowE != null && nowE.desc.isNotBlank()) Text(raw = true, text = nowE.desc, color = soft ?: Tok.TextMid, fontSize = spx(15), lineHeight = spx(20), maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
         val frac = if (nowE == null) 0f else ((System.currentTimeMillis() / 1000 - nowE.start).toFloat() / (nowE.end - nowE.start).coerceAtLeast(1)).coerceIn(0f, 1f)
-        Box(Modifier.padding(top = dpx(10)).fillMaxWidth().height(DS.ProgressHeight)) {
+        if (key) { if (nowE != null) KeyProgress(frac, f, Modifier.padding(top = dpx(10))) } else Box(Modifier.padding(top = dpx(10)).fillMaxWidth().height(DS.ProgressHeight)) {
             Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(AccentMark))
         }
     }

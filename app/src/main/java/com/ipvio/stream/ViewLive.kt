@@ -63,19 +63,21 @@ private val LIVE_TABS = listOf("Karten", "Seitenleiste", "Raster", "Startseite",
 @Composable
 internal fun LChip(label: String, selected: Boolean, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(DS.RadiusField)   // B-132: chips are rectangles
+    val key = LocalKeyLook.current
+    val focus = focusColors()
+    val shape = RoundedCornerShape(if (key) DS.RadiusKey else DS.RadiusField)   // B-132: chips are rectangles
     // T-114: glass with a 1 dp line at rest, white when focused (DESIGN.md 4.1)
     Row(
         Modifier.height(touchHeight(SettingsTouchLogic.LIVE_CONTROL_DP.dp)).clip(shape)
-            .background(if (f) DS.FocusFill else if (selected) Accent1 else DS.Overlay3)
-            .border(DS.Line, if (f) DS.FocusFill else if (selected) AccentMark else DS.GlassLine, shape)
+            .background(if (f) focus.bg else if (selected) Accent1 else if (key) Surf2 else DS.Overlay3)
+            .border(DS.Line, if (f) focus.line else if (selected) AccentMark else if (key) Color.Transparent else DS.GlassLine, shape)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        if (selected) AppIcon(AIcon.Check, if (f) DS.FocusInk else OnAccent, size = 14.dp)
-        Text(label, color = if (f) DS.FocusInk else if (selected) OnAccent else Color.White, fontSize = 15.sp,
+        if (selected) AppIcon(AIcon.Check, if (f) focus.text else OnAccent, size = 14.dp)
+        Text(label, color = if (f) focus.text else if (selected) OnAccent else Color.White, fontSize = 15.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
     }
 }
@@ -98,15 +100,16 @@ private fun LRow(label: String, choices: List<String>, selected: Int, onPick: (I
 @Composable
 private fun LSegment(label: String, selected: Boolean, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
+    val focus = focusColors()
     Box(
-        Modifier.height(touchHeight(SettingsTouchLogic.LIVE_CONTROL_DP.dp)).clip(RoundedCornerShape(DS.RadiusField))
-            .background(if (f) DS.FocusFill else if (selected) DS.Overlay4 else Color.Transparent)
+        Modifier.height(touchHeight(SettingsTouchLogic.LIVE_CONTROL_DP.dp)).clip(RoundedCornerShape(if (LocalKeyLook.current) DS.RadiusKey else DS.RadiusField))
+            .background(if (f) focus.bg else if (selected) DS.Overlay4 else Color.Transparent)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(label, color = if (f) DS.FocusInk else if (selected) Color.White else Muted, fontSize = 15.sp,
+        Text(label, color = if (f) focus.text else if (selected) Color.White else Muted, fontSize = 15.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
     }
 }
@@ -115,15 +118,19 @@ private fun LSegment(label: String, selected: Boolean, onClick: () -> Unit) {
 @Composable
 internal fun LDone(onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
+    val key = LocalKeyLook.current   // key look: the main action, accent with a white ring on focus
+    val ink = if (key) OnAccent else DS.FocusInk
     Row(
-        Modifier.height(touchHeight(SettingsTouchLogic.LIVE_CONTROL_DP.dp)).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(if (f) Accent1 else Color.White)
+        Modifier.height(touchHeight(SettingsTouchLogic.LIVE_CONTROL_DP.dp))
+            .then(if (key) Modifier.focusRing(f, DS.RadiusKey).clip(RoundedCornerShape(DS.RadiusKey)).background(Accent1).keyEdge()
+                else Modifier.clip(RoundedCornerShape(DS.RadiusPillPercent)).background(if (f) Accent1 else Color.White))
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        AppIcon(AIcon.Check, DS.FocusInk, size = 16.dp)
-        Text("Fertig", color = DS.FocusInk, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        AppIcon(AIcon.Check, ink, size = 16.dp)
+        Text("Fertig", color = ink, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 

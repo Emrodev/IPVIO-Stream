@@ -152,6 +152,19 @@ object DS {
     val KeyEdge = 2.5.dp
     val KeyShade = Color(0x4D000000)
     val KeyLift = 10.dp
+    /** Key look: glass capsule of the header (corner), button inside it, progress bar with a track. */
+    val RadiusCapsule = 14.dp
+    val RadiusCapsuleKey = 11.dp
+    val KeyProgress = 5.dp
+    val KeyTrack = Color(0x33FFFFFF)
+    /** Key look: glass (top to bottom) and its light top edge. */
+    val KeyGlassTop = Color(0x2EFFFFFF)
+    val KeyGlassBottom = Color(0x14FFFFFF)
+    /** Key look: light label on pictures (4K, rating, list) with dark ink, and the red of the LIVE label. */
+    val SignFill = Color(0xFFF7F3E8)
+    val SignInk = Color(0xFF17130A)
+    val SignLive = Color(0xFFD41F41)
+    val RadiusSign = 4.dp
 
     // Border
     val Border = 2.dp
@@ -307,13 +320,16 @@ fun Modifier.focusGlow(focused: Boolean, shape: androidx.compose.ui.graphics.Sha
 fun FocusButton(text: String, modifier: Modifier = Modifier, primary: Boolean = false, compact: Boolean = false, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val s by animateFloatAsState(if (f) focusScale(1.07f) else 1f, focusTween(), label = "btn")
-    val shape = RoundedCornerShape(DS.RadiusPillPercent)
-    val c = buttonColors(f, primary)
+    val key = LocalKeyLook.current
+    val shape = if (key) RoundedCornerShape(DS.RadiusKey) else RoundedCornerShape(DS.RadiusPillPercent)
+    val c = controlColors(f, primary)
     Box(
         modifier
             .focusZoom { s }
+            .then(if (key) Modifier.focusRing(f && primary, DS.RadiusKey) else Modifier)
             .clip(shape)
             .background(c.bg)
+            .then(if (key) Modifier.keyEdge() else Modifier)
             .border(DS.Line, c.line, shape)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)

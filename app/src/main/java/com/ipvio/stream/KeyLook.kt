@@ -7,11 +7,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,9 +27,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.contentDescription
@@ -61,6 +66,54 @@ fun Modifier.keyClip(shape: Shape, lifted: () -> Boolean): Modifier = graphicsLa
     this.shape = shape
     clip = true
 }
+
+/** Switches the content below to the key look (TV only). [on] = false for pages that have not moved yet. */
+@Composable
+fun KeyLookScope(on: Boolean = true, content: @Composable () -> Unit) =
+    CompositionLocalProvider(LocalKeyLook provides (on && DetailTouchLogic.keyLook(isTouch())), content = content)
+
+/** Glass capsule that carries several buttons (header icons, tabs, "Show all"); tinted with the page colour so it reads on bright pictures. Flat and opaque on a weak device. */
+fun Modifier.keyGlass(shape: Shape): Modifier =
+    if (DevicePerf.reduceVisuals) clip(shape).background(Surf2)
+    else clip(shape).background(Tok.Glass.copy(alpha = 0.55f)).background(Brush.verticalGradient(listOf(DS.KeyGlassTop, DS.KeyGlassBottom))).border(DS.Line, DS.Hairline, shape)
+
+/** Fill of a sunken field (search): darker than the page. */
+val KeyWell: Color get() = lerp(Look.bg, Color.Black, 0.5f)
+
+/** Colours of a button in the key look: main action = accent with a white ring on focus, the others a filled key. */
+fun keyButtonColors(focused: Boolean, primary: Boolean): ButtonColors = when {
+    primary -> ButtonColors(Accent1, OnAccent, if (focused) Color.White else Color.Transparent)
+    focused -> ButtonColors(KeyFocusFill, Color.White, Accent2)
+    else -> ButtonColors(Surf2, Color.White)
+}
+
+/** [keyButtonColors] on a page in the key look, else the glass and white focus of the other pages. */
+@Composable
+fun controlColors(focused: Boolean, primary: Boolean): ButtonColors =
+    if (LocalKeyLook.current) keyButtonColors(focused, primary) else buttonColors(focused, primary)
+
+/** Text of a category row in the key look: no surface at rest, the chosen one in the accent colour. */
+fun keyCategoryInk(focused: Boolean, selected: Boolean): Color = if (focused) Color.White else if (selected) Accent2 else Tok.TextMid
+
+/** The other cards of the row with the cursor step back (not on a weak device). */
+fun dimsRow(rowFocused: Boolean, focused: Boolean): Boolean = rowFocused && !focused && !DevicePerf.reduceVisuals
+
+/** Fill of a tile or row that is a surface (channel tile, channel row): solid at rest, focus colour with light text on focus. */
+fun keySurface(focused: Boolean): Color = if (focused) KeyFocusFill else Surf
+
+/** Progress bar with a track; white on the focus fill. */
+@Composable
+fun KeyProgress(frac: Float, focused: Boolean, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(DS.RadiusPillPercent)
+    Box(modifier.fillMaxWidth().height(DS.KeyProgress).clip(shape).background(DS.KeyTrack)) {
+        Box(Modifier.fillMaxWidth(frac.coerceIn(0f, 1f)).fillMaxHeight().background(if (focused) Color.White else Accent2))
+    }
+}
+
+/** Shade under a caption in a small picture: a gradient that starts at [from]; on a weak device one plain strip from [strip] down. */
+fun Modifier.captionShade(from: Float, strip: Float, end: Color): Modifier =
+    if (DevicePerf.reduceVisuals) drawBehind { val y = size.height * strip; drawRect(DS.Scrim, Offset(0f, y), Size(size.width, size.height - y)) }
+    else background(Brush.verticalGradient(from to Color.Transparent, 1f to end))
 
 /** Strength of a key: the one main action, an action (filled), a switch such as "My list" (outline only). */
 enum class KeyRole { MAIN, ACTION, SWITCH }

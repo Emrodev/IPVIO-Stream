@@ -262,17 +262,19 @@ private fun YearNumPad(title: String, onSubmit: (Int) -> Unit, onCancel: () -> U
 @Composable
 private fun YearChip(text: String, modifier: Modifier = Modifier, primary: Boolean = false, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(DS.RadiusField)   // B-132: chips are rectangles
+    val key = LocalKeyLook.current
+    val focus = focusColors()
+    val shape = RoundedCornerShape(if (key) DS.RadiusKey else DS.RadiusField)   // B-132: chips are rectangles
     Box(
         // Polish: 48 dp touch height (Android minimum), was 30 dp
         modifier.height(touchHeight(48.dp)).clip(shape)   // T-224f: 48 real dp on touch
        
-            .background(if (f) SolidColor(DS.FocusFill) else if (primary) SolidColor(lerp(DS.Overlay3, Look.accent1, 0.32f)) else SolidColor(DS.Overlay3))
+            .background(if (key) SolidColor(if (f) focus.bg else keyButtonColors(false, primary).bg) else if (f) SolidColor(DS.FocusFill) else if (primary) SolidColor(lerp(DS.Overlay3, Look.accent1, 0.32f)) else SolidColor(DS.Overlay3))
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
             .padding(horizontal = 6.dp),
         contentAlignment = Alignment.Center
-    ) { Text(text, color = if (f) DS.FocusInk else Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+    ) { Text(text, color = if (f) focus.text else if (key) keyButtonColors(false, primary).text else Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
 }
 
 /**
@@ -611,8 +613,8 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
             fun pill(k: String): Modifier = Modifier.rememberFocusIn(pillChoice, pillReq.getOrPut(k) { FocusRequester() })
             // T-071: title, counter and filters in one card (title next to the filters, no extra title line above)
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.RadiusCard)).background(Surf2.copy(alpha = 0.55f))
-                    .border(DS.Line, Tok.Line, RoundedCornerShape(DS.RadiusCard)).padding(start = 18.dp, end = 18.dp, top = 10.dp)
+                (if (LocalKeyLook.current) Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.RadiusKey)).background(Surf)
+                else Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.RadiusCard)).background(Surf2.copy(alpha = 0.55f)).border(DS.Line, Tok.Line, RoundedCornerShape(DS.RadiusCard))).padding(start = 18.dp, end = 18.dp, top = 10.dp)
             ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 // Typeset: page title 38 sp, as on the categories screen and in Settings (was 26 sp)

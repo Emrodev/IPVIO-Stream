@@ -1,0 +1,6 @@
+package com.ipvio.stream
+
+/** Redesign: which areas of the home screen have moved to the key look. Settings, Sports Hub and Archive follow with their own packages. */
+object KeyLookPages {
+    fun home(tab: Int): Boolean = tab in 0..3 || tab == MenuLogic.FAVS || tab == MenuLogic.MYLIST || tab == MenuLogic.VERLAUF
+}

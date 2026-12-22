@@ -778,12 +778,14 @@ private fun CatRow(
     onFocus: () -> Unit, onRight: () -> Unit, onFav: () -> Unit, icon: AIcon? = null, raw: Boolean = false, floating: Boolean = false, onClick: () -> Unit
 ) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(DS.RadiusField)
+    val key = LocalKeyLook.current   // key look: only text at rest, the chosen category in the accent colour
+    val focus = focusColors()
+    val shape = RoundedCornerShape(if (key) DS.RadiusKey else DS.RadiusField)
     // T-114 (DESIGN.md 3): focus = white fill with dark ink, colours follow with the shared focus timing
     val bgC by animateColorAsState(
-        if (floating) Accent2.copy(alpha = 0.30f) else if (f) DS.FocusFill else if (selected) AccentMark.copy(alpha = 0.16f) else Color.Transparent, focusTween(), label = "catBg")
-    val ink by animateColorAsState(if (f && !floating) DS.FocusInk else Color.White, focusTween(), label = "catInk")
-    val inkMuted by animateColorAsState(if (f && !floating) DS.FocusInk.copy(alpha = 0.7f) else Muted, focusTween(), label = "catMuted")
+        if (floating) Accent2.copy(alpha = 0.30f) else if (f) focus.bg else if (key) Color.Transparent else if (selected) AccentMark.copy(alpha = 0.16f) else Color.Transparent, focusTween(), label = "catBg")
+    val ink by animateColorAsState(if (key && !floating) keyCategoryInk(f, selected) else if (f && !floating) DS.FocusInk else Color.White, focusTween(), label = "catInk")
+    val inkMuted by animateColorAsState(if (key && !floating && (f || selected)) keyCategoryInk(f, selected) else if (f && !floating && !key) DS.FocusInk.copy(alpha = 0.7f) else Muted, focusTween(), label = "catMuted")
     Row(
         modifier.fillMaxWidth().clip(shape)
             .focusZoom { if (floating) ThemeMath.FOCUS_SCALE_MAX else 1f }
@@ -817,13 +819,26 @@ private val ROW_DIMS = arrayOf(
     RowDims(116.dp, 12.dp, 64.dp, 21.sp, 14.sp, 12.sp, 4.dp, 3.dp, 22.dp)   // large
 )
 
+/**
+ * Key look (docs/redesign, 15.6 and 15.9): the row as one solid key. Large logo up to the edge, channel, show and bar; normal and
+ * large also show the next show, small shows it only while focused. [logo] is the width of the logo field, the height is fixed.
+ */
+private class KeyRowDims(val height: Dp, val logo: Dp, val title: TextUnit, val epg: TextUnit, val small: Boolean, val icon: Dp)
+
+private val KEY_ROW_DIMS = arrayOf(
+    KeyRowDims(68.dp, 62.dp, 16.sp, 13.sp, true, 15.dp),
+    KeyRowDims(90.dp, 80.dp, 18.sp, 14.sp, false, 18.dp),
+    KeyRowDims(104.dp, 92.dp, 21.sp, 16.sp, false, 20.dp)
+)
+
 @Composable
 private fun ChannelLine(item: Item, modifier: Modifier, inList: ChList?, onNewList: () -> Unit, onFocus: () -> Unit = {}, variants: List<Item> = emptyList(), onVariant: (Item) -> Unit = {}, favShown: List<Item>? = null, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     Box {
     if (menu) ChannelMenu(item, inList, onNewList, variants, onVariant, favShown) { menu = false }
-    val shape = RoundedCornerShape(DS.RadiusPanel)
+    val key = LocalKeyLook.current
+    val shape = RoundedCornerShape(if (key) DS.RadiusKey else DS.RadiusPanel)
     // Wait briefly before loading the guide data: rows that only fly past while scrolling are cancelled and cost nothing
     // While Up/Down is held no guide data is loaded: the row would grow by two lines and the list would re-measure while it scrolls
     // Start with the cached guide data: a row that comes into view is composed once with its program, not first empty
@@ -838,6 +853,23 @@ private fun ChannelLine(item: Item, modifier: Modifier, inList: ChList?, onNewLi
     }
     // T-114 (DESIGN.md 3): the focused channel row is white with dark ink, no shadow; the colours follow with the shared focus timing
     val sc by androidx.compose.animation.core.animateFloatAsState(if (f) focusScale(1.03f) else 1f, focusTween(), label = "chl")
+    if (key) {
+        val kd = KEY_ROW_DIMS[General.channelRowSize.coerceIn(0, 2)]
+        val fill by animateColorAsState(keySurface(f), focusTween(), label = "chlKey")
+        Row(
+            modifier.fillMaxWidth().height(kd.height)   // fixed height, as below
+                .focusZoom(pivotX = 0f) { sc }
+                .keyClip(shape) { f }
+                .background(fill)
+                .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
+                .menuKeys(onMenu = { menu = true }, onLong = { menu = true })
+                .tapOrHold(onLong = { menu = true }, onClick = onClick)
+                .padding(end = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) { KeyChannelContent(item, epg, variants.size, kd, f) }
+        return@Box
+    }
     val bgC by animateColorAsState(if (f) DS.FocusFill else DS.Overlay1, focusTween(), label = "chlBg")
     val ink = RowInk(
         hi = animateColorAsState(if (f) DS.FocusInk else Tok.TextHi, focusTween(), label = "chlHi").value,
@@ -860,6 +892,48 @@ private fun ChannelLine(item: Item, modifier: Modifier, inList: ChList?, onNewLi
     ) {
         ChannelLineContent(item, epg, variants.size, dims, ink)
     }
+    }
+}
+
+/** Content of a channel row in the key look, see [KeyRowDims]. */
+@Composable
+private fun RowScope.KeyChannelContent(item: Item, epg: List<EpgEntry>, variantCount: Int, d: KeyRowDims, f: Boolean) {
+    val nowE = Epg.current(epg)
+    val nextE = epg.firstOrNull { nowE != null && it.start >= nowE.end }
+    val soft = if (f) Color.White else Muted
+    KeyChannelLogo(Xmltv.logoFor(item), item.title, d.logo)
+    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(if (d.small && f) 0.dp else 3.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(raw = true, text = item.title, color = Color.White, fontSize = d.title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            val lq = remember(item.id) { LiveQuality.get(item.id) ?: item.quality }
+            if (lq != null) KeyMark(lq, soft)
+            if (variantCount > 1) KeyMark("+" + (variantCount - 1), soft)
+        }
+        if (nowE != null) {
+            Text(raw = true, text = nowE.title, color = if (f) Color.White else Tok.TextMid, fontSize = d.epg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            val next = nextE?.let { "${hhmm(it.start)}  ${it.title}" } ?: (hhmm(nowE.start) + " – " + hhmm(nowE.end))
+            if (!(d.small && f)) KeyProgress((System.currentTimeMillis() / 1000 - nowE.start).toFloat() / (nowE.end - nowE.start).coerceAtLeast(1), f, Modifier.padding(vertical = 1.dp))
+            if (!d.small || f) Text(raw = true, text = next, color = soft, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        } else Text(raw = true, text = item.group, color = soft, fontSize = d.epg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+    if (Catchup.version >= 0 && Catchup.has(item)) AppIcon(AIcon.Catchup, if (f) Color.White else Accent2, size = d.icon)
+    if (DeadLinks.count >= 0 && DeadLinks.isDead(item.url)) AppIcon(AIcon.Warning, if (f) Color.White else DS.Warning, size = d.icon)
+    if (Library.isFav(item.id)) AppIcon(AIcon.Star, if (f) Color.White else DS.Gold, size = d.icon)
+}
+
+/** Outline mark in a channel row (quality, number of variants). */
+@Composable
+private fun KeyMark(text: String, ink: Color) = Text(
+    raw = true, text = text, color = ink, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+    modifier = Modifier.border(DS.Line, ink.copy(alpha = 0.6f), RoundedCornerShape(DS.RadiusSign)).padding(horizontal = 5.dp)
+)
+
+/** Logo field of a channel row in the key look: full height at the left edge. Plain parameters, so a focus change skips it. */
+@Composable
+private fun KeyChannelLogo(logo: String?, title: String, width: Dp) {
+    Box(Modifier.width(width).fillMaxHeight().background(DS.Overlay1), contentAlignment = Alignment.Center) {
+        if (logo != null) AsyncImage(logo, null, Modifier.fillMaxSize().padding(8.dp), contentScale = ContentScale.Fit)
+        else Text(raw = true, text = title.take(2).uppercase(), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
     }
 }
 

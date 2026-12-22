@@ -256,7 +256,7 @@ fun CategoriesScreen(
 
     Box(Modifier.fillMaxSize().background(Bg)) {
         FocusParkAnchor(park)   // T-230: size 0, stays while the rows are swapped
-        if (CatPrefs.listView) {
+        if (CatPrefs.listView && !DevicePerf.reduceVisuals) {   // weak device: plain page
             bgItem?.let { MetaRepo.cached(it)?.backdrop }?.let {
                 AsyncImage(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = 0.25f)
             }
@@ -619,14 +619,16 @@ private fun CatListRow(
     onFocus: () -> Unit, onRight: () -> Unit, onMenu: (() -> Unit)? = null, floating: Boolean = false, fav: Boolean = false, onClick: () -> Unit
 ) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(DS.RadiusS)
+    val key = LocalKeyLook.current   // key look: only text at rest, the chosen category in the accent colour
+    val shape = RoundedCornerShape(if (key) DS.RadiusKey else DS.RadiusS)
+    val ink = if (key && !floating) keyCategoryInk(f, selected) else Color.White
     Row(
         modifier.fillMaxWidth().clip(shape)
             .then(if (onMenu != null && !floating) Modifier.favKeys(onMenu) else Modifier)
             // Floating (being moved): lifted look, so it is clear that Up/Down now move the category
             .focusZoom { if (floating) 1.04f else 1f }
-            .background(if (floating) Accent2.copy(alpha = 0.30f) else if (f) DS.Overlay4 else if (selected) DS.Overlay2 else Color.Transparent)
-            .border(DS.Border, if (f || floating) Accent2 else Color.Transparent, shape)
+            .background(if (floating) Accent2.copy(alpha = 0.30f) else if (key) (if (f) KeyFocusFill else Color.Transparent) else if (f) DS.Overlay4 else if (selected) DS.Overlay2 else Color.Transparent)
+            .border(DS.Border, if ((f && !key) || floating) Accent2 else Color.Transparent, shape)
             .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
             .onPreviewKeyEvent { k ->
                 if (k.type == KeyEventType.KeyDown && k.key == Key.DirectionRight && k.nativeKeyEvent.repeatCount == 0) { onRight(); true } else false
@@ -636,12 +638,12 @@ private fun CatListRow(
             .padding(horizontal = 12.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(name, color = if (isTopEntry(name)) Accent2 else Color.White, fontSize = 15.sp, fontWeight = if (selected || isTopEntry(name)) FontWeight.Bold else FontWeight.Normal,
+        Text(name, color = if (isTopEntry(name) && !(key && f)) Accent2 else ink, fontSize = 15.sp, fontWeight = if (selected || isTopEntry(name)) FontWeight.Bold else FontWeight.Normal,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
         if (floating) AppIcon(AIcon.Sliders, Accent2, size = 16.dp)
         else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (fav) AppIcon(AIcon.Star, Accent2, size = 14.dp)
-            Text("$count", color = Muted, fontSize = 15.sp)
+            if (fav) AppIcon(AIcon.Star, if (key && f) Color.White else Accent2, size = 14.dp)
+            Text("$count", color = if (key && (f || selected)) ink else Muted, fontSize = 15.sp)
         }
     }
 }
@@ -677,7 +679,8 @@ private fun TileMode(
 private fun CatTile(name: String, items: List<Item>, modifier: Modifier, count: Int? = null, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val s by animateFloatAsState(if (f) focusScale(1.04f) else 1f, label = "tile")
-    val shape = RoundedCornerShape(DS.RadiusL)
+    val key = LocalKeyLook.current   // key look: a solid key with the covers, no picture or gradient under the text
+    val shape = RoundedCornerShape(if (key) DS.RadiusKey else DS.RadiusL)
     val picks = remember(items) { (if (isTopEntry(name)) items.take(3) else items.takeLast(3).reversed()).filterNot { CatPlaceholder.isPlaceholder(it) } }
     // T-096: derived from the genre detection step, so a tile is recomposed only when its images really change
     // (before: every tile at every step, about every 96 titles)
@@ -685,20 +688,22 @@ private fun CatTile(name: String, items: List<Item>, modifier: Modifier, count: 
     val backdrop by remember(picks) { derivedStateOf { Classifier.version; picks.firstNotNullOfOrNull { MetaRepo.cached(it)?.backdrop } } }
     val tint = TILE_COLORS[(name.hashCode() and 0x7fffffff) % TILE_COLORS.size]
     Box(
-        modifier.focusZoom { s }.fillMaxWidth().height(132.dp).focusGlow(f, shape).clip(shape)
-            .background(Brush.linearGradient(listOf(tint, Surf)))
-            .border(DS.FocusBorder, if (f) Accent2 else DS.Overlay1, shape)
+        modifier.focusZoom { s }.fillMaxWidth().height(132.dp)
+            .then(
+                if (key) Modifier.keyClip(shape) { f }.background(keySurface(f)).keyEdge()
+                else Modifier.focusGlow(f, shape).clip(shape).background(Brush.linearGradient(listOf(tint, Surf))).border(DS.FocusBorder, if (f) Accent2 else DS.Overlay1, shape)
+            )
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
     ) {
-        if (backdrop != null) AsyncImage(backdrop, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = 0.5f)
-        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Surf.copy(alpha = .96f), Surf.copy(alpha = .55f), Color.Transparent))))
+        if (backdrop != null && !key) AsyncImage(backdrop, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = 0.5f)
+        if (!key) Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Surf.copy(alpha = .96f), Surf.copy(alpha = .55f), Color.Transparent))))
         Column(
             Modifier.fillMaxHeight().fillMaxWidth(0.62f).padding(start = 20.dp, top = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(name, color = if (isTopEntry(name)) Accent2 else Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text("${count ?: items.size} Titel", color = Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(name, color = if (isTopEntry(name) && !(key && f)) Accent2 else Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text("${count ?: items.size} Titel", color = if (key && f) Color.White else Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         }
         if (posters.isNotEmpty()) {
             Box(Modifier.align(Alignment.CenterEnd).padding(end = 16.dp).width(118.dp).height(100.dp)) {
@@ -706,7 +711,10 @@ private fun CatTile(name: String, items: List<Item>, modifier: Modifier, count: 
                     AsyncImage(
                         posters[i], null,
                         Modifier.align(Alignment.CenterEnd).offset(x = (-i * 26).dp).height(100.dp - (i * 10).dp).aspectRatio(2f / 3f)
-                            .clip(RoundedCornerShape(DS.RadiusS)).border(1.dp, DS.Overlay3, RoundedCornerShape(DS.RadiusS)),
+                            .then(
+                                if (key) Modifier.clip(RoundedCornerShape(DS.RadiusCard))
+                                else Modifier.clip(RoundedCornerShape(DS.RadiusS)).border(1.dp, DS.Overlay3, RoundedCornerShape(DS.RadiusS))
+                            ),
                         contentScale = ContentScale.Crop
                     )
                 }
@@ -720,19 +728,21 @@ private fun CatTile(name: String, items: List<Item>, modifier: Modifier, count: 
 @Composable
 private fun SearchIconPill(onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(DS.RadiusPillPercent)
+    val key = LocalKeyLook.current
+    val focus = focusColors()
+    val shape = if (key) RoundedCornerShape(DS.RadiusKey) else RoundedCornerShape(DS.RadiusPillPercent)
     Box(
-        Modifier.height(dpx(50)).width(dpx(190)).clip(shape)
-            .background(if (f) DS.FocusFill else Color.Black.copy(alpha = 0.8f))
-            .border(1.dp, if (f) DS.FocusFill else DS.GlassLine, shape)
+        Modifier.height(dpx(if (key) 42 else 50)).width(dpx(190)).clip(shape)
+            .background(if (f) focus.bg else if (key) KeyWell else Color.Black.copy(alpha = 0.8f))
+            .border(1.dp, if (f) focus.line else if (key) DS.Hairline else DS.GlassLine, shape)
             .onFocusChanged { f = it.isFocused }
             .trackFocus()
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MenuIcon(MenuLogic.SEARCH, if (f) DS.FocusInk else Tok.TextMid, Modifier.size(dpx(22)))
-            Text("Categories", color = if (f) DS.FocusInk else Tok.TextMid, fontSize = 18.sp)
+            MenuIcon(MenuLogic.SEARCH, if (f) focus.text else Tok.TextMid, Modifier.size(dpx(22)))
+            Text("Categories", color = if (f) focus.text else Tok.TextMid, fontSize = 18.sp)
         }
     }
 }

@@ -216,9 +216,14 @@ fun Modifier.sidebarPad(): Modifier = when (SidebarPrefs.pos) {
 /** Distance from the left to the content (only with the bar on the left). */
 val SideStart: androidx.compose.ui.unit.Dp get() = if (SidebarPrefs.pos == SidebarPrefs.LEFT) DS.SidebarW else 0.dp
 
+/** Redesign: the bar is the same on every page, so it has the key look also on pages that have not moved yet. */
+@Composable
+fun Sidebar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activeFocus: FocusRequester, onFocusIn: (Boolean) -> Unit) =
+    KeyLookScope { SidebarBar(tab, onTab, modifier, activeFocus, onFocusIn) }
+
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun Sidebar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activeFocus: FocusRequester, onFocusIn: (Boolean) -> Unit) {
+private fun SidebarBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activeFocus: FocusRequester, onFocusIn: (Boolean) -> Unit) {
     var focusIn by remember { mutableStateOf(false) }   // = the sidebar has focus
     val pos = SidebarPrefs.pos
     // While the View live preview is open the app is only looked at: the bar does not open by itself (only "always with text" does)
@@ -329,7 +334,8 @@ fun Sidebar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activeFocus: Foc
         // T-334: on TV all entries must fit without scrolling: smaller item height and gap when the column is too short
         val fit = if (touch) SidebarFitLogic.STEPS.first() else SidebarFitLogic.choose(maxHeight.value / Design.k, visible.size)
         // Expanded (only with "icons only"): darken the content behind so the texts are well readable
-        if (opened && !SidebarPrefs.labels) Box(
+        // Not on a weak device: the bar itself is opaque, the texts read well without it
+        if (opened && !SidebarPrefs.labels && !DevicePerf.reduceVisuals) Box(
             Modifier.width(w + dpx(260)).fillMaxHeight().align(if (right) Alignment.CenterEnd else Alignment.CenterStart)
                 .background(
                     if (physRight) Brush.horizontalGradient(0f to Color.Transparent, 0.45f to Color.Black.copy(alpha = 0.7f), 1f to Color.Black.copy(alpha = 0.95f))
@@ -373,11 +379,12 @@ fun Sidebar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activeFocus: Foc
 private fun PhoneSearchItem(expanded: Boolean, modifier: Modifier, horizontal: Boolean = false, itemH: Float = 56f) {
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusField)
-    val ink = if (f) DS.FocusInk else if (RemoteHub.active) AccentMark else SidebarInk
+    val focus = focusColors()
+    val ink = if (f) focus.text else if (RemoteHub.active) AccentMark else SidebarInk
     Row(
         // T-224a: 48 real dp on touch (touchHeight is the design height on TV)
         (if (horizontal) modifier.height(touchHeight(dpx(48))) else modifier.fillMaxWidth().height(touchHeight(dpx(itemH)))).clip(shape)
-            .background(if (f) SolidColor(DS.FocusFill) else SolidColor(Color.Transparent))
+            .background(if (f) SolidColor(focus.bg) else SolidColor(Color.Transparent))
             .onFocusChanged { f = it.isFocused }
             .clickable { RemoteUi.show = true }
             .padding(start = dpx(17), end = if (horizontal) dpx(17) else 0.dp),
@@ -386,7 +393,7 @@ private fun PhoneSearchItem(expanded: Boolean, modifier: Modifier, horizontal: B
         AppIcon(AIcon.Phone, ink, size = dpx(26))
         if (expanded) {
             Spacer(Modifier.width(dpx(18)))
-            Text("Handy-Suche", color = if (f) DS.FocusInk else Color.White, fontSize = spx(19),
+            Text("Handy-Suche", color = if (f) focus.text else Color.White, fontSize = spx(19),
                 fontWeight = if (f) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
         }
     }
@@ -399,12 +406,13 @@ private fun SideItem(id: Int, label: String, active: Boolean, expanded: Boolean,
     val shape = RoundedCornerShape(DS.RadiusField)
     // Active: icon in the design color on a tinted surface. Focus: white surface, dark text (clearly "selected").
     // T-275e: a dimmed entry (Discover off, shown by the user's choice) keeps the focus look; at rest it is faint, with "Off"
-    val ink = if (f) DS.FocusInk else if (active) AccentMark else if (dimmed) Tok.TextLow.copy(alpha = .6f) else SidebarInk
+    val focus = focusColors()
+    val ink = if (f) focus.text else if (active) AccentMark else if (dimmed) Tok.TextLow.copy(alpha = .6f) else SidebarInk
     Row(
         // T-224a: 48 real dp on touch (touchHeight is the design height on TV)
         (if (horizontal) modifier.height(touchHeight(dpx(48))) else modifier.fillMaxWidth().height(touchHeight(dpx(itemH)))).clip(shape)
             .background(
-                if (f) SolidColor(DS.FocusFill)
+                if (f) SolidColor(focus.bg)
                 else if (active) SolidColor(AccentMark.copy(alpha = .16f))
                 else SolidColor(Color.Transparent)
             )
@@ -418,11 +426,11 @@ private fun SideItem(id: Int, label: String, active: Boolean, expanded: Boolean,
         MenuIcon(id, ink, Modifier.size(dpx(26)))
         if (expanded) {
             Spacer(Modifier.width(dpx(18)))
-            Text(label, color = if (f) DS.FocusInk else if (dimmed) Tok.TextLow else Color.White, fontSize = spx(19),
+            Text(label, color = if (f) focus.text else if (dimmed) Tok.TextLow else Color.White, fontSize = spx(19),
                 fontWeight = if (active || f) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
             if (dimmed) {
                 Spacer(Modifier.width(dpx(10)))
-                Text(DiscoverMenuLogic.OFF_MARK, color = if (f) DS.FocusInk else Tok.TextLow, fontSize = spx(15), maxLines = 1)
+                Text(DiscoverMenuLogic.OFF_MARK, color = if (f) focus.text else Tok.TextLow, fontSize = spx(15), maxLines = 1)
             }
         }
     }

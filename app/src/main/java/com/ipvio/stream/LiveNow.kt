@@ -53,6 +53,7 @@ import kotlinx.coroutines.launch
 fun LiveBackdrop(ch: Item?, modifier: Modifier = Modifier) {
     // Offscreen: the background (color, two radial gradients, logo, two gradients) is drawn once into a layer and only
     // copied on each frame while the channel list scrolls, instead of filling the full screen six times per frame
+    if (DevicePerf.reduceVisuals) { Box(modifier.background(Bg)); return }   // weak device: plain page, no glow and no layer
     Box(modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.background(Bg)) {
         // Own cross-fade instead of Crossfade: Crossfade fades each child with a default layer, which renders every child
         // into an extra full-screen offscreen buffer on each frame of the 700 ms fade. ModulateAlpha applies the alpha to
@@ -126,7 +127,7 @@ fun LiveNowPanel(ch: Item?, modifier: Modifier = Modifier, compact: Boolean = fa
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(16))) {
                     Text(raw = true, text = hhmm(nowE.start), color = Muted, fontSize = spx(17))
                     // T-114 (DESIGN.md 4.2): 3 dp line, no track
-                    Box(Modifier.weight(1f).height(DS.ProgressHeight)) {
+                    if (LocalKeyLook.current) KeyProgress(frac, false, Modifier.weight(1f)) else Box(Modifier.weight(1f).height(DS.ProgressHeight)) {
                         Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(AccentMark))
                     }
                     Text(raw = true, text = hhmm(nowE.end), color = Muted, fontSize = spx(17))
@@ -135,8 +136,10 @@ fun LiveNowPanel(ch: Item?, modifier: Modifier = Modifier, compact: Boolean = fa
             if (!compact && next.isNotEmpty()) Row(Modifier.padding(top = dpx(12)), horizontalArrangement = Arrangement.spacedBy(dpx(16))) {
                 next.forEachIndexed { i, e ->
                     Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(DS.RadiusPanel)).background(DS.Overlay1)
-                            .border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel)).padding(dpx(18)),
+                        Modifier.weight(1f).then(
+                            if (LocalKeyLook.current) Modifier.clip(RoundedCornerShape(DS.RadiusKey)).background(Surf)
+                            else Modifier.clip(RoundedCornerShape(DS.RadiusPanel)).background(DS.Overlay1).border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel))
+                        ).padding(dpx(18)),
                         verticalArrangement = Arrangement.spacedBy(dpx(6))
                     ) {
                         Text((if (i == 0) Lang.tr("Danach") + " · " else "") + hhmm(e.start), raw = true,
@@ -153,6 +156,7 @@ fun LiveNowPanel(ch: Item?, modifier: Modifier = Modifier, compact: Boolean = fa
 /** "LIVE" with a pulsing dot (calm without animations). T-114 (DESIGN.md 4.2): outline badge in the live red instead of a red block. */
 @Composable
 fun LiveBadge() {
+    if (LocalKeyLook.current) { KeySign("LIVE", fill = DS.SignLive, ink = Color.White); return }   // key look: still, nothing redraws
     // The dot pulses in small steps (10 per second) instead of on every frame. The continuous animation made the whole
     // Live TV screen redraw 60 times per second, also while the channel list scrolls (expensive on Fire TV sticks).
     var a by remember { mutableFloatStateOf(1f) }

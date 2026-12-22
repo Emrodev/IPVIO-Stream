@@ -1141,33 +1141,33 @@ fun HomeScreen(
                                     "chnow" -> { if (nowChannels.isNotEmpty()) item(key = "chnow") { ChannelNowRow("Live TV", nowChannels, snapOpen) { onTab(3) } } }
                                     // Top 10 always as whole covers (independent of the picture setting)
                                     "trend" -> { if (trendItems.size >= 3) item(key = "trend") {
-                                        ItemsRow("Top 10 heute", trendTop, cardW, snapOpen, style = CARD_TOP10) { snapBrowse(BrowseReq("Im Trend", trendItems, SORT_PLAYLIST)) }
+                                        ItemsRow("Top 10 heute", trendTop, cardW, snapOpen, style = CARD_TOP10, total = trendItems.size) { snapBrowse(BrowseReq("Im Trend", trendItems, SORT_PLAYLIST)) }
                                     } }
                                     "because" -> { because?.let { (src, l) ->
-                                        item(key = "because") { ItemsRow("Weil du „" + src.title + "“ geschaut hast", l, cardW, snapOpen) { snapBrowse(BrowseReq("Ähnlich wie " + src.title, l, SORT_PLAYLIST)) } }
+                                        item(key = "because") { ItemsRow("Weil du „" + src.title + "“ geschaut hast", l, cardW, snapOpen, total = l.size) { snapBrowse(BrowseReq("Ähnlich wie " + src.title, l, SORT_PLAYLIST)) } }
                                     } }
-                                    "wl" -> { if (wl.isNotEmpty()) item(key = "wl") { ItemsRow("Meine Liste", wl, cardW, snapOpen) { onTab(MenuLogic.MYLIST) } } }
-                                    "hist" -> { if (histVod.isNotEmpty()) item(key = "hist") { ItemsRow("Zuletzt geschaut", histTop, cardW, snapOpen) { snapBrowse(BrowseReq("Zuletzt geschaut", histVod, SORT_PLAYLIST)) } } }
+                                    "wl" -> { if (wl.isNotEmpty()) item(key = "wl") { ItemsRow("Meine Liste", wl, cardW, snapOpen, total = wl.size) { onTab(MenuLogic.MYLIST) } } }
+                                    "hist" -> { if (histVod.isNotEmpty()) item(key = "hist") { ItemsRow("Zuletzt geschaut", histTop, cardW, snapOpen, total = histVod.size) { snapBrowse(BrowseReq("Zuletzt geschaut", histVod, SORT_PLAYLIST)) } } }
                                     // Recently watched live channels: own row with the channel card (see LiveRecentRow)
                                     "histlive" -> { if (histLiveRow.isNotEmpty()) item(key = "histlive") { LiveRecentRow(Lang.tr("Zuletzt geschaut") + " · " + Lang.tr("Live TV"), histLiveRow, snapOpen) { onTab(3) } } }
                                     "newm" -> { if (rowMovies.isNotEmpty()) item(key = "newm") {
                                         ItemsRow("Neu hinzugefügt · Filme", newMovies, cardW, snapOpen) { snapBrowse(BrowseReq("Neu hinzugefügt · Filme", rowMovies, SORT_NEW, db = BrowseDbReq(Kind.MOVIE, null))) }
                                     } }
                                     "topm" -> { if (topM.size >= 8) item(key = "topm") {
-                                        ItemsRow("Top bewertet · Filme", topM, cardW, snapOpen) { snapBrowse(BrowseReq("Top bewertet · Filme", topM, SORT_RATING)) }
+                                        ItemsRow("Top bewertet · Filme", topM, cardW, snapOpen, total = topM.size) { snapBrowse(BrowseReq("Top bewertet · Filme", topM, SORT_RATING)) }
                                     } }
                                     "news" -> { if (rowSeries.isNotEmpty()) item(key = "news") {
                                         ItemsRow("Neu hinzugefügt · Serien", newSeries, cardW, snapOpen) { snapBrowse(BrowseReq("Neu hinzugefügt · Serien", rowSeries, SORT_NEW, db = BrowseDbReq(Kind.SERIES, null))) }
                                     } }
                                     "tops" -> { if (topS.size >= 8) item(key = "tops") {
-                                        ItemsRow("Top bewertet · Serien", topS, cardW, snapOpen) { snapBrowse(BrowseReq("Top bewertet · Serien", topS, SORT_RATING)) }
+                                        ItemsRow("Top bewertet · Serien", topS, cardW, snapOpen, total = topS.size) { snapBrowse(BrowseReq("Top bewertet · Serien", topS, SORT_RATING)) }
                                     } }
                                     // T-285c: genre rows need the full list (not shown from the home snapshot)
                                     "sg" -> if (!data.partial) { seriesG.entries.take(3).forEach { (g, l) ->
-                                        item(key = "sg:$g", contentType = "row") { ItemsRow("Serien · $g", l, cardW, snapOpen) { snapBrowse(BrowseReq("Serien · $g", l, SORT_NEW)) } }
+                                        item(key = "sg:$g", contentType = "row") { ItemsRow("Serien · $g", l, cardW, snapOpen, total = l.size) { snapBrowse(BrowseReq("Serien · $g", l, SORT_NEW)) } }
                                     } }
                                     "mg" -> if (!data.partial) { movieG.entries.take(3).forEach { (g, l) ->
-                                        item(key = "mg:$g", contentType = "row") { ItemsRow("Filme · $g", l, cardW, snapOpen) { snapBrowse(BrowseReq("Filme · $g", l, SORT_NEW)) } }
+                                        item(key = "mg:$g", contentType = "row") { ItemsRow("Filme · $g", l, cardW, snapOpen, total = l.size) { snapBrowse(BrowseReq("Filme · $g", l, SORT_NEW)) } }
                                     } }
                                 }
                             }
@@ -1197,7 +1197,7 @@ fun HomeScreen(
                             val pop = if (tt.size >= 5) tt else top
                             if (pop.size >= 3) item(key = "pop$tab") {
                                 ItemsRow(if (isM) "Beliebte Filme" else "Beliebte Serien", pop, cardW, snapOpen,
-                                    upReq = HeaderFocus.profile, leftReq = if (heroItems.isNotEmpty()) HeroFocus.second else null) {
+                                    total = pop.size, upReq = HeaderFocus.profile, leftReq = if (heroItems.isNotEmpty()) HeroFocus.second else null) {
                                     snapBrowse(BrowseReq((if (isM) "Beliebte Filme" else "Beliebte Serien"), pop, SORT_PLAYLIST))
                                 }
                             }
@@ -1205,16 +1205,16 @@ fun HomeScreen(
                             val rl = resumeK
                             if (rl.isNotEmpty()) item(key = "res$tab") { ResumeRow(rl, cardW, snapResume) }
                             val wl = watchK
-                            if (wl.isNotEmpty()) item(key = "wl$tab") { ItemsRow("Meine Liste", wl, cardW, snapOpen) { snapBrowse(BrowseReq("Meine Liste · $noun", wl, SORT_PLAYLIST)) } }
+                            if (wl.isNotEmpty()) item(key = "wl$tab") { ItemsRow("Meine Liste", wl, cardW, snapOpen, total = wl.size) { snapBrowse(BrowseReq("Meine Liste · $noun", wl, SORT_PLAYLIST)) } }
                             val recent = histK
-                            if (recent.isNotEmpty()) item(key = "hr$tab") { ItemsRow("Zuletzt geschaut", recent, cardW, snapOpen) { snapBrowse(BrowseReq("Zuletzt geschaut · $noun", recent, SORT_PLAYLIST)) } }
+                            if (recent.isNotEmpty()) item(key = "hr$tab") { ItemsRow("Zuletzt geschaut", recent, cardW, snapOpen, total = recent.size) { snapBrowse(BrowseReq("Zuletzt geschaut · $noun", recent, SORT_PLAYLIST)) } }
                             if (base.isEmpty()) {
                                 item(key = "empty$tab", contentType = "hint") { EmptyHint("Keine $noun in dieser Playlist") }
                                 item(key = "emptyMode$tab", contentType = "hint") { EmptyHint(CONTENT_MODE_HINT.format(if (isM) "Filme" else "Serien", "Nur Live TV")) }
                             }
                             if (base.isNotEmpty() && (if (isM) newMovies else newSeries).isNotEmpty()) item(key = "new$tab") { ItemsRow("Neu hinzugefügt", if (isM) newMovies else newSeries, cardW, snapOpen) { snapBrowse(BrowseReq("Neu hinzugefügt · $noun", if (isM) rowMovies else rowSeries, SORT_NEW, db = BrowseDbReq(if (isM) Kind.MOVIE else Kind.SERIES, null))) } }
-                            if (top.size >= 8) item(key = "best$tab") { ItemsRow("Top bewertet", top, cardW, snapOpen) { snapBrowse(BrowseReq("Top bewertet · $noun", top, SORT_RATING)) } }
-                            groups.entries.take(12).forEach { (g, l) -> item(key = "G$tab:$g", contentType = "row") { ItemsRow(g, l, cardW, snapOpen) { snapBrowse(BrowseReq(g, l, SORT_NEW)) } } }
+                            if (top.size >= 8) item(key = "best$tab") { ItemsRow("Top bewertet", top, cardW, snapOpen, total = top.size) { snapBrowse(BrowseReq("Top bewertet · $noun", top, SORT_RATING)) } }
+                            groups.entries.take(12).forEach { (g, l) -> item(key = "G$tab:$g", contentType = "row") { ItemsRow(g, l, cardW, snapOpen, total = l.size) { snapBrowse(BrowseReq(g, l, SORT_NEW)) } } }
                             if (groups.size > 12) item(key = "more$tab", contentType = "hint") { EmptyHint("Weitere Kategorien findest du unter „Kategorien“ oben.") }
 
                         }
@@ -1332,16 +1332,18 @@ private fun CalmButtons(fade: () -> Float, modifier: Modifier) {
 @Composable
 private fun CalmButton(text: String, icon: AIcon, selected: Boolean) {
     val h = 52
-    val shape = RoundedCornerShape(DS.RadiusPillPercent)
+    val key = LocalKeyLook.current
+    val focus = focusColors()
+    val shape = if (key) RoundedCornerShape(DS.RadiusKey) else RoundedCornerShape(DS.RadiusPillPercent)
     Row(
         Modifier.height(dpx(h)).clip(shape)
-            .background(if (selected) DS.FocusFill else Color.Black.copy(alpha = 0.4f))
-            .border(DS.Line, if (selected) DS.FocusFill else DS.GlassLine, shape)
+            .background(if (selected) focus.bg else Color.Black.copy(alpha = 0.4f))
+            .border(DS.Line, if (selected) focus.line else DS.GlassLine, shape)
             .padding(horizontal = dpx(h * 0.6f)),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(h * 0.28f))
     ) {
-        AppIcon(icon, if (selected) DS.FocusInk else Color.White, size = dpx(h * 0.4f))
-        Text(text, color = if (selected) DS.FocusInk else Color.White, fontSize = spx(h * 0.34f), fontWeight = FontWeight.SemiBold, maxLines = 1)
+        AppIcon(icon, if (selected) focus.text else Color.White, size = dpx(h * 0.4f))
+        Text(text, color = if (selected) focus.text else Color.White, fontSize = spx(h * 0.34f), fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
@@ -1365,7 +1367,7 @@ object PillMemory {
 private fun ItemsRow(
     title: String, list: List<Item>, cardW: Int, onOpen: (Item) -> Unit,
     firstReq: FocusRequester? = null, style: Int = -1,
-    upReq: FocusRequester? = null, leftReq: FocusRequester? = null, onAll: () -> Unit
+    upReq: FocusRequester? = null, leftReq: FocusRequester? = null, total: Int? = null, onAll: () -> Unit
 ) {
     // After "Show all" and back: focus the link of this row again
     val key = NavState.tab.toString() + "|" + title
@@ -1380,7 +1382,7 @@ private fun ItemsRow(
     // Picture type from "View" (default: cover); Top 10 always cover
     val st = if (style >= 0) style else if (General.cardArt == 1) CARD_LAND else CARD_POSTER
     CardRow(title, list, st, onOpen, { PillMemory.key = key; onAll() }, RowStates.get("${NavState.tab}|$title"), headerReq, firstCard,
-        upReq = upReq, leftReq = leftReq)
+        upReq = upReq, leftReq = leftReq, total = total)
 }
 
 @Composable
@@ -1448,7 +1450,7 @@ private fun WideCard(item: Item, sub: String?, progress: Float, modifier: Modifi
                 .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }
         ) {
             if (img != null) ArtImage(img, item.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.87f))))
+            Box(Modifier.fillMaxSize().captionShade(0.45f, 0.72f, Color.Black.copy(alpha = 0.87f)))
             AppIcon(AIcon.Play, Color.White, Modifier.align(Alignment.Center), 30.dp)
             Text(raw = true, text = item.title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp, end = 12.dp, bottom = if (progress > 0f) 14.dp else 10.dp))
@@ -1491,6 +1493,7 @@ private fun Hero(
             }
         }
     }
+    val key = LocalKeyLook.current
     val fadeMs = if (BbSwitch.off(BillboardPerfLogic.HERO_CUT)) 0 else HeroSlideLogic.fadeMs(Mem.tier(ctx), Look.motion)
     val item = featured[idx.coerceIn(0, featured.lastIndex)]
 
@@ -1520,7 +1523,8 @@ private fun Hero(
         }
         header(Modifier.align(Alignment.TopStart))
         Column(
-            Modifier.align(Alignment.BottomStart).padding(start = dpx(39), bottom = dpx(if (home) 34 else 26)).widthIn(max = dpx(780)),
+            // Key look: the buttons reserve a line for their label below, so the block itself needs less room at the bottom
+            Modifier.align(Alignment.BottomStart).padding(start = dpx(39), bottom = dpx((if (home) 34 else 26) - (if (key) 24 else 0))).widthIn(max = dpx(780)),
             verticalArrangement = Arrangement.spacedBy(dpx(10))
         ) {
             if (!BbSwitch.off(BillboardPerfLogic.NO_HERO_TEXT)) Crossfade(item, animationSpec = tween(0), label = "heroText") { c ->
@@ -1552,7 +1556,7 @@ private fun Hero(
                 if (home) HeroButton("Mehr Infos", AIcon.Info, false, Modifier.focusRequester(HeroFocus.second), h = h) { onOpen(item) }
                 else {
                     val inList = Library.isWatch(item.id)
-                    HeroButton(if (inList) "In Meiner Liste" else "Zur Liste", if (inList) AIcon.Check else AIcon.Plus, false, Modifier.focusRequester(HeroFocus.second), h = h) { Library.toggleWatch(ctx, item.id) }
+                    HeroButton(if (inList) "In Meiner Liste" else "Zur Liste", if (inList) AIcon.Check else AIcon.Plus, false, Modifier.focusRequester(HeroFocus.second), h = h, toggle = true, on = inList) { Library.toggleWatch(ctx, item.id) }
                 }
             }
         }

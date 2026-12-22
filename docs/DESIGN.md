@@ -97,7 +97,22 @@ Rules:
 
 ## 3. Focus and motion
 
-**Key look (redesign, T-385).** Pages that set `LocalKeyLook` (so far the movie and series page on TV) follow the maintainer's newer choice instead of the white focus below: the focused element is filled with `KeyFocusFill` (the accent, dark enough for white text) and its text stays light; the main action keeps the accent and gets a white ring; keys have 9 dp corners (`DS.RadiusKey`) and a darker lower edge; the focused element may have a shadow (`Modifier.keyClip`, off with "Motion: Off" and "Weak device"). Pictures keep the white frame. Secondary buttons show only the icon, the label appears below on focus. All other pages still follow the table.
+**Key look (redesign, T-385, T-386).** Pages that set `LocalKeyLook` (on TV: movie and series page, home, Movies, Series, Categories, the title list, Favorites, My list, History and Live TV; sidebar and header on every page) follow the maintainer's newer choice instead of the white focus below: the focused element is filled with `KeyFocusFill` (the accent, dark enough for white text) and its text stays light; the main action keeps the accent and gets a white ring; keys have 9 dp corners (`DS.RadiusKey`) and a darker lower edge; the focused element may have a shadow (`Modifier.keyClip`, off with "Motion: Off" and "Weak device"). Pictures keep the white frame. Secondary buttons show only the icon, the label appears below on focus. All other pages still follow the table.
+
+Parts of the key look (all in `KeyLook.kt` unless named). A page moves with `KeyLookScope { … }`; the parts read the switch themselves.
+
+| Part | Rule | Code |
+|---|---|---|
+| Buttons, chips, filters | solid `Surf2` with the darker edge; chosen = accent line and accent text; main action = accent | `controlColors`, `FilterPill`, `FilterTile`, `PillButton`, `SmallPill`, `FocusButton` |
+| Tiles and rows that are a surface | solid `Surf`, no line, focus fills the whole surface | `keySurface`, `Modifier.keyClip` |
+| Groups of small buttons | one glass capsule (header icons, tabs, "Show all") | `Modifier.keyGlass` |
+| Input field at rest | sunken, darker than the page | `KeyWell` |
+| Categories | plain text; chosen = accent and bold | `keyCategoryInk` |
+| Progress of a running show | 5 dp bar with a track, white on the focus | `KeyProgress` |
+| Marks on pictures | light label with dark ink, LIVE red, warning amber; without a surface the mark stays an outline | `Badge`, `KeySign` (`Components.kt`) |
+| Channel rows | fixed height, logo to the left edge; small: next show only on focus | `KEY_ROW_DIMS` (`LiveTab.kt`) |
+| Menus | almost black with a hairline | `OptionPopup` |
+| Weak device | flat capsules, plain strip under captions, no dimmed neighbours, no page pictures | `keyGlass`, `captionShade`, `dimsRow` |
 
 These rules apply to every focusable element.
 
