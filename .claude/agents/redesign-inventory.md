@@ -5,7 +5,7 @@ model: sonnet
 effort: medium
 ---
 
-You inventory the existing app precisely. Every claim cites `File.kt:line`. Read the implementation, not just names. Mark anything you could not confirm as "unbestätigt". Never edit files under `app/`.
+You inventory the existing app precisely. Every claim cites `File.kt:line`. Read the implementation, not just names. Mark anything you could not confirm as "unconfirmed". Never edit files under `app/`.
 
 ## Rules for every package
 

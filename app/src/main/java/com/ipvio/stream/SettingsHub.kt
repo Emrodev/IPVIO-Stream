@@ -1840,7 +1840,7 @@ private fun ResetAllPage(ctx: Context) {
     // Polish: the reset is a danger action, so it has the red outline at rest (as "Alles zurücksetzen" in the overview, B-126)
     PillButton("Alle Einstellungen zurücksetzen", icon = AIcon.Warning, danger = true) { ask = true }
     Hint("Nur eine Seite zurücksetzen? Jede Einstellungsseite hat unten ihren eigenen Zurücksetzen-Knopf.")
-    // The cursor starts on "Abbrechen", so a stray OK press cannot reset anything
+    // The cursor starts on "Cancel", so a stray OK press cannot reset anything
     if (ask) AskDialog(
         "Alle Einstellungen zurücksetzen?",
         "Alle Einstellungen gehen auf die Standardwerte zurück. Playlists, Favoriten, Verlauf und Fortsetzen-Positionen bleiben erhalten. Das lässt sich nicht rückgängig machen.",

@@ -613,7 +613,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                         PillButton("Umbenennen", icon = AIcon.Edit) { ask = NameAsk("Liste umbenennen", curList.name) { ChannelLists.rename(ctx, curList.id, it) } }
                         Box {
                             PillButton("Liste löschen", icon = AIcon.Close) { askDelete = true }
-                            // T-391: a question with the cursor on "Abbrechen" (before: a menu with the cursor on "Löschen")
+                            // T-391: a question with the cursor on "Cancel" (before: a menu with the cursor on "Delete")
                             if (askDelete) AskDialog("Liste löschen?", curList.name, yes = "Löschen", rawText = true, onNo = { askDelete = false }) {
                                 askDelete = false
                                 ChannelLists.delete(ctx, curList.id); sel = "ALL"; LiveMemory.setSel(ctx, "ALL")

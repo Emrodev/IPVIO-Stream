@@ -460,7 +460,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 
 - Expected: Settings > View, tab "Start page", offers "Start page: Big preview / Classic"; in the live preview of that tab the home shows the big preview with a sample movie so the choice is visible at once. "Big preview" (default) is the home screen of B-041 to B-043. "Classic" restores the earlier preview: bigger title (84 / 66 / 54), two description lines, no preview in Continue watching, My list, Recently watched and the Live TV row, no live preview, the logo on the live cards. "Trailer on the home screen" stays its own switch.
 - Since T-388 (B-445): this choice is the first row of Settings > Customize Home; the real home screen next to it shows the big preview with a sample movie.
-- Marker: `"Startseite", listOf("Große Vorschau", "Klassisch"), if (General.homeClassic) 1 else 0, StudioLogic.BIG,` in `app/src/main/java/com/ipvio/stream/StudioPages.kt`
+- Marker: `if (General.homeClassic) 1 else 0, StudioLogic.BIG,` in `app/src/main/java/com/ipvio/stream/StudioPages.kt`
 - Marker: `if (item.kind == Kind.LIVE && !BillboardLogic.liveInPreview(General.homeClassic)) return` in `app/src/main/java/com/ipvio/stream/Billboard.kt`
 - Marker: `homeClassic = p.getBoolean("home_classic", false)` in `app/src/main/java/com/ipvio/stream/General.kt`
 - Test steps: see `docs/tasks/T-106-classic-home-choice.md`.
@@ -719,7 +719,7 @@ _Look superseded by B-450 to B-453 (T-391: key look); what happens on a key pres
 
 - Expected: update, what's new, phone edit, remote and slow-load windows have 22 dp corners and a thin line. In the language list the focused row is white with dark text; chosen languages keep the accent surface. Warnings are gold, errors red. Behaviour unchanged.
 - Marker: `internal fun CheckTile(` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt` (T-392: accent line = chosen, accent fill = focus)
-- Marker: `WindowTitle("Update verfügbar")` in `app/src/main/java/com/ipvio/stream/UpdatePrompt.kt` (T-391)
+- Marker: `PillButton(if (busy)` in `app/src/main/java/com/ipvio/stream/UpdatePrompt.kt` (T-391)
 - Test steps: see `docs/tasks/T-120-design-stage-b-dialogs.md`.
 
 ### B-078 Search window, multi view, dual view and sidebar with the new look (T-121)
@@ -965,7 +965,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 - Expected: the filter tiles (`FilterTile`, with the arrow for the drop-down) are full pills. The TLS consent dialog has the same 22 dp corner as the other dialogs.
 - Marker: `// B-132: filter tiles are rectangles` in `app/src/main/java/com/ipvio/stream/Dropdown.kt` (inside `FilterTile`, line 81)
-- Marker: `PillButton("Abbrechen", Modifier.fillMaxWidth().focusRequester(start)) { TlsFallback.dismissPending() }` in `app/src/main/java/com/ipvio/stream/TlsConsentDialog.kt` (T-391: the safe answer has the focus)
+- Marker: `Modifier.fillMaxWidth().focusRequester(start)) { TlsFallback.dismissPending() }` in `app/src/main/java/com/ipvio/stream/TlsConsentDialog.kt` (T-391: the safe answer has the focus)
 - Test steps (**not device tested**, Fire TV, tablet, phone): 1. Movies > filter tiles: pills with the arrow; focus turns white. 2. Settings that show the TLS consent dialog: the corners match the other dialogs.
 - Status: not device tested. Code only; no build here.
 
@@ -1167,7 +1167,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Expected: every small pill ("SmallPill", for example "Prüfen", "Umbenennen", "Neu laden", "Wechseln", "Hoch", "Runter") is at least 48 dp high with 15 sp text. The player guide (search, now, settings, zoom, row height, past shows) and the multi view (layout, close) keep the old 14 sp look (`compact = true`), so the protected player looks as before.
 - Marker: `// Decision (B-131): the default is a touch target of 48 dp` in `app/src/main/java/com/ipvio/stream/Components.kt`
 - Changed by T-393: the multi view uses the normal small button too.
-- Marker: `SmallPill("Schließen", icon = AIcon.Close) { onClose() }` in `app/src/main/java/com/ipvio/stream/MultiView.kt`
+- Marker: `icon = AIcon.Close) { onClose() }` in `app/src/main/java/com/ipvio/stream/MultiView.kt`
 - Test steps (**not device tested**, Fire TV, tablet, phone): 1. Settings: the small pills (Umbenennen, Wechseln, Neu laden, Hoch, Runter) are taller and their text is 15 sp; the rows still fit. 2. Live TV guide in the player: the pills look as before (small). 3. Multi view: the layout and close pills look as before. 4. Profiles: the actions still scroll sideways on a narrow screen.
 - Status: not device tested. Code only; no build here. The protected files only get the `compact = true` argument; no look change there.
 
@@ -2064,7 +2064,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `.tapOrHold(onLong = onFav) { if (touch) onFocus(); onClick() }` in `app/src/main/java/com/ipvio/stream/PlayerLive.kt` (T-224m: the V7 tap moved from `clickable` into `tapOrHold`, same action)
 - Marker: `winStart = PlayerTouchLogic.dragWindow(winStart, dx, pxPerMin, minStart, base + maxSpan - viewMin * 60L)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
 - Marker: `if (touch) { inCats = true; catIdx = ci } else runCatching { focus.requestFocus() }` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
-- Marker: `if (touch) HeaderKey("Schließen", AIcon.Close, showText = false) { onClose() }` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `AIcon.Close, showText = false) { onClose() }` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
 - Marker: `onClick = { if (touch) selDay = d else moveFocus(progFirst, progState, progTarget) }` in `app/src/main/java/com/ipvio/stream/PlayerArchive.kt`
 - Marker: `fun gestureKey(touch: Boolean, itemId: String, stepMs: Long): String = if (touch) "$itemId|$stepMs" else ""` in `app/src/main/java/com/ipvio/stream/PlayerTouchLogic.kt`
 - Test steps (**not device tested**, phone in landscape, then Fire TV): 1. Open a live channel, tap the picture: the bar shows "Channel list", "TV guide", (with a buffer) rewind / pause / fast-forward, then the chosen buttons. Tap "Channel list": the list opens; tap another channel: it plays; tap the picture next to the list: it closes. 2. Double-tap the right edge twice with a pause of one second: two channels forward, not the same one twice. Change the jump size in the player menu, double-tap the edge during a movie: the new step. 3. Tap "Pause": the picture stops and the button turns into "Play"; tap again: it continues. 4. Keep the bar open: tap buttons for longer than the hide time: it stays; stop touching: it hides. Open the channel list and scroll it for 20 s: it stays open. 5. Open Settings > Subtitle style (and Clock, End time): the panel fits the screen, a tap on its title does not close it, scrolling shows every row; tap the picture next to it: it closes. 6. In the channel list tap "Categories", tap a category: the list shows its channels. 7. Tap "TV guide": tap a category on the left: the rows change; drag the grid sideways: the time window moves; tap the close button: the guide closes and the channel keeps playing. 8. Open the archive panel (channel with catch-up): tap another channel, tap a day: the programme column follows. 9. On a Fire TV or TV: the live bar has no "Channel list" / "TV guide" / "Pause" button, Left and Right open the list and the guide, the panels look as before.
@@ -2446,7 +2446,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Expected: in a movie, an episode or a catch-up (archive) show, after a seek that leaves no buffer the picture resumes only once about 5 s are buffered, and after the buffer ran empty during playback (spinner) only once about 10 s are buffered (both in playback time: at 2x speed twice as much media). The wait never goes beyond the buffer's byte limit: on a high-bitrate stream with a small buffer (tier 0 box, 4K remux) playback resumes when the byte limit is full, as before. The first start of every stream is not changed (still the short start threshold), also the first start of the next episode, the next movie or a catch-up show opened from a live channel on a player that is already running (R-01: "started" is kept per stream, not per `prepare`), nor a seek while paused (the picture shows as before). Live channels and the extra players (home preview, second picture, multi view) are unchanged.
 - Marker: `val reserve = VodBufferLogic.reserveUs(onDemand, started, parameters.playWhenReady, parameters.rebuffering, maxBufferUs)` in `app/src/main/java/com/ipvio/stream/OnDemandLoadControl.kt`
 - Marker: `loadControl.setOnDemand(!cur.live || cur.archive != null)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
-- Marker: `return OnDemandLoadControl(b.build(), p[1] * 1000L, bytes)` in `app/src/main/java/com/ipvio/stream/Mem.kt`
+- Marker: `return OnDemandLoadControl(b.build(), p[1] * 1000L, bytes, p[0] * 1000L, Runtime.getRuntime().maxMemory())` in `app/src/main/java/com/ipvio/stream/Mem.kt`
 - Test steps (**not device tested**, Fire TV and Android TV): 1. Play a movie, seek forward 10 minutes with the remote: the spinner may stay a moment longer than before, then the picture runs without a new stall in the following 30 s. 2. Repeat on a slow line (or a distant source): after the seek the picture runs smoothly instead of "play 1 s, stall, play 1 s". 3. Pause, seek, stay paused: the picture appears as quickly as before. 4. Start a movie: the start time is the same as before the change. 5. Play a live channel and a catch-up show: live starts and zaps as before; a seek inside the catch-up show behaves like a movie. 5a. (R-01) Play a movie, then the next episode or another movie without leaving the player, and a catch-up show from a live channel: each starts as fast as on `dev` (no 5 s wait). 6. 4K remux on a 1 GB stick: after a seek playback resumes (no endless spinner). 7. Playback speed 2x: seek, the picture resumes without a long wait.
 - Status: not device tested. JVM test `VodBufferLogicTest` 15/15 run with the bundled Kotlin 2.0.21 compiler and JUnit 4.13.2. `OnDemandLoadControl` is not compiled or run here (no Android SDK, no Gradle): see CI.
 
@@ -3559,9 +3559,9 @@ _Look superseded by B-444 (T-387: shared panel, key look, 35 percent dim); rows,
 
 ### B-396 Live 401 or 403 is retried a few times (#392)
 
-- Expected: a live channel (not catch-up) that answers HTTP 401 or 403 is retried 4 times with pauses of 3, 5, 8 and 12 seconds (the loading circle shows first, "Connection lost - retry" appears from the third try). If the 4th try fails too, the error text and the source switch work as before. Movies, episodes and other HTTP codes keep their rules (401, 403, 404, 410, 451 are not retried there).
-- Marker: `fun limitRetry(live: Boolean, status: Int, retries: Int): Boolean` in `app/src/main/java/com/ipvio/stream/LiveRecoverLogic.kt`
-- Marker: `val limitTry = LiveRecoverLogic.limitRetry(liveNow, status, retries)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Expected (since T-379b only for a stream on the provider's own server, see B-434): a live channel (not catch-up) that answers HTTP 401 or 403 is retried 4 times with pauses of 3, 5, 8 and 12 seconds (the loading circle shows first, "Connection lost - retry" appears from the third try). If the 4th try fails too, the error text and the source switch work as before. Movies, episodes and other HTTP codes keep their rules (401, 403, 404, 410, 451 are not retried there).
+- Marker: `if (limitTry) LiveRecoverLogic.limitDelayMs(retries)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `val limitTry = LiveRecoverLogic.limitRetry(liveNow, status, retries, providerHost)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps (**not device tested**): on an account with 1 connection, play a channel on a second device, then open a channel here (picture should start after the other device stops, within about 30 s, without a manual retry); wrong password (error text after about 30 s); a movie with a wrong password (error at once as before).
 - Status: not device tested.
 
@@ -3990,6 +3990,9 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Expected, settings: Settings > Boomer Mode opens in the studio (B-445) with the real simple screen next to it, in three steps: what is shown (areas with pick up, move and eye; choose channels, movies and series), how large (one size, pictures on or off), protection and start. "TV" cannot be hidden. With a PIN and "PIN when leaving" the page asks for the PIN first. Undo and Reset work; Reset keeps the chosen channels and titles. Without a selection the area shows favorites and My list, otherwise the newest titles.
 - Stored: `ipvio_boomer` and `ipvio_boomerlayout` as before, new keys `size` and `lock` (both in the backup). Without `size` the old tile and text sizes decide ("Large" or "Huge" gives "Very large"); without `lock` the PIN is asked as before. The old rows "My list", "Recently watched", "New movies" and "New series" that were switched on now add their titles to "Movies and series". Old values are not deleted.
 - Removed with T-389 (approved, `docs/redesign/FUNCTIONAL_PROPOSALS.md` section 3): frame colour, frame thickness, inner line, animation, four sizes each for tiles and text, five separate rows, hiding the clock.
+- Since T-395: a series in "Continue watching" also resumes right after an app start (its episodes are loaded first; if that fails its simple page opens and says why). A channel that is twice in the playlist gives one tile. A movie leaves no detail page behind, so ending the mode always leads to the normal start page.
+- Marker: `fun hasPage(on: Boolean, kind: Kind?): Boolean` in `app/src/main/java/com/ipvio/stream/BoomerLogic.kt`
+- Marker: `resuming = retry.launch {` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Marker: `fun shown(stored: List<String>, hidden: Set<String>): List<String>` in `app/src/main/java/com/ipvio/stream/BoomerLogic.kt`
 - Marker: `if (!preview) BackHandler { if (step == BoomerExitLogic.Step.CLOSED) toStart++ else go(BoomerExitLogic.back(step)) }` in `app/src/main/java/com/ipvio/stream/Boomer.kt`
 - Marker: `BoomerButton("Einfachen Modus beenden", AIcon.Close, g,` in `app/src/main/java/com/ipvio/stream/Boomer.kt`
@@ -4004,6 +4007,8 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-447 Sports Hub: four areas, old settings keep their meaning (T-390)
 
 - Expected: the hub has the areas Today, Schedule, My teams & leagues and Channels. A start tab and hidden tabs stored by an older version keep their meaning: an area is hidden only when all of its old tabs were hidden, at least one area always stays, and switching an area writes the old numbers, so an older version understands them. A link into a hidden area shows its tab while it is open.
+- Since T-395: "Schedule" and "Open schedule" always show the coming games of today; only "Watch in the archive" opens the schedule with the archive filter on.
+- Marker: `fun schedule(archive: Boolean = false)` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
 - Marker: `fun withArea(hidden: Set<Int>, area: Area, shown: Boolean): Set<Int>` in `app/src/main/java/com/ipvio/stream/SportHubLogic.kt`
 - Marker: `fun tabRow(hidden: Set<Int>, open: Area): List<Area>` in `app/src/main/java/com/ipvio/stream/SportHubLogic.kt`
 - Marker: `prefs(c).edit().putInt("start", startTab).apply()` in `app/src/main/java/com/ipvio/stream/SportHubPrefs.kt`
@@ -4061,13 +4066,15 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `val target = GuideWrapLogic.wrapTarget(focusedIdx, shown.size, e.key == Key.DirectionDown)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
 - Marker: `private class GuideInk(` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
 - Marker: `(if (selectedEmpty && q.length >= 2) noHitsBtn else firstRes)` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
-- Marker: `if (q.isNotBlank() && searched != q) LoadingLine("Suche …")` in `app/src/main/java/com/ipvio/stream/GuideSearch.kt`
-- Marker: `"Noch keine Downloads"` in `app/src/main/java/com/ipvio/stream/DownloadUi.kt`
+- Marker: `if (q.isNotBlank() && searched != q) LoadingLine(` in `app/src/main/java/com/ipvio/stream/GuideSearch.kt`
+- Marker: `HubEmpty(AIcon.Download,` in `app/src/main/java/com/ipvio/stream/DownloadUi.kt`
 - Test steps (**not device tested**, Fire TV): 1. Search: type a title, go down through tiles and rows, back to the field with Back. 2. Search "xqzzw": Down from the tiles lands on "New search", OK clears the text and the cursor is on the keyboard. 3. TV guide: hold Down through 50 channels, then Right through the shows: as smooth as before the change. 4. Downloads without and with a finished download. 5. Archive, Discover, a person page: the focus is always visible.
 
 ### B-454 First setup: what is needed, the phone first, content types in sight (T-392)
 
 - Expected: the Add playlist screen says at the top that a link or login details from the provider are needed and that the app brings no content. Every way has an icon, a name and one line that says who needs it. On TV and tablet with a network the first way is "Enter it on your phone" (main action, has the cursor; OK shows the large QR code with address, code and steps), then "Enter it here", "Restore backup" and "Continue without playlist" (or "Cancel"). Without a network, and on a phone, "Enter it here" is first. The phone card with QR code, address and code stands next to every step on TV and tablet; the QR code opens large on OK. "Enter it here" asks what the provider gave you, explains each of the three kinds in one line and shows only its fields; the switches "Live TV", "Movies" and "Series" are in sight (before: behind "Advanced"); the last one cannot be switched off. "Advanced" keeps the user agent, box model, serial number, device IDs and backup servers. What was entered, also the switches, stays after a failed load. A playlist that is already saved keeps its own switches when it is added again. On touch the page ends above the open keyboard.
+- Since T-395: the large QR code closes as soon as the login from the phone arrives. An interrupted playlist keeps the content types chosen for it after an app start.
+- Marker: `LaunchedEffect(PlaylistStore.loading) { if (PlaylistStore.loading) phoneHelp = null }` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt`
 - Marker: `internal fun WayRow(` in `app/src/main/java/com/ipvio/stream/AddPlaylistParts.kt`
 - Marker: `if (onPhone != null) WayRow(AIcon.Phone,` in `app/src/main/java/com/ipvio/stream/AddPlaylistRestoreUi.kt`
 - Marker: `window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)` in `app/src/main/java/com/ipvio/stream/AddPlaylistParts.kt`
@@ -4077,6 +4084,8 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-455 Setup: the next step after an error, progress per type, a result page, the way to Boomer Mode (T-392)
 
 - Expected: when a load fails, the form shows the message of the app, one line with the next step (login, address, server, nothing chosen, file) and buttons that do it: "Try again", "Change details" (cursor on the first field), "Choose languages", "Change selection". The cursor stands on the first button. "Load cancelled" is no error (accent colour, no warning sign). While a provider delivers in parts (Xtream interface, Stalker portal), the loading screen names Live TV, Movies and Series with "Next", "Loading", "Done" or "Not selected"; for a single file nothing is shown there. After a playlist was added, a page says "Your playlist is ready" with the numbers of channels, movies and series, how many categories were chosen and how many have no clear country, and "Start watching" (cursor) and "Change selection". Only after the very first playlist a quiet line offers "Look at Boomer Mode": it opens the settings of the mode with its preview, nothing is switched on, and the Discover question does not appear on top. Back closes the page. The automatic device test skips the page.
+- Since T-395: "Change selection" also works for a Stalker portal and for a playlist that is already saved: its selection and content types start over.
+- Marker: `fun storesTypes(types: Int, stored: Int, isNew: Boolean, reset: Boolean): Boolean` in `app/src/main/java/com/ipvio/stream/ImportFlowLogic.kt`
 - Marker: `fun help(message: String): Help {` in `app/src/main/java/com/ipvio/stream/ImportFlowLogic.kt`
 - Marker: `internal fun ImportResult(` in `app/src/main/java/com/ipvio/stream/AddPlaylistParts.kt`
 - Marker: `stage?.let { ImportSteps(ImportFlowLogic.states(it, mask)` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
