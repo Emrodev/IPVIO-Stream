@@ -298,3 +298,18 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 
 - Gebaut und im Bild geprüft, nicht am Gerät. Details und Entscheidungen: `docs/tasks/T-420-live-player-look.md`, Register B-520, B-521.
 - Für F12: runde Knöpfe mit `PDiscButton` (gleiche Parameter wie `PRoundButton`, `main = true` für Abspielen). `PlayerMenuLogic.top`/`more` gelten nur noch für Filme und Serien.
+
+## F9 Discover (T-405, 22.12.2026)
+
+- Erledigt und im Bild geprüft, nicht am Gerät. Register B-500 bis B-503.
+- Ohne Rückfrage entschieden: Fokus auf einem Poster ändert den großen Titel nicht mehr; OK tauscht ihn nach oben, die Detailseite öffnet der neue Knopf „Mehr Infos". Bei „Nichts gefunden" ohne Erweiterung führt ein Knopf zurück zur Auswahl. Einen Knopf „Gesehen" gibt es in Discover nicht, es kam keiner dazu.
+- `protected-check` meldet drei entfernte Pref-Namen (`ipvio_previewrow`, `ipvio_recommended`, `ipvio_smartcat`); diese Aufgabe hat sie nicht angefasst.
+- Neu im Bildwerkzeug: `DiscoverShotTest.kt.txt` (Ergebnisse mit erfundenen Titeln).
+
+## F7 Sports Hub: Aufteilung und Dichte (T-403, 22.12.2026)
+
+- Erledigt, im Bild geprüft, nicht am Gerät. Aufgabe mit Critique, Zahlen und Entscheidungen: `docs/tasks/T-403-sports-hub-tabs-density.md`, Register B-480 bis B-485.
+- Acht Reiter, Sportarten mehrfach, „Alle Sportsender", zweispaltige Spielzelle `HubGameCell`. Spiele auf 960×540: Übersicht 7 → 17, Spielplan 8 → 27.
+- Für F8: Reiter `SportHubLogic.TABS` und Abschnitte der Übersicht `SportHubLogic.SECTIONS` sind geordnete Listen mit festen Kennungen (`Tab.id`, `Section.id`). Ausblenden der Reiter gibt es schon (`hidden`), Reihenfolge und Abschnitte noch nicht gespeichert.
+- Entschieden: Aus „Alle" heraus wählt der erste Haken nur diese Sportart (eigener Zustand, nicht wie bei Playlists erst alles abhaken). Der Schalter „Nur im Archiv" im Spielplan ist weg, dafür der Reiter Archiv. Die Sportauswahl wird jetzt gespeichert (neuer Schlüssel `sports`).
+

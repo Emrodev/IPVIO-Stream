@@ -10,7 +10,7 @@ import org.junit.Test
 class SportFilterLogicTest {
     private data class G(val sport: String, val fav: Boolean = false)
     private val games = listOf(G("soccer", true), G("soccer"), G("basketball"), G("tennis", true))
-    private fun f(sport: String?, favOnly: Boolean) = SportFilterLogic.filter(games, sport, favOnly, { it.sport }, { it.fav })
+    private fun f(sport: String?, favOnly: Boolean) = SportFilterLogic.filter(games, listOfNotNull(sport).toSet(), favOnly, { it.sport }, { it.fav })
     private fun c(favOnly: Boolean) = SportFilterLogic.counts(games, favOnly, { it.sport }, { it.fav })
 
     @Test fun noChoiceShowsEverything() = assertEquals(games, f(null, false))
@@ -21,9 +21,9 @@ class SportFilterLogicTest {
     @Test fun countsPerSport() = assertEquals(mapOf("soccer" to 2, "basketball" to 1, "tennis" to 1), c(false))
     @Test fun countsFollowFavoritesOnly() = assertEquals(mapOf("soccer" to 1, "tennis" to 1), c(true))
     @Test fun chipsOnlyForSportsWithGamesInOrder() =
-        assertEquals(listOf("soccer", "tennis"), SportFilterLogic.chips(listOf("soccer", "basketball", "tennis"), mapOf("soccer" to 2, "tennis" to 1), null))
+        assertEquals(listOf("soccer", "tennis"), SportFilterLogic.chips(listOf("soccer", "basketball", "tennis"), mapOf("soccer" to 2, "tennis" to 1), emptySet()))
     @Test fun chosenSportKeepsItsChipWithoutGames() =
-        assertEquals(listOf("basketball", "tennis"), SportFilterLogic.chips(listOf("soccer", "basketball", "tennis"), mapOf("tennis" to 1), "basketball"))
+        assertEquals(listOf("basketball", "tennis"), SportFilterLogic.chips(listOf("soccer", "basketball", "tennis"), mapOf("tennis" to 1), setOf("basketball")))
 
     // T-262b: Overview helpers
     private data class M(val id: Int, val state: Int, val start: Long, val fav: Boolean, val league: String = "L")
@@ -136,8 +136,8 @@ class SportFilterLogicTest {
     }
     @Test fun blankNamesNeverMatch() = assertFalse(SportFilterLogic.sameTeam("", "", "", ""))
     @Test fun unknownSportStaysVisible() {
-        assertTrue(SportFilterLogic.matchesSport("soccer", null)); assertTrue(SportFilterLogic.matchesSport(null, "tennis"))
-        assertTrue(SportFilterLogic.matchesSport("soccer", "soccer")); assertFalse(SportFilterLogic.matchesSport("soccer", "tennis"))
+        assertTrue(SportFilterLogic.matchesSport(setOf("soccer"), null)); assertTrue(SportFilterLogic.matchesSport(emptySet(), "tennis"))
+        assertTrue(SportFilterLogic.matchesSport(setOf("soccer"), "soccer")); assertFalse(SportFilterLogic.matchesSport(setOf("soccer"), "tennis"))
     }
     @Test fun guideCategoriesMapToSportKeys() {
         assertEquals("soccer", SportFilterLogic.sportKeyOfCat("Fußball")); assertEquals("nfl", SportFilterLogic.sportKeyOfCat("American Football"))
@@ -250,7 +250,7 @@ class SportFilterLogicTest {
 
     // ───────── T-390: filter button, aligned scores, channel column ─────────
 
-    private fun label(sport: String?, fav: Boolean) = SportFilterLogic.filterLabel(sport, fav, "All sports", "Favorites only", "Favorites")
+    private fun label(sport: String?, fav: Boolean) = SportFilterLogic.filterLabel(listOfNotNull(sport), fav, "All sports", "Sports", "Favorites only", "Favorites")
     @Test fun filterButtonNamesTheActiveChoice() {
         assertEquals("All sports", label(null, false))
         assertEquals("Favorites only", label(null, true))
@@ -280,5 +280,19 @@ class SportFilterLogicTest {
     @Test fun periodColumnsFitNineInnings() {
         assertTrue(SportFilterLogic.periodColDp(9) * 9 <= 400)
         assertTrue(SportFilterLogic.periodColDp(4) > SportFilterLogic.periodColDp(12))
+    }
+
+    // T-403: several sports at once
+    @Test fun severalSportsShowTheGamesOfEachOfThem() {
+        val sports = games.map { it.sport }.distinct().take(2).toSet()
+        assertEquals(games.filter { it.sport in sports }, SportFilterLogic.filter(games, sports, false, { it.sport }, { it.fav }))
+    }
+    @Test fun theFilterButtonNamesOneSportAndCountsSeveral() {
+        fun label(names: List<String>, fav: Boolean = false) = SportFilterLogic.filterLabel(names, fav, "All sports", "Sports", "Favorites only", "Favorites")
+        assertEquals("All sports", label(emptyList()))
+        assertEquals("Favorites only", label(emptyList(), true))
+        assertEquals("Football", label(listOf("Football")))
+        assertEquals("Sports · 3", label(listOf("Football", "Golf", "Tennis")))
+        assertEquals("Sports · 2 · Favorites", label(listOf("Football", "Golf"), true))
     }
 }

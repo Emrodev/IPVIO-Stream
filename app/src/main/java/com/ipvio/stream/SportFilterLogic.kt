@@ -6,14 +6,17 @@ package com.ipvio.stream
  */
 object SportFilterLogic {
     /**
-     * T-390: text of the one filter button in the tab row. It names the active choice: "All sports", "Football", "Football · Favorites",
-     * "Favorites only". All parts are already in the user's language.
+     * T-390, T-403: text of the one filter button in the tab row: "All sports", "Football", "Sports · 3", "Football · Favorites",
+     * "Favorites only". [names] = the chosen sports; all parts are already in the user's language.
      */
-    fun filterLabel(sport: String?, favOnly: Boolean, all: String, favOnlyText: String, favorites: String): String = when {
-        sport != null && favOnly -> "$sport · $favorites"
-        sport != null -> sport
-        favOnly -> favOnlyText
-        else -> all
+    fun filterLabel(names: List<String>, favOnly: Boolean, all: String, many: String, favOnlyText: String, favorites: String): String {
+        val sport = if (names.size > 1) "$many · ${names.size}" else names.firstOrNull()
+        return when {
+            sport != null && favOnly -> "$sport · $favorites"
+            sport != null -> sport
+            favOnly -> favOnlyText
+            else -> all
+        }
     }
 
     /** T-390: score of the two sides for the aligned score columns of a row; null = no score to show (not started, or too long for the column). */
@@ -26,17 +29,17 @@ object SportFilterLogic {
     /** T-390: channel column of a row: the first channel by name, then how many more there are ("Arena 1 +2"). */
     fun channelText(names: List<String>): String = if (names.size <= 1) names.firstOrNull().orEmpty() else names[0] + " +" + (names.size - 1)
 
-    /** Items of the chosen sport ([sport] null = all) and, when [favOnly] is on, only favourites. Order is kept. */
-    fun <T> filter(items: List<T>, sport: String?, favOnly: Boolean, sportOf: (T) -> String, isFav: (T) -> Boolean): List<T> =
-        items.filter { (sport == null || sportOf(it) == sport) && (!favOnly || isFav(it)) }
+    /** Items of the chosen sports ([sports] empty = all) and, when [favOnly] is on, only favourites. Order is kept. */
+    fun <T> filter(items: List<T>, sports: Set<String>, favOnly: Boolean, sportOf: (T) -> String, isFav: (T) -> Boolean): List<T> =
+        items.filter { (sports.isEmpty() || sportOf(it) in sports) && (!favOnly || isFav(it)) }
 
     /** Number of items per sport key (the chosen sport is not applied, so every chip shows its own number). */
     fun <T> counts(items: List<T>, favOnly: Boolean, sportOf: (T) -> String, isFav: (T) -> Boolean): Map<String, Int> =
         items.filter { !favOnly || isFav(it) }.groupingBy(sportOf).eachCount()
 
-    /** Sport keys that get a chip: the ones with games, in the order of [order], plus the chosen one even without games. */
-    fun chips(order: List<String>, counts: Map<String, Int>, sel: String?): List<String> =
-        order.filter { (counts[it] ?: 0) > 0 || it == sel }
+    /** Sport keys that are offered: the ones with games, in the order of [order], plus the chosen ones even without games. */
+    fun chips(order: List<String>, counts: Map<String, Int>, sel: Set<String>): List<String> =
+        order.filter { (counts[it] ?: 0) > 0 || it in sel }
 
     /**
      * T-262b "Your games today": the user's own games ([isFav]), live ones first, then the next kick-offs by start time,
@@ -127,7 +130,7 @@ object SportFilterLogic {
         if (idA.isNotBlank() && idB.isNotBlank()) idA == idB else nameA.isNotBlank() && nameA.trim().equals(nameB.trim(), ignoreCase = true)
 
     /** A team or item of an unknown sport ([itemSport] null) stays visible for every sport choice, so old favourites are never hidden. */
-    fun matchesSport(chosen: String?, itemSport: String?): Boolean = chosen == null || itemSport == null || itemSport == chosen
+    fun matchesSport(chosen: Set<String>, itemSport: String?): Boolean = chosen.isEmpty() || itemSport == null || itemSport in chosen
 
     /** Sport key (as in `SportData.SPORTS`) of a sport of the TV guide categories (`SportLogic.CATS` names); "other" when the bar has no chip for it. */
     fun sportKeyOfCat(catName: String): String = when (catName) {

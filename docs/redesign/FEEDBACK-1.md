@@ -74,23 +74,27 @@ Anleitung, Werkzeuge, Grenzen und Ablauf: `NIGHT-RUN.md`. **Wo diese Datei etwas
 (F6: gebaut und im Bild geprüft, T-402. Nicht am Gerät: Fernbedienung, Bildschirmtastatur, echte Downloads, Flüssigkeit beim Halten von Runter. „Links zur vorigen Staffel" gilt auf der ersten Folge einer Staffel, damit Links weiter unten wie bisher zu den Staffeln führt.)
 
 ### F7 Sports Hub: Aufteilung und Dichte
-- [ ] Alles kleiner und dichter, deutlich mehr auf einen Blick, auf allen Seiten des Hubs.
-- [ ] Reiter wie im DEV-Stand zurück: Übersicht, Live, Spielplan, Ligen, Teams, Favoriten, Sender, Archiv. **Ligen und Teams getrennt.** Die guten Teile der neuen Fassung behalten (Spielzeile mit Sendername, klare Zustände, Fehlerbehebungen).
-- [ ] Sportarten: Mehrfachauswahl wie bei den Playlists.
-- [ ] Sender und Archiv: alle Sportarten als Filter sichtbar, wie im DEV-Stand.
-- [ ] Seite „Alle Sportsender" zurück: links Alle, Kalender, Meine Teams, dann die Gruppen (Fußball usw.), rechts die Sender. An den neuen Look anpassen.
+- [x] Alles kleiner und dichter, deutlich mehr auf einen Blick, auf allen Seiten des Hubs.
+- [x] Reiter wie im DEV-Stand zurück: Übersicht, Live, Spielplan, Ligen, Teams, Favoriten, Sender, Archiv. **Ligen und Teams getrennt.** Die guten Teile der neuen Fassung behalten (Spielzeile mit Sendername, klare Zustände, Fehlerbehebungen).
+- [x] Sportarten: Mehrfachauswahl wie bei den Playlists. (Logik als JVM-Test und Liste im Bild; das Anhaken mit Tasten ließ sich im Bildwerkzeug nicht durchspielen.)
+- [x] Sender und Archiv: alle Sportarten als Filter sichtbar, wie im DEV-Stand. (Archiv mit Treffern nicht im Bild, nur leer.)
+- [x] Seite „Alle Sportsender" zurück: links Alle, Kalender, Meine Teams, dann die Gruppen (Fußball usw.), rechts die Sender. An den neuen Look anpassen.
+
+(F7: gebaut und im Bild geprüft, T-403. Nicht am Gerät.)
 
 ### F8 Sports Hub selbst zusammenstellen
 - [ ] Der Nutzer entscheidet selbst, welche Elemente er sieht und in welcher Reihenfolge, wie bei „Startseite anpassen": im Studio, mit Live-Vorschau, Rückgängig und Zurücksetzen. Dazu Reiter ein- und ausblenden und die Dichte.
 
 ### F9 Discover
-- [ ] „Mein Profil" und „Einstellungen" sind viel zu groß. Kleiner, Symbol mit Text, eckig, und klar als Discover-Knöpfe erkennbar, nicht zu verwechseln mit dem Profil der Kopfzeile.
-- [ ] Ergebnisse: „Auswahl ändern", Profil, Einstellungen ebenfalls viel kleiner.
-- [ ] Titel unten etwas größer, die Marke „FILM" wird abgeschnitten und muss kleiner werden. Überschrift über der Reihe, etwa „Passende Titel".
-- [ ] Trailer zeigt nur Schwarz (Lösung aus F5 benutzen).
-- [ ] Der große Titel oben darf nicht auch an erster Stelle der Vorschläge unten stehen.
-- [ ] Bei jedem Druck auf „Weiter" oder „Kein Interesse" verschwindet der Trailer-Knopf und kommt wieder. Er soll ruhig stehen bleiben.
-- [ ] Nach „Mehr davon" springt der Cursor auf Abspielen. Der Cursor bleibt immer auf dem gedrückten Knopf.
+- [x] „Mein Profil" und „Einstellungen" sind viel zu groß. Kleiner, Symbol mit Text, eckig, und klar als Discover-Knöpfe erkennbar, nicht zu verwechseln mit dem Profil der Kopfzeile.
+- [x] Ergebnisse: „Auswahl ändern", Profil, Einstellungen ebenfalls viel kleiner.
+- [x] Titel unten etwas größer, die Marke „FILM" wird abgeschnitten und muss kleiner werden. Überschrift über der Reihe, etwa „Passende Titel".
+- [ ] Trailer zeigt nur Schwarz (Lösung aus F5 benutzen). (Angeschlossen und im Bild geprüft; ob Bild und Ton wirklich kommen, ist nur am Gerät prüfbar.)
+- [x] Der große Titel oben darf nicht auch an erster Stelle der Vorschläge unten stehen.
+- [x] Bei jedem Druck auf „Weiter" oder „Kein Interesse" verschwindet der Trailer-Knopf und kommt wieder. Er soll ruhig stehen bleiben.
+- [x] Nach „Mehr davon" springt der Cursor auf Abspielen. Der Cursor bleibt immer auf dem gedrückten Knopf.
+
+(F9: T-405, gebaut und im Bild geprüft, nicht am Gerät. „Auswahl ändern" steht nur auf den Ergebnissen.)
 
 ### F10 Einstellungen
 - [x] Suchfeld viel zu hoch und groß.

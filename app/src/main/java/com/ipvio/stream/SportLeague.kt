@@ -418,6 +418,7 @@ internal fun LeagueCenterPage(l: SportData.League, hub: HubCtx, start: String? =
             window.map { d -> async { SportData.fetch(l, SportData.ymd(d, General.zone()), if (d == 0) 40_000 else 300_000) } }.awaitAll()
         }.flatten().distinctBy { it.key } else SportData.fetchCurrent(l)
     }
+    val per = hubColumns()
     val first = remember { FocusRequester() }
     HubPageFrame(l.name, Lang.tr(SportData.sportLabel(l.sport)), { hub.nav.pop() }, first, end = {
         FavoriteButton(SportHubFavs.leagues.contains(l.path)) { SportHubFavs.toggleLeague(ctx, l.path) }
@@ -427,16 +428,16 @@ internal fun LeagueCenterPage(l: SportData.League, hub: HubCtx, start: String? =
             val onTeam: ((SportData.Team) -> Unit)? = if (team) ({ t: SportData.Team -> hub.nav.open(HubPage.Team(l, t)) }) else null
             when (cur) {
                 "Tabelle" -> standings.orEmpty().let { gs -> gs.forEach { hubStandingsItems(it, gs.size, onTeam, wide = true) } }
-                "Spielplan" -> gameList(games, hub, upcoming = true)
-                "Ergebnisse" -> gameList(games, hub, upcoming = false)
+                "Spielplan" -> gameList(games, hub, upcoming = true, per)
+                "Ergebnisse" -> gameList(games, hub, upcoming = false, per)
                 topTitle -> leaders.orEmpty().firstOrNull()?.let { leaderItems(it, l, hub, 25) }
                 "Statistik" -> leaders.orEmpty().drop(1).forEach { leaderItems(it, l, hub, 10) }
                 else -> {
                     val today = games.orEmpty().sortedBy { it.start }
                     item(key = "tt") { HubSectionTitle(if (team) "Heute" else "Aktuell") }
                     if (games == null) item(key = "tl") { HubLoading() }
-                    else if (today.isEmpty()) item(key = "te") { Text(if (team) "Heute keine Spiele." else "Gerade keine Ereignisse.", color = Tok.TextLow, fontSize = 16.sp, modifier = Modifier.padding(start = 12.dp)) }
-                    items(today.take(20), key = { "g" + it.key }) { g -> GameRow(g, hub, comp = false) }
+                    else if (today.isEmpty()) item(key = "te") { Text(if (team) "Heute keine Spiele." else "Gerade keine Ereignisse.", color = Tok.TextLow, fontSize = 13.sp, modifier = Modifier.padding(start = 12.dp)) }
+                    hubCells(today.take(20), per, { "g" + it.key }) { g, mod -> GameCell(g, hub, mod, comp = false) }
                     standings.orEmpty().firstOrNull()?.let { grp ->
                         item(key = "st") { HubSectionTitle("Tabelle", action = "Alle anzeigen") { tab = "Tabelle" } }
                         hubStandingsItems(SportStandings.Group(grp.name, grp.cols, grp.rows.take(5)), standings.orEmpty().size, onTeam, wide = true)
@@ -451,15 +452,13 @@ internal fun LeagueCenterPage(l: SportData.League, hub: HubCtx, start: String? =
     }
 }
 
-private fun LazyListScope.gameList(games: List<SportData.Game>?, hub: HubCtx, upcoming: Boolean) {
+private fun LazyListScope.gameList(games: List<SportData.Game>?, hub: HubCtx, upcoming: Boolean, per: Int) {
     if (games == null) { item(key = "load") { HubLoading("Lade Spiele …") }; return }
     val list = if (upcoming) games.filter { it.state != 2 }.sortedBy { it.start } else games.filter { it.state == 2 }.sortedByDescending { it.start }
     if (list.isEmpty()) { item(key = "e") { HubEmpty(AIcon.Info, if (upcoming) "Keine Spiele geplant" else "Keine Ergebnisse", "In diesem Zeitraum liefert ESPN keine Spiele.") }; return }
-    var lastDay = ""
-    list.forEach { g ->
-        val d = dayLabel(g.start)
-        if (d != lastDay) { lastDay = d; item(key = "d$d") { HubGroupTitle(d) } }
-        item(key = "g" + g.key) { GameRow(g, hub, comp = false) }
+    list.groupBy { dayLabel(it.start) }.forEach { (d, day) ->
+        item(key = "d$d") { HubGroupTitle(d) }
+        hubCells(day, per, { "g" + it.key }) { g, mod -> GameCell(g, hub, mod, comp = false) }
     }
 }
 
@@ -469,12 +468,12 @@ private fun LazyListScope.leaderItems(c: SportLeaders.Category, l: SportData.Lea
     items(list.size) { i ->
         val x = list[i]
         FRow(if (x.id.isNotBlank()) ({ hub.nav.open(HubPage.Player(l, x.id, x.name)) }) else null) {
-            HubNum("${i + 1}", hubLow(), 16.sp, Modifier.width(28.dp))
-            Text(raw = true, text = x.name, color = hubHi(), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1.2f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            HubNum("${i + 1}", hubLow(), 13.sp, Modifier.width(28.dp))
+            Text(raw = true, text = x.name, color = hubHi(), fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1.2f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             LiveCrest(x.teamLogo, "", 24.dp, disc = false)
-            Text(raw = true, text = x.team, color = hubLow(), fontSize = 15.sp, modifier = Modifier.weight(0.9f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (!hubNarrow()) Text(raw = true, text = x.detail, color = hubLow(), fontSize = 15.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            HubNum(x.value, hubMark(), 20.sp, Modifier.width(62.dp), align = TextAlign.End)
+            Text(raw = true, text = x.team, color = hubLow(), fontSize = 12.5.sp, modifier = Modifier.weight(0.9f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (!hubNarrow()) Text(raw = true, text = x.detail, color = hubLow(), fontSize = 12.5.sp, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            HubNum(x.value, hubMark(), 15.5.sp, Modifier.width(62.dp), align = TextAlign.End)
         }
     }
 }
@@ -507,10 +506,10 @@ internal fun TeamCenterPage(l: SportData.League, t: SportData.Team, hub: HubCtx)
     val first = remember { FocusRequester() }
     val logo = t.logo ?: myGroup?.rows?.firstOrNull { it.team.id == t.id }?.team?.logo
     HubPageFrame(t.name, l.name, { hub.nav.pop() }, first, heading = false, end = {
-        LiveCrest(logo, t.abbr.ifBlank { t.short }, 64.dp)
+        LiveCrest(logo, t.abbr.ifBlank { t.short }, 44.dp)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(raw = true, text = t.name, color = Tok.TextHi, fontSize = 28.sp, lineHeight = 33.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(raw = true, text = SportFilterLogic.teamHeaderParts(l.name, det?.standing.orEmpty(), det?.venue.orEmpty()).joinToString("  ·  "), color = Tok.TextLow, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(raw = true, text = t.name, color = Tok.TextHi, fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(raw = true, text = SportFilterLogic.teamHeaderParts(l.name, det?.standing.orEmpty(), det?.venue.orEmpty()).joinToString("  ·  "), color = Tok.TextLow, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         FavoriteButton(SportHubFavs.isTeam(t)) { SportHubFavs.toggleTeam(ctx, l, SportData.Team(t.name, t.short, t.abbr, logo, null, false, null, t.color, t.id)) }
     }) {
@@ -518,20 +517,20 @@ internal fun TeamCenterPage(l: SportData.League, t: SportData.Team, hub: HubCtx)
         LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             when (cur) {
                 "Tabelle" -> myGroup?.let { hubStandingsItems(it, standings.orEmpty().size, { x -> if (x.id != t.id) hub.nav.open(HubPage.Team(l, x)) }, t.id, wide = true) }
-                "Spielplan" -> items(det?.next.orEmpty(), key = { "n" + it.key }) { g -> GameRow(g, hub, day = dayLabel(g.start)) }
+                "Spielplan" -> items(det?.next.orEmpty(), key = { "n" + it.key }) { g -> GameCell(g, hub, Modifier.fillMaxWidth().padding(bottom = 4.dp), day = dayNumLabel(g.start)) }
                 "Ergebnisse" -> items(det?.last.orEmpty(), key = { "r" + it.key }) { g -> TeamResultRow(g, t.id, hub) }
                 "Kader" -> {
                     if (det != null && det.coach.isNotBlank()) item(key = "coach") {
-                        FRow { Text("Trainer", color = hubLow(), fontSize = 16.sp, modifier = Modifier.width(92.dp)); Text(raw = true, text = det.coach, color = hubHi(), fontSize = 17.sp, fontWeight = FontWeight.SemiBold) }
+                        FRow { Text("Trainer", color = hubLow(), fontSize = 13.sp, modifier = Modifier.width(92.dp)); Text(raw = true, text = det.coach, color = hubHi(), fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold) }
                     }
                     items(det?.roster.orEmpty(), key = { "p" + it.id + it.name }) { p ->
                         FRow(if (p.id.isNotBlank()) ({ hub.nav.open(HubPage.Player(l, p.id, p.name)) }) else null) {
-                            HubNum(p.jersey, hubMark(), 17.sp, Modifier.width(36.dp), align = TextAlign.End)
+                            HubNum(p.jersey, hubMark(), 13.5.sp, Modifier.width(36.dp), align = TextAlign.End)
                             // The photos of a whole squad are the most pictures on one page: left out on a weak device
                             if (!DevicePerf.reduceVisuals) LiveCrest(p.photo, "", 32.dp)
-                            Text(raw = true, text = p.name, color = hubHi(), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            Text(raw = true, text = p.pos, color = hubLow(), fontSize = 15.sp, modifier = Modifier.width(48.dp))
-                            Text(raw = true, text = p.extra, color = hubLow(), fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(170.dp))
+                            Text(raw = true, text = p.name, color = hubHi(), fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(raw = true, text = p.pos, color = hubLow(), fontSize = 12.5.sp, modifier = Modifier.width(48.dp))
+                            Text(raw = true, text = p.extra, color = hubLow(), fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(170.dp))
                             Box(Modifier.width(16.dp)) { if (SportHubFavs.hasPlayer(p.id)) AppIcon(AIcon.Star, hubStar(), size = 15.dp) }
                         }
                     }
@@ -561,7 +560,7 @@ internal fun TeamCenterPage(l: SportData.League, t: SportData.Team, hub: HubCtx)
                         }
                         if (det.next.isNotEmpty()) {
                             item(key = "nt") { HubSectionTitle("Nächste Spiele", action = "Alle anzeigen") { tab = "Spielplan" } }
-                            items(det.next.take(3), key = { "on" + it.key }) { g -> GameRow(g, hub, day = dayLabel(g.start)) }
+                            items(det.next.take(3), key = { "on" + it.key }) { g -> GameCell(g, hub, Modifier.fillMaxWidth().padding(bottom = 4.dp), day = dayNumLabel(g.start)) }
                         }
                     }
                 }
@@ -573,8 +572,8 @@ internal fun TeamCenterPage(l: SportData.League, t: SportData.Team, hub: HubCtx)
 /** Name and value of a statistic or fact, only read. Both are shown as given. */
 @Composable
 private fun FactRow(name: String, value: String) = FRow {
-    Text(raw = true, text = name, color = if (LocalHubFocus.current) Color.White else Tok.TextMid, fontSize = 17.sp, modifier = Modifier.weight(1f))
-    Text(raw = true, text = value, color = hubHi(), fontSize = 18.sp, fontWeight = FontWeight.Bold, style = TNUM)
+    Text(raw = true, text = name, color = if (LocalHubFocus.current) Color.White else Tok.TextMid, fontSize = 13.5.sp, modifier = Modifier.weight(1f))
+    Text(raw = true, text = value, color = hubHi(), fontSize = 14.sp, fontWeight = FontWeight.Bold, style = TNUM)
 }
 
 // ───────────────────────── Player ─────────────────────────
@@ -598,7 +597,7 @@ internal fun SportPlayerPage(l: SportData.League, id: String, name: String, hub:
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (det.flag != null) LiveCrest(det.flag, "", 22.dp, disc = false)
                     LiveCrest(det.teamLogo, "", 26.dp, disc = false)
-                    Text(raw = true, text = det.team, color = Tok.TextMid, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(raw = true, text = det.team, color = Tok.TextMid, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp), contentPadding = PaddingValues(bottom = 28.dp)) {
@@ -627,10 +626,10 @@ internal fun HubNewsRow(leagues: List<SportData.League>, pad: Modifier) {
         HubHead("Nachrichten", pad)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(9.dp), contentPadding = PaddingValues(horizontal = DS.PageX, vertical = 3.dp)) {
             items(news, key = { it.league + it.headline }) { a ->
-                HubCardFrame(Modifier.width(236.dp), 96.dp, { open = a }) {
-                    if (a.image != null && !DevicePerf.reduceVisuals) AsyncImage(a.image, null, Modifier.fillMaxWidth().height(104.dp).clip(RoundedCornerShape(DS.RadiusBadge)), contentScale = ContentScale.Crop)
-                    Text(raw = true, text = a.league, color = hubMark(), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                    Text(raw = true, text = a.headline, color = hubHi(), fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, minLines = 2, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                HubCardFrame(Modifier.width(200.dp), 62.dp, { open = a }) {
+                    if (a.image != null && !DevicePerf.reduceVisuals) AsyncImage(a.image, null, Modifier.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(DS.RadiusBadge)), contentScale = ContentScale.Crop)
+                    Text(raw = true, text = a.league, color = hubMark(), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    Text(raw = true, text = a.headline, color = hubHi(), fontSize = 13.sp, lineHeight = 15.5.sp, fontWeight = FontWeight.SemiBold, minLines = 2, maxLines = 3, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -646,9 +645,9 @@ internal fun HubNewsRow(leagues: List<SportData.League>, pad: Modifier) {
             ) {
                 val body: @Composable ColumnScope.() -> Unit = {
                     if (a.image != null && !DevicePerf.reduceVisuals) AsyncImage(a.image, null, Modifier.fillMaxWidth().height(180.dp).clip(RoundedCornerShape(DS.RadiusKey)), contentScale = ContentScale.Crop)
-                    Text(raw = true, text = a.league, color = Accent2, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    Text(raw = true, text = a.headline, color = Tok.TextHi, fontSize = 23.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
-                    if (a.text.isNotBlank()) Text(raw = true, text = a.text, color = Tok.TextMid, fontSize = 17.sp, lineHeight = 23.sp)
+                    Text(raw = true, text = a.league, color = Accent2, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                    Text(raw = true, text = a.headline, color = Tok.TextHi, fontSize = 17.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold)
+                    if (a.text.isNotBlank()) Text(raw = true, text = a.text, color = Tok.TextMid, fontSize = 13.5.sp, lineHeight = 17.sp)
                 }
                 // T-224k (T4): on touch the text scrolls and "Close" stays below it; TV keeps the column as it was
                 if (SportTouchLogic.newsScrolls(isTouch())) {

@@ -340,17 +340,17 @@ internal fun WatchPage(g0: SportData.Game, hub: HubCtx) {
                 FRow({ hub.play(h.ch, hits.map { it.ch }) }, req = if (i == 0) first else null, fill = Surf, minHeight = 58.dp) {
                     LiveCrest(Xmltv.logoFor(h.ch), h.ch.title.take(2), 42.dp, disc = false)
                     Column(Modifier.weight(1f)) {
-                        Text(raw = true, text = h.ch.title, color = hubHi(), fontSize = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(raw = true, text = h.ch.title, color = hubHi(), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         val why = when (h.why) {
                             0 -> Lang.tr("Von dir zugeordnet")
                             1 -> Lang.tr("Laut TV-Guide") + ": " + h.show
                             else -> Lang.tr("Sendername passt")
                         }
-                        Text(raw = true, text = why, color = hubLow(), fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(raw = true, text = why, color = hubLow(), fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     val dead = DeadLinks.isDead(h.ch.url)
                     AppIcon(if (dead) AIcon.Warning else AIcon.Check, if (LocalHubFocus.current) Color.White else if (dead) DS.Warning else DS.Success, size = 16.dp)
-                    Text(if (dead) "Gestört" else "Verfügbar", color = if (LocalHubFocus.current) Color.White else if (dead) DS.Warning else DS.Success, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(if (dead) "Gestört" else "Verfügbar", color = if (LocalHubFocus.current) Color.White else if (dead) DS.Warning else DS.Success, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -379,15 +379,15 @@ internal fun ChannelPicker(g: SportData.Game, live: List<Item>, onClose: () -> U
                 Modifier.padding(vertical = 24.dp).width(460.dp).clip(shape).background(KeyWell).border(DS.Line, DS.GlassLine, shape).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                Text("Sender zuordnen", color = Tok.TextHi, fontSize = 21.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp))
-                Text(raw = true, text = gameTitle(g), color = Tok.TextLow, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 6.dp))
+                Text("Sender zuordnen", color = Tok.TextHi, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp))
+                Text(raw = true, text = gameTitle(g), color = Tok.TextLow, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 6.dp))
                 if (pool == null) HubLoading("Lade …")
-                else if (pool.isEmpty()) Text("Keine Sender in der Playlist.", color = Tok.TextLow, fontSize = 16.sp, modifier = Modifier.padding(6.dp))
+                else if (pool.isEmpty()) Text("Keine Sender in der Playlist.", color = Tok.TextLow, fontSize = 13.sp, modifier = Modifier.padding(6.dp))
                 LazyColumn(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     itemsIndexed(pool.orEmpty(), key = { i, c -> c.id + "#" + i }) { i, c ->
                         FRow({ onPick(c.id) }, req = if (i == 0) first else null, minHeight = 44.dp) {
                             if (!DevicePerf.reduceVisuals) LiveCrest(Xmltv.logoFor(c), c.title.take(2), 30.dp, disc = false)
-                            Text(raw = true, text = c.title, color = hubHi(), fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(raw = true, text = c.title, color = hubHi(), fontSize = 13.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }

@@ -8,8 +8,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 
 /**
- * T-049d: Settings > Sports Hub. Which sports and competitions you follow, goal and kick-off alerts, the areas of the hub
- * and the area it opens on. The leagues are those of [SportLeagues]; nothing that is switched off is queried.
+ * T-049d: Settings > Sports Hub. Which sports and competitions you follow, goal and kick-off alerts, the tabs of the hub
+ * and the tab it opens on. The leagues are those of [SportLeagues]; nothing that is switched off is queried.
  */
 @Composable
 internal fun SportSettingsPage(ctx: Context) {
@@ -22,7 +22,7 @@ internal fun SportSettingsPage(ctx: Context) {
     Hint("Wähle, was der Sports Hub zeigt. Ausgeschaltete Sportarten und Wettbewerbe erscheinen nicht und werden nicht abgefragt. Die Ergebnisse kommen von ESPN (inoffizielle Quelle).")
     ToggleRow("Live-Ergebnisse", "Ergebnisse, Tabellen und Spielpläne von ESPN", General.sportLive) { General.setSportLive(ctx, it) }
 
-    SettingsTabs(listOf("Sportarten", "Wettbewerbe", "Hinweise", "Bereiche des Sports Hub"), "sportsettings") { tab ->
+    SettingsTabs(listOf("Sportarten", "Wettbewerbe", "Hinweise", "Reiter des Sports Hub"), "sportsettings") { tab ->
         when (tab) {
             0 -> {
         SectionTitle("Sportarten")
@@ -70,13 +70,13 @@ internal fun SportSettingsPage(ctx: Context) {
             else -> {
         // T-262f (D5): hide the scores of finished games (new key `hideResults` in the Sports Hub settings file, off by default)
         ToggleRow("Ergebnisse verbergen", "Zeigt – : – statt der Ergebnisse beendeter Spiele", SportHubPrefs.hideResults) { SportHubPrefs.setHideResults(ctx, it) }
-        SectionTitle("Bereiche des Sports Hub")
-        Hint("Blende Bereiche aus, die du nicht brauchst. Mindestens ein Bereich bleibt immer.")
+        SectionTitle("Reiter des Sports Hub")
+        Hint("Blende Reiter aus, die du nicht brauchst. Mindestens ein Reiter bleibt immer.")
         val hidden = SportHubPrefs.hidden()
-        SportHubLogic.Area.entries.forEach { a -> ToggleRow(areaName(a), null, a in SportHubLogic.visible(hidden)) { SportHubPrefs.showArea(ctx, a, it) } }
-        val areas = SportHubLogic.visible(hidden)
-        val start = SportHubPrefs.startArea()
-        SelectRow("Startbereich", Lang.tr(areaName(start)), areas.map { Lang.tr(areaName(it)) }, areas.indexOf(start).coerceAtLeast(0)) { SportHubPrefs.setStart(ctx, areas[it]) }
+        val shown = SportHubLogic.visible(hidden)
+        SportHubLogic.TABS.forEach { t -> ToggleRow(tabName(t), null, t in shown) { SportHubPrefs.showTab(ctx, t, it) } }
+        val start = SportHubPrefs.startingTab()
+        SelectRow("Start-Reiter", Lang.tr(tabName(start)), shown.map { Lang.tr(tabName(it)) }, shown.indexOf(start).coerceAtLeast(0)) { SportHubPrefs.setStart(ctx, shown[it]) }
             }
         }
     }

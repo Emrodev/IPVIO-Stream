@@ -92,9 +92,9 @@ class SportArchiveLogicTest {
         assertEquals(listOf("a", "y", "z", "b"), SportArchiveLogic.order(l, { it.s }, { it.p }, { it.n }).map { it.n })
     }
 
-    @Test fun theArchiveIsPartOfTheSchedule() {
-        assertEquals(SportHubLogic.Area.SCHEDULE, SportHubLogic.areaOf(7))
-        assertTrue(SportHubLogic.Area.SCHEDULE in SportHubLogic.visible(setOf(7)))   // the old Schedule tab was still shown
+    @Test fun theArchiveIsATabOfItsOwnAgain() {
+        assertEquals(SportHubLogic.Tab.ARCHIVE, SportHubLogic.tabOf(7))
+        assertTrue(SportHubLogic.Tab.ARCHIVE !in SportHubLogic.visible(setOf(7)))
     }
 
     @Test fun hideResultsAppliesToFinishedGames() {

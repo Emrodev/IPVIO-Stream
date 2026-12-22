@@ -287,7 +287,7 @@ internal fun MatchCenterPage(g0: SportData.Game, hub: HubCtx) {
     val hasMain = main != SportStateLogic.Main.NONE
     HubPageFrame(g.groupName, listOf(g.note, if (l != null && l.name != g.groupName) l.name else "").filter { it.isNotBlank() }.joinToString(" · "), { hub.nav.pop() }, first) {
         MatchHeader(
-            g, 72.dp,
+            g, 48.dp,
             onHome = if (kind == SportData.KIND_TEAM && l != null && g.home.id.isNotBlank()) ({ hub.nav.open(HubPage.Team(l, g.home)) }) else null,
             onAway = if (kind == SportData.KIND_TEAM && l != null && g.away.id.isNotBlank()) ({ hub.nav.open(HubPage.Team(l, g.away)) }) else null,
             onLeague = l?.let { { hub.nav.open(HubPage.League(it)) } }
@@ -349,14 +349,14 @@ private fun LazyListScope.overviewItems(g: SportData.Game, det: SportMatch.Detai
     item(key = "panels") {
         val report = @Composable { m: Modifier ->
             HubPanel(m) {
-                Text("Spielbericht", color = Tok.TextHi, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("Spielbericht", color = Tok.TextHi, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 val hide = SportFilterLogic.hidesScore(SportHubPrefs.hideResults, g.state)
                 val text = if (hide) "" else det?.summary?.takeIf { it.isNotBlank() } ?: SportMatch.sentence(g)
-                if (text.isNotBlank()) Text(raw = true, text = text, color = Tok.TextMid, fontSize = 17.sp, lineHeight = 23.sp, maxLines = 6, overflow = TextOverflow.Ellipsis)
+                if (text.isNotBlank()) Text(raw = true, text = text, color = Tok.TextMid, fontSize = 13.5.sp, lineHeight = 17.sp, maxLines = 6, overflow = TextOverflow.Ellipsis)
                 val info = listOf(g.note, det?.venue?.takeIf { it.isNotBlank() } ?: g.venue, g.tv.takeIf { it.isNotBlank() }?.let { "TV: $it" } ?: "",
                     det?.attendance?.takeIf { it.isNotBlank() }?.let { Lang.tr("Zuschauer") + ": " + it } ?: "").filter { it.isNotBlank() }.distinct()
-                info.forEach { Text(raw = true, text = it, color = Tok.TextLow, fontSize = 15.sp) }
-                if (kind == SportData.KIND_TEAM && det == null) Text(if (done) "Keine Details verfügbar." else "Lade Details …", color = Tok.TextLow, fontSize = 16.sp)
+                info.forEach { Text(raw = true, text = it, color = Tok.TextLow, fontSize = 12.5.sp) }
+                if (kind == SportData.KIND_TEAM && det == null) Text(if (done) "Keine Details verfügbar." else "Lade Details …", color = Tok.TextLow, fontSize = 13.sp)
             }
         }
         val key = det?.events.orEmpty().filter { e ->
@@ -365,12 +365,12 @@ private fun LazyListScope.overviewItems(g: SportData.Game, det: SportMatch.Detai
         }.takeIf { !SportFilterLogic.hidesScore(SportHubPrefs.hideResults, g.state) }.orEmpty()
         val events = @Composable { m: Modifier ->
             HubPanel(m) {
-                Text("Wichtige Ereignisse", color = Tok.TextHi, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("Wichtige Ereignisse", color = Tok.TextHi, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 key.take(7).forEach { e ->
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        HubNum(e.time, Accent2, 16.sp, Modifier.width(54.dp))
+                        HubNum(e.time, Accent2, 13.sp, Modifier.width(54.dp))
                         EventMark(e.type)
-                        Text(raw = true, text = e.text, color = Tok.TextMid, fontSize = 16.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(raw = true, text = e.text, color = Tok.TextMid, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -386,19 +386,19 @@ private fun LazyListScope.overviewItems(g: SportData.Game, det: SportMatch.Detai
         val col = SportFilterLogic.periodColDp(n).dp
         item(key = "lh") {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(if (tennis) "Satz" else "Abschnitt", color = Tok.TextLow, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                (1..n).forEach { i -> HubNum("$i", Tok.TextLow, 15.sp, Modifier.width(col), FontWeight.SemiBold, TextAlign.End) }
-                Text(if (tennis) "Sätze" else "Gesamt", color = Tok.TextLow, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End, maxLines = 1, modifier = Modifier.width(78.dp))
+                Text(if (tennis) "Satz" else "Abschnitt", color = Tok.TextLow, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                (1..n).forEach { i -> HubNum("$i", Tok.TextLow, 12.5.sp, Modifier.width(col), FontWeight.SemiBold, TextAlign.End) }
+                Text(if (tennis) "Sätze" else "Gesamt", color = Tok.TextLow, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End, maxLines = 1, modifier = Modifier.width(78.dp))
             }
         }
         listOf(g.home to g.homeLines, g.away to g.awayLines).forEachIndexed { k, (t, ls) ->
             item(key = "l$k") {
                 FRow {
                     LiveCrest(t.logo, t.abbr, 26.dp)
-                    Text(raw = true, text = t.short, color = hubHi(), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Text(raw = true, text = t.short, color = hubHi(), fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     Row {
-                        (0 until n).forEach { i -> HubNum(ls.getOrElse(i) { "" }, hubHi(), 17.sp, Modifier.width(col), FontWeight.Medium, TextAlign.End) }
-                        HubNum(t.score ?: "", hubMark(), 19.sp, Modifier.width(78.dp), align = TextAlign.End)
+                        (0 until n).forEach { i -> HubNum(ls.getOrElse(i) { "" }, hubHi(), 13.5.sp, Modifier.width(col), FontWeight.Medium, TextAlign.End) }
+                        HubNum(t.score ?: "", hubMark(), 14.5.sp, Modifier.width(78.dp), align = TextAlign.End)
                     }
                 }
             }
@@ -415,14 +415,14 @@ private fun LazyListScope.fieldItems(g: SportData.Game, max: Int = Int.MAX_VALUE
     items(list.size) { i ->
         val e = list[i]
         FRow {
-            HubNum(e.pos, hubMark(), 17.sp, Modifier.width(36.dp), align = TextAlign.End)
+            HubNum(e.pos, hubMark(), 13.5.sp, Modifier.width(36.dp), align = TextAlign.End)
             LiveCrest(e.flag, "", 24.dp, disc = false)
-            Text(raw = true, text = e.name, color = hubHi(), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (e.extra.isNotBlank()) HubNum(e.extra, hubLow(), 15.sp, weight = FontWeight.Medium)
-            if (e.value.isNotBlank()) HubNum(e.value, hubHi(), 18.sp, Modifier.width(76.dp), align = TextAlign.End)
+            Text(raw = true, text = e.name, color = hubHi(), fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (e.extra.isNotBlank()) HubNum(e.extra, hubLow(), 12.5.sp, weight = FontWeight.Medium)
+            if (e.value.isNotBlank()) HubNum(e.value, hubHi(), 14.sp, Modifier.width(76.dp), align = TextAlign.End)
         }
     }
-    if (g.field.isEmpty()) item { Text("Noch keine Ergebnisse", color = Tok.TextLow, fontSize = 16.sp, modifier = Modifier.padding(12.dp)) }
+    if (g.field.isEmpty()) item { Text("Noch keine Ergebnisse", color = Tok.TextLow, fontSize = 13.sp, modifier = Modifier.padding(12.dp)) }
 }
 
 private fun LazyListScope.lineupItems(det: SportMatch.Detail?, g: SportData.Game, l: SportData.League?, hub: HubCtx) {
@@ -432,7 +432,7 @@ private fun LazyListScope.lineupItems(det: SportMatch.Detail?, g: SportData.Game
         item(key = "t$k") {
             Row(Modifier.fillMaxWidth().padding(top = 10.dp, start = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 LiveCrest(t.logo, t.abbr, 30.dp)
-                Text(raw = true, text = t.name + (if (side.formation.isNotBlank()) "  ·  " + side.formation else ""), color = Tok.TextHi, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(raw = true, text = t.name + (if (side.formation.isNotBlank()) "  ·  " + side.formation else ""), color = Tok.TextHi, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         side.blocks.forEachIndexed { bi, b ->
@@ -447,8 +447,8 @@ private fun LazyListScope.lineupItems(det: SportMatch.Detail?, g: SportData.Game
             } else {
                 item(key = "h$k$bi") {
                     Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(raw = true, text = b.name.replaceFirstChar { it.uppercase() }, color = Tok.TextLow, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                        cols.forEach { c -> HubNum(b.labels[c], Tok.TextLow, 15.sp, Modifier.width(56.dp), FontWeight.SemiBold, TextAlign.End) }
+                        Text(raw = true, text = b.name.replaceFirstChar { it.uppercase() }, color = Tok.TextLow, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        cols.forEach { c -> HubNum(b.labels[c], Tok.TextLow, 12.5.sp, Modifier.width(56.dp), FontWeight.SemiBold, TextAlign.End) }
                     }
                 }
                 items(b.players.size) { i -> PlayerLine(b.players[i], cols, l, hub) }
@@ -460,13 +460,13 @@ private fun LazyListScope.lineupItems(det: SportMatch.Detail?, g: SportData.Game
 @Composable
 private fun PlayerLine(p: SportMatch.Player, cols: List<Int>, l: SportData.League?, hub: HubCtx) {
     FRow(if (l != null && p.id.isNotBlank()) ({ hub.nav.open(HubPage.Player(l, p.id, p.name)) }) else null, minHeight = 36.dp) {
-        HubNum(p.jersey, hubMark(), 16.sp, Modifier.width(30.dp), align = TextAlign.End)
-        Text(raw = true, text = p.name, color = hubHi(), fontSize = 17.sp, fontWeight = if (p.starter) FontWeight.SemiBold else FontWeight.Normal,
+        HubNum(p.jersey, hubMark(), 13.sp, Modifier.width(30.dp), align = TextAlign.End)
+        Text(raw = true, text = p.name, color = hubHi(), fontSize = 13.5.sp, fontWeight = if (p.starter) FontWeight.SemiBold else FontWeight.Normal,
             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        if (p.pos.isNotBlank()) Text(raw = true, text = p.pos, color = hubLow(), fontSize = 15.sp, maxLines = 1, modifier = Modifier.width(44.dp))
-        if (p.sub == "in") Text("eingewechselt", color = hubMark(), fontSize = 15.sp)
-        if (p.sub == "out") Text("ausgewechselt", color = hubLow(), fontSize = 15.sp)
-        if (cols.isNotEmpty()) Row { cols.forEach { c -> HubNum(p.stats.getOrElse(c) { "" }, hubHi(), 16.sp, Modifier.width(56.dp), FontWeight.Medium, TextAlign.End) } }
+        if (p.pos.isNotBlank()) Text(raw = true, text = p.pos, color = hubLow(), fontSize = 12.5.sp, maxLines = 1, modifier = Modifier.width(44.dp))
+        if (p.sub == "in") Text("eingewechselt", color = hubMark(), fontSize = 12.5.sp)
+        if (p.sub == "out") Text("ausgewechselt", color = hubLow(), fontSize = 12.5.sp)
+        if (cols.isNotEmpty()) Row { cols.forEach { c -> HubNum(p.stats.getOrElse(c) { "" }, hubHi(), 13.sp, Modifier.width(56.dp), FontWeight.Medium, TextAlign.End) } }
     }
 }
 
@@ -480,7 +480,7 @@ private fun LazyListScope.h2hItems(det: SportMatch.Detail?) {
         item(key = "f$k") {
             Row(Modifier.fillMaxWidth().padding(start = 12.dp, top = 14.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 LiveCrest(f.logo, "", 28.dp)
-                Text(raw = true, text = Lang.tr("Form") + ": " + f.team, color = Tok.TextHi, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Text(raw = true, text = Lang.tr("Form") + ": " + f.team, color = Tok.TextHi, fontSize = 14.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 f.results.forEach { r -> FormBadge(r.firstOrNull() ?: 'D', 26.dp) }
             }
         }

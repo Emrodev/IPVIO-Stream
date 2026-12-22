@@ -45,13 +45,13 @@ internal fun TeamFacts(
     rank: String, points: String, record: List<Int>, recordLabel: String, form: List<Char>, next: SportData.Game?, teamId: String,
     onNext: () -> Unit
 ) {
-    val label = @Composable { text: String, raw: Boolean -> Text(text, color = Tok.TextLow, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, raw = raw) }
+    val label = @Composable { text: String, raw: Boolean -> Text(text, color = Tok.TextLow, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, raw = raw) }
     val position = @Composable { m: Modifier ->
         HubPanel(m) {
             label("Position", false)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                HubNum(if (rank.isBlank()) "–" else "$rank.", Tok.TextHi, 32.sp, Modifier.alignByBaseline())
-                if (points.isNotBlank()) HubNum(points + " " + Lang.tr("Pkt"), Tok.TextMid, 17.sp, Modifier.alignByBaseline(), weight = FontWeight.SemiBold)
+                HubNum(if (rank.isBlank()) "–" else "$rank.", Tok.TextHi, 23.sp, Modifier.alignByBaseline())
+                if (points.isNotBlank()) HubNum(points + " " + Lang.tr("Pkt"), Tok.TextMid, 13.5.sp, Modifier.alignByBaseline(), weight = FontWeight.SemiBold)
             }
         }
     }
@@ -59,8 +59,8 @@ internal fun TeamFacts(
         HubPanel(m) {
             label(recordLabel, true)
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                if (record.isEmpty()) HubNum("–", Tok.TextHi, 32.sp)
-                record.forEach { n -> HubNum(n.toString(), Tok.TextHi, 32.sp) }
+                if (record.isEmpty()) HubNum("–", Tok.TextHi, 23.sp)
+                record.forEach { n -> HubNum(n.toString(), Tok.TextHi, 23.sp) }
             }
         }
     }
@@ -76,16 +76,16 @@ internal fun TeamFacts(
         }
     }
     val coming = @Composable { m: Modifier ->
-        if (next == null) HubPanel(m) { label("Nächstes Spiel", false); Text("Kein Spiel geplant", color = Tok.TextMid, fontSize = 17.sp) }
+        if (next == null) HubPanel(m) { label("Nächstes Spiel", false); Text("Kein Spiel geplant", color = Tok.TextMid, fontSize = 13.5.sp) }
         else HubKey(onNext, m, alignment = Alignment.CenterStart) {
             val opp = if (next.home.id == teamId) next.away else next.home
             Column(Modifier.padding(horizontal = 16.dp, vertical = 13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text("Nächstes Spiel", color = hubLow(), fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                Text("Nächstes Spiel", color = hubLow(), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                     LiveCrest(opp.logo, opp.abbr, 32.dp)
-                    Text(raw = true, text = Lang.tr(if (next.home.id == teamId) "gegen" else "bei") + " " + opp.short, color = hubHi(), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(raw = true, text = Lang.tr(if (next.home.id == teamId) "gegen" else "bei") + " " + opp.short, color = hubHi(), fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                HubNum(dayTime(next.start), hubMark(), 16.sp, weight = FontWeight.SemiBold)
+                HubNum(dayTime(next.start), hubMark(), 13.sp, weight = FontWeight.SemiBold)
             }
         }
     }
