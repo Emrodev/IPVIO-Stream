@@ -3,6 +3,8 @@
 - Maintainer: finish T-276g, h, i and j without further questions, on this branch; push only, no pull request, no merge.
 - Maintainer: the backup carries the smart category switches and marks, but never the consent to TMDB requests; after a restore the app asks again.
 - Start: 23 Dec 2026, 01:00 Europe/Berlin (scheduled task in the session). Nothing of T-276g is changed yet.
+- Before T-276g: merge `origin/dev` into the branch (no force push); keep both sides in this file. T-276f is in `dev` (PR #476, bf14d3a4) without commit 5ca8722. Five more pull requests (#467, #469 to #472) touch MainActivity, SettingsHub, Sidebar and SearchScreen among others.
+- Already used in `dev`: B-442, B-444, B-446, B-448, B-450 to B-453 and TESTING rows T252, T253, T270 to T275. Check for free numbers first. `dev` as tested by the other session: 3,251 unit tests, 0 failed, 2 skipped; not device tested.
 
 ## UPDATE 2026-12-22 - T-276f Anime hub (branch claude/t276f-anime-hub, on top of T-276d)
 
