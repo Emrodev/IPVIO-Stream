@@ -9,7 +9,7 @@ This file is the single source for how the UI looks. The skill `/ui-system` (`.c
 IPVIO looks like a calm cinema remote, not a generic app template:
 
 - Content first. Posters and pictures carry the colour; the chrome stays dark and quiet.
-- Focus is **white**. Accent green is for the brand and small signals, never for the focus.
+- Focus is the **deep accent colour with light text**; pictures and the main action get a white frame (section 3).
 - Fast and plain motion: small scale-up, no bounce, no glow, no shadows on focus.
 - Few shapes: small radius (6 dp) for pictures, full pills for anything you press, outlines for marks.
 - Lines rather than filled boxes for secondary things (icons, marks, input fields, the guide).
@@ -124,6 +124,9 @@ Parts of the key look (all in `KeyLook.kt` unless named). A new page gets it by 
 | Input field | sunken (`KeyWell`) on a page, `Surf` in a window; white ring on focus | `Field` (`Ui.kt`) |
 | Short message | light label with dark ink at the bottom | `AppToast.kt` |
 | Phone and tablet (T-394) | the same parts; the only question left is text or icon: `DetailTouchLogic.iconOnly` (a name on focus needs a cursor, so touch keeps the text). Pressed look = `KeyPress`, given to every `clickable` by `App()` | `KeyPress.kt`, `DetailTouchLogic.kt` |
+| Right-to-left (T-396) | a horizontal shade behind text is a `sideGradient`, never `Brush.horizontalGradient`; `AppIcon` mirrors arrows by itself; a zero-size label is placed with `layoutDirection`, because `placeRelative` does not mirror there | `KeyLook.kt`, `AppIcons.kt` |
+| Empty page (T-396) | a page of the menu without content shows `EmptyState` (dashed posters, title, reason, next step) in the middle; an empty part of a page that goes on below shows `HubEmpty` at the start | `Visuals.kt`, `SportUi.kt` |
+| Very dark own colour (T-396) | `Accent1` is lifted until it stands out from the page (`ThemeMath.visibleFillRgb`); built-in themes never change | `Look.kt` |
 | Weak device | flat capsules, plain strip under captions, no dimmed neighbours, no page pictures | `keyGlass`, `captionShade`, `dimsRow` |
 
 These rules apply to every focusable element.
@@ -307,7 +310,7 @@ Chosen mark: **a remote with a round hole and a white play sign**.
 1. Use `DS` / `Look` tokens and the shared components (`FocusButton`, `PillButton`, `SmallPill`, `Badge`, `PosterCard`, `LiveCard`, `SectionHeader`, `Field`). Do not copy their look into a screen.
 2. No new `Color(0x…)` outside `Ui.kt`, `Look.kt` and `Brand.kt`.
 3. No new `RoundedCornerShape(n.dp)` with a raw number. Use the radius tokens.
-4. Focus is white, scale 1.04, 160 ms, no shadow, no glow.
+4. Focus comes from the shared parts of the key look (section 3): scale 1.04, 160 ms, no glow. Never an own focus colour.
 5. Every new UI text goes through the dictionaries (German key, English column), as today.
 6. Run `.claude/scripts/ui-check.sh` before reporting a UI change.
 

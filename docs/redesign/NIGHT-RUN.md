@@ -106,5 +106,5 @@ Siehe `STATUS.md`, Abschnitt T-391.
 Der neue Look gilt bisher nur am TV. Auf dem Handy stehen noch alte Formen nebeneinander (Startseite: runde Taste neben eckiger). Alle Seiten im Querformat (850×392) und auf dem Tablet auf dieselben Formen, Farben, Ränder und Flächen umstellen. Text auf den Knöpfen bleibt, Tippflächen mindestens 48 dp, gedrückter Zustand statt Fokus, kein Hochformat erzwingen, Querformat bleibt Standard. Danach braucht `LocalKeyLook` nur noch die Frage „Text oder Symbol".
 
 ### 9 Gesamtprüfung
-9a (Aufräumen, Code-Prüfung, T-395) ist erledigt, siehe `STATUS.md`. Offen ist 9b: ansehen, `audit`, `polish`, Testliste.
+Erledigt: 9a (Aufräumen, Code-Prüfung, T-395) und 9b (ansehen, `audit`, `polish`, `TESTLISTE.md`, T-396), siehe `STATUS.md`.
 Jede Seite noch einmal ansehen: Passen alle zusammen? `impeccable audit` und `polish` über die ganze App, `/code-review` über den Unterschied zu `dev`, Befunde beheben. Alle Tests, Build, Registerprüfung. `dev` in `redesign` mergen, falls `dev` weiter ist. Danach `docs/redesign/TESTLISTE.md` schreiben: kurze Schritte für Fire TV und Handy, das Wichtigste zuerst, dazu eine ehrliche Liste dessen, was offen oder ungeprüft ist.

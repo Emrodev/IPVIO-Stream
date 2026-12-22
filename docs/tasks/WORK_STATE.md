@@ -1,3 +1,8 @@
+## UPDATE 2026-12-22 (8) - T-396 final check of the redesign (branch redesign, package 9b, the last one)
+
+- Done in code. Task `docs/tasks/T-396-redesign-final-check.md`, B-461 to B-463, TESTING T259, CHANGELOG ordered. 3258 tests, 0 failures. State of the redesign: `docs/redesign/STATUS.md`.
+- Not run: device. Next: the maintainer goes through `docs/redesign/TESTLISTE.md` and answers the open decisions at its end. No merge before that. Next free: T-397, B-464, TESTING T260.
+
 ## UPDATE 2026-12-22 (7) - T-395 clean-up and review of the redesign (branch redesign, package 9a)
 
 - Done in code. Task `docs/tasks/T-395-redesign-cleanup-review.md`, TESTING T258, CHANGELOG. 3250 tests, 0 failures. State of the redesign: `docs/redesign/STATUS.md`.

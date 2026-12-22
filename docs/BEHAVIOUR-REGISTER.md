@@ -286,7 +286,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Expected (T-085): the content modes on the phone page are English: "Live TV + movies & series", "Live TV only", "Movies & series only" (marker: `val modes = PhoneEditLogic.MODE_LABELS`).
 - Expected: the phone page also takes a Stalker portal (portal address and MAC address) and edits Stalker playlists with their own fields (28 Nov 2026).
 - Expected: "Edit with phone" appears next to "Reload active playlist" and below "Reload playlist from scratch". It shows an address and a four-digit code. On the phone the page "/edit" lists all playlists; name, address, content and backup servers can be saved with the code. Saving applies the change on the TV.
-- Marker: `PillButton("Mit Handy bearbeiten", light = true) { phoneEdit = true }` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `PillButton("Mit Handy bearbeiten", icon = AIcon.Phone) { phoneEdit = true }` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `"POST /edit/save" -> {` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
 - Test steps: Settings > Playlists: "Edit with phone", scan or type the address on the phone, enter the code: all playlists are listed. Change the name and the content of one playlist and save: the TV shows the new name after a moment. A wrong code is refused.
 - Status: not device tested. Phone page texts are English only (as on the other phone pages). Stalker: the phone page sends the stored portal address; the TV shows it like any playlist.
@@ -2845,6 +2845,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-315 Small images and no kept Home in "Automatic" on 1 GB devices (T-307c)
 
 - Expected: with "Device performance" on "Automatic" and a detected memory tier 0 (about 1 GB), card posters and landscape images load in the smaller size (w185 / w300) and the home screen is not kept composed under a detail page. Tier 1 and 2 in "Automatic", "Strong device" (also on tier 0) and "Weak device" behave as before.
+- Since T-396 such a device also gets the plain look of "Weak device" by itself, see B-461.
 - Marker: `smallImages = low, searchOnDemand = false,` in `app/src/main/java/com/ipvio/stream/DevicePerfLogic.kt`
 - Marker: `keepHome = !low,` in `app/src/main/java/com/ipvio/stream/DevicePerfLogic.kt`
 - Test steps (**not device tested**): 1. On a 1 GB device in "Automatic": Home, Movies and Series cards show; Diagnostics "Memory after Home" shows a lower image cache use than before. 2. Open a title, go back: Home is built again and shows its rows. 3. Switch to "Strong device": cards are sharp again and Home stays kept. 4. On a device with more memory in "Automatic" nothing changes.
@@ -4067,7 +4068,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `private class GuideInk(` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
 - Marker: `(if (selectedEmpty && q.length >= 2) noHitsBtn else firstRes)` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
 - Marker: `if (q.isNotBlank() && searched != q) LoadingLine(` in `app/src/main/java/com/ipvio/stream/GuideSearch.kt`
-- Marker: `HubEmpty(AIcon.Download,` in `app/src/main/java/com/ipvio/stream/DownloadUi.kt`
+- Marker: `EmptyState(AIcon.Download,` in `app/src/main/java/com/ipvio/stream/DownloadUi.kt`
 - Test steps (**not device tested**, Fire TV): 1. Search: type a title, go down through tiles and rows, back to the field with Back. 2. Search "xqzzw": Down from the tiles lands on "New search", OK clears the text and the cursor is on the keyboard. 3. TV guide: hold Down through 50 channels, then Right through the shows: as smooth as before the change. 4. Downloads without and with a finished download. 5. Archive, Discover, a person page: the focus is always visible.
 
 ### B-454 First setup: what is needed, the phone first, content types in sight (T-392)
@@ -4132,3 +4133,25 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `fun split(size: SizeClass, widthAppDp: Float, heightAppDp: Float): Boolean =` in `app/src/main/java/com/ipvio/stream/SportTouchLogic.kt`
 - Test steps (**not device tested**, tablet in landscape): 1. Sports Hub > Schedule: tap a game, then another one: the right side changes, the list does not move. 2. Back: only the page closes; Back again leaves as before. 3. Tap a team in the page, then Back: list and page. 4. "Watch live", then Back from the player: list and page. 5. Today, My teams & leagues and Channels with the page open: nothing cut off. 6. Phone and Fire TV: the page covers the list.
 - Status: not device tested. JVM `SportTouchLogicTest`.
+
+### B-461 Plain look by itself on a device with little memory (T-396)
+
+- Expected: with "Device performance" on "Automatic" a device with little memory (memory tier 0, about 1.5 GB or less) shows the plain version: no animations, no big picture that follows the highlighted title, no gradients and shadows, no preview, smaller images. More memory: the full look. "Strong device" shows the full look on every device, "Weak device" the plain one on every device. The stored choice, the animation level and the preview settings are not changed; the settings that have no effect meanwhile say so.
+- Marker: `reduceVisuals = low, smallImages = low, searchOnDemand = false,` in `app/src/main/java/com/ipvio/stream/DevicePerfLogic.kt`
+- Test steps (**not device tested**): 1. Fire TV Stick with 1 GB, "Automatic": Home shows no moving picture behind the rows, nothing grows on focus. 2. Settings > General > Device performance > "Strong device": the full look is there at once. 3. Back to "Automatic": plain again. 4. Device with 2 GB or more, "Automatic": the full look.
+- Status: not device tested. JVM `DevicePerfLogicTest`.
+
+### B-462 Pictures, arrows and names in Arabic and Hebrew (T-396)
+
+- Expected: the darkening behind title and description starts at the side of the text (right), the picture stays free on the left; the arrows of "Show all", rows, "Back" and list entries point in reading direction; the name of the quick settings button at the left edge is fully visible; the date at the top is in the language of the app and not cut off. After a change of the language the pictures are drawn again. Left-to-right languages look as before.
+- Marker: `fun <T> sideStops(stops: List<Pair<Float, T>>, rtl: Boolean)` in `app/src/main/java/com/ipvio/stream/SidebarWidthLogic.kt`
+- Marker: `private val left = sideGradient(` in `app/src/main/java/com/ipvio/stream/BillboardBake.kt`
+- Test steps (**not device tested**): 1. Language Arabic: Home, Movies and a movie page with a bright picture: the text is readable. 2. "Show all" and the arrow at the end of a row point to the left. 3. Cursor on the quick settings button: its name is complete. 4. Back to English: the text side is dark on the left again.
+- Status: not device tested. JVM `SidebarWidthLogicTest`.
+
+### B-463 Main button visible with a very dark colour of your own (T-396)
+
+- Expected: a colour chosen under Settings > Design and colour > own colours that is almost as dark as the background is drawn a little lighter in the same hue, so "Watch now" and other main buttons stand out. The stored colour does not change. The built-in colour themes look as before.
+- Marker: `fun visibleFillRgb(fill: Int, bg: Int): Int` in `app/src/main/java/com/ipvio/stream/ThemeMath.kt`
+- Test steps (**not device tested**): 1. Own colour #1A1040: the main button is visible on Home and on a movie page. 2. Own colour yellow: dark text on the button, light text on the focus.
+- Status: not device tested. JVM `VisibleFillTest`.

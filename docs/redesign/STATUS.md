@@ -3,11 +3,11 @@
 Diese Datei zuerst lesen und hier weitermachen. Auftrag und Regeln stehen in `BRIEF.md`.
 
 - **Branch:** `redesign`, abgezweigt von `dev` (`d7834887`, 21.12.2026). Push nach jedem Paket ist freigegeben, Merge nicht.
-- **Phase:** 4, Pilot. Auswahl abgeschlossen (Runde 1 bis 3), Film- und Seriendetail auf dem TV umgebaut (T-385), **wartet auf Rückmeldung zu den Bildern und auf den Test am Fire TV**
+- **Phase:** Alle Pakete sind fertig (T-385 bis T-396). **Wartet auf den Test des Nutzers:** `TESTLISTE.md`
 - **Runde 1:** `elements.html`, 29 Elemente. Hochgeladen (nur für den Nutzer): https://claude.ai/artifact/29aPzFRPGR44XqfVi4BCQD, Datenbank `picks/current`
 - **Runde 2:** `elements-2.html`, nur die sechs Punkte mit Notiz (5, 7, 8, 15, 23, 27), Karten ab .6. Hochgeladen: https://claude.ai/artifact/UMVCixjAU7ekY2AirEqbGM, Datenbank `picks/runde2` (`notes.rest` = Einwände zur Verteilung der übrigen Favoriten)
 - **Runde 3:** `elements-3.html`, Auswahl auf Seriendetail, Startseite und Live TV. Hochgeladen: https://claude.ai/artifact/M2T6LjbgHdxn2Ew5wvTMAV, Datenbank `picks/runde3` (`foc` 6/7/8/1 = 1.6 Farbrahmen, 1.7 Satte Farbe, 1.8 Weißer Ring, 1.1 Heute; `btn` 10/11 = 5.10 Zwei Stärken, 5.11 Alle gleich; `notes`)
-- **Nächstes Paket:** 9b, alle Seiten zusammen ansehen und Testliste (siehe Nachtauftrag).
+- **Als Nächstes:** Testliste am Fire TV, Handy und Tablet, dann die Entscheidungen am Ende der Testliste.
 
 ## Nachtauftrag (21.12.2026, abends)
 
@@ -30,7 +30,7 @@ Pakete, nach jedem: Tests, Bilder, Doku, Commit, Push, hier abhaken:
 - [x] 8 Player: Leiste, Menüs, Einblendungen, Senderliste, Archiv, Mehrfachansicht (T-393): nur Darstellung und Menüebenen. 3246 Tests ohne Fehler (2 übersprungen), Build ohne Fehler, Registerprüfung wie vorher (3 alte Marker), nicht am Gerät geprüft
 - [x] 8b Handy und Tablet im neuen Look (T-394): jede Seite auf Touch mit denselben Bausteinen wie am TV, Hochformat benutzbar, Sports Hub am Tablet quer zweispaltig. 3258 Tests ohne Fehler (2 übersprungen), Build ohne Fehler, Registerprüfung wie vorher (3 alte Marker), nicht am Gerät geprüft
 - [x] 9a Aufräumen und Code-Prüfung (T-395): Umschalter und alter Code weg, 7 Befunde der Prüfung behoben. 3250 Tests ohne Fehler (2 übersprungen), Build ohne Fehler, Registerprüfung 0 fehlende Marker, nicht am Gerät geprüft
-- [ ] 9b Alle Seiten zusammen ansehen, `audit` und `polish` über die ganze App, Testliste für den Nutzer (`TESTLISTE.md`)
+- [x] 9b Alle Seiten zusammen angesehen, `critique`, `audit` und `polish` über die ganze App, 15 Befunde behoben, Testliste (`TESTLISTE.md`), CHANGELOG geordnet (T-396): 3258 Tests ohne Fehler (2 übersprungen), Build ohne Fehler, Registerprüfung 0 fehlende Marker, nicht am Gerät geprüft
 
 ## Antworten aus Runde 1 (21.12.2026)
 
@@ -91,7 +91,7 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 - Seite umstellen: `KeyLookScope { … }` um den Inhalt. Bereiche der Startseite (Einstellungen, Sports Hub, Archiv) dagegen in `KeyLookPages.home` freischalten, mit Test `KeyLookPagesTest`.
 - Fertig: `controlColors` (Knöpfe), `keySurface` + `keyClip` (Kacheln, Zeilen), `keyGlass` (Kapsel), `KeyWell` (Eingabefeld), `KeyProgress`, `keyCategoryInk`, `KeySign`/`Badge` (Marken), `OptionPopup`, `FilterPill`, `FilterTile`, `PillButton`, `SmallPill`, `FocusButton`. Tabelle in `docs/DESIGN.md`, Abschnitt 3.
 - Entschieden: Senderzeilen einspaltig neben dem Logo, weil die Spalte neben dem Programmfeld nur rund 290 dp breit ist. „Alle anzeigen" behält den Text und zeigt die Zahl nur, wenn sie stimmt. Schnellkacheln und Kategoriekacheln ohne Bild und Verlauf.
-- Offen fürs Gerät: Im Bildwerkzeug hat die Kategorienseite nach dem Öffnen keinen sichtbaren Fokus, vor dem Umbau genauso.
+- Geklärt in T-396: Der fehlende Fokus der Kategorienseite war ein Fehler des Bildwerkzeugs, nicht der App.
 
 ## Schnelleinstellungen (T-387)
 
@@ -204,6 +204,19 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 - Für 9b: Zuerst am Gerät zu testen sind Anmeldung vom Handy, „Weiterschauen" im Einfachen Modus direkt nach einem App-Start und die Reiter der Einstellungen (jeder mit Links und Rechts erreichbar).
 - Bildwerkzeug: Bilder aus einem eigenen `git worktree` zeichnen, dann kann nebenher weitergebaut werden.
 
+## Gesamtprüfung (T-396)
+
+- Aufgabe mit allen Befunden: `docs/tasks/T-396-redesign-final-check.md`. Register B-461 bis B-463. **Für den Nutzer: `TESTLISTE.md`.**
+- Prüfungen: 3258 Tests ohne Fehler (2 übersprungen), `assembleDebug` ohne Fehler, `behaviour-check` 0 fehlende Marker, `ui-check`, `untranslated-check` und `focus-check` ohne Funde.
+- Gezeichnet: jede Seite am TV mit sehr heller und sehr dunkler Akzentfarbe, auf Ukrainisch und auf Arabisch (schwaches Gerät), am Handy quer auf Ukrainisch und Arabisch, am Tablet quer auf Französisch.
+- **Kategorienseite ohne Cursor:** Fehler des Bildwerkzeugs. Es rechnete nach einem Seitenwechsel kein Layout; am Gerät endet jedes Bild mit einem. Mit unveränderter App ist der Cursor sofort da, auch auf Film- und Serienseiten.
+- **Für den Nutzer spürbar:** Geräte mit wenig Arbeitsspeicher (bis etwa 1,5 GB) zeigen die schlichte Fassung jetzt von selbst. So war es vorgegeben (Nachtauftrag, Frage 1), eingebaut war es bisher nicht. „Starkes Gerät“ schaltet alles wieder ein.
+- Entschieden: Eine eigene Akzentfarbe, die fast so dunkel ist wie der Hintergrund, wird etwas heller gezeichnet; gespeichert bleibt sie, wie sie ist. Die fertigen Farbschemata ändern sich nicht.
+- Entschieden: Leere Seiten aus dem Menü sehen alle gleich aus (Mitte, gestrichelte Poster); leere Teile einer Seite stehen weiter links.
+- Entschieden: Die Filmseite behält auf schwachen Geräten zwei Verläufe über einem halb so großen Bild, sonst ist der Text schlecht lesbar.
+- Nicht gezeichnet: Update-Fenster, laufende Downloads, Ergebnisse von Discover, echte Ton- und Untertitelspuren, Aufstellungen, Player am Tablet und hochkant, offene Tastatur.
+- Bildwerkzeug: `OverShotTest.kt.txt` zeichnet jede Seite in jedem Aussehen (`'*OverDark*'`, `'*OverAr*'` und so weiter). `onStep` öffnet vor einem Schritt die nächste Seite, `moreMs` gibt einem langen Lauf mehr Zeit.
+
 ## Impeccable-Checkliste
 
 | Phase | Befehl | Stand |
@@ -226,7 +239,7 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 | 5 | Paket 7b: `critique` vorher (18/40), `audit` (17/20), `onboard`, `clarify`, `polish` | erledigt 22.12., Befunde in `docs/tasks/T-392-first-setup-import.md` |
 | 5 | Paket 8: `critique` vorher (22/40), `audit` (17/20), `polish` | erledigt 22.12., Befunde in `docs/tasks/T-393-player-look.md` |
 | 5 | Paket 8b: `critique` vorher (19/40), `adapt` (nativ), `audit` (17/20), `polish` | erledigt 22.12., Befunde in `docs/tasks/T-394-phone-tablet-look.md` |
-| 6 | `audit`, `optimize` (ganze App), `critique` | offen |
+| 6 | `critique` (29/40), `audit` (17/20), `optimize` (schwache Geräte, nur Code), `polish` über die ganze App | erledigt 22.12., Befunde in `docs/tasks/T-396-redesign-final-check.md` |
 | alle | `overdrive` | verboten |
 
 ## Prüfumgebung (am 21.12.2026 ausprobiert)
