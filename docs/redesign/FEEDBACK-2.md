@@ -26,8 +26,10 @@ Es gelten die Grundregeln und der „Ablauf je Aufgabe" aus `FEEDBACK-1.md`. Wo 
 - [ ] Geht man weiter zurück bis zur Seite „Los geht's", stürzt die App ab.
 
 ## G2 Filmplayer
-- [ ] Hauptknöpfe (Zurück, Spulen, Pause, Weiter) genau in die Mitte, die Einstellungsknöpfe rechtsbündig.
-- [ ] Knöpfe viel zu groß: etwa 30 bis 40 % kleiner.
+- [x] Hauptknöpfe (Zurück, Spulen, Pause, Weiter) genau in die Mitte, die Einstellungsknöpfe rechtsbündig.
+- [x] Knöpfe viel zu groß: etwa 30 bis 40 % kleiner.
+
+(G2: T-471, gebaut und im Bild geprüft, nicht am Gerät. Auf schmalen Handys, und bei Archivsendungen auch auf breiteren, stehen die rechten Knöpfe in einer eigenen Zeile darunter.)
 
 ## G3 Live TV und TV-Guide
 - [ ] Rechts unter der Vorschau stehen die beiden Karten der nächsten Sendungen nebeneinander. Neu: untereinander, über die ganze Breite, dadurch mehr kommende Sendungen.
@@ -50,10 +52,12 @@ Es gelten die Grundregeln und der „Ablauf je Aufgabe" aus `FEEDBACK-1.md`. Wo 
 - [ ] Suche in den Einstellungen: Mit Zurück oder einer X-Taste kommt man wieder zur normalen Übersicht, ohne den Text zu löschen oder die Seite zu wechseln.
 
 ## G7 Seitenleiste, Suche, Playlist mit dem Handy
-- [ ] Seitenleiste: Die Einträge sind nach oben gerutscht. Senkrecht zentrieren.
-- [ ] Downloads im Menü ab Werk an.
-- [ ] Suche: Nach X (Text löschen) springt der Cursor in die Seitenleiste. Er soll auf X stehen bleiben.
-- [ ] „Playlist mit dem Handy bearbeiten" zeigt keinen QR-Code.
+- [x] Seitenleiste: Die Einträge sind nach oben gerutscht. Senkrecht zentrieren.
+- [x] Downloads im Menü ab Werk an.
+- [x] Suche: Nach X (Text löschen) springt der Cursor in die Seitenleiste. Er soll auf X stehen bleiben.
+- [x] „Playlist mit dem Handy bearbeiten" zeigt keinen QR-Code.
+
+(G7: gebaut und im Bild geprüft, nicht am Gerät. T-476.)
 
 ## Kein Fehler der App
 - Google Drive fehlt in der Sicherung nur in der Testversion der Cloud: Dort gibt es keine Google-Zugangsdaten (`secrets.properties`). Im Bau des Nutzers ist der Reiter da.
