@@ -29,9 +29,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
-import androidx.compose.ui.window.PopupProperties
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.key
@@ -143,10 +141,16 @@ internal val belowAnchor = object : PopupPositionProvider {
     override fun calculatePosition(
         anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize
     ): IntOffset {
-        val x = anchorBounds.left.coerceAtMost((windowSize.width - popupContentSize.width).coerceAtLeast(0))
+        val x = PopupLogic.x(anchorBounds.left, anchorBounds.right, windowSize.width, popupContentSize.width, layoutDirection == LayoutDirection.Rtl)
         val y = (anchorBounds.bottom + 8).coerceAtMost((windowSize.height - popupContentSize.height).coerceAtLeast(0))
         return IntOffset(x, y)
     }
+}
+
+/** Middle of the screen, for a menu that is too large to hang on its button. */
+internal val screenCenter = object : PopupPositionProvider {
+    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset =
+        IntOffset(((windowSize.width - popupContentSize.width) / 2).coerceAtLeast(0), ((windowSize.height - popupContentSize.height) / 2).coerceAtLeast(0))
 }
 
 @Composable
@@ -162,18 +166,15 @@ fun DropdownPill(
     }
 }
 
+/** Menu or list of choices on an element. The cursor starts on [selected]. A question that removes something is an [AskDialog], not a menu. */
 @Composable
 fun OptionPopup(options: List<String>, selected: Int, onDismiss: () -> Unit, icons: List<AIcon?>? = null, closeOnSide: Boolean = false, onPick: (Int) -> Unit) {
-    Popup(popupPositionProvider = belowAnchor, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
+    AppPopup(belowAnchor, onDismiss) {
         val fr = remember { FocusRequester() }
         val state = rememberLazyListState(maxOf(selected - 2, 0))
         LaunchedEffect(Unit) { runCatching { fr.requestFocus() } }
-        // T-113: 6 dp, no border (docs/DESIGN.md 4.4)
-        val key = LocalKeyLook.current   // key look: almost black with a hairline
-        val shape = RoundedCornerShape(if (key) DS.RadiusKey else DS.RadiusCard)
         Column(
-            Modifier.width(300.dp).heightIn(max = 340.dp).clip(shape)
-                .then(if (key) Modifier.background(KeyWell).border(DS.Line, DS.GlassLine, shape) else Modifier.background(Surf.copy(alpha = 0.97f))).padding(8.dp)
+            Modifier.width(300.dp).heightIn(max = 340.dp).windowSurface(DS.RadiusKey).padding(8.dp)
                 // Playlist lists: Left or Right closes them, like Back (T-077)
                 .then(if (closeOnSide) Modifier.onPreviewKeyEvent { e: KeyEvent ->
                     if (e.type == KeyEventType.KeyDown && (e.key == Key.DirectionLeft || e.key == Key.DirectionRight)) { onDismiss(); true } else false

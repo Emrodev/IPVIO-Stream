@@ -5,7 +5,6 @@ import androidx.compose.ui.graphics.lerp
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -19,7 +18,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -28,8 +26,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -141,8 +137,8 @@ fun DetailScreen(
         Box(Modifier.fillMaxSize().background(Bg), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (!failed) {
-                    Spinner(Accent2, Modifier.size(48.dp))
-                    Text("Folgen werden geladen …", color = Muted, fontSize = 18.sp)
+                    KeyLoader(h = 48.dp)
+                    Text("Folgen werden geladen …", color = Tok.TextMid, fontSize = 18.sp)
                 } else {
                     Text(item.title, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                     Text("Die Folgen konnten nicht geladen werden. Verbindung oder Zugang prüfen.", color = Muted, fontSize = 17.sp)
@@ -1137,14 +1133,12 @@ private fun DetailScreenFull(
 /** "Watched" choice of a series with several seasons: this season or the whole series. Each toggles its own state. */
 @Composable
 private fun WatchedChoiceDialog(seasonLabel: String, allLabel: String, onSeason: () -> Unit, onAll: () -> Unit, onClose: () -> Unit) {
-    androidx.compose.ui.window.Dialog(onDismissRequest = onClose) {
-        Column(
-            Modifier.width(560.dp).clip(RoundedCornerShape(DS.RadiusPanel)).background(Tok.GlassStrong).border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel)).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            PillButton(seasonLabel, light = true) { onSeason() }
-            PillButton(allLabel, light = true) { onAll() }
-            PillButton("Abbrechen") { onClose() }
+    AppDialog(onClose) {
+        val start = rememberStartFocus()
+        WindowCard(560.dp, scroll = true, gap = 12.dp) {
+            PillButton(seasonLabel, Modifier.fillMaxWidth().focusRequester(start)) { onSeason() }
+            PillButton(allLabel, Modifier.fillMaxWidth()) { onAll() }
+            PillButton("Abbrechen", Modifier.fillMaxWidth()) { onClose() }
         }
     }
 }

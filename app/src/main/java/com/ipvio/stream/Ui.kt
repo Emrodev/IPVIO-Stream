@@ -417,13 +417,16 @@ fun Field(
     }
     // T-113 (docs/DESIGN.md 4.1): line only at rest; on focus a white ring with a small gap, drawn outside the field so
     // the layout does not move. Before: surface, 16 dp, frame in the highlight colour.
-    val shape = RoundedCornerShape(DS.RadiusField)
+    // T-391, key look: sunken and darker than the page; in a window, which is almost black itself, a solid surface. No line at rest
+    val key = LocalKeyLook.current
+    val radius = if (key) DS.RadiusKey else DS.RadiusField
+    val shape = RoundedCornerShape(radius)
     Box(
         modifier
             .fillMaxWidth().height(height)
-            .fieldRing(f)
-            .clip(shape).background(DS.Overlay1)
-            .border(DS.Line, if (f) Color.White else DS.GlassLine, shape)
+            .focusRing(f, radius)
+            .clip(shape).background(if (!key) DS.Overlay1 else if (LocalInWindow.current) Surf else KeyWell)
+            .border(DS.Line, if (f) Color.White else if (key) Color.Transparent else DS.GlassLine, shape)
             .padding(start = padStart, end = 20.dp),
         contentAlignment = Alignment.CenterStart
     ) {
@@ -470,9 +473,6 @@ fun Field(
 
 /** T-321f: space the optional leading icon of [Field] takes (18 dp icon + 12 dp gap). */
 private val LEADING_SPACE = 30.dp
-
-/** T-113: white ring with a gap around a focused input field, drawn outside the bounds (no layout change). */
-private fun Modifier.fieldRing(focused: Boolean): Modifier = focusRing(focused, DS.RadiusField)
 
 /** White ring with a small gap, drawn outside the element so the layout does not move (DESIGN.md 3). */
 internal fun Modifier.focusRing(focused: Boolean, radius: Dp): Modifier = drawWithContent {

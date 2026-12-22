@@ -3,7 +3,6 @@ color app/src/main/java/com/ipvio/stream/AppIcons.kt 1
 color app/src/main/java/com/ipvio/stream/PlayerArchive.kt 1
 color app/src/main/java/com/ipvio/stream/PlayerControls.kt 7
 radius app/src/main/java/com/ipvio/stream/PlayerControls.kt 2
-color app/src/main/java/com/ipvio/stream/PlayerGuide.kt 16
 color app/src/main/java/com/ipvio/stream/PlayerLive.kt 8
 color app/src/main/java/com/ipvio/stream/PlayerScreen.kt 15
 color app/src/main/java/com/ipvio/stream/PlayerTech.kt 1

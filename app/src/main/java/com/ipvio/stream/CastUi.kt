@@ -8,7 +8,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -24,7 +23,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -51,8 +49,8 @@ fun PersonCard(p: Person, onClick: () -> Unit, modifier: Modifier = Modifier, co
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
-            Modifier.size(if (compact) dpx(104) else 104.dp).clip(CircleShape).background(Brush.linearGradient(listOf(Surf2, Surf)))
-                .border(3.dp, if (f) DS.FocusFill else Color.Transparent, CircleShape),
+            Modifier.size(if (compact) dpx(104) else 104.dp).clip(CircleShape).background(Surf2)
+                .then(if (f) Modifier.border(DS.PictureFocusBorder, Color.White, CircleShape) else Modifier),
             contentAlignment = Alignment.Center
         ) {
             if (p.photo != null) AsyncImage(p.photo, p.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -160,7 +158,7 @@ fun PersonScreen(ref: PersonRef, all: List<Item>, onOpen: (Item) -> Unit, onBack
     val tabChoice = remember { FocusChoice(chosenTab) }
     val profileScroll = rememberScrollState()
 
-    Box(Modifier.fillMaxSize().background(Bg)) {
+    KeyLookScope { Box(Modifier.fillMaxSize().background(Bg)) {
         Row(Modifier.fillMaxSize().padding(horizontal = DS.PageX, vertical = 36.dp), horizontalArrangement = Arrangement.spacedBy(36.dp)) {
             // Left: profile, facts and biography
             // T-224g (M23): on phone and tablet the column scrolls, so the biography and "Read more" are never cut off
@@ -175,18 +173,18 @@ fun PersonScreen(ref: PersonRef, all: List<Item>, onOpen: (Item) -> Unit, onBack
                 val dept = i?.dept?.let { when (it) { "Directing" -> "Regie"; "Acting" -> "Schauspiel"; "Writing" -> "Drehbuch"; else -> it } }
                 if (dept != null) Text(dept, color = Muted, fontSize = 15.sp)
                 // Facts card
-                Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.RadiusCard)).background(Surf).padding(18.dp),
+                if (i != null) Column(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.RadiusKey)).background(Surf).padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    i?.born?.let { FactRow("Geboren", it) }
-                    i?.place?.let { FactRow("Geburtsort", it) }
-                    if (i != null) FactRow("Titel", i.titles.size.toString())
+                    i.born?.let { FactRow("Geboren", it) }
+                    i.place?.let { FactRow("Geburtsort", it) }
+                    FactRow("Titel", i.titles.size.toString())
                 }
                 // Biography card
                 val bio = i?.bio
                 if (bio != null) Column(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.RadiusCard)).background(Surf).padding(18.dp),
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.RadiusKey)).background(Surf).padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text("Biografie", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -194,7 +192,7 @@ fun PersonScreen(ref: PersonRef, all: List<Item>, onOpen: (Item) -> Unit, onBack
                         maxLines = if (expanded) Int.MAX_VALUE else 6, overflow = TextOverflow.Ellipsis,
                         onTextLayout = { if (!expanded) overflow = it.hasVisualOverflow })
                     if (overflow || expanded) SmallPill(if (expanded) "Weniger" else "Mehr lesen", trailing = if (expanded) AIcon.Up else AIcon.Down) { expanded = !expanded }
-                } else if (loaded && i == null) Text("Infos konnten nicht geladen werden.", color = Muted, fontSize = 15.sp)
+                } else if (loaded && i == null) IconLabel(AIcon.Warning, "Infos konnten nicht geladen werden. Prüfe die Internetverbindung und öffne die Seite noch einmal.", Tok.TextMid, 16.sp, iconTint = DS.Warning, maxLines = 4)
             }
             // Right: tabs and the selected tab
             Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -206,11 +204,11 @@ fun PersonScreen(ref: PersonRef, all: List<Item>, onOpen: (Item) -> Unit, onBack
                 }
                 when (tab) {
                     0 -> OverviewTab(owned, onOpen, first)
-                    else -> FilmographyTab(entries, kindFilter, { kindFilter = it }, onOpen, first, loaded && info == null)
+                    else -> FilmographyTab(entries, kindFilter, { kindFilter = it }, onOpen, first, loaded && info == null, waiting = !loaded || (entries.isEmpty() && info?.titles?.isNotEmpty() == true))
                 }
             }
         }
-    }
+    } }
 }
 
 @Composable
@@ -244,7 +242,7 @@ private val FILMO_CARD_MIN = 100.dp
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun FilmographyTab(
-    entries: List<FilmoEntry>, kindFilter: Int, onFilter: (Int) -> Unit, onOpen: (Item) -> Unit, first: FocusRequester, failed: Boolean
+    entries: List<FilmoEntry>, kindFilter: Int, onFilter: (Int) -> Unit, onOpen: (Item) -> Unit, first: FocusRequester, failed: Boolean, waiting: Boolean
 ) {
     val shown = PersonFilmoLogic.visible(entries, kindFilter)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -258,8 +256,9 @@ private fun FilmographyTab(
         }
     }
     when {
-        entries.isEmpty() && failed -> Text("Keine Titel in deiner Playlist", color = Muted, fontSize = 16.sp)
-        shown.isEmpty() -> Text("Keine Titel für diesen Filter.", color = Muted, fontSize = 16.sp)
+        entries.isEmpty() && waiting -> LoadingLine("Wird geladen …", Modifier.padding(top = 8.dp))   // before: "No titles for this filter" while it still loaded
+        entries.isEmpty() && failed -> Text("Keine Titel in deiner Playlist", color = Tok.TextMid, fontSize = 17.sp)
+        shown.isEmpty() -> Text("Keine Titel für diesen Filter.", color = Tok.TextMid, fontSize = 17.sp)
         else -> LazyVerticalGrid(
             columns = GridCells.Adaptive(FILMO_CARD_MIN),
             modifier = Modifier.fillMaxSize(),
@@ -294,7 +293,7 @@ private fun MissingCard(e: FilmoEntry, modifier: Modifier) {
     ) {
         Box(
             Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(DS.RadiusCard)).background(Surf)
-                .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { if (f) DS.FocusFill else Color.Transparent },
+                .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { if (f) Color.White else Color.Transparent },
             contentAlignment = Alignment.Center
         ) {
             if (e.poster != null) AsyncImage(e.poster, e.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)

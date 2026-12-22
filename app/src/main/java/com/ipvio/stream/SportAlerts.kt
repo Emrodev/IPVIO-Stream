@@ -302,8 +302,7 @@ fun ScoreOverlayDialog(onClose: () -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     SportAlerts.init(ctx)
     androidx.compose.runtime.DisposableEffect(Unit) { SportAlerts.preview = true; onDispose { SportAlerts.preview = false } }
-    androidx.compose.ui.window.Dialog(onDismissRequest = onClose, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
-        (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.setDimAmount(0.25f)
+    AppDialog(onClose, keyLook = null, dim = 0.25f) {
         val first = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
         androidx.compose.runtime.LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(120)) { runCatching { first.requestFocus() }.getOrDefault(false) } }   // T-230 (C2): as soon as it can take the focus
         KeyLookScope { Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

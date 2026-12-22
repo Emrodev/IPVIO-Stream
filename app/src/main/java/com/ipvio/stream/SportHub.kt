@@ -41,8 +41,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
@@ -310,14 +308,12 @@ internal fun canRemind(g: SportData.Game): Boolean = g.state == 0 && statusKind(
 @Composable
 private fun HubGameMenu(g: SportData.Game, hub: HubCtx) {
     val ctx = LocalContext.current
-    val density = androidx.compose.ui.platform.LocalDensity.current
     val touch = isTouch()
     val close = { hub.menu(null) }
     val chans = hub.chansShown(g)
     val archive = SportArchiveMemory.hits[g.key].orEmpty()
-    Dialog(onDismissRequest = close, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.setDimAmount(QuickPanelLogic.DIM)
-        CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides density, LocalKeyLook provides true) {
+    AppDialog(close, dim = QuickPanelLogic.DIM) {
+        run {
             val first = remember { FocusRequester() }
             LaunchedEffect(Unit) { if (!touch) focusSoon(600) { runCatching { first.requestFocus() }.getOrDefault(false) } }
             Box(Modifier.fillMaxSize().touchScrim(close), contentAlignment = Alignment.Center) {

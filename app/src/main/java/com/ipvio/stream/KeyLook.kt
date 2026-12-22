@@ -132,7 +132,9 @@ fun KeyButton(
     val s by animateFloatAsState(if (f) focusScale(1.06f) else 1f, focusTween(), label = "key")
     val main = role == KeyRole.MAIN
     val shape = RoundedCornerShape(DS.RadiusKey)
-    val wide = main || showText
+    val touch = isTouch()
+    val wide = main || showText || touch   // no cursor on touch, so the text stays
+    val height = touchHeight(dpx(h))
     val ink = if (main) OnAccent else Color.White
     val fill = when {
         main -> Accent1
@@ -141,9 +143,9 @@ fun KeyButton(
         else -> Bg.copy(alpha = 0.78f)
     }
     val spoken = Lang.tr(label)
-    Box(Modifier.padding(bottom = dpx(KEY_LABEL_LINE))) {
+    Box(Modifier.padding(bottom = if (touch) 0.dp else dpx(KEY_LABEL_LINE))) {
         Row(
-            modifier.focusZoom { s * pulse.scale }.focusRing(f && main, DS.RadiusKey).height(dpx(h))
+            modifier.focusZoom { s * pulse.scale }.focusRing(f && main, DS.RadiusKey).height(height)
                 .then(if (wide) Modifier else Modifier.width(dpx(h * 1.25f)))
                 .keyClip(shape) { f }
                 .background(fill)

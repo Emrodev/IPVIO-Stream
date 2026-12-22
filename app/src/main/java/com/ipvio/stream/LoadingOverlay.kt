@@ -1,23 +1,22 @@
 package com.ipvio.stream
 
-import androidx.compose.animation.animateColorAsState
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -33,24 +32,20 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
 import java.text.NumberFormat
 import java.util.Locale
+import kotlinx.coroutines.delay
 
 /**
- * Loading screen when adding a playlist – deliberately kept calm:
- * dark background, the emblem fades in and turns very slowly (T-137), beside it the wordmark, below them the
- * counts of channels, movies and series and a fine progress line.
- * If the server knows the size, the line shows the exact state, otherwise a soft light streak glides slowly through.
- * With "Motion: off" everything stays still. If it takes very long: a hint (from 15 min). The quotes (from 5 min) and the sayings
+ * Loading screen when adding a playlist – deliberately kept calm: emblem and wordmark, four keys that light up one after another ([KeyLoader])
+ * and below them the number of entries read so far, large (T-391). A bar with the percentage appears only when the server names the size;
+ * the bytes stand in the same line. With "Motion: off" and on a weak device the keys stand still and only the number moves. If it takes very long: a hint (from 15 min). The quotes (from 5 min) and the sayings
  * (from 10 min) are gone (T-140, maintainer decision).
  */
 @Composable
@@ -58,10 +53,6 @@ fun PlaylistLoadingOverlay() {
     PlaylistStore.langAsk?.let { LangPicker(it); return }
     PlaylistStore.contentAsk?.let { ContentPicker(it); return }
     val moving = Look.motion > 0
-    // T-310: no transition with "Motion: off"; on a weak device one step per second instead of every frame
-    val spinP = rememberLoopPhase(12000, stepMs = LoopAnimLogic.BAR_STEP_MS)
-    val sweepP = rememberLoopPhase(2400, stepMs = LoopAnimLogic.BAR_STEP_MS)
-    val sweep = -0.3f + 1.35f * sweepP.value
     val enter = remember { Animatable(0f) }
     LaunchedEffect(Unit) { enter.animateTo(1f, tween(if (moving) 700 else 0)) }
 
@@ -74,8 +65,6 @@ fun PlaylistLoadingOverlay() {
         total > 0 -> (read.toFloat() / total).coerceIn(0f, 0.99f)
         else -> 0f
     }
-    val frac by animateFloatAsState(target, tween(600), label = "frac")
-    val line = AccentMark.copy(alpha = 0.85f)
     val barW = 480.dp
 
     // An accidental Back does not cancel: only the second press within 3 s
@@ -99,10 +88,7 @@ fun PlaylistLoadingOverlay() {
     val showHint = LoadFun.stage(elapsed) >= 3 && !hintClosed && !PlaylistStore.askRequested
 
     Box(
-        Modifier.fillMaxSize().background(
-            // subtle vignette: center slightly lighter, edges darker – no colored glow
-            Brush.radialGradient(listOf(lerp(Bg, Color.White, 0.035f), lerp(Bg, Color.Black, 0.45f)), radius = 1500f)
-        ).focusRequester(holder).focusable(),
+        Modifier.fillMaxSize().background(Bg).focusRequester(holder).focusable(),
         contentAlignment = Alignment.Center
     ) {
         // T-224c (touch): the column scrolls, so the slow-load hint and its buttons cannot be pushed off a 360 dp high screen
@@ -113,43 +99,29 @@ fun PlaylistLoadingOverlay() {
                 .padding(horizontal = DS.PageX),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // T-137: the emblem turns slowly (still with Motion: off), the wordmark stays beside it
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                BrandMark(Modifier.size(96.dp).graphicsLayer { rotationZ = if (moving) spinP.value * 360f else 0f })
-                BrandWordmark(Modifier.height(34.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                BrandMark(Modifier.size(56.dp))
+                BrandWordmark(Modifier.height(22.dp))
             }
-            Spacer(Modifier.height(40.dp))
-            Text("Playlist wird geladen", color = Color.White.copy(alpha = 0.92f), fontSize = DS.TextSection, fontWeight = FontWeight.Medium, letterSpacing = 0.4.sp)
-            Spacer(Modifier.height(8.dp))
-            Crossfade(PlaylistStore.phase, animationSpec = tween(if (moving) 450 else 0), label = "phase") { p ->
-                Text(p, color = Muted, fontSize = DS.TextLead)
-            }
-            // T-137/T-140: one total of the entries loaded so far, from the lists the app already holds (updated every 5 s)
-            val total = remember(now / 5000L) { PlaylistStore.channels.size }
-            val countLine = if (total > 0) NumberFormat.getIntegerInstance(Locale.getDefault()).format(total) + " " + Lang.tr("Einträge geladen") else ""
-            if (countLine.isNotEmpty()) {
-                Spacer(Modifier.height(10.dp))
-                Text(countLine, color = Muted, fontSize = DS.TextLead)
-            }
-            Spacer(Modifier.height(28.dp))
-            // thin progress line
-            Box(Modifier.width(barW).height(4.dp).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Color.White.copy(alpha = 0.08f))) {
-                if (known) {
-                    Box(Modifier.fillMaxHeight().fillMaxWidth(frac).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(line))
-                } else {
-                    val seg = barW * 0.28f
-                    val x = if (moving) (barW + seg) * sweep - seg else (barW - seg) / 2
-                    Box(
-                        Modifier.offset(x = x).width(seg).fillMaxHeight()
-                            .background(Brush.horizontalGradient(listOf(Color.Transparent, line, Color.Transparent)))
-                    )
-                }
-            }
+            Spacer(Modifier.height(44.dp))
+            KeyLoader(h = 56.dp, fraction = if (known) target else null)
+            Spacer(Modifier.height(22.dp))
+            // T-137/T-140: one total of the entries loaded so far, from the lists the app already holds (updated every second, T-391)
+            val total = remember(now / 1000L) { PlaylistStore.channels.size }
+            if (total > 0) {
+                Text(NumberFormat.getIntegerInstance(Lang.locale()).format(total), color = Tok.TextHi, fontSize = 46.sp, lineHeight = 50.sp, fontWeight = FontWeight.Bold, style = TNUM, maxLines = 1, raw = true)
+                Text("Einträge geladen", color = Tok.TextMid, fontSize = DS.TextLead)
+            } else Text("Playlist wird geladen", color = Tok.TextHi, fontSize = DS.TextSection, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(10.dp))
-            Row(Modifier.width(barW), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(if (read > 0) mb(read) else "", color = Muted, fontSize = DS.TextHint)
-                Text(if (known) ((frac * 100).toInt()).toString() + " %" else "", color = Muted, fontSize = DS.TextHint)
-            }
+            Text(PlaylistStore.phase, color = Tok.TextMid, fontSize = DS.TextLead, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(20.dp))
+            // Same height with and without the bar, so nothing jumps when the size becomes known
+            Box(Modifier.width(barW).height(DS.KeyProgress)) { if (known) KeyProgress(target, focused = false) }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                listOfNotNull(LoadKeysLogic.percent(if (known) target else null, done), if (read > 0) mb(read) else null).joinToString("  ·  "),
+                color = Tok.TextMid, fontSize = DS.TextBody, style = TNUM, maxLines = 1, raw = true
+            )
             if (PlaylistStore.askRequested) {
                 Spacer(Modifier.height(18.dp))
                 Text("Die Sprachauswahl erscheint, sobald der Download fertig ist.", color = Accent2, fontSize = DS.TextHint)
@@ -166,7 +138,7 @@ fun PlaylistLoadingOverlay() {
             // T-224c (touch): a visible "Cancel" button; it does what the second Back press does (the details stay saved)
             if (FirstStartTouchLogic.showBackButton(currentSizeClass())) {
                 Spacer(Modifier.height(16.dp))
-                FocusButton("Abbrechen") { PlaylistStore.cancel() }
+                CompositionLocalProvider(LocalKeyLook provides true) { FocusButton("Abbrechen") { PlaylistStore.cancel() } }
             }
         }
     }
@@ -177,9 +149,8 @@ fun PlaylistLoadingOverlay() {
 private fun SlowHint(onChoose: () -> Unit, onClose: () -> Unit) {
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(150)) { runCatching { first.requestFocus() }.getOrDefault(false) } }   // T-230 (C2): as soon as it can take the focus
-    val shape = RoundedCornerShape(DS.RadiusPanel)
-    Column(
-        Modifier.fillMaxWidth().clip(shape).background(Surf).border(DS.Line, DS.Hairline, shape).padding(20.dp),
+    CompositionLocalProvider(LocalKeyLook provides true) { Column(
+        Modifier.fillMaxWidth().windowSurface().padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text("Das dauert gerade sehr lange.", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -196,7 +167,7 @@ private fun SlowHint(onChoose: () -> Unit, onClose: () -> Unit) {
             ListButton("Sprachen wählen", Modifier.weight(1f).focusRequester(first), primary = true, center = true) { onChoose() }
             ListButton("Weiter warten", Modifier.weight(1f), center = true) { onClose() }
         }
-    }
+    } }
 }
 
 /**
@@ -364,36 +335,29 @@ fun PlaylistLoadInline() {
         if (loading) done = false
     }
     if (!loading && !done) return
-    val shape = RoundedCornerShape(DS.RadiusCard)
+    val shape = RoundedCornerShape(DS.RadiusKey)
     Column(
-        Modifier.fillMaxWidth().clip(shape).background(DS.Overlay1).padding(16.dp),
+        Modifier.fillMaxWidth().clip(shape).background(Surf).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         if (!loading) {
-            Text("Fertig", color = Accent2, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            IconLabel(AIcon.Check, "Fertig", Accent2, 16.sp, FontWeight.SemiBold)
             return@Column
         }
-        Text("Playlist wird geladen", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-        if (PlaylistStore.phase.isNotBlank()) Text(PlaylistStore.phase, color = Muted, fontSize = 15.sp)
         val read = PlaylistStore.bytesRead
         val f = ReloadStatusLogic.fraction(PlaylistStore.totalBytes, read, PlaylistStore.downloadDone)
-        val frac by animateFloatAsState(f ?: 0f, tween(400), label = "reloadFrac")
-        val line = AccentMark.copy(alpha = 0.85f)
-        BoxWithConstraints(Modifier.fillMaxWidth().height(3.dp).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Color.White.copy(alpha = 0.08f))) {
-            if (f != null) Box(Modifier.fillMaxHeight().fillMaxWidth(frac).background(line))
-            else {
-                // Size unknown: a short segment moves through (still with "Animations: off", then it stays in the middle)
-                val seg = maxWidth * 0.28f
-                val sweepP = rememberLoopPhase(2400, stepMs = LoopAnimLogic.BAR_STEP_MS)   // T-310
-                val sweep = -0.3f + 1.35f * sweepP.value
-                val x = if (Look.motion > 0) (maxWidth + seg) * sweep - seg else (maxWidth - seg) / 2
-                Box(Modifier.offset(x = x).width(seg).fillMaxHeight().background(Brush.horizontalGradient(listOf(Color.Transparent, line, Color.Transparent))))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            KeyLoader(h = 26.dp, fraction = f)
+            Column(Modifier.weight(1f)) {
+                Text("Playlist wird geladen", color = Tok.TextHi, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                if (PlaylistStore.phase.isNotBlank()) Text(PlaylistStore.phase, color = Tok.TextMid, fontSize = 15.sp)
             }
+            Text(
+                listOfNotNull(LoadKeysLogic.percent(f, PlaylistStore.downloadDone), if (read > 0) mb(read) else null).joinToString("  ·  "),
+                color = Tok.TextMid, fontSize = 15.sp, style = TNUM, maxLines = 1, raw = true
+            )
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(if (read > 0) mb(read) else "", color = Muted, fontSize = 15.sp, raw = true)
-            Text(if (f != null) ((frac * 100).toInt()).toString() + " %" else "", color = Muted, fontSize = 15.sp, raw = true)
-        }
+        if (f != null) KeyProgress(f, focused = false)
     }
 }
 
@@ -406,8 +370,8 @@ fun PlaylistLoadInline() {
 fun HomeReloadBar(modifier: Modifier = Modifier) {
     if (!PlaylistStore.loading) return
     val f = ReloadStatusLogic.fraction(PlaylistStore.totalBytes, PlaylistStore.bytesRead, PlaylistStore.downloadDone)
-    val frac by animateFloatAsState(f ?: 0.3f, tween(400), label = "homeReloadFrac")
-    Box(modifier.fillMaxWidth().height(3.dp).background(Color.White.copy(alpha = 0.08f))) {
-        Box(Modifier.fillMaxHeight().fillMaxWidth(frac).background(AccentMark.copy(alpha = 0.85f)))
+    // T-391: jumps to the new value; easing it would draw every frame of Home while the list loads
+    Box(modifier.fillMaxWidth().height(3.dp).background(DS.KeyTrack)) {
+        Box(Modifier.fillMaxHeight().fillMaxWidth(f ?: 0.3f).background(AccentMark))
     }
 }

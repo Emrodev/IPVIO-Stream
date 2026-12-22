@@ -23,7 +23,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -39,8 +38,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -52,9 +49,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
 
 /** Name of the button and heading of the panel on every page (German key). */
 internal const val QUICK_TITLE = "Schnelleinstellungen"
@@ -88,7 +82,12 @@ internal fun QuickSettings(
 }
 
 @Composable
-private fun QuickButton(modifier: Modifier, req: FocusRequester, showText: Boolean, onClick: () -> Unit) {
+private fun QuickButton(modifier: Modifier, req: FocusRequester, showText: Boolean, onClick: () -> Unit) =
+    HeaderKey(QUICK_TITLE, AIcon.Sliders, showText, modifier, req, onClick)
+
+/** Icon key at the end of a header: the name hangs below while it has the focus, on touch it stands next to the icon ([showText]). [name] is a German key. */
+@Composable
+internal fun HeaderKey(name: String, icon: AIcon, showText: Boolean, modifier: Modifier = Modifier, req: FocusRequester? = null, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val press = remember { MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
@@ -96,18 +95,18 @@ private fun QuickButton(modifier: Modifier, req: FocusRequester, showText: Boole
     val colors = keyButtonColors(hot, primary = false)
     val shape = RoundedCornerShape(DS.RadiusKey)
     val h = touchHeight(dpx(48))
-    val spoken = Lang.tr(QUICK_TITLE)
+    val spoken = Lang.tr(name)
     Box(modifier) {
         Row(
             Modifier.heightIn(min = h).widthIn(min = h).keyClip(shape) { f }.background(colors.bg).keyEdge().border(DS.Line, colors.line, shape)
-                .onFocusChanged { f = it.isFocused }.trackFocus(req)
+                .onFocusChanged { f = it.isFocused }.then(if (req != null) Modifier.trackFocus(req) else Modifier.trackFocus())
                 .semantics { if (!showText) contentDescription = spoken }
                 .clickable(press, androidx.compose.foundation.LocalIndication.current, role = Role.Button, onClick = onClick)
                 .heightIn(min = h).padding(horizontal = if (showText) dpx(16) else 0.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(9), Alignment.CenterHorizontally)
         ) {
-            AppIcon(AIcon.Sliders, colors.text, size = dpx(22))
-            if (showText) Text(QUICK_TITLE, color = colors.text, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1)
+            AppIcon(icon, colors.text, size = dpx(22))
+            if (showText) Text(name, color = colors.text, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
         // Zero size for the layout: the name hangs below the button and runs to the left, away from the screen edge
         if (f && !showText) Box(
@@ -115,7 +114,7 @@ private fun QuickButton(modifier: Modifier, req: FocusRequester, showText: Boole
                 val p = m.measure(Constraints())
                 layout(0, 0) { p.placeRelative(-p.width, h.roundToPx() + dpx(6).roundToPx()) }
             }.clip(RoundedCornerShape(DS.RadiusBadge)).background(KeyWell).padding(horizontal = dpx(8), vertical = dpx(2))
-        ) { Text(QUICK_TITLE, color = Tok.TextHi, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1) }
+        ) { Text(name, color = Tok.TextHi, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1) }
     }
 }
 
@@ -127,39 +126,34 @@ private fun QuickButton(modifier: Modifier, req: FocusRequester, showText: Boole
  */
 @Composable
 internal fun QuickPanel(page: String, entries: List<QuickEntry>, link: String, onClose: () -> Unit, onAll: () -> Unit, foot: String? = null) {
-    // A dialog starts with the density of the system: take over the app's (display size, text size)
-    val density = LocalDensity.current
     val touch = isTouch()
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        (LocalView.current.parent as? DialogWindowProvider)?.window?.setDimAmount(QuickPanelLogic.DIM)
+    AppDialog(onClose, dim = QuickPanelLogic.DIM) {
         val first = remember { FocusRequester() }
         LaunchedEffect(Unit) { if (!touch) focusSoon(FocusSwapLogic.waitMs(600)) { runCatching { first.requestFocus() }.getOrDefault(false) } }
-        CompositionLocalProvider(LocalDensity provides density, LocalKeyLook provides true) {
-            BoxWithConstraints(Modifier.fillMaxSize().touchScrim(onClose), contentAlignment = Alignment.CenterEnd) {
-                val compact = QuickPanelLogic.compact(touch, maxHeight.value)
-                Row(Modifier.fillMaxHeight().width(360.dp).touchCard().background(KeyWell)) {
-                    Box(Modifier.fillMaxHeight().width(DS.Line).background(DS.GlassLine))
-                    Column(
-                        Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())
-                            .padding(horizontal = 20.dp, vertical = if (compact) 6.dp else 22.dp),
-                        verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp)
-                    ) {
-                        Row(Modifier.fillMaxWidth().padding(bottom = if (compact) 0.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(QUICK_TITLE, color = Tok.TextHi, fontSize = 22.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text(page, color = Tok.TextMid, fontSize = DS.TextHint, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-                            if (touch) QuickClose(onClose)
+        BoxWithConstraints(Modifier.fillMaxSize().touchScrim(onClose), contentAlignment = Alignment.CenterEnd) {
+            val compact = QuickPanelLogic.compact(touch, maxHeight.value)
+            Row(Modifier.fillMaxHeight().width(360.dp).touchCard().background(KeyWell)) {
+                Box(Modifier.fillMaxHeight().width(DS.Line).background(DS.GlassLine))
+                Column(
+                    Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())
+                        .padding(horizontal = 20.dp, vertical = if (compact) 6.dp else 22.dp),
+                    verticalArrangement = Arrangement.spacedBy(if (compact) 4.dp else 6.dp)
+                ) {
+                    Row(Modifier.fillMaxWidth().padding(bottom = if (compact) 0.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(QUICK_TITLE, color = Tok.TextHi, fontSize = 22.sp, lineHeight = 26.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(page, color = Tok.TextMid, fontSize = DS.TextHint, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        entries.forEachIndexed { i, e ->
-                            key(e.title) { QuickEntryRow(e, compact, if (i == 0) Modifier.focusRequester(first) else Modifier) }
-                        }
-                        QuickRow(Modifier.padding(top = if (compact) 0.dp else 6.dp), quiet = true, onClick = onAll) { f ->
-                            Text(link, color = if (f) Color.White else Accent2, fontSize = DS.TextBody, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                            AppIcon(AIcon.Right, if (f) Color.White else Accent2, size = 16.dp)
-                        }
-                        if (foot != null) Text(foot, color = Tok.TextMid, fontSize = DS.TextSmall, raw = true, modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp))
+                        if (touch) QuickClose(onClose)
                     }
+                    entries.forEachIndexed { i, e ->
+                        key(e.title) { QuickEntryRow(e, compact, if (i == 0) Modifier.focusRequester(first) else Modifier) }
+                    }
+                    QuickRow(Modifier.padding(top = if (compact) 0.dp else 6.dp), quiet = true, onClick = onAll) { f ->
+                        Text(link, color = if (f) Color.White else Accent2, fontSize = DS.TextBody, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        AppIcon(AIcon.Right, if (f) Color.White else Accent2, size = 16.dp)
+                    }
+                    if (foot != null) Text(foot, color = Tok.TextMid, fontSize = DS.TextSmall, raw = true, modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 6.dp))
                 }
             }
         }

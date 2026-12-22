@@ -27,12 +27,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -40,7 +36,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.delay
 
 /** What the Archive page remembers while the app runs (not stored): the last channel and day. */
@@ -71,7 +67,7 @@ fun ArchivePage(live: List<Item>, onPlay: (Item, EpgEntry, List<Item>) -> Unit) 
     val showsReq = remember { FocusRequester() }
 
     Column(Modifier.fillMaxSize().padding(horizontal = DS.PageX, vertical = DS.PageY)) {
-        Text("Archiv", color = Color.White, fontSize = spx(30), fontWeight = FontWeight.Bold)
+        Text("Archiv", color = Tok.TextHi, fontSize = spx(30), fontWeight = FontWeight.Bold)
         Text(
             if (channels.isEmpty()) Lang.tr("Sendungen nachträglich ansehen") else channels.size.toString() + " " + Lang.tr("Sender mit Archiv"),
             color = Muted, fontSize = DS.TextBody, raw = true, modifier = Modifier.padding(top = dpx(4), bottom = dpx(18))
@@ -86,7 +82,7 @@ fun ArchivePage(live: List<Item>, onPlay: (Item, EpgEntry, List<Item>) -> Unit) 
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(dpx(32))) {
             // Channels
             Column(Modifier.width(dpx(440))) {
-                Text("Sender", color = Muted, fontSize = DS.TextCaption, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = dpx(8)))
+                Text("Sender", color = Tok.TextMid, fontSize = DS.TextHint, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = dpx(8)))
                 LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(dpx(4))) {
                     items(channels, key = { it.id }) { c ->
                         ChannelRow(c, c.id == ch.id,
@@ -107,13 +103,12 @@ fun ArchivePage(live: List<Item>, onPlay: (Item, EpgEntry, List<Item>) -> Unit) 
 @Composable
 private fun ChannelRow(c: Item, selected: Boolean, modifier: Modifier, onFocus: (Boolean) -> Unit, onSelect: (() -> Unit)?, toShows: () -> Boolean) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(DS.RadiusField)
-    val ink = if (f) DS.FocusInk else Color.White
+    val shape = RoundedCornerShape(DS.RadiusKey)
+    val ink = if (f) Color.White else if (selected) Accent2 else Tok.TextHi
     val days = Catchup.of(c)?.days ?: 0
     Row(
         modifier.fillMaxWidth().height(touchHeight(dpx(60))).clip(shape)
-            .background(if (f) DS.FocusFill else if (selected) DS.Overlay2 else Color.Transparent)
-            .drawBehind { if (selected && !f) drawRect(AccentMark, Offset.Zero, Size(3.dp.toPx(), size.height)) }
+            .background(keySurface(f)).border(DS.Line, if (selected && !f) AccentMark else Color.Transparent, shape)
             .onFocusChanged { f = it.isFocused; onFocus(it.isFocused) }
             // Right and OK go to the shows; Left is left to the sidebar
             .onPreviewKeyEvent { e -> e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight && toShows() }
@@ -123,7 +118,7 @@ private fun ChannelRow(c: Item, selected: Boolean, modifier: Modifier, onFocus: 
     ) {
         ChannelLogo(Xmltv.logoFor(c), c.title, dpx(36))
         Text(c.title, color = ink, fontSize = spx(19), fontWeight = if (selected || f) FontWeight.Bold else FontWeight.Medium, maxLines = 1, raw = true, modifier = Modifier.weight(1f))
-        if (days > 0) Text(days.toString() + " " + Lang.tr(if (days == 1) "Tag" else "Tage"), color = if (f) DS.FocusInk else Muted, fontSize = DS.TextSmall, maxLines = 1, raw = true)
+        if (days > 0) Text(days.toString() + " " + Lang.tr(if (days == 1) "Tag" else "Tage"), color = if (f) Color.White else Tok.TextMid, fontSize = DS.TextHint, maxLines = 1, raw = true)
     }
 }
 
@@ -145,8 +140,8 @@ private fun ChannelShows(ch: Item, channels: List<Item>, showsReq: FocusRequeste
 
     Column(modifier) {
         when {
-            progs == null -> Text("Lädt …", color = Muted, fontSize = DS.TextBody, modifier = Modifier.padding(top = dpx(8)))
-            days.isEmpty() -> Text("Kein Programm bekannt", color = Muted, fontSize = DS.TextBody, modifier = Modifier.padding(top = dpx(8)))
+            progs == null -> LoadingLine("Lädt …", Modifier.padding(top = dpx(8)))
+            days.isEmpty() -> HubEmpty(AIcon.Catchup, "Kein Programm bekannt", "Für diesen Sender liefert dein Anbieter kein Programm für vergangene Tage. Wähle links einen anderen Sender.")
             else -> {
                 SettingsTabBar(names, shown, selectOnFocus = true) { dayIdx = it; ArchiveMemory.day = days.getOrNull(it)?.index }
                 val shows = days[shown].shows
@@ -164,8 +159,8 @@ private fun ChannelShows(ch: Item, channels: List<Item>, showsReq: FocusRequeste
                 Column(Modifier.fillMaxWidth().height(dpx(96)).padding(top = dpx(10))) {
                     Box(Modifier.fillMaxWidth().height(DS.Line).background(DS.Hairline))
                     if (d != null) {
-                        Text(hhmm(d.start) + " – " + hhmm(d.end) + "  ·  " + d.title, color = Color.White, fontSize = DS.TextLead, fontWeight = FontWeight.SemiBold, maxLines = 1, raw = true, modifier = Modifier.padding(top = dpx(10)))
-                        if (d.desc.isNotBlank()) Text(d.desc, color = Muted, fontSize = DS.TextHint, maxLines = 2, raw = true, modifier = Modifier.padding(top = dpx(4)))
+                        Text(hhmm(d.start) + " – " + hhmm(d.end) + "  ·  " + d.title, color = Tok.TextHi, fontSize = DS.TextLead, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, raw = true, modifier = Modifier.padding(top = dpx(10)))
+                        if (d.desc.isNotBlank()) Text(d.desc, color = Tok.TextMid, fontSize = DS.TextHint, maxLines = 2, overflow = TextOverflow.Ellipsis, raw = true, modifier = Modifier.padding(top = dpx(4)))
                     }
                 }
             }
@@ -176,19 +171,18 @@ private fun ChannelShows(ch: Item, channels: List<Item>, showsReq: FocusRequeste
 @Composable
 private fun ShowRow(e: EpgEntry, modifier: Modifier, onFocus: (Boolean) -> Unit, onHold: (() -> Unit)?, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(DS.RadiusField)
-    val ink = if (f) DS.FocusInk else Color.White
-    val soft = if (f) DS.FocusInk else Muted
+    val shape = RoundedCornerShape(DS.RadiusKey)
+    val soft = if (f) Color.White else Tok.TextMid
     Row(
         modifier.fillMaxWidth().height(touchHeight(dpx(60))).clip(shape)
-            .background(if (f) DS.FocusFill else Color.Transparent)
+            .background(keySurface(f))
             .onFocusChanged { f = it.isFocused; onFocus(it.isFocused) }
             .tapOrHold(onLong = onHold, onClick = onClick)
             .padding(horizontal = dpx(16)),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(18))
     ) {
-        Text(hhmm(e.start), color = soft, fontSize = spx(18), maxLines = 1, raw = true, modifier = Modifier.width(dpx(76)))
-        Text(e.title, color = ink, fontSize = spx(20), fontWeight = FontWeight.Medium, maxLines = 1, raw = true, modifier = Modifier.weight(1f))
-        Text(ArchiveLogic.minutes(e).toString() + " min", color = soft, fontSize = DS.TextSmall, maxLines = 1, raw = true)
+        Text(hhmm(e.start), color = soft, fontSize = spx(18), maxLines = 1, style = TNUM, raw = true, modifier = Modifier.width(dpx(76)))
+        Text(e.title, color = Tok.TextHi, fontSize = spx(20), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, raw = true, modifier = Modifier.weight(1f))
+        Text(ArchiveLogic.minutes(e).toString() + " min", color = soft, fontSize = DS.TextHint, maxLines = 1, raw = true)
     }
 }

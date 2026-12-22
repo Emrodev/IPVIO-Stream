@@ -26,17 +26,17 @@ import androidx.compose.ui.unit.dp
 /**
  * Top-level navigation tab (B-133): a square-cornered tab with an accent underline on the chosen one,
  * not a pill. Second-level chips (leagues, filters) stay [FilterPill], so the two levels look different.
- * Focus: the tab turns white with dark ink, as elsewhere.
+ * Focus: deep accent colour with light text; the chosen one is written in the accent colour (T-391).
  */
 @Composable
 fun TopTab(text: String, active: Boolean, modifier: Modifier = Modifier, aicon: AIcon? = null, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(DS.RadiusCard)
-    val ink = if (f) DS.FocusInk else if (active) Color.White else Tok.TextMid
+    val shape = RoundedCornerShape(DS.RadiusKey)
+    val ink = if (f) Color.White else if (active) Accent2 else Tok.TextMid
     Column(
         modifier
             .clip(shape)
-            .background(if (f) DS.FocusFill else Color.Transparent)
+            .background(if (f) KeyFocusFill else Color.Transparent)
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
             .touchTarget()   // T-224a: 48 real dp on touch, unchanged on TV

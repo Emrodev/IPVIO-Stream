@@ -252,7 +252,7 @@ fun ProfilePicker(onPick: (Int) -> Unit) {
     }
     Box(Modifier.fillMaxSize().background(Bg), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(36.dp)) {
-            Text("Wer schaut?", color = Color.White, fontSize = 38.sp, fontWeight = FontWeight.ExtraBold)
+            Text("Wer schaut?", color = Color.White, fontSize = 38.sp, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
                 Profiles.list.forEachIndexed { i, p ->
                     var f by remember { mutableStateOf(false) }
@@ -266,18 +266,18 @@ fun ProfilePicker(onPick: (Int) -> Unit) {
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Box(
-                            Modifier.size(110.dp).clip(CircleShape).background(if (f) Accent2 else Surf2)
-                                .border(3.dp, if (f) Color.White else DS.Overlay2, CircleShape),
+                            Modifier.size(110.dp).clip(CircleShape).background(if (f) KeyFocusFill else Surf2)
+                                .then(if (f) Modifier.border(DS.PictureFocusBorder, Color.White, CircleShape) else Modifier),
                             contentAlignment = Alignment.Center
                         ) {
                             androidx.compose.foundation.text.BasicText(
                                 Profiles.displayName(p).take(1).uppercase(),
-                                style = androidx.compose.ui.text.TextStyle(color = if (f) Color.Black else Color.White, fontSize = 48.sp, fontWeight = FontWeight.ExtraBold)
+                                style = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 48.sp, fontWeight = FontWeight.ExtraBold)
                             )
                         }
                         androidx.compose.foundation.text.BasicText(
                             Profiles.displayName(p),
-                            style = androidx.compose.ui.text.TextStyle(color = if (f) Color.White else Muted, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                            style = androidx.compose.ui.text.TextStyle(color = if (f) Color.White else Tok.TextMid, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                         )
                     }
                 }

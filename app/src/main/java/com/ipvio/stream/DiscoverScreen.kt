@@ -171,8 +171,8 @@ fun DiscoverScreen(tab: Int, onTab: (Int) -> Unit, onPlay: (Item) -> Unit, onOpe
     val focused = if (showResults) ses.cards.getOrNull(ses.index) else null
 
     // The sidebar padding goes on the content only (as on the Downloads tab)
-    Box(Modifier.fillMaxSize()) {
-        if (focused != null) {
+    KeyLookScope { Box(Modifier.fillMaxSize()) {
+        if (focused != null && !DevicePerf.reduceVisuals) {
             // T-377: the focused result fills the background; the text sits in the middle, so the shade is even across the
             // width (darker at the top for the header and at the bottom for the posters) instead of the Home shade from the left
             BillboardBackdrop(focused.item, Modifier.fillMaxSize(), dim = 0.2f, readShade = false)
@@ -227,7 +227,7 @@ fun DiscoverScreen(tab: Int, onTab: (Int) -> Unit, onPlay: (Item) -> Unit, onOpe
             }
         }
         Sidebar(tab, onTab, Modifier.align(SidebarPrefs.align()), sideFocus) { }
-    }
+    } }
 }
 
 /** T-275f, T-377: the guided flow (welcome, questions) and the results (ready state). */
@@ -327,8 +327,8 @@ private fun DiscoverReady(settings: DiscoverPrefsLogic.Settings, on: Boolean, on
         Stage.RESULTS -> Unit
     }
     when {
-        // T-275i: a new request keeps the cards on screen; the spinner shows only when there is nothing yet
-        ses.busy && ses.cards.isEmpty() -> Spinner(Accent2, Modifier.size(dpx(46)))
+        // T-275i: a new request keeps the cards on screen; the loading sign shows only when there is nothing yet
+        ses.busy && ses.cards.isEmpty() -> KeyLoader(h = dpx(56))
         ses.noPool -> EmptyState(AIcon.Sparkle, S.NO_POOL_TITLE, S.NO_POOL_TEXT)
         ses.cards.isEmpty() -> {
             val w = S.widen(choice)
@@ -402,9 +402,9 @@ private fun DiscoverResults(
                 else -> null
             }
             if (line != null) Text(line, color = Tok.TextMid, fontSize = DS.TextHint, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            else if (ses.busy) Spinner(Accent2, Modifier.size(dpx(26)))
+            else if (ses.busy) KeyLoader(h = dpx(24))
         }
-        // DESIGN.md 4.1 / B-134: Play is the one accent pill, the other actions are glass buttons; wraps on a narrow screen
+        // Play is the one accent key, the other actions show their name below while they have the focus; wraps on a narrow screen
         FlowRow(
             Modifier.widthIn(max = dpx(1440)),
             horizontalArrangement = Arrangement.spacedBy(dpx(14), Alignment.CenterHorizontally),
@@ -427,7 +427,7 @@ private fun DiscoverResults(
             }
             HeroButton(S.NEXT, AIcon.Right, false, Modifier, 50) { replace(card) }
         }
-        Spacer(Modifier.height(dpx(34)))
+        Spacer(Modifier.height(dpx(if (isTouch()) 34 else 12)))   // on TV the line for the names of the keys is part of the space
         Row(
             Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(dpx(18), Alignment.CenterHorizontally), verticalAlignment = Alignment.Top
@@ -446,7 +446,7 @@ private fun DiscoverResults(
             val w = c?.let { S.widen(it) }
             if (cards.size < DiscoverLogic.RESULTS && w != null && !ses.busy) {
                 Box(Modifier.height(dpx(198)), contentAlignment = Alignment.Center) {
-                    HeroButton(w.second, AIcon.Plus, false, Modifier, 50) { onWiden(w.first) }
+                    HeroButton(w.second, AIcon.Plus, false, Modifier, 50, showText = true) { onWiden(w.first) }
                 }
             }
         }

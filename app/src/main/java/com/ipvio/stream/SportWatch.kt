@@ -37,8 +37,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -373,10 +371,9 @@ internal fun ChannelPicker(g: SportData.Game, live: List<Item>, onClose: () -> U
     }
     val pool: List<Item>? = (ListWorkLogic.forInput(poolFor, live) ?: SportWatch.readySportChannels(live))?.ifEmpty { live }
     val first = remember { FocusRequester() }
-    val density = androidx.compose.ui.platform.LocalDensity.current
     LaunchedEffect(pool != null) { focusSoon(400) { runCatching { first.requestFocus() }.getOrDefault(false) } }
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides density) {
+    AppDialog(onClose, keyLook = null) {
+        run {
             val shape = RoundedCornerShape(DS.RadiusCapsule)
             Column(
                 Modifier.padding(vertical = 24.dp).width(460.dp).clip(shape).background(KeyWell).border(DS.Line, DS.GlassLine, shape).padding(14.dp),

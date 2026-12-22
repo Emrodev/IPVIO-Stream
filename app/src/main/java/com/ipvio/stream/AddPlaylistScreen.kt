@@ -1,7 +1,6 @@
 package com.ipvio.stream
 
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.lerp
 import android.content.ClipboardManager
 import android.content.Context
 import androidx.activity.compose.BackHandler
@@ -32,8 +31,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.compose.runtime.LaunchedEffect
 import com.ipvio.stream.AddPlaylistStepLogic.Step as AddStep
 
@@ -575,7 +572,7 @@ private fun BigQrDialog(
     extra: String? = null,
     onClose: () -> Unit
 ) {
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    AppDialog(onClose, keyLook = null) {
         val close = remember { FocusRequester() }
         LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(100)) { runCatching { close.requestFocus() }.getOrDefault(false) } }   // T-230 (C2)
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.9f)).clickable { onClose() }.focusRequester(close).focusable(), contentAlignment = Alignment.Center) {

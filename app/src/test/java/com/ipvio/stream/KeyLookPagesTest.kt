@@ -14,9 +14,7 @@ class KeyLookPagesTest {
     }
 
     @Test
-    fun areasWithTheirOwnPackageKeepTheirLook() {
-        for (t in listOf(MenuLogic.ARCHIVE)) assertFalse("tab $t", KeyLookPages.home(t))
-    }
+    fun archiveHasMovedToo() = assertTrue(KeyLookPages.home(MenuLogic.ARCHIVE))
 
     @Test
     fun focusedSecondaryButtonKeepsLightText() {

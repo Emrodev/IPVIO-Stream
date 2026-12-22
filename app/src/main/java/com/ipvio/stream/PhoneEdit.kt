@@ -1,15 +1,8 @@
 package com.ipvio.stream
 
-import androidx.compose.foundation.border
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -17,14 +10,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 
 /** Connects the phone page of [PhoneImport] to the playlists of the TV. Calls come from the server thread. */
 interface PhoneEditBridge {
@@ -80,22 +71,20 @@ fun PhoneEditDialog(onClose: () -> Unit) {
         serving = receiver.start()
         onDispose { receiver.stop() }
     }
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        Column(
-            Modifier.width(640.dp).clip(RoundedCornerShape(DS.RadiusPanel)).background(Tok.GlassStrong).border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel)).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Text("Mit Handy bearbeiten", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+    AppDialog(onClose) {
+        val start = rememberStartFocus()
+        WindowCard(640.dp, scroll = true) {
+            WindowTitle("Mit Handy bearbeiten")
             if (serving && ip != null) {
-                Text("Handy mit demselben WLAN verbinden wie dieses Gerät. Im Browser des Handys diese Adresse öffnen:", color = Muted, fontSize = 16.sp)
+                Text("Handy mit demselben WLAN verbinden wie dieses Gerät. Im Browser des Handys diese Adresse öffnen:", color = Tok.TextMid, fontSize = 17.sp, lineHeight = 24.sp)
                 Text("http://$ip:${receiver.port}/edit", color = Accent2, fontSize = 22.sp, fontWeight = FontWeight.Bold, raw = true)
-                Text("Code", color = Muted, fontSize = 16.sp)
+                Text("Code", color = Tok.TextMid, fontSize = 17.sp, lineHeight = 24.sp)
                 Text(receiver.code, color = Color.White, fontSize = 36.sp, fontWeight = FontWeight.Bold, raw = true)
-                Text("Dann die Playlists auf dem Handy ändern und „Save“ wählen. Die Änderung wird auf dem Fernseher übernommen.", color = Muted, fontSize = 16.sp)
+                Text("Dann die Playlists auf dem Handy ändern und „Save“ wählen. Die Änderung wird auf dem Fernseher übernommen.", color = Tok.TextMid, fontSize = 17.sp, lineHeight = 24.sp)
             } else {
-                Text("Die Bearbeitung über das Handy ist gerade nicht verfügbar. Prüfe das WLAN.", color = DS.Error, fontSize = 16.sp)
+                IconLabel(AIcon.Warning, "Die Bearbeitung über das Handy ist gerade nicht verfügbar. Prüfe das WLAN.", DS.Error, 17.sp, maxLines = 3)
             }
-            PillButton("Schließen") { onClose() }
+            PillButton("Schließen", Modifier.focusRequester(start)) { onClose() }
         }
     }
 }

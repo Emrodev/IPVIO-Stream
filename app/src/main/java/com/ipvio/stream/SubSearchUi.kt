@@ -58,9 +58,9 @@ fun BoxScope.SubSearchPanel(
         )
         val r = result
         when {
-            r == null -> Text("Suche …", color = Muted, fontSize = 16.sp, modifier = Modifier.focusRequester(focus).focusable().padding(16.dp))
+            r == null -> LoadingLine("Suche …", Modifier.focusRequester(focus).focusable().padding(16.dp))
             r.hits.isEmpty() -> Text(
-                r.error ?: "Keine Untertitel gefunden", color = Muted, fontSize = 16.sp,
+                r.error ?: "Keine Untertitel gefunden", color = Tok.TextMid, fontSize = 16.sp,
                 modifier = Modifier.focusRequester(focus).focusable().padding(16.dp)
             )
             else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(PT.RowGap)) {

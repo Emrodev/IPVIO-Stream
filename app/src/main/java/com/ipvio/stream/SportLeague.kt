@@ -42,8 +42,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -639,10 +637,9 @@ internal fun HubNewsRow(leagues: List<SportData.League>, pad: Modifier) {
     }
     open?.let { a ->
         val first = remember { FocusRequester() }
-        val density = androidx.compose.ui.platform.LocalDensity.current
         LaunchedEffect(Unit) { focusSoon(400) { runCatching { first.requestFocus() }.getOrDefault(false) } }
-        Dialog(onDismissRequest = { open = null }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-            androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides density) { KeyLookScope {
+        AppDialog({ open = null }, keyLook = null) {
+            run { KeyLookScope {
                 val shape = RoundedCornerShape(DS.RadiusCapsule)
                 Column(
                     Modifier.padding(24.dp).widthIn(max = 620.dp).clip(shape).background(KeyWell).border(DS.Line, DS.GlassLine, shape).padding(20.dp),

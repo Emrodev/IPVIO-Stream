@@ -19,7 +19,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -53,8 +52,6 @@ import java.util.Locale
 import androidx.compose.foundation.border
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
 
 /** [genre]: set when the view was opened from an IPVIO genre category; the Genre pill then shows it (#27). */
 /** [category]: set when the view was opened from a category tile (#27): the Genre pill shows it; the list already is that category. */
@@ -208,51 +205,18 @@ private fun YearNumPad(title: String, onSubmit: (Int) -> Unit, onCancel: () -> U
         }
     }
     BackHandler { onCancel() }
-    fun add(d: Char) { if (digits.length < 4) digits += d }
-    Column(
-        Modifier.fillMaxWidth().onPreviewKeyEvent { e ->
-            val ne = e.nativeKeyEvent
-            if (ne.action != android.view.KeyEvent.ACTION_DOWN) false
-            else {
-                val kc = ne.keyCode
-                val d = when {
-                    kc in android.view.KeyEvent.KEYCODE_0..android.view.KeyEvent.KEYCODE_9 -> '0' + (kc - android.view.KeyEvent.KEYCODE_0)
-                    kc in android.view.KeyEvent.KEYCODE_NUMPAD_0..android.view.KeyEvent.KEYCODE_NUMPAD_9 -> '0' + (kc - android.view.KeyEvent.KEYCODE_NUMPAD_0)
-                    else -> null
-                }
-                if (d != null) { add(d); true } else false
-            }
-        },
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(Lang.tr(title), color = Muted, fontSize = 15.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Spacer(Modifier.weight(1f))
+    fun add(d: Char) { digits = KeyPadLogic.add(digits, d) }
+    Column(Modifier.fillMaxWidth().remoteDigits { add(it) }, verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(Lang.tr(title), color = Tok.TextMid, fontSize = 15.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             repeat(4) { i ->
                 Text(digits.getOrNull(i)?.toString() ?: "–", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.width(26.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
-            Spacer(Modifier.weight(1f))
         }
         // Typeset: error text 15 sp (B-108 minimum outside the player), was 11 sp
         err?.let { Text(it, color = DS.Error, fontSize = 15.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
-        listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "DEL", "0", "ESC").chunked(3).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Spacer(Modifier.weight(1f))
-                row.forEach { k ->
-                    val ic = when (k) { "DEL" -> AIcon.Backspace; "ESC" -> AIcon.Close; else -> null }
-                    SmallPill(if (ic != null) "" else k, Modifier.width(60.dp).then(if (k == "1") Modifier.focusRequester(start) else Modifier), icon = ic) {
-                        when (k) {
-                            "DEL" -> digits = digits.dropLast(1)
-                            "ESC" -> onCancel()
-                            else -> add(k[0])
-                        }
-                    }
-                }
-                Spacer(Modifier.weight(1f))
-            }
-        }
+        NumberKeys('1', start, 78.dp, { add(it) }, { digits = digits.dropLast(1) }, onCancel)
     }
 }
 
@@ -303,13 +267,12 @@ private fun YearPopup(years: List<String>, fromV: Int, toV: Int, onApply: (Int, 
     }
     val newest = yrs.take(8)
     val rest = yrs.drop(8)
-    val shape = RoundedCornerShape(DS.RadiusCard)
     val full = Modifier.fillMaxWidth()
     val touch = isTouch()
     val newestH = BrowseTouchLogic.yearGridHeightDp(touch, touchHeight(48.dp).value.toInt()).dp
-    Popup(alignment = Alignment.Center, onDismissRequest = onDismiss, properties = PopupProperties(focusable = true)) {
+    AppPopup(screenCenter, onDismiss) {
         Column(
-            Modifier.width(300.dp).clip(shape).background(Surf).border(DS.Line, DS.Hairline, shape)
+            Modifier.width(300.dp).windowSurface(DS.RadiusKey)
                 // T-224f (M3): on touch the popup is capped and scrolls (the "Older" column was about 480 dp high)
                 .then(if (touch) Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()) else Modifier).padding(8.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp)

@@ -1,20 +1,15 @@
 package com.ipvio.stream
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.ui.focus.focusRequester
-import kotlinx.coroutines.delay
 import android.content.Context
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,13 +20,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val VOD_PREFS = "ipvio_vod"
@@ -95,36 +94,38 @@ fun VodDownloadButton(item: Item, url: String, h: Int) {
         }
         if (message.isNotEmpty()) Text(message, color = DS.Error, fontSize = 15.sp)
     }
-    if (askNotice) Dialog(onDismissRequest = { askNotice = false }) {
-        Column(
-            Modifier.width(560.dp).clip(RoundedCornerShape(DS.RadiusPanel)).background(Tok.GlassStrong).border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel)).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Text("Downloads sind nur für Inhalte gedacht, die du rechtmäßig nutzen darfst. Die Bedingungen deines Anbieters gelten. Die Dateien bleiben auf diesem Gerät.",
-                color = Color.White, fontSize = 17.sp)
-            PillButton("Verstanden", light = true) {
-                acceptNotice(ctx)
-                askNotice = false
-                prepare()
-            }
-        }
-    }
-    if (picking) Dialog(onDismissRequest = { picking = false }) {
-        Column(
-            Modifier.width(560.dp).clip(RoundedCornerShape(DS.RadiusPanel)).background(Tok.GlassStrong).border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel)).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text("Qualität wählen", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-            variants.forEach { v ->
-                PillButton(v.label, light = true, raw = true) {
+    if (askNotice) DownloadNotice({ askNotice = false }) { acceptNotice(ctx); askNotice = false; prepare() }
+    if (picking) AppDialog({ picking = false }) {
+        val first = rememberStartFocus()
+        WindowCard(560.dp, scroll = true, gap = 10.dp) {
+            WindowTitle("Qualität wählen", Modifier.padding(bottom = 4.dp))
+            variants.forEachIndexed { i, v ->
+                PillButton(v.label, if (i == 0) Modifier.fillMaxWidth().focusRequester(first) else Modifier.fillMaxWidth(), raw = true) {
                     picking = false
                     start(v.uri)
                 }
             }
-            PillButton("Abbrechen") { picking = false }
+            PillButton("Abbrechen", Modifier.fillMaxWidth()) { picking = false }
         }
     }
 }
+
+/** T-052a: the notice about the provider terms, shown once before the first download. */
+@Composable
+private fun DownloadNotice(onClose: () -> Unit, onOk: () -> Unit) = AppDialog(onClose) {
+    val ok = rememberStartFocus()
+    WindowCard(560.dp, scroll = true, gap = 16.dp) {
+        WindowTitle("Hinweis zu Downloads")
+        WindowText(DOWNLOAD_NOTICE)
+        WindowButtons {
+            PillButton("Verstanden", Modifier.focusRequester(ok), light = true) { onOk() }
+            PillButton("Abbrechen") { onClose() }
+        }
+    }
+}
+
+private const val DOWNLOAD_NOTICE =
+    "Downloads sind nur für Inhalte gedacht, die du rechtmäßig nutzen darfst. Die Bedingungen deines Anbieters gelten. Die Dateien bleiben auf diesem Gerät."
 
 /**
  * T-055: "Staffel laden" on a series. The one-time notice of the provider terms is asked here too, because a series
@@ -141,20 +142,7 @@ fun SeasonDownloadButton(item: Item, eps: List<Episode>, urlOf: (Episode) -> Str
     HeroButton("Staffel laden", AIcon.Download, false, Modifier, h) {
         if (noticeAccepted(ctx)) start() else askNotice = true
     }
-    if (askNotice) Dialog(onDismissRequest = { askNotice = false }) {
-        Column(
-            Modifier.width(560.dp).clip(RoundedCornerShape(DS.RadiusPanel)).background(Tok.GlassStrong).border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel)).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Text("Downloads sind nur für Inhalte gedacht, die du rechtmäßig nutzen darfst. Die Bedingungen deines Anbieters gelten. Die Dateien bleiben auf diesem Gerät.",
-                color = Color.White, fontSize = 17.sp)
-            PillButton("Verstanden", light = true) {
-                acceptNotice(ctx)
-                askNotice = false
-                start()
-            }
-        }
-    }
+    if (askNotice) DownloadNotice({ askNotice = false }) { acceptNotice(ctx); askNotice = false; start() }
 }
 
 /** Button "Pick episodes" on a series: opens [EpisodePickDialog] with the episodes of the shown season. */
@@ -182,59 +170,46 @@ private fun EpisodePickDialog(ctx: Context, item: Item, eps: List<Episode>, urlO
         onClose()
     }
 
-    Dialog(onDismissRequest = onClose) {
+    if (askNotice) { DownloadNotice({ askNotice = false }) { acceptNotice(ctx); startPicked() }; return }
+    AppDialog(onClose) {
+        val start = rememberStartFocus()
         // Fixed height: the list takes the space between title and buttons, so the buttons always stay visible
-        Column(
-            Modifier.width(720.dp).fillMaxHeight(0.9f).clip(RoundedCornerShape(DS.RadiusPanel)).background(Tok.GlassStrong).border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel)).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            if (askNotice) {
-                Text("Downloads sind nur für Inhalte gedacht, die du rechtmäßig nutzen darfst. Die Bedingungen deines Anbieters gelten. Die Dateien bleiben auf diesem Gerät.",
-                    color = Color.White, fontSize = 17.sp)
-                PillButton("Verstanden", light = true) {
-                    acceptNotice(ctx)
-                    startPicked()
-                }
-            } else {
-                Text("Folgen auswählen", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                // Lazy list: the focused episode is scrolled into view automatically, and the remote scrolls it item by item
-                LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    itemsIndexed(eps) { i, ep ->
-                        val on = i in picked.value
-                        // T-118 (DESIGN.md 3): focus = white row with dark ink; selected = green box with a check mark and green text.
-                        // Both at once are easy to tell apart on the TV.
-                        var focused by remember { mutableStateOf(false) }
-                        val rowShape = RoundedCornerShape(DS.RadiusField)
-                        val rowBg by animateColorAsState(if (focused) DS.FocusFill else if (on) DS.SuccessSoft else DS.Overlay1, focusTween(), label = "epRow")
-                        Row(
-                            Modifier.fillMaxWidth().clip(rowShape)
-                                .background(rowBg)
-                                .onFocusChanged { focused = it.isFocused }
-                                .clickable { picked.value = if (on) picked.value - i else picked.value + i }
-                                .padding(14.dp),
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(
-                                Modifier.size(30.dp).clip(RoundedCornerShape(DS.RadiusCard))
-                                    .background(if (on) DS.Success else if (focused) DS.Overlay4 else DS.Overlay3),
-                                contentAlignment = Alignment.Center
-                            ) { if (on) AppIcon(AIcon.Check, DS.FocusInk, size = 20.dp) }
-                            Text(raw = true, text = "S${ep.season}E${ep.num}  ${ep.title}",
-                                color = if (focused) DS.FocusInk else if (on) DS.Success else Color.White,
-                                fontSize = 18.sp, fontWeight = if (focused) FontWeight.Bold else FontWeight.Normal,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
+        WindowCard(720.dp, Modifier.fillMaxHeight(0.92f)) {
+            WindowTitle("Folgen auswählen")
+            // Lazy list: the focused episode is scrolled into view automatically, and the remote scrolls it item by item
+            LazyColumn(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                itemsIndexed(eps) { i, ep ->
+                    val on = i in picked.value
+                    // Focus fills the row, chosen = check mark in an accent box and accent text: both at once are easy to tell apart on the TV
+                    var focused by remember { mutableStateOf(false) }
+                    Row(
+                        (if (i == 0) Modifier.focusRequester(start) else Modifier).fillMaxWidth().clip(RoundedCornerShape(DS.RadiusKey))
+                            .background(keySurface(focused))
+                            .onFocusChanged { focused = it.isFocused }
+                            .toggleable(on, role = Role.Checkbox) { picked.value = if (on) picked.value - i else picked.value + i }
+                            .heightIn(min = touchHeight(50.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            Modifier.size(28.dp).clip(RoundedCornerShape(DS.RadiusBadge))
+                                .background(if (!on) DS.KeyTrack else if (focused) Color.White else Accent1),
+                            contentAlignment = Alignment.Center
+                        ) { if (on) AppIcon(AIcon.Check, if (focused) KeyFocusFill else OnAccent, size = 19.dp) }
+                        Text(raw = true, text = "S${ep.season}E${ep.num}  ${ep.title}",
+                            color = if (on && !focused) Accent2 else Tok.TextHi,
+                            fontSize = 18.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    val n = picked.value.size
-                    PillButton(if (n == 0) "Laden" else "Laden · $n", light = true) {
-                        if (n == 0) return@PillButton
-                        if (noticeAccepted(ctx)) startPicked() else askNotice = true
-                    }
-                    PillButton("Abbrechen") { onClose() }
+            }
+            WindowButtons {
+                val n = picked.value.size
+                PillButton(if (n == 0) "Laden" else "Laden · $n", light = n > 0) {
+                    if (n == 0) return@PillButton
+                    if (noticeAccepted(ctx)) startPicked() else askNotice = true
                 }
+                PillButton("Abbrechen") { onClose() }
             }
         }
     }
@@ -284,7 +259,7 @@ fun DownloadsSettings(ctx: Context) {
 
 /** The list of all downloads with queue actions (used by the settings page and by the Downloads tab). */
 @Composable
-fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null) {
+fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null, onFind: (() -> Unit)? = null) {
     // T-085: reading the version redraws the list on every change (pause, resume, finish) – not only when the count changes
     run { DownloadStore.version }
     // Live: the list redraws every second, so the percentage moves while a download runs
@@ -295,7 +270,7 @@ fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null) 
     val running = rows.any { it.state == DownloadState.DOWNLOADING || it.state == DownloadState.QUEUED }
     LaunchedEffect(running) { while (running) { delay(1000); tick++ } }
     if (rows.isEmpty()) {
-        Text("Keine Downloads.", color = Muted, fontSize = 16.sp)
+        HubEmpty(AIcon.Download, "Noch keine Downloads", "Öffne einen Film oder eine Serie und wähle dort „Herunterladen“. Die Titel stehen dann hier und laufen auch ohne Internet.", action = onFind?.let { "Filme entdecken" }, onAction = onFind)
         return
     }
     // T-230: the "Total" line is the focus anchor while the series rows and the episodes are swapped (FocusPark.kt), so the
@@ -341,13 +316,13 @@ fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null) 
             }
             groups.forEach { (key, list) -> androidx.compose.runtime.key(key) {
                 if (DownloadGroupLogic.seriesName(list.first().title) != null) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Column(Modifier.width(420.dp)) {
-                            Text(raw = true, text = key, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                            Text(list.size.toString() + " · " + SettingsLogic.fmtBytes(list.sumOf { it.bytes }), color = Muted, fontSize = 15.sp)
+                    DownloadCard {
+                        Column(if (SettingsTouchLogic.titleFillsRow(isTouch())) Modifier.weight(1f) else Modifier.width(420.dp)) {
+                            Text(raw = true, text = key, color = Tok.TextHi, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(raw = true, text = list.size.toString() + " · " + SettingsLogic.fmtBytes(list.sumOf { it.bytes }), color = Tok.TextMid, fontSize = 15.sp)
                         }
                         // T-226/T-227/T-230: one requester for the series button (T-227's row target); closing the episodes lands on it
-                        PillButton("Folgen anzeigen", rowFocus.target("s:$key"), light = true) { park.park(); openKey = key }
+                        PillButton("Folgen anzeigen", rowFocus.target("s:$key"), icon = AIcon.Lists) { park.park(); openKey = key }
                     }
                 } else {
                     list.forEach { r -> androidx.compose.runtime.key(r.id) {
@@ -356,7 +331,7 @@ fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null) 
                 }
             } }
         } else {
-            PillButton("Zurück", light = true) { closeEpisodes() }
+            PillButton("Zurück", icon = AIcon.Left) { closeEpisodes() }
             Text(raw = true, text = open.first, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             // The cursor lands on the first episode (not on a button): OK on its title plays it
             val firstEpisode = remember(openKey) { FocusRequester() }
@@ -384,6 +359,13 @@ fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null) 
     Text("Die Dateien liegen auf diesem Gerät. Löschen gibt den Speicher frei.", color = Muted, fontSize = 15.sp)
 }
 
+/** Row of the downloads: a solid surface that carries the title and its buttons. */
+@Composable
+private fun DownloadCard(content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) = Row(
+    Modifier.then(if (isTouch()) Modifier.fillMaxWidth() else Modifier).clip(RoundedCornerShape(DS.RadiusKey)).background(Surf).padding(horizontal = 10.dp, vertical = 8.dp),
+    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), content = content
+)
+
 /** One download: title, state and size, with its actions. */
 @Composable
 private fun DownloadRow(
@@ -397,27 +379,29 @@ private fun DownloadRow(
         DownloadState.QUEUED -> "Wartet"
         else -> Lang.tr("Lädt {0} %").replace("{0}", r.percent.toString())
     }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    DownloadCard {
         val playable = r.state == DownloadState.COMPLETED && onPlay != null && !r.missing
         // T-224j (P4): the title takes the free width on touch (a fixed 420 dp pushed the buttons off a phone); TV keeps 420 dp
         var titleMod = if (SettingsTouchLogic.titleFillsRow(isTouch())) Modifier.weight(1f) else Modifier.width(420.dp)
         if (focus != null) titleMod = titleMod.focusRequester(focus)
-        if (playable) titleMod = titleMod.clickable { onPlay?.invoke(r) }
-        Column(titleMod) {
-            Text(raw = true, text = r.title, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                // T-127 (DESIGN.md 4.5): ring that fills while it loads or is paused
-                if (r.state == DownloadState.DOWNLOADING || r.state == DownloadState.STOPPED) ProgressRing(r.percent / 100f, ringSize = 18.dp)
-                Text(status + "  ·  " + SettingsLogic.fmtBytes(r.bytes), color = Muted, fontSize = 15.sp)
-            }
+        // T-391: the title is a button of its own (OK plays); before, the cursor on it could not be seen
+        var f by remember { mutableStateOf(false) }
+        if (playable) titleMod = titleMod.clip(RoundedCornerShape(DS.RadiusKey)).background(if (f) KeyFocusFill else Color.Transparent)
+            .onFocusChanged { f = it.isFocused }.clickable { onPlay?.invoke(r) }
+        val bad = r.missing || r.state == DownloadState.FAILED
+        Column(titleMod.padding(horizontal = 8.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(raw = true, text = r.title, color = Tok.TextHi, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            IconLabel(if (bad) AIcon.Warning else null, Lang.tr(status) + "  ·  " + SettingsLogic.fmtBytes(r.bytes), if (f) Color.White else if (bad) DS.Warning else Tok.TextMid, 15.sp, iconSize = 15.dp, raw = true)
+            // T-127 (DESIGN.md 4.5): fills while it loads or is paused
+            if (r.state == DownloadState.DOWNLOADING || r.state == DownloadState.STOPPED) KeyProgress(r.percent / 100f, f, Modifier.padding(top = 2.dp))
         }
         // Queue actions. Pause and resume are one button (same place in the row), so the focus stays on it when the label changes
-        if (r.state == DownloadState.COMPLETED && onPlay != null && !r.missing) PillButton("Abspielen", light = true) { onPlay(r) }
+        if (r.state == DownloadState.COMPLETED && onPlay != null && !r.missing) PillButton("Abspielen", icon = AIcon.Play) { onPlay(r) }
         if (r.state == DownloadState.STOPPED || r.state == DownloadState.DOWNLOADING || r.state == DownloadState.QUEUED) {
             val paused = r.state == DownloadState.STOPPED
-            PillButton(if (paused) "Fortsetzen" else "Pausieren", light = true) { if (paused) DownloadStore.resume(ctx, r.id) else DownloadStore.pause(ctx, r.id) }
+            PillButton(if (paused) "Fortsetzen" else "Pausieren", icon = if (paused) AIcon.Play else null) { if (paused) DownloadStore.resume(ctx, r.id) else DownloadStore.pause(ctx, r.id) }
         }
-        if (r.state == DownloadState.FAILED) PillButton("Wiederholen", light = true) { DownloadStore.retry(ctx, r.id) }
+        if (r.state == DownloadState.FAILED) PillButton("Wiederholen", icon = AIcon.Refresh) { DownloadStore.retry(ctx, r.id) }
         // T-227: [beforeDelete] moves the cursor to a neighbour row first (FocusRemove)
         ConfirmPill("Löschen", modifier = deleteMod) { beforeDelete(); DownloadStore.removeId(ctx, r.id) }
     }
@@ -458,16 +442,16 @@ fun DownloadsTab(tab: Int, onTab: (Int) -> Unit, onPlay: (DownloadStore.Entry) -
     val ctx = LocalContext.current
     val sideFocus = remember { FocusRequester() }
     // The sidebar padding goes on the content only; on the box it would also push the sidebar to the right.
-    Box(Modifier.fillMaxSize()) {
+    KeyLookScope { Box(Modifier.fillMaxSize()) {
         Column(
             Modifier.fillMaxSize().sidebarPad().padding(start = 48.dp, end = DS.PageX, top = 28.dp).returnLevel().verticalScroll(rememberScrollState()),   // T-228
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Text("Downloads", color = Color.White, fontSize = spx(36), fontWeight = FontWeight.ExtraBold)
-            DownloadList(ctx, onPlay)
+            DownloadList(ctx, onPlay, onFind = { onTab(1) })
         }
         Sidebar(tab, onTab, Modifier.align(SidebarPrefs.align()), sideFocus) { }
-    }
+    } }
 }
 
 /** Media3 download states (Java constants of androidx.media3.exoplayer.offline.Download). */

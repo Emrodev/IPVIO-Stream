@@ -1,10 +1,8 @@
 package com.ipvio.stream
 
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -36,7 +34,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 
@@ -514,6 +511,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                         else -> groups[n]?.size ?: 0
                     }
                     var listMenu by remember { mutableStateOf(false) }
+                    var deleteId by remember { mutableStateOf<Int?>(null) }
                     var catMenu by remember { mutableStateOf(false) }
                     var genMenu by remember { mutableStateOf(false) }
                     val plainCat = ml == null && n != FAV_CAT && n != "ALL" && n != "REC" && n != "HOME" && !LiveGenre.isGenreKey(n) && groups.containsKey(n)
@@ -594,8 +592,11 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                         if (listMenu && ml != null) OptionPopup(listOf("Umbenennen", "Liste löschen"), -1, { listMenu = false }) { i ->
                             listMenu = false
                             if (i == 0) ask = NameAsk("Liste umbenennen", ml.name) { ChannelLists.rename(ctx, ml.id, it) }
-                            else { ChannelLists.delete(ctx, ml.id); sel = "ALL" }
+                            else deleteId = ml.id   // T-391: asks first, like the button above the channels
                         }
+                        deleteId?.let { id -> AskDialog("Liste löschen?", ChannelLists.lists.firstOrNull { it.id == id }?.name, yes = "Löschen", rawText = true, onNo = { deleteId = null }) {
+                            deleteId = null; ChannelLists.delete(ctx, id); sel = "ALL"
+                        } }
                     }
                 }
             }
@@ -612,9 +613,10 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                         PillButton("Umbenennen", icon = AIcon.Edit) { ask = NameAsk("Liste umbenennen", curList.name) { ChannelLists.rename(ctx, curList.id, it) } }
                         Box {
                             PillButton("Liste löschen", icon = AIcon.Close) { askDelete = true }
-                            if (askDelete) OptionPopup(listOf("Löschen", "Abbrechen"), -1, { askDelete = false }, listOf(AIcon.Close, AIcon.Left)) { i ->
+                            // T-391: a question with the cursor on "Abbrechen" (before: a menu with the cursor on "Löschen")
+                            if (askDelete) AskDialog("Liste löschen?", curList.name, yes = "Löschen", rawText = true, onNo = { askDelete = false }) {
                                 askDelete = false
-                                if (i == 0) { ChannelLists.delete(ctx, curList.id); sel = "ALL"; LiveMemory.setSel(ctx, "ALL") }
+                                ChannelLists.delete(ctx, curList.id); sel = "ALL"; LiveMemory.setSel(ctx, "ALL")
                             }
                         }
                     }
@@ -779,19 +781,19 @@ private fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, on
     androidx.activity.compose.BackHandler { onDismiss() }
     // Focus on "Save", not in the text field: otherwise the on-screen keyboard opens immediately and "Back" first closes it, only then the window
     LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(100)) { runCatching { fr.requestFocus() }.getOrDefault(false) } }   // T-230 (C2)
-    Box(Modifier.fillMaxSize().background(DS.Scrim).touchScrim(onDismiss), contentAlignment = Alignment.Center) {
+    CompositionLocalProvider(LocalKeyLook provides true, LocalInWindow provides true) { Box(Modifier.fillMaxSize().background(DS.Scrim).touchScrim(onDismiss), contentAlignment = Alignment.Center) {
         Column(
-            Modifier.width(520.dp).touchCard().clip(RoundedCornerShape(DS.RadiusPanel)).background(Surf).border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel)).padding(24.dp),
+            Modifier.width(520.dp).touchCard().windowSurface().padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text(title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            WindowTitle(title)
             Field(text, { text = it.take(ChannelListLogic.MAX_NAME) }, "Name", onDone = { onSave(text) })
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 PillButton("Speichern", Modifier.focusRequester(fr), light = true) { onSave(text) }
                 PillButton("Abbrechen") { onDismiss() }
             }
         }
-    }
+    } }
 }
 
 @Composable
@@ -1058,9 +1060,8 @@ fun ReminderCard(r: Reminder, modifier: Modifier, onClose: () -> Unit, onSwitch:
         onClose()
     }
     // T-114 (DESIGN.md 4.4): glass panel with a hairline instead of an accent frame
-    val shape = RoundedCornerShape(DS.RadiusPanel)
-    Row(
-        modifier.widthIn(max = 760.dp).clip(shape).background(Tok.GlassStrong).border(DS.Line, DS.GlassLine, shape).padding(horizontal = 20.dp, vertical = 14.dp),
+    CompositionLocalProvider(LocalKeyLook provides true) { Row(
+        modifier.widthIn(max = 760.dp).windowSurface().padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -1072,7 +1073,7 @@ fun ReminderCard(r: Reminder, modifier: Modifier, onClose: () -> Unit, onSwitch:
         }
         PillButton("Umschalten", Modifier.focusRequester(fr), light = true) { onSwitch() }
         PillButton("Schließen") { onClose() }
-    }
+    } }
 }
 
 

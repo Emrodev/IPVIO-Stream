@@ -46,8 +46,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import kotlinx.coroutines.delay
 
@@ -143,10 +141,8 @@ internal fun HubPageFrame(
     /** T-321i: false = only the back key on the top row (the Team Center draws its own header below). */
     heading: Boolean = true, end: (@Composable RowScope.() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit
 ) {
-    // A dialog starts with the density of the system: take over the app's (display size, text size), so a page has the size of the hub behind it
-    val density = androidx.compose.ui.platform.LocalDensity.current
-    Dialog(onDismissRequest = onBack, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides density) {
+    AppDialog(onBack, keyLook = null) {
+        run {
             KeyLookScope {
                 val backReq = remember { FocusRequester() }
                 LaunchedEffect(Unit) {
@@ -624,7 +620,7 @@ internal fun HubMainButton(main: SportStateLogic.Main, modifier: Modifier = Modi
 @Composable
 internal fun HubLoading(text: String = "Lade Daten …") {
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 22.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        Spinner(Accent2, Modifier.size(28.dp))
+        KeyLoader(h = 24.dp)
         Text(text, color = Tok.TextMid, fontSize = 18.sp)
     }
 }

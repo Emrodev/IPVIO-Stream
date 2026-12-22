@@ -2,8 +2,6 @@ package com.ipvio.stream
 
 import androidx.compose.animation.animateColorAsState
 import android.content.Context
-import android.widget.Toast
-import java.io.File
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -12,7 +10,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -27,7 +24,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onPreviewKeyEvent
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -39,7 +35,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.input.key.onKeyEvent
@@ -540,57 +535,6 @@ internal fun SelectRow(label: String, value: String, options: List<String>, sele
             AppIcon(AIcon.Caret, if (f) focus.text else Muted, size = 18.dp)
         }
         if (open) OptionPopup(options, selected, { open = false }) { onPick(it); open = false }
-    }
-}
-
-/** Number pad for the PIN: arrow keys + OK or directly the digit keys of the remote. */
-@Composable
-internal fun PinPad(title: String, hint: String?, error: String?, onSubmit: (String) -> Unit, onCancel: () -> Unit) {
-    var pin by remember { mutableStateOf("") }
-    val start = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { start.requestFocus() } }
-    LaunchedEffect(pin) { if (pin.length == 4) { val p = pin; pin = ""; onSubmit(p) } }
-    BackHandler { onCancel() }
-    fun add(d: Char) { if (pin.length < 4) pin += d }
-    Column(
-        Modifier.onPreviewKeyEvent { e ->
-            val ne = e.nativeKeyEvent
-            if (ne.action != android.view.KeyEvent.ACTION_DOWN) false
-            else {
-                val kc = ne.keyCode
-                val d = when {
-                    kc in android.view.KeyEvent.KEYCODE_0..android.view.KeyEvent.KEYCODE_9 -> '0' + (kc - android.view.KeyEvent.KEYCODE_0)
-                    kc in android.view.KeyEvent.KEYCODE_NUMPAD_0..android.view.KeyEvent.KEYCODE_NUMPAD_9 -> '0' + (kc - android.view.KeyEvent.KEYCODE_NUMPAD_0)
-                    else -> null
-                }
-                if (d != null) { add(d); true } else false
-            }
-        },
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        Text(title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        if (hint != null) Hint(hint)
-        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            repeat(4) { i ->
-                Box(Modifier.size(22.dp).clip(CircleShape).background(if (i < pin.length) Accent2 else DS.Overlay3))
-            }
-            if (error != null) Text(error, color = DS.Error, fontSize = 15.sp)
-        }
-        val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "DEL", "0", "ESC")
-        keys.chunked(3).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                row.forEach { k ->
-                    val ic = when (k) { "DEL" -> AIcon.Backspace; "ESC" -> AIcon.Close; else -> null }
-                    SmallPill(if (ic != null) "" else k, Modifier.width(78.dp).then(if (k == "5") Modifier.focusRequester(start) else Modifier), icon = ic) {
-                        when (k) {
-                            "DEL" -> pin = pin.dropLast(1)
-                            "ESC" -> onCancel()
-                            else -> add(k[0])
-                        }
-                    }
-                }
-            }
-        }
     }
 }
 
@@ -1896,37 +1840,15 @@ private fun ResetAllPage(ctx: Context) {
     // Polish: the reset is a danger action, so it has the red outline at rest (as "Alles zurücksetzen" in the overview, B-126)
     PillButton("Alle Einstellungen zurücksetzen", icon = AIcon.Warning, danger = true) { ask = true }
     Hint("Nur eine Seite zurücksetzen? Jede Einstellungsseite hat unten ihren eigenen Zurücksetzen-Knopf.")
-    if (ask) ResetAllDialog(onCancel = { ask = false }) {
+    // The cursor starts on "Abbrechen", so a stray OK press cannot reset anything
+    if (ask) AskDialog(
+        "Alle Einstellungen zurücksetzen?",
+        "Alle Einstellungen gehen auf die Standardwerte zurück. Playlists, Favoriten, Verlauf und Fortsetzen-Positionen bleiben erhalten. Das lässt sich nicht rückgängig machen.",
+        yes = "Zurücksetzen", onNo = { ask = false }
+    ) {
         ask = false
         SettingsReset.all(ctx)
         settingsToast(ctx, "Alle Einstellungen wurden zurückgesetzt.")
-    }
-}
-
-/** Confirmation before everything is reset. Focus starts on "Abbrechen", so a stray OK press cannot reset anything. */
-@Composable
-private fun ResetAllDialog(onCancel: () -> Unit, onConfirm: () -> Unit) {
-    val cancelFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(100)) { runCatching { cancelFocus.requestFocus() }.getOrDefault(false) } }   // T-230 (C2)
-    androidx.compose.ui.window.Dialog(
-        onDismissRequest = onCancel,
-        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        val shape = RoundedCornerShape(DS.RadiusPanel)
-        Column(
-            Modifier.width(560.dp).clip(shape).background(Surf).border(DS.Line, DS.Hairline, shape).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Text("Alle Einstellungen zurücksetzen?", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Text(
-                "Alle Einstellungen gehen auf die Standardwerte zurück. Playlists, Favoriten, Verlauf und Fortsetzen-Positionen bleiben erhalten. Das lässt sich nicht rückgängig machen.",
-                color = Muted, fontSize = DS.TextHint, lineHeight = 22.sp   // Typeset: 15 sp like all hints (B-108)
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PillButton("Abbrechen", Modifier.focusRequester(cancelFocus), light = true) { onCancel() }
-                PillButton("Zurücksetzen") { onConfirm() }
-            }
-        }
     }
 }
 
