@@ -20,7 +20,7 @@ cursor that stays, a trailer that shows a picture.
 - `DiscoverViewLogic.kt` (new, `DiscoverViewLogicTest`), `DictT405.kt` (new, 4 texts).
 - `DiscoverScreen.kt`: header keys (`HeaderKey`), first card = shown title, row = the rest, "Info" button, trailer state per
   title with lookahead, cursor rules, scrolling on touch.
-- `DiscoverFlowLogic.kt`: hero height 280, poster width 176. `Components.kt`: `PosterCard(smallKind)`.
+- `DiscoverFlowLogic.kt`: hero height 256, poster width 176. `Components.kt`: `PosterCard(smallKind)`.
 - `docs/redesign/tools/DiscoverShotTest.kt.txt`: pictures of the results with invented titles.
 
 ## Decisions
