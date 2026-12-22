@@ -658,7 +658,7 @@ private fun AppContent() {
         }
         if (wasAdding && !adding && noPlaylistAtStart) {
             val fresh = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).let { it.firstInstallTime == it.lastUpdateTime } }.getOrDefault(false)
-            discoverSetup = DiscoverIntroLogic.askInSetup(
+            discoverSetup = BoomerLogic.allows(BoomerLogic.Notice.DISCOVER, Boomer.enabled) && DiscoverIntroLogic.askInSetup(
                 noPlaylistAtStart, PlaylistStore.savedUrl(ctx) != null, fresh, DiscoverStore.settings(ctx).on, MetaRepo.enabled(), autoTest = AutoTest.running
             )
         }
@@ -1125,7 +1125,7 @@ private fun AppContent() {
             ) } }
             adding -> Box(Modifier.fillMaxSize().screenEnter()) { AddPlaylistScreen { adding = false } }
             // T-275g: setup step of Discover (new users only, see above); "Customize" opens Settings > Discover
-            discoverSetup && BoomerLogic.allows(BoomerLogic.Notice.DISCOVER, Boomer.enabled) -> Box(Modifier.fillMaxSize().screenEnter()) { DiscoverSetupStep { a ->
+            discoverSetup -> Box(Modifier.fillMaxSize().screenEnter()) { DiscoverSetupStep { a ->
                 discoverSetup = false
                 if (DiscoverIntroLogic.opensSettings(a)) { SettingsNav.openPage = SettingsNav.DISCOVER; goTab(MenuLogic.SETTINGS) }
             } }

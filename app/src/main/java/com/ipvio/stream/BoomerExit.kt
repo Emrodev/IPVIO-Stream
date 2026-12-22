@@ -62,7 +62,7 @@ internal fun BoomerExit(step: BoomerExitLogic.Step, g: BoomerLogic.Grid, go: (Bo
     val ctx = LocalContext.current
     val touch = isTouch()
     val first = remember(step) { FocusRequester() }
-    LaunchedEffect(step) { if (!touch && step != BoomerExitLogic.Step.PIN) focusSoon(1000) { runCatching { first.requestFocus() }.getOrDefault(false) } }
+    LaunchedEffect(step) { if (!touch && step != BoomerExitLogic.Step.PIN) focusSoon(3000) { runCatching { first.requestFocus() }.getOrDefault(false) } }
     // T-224l (B2): on touch the page takes the taps next to its buttons
     val takeTaps = RestTouchLogic.boomerOverlayTakesTaps(touch)
     Box(

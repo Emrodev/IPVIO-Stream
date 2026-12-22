@@ -2,7 +2,6 @@ package com.ipvio.stream
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -223,21 +222,24 @@ internal fun BoomerHome(
     var toExit by remember { mutableStateOf(false) }
     // The page opened, its content changed, a question was closed or Back was pressed: the cursor goes to the start tile (or back to the exit button)
     var inside by remember { mutableStateOf(false) }
+    // While the list loads the exit button is all there is, so the system may put the cursor there: that is not a choice
+    var onExitKey by remember { mutableStateOf(false) }
+    val busy = loading || d == null
     val asked = remember { arrayOfNulls<Any>(1) }
-    /** List item of a tile: a row, or upright its line. */
+    /** List item of a tile: a row, or upright its line (the first line starts at the heading). */
     fun itemOf(c: BoomerLogic.Cell, columns: Int, wrap: Boolean): Int =
-        if (!wrap) c.row else rows.take(c.row).sumOf { 1 + (it.tiles.size + columns - 1) / columns } + 1 + c.tile / columns
+        if (!wrap) c.row else rows.take(c.row).sumOf { 1 + (it.tiles.size + columns - 1) / columns } + (c.tile / columns).let { l -> if (l == 0) 0 else l + 1 }
     var wide by remember { mutableStateOf(BoomerLogic.grid(960f, 540f, 0)) }
-    LaunchedEffect(rows, step, toStart, preview) {
-        if (preview || step != BoomerExitLogic.Step.CLOSED) return@LaunchedEffect
+    LaunchedEffect(rows, step, toStart, preview, busy) {
         // Only the content changed (playlist refresh) while somebody is choosing: the cursor stays where it is
         val ask = step to toStart
         val same = asked[0] == ask; asked[0] = ask
-        if (same && inside) return@LaunchedEffect
-        if (toExit) { toExit = false; focusSoon(1000) { runCatching { exitReq.requestFocus() }.getOrDefault(false) }; return@LaunchedEffect }
-        if (start == null) { if (!loading && d != null && !touch) focusSoon(1000) { runCatching { startReq.requestFocus() }.getOrDefault(false) }; return@LaunchedEffect }
+        if (preview || step != BoomerExitLogic.Step.CLOSED) return@LaunchedEffect
+        if (same && inside && !onExitKey) return@LaunchedEffect
+        if (toExit) { toExit = false; runCatching { list.scrollToItem(list.layoutInfo.totalItemsCount - 1) }; focusSoon(3000) { runCatching { exitReq.requestFocus() }.getOrDefault(false) }; return@LaunchedEffect }
+        if (start == null) { if (!busy && !touch) focusSoon(3000) { runCatching { startReq.requestFocus() }.getOrDefault(false) }; return@LaunchedEffect }
         runCatching { list.scrollToItem(itemOf(start, wide.columns, wide.wrap)); rowStates[rows[start.row].id]?.scrollToItem(start.tile) }
-        if (!touch) focusSoon(1000) { runCatching { startReq.requestFocus() }.getOrDefault(false) }
+        if (!touch) focusSoon(3000) { runCatching { startReq.requestFocus() }.getOrDefault(false) }
     }
     // The preview goes to the area that is marked in the settings
     val spot = ViewLive.spot
@@ -313,7 +315,6 @@ internal fun BoomerHome(
                 }
                 if (rows.isEmpty()) item(key = "empty") {
                     Column(Modifier.padding(horizontal = g.pad.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                        val busy = loading || d == null
                         Text(
                             if (busy) "Die Inhalte werden geladen …" else "Die Sender konnten nicht geladen werden",
                             color = Color.White, fontSize = g.label.sp, lineHeight = (g.label * 1.25f).sp, fontWeight = FontWeight.Bold
@@ -323,7 +324,7 @@ internal fun BoomerHome(
                 }
                 item(key = "exit") {
                     Box(Modifier.padding(horizontal = g.pad.dp, vertical = 16.dp)) {
-                        BoomerButton("Einfachen Modus beenden", AIcon.Close, g, Modifier.focusRequester(exitReq), onClick = { if (!preview) { toExit = true; step = BoomerExitLogic.Step.QUESTION } })
+                        BoomerButton("Einfachen Modus beenden", AIcon.Close, g, Modifier.focusRequester(exitReq).onFocusChanged { onExitKey = it.isFocused }, onClick = { if (!preview) { toExit = true; step = BoomerExitLogic.Step.QUESTION } })
                     }
                 }
             }
@@ -346,7 +347,7 @@ private fun BoomerTile(title: String, logo: String?, number: Int?, g: BoomerLogi
     // With a larger system font the tile grows, the name is not cut off
     Column(
         modifier.width(g.tileW.dp).heightIn(min = g.tileH.dp).clip(shape).background(keySurface(hot)).border(BoomerRing, if (hot) Color.White else Color.Transparent, shape)
-            .onFocusChanged { f = it.isFocused }.clickable(press, LocalIndication.current, role = Role.Button, onClick = onClick).padding(16.dp),
+            .onFocusChanged { f = it.isFocused }.clickable(press, null, role = Role.Button, onClick = onClick).padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
     ) {
         val pic = (g.tileH - 32 - 8 - 2 * g.name * 1.2f).coerceAtLeast(60f).dp
@@ -382,7 +383,7 @@ internal fun BoomerButton(
     val shape = RoundedCornerShape(DS.RadiusS)
     Row(
         modifier.clip(shape).background(c.bg).border(BoomerRing, if (hot) Color.White else Color.Transparent, shape)
-            .onFocusChanged { f = it.isFocused }.clickable(press, LocalIndication.current, role = Role.Button, onClick = onClick)
+            .onFocusChanged { f = it.isFocused }.clickable(press, null, role = Role.Button, onClick = onClick)
             .heightIn(min = touchHeight(minHeight)).padding(horizontal = 24.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -422,7 +423,7 @@ internal fun BoomerSeries(item: Item, onPlay: (title: String, url: String, pos: 
     }
     BackHandler { onBack() }
     val first = remember { FocusRequester() }
-    LaunchedEffect(result) { if (result != null && !touch) focusSoon(1000) { runCatching { first.requestFocus() }.getOrDefault(false) } }
+    LaunchedEffect(result) { if (result != null && !touch) focusSoon(3000) { runCatching { first.requestFocus() }.getOrDefault(false) } }
     BoxWithConstraints(Modifier.fillMaxSize().background(Bg)) {
         val g = BoomerLogic.grid(maxWidth.value, maxHeight.value, Boomer.size)
         val list = rememberLazyListState()
@@ -469,7 +470,7 @@ private fun BoomerEpisode(e: Episode, series: String, done: Boolean, g: BoomerLo
     val shape = RoundedCornerShape(DS.RadiusS)
     Row(
         Modifier.fillMaxWidth().clip(shape).background(keySurface(hot)).border(BoomerRing, if (hot) Color.White else Color.Transparent, shape)
-            .onFocusChanged { f = it.isFocused }.clickable(press, LocalIndication.current, role = Role.Button, onClick = onClick)
+            .onFocusChanged { f = it.isFocused }.clickable(press, null, role = Role.Button, onClick = onClick)
             .heightIn(min = touchHeight(68.dp)).padding(horizontal = 24.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)
     ) {
@@ -526,7 +527,7 @@ private fun BoomerKey(text: String, g: BoomerLogic.Grid, modifier: Modifier, ico
     val pressed by press.collectIsPressedAsState()
     Column(
         modifier.clip(RoundedCornerShape(DS.RadiusS)).background(if (pressed) KeyFocusFill else Surf2)
-            .clickable(press, LocalIndication.current, role = Role.Button, onClick = onClick).heightIn(min = touchHeight(76.dp)).padding(8.dp),
+            .clickable(press, null, role = Role.Button, onClick = onClick).heightIn(min = touchHeight(76.dp)).padding(8.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
     ) {
         icon()
