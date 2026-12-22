@@ -9,7 +9,7 @@ import android.content.Context
 internal data class StudioValues(
     val homeClassic: Boolean, val heroSec: Int, val trailerHome: Boolean, val cardSize: Int, val cardArt: Int, val previewStyle: Int,
     val homeOrder: List<String>, val homeHidden: Set<String>, val homeTiles: Boolean,
-    val cinema: Boolean, val perRow: Int, val kinoPerRow: Int, val sort: Int, val catList: Boolean, val gridCols: Int, val gridRows: Int,
+    val cinema: Boolean, val perRow: Int, val kinoPerRow: Int, val sort: Int, val catList: Boolean,
     val menuPos: Int, val menuLabels: Boolean, val menuOrder: List<Int>, val menuHidden: List<Int>,
     val style: Int, val accent: Int, val custom: Int, val custom2: Int, val bg: Int, val motion: Int, val scale: Int,
     val focus: Int, val font: Int, val textScale: Int, val clock: Boolean, val fitX: Int, val fitY: Int, val simple: Simple
@@ -37,7 +37,6 @@ internal data class StudioValues(
         if (kinoPerRow != n.kinoPerRow) General.setKinoPerRow(c, kinoPerRow)
         if (sort != n.sort) AppSettings.setBrowseSort(c, sort)
         if (catList != n.catList) CatPrefs.set(c, catList)
-        if (gridCols != n.gridCols || gridRows != n.gridRows) AppSettings.setGrid(c, gridCols, gridRows)
         if (menuPos != n.menuPos || menuLabels != n.menuLabels) SidebarPrefs.set(c, menuPos, menuLabels)
         if (menuOrder != n.menuOrder || menuHidden != n.menuHidden) AppSettings.setMenu(c, menuOrder, menuHidden)
         if (style != n.style) AppSettings.setStyle(c, style)
@@ -50,11 +49,21 @@ internal data class StudioValues(
         if (fitX != n.fitX || fitY != n.fitY) General.setFit(c, fitX, fitY)
     }
 
+    /** T-430: the values of the look in memory only, for [StudioTrial]. Settings a preview never shows are left out. */
+    fun preview() {
+        General.homeClassic = homeClassic; General.heroSec = heroSec; General.trailerHome = trailerHome
+        General.cardSize = cardSize; General.cardArt = cardArt; General.previewStyle = previewStyle
+        General.perRow = perRow; General.kinoPerRow = kinoPerRow; BrowsePrefs.detail = cinema; CatPrefs.listView = catList
+        SidebarPrefs.preview(menuPos, menuLabels)
+        Look.styleIdx = style; Look.bgIdx = bg; Look.motionChoice = motion; Look.uiScale = scale; Look.focusStyle = focus
+        General.fontIdx = font; General.textScaleIdx = textScale
+    }
+
     companion object {
         fun now() = StudioValues(
             General.homeClassic, General.heroSec, General.trailerHome, General.cardSize, General.cardArt, General.previewStyle,
             HomeLayout.order, HomeLayout.hidden, General.homeTiles,
-            BrowsePrefs.detail, General.perRow, General.kinoPerRow, AppSettings.browseSort, CatPrefs.listView, AppSettings.gridCols, AppSettings.gridRows,
+            BrowsePrefs.detail, General.perRow, General.kinoPerRow, AppSettings.browseSort, CatPrefs.listView,
             SidebarPrefs.pos, SidebarPrefs.labels, AppSettings.menuOrder.toList(), AppSettings.menuHidden.toList(),
             Look.styleIdx, Look.accentIdx, Look.custom, Look.custom2, Look.bgIdx, Look.motionChoice, Look.uiScale,
             Look.focusStyle, General.fontIdx, General.textScaleIdx, General.showClock, General.fitX, General.fitY,

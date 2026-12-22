@@ -195,6 +195,9 @@ object SidebarPrefs {
         Profiles.sp(c, "ipvio_side").edit().putInt("pos", this.pos).putBoolean("labels", labels).apply()
     }
 
+    /** T-430: position and text of the bar in memory only, for the studio's preview. */
+    fun preview(pos: Int, labels: Boolean) { this.pos = pos.coerceIn(LEFT, TOP); this.labels = labels }
+
     /** Open width of the bar (issue #283), set by [Sidebar] from the longest entry. */
     var openW: androidx.compose.ui.unit.Dp by mutableStateOf(dpx(250))
         private set

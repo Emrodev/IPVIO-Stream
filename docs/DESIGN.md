@@ -76,19 +76,25 @@ Today `DS` has 8, 12, 16, 20 and 24 dp, and the code also uses 2, 4, 5, 6, 10 an
 
 ### 2.6 Styles
 
-Decided with issue #300 (T-212, plan `docs/design/issue-300-themes-plan.md`). A style is a named set of **existing settings** plus one small treatment (the quick tile tone). It is not a second design system: focus, motion, radius, type, components, status colours and the player are the same in every style.
+Decided with issue #300 (T-212), extended with T-430 (feedback after the first device test: more styles that look clearly different). A style is a named set of **existing settings** plus treatments only the style carries: corner shape, header search as a magnifier, flat (no motion, no key edge) and the quick tile tone. Focus, type, components, status colours and the player layout are the same in every style; the corners of `DS.Radius*` follow the style, so 6 dp / 9 dp elsewhere in this file mean the IPVIO style.
 
-| Style | Background | Menu | Start page | Banner changes | Trailer on the home screen | Card picture | When highlighted | Quick tiles |
-|---|---|---|---|---|---|---|---|---|
-| IPVIO (default) | Deep blue | left, icons only | Big preview | every 9 s | on | Cover | Info on the poster | own hues (`DS.TileLive` … `DS.TileMyList`) |
-| Minimal | Graphite | left, icons only | Classic | never | off | Cover | Info on the poster | neutral (`DS.TileNeutral`) |
-| Modern dark | OLED black | top | Big preview | every 9 s | on | Still image | Wide scene image | neutral (`DS.TileNeutral`) |
+| Style | Background | Menu | Start page | Banner changes | Trailer | Card picture | When highlighted | Card size | Corners card / key (dp) | Header search |
+|---|---|---|---|---|---|---|---|---|---|---|
+| IPVIO (default) | Deep blue | left, icons | Big preview | 9 s | on | Cover | Info on the poster | Normal | 6 / 9 | field |
+| Minimal | Graphite | left, icons | Classic | never | off | Cover | Info on the poster | Normal | 2 / 3 | magnifier |
+| Modern dark | OLED black | top | Big preview | 9 s | on | Still image | Wide scene image | Normal | 12 / 14 | field |
+| Cinema | Embers | left, icons | Big preview | 15 s | on | Still image | Wide scene image | Large | 4 / 24 | magnifier |
+| Compact | Ice box | top | Classic | 6 s | off | Cover | Info on the poster | Small | 3 / 5 | magnifier |
+| Soft | Vampire | left, with text | Big preview | 9 s | on | Cover | Info on the poster | Normal | 18 / 24 | field |
+| Weak device (flat, motion off) | OLED black | left, icons | Classic | never | off | Cover | Info on the poster | Large | 0 / 0 | field |
+
+Quick tiles use their own hues in IPVIO, Compact and Soft; the others are neutral.
 
 Rules:
 
 - A style never changes the colour theme (accent). The accent stays the user's choice in every style.
-- Picked on Settings > "Design and color" > "Style" (the first tab). Highlighting previews the background and menu position and lists what will change; OK applies it. Every setting can still be changed by hand afterwards.
-- Stored as `look_style` in `ipvio_settings` (per profile). A missing value means IPVIO, so an install that never picks a style keeps its look. Start page, banner, trailer and card settings live in `ipvio_general` and apply to all profiles; the style tab says so when there is more than one profile.
+- Picked on Settings > "Design and color" > "Style" (the first tab). Marking a style shows it in the preview without storing it and lists what will change; OK applies it, Back drops it. Every setting can still be changed by hand afterwards.
+- Stored as `look_style` in `ipvio_settings` (per profile). A missing value means IPVIO, so an install that never picks a style keeps its look. Start page, banner, trailer and card settings (also card size) live in `ipvio_general` and apply to all profiles; the style tab says so when there is more than one profile.
 - New styles are appended at the end of `StyleLogic.STYLES` (the stored value is the position). A new style or a new treatment needs an approved plan.
 - Treatments use existing tokens only: `DS.TileNeutral` is `Tok.Card` to `Look.bg` with the icon in `Look.accent2`. The kicker has no bar in any style (4.3, T-213).
 - In code: `StyleLogic.kt` (the table above), `AppSettings.applyStyle` / `styleValues` (`Store.kt`), `Look.style`, `DS.tileTone` (`Ui.kt`).

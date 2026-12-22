@@ -168,7 +168,7 @@ fun DropdownPill(
 
 /** Menu or list of choices on an element. The cursor starts on [selected]. A question that removes something is an [AskDialog], not a menu. */
 @Composable
-fun OptionPopup(options: List<String>, selected: Int, onDismiss: () -> Unit, icons: List<AIcon?>? = null, closeOnSide: Boolean = false, rest: Color = Color.Transparent, onPick: (Int) -> Unit) {
+fun OptionPopup(options: List<String>, selected: Int, onDismiss: () -> Unit, icons: List<AIcon?>? = null, closeOnSide: Boolean = false, rest: Color = Color.Transparent, onMark: ((Int) -> Unit)? = null, onPick: (Int) -> Unit) {
     AppPopup(belowAnchor, onDismiss) {
         val fr = remember { FocusRequester() }
         val state = rememberLazyListState(maxOf(selected - 2, 0))
@@ -183,7 +183,9 @@ fun OptionPopup(options: List<String>, selected: Int, onDismiss: () -> Unit, ico
             // T-401: rows with a surface of their own ([rest], buttons of a menu) stand apart
             LazyColumn(state = state, verticalArrangement = Arrangement.spacedBy(if (rest == Color.Transparent) 0.dp else 6.dp)) {
                 itemsIndexed(options) { i, o ->
-                    OptionRow(o, i == selected, if (i == maxOf(selected, 0)) Modifier.focusRequester(fr) else Modifier, icons?.getOrNull(i), rest) { onPick(i) }
+                    val start = if (i == maxOf(selected, 0)) Modifier.focusRequester(fr) else Modifier
+                    // T-430: [onMark] hears which row the cursor is on (a preview of the value)
+                    OptionRow(o, i == selected, if (onMark != null) start.onFocusChanged { if (it.isFocused) onMark(i) } else start, icons?.getOrNull(i), rest) { onPick(i) }
                 }
             }
         }

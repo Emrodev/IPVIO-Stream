@@ -103,7 +103,7 @@ object Look {
     /** Focus look ([FocusLogic]), stored as `look_focus`; missing = White. */
     var focusStyle by mutableIntStateOf(FocusLogic.WHITE)
     /** T-070: the level in use: "Off" while "Device performance" is "Weak device", otherwise the choice. */
-    val motion: Int get() = if (DevicePerf.reduceVisuals) 0 else motionChoice
+    val motion: Int get() = if (DevicePerf.reduceVisuals || style.flat) 0 else motionChoice
     var uiScale by mutableIntStateOf(DEFAULT_SCALE)
     /** T-212: chosen style (`look_style`, see [StyleLogic]); [StyleLogic.IPVIO] = today's look. */
     var styleIdx by mutableIntStateOf(StyleLogic.IPVIO)

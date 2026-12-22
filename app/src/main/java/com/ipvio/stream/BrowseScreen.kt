@@ -264,8 +264,6 @@ fun BrowseScreen(
     val ver = state.ver
     // T-096: derived, so the whole screen is recomposed once when new info exists, not at every genre detection step
     val newer by remember(ver) { derivedStateOf { Classifier.version != ver } }
-    val cols = AppSettings.gridCols
-    val rows = AppSettings.gridRows
     val sideFocus = remember { FocusRequester() }
     val filterFocus = remember { FocusRequester() }
     val restoreFocus = remember { FocusRequester() }
@@ -559,6 +557,10 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                 if (!ready) {
                     // Loading skeleton in the shape of the grid until the list is computed in the background
                     val gap = 14.dp
+                    // T-430: the placeholders follow the real grid (the former two settings for them are gone)
+                    val cols = if (General.cardArt != 1 && General.perRow > 0) cardCols(General.perRow)
+                        else CardSizeLogic.perRow(if (General.cardArt == 1) CardSizeLogic.Card.LAND else CardSizeLogic.Card.POSTER, General.cardSize, Design.narrow)
+                    val rows = 3
                     val w = (maxWidth - gap * (cols - 1)) / cols
                     val h = ((maxHeight - 12.dp - gap * (rows - 1)) / rows - 42.dp).coerceAtLeast(60.dp)
                     val sk = shimmerColor()

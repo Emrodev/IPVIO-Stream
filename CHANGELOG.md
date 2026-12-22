@@ -84,6 +84,13 @@ One new look for the whole app on TV, phone and tablet. The layout of the pages 
 
 - Search on Stalker portals finds every title (T-365, B-414): the search now uses the portal's own search inside each category, as the portal's own TV page does, so "harry" finds "Dirty Harry" and "When Harry Met Sally" even when they were never loaded, in every category, not only titles starting with the text. Up to 4 categories are searched at a time, at most 10 requests per second; the search slows down when the portal asks it to. The hit count line shows the progress ("Portal 40/120") with a thin bar. Portals that ignore search requests fall back to the earlier look-up after one request. Tested on the Android TV emulator with the portal copy (mock), including a slow portal and one that limits requests; not tested on the real portal yet.
 
+### Appearance studio (T-430)
+
+- **Seven styles that look different** (B-530): IPVIO, Minimal, Modern dark, Cinema, Compact, Soft and "Weak device". A style now also sets the corners of cards and buttons, the card size and whether the search in the header is a magnifier only. A style chosen before stays; Minimal and Modern dark have new corners, and choosing a style now sets the card size too.
+- **Preview while marking** (B-531): in the style list and in the value lists (display size, font size, font, focus and more), marking a value shows it in the preview at once; OK keeps it, Back drops it. The studio itself keeps its size until it is opened again.
+- **"While loading" removed** (B-532): the two settings for the grey placeholders are gone; the placeholders follow the grid. Old stored values and backups are ignored without errors.
+- **Design scale after a display size change**: the app recalculated it one step late.
+
 ## 1.5.8 (versionCode 24)
 
 - Release check (translations): the four texts of "Choose on the phone" and "Choose on the TV" (and their two hints) are translated into all 14 languages; before, every language showed English. The ten texts of "Automatic retries", "Live preview on the home screen" and "Live TV: other quality on stutter" and the two reconnect messages are translated into Ukrainian. Four Sports Hub texts ("Your leagues", "{0} live · {1} today", "No channel", "Other competitions") are translated into Dutch, Arabic, Polish, Chinese, Portuguese, Hebrew and Ukrainian. Turkish no longer shows the German words for "Watchlist", "On your watchlist" and "Combine seasons"; Polish no longer shows "Menü". Written by the assistant, not checked by native speakers.
