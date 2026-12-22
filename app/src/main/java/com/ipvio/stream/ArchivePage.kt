@@ -157,8 +157,8 @@ private fun ChannelShows(ch: Item, channels: List<Item>, showsReq: FocusRequeste
                 // Description of the focused show
                 val d = focusedShow?.takeIf { it in shows }
                 Column(Modifier.fillMaxWidth().height(dpx(96)).padding(top = dpx(10))) {
-                    Box(Modifier.fillMaxWidth().height(DS.Line).background(DS.Hairline))
                     if (d != null) {
+                        Box(Modifier.fillMaxWidth().height(DS.Line).background(DS.Hairline))
                         Text(hhmm(d.start) + " – " + hhmm(d.end) + "  ·  " + d.title, color = Tok.TextHi, fontSize = DS.TextLead, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, raw = true, modifier = Modifier.padding(top = dpx(10)))
                         if (d.desc.isNotBlank()) Text(d.desc, color = Tok.TextMid, fontSize = DS.TextHint, maxLines = 2, overflow = TextOverflow.Ellipsis, raw = true, modifier = Modifier.padding(top = dpx(4)))
                     }
