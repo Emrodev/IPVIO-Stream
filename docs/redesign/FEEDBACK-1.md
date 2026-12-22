@@ -91,9 +91,11 @@ Anleitung, Werkzeuge, Grenzen und Ablauf: `NIGHT-RUN.md`. **Wo diese Datei etwas
 - [ ] Nach „Mehr davon" springt der Cursor auf Abspielen. Der Cursor bleibt immer auf dem gedrückten Knopf.
 
 ### F10 Einstellungen
-- [ ] Suchfeld viel zu hoch und groß.
-- [ ] Übersicht: Beschreibungen sind uneinheitlich, manche kleben am unteren Rand und sind abgeschnitten. Alles muss ganz lesbar und gleich ausgerichtet sein.
-- [ ] Alle Unterseiten (Allgemein und die übrigen, Beispiel API-Schlüssel) dichter, damit mehr Einstellungen auf einmal zu sehen sind.
+- [x] Suchfeld viel zu hoch und groß.
+- [x] Übersicht: Beschreibungen sind uneinheitlich, manche kleben am unteren Rand und sind abgeschnitten. Alles muss ganz lesbar und gleich ausgerichtet sein.
+- [x] Alle Unterseiten (Allgemein und die übrigen, Beispiel API-Schlüssel) dichter, damit mehr Einstellungen auf einmal zu sehen sind.
+
+(F10: gebaut und im Bild geprüft, nicht am Gerät. T-440.)
 
 ### F11 Appearance (der Nutzer lobt das Studio ausdrücklich: Muster behalten)
 - [ ] Ansicht: Gruppe „Beim Laden" ganz entfernen.

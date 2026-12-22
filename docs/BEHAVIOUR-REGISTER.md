@@ -1427,7 +1427,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-159 Settings overview: all groups on one screen as a grid (T-161)
 
 - Expected (changed by T-376a, see B-425): the Settings overview shows the five groups as five columns (heading, 4 tiles) and below it About, Diagnostics and Reset all on the left and Donate alone at the bottom right, without scrolling. Left/Right moves between groups, Up/Down inside a group; the first tile is top left.
-- Marker: `SettingsCard(CATS[idx], idx, Modifier.fillMaxWidth().focusRequester(cardFocus[idx]), compact = true)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `SettingsDensityLogic.tileRows(groups.map { it.second })` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps: Settings: everything visible at once, no scrolling; move across all tiles; open a page and press Back: the same tile has the focus.
 - Status: not device tested.
 
@@ -1791,7 +1791,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Expected (T-354): see B-405. Section "MDBList (more ratings)" with a masked key field; the key is saved with "Save and check" at the bottom (not a separate button); "Remove MDBList key" appears when a key is stored. Storage, checks and removal as described in T-211.
 - Marker: `private const val PREFS = "ipvio_mdblist"` in `app/src/main/java/com/ipvio/stream/MdbListApi.kt`
 - Marker: `val enc = Secrets.encrypt(k) ?: return false` in `app/src/main/java/com/ipvio/stream/MdbListApi.kt`
-- Marker: `SectionTitle("MDBList (weitere Wertungen)")` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `"MDBList (weitere Wertungen)",` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `mdbKey = ""; mdbStatus = ""; MdbListApi.clearKey(ctx)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps: see `docs/tasks/T-211-mdblist-integration.md` (phase A, steps 1, 3, 6 and 8).
 - Status: not device tested.
@@ -4240,3 +4240,12 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `PageTrailerPlayer(trailer)` in `app/src/main/java/com/ipvio/stream/DiscoverScreen.kt`
 - Test steps (**not device tested**, Fire TV): 1. Movie page: the colours as above, on a bright and on a dark picture. 2. Set "Favorite": accent icon and edge. 3. "Trailer" > "Play in app" on a movie, a series and in Discover: picture and sound, then Back. 4. Home screen with trailer: after 3 s "Watch now" and "Stop trailer", cursor on "Stop trailer"; OK stops it and a second press opens nothing.
 - Status: not device tested. JVM `TrailerViewLogicTest`.
+
+### B-540 Settings: compact pages and readable overview (T-440)
+
+- Expected: the search field of the settings overview is as high as a button and stands beside the heading (below it on a phone held upright). The tiles of one row are equally high, name and description start on the same line, and every description is shown completely in all languages. Settings sub pages use lower rows, buttons, chips and fields than the rest of the app; the API keys stand with their explanation beside them. Phone and tablet keep tap targets of at least 48 dp. The studio and other places keep their sizes.
+- Marker: `CompositionLocalProvider(LocalDenseSettings provides true)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `private fun KeyEntry(` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `fun tileRows(columns: List<List<Int>>)` in `app/src/main/java/com/ipvio/stream/SettingsDensityLogic.kt`
+- Test steps (**not device tested**, Fire TV and phone): 1. Settings: the overview is visible at once; move across all tiles and Up to the search field, also from the left columns; type "pin" and open the hit. 2. Open a page, Back: the same tile has the focus. 3. API keys: move through all fields, type a key, "Save and check"; "Enter on phone" shows address and code. 4. General, Player, Live TV & guide: Down through the whole page, the focused row stays visible. 5. "Font size" at the largest value: overview and API keys stay readable (the overview scrolls). 6. Phone: tap tiles, tabs, rows and fields.
+- Status: not device tested. JVM `SettingsDensityLogicTest`.

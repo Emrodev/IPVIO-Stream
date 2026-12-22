@@ -60,6 +60,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 
@@ -390,16 +391,21 @@ fun Field(
     onDone: (() -> Unit)? = null,
     /** Start in edit mode right away (keyboard opens without pressing OK first). */
     autoOpen: Boolean = false,
-    /** Height of the field (default 62 dp; the search screen uses a smaller one, #101). */
-    height: Dp = 62.dp,
+    /** Height of the field (default 62 dp, 44 dp on a settings page; the search screen uses a smaller one, #101). */
+    height: Dp = Dp.Unspecified,
     /** T-140: small control at the right end inside the field (e.g. the eye of a password); it has its own focus. */
     trailing: (@Composable () -> Unit)? = null,
     /** T-321f: small icon at the start inside the field (Sports Hub Teams search); the text moves right by [LEADING_SPACE]. */
     leading: (@Composable () -> Unit)? = null,
     /** T-321f: text and hint size (default 20 sp as before) and inner start padding (default 20 dp as before). */
-    textSize: TextUnit = 20.sp,
+    textSize: TextUnit = TextUnit.Unspecified,
     padStart: Dp = 20.dp
 ) {
+    // T-440: settings pages use a lower field with smaller text; a given value always wins
+    val m = settingsMetrics()
+    val dense = LocalDenseSettings.current
+    val h = if (height != Dp.Unspecified) height else if (dense) touchHeight(m.fieldHeight.dp) else m.fieldHeight.dp
+    val size = if (textSize != TextUnit.Unspecified) textSize else m.fieldText.sp
     var f by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(autoOpen) }
     var hadFocus by remember { mutableStateOf(false) }
@@ -424,7 +430,7 @@ fun Field(
     val shape = RoundedCornerShape(radius)
     Box(
         modifier
-            .fillMaxWidth().height(height)
+            .fillMaxWidth().height(h)
             .focusRing(f, radius)
             .clip(shape).background(if (LocalInWindow.current) Surf else KeyWell)
             .border(DS.Line, if (f) Color.White else Color.Transparent, shape)
@@ -440,7 +446,7 @@ fun Field(
         )
         BasicTextField(
             value = value, onValueChange = onChange, singleLine = true, enabled = editing,
-            textStyle = TextStyle(color = Color.White, fontSize = textSize),
+            textStyle = TextStyle(color = Color.White, fontSize = size),
             cursorBrush = SolidColor(Accent2),
             visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = if (number) KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done)
@@ -467,7 +473,7 @@ fun Field(
                 }
         )
         if (leading != null) Box(Modifier.align(Alignment.CenterStart)) { leading() }
-        if (value.isEmpty()) Text(hint, color = Muted, fontSize = textSize, modifier = Modifier.padding(start = if (leading != null) LEADING_SPACE else 0.dp))
+        if (value.isEmpty()) Text(hint, color = Muted, fontSize = size, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = if (leading != null) LEADING_SPACE else 0.dp))
         if (trailing != null) Box(Modifier.align(Alignment.CenterEnd)) { trailing() }
     }
 }
