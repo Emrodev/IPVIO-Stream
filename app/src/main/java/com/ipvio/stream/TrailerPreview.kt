@@ -7,6 +7,7 @@ import android.net.http.SslError
 import android.os.Build
 import android.view.ViewGroup
 import android.webkit.ConsoleMessage
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.SslErrorHandler
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
@@ -197,6 +198,14 @@ fun TrailerPreview(
                     webViewClient = object : WebViewClient() {
                         override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean =
                             request?.isForMainFrame != false
+                        // T-470: without this the system ends the whole app when the WebView's own process dies
+                        override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+                            Diag.report("Trailer: WebView process gone (crashed=${Build.VERSION.SDK_INT >= 26 && detail?.didCrash() == true})")
+                            view?.let { (it.parent as? ViewGroup)?.removeView(it); it.destroy() }
+                            holder[0] = null
+                            done = true
+                            return true
+                        }
                         // Diagnostics for black-picture trailers (T-032): codes only, no addresses
                         override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
                             Diag.report("Trailer: WebView error ${error?.errorCode} (main page=${request?.isForMainFrame != false})")
