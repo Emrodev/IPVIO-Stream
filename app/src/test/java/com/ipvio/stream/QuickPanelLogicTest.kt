@@ -33,14 +33,6 @@ class QuickPanelLogicTest {
         assertTrue(QuickPanelLogic.Row.COLUMNS in QuickPanelLogic.categories(listView = true))
     }
 
-    @Test fun linksLeadToTheMatchingSettingsPage() {
-        assertEquals(SettingsNav.HOME, QuickPanelLogic.settingsPage(QuickPanelLogic.home(true).last()))
-        assertEquals(8, QuickPanelLogic.settingsPage(QuickPanelLogic.live(true).last()))
-        assertEquals(8, QuickPanelLogic.settingsPage(QuickPanelLogic.guide(true).last()))
-        assertEquals(2, QuickPanelLogic.settingsPage(QuickPanelLogic.categories(true).last()))
-        assertEquals(2, QuickPanelLogic.settingsPage(QuickPanelLogic.vod(true).last()))
-    }
-
     @Test fun unknownStoredValueShowsTheFirstOption() {
         assertEquals(2, QuickPanelLogic.index(listOf(0, 6, 9, 15), 9))
         assertEquals(0, QuickPanelLogic.index(listOf(0, 6, 9, 15), 12))

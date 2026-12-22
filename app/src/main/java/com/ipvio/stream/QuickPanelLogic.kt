@@ -48,13 +48,6 @@ object QuickPanelLogic {
     fun categories(listView: Boolean): List<Row> =
         listOfNotNull(Row.TITLE_SORT, Row.SOURCE, Row.CAT_ORDER, Row.VIEW, Row.COLUMNS.takeIf { listView }, Row.ALL_VIEW)
 
-    /** Settings page (index of the settings overview) that a link row opens. */
-    fun settingsPage(link: Row): Int = when (link) {
-        Row.ALL_HOME -> PAGE_HOME
-        Row.ALL_LIVE -> PAGE_LIVE
-        else -> PAGE_VIEW
-    }
-
     const val PAGE_VIEW = 2
     const val PAGE_LIVE = 8
     const val PAGE_HOME = 17

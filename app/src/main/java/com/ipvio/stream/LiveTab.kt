@@ -809,7 +809,7 @@ private fun CatRow(
     var f by remember { mutableStateOf(false) }
     val focus = focusColors()
     val shape = RoundedCornerShape(DS.RadiusKey)
-    // T-114 (DESIGN.md 3): focus = white fill with dark ink, colours follow with the shared focus timing
+    // T-114 (DESIGN.md 3): focus = deep accent fill with light text, colours follow with the shared focus timing
     val bgC by animateColorAsState(
         if (floating) Accent2.copy(alpha = 0.30f) else if (f) focus.bg else Color.Transparent, focusTween(), label = "catBg")
     val ink by animateColorAsState(if (!floating) keyCategoryInk(f, selected) else Color.White, focusTween(), label = "catInk")
@@ -837,15 +837,6 @@ private fun CatRow(
         else if (count >= 0) Text("$count", color = inkMuted, fontSize = 15.sp)
     }
 }
-
-/** Dimensions of a channel row for the three sizes of the setting "Senderzeilen" (normal = the former fixed layout). */
-private class RowDims(val height: Dp, val pad: Dp, val logo: Dp, val title: TextUnit, val epg: TextUnit, val badge: TextUnit, val gap: Dp, val bar: Dp, val icon: Dp)
-
-private val ROW_DIMS = arrayOf(
-    RowDims(72.dp, 8.dp, 40.dp, 16.sp, 11.sp, 10.sp, 1.dp, 2.dp, 16.dp),    // small
-    RowDims(100.dp, 12.dp, 56.dp, 19.sp, 13.sp, 11.sp, 3.dp, 3.dp, 20.dp),  // normal
-    RowDims(116.dp, 12.dp, 64.dp, 21.sp, 14.sp, 12.sp, 4.dp, 3.dp, 22.dp)   // large
-)
 
 /**
  * Key look (docs/redesign, 15.6 and 15.9): the row as one solid key. Large logo up to the edge, channel, show and bar; normal and
@@ -878,7 +869,7 @@ private fun ChannelLine(item: Item, modifier: Modifier, inList: ChList?, onNewLi
         while (LiveHold.active()) kotlinx.coroutines.delay(120)
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Epg.now(item) }   // off the main thread: the guide lookup must not block scrolling
     }
-    // T-114 (DESIGN.md 3): the focused channel row is white with dark ink, no shadow; the colours follow with the shared focus timing
+    // T-114 (DESIGN.md 3): the focused channel row has the deep accent fill and light text; the colours follow with the shared focus timing
     val sc by androidx.compose.animation.core.animateFloatAsState(if (f) focusScale(1.03f) else 1f, focusTween(), label = "chl")
     val kd = KEY_ROW_DIMS[General.channelRowSize.coerceIn(0, 2)]
     val fill by animateColorAsState(keySurface(f), focusTween(), label = "chlKey")
@@ -937,47 +928,6 @@ private fun KeyChannelLogo(logo: String?, title: String, width: Dp) {
         if (logo != null) AsyncImage(logo, null, Modifier.fillMaxSize().padding(8.dp), contentScale = ContentScale.Fit)
         else Text(raw = true, text = title.take(2).uppercase(), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
     }
-}
-
-/** T-114: text and icon colours of a channel row; they change with the focus (white row, dark ink). */
-private class RowInk(val hi: Color, val mid: Color, val acc: Color, val gold: Color)
-
-/**
- * Content of a channel row (logo, title, badges, guide lines, status icons). Own composable that does not read the
- * focus state itself. T-114: the focus colours arrive as [ink], so only the row that gains or loses the focus
- * recomposes this part (for the length of the colour animation); every other row still skips it.
- */
-@Composable
-private fun RowScope.ChannelLineContent(item: Item, epg: List<EpgEntry>, variantCount: Int, dims: RowDims, ink: RowInk) {
-    val nowE = Epg.current(epg)
-    val nextE = epg.firstOrNull { nowE != null && it.start >= nowE.end }
-    ChannelLogo(Xmltv.logoFor(item), item.title, dims.logo)
-    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dims.gap)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(raw = true, text = item.title, color = ink.hi, fontSize = dims.title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            val lq = remember(item.id) { LiveQuality.get(item.id) ?: item.quality }
-            if (lq != null) Box(Modifier.clip(RoundedCornerShape(DS.RadiusBadge)).border(DS.Line, ink.acc.copy(alpha = 0.6f), RoundedCornerShape(DS.RadiusBadge)).padding(horizontal = 6.dp, vertical = 1.dp)) {
-                Text(raw = true, text = lq, color = ink.acc, fontSize = dims.badge, fontWeight = FontWeight.Bold, maxLines = 1)
-            }
-            // Bundled channel: show how many quality variants are behind this row
-            if (variantCount > 1) Box(Modifier.clip(RoundedCornerShape(DS.RadiusBadge)).border(DS.Line, ink.mid.copy(alpha = 0.6f), RoundedCornerShape(DS.RadiusBadge)).padding(horizontal = 6.dp, vertical = 1.dp)) {
-                Text(raw = true, text = "+" + (variantCount - 1), color = ink.mid, fontSize = dims.badge, fontWeight = FontWeight.Bold, maxLines = 1)
-            }
-        }
-        if (nowE != null) {
-            val frac = ((System.currentTimeMillis() / 1000 - nowE.start).toFloat() / (nowE.end - nowE.start)).coerceIn(0f, 1f)
-            Text(raw = true, text = "${hhmm(nowE.start)}–${hhmm(nowE.end)}  ${nowE.title}", color = ink.acc, fontSize = dims.epg, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            // T-114 (DESIGN.md 4.2): 3 dp line without a track
-            Box(Modifier.fillMaxWidth().height(DS.ProgressHeight)) {
-                Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(ink.acc))
-            }
-            if (nextE != null) Text(raw = true, text = "${hhmm(nextE.start)}  ${nextE.title}", color = ink.mid, fontSize = dims.epg, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        } else Text(raw = true, text = item.group, color = ink.mid, fontSize = dims.epg, maxLines = 1)
-    }
-    if (Catchup.version >= 0 && Catchup.has(item)) AppIcon(AIcon.Catchup, ink.acc, size = dims.icon)
-    // DeadLinks.count is read as a change signal (same pattern as Catchup.version): isDead itself is a plain map lookup
-    if (DeadLinks.count >= 0 && DeadLinks.isDead(item.url)) AppIcon(AIcon.Warning, ink.gold, size = dims.icon)
-    if (Library.isFav(item.id)) AppIcon(AIcon.Star, ink.gold, size = dims.icon)
 }
 
 /** Logo of a channel row. Own composable with plain String parameters, so a focus change of the row skips it (no new image request). */

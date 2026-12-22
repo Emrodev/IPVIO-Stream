@@ -51,7 +51,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.runtime.State
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -91,7 +90,6 @@ object Tok {
     val TextLow = Color(0xFFA0A6B8)
     /** Card/row at rest, marked row */
     val Card: Color get() = lerp(Look.surf, Color.White, 0.03f)
-    val CardFocus: Color get() = lerp(Look.surf2, Color.White, 0.08f)
     /** Glass over images (bars, pills), strong for cards with a lot of text */
     val Glass: Color get() = Look.bg.copy(alpha = 0.8f)
     val GlassStrong: Color get() = Look.bg.copy(alpha = 0.94f)
@@ -104,11 +102,10 @@ object Tok {
  * Design system: central measures and colors. New UIs use only these values. The rules are in docs/DESIGN.md.
  *
  * Focus (remote control), the same everywhere (T-113):
- *  - Buttons, pills, tabs, popup rows: white surface, dark text ([ButtonColors]).
+ *  - Buttons, pills, tabs, rows, tiles: deep accent fill, light text ([focusColors], [keyButtonColors]); the main action keeps the accent and gets a white ring.
  *  - Cards and posters: white frame [PictureFocusBorder], no shadow ([focusGlow] draws nothing any more).
  *  - Input fields: white ring with a small gap around the field.
  *  - Scale at most [ThemeMath.FOCUS_SCALE_MAX], [ThemeMath.FOCUS_MS] ms, no overshoot.
- *  - List and settings rows: still a lighter surface ([RowFocus]); moved to white in a later step.
  */
 object DS {
     // Spacing (dp)
@@ -137,8 +134,6 @@ object DS {
     val RadiusKey = 9.dp
     /** T-113: input fields, sidebar items. */
     val RadiusField = 12.dp
-    /** T-113: dialogs, toggle and select rows. */
-    val RadiusPanel = 22.dp
     /** T-113: badges (LIVE, 4K, rating, list). */
     val RadiusBadge = 6.dp
     /** T-140: height of a list button. */
@@ -186,25 +181,19 @@ object DS {
     val TextHint = 15.sp
     val TextSection = 26.sp
 
-    /** T-147 step 1: colours of one Home quick tile (gradient top and bottom, icon). Values as before. */
-    class TileTone(val top: Color, val bottom: Color, val icon: Color)
+    // Icon colours of the Home quick tiles (the tile itself is a plain key)
     /** Home quick tile "Live TV". */
-    val TileLive = TileTone(Color(0xFF6B3A0E), Color(0xFF2B1708), Color(0xFFF59E0B))
-    /** Home quick tile "Filme". */
-    val TileMovies = TileTone(Color(0xFF1E3A8A), Color(0xFF0F1B45), Color(0xFF60A5FA))
-    /** Home quick tile "Serien". */
-    val TileSeries = TileTone(Color(0xFF4C1D95), Color(0xFF22104A), Color(0xFFC084FC))
-    /** Home quick tile "Favoriten". */
-    val TileFavorites = TileTone(Color(0xFF7F1D1D), Color(0xFF3A0B0B), Color(0xFFFB7185))
-    /** Home quick tile "Meine Liste" (English label in the UI: My list). */
-    val TileMyList = TileTone(Color(0xFF134E4A), Color(0xFF082725), Color(0xFF2DD4BF))
-    /**
-     * T-212c: neutral quick tile of the styles Minimal and Modern dark: theme surface to background, icon and line in the colour
-     * theme's highlight (colour 2, readable on every background, see T-215). Built from existing tokens, no new colour value.
-     */
-    val TileNeutral: TileTone get() = TileTone(Tok.Card, Look.bg, Look.accent2)
-    /** T-212c: the tone a quick tile uses under the active style: its own hue, or [TileNeutral]. */
-    fun tileTone(hue: TileTone): TileTone = if (Look.style.neutralTiles) TileNeutral else hue
+    val TileLive = Color(0xFFF59E0B)
+    /** Home quick tile "Movies". */
+    val TileMovies = Color(0xFF60A5FA)
+    /** Home quick tile "Series". */
+    val TileSeries = Color(0xFFC084FC)
+    /** Home quick tile "Favorites". */
+    val TileFavorites = Color(0xFFFB7185)
+    /** Home quick tile "My list". */
+    val TileMyList = Color(0xFF2DD4BF)
+    /** T-212c: icon colour of a quick tile under the active style: its own hue, or the theme's highlight (Minimal and Modern dark). */
+    fun tileTone(hue: Color): Color = if (Look.style.neutralTiles) Look.accent2 else hue
 
     /**
      * T-140: smallest touch target on tablet and phone (48 dp). Not applied on TV, the focus ring marks the target there.
@@ -230,8 +219,6 @@ object DS {
     val Warning = Color(0xFFFFB020)
     /** T-118: success colour (DESIGN.md 2.1), e.g. a chosen episode. */
     val Success = Color(0xFF22C55E)
-    /** T-118: faint success surface (chosen row). */
-    val SuccessSoft = Color(0x1F22C55E)
     /** Signal colour of the LIVE badge. */
     val LiveRed = Color(0xFFFF3B5C)
     /** Line around glass buttons at rest (white 25 %). */
@@ -246,19 +233,8 @@ object DS {
     val FocusInk = Color(0xFF0B0F19)
 }
 
-/** Surface of a row with focus (derived from the theme, fits every background). */
-val RowFocus: Color get() = lerp(Look.surf, Color.White, 0.08f)
-
 /** Colors of a button: focused white with dark ink, otherwise glass with a hairline ([line]). */
 class ButtonColors(val bg: Color, val text: Color, val line: Color = Color.Transparent)
-
-/**
- * T-113 (docs/DESIGN.md 4.1): primary and secondary buttons look the same at rest (glass plus a 1 dp line); only the
- * white focus marks the selection. Before: the primary button was tinted with the accent. [primary] stays for callers.
- */
-@Suppress("UNUSED_PARAMETER")
-fun buttonColors(focused: Boolean, primary: Boolean): ButtonColors =
-    if (focused) ButtonColors(DS.FocusFill, DS.FocusInk, DS.FocusFill) else ButtonColors(DS.Overlay3, Color.White, DS.GlassLine)
 
 /**
  * T-140: the device class this screen is drawn for (TV, tablet, phone), see [SizeClassLogic]. Read from the device and the
@@ -355,10 +331,9 @@ fun FocusButton(text: String, modifier: Modifier = Modifier, primary: Boolean = 
 }
 
 /**
- * T-140: list button, the maintainer's pick "D" from the button drafts: a dark row (the same white overlay as a field), the
+ * T-140: list button, the maintainer's pick "D" from the button drafts: a solid key, the
  * label on the left, a chevron on the right, the same height everywhere. [primary] marks the main action of a screen with the
- * accent colour at rest (text in [OnAccent]). Focus is white with dark ink for every button, primary or not, so there is one
- * focus language (critique F1, F2). Buttons are pills (maintainer decision, 7 Dec 2026). [chevron] = false puts the label on
+ * accent colour at rest (text in [OnAccent]). Colours and focus as for every button ([keyButtonColors]). [chevron] = false puts the label on
  * the left without an arrow (for switches and small actions); [center] centres the label (buttons that stand side by side).
  */
 @Composable

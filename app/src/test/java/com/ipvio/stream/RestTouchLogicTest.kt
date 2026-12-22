@@ -56,9 +56,5 @@ class RestTouchLogicTest {
         val qrTv = "Dieser QR-Code ist der PayPal-Link für meine Spende. Mit der Handy-Kamera scannen, dann öffnet sich PayPal."
         assertEquals(qrTv, RestTouchLogic.donateQrKey(false))
         assertFalse(RestTouchLogic.donateQrKey(true).contains("Kamera"))
-        assertEquals("tv", RestTouchLogic.layoutHintKey(false, "tv"))
-        assertEquals("tv", RestTouchLogic.menuHintKey(false, "tv"))
-        assertFalse(RestTouchLogic.layoutHintKey(true, "tv").startsWith("OK"))
-        assertFalse(RestTouchLogic.menuHintKey(true, "tv").startsWith("OK"))
     }
 }

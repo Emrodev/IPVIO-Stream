@@ -3,19 +3,12 @@ package com.ipvio.stream
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.withFrameNanos
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,7 +20,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -82,7 +74,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.layout.requiredWidth
 
 /*
@@ -93,8 +84,6 @@ import androidx.compose.foundation.layout.requiredWidth
 /** Side margin of the rows (design: cards from x 252, i.e. 22–24 px after the sidebar). */
 val RowPadX: Dp get() = dpx(24)
 
-/** Card colors of the design draft. */
-private val CardBg: Color get() = Tok.Card
 private val CardLine = Tok.Line
 private val SoftInk = Tok.TextLow
 
@@ -201,13 +190,10 @@ fun rememberFullMeta(item: Item, base: Meta?, enabled: Boolean = true): Meta? {
     return v
 }
 
-/**
- * Big button in the top picture (round 14): when not selected all are equally calm (dark glass, "Watch now" with a colored icon),
- * only the selected button is filled (white, dark text). Before, "Watch now" was always colored and looked selected.
- */
+/** Button of the banner and the detail pages, drawn as [KeyButton]. */
 @Composable
 fun HeroButton(text: String, icon: AIcon, primary: Boolean, modifier: Modifier = Modifier, h: Int = 50,
-    /** Key look only: a switch and its state, the longer label under the focused button, text kept visible. */
+    /** A switch and its state, the longer label under the focused button, text kept visible. */
     toggle: Boolean = false, on: Boolean = false, label: String = text, showText: Boolean = false,
     onClick: () -> Unit
 ) {
@@ -335,13 +321,9 @@ fun RowTitle(
     }
 }
 
-/** A quick-access tile: gradient, icon, title, subtitle, arrow and an own motif on the right (no movie cover). */
+/** A quick-access tile: icon in the colour of its area, title, subtitle, arrow. */
 class QuickTile(
-    val title: String, val sub: String, val icon: Int, val c1: Color, val c2: Color, val iconColor: Color,
-    /** Round 15: real image from the own library (scene image of a top title) instead of the drawn shape */
-    val image: String? = null,
-    /** Live TV: channel logos (favorites, recently watched) */
-    val logos: List<String> = emptyList(),
+    val title: String, val sub: String, val icon: Int, val iconColor: Color,
     val onClick: () -> Unit
 )
 
@@ -389,62 +371,6 @@ private fun QuickTileCard(t: QuickTile, modifier: Modifier) {
             Text(t.sub, color = if (f) Color.White else Tok.TextLow, fontSize = DS.TextHint, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         AppIcon(AIcon.Right, if (f) Color.White else Tok.TextLow, size = dpx(18))
-    }
-}
-
-/** Motifs of the tiles: large, cropped shapes in the tile color (Live TV, Movies, Series, Favorites, My list). */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.tileArt(id: Int, c: Color) {
-    val w = size.width; val h = size.height
-    val line = Stroke(width = h * 0.045f, cap = StrokeCap.Round)
-    val soft = c.copy(alpha = .22f); val mid = c.copy(alpha = .45f); val strong = c.copy(alpha = .7f)
-    when (id) {
-        3 -> { // Live TV: screen with broadcast waves
-            drawRoundRect(soft, Offset(w * .38f, h * .22f), Size(w * .5f, h * .62f), CornerRadius(h * .08f))
-            drawRoundRect(strong, Offset(w * .38f, h * .22f), Size(w * .5f, h * .62f), CornerRadius(h * .08f), style = line)
-            for (k in 1..3) drawArc(mid, -60f, 120f, false, Offset(w * .2f - k * h * .16f, h * .5f - k * h * .16f - h * .06f),
-                Size(k * h * .32f + h * .12f, k * h * .32f + h * .12f), style = line)
-            drawCircle(strong, h * .06f, Offset(w * .63f, h * .53f))
-        }
-        1 -> { // Movies: film reel and film strip
-            val cx = w * .72f; val cy = h * .5f; val r = h * .46f
-            drawCircle(soft, r, Offset(cx, cy)); drawCircle(strong, r, Offset(cx, cy), style = line)
-            for (k in 0 until 6) {
-                val a = Math.toRadians(k * 60.0)
-                drawCircle(mid, r * .2f, Offset(cx + (r * .55f * Math.cos(a)).toFloat(), cy + (r * .55f * Math.sin(a)).toFloat()))
-            }
-            drawRoundRect(mid, Offset(w * .2f, h * .62f), Size(w * .34f, h * .26f), CornerRadius(h * .04f), style = line)
-            for (k in 0 until 5) drawRect(mid, Offset(w * .23f + k * w * .065f, h * .68f), Size(w * .03f, h * .05f))
-        }
-        2 -> { // Series: staggered screens with play symbol
-            for (k in 2 downTo 0) {
-                val o = k * h * .14f
-                drawRoundRect(if (k == 0) soft else c.copy(alpha = .12f), Offset(w * .36f + o, h * .2f - o * .4f), Size(w * .46f, h * .6f), CornerRadius(h * .07f))
-                drawRoundRect(if (k == 0) strong else mid, Offset(w * .36f + o, h * .2f - o * .4f), Size(w * .46f, h * .6f), CornerRadius(h * .07f), style = line)
-            }
-            val p = Path().apply { moveTo(w * .54f, h * .36f); lineTo(w * .54f, h * .64f); lineTo(w * .54f + h * .26f, h * .5f); close() }
-            drawPath(p, strong)
-        }
-        7 -> { // Favorites: large heart, small hearts
-            fun heart(cx: Float, cy: Float, r: Float, col: Color, fill: Boolean) {
-                val p = Path().apply {
-                    moveTo(cx, cy + r * .9f)
-                    cubicTo(cx - r * 1.3f, cy + r * .1f, cx - r * 1.1f, cy - r * 1f, cx, cy - r * .45f)
-                    cubicTo(cx + r * 1.1f, cy - r * 1f, cx + r * 1.3f, cy + r * .1f, cx, cy + r * .9f)
-                    close()
-                }
-                if (fill) drawPath(p, col) else drawPath(p, col, style = line)
-            }
-            heart(w * .7f, h * .52f, h * .5f, soft, true); heart(w * .7f, h * .52f, h * .5f, strong, false)
-            heart(w * .36f, h * .3f, h * .16f, mid, true); heart(w * .45f, h * .78f, h * .11f, mid, true)
-        }
-        8 -> { // My List: bookmark stack
-            for (k in 0..2) {
-                val x = w * .44f + k * h * .3f; val top = h * .14f + k * h * .05f
-                val p = Path().apply { moveTo(x, top); lineTo(x + h * .34f, top); lineTo(x + h * .34f, h * .92f); lineTo(x + h * .17f, h * .74f); lineTo(x, h * .92f); close() }
-                drawPath(p, if (k == 2) soft else c.copy(alpha = .12f)); drawPath(p, if (k == 2) strong else mid, style = line)
-            }
-        }
-        else -> drawCircle(soft, h * .45f, Offset(w * .7f, h * .5f))
     }
 }
 

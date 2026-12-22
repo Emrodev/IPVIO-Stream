@@ -1,7 +1,6 @@
 package com.ipvio.stream
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -18,11 +16,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntRect
 import androidx.compose.ui.unit.IntSize
@@ -189,7 +184,7 @@ fun OptionPopup(options: List<String>, selected: Int, onDismiss: () -> Unit, ico
 @Composable
 fun OptionRow(text: String, selected: Boolean, modifier: Modifier = Modifier, icon: AIcon? = null, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    // T-113: white surface with dark ink on focus, like every focused row and button (before: highlight frame)
+    // T-113: the focus fill on focus, like every focused row and button (before: highlight frame)
     val focus = focusColors()
     val shape = RoundedCornerShape(DS.RadiusCard)
     Row(
@@ -206,40 +201,6 @@ fun OptionRow(text: String, selected: Boolean, modifier: Modifier = Modifier, ic
             else if (icon != null) AppIcon(icon, if (f) focus.text else if (icon == AIcon.Star) DS.Gold else Muted, size = 18.dp)
         }
         Text(text, color = if (f) focus.text else Color.White, fontSize = 16.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
-    }
-}
-
-/** Round plus/minus button. The sign is drawn instead of set as text so it sits exactly centered. */
-@Composable
-fun StepButton(plus: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    var f by remember { mutableStateOf(false) }
-    val sc by animateFloatAsState(if (f) focusScale(1.1f) else 1f, label = "step")
-    val colors = keyButtonColors(f, primary = false)
-    Box(
-        modifier.size(touchHeight(38.dp)).focusZoom { sc }   // T-224a
-            .clip(CircleShape)
-            .background(colors.bg)
-            .onFocusChanged { f = it.isFocused }
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        val ink = colors.text
-        Canvas(Modifier.size(16.dp)) {
-            val w = 2.4.dp.toPx()
-            val c = size.minDimension / 2f
-            drawLine(ink, Offset(0f, c), Offset(size.width, c), strokeWidth = w, cap = StrokeCap.Round)
-            if (plus) drawLine(ink, Offset(c, 0f), Offset(c, size.height), strokeWidth = w, cap = StrokeCap.Round)
-        }
-    }
-}
-
-@Composable
-fun StepRow(label: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit, modifier: Modifier = Modifier) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(label, color = Color.White, fontSize = 16.sp, modifier = Modifier.width(150.dp))
-        StepButton(false, modifier) { onMinus() }
-        Text(value, color = Accent2, fontSize = 20.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.widthIn(min = 40.dp))
-        StepButton(true) { onPlus() }
     }
 }
 

@@ -280,12 +280,6 @@ object AppSettings {
         prefs(c).edit().putInt("tz_mode", tzMode).apply()
     }
 
-    fun setMenuDefault(c: Context) {
-        menuOrder.clear(); menuOrder.addAll(MenuLogic.DEFAULT_ORDER)
-        menuHidden.clear(); menuHidden.addAll(MenuLogic.parseHidden(MenuLogic.DEFAULT_HIDDEN))
-        saveMenu(c)
-    }
-
     /**
      * Resets ALL settings to the defaults (view, menu, player, audio, design).
      * Playlists, favorites, history and saved positions are left untouched.

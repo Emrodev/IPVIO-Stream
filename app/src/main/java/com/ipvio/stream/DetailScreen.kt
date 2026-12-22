@@ -154,7 +154,6 @@ fun DetailScreen(
         }
         return
     }
-    // Redesign pilot: movie and series page on TV in the key look; phone and tablet have no cursor and keep their labelled buttons
     DetailScreenFull(
         if (need) full ?: item else item, all, onPlay, onPerson, onOpenItem, onBack,
         embedded, autoFocus, onTopUp, showActions, onRestoreOpen
@@ -1356,7 +1355,7 @@ private fun NextUpCard(ep: Episode, em: EpMeta?, modifier: Modifier, onClick: ()
 
 /**
  * Season list entry (B-135): a square tab with "Staffel N", the seen and total episode count and a thin progress line.
- * White with dark ink on focus; the shown season has the accent colour and an accent outline.
+ * Accent fill with light text on focus; the shown season has the accent colour and an accent outline.
  */
 @Composable
 private fun SeasonEntry(season: Int, selected: Boolean, count: Int, seen: Int, modifier: Modifier, onRight: () -> Unit) {

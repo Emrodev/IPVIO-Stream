@@ -39,11 +39,10 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Fill of a focused element in the key look: the accent, dark enough for white text ([ThemeMath.focusFillRgb]). */
+/** Key look (docs/DESIGN.md, section 3): solid keys with 9 dp corners. Fill of a focused element: the accent, dark enough for white text ([ThemeMath.focusFillRgb]). */
 val KeyFocusFill: Color get() = Color(ThemeMath.focusFillRgb(Accent1.toArgb() and 0xFFFFFF) or (0xFF shl 24))
 
-/** Colours of a focused control: key look (light text stays light) or the white focus of the other pages. */
-@Composable
+/** Colours of a focused control: light text stays light. */
 fun focusColors(): ButtonColors =
     ButtonColors(KeyFocusFill, Color.White, Accent2)
 

@@ -93,7 +93,7 @@ private fun SettingsTab(label: String, selected: Boolean, selectOnFocus: Boolean
             .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 13.dp))
 }
 
-/** Surface around a group of a settings page (a profile, a playlist, a box with a QR code): solid in the key look (T-388), the light overlay elsewhere. */
+/** Surface around a group of a settings page (a profile, a playlist, a box with a QR code): solid (T-388). */
 @Composable
-internal fun Modifier.settingsPanel(active: Boolean = false): Modifier =
+internal fun Modifier.settingsPanel(): Modifier =
     clip(RoundedCornerShape(DS.RadiusKey)).background(Surf)

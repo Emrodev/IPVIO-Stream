@@ -7,9 +7,7 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
@@ -70,14 +68,12 @@ private object HomeReturn {
 
 /**
  * T-069b: results of the home screen's background lookups for the last inputs (compared by object), kept when the screen is
- * built again (back from the player, a title list or the search): the tile images and the "Because you watched" row are there
+ * built again (back from the player, a title list or the search): the "Because you watched" row is there
  * at once instead of appearing late and pushing the rows down. A new playlist or new home data gives new objects, so the
  * lookup runs again as before.
  */
 private object HomeLookCache {
-    class Tiles(val topM: List<Item>, val topS: List<Item>, val favs: Int, val watch: Int, val images: Map<Int, String>)
     class Because(val srcIds: List<String>, val byId: Map<String, Item>, val row: Pair<Item, List<Item>>?)
-    @Volatile var tiles: Tiles? = null
     @Volatile var because: Because? = null
 }
 
@@ -695,29 +691,10 @@ fun HomeScreen(
             showSearch = tab != MenuLogic.SETTINGS
         )
     }
-    // Tiles with real images from the own library (round 15): scene image of a top title per area,
-    // for favorites and My list a title from it, for Live TV the logos of favorite channels.
     val nowChannels = remember(favLiveHome, histHome, live) {
         (favLiveHome + histHome.filter { it.kind == Kind.LIVE }).distinctBy { it.id }.ifEmpty { homeSafe(live.take(40), noAdult).take(20) }
     }
     val favVod by remember(byId) { derivedStateOf { Library.favs.mapNotNull { byId[it] }.filter { it.kind != Kind.LIVE } } }
-    val tilesHit = HomeLookCache.tiles?.takeIf { it.topM === topM && it.topS === topS && it.favs == favVod.size && it.watch == watchList.size }
-    val tileImg by produceState(tilesHit?.images ?: emptyMap(), topM.size, topS.size, favVod.size, watchList.size) {
-        if (tilesHit != null) { value = tilesHit.images; return@produceState }
-        val used = HashSet<String>()
-        val out = HashMap<Int, String>()
-        suspend fun pick(id: Int, list: List<Item>) {
-            for (c in list.take(14)) {
-                val u = MetaRepo.basic(ctx, c)?.backdrop
-                if (u != null && used.add(u)) { out[id] = u; value = HashMap(out); return }
-            }
-        }
-        pick(1, topM); pick(2, topS)
-        pick(MenuLogic.FAVS, favVod.ifEmpty { topM.drop(3) })
-        pick(MenuLogic.MYLIST, watchList.filter { it.kind != Kind.LIVE }.ifEmpty { topS.drop(3) })
-        HomeLookCache.tiles = HomeLookCache.Tiles(topM, topS, favVod.size, watchList.size, HashMap(out))
-    }
-    val liveLogos = nowChannels.mapNotNull { Xmltv.logoFor(it) }.take(3)
     // #109: after playback the list is rebuilt and briefly empty; show the last count while it loads instead of 0
     val lastLive = remember { IntArray(1) }
     if (live.isNotEmpty()) lastLive[0] = live.size
@@ -731,15 +708,15 @@ fun HomeScreen(
     if (series.isNotEmpty()) lastSeries[0] = series.size
     val movieCount = snapCounts?.movies ?: if (movies.isEmpty() && PlaylistStore.loading) lastMovies[0] else movies.size
     val seriesCount = snapCounts?.series ?: if (series.isEmpty() && PlaylistStore.loading) lastSeries[0] else series.size
-    // T-212c: the style decides between the tiles' own hues and the neutral tone (DS.tileTone)
+    // T-212c: the style decides between the areas' own hues and the neutral tone (DS.tileTone)
     val tLive = DS.tileTone(DS.TileLive); val tMovies = DS.tileTone(DS.TileMovies); val tSeries = DS.tileTone(DS.TileSeries)
     val tFavs = DS.tileTone(DS.TileFavorites); val tMyList = DS.tileTone(DS.TileMyList)
     val tiles = listOf(
-        QuickTile("Live TV", "$liveCount Sender", 3, tLive.top, tLive.bottom, tLive.icon, logos = liveLogos) { onTab(3) },
-        QuickTile("Filme", "$movieCount Filme", 1, tMovies.top, tMovies.bottom, tMovies.icon, image = tileImg[1]) { onTab(1) },
-        QuickTile("Serien", "$seriesCount Serien", 2, tSeries.top, tSeries.bottom, tSeries.icon, image = tileImg[2]) { onTab(2) },
-        QuickTile("Favoriten", "Deine Auswahl", 7, tFavs.top, tFavs.bottom, tFavs.icon, image = tileImg[MenuLogic.FAVS]) { onTab(MenuLogic.FAVS) },
-        QuickTile("Meine Liste", "${watchList.count { it.kind != Kind.LIVE }} Titel", 8, tMyList.top, tMyList.bottom, tMyList.icon, image = tileImg[MenuLogic.MYLIST]) { onTab(MenuLogic.MYLIST) }
+        QuickTile("Live TV", "$liveCount Sender", 3, tLive) { onTab(3) },
+        QuickTile("Filme", "$movieCount Filme", 1, tMovies) { onTab(1) },
+        QuickTile("Serien", "$seriesCount Serien", 2, tSeries) { onTab(2) },
+        QuickTile("Favoriten", "Deine Auswahl", 7, tFavs) { onTab(MenuLogic.FAVS) },
+        QuickTile("Meine Liste", "${watchList.count { it.kind != Kind.LIVE }} Titel", 8, tMyList) { onTab(MenuLogic.MYLIST) }
     )
     DisposableEffect(Unit) { onDispose { HomeReturn.returning = true } }
 

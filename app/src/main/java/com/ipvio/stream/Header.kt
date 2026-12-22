@@ -1,6 +1,5 @@
 package com.ipvio.stream
 
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -76,7 +75,7 @@ fun HeaderBar(
     onLeftEdge: () -> Boolean = { false },
     /** The search pill; false on the Settings tab, which has its own search for settings (T-163). */
     showSearch: Boolean = true
-) {   // redesign: the header is the same on every page, so it has the key look also on pages that have not moved yet
+) {
     // T-375: with several playlists and a clock the left group (search, tabs) was squeezed and cut. The header shrinks step by step:
     // search as magnifier, narrower playlist pill, tabs as icons ([HeaderCompactLogic])
     androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
@@ -193,7 +192,7 @@ private fun SearchPill(w: Int, onClick: () -> Unit, onLeft: () -> Boolean, iconO
     }
 }
 
-/** Tab: calm (text and icon on a light surface), selected: white surface with dark text. */
+/** Tab: text and icon in the glass bar, the focus fills its place. */
 @Composable
 private fun NavTab(t: HeaderTab, fixedReq: FocusRequester?, choice: FocusChoice? = null, iconOnly: Boolean = false) {
     var f by remember { mutableStateOf(false) }

@@ -763,7 +763,7 @@ _Look superseded by B-450 to B-453 (T-391: key look); what happens on a key pres
 - Expected: a failed load in the Sports Hub is large text on the left with a warning icon and the retry button (which still works). Failure text is red, warnings orange-yellow, good states green; stars, 4K and ratings stay gold.
 - Marker: `val Error = Color(0xFFFF4D4F)` in `app/src/main/java/com/ipvio/stream/Ui.kt`
 - Marker: `val Warning = Color(0xFFFFB020)` in `app/src/main/java/com/ipvio/stream/Ui.kt`
-- Marker: `fun ErrorState(` in `app/src/main/java/com/ipvio/stream/Visuals.kt`
+- Marker: `internal fun HubEmpty(` in `app/src/main/java/com/ipvio/stream/SportUi.kt`   // since T-390
 - Test steps: see `docs/tasks/T-125-design-stage-c-errors-status.md`.
 - Status: not device tested.
 
@@ -777,9 +777,9 @@ _Look superseded by B-450 to B-453 (T-391: key look); what happens on a key pres
 
 ### B-084 Season numbers and download ring (T-127)
 
-- Expected: the season list on a series page shows round numbers; Right or OK on a number shows that season and jumps to its first episode, Left from the episodes returns to the numbers. The download list shows a filling ring in front of the status while a download runs or is paused.
+- Expected: the season list on a series page shows round numbers; Right or OK on a number shows that season and jumps to its first episode, Left from the episodes returns to the numbers. The download list shows a filling bar below the status while a download runs or is paused (a ring before T-391).
 - Marker: `// Serien-Detail (B-135): playback options` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
-- Marker: `fun ProgressRing(fraction: Float` in `app/src/main/java/com/ipvio/stream/Visuals.kt`
+- Marker: `KeyProgress(r.percent / 100f, f, Modifier.padding(top = 2.dp))` in `app/src/main/java/com/ipvio/stream/DownloadUi.kt`
 - Test steps: see `docs/tasks/T-127-design-stage-c-seasons-ring.md`.
 - Status: not device tested.
 
@@ -1832,7 +1832,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-210 Home: neutral quick tiles in some styles (T-212c, issue #300)
 
 - Expected: with the style "Minimal" or "Modern dark" (Settings > "Design and color" > "Style"), the home quick tiles (Live TV, Movies, Series, Favorites, My list) use the theme surface fading into the background, with icon, motif and thin line in the colour theme's highlight colour, instead of their own orange, blue, violet, red and teal. Pictures and logos on the tiles stay. With "IPVIO" they look exactly as before. Focus (white frame, 1.04) is the same in every style.
-- Marker: `fun tileTone(hue: TileTone): TileTone = if (Look.style.neutralTiles) TileNeutral else hue` in `app/src/main/java/com/ipvio/stream/Ui.kt`
+- Marker: `fun tileTone(hue: Color): Color = if (Look.style.neutralTiles) Look.accent2 else hue` in `app/src/main/java/com/ipvio/stream/Ui.kt`
 - Marker: `val tLive = DS.tileTone(DS.TileLive)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Test steps (**not device tested**, TV and Fire TV): 1. Style "IPVIO", "Classic" start page with the tile row shown (Customize home): tiles in their own colours, as before. 2. Pick "Minimal": tiles neutral, icons in the highlight colour of the colour theme. 3. Pick "Modern dark", switch "Tiles" on in Customize home: tiles neutral. 4. Change the colour theme (e.g. "Ocean"): neutral tiles follow its highlight colour. 5. Focus each tile: white frame, OK opens Live TV, Movies, Series, Favorites, My list.
 - Status: not device tested. The style flag is covered by `StyleLogicTest` (kotlinc 2.0.21, not Gradle); CI compiles the Compose code.
@@ -2178,7 +2178,6 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 - Expected (phone and tablet only, except the TV button rows of Choose content, T-343): **Add playlist** is no longer drawn a second time smaller (no x0.92 or x0.85 density on top of the app factor), so text and fields are the design size; the mode buttons, the "Paste from clipboard" / "File from device" buttons and the action row ("Add", "Cancel" or "Continue without playlist") wrap into more lines instead of scrolling sideways, and every button is 48 real dp high (B-227). **Loading** shows a "Cancel" button under the footer text that cancels at once (the load stops, the entered details stay saved, as with the second Back); the column scrolls, so the slow-load hint and its buttons cannot be pushed off the screen. The **language step** of a very large playlist has "Cancel" (intro) and "Back" (selection) buttons. **Choose content** has "Cancel" on the language step and "Back" (to the languages) or "Cancel" (when opened from the settings, or when there is no language step) on the category step; inside an open folder "Back" closes the folder. On the category step the heading, help text, buttons, search field and filter row scroll away with the grid (one grid, the header is its first full-width item), button rows wrap, the search field and the tiles are 48 real dp high, and a long press on a folder tile selects or drops the whole folder (the touch twin of long OK). Back (gesture or key) behaves as before everywhere.
 - Also (T-376c): on touch the Add playlist screen has the same steps as TV (step 1, manual entry, Restore backup); its buttons are `ListButton` rows or compact buttons, 48 real dp high; the content type switches are behind "Advanced".
-- Marker: `fun addPlaylistDensity(c: SizeClass, compact: Boolean): Float = 1f` in `app/src/main/java/com/ipvio/stream/FirstStartTouchLogic.kt`
 - Marker: `FocusButton("Abbrechen") { PlaylistStore.cancel() }` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
 - Marker: `val header: @Composable ColumnScope.() -> Unit = {` in `app/src/main/java/com/ipvio/stream/ContentChoiceScreen.kt`
 - Marker: `.tapOrHold(onLong, onClick)` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt` (T-392: shared tile)

@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
@@ -92,11 +91,6 @@ object Boomer {
     var lastTile: String? = null
 
     private fun prefs(c: Context) = Profiles.sp(c, "ipvio_boomer")
-
-    /** Add a channel to the selection or remove it again. */
-    fun toggleChannel(c: Context, id: String) = setCustom(c, if (id in custom) custom - id else custom + id)
-    /** Add a movie or series to the selection or remove it again. */
-    fun toggleVod(c: Context, id: String) = setVod(c, if (id in vod) vod - id else vod + id)
 
     fun setCustom(c: Context, ids: List<String>) {
         val l = ids.distinct()

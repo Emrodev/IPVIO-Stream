@@ -244,7 +244,7 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
     FocusParkAnchor(park)
     Column(Modifier.padding(horizontal = DS.PageX, vertical = dpx(20)), verticalArrangement = Arrangement.spacedBy(dpx(18))) {
         if (page < 0) {
-            // Neutral tiles with an accent icon, calm font, white focus (B-119)
+            // Neutral tiles with an accent icon, calm font, focus as everywhere (B-119)
             Column(verticalArrangement = Arrangement.spacedBy(dpx(4))) {
                 Text("Einstellungen", color = Color.White, fontSize = spx(38), fontWeight = FontWeight.ExtraBold)
                 Text("Alles rund um Aussehen, Wiedergabe und Konto", color = Tok.TextLow, fontSize = spx(16))
@@ -362,7 +362,7 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
 
 /**
  * Settings tile: neutral dark glass with a hairline and an accent icon (no coloured gradient per area).
- * Focus is the white tile with dark ink, as on all other tiles (DESIGN.md 3).
+ * Focus is the deep accent colour with light text, as on all other tiles (DESIGN.md 3).
  */
 @Composable
 private fun SettingsCard(cat: Cat, idx: Int, modifier: Modifier, danger: Boolean = false, compact: Boolean = false, onClick: () -> Unit) {
@@ -447,7 +447,7 @@ internal fun ChoiceChip(label: String, selected: Boolean, dots: List<Color> = em
     val sc by animateFloatAsState(if (f) focusScale(1.05f) else 1f, focusTween(), label = "chip")
     val focus = focusColors()
     val shape = RoundedCornerShape(DS.RadiusKey)   // B-132: chips are rectangles
-    // Focus like all buttons. Selected (without focus): lighter surface, light border and check mark; key look: accent line and text.
+    // Focus like all buttons. Selected (without focus): accent line, accent text and check mark.
     val chosen = selected && check
     Row(
         // Polish: 48 dp touch height (Android minimum), was 46 dp
@@ -473,7 +473,7 @@ internal fun ToggleRow(title: String, desc: String?, checked: Boolean, onChange:
     var f by remember { mutableStateOf(false) }
     val focus = focusColors()
     val shape = RoundedCornerShape(DS.RadiusKey)   // B-132: switch rows are rectangles
-    // T-123 (DESIGN.md 4): focus = filled row, white with dark ink or the deep accent colour with light text (key look)
+    // T-123 (DESIGN.md 4): focus = filled row, the deep accent colour with light text
     val bgC by animateColorAsState(if (f) focus.bg else Surf, focusTween(), label = "toggleBg")
     Row(
         Modifier.fillMaxWidth().widthIn(max = 760.dp).clip(shape)
@@ -1387,7 +1387,7 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
         val isActive = i == PlaylistStore.active
         val shown = PlaylistStore.isShown(i)
         Row(
-            Modifier.fillMaxWidth().settingsPanel(isActive).padding(14.dp),
+            Modifier.fillMaxWidth().settingsPanel().padding(14.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Column(Modifier.weight(1f)) {
@@ -1549,7 +1549,7 @@ private fun ProfilesPage(ctx: Context, onExit: () -> Unit) {
         val isActive = p.id == Profiles.active
         // Layout: the name on its own line, the actions underneath (scrolls sideways when they do not fit, e.g. on a phone)
         Column(
-            Modifier.fillMaxWidth().settingsPanel(isActive).padding(14.dp),
+            Modifier.fillMaxWidth().settingsPanel().padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

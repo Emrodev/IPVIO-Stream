@@ -222,7 +222,6 @@ fun Modifier.sidebarPad(): Modifier = when (SidebarPrefs.pos) {
 /** Distance from the left to the content (only with the bar on the left). */
 val SideStart: androidx.compose.ui.unit.Dp get() = if (SidebarPrefs.pos == SidebarPrefs.LEFT) DS.SidebarW else 0.dp
 
-/** Redesign: the bar is the same on every page, so it has the key look also on pages that have not moved yet. */
 @Composable
 fun Sidebar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activeFocus: FocusRequester, onFocusIn: (Boolean) -> Unit) =
     SidebarBar(tab, onTab, modifier, activeFocus, onFocusIn)

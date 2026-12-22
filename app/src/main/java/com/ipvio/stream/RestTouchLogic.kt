@@ -38,11 +38,4 @@ object RestTouchLogic {
         if (touch) "Tippe unten auf einen Link, um ihn im Browser zu öffnen. Der QR-Code ist der PayPal-Link und lässt sich mit einem anderen Gerät scannen."
         else "Dieser QR-Code ist der PayPal-Link für meine Spende. Mit der Handy-Kamera scannen, dann öffnet sich PayPal."
 
-    /** German key of the hint of the Home layout editor (rows). With the "Up" / "Down" pills (touch) it names taps, not OK. */
-    fun layoutHintKey(touch: Boolean, tvKey: String): String =
-        if (touch) "Tippen: Reihe greifen oder ablegen. „Hoch“ und „Runter“ verschieben sie. Rechts wählt „Gezeigt“ oder „Versteckt“." else tvKey
-
-    /** German key of the hint of the menu editor (entries). */
-    fun menuHintKey(touch: Boolean, tvKey: String): String =
-        if (touch) "Tippen: Eintrag greifen oder ablegen. „Hoch“ und „Runter“ verschieben ihn. Rechts wählt „Gezeigt“ oder „Versteckt“." else tvKey
 }
