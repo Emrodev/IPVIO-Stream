@@ -3,8 +3,12 @@ package com.ipvio.stream
 /**
  * T-385: pure rules of the slow title index of a Stalker portal ([CatalogIndex]). The first load reads only page 1 of each
  * category; the index reads every further page in the background, one request every [GAP_MS], and keeps the titles in a
- * compressed file, so search finds every title of the portal without asking it. Once a category is read to the end, a daily
- * refresh reads it from page 1 (newest first) until it reaches a title it already has.
+ * compressed file, so search finds every title of the portal without asking it.
+ *
+ * Keeping it up to date costs few requests ([delta]): each list load brings the title count of every category for free.
+ * A category whose count did not change costs nothing; one that grew is read from page 1 (newest first) until a title the
+ * index has; one that shrank (titles removed) is read again on its own, at most every [REREAD_MS]. Without a list load,
+ * one page per category is asked every [PROBE_MS].
  */
 object CatalogIndexLogic {
     /** Time between two index requests: slow on purpose (the account allows one device; playback comes first). */
@@ -13,8 +17,14 @@ object CatalogIndexLogic {
     /** Wait after "429 Too Many Requests" or no answer before the index asks again. */
     const val BACKOFF_MS = 60_000L
 
-    /** A category read to the end is read again for new titles after this long. */
+    /** A day: the free check against the list's counts runs at most this often per category. */
     const val REFRESH_MS = 24 * 60 * 60 * 1000L
+
+    /** Without a newer list, page 1 of each category is asked after this long (one request each). */
+    const val PROBE_MS = 7 * REFRESH_MS
+
+    /** A category that lost titles is read again at most this often (removed titles leave search within this time). */
+    const val REREAD_MS = 14 * REFRESH_MS
 
     /** Pages read before the found titles are written to the file and the state is saved (a restart goes on from there). */
     const val FLUSH_PAGES = 20
@@ -30,6 +40,9 @@ object CatalogIndexLogic {
 
     /** Largest index file: no further titles are written beyond it (about 40 times the size of a 200,000-title portal). */
     const val MAX_FILE_BYTES = 200L * 1024 * 1024
+
+    /** A category that still misses titles after a refresh is read again at most this often (a portal's count can be wrong). */
+    const val GAP_REREAD_MS = 4 * REREAD_MS
 
     /** Fingerprint of a page (first id, last id, count): a portal that sends the same page again ends the category. */
     fun fingerprint(ids: List<String>): String = ids.firstOrNull().orEmpty() + "|" + ids.lastOrNull().orEmpty() + "|" + ids.size
@@ -73,14 +86,23 @@ object CatalogIndexLogic {
     data class CatState(
         val type: String, val id: String, val name: String, val next: Int = 2, val done: Boolean = false,
         val newest: String = "", val pages: Int = 0, val refreshed: Long = 0L,
-    )
+        /** Last time the category was read again from the start (ms); stored. */
+        val reread: Long = 0L,
+        /** Titles the portal has in it, from the last list load or probe; not stored. */
+        val total: Int = 0,
+        /** The last list no longer has it (or only its one page); kept for [REREAD_MS], then dropped. */
+        val gone: Boolean = false,
+    ) {
+        /** Key of the category in counts and in the index file's lines. */
+        val key: String get() = "$type\t$id"
+    }
 
     /**
      * The state file: a header with the index file's length when the state was saved ([bytes]: everything up to there is
      * whole), then one line per category.
      */
     fun encodeState(cats: List<CatState>, bytes: Long): String = "v1\t$bytes\n" + cats.joinToString("\n") {
-        listOf(it.type, it.id, it.next.toString(), if (it.done) "1" else "0", it.newest, it.pages.toString(), it.refreshed.toString(), clean(it.name))
+        listOf(it.type, it.id, it.next.toString(), if (it.done) "1" else "0", it.newest, it.pages.toString(), it.refreshed.toString(), clean(it.name), it.reread.toString(), if (it.gone) "1" else "0")
             .joinToString("\t")
     }
 
@@ -89,13 +111,23 @@ object CatalogIndexLogic {
         if (lines.firstOrNull()?.substringBefore('\t') != "v1") return emptyList()
         return lines.drop(1).mapNotNull { l ->
             val f = l.split('\t')
-            if (f.size != 8) return@mapNotNull null
-            CatState(f[0], f[1], f[7], f[2].toIntOrNull() ?: 2, f[3] == "1", f[4], f[5].toIntOrNull() ?: 0, f[6].toLongOrNull() ?: 0L)
+            // 8 fields: a state saved before the delta update (no reread time, no gone mark)
+            if (f.size < 8) return@mapNotNull null
+            CatState(f[0], f[1], f[7], f[2].toIntOrNull() ?: 2, f[3] == "1", f[4], f[5].toIntOrNull() ?: 0, f[6].toLongOrNull() ?: 0L,
+                f.getOrNull(8)?.toLongOrNull() ?: 0L, gone = f.getOrNull(9) == "1")
         }
     }
 
     /** Length of the index file the state was saved with; -1 = not known. */
     fun stateBytes(text: String?): Long = text?.lineSequence()?.firstOrNull()?.substringAfter('\t', "")?.toLongOrNull() ?: -1L
+
+    /**
+     * Categories (keys) whose titles must leave the file at start: those with titles in it ([inFile]) that are not in use
+     * any more, and those whose saved state could not be read, since they are read from the start again (else every title
+     * would be in the file twice).
+     */
+    fun orphans(inFile: Set<String>, saved: List<CatState>, now: List<CatState>): Set<String> =
+        inFile - saved.mapTo(HashSet()) { it.key }.intersect(now.mapTo(HashSet()) { it.key })
 
     /** What to do with the index file at start: keep it, cut it back to the saved length, or start again. */
     enum class Recovery { KEEP, CUT, RESET }
@@ -114,18 +146,23 @@ object CatalogIndexLogic {
 
     /**
      * The state for the portal's categories [cats] (type, id, name, total titles): known categories keep their state, new
-     * ones start at page 2 (page 1 comes with the list), categories the portal no longer has are dropped.
+     * ones start at page 2 (page 1 comes with the list). A category missing from [cats] was removed, shrank to one page,
+     * failed once or was loaded to its end while browsing: it is kept ([CatState.gone]) until it was not checked for
+     * [REREAD_MS], then dropped (its titles leave the file, see [CatalogIndex]).
      */
-    fun merge(old: List<CatState>, cats: List<StalkerFindLogic.Cat>): List<CatState> {
-        val byKey = old.associateBy { it.type + "\t" + it.id }
+    fun merge(old: List<CatState>, cats: List<StalkerFindLogic.Cat>, now: Long): List<CatState> {
+        val byKey = old.associateBy { it.key }
+        val here = cats.mapTo(HashSet()) { it.type + "\t" + it.id }
+        val gone = if (cats.isEmpty()) emptyList()
+            else old.filter { it.key !in here && it.done && now - it.refreshed < REREAD_MS }.map { it.copy(gone = true) }
         return cats.map { c ->
             val pages = pagesOf(c.total, DEFAULT_PER)
             // The portal's current total decides (a category shrinks or grows); a finished one keeps the count it ended with
             byKey[c.type + "\t" + c.id]?.let { o ->
-                o.copy(name = c.name, pages = if (o.done) o.pages else if (pages > 0) maxOf(pages, o.next - 1) else o.pages)
+                o.copy(name = c.name, total = c.total, gone = false, pages = if (o.done) o.pages else if (pages > 0) maxOf(pages, o.next - 1) else o.pages)
             }
-                ?: CatState(c.type, c.id, c.name, pages = pages, done = c.total in 1..DEFAULT_PER)
-        }
+                ?: CatState(c.type, c.id, c.name, pages = pages, done = c.total in 1..DEFAULT_PER, total = c.total)
+        } + gone
     }
 
     fun pagesOf(total: Int, per: Int): Int = if (total <= 0 || per <= 0) 0 else ((total.toLong() + per - 1) / per).toInt().coerceAtMost(MAX_PAGES)
@@ -134,20 +171,67 @@ object CatalogIndexLogic {
     sealed interface Step {
         /** Read page [page] of category [cat] in the first pass. */
         data class Read(val cat: CatState, val page: Int) : Step
-        /** Read category [cat] again from page 1 until a known title (daily refresh). */
+        /** Read category [cat] from page 1 until a known title (it grew, or the weekly probe). */
         data class Refresh(val cat: CatState) : Step
+        /** The list's count of [cat] fits the index: nothing to ask, only note the check. */
+        data class Fresh(val cat: CatState) : Step
+        /** [cat] lost titles: drop its titles from the file and read it again. */
+        data class Reread(val cat: CatState) : Step
         /** Nothing to do before [atMs]. */
         data class Idle(val atMs: Long) : Step
     }
 
     /** Next step at time [now]: the first pass first, in the given order; then refreshes that are due. */
-    fun next(cats: List<CatState>, now: Long): Step {
-        cats.firstOrNull { !it.done }?.let { return Step.Read(it, it.next) }
-        cats.minByOrNull { it.refreshed }?.let { c ->
-            return if (now - c.refreshed >= REFRESH_MS) Step.Refresh(c) else Step.Idle(c.refreshed + REFRESH_MS)
-        }
-        return Step.Idle(now + REFRESH_MS)
+    /** What the list's count says about a category that has [count] titles in the index. */
+    enum class Delta { NONE, NEW, REREAD }
+
+    /**
+     * Compares the portal's [total] with the index's [count] of a category. Page 1 (up to [DEFAULT_PER] titles) comes with
+     * the list and may or may not be in the index, so differences up to one page are no change. More than one page over the
+     * total: titles were removed, read the category again, unless that was done in the last [REREAD_MS].
+     */
+    fun delta(total: Int, count: Int, reread: Long, now: Long): Delta = when {
+        total <= 0 -> Delta.NONE
+        count > total + DEFAULT_PER -> if (now - reread >= REREAD_MS) Delta.REREAD else Delta.NONE
+        total > count + DEFAULT_PER -> Delta.NEW
+        else -> Delta.NONE
     }
+
+    /**
+     * After a refresh of [cat], which has [count] titles now: read it again from the start? Yes when titles were removed
+     * ([delta]), or when more than a page is still missing: the hole lies below the first known title, where no refresh gets.
+     */
+    fun rereadAfterRefresh(cat: CatState, count: Int, now: Long): Boolean = when (delta(cat.total, count, cat.reread, now)) {
+        Delta.REREAD -> true
+        Delta.NEW -> now - cat.reread >= GAP_REREAD_MS
+        Delta.NONE -> false
+    }
+
+    /**
+     * Next step at time [now]: the first pass first, in the given order. Then the free check of each category against the
+     * list loaded at [listAt] ([counts]: titles per category in the index, key "type\tid"); then the weekly probe.
+     */
+    fun next(cats: List<CatState>, now: Long, listAt: Long = 0L, counts: Map<String, Int> = emptyMap()): Step {
+        @Suppress("NAME_SHADOWING") val cats = cats.filter { !it.gone }
+        cats.firstOrNull { !it.done }?.let { return Step.Read(it, it.next) }
+        // A list time after now (a wrong clock) counts as now, so a checked category is not checked again at once
+        val at = minOf(listAt, now)
+        cats.firstOrNull { at > it.refreshed && it.total > 0 }?.let { c ->
+            return when (delta(c.total, counts[c.key] ?: 0, c.reread, now)) {
+                Delta.NONE -> Step.Fresh(c)
+                Delta.NEW -> Step.Refresh(c)
+                Delta.REREAD -> Step.Reread(c)
+            }
+        }
+        cats.minByOrNull { it.refreshed }?.let { c ->
+            return if (now - c.refreshed >= PROBE_MS) Step.Refresh(c) else Step.Idle(c.refreshed + PROBE_MS)
+        }
+        return Step.Idle(now + PROBE_MS)
+    }
+
+    /** [cat] is read again from the start (page 1 comes with the list): its old titles were dropped from the file. */
+    fun startReread(cat: CatState, now: Long): CatState =
+        cat.copy(next = 2, done = false, pages = pagesOf(cat.total, DEFAULT_PER).coerceAtLeast(1), reread = now, refreshed = 0L)
 
     /** After page [page] of [cat] gave [rows] titles: a page with no titles, or the last page, ends the first pass. */
     fun afterRead(cat: CatState, page: Int, rows: Int, pages: Int, now: Long): CatState {
@@ -163,6 +247,9 @@ object CatalogIndexLogic {
      * an empty page; [stop] true = no further page. [keep]: how many of the ids are new.
      */
     data class RefreshPage(val keep: Int, val stop: Boolean)
+
+    /** Most pages a refresh reads: the category's pages as last read or by the portal's [total] now (it may have grown). */
+    fun refreshPages(cat: CatState, total: Int): Int = maxOf(cat.pages, pagesOf(total, DEFAULT_PER), 1)
 
     fun refreshPage(ids: List<String>, known: (String) -> Boolean): RefreshPage {
         val i = ids.indexOfFirst(known)
@@ -184,9 +271,9 @@ object CatalogIndexLogic {
     /** Time left of the first pass: [left] pages, one every [GAP_MS] (plus the answer time [perPageMs] seen so far). */
     fun leftMs(left: Int, perPageMs: Long): Long = left.coerceAtLeast(0) * maxOf(GAP_MS, perPageMs)
 
-    /** Every category read to the end, and none waits for its refresh for longer than a day past due: search needs no portal. */
+    /** Every category read to the end, and none waits for its probe for longer than a day past due: search needs no portal. */
     fun complete(cats: List<CatState>, now: Long): Boolean =
-        cats.isNotEmpty() && cats.all { it.done && now - it.refreshed < 2 * REFRESH_MS }
+        cats.any { !it.gone } && cats.all { it.gone || (it.done && now - it.refreshed < PROBE_MS + REFRESH_MS) }
 
     /** The progress note in Settings: "Title index: 3200/14000 pages · 0:45 left" (German key, translated by the caller). */
     const val PROGRESS_NOTE = "Titelindex: {0}/{1} Seiten · noch {2}"

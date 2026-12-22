@@ -40,6 +40,8 @@ object CatalogIndex {
         private set
 
     private fun file(c: Context, u: String) = File(c.filesDir, "stalker_index_" + PlaylistStore.key(u) + ".gz")
+    /** A compacted file (a category's titles dropped) before it replaces the index file; see [compact]. */
+    private fun tmpFile(c: Context, u: String) = File(c.filesDir, "stalker_index_" + PlaylistStore.key(u) + ".gz.tmp")
     private fun stateFile(c: Context, u: String) = File(c.filesDir, "stalker_index_" + PlaylistStore.key(u) + ".tsv")
 
     /** Playlists removed while their index ran: the stopping run must not write their files again. */
@@ -56,7 +58,7 @@ object CatalogIndex {
             if (runningFor == u) { job?.cancel(); runningFor = null; state = null }
             job
         }
-        fun rm() { file(ctx, u).delete(); stateFile(ctx, u).delete() }
+        fun rm() { file(ctx, u).delete(); stateFile(ctx, u).delete(); tmpFile(ctx, u).delete(); File(stateFile(ctx, u).path + ".tmp").delete() }
         rm()
         // Not when the same playlist was added again meanwhile (its new run owns the files then)
         scope.launch { old?.join(); if (synchronized(lock) { u in removed }) rm() }
@@ -95,6 +97,10 @@ object CatalogIndex {
             .map { StalkerFindLogic.Cat(it.type, it.id, it.name, it.total) }
         val saved = runCatching { stateFile(c, u).readText() }.getOrNull()
         val f = file(c, u)
+        // A compaction stopped after its state was saved: its file is whole and the state belongs to it; else drop it
+        tmpFile(c, u).takeIf { it.exists() }?.let { t ->
+            if (t.length() == CatalogIndexLogic.stateBytes(saved)) t.renameTo(f) else t.delete()
+        }
         val keepState = when (CatalogIndexLogic.recovery(f.length(), CatalogIndexLogic.stateBytes(saved))) {
             CatalogIndexLogic.Recovery.KEEP -> true
             CatalogIndexLogic.Recovery.CUT -> {
@@ -104,9 +110,14 @@ object CatalogIndex {
             CatalogIndexLogic.Recovery.RESET -> false
         }
         if (!keepState) { Diag.note("T-385 title index starts again (file and state did not fit)"); f.delete() }
-        var cats = CatalogIndexLogic.merge(if (keepState) CatalogIndexLogic.decodeState(saved) else emptyList(), cats0)
+        val old = if (keepState) CatalogIndexLogic.decodeState(saved) else emptyList()
+        var cats = CatalogIndexLogic.merge(old, cats0, System.currentTimeMillis())
         if (cats.isEmpty()) return
-        titles = countTitles(file(c, u))
+        val counts = countByCat(file(c, u))
+        val orphans = CatalogIndexLogic.orphans(counts.keys, old, cats)
+        if (orphans.isNotEmpty() && compact(c, u, orphans, cats)) counts.keys.removeAll(orphans)
+        titles = counts.values.sum()
+        val listAt = PlaylistStore.stalkerMoreFile(c, u).lastModified()
         val known = HashSet<String>()
         var knownLoaded = false
         val buf = ArrayList<CatalogIndexLogic.Row>()
@@ -118,9 +129,14 @@ object CatalogIndex {
             if (buf.isNotEmpty() && file(c, u).length() >= CatalogIndexLogic.MAX_FILE_BYTES) {
                 Diag.note("T-385 title index full: no further titles are kept"); buf.clear()
             }
-            if (buf.isNotEmpty()) { append(file(c, u), buf); titles += buf.size; buf.clear() }
+            if (buf.isNotEmpty()) {
+                append(file(c, u), buf); titles += buf.size
+                buf.forEach { r -> counts.merge(r.type + "\t" + r.cat, 1, Int::plus) }
+                buf.clear()
+            }
             // The state is written after the titles, with the file length it belongs to (see CatalogIndexLogic.recovery)
-            runCatching { stateFile(c, u).writeText(CatalogIndexLogic.encodeState(cats, file(c, u).length())) }
+            runCatching { writeState(c, u, cats, file(c, u).length()) }
+                .onFailure { Diag.note("T-385 title index state not written: ${it.javaClass.simpleName}") }
             sincePages = 0
         }
         fun show(paused: Boolean) {
@@ -134,7 +150,20 @@ object CatalogIndex {
             while (coroutineContext.isActive) {
                 if (busy()) { show(true); save(); delay(5_000); continue }
                 val now = System.currentTimeMillis()
-                when (val step = CatalogIndexLogic.next(cats, now)) {
+                fun put(x: CatalogIndexLogic.CatState) { cats = cats.map { if (it.type == x.type && it.id == x.id) x else it } }
+                fun reread(x: CatalogIndexLogic.CatState) {
+                    // The count does not fit: drop the category from the file and read it again (search keeps the other ones)
+                    save()
+                    val restarted = CatalogIndexLogic.startReread(x, now)
+                    if (compact(c, u, setOf(x.key), cats.map { if (it.type == x.type && it.id == x.id) restarted else it })) {
+                        put(restarted); titles -= counts.remove(x.key) ?: 0
+                        known.clear(); knownLoaded = false
+                        Diag.note("T-385 title index reads a category again (its count did not fit)")
+                    } else put(x.copy(refreshed = now))
+                }
+                when (val step = CatalogIndexLogic.next(cats, now, listAt, counts)) {
+                    is CatalogIndexLogic.Step.Fresh -> { put(step.cat.copy(refreshed = now)); continue }
+                    is CatalogIndexLogic.Step.Reread -> { reread(step.cat); save(); continue }
                     is CatalogIndexLogic.Step.Idle -> { save(); show(false); delay((step.atMs - now).coerceIn(60_000, 3_600_000)); continue }
                     is CatalogIndexLogic.Step.Read -> {
                         val t0 = System.currentTimeMillis()
@@ -143,8 +172,8 @@ object CatalogIndex {
                         if (rows == null) { show(true); save(); Diag.note("T-385 title index waits: ${if (pg.limited) "429" else "no answer"}"); delay(CatalogIndexLogic.BACKOFF_MS); continue }
                         // The same page again (a portal that ignores p=): the category ends here
                         val fp = CatalogIndexLogic.fingerprint(rows.map { it.id })
-                        val again = lastFp[step.cat.id] == fp
-                        lastFp[step.cat.id] = fp
+                        val again = lastFp[step.cat.key] == fp
+                        lastFp[step.cat.key] = fp
                         perPageMs = if (perPageMs == 0L) System.currentTimeMillis() - t0 else (perPageMs * 4 + (System.currentTimeMillis() - t0)) / 5
                         if (!again) buf += rows
                         val pages = CatalogIndexLogic.pagesOf(pg.total, pg.per)
@@ -155,8 +184,9 @@ object CatalogIndex {
                     is CatalogIndexLogic.Step.Refresh -> {
                         if (!knownLoaded) { save(); readIds(file(c, u), known); knownLoaded = true }
                         refresh(src, step.cat, known, buf)?.let { done ->
-                            cats = cats.map { if (it.type == done.type && it.id == done.id) done else it }
+                            put(done)
                             save()
+                            if (CatalogIndexLogic.rereadAfterRefresh(done, counts[done.key] ?: 0, now)) { reread(done); save() }
                         } ?: run { show(true); delay(CatalogIndexLogic.BACKOFF_MS); continue }
                     }
                 }
@@ -166,17 +196,28 @@ object CatalogIndex {
         } finally { save() }
     }
 
-    /** Daily refresh of [cat]: page 1, 2, … until a known title; new ones into [buf]. null = no answer (try again later). */
+    /**
+     * Refresh of [cat]: page 1, 2, … until a title the index has in this category; new ones into [buf]. null = no answer:
+     * nothing is kept then, because the next try stops at the first known title and would leave a gap below it.
+     */
     private suspend fun refresh(
         src: StalkerLogic.Source, cat: CatalogIndexLogic.CatState, known: HashSet<String>, buf: MutableList<CatalogIndexLogic.Row>,
     ): CatalogIndexLogic.CatState? {
         var p = 1
+        var total = cat.total
+        val fresh = LinkedHashMap<String, CatalogIndexLogic.Row>()
         while (true) {
             val pg = StalkerApi.indexPage(src, cat.type, cat.id, cat.name, p)
             val rows = pg.rows ?: return null
-            val r = CatalogIndexLogic.refreshPage(rows.map { it.id }) { it in known }
-            rows.take(r.keep).forEach { if (known.add(it.id)) buf += it }
-            if (r.stop || p >= maxOf(cat.pages, 1)) return cat.copy(refreshed = System.currentTimeMillis(), newest = rows.firstOrNull()?.id ?: cat.newest)
+            if (p == 1 && pg.total > 0) total = pg.total
+            // A page that only repeats this refresh's own titles (a portal that ignores p=) ends it too
+            val repeated = rows.isNotEmpty() && rows.all { it.id in fresh }
+            val r = CatalogIndexLogic.refreshPage(rows.map { it.id }) { cat.key + "\t" + it in known }
+            rows.take(r.keep).forEach { fresh.putIfAbsent(it.id, it) }
+            if (r.stop || repeated || p >= CatalogIndexLogic.refreshPages(cat, total)) {
+                fresh.values.forEach { known.add(cat.key + "\t" + it.id); buf += it }
+                return cat.copy(refreshed = System.currentTimeMillis(), newest = rows.firstOrNull()?.id ?: cat.newest, total = total)
+            }
             p++
             delay(CatalogIndexLogic.GAP_MS)
         }
@@ -190,18 +231,62 @@ object CatalogIndex {
         }.onFailure { Diag.note("T-385 title index not written: ${it.javaClass.simpleName}") }
     }
 
-    private fun lines(f: File, each: (String) -> Unit) {
+    /** Every line of the index file; a read or write error is thrown (see [lines] for reading what is readable). */
+    private fun linesOrThrow(f: File, each: (String) -> Unit) {
         if (!f.exists()) return
-        runCatching {
-            BufferedReader(InputStreamReader(GZIPInputStream(f.inputStream().buffered(1 shl 16)), Charsets.UTF_8), 1 shl 16).use { r ->
-                while (true) each(r.readLine() ?: break)
-            }
-        }.onFailure { Diag.note("T-385 title index read stopped: ${it.javaClass.simpleName}") }   // a cut last member: the rest is kept
+        BufferedReader(InputStreamReader(GZIPInputStream(f.inputStream().buffered(1 shl 16)), Charsets.UTF_8), 1 shl 16).use { r ->
+            while (true) each(r.readLine() ?: break)
+        }
     }
 
-    private fun countTitles(f: File): Int { var n = 0; lines(f) { n++ }; return n }
+    private fun lines(f: File, each: (String) -> Unit) {
+        runCatching { linesOrThrow(f, each) }.onFailure { Diag.note("T-385 title index read stopped: ${it.javaClass.simpleName}") }   // a cut last member: the rest is kept
+    }
 
-    private fun readIds(f: File, into: MutableSet<String>) = lines(f) { l -> l.substringBefore('\t').takeIf { it.isNotEmpty() }?.let(into::add) }
+    /** Titles per category in the index file (key "type\tid"). */
+    private fun countByCat(f: File): HashMap<String, Int> {
+        val m = HashMap<String, Int>()
+        lines(f) { l ->
+            val p = l.split('\t', limit = 4)
+            if (p.size >= 3 && p[0].isNotEmpty()) m.merge(p[1] + "\t" + p[2], 1, Int::plus)
+        }
+        return m
+    }
+
+    /**
+     * Writes the index file without the titles of the categories [keys] to [tmpFile], saves the state [cats] with that file's
+     * length, then puts it in place. A stop in between is finished at the next start (see run). false = not done.
+     */
+    private fun compact(c: Context, u: String, keys: Set<String>, cats: List<CatalogIndexLogic.CatState>): Boolean {
+        if (synchronized(lock) { u in removed }) return false
+        val t = tmpFile(c, u)
+        val ok = runCatching {
+            GZIPOutputStream(FileOutputStream(t)).bufferedWriter(Charsets.UTF_8).use { w ->
+                // An unreadable part must stop this: it would drop titles the state counts as read
+                linesOrThrow(file(c, u)) { l ->
+                    val p = l.split('\t', limit = 4)
+                    if (p.size < 3 || p[1] + "\t" + p[2] !in keys) { w.write(l); w.write("\n") }
+                }
+            }
+            writeState(c, u, cats, t.length())
+            check(t.renameTo(file(c, u)))
+        }
+        ok.onFailure { Diag.note("T-385 title index not compacted: ${it.javaClass.simpleName}"); t.delete() }
+        return ok.isSuccess
+    }
+
+    /** Titles in the index file as "type\tcategory\tid" (a title in another category does not end a refresh). */
+    private fun readIds(f: File, into: MutableSet<String>) = lines(f) { l ->
+        val p = l.split('\t', limit = 4)
+        if (p.size >= 3 && p[0].isNotEmpty()) into.add(p[1] + "\t" + p[2] + "\t" + p[0])
+    }
+
+    /** The state file, replaced as a whole: a crash leaves the old or the new one, never half of it. */
+    private fun writeState(c: Context, u: String, cats: List<CatalogIndexLogic.CatState>, bytes: Long) {
+        val t = File(stateFile(c, u).path + ".tmp")
+        t.writeText(CatalogIndexLogic.encodeState(cats, bytes))
+        check(t.renameTo(stateFile(c, u)))
+    }
 
     /** Every category is indexed and fresh: search needs no portal request. */
     fun complete(c: Context, u: String): Boolean =

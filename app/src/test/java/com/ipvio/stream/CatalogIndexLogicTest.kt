@@ -58,21 +58,21 @@ class CatalogIndexLogicTest {
 
     @Test fun `merge keeps known categories, adds new ones at page 2 and drops gone ones`() {
         val old = listOf(CatalogIndexLogic.CatState("vod", "7", "OLD NAME", next = 30, pages = 100), CatalogIndexLogic.CatState("vod", "8", "GONE", next = 5, pages = 10))
-        val m = L.merge(old, listOf(StalkerFindLogic.Cat("vod", "7", "EN MOVIES", 1400), StalkerFindLogic.Cat("series", "3", "TR", 70)))
+        val m = L.merge(old, listOf(StalkerFindLogic.Cat("vod", "7", "EN MOVIES", 1400), StalkerFindLogic.Cat("series", "3", "TR", 70)), 1_000L)
         assertEquals(2, m.size)
         assertEquals(30, m[0].next)
         assertEquals("EN MOVIES", m[0].name)
         assertEquals(100, m[0].pages)   // 1400 titles = 100 pages
         // The total shrank: the new count wins, but never below the pages already read
-        val shrunk = L.merge(listOf(CatalogIndexLogic.CatState("vod", "7", "A", next = 4, pages = 1133)), listOf(StalkerFindLogic.Cat("vod", "7", "A", 70)))
+        val shrunk = L.merge(listOf(CatalogIndexLogic.CatState("vod", "7", "A", next = 4, pages = 1133)), listOf(StalkerFindLogic.Cat("vod", "7", "A", 70)), 1_000L)
         assertEquals(5, shrunk[0].pages)
-        val read = L.merge(listOf(CatalogIndexLogic.CatState("vod", "7", "A", next = 9, pages = 1133)), listOf(StalkerFindLogic.Cat("vod", "7", "A", 70)))
+        val read = L.merge(listOf(CatalogIndexLogic.CatState("vod", "7", "A", next = 9, pages = 1133)), listOf(StalkerFindLogic.Cat("vod", "7", "A", 70)), 1_000L)
         assertEquals(8, read[0].pages)
-        assertEquals(CatalogIndexLogic.CatState("series", "3", "TR", next = 2, pages = 5), m[1])
+        assertEquals(CatalogIndexLogic.CatState("series", "3", "TR", next = 2, pages = 5, total = 70), m[1])
     }
 
     @Test fun `a category with one page or less is done at once`() {
-        val m = L.merge(emptyList(), listOf(StalkerFindLogic.Cat("vod", "1", "SMALL", 10)))
+        val m = L.merge(emptyList(), listOf(StalkerFindLogic.Cat("vod", "1", "SMALL", 10)), 1_000L)
         assertTrue(m[0].done)
     }
 
@@ -81,8 +81,8 @@ class CatalogIndexLogicTest {
         val b = CatalogIndexLogic.CatState("vod", "2", "B", done = true, pages = 5, refreshed = 1_000)
         assertEquals(CatalogIndexLogic.Step.Read(a, 3), L.next(listOf(b, a), 2_000))
         val a2 = a.copy(done = true, refreshed = 5_000)
-        assertEquals(CatalogIndexLogic.Step.Refresh(b), L.next(listOf(a2, b), 1_000 + day))
-        assertEquals(CatalogIndexLogic.Step.Idle(1_000 + day), L.next(listOf(a2, b), 2_000))
+        assertEquals(CatalogIndexLogic.Step.Refresh(b), L.next(listOf(a2, b), 1_000 + L.PROBE_MS))
+        assertEquals(CatalogIndexLogic.Step.Idle(1_000 + L.PROBE_MS), L.next(listOf(a2, b), 2_000))
     }
 
     @Test fun `after a read the last page or an empty page ends the first pass`() {
@@ -126,7 +126,8 @@ class CatalogIndexLogicTest {
         val fresh = CatalogIndexLogic.CatState("vod", "1", "A", done = true, refreshed = now - day)
         assertTrue(L.complete(listOf(fresh), now))
         assertFalse(L.complete(listOf(fresh, fresh.copy(id = "2", done = false)), now))
-        assertFalse(L.complete(listOf(fresh.copy(refreshed = now - 3 * day)), now))
+        assertTrue(L.complete(listOf(fresh.copy(refreshed = now - 7 * day)), now))
+        assertFalse(L.complete(listOf(fresh.copy(refreshed = now - 9 * day)), now))
         assertFalse(L.complete(emptyList(), now))
     }
 
@@ -183,5 +184,90 @@ class CatalogIndexLogicTest {
         assertEquals(L.fingerprint(listOf("9", "8", "7")), L.fingerprint(listOf("9", "8", "7")))
         assertFalse(L.fingerprint(listOf("9", "8", "7")) == L.fingerprint(listOf("6", "5", "4")))
         assertEquals("||0", L.fingerprint(emptyList()))
+    }
+
+    @Test fun `the list's counts decide the update without a request`() {
+        // Same count, or within one page (page 1 comes with the list): nothing to ask
+        assertEquals(CatalogIndexLogic.Delta.NONE, L.delta(500, 500, 0, day))
+        assertEquals(CatalogIndexLogic.Delta.NONE, L.delta(500, 486, 0, day))
+        // Grew by more than a page: read from page 1 until a known title
+        assertEquals(CatalogIndexLogic.Delta.NEW, L.delta(530, 500, 0, day))
+        // Shrank by more than a page: read again, but at most every two weeks
+        assertEquals(CatalogIndexLogic.Delta.REREAD, L.delta(450, 500, 0, L.REREAD_MS))
+        assertEquals(CatalogIndexLogic.Delta.NONE, L.delta(450, 500, L.REREAD_MS, L.REREAD_MS + day))
+        assertEquals(CatalogIndexLogic.Delta.NONE, L.delta(0, 500, 0, day))
+    }
+
+    @Test fun `after a list load each category is checked once, then the weekly probe`() {
+        val now = 20 * day
+        val same = CatalogIndexLogic.CatState("vod", "1", "A", done = true, pages = 36, refreshed = now - day, total = 500)
+        val grew = CatalogIndexLogic.CatState("vod", "2", "B", done = true, pages = 36, refreshed = now - day, total = 600)
+        val shrank = CatalogIndexLogic.CatState("vod", "3", "C", done = true, pages = 36, refreshed = now - day, total = 300)
+        val counts = mapOf("vod\t1" to 500, "vod\t2" to 500, "vod\t3" to 500)
+        val listAt = now - 1000
+        assertEquals(CatalogIndexLogic.Step.Fresh(same), L.next(listOf(same), now, listAt, counts))
+        assertEquals(CatalogIndexLogic.Step.Refresh(grew), L.next(listOf(grew), now, listAt, counts))
+        assertEquals(CatalogIndexLogic.Step.Reread(shrank), L.next(listOf(shrank), now, listAt, counts))
+        // Checked after the list load: no request until the probe is due
+        val checked = same.copy(refreshed = now)
+        assertEquals(CatalogIndexLogic.Step.Idle(now + L.PROBE_MS), L.next(listOf(checked), now + day, listAt, counts))
+        // A list time in the future (wrong clock) does not check the same category again and again
+        assertTrue(L.next(listOf(checked), now, now + day, counts) is CatalogIndexLogic.Step.Idle)
+    }
+
+    @Test fun `a category read again starts at page 2 and keeps its reread time`() {
+        val c = CatalogIndexLogic.CatState("vod", "3", "C", next = 37, done = true, pages = 36, refreshed = 5, total = 300)
+        val r = L.startReread(c, 99)
+        assertEquals(2, r.next); assertFalse(r.done); assertEquals(22, r.pages); assertEquals(99L, r.reread); assertEquals(0L, r.refreshed)
+        assertEquals(99L, L.decodeState(L.encodeState(listOf(r), 0)).single().reread)
+    }
+
+    @Test fun `a category missing from the list is kept for two weeks, not asked, then dropped`() {
+        val now = 30 * day
+        val here = StalkerFindLogic.Cat("vod", "1", "A", 100)
+        val a = CatalogIndexLogic.CatState("vod", "1", "A", done = true, pages = 8, refreshed = now)
+        val b = CatalogIndexLogic.CatState("vod", "2", "B", done = true, pages = 8, refreshed = now - 8 * day)
+        val m = L.merge(listOf(a, b), listOf(here), now)
+        assertEquals(listOf(false, true), m.map { it.gone })
+        // The missing one is due for its probe, but is not asked; it does not make the index incomplete either
+        assertTrue(L.next(m, now) is CatalogIndexLogic.Step.Idle)
+        assertTrue(L.complete(L.decodeState(L.encodeState(m, 0)), now + day))
+        // Back in a later list: used again as it was
+        assertFalse(L.merge(m, listOf(here, StalkerFindLogic.Cat("vod", "2", "B", 100)), now).any { it.gone })
+        assertEquals(listOf("1"), L.merge(m, listOf(here), now + 7 * day).map { it.id })
+    }
+
+    @Test fun `a refresh reads as many pages as the category has now`() {
+        val small = CatalogIndexLogic.CatState("vod", "1", "A", done = true, pages = 1)
+        assertEquals(5, L.refreshPages(small, 70))
+        assertEquals(1, L.refreshPages(small, 0))
+        assertEquals(9, L.refreshPages(small.copy(pages = 9), 70))
+    }
+
+    @Test fun `a state saved before the delta update is still read`() {
+        val c = L.decodeState("v1\t10\nvod\t7\t6\t1\t99\t5\t123\tEN MOVIES").single()
+        assertEquals(CatalogIndexLogic.CatState("vod", "7", "EN MOVIES", next = 6, done = true, newest = "99", pages = 5, refreshed = 123), c)
+    }
+
+    @Test fun `titles of dropped categories and of unreadable states leave the file`() {
+        fun cat(id: String) = CatalogIndexLogic.CatState("vod", id, "N$id", done = true)
+        val inFile = setOf("vod\t1", "vod\t2", "vod\t3")
+        // 2 is no longer in use; 3 is in the list but its saved state was not readable: read from the start again
+        assertEquals(setOf("vod\t2", "vod\t3"), L.orphans(inFile, listOf(cat("1"), cat("2")), listOf(cat("1"), cat("3"))))
+        assertEquals(inFile, L.orphans(inFile, emptyList(), listOf(cat("1"))))
+        assertEquals(emptySet<String>(), L.orphans(setOf("vod\t1"), listOf(cat("1")), listOf(cat("1"))))
+    }
+
+    @Test fun `a hole that a refresh cannot fill is read again, but rarely`() {
+        val now = 100 * day
+        val c = CatalogIndexLogic.CatState("vod", "1", "A", done = true, pages = 5, refreshed = now, total = 70)
+        assertFalse(L.rereadAfterRefresh(c, 70, now))
+        assertTrue(L.rereadAfterRefresh(c, 40, now))
+        // The portal's count is simply wrong: not every two weeks again
+        assertFalse(L.rereadAfterRefresh(c.copy(reread = now - 20 * day), 40, now))
+        assertTrue(L.rereadAfterRefresh(c.copy(reread = now - 57 * day), 40, now))
+        // Removed titles: every two weeks at most
+        assertTrue(L.rereadAfterRefresh(c.copy(reread = now - 20 * day), 100, now))
+        assertFalse(L.rereadAfterRefresh(c.copy(reread = now - 5 * day), 100, now))
     }
 }
