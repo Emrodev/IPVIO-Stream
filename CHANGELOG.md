@@ -9,6 +9,15 @@
 - **Overview** (B-598): all tiles have the same size; "Diagnostics" is a tile under "System"; "Reset all", "Donate" and "About" are small buttons at the bottom right.
 - **Search** (B-597): an X in the field and the Back key return to the normal overview; after opening a hit, Back shows the hits again. Not tested on a device.
 
+### Feedback after the second device test
+
+- **Sports Hub, Channels: every game once** (T-473, B-585 to B-587): a game shown on several channels is one line with time, title and the number of channels; OK offers the channels (favorite and recently watched first), a reminder asks for the channel. Women's, youth and second-team games, repeats and highlights stay separate. The calendar under "All sports channels" offers the channels the same way. Not tested on a device.
+- **Sports Hub, Channels: search** (T-473, B-588): find games by team, competition or channel name and get their channels; X or Back empties the search.
+- **Menu entries in the middle again** (T-476, B-600): the entries of the sidebar stand in the middle of the screen, the phone search stays at the bottom; with the menu at the top they are centred too. Not tested on a device.
+- **"Downloads" is in the menu** (T-476, B-601): also before the first download. If you hid it yourself, it stays hidden; resetting the menu shows it.
+- **Search: the X keeps the cursor** (T-476, B-602): after clearing, the X stays in its place, dimmed, instead of the cursor jumping to the menu. "Clear history" keeps the cursor in the search too.
+- **Edit playlists on the phone shows a QR code** (T-476, B-603), next to the address and the code. Not tested on a device.
+
 ### Feedback after the first device test
 
 - **Input fields visible on "OLED black"** (T-460, B-560): search, API keys, XMLTV and every other input field, and the search keys that open one, now have a fine line at rest. Before, they were black on black, also in the style "Weak device".
@@ -108,6 +117,7 @@ One new look for the whole app on TV, phone and tablet. The layout of the pages 
 
 - **Live TV player** (T-420, B-520, B-521): round black keys at the left; channel, programme and "Next" at the top left, a much smaller dimming below. The menu "Settings" of a channel has one level with only what fits Live TV; subtitles show only when the channel has them. "Score overlay" is no longer among the keys until you add it in Settings > Live TV. Not tested on a device.
 - **Movie and series player** (T-450, B-550, B-551): round black keys in one centred row. The menu "Settings" is one list again, without "More settings". Not tested on a device.
+- **Movie and series player keys** (T-471, B-575, B-576): about 35 % smaller; previous, seek, Play / Pause and next exactly in the middle, the other keys at the right of the same line. Down from the timeline returns to the key you came from. The Live TV player is unchanged. Not tested on a device.
 
 ### Appearance studio (T-430)
 

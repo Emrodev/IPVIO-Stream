@@ -262,11 +262,10 @@ private fun SidebarBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activ
     // T-275e: Discover has its own gate on top of menu_hidden (on: shown; off: hidden, or dimmed with "Off" by the user's
     // choice). Read again when a Discover switch changes, the profile changes or another area opens (e.g. after a key was added).
     val discover = remember(DiscoverGate.version, Profiles.active, tab) { discoverEntry(ctx) }
-    // T-052a: the Downloads entry is shown only when at least one download exists
-    val visible = DiscoverMenuLogic.gate(
-        AppSettings.menuOrder.filter { it !in AppSettings.menuHidden && (it != MenuLogic.DOWNLOADS || DownloadStore.hasAny(ctx)) },
-        discover
-    )
+    // T-476: Downloads is shown like every other entry (before: only once a download existed). Asking the store still starts
+    // the download engine after the first frame (T-095), so queued downloads go on after a restart of the app.
+    LaunchedEffect(Unit) { DownloadStore.hasAny(ctx) }
+    val visible = DiscoverMenuLogic.gate(MenuLogic.visible(AppSettings.menuOrder, AppSettings.menuHidden), discover)
     // T-394: nothing opens the bar on touch, so its entries carry their names below the icons
     val railStyle = TextStyle(fontSize = spx(RAIL_TEXT), fontWeight = FontWeight.Bold)
     val railPx = remember(textMeasurer, density, Design.k, Design.minSp, langCode, visible, touch) {
@@ -331,7 +330,7 @@ private fun SidebarBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activ
                 .horizontalScroll(androidx.compose.foundation.rememberScrollState())
                 .padding(horizontal = dpx(28)),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(dpx(8))
+            horizontalArrangement = Arrangement.spacedBy(dpx(8), Alignment.CenterHorizontally)   // T-476: centred
         ) {
             visible.forEach { id ->
                 SideItem(id, MENU_LABELS[id], id == tab, true, Modifier.studioMark(ViewLive.demo == StudioLogic.Demo.MENU && ViewLive.spot.menuId == id).then(if (id == anchorId) Modifier.focusRequester(activeFocus) else Modifier), horizontal = true, dimmed = id == dimmedId) { onPick(id) }
@@ -367,22 +366,23 @@ private fun SidebarBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activ
                 }
                 .then(group)
                 .padding(horizontal = dpx(if (rail) TouchLayoutLogic.RAIL_SIDE else SidebarWidthLogic.BAR_PAD), vertical = 0.dp)
-                .padding(top = dpx(SidebarFitLogic.HEADER))
+                // T-476: the group of entries sits in the middle of the screen, on TV with the phone search below it
+                .padding(top = dpx(if (touch) SidebarFitLogic.HEADER else SidebarFitLogic.topSpace(this@BoxWithConstraints.maxHeight.value / Design.k, visible.size, fit)))
         ) {
             // T-224d (H2): on touch the entries scroll (all of them are about 830 design px, a phone has about 750) and the
             // phone-search entry is left out; TV keeps the fixed column with the entry at the very bottom
             Column(
-                (if (touch) Modifier.weight(1f).verticalScroll(androidx.compose.foundation.rememberScrollState()) else Modifier),
-                verticalArrangement = Arrangement.spacedBy(dpx(fit.gap))
+                // T-476: scrolls only when even the smallest step does not fit, so no entry can fall off the screen
+                Modifier.weight(1f).verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(dpx(fit.gap), Alignment.CenterVertically)
             ) {
                 visible.forEach { id ->
                     SideItem(id, MENU_LABELS[id], id == tab, expanded, Modifier.studioMark(ViewLive.demo == StudioLogic.Demo.MENU && ViewLive.spot.menuId == id).then(if (id == anchorId) Modifier.focusRequester(activeFocus) else Modifier), dimmed = id == dimmedId, itemH = fit.itemH, rail = rail) { onPick(id) }
                 }
-                if (touch) Spacer(Modifier.height(dpx(22)))
             }
-            if (!touch) {
+            if (touch) Spacer(Modifier.height(dpx(SidebarFitLogic.HEADER)))
+            else {
                 // At the very bottom: phone search (QR code), so you can type on the phone instead of with the remote
-                Spacer(Modifier.weight(1f))
                 PhoneSearchItem(expanded, Modifier.padding(bottom = dpx(SidebarFitLogic.FOOTER_PAD)), itemH = fit.itemH)
             }
         }
