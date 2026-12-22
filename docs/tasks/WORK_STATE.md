@@ -1,3 +1,9 @@
+## UPDATE 2026-12-22 - T-276c, first part: quality gate on live TMDB data (branch claude/t276e-vod-page, PR #474)
+
+- Done: page 1 of all lists checked; four keywords TMDB removed are replaced; Shoujo, Slice of life and School added; "Mind-bending" tested again and still left out (7 of 25).
+- Tests: `CollectionRulesTest` 9/9 and `SmartCatLogicTest` 19/19 with kotlinc.
+- Open in T-276c: loading in the app with consent, pause, continue, detection for titles without a TMDB id (`title_id`). Waits for PR #468.
+
 ## UPDATE 2026-12-22 - T-276e shared page for Movies and Series (branch claude/t276e-vod-page, on top of T-276b)
 
 - Done in code, no visible change intended: the Movies and Series rows of `HomeScreen.kt` are the function `vodPage` with `VodPage`; row rules in `VodPageLogic.kt`.

@@ -41,7 +41,7 @@ TMDB lists all titles with a keyword (`/discover/movie`, `/discover/tv` with `wi
 pipe = or). One answer holds 20 titles. The app loads the best-known titles of each collection and compares the TMDB ids with
 the playlist on the device.
 
-- Cost depends on the number of collections, not on the playlist: at most 25 pages x 2 types x 57 lists, without the types a list does not have = **2,800 requests**,
+- Cost depends on the number of collections, not on the playlist: at most 25 pages x 2 types x 60 lists, without the types a list does not have = **2,950 requests** (with the list lengths of 22 Dec 2026: 1,962),
   less in practice because short lists end earlier. One request per title would be up to 48,000 for 48,000 titles.
 - First pass: 5 pages of every list (at most 570 requests), so all categories fill quickly. The rest follows in the background.
 - Refresh after 30 days, spread out. New playlist titles need no request, only a comparison.
@@ -73,12 +73,12 @@ Condition = at least one of these genres. "not" = excluded genre. `*` = genres o
 | 10 | Psychological thrillers | 12565 | - | The Silence of the Lambs, The Number 23 |
 | 11 | Serial killers | 10714 | Thriller, Crime, Horror | Se7en, Zodiac |
 | 12 | Heists | 10051, 191845, 15363 | Crime, Thriller, Action | Ocean's Thirteen, Inside Man |
-| 13 | Mafia and gangsters | 10391, 13142, 10291 | Crime | The Godfather, GoodFellas |
-| 14 | Prison | 378, 156786 | Drama, Crime, Thriller; not Animation | The Shawshank Redemption |
+| 13 | Mafia and gangsters | 10391, 3149, 10291 | Crime | The Godfather, GoodFellas |
+| 14 | Prison | 378 | Drama, Crime, Thriller; not Animation | The Shawshank Redemption |
 | 15 | Spies | 470, 4289 | Action, Thriller; not Family | Skyfall, Mission: Impossible |
 | 16 | Hitmen | 2708, 782 | Action, Thriller; not Family | The Equalizer, Wanted |
 | 17 | Courtroom | 33519 | Drama, Thriller | 12 Angry Men, A Time to Kill |
-| 18 | Film noir | 195402, 207268 | - | Sin City, Casablanca |
+| 18 | Film noir | 9807, 207268 | - | Sin City, Casablanca |
 | | **Science fiction and fantasy** | | | |
 | 19 | Time travel and time loops | 4379, 10854 | - | Back to the Future, Source Code |
 | 20 | Dystopia | 4565 | Sci-Fi | The Hunger Games, The Matrix |
@@ -106,7 +106,7 @@ Condition = at least one of these genres. "not" = excluded genre. `*` = genres o
 | 40 | Based on a true story | 9672 | - | 127 Hours, Apollo 13 |
 | 41 | Biographies | 5565 | - | The Imitation Game |
 | 42 | Video game adaptations | 41645 | - | Resident Evil, Warcraft |
-| 43 | Young adult book adaptations | 223438 | - | The Maze Runner, Divergent |
+| 43 | Young adult book adaptations | 246466 | - | The Maze Runner, Divergent |
 | | **Comedy and feeling** | | | |
 | 44 | Romantic comedies * | - | Romance and Comedy; not Animation | Crazy, Stupid, Love. |
 | 45 | Dark comedies | 10123 | - | Carnage, A Serious Man |
@@ -133,7 +133,7 @@ otherwise the rule is tightened once and then dropped. A collection appears only
 
 | Category | Result |
 |---|---|
-| **Mind-bending** | Two rules from up to 20 keywords (memory loss, nonlinear timeline, plot twist, surrealism ...). Narrow rule: 2 of 21 typical titles found, and Hulk and Star Trek among the hits. Wide rule: 7 of 21, but also The Hunger Games and three Bourne movies. Not usable |
+| **Mind-bending** | Two rules from up to 20 keywords (memory loss, nonlinear timeline, plot twist, surrealism ...). Narrow rule: 2 of 21 typical titles found, and Hulk and Star Trek among the hits. Wide rule: 7 of 21, but also The Hunger Games and three Bourne movies. Not usable Tested again on live TMDB data in T-276c (22 Dec 2026) with plot twist, unreliable narrator, nonlinear timeline and surreal: 7 of 25 typical titles; Inception, Fight Club and Shutter Island are missing. |
 | Revenge, Kidnapping, Conspiracy | Too broad: Inception as a kidnapping movie. Partly spoilers |
 | Home invasion | Nightcrawler and The Fugitive among the first hits |
 | Drug crime | Mostly the same titles as Mafia and Serial killers |
@@ -163,7 +163,8 @@ country are already on the device. This replaces the score of version 1, which p
 
 Categories: Shounen (207826), Seinen (195668), Isekai (237451), Mecha (10046), Anime movies, and by genre: Action and
 adventure, Fantasy and sci-fi, Comedy, Drama, Mystery, Family. The four keyword ids were found on TMDB pages with titles that
-fit. Shoujo, Slice of life and School come in only if their ids pass the check in T-276c.
+fit. Shoujo (206437), Slice of life (9914) and School (190116)
+passed the check in T-276c and are in.
 
 ### 6.2 Kids
 
@@ -288,6 +289,11 @@ free number when a subtask starts.
 - T-276b: `SmartCatDbLogicTest` 7/7, `SmartCatPrefsLogicTest` 7/7 (kotlinc). The statements ran against a real SQLite 3.46 on a PC:
   load, refresh in place, shorter list, changed rule, ratings, prune, clear, rebuild. `SmartCatStore` and `SmartCatSettings` compile
   against the Android 7.0 classes, with stand-ins for `Profiles` and the Compose state.
+- T-276c, quality gate on the live TMDB API (22 Dec 2026): page 1 of every list for movies and series, best-known titles read by
+  eye, not by a second source. Four keywords no longer exist at TMDB (13142, 156786, 195402, 223438): replaced by gangster (3149),
+  film noir (9807) and based on young adult novel (246466); prison works with 378 alone. Weak spots that stay: "Film noir" is
+  mostly neo-noir thrillers, "Road trips" has a Harry Potter film, "Slashers" has only 15 series. Not checked: later pages,
+  matches with a real playlist.
 - T-276e: old and new page code, both taken from the source text, ran with stand-ins for Compose on 7,680 combinations of filled and
   empty lists: same rows, keys, titles, focus targets and click results. `VodPageLogicTest` 4/4 (kotlinc). Recomposition and
   speed are not covered by this.

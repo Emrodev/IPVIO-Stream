@@ -8,7 +8,7 @@ Accepted (maintainer, 22 Dec 2026: decisions D1 to D3 of the plan `docs/tasks/T-
 
 Smart categories (T-276, issue #466) need two kinds of data:
 
-1. **TMDB answers**: for each of the 57 keyword lists, movies and series, up to 500 TMDB ids in TMDB's order, how far the list is loaded, and the age rating per title and country for the Kids hub. The same for all profiles and playlists. Can be loaded again at any time, but costs up to 2,800 requests.
+1. **TMDB answers**: for each of the 60 keyword lists, movies and series, up to 500 TMDB ids in TMDB's order, how far the list is loaded, and the age rating per title and country for the Kids hub. The same for all profiles and playlists. Can be loaded again at any time, but costs up to 2,950 requests.
 2. **What the user chose**: switches, age of the Kids hub, switched-off collections, marks by hand. Small user data, per profile.
 
 Options for 1: a text cache file as for Discover (ADR 0011), plain SQLite as for the playlist (ADR 0007), Room (new dependency). The lists arrive page by page over a long time and must survive an interruption. A text file would be rewritten as a whole for every page.

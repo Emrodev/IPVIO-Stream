@@ -82,6 +82,19 @@ class CollectionRulesTest {
         for (c in CollectionRules.ALL) c.tv?.let { t -> assertTrue(c.key, (t.any + t.all + t.not).none { it in setOf(27, 53, 10749, 36, 10402, 28, 12, 878, 14, 10752) }) }
     }
 
+    /** TMDB removed these keywords (HTTP 404, checked 22 Dec 2026); a list built on them stays empty. */
+    @Test
+    fun noKeywordThatTmdbRemoved() {
+        val gone = setOf(13142, 156786, 195402, 223438)
+        for (c in CollectionRules.ALL + CollectionRules.LISTS) for (r in listOfNotNull(c.movie, c.tv)) assertTrue(c.key, r.keywords.none { it in gone })
+    }
+
+    @Test
+    fun animeCategoriesByKeywordHaveSeries() {
+        for (k in listOf("a_shounen", "a_seinen", "a_shoujo", "a_slice", "a_school", "a_isekai", "a_mecha")) assertTrue(k, coll(k).tv!!.keywords.isNotEmpty())
+        assertEquals(14, CollectionRules.ANIME.size)
+    }
+
     @Test
     fun discoverAddress() {
         assertEquals(

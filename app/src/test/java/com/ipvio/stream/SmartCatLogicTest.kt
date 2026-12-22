@@ -190,7 +190,7 @@ class SmartCatLogicTest {
 
     @Test
     fun requestLimitStaysBelowThePlan() {
-        assertTrue(SmartCatLogic.maxRequests() <= 2_850)
+        assertTrue(SmartCatLogic.maxRequests() <= 2_950)
         assertEquals(3 * SmartCatLogic.MAX_PAGES, SmartCatLogic.maxRequests(two))
     }
 }
