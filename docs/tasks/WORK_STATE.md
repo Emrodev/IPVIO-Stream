@@ -1,3 +1,11 @@
+## UPDATE 2026-12-22 (22) - T-381 Help on the phone by QR code (branch claude/t381-help-qr, from dev)
+
+- Done, compiled, **not device tested**: `HelpLinkLogic.kt`, `HelpUi.kt`, `DictT381.kt`; QR code or button at the errors of Home, Add playlist and the player (error box only, approved), Settings > Help (page 24). Details: `docs/tasks/T-381-help-qr-codes.md`.
+- Website on branch `gh-pages`: 28 guides (English, German), `go/` as the QR target, restored `trakt-callback/`. **Open:** the maintainer turns on GitHub Pages before the release.
+- Tests: Gradle `:app:testDebugUnitTest` 3134, 0 failed, 2 skipped; `:app:assembleDebug` built (Android SDK 37.1 and Java 25 installed in the cloud session). Not run: device.
+- Known before this change: `behaviour-check.sh` reports 3 missing markers on `dev` (`Mem.kt`, `LiveRecoverLogic.kt`, `PlayerScreen.kt` `limitTry`), `focus-check.py` one finding in `SettingsTabs.kt`.
+- Next free: T-382, B-441, TESTING T251.
+
 ## UPDATE 2026-12-21 (21) - T-379f Match frame rate "Always" (branch claude/t377f-frame-rate-always, from claude/t377g-report-fixes)
 
 - Done in code, **not compiled, not device tested**: new `FrameRateModeLogic.kt` (pure: mode, display mode pick, rate choice) and `DisplayRate.kt` (Android 12+ surface call with the always strategy, Android 6 to 11 preferred display mode, restore); `FrameRateProbe` uses them in Always (declared rate at the first frame, probe result), `PlaybackPrefs.fpsAlways` (new key `fps_always`), the setting is a three value choice in Settings > Player, Media3's strategy stays off in Always (`PlayerBuild`, `PlayerHandover`), kept-player signature, reset, `DisplayRate.restore` when the player screen closes; 3 rows in `DictT379.kt`.

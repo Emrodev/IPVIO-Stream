@@ -345,6 +345,7 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                             ListButton("Zurück", Modifier.weight(1f), center = true) { park.park(); step = AddStep.WAYS }
                         }
                         if (tooBig && !PlaylistStore.loading) ListButton("Sprachen wählen", Modifier.fillMaxWidth(), center = true) { startLoad(true) }
+                        PlaylistHelpButton(compact = false)   // T-381
                     }
                 }
                 PhoneCardTv(Modifier.weight(0.85f).padding(vertical = 12.dp), phoneAddress, receiver.code)
@@ -467,6 +468,7 @@ fun AddPlaylistScreen(onDone: () -> Unit) {
                     // T-376c: the same two buttons as the TV step 2 (the mode switch of the expert fields, and back to step 1)
                     FocusButton(if (advanced) "Einfach" else "Erweitert", compact = true) { advanced = !advanced }
                     FocusButton("Zurück", compact = true) { park.park(); PlaylistStore.error = null; step = AddStep.WAYS }
+                    PlaylistHelpButton(compact = true)   // T-381
                 }
             }
         }

@@ -18,6 +18,7 @@ All settings are on the **Settings** tab of the sidebar. They are grouped into t
 | API keys | Your own TMDB and OMDb keys, with a connection test |
 | Parental controls | PIN, hide adult content |
 | Storage | Cache, history, resume points, backup, transfer to another device over Wi-Fi, optional Google Drive |
+| Help | QR code and address of the help website with all guides (T-381) |
 | Diagnostics | Status and troubleshooting information |
 | About | Version, app updates from GitHub, sources, reset |
 

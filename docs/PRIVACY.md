@@ -23,6 +23,10 @@ Connecting Trakt is optional and off until you do it in *Settings > Import & Tra
 
 Metadata services (TMDB, OMDb, subtitle services) are only used with keys you enter yourself, and receive the titles you look up. Your playlist provider receives the requests needed to play and list content. The app checks GitHub for updates.
 
+## Help on your phone
+
+The help QR codes and buttons open the project's help website on GitHub Pages (`https://emrodev.github.io/IPVIO-Stream/`). The TV itself sends nothing. The link contains the topic, the error code, the app language, the app version and the device model, never playlist addresses, logins or channel names. The website sets no cookies and has no tracking; GitHub, as the host, sees the request like for any website.
+
 ## Contact
 
 Questions and bug reports: https://github.com/Emrodev/IPVIO-Stream/issues

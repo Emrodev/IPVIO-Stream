@@ -127,6 +127,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     LaunchedEffect(cur.itemId, cur.season, cur.episode) { PlayerSync.resetSub() }
     var zapSrc by remember { mutableStateOf(zapList) }
     var msg by remember { mutableStateOf<String?>(null) }
+    var failed by remember { mutableStateOf<Pair<String, String>?>(null) }   // T-381: final error text and its help code
     var buffering by remember { mutableStateOf(true) }
     var playing by remember { mutableStateOf(true) }
     // Live (round 14): open straight with the control bar showing channel and show instead of the short info box
@@ -799,7 +800,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     if (cur.archive == null && DeadLinkLogic.counts(status, decoder, DeviceCaps.online(ctx))) DeadLinks.fail(ctx, cur.url, DeadLinkLogic.permanent(status))
                     if (switchSource(if (decoder) "Format nicht abspielbar" else "Quelle gestört", sameFirst = !decoder)) { pError = false; msg = null }
                     else if (cur.archive != null) msg = "Diese Sendung ist im Archiv des Anbieters nicht abrufbar.  Zurück = Live-Sender."
-                    else { msg = Lang.tr(playbackErrorText(e.errorCode, status, cur.live, TlsFallback.isHostMismatch(e), thirdParty = !providerHost)) + "  " + Lang.tr("Zurück mit der Zurück-Taste."); if (Boomer.enabled) boomerFail = true }
+                    else { msg = Lang.tr(playbackErrorText(e.errorCode, status, cur.live, TlsFallback.isHostMismatch(e), thirdParty = !providerHost)) + "  " + Lang.tr("Zurück mit der Zurück-Taste."); failed = msg.orEmpty() to HelpLinkLogic.playerCode(e.errorCode, status, TlsFallback.isHostMismatch(e), thirdParty = !providerHost); if (Boomer.enabled) boomerFail = true }
                 }
             }
             override fun onPlaybackStateChanged(state: Int) {
@@ -1420,7 +1421,10 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 Modifier.align(Alignment.Center).clip(RoundedCornerShape(DS.RadiusM)).background(PT.PanelBg)
                     .padding(horizontal = 28.dp, vertical = 18.dp)
             ) {
-                Column {
+                // T-381: a final error gets the QR code of the matching help page (TV) or a help button (touch); "retrying" gets neither
+                val help = HelpLinkLogic.forPlayer(m, failed)
+                Row(horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f, fill = false)) {
                     Text(m, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                     // Stalker portal: what the portal answered (masked), so the cause can be found
                     val detail = if (m == STALKER_NO_ADDRESS) StalkerApi.lastDetail else ""
@@ -1428,6 +1432,9 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                         Text(detail, color = Color(0xCCFFFFFF), fontSize = 12.sp, raw = true, maxLines = 6,
                             modifier = Modifier.padding(top = 8.dp).widthIn(max = 720.dp))
                     }
+                    if (help != null && touchUi) Box(Modifier.padding(top = 12.dp)) { PillButton("Hilfe") { openHelp(ctx, help) } }
+                }
+                if (help != null && !touchUi) HelpQr(help, 180.dp)
                 }
             }
         }

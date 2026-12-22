@@ -69,6 +69,7 @@ object Lang {
         loadT376Texts()  // T-376: backup and restore flow texts
         loadT377Texts()  // T-377: guided Discover flow texts
         loadT379Texts()  // T-379b: honest 403 texts of the player
+        loadT381Texts()  // T-381: help QR codes and Settings > Help
         loadT362Texts()  // T-362: "Always show playback options" switch
         // 1.4.5: only registered here; I18nCore parses a language the first time it is used (German: never)
         I18nCore.loadColumn(I18nCore.CODES.indexOf("nl"), DictNl1, DictNl2, DictNl3, DictNl4, DictNl5, DictNl6, DictEnNl, DictNlW, DictT051Nl, DictT055Nl, DictT070Nl, DictT071Nl, DictT078Nl, DictT079Nl, DictTrailerNl, DictT080Nl, DictT081Nl, DictT106Nl, DictT109Nl, DictLastModNl)

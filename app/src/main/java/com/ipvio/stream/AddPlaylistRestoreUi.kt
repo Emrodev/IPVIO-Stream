@@ -38,6 +38,7 @@ internal fun AddWaysButtons(
     if (canCancel) ListButton("Abbrechen", Modifier.fillMaxWidth()) { onCancel() }
     else ListButton("Weiter ohne Playlist", Modifier.fillMaxWidth()) { onDemo() }
     PlaylistStore.error?.let { Text(it, color = DS.Error, fontSize = DS.TextLead, lineHeight = 24.sp) }
+    PlaylistHelpButton(compact = false)   // T-381
 }
 
 /** `amazon.hardware.fire_tv`, the same check as [MobilePrefs.isMobile]: no document UI there (decision Q4). */

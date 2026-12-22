@@ -9,7 +9,7 @@ class SettingsGroupsTest {
     private val all = SettingsGroups.GROUPS.flatMap { it.second } + SettingsGroups.FOOTER + SettingsGroups.DONATE
 
     @Test fun everyPageAppearsExactlyOnce() {
-        assertEquals((0..23).toList(), all.sorted())
+        assertEquals((0..24).toList(), all.sorted())
     }
 
     @Test fun groupsFitOneScreenGrid() {
@@ -39,6 +39,11 @@ class SettingsGroupsTest {
         assertTrue(14 in SettingsGroups.FOOTER)
         assertTrue(SettingsGroups.DONATE !in SettingsGroups.FOOTER)
         assertTrue(SettingsGroups.GROUPS.none { SettingsGroups.DONATE in it.second })
+    }
+
+    // T-381: Help is the first tile of the footer
+    @Test fun helpIsFirstInTheFooter() {
+        assertEquals(SettingsNav.HELP, SettingsGroups.FOOTER.first())
     }
 
     @Test fun firstTileIsGeneral() {
