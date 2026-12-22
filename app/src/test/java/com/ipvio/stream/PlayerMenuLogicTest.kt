@@ -35,6 +35,26 @@ class PlayerMenuLogicTest {
         }
     }
 
+    @Test fun liveMenuHoldsOnlyWhatMakesSense() {
+        val plain = PlayerMenuLogic.live(subtitles = false, quality = false, lastChannel = false, seekable = false, speed = false)
+        assertEquals(
+            listOf(PlayerMenuLogic.TRACKS, PlayerMenuLogic.AV_DELAY, PlayerMenuLogic.ASPECT, PlayerMenuLogic.SECOND, PlayerMenuLogic.SLEEP,
+                PlayerMenuLogic.CLOCK, PlayerMenuLogic.TECH, PlayerMenuLogic.EXTERNAL),
+            plain
+        )
+        val all = PlayerMenuLogic.live(subtitles = true, quality = true, lastChannel = true, seekable = true, speed = true)
+        assertEquals("twice", all.size, all.toSet().size)
+        assertEquals(
+            setOf(PlayerMenuLogic.SUB_STYLE, PlayerMenuLogic.SUB_DELAY, PlayerMenuLogic.QUALITY, PlayerMenuLogic.LAST_CHANNEL,
+                PlayerMenuLogic.SPEED, PlayerMenuLogic.STEP),
+            all.toSet() - plain.toSet()
+        )
+        // films and series only
+        for (id in listOf(PlayerMenuLogic.AUTO_NEXT, PlayerMenuLogic.SKIP_OUTRO, PlayerMenuLogic.BAR_END_TIME, PlayerMenuLogic.END_TIME, PlayerMenuLogic.MORE)) {
+            assertFalse(id in all)
+        }
+    }
+
     @Test fun secondPictureMenuHasEverySetting() {
         assertEquals(setOf(21, 22, 23, 24, 25, 26), PlayerMenuLogic.second(split = false).toSet())
         assertEquals(setOf(21, 22, 23, 26), PlayerMenuLogic.second(split = true).toSet())

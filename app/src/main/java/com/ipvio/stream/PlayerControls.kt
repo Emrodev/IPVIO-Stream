@@ -92,6 +92,8 @@ fun PRoundButton(
     caption: String? = null,
     main: Boolean = false,
     on: Boolean = false,
+    /** T-420: a round black key with a fine edge ([PDiscButton]). */
+    disc: Boolean = false,
     onLabel: (String) -> Unit = {},
     onClick: () -> Unit,
     content: @Composable (Color) -> Unit
@@ -101,10 +103,11 @@ fun PRoundButton(
     val pressed by press.collectIsPressedAsState()
     val hot = f || pressed
     val sc by animateFloatAsState(if (f) focusScale(1.06f) else 1f, focusTween(), label = "pbtn")
-    val shape = RoundedCornerShape(DS.RadiusKey)
     val touch = isTouch()
     val h = if (touch && main) touchMin() + 12.dp else touchHeight(size)   // T-224h (V17): at least 48 real dp on touch
-    val c = keyButtonColors(hot && enabled, main)
+    val radius = if (disc) h / 2 else DS.RadiusKey
+    val shape = RoundedCornerShape(radius)
+    val c = if (disc && !main) discColors(hot && enabled, on) else keyButtonColors(hot && enabled, main)
     val spoken = Lang.tr(label)
     Box {
         FocusInkScope(hot && enabled) {
@@ -113,11 +116,12 @@ fun PRoundButton(
                     .focusProperties { canFocus = enabled }
                     // T-231 (focus audit B5): zoom drawn inside the focus node, so the focus search sees the real size (see FocusZoom.kt)
                     .focusZoom { sc }
-                    .focusRing(f && main, DS.RadiusKey)
+                    .focusRing(f && main, radius)
                     .size(h)
                     .keyClip(shape) { f }
                     .background(if (enabled) c.bg else Bg.copy(alpha = 0.6f))
-                    .then(if (enabled) Modifier.keyEdge() else Modifier)
+                    // the darker lower edge of a square key would cut across a round one
+                    .then(if (enabled && !disc) Modifier.keyEdge() else Modifier)
                     .focusOutline(f && !main, shape)
                     .border(DS.Line, if (main) Color.Transparent else c.line, shape)
                     .onFocusChanged { f = it.isFocused; if (it.isFocused) onLabel("") }   // the line of the bar is free for the name of this key
@@ -132,6 +136,35 @@ fun PRoundButton(
         else if (f && label.isNotEmpty()) KeyName(label, h)
     }
 }
+
+/** T-420: colours of a round key: black with a fine edge at rest, the chosen focus look with the cursor. */
+private fun discColors(focused: Boolean, on: Boolean): ButtonColors = ButtonColors(
+    focusFill(focused, DS.KeyBlack),
+    if (focused && FocusLogic.darkInk(Look.focusStyle)) DS.FocusInk else Color.White,
+    when {
+        focused -> if (Look.focusStyle == FocusLogic.ACCENT) Accent2 else Color.Transparent
+        on -> AccentMark
+        else -> DS.KeyBlackLine
+    }
+)
+
+/**
+ * T-420: the round player button, the shared part of the live and the movie bar: black with a fine edge, name below while it
+ * has the focus. Same parameters as [PRoundButton]; [main] stays the accent key.
+ */
+@Composable
+fun PDiscButton(
+    modifier: Modifier = Modifier,
+    size: Dp = PT.BtnSize,
+    enabled: Boolean = true,
+    label: String = "",
+    caption: String? = null,
+    main: Boolean = false,
+    on: Boolean = false,
+    onLabel: (String) -> Unit = {},
+    onClick: () -> Unit,
+    content: @Composable (Color) -> Unit
+) = PRoundButton(modifier, size, enabled, label, caption, main, on, disc = true, onLabel = onLabel, onClick = onClick, content = content)
 
 /** Name of the focused key: hangs below it without taking room and never runs past the edge of the screen. */
 @Composable

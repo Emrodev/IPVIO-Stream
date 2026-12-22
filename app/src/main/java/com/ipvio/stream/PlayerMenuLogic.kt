@@ -63,6 +63,27 @@ object PlayerMenuLogic {
         add(EXTERNAL)
     }
 
+    /**
+     * T-420: the menu "Settings" of a live channel, one level, only what makes sense there. [subtitles] = the channel has
+     * subtitle tracks, [quality] = there is a choice of sources or picture tracks, [seekable] = the picture can be wound
+     * back (time shift or archive), [speed] = the speed can be changed (time shift, or it is not normal at the moment).
+     */
+    fun live(subtitles: Boolean, quality: Boolean, lastChannel: Boolean, seekable: Boolean, speed: Boolean): List<Int> = buildList {
+        add(TRACKS)
+        if (subtitles) { add(SUB_STYLE); add(SUB_DELAY) }
+        add(AV_DELAY)
+        add(ASPECT)
+        if (quality) add(QUALITY)
+        add(SECOND)
+        add(SLEEP)
+        if (lastChannel) add(LAST_CHANNEL)
+        if (speed) add(SPEED)
+        if (seekable) add(STEP)
+        add(CLOCK)
+        add(TECH)
+        add(EXTERNAL)
+    }
+
     /** Menu of a running second picture. Size and corner only for the small window. */
     fun second(split: Boolean): List<Int> = buildList {
         add(SECOND_SOUND)

@@ -131,6 +131,7 @@ private val SETTING_HITS = listOf(
     SettingHit("TV-Programm (EPG)", 8, "live guide programm epg"),
     SettingHit("Genre-Kategorien in Live TV", 8, "live tv kategorie"),
     SettingHit("Senderzeilen", 8, "live sender zeilen"),
+    SettingHit("Player-Tasten (Live TV)", 8, "player tasten knöpfe buttons live score overlay reihenfolge"),
     SettingHit("Playlists verwalten", 9, "playlist liste"),
     SettingHit("Staffeln zusammenfassen", 9, "serien staffel"),
     SettingHit("Playlists automatisch aktualisieren", 9, "refresh update aktualisieren"),
