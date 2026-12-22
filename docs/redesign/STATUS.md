@@ -308,3 +308,9 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 - Für F8: Reiter `SportHubLogic.TABS` und Abschnitte der Übersicht `SportHubLogic.SECTIONS` sind geordnete Listen mit festen Kennungen (`Tab.id`, `Section.id`). Ausblenden der Reiter gibt es schon (`hidden`), Reihenfolge und Abschnitte noch nicht gespeichert.
 - Entschieden: Aus „Alle" heraus wählt der erste Haken nur diese Sportart (eigener Zustand, nicht wie bei Playlists erst alles abhaken). Der Schalter „Nur im Archiv" im Spielplan ist weg, dafür der Reiter Archiv. Die Sportauswahl wird jetzt gespeichert (neuer Schlüssel `sports`).
 
+
+## F8 Sports Hub selbst zusammenstellen (T-404, 22.12.2026)
+
+- Erledigt, im Bild geprüft, nicht am Gerät. Aufgabe: `docs/tasks/T-404-sports-hub-customize.md`, Register B-490 bis B-493.
+- Entschieden: Die Vorschau nutzt immer erfundene Spiele (auch wenn echte geladen sind), damit jeder Abschnitt zu sehen ist und nichts abgefragt wird. „Groß" stellt Spiele in eine Spalte. „Ergebnisse verbergen" bleibt in Schnelleinstellungen und Einstellungen und steht nicht im Studio. „Alles zurücksetzen" setzt jetzt auch Reiter und Start-Reiter des Hubs zurück.
+- Das Studio kennt jetzt `Screen.SPORT` und die Seite `StudioLogic.SPORT_HUB` (keine Kachel der Einstellungen).

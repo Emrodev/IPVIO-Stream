@@ -4,6 +4,8 @@
 
 ### Feedback after the first device test
 
+- **Customize the Sports Hub** (T-404, B-490 to B-493): the pencil key beside the tabs (also on Settings > Sports Hub and in the settings search) opens the hub in the studio with a live preview. Put the tabs and the parts of the overview in your own order or hide them, choose the start tab, the size ("Compact", "Normal", "Large") and whether game lines show crests, channel name and league. "Undo" and "Reset" work as on the start page. The preview uses sample games. Without any change the hub looks as before. Not tested on a device.
+- **Game status in full** (T-404): "Postponed", "Cancelled" and "Finished" are no longer cut off in any language.
 - **Sports Hub shows much more at once** (T-403, B-482): games stand in two columns, the header, rows, tiles and pages are smaller, and the featured game is a low strip. On a TV the overview shows more than twice as many games as before. Not tested on a device.
 - **Sports Hub tabs are back** (T-403, B-480, B-447): Overview, Live, Schedule, Leagues, Teams, Favorites, Channels and Archive, with Leagues and Teams as two tabs. Tabs you hid and the start tab from earlier versions keep their meaning.
 - **Several sports at once** (T-403, B-481, B-485): the sport button lets you tick several sports, and the choice is kept. Channels and Archive show every sport as a key.

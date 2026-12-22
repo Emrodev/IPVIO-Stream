@@ -83,7 +83,9 @@ Anleitung, Werkzeuge, Grenzen und Ablauf: `NIGHT-RUN.md`. **Wo diese Datei etwas
 (F7: gebaut und im Bild geprüft, T-403. Nicht am Gerät.)
 
 ### F8 Sports Hub selbst zusammenstellen
-- [ ] Der Nutzer entscheidet selbst, welche Elemente er sieht und in welcher Reihenfolge, wie bei „Startseite anpassen": im Studio, mit Live-Vorschau, Rückgängig und Zurücksetzen. Dazu Reiter ein- und ausblenden und die Dichte.
+- [x] Der Nutzer entscheidet selbst, welche Elemente er sieht und in welcher Reihenfolge, wie bei „Startseite anpassen": im Studio, mit Live-Vorschau, Rückgängig und Zurücksetzen. Dazu Reiter ein- und ausblenden und die Dichte.
+
+(F8: gebaut und im Bild geprüft, T-404. Nicht am Gerät.)
 
 ### F9 Discover
 - [x] „Mein Profil" und „Einstellungen" sind viel zu groß. Kleiner, Symbol mit Text, eckig, und klar als Discover-Knöpfe erkennbar, nicht zu verwechseln mit dem Profil der Kopfzeile.

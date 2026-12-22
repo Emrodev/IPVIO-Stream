@@ -1187,7 +1187,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follow the new code._
 
 - Expected: the four areas at the top are text tabs with an icon and an accent underline, not pills (T-390, before: eight tabs). The focused tab is filled with the accent colour.
-- Marker: `HubTab(Lang.tr(tabName(t)), t == tab, if (t == tab) ContentFocus.req else null)` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
+- Marker: `HubTab(Lang.tr(tabName(t)), t == shownTab, if (t == shownTab) ContentFocus.req else null)` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
 - Marker: `Top-level navigation tab (B-133)` in `app/src/main/java/com/ipvio/stream/TopTab.kt`
 - Test steps: Sports Hub: the chosen area is underlined; Left and Right move over the areas, then to the filter and the quick settings.
 - Status: rebuilt in T-390, not device tested.
@@ -3162,7 +3162,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 ### B-351 Sports Hub Overview: featured game with "Today for you", compact live and result cards, your leagues, coming up, news (T-262b)
 
 - Expected: Today shows the featured game (one the user can watch comes first) with "Today for you" beside it, then "On now" (up to four cards, watchable games first, each with its channel), "Up next" with time and channel, the results of today and the news. The leagues moved to "My teams & leagues" (T-390).
-- Marker: `private fun LazyListScope.todayGames(` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
+- Marker: `internal fun LazyListScope.todayGames(` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
 - Marker: `private fun YourGamesPanel(` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
 - Marker: `quick: Boolean = false, keepTop: String? = null, alive: () -> Unit = {}` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
 - Marker: `fun <T> yourGames(` in `app/src/main/java/com/ipvio/stream/SportFilterLogic.kt`
@@ -4045,7 +4045,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Since T-395: "Schedule" and "Open schedule" show the coming games of today. Since T-403 "Watch in the archive" opens the tab "Archive".
 - Marker: `fun schedule(archive: Boolean = false)` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
 - Marker: `fun withTab(hidden: Set<Int>, tab: Tab, shown: Boolean): Set<Int>` in `app/src/main/java/com/ipvio/stream/SportHubLogic.kt`
-- Marker: `fun tabRow(hidden: Set<Int>, open: Tab): List<Tab>` in `app/src/main/java/com/ipvio/stream/SportHubLogic.kt`
+- Marker: `fun tabRow(hidden: Set<Int>, open: Tab, order: List<Tab> = TABS): List<Tab>` in `app/src/main/java/com/ipvio/stream/SportHubLogic.kt`
 - Marker: `prefs(c).edit().putInt("start", startTab).apply()` in `app/src/main/java/com/ipvio/stream/SportHubPrefs.kt`
 - Test steps: before the update hide a few tabs and choose a start tab; after the update exactly these are hidden and the hub opens on the start tab. Settings > Sports Hub > Sports Hub tabs: switch a tab off and on.
 - Status: mapping covered by JVM tests (all 256 combinations), not device tested.
@@ -4352,3 +4352,37 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `if (V.movesToPlay(from)) ses.focusTick++` in `app/src/main/java/com/ipvio/stream/DiscoverScreen.kt`
 - Test steps (**not device tested**, Fire TV): 1. Press each button and watch the cursor. 2. Open the detail page with "More info", Back: the cursor is on "Play" or "More info".
 - Status: not device tested. JVM `DiscoverViewLogicTest`.
+
+### B-490 Sports Hub: "Customize Sports Hub" with a live preview (T-404)
+
+- Expected: the pencil key beside the tabs, the button on Settings > Sports Hub and the settings search open the studio: the rail at the side, the real hub smaller beside it with invented games ("Arena Sport 1"), no request to the results service. Each marked row brings its tab or part into view with a ring. "Undo" takes back step by step, "Reset" restores the hub as it comes. Back closes to where it was opened from.
+- Marker: `internal fun openSportStudio(from: Int)` in `app/src/main/java/com/ipvio/stream/SportCustomize.kt`
+- Marker: `internal fun HubPreview(hub: HubCtx, tab: SportHubLogic.Tab, layout: SportHubLogic.Layout)` in `app/src/main/java/com/ipvio/stream/SportCustomize.kt`
+- Marker: `if (preview) return@produceState` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
+- Test steps (**not device tested**): 1. Open it all three ways; Back returns to the same place. 2. Move over the rows and watch the preview. 3. Change things, "Undo", "Reset". 4. Phone in landscape: tap rows and arrows.
+- Status: pictures; not device tested.
+
+### B-491 Sports Hub: own order of tabs and overview parts (T-404)
+
+- Expected: OK picks a row up, Up and Down move it, OK or Back drops it; the eye shows or hides it. The last shown tab cannot be hidden. Order, hidden entries and the start tab are kept after a restart, per profile, and are part of the backup. An older backup, or one with unknown entries, gives the default order for what it does not name. "Today for you" can be switched off.
+- Marker: `fun <T : Any> order(text: String?, all: List<T>, id: (T) -> String): List<T>` in `app/src/main/java/com/ipvio/stream/SportHubLogic.kt`
+- Marker: `fun canHide(hidden: Set<Int>, tab: Tab): Boolean` in `app/src/main/java/com/ipvio/stream/SportHubLogic.kt`
+- Marker: `fun apply(c: Context, l: SportHubLogic.Layout)` in `app/src/main/java/com/ipvio/stream/SportHubPrefs.kt`
+- Test steps (**not device tested**): 1. Move and hide tabs and parts, restart. 2. Create a backup, reset, restore. 3. Second profile keeps its own. 4. "Reset all settings" restores the default hub.
+- Status: JVM `SportLayoutTest`; not device tested.
+
+### B-492 Sports Hub: a hidden tab is no dead end (T-404)
+
+- Expected: a remembered or start tab that was hidden opens the first shown tab. A link inside the hub ("Show all") shows the hidden tab while it is open. With every part of the overview off (or all of the chosen ones empty) the overview says so and offers "Customize".
+- Marker: `private fun forgetHidden()` in `app/src/main/java/com/ipvio/stream/SportHubPrefs.kt`
+- Marker: `internal fun HubNoParts()` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
+- Test steps (**not device tested**): 1. Stand on "Live", hide it in the studio, close. 2. Hide "Live", press "Show all" at "Live now". 3. Hide all parts of the overview.
+- Status: JVM `SportLayoutTest`; not device tested.
+
+### B-493 Sports Hub: size and content of game lines (T-404)
+
+- Expected: "Compact" (default, as before), "Normal" and "Large" scale the tabs, rows and text of the hub. "Large" puts games and "Today for you" in one column, so names are not cut. Crests, channel name and league can each be switched off in the game lines. Status words ("Postponed", "Cancelled", "Finished") are never cut.
+- Marker: `enum class Density(val id: Int, val scale: Float)` in `app/src/main/java/com/ipvio/stream/SportHubLogic.kt`
+- Marker: `internal fun statusColumn(min: Dp, size: TextUnit): Dp` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
+- Test steps (**not device tested**): 1. Each size on Overview and Schedule, from the sofa. 2. Switch the three line parts. 3. A postponed game in German and another long language.
+- Status: pictures; not device tested.
