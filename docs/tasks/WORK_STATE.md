@@ -1,3 +1,10 @@
+## UPDATE 2026-12-21 - T-381 Genre detection counts only answered titles (branch fix/T-381-genre-detection-failures, from dev)
+
+- Done: failed TMDB requests no longer count; retry with growing waits; index saved every 500 titles and in onStop. `docs/tasks/T-381-genre-detection-failed-requests.md`. Unit tests and build pass.
+- Three stale markers of B-274 and B-396 are updated in a separate commit (they failed rule-checks on dev).
+- Tried on an emulator and an Android TV 11 device (B-440). Open: a cut network or 429 on a real device.
+- Next free: T-382, B-441, TESTING T251.
+
 ## UPDATE 2026-12-21 (21) - T-379f Match frame rate "Always" (branch claude/t377f-frame-rate-always, from claude/t377g-report-fixes)
 
 - Done in code, **not compiled, not device tested**: new `FrameRateModeLogic.kt` (pure: mode, display mode pick, rate choice) and `DisplayRate.kt` (Android 12+ surface call with the always strategy, Android 6 to 11 preferred display mode, restore); `FrameRateProbe` uses them in Always (declared rate at the first frame, probe result), `PlaybackPrefs.fpsAlways` (new key `fps_always`), the setting is a three value choice in Settings > Player, Media3's strategy stays off in Always (`PlayerBuild`, `PlayerHandover`), kept-player signature, reset, `DisplayRate.restore` when the player screen closes; 3 rows in `DictT379.kt`.
