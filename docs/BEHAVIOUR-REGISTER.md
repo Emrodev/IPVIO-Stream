@@ -4278,7 +4278,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-520 Live TV player: round black keys at the left, the programme at the top left (T-420)
 
-- Expected: the controls of a live channel show at the top left the logo, number, channel name, below it time, show, progress and "Next"; LIVE (and REC) stay at the top right. At the bottom only "Recently watched", the keys and the hint line, over a dimming that is smaller than before. The keys are round, black with a fine edge, aligned left (right in Arabic and Hebrew); the focused one follows the "Focus" setting (white by default) and shows its name below. Which keys and their order are chosen in Settings > Live TV > "Player buttons (Live TV)", found by the settings search; "Score overlay" is off until it is added there, also for an earlier choice. Films and series use the same round keys, centred (B-550). Switching channels, channel list, TV guide, time shift, recording, second picture and Back are as before.
+- Expected: the controls of a live channel show at the top left the logo, number, channel name, below it time, show, progress and "Next"; LIVE (and REC) stay at the top right. At the bottom only "Recently watched", the keys and the hint line, over a dimming that is smaller than before. The keys are round, black with a fine edge, aligned left (right in Arabic and Hebrew); the focused one follows the "Focus" setting (white by default) and shows its name below. Which keys and their order are chosen in Settings > Live TV > "Player buttons (Live TV)", found by the settings search; "Score overlay" is off until it is added there, also for an earlier choice. Films and series use the same round keys, smaller (B-550, B-575). Switching channels, channel list, TV guide, time shift, recording, second picture and Back are as before.
 - Marker: `fun PDiscButton(` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
 - Marker: `) { LiveInfoBlock(curItem, cur.title, if (curIdx >= 0) curIdx + 1 else 0, epg) }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `fun resolve(stored: String?, former: String?): List<String>` in `app/src/main/java/com/ipvio/stream/PlayerButtonsLogic.kt`
@@ -4294,12 +4294,11 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Test steps (**not device tested**, Fire TV): 1. A channel without subtitles: "Settings" lists "Audio", no subtitle rows; the window "Audio" closes with Left and Back. 2. A channel with subtitles: "Audio & subtitles", style and delay, and subtitles can be switched. 3. Time shift on: speed and seek step appear. 4. Every row opens and Back returns to it.
 - Status: not device tested. JVM `PlayerMenuLogicTest`. Whether a stream reports subtitles it does not really carry can only be seen on a device.
 
-### B-550 Player of films and series: round black keys in the middle (T-450)
+### B-550 Player of films and series: round black keys (T-450; place and size since T-471: B-575)
 
-- Expected: the keys below the timeline are round and black with a fine edge, Play / Pause is the one accent key and a little larger. All stand in one row in the middle of the screen: previous, back, Play / Pause, forward, next, then after a wider gap (archive: back to live, archive) audio & subtitles, episodes (series), settings. The focused key follows the "Focus" setting and shows its name below; on touch a short name always stands below the second group, and on a narrow phone the row scrolls sideways. Left / Right walk the whole row, Up goes to the timeline, Down closes the bar, as before. Waiting shows only the turning circle. Seeking, "Skip intro", "Next episode" and the extra picture are unchanged.
+- Expected: the keys below the timeline are round and black with a fine edge, Play / Pause is the one accent key and a little larger. The focused key follows the "Focus" setting and shows its name below; on touch a short name always stands below the right group. Waiting shows only the turning circle. Seeking, "Skip intro", "Next episode" and the extra picture are unchanged.
 - Marker: `fun PDiscButton(` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
-- Marker: `horizontalArrangement = Arrangement.spacedBy(if (touchUi) PT.BtnGapTouch else PT.BtnGroupGap, Alignment.CenterHorizontally),` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
-- Test steps (**not device tested**, Fire TV, phone): 1. A movie: Down opens the bar on Play / Pause in the accent colour; Left / Right over every key, name below, none cut off. 2. A series: previous / next episode, "Episodes"; on the first episode "previous" is dimmed and skipped. 3. An archived programme: "Back to Live" and "Archive" are in the row. 4. Up to the timeline, Down back to Play / Pause, Down closes. 5. Phone in landscape: all keys fit and can be tapped. 6. A slow stream: only the turning circle.
+- Test steps: see B-575.
 - Status: not device tested. Checked as pictures.
 
 ### B-530 Seven styles of the Appearance studio (T-430)
@@ -4472,6 +4471,22 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `SportHubPrefs.preview(hub)` in `app/src/main/java/com/ipvio/stream/StudioValues.kt`
 - Test steps (**not device tested**, Fire TV): 1. Open "Density", move over the three values, Back: the hub is as before. 2. The same with OK: the value stays, "Undo" takes it back.
 - Status: pictures; not device tested. JVM `SportHubPreviewTest`.
+
+### B-575 Film player: transport keys in the middle, the other keys at the right, smaller (T-471)
+
+- Expected: in films, series and archived programmes previous, back, Play / Pause, forward and next stand in the middle of the screen, Play / Pause exactly in the centre, however many keys are at the right (previous and next are dimmed for a film). Back to Live and Archive (archive), audio & subtitles, episodes (series) and settings stand at the right end of the same line (left in Arabic and Hebrew). The keys are about 35 % smaller than on the Live TV player, which keeps its size; the bar and its dimming are lower. On a phone the target stays at least 48 real dp; where the right keys do not fit beside the middle ones (narrow phone, archive), they take their own line below, at the right.
+- Marker: `fun PFilmKeys(` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
+- Marker: `m.placeRelative((width - m.width) / 2, if (oneLine) (height - m.height) / 2 else 0)` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
+- Marker: `val FilmBtn = 34.dp` in `app/src/main/java/com/ipvio/stream/PlayerTheme.kt`
+- Test steps (**not device tested**, Fire TV, phone): 1. A movie: Down opens the bar on Play / Pause; it is in the middle, the other keys at the right, all readable from the sofa. 2. Left / Right walk through both groups; the name stands below each key, the rightmost is not cut off; dimmed previous / next are skipped. 3. A series and an archived programme: Play / Pause stays in the middle. 4. Go to another key, Up to the timeline, Down: the cursor is on that key again; Down closes the bar. 5. Phone in landscape: every key can be tapped. 6. Live TV: keys as large as before.
+- Status: not device tested. Checked as pictures; JVM `PlayerFilmKeysTest`.
+
+### B-576 Film player: Down from the timeline returns to the key before (T-471)
+
+- Expected: after Up from a key to the timeline, Down goes back to that key, not always to Play / Pause. Where that key is dimmed or gone, Play / Pause.
+- Marker: `if (back != null) runCatching { back.requestFocus() }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps: B-575, step 4.
+- Status: not device tested. Checked as pictures.
 
 ### B-600 Sidebar entries sit in the middle (T-476)
 
