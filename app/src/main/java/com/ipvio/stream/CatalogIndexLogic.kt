@@ -22,6 +22,18 @@ object CatalogIndexLogic {
     /** Most titles one index search returns (a short word can match thousands). */
     const val FIND_MAX = 500
 
+    /**
+     * Most pages read per category: a portal that never ends a category (or reports a huge total) cannot keep the index
+     * reading forever. 3000 pages are about 42,000 titles, more than the biggest category of a big portal (about 16,000).
+     */
+    const val MAX_PAGES = 3_000
+
+    /** Largest index file: no further titles are written beyond it (about 40 times the size of a 200,000-title portal). */
+    const val MAX_FILE_BYTES = 200L * 1024 * 1024
+
+    /** Fingerprint of a page (first id, last id, count): a portal that sends the same page again ends the category. */
+    fun fingerprint(ids: List<String>): String = ids.firstOrNull().orEmpty() + "|" + ids.lastOrNull().orEmpty() + "|" + ids.size
+
     /** Titles per page when the portal does not say (Stalker portals send 14). */
     const val DEFAULT_PER = 14
 
@@ -116,7 +128,7 @@ object CatalogIndexLogic {
         }
     }
 
-    fun pagesOf(total: Int, per: Int): Int = if (total <= 0 || per <= 0) 0 else (total + per - 1) / per
+    fun pagesOf(total: Int, per: Int): Int = if (total <= 0 || per <= 0) 0 else ((total.toLong() + per - 1) / per).toInt().coerceAtMost(MAX_PAGES)
 
     /** What the index does next. */
     sealed interface Step {
@@ -139,8 +151,8 @@ object CatalogIndexLogic {
 
     /** After page [page] of [cat] gave [rows] titles: a page with no titles, or the last page, ends the first pass. */
     fun afterRead(cat: CatState, page: Int, rows: Int, pages: Int, now: Long): CatState {
-        val all = maxOf(cat.pages, pages)
-        val end = rows == 0 || (all > 0 && page >= all)
+        val all = maxOf(cat.pages, pages).coerceAtMost(MAX_PAGES)
+        val end = rows == 0 || (all > 0 && page >= all) || page >= MAX_PAGES
         // At the end the real page count is known: an empty page means the one before was the last (the list's total was too high)
         val real = if (!end) all else if (rows == 0) maxOf(page - 1, 1) else page
         return cat.copy(next = page + 1, done = end, pages = real, refreshed = if (end && cat.refreshed == 0L) now else cat.refreshed)

@@ -42,6 +42,26 @@ object CatalogIndex {
     private fun file(c: Context, u: String) = File(c.filesDir, "stalker_index_" + PlaylistStore.key(u) + ".gz")
     private fun stateFile(c: Context, u: String) = File(c.filesDir, "stalker_index_" + PlaylistStore.key(u) + ".tsv")
 
+    /** Playlists removed while their index ran: the stopping run must not write their files again. */
+    private val removed = HashSet<String>()
+
+    /**
+     * The playlist [u] was removed, cleared or changed its address: stop its index and delete its files. The run stops at
+     * its next step; the files are deleted now and once more after it ended, so its last save cannot leave them behind.
+     */
+    fun delete(c: Context, u: String) {
+        val ctx = c.applicationContext
+        val old = synchronized(lock) {
+            removed += u
+            if (runningFor == u) { job?.cancel(); runningFor = null; state = null }
+            job
+        }
+        fun rm() { file(ctx, u).delete(); stateFile(ctx, u).delete() }
+        rm()
+        // Not when the same playlist was added again meanwhile (its new run owns the files then)
+        scope.launch { old?.join(); if (synchronized(lock) { u in removed }) rm() }
+    }
+
     /** Titles in the index file (counted while reading it, also by [find]). */
     @Volatile private var titles = 0
 
@@ -51,6 +71,7 @@ object CatalogIndex {
         val ctx = c.applicationContext
         synchronized(lock) {
             if (runningFor == u && job?.isActive == true) return
+            removed -= u
             // The old run may still be in a request or a write: the new one waits for it, so only one writes the files
             val old = job
             old?.cancel()
@@ -91,7 +112,12 @@ object CatalogIndex {
         val buf = ArrayList<CatalogIndexLogic.Row>()
         var sincePages = 0
         var perPageMs = 0L
+        val lastFp = HashMap<String, String>()
         fun save() {
+            if (synchronized(lock) { u in removed }) { buf.clear(); return }
+            if (buf.isNotEmpty() && file(c, u).length() >= CatalogIndexLogic.MAX_FILE_BYTES) {
+                Diag.note("T-385 title index full: no further titles are kept"); buf.clear()
+            }
             if (buf.isNotEmpty()) { append(file(c, u), buf); titles += buf.size; buf.clear() }
             // The state is written after the titles, with the file length it belongs to (see CatalogIndexLogic.recovery)
             runCatching { stateFile(c, u).writeText(CatalogIndexLogic.encodeState(cats, file(c, u).length())) }
@@ -115,10 +141,14 @@ object CatalogIndex {
                         val pg = StalkerApi.indexPage(src, step.cat.type, step.cat.id, step.cat.name, step.page)
                         val rows = pg.rows
                         if (rows == null) { show(true); save(); Diag.note("T-385 title index waits: ${if (pg.limited) "429" else "no answer"}"); delay(CatalogIndexLogic.BACKOFF_MS); continue }
+                        // The same page again (a portal that ignores p=): the category ends here
+                        val fp = CatalogIndexLogic.fingerprint(rows.map { it.id })
+                        val again = lastFp[step.cat.id] == fp
+                        lastFp[step.cat.id] = fp
                         perPageMs = if (perPageMs == 0L) System.currentTimeMillis() - t0 else (perPageMs * 4 + (System.currentTimeMillis() - t0)) / 5
-                        buf += rows
+                        if (!again) buf += rows
                         val pages = CatalogIndexLogic.pagesOf(pg.total, pg.per)
-                        val updated = CatalogIndexLogic.afterRead(step.cat, step.page, rows.size, pages, System.currentTimeMillis())
+                        val updated = CatalogIndexLogic.afterRead(step.cat, step.page, if (again) 0 else rows.size, pages, System.currentTimeMillis())
                         cats = cats.map { if (it.type == updated.type && it.id == updated.id) updated else it }
                         if (++sincePages >= CatalogIndexLogic.FLUSH_PAGES || updated.done) save()
                     }

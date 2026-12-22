@@ -1070,6 +1070,7 @@ object PlaylistStore {
             SearchKeysLogic.Writer.partsOf(tmp(Catalog.keysFile(c, key(url))))
         (main + main.map { tmp(it) } + left + homeFiles(c, url)).forEach { runCatching { it.delete() } }
         homeSnap = null; homeSig = 0L   // T-285c
+        CatalogIndex.delete(c, url)   // T-385: the title index of a Stalker portal goes with the playlist
     }
 
     /**

@@ -170,4 +170,18 @@ class CatalogIndexLogicTest {
         assertEquals(CatalogIndexLogic.Recovery.RESET, L.recovery(800, -1))
         assertEquals(CatalogIndexLogic.Recovery.KEEP, L.recovery(0, -1))
     }
+
+    @Test fun `a portal that never ends a category stops at the page cap`() {
+        val c = CatalogIndexLogic.CatState("vod", "1", "A", next = L.MAX_PAGES, pages = 1_000_000)
+        val r = L.afterRead(c, L.MAX_PAGES, 14, 1_000_000, 5)
+        assertTrue(r.done)
+        assertEquals(L.MAX_PAGES, r.pages)
+        assertEquals(L.MAX_PAGES, L.pagesOf(Int.MAX_VALUE, 14))
+    }
+
+    @Test fun `the same page again has the same fingerprint`() {
+        assertEquals(L.fingerprint(listOf("9", "8", "7")), L.fingerprint(listOf("9", "8", "7")))
+        assertFalse(L.fingerprint(listOf("9", "8", "7")) == L.fingerprint(listOf("6", "5", "4")))
+        assertEquals("||0", L.fingerprint(emptyList()))
+    }
 }
