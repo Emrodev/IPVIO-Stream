@@ -69,6 +69,8 @@ abstract class DetailShotBase {
             }
         }
         c.windowFocusChanged(true)
+        // Frames only when the test moves the clock. Otherwise an endless-looking loop: frames follow each other without a layout in between
+        org.robolectric.shadows.ShadowChoreographer.setPaused(true)
         pump(20)
         views(a.window.decorView).firstOrNull { it.javaClass.simpleName == "AndroidComposeView" }?.requestFocus()
         pump(60)

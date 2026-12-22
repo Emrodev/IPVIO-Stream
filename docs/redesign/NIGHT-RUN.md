@@ -55,7 +55,9 @@ docs/redesign/tools/shots.sh OUT.png '*ShotMovieTest *AppHomeTest' m0 m3 home0 h
 ```
 
 - `shots.sh` zeichnet die echte App mit Beispieldaten in einer Kopie unter `/tmp/ipvio-shots`. `DetailShotTest.kt.txt` zeichnet eine einzelne Seite, `AppShotTest.kt.txt` die ganze App im Demo-Modus mit Tastendrücken. Für eine neue Seite eine Klasse nach demselben Muster in `/tmp/ipvio-shots/extra/*.kt` legen; was andere brauchen können, nach `docs/redesign/tools/` übernehmen.
-- Endet ein Bilderlauf nach 100 s mit „SHOT gave up", fordert die Seite ohne Ende neue Frames an; die Bilder bis dahin sind da. Bekannt: Startseite beim zweiten Druck nach unten (`home3` in `AppHomeTest`). Ob die App dort auch am Gerät dauernd zeichnet, ist **ungeklärt**; Paket 2 prüft es kurz (Verdacht: Billboard in `HomeScreen.kt`).
+- Endet ein Bilderlauf nach 100 s mit „SHOT gave up", kommt die Seite nicht zur Ruhe; die Bilder bis dahin sind da, die Zeilen „SHOT stack" in `/tmp/ipvio-shots/copy/app/build/test-results` zeigen, wo sie hängt. Der frühere Fall (Startseite, zweiter Druck nach unten) war ein **Fehler des Werkzeugs, nicht der App**: Robolectric gab Frame auf Frame aus, ohne dazwischen ein Layout zu rechnen; das Nachscrollen arbeitete mit veralteten Positionen und pendelte. Seit T-386 hält das Werkzeug den Choreographer an, `home3` wird gezeichnet und die Seite steht danach still.
+- `AppShotTest.kt.txt` füllt die Demo-Titel mit erfundenen Bildern und Programm; `weak = true` zeichnet das schwache Gerät. Der erste Druck nach rechts führt aus der Seitenleiste in die Seite.
+- Der erste Lauf in einem neuen Container dauert länger als die 400 s der Zeitgrenze, weil Gradle alles lädt; einfach noch einmal starten.
 - **Keine Bilder für den Nutzer** (sein Wunsch: Tokens sparen, er sieht die App beim Installieren). Bilder dienen nur der eigenen Kontrolle: je Seite ein bis zwei Bögen mit Ruhezustand, Fokus, schwachem Gerät und Handy quer (850×392). Keine Galerien, keine Vorher-Nachher-Seiten.
 - Ein Bild ist kein Gerätetest. Fire TV und Handy prüft der Nutzer.
 

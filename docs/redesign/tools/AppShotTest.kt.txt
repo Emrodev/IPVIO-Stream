@@ -19,10 +19,33 @@ abstract class AppShotBase {
     protected val U = KeyEvent.KEYCODE_DPAD_UP; protected val D = KeyEvent.KEYCODE_DPAD_DOWN
     protected val OK = KeyEvent.KEYCODE_DPAD_CENTER; protected val BACK = KeyEvent.KEYCODE_BACK; protected val MENU = KeyEvent.KEYCODE_MENU
     /** A page that requests a frame without end keeps the paused clock from advancing: give up after 100 s, the pictures so far are kept. */
-    private val watchdog = kotlin.concurrent.thread(isDaemon = true) { Thread.sleep(100_000); System.err.println("SHOT gave up: the page never comes to rest"); Runtime.getRuntime().halt(3) }
+    private val main = Thread.currentThread()
+    private val watchdog = kotlin.concurrent.thread(isDaemon = true) {
+        Thread.sleep(94_000)
+        // Where the main thread is while it never comes to rest
+        repeat(6) { System.err.println("SHOT stack: " + main.stackTrace.filter { it.className.startsWith("com.ipvio") || "foundation" in it.className || "animation" in it.className }.take(6).joinToString(" < ") { it.className.substringAfterLast('.') + "." + it.methodName + ":" + it.lineNumber }); Thread.sleep(1_000) }
+        System.err.println("SHOT gave up: the page never comes to rest"); Runtime.getRuntime().halt(3)
+    }
     private fun pump(n: Int) = repeat(n) { Thread.sleep(25); ShadowLooper.idleMainLooper(120, TimeUnit.MILLISECONDS) }
 
-    protected fun app(tab: Int, touch: Boolean, vararg steps: Pair<String, List<Int>>) {
+    /** Invented pictures, descriptions and programme for the demo titles, so that rows, banner and channel rows are filled. */
+    @Suppress("UNCHECKED_CAST")
+    private fun seed() {
+        val art = "file://" + java.io.File("../shot-art/art").canonicalPath
+        val prov = MetaRepo::class.java.getDeclaredField("provMem").apply { isAccessible = true }.get(MetaRepo) as MutableMap<String, Meta>
+        val plot = "Eine Lotsin meldet ein Schiff, das im Hafen niemand erwartet. An Bord brennt Licht, aber niemand antwortet auf den Funk."
+        val shows = listOf("Nebel über Halvern", "Küche ohne Strom", "Lage am Abend", "Wer zuletzt kocht", "Suppe um Mitternacht")
+        val epg = Epg::class.java.getDeclaredField("cache").apply { isAccessible = true }.get(Epg) as LruCache<String, Pair<Long, List<EpgEntry>>>
+        val now = System.currentTimeMillis()
+        DemoMode.items().forEachIndexed { i, it ->
+            if (it.kind == Kind.LIVE) {
+                // Channel 6 stays without a programme
+                if (i != 5) epg[it.id] = (now + 3_600_000) to (0..2).map { k -> val s = now / 1000 - 600L * (i % 5 + 1) + k * 3600L; EpgEntry(shows[(i + k) % 5], plot, s, s + 3600) }
+            } else prov["P|" + it.mk] = Meta(1000 + i, it.kind == Kind.SERIES, "$art${i % 4}.png", "$art${(i + 1) % 4}.png", plot, 6.0 + i % 4, "2024", listOf("Drama"), runtime = 112, extended = true, ageChecked = true)
+        }
+    }
+
+    protected fun app(tab: Int, touch: Boolean, vararg steps: Pair<String, List<Int>>, weak: Boolean = false, before: (android.content.Context) -> Unit = {}) {
         val app = RuntimeEnvironment.getApplication()
         // 60 frames per second instead of 1000 (the Robolectric default)
         org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(16))
@@ -31,14 +54,21 @@ abstract class AppShotBase {
         pm.setSystemFeature("android.hardware.touchscreen", touch)
         System.setProperty("shot.tab", tab.toString())
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(touch)
+        seed()
+        if (weak) DevicePerf.set(app, DevicePerfLogic.WEAK)
+        before(app)
         DemoMode.enter()
         val c = Robolectric.buildActivity(MainActivity::class.java).setup()
         DemoMode.enter()
         val a = c.get()
         c.windowFocusChanged(true)
+        // Frames only when the test moves the clock. Otherwise an endless-looking loop: frames follow each other without a layout in between
+        org.robolectric.shadows.ShadowChoreographer.setPaused(true)
         pump(60)
         views(a.window.decorView).firstOrNull { it.javaClass.simpleName == "AndroidComposeView" }?.requestFocus()
         pump(40)
+        // The page is laid out and focusable only after a first picture; keys before it are lost
+        captureScreenRoboImage("build/shots/first-${javaClass.simpleName}.png"); pump(40)
         for ((name, keys) in steps) {
             for (k in keys) { a.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, k)); a.dispatchKeyEvent(KeyEvent(KeyEvent.ACTION_UP, k)); pump(10) }
             captureScreenRoboImage("build/shots/$name.png")
