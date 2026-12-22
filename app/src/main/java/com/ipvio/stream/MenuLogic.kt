@@ -5,7 +5,7 @@ package com.ipvio.stream
  * Guarantees: every area occurs exactly once, "Start" (0) and "Settings" (5) can never be hidden.
  */
 object MenuLogic {
-    const val COUNT = 15
+    const val COUNT = 16
     const val HOME = 0
     const val SERIES = 2
     const val SEARCH = 4
@@ -33,8 +33,10 @@ object MenuLogic {
      * before get it there too ([parseOrder]).
      */
     const val ANIME = 14
+    /** T-276g: the Kids hub, shown like [ANIME], after it. */
+    const val KIDS = 15
     /** As in the draft: Home, Live TV, movies, series, EPG, favorites, "Meine Liste", (search), settings. */
-    val DEFAULT_ORDER = listOf(0, 3, 1, 2, ANIME, SPORT, EPG, FAVS, MYLIST, VERLAUF, SEARCH, DOWNLOADS, ARCHIVE, DISCOVER, 5)
+    val DEFAULT_ORDER = listOf(0, 3, 1, 2, ANIME, KIDS, SPORT, EPG, FAVS, MYLIST, VERLAUF, SEARCH, DOWNLOADS, ARCHIVE, DISCOVER, 5)
     /**
      * Search sits at the top in the header, not in the sidebar: hidden by default.
      * EPG (round 14, user's wish): also hidden – the TV guide is reachable via Live TV.
@@ -50,7 +52,9 @@ object MenuLogic {
             // New area (saved order from before): insert before "Settings", not after
             val s = order.indexOf(SETTINGS)
             val series = order.indexOf(SERIES)
+            val anime = order.indexOf(ANIME)
             if (id == ANIME && series >= 0) order.add(series + 1, id)
+            else if (id == KIDS && anime >= 0) order.add(anime + 1, id)   // T-276g
             else if (id >= EPG && s >= 0) order.add(s, id) else order.add(id)
         }
         return order

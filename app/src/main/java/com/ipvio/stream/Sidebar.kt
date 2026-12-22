@@ -160,6 +160,15 @@ fun MenuIcon(id: Int, color: Color, modifier: Modifier = Modifier) {
                 drawPath(star(.42f, .44f, .32f, .09f), color, style = sw)
                 drawPath(star(.78f, .78f, .12f, .035f), color, style = sw)
             }
+            15 -> { // Kids (T-276g): a face, outline
+                drawCircle(color, radius = .40f * s, center = Offset(.5f * s, .5f * s), style = sw)
+                drawCircle(color, radius = .05f * s, center = Offset(.36f * s, .43f * s))
+                drawCircle(color, radius = .05f * s, center = Offset(.64f * s, .43f * s))
+                val p = Path()
+                p.moveTo(.33f * s, .62f * s)
+                p.quadraticBezierTo(.5f * s, .78f * s, .67f * s, .62f * s)
+                drawPath(p, color, style = sw)
+            }
             14 -> { // Anime (T-276f): a five-point star, outline
                 val p = Path()
                 for (k in 0 until 10) {
@@ -262,10 +271,12 @@ fun Sidebar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activeFocus: Foc
     // T-052a: the Downloads entry is shown only when at least one download exists
     // T-276f: the Anime entry only while its hub is switched on (per profile)
     val animeHub = remember(SmartCatSettings.version, Profiles.active, tab) { SmartCatSettings.settings(ctx).animeHub(MetaRepo.enabled()) }
-    val visible = AnimeHubLogic.gate(DiscoverMenuLogic.gate(
+    // T-276g: the same for the Kids entry
+    val kidsHub = remember(SmartCatSettings.version, Profiles.active, tab) { SmartCatSettings.settings(ctx).kidsHub(MetaRepo.enabled()) }
+    val visible = AnimeHubLogic.gate(AnimeHubLogic.gate(DiscoverMenuLogic.gate(
         AppSettings.menuOrder.filter { it !in AppSettings.menuHidden && (it != MenuLogic.DOWNLOADS || DownloadStore.hasAny(ctx)) },
         discover
-    ), animeHub)
+    ), animeHub), kidsHub, MenuLogic.KIDS)
     val dimmedId = if (discover == DiscoverMenuLogic.Entry.DIMMED) MenuLogic.DISCOVER else -1
     val activeVisible = tab in visible
     // Entry that receives the "active" focus requester: the active tab, or the first entry when the active tab is hidden

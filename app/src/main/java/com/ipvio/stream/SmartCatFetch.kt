@@ -34,6 +34,45 @@ object SmartCatFetch {
     var version by mutableIntStateOf(0)
         private set
 
+    /** T-276g: age ratings asked and to ask in this pass, for the settings page. */
+    var agesDone by mutableIntStateOf(0)
+        private set
+    var agesAll by mutableIntStateOf(0)
+        private set
+    /** T-276g: steps when age ratings arrived, so the Kids hub is built again (the other rows do not depend on them). */
+    var ageVersion by mutableIntStateOf(0)
+        private set
+
+    /** The country whose age ratings count: the one of the TMDB language. */
+    fun country(): String = AgeRatingLogic.country(Lang.tmdb())
+
+    /**
+     * T-276g: the titles the app knows that could be in the Kids hub ([SmartCatLogic.kidsCandidate]), from the genre
+     * detection. Only these are asked for an age rating. Background thread only.
+     */
+    fun kidsCandidates(): List<KidsHubLogic.Ref> {
+        val out = LinkedHashSet<KidsHubLogic.Ref>()
+        for (k in MetaRepo.knownKeys()) {
+            val isTv = k.startsWith(Kind.SERIES.name + "|")
+            if (!isTv && !k.startsWith(Kind.MOVIE.name + "|")) continue
+            val m = MetaRepo.cachedKey(k) ?: continue
+            if (m.tmdbId > 0 && SmartCatLogic.kidsCandidate(m.genreIds)) out.add(KidsHubLogic.Ref(isTv, m.tmdbId))
+        }
+        return out.toList()
+    }
+
+    /**
+     * T-276g: the number of requests shown before the Kids hub starts: the lists as if the hub were agreed to, and one request
+     * for every title that needs an age rating. Background thread only.
+     */
+    fun kidsRequests(ctx: Context, s: SmartCatPrefsLogic.Settings): Int {
+        val lists = SmartCatLogic.maxRequests(s.copy(kids = true).lists(kidsLists = true))
+        val country = country()
+        // The database exists only after a consent
+        val store = if (s.consent) SmartCatStore.get(ctx) else null
+        return lists + KidsHubLogic.due(kidsCandidates(), { store?.ages(it, country).orEmpty() }, System.currentTimeMillis()).size
+    }
+
     /** Starts or continues the loading with the current settings. A running pass ends first. Also call it after a change of the settings. [refresh]: load complete lists again. */
     @Synchronized
     fun restart(ctx: Context, refresh: Boolean = false) {
@@ -42,7 +81,10 @@ object SmartCatFetch {
         job = scope.launch {
             old?.cancelAndJoin()
             val s = SmartCatSettings.settings(app)
-            if (s.mayLoad(MetaRepo.enabled())) run(SmartCatStore.get(app), s.lists(), refresh)
+            if (s.mayLoad(MetaRepo.enabled())) {
+                val store = SmartCatStore.get(app)
+                if (run(store, s.lists(), refresh) && s.kidsHub(true)) ages(store)
+            }
         }
     }
 
@@ -50,9 +92,11 @@ object SmartCatFetch {
     @Synchronized
     fun stop() { job?.cancel() }
 
-    private suspend fun run(store: SmartCatStore, lists: List<CollectionRules.Coll>, refresh: Boolean) {
+    /** False when the pass was stopped (no connection, key refused), so nothing else should be asked. */
+    private suspend fun run(store: SmartCatStore, lists: List<CollectionRules.Coll>, refresh: Boolean): Boolean {
         val t0 = System.currentTimeMillis()
         val skip = HashSet<Pair<String, Boolean>>()
+        var stopped = false
         pages = 0
         running = true
         try {
@@ -77,7 +121,7 @@ object SmartCatFetch {
                     }
                     is Act.Wait -> { attempt++; delay(a.ms) }
                     Act.SkipList -> { attempt = 1; skip += step.key to step.isTv }
-                    Act.Stop -> break
+                    Act.Stop -> { stopped = true; break }
                 }
             }
             if (pages > 0 || skip.isNotEmpty()) note(SmartCatFetchLogic.line("end", pages, skip.size, System.currentTimeMillis() - t0))
@@ -85,7 +129,53 @@ object SmartCatFetch {
             if (pages > 0) version++
             running = false
         }
+        return !stopped
     }
+
+    /**
+     * T-276g: asks TMDB for the age ratings of the titles that could be in the Kids hub, one request per title at the pace of the
+     * lists. Each rating is stored at once. New titles are asked at the next start of the loading.
+     */
+    private suspend fun ages(store: SmartCatStore) {
+        val t0 = System.currentTimeMillis()
+        // The titles come from the genre index, which is read at the start of the app
+        var wait = 0
+        while (!MetaRepo.indexReady && wait++ < 60) delay(1_000)
+        val country = country()
+        val due = KidsHubLogic.due(kidsCandidates(), { store.ages(it, country) }, System.currentTimeMillis())
+        if (due.isEmpty()) return
+        agesDone = 0
+        agesAll = due.size
+        val light = DevicePerf.profile.reduceVisuals || DevicePerf.profile.genreDelayMs >= DevicePerfLogic.GENRE_DELAY_LIGHT_MS
+        try {
+            var i = 0
+            var attempt = 1
+            while (i < due.size) {
+                while (AppNav.playing) delay(2_000)
+                Calm.await(CalmLogic.QUIET_MS, CalmLogic.PAUSE_MAX_MS)
+                val r = due[i]
+                when (val a = MetaRepo.ageRatings(r.tmdbId, r.isTv)) {
+                    is SmartCatFetchLogic.AgeAnswer.Ratings -> {
+                        store.saveAge(r.isTv, r.tmdbId, country, SmartCatLogic.age(a.byCountry, country), System.currentTimeMillis())
+                        attempt = 1
+                        i++
+                        agesDone = i
+                        if (i % AGES_PER_STEP == 0) ageVersion++
+                        delay(CalmLogic.genrePauseMs(light))
+                    }
+                    SmartCatFetchLogic.AgeAnswer.Retry ->
+                        if (attempt >= ClassifierLogic.MAX_ATTEMPTS) break else { delay(ClassifierLogic.retryDelayMs(attempt)); attempt++ }
+                    SmartCatFetchLogic.AgeAnswer.KeyRejected -> break
+                }
+            }
+            note("Smart categories: $agesDone of $agesAll age ratings asked, ${(System.currentTimeMillis() - t0) / 1000} s")
+        } finally {
+            ageVersion++
+        }
+    }
+
+    /** Ratings between two steps of [ageVersion]. */
+    private const val AGES_PER_STEP = 100
 
     private fun note(line: String) { runCatching { Diag.note(line) } }
 }

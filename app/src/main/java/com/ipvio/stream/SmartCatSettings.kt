@@ -32,7 +32,8 @@ object SmartCatSettings {
             kidsUnrated = p.getBoolean(L.K_KIDS_UNRATED, d.kidsUnrated),
             kidsAge = L.age(p.getInt(L.K_KIDS_AGE, d.kidsAge)),
             off = L.decodeOff(p.getString(L.K_OFF, null)),
-            consentAnime = p.getBoolean(L.K_CONSENT_ANIME, d.consentAnime)
+            consentAnime = p.getBoolean(L.K_CONSENT_ANIME, d.consentAnime),
+            consentKids = p.getBoolean(L.K_CONSENT_KIDS, d.consentKids)
         )
     }
 
@@ -67,9 +68,20 @@ object SmartCatSettings {
         version++
     }
 
+    /** T-276g: the user agreed to the lists and age ratings of the Kids hub: switches the hub on. */
+    fun agreeKids(c: Context) {
+        sp(c).edit().putBoolean(L.K_CONSENT_KIDS, true).putBoolean(L.K_KIDS, true).apply()
+        version++
+    }
+
     /** "Reset this page": every switch back to its default (off, no consent). The marks by hand are user data and stay. */
     fun reset(c: Context) {
-        sp(c).edit().apply { (L.FLAGS + L.K_KIDS_AGE + L.K_OFF).forEach { remove(it) } }.apply()
+        // T-276g: with a profile PIN the reset must not raise the age of the Kids hub
+        val age = L.ageAfterReset(settings(c).kidsAge, Parental.hasPinFor(c, Profiles.active))
+        sp(c).edit().apply {
+            (L.FLAGS + L.K_KIDS_AGE + L.K_OFF).forEach { remove(it) }
+            if (age != SmartCatLogic.AGE_DEFAULT) putInt(L.K_KIDS_AGE, age)
+        }.apply()
         version++
     }
 

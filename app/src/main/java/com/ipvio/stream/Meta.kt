@@ -342,6 +342,31 @@ object MetaRepo {
         }
     }
 
+    /**
+     * T-276g: the age ratings of one title, for the Kids hub. Like [discoverPage] a failed request is told apart from "no
+     * rating", and it does not touch the counters of the genre detection.
+     */
+    suspend fun ageRatings(tmdbId: Int, isTv: Boolean): SmartCatFetchLogic.AgeAnswer = withContext(Dispatchers.IO) {
+        gate.withPermit {
+            tmdbRequests.incrementAndGet()
+            val path = if (isTv) "tv/$tmdbId/content_ratings" else "movie/$tmdbId/release_dates"
+            try {
+                client.newCall(Request.Builder().url("https://api.themoviedb.org/3/$path?api_key=${Config.TMDB_KEY}").build()).execute().use { r ->
+                    val body = if (r.isSuccessful) r.body?.string() else null
+                    if (body == null) return@use SmartCatFetchLogic.ageFailure(r.code)
+                    val o = JSONObject(body)
+                    o.getJSONArray("results")   // anything else is not an answer of this address
+                    val wrapped = JSONObject().put(if (isTv) "content_ratings" else "release_dates", o)
+                    SmartCatFetchLogic.AgeAnswer.Ratings(ageByCountry(wrapped, isTv))
+                }
+            } catch (e: java.io.IOException) {
+                SmartCatFetchLogic.AgeAnswer.Retry
+            } catch (e: org.json.JSONException) {
+                SmartCatFetchLogic.AgeAnswer.Retry
+            }
+        }
+    }
+
     private fun dir(c: Context): File = File(c.filesDir, "meta3").also { it.mkdirs() }
 
     private suspend fun save(c: Context, k: String, m: Meta) = withContext(Dispatchers.IO) {

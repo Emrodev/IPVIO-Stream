@@ -125,7 +125,7 @@ private val SETTING_HITS = listOf(
     SettingHit("Untertitel-Stil", 6, "untertitel subtitles cc"),
     SettingHit("Ton und Sprachen der Spur", 6, "audio ton sprache"),
     SettingHit("Automatische Genres", 7, "genre kategorien"),
-    SettingHit(SmartCatTexts.TAB, 7, "smart categories slasher sammlung netflix anime"),
+    SettingHit(SmartCatTexts.TAB, 7, "smart categories slasher sammlung netflix anime kids kinder fsk"),
     SettingHit("TV-Programm (EPG)", 8, "live guide programm epg"),
     SettingHit("Genre-Kategorien in Live TV", 8, "live tv kategorie"),
     SettingHit("Senderzeilen", 8, "live sender zeilen"),

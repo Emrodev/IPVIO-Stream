@@ -1,3 +1,10 @@
+## UPDATE 2026-12-22 - T-276g Kids hub done in code (branch claude/t276f-anime-hub)
+
+- `origin/dev` (bf14d3a) merged, no conflict. Kids hub with age setting, own consent, B-454, TESTING T276.
+- Deviation: no TMDB certification filter for movies; one rating request per suitable title (see the plan, section 14).
+- Checks: `testDebugUnitTest assembleDebug` green; behaviour, ui, protected checks clean; focus check only the old finding; english check lists the German translation keys. Not checked: live TMDB, device.
+- Next: T-276h, i, j.
+
 ## UPDATE 2026-12-22 - T-276 rest of the plan, scheduled (branch claude/t276f-anime-hub)
 
 - Maintainer: finish T-276g, h, i and j without further questions, on this branch; push only, no pull request, no merge.

@@ -25,8 +25,11 @@ object SmartCatPrefsLogic {
     /** T-276f: the user agreed to the higher number of requests with the lists of the Anime hub. */
     const val K_CONSENT_ANIME = "consentAnime"
 
+    /** T-276g: the user agreed to the lists and age ratings of the Kids hub. */
+    const val K_CONSENT_KIDS = "consentKids"
+
     /** Keys of the switches. */
-    val FLAGS = setOf(K_ON, K_CONSENT, K_CONSENT_ANIME, K_ANIME, K_KIDS, K_HIDE_ANIME, K_HIDE_KIDS, K_KIDS_UNRATED)
+    val FLAGS = setOf(K_ON, K_CONSENT, K_CONSENT_ANIME, K_CONSENT_KIDS, K_ANIME, K_KIDS, K_HIDE_ANIME, K_HIDE_KIDS, K_KIDS_UNRATED)
 
     /**
      * [on] = main switch. [consent] = the user agreed to the TMDB requests; without it nothing is loaded. [off] = collections
@@ -35,23 +38,24 @@ object SmartCatPrefsLogic {
     data class Settings(
         val on: Boolean = false, val consent: Boolean = false, val anime: Boolean = true, val kids: Boolean = true,
         val hideAnime: Boolean = false, val hideKids: Boolean = false, val kidsUnrated: Boolean = false,
-        val kidsAge: Int = SmartCatLogic.AGE_DEFAULT, val off: Set<String> = emptySet(), val consentAnime: Boolean = false
+        val kidsAge: Int = SmartCatLogic.AGE_DEFAULT, val off: Set<String> = emptySet(), val consentAnime: Boolean = false,
+        val consentKids: Boolean = false
     ) {
         /** [keyWorks]: a TMDB key is there (`MetaRepo.enabled`). */
         fun active(keyWorks: Boolean): Boolean = on && keyWorks
         /** T-276f: the Anime entry and page: only after the user agreed to its lists ([consentAnime]). */
         fun animeHub(keyWorks: Boolean): Boolean = mayLoad(keyWorks) && anime && consentAnime
-        fun kidsHub(keyWorks: Boolean): Boolean = active(keyWorks) && kids
+        /** T-276g: the Kids entry and page: only after the user agreed to its lists and age ratings ([consentKids]). */
+        fun kidsHub(keyWorks: Boolean): Boolean = mayLoad(keyWorks) && kids && consentKids
         fun mayLoad(keyWorks: Boolean): Boolean = active(keyWorks) && consent
         fun collOn(key: String): Boolean = key !in off
 
         /**
          * The TMDB lists these settings need, so nothing is requested for what is switched off. The anime and adult animation
          * lists belong to the rules of the hubs ([SmartCatLogic.isAnime], [SmartCatLogic.isKids]), also when a hub only hides its titles.
-         * The lists of a hub count only with [animeLists] / [kidsLists]: the user has to agree to them. The Kids hub does not exist
-         * yet (T-276g), so nothing asks for its lists and they are not requested.
+         * The lists of a hub count only with [animeLists] / [kidsLists]: the user has to agree to them.
          */
-        fun lists(animeLists: Boolean = consentAnime, kidsLists: Boolean = false): List<CollectionRules.Coll> {
+        fun lists(animeLists: Boolean = consentAnime, kidsLists: Boolean = consentKids): List<CollectionRules.Coll> {
             val keys = HashSet<String>()
             for (c in CollectionRules.ALL) {
                 val area = when (c.area) {
@@ -76,6 +80,13 @@ object SmartCatPrefsLogic {
     /** Does the change open the Kids hub for more titles? Then a profile with a PIN asks for it first. */
     fun loosensKids(before: Settings, after: Settings): Boolean =
         after.kidsAge > before.kidsAge || (after.kidsUnrated && !before.kidsUnrated)
+
+    /**
+     * The age after "Reset this page". With a profile PIN a reset never raises the age (that needs the PIN, see
+     * [loosensKids]); without one it goes back to the default.
+     */
+    fun ageAfterReset(current: Int, pinSet: Boolean): Int =
+        if (pinSet) minOf(current, SmartCatLogic.AGE_DEFAULT) else SmartCatLogic.AGE_DEFAULT
 
     // ---- Marks by hand ----
 

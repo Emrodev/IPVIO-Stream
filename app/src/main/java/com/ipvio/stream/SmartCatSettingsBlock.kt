@@ -41,6 +41,13 @@ internal fun SmartCatSettingsBlock(ctx: Context) {
     val on = s.active(keyWorks)
     var ask by remember { mutableStateOf(false) }
     var askAnime by remember { mutableStateOf(false) }
+    var askKids by remember { mutableStateOf(false) }
+    // T-276g: a change that opens the Kids hub for more titles waits for the PIN of the profile
+    var pinFor by remember { mutableStateOf<(() -> Unit)?>(null) }
+    var pinErr by remember { mutableStateOf<String?>(null) }
+    fun guarded(after: SmartCatPrefsLogic.Settings, change: () -> Unit) {
+        if (SmartCatPrefsLogic.loosensKids(s, after) && Parental.hasPinFor(ctx, Profiles.active)) { pinErr = null; pinFor = change } else change()
+    }
 
     ToggleRow(T.MAIN, T.MAIN_DESC, on) { v ->
         if (!keyWorks) return@ToggleRow
@@ -53,6 +60,29 @@ internal fun SmartCatSettingsBlock(ctx: Context) {
         ToggleRow(T.ANIME_HUB, T.ANIME_HUB_DESC, s.animeHub(keyWorks)) { v ->
             if (v && !s.consentAnime) askAnime = true
             else { SmartCatSettings.setFlag(ctx, SmartCatPrefsLogic.K_ANIME, v); SmartCatFetch.restart(ctx) }
+        }
+        // T-276g: the Kids hub has its own consent: its lists and one request per title for the age rating
+        ToggleRow(T.KIDS_HUB, T.KIDS_HUB_DESC, s.kidsHub(keyWorks)) { v ->
+            if (v && !s.consentKids) askKids = true
+            else { SmartCatSettings.setFlag(ctx, SmartCatPrefsLogic.K_KIDS, v); SmartCatFetch.restart(ctx) }
+        }
+        if (s.kidsHub(keyWorks)) {
+            val country = SmartCatFetch.country()
+            val steps = SmartCatLogic.AGE_STEPS
+            val names = steps.map { Lang.tr(T.ageName(it, country)) }
+            val selected = steps.indexOf(s.kidsAge).coerceAtLeast(0)
+            SelectRow(T.AGE_LABEL, names[selected], names, selected) { i ->
+                val age = steps[i]
+                guarded(s.copy(kidsAge = age)) { SmartCatSettings.setKidsAge(ctx, age) }
+            }
+            ToggleRow(T.UNRATED, T.UNRATED_DESC, s.kidsUnrated) { v ->
+                guarded(s.copy(kidsUnrated = v)) { SmartCatSettings.setFlag(ctx, SmartCatPrefsLogic.K_KIDS_UNRATED, v) }
+            }
+            if (SmartCatFetch.agesAll > 0) Hint(T.ages(SmartCatFetch.agesDone, SmartCatFetch.agesAll))
+        }
+        if (s.kids) {
+            Hint(T.NOT_A_LOCK)
+            PillRow { PillButton(T.OPEN_PROFILES) { SettingsNav.openPage = SettingsNav.PROFILES } }
         }
         val lists = remember(s) { s.lists() }
         val progress by produceState<Pair<Int, Int>?>(null, s, SmartCatFetch.running, SmartCatFetch.pages / 5) {
@@ -71,21 +101,46 @@ internal fun SmartCatSettingsBlock(ctx: Context) {
             }
         }
     }
-    if (ask) ConsentDialog(SmartCatLogic.maxRequests(s.lists()), onCancel = { ask = false }) {
+    if (ask) ConsentDialog(T.askText(SmartCatLogic.maxRequests(s.lists())), onCancel = { ask = false }) {
         ask = false
         SmartCatSettings.agree(ctx)
         SmartCatFetch.restart(ctx)
     }
-    if (askAnime) ConsentDialog(SmartCatLogic.maxRequests(s.copy(anime = true).lists(animeLists = true)), onCancel = { askAnime = false }) {
+    if (askAnime) ConsentDialog(T.askText(SmartCatLogic.maxRequests(s.copy(anime = true).lists(animeLists = true))), onCancel = { askAnime = false }) {
         askAnime = false
         SmartCatSettings.agreeAnime(ctx)
         SmartCatFetch.restart(ctx)
+    }
+    if (askKids) {
+        // The number depends on the titles of the playlist, so it is counted first
+        val requests by produceState<Int?>(null) {
+            value = withContext(BgWork.io) { runCatching { SmartCatFetch.kidsRequests(ctx, s) }.getOrNull() }
+        }
+        val n = requests
+        if (n == null) Hint(T.COUNTING)
+        else ConsentDialog(T.askKidsText(n), onCancel = { askKids = false }) {
+            askKids = false
+            SmartCatSettings.agreeKids(ctx)
+            SmartCatFetch.restart(ctx)
+        }
+    }
+    pinFor?.let { change ->
+        androidx.compose.ui.window.Dialog(
+            onDismissRequest = { pinFor = null }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            val shape = RoundedCornerShape(DS.RadiusPanel)
+            Column(Modifier.width(420.dp).clip(shape).background(Surf).border(DS.Line, DS.Hairline, shape).padding(24.dp)) {
+                PinPad(T.PIN_TITLE, T.PIN_HINT, pinErr, {
+                    if (Parental.verify(ctx, it)) { pinFor = null; change() } else pinErr = Parental.pinError()
+                }, { pinFor = null })
+            }
+        }
     }
 }
 
 /** The question before the first request. Focus starts on "Cancel", so a stray OK press agrees to nothing. */
 @Composable
-private fun ConsentDialog(requests: Int, onCancel: () -> Unit, onAgree: () -> Unit) {
+private fun ConsentDialog(text: String, onCancel: () -> Unit, onAgree: () -> Unit) {
     val cancelFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(100)) { runCatching { cancelFocus.requestFocus() }.getOrDefault(false) } }
     androidx.compose.ui.window.Dialog(
@@ -97,7 +152,7 @@ private fun ConsentDialog(requests: Int, onCancel: () -> Unit, onAgree: () -> Un
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(T.ASK_TITLE, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Text(T.askText(requests), color = Muted, fontSize = DS.TextHint, lineHeight = 22.sp)
+            Text(text, color = Muted, fontSize = DS.TextHint, lineHeight = 22.sp)
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 PillButton(T.CANCEL, Modifier.focusRequester(cancelFocus), light = true) { onCancel() }
                 PillButton(T.AGREE) { onAgree() }

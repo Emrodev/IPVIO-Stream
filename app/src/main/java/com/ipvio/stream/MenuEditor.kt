@@ -69,10 +69,12 @@ internal fun MenuEditorPage(ctx: Context) {
     ConfirmPill("Standard-Reihenfolge wiederherstellen") { grabbed = null; AppSettings.setMenuDefault(ctx) }
 }
 
-/** T-276f: entries the editor does not list: the Anime hub while it is switched off. */
+/** T-276f/g: entries the editor does not list: a hub while it is switched off. */
 @Composable
 private fun menuAbsent(ctx: Context): Set<Int> = remember(SmartCatSettings.version, Profiles.active) {
-    if (SmartCatSettings.settings(ctx).animeHub(MetaRepo.enabled())) emptySet() else setOf(MenuLogic.ANIME)
+    val s = SmartCatSettings.settings(ctx)
+    val works = MetaRepo.enabled()
+    setOfNotNull(MenuLogic.ANIME.takeIf { !s.animeHub(works) }, MenuLogic.KIDS.takeIf { !s.kidsHub(works) })
 }
 
 /** Miniature of the sidebar next to a content area; the focused or picked-up entry is outlined. */

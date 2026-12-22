@@ -67,6 +67,7 @@ Plan: `docs/tasks/T-276-smart-categories-PLAN.md`. Storage: [ADR 0012](adr/0012-
 | 53 collections on Home, Movies, Series and in "Categories" | `CollectionRules.kt`, `SmartCatTitles.kt`, `HomeScreen.kt` | yes (`CollectionRulesTest`, `SmartCatLogicTest`) | no | T-276d, B-452. Off by default |
 | Loading of the TMDB lists with consent, pause and continue | `SmartCatFetch.kt`, `SmartCatStore.kt` | yes (`SmartCatFetchLogicTest`, `SmartCatDbLogicTest`) | no | T-276c, B-451 |
 | Anime hub: menu entry, switch All / Movies / Series, own categories | `AnimeHubLogic.kt`, `SmartCatTitles.kt` (`anime`), `HomeScreen.kt`, `Sidebar.kt` | yes (`AnimeHubLogicTest`) | no | T-276f, B-453. Off by default, asks again before it loads the anime lists |
+| Kids hub: menu entry, age setting, only rated titles | `KidsHubLogic.kt`, `SmartCatFetch.kt` (ages), `SmartCatTitles.kt` (`buildKids`), `SmartCatSettingsBlock.kt` | yes (`KidsHubLogicTest`) | no | T-276g, B-454. Off by default, own consent. Not a lock. Live TMDB not checked |
 | Settings tab "Smart categories" | `SmartCatSettingsBlock.kt`, `SmartCatTexts.kt`, `DictT276.kt` | yes (`SmartCatTextsTest`) | no | 16 languages, not reviewed by native speakers |
 
 ## Discover
