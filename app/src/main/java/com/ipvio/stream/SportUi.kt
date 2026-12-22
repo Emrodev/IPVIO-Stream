@@ -597,7 +597,7 @@ internal fun HubChannelTile(channel: String, show: String, time: String, progres
 
 /** Row of a later sports show: time, sport, show, channel, bell. OK plays the channel, Menu key or long OK sets the reminder; on touch the bell is a key. */
 @Composable
-internal fun HubBroadcastRow(time: String, day: String?, category: String, title: String, channel: String, reminder: Boolean, onMenu: () -> Unit, onClick: () -> Unit) {
+internal fun HubBroadcastRow(time: String, day: String?, category: String, title: String, channel: String, reminder: Boolean, onMenu: (() -> Unit)?, onClick: () -> Unit) {
     val narrow = hubNarrow()
     FRow(onClick, fill = Surf, minHeight = 30.dp, onMenu = onMenu) {
         Column(Modifier.width(56.dp)) {
@@ -610,7 +610,7 @@ internal fun HubBroadcastRow(time: String, day: String?, category: String, title
             if (narrow) Text(raw = true, text = channel, color = hubLow(), fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (!narrow) Text(raw = true, text = channel, color = hubMark(), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.width(140.dp))
-        if (isTouch()) HubIconKey(AIcon.Bell, "Erinnern", reminder, onMenu)
+        if (isTouch()) { if (onMenu != null) HubIconKey(AIcon.Bell, "Erinnern", reminder, onMenu) }
         else Box(Modifier.size(18.dp)) { if (reminder) AppIcon(AIcon.Bell, hubMark(), size = 18.dp) }
     }
 }

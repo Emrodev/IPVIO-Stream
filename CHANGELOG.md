@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Feedback after the second device test
+
+- **Sports Hub, Channels: every game once** (T-473, B-585 to B-587): a game shown on several channels is one line with time, title and the number of channels; OK offers the channels (favorite and recently watched first), a reminder asks for the channel. Women's, youth and second-team games, repeats and highlights stay separate. The calendar under "All sports channels" offers the channels the same way. Not tested on a device.
+- **Sports Hub, Channels: search** (T-473, B-588): find games by team, competition or channel name and get their channels; X or Back empties the search.
+
 ### Feedback after the first device test
 
 - **Input fields visible on "OLED black"** (T-460, B-560): search, API keys, XMLTV and every other input field, and the search keys that open one, now have a fine line at rest. Before, they were black on black, also in the style "Weak device".

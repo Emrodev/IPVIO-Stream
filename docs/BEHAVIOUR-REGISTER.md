@@ -4472,3 +4472,38 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `SportHubPrefs.preview(hub)` in `app/src/main/java/com/ipvio/stream/StudioValues.kt`
 - Test steps (**not device tested**, Fire TV): 1. Open "Density", move over the three values, Back: the hub is as before. 2. The same with OK: the value stays, "Undo" takes it back.
 - Status: pictures; not device tested. JVM `SportHubPreviewTest`.
+
+### B-585 Sports Hub: one entry per game on Channels (T-473)
+
+- Expected: A game carried by several channels stands once under "Sport in the TV guide" (running) or "Upcoming shows", with time, title and the number of channels. With one channel its name stands there and OK plays it as before. Spelling of the guide ("A gegen B", "A - B", "A vs. B, Serie A", HD, competition) does not matter; a pre-game show starting up to 75 minutes apart belongs to the game.
+- Marker: `SportShowGroupLogic.group(shows, gameKeys)` in `app/src/main/java/com/ipvio/stream/SportChannelShows.kt`
+- Test steps (**not device tested**): 1. Sports Hub, Channels with your playlist: a big game stands once with "N channels". 2. A game on one channel: its name stands there, OK plays it. 3. Look for two different games in one line: there must be none.
+- Status: pictures and unit tests; not device tested.
+
+### B-586 Sports Hub: different games stay apart (T-473)
+
+- Expected: Women's and men's games, youth and second teams, repeats, highlights, talk shows, two sports of one club, and games a week apart are separate entries. In doubt two entries stay two.
+- Marker: `Variant.REPEAT to rx(folded(REPEAT))` in `app/src/main/java/com/ipvio/stream/SportShowGroupLogic.kt`
+- Test steps (**not device tested**): Unit tests `SportShowGroupLogicTest`; on the device check a match day with a women's game or a repeat.
+- Status: unit tests with invented names; not device tested.
+
+### B-587 Sports Hub: choice of the channel and reminder (T-473)
+
+- Expected: OK on an entry with several channels opens a list with logo, name, show, quality; favorite first, then the channels watched lately, then the better quality; running channels first. Menu or long OK asks for which channel to remind; with a reminder set it removes it. Back closes the list and the cursor returns to the entry.
+- Marker: `ChannelChoiceDialog(` in `app/src/main/java/com/ipvio/stream/SportChannels.kt`
+- Test steps (**not device tested**): 1. OK on "N channels", choose one: it plays; channel up and down stays within these channels. 2. Menu on the same entry: choose a channel, the bell shows; Menu again removes it. 3. Back closes the list.
+- Status: pictures and unit tests; not device tested.
+
+### B-588 Sports Hub: search on Channels (T-473)
+
+- Expected: The search field on Channels finds team, game, competition and channel name, together with the sport keys; the result is the matching games and shows and the matching sports channels. X empties it and the cursor stays on X; Back empties the search first.
+- Marker: `BackHandler(enabled = query.isNotEmpty())` in `app/src/main/java/com/ipvio/stream/SportChannels.kt`
+- Test steps (**not device tested**): 1. Type a team: only its games. 2. Type a channel name: the channel is listed, OK plays it. 3. X: field empty, cursor on X. 4. Type again, Back: search empty, page stays. 5. Phone: tap X.
+- Status: pictures and unit tests; not device tested.
+
+### B-589 Sports Hub: calendar with several channels (T-473)
+
+- Expected: In "All sports channels", "Calendar": a game with several matching channels names their number and OK offers them, with "Go to game" below; with one or none it behaves as before. The channel list of that page stays one row per channel.
+- Marker: `internal fun CalendarCell(` in `app/src/main/java/com/ipvio/stream/SportChannelShows.kt`
+- Test steps (**not device tested**): Add a team whose game is on two channels within 48 hours, open the calendar, OK: the list appears, "Go to game" opens the game.
+- Status: pictures and unit tests; not device tested.

@@ -34,8 +34,8 @@ Es gelten die Grundregeln und der „Ablauf je Aufgabe" aus `FEEDBACK-1.md`. Wo 
 - [ ] Scrollen in Live TV und TV-Guide ist nicht ganz flüssig. Unnötige Arbeit beim Scrollen suchen und beheben.
 
 ## G4 Sports Hub, Reiter Sender
-- [ ] Dasselbe Spiel steht unter den kommenden Sendungen siebenmal, einmal je Sender. Neu: jedes Spiel einmal mit Anzahl der Sender, OK zeigt die Sender zur Auswahl.
-- [ ] Im Reiter Sender nach einem Spiel suchen können und dessen Sender bekommen.
+- [x] Dasselbe Spiel steht unter den kommenden Sendungen siebenmal, einmal je Sender. Neu: jedes Spiel einmal mit Anzahl der Sender, OK zeigt die Sender zur Auswahl.
+- [x] Im Reiter Sender nach einem Spiel suchen können und dessen Sender bekommen.
 
 ## G5 Filter, Kinoansicht, Detailseiten
 - [ ] Filter Bewertung: kein eigenes Fenster, wieder die Auswahlliste wie vor F4. Das Jahresfenster bleibt.
