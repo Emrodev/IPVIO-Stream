@@ -97,7 +97,7 @@ Rules:
 
 ## 3. Focus and motion
 
-**Key look (redesign, T-385, T-386).** Pages that set `LocalKeyLook` (on TV: movie and series page, home, Movies, Series, Categories, the title list, Favorites, My list, History and Live TV; sidebar and header on every page) follow the maintainer's newer choice instead of the white focus below: the focused element is filled with `KeyFocusFill` (the accent, dark enough for white text) and its text stays light; the main action keeps the accent and gets a white ring; keys have 9 dp corners (`DS.RadiusKey`) and a darker lower edge; the focused element may have a shadow (`Modifier.keyClip`, off with "Motion: Off" and "Weak device"). Pictures keep the white frame. Secondary buttons show only the icon, the label appears below on focus. All other pages still follow the table.
+**Key look (redesign, T-385, T-386).** Pages that set `LocalKeyLook` (on TV: movie and series page, home, Movies, Series, Categories, the title list, Favorites, My list, History, Live TV and Settings; sidebar and header on every page) follow the maintainer's newer choice instead of the white focus below: the focused element is filled with `KeyFocusFill` (the accent, dark enough for white text) and its text stays light; the main action keeps the accent and gets a white ring; keys have 9 dp corners (`DS.RadiusKey`) and a darker lower edge; the focused element may have a shadow (`Modifier.keyClip`, off with "Motion: Off" and "Weak device"). Pictures keep the white frame. Secondary buttons show only the icon, the label appears below on focus. All other pages still follow the table.
 
 Parts of the key look (all in `KeyLook.kt` unless named). A page moves with `KeyLookScope { … }`; the parts read the switch themselves.
 
@@ -113,6 +113,8 @@ Parts of the key look (all in `KeyLook.kt` unless named). A page moves with `Key
 | Channel rows | fixed height, logo to the left edge; small: next show only on focus | `KEY_ROW_DIMS` (`LiveTab.kt`) |
 | Menus | almost black with a hairline | `OptionPopup` |
 | Quick settings (T-387) | one button (`QuickSettings`), always last in the header, name below on focus; one solid panel at the right edge (`QuickPanel`), 35 percent dim, no motion; only existing settings of the page behind, at most 7 rows, the last row opens the settings page. A page passes a list of `QuickEntry` (`Switch`, `Choice`, `Menu`); which rows show is decided in `QuickPanelLogic` with a test | `QuickPanel.kt`, `QuickPages.kt`, `QuickPanelLogic.kt` |
+| Settings pages (T-388) | solid `Surf` rows without a line, value in the accent colour, focus fills the row; chosen chip and tab = accent line or underline and accent text; groups on a solid surface | `ToggleRow`, `SelectRow`, `ChoiceChip`, `SettingsTabBar`, `ListButton`, `Modifier.settingsPanel` |
+| Appearance studio (T-388) | settings that change the look sit in a rail of 380 app dp at the end; the real app is drawn smaller next to it and never covered; the explanation of the marked row stands below it. Row = title above, value below; Left and Right step the value, OK opens the list; colours are a list one level deeper with a trial while highlighted; every change goes through `StudioState.change`, so Undo knows it. A new look setting gets a row with a `Spot` (where it is seen), never its own preview picture | `AppearanceStudio.kt`, `StudioRows.kt`, `StudioPages.kt`, `StudioLogic.kt` |
 | Weak device | flat capsules, plain strip under captions, no dimmed neighbours, no page pictures | `keyGlass`, `captionShade`, `dimsRow` |
 
 These rules apply to every focusable element.
@@ -319,7 +321,7 @@ Chosen mark: **a remote with a round hole and a white play sign**.
 
 **Stage B, package 3 (T-116, Sports Hub, not device tested):** `SportTab.kt`, `SportUi.kt`, `SportTable.kt`, `SportAlerts.kt`: cards with a 4 dp white frame, outline LIVE badge, striped table rows, glass pill alerts at the bottom. List rows (`FRow`) lose the accent frame but are not white yet (row contents set their own colours; later step).
 
-**Stage B, package 4 (T-117, View settings previews, not device tested):** `ViewSettings.kt`, `DesignPreview.kt`: the small pictures follow the new look (white focus frame, outline badge, glass pills, bottom-only fade). The real chips and swatches are in `SettingsHub.kt` (locked) and follow in stage C.
+**Stage B, package 4 (T-117, View settings previews; replaced by the Appearance studio in T-388):** `ViewSettings.kt`, `DesignPreview.kt`: the small pictures follow the new look (white focus frame, outline badge, glass pills, bottom-only fade). The real chips and swatches are in `SettingsHub.kt` (locked) and follow in stage C.
 
 **Stage B, package 5 (T-118, simple mode and downloads, not device tested):** `Boomer.kt`, `DownloadUi.kt`: white focused rows, `DS.Success` for chosen items, glass pill for the channel name, dialogs 22 dp. The simple-mode tile highlight stays the user's setting (colour, thickness, 1.06 enlargement). Not done: big channel numbers, download ring.
 

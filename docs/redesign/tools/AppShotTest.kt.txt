@@ -116,3 +116,11 @@ class AppTab1Test : AppShotBase() {
 class AppPhoneTest : AppShotBase() {
     @Test fun shot() = app(0, true, "phone0" to emptyList())
 }
+
+/** Settings pages: SettingsNav.openPage = page number. 2, 3, 4 and 17 open the Appearance studio. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "w960dp-h540dp-land-television-xhdpi")
+class AppStudioTest : AppShotBase() {
+    @Test fun shot() = app(5, false, "studio0" to emptyList(), "studio1" to listOf(D), before = { SettingsNav.openPage = 17 })
+}

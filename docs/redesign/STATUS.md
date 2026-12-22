@@ -7,7 +7,7 @@ Diese Datei zuerst lesen und hier weitermachen. Auftrag und Regeln stehen in `BR
 - **Runde 1:** `elements.html`, 29 Elemente. Hochgeladen (nur für den Nutzer): https://claude.ai/artifact/29aPzFRPGR44XqfVi4BCQD, Datenbank `picks/current`
 - **Runde 2:** `elements-2.html`, nur die sechs Punkte mit Notiz (5, 7, 8, 15, 23, 27), Karten ab .6. Hochgeladen: https://claude.ai/artifact/UMVCixjAU7ekY2AirEqbGM, Datenbank `picks/runde2` (`notes.rest` = Einwände zur Verteilung der übrigen Favoriten)
 - **Runde 3:** `elements-3.html`, Auswahl auf Seriendetail, Startseite und Live TV. Hochgeladen: https://claude.ai/artifact/M2T6LjbgHdxn2Ew5wvTMAV, Datenbank `picks/runde3` (`foc` 6/7/8/1 = 1.6 Farbrahmen, 1.7 Satte Farbe, 1.8 Weißer Ring, 1.1 Heute; `btn` 10/11 = 5.10 Zwei Stärken, 5.11 Alle gleich; `notes`)
-- **Nächstes Paket:** 4, Einstellungen, vor allem Appearance (siehe Nachtauftrag). Zum Schluss fällt der Schalter `LocalKeyLook` weg.
+- **Nächstes Paket:** 5, Einfacher Modus (siehe Nachtauftrag). Zum Schluss fällt der Schalter `LocalKeyLook` weg.
 
 ## Nachtauftrag (21.12.2026, abends)
 
@@ -22,7 +22,7 @@ Pakete, nach jedem: Tests, Bilder, Doku, Commit, Push, hier abhaken:
 - [x] 1 Film- und Seriendetail (T-385): 3123 Tests ohne Fehler, nicht am Gerät geprüft
 - [x] 2 Startseite, Filme und Serien, Live TV (T-386): Tests und Build ohne Fehler, nicht am Gerät geprüft. Seitenleiste und Kopfzeile sind am TV auf jeder Seite neu. „Endlose Frames" war ein Fehler des Bildwerkzeugs, nicht der App
 - [x] 3 Schnelleinstellungen als Sidebar (T-387): ein gemeinsames Panel auf Startseite, Live TV, TV-Guide, Kategorien und Sports Hub. Tests und Build ohne Fehler, nicht am Gerät geprüft
-- [ ] 4 Einstellungen, vor allem Appearance
+- [x] 4 Einstellungen, vor allem Appearance (T-388): Studio mit Leiste und echter App daneben, übrige Einstellungsseiten im neuen Look, Schnelleinstellungen auf Filme und Serien. 3160 Tests ohne Fehler, Build ohne Fehler, Registerprüfung wie vorher (3 alte Marker), nicht am Gerät geprüft
 - [ ] 5 Einfacher Modus (mit T-384)
 - [ ] 6 Sports Hub
 - [ ] 7 Suche, TV-Guide, Dialoge, Laden, Ersteinrichtung, Playlist-Import
@@ -99,6 +99,16 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 - Nicht gezeichnet: das offene Panel der Kategorienseite (Bildwerkzeug ohne Fokus dort, siehe T-386), Auswahllisten im Panel, mehrere Playlists.
 - Bildwerkzeug: Tasten gehen jetzt auch in offene Dialogfenster, `tap(x, y)` tippt auf dem Handy. Antwortet Maven Central mit 429, hilft der Spiegel aus der Prüfumgebung.
 
+## Appearance-Studio (T-388)
+
+- Neuordnung mit Begründung je Einstellung: `APPEARANCE.md`. Aufgabe mit Entscheidungen und Audit: `docs/tasks/T-388-appearance-studio.md`.
+- Neue Einstellung, die das Aussehen ändert: Zeile in `StudioPages` mit `StudioChoice`, `StudioSwitch` oder `StudioLink`, dazu ein `Spot` (wo man sie sieht), Feld in `StudioValues` (sonst kennt Rückgängig sie nicht) und Schlüssel in `SettingsResetLogic`.
+- Einstellungsseiten außerhalb des Studios haben den Key-Look über `KeyLookPages.home`. Gruppenflächen: `Modifier.settingsPanel()`.
+- Paket 5: Die Seite des Einfachen Modus nutzt weiter `BlockLayoutPage` in `HomeLayout.kt` mit der alten weißen Zeile `BlockRow`. Das Muster von `StudioBlock` passt auch dort.
+- Paket 8b: Auf dem Handy ist das Studio schon neu, die übrigen Einstellungsseiten noch nicht.
+- Entschieden: „Spalten" und „Zeilen" wirken nur auf die grauen Platzhalter beim Laden, sie bleiben und heißen jetzt so; Empfehlung: entfernen. „Vorschau beim Markieren" steht bei den Listen, weil sie auf der Startseite nie wirkt. „Klassisch" bleibt.
+- Bildwerkzeug: Eine Taste direkt nach dem Öffnen einer Seite trifft noch das alte Bild; erst zeichnen, dann weiterdrücken. Drosselt Maven Central mit 429, hilft ein Init-Skript mit dem Spiegel in `~/.gradle/init.d`.
+
 ## Impeccable-Checkliste
 
 | Phase | Befehl | Stand |
@@ -114,6 +124,7 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 | 5 | je Bildschirm: `audit`, Korrekturen, `polish`; dazu `adapt`, `harden`, `onboard`, `clarify`, `animate` wo passend | Tabelle folgt mit dem Inventar |
 | 5 | Paket 2: `critique` vorher, `audit` (16/20), `polish` | erledigt 21.12., Befunde in `docs/tasks/T-386-key-look-home-live.md` |
 | 5 | Paket 3: `critique` vorher, `audit` (17/20), `polish` | erledigt 22.12., Befunde in `docs/tasks/T-387-quick-settings-panel.md` |
+| 5 | Paket 4: `critique` vorher (14/40), `audit` (17/20), `clarify`, `polish` | erledigt 22.12., Befunde in `APPEARANCE.md` und `docs/tasks/T-388-appearance-studio.md` |
 | 6 | `audit`, `optimize` (ganze App), `critique` | offen |
 | alle | `overdrive` | verboten |
 
