@@ -192,11 +192,14 @@ object StalkerFind {
      * T-365: progress of the running portal search: search text (lower case), categories searched so far, categories in all.
      * null = no portal search running. Written from the search's threads, read by the search screen.
      */
-    var progress by mutableStateOf<Triple<String, Int, Int>?>(null)
+    var progress by mutableStateOf<Progress?>(null)
         private set
 
-    // A plain write to the global snapshot, one thread at a time: nested snapshots from 4 threads could conflict and throw
-    private fun showProgress(v: Triple<String, Int, Int>?) = synchronized(lock) { progress = v }
+    /** T-365: [done] of [all] categories (or further pages) searched for [text] (lower case), since [started] (ms). */
+    data class Progress(val text: String, val done: Int, val all: Int, val started: Long)
+
+    // A plain write to the global snapshot, one thread at a time: nested snapshots from several threads could conflict and throw
+    private fun showProgress(v: Progress?) = synchronized(lock) { progress = v }
 
     /** T-365: requests of the portal's own search, shared by all search texts within [StalkerFindLogic.SEARCH_WINDOW_MS]. */
     private val serverBudget = StalkerFindLogic.RequestBudget(StalkerFindLogic.SERVER_SEARCH_BUDGET, StalkerFindLogic.SEARCH_WINDOW_MS)
@@ -265,6 +268,13 @@ object StalkerFind {
         val running = AtomicInteger(0)
         val slowdowns = AtomicInteger(0)
         val found = AtomicInteger(0)
+        /** Categories and further-page jobs in the progress count. */
+        val all = AtomicInteger(0)
+    }
+
+    /** T-365: pages [from]..[to] of [cat]'s matches; page 1 first everywhere, further pages afterwards ([StalkerFindLogic.extraPages]). */
+    private class Job(val cat: StalkerFindLogic.Cat, val from: Int = 1, val to: Int = 1) {
+        val key get() = "${cat.id}:$from"
     }
 
     /**
@@ -294,11 +304,12 @@ object StalkerFind {
             if (latest != lower || !active()) { run.stopped.set(true); return@take false }
             !run.limited.get()
         }
-        fun one(cat: StalkerFindLogic.Cat, alone: Boolean, into: MutableList<Item>): StalkerApi.Searched {
+        fun one(job: Job, alone: Boolean, into: MutableList<Item>): StalkerApi.Searched {
             run.maxRunning.accumulateAndGet(run.running.incrementAndGet(), ::maxOf)
             try {
-                val r = StalkerApi.searchCategory(src, cat, text, alone, take)
-                val items = parse(r.m3u)
+                val r = StalkerApi.searchCategory(src, job.cat, text, alone, take, job.from, job.to)
+                // A further-page job that did not finish goes back into the queue whole: its rows come with the retry
+                val items = if (job.from > 1 && !r.finished) emptyList() else parse(r.m3u)
                 synchronized(into) { into += items }
                 run.found.addAndGet(items.size)
                 if (r.beyond) run.beyond.set(true)
@@ -308,25 +319,36 @@ object StalkerFind {
             } finally { run.running.decrementAndGet() }
         }
         val searched = AtomicInteger(0)
-        fun tick() = showProgress(Triple(lower, searched.incrementAndGet(), order.size))
-        showProgress(Triple(lower, 0, order.size))
+        val started = System.currentTimeMillis()
+        fun tick(grow: Int) = showProgress(Progress(lower, if (grow == 0) searched.incrementAndGet() else searched.get(), run.all.addAndGet(grow), started))
+        run.all.set(order.size)
+        showProgress(Progress(lower, 0, order.size, started))
         try {
             return serverRunBody(c, u, src, order, lower, run, ::one, ::tick)
         } finally { showProgress(null) }
     }
 
-    /** T-365: the probe and the queue of [serverRun]; [one] searches a category, [tick] counts it as searched. */
+    /**
+     * T-365: the probe and the queue of [serverRun]; [one] searches pages of a category, [tick] counts a job as searched
+     * (tick(0)) or adds n jobs to the count (tick(n)). Page 1 of every category comes first; categories with more pages of
+     * matches get them afterwards, as far as the budget allows ([StalkerFindLogic.extraPages]).
+     */
     private suspend fun serverRunBody(
         c: Context, u: String, src: StalkerLogic.Source, order: List<StalkerFindLogic.Cat>, lower: String, run: ServerRun,
-        one: (StalkerFindLogic.Cat, Boolean, MutableList<Item>) -> StalkerApi.Searched, tick: () -> Unit,
+        one: (Job, Boolean, MutableList<Item>) -> StalkerApi.Searched, tick: (Int) -> Unit,
     ): SearchResult? {
         var ignored = false
         var probe: StalkerApi.Searched? = null
+        val rank = order.withIndex().associate { it.value.id to it.index }
+        // Categories with more pages of matches than page 1 (filled from the pool's threads)
+        val later = Collections.synchronizedList(ArrayList<Job>())
+        fun note(job: Job, r: StalkerApi.Searched) { if (job.from == 1 && r.finished && r.morePages > 0) later += Job(job.cat, 2, 1 + r.morePages) }
         var added = lookupWith(c, u) {
             val got = ArrayList<Item>()
-            val first = one(order.first(), true, got)
+            val job = Job(order.first())
+            val first = one(job, true, got)
             probe = first
-            if (first.finished) tick()
+            if (first.finished) { tick(0); note(job, first) }
             if (first.ignored) {
                 ignored = true
                 synchronized(lock) { serverSearch[src.key] = false }
@@ -335,48 +357,31 @@ object StalkerFind {
             got
         }
         if (ignored) return null
-        // Categories still to search: the probe's own category when it was refused, then the rest. One that got
-        // "429 Too Many Requests" (or was not started because of one) goes back into the queue up to SERVER_SEARCH_REQUEUE times.
+        // Jobs still to run: the probe's own category when it was refused, then the rest. One that got "429 Too Many
+        // Requests" (or was not started because of one) goes back into the queue up to SERVER_SEARCH_REQUEUE times.
         val probeDone = probe?.finished == true
-        val pending = ArrayDeque(if (probeDone) order.drop(1) else order)
+        val pending = ArrayDeque((if (probeDone) order.drop(1) else order).map { Job(it) })
         val tries = HashMap<String, Int>()
-        if (!probeDone) tries[order.first().id] = 1
+        if (!probeDone) tries[Job(order.first()).key] = 1
         // No answer at all to the first request (portal down, no connection): no further category now; a retry later
         if (probe?.failed == true) { pending.clear(); run.dropped.incrementAndGet() }
+        var extra = 0
         val pool = Executors.newFixedThreadPool(StalkerFindLogic.SERVER_SEARCH_PARALLEL)
         try {
-            while (pending.isNotEmpty() && !run.stopped.get() && !run.unfinished.get()) {
-                if (run.limited.get()) {
-                    // The portal asked to slow down: wider gaps from now on, a short pause, then on with the queue
-                    if (run.slowdowns.incrementAndGet() > StalkerFindLogic.SERVER_SEARCH_SLOWDOWNS) break
-                    synchronized(lock) { gap = StalkerFindLogic.slowerGap(gap) }
-                    delay(StalkerFindLogic.SERVER_SEARCH_PAUSE_MS)
-                    run.limited.set(false)
+            for (pass in 1..2) {
+                if (pass == 2) {
+                    // Pages 2 and 3 where there are more matches, only with requests to spare (see SERVER_SEARCH_BUDGET)
+                    // Not after a stop, a used-up budget, or categories left out: those make the search unfinished anyway
+                    if (run.stopped.get() || run.unfinished.get() || pending.isNotEmpty() || run.dropped.get() > 0) break
+                    val wanted = later.sortedBy { rank[it.cat.id] ?: Int.MAX_VALUE }
+                    val left = synchronized(lock) { serverBudget.left(System.currentTimeMillis()) }
+                    extra = StalkerFindLogic.extraPages(wanted.map { it.to - it.from + 1 }, left, order.size)
+                    if (extra < wanted.size) run.beyond.set(true)
+                    if (extra == 0) break
+                    tick(extra)
+                    pending.addAll(wanted.take(extra))
                 }
-                val chunk = List(minOf(StalkerFindLogic.SERVER_SEARCH_CHUNK, pending.size)) { pending.removeFirst() }
-                added += lookupWith(c, u) {
-                    val got = ArrayList<Item>()
-                    val again = Collections.synchronizedList(ArrayList<StalkerFindLogic.Cat>())
-                    chunk.map { cat ->
-                        pool.submit {
-                            val r = try {
-                                if (run.stopped.get() || run.unfinished.get()) null else one(cat, false, got)
-                            } catch (e: Exception) {
-                                // Not searched; the titles the other threads found stay in [got]
-                                Diag.note("T-365 portal search of one category failed: ${e.javaClass.simpleName}")
-                                run.dropped.incrementAndGet(); tick()
-                                return@submit
-                            }
-                            if (r?.finished == true) { tick(); return@submit }
-                            if (run.stopped.get()) return@submit
-                            if (r == null) { again += cat; return@submit }
-                            val n = synchronized(tries) { ((tries[cat.id] ?: 0) + 1).also { tries[cat.id] = it } }
-                            if (n <= StalkerFindLogic.SERVER_SEARCH_REQUEUE) again += cat else { run.dropped.incrementAndGet(); tick() }
-                        }
-                    }.forEach { it.get() }
-                    pending.addAll(again)
-                    got
-                }
+                drain(c, u, pending, tries, pool, run, one, tick, ::note).let { added += it }
             }
         } finally { pool.shutdownNow() }
         // Left in the queue (budget, slow-downs) or given up: the search is not complete, a retry may get further
@@ -384,6 +389,7 @@ object StalkerFind {
         Diag.note(
             "T-365 portal search (${order.size} categories, up to ${StalkerFindLogic.SERVER_SEARCH_PARALLEL} at a time, " +
                 "most at once ${run.maxRunning.get()}): ${run.requests.get()} requests, ${run.found.get()} found, $added new" +
+                (if (later.isNotEmpty()) ", further pages in $extra of ${later.size} categories" else "") +
                 (if (left > 0) ", $left categories not searched" else "") +
                 (if (run.failed.get() > 0) ", ${run.failed.get()} without answer" else "") +
                 (if (run.slowdowns.get() > 0) ", slowed down ${run.slowdowns.get()} times after 429 (gap $gap ms)" else "") +
@@ -395,6 +401,49 @@ object StalkerFind {
             left > 0 || run.unfinished.get() -> SearchResult(StalkerFindLogic.Phase.UNFINISHED, added)
             else -> SearchResult(StalkerFindLogic.Phase.DONE, added)
         }
+    }
+
+    /** T-365: runs [pending]'s jobs on [pool], [StalkerFindLogic.SERVER_SEARCH_CHUNK] at a time; returns the titles added. */
+    private suspend fun drain(
+        c: Context, u: String, pending: ArrayDeque<Job>, tries: HashMap<String, Int>, pool: java.util.concurrent.ExecutorService,
+        run: ServerRun, one: (Job, Boolean, MutableList<Item>) -> StalkerApi.Searched, tick: (Int) -> Unit,
+        note: (Job, StalkerApi.Searched) -> Unit,
+    ): Int {
+        var added = 0
+        while (pending.isNotEmpty() && !run.stopped.get() && !run.unfinished.get()) {
+            if (run.limited.get()) {
+                // The portal asked to slow down: wider gaps from now on, a short pause, then on with the queue
+                if (run.slowdowns.incrementAndGet() > StalkerFindLogic.SERVER_SEARCH_SLOWDOWNS) break
+                synchronized(lock) { gap = StalkerFindLogic.slowerGap(gap) }
+                delay(StalkerFindLogic.SERVER_SEARCH_PAUSE_MS)
+                run.limited.set(false)
+            }
+            val chunk = List(minOf(StalkerFindLogic.SERVER_SEARCH_CHUNK, pending.size)) { pending.removeFirst() }
+            added += lookupWith(c, u) {
+                val got = ArrayList<Item>()
+                val again = Collections.synchronizedList(ArrayList<Job>())
+                chunk.map { job ->
+                    pool.submit {
+                        val r = try {
+                            if (run.stopped.get() || run.unfinished.get()) null else one(job, false, got)
+                        } catch (e: Exception) {
+                            // Not searched; the titles the other threads found stay in [got]
+                            Diag.note("T-365 portal search of one category failed: ${e.javaClass.simpleName}")
+                            run.dropped.incrementAndGet(); tick(0)
+                            return@submit
+                        }
+                        if (r?.finished == true) { note(job, r); tick(0); return@submit }
+                        if (run.stopped.get()) return@submit
+                        if (r == null) { again += job; return@submit }
+                        val n = synchronized(tries) { ((tries[job.key] ?: 0) + 1).also { tries[job.key] = it } }
+                        if (n <= StalkerFindLogic.SERVER_SEARCH_REQUEUE) again += job else { run.dropped.incrementAndGet(); tick(0) }
+                    }
+                }.forEach { it.get() }
+                pending.addAll(again)
+                got
+            }
+        }
+        return added
     }
 
     private fun parse(m3u: String): List<Item> = if (m3u.isBlank()) emptyList() else M3uParser.parse("#EXTM3U\n" + m3u)
