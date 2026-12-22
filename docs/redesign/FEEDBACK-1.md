@@ -59,15 +59,17 @@ Anleitung, Werkzeuge, Grenzen und Ablauf: `NIGHT-RUN.md`. **Wo diese Datei etwas
 (F5: gebaut und im Bild geprüft, T-401. **Ob Bild und Ton bei „In der App abspielen" wirklich kommen, ist nur am Gerät prüfbar und noch offen**, deshalb dieser Haken erst danach.)
 
 ### F6 Seriendetail
-- [ ] Knopffarben wie beim Film.
-- [ ] „Mehr anzeigen" weg, alle Knöpfe in eine Reihe. Nur **ein** Download-Knopf, danach Auswahl „Folgen wählen" oder „Staffel wählen".
-- [ ] Bild rechts weg, es ist schon im Hintergrund zu sehen.
-- [ ] Marke „Als Nächstes" durch „Jetzt ansehen" ersetzen, den Knopf „Jetzt ansehen" in der Karte entfernen.
-- [ ] Staffelknöpfe schwarz wie die Titelknöpfe.
-- [ ] „Zu Folge springen" öffnet ein riesiges Eingabefeld. Viel kleiner.
-- [ ] „OK halten = gesehen" nicht mehr in die Folgenzeilen. Stattdessen ein Hinweistext oben rechts in der Ecke, auch dass Rechts in der Folgenliste zur nächsten Staffel führt (prüfen, ob es so ist, sonst einbauen).
-- [ ] Folgenzeile wird beim Markieren größer und zeigt die Beschreibung.
-- [ ] Besetzung und ähnliche Titel überarbeiten. Ähnliche Titel so groß wie auf der Filmseite und über die ganze Bildschirmbreite; die Folgenliste endet darüber.
+- [x] Knopffarben wie beim Film.
+- [x] „Mehr anzeigen" weg, alle Knöpfe in eine Reihe. Nur **ein** Download-Knopf, danach Auswahl „Folgen wählen" oder „Staffel wählen".
+- [x] Bild rechts weg, es ist schon im Hintergrund zu sehen.
+- [x] Marke „Als Nächstes" durch „Jetzt ansehen" ersetzen, den Knopf „Jetzt ansehen" in der Karte entfernen.
+- [x] Staffelknöpfe schwarz wie die Titelknöpfe.
+- [x] „Zu Folge springen" öffnet ein riesiges Eingabefeld. Viel kleiner.
+- [x] „OK halten = gesehen" nicht mehr in die Folgenzeilen. Stattdessen ein Hinweistext oben rechts in der Ecke, auch dass Rechts in der Folgenliste zur nächsten Staffel führt (prüfen, ob es so ist, sonst einbauen).
+- [x] Folgenzeile wird beim Markieren größer und zeigt die Beschreibung.
+- [x] Besetzung und ähnliche Titel überarbeiten. Ähnliche Titel so groß wie auf der Filmseite und über die ganze Bildschirmbreite; die Folgenliste endet darüber.
+
+(F6: gebaut und im Bild geprüft, T-402. Nicht am Gerät: Fernbedienung, Bildschirmtastatur, echte Downloads, Flüssigkeit beim Halten von Runter. „Links zur vorigen Staffel" gilt auf der ersten Folge einer Staffel, damit Links weiter unten wie bisher zu den Staffeln führt.)
 
 ### F7 Sports Hub: Aufteilung und Dichte
 - [ ] Alles kleiner und dichter, deutlich mehr auf einen Blick, auf allen Seiten des Hubs.

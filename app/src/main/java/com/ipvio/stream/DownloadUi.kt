@@ -128,35 +128,58 @@ private const val DOWNLOAD_NOTICE =
     "Downloads sind nur für Inhalte gedacht, die du rechtmäßig nutzen darfst. Die Bedingungen deines Anbieters gelten. Die Dateien bleiben auf diesem Gerät."
 
 /**
- * T-055: "Staffel laden" on a series. The one-time notice of the provider terms is asked here too, because a series
- * never shows the movie button that asks it (before, the episodes were refused with a message about a movie).
+ * T-402: the one download button of a series. It opens a small menu: pick single episodes of the shown season, or pick a season
+ * and download all of it (T-055). The one-time notice of the provider terms is asked here too, because a series never shows
+ * the movie button that asks it.
  */
 @Composable
-fun SeasonDownloadButton(item: Item, eps: List<Episode>, urlOf: (Episode) -> String, h: Int) {
+fun SeriesDownloadButton(item: Item, eps: List<Episode>, urlOf: (Episode) -> String, h: Int) {
     val ctx = LocalContext.current
-    var askNotice by remember { mutableStateOf(false) }
-    fun start() {
-        eps.forEach { ep -> startEpisodeDownload(ctx, item, ep, urlOf(ep), announce = false) }
-        announceQueued(ctx, eps.size)
+    var menu by remember { mutableStateOf(false) }
+    var picking by remember { mutableStateOf(false) }
+    var seasonsOpen by remember { mutableStateOf(false) }
+    var askNotice by remember { mutableStateOf<Int?>(null) }
+    fun start(season: Int) {
+        val chosen = item.episodes.filter { it.season == season }
+        chosen.forEach { ep -> startEpisodeDownload(ctx, item, ep, urlOf(ep), announce = false) }
+        announceQueued(ctx, chosen.size)
     }
-    HeroButton("Staffel laden", AIcon.Download, false, Modifier, h) {
-        if (noticeAccepted(ctx)) start() else askNotice = true
+    Box {
+        HeroButton("Herunterladen", AIcon.Download, false, Modifier, h) { menu = true }
+        if (menu) OptionPopup(listOf("Folgen wählen", "Staffel wählen"), -1, { menu = false }, icons = listOf(AIcon.Lists, AIcon.Download), rest = Surf2) { i ->
+            menu = false
+            if (i == 0) picking = true else seasonsOpen = true
+        }
     }
-    if (askNotice) DownloadNotice({ askNotice = false }) { acceptNotice(ctx); askNotice = false; start() }
+    if (picking) EpisodePickDialog(ctx, item, eps, urlOf) { picking = false }
+    if (seasonsOpen) SeasonPickDialog(item, { seasonsOpen = false }) { sn ->
+        seasonsOpen = false
+        if (noticeAccepted(ctx)) start(sn) else askNotice = sn
+    }
+    askNotice?.let { sn -> DownloadNotice({ askNotice = null }) { acceptNotice(ctx); askNotice = null; start(sn) } }
 }
 
-/** Button "Pick episodes" on a series: opens [EpisodePickDialog] with the episodes of the shown season. */
+/** T-402: the seasons of a series; one press downloads the chosen one. The cursor starts on the season of the episode list. */
 @Composable
-fun EpisodePickButton(item: Item, eps: List<Episode>, urlOf: (Episode) -> String, h: Int) {
-    val ctx = LocalContext.current
-    var open by remember { mutableStateOf(false) }
-    HeroButton("Folgen wählen", AIcon.Lists, false, Modifier, h) { open = true }
-    if (open) EpisodePickDialog(ctx, item, eps, urlOf) { open = false }
+private fun SeasonPickDialog(item: Item, onClose: () -> Unit, onPick: (Int) -> Unit) = AppDialog(onClose) {
+    val first = rememberStartFocus()
+    val seasons = item.episodes.map { it.season }.distinct().sorted()
+    WindowCard(560.dp, scroll = true, gap = 10.dp) {
+        WindowTitle("Staffel wählen", Modifier.padding(bottom = 4.dp))
+        seasons.forEachIndexed { i, sn ->
+            val n = item.episodes.count { it.season == sn }
+            PillButton(
+                Lang.tr("Staffel") + " " + sn + " · " + n + " " + Lang.tr("Episoden"),
+                if (i == 0) Modifier.fillMaxWidth().focusRequester(first) else Modifier.fillMaxWidth(), raw = true
+            ) { onPick(sn) }
+        }
+        PillButton("Abbrechen", Modifier.fillMaxWidth()) { onClose() }
+    }
 }
 
 /**
  * Episode list with check boxes: the checked episodes are queued together (one notice, the same rules as "Season download").
- * Nothing else on the detail page changes; this dialog is only opened by its own button.
+ * Opened from the menu of [SeriesDownloadButton].
  */
 @Composable
 private fun EpisodePickDialog(ctx: Context, item: Item, eps: List<Episode>, urlOf: (Episode) -> String, onClose: () -> Unit) {
