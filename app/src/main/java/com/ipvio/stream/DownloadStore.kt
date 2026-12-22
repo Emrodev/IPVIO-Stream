@@ -199,6 +199,9 @@ object DownloadStore {
         m.setMaxParallelDownloads(1)
         m.setRequirements(requirementsFor(wifiOnly(app)))
         m.addListener(object : DownloadManager.Listener {
+            // T-476: the engine reads the stored downloads after its start and reports no change for them. Without this the
+            // app knew nothing about them: an empty Downloads page and "Download" on a title that is already there.
+            override fun onInitialized(downloadManager: DownloadManager) = loaded(app, downloadManager)
             override fun onDownloadChanged(manager: DownloadManager, download: Download, finalException: Exception?) {
                 // T-085 diagnostics: state changes in the in-app log, to find lists that show "no downloads"
                 Diag.note("Download ${download.request.id.take(40)}: state ${download.state}, known ${manager.currentDownloads.size}")
@@ -224,11 +227,25 @@ object DownloadStore {
         val addr = d.request.uri.toString()
         if (d.state == Download.STATE_COMPLETED) doneIds[addr] = d.request.id
         else if (d.state != Download.STATE_DOWNLOADING) doneIds.remove(addr)
-        progress[d.request.id] = when (d.state) {
-            Download.STATE_COMPLETED -> DONE
-            Download.STATE_FAILED -> FAILED
-            else -> d.percentDownloaded.toInt().coerceIn(0, 99)
-        }
+        progress[d.request.id] = progressOf(d)
+    }
+
+    private fun progressOf(d: Download): Int = when (d.state) {
+        Download.STATE_COMPLETED -> DONE
+        Download.STATE_FAILED -> FAILED
+        else -> d.percentDownloaded.toInt().coerceIn(0, 99)
+    }
+
+    private fun loaded(c: Context, m: DownloadManager) {
+        val engine = m.currentDownloads
+        Diag.note("Download engine loaded: ${engine.size} known downloads")
+        engine.forEach { d -> if (d.state == Download.STATE_COMPLETED) doneIds[d.request.uri.toString()] = d.request.id }
+        val listed = doneList(c).filter { (store?.getCachedLength(it.uri, 0, 1) ?: 0L) > 0L }
+        listed.forEach { doneIds.putIfAbsent(it.uri, it.id) }
+        progress.putAll(DownloadLoadLogic.progressAfterLoad(engine.map { it.request.id to progressOf(it) }, listed.map { it.id }))
+        // completed ones also go into the app's own list, as on a change (T-086)
+        engine.filter { it.state == Download.STATE_COMPLETED }.forEach { recordDone(it) }
+        version++
     }
 
     /**

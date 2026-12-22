@@ -4,7 +4,7 @@ Status: implemented, checks run here, **not device tested**.
 
 ## Goal
 
-Source: `docs/redesign/FEEDBACK-2.md`, task G7 (ordered and approved by the maintainer). Register B-600 to B-603.
+Source: `docs/redesign/FEEDBACK-2.md`, task G7 (ordered and approved by the maintainer). Register B-600 to B-604.
 
 ## Causes and changes
 
@@ -12,6 +12,13 @@ Source: `docs/redesign/FEEDBACK-2.md`, task G7 (ordered and approved by the main
 - **Downloads:** the sidebar hid the entry until a download existed (T-052a), whatever the menu setting said. The gate is gone, so `menu_hidden` alone decides (no key changed, no migration). The sidebar still asks `DownloadStore.hasAny` once, because that call starts the download engine (T-095). No style and not the simple mode changes `menu_hidden`; the simple mode has its own screen.
 - **Search X:** the key was only composed while there was text, so clearing removed the focused element and the focus fell into the sidebar. It now stays (`SearchClearLogic`). Same symptom fixed for "Clear history". The field keeps its text clear of the X (`Field`, hint padding with `trailing`).
 - **Playlist editing on the phone:** `PhoneEditDialog` showed address and code only. It now has the QR code. Routes, parameters and the code check are unchanged.
+
+## Addendum: "I start a download and see none"
+
+- **Menu entry:** hidden by the gate above, whatever the menu setting said.
+- **Stored downloads unknown after a start:** Media3 reads them after the engine start and reports no change for them; the app did not listen for `onInitialized`. Seen with the real engine on the build machine: entries in the engine, `progress` empty, no redraw. Effect: entry hidden, page empty until something changed, "Download" on a stored title. Present in the DEV state too (`DownloadStore.kt` was unchanged). Fixed with `DownloadLoadLogic`.
+- **Start itself:** `enqueue` → service → engine → list works on the build machine; the new entry has progress 0 at once. Whether the file really loads on the device is **unverified**.
+- Not changed: an episode started with the menu key before the provider notice was ever accepted shows only a hint and starts nothing (as in DEV); the series button "Download" asks the notice itself. `DetailScreen.kt` unchanged.
 
 ## Other search fields
 

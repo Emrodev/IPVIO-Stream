@@ -17,6 +17,7 @@
 - **Sports Hub, Channels: search** (T-473, B-588): find games by team, competition or channel name and get their channels; X or Back empties the search.
 - **Menu entries in the middle again** (T-476, B-600): the entries of the sidebar stand in the middle of the screen, the phone search stays at the bottom; with the menu at the top they are centred too. Not tested on a device.
 - **"Downloads" is in the menu** (T-476, B-601): also before the first download. If you hid it yourself, it stays hidden; resetting the menu shows it.
+- **Downloads are still there after a restart of the app** (T-476, B-604): the Downloads page and the buttons on a title now know stored downloads right after the start, also paused and running ones. Not tested on a device.
 - **Search: the X keeps the cursor** (T-476, B-602): after clearing, the X stays in its place, dimmed, instead of the cursor jumping to the menu. "Clear history" keeps the cursor in the search too.
 - **Edit playlists on the phone shows a QR code** (T-476, B-603), next to the address and the code. Not tested on a device.
 
