@@ -245,15 +245,35 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
     // T-230: the box only holds the focus anchor (size 0) next to the column; the layout is unchanged
     Box {
     FocusParkAnchor(park)
-    Column(Modifier.padding(horizontal = DS.PageX, vertical = dpx(20)), verticalArrangement = Arrangement.spacedBy(dpx(18))) {
+    Column(Modifier.padding(horizontal = DS.PageX, vertical = dpx(12)), verticalArrangement = Arrangement.spacedBy(dpx(if (page < 0) 10 else 8))) {
         if (page < 0) {
             // Neutral tiles with an accent icon, calm font, focus as everywhere (B-119)
-            Column(verticalArrangement = Arrangement.spacedBy(dpx(4))) {
-                Text("Einstellungen", color = Color.White, fontSize = spx(38), fontWeight = FontWeight.ExtraBold)
-                Text("Alles rund um Aussehen, Wiedergabe und Konto", color = Tok.TextLow, fontSize = spx(16))
-            }
             // Search for settings (B-140). The header search pill is hidden on this tab (T-163), so there is one search here.
-            Field(query, { query = it }, "Suche", Modifier.fillMaxWidth())
+            // T-440: as high as a normal button and beside the heading, so the tiles get the room
+            val head: @Composable () -> Unit = {
+                Column(verticalArrangement = Arrangement.spacedBy(dpx(2))) {
+                    Text("Einstellungen", color = Color.White, fontSize = spx(32), fontWeight = FontWeight.ExtraBold)
+                    Text("Alles rund um Aussehen, Wiedergabe und Konto", color = Tok.TextLow, fontSize = spx(16))
+                }
+            }
+            val search: @Composable (Modifier) -> Unit = { m ->
+                Field(query, { query = it }, "Suche", m, height = touchHeight(44.dp), textSize = 16.sp, padStart = 14.dp,
+                    leading = { AppIcon(AIcon.Search, Muted, size = 18.dp) })
+            }
+            if (Design.narrow) { head(); search(Modifier.fillMaxWidth()) }
+            else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(18))) {
+                Box(Modifier.weight(1f)) { head() }
+                search(Modifier.width(320.dp))
+            }
+            // One row of equally high tiles; null = an empty column
+            val tileRow: @Composable (List<Int?>) -> Unit = { row ->
+                Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(dpx(10))) {
+                    row.forEach { idx ->
+                        if (idx == null) Spacer(Modifier.weight(1f))
+                        else SettingsCard(CATS[idx], idx, Modifier.weight(1f).fillMaxHeight().focusRequester(cardFocus[idx]), danger = idx == SettingsGroups.RESET) { last = idx; go(idx) }
+                    }
+                }
+            }
             val q = query.trim()
             val perRow = if (Design.narrow) 2 else 5   // T-394: two columns on a phone held upright
             if (q.isNotEmpty()) {
@@ -266,46 +286,28 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                     ListButton(Lang.tr(h.label) + "  ·  " + Lang.tr(CATS[h.page].title), Modifier.fillMaxWidth().widthIn(max = 760.dp)) { last = h.page; go(h.page, h.row) }
                 }
                 if (hits.isEmpty() && itemHits.isEmpty()) Text("Keine Treffer", color = Muted, fontSize = DS.TextHint)
-                hits.chunked(perRow).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(dpx(12))) {
-                        row.forEach { idx ->
-                            SettingsCard(CATS[idx], idx, Modifier.weight(1f).focusRequester(cardFocus[idx]), danger = idx == SettingsGroups.RESET, compact = true) { last = idx; go(idx) }
-                        }
-                        repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
-                    }
-                }
+                hits.chunked(perRow).forEach { row -> tileRow(row + List(perRow - row.size) { null }) }
             } else {
                 // T-161: one screen, no scrolling. One column per group (heading on top, up to 4 tiles below), then the footer row.
                 // Left/Right moves between groups, Up/Down inside a group (focus search by position).
-                (if (Design.narrow) SettingsGroups.GROUPS.chunked(2) else listOf(SettingsGroups.GROUPS)).forEach { groups -> Row(horizontalArrangement = Arrangement.spacedBy(dpx(12))) {
-                    groups.forEach { (heading, indices) ->
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dpx(12))) {
-                            SectionTitle(heading)
-                            indices.forEach { idx ->
-                                SettingsCard(CATS[idx], idx, Modifier.fillMaxWidth().focusRequester(cardFocus[idx]), compact = true) { last = idx; go(idx) }
-                            }
-                        }
+                // T-440: built row by row, so the tiles of a row are equally high and nothing is cut off
+                (if (Design.narrow) SettingsGroups.GROUPS.chunked(2) else listOf(SettingsGroups.GROUPS)).forEach { groups ->
+                    val missing = if (Design.narrow) 2 - groups.size else 0
+                    Row(horizontalArrangement = Arrangement.spacedBy(dpx(10))) {
+                        groups.forEach { (heading, _) -> Box(Modifier.weight(1f)) { GroupTitle(heading) } }
+                        repeat(missing) { Spacer(Modifier.weight(1f)) }
                     }
-                    if (Design.narrow && groups.size < 2) Spacer(Modifier.weight(1f))
-                } }
-                if (Design.narrow) (SettingsGroups.FOOTER + SettingsGroups.DONATE).chunked(2).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(dpx(12))) {
-                        row.forEach { idx -> SettingsCard(CATS[idx], idx, Modifier.weight(1f).focusRequester(cardFocus[idx]), danger = idx == SettingsGroups.RESET, compact = true) { last = idx; go(idx) } }
-                    }
-                } else Row(horizontalArrangement = Arrangement.spacedBy(dpx(12))) {
-                    SettingsGroups.FOOTER.forEach { idx ->
-                        SettingsCard(CATS[idx], idx, Modifier.weight(1f).focusRequester(cardFocus[idx]), danger = idx == SettingsGroups.RESET, compact = true) { last = idx; go(idx) }
-                    }
-                    // empty columns in between, so Donate stands alone at the right edge, under the last group
-                    repeat(SettingsGroups.GROUPS.size - SettingsGroups.FOOTER.size - 1) { Spacer(Modifier.weight(1f)) }
-                    SettingsCard(CATS[SettingsGroups.DONATE], SettingsGroups.DONATE, Modifier.weight(1f).focusRequester(cardFocus[SettingsGroups.DONATE]), compact = true) { last = SettingsGroups.DONATE; go(SettingsGroups.DONATE) }
+                    SettingsDensityLogic.tileRows(groups.map { it.second }).forEach { row -> tileRow(row + List(missing) { null }) }
                 }
+                if (Design.narrow) (SettingsGroups.FOOTER + SettingsGroups.DONATE).chunked(2).forEach { row -> tileRow(row) }
+                // empty columns in between, so Donate stands alone at the right edge, under the last group
+                else tileRow(SettingsGroups.FOOTER + List(SettingsGroups.GROUPS.size - SettingsGroups.FOOTER.size - 1) { null } + SettingsGroups.DONATE)
             }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(18))) {
                 SettingsBack(Modifier.focusRequester(backFocus)) { go(-1) }
-                // Typeset: page title = hub title size (38 sp); harden: one line with an ellipsis for long titles
-                Text(CATS[page].title, color = Color.White, fontSize = spx(38), fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // T-440: page title below the hub title size, to leave room for the settings; harden: one line with an ellipsis for long titles
+                Text(CATS[page].title, color = Color.White, fontSize = spx(30), fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             // T-077: Down at the last control goes to the Back arrow (no wrap, no page jump); the page only moves when a control is cut off
             val fm = LocalFocusManager.current
@@ -322,9 +324,10 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                         if (!fm.moveFocus(FocusDirection.Down) && !repeat) runCatching { backFocus.requestFocus() }
                         true
                     } else false
-                }.fillMaxWidth().padding(dpx(26)),   // Layout: no second frame around the rows (the rows carry their own surface)
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                }.fillMaxWidth().padding(vertical = dpx(6)),   // Layout: no second frame around the rows (the rows carry their own surface)
+                verticalArrangement = Arrangement.spacedBy(SettingsDensityLogic.DENSE.pageGap.dp)
             ) {
+            CompositionLocalProvider(LocalDenseSettings provides true) {
             when (page) {
                 0 -> GeneralPage(ctx)
                 1 -> RegionPage(ctx)
@@ -358,6 +361,7 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
             }
             Spacer(Modifier.height(8.dp))
             }
+            }
         }
     }
     }
@@ -368,41 +372,40 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
  * Focus is the deep accent colour with light text, as on all other tiles (DESIGN.md 3).
  */
 @Composable
-private fun SettingsCard(cat: Cat, idx: Int, modifier: Modifier, danger: Boolean = false, compact: Boolean = false, onClick: () -> Unit) {
+private fun SettingsCard(cat: Cat, idx: Int, modifier: Modifier, danger: Boolean = false, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val s by animateFloatAsState(if (f) focusScale(1.04f) else 1f, focusTween(), label = "sc")
     val shape = RoundedCornerShape(DS.RadiusKey)
     // Key look (T-388): solid tile, focus = the deep accent colour with light text
     val focus = focusColors()
     val ink = if (f) focus.text else Color.White
-    // T-394: on a phone the tiles are narrow for the readable text size, so the name may take a second line
-    val small = currentSizeClass() == SizeClass.PHONE
     // Polish: a destructive tile keeps the red outline at rest (as the confirm buttons), so it is not taken for a normal setting
+    // T-440: icon and name on the first line, the explanation below over the full width, never cut off; the row gives the height
     FocusInkScope(f) {
-        Row(
-            modifier.height(maxOf(dpx(84), if (small) 80.dp else 0.dp)).focusZoom { s }.keyClip(shape) { f }
+        Column(
+            modifier.focusZoom { s }.keyClip(shape) { f }
                 .background(keySurface(f)).focusOutline(f, shape)
                 .border(DS.Line, if (f) focus.line else if (danger) DS.Error else Color.Transparent, shape)
                 .onFocusChanged { f = it.isFocused }
                 .trackFocus()
                 .clickable(onClick = onClick)
-                .padding(horizontal = dpx(if (compact) 14 else 20)),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(dpx(if (compact) 12 else 16))
+                .heightIn(min = touchMin())
+                .padding(horizontal = dpx(14), vertical = dpx(8)),
+            verticalArrangement = Arrangement.spacedBy(dpx(2))
         ) {
-            Box(Modifier.size(dpx(if (compact) 42 else 48)).clip(CircleShape).background(if (f) ink.copy(alpha = .12f) else DS.Overlay2), contentAlignment = Alignment.Center) {
-                AppIcon(cat.icon, if (f) ink else if (danger) DS.Error else AccentMark, size = dpx(if (compact) 24 else 28))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(10))) {
+                AppIcon(cat.icon, if (f) ink else if (danger) DS.Error else AccentMark, size = dpx(24))
+                Text(cat.title, color = ink, fontSize = spx(18), fontWeight = FontWeight.Bold)
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dpx(3))) {
-                // T-396: a name that is too long for the tile (some languages) takes a second line and leaves one to the explanation
-                var long by remember(cat.title, Lang.code()) { mutableStateOf(false) }
-                Text(cat.title, color = ink, fontSize = spx(if (compact) 18 else 20), fontWeight = FontWeight.Bold, maxLines = if (small || long) 2 else 1, overflow = TextOverflow.Ellipsis,
-                    onTextLayout = { if (!long && !small && it.lineCount > 0 && it.isLineEllipsized(0)) long = true })
-                Text(cat.sub, color = if (f) ink.copy(alpha = 0.85f) else Tok.TextMid, fontSize = spx(15), maxLines = if (long) 1 else 2, overflow = TextOverflow.Ellipsis)
-            }
-            if (!compact) AppIcon(AIcon.Right, ink, size = dpx(18))   // the grid is narrow: the tile itself shows it opens
+            Text(cat.sub, color = if (f) ink.copy(alpha = 0.85f) else Tok.TextMid, fontSize = spx(15))
         }
     }
+}
+
+/** Heading of one column of the overview, smaller than the section titles of a page (T-440). */
+@Composable
+private fun GroupTitle(text: String) {
+    Text(text, color = Color.White, fontSize = spx(22), fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
 }
 
 /** Back button of the sub pages: round button like in the header. */
@@ -413,7 +416,7 @@ private fun SettingsBack(modifier: Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(DS.RadiusKey)
     FocusInkScope(f) {
         Box(
-            modifier.size(touchHeight(dpx(52))).clip(shape)
+            modifier.size(touchHeight(dpx(44))).clip(shape)
                 .background(focusFill(f, Surf2)).focusOutline(f, shape)
                 .keyEdge()
                 .border(DS.Line, if (f) focus.line else Color.Transparent, shape)
@@ -441,13 +444,16 @@ internal fun PillRow(verticalAlignment: Alignment.Vertical = Alignment.Top, cont
 @Composable
 internal fun Hint(text: String) {
     // Typeset: hint text is 15 sp (DS.TextHint), as B-108 requires outside the player; it was 14 sp (DS.TextSmall)
-    Text(text, color = Muted, fontSize = DS.TextHint, lineHeight = 22.sp, modifier = Modifier.widthIn(max = 680.dp))
+    val m = settingsMetrics()
+    Text(text, color = Muted, fontSize = DS.TextHint, lineHeight = m.hintLine.sp, modifier = Modifier.widthIn(max = m.hintMaxWidth.dp))
 }
 
 @Composable
 internal fun SectionTitle(text: String) {
     // Typeset: section heads use the section size (26 sp, as the home section headers), was 22 sp
-    Text(text, color = Color.White, fontSize = spx(26), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+    val m = settingsMetrics()
+    val size = if (LocalDenseSettings.current) m.section.sp else spx(m.section)
+    Text(text, color = Color.White, fontSize = size, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = m.sectionTop.dp))
 }
 
 /** Choice chip with optional color dots. The chosen entry carries a check mark and a light border. */
@@ -462,7 +468,7 @@ internal fun ChoiceChip(label: String, selected: Boolean, dots: List<Color> = em
     FocusInkScope(f) {
         Row(
             // Polish: 48 dp touch height (Android minimum), was 46 dp
-            modifier.focusZoom { sc }.height(touchHeight(48.dp)).clip(shape)
+            modifier.focusZoom { sc }.height(touchHeight(settingsMetrics().chipHeight.dp)).clip(shape)
                 .background(focusFill(f, Surf2)).focusOutline(f, shape)
                 .keyEdge()
                 .border(DS.Line, if (f) focus.line else if (selected) AccentMark else Color.Transparent, shape)
@@ -487,20 +493,21 @@ internal fun ToggleRow(title: String, desc: String?, checked: Boolean, onChange:
     val shape = RoundedCornerShape(DS.RadiusKey)   // B-132: switch rows are rectangles
     // T-123 (DESIGN.md 4): focus = filled row, the deep accent colour with light text
     val bgC by animateColorAsState(focusFill(f, Surf), focusTween(), label = "toggleBg")
+    val m = settingsMetrics()
     FocusInkScope(f) {
         Row(
-            Modifier.fillMaxWidth().widthIn(max = 760.dp).clip(shape)
+            Modifier.fillMaxWidth().widthIn(max = m.rowMaxWidth.dp).clip(shape)
                 .background(bgC)
                 .focusOutline(f, shape)
                 .border(DS.Line, if (f) focus.line else Color.Transparent, shape)
                 .onFocusChanged { f = it.isFocused }
                 .clickable { onChange(!checked) }
                 .heightIn(min = touchMin())
-                .padding(horizontal = 18.dp, vertical = 12.dp),
+                .padding(horizontal = 18.dp, vertical = m.togglePadV.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text(title, color = if (f) focus.text else Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(title, color = if (f) focus.text else Color.White, fontSize = m.rowTitle.sp, fontWeight = FontWeight.SemiBold)
                 if (desc != null) Text(desc, color = if (f) focus.text.copy(alpha = 0.9f) else Muted, fontSize = 15.sp, lineHeight = 17.sp)
             }
             QuickSwitchMark(checked, f)
@@ -538,21 +545,22 @@ internal fun SelectRow(label: String, value: String, options: List<String>, sele
     val focus = focusColors()
     val shape = RoundedCornerShape(DS.RadiusKey)   // B-132: select rows are rectangles
     val bgC by animateColorAsState(focusFill(f, Surf), focusTween(), label = "selectBg")
+    val m = settingsMetrics()
     Box {
         FocusInkScope(f) {
             Row(
-                Modifier.fillMaxWidth().widthIn(max = 760.dp).clip(shape)
+                Modifier.fillMaxWidth().widthIn(max = m.rowMaxWidth.dp).clip(shape)
                     .background(bgC)
                     .focusOutline(f, shape)
                     .border(DS.Line, if (f) focus.line else Color.Transparent, shape)
                     .onFocusChanged { f = it.isFocused }
                     .clickable { open = true }
                     .heightIn(min = touchMin())
-                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                    .padding(horizontal = 18.dp, vertical = m.selectPadV.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Text(label, color = if (f) focus.text else Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1)
-                Text(value, color = if (f) focus.text else Accent2, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 380.dp))
+                Text(label, color = if (f) focus.text else Color.White, fontSize = m.rowTitle.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1)
+                Text(value, color = if (f) focus.text else Accent2, fontSize = m.rowTitle.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 380.dp))
                 AppIcon(AIcon.Caret, if (f) focus.text else Muted, size = 18.dp)
             }
         }
@@ -1409,7 +1417,7 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
         val isActive = i == PlaylistStore.active
         val shown = PlaylistStore.isShown(i)
         Row(
-            Modifier.fillMaxWidth().settingsPanel().padding(14.dp),
+            Modifier.fillMaxWidth().settingsPanel().padding(settingsMetrics().panelPad.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Column(Modifier.weight(1f)) {
@@ -1570,7 +1578,7 @@ private fun ProfilesPage(ctx: Context, onExit: () -> Unit) {
         val isActive = p.id == Profiles.active
         // Layout: the name on its own line, the actions underneath (scrolls sideways when they do not fit, e.g. on a phone)
         Column(
-            Modifier.fillMaxWidth().settingsPanel().padding(14.dp),
+            Modifier.fillMaxWidth().settingsPanel().padding(settingsMetrics().panelPad.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -1676,31 +1684,39 @@ private fun ApiKeysPage(ctx: Context) {
     }
     Hint("Die App enthält keine eigenen Schlüssel. Mit deinen eigenen, kostenlosen Schlüsseln zeigt sie Poster, Beschreibungen, Besetzung, Trailer, automatische Genres sowie IMDb- und Rotten-Tomatoes-Wertungen. Ohne Schlüssel übernimmt sie Beschreibung, Cover und Bewertung von deinem Anbieter (bei Xtream-Zugängen).")
 
-    SectionTitle("TMDB (Film-Infos)")
-    Field(tmdb, { tmdb = it; tmdbStatus = "" }, "TMDB API-Schlüssel (v3)")
-    Hint("Kostenlos unter themoviedb.org: Konto anlegen, anmelden, dann Einstellungen > API > API-Schlüssel anfordern und den 32-stelligen „API Key“ eintragen. Dieses Produkt verwendet die TMDB-API, wird aber nicht von TMDB unterstützt oder zertifiziert.")
-    // Polish: a failed check is shown in the warning colour, a valid key in the accent (was grey for both)
-    if (tmdbStatus.isNotBlank()) Text(tmdbStatus, color = if (tmdbStatus == "Schlüssel gültig") Accent2 else DS.Warning, fontSize = 16.sp)
-
-    SectionTitle("OMDb (IMDb- und Rotten-Tomatoes-Wertung)")
-    Field(omdb, { omdb = it; omdbStatus = "" }, "OMDb API-Schlüssel")
-    Hint("Kostenlos unter omdbapi.com > API Key (FREE). Danach den Aktivierungslink in der E-Mail anklicken, sonst funktioniert der Schlüssel nicht. Geht auch ohne TMDB-Schlüssel.")
-    if (omdbStatus.isNotBlank()) Text(omdbStatus, color = if (omdbStatus == "Schlüssel gültig") Accent2 else DS.Warning, fontSize = 16.sp)
-
-    SectionTitle("Untertitel online suchen")
-    Field(osKey, { osKey = it; osStatus = "" }, "OpenSubtitles API-Schlüssel")
-    Hint("Kostenlos unter opensubtitles.com: Konto anlegen, dann unter „API consumers“ eine App anlegen und den API-Schlüssel eintragen. Ohne Anmeldung sind nur wenige Downloads pro Tag möglich.")
-    if (osStatus.isNotBlank()) Text(osStatus, color = if (osStatus == "Schlüssel gültig") Accent2 else DS.Warning, fontSize = 16.sp)
-    Field(sdKey, { sdKey = it; sdStatus = "" }, "SubDL API-Schlüssel")
-    Hint("Kostenlos unter subdl.com > Konto > API. Im Player unter „Audio & Untertitel“ > „Untertitel online suchen“ werden beide Dienste gefragt.")
-    if (sdStatus.isNotBlank()) Text(sdStatus, color = if (sdStatus == "Schlüssel gültig") Accent2 else DS.Warning, fontSize = 16.sp)
+    KeyEntry(
+        "TMDB (Film-Infos)",
+        { Field(tmdb, { tmdb = it; tmdbStatus = "" }, "TMDB API-Schlüssel (v3)") },
+        "Kostenlos unter themoviedb.org: Konto anlegen, anmelden, dann Einstellungen > API > API-Schlüssel anfordern und den 32-stelligen „API Key“ eintragen. Dieses Produkt verwendet die TMDB-API, wird aber nicht von TMDB unterstützt oder zertifiziert.",
+    ) {
+        // Polish: a failed check is shown in the warning colour, a valid key in the accent (was grey for both)
+        KeyStatus(tmdbStatus)
+    }
+    KeyEntry(
+        "OMDb (IMDb- und Rotten-Tomatoes-Wertung)",
+        { Field(omdb, { omdb = it; omdbStatus = "" }, "OMDb API-Schlüssel") },
+        "Kostenlos unter omdbapi.com > API Key (FREE). Danach den Aktivierungslink in der E-Mail anklicken, sonst funktioniert der Schlüssel nicht. Geht auch ohne TMDB-Schlüssel.",
+    ) { KeyStatus(omdbStatus) }
+    KeyEntry(
+        "Untertitel online suchen",
+        { Field(osKey, { osKey = it; osStatus = "" }, "OpenSubtitles API-Schlüssel") },
+        "Kostenlos unter opensubtitles.com: Konto anlegen, dann unter „API consumers“ eine App anlegen und den API-Schlüssel eintragen. Ohne Anmeldung sind nur wenige Downloads pro Tag möglich.",
+    ) { KeyStatus(osStatus) }
+    KeyEntry(
+        null,
+        { Field(sdKey, { sdKey = it; sdStatus = "" }, "SubDL API-Schlüssel") },
+        "Kostenlos unter subdl.com > Konto > API. Im Player unter „Audio & Untertitel“ > „Untertitel online suchen“ werden beide Dienste gefragt.",
+    ) { KeyStatus(sdStatus) }
 
     // T-211 (B-206): MDBList key; saving or removing it does not change the TMDB or OMDb keys
-    SectionTitle("MDBList (weitere Wertungen)")
-    Field(mdbKey, { mdbKey = it; mdbStatus = "" }, "MDBList API-Schlüssel", password = true)
-    Hint("Kostenlos unter mdblist.com: anmelden, dann unter Einstellungen > API einen Schlüssel erzeugen. Die Detailseite zeigt damit zusätzlich Wertungen von Metacritic, Letterboxd und Trakt. Der Schlüssel wird verschlüsselt nur auf diesem Gerät gespeichert und nicht gesichert.")
-    if (MdbListApi.hasKey && mdbStatus.isBlank()) Text("Ein MDBList-Schlüssel ist gespeichert.", color = Accent2, fontSize = 16.sp)
-    if (mdbStatus.isNotBlank()) Text(mdbStatus, color = if (mdbStatus == "Schlüssel gültig") Accent2 else DS.Warning, fontSize = 16.sp)
+    KeyEntry(
+        "MDBList (weitere Wertungen)",
+        { Field(mdbKey, { mdbKey = it; mdbStatus = "" }, "MDBList API-Schlüssel", password = true) },
+        "Kostenlos unter mdblist.com: anmelden, dann unter Einstellungen > API einen Schlüssel erzeugen. Die Detailseite zeigt damit zusätzlich Wertungen von Metacritic, Letterboxd und Trakt. Der Schlüssel wird verschlüsselt nur auf diesem Gerät gespeichert und nicht gesichert.",
+    ) {
+        if (MdbListApi.hasKey && mdbStatus.isBlank()) Text("Ein MDBList-Schlüssel ist gespeichert.", color = Accent2, fontSize = 15.sp)
+        KeyStatus(mdbStatus)
+    }
     // T-354: the key is saved with "Speichern und prüfen" below (like the other keys); only removing has its own button
     if (MdbListApi.hasKey) ConfirmPill("MDBList-Schlüssel entfernen") { MdbListApi.clearKey(ctx); mdbKey = ""; mdbStatus = "" }
     // T-211 (B-208): MDBList lists as categories in Movies and Series (only with a key)
@@ -1736,6 +1752,30 @@ private fun ApiKeysPage(ctx: Context) {
             mdbKey = ""; mdbStatus = ""; MdbListApi.clearKey(ctx)
         }
     }
+}
+
+/**
+ * One API key (T-440): name and field on the left, where to get it on the right; on a phone held upright below each other.
+ * [title] is null for a second key of the same group; [status] stands under the explanation.
+ */
+@Composable
+private fun KeyEntry(title: String?, field: @Composable () -> Unit, help: String, status: @Composable () -> Unit) {
+    val input: @Composable () -> Unit = {
+        if (title != null) Text(title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        field()
+    }
+    val about: @Composable () -> Unit = { Hint(help); status() }
+    if (Design.narrow) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { input(); about() }
+    else Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.Bottom) {
+        Column(Modifier.width(360.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { input() }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) { about() }
+    }
+}
+
+/** Result of a key check: valid in the accent colour, everything else as a warning. */
+@Composable
+private fun KeyStatus(status: String) {
+    if (status.isNotBlank()) Text(status, color = if (status == "Schlüssel gültig") Accent2 else DS.Warning, fontSize = 15.sp)
 }
 
 /**

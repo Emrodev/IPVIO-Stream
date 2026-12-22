@@ -75,14 +75,16 @@ private fun SettingsTab(label: String, selected: Boolean, selectOnFocus: Boolean
     // full width and the tabs would stack instead of sitting side by side.
     val focus = focusColors()
     val line = if (selected && !f) AccentMark else Color.Transparent
+    // Touch keeps the taller tab: it is the whole tap target (48 dp)
+    val m = SettingsDensityLogic.metrics(LocalDenseSettings.current && !isTouch())
     FocusInkScope(f) {
-        Text(label, color = if (f) focus.text else if (selected) Accent2 else Muted, fontSize = 18.sp,
+        Text(label, color = if (f) focus.text else if (selected) Accent2 else Muted, fontSize = m.tabText.sp,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1,
             modifier = Modifier.clip(RoundedCornerShape(DS.RadiusKey)).background(focusFill(f)).focusOutline(f, RoundedCornerShape(DS.RadiusKey))
                 .onFocusChanged { f = it.isFocused; if (f && selectOnFocus) onClick() }
                 .clickable(onClick = onClick)
                 .drawBehind { drawRect(line, topLeft = Offset(0f, size.height - 3.dp.toPx()), size = Size(size.width, 3.dp.toPx())) }
-                .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 13.dp))
+                .padding(start = 14.dp, end = 14.dp, top = m.tabPadTop.dp, bottom = m.tabPadBottom.dp))
     }
 }
 
