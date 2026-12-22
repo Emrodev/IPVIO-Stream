@@ -4,6 +4,9 @@
 
 ### Feedback after the first device test
 
+- **Series page** (T-402, B-473, B-474): all buttons stand in one row and "Show more" is gone; if the row does not fit, it scrolls sideways. One "Download" button offers "Pick episodes" or "Pick season". The second copy of the series picture at the top right is gone. The card of the next episode is marked "Watch now" and has no extra button. Season buttons are black. "Jump to episode" opens a small field of the size of the button. The hint "Hold OK: watched · Right: next season" moved to the top right corner (TV only).
+- **Episode list** (T-402, B-474): the focused episode grows after a short rest and shows date and description. Left on the first episode of a season now goes back one season; elsewhere it goes to the season buttons as before.
+- **Cast and similar titles** (T-402): below the series page they use the whole width, similar titles in the size of the movie page. The cast is shown as tiles with photo, name and role, on movie pages too. Not tested on a device.
 - **Trailer view** (T-401, B-400, B-472): while a trailer plays there are only "Play" and "Stop trailer". Left and Right move between them without ending the trailer; only "Stop trailer" or Back ends it. A second or held OK no longer starts the film, and the automatic trailer does not start again while the page stays open. Changed on request: before, any key stopped the trailer. On the start page the cursor now starts on "Stop trailer".
 - **"Play in app" shows the picture** (T-401, B-472): it now uses the same player as the automatic trailer, on movie and series pages, in the cinema view and in Discover. The separate trailer window with its black picture is gone. "Resume trailer" starts at once. Not tested on a device.
 - **Button colours** (T-401, B-472): "My list", "Favorite", "Trailer" and "Watched" are black, all other buttons keep the blue key colour, "Play" and "Resume" stay as they are.

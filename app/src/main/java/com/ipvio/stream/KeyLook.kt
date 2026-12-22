@@ -2,6 +2,8 @@ package com.ipvio.stream
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -36,10 +39,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -204,7 +210,9 @@ fun KeyButton(
     val fill = if (main) (if (white) Color.White else rest) else focusFill(f, rest)
     val restLine = if (on) AccentMark else if (role == KeyRole.TITLE) DS.KeyBlackLine else null
     val spoken = Lang.tr(label)
-    Box(Modifier.padding(bottom = if (touch) 0.dp else dpx(KEY_LABEL_LINE))) {
+    val rowEnd = LocalKeyRowEnd.current
+    var leftPx by remember { mutableStateOf(0f) }
+    Box(Modifier.padding(bottom = if (touch) 0.dp else dpx(KEY_LABEL_LINE)).onGloballyPositioned { leftPx = it.positionInWindow().x }) {
         Row(
             modifier.focusZoom { s * pulse.scale }.focusRing(f && main, DS.RadiusKey).height(height)
                 .then(if (wide) Modifier else Modifier.width(dpx(h * 1.25f)))
@@ -223,13 +231,39 @@ fun KeyButton(
             AppIcon(icon, if (on && !f) Accent2 else ink, size = touchIcon(dpx(h * 0.44f)))
             if (wide) Text(text, color = ink, fontSize = if (touch) maxOf(typeSize(h * 0.36f), 13f / LocalUiFactor.current).sp else spx(h * 0.36f), fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
-        // Zero size for the layout: a long label may run past the button, the row does not move
+        // Zero size for the layout: a long label may run past the button, the row does not move. In a [KeyRow] a label that would
+        // run past the end of the row is set back, so it is not cut off
         if (f && !wide) Box(
             Modifier.layout { m, _ ->
                 val p = m.measure(Constraints())
-                layout(0, 0) { p.place(if (layoutDirection == LayoutDirection.Rtl) -p.width else 0, dpx(h + 7).roundToPx()) }
+                layout(0, 0) {
+                    val rtl = layoutDirection == LayoutDirection.Rtl
+                    val x = if (rtl) -p.width else KeyRowLogic.labelShift(leftPx, p.width, rowEnd?.value)
+                    p.place(x, dpx(h + 7).roundToPx())
+                }
             }.clip(RoundedCornerShape(DS.RadiusBadge)).background(KeyWell).padding(horizontal = dpx(8), vertical = dpx(2))
         ) { Text(label, color = Tok.TextHi, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1) }
+    }
+}
+
+/** Right edge (pixels in the window) of the [KeyRow] a key stands in; null outside one. */
+private val LocalKeyRowEnd = compositionLocalOf<State<Float>?> { null }
+
+/**
+ * T-402: buttons in one line that never wraps. When they do not fit (large text, phone) the line scrolls sideways; the focused
+ * button is brought into view. The line is as wide as the space it gets.
+ */
+@Composable
+fun KeyRow(modifier: Modifier, gap: Dp, content: @Composable () -> Unit) {
+    val end = remember { mutableStateOf(Float.MAX_VALUE) }
+    CompositionLocalProvider(LocalKeyRowEnd provides end) {
+        Row(
+            modifier.fillMaxWidth().onGloballyPositioned { end.value = it.positionInWindow().x + it.size.width }
+                .horizontalScroll(rememberScrollState())
+                // room for the zoom and the focus ring, which the scroll area would otherwise cut off
+                .padding(horizontal = 8.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.Top
+        ) { content() }
     }
 }
 

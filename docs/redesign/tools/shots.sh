@@ -34,6 +34,8 @@ open(f'{S}/app/build.gradle.kts','w').write(b)
 ed('app/src/main/java/com/ipvio/stream/MainActivity.kt',
  ('mutableStateOf(PlaylistStore.savedUrl(ctx) == null || resumeAdd)','mutableStateOf(!DemoMode.active && (PlaylistStore.savedUrl(ctx) == null || resumeAdd))'),
  ('var tab by remember { mutableStateOf(SettingsLogic','var tab by remember { mutableStateOf(System.getProperty("shot.tab")?.toInt() ?: SettingsLogic'))
+# cast and similar titles need TMDB; the test turns it on and fills the caches itself
+ed('app/src/main/java/com/ipvio/stream/Meta.kt',('fun enabled() = !DemoMode.active','fun enabled() = System.getProperty("shot.tmdb") != null || !DemoMode.active'))
 # a bright picture in the player: only drawn when the test asks for it
 ed('app/src/main/java/com/ipvio/stream/PlayerScreen.kt',('        // ---------------------------------------------------------------- Messages\n','        if (System.getProperty("shot.picture") == "white") Box(Modifier.fillMaxSize().background(Color.White))\n'))
 P
