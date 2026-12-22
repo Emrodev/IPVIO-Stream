@@ -142,7 +142,7 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) intent?.getStringExtra(BackupFlowLogic.EXTRA_NOTE)?.let { AppNav.restoreNote = it }
         intent?.removeExtra(BackupFlowLogic.EXTRA_NOTE)
         // T-361: a Watch Next card; not again when the system hands the old intent back (restore, Recents)
-        if (KeyTestLogic.honourOnCreate(intent.flags, savedInstanceState != null)) WatchNext.fromIntent(intent)
+        if (KeyTestLogic.honourOnCreate(intent.flags, savedInstanceState != null)) { WatchNext.fromIntent(intent); PreviewRow.fromIntent(intent) }
         // T-224b: on phone and tablet keep content out of the camera cut-out (zero padding when there is none; TV: no padding at all)
         val touch = SystemBarsLogic.immersive(SizeClassLogic.of(MobilePrefs.isMobile(this), resources.configuration.smallestScreenWidthDp))
         // T-285a: read the saved playlists before the first frame. The list is Compose state filled by "list-preread" (above): a
@@ -200,6 +200,7 @@ class MainActivity : ComponentActivity() {
         AutoTest.keyTestExtras(intent)   // T-319: test build only
         intent.getStringExtra(Reminders.EXTRA_CH)?.let { AppNav.openChannel = it }
         WatchNext.fromIntent(intent)   // T-361
+        PreviewRow.fromIntent(intent)   // T-383
     }
 
     // T-296: the theme's window background is painted under everything on every frame; the app paints its own background over it.
@@ -291,6 +292,7 @@ class MainActivity : ComponentActivity() {
         super.onStop()
         WatchNext.publish(this)   // T-361: after super.onStop, so the player has saved its position
         MetaRepo.saveInBackground(this)   // T-381
+        PreviewRow.publish(this)   // T-383: the viewer left the app, so building the Discover pool does not disturb
     }
 
     /** Home key (or app switch) by the user – not on the screensaver and not on trailer/external player. */
@@ -935,6 +937,20 @@ private fun AppContent() {
         val t = WatchStore.target(ctx, item, e)
         start(item, t.first, t.second, e.pos)
     }
+    // T-383: a recommendation card opens the page of its title (nothing to resume). Only titles this app published are believed.
+    LaunchedEffect(PreviewRow.request) {
+        val r = PreviewRow.request ?: return@LaunchedEffect
+        if (android.os.SystemClock.elapsedRealtime() - r.at > PreviewRowLogic.REQUEST_TTL_MS) { PreviewRow.request = null; return@LaunchedEffect }
+        val item = withContext(BgWork.io) { runCatching { PreviewRow.resolve(ctx, r.id) }.getOrNull() }
+        if (item != null) {
+            General.startupHandled = true
+            playing = null
+            RemoteUi.show = false
+            top = null; trail.clear(); browse = null; cats = null; adding = false
+            pushTop(item)
+        }
+        PreviewRow.request = null
+    }
     // T-361: keep the Watch Next row in step with the list, the resume points and the switch (during playback: at onStop)
     LaunchedEffect(Unit) {
         snapshotFlow {
@@ -959,7 +975,7 @@ private fun AppContent() {
     // What counts is what ran last: a channel or a movie / series.
     LaunchedEffect(hasChannels) {
         val all = PlaylistStore.channels   // T-263: read when the effect runs, not while composing
-        if (all.isNotEmpty() && !General.startupHandled && WatchNext.request == null) {
+        if (all.isNotEmpty() && !General.startupHandled && WatchNext.request == null && PreviewRow.request == null) {
             General.startupHandled = true
             val lastId = History.ids.firstOrNull()
             val last = if (lastId == null || playing != null) null else all.firstOrNull { it.id == lastId }
