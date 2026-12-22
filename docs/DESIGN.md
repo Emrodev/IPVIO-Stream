@@ -352,6 +352,7 @@ All files are in `app/src/main/java/com/ipvio/stream/`.
 | Small solid key of your own | `Modifier.solidKey` | `KeyLook.kt` |
 | Header, header icon key | `HeaderBar`, `HeaderKey` | `Header.kt`, `QuickPanel.kt` |
 | Tabs | `TopTab` (header), `SettingsTabBar` (inside settings) | `TopTab.kt`, `SettingsTabs.kt` |
+| Switch in the header (Anime hub: all, movies, series) | `HeaderTab` with `selected`: the chosen key has the accent outline and accent text, and its label stays in a narrow header | `Header.kt` |
 | Filters | `FilterPill`, `FilterTile`, `DropdownTile`, `ActiveChip`; Sports Hub `HubFilterButton` | `Dropdown.kt`, `SportBar.kt` |
 | List of choices (menu) | `OptionPopup`, `OptionRow` | `Dropdown.kt` |
 | Window | `AppDialog` with `WindowCard`, `WindowTitle`, `WindowText`, `WindowButtons`, `rememberStartFocus` | `AppWindow.kt` |
