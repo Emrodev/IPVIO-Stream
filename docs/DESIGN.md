@@ -96,7 +96,7 @@ Rules:
 
 ## 3. Focus and motion
 
-**Key look (redesign, T-385, T-386).** Pages that set `LocalKeyLook` (on TV: movie and series page, home, Movies, Series, Categories, the title list, Favorites, My list, History, Live TV, Sports Hub and Settings; sidebar and header on every page) follow the maintainer's newer choice instead of the white focus below: the focused element is filled with `KeyFocusFill` (the accent, dark enough for white text) and its text stays light; the main action keeps the accent and gets a white ring; keys have 9 dp corners (`DS.RadiusKey`) and a darker lower edge; the focused element may have a shadow (`Modifier.keyClip`, off with "Motion: Off" and "Weak device"). Pictures keep the white frame. Secondary buttons show only the icon, the label appears below on focus. All other pages still follow the table.
+**Key look (redesign, T-385, T-386).** Pages that set `LocalKeyLook` (on TV: movie and series page, home, Movies, Series, Categories, the title list, Favorites, My list, History, Live TV, Sports Hub, Archive, Search, Discover, Downloads, person page, TV guide and Settings; sidebar and header on every page) follow the maintainer's newer choice instead of the white focus below: the focused element is filled with `KeyFocusFill` (the accent, dark enough for white text) and its text stays light; the main action keeps the accent and gets a white ring; keys have 9 dp corners (`DS.RadiusKey`) and a darker lower edge; the focused element may have a shadow (`Modifier.keyClip`, off with "Motion: Off" and "Weak device"). Pictures keep the white frame. Secondary buttons show only the icon, the label appears below on focus. All other pages still follow the table.
 
 Parts of the key look (all in `KeyLook.kt` unless named). A page moves with `KeyLookScope { … }`; the parts read the switch themselves.
 
@@ -105,7 +105,6 @@ Parts of the key look (all in `KeyLook.kt` unless named). A page moves with `Key
 | Buttons, chips, filters | solid `Surf2` with the darker edge; chosen = accent line and accent text; main action = accent | `controlColors`, `FilterPill`, `FilterTile`, `PillButton`, `SmallPill`, `FocusButton` |
 | Tiles and rows that are a surface | solid `Surf`, no line, focus fills the whole surface | `keySurface`, `Modifier.keyClip` |
 | Groups of small buttons | one glass capsule (header icons, tabs, "Show all") | `Modifier.keyGlass` |
-| Input field at rest | sunken, darker than the page | `KeyWell` |
 | Categories | plain text; chosen = accent and bold | `keyCategoryInk` |
 | Progress of a running show | 5 dp bar with a track, white on the focus | `KeyProgress` |
 | Marks on pictures | light label with dark ink, LIVE red, warning amber; without a surface the mark stays an outline | `Badge`, `KeySign` (`Components.kt`) |
@@ -116,6 +115,13 @@ Parts of the key look (all in `KeyLook.kt` unless named). A page moves with `Key
 | Appearance studio (T-388) | settings that change the look sit in a rail of 380 app dp at the end; the real app is drawn smaller next to it and never covered; the explanation of the marked row stands below it. Row = title above, value below; Left and Right step the value, OK opens the list; colours are a list one level deeper with a trial while highlighted; every change goes through `StudioState.change`, so Undo knows it. A new look setting gets a row with a `Spot` (where it is seen), never its own preview picture | `AppearanceStudio.kt`, `StudioRows.kt`, `StudioPages.kt`, `StudioLogic.kt` |
 | Simple mode (T-389) | own scale for three metres: text 22 to 40 sp, two or three tiles per row, buttons at least 68 dp; **every button shows icon and text**; focus = accent fill plus a 5 dp white frame, no motion on any device; sizes from `BoomerLogic.grid` only; one question per screen, the safe answer has the focus | `BoomerButton`, `BoomerTile` (`Boomer.kt`), `BoomerExit.kt`, `BoomerLogic.kt` |
 | Sports Hub (T-390) | every element is a `HubKey` (surface, focus, press, menu, on TV and touch); texts inside read their ink from `hubHi`, `hubLow`, `hubMark`. One row for a game, `HubGameRow`: marks and channel keep their place when empty, scores in two columns. Every number that changes or stands in a column is a `HubNum` (digits of equal width). Text at least 15 sp. A game names its channel, not a count. Every state is a `HubEmpty` (what, why, next step) or a `HubNotice` above usable content | `SportBar.kt`, `SportUi.kt`, `SportStateLogic.kt` |
+| Windows and menus (T-391) | every window goes through `AppDialog`, every menu through `AppPopup` (display size, text size, mirrored, key look); almost black with a hairline, 14 dp corners (menu 9 dp), no shadow, no blur; content in `WindowCard` with `WindowTitle`, `WindowText`, `WindowButtons`; the cursor starts on `rememberStartFocus`. A question that removes something is an `AskDialog`: harmless answer first and with the cursor, the other one red, both with text | `AppWindow.kt`, `PopupLogic.kt` |
+| Number pad and keyboard (T-391) | solid keys like a remote; special keys (delete, cancel, layer) darker with a hairline; never mirrored for numbers | `InputKey`, `NumberKeys`, `PinPad` (`KeyPad.kt`) |
+| Loading (T-391) | `KeyLoader`: four keys, one lit after the other in steps, next to a number or a word (`LoadingLine`); stands still with motion off and on a weak device; a bar only when the size is known. The circle (`Spinner`) is left in the player only | `LoadKeys.kt`, `LoadKeysLogic.kt` |
+| TV guide (T-391) | solid fields without a line; running = tinted, past = darker, focus = accent fill with a line; colours from one `GuideInk` per guide | `PlayerGuide.kt` |
+| Icon key in a header (T-391) | `HeaderKey`: icon, name below on focus, next to the icon on touch | `QuickPanel.kt` |
+| Input field | sunken (`KeyWell`) on a page, `Surf` in a window; white ring on focus | `Field` (`Ui.kt`) |
+| Short message | light label with dark ink at the bottom | `AppToast.kt` |
 | Weak device | flat capsules, plain strip under captions, no dimmed neighbours, no page pictures | `keyGlass`, `captionShade`, `dimsRow` |
 
 These rules apply to every focusable element.

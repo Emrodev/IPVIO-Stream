@@ -93,8 +93,11 @@ Wird ein Paket nicht ganz fertig: Der Branch muss trotzdem bauen und die Tests b
 ### 6 Sports Hub
 `Sport*.kt`, `FUNCTIONAL_PROPOSALS.md` Abschnitt 1. Das Schnellmenü bleibt, wie es ist, und bekommt das gemeinsame Panel aus Paket 3.
 
-### 7 Suche, TV-Guide, Dialoge, Laden, Ersteinrichtung, Playlist-Import
-`SearchScreen.kt`, Guide-Dateien, `Dropdown.kt`, Dialoge, `LoadingOverlay.kt` (27.6), Code-Eingabe (23.6), `AddPlaylistScreen.kt`, `ListImportUi.kt`, Downloads. `FUNCTIONAL_PROPOSALS.md` Abschnitt 4 für den Import; Parser und Quellen bleiben unberührt.
+### 7a Suche, TV-Guide, Dialoge, Laden, PIN, kleine Seiten (erledigt, T-391)
+Siehe `STATUS.md`, Abschnitt T-391.
+
+### 7b Ersteinrichtung und Playlist-Import
+`AddPlaylistScreen.kt`, `AddPlaylistRestoreUi.kt`, `ListImportUi.kt`, `ContentChoiceScreen.kt`, `LangPicker` in `LoadingOverlay.kt`, `DiscoverSetupStep`, der leise Einstieg in den Einfachen Modus. `FUNCTIONAL_PROPOSALS.md` Abschnitt 4; Parser und Quellen bleiben unberührt.
 
 ### 8 Player-Leiste
 `PlayerControls.kt`, `PlayerPanels.kt`, `PlayerSettingsPanels.kt`, `PlayerOverlays.kt`, `PlayerTheme.kt`. Nur das Aussehen und die oberste Menüebene. Wiedergabe, Puffer, Tastenlogik und `PlayerScreen.kt` außerhalb der Darstellung nicht anfassen.

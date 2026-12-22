@@ -25,7 +25,8 @@ Pakete, nach jedem: Tests, Bilder, Doku, Commit, Push, hier abhaken:
 - [x] 4 Einstellungen, vor allem Appearance (T-388): Studio mit Leiste und echter App daneben, übrige Einstellungsseiten im neuen Look, Schnelleinstellungen auf Filme und Serien. 3160 Tests ohne Fehler, Build ohne Fehler, Registerprüfung wie vorher (3 alte Marker), nicht am Gerät geprüft
 - [x] 5 Einfacher Modus (mit T-384, T-389): drei Bereiche, sichtbarer Ausgang, eigene Serienseite, einfacher Player, Einstellungen im Studio. 3192 Tests ohne Fehler (2 übersprungen), Build ohne Fehler, Registerprüfung wie vorher (3 alte Marker), nicht am Gerät geprüft
 - [x] 6 Sports Hub (T-390): vier Bereiche statt acht Reiter, ein Filter, eine Spielzeile mit Sendername, klare Zustände. 3192 Tests ohne Fehler (2 übersprungen), Build ohne Fehler, Registerprüfung wie vorher (3 alte Marker), nicht am Gerät geprüft
-- [ ] 7 Suche, TV-Guide, Dialoge, Laden, Ersteinrichtung, Playlist-Import
+- [x] 7a Suche, TV-Guide, Dialoge, Laden, PIN, Downloads und kleine Seiten (T-391): Tests und Build ohne Fehler (Zahlen im Abschnitt unten), Registerprüfung wie vorher (3 alte Marker), nicht am Gerät geprüft
+- [ ] 7b Ersteinrichtung und Playlist-Import
 - [ ] 8 Player-Leiste
 - [ ] 8b Handy und Tablet im neuen Look
 - [ ] 9 Gesamtprüfung und Testliste für den Nutzer
@@ -134,6 +135,20 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 - Nicht gezeichnet: Archivmarken, „Teams suchen", Aufstellung, Spielerseite, Auswahllisten, Einstellungsseite, lange Sprachen.
 - Bildwerkzeug: `SportShotTest.kt.txt` füllt alle Sport-Caches mit erfundenen Ligen und Teams; `app(…, items = …)` nimmt jetzt eigene Sender. Der Filter für Maven-Drosselung (429): `~/.gradle/init.d/mirror.gradle.kts`.
 
+## Suche, TV-Guide, Dialoge, Laden, PIN (T-391)
+
+- Aufgabe mit Critique, Entscheidungen und Audit: `docs/tasks/T-391-search-guide-windows.md`. Register B-450 bis B-453.
+- Prüfungen: 3209 Tests ohne Fehler (2 übersprungen), `assembleDebug` ohne Fehler, `ui-check` ohne neue Funde (16 feste Farben weniger, Grundlinie gesenkt), `untranslated-check` ohne Funde, `behaviour-check` nur die 3 alten Marker.
+- Fenster immer mit `AppDialog`/`AppPopup` öffnen, nie mit `Dialog`/`Popup` (Test `AppWindowSourceTest`). Damit sind alle Fenster in Arabisch und Hebräisch gespiegelt und folgen der Anzeigegröße. Rückfragen mit `AskDialog`.
+- Fertige Teile: `WindowCard`, `InputKey`/`NumberKeys`/`PinPad`, `KeyLoader`/`LoadingLine`, `HeaderKey`. `KeyButton` zeigt auf Touch jetzt immer seinen Text und ist dort 48 dp hoch, der Schalter `LocalKeyLook` ist damit auch auf dem Handy benutzbar (hilft Paket 8b).
+- Entschieden: keine OK-Taste auf dem PIN-Feld, weil vier Ziffern von selbst abschicken. Das Logo steht beim Laden still, nur die Tasten laufen. „Liste löschen" im Kontextmenü fragt jetzt nach. Kurze Hinweise sind helle Schilder (25.3).
+- Umgestellt (TV): Startseite, Filme, Serien, Kategorien, Live TV mit Aufnahmen, Detailseiten, Einstellungen, Studio, Einfacher Modus, Sports Hub, Suche, TV-Guide, Archiv, Downloads, Discover, Personen-Seite, Profilwahl, Spenden (Teil der Einstellungen), alle Fenster und Menüs, PIN- und Jahresfeld, Ladeanzeige.
+- Noch altes Aussehen: für 7b `AddPlaylistScreen.kt`, `AddPlaylistRestoreUi.kt`, `ListImportUi.kt`, `ContentChoiceScreen.kt`, Sprachauswahl in `LoadingOverlay.kt` (`LangPicker`, `LangTile`), `DiscoverSetupStep`; für 8 `PlayerControls.kt`, `PlayerPanels.kt`, `PlayerSettingsPanels.kt`, `PlayerOverlays.kt`, `PlayerLive.kt`, `PlayerArchive.kt`, `SubSearchUi.kt` (hängt an den Player-Menüs), `MultiView.kt`, `DualView.kt`, `Spinner` im Player; für 8b die Seiten auf dem Handy, die über `KeyLookScope` nur am TV neu sind.
+- `UpdateCard.kt` wird seit T-140 nirgends angezeigt, Kandidat zum Entfernen in Paket 9.
+- Beim Zeichnen gefunden und behoben: Auf der Personen-Seite füllte der erste Reiter die ganze Zeile, „Filmografie" lag außerhalb des Bildes.
+- Nicht gezeichnet: Ergebnisse von Discover, gefüllte Downloads, Update-Fenster, Qualität und Folgen wählen, lange Sprachen, Tablet. Wie flüssig der TV-Guide beim Blättern ist, kann nur das Gerät zeigen; pro Feld wird jetzt weniger gezeichnet als vorher.
+- Bildwerkzeug: `PartShotTest.kt.txt` zeichnet einzelne Fenster und Seitenteile nacheinander in einem Lauf, auch gespiegelt und auf dem Handy.
+
 ## Impeccable-Checkliste
 
 | Phase | Befehl | Stand |
@@ -152,6 +167,7 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 | 5 | Paket 4: `critique` vorher (14/40), `audit` (17/20), `clarify`, `polish` | erledigt 22.12., Befunde in `APPEARANCE.md` und `docs/tasks/T-388-appearance-studio.md` |
 | 5 | Paket 5: `critique` vorher (17/40), `audit` (17/20), `clarify`, `polish` | erledigt 22.12., Befunde in `docs/tasks/T-389-boomer-mode.md` |
 | 5 | Paket 6: `critique` vorher (18/40), `audit` (17/20), `clarify`, `polish` | erledigt 22.12., Befunde in `docs/tasks/T-390-sports-hub.md` |
+| 5 | Paket 7a: `critique` vorher (20/40), `audit` (17/20), `harden`, `polish` | erledigt 22.12., Befunde in `docs/tasks/T-391-search-guide-windows.md` |
 | 6 | `audit`, `optimize` (ganze App), `critique` | offen |
 | alle | `overdrive` | verboten |
 

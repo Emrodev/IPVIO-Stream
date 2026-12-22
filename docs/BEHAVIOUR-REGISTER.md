@@ -696,30 +696,36 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 ### B-075 Simple mode and downloads with the new look (T-118)
 
+_Look superseded by B-450 to B-453 (T-391: key look); what happens on a key press holds._
+
 - Expected: in the simple-mode channel picker and in the episode download dialog the focused row is white with dark text and icons; a chosen episode is green with a dark check mark. The simple-mode tile highlight (user colour, thickness, inner line, enlargement 1.06) is unchanged. The channel name in the player is a glass pill. Behaviour is unchanged: selecting, starting, switching, downloading.
 - Since T-389 (B-446): the simple mode has a fixed look (accent fill, white frame, no enlargement); colour, thickness, inner line and animation are no settings any more.
-- Marker: `DS.SuccessSoft` in `app/src/main/java/com/ipvio/stream/DownloadUi.kt`
+- Marker: `if (on && !focused) Accent2 else Tok.TextHi` in `app/src/main/java/com/ipvio/stream/DownloadUi.kt` (T-391: chosen = accent, before green)
 - Test steps: see `docs/tasks/T-118-design-stage-b-simple-mode-downloads.md`.
 
 ### B-076 Add playlist, edit dialog and import with the new look (T-119)
 
 - Expected: the add playlist screen has the theme colour with slightly darker edges and no coloured glow; the "Important to know" box is a green stripe with text; the phone card shows the steps as outline numbers joined by a thin line, and the QR code still takes the focus (white 4 dp frame) and opens the big QR on OK. The edit dialog and the import boxes have small or 22 dp corners; warnings are gold, errors red. Behaviour is unchanged: adding, editing, loading, phone transfer, import.
 - Marker: `DS.PictureFocusBorder else 0.dp, DS.FocusFill` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt`
-- Marker: `.background(Tok.GlassStrong).border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel)).padding(24.dp)` in `app/src/main/java/com/ipvio/stream/PlaylistEditDialog.kt`
+- Marker: `WindowCard(760.dp, gap = 12.dp) {` in `app/src/main/java/com/ipvio/stream/PlaylistEditDialog.kt` (T-391)
 - Test steps: see `docs/tasks/T-119-design-stage-b-playlist-import.md`.
 - Status: not device tested.
 
 ### B-077 Dialogs and language list with the new look (T-120)
 
+_Look superseded by B-450 to B-453 (T-391: key look); what happens on a key press holds._
+
 - Expected: update, what's new, phone edit, remote and slow-load windows have 22 dp corners and a thin line. In the language list the focused row is white with dark text; chosen languages keep the accent surface. Warnings are gold, errors red. Behaviour unchanged.
 - Marker: `val bgC by animateColorAsState(if (f) DS.FocusFill else if (checked) lerp(Surf, AccentMark, 0.18f) else Surf, focusTween(), label = "langBg")` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
-- Marker: `.background(Tok.GlassStrong).border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel)).padding(32.dp)` in `app/src/main/java/com/ipvio/stream/UpdatePrompt.kt`
+- Marker: `WindowTitle("Update verfügbar")` in `app/src/main/java/com/ipvio/stream/UpdatePrompt.kt` (T-391)
 - Test steps: see `docs/tasks/T-120-design-stage-b-dialogs.md`.
 
 ### B-078 Search window, multi view, dual view and sidebar with the new look (T-121)
 
+_Look superseded by B-450 to B-453 (T-391: key look); what happens on a key press holds._
+
 - Expected: the guide search window has 22 dp corners; the focused hit row is white with dark text. The sidebar keeps its white focus row. Multi view tiles keep the white 4 dp focus frame. Behaviour unchanged.
-- Marker: `val rowBg by animateColorAsState(if (f) DS.FocusFill else DS.Overlay1, focusTween(), label = "hitBg")` in `app/src/main/java/com/ipvio/stream/GuideSearch.kt`
+- Marker: `.background(keySurface(f))` in `app/src/main/java/com/ipvio/stream/GuideSearch.kt` (T-391)
 - Marker: `.border(if (f) 4.dp else 0.dp, if (f) Color.White else Color.Transparent, RoundedCornerShape(DS.RadiusCard))` in `app/src/main/java/com/ipvio/stream/MultiView.kt`
 - Test steps: see `docs/tasks/T-121-design-stage-b-overlays.md`.
 - Status: not device tested.
@@ -803,15 +809,17 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 - Expected: every in-app mark (sidebar, home screen, add playlist dialog and the picker dialog of the loading screen) shows the neon ring with the remote and the coloured keys. The loading screen shows that mark with the bold "IPVIO" wordmark next to it, pulsing while a load moves on, as before. Nothing else changes.
 - Marker: `fun BrandLockup(modifier: Modifier = Modifier)` in `app/src/main/java/com/ipvio/stream/Brand.kt`
-- Marker: `BrandWordmark(Modifier.height(34.dp))` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt` (T-137: the emblem and the wordmark are two images now)
+- Marker: `BrandWordmark(Modifier.height(22.dp))` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt` (T-391: smaller, the number is the largest element now) (T-137: the emblem and the wordmark are two images now)
 - Marker: `STOPS = [` in `docs/brand/make_neon_logo.py`
 - Test steps: see `docs/tasks/T-136-neon-logo-in-app.md`.
 
 ### B-089 Loading screen: turning emblem and entry counts (T-137)
 
+_Look superseded by B-450 to B-453 (T-391: key look); what happens on a key press holds._
+
 - Expected: on the loading screen the neon emblem turns slowly (one turn in 12 s) and stays still with "Motion: off". The bold "IPVIO" wordmark stands beside it, not under it. Below the status text a line shows one total of the entries loaded so far ("N entries loaded", T-140; before: separate counts for channels, movies and series). The remote is centred in the ring in the emblem and in the lockup image.
-- Marker: `val spinP = rememberLoopPhase(12000, stepMs = LoopAnimLogic.BAR_STEP_MS)` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
-- Marker: `BrandMark(Modifier.size(96.dp).graphicsLayer { rotationZ = if (moving) spinP.value * 360f else 0f })` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
+- Marker: `KeyLoader(h = 56.dp, fraction = if (known) target else null)` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt` (T-391: the four keys move, the emblem stands still)
+- Marker: `BrandMark(Modifier.size(56.dp))` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
 - Marker: `fun BrandWordmark(modifier: Modifier = Modifier)` in `app/src/main/java/com/ipvio/stream/Brand.kt`
 - Marker: `rc = (512, 512)` in `docs/brand/make_neon_logo.py`
 - Test steps (not device tested): 1. Start a playlist load: the emblem turns slowly, the wordmark sits to its right. 2. Settings > View > Motion off: the emblem stays still. 3. While the list loads, one total line ("N entries loaded") grows every few seconds. 4. Check on a 1080p TV that the emblem is sharp and the remote sits in the middle of the ring.
@@ -949,7 +957,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 - Expected: the filter tiles (`FilterTile`, with the arrow for the drop-down) are full pills. The TLS consent dialog has the same 22 dp corner as the other dialogs.
 - Marker: `// B-132: filter tiles are rectangles` in `app/src/main/java/com/ipvio/stream/Dropdown.kt` (inside `FilterTile`, line 81)
-- Marker: `Modifier.width(720.dp).clip(RoundedCornerShape(DS.RadiusPanel))` in `app/src/main/java/com/ipvio/stream/TlsConsentDialog.kt`
+- Marker: `PillButton("Abbrechen", Modifier.fillMaxWidth().focusRequester(start)) { TlsFallback.dismissPending() }` in `app/src/main/java/com/ipvio/stream/TlsConsentDialog.kt` (T-391: the safe answer has the focus)
 - Test steps (**not device tested**, Fire TV, tablet, phone): 1. Movies > filter tiles: pills with the arrow; focus turns white. 2. Settings that show the TLS consent dialog: the corners match the other dialogs.
 - Status: not device tested. Code only; no build here.
 
@@ -962,8 +970,10 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 ### B-107 Person photos in the cast row: white focus ring (UI loop, queue C1)
 
+_Look superseded by B-450 to B-453 (T-391: key look); what happens on a key press holds._
+
 - Expected: the round person photo in the cast row keeps its circle; on focus its ring is white (was accent), like every other focus.
-- Marker: `.border(3.dp, if (f) DS.FocusFill else Color.Transparent, CircleShape),` in `app/src/main/java/com/ipvio/stream/CastUi.kt`
+- Marker: `.then(if (f) Modifier.border(DS.PictureFocusBorder, Color.White, CircleShape) else Modifier),` in `app/src/main/java/com/ipvio/stream/CastUi.kt`
 - Test steps (**not device tested**, Fire TV): 1. Detail page of a movie with cast: move focus along the cast row; the ring is white.
 - Status: not device tested. Code only; no build here.
 
@@ -1028,7 +1038,9 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Status: not device tested. Code only; no build here. The browser tab colour (`theme-color`) stays dark.
 
 ### B-116 Player: "IM ARCHIV" in the TV guide is an outline badge (UI loop, queue C2)
-- Marker: `// C2: "IM ARCHIV" is an outline badge` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+
+_Look superseded by B-450 to B-453 (T-391: key look); what happens on a key press holds._
+- Marker: `KeySign(status, fill = if (isNow) Accent1 else DS.SignFill, ink = if (isNow) OnAccent else DS.SignInk)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt` (T-391: a light label like every mark, "now" in the accent colour)
 
 - Expected: in the TV guide of the player, a show that can be played from the archive shows "IM ARCHIV" as an outline badge with no fill. "JETZT" keeps its accent fill; other statuses keep their translucent fill. The text and the playback are unchanged.
 - Test steps (**not device tested**, Fire TV, tablet, phone): 1. Live TV, TV guide, a channel with archive: a past show that can be played shows the outline "IM ARCHIV". 2. The current show still shows "JETZT" with the accent fill. 3. Opening the archive show still starts playback from the archive.
@@ -1051,7 +1063,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 - Found in the working tree without a register entry. The three player changes were reverted on 8 Dec 2026 (maintainer decision). Add playlist (TV) change kept, plan approval still open for it.
 - PlayerGuide (guide header): the search, now, settings and zoom pills use the compact size (`compact = true`). Found without a register entry; kept by the maintainer's decision. Approved by the maintainer on 8 Dec 2026.
-- Marker: `SmallPill("Jetzt", icon = AIcon.Dot, compact = true) { backToNow() }` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt` (the zoom pill moved into the quick settings panel, B-444)
+- Marker: `{ backToNow() }` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt` (the zoom pill moved into the quick settings panel, B-444)
 - Add playlist (TV) (C22): QR code left, steps and address right. Marker: `// Layout: the QR code sits on top, the steps and the address run underneath` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt`
 - Test steps (**not device tested**, Fire TV): 1. Add playlist (TV) step 1: QR left, steps right, nothing cut off.
 - Status: not device tested. Code only.
@@ -1081,7 +1093,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 - Expected: the error text of a category or browse screen is 15 sp (was 11 sp). The search chip labels are 15 sp (were 14 sp). The search rows and the category filter pills are at least 48 dp high (were 30, 42 and 44 dp). The "LIVE" and "JETZT" badges on the home screen are 12 sp (were 10 and 11 sp); they sit on a picture and are the only exception to the 15 sp rule for small text, because they are badges and not running text.
 - Marker: `// Typeset: error text 15 sp` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
-- Marker: `// Typeset: chip label 15 sp` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Marker: `Text(label, color = if (f) Color.White else Tok.TextMid, fontSize = skf(18), fontWeight = FontWeight.SemiBold, maxLines = 1)` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
 - Test steps (**not device tested**, Fire TV, tablet, phone): 1. Search: type a word, the chips show 15 sp text and are easy to hit. 2. A category with an error (e.g. no connection): the error text is readable. 3. Home screen: "LIVE" and "JETZT" on the channel cards fit their badges. 4. Browse filter pills: no overlap with the next row.
 - Status: not device tested. Code only; no build here.
 
@@ -1150,7 +1162,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 - Expected: pill shapes (fully round ends) are used only for actions and navigation: the main buttons (PillButton, the list buttons, the hero buttons), the header tabs, the header bell and profile group, the switches and the carousel dots. Everything else has a 12 dp rounded rectangle: the choice chips of the settings and the view popup, the filter pills and tiles (Quelle, Sortierung, Ansicht, Spalten, the sport and browse filters, year chips), the switch and select rows, the small buttons (SmallPill, for example Prüfen, Umbenennen, Neu laden), the mode tabs of Add playlist, the toast and the sports alert, the counter badges and the preview chips of the design page. The search field in the header is a rectangle, like the other input fields.
 - Marker: `// B-132: small buttons are rectangles` in `app/src/main/java/com/ipvio/stream/Components.kt`
-- Marker: `// Pill style reduced (B-132): chips are rectangles` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Marker: `private fun MiniChip(` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
 - Test steps (**not device tested**, Fire TV, tablet, phone): 1. Settings: the choice chips and the switch and select rows are rounded rectangles; the main buttons are still pills. 2. Movies > filter: the filter pills (Quelle, Sortierung, Ansicht) are rectangles. 3. Sports hub: the filter and table tags are rectangles and readable. 4. Live TV: the channel chips are rectangles. 5. The toast and the sports alert are rectangles. 6. The focus still turns the element white.
 - Status: not device tested. Code only; no build here. The player is not changed by this entry.
 
@@ -2041,7 +2053,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Marker: `.tapOrHold(onLong = onFav) { if (touch) onFocus(); onClick() }` in `app/src/main/java/com/ipvio/stream/PlayerLive.kt` (T-224m: the V7 tap moved from `clickable` into `tapOrHold`, same action)
 - Marker: `winStart = PlayerTouchLogic.dragWindow(winStart, dx, pxPerMin, minStart, base + maxSpan - viewMin * 60L)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
 - Marker: `if (touch) { inCats = true; catIdx = ci } else runCatching { focus.requestFocus() }` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
-- Marker: `if (touch) SmallPill("", icon = AIcon.Close, compact = true) { onClose() }` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `if (touch) HeaderKey("Schließen", AIcon.Close, showText = false) { onClose() }` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
 - Marker: `onClick = { if (touch) selDay = d else moveFocus(progFirst, progState, progTarget) }` in `app/src/main/java/com/ipvio/stream/PlayerArchive.kt`
 - Marker: `fun gestureKey(touch: Boolean, itemId: String, stepMs: Long): String = if (touch) "$itemId|$stepMs" else ""` in `app/src/main/java/com/ipvio/stream/PlayerTouchLogic.kt`
 - Test steps (**not device tested**, phone in landscape, then Fire TV): 1. Open a live channel, tap the picture: the bar shows "Channel list", "TV guide", (with a buffer) rewind / pause / fast-forward, then the chosen buttons. Tap "Channel list": the list opens; tap another channel: it plays; tap the picture next to the list: it closes. 2. Double-tap the right edge twice with a pause of one second: two channels forward, not the same one twice. Change the jump size in the player menu, double-tap the edge during a movie: the new step. 3. Tap "Pause": the picture stops and the button turns into "Play"; tap again: it continues. 4. Keep the bar open: tap buttons for longer than the hide time: it stays; stop touching: it hides. Open the channel list and scroll it for 20 s: it stays open. 5. Open Settings > Subtitle style (and Clock, End time): the panel fits the screen, a tap on its title does not close it, scrolling shows every row; tap the picture next to it: it closes. 6. In the channel list tap "Categories", tap a category: the list shows its channels. 7. Tap "TV guide": tap a category on the left: the rows change; drag the grid sideways: the time window moves; tap the close button: the guide closes and the channel keeps playing. 8. Open the archive panel (channel with catch-up): tap another channel, tap a day: the programme column follows. 9. On a Fire TV or TV: the live bar has no "Channel list" / "TV guide" / "Pause" button, Left and Right open the list and the guide, the panels look as before.
@@ -2174,7 +2186,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 
 - Expected: 1. Downloads tab: open the episodes of a series; the first episode is focused at once. "Back" (button) or the Back key closes the list and the cursor is on that series' button again; the Back key no longer leaves the Downloads tab while episodes are open. 2. Detail page of a title in "Recently watched": "Remove from “Recently watched”" removes it and the cursor is on the button to its left (or on "Play"), not in the sidebar. 3. Search with people hits: Down in the people row leaves the row; it never moves to the next person.
 - Marker: `androidx.activity.compose.BackHandler(enabled = FocusReturnLogic.episodesBackCloses(openKey, open != null)) { closeEpisodes() }` in `app/src/main/java/com/ipvio/stream/DownloadUi.kt`
-- Marker: `PillButton("Folgen anzeigen", rowFocus.target("s:$key"), light = true) { park.park(); openKey = key }` in `app/src/main/java/com/ipvio/stream/DownloadUi.kt` (integration of T-227 and T-230: Back returns through the row focus of T-227, and the focus is parked on the "Total" line while the rows are swapped, see B-248)
+- Marker: `PillButton("Folgen anzeigen", rowFocus.target("s:$key"), icon = AIcon.Lists) { park.park(); openKey = key }` in `app/src/main/java/com/ipvio/stream/DownloadUi.kt` (integration of T-227 and T-230: Back returns through the row focus of T-227, and the focus is parked on the "Total" line while the rows are swapped, see B-248)
 - Marker: `val moved = runCatching { fm.moveFocus(androidx.compose.ui.focus.FocusDirection.Left) }.getOrDefault(false)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `modifier.width(w).focusZoom { s }` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt` (T-229: the shared drawn zoom replaced the layer after `clickable`)
 - Test steps (**not device tested**, Fire TV): 1. Download two episodes of a series. Downloads tab: OK on the button next to the series: the first episode has the cursor (no sidebar flash); press "Back": the cursor is on the same series button. Open again, press the Back key: the list closes, the tab stays open; Back again leaves the tab as before. 2. Watch a movie briefly, open its detail page, OK on "Remove from “Recently watched”": the button goes away, the cursor is on the button to its left. 3. Search for an actor's name: in the people row press Down from each person: the cursor leaves the row.
@@ -2256,7 +2268,7 @@ Numbered B-070 because B-046 to B-063 are used on the open playlist branches.
 - Expected: 1. Live TV > an own channel list: menu on a channel, "Move up" (or "Move down"): the channel moves and the cursor stays on it (before: the rows were rebuilt and the cursor could land elsewhere). 2. Dialogs that put the cursor on their first button (update prompt, "What's new", loading screen buttons, trailer, guide picker, playlist edit, playlist selection, phone remote, screen fit, sports alerts, Boomer Mode, content choice, "Reset all", the name dialog of own lists, the big QR code): the button is focused as soon as the dialog shows; an OK pressed right after opening works on it (before: a fixed wait of 50 to 300 ms).
 - Marker: `val ownKeys = remember(list, curList != null) { if (curList != null) FocusSwapLogic.uniqueKeys(list.map { it.id }) else emptyList() }` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Marker: `fun waitMs(oldDelayMs: Long): Long = maxOf(oldDelayMs, MIN_WAIT_MS)` in `app/src/main/java/com/ipvio/stream/FocusSwapLogic.kt`
-- Marker: `LaunchedEffect(upd) { focusSoon(FocusSwapLogic.waitMs(150))` in `app/src/main/java/com/ipvio/stream/UpdatePrompt.kt`
+- Marker: `val focus = rememberStartFocus(upd)` in `app/src/main/java/com/ipvio/stream/UpdatePrompt.kt`
 - Test steps (**not device tested**, Fire TV): 1. Make an own list with three channels, move the middle one up and down several times: the cursor stays on it, no sidebar flash. A list with the same channel twice still opens (no crash). 2. Open each dialog above and press OK at once: the first button reacts. On a slow box the dialogs still get their focus (the request keeps trying for at least 300 ms).
 - Status: not device tested. JVM test `FocusSwapLogicTest` run with kotlinc 2.0.21. Not changed on purpose: "Continue watching" and the home card rows keep index keys (a keyed row follows its first visible title, so a title moved to the front would be hidden; see `docs/tasks/T-230-focus-swaps-memory.md`).
 
@@ -3339,7 +3351,7 @@ _Look superseded by B-444 (T-387: shared panel, key look, 35 percent dim); rows,
 - Expected: the panel on the right edge is 352 dp wide (about 37 percent of the screen, before 380 dp); the hub behind it is shaded clearly (62 percent, before 25). Heading "Quick settings" 22.5 sp bold (before 26), the line "For the whole Sports Hub · Back closes" muted under it. Seven rows with 6 dp between them, each at least 49.5 dp high with small corners and a faint fill; title 15 sp semibold (up to two lines), a muted description line under it, at the right either a small switch (34.5 x 19.5 dp: green track and dark knob at the right when on, faint track and light knob at the left when off; no "On" / "Off" text) or the current value in green (muted when the score overlay is off, no caret). The three selection rows now have a description line like the switch rows: "Delay" ("Alert later, in step with the stream"), "Score overlay" ("Position on screen"), "Start area" ("Tab on opening"). "Reminder for games you marked" and "Hide results" carry a small gold outlined "NEW" badge after the title (static, in the language of the app). The row under the cursor is white with dark ink and grows slightly (1.03); the first row has the focus when the panel opens. OK on a switch row flips it, OK on a selection row opens the option list below it, OK on "All Sports Hub settings" closes the panel and opens Settings > Sports Hub. Order, settings, stored values and Back are unchanged (B-359); the Settings pages keep their own rows. Still a switch for the reminder (open decision D2: the draft shows a "15 min before" choice).
 - Marker: `internal fun QuickSwitchMark(` in `app/src/main/java/com/ipvio/stream/QuickPanel.kt`
 - Marker: `private fun QuickEntryRow(` in `app/src/main/java/com/ipvio/stream/QuickPanel.kt`
-- Marker: `setDimAmount(QuickPanelLogic.DIM)` in `app/src/main/java/com/ipvio/stream/QuickPanel.kt`
+- Marker: `AppDialog(onClose, dim = QuickPanelLogic.DIM)` in `app/src/main/java/com/ipvio/stream/QuickPanel.kt`
 - Marker: `fun overlayPick(index: Int): Pair<Boolean, Int?>` in `app/src/main/java/com/ipvio/stream/SportQuickLogic.kt`
 - Marker: `fun description(row: Row): String?` in `app/src/main/java/com/ipvio/stream/SportQuickLogic.kt`
 - Test steps (Fire TV, **not device tested**): 1. Open the quick settings button at the end of the tab bar: the panel is about a third of the screen wide, the hub behind it is clearly dark, the first row ("Alerts for games of your teams") is white with dark ink and only slightly larger than the others. 2. All seven rows fit without scrolling on a 1080p screen (or scroll with Down); each has a title and a muted line under it except the last. 3. "Reminder for games you marked" and "Hide results" show the gold "NEW" badge after the title; no other row does. 4. Switch rows: OK flips the switch (knob and colour change, nothing else moves); with the cursor on an off switch the track and knob are still visible on the white row. 5. Delay, Score overlay, Start area: the value stands at the right in green (score overlay "Off" in grey), OK opens the list below the row, picking a value closes the list and changes the value; the Settings page shows the same values. 6. Back closes the panel; the score overlay example is shown while it is open (a corner on the left is easier to see, the panel covers the right side). 7. Switch the app language (for example Dutch): titles, description lines and the badge are translated. 8. A long German title (for example "Reminder for games you marked" in a narrow translation) wraps to two lines and the badge stays next to it.
@@ -4005,3 +4017,39 @@ _Look superseded by B-444 (T-387: shared panel, key look, 35 percent dim); rows,
 - Marker: `private fun AlertsButton(` in `app/src/main/java/com/ipvio/stream/SportMatch.kt`
 - Test steps: open a running game: cursor on "Watch live"; Up reaches the crests and the league, Down the tabs. Switch the alerts of the game off and on, set the score overlay. Open the channel list: the first channel has the cursor.
 - Status: not device tested.
+
+### B-450 Windows and menus: one frame, display size, mirrored, cursor on the harmless answer (T-391)
+
+- Expected: every dialog and every menu is almost black with a hairline and 14 (dialog) or 9 dp corners (menu), without shadow or blur. It follows the display size and text size of the app and is mirrored in Arabic and Hebrew; a menu then hangs on the right edge of its button. A window is never taller than the screen, long texts scroll. Where something is removed or a safeguard is given up ("Reset all settings?", "Delete list?", unencrypted connection) the cursor starts on the harmless answer, which stands first. "Delete list" from the long-press menu of an own channel list asks first, like the button above the channels. Every window has a focused element at once, also the download notice, the quality list, the episode list and "Watched".
+- Marker: `internal fun AppDialog(` in `app/src/main/java/com/ipvio/stream/AppWindow.kt`
+- Marker: `LocalDensity provides density, LocalLayoutDirection provides direction, LocalKeyLook provides look, LocalInWindow provides true` in `app/src/main/java/com/ipvio/stream/AppWindow.kt`
+- Marker: `PillButton(no, Modifier.focusRequester(start)) { onNo() }` in `app/src/main/java/com/ipvio/stream/AppWindow.kt`
+- Marker: `fun x(anchorLeft: Int, anchorRight: Int, window: Int, menu: Int, rtl: Boolean): Int` in `app/src/main/java/com/ipvio/stream/PopupLogic.kt`
+- Marker: `else deleteId = ml.id` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Test steps (**not device tested**, Fire TV, then phone): 1. Settings > Reset all settings: the cursor is on "Cancel"; Back closes. 2. Live TV, own list, hold OK on the list, "Delete list": the question appears, "Cancel" has the cursor. 3. App language Arabic: open the quick settings, a menu and the edit dialog of a playlist: all are mirrored. 4. Display size "Large": the edit dialog fits the screen, "Apply" and "Cancel" stay visible. 5. Phone: a tap reaches every button.
+
+### B-451 PIN pad and on-screen keyboard as keys of a remote (T-391)
+
+- Expected: PIN pad (parental control, profiles, simple mode) and year pad show solid keys; Delete and Cancel are darker than the digits. The arrangement is unchanged and not mirrored in Arabic and Hebrew. Four digits submit themselves; number keys of the remote type from anywhere. An error stands next to the four dots and moves nothing. The check, the number of tries and the lock-out are unchanged. The keyboards of the search, the TV guide search and the Live TV search use the same keys.
+- Marker: `internal fun NumberKeys(` in `app/src/main/java/com/ipvio/stream/KeyPad.kt`
+- Marker: `LaunchedEffect(pin) { if (pin.length == KeyPadLogic.LENGTH) { val p = pin; pin = ""; onSubmit(p) } }` in `app/src/main/java/com/ipvio/stream/KeyPad.kt`
+- Marker: `fun digitOf(keyCode: Int): Char?` in `app/src/main/java/com/ipvio/stream/KeyPadLogic.kt`
+- Test steps (**not device tested**): 1. Parental control with a PIN: type it with the arrow keys, then with the number keys of the remote. 2. A wrong PIN shows the error, the cursor stays on the pad; several wrong PINs lock the entry as before. 3. Leave the simple mode with the PIN. 4. Switch to a profile with a PIN.
+
+### B-452 Loading: four keys and the number of entries (T-391)
+
+- Expected: while a playlist loads four keys light up one after another, below them the number of entries read so far in large digits and the current step. A bar with the percentage appears only when the server names the size. With "Motion: off" and on a weak device the keys stand still (they fill up when the size is known) and the number moves. Back twice within 3 seconds cancels, the details stay saved, the hint after 15 minutes is unchanged. The same small sign replaces the spinning circle on the detail page, in Discover, the search, the archive, the Sports Hub and the settings. The player keeps its circle.
+- Marker: `fun KeyLoader(` in `app/src/main/java/com/ipvio/stream/LoadKeys.kt`
+- Marker: `fun stepMs(mode: LoopAnimLogic.Mode): Long?` in `app/src/main/java/com/ipvio/stream/LoadKeysLogic.kt`
+- Marker: `if (now - lastBack < 3000) PlaylistStore.cancel()` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
+- Test steps (**not device tested**): 1. Add a large playlist: the keys run, the number grows about every second. 2. Device performance "Weak device": the keys stand still, the number grows. 3. Press Back once: a hint; twice: the load stops.
+
+### B-453 Search, TV guide, downloads, archive, Discover and person page in the key look (T-391)
+
+- Expected: focus is the deep accent colour with light text everywhere, chosen elements are written in the accent colour. Search: without a hit a box names the search text and offers "New search" (or "Show all hits" while a category is chosen); Down from the category tiles reaches that button. On a weak device the search and Discover have no picture behind the page. TV guide search: while it still searches it says so instead of "No results". TV guide: solid fields, the running show tinted, past shows darker, 14 sp titles; loading, keys, the time window and playback are unchanged. Downloads: the title of a finished download shows the focus (OK plays it); without downloads the page explains the next step and has a button. Person page: "Loading" instead of "No titles for this filter" while it loads.
+- Marker: `val target = GuideWrapLogic.wrapTarget(focusedIdx, shown.size, e.key == Key.DirectionDown)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `private class GuideInk(` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `(if (selectedEmpty && q.length >= 2) noHitsBtn else firstRes)` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Marker: `if (q.isNotBlank() && searched != q) LoadingLine("Suche …")` in `app/src/main/java/com/ipvio/stream/GuideSearch.kt`
+- Marker: `"Noch keine Downloads"` in `app/src/main/java/com/ipvio/stream/DownloadUi.kt`
+- Test steps (**not device tested**, Fire TV): 1. Search: type a title, go down through tiles and rows, back to the field with Back. 2. Search "xqzzw": Down from the tiles lands on "New search", OK clears the text and the cursor is on the keyboard. 3. TV guide: hold Down through 50 channels, then Right through the shows: as smooth as before the change. 4. Downloads without and with a finished download. 5. Archive, Discover, a person page: the focus is always visible.

@@ -1,3 +1,8 @@
+## UPDATE 2026-12-22 (3) - T-391 search, TV guide, windows, loading, PIN pad (branch redesign, package 7a)
+
+- Done in code. Task `docs/tasks/T-391-search-guide-windows.md`, B-450 to B-453, TESTING T254, CHANGELOG. State of the redesign: `docs/redesign/STATUS.md`.
+- Not run: device. Next: package 7b (first start, playlist import). Next free: T-392, B-454, TESTING T255.
+
 ## UPDATE 2026-12-22 (2) - T-390 Sports Hub (branch redesign, package 6)
 
 - Done in code: four areas, one filter, one game row, states, new look on every page of the hub. Task `docs/tasks/T-390-sports-hub.md`, B-447 to B-449, TESTING T253, CHANGELOG. State of the redesign: `docs/redesign/STATUS.md`.
