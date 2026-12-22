@@ -8,6 +8,5 @@ package com.ipvio.stream
 fun loadT393Texts() = I18nCore.load(DictT393)
 
 val DictT393 = """
-Weitere Einstellungen¦More settings¦Diğer ayarlar¦Više postavki¦Više postavki¦Još podešavanja¦Más ajustes¦Plus de réglages¦Altre impostazioni¦Meer instellingen¦المزيد من الإعدادات¦Więcej ustawień¦更多设置¦Mais configurações¦הגדרות נוספות¦Інші налаштування
 Zusatzbild ausschalten¦Turn off extra picture¦Ek görüntüyü kapat¦Isključi dodatnu sliku¦Isključi dodatnu sliku¦Isključi dodatnu sliku¦Quitar la imagen adicional¦Désactiver l'image supplémentaire¦Disattiva l'immagine aggiuntiva¦Extra beeld uitzetten¦إيقاف الصورة الإضافية¦Wyłącz dodatkowy obraz¦关闭附加画面¦Desligar a tela adicional¦כיבוי התמונה הנוספת¦Вимкнути додаткове зображення
 """

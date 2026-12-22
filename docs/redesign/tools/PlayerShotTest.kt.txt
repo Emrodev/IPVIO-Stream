@@ -53,7 +53,7 @@ class PlayerVodTest : PlayerShotBase() {
         Part("vod1", listOf(W, D, D, R, R)) { Show(null) },
         Part("vod2", listOf(W, D, M, U)) { Show() },
         Part("menu0", OPEN) { Show() },
-        Part("menu1", OPEN + listOf(D, D, D, D, D, KeyEvent.KEYCODE_DPAD_CENTER, W)) { Show() }) }
+        Part("menu1", OPEN + List(7) { D } + listOf(W)) { Show() }) }
 }
 
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
@@ -95,14 +95,18 @@ class PlayerPiecesTest : PlayerShotBase() {
     private val Int.dpv get() = androidx.compose.ui.unit.Dp(this.toFloat())
 }
 
-/** Menu levels and their way back; mirrored bar. */
+/** The one-level menu of a series: scrolled down, a sub page, back again; the keys at the ends of the film bar (T-450). */
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
 class PlayerMenuTest : PlayerShotBase() {
     private val OK2 = KeyEvent.KEYCODE_DPAD_CENTER
+    /** Row 10 of the series menu is "Seek step". */
+    private val step = OPEN + List(10) { D } + listOf(W)
     @Test fun shot() { seed(); parts(false,
-        Part("lev3", OPEN + listOf(D, D, D, D, D, OK2, W, W, D, D, D, OK2, W)) { Show() },
-        Part("lev2back", OPEN + listOf(D, D, D, D, D, OK2, W, W, D, D, D, OK2, W, L, W, W)) { Show() },
-        Part("lev1back", OPEN + listOf(D, D, D, D, D, OK2, W, W, D, D, D, OK2, W, L, W, W, L, W, W)) { Show() }) }
+        Part("sub", step + listOf(OK2, W)) { Show() },
+        Part("subback", step + listOf(OK2, W, L, W, W)) { Show() },
+        Part("end", OPEN + List(16) { D } + listOf(W)) { Show() },
+        Part("vodfirst", listOf(W, D, D, W, L, L)) { Show() },
+        Part("vodlast", listOf(W, D, D, W, R, R, R, R, R)) { Show() }) }
 }
 
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)

@@ -37,6 +37,8 @@ object PT {
     val BtnSize = 52.dp
     val BtnPrimary = 64.dp
     val BtnGap = 12.dp
+    /** Gap between the transport keys and the other keys of the film bar. */
+    val BtnGroupGap = 36.dp
     /** Line under the buttons that is always kept free for the name of the focused one. */
     val LabelLine = 28.dp
     /** Touch: gap between the keys, room of the short name (two lines) and how much wider than the key it may be. */

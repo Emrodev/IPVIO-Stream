@@ -1,11 +1,10 @@
 package com.ipvio.stream
 
 /**
- * T-393: what stands where in the player menu "Settings" (pure logic, no Android, tests in `PlayerMenuLogicTest`).
+ * What stands in which order in the player menu "Settings" (pure logic, no Android, tests in `PlayerMenuLogicTest`).
  *
- * The first level holds at most [MAX_TOP] rows, the ones used while watching first (sound and subtitles, picture format). Everything else
- * is one level deeper under "More", the settings of a running second picture are under "Extra picture". No entry of the former single
- * list (about 20 rows) is gone. The numbers are the ids `PlayerScreen` acts on.
+ * Every menu has one level: films, series and the archive ([film]), a live channel ([live]) and a running second picture
+ * ([second]). The rows used while watching stand first. The numbers are the ids `PlayerScreen` acts on.
  */
 object PlayerMenuLogic {
     const val STEP = 0
@@ -33,29 +32,22 @@ object PlayerMenuLogic {
     const val SUB_DELAY = 30
     const val AV_DELAY = 31
     const val TRACKS = 40
-    const val MORE = 41
 
-    const val MAX_TOP = 7
-
-    /** First level. [live] = a live channel (not the archive), [lastChannel] = there is a channel to go back to. */
-    fun top(live: Boolean, lastChannel: Boolean): List<Int> = buildList {
+    /**
+     * T-450: the menu "Settings" of a film, an episode or an archived programme, everything on one level (before: "More
+     * settings" behind it). [series] = the title has more than one episode.
+     */
+    fun film(series: Boolean): List<Int> = buildList {
         add(TRACKS)
         add(ASPECT)
         add(QUALITY)
-        if (live) add(SECOND) else add(SPEED)
+        add(SPEED)
         add(SLEEP)
-        if (live && lastChannel) add(LAST_CHANNEL)
-        add(MORE)
-    }
-
-    /** Second level "More". [series] = the title has more than one episode. */
-    fun more(live: Boolean, series: Boolean): List<Int> = buildList {
         if (series) { add(AUTO_NEXT); add(SKIP_OUTRO) }
         add(SUB_STYLE)
         add(SUB_DELAY)
         add(AV_DELAY)
         add(STEP)
-        if (live) add(SPEED)
         add(BAR_END_TIME)
         add(CLOCK)
         add(END_TIME)

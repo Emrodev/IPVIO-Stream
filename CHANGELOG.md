@@ -88,6 +88,7 @@ One new look for the whole app on TV, phone and tablet. The layout of the pages 
 - Search on Stalker portals finds every title (T-365, B-414): the search now uses the portal's own search inside each category, as the portal's own TV page does, so "harry" finds "Dirty Harry" and "When Harry Met Sally" even when they were never loaded, in every category, not only titles starting with the text. Up to 4 categories are searched at a time, at most 10 requests per second; the search slows down when the portal asks it to. The hit count line shows the progress ("Portal 40/120") with a thin bar. Portals that ignore search requests fall back to the earlier look-up after one request. Tested on the Android TV emulator with the portal copy (mock), including a slow portal and one that limits requests; not tested on the real portal yet.
 
 - **Live TV player** (T-420, B-520, B-521): round black keys at the left; channel, programme and "Next" at the top left, a much smaller dimming below. The menu "Settings" of a channel has one level with only what fits Live TV; subtitles show only when the channel has them. "Score overlay" is no longer among the keys until you add it in Settings > Live TV. Not tested on a device.
+- **Movie and series player** (T-450, B-550, B-551): round black keys in one centred row. The menu "Settings" is one list again, without "More settings". Not tested on a device.
 
 ## 1.5.8 (versionCode 24)
 

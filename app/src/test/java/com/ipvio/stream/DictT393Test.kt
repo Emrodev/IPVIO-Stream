@@ -28,7 +28,7 @@ class DictT393Test {
 
     @Test fun lookup() {
         I18nCore.load(DictT393)
-        assertEquals("More settings", I18nCore.translate("Weitere Einstellungen", I18nCore.CODES.indexOf("en")))
-        assertEquals("Інші налаштування", I18nCore.translate("Weitere Einstellungen", I18nCore.CODES.indexOf("uk")))
+        assertEquals("Turn off extra picture", I18nCore.translate("Zusatzbild ausschalten", I18nCore.CODES.indexOf("en")))
+        assertEquals("Вимкнути додаткове зображення", I18nCore.translate("Zusatzbild ausschalten", I18nCore.CODES.indexOf("uk")))
     }
 }

@@ -103,9 +103,11 @@ Anleitung, Werkzeuge, Grenzen und Ablauf: `NIGHT-RUN.md`. **Wo diese Datei etwas
 - [ ] Anzeigegröße, Schriftgröße, Schriftart usw.: schon das Markieren eines Werts zeigt ihn in der Vorschau, OK übernimmt, Zurück verwirft.
 
 ### F12 Player für Filme und Serien
-- [ ] Die Knöpfe gefallen nicht, die ursprünglichen waren schöner: rund wie im DEV-Stand, in Schwarz wie auf der Detailseite, **zentriert**.
-- [ ] Einstellungen wieder auf einer Ebene, ohne „Weitere Einstellungen".
-- [ ] Laden im Player: nur der drehende Kreis.
+- [x] Die Knöpfe gefallen nicht, die ursprünglichen waren schöner: rund wie im DEV-Stand, in Schwarz wie auf der Detailseite, **zentriert**.
+- [x] Einstellungen wieder auf einer Ebene, ohne „Weitere Einstellungen".
+- [x] Laden im Player: nur der drehende Kreis.
+
+(F12: gebaut und im Bild geprüft, nicht am Gerät, T-450. Der Ladekreis war schon seit F1 so.)
 
 ### F13 Player für Live TV
 - [x] Knöpfe rund wie im DEV-Stand, in Schwarz. Der dunkle Hintergrund der Leiste ist zu groß, viel kleiner.
