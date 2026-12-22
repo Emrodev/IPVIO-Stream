@@ -91,7 +91,7 @@ fun focusColors(): ButtonColors = when (Look.focusStyle) {
 }
 
 /** Darker lower edge that makes a filled surface look like a key. Put it after the background. Flat on a weak device. */
-fun Modifier.keyEdge(): Modifier = if (DevicePerf.reduceVisuals) this else drawBehind {
+fun Modifier.keyEdge(): Modifier = if (DevicePerf.reduceVisuals || Look.style.flat) this else drawBehind {
     val h = DS.KeyEdge.toPx()
     drawRect(DS.KeyShade, Offset(0f, size.height - h), Size(size.width, h))
 }

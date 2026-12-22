@@ -99,25 +99,33 @@ Anleitung, Werkzeuge, Grenzen und Ablauf: `NIGHT-RUN.md`. **Wo diese Datei etwas
 (F9: T-405, gebaut und im Bild geprüft, nicht am Gerät. „Auswahl ändern" steht nur auf den Ergebnissen.)
 
 ### F10 Einstellungen
-- [ ] Suchfeld viel zu hoch und groß.
-- [ ] Übersicht: Beschreibungen sind uneinheitlich, manche kleben am unteren Rand und sind abgeschnitten. Alles muss ganz lesbar und gleich ausgerichtet sein.
-- [ ] Alle Unterseiten (Allgemein und die übrigen, Beispiel API-Schlüssel) dichter, damit mehr Einstellungen auf einmal zu sehen sind.
+- [x] Suchfeld viel zu hoch und groß.
+- [x] Übersicht: Beschreibungen sind uneinheitlich, manche kleben am unteren Rand und sind abgeschnitten. Alles muss ganz lesbar und gleich ausgerichtet sein.
+- [x] Alle Unterseiten (Allgemein und die übrigen, Beispiel API-Schlüssel) dichter, damit mehr Einstellungen auf einmal zu sehen sind.
+
+(F10: gebaut und im Bild geprüft, nicht am Gerät. T-440.)
 
 ### F11 Appearance (der Nutzer lobt das Studio ausdrücklich: Muster behalten)
-- [ ] Ansicht: Gruppe „Beim Laden" ganz entfernen.
-- [ ] Stile richtig ausarbeiten: Drei sind zu wenig, und man sieht fast keinen Unterschied. Mehr und deutlich verschiedene Stile, dazu einer für schwache Geräte.
-- [ ] Anzeigegröße, Schriftgröße, Schriftart usw.: schon das Markieren eines Werts zeigt ihn in der Vorschau, OK übernimmt, Zurück verwirft.
+- [x] Ansicht: Gruppe „Beim Laden" ganz entfernen.
+- [x] Stile richtig ausarbeiten: Drei sind zu wenig, und man sieht fast keinen Unterschied. Mehr und deutlich verschiedene Stile, dazu einer für schwache Geräte.
+- [x] Anzeigegröße, Schriftgröße, Schriftart usw.: schon das Markieren eines Werts zeigt ihn in der Vorschau, OK übernimmt, Zurück verwirft.
+
+(F11: gebaut und im Bild geprüft, nicht am Gerät. T-430.)
 
 ### F12 Player für Filme und Serien
-- [ ] Die Knöpfe gefallen nicht, die ursprünglichen waren schöner: rund wie im DEV-Stand, in Schwarz wie auf der Detailseite, **zentriert**.
-- [ ] Einstellungen wieder auf einer Ebene, ohne „Weitere Einstellungen".
-- [ ] Laden im Player: nur der drehende Kreis.
+- [x] Die Knöpfe gefallen nicht, die ursprünglichen waren schöner: rund wie im DEV-Stand, in Schwarz wie auf der Detailseite, **zentriert**.
+- [x] Einstellungen wieder auf einer Ebene, ohne „Weitere Einstellungen".
+- [x] Laden im Player: nur der drehende Kreis.
+
+(F12: gebaut und im Bild geprüft, nicht am Gerät, T-450. Der Ladekreis war schon seit F1 so.)
 
 ### F13 Player für Live TV
-- [ ] Knöpfe rund wie im DEV-Stand, in Schwarz. Der dunkle Hintergrund der Leiste ist zu groß, viel kleiner.
-- [ ] Sendername, Logo, Sendung, Fortschritt und „Danach" nach **oben links**, LIVE bleibt oben rechts. Unten bleiben nur „Zuletzt gesehen", die Knöpfe und der Hinweistext.
-- [ ] Eigene Einstellungen statt derselben wie im Filmplayer: nur, was bei Live TV sinnvoll ist. Untertitel nur, wenn der Sender welche hat. Score-Overlay stört, wenn man nie Sport schaut: ab Werk aus dem Menü, einschaltbar.
-- [ ] Einstellung zum Anpassen: welche Knöpfe im Live-Player erscheinen und in welcher Reihenfolge, getrennt vom Filmplayer (vorhanden: `PlayerButtonPrefs.kt`).
+- [x] Knöpfe rund wie im DEV-Stand, in Schwarz. Der dunkle Hintergrund der Leiste ist zu groß, viel kleiner.
+- [x] Sendername, Logo, Sendung, Fortschritt und „Danach" nach **oben links**, LIVE bleibt oben rechts. Unten bleiben nur „Zuletzt gesehen", die Knöpfe und der Hinweistext.
+- [x] Eigene Einstellungen statt derselben wie im Filmplayer: nur, was bei Live TV sinnvoll ist. Untertitel nur, wenn der Sender welche hat. Score-Overlay stört, wenn man nie Sport schaut: ab Werk aus dem Menü, einschaltbar.
+- [x] Einstellung zum Anpassen: welche Knöpfe im Live-Player erscheinen und in welcher Reihenfolge, getrennt vom Filmplayer (vorhanden: `PlayerButtonPrefs.kt`).
+
+(F13: gebaut und im Bild geprüft, nicht am Gerät, T-420. Ob ein Sender Untertitel meldet, ist nur am Gerät zu sehen.)
 
 ### F14 Gesamtprüfung
 - [ ] Jeden Haken dieser Datei am Code und im Bild nachprüfen, Code-Review des Unterschieds seit 9c36b620, `TESTLISTE.md` erneuern.

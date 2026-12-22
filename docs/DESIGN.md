@@ -76,19 +76,25 @@ Today `DS` has 8, 12, 16, 20 and 24 dp, and the code also uses 2, 4, 5, 6, 10 an
 
 ### 2.6 Styles
 
-Decided with issue #300 (T-212, plan `docs/design/issue-300-themes-plan.md`). A style is a named set of **existing settings** plus one small treatment (the quick tile tone). It is not a second design system: focus, motion, radius, type, components, status colours and the player are the same in every style.
+Decided with issue #300 (T-212), extended with T-430 (feedback after the first device test: more styles that look clearly different). A style is a named set of **existing settings** plus treatments only the style carries: corner shape, header search as a magnifier, flat (no motion, no key edge) and the quick tile tone. Focus, type, components, status colours and the player layout are the same in every style; the corners of `DS.Radius*` follow the style, so 6 dp / 9 dp elsewhere in this file mean the IPVIO style.
 
-| Style | Background | Menu | Start page | Banner changes | Trailer on the home screen | Card picture | When highlighted | Quick tiles |
-|---|---|---|---|---|---|---|---|---|
-| IPVIO (default) | Deep blue | left, icons only | Big preview | every 9 s | on | Cover | Info on the poster | own hues (`DS.TileLive` … `DS.TileMyList`) |
-| Minimal | Graphite | left, icons only | Classic | never | off | Cover | Info on the poster | neutral (`DS.TileNeutral`) |
-| Modern dark | OLED black | top | Big preview | every 9 s | on | Still image | Wide scene image | neutral (`DS.TileNeutral`) |
+| Style | Background | Menu | Start page | Banner changes | Trailer | Card picture | When highlighted | Card size | Corners card / key (dp) | Header search |
+|---|---|---|---|---|---|---|---|---|---|---|
+| IPVIO (default) | Deep blue | left, icons | Big preview | 9 s | on | Cover | Info on the poster | Normal | 6 / 9 | field |
+| Minimal | Graphite | left, icons | Classic | never | off | Cover | Info on the poster | Normal | 2 / 3 | magnifier |
+| Modern dark | OLED black | top | Big preview | 9 s | on | Still image | Wide scene image | Normal | 12 / 14 | field |
+| Cinema | Embers | left, icons | Big preview | 15 s | on | Still image | Wide scene image | Large | 4 / 24 | magnifier |
+| Compact | Ice box | top | Classic | 6 s | off | Cover | Info on the poster | Small | 3 / 5 | magnifier |
+| Soft | Vampire | left, with text | Big preview | 9 s | on | Cover | Info on the poster | Normal | 18 / 24 | field |
+| Weak device (flat, motion off) | OLED black | left, icons | Classic | never | off | Cover | Info on the poster | Large | 0 / 0 | field |
+
+Quick tiles use their own hues in IPVIO, Compact and Soft; the others are neutral.
 
 Rules:
 
 - A style never changes the colour theme (accent). The accent stays the user's choice in every style.
-- Picked on Settings > "Design and color" > "Style" (the first tab). Highlighting previews the background and menu position and lists what will change; OK applies it. Every setting can still be changed by hand afterwards.
-- Stored as `look_style` in `ipvio_settings` (per profile). A missing value means IPVIO, so an install that never picks a style keeps its look. Start page, banner, trailer and card settings live in `ipvio_general` and apply to all profiles; the style tab says so when there is more than one profile.
+- Picked on Settings > "Design and color" > "Style" (the first tab). Marking a style shows it in the preview without storing it and lists what will change; OK applies it, Back drops it. Every setting can still be changed by hand afterwards.
+- Stored as `look_style` in `ipvio_settings` (per profile). A missing value means IPVIO, so an install that never picks a style keeps its look. Start page, banner, trailer and card settings (also card size) live in `ipvio_general` and apply to all profiles; the style tab says so when there is more than one profile.
 - New styles are appended at the end of `StyleLogic.STYLES` (the stored value is the position). A new style or a new treatment needs an approved plan.
 - Treatments use existing tokens only: `DS.TileNeutral` is `Tok.Card` to `Look.bg` with the icon in `Look.accent2`. The kicker has no bar in any style (4.3, T-213).
 - In code: `StyleLogic.kt` (the table above), `AppSettings.applyStyle` / `styleValues` (`Store.kt`), `Look.style`, `DS.tileTone` (`Ui.kt`).
@@ -120,6 +126,7 @@ Parts of the key look (all in `KeyLook.kt` unless named). A new page gets it by 
 | Card sizes (T-400) | three clearly different numbers per row for every card type, from one table | `CardSizeLogic.kt` |
 | Settings pages (T-388) | solid `Surf` rows without a line, value in the accent colour, focus fills the row; chosen chip and tab = accent line or underline and accent text; groups on a solid surface | `ToggleRow`, `SelectRow`, `ChoiceChip`, `SettingsTabBar`, `ListButton`, `Modifier.settingsPanel` |
 | Customize Sports Hub (T-404) | the same studio: rail with the tabs and overview parts as pick-up rows with an eye, preview = the real hub with invented games and no requests; the marked row's tab or part has the ring of the start page editor | `SportCustomize.kt` |
+| Settings density (T-440) | only the settings sub pages are dense: their shared rows, chips, tabs, buttons and fields read `LocalDenseSettings` and take the measures from `SettingsDensityLogic`; a new settings part uses the shared components and gets them by itself. Touch targets stay at 48 dp, no text below 15 sp. Overview tiles: icon and name on one line, the description below over the full width, never cut off; tiles of a row are equally high | `SettingsDensity.kt`, `SettingsDensityLogic.kt`, `SettingsHub.kt` |
 | Appearance studio (T-388) | settings that change the look sit in a rail of 380 app dp at the end; the real app is drawn smaller next to it and never covered; the explanation of the marked row stands below it. Row = title above, value below; Left and Right step the value, OK opens the list; colours are a list one level deeper with a trial while highlighted; every change goes through `StudioState.change`, so Undo knows it. A new look setting gets a row with a `Spot` (where it is seen), never its own preview picture | `AppearanceStudio.kt`, `StudioRows.kt`, `StudioPages.kt`, `StudioLogic.kt` |
 | Simple mode (T-389) | own scale for three metres: text 22 to 40 sp, two or three tiles per row, buttons at least 68 dp; **every button shows icon and text**; focus = the chosen focus look plus a 5 dp white frame, no motion on any device; sizes from `BoomerLogic.grid` only; one question per screen, the safe answer has the focus | `BoomerButton`, `BoomerTile` (`Boomer.kt`), `BoomerExit.kt`, `BoomerLogic.kt` |
 | Sports Hub (T-390, sizes T-403) | every element is a `HubKey` (surface, focus, press, menu, on TV and touch); texts inside read their ink from `hubHi`, `hubLow`, `hubMark`. Dense: eight tabs in one row (`HubTab`, 14.5 sp), lists of games and channels in two columns (`hubCells`, `hubColumns`), one compact game cell `HubGameCell` (names 14 sp, second line 12 sp), keys 30 dp on TV (`touchHeight` on touch), section headings 16 sp. Nothing in the hub goes below 11.5 sp. One sport filter for all tabs, several sports at once (`HubFilterButton`; `HubSportChips` where every sport is a key). Every number that changes or stands in a column is a `HubNum`. A game names its channel, not a count. Every state is a `HubEmpty` (what, why, next step) or a `HubNotice` above usable content | `SportBar.kt`, `SportUi.kt`, `SportStateLogic.kt` |
@@ -129,7 +136,7 @@ Parts of the key look (all in `KeyLook.kt` unless named). A new page gets it by 
 | TV guide (T-391) | solid fields without a line; running = tinted, past = darker, focus = accent fill with a line; colours from one `GuideInk` per guide | `PlayerGuide.kt` |
 | Icon key in a header (T-391) | `HeaderKey`: icon, name below on focus, next to the icon on touch | `QuickPanel.kt` |
 | Setup pages (T-392) | same layout and look on TV and touch: `Modifier.setupPage` (plain colour on a weak device), `aboveKeyboard` on touch. A way to go on is a `WayRow`: icon, name, one line that says who needs it; exactly one is the main action. An error is a `ProblemBox` above the form: message, next step, buttons that do it (cursor on the first). A choice of many things uses `CheckTile`: check box (all, some, none), chosen = accent line, no animation | `AddPlaylistParts.kt`, `LoadingOverlay.kt`, `ImportFlowLogic.kt` |
-| Player (T-393) | solid keys with the icon only, the name below on focus (`PRoundButton`), on touch a short name always below; Play / Pause = the one accent key; on = icon in the accent colour. Text on the picture only on the dimming that belongs to it (`playerHead`, `playerFoot`), everything else on `playerSurface` (solid, hairline). Menu row `PPanelRow`: setting = solid row with the value in the accent colour or a switch, entry of a list = no surface. No blur, no glow | `PlayerControls.kt`, `PlayerOverlays.kt`, `PlayerTheme.kt`, `PlayerMenuLogic.kt` |
+| Player (T-393, T-420) | All player keys are round, black with a fine edge, icon only, the name below on focus (`PDiscButton`), on touch a short name below. Live TV: at the left, channel and programme at the top left. Films and series (T-450): one centred row, one menu level. Play / Pause = the one accent key; on = icon in the accent colour. Text on the picture only on the dimming that belongs to it (`playerHead`, `playerFoot`), everything else on `playerSurface` (solid, hairline). Menu row `PPanelRow`: setting = solid row with the value in the accent colour or a switch, entry of a list = no surface. No blur, no glow | `PlayerControls.kt`, `PlayerOverlays.kt`, `PlayerTheme.kt`, `PlayerMenuLogic.kt` |
 | Input field | sunken (`KeyWell`) on a page, `Surf` in a window; white ring on focus | `Field` (`Ui.kt`) |
 | Short message | light label with dark ink at the bottom | `AppToast.kt` |
 | Phone and tablet (T-394) | the same parts; the only question left is text or icon: `DetailTouchLogic.iconOnly` (a name on focus needs a cursor, so touch keeps the text). Pressed look = `KeyPress`, given to every `clickable` by `App()` | `KeyPress.kt`, `DetailTouchLogic.kt` |
@@ -186,7 +193,7 @@ These rules apply to every focusable element.
 | Tabs in the header | text and icon, each a solid key | the focus look |
 | Header icons | icon in the solid container, no surface of its own | the focus look |
 | Setting rows (switch, selection) | solid `Surf`, 9 dp, value in the accent colour | the focus look |
-| Input field | sunken (`KeyWell`), 9 dp | white ring with gap |
+| Input field | sunken (`KeyWell`) on a page, `Surf` in a window; white ring on focus | `Field` (`Ui.kt`) |
 | Dangerous action (delete, reset) | red text | the focus look |
 | Multiple choice | eye icon or check box | the focus look |
 | Colour choice (swatches) | round swatch, the app shows the colour | white ring |
@@ -297,7 +304,7 @@ every helper below returns the TV value on TV.
 
 The shared controls already use them: `PillButton`, `SmallPill` (also `compact`), `FocusButton`, `ListButton`, `HeroButton`,
 `DetailPill`, `FilterPill`, `FilterTile`, `ActiveChip`, `OptionRow`, `StepButton`, `TopTab`, the header buttons and tabs,
-`SideItem`. The player controls follow too (T-224h: `PRoundButton`, `PSkipPill`, `PSeekBar`). On touch `App()` also sets Compose's
+`SideItem`. The player controls follow too (T-224h: `PDiscButton`, `PSkipPill`, `PSeekBar`). On touch `App()` also sets Compose's
 `minimumTouchTargetSize` to the same value, so taps just outside a small target still hit it (**unverified**, device test).
 
 **Look (T-394).** Same shapes, colours and surfaces as on TV, no second set of components. Do not write `if (isTouch())` for a colour or a corner. Differences:

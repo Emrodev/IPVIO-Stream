@@ -77,14 +77,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 /**
- * Key of the control bar (T-393; before: a round button). A solid key with the icon only: it reads on every picture. [main] = play and pause,
- * the one key in the accent colour with a white ring on focus. [on] = the thing behind it is switched on: icon in the accent colour.
- * [label] is the full name, shown below while the key has the focus and always spoken. [caption] is a short name that always stands below
- * on touch, where there is no cursor. The bar keeps the line below free ([PT.LabelLine]), so nothing moves.
+ * The player button of the live and the film bar (T-420, T-450): a round black key with a fine edge, the name below while it
+ * has the focus (on touch always). [main] stays the accent key, [on] marks a thing that is switched on.
  */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun PRoundButton(
+fun PDiscButton(
     modifier: Modifier = Modifier,
     size: Dp = PT.BtnSize,
     enabled: Boolean = true,
@@ -101,10 +99,11 @@ fun PRoundButton(
     val pressed by press.collectIsPressedAsState()
     val hot = f || pressed
     val sc by animateFloatAsState(if (f) focusScale(1.06f) else 1f, focusTween(), label = "pbtn")
-    val shape = RoundedCornerShape(DS.RadiusKey)
     val touch = isTouch()
     val h = if (touch && main) touchMin() + 12.dp else touchHeight(size)   // T-224h (V17): at least 48 real dp on touch
-    val c = keyButtonColors(hot && enabled, main)
+    val radius = h / 2
+    val shape = RoundedCornerShape(radius)
+    val c = if (main) keyButtonColors(hot && enabled, true) else discColors(hot && enabled, on)
     val spoken = Lang.tr(label)
     Box {
         FocusInkScope(hot && enabled) {
@@ -113,11 +112,10 @@ fun PRoundButton(
                     .focusProperties { canFocus = enabled }
                     // T-231 (focus audit B5): zoom drawn inside the focus node, so the focus search sees the real size (see FocusZoom.kt)
                     .focusZoom { sc }
-                    .focusRing(f && main, DS.RadiusKey)
+                    .focusRing(f && main, radius)
                     .size(h)
                     .keyClip(shape) { f }
                     .background(if (enabled) c.bg else Bg.copy(alpha = 0.6f))
-                    .then(if (enabled) Modifier.keyEdge() else Modifier)
                     .focusOutline(f && !main, shape)
                     .border(DS.Line, if (main) Color.Transparent else c.line, shape)
                     .onFocusChanged { f = it.isFocused; if (it.isFocused) onLabel("") }   // the line of the bar is free for the name of this key
@@ -132,6 +130,17 @@ fun PRoundButton(
         else if (f && label.isNotEmpty()) KeyName(label, h)
     }
 }
+
+/** T-420: colours of a round key: black with a fine edge at rest, the chosen focus look with the cursor. */
+private fun discColors(focused: Boolean, on: Boolean): ButtonColors = ButtonColors(
+    focusFill(focused, DS.KeyBlack),
+    if (focused && FocusLogic.darkInk(Look.focusStyle)) DS.FocusInk else Color.White,
+    when {
+        focused -> if (Look.focusStyle == FocusLogic.ACCENT) Accent2 else Color.Transparent
+        on -> AccentMark
+        else -> DS.KeyBlackLine
+    }
+)
 
 /** Name of the focused key: hangs below it without taking room and never runs past the edge of the screen. */
 @Composable

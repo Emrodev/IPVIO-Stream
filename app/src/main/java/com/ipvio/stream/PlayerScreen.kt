@@ -70,6 +70,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -141,7 +142,6 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     // T-393: the menu has a second level ("More", "Extra picture"): the parent of the parent, and the last row of each level
     var panelGrand by remember { mutableStateOf(Panel.NONE) }
     var menuSel by remember { mutableIntStateOf(0) }
-    var moreSel by remember { mutableIntStateOf(0) }
     var secondSel by remember { mutableIntStateOf(0) }
     var showChannels by remember { mutableStateOf(false) }
     // Second stream (round 22): live player with a second picture; splitMode 0 = picture-in-picture, 1 = split
@@ -1419,7 +1419,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
 
         // ---------------------------------------------------------------- Messages
         // On a phone the open bar reaches the middle of the picture: loading and errors move up
-        val midAlign: Alignment = if (touchUi && controls) BiasAlignment(0f, -0.45f) else Alignment.Center
+        val midAlign: Alignment = if (touchUi && controls) BiasAlignment(0f, if (cur.live) -0.2f else -0.45f) else Alignment.Center
         if (buffering && msg == null && !showGuide) {
             PlayerLoading(Modifier.align(midAlign)) { flash == null && scrubTarget < 0 }   // the short confirmation has the same place
         }
@@ -1459,7 +1459,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         }
 
         // Below the title of an open control bar, not across it
-        val msgTop = if (controls && !cur.live) (if (touchUi) 176.dp else 196.dp) else PT.MarginY
+        val msgTop = if (!controls) PT.MarginY else if (cur.live) 150.dp else if (touchUi) 176.dp else 196.dp
         notice?.takeIf { !Boomer.enabled }?.let { n ->
             PlayerMessage(n, Modifier.align(Alignment.TopCenter).padding(top = msgTop + 48.dp), icon = AIcon.Info)
         }
@@ -1550,6 +1550,14 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     }
                 }
 
+                // T-420: the channel and its programme stand at the top left (before the badges, so LIVE at the top right stays on top)
+                if (cur.live) {
+                    Box(
+                        Modifier.align(Alignment.TopStart).fillMaxWidth().playerHead(LIVE_FADE)
+                            .padding(start = PT.MarginX, top = PT.MarginY, end = 220.dp, bottom = LIVE_FADE)
+                    ) { LiveInfoBlock(curItem, cur.title, if (curIdx >= 0) curIdx + 1 else 0, epg) }
+                }
+
                 // Badges top right
                 Row(
                     Modifier.align(Alignment.TopEnd).padding(end = PT.MarginX, top = PT.MarginY),
@@ -1562,15 +1570,17 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 }
 
                 val setLabel: (String) -> Unit = { ctrlLabel = it }
+                // T-420: a live channel without subtitles only offers the sound
+                val tracksName = if (cur.live && !hasSubtitles(player, tracksVer)) "Audio" else "Audio & Untertitel"
 
+                // The live bar is only the keys and the recent channels: its dimming is smaller than the one of a film
+                val fade = if (cur.live) LIVE_FADE else BAR_FADE
                 Column(
                     // The dimming belongs to the bar, so the text at its top is readable on a bright picture too
-                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().playerFoot(BAR_FADE)
-                        .padding(start = PT.MarginX, end = PT.MarginX, top = BAR_FADE, bottom = PT.MarginY)
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().playerFoot(fade)
+                        .padding(start = PT.MarginX, end = PT.MarginX, top = fade, bottom = PT.MarginY)
                 ) {
                     if (cur.live) {
-                        LiveInfoBlock(curItem, cur.title, if (curIdx >= 0) curIdx + 1 else 0, epg)
-                        Spacer(Modifier.height(20.dp))
                         // Recently watched channels (Up from the buttons): switch back with one press
                         RecentChannelsRow(liveAll, cur.itemId, setLabel) { switchTo(it, zapSrc) }
                         val fav = Library.isFav(cur.itemId)
@@ -1595,7 +1605,6 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                                     PlayerButtonsLogic.REC -> canRec
                                     PlayerButtonsLogic.FROMSTART, PlayerButtonsLogic.ARCHIVE -> hasCatchup
                                     PlayerButtonsLogic.QUALITY -> liveAlts.size > 1
-                                    PlayerButtonsLogic.SCORE -> SportAlerts.miniOn || SportAlerts.pinned.isNotEmpty()
                                     else -> true
                                 }
                             }
@@ -1604,31 +1613,31 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                             fun firstMod(id: String): Modifier = if (id == firstBtn) Modifier.focusRequester(liveFirst) else Modifier
                             // T-224h (V1, V2): channel list and TV guide by button on touch (they are Left and Right on a remote)
                             if (touchUi) {
-                                PRoundButton(label = "Senderliste", caption = "Senderliste", onLabel = setLabel, onClick = { controls = false; openChannels() }) {
+                                PDiscButton(label = "Senderliste", caption = "Senderliste", onLabel = setLabel, onClick = { controls = false; openChannels() }) {
                                     AppIcon(AIcon.Lists, it, size = 26.dp)
                                 }
-                                PRoundButton(label = "TV-Guide", caption = "TV-Guide", onLabel = setLabel, onClick = { controls = false; showGuide = true }) {
+                                PDiscButton(label = "TV-Guide", caption = "TV-Guide", onLabel = setLabel, onClick = { controls = false; showGuide = true }) {
                                     AppIcon(AIcon.Grid, it, size = 26.dp)
                                 }
                             }
                             if (seekBtn) {
-                                PRoundButton(firstMod("seekback"), label = "$liveStepS Sekunden zurück", onLabel = setLabel, onClick = {
+                                PDiscButton(firstMod("seekback"), label = "$liveStepS Sekunden zurück", onLabel = setLabel, onClick = {
                                     if (canBuf) { LiveTimeshift.seekBy(player, -step); flash = Flash(PIcon.Replay, "−$liveStepS s") } else rewindLive()
                                 }) { PlayerIcon(PIcon.Replay, it) }
                             }
                             // T-224h (V15): pause and play by button on touch, where the live buffer can hold the picture
                             if (touchUi && canBuf) {
-                                PRoundButton(label = if (playing) "Pause" else "Abspielen", onLabel = setLabel, onClick = { togglePlay() }) {
+                                PDiscButton(label = if (playing) "Pause" else "Abspielen", onLabel = setLabel, onClick = { togglePlay() }) {
                                     PlayerIcon(if (playing) PIcon.Pause else PIcon.Play, it)
                                 }
                             }
                             if (canBuf) {
-                                PRoundButton(label = "$liveStepS Sekunden vor", onLabel = setLabel, onClick = {
+                                PDiscButton(label = "$liveStepS Sekunden vor", onLabel = setLabel, onClick = {
                                     LiveTimeshift.seekBy(player, step); flash = Flash(PIcon.Forward, "+$liveStepS s")
                                 }) { PlayerIcon(PIcon.Forward, it) }
                             }
                             for (id in shownIds) when (id) {
-                                PlayerButtonsLogic.BACKLIVE -> PRoundButton(firstMod(id), label = "Zurück zu Live", caption = "Zurück zu Live", onLabel = setLabel, onClick = {
+                                PlayerButtonsLogic.BACKLIVE -> PDiscButton(firstMod(id), label = "Zurück zu Live", caption = "Zurück zu Live", onLabel = setLabel, onClick = {
                                     if (LiveTimeshift.active) LiveTimeshift.goLive(player)
                                     else if (player.isCurrentMediaItemSeekable) player.seekToDefaultPosition()
                                     else { player.stop(); player.prepare() }
@@ -1642,7 +1651,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                                 // Recording of the running show (from the buffer, without a second connection)
                                 PlayerButtonsLogic.REC -> {
                                     val recOn = Recorder.isRecording(cur.itemId)
-                                    PRoundButton(firstMod(id), label = if (recOn) "Aufnahme beenden" else "Aufnehmen", caption = if (recOn) "Aufnahme beenden" else "Aufnehmen", onLabel = setLabel, onClick = {
+                                    PDiscButton(firstMod(id), label = if (recOn) "Aufnahme beenden" else "Aufnehmen", caption = if (recOn) "Aufnahme beenden" else "Aufnehmen", onLabel = setLabel, onClick = {
                                         val ch = curItem
                                         if (ch == null) flash = Flash(null, "Sender unbekannt")
                                         else if (recOn) { Recorder.stopFor(ctx, ch.id); flash = Flash(null, "Aufnahme beendet") }
@@ -1654,18 +1663,18 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                                         }
                                     }) { c -> Box(Modifier.size(20.dp).clip(CircleShape).background(if (recOn) DS.Error else c)) }
                                 }
-                                PlayerButtonsLogic.FROMSTART -> PRoundButton(firstMod(id), label = "Von Anfang an", caption = "Von Anfang an", onLabel = setLabel, onClick = {
+                                PlayerButtonsLogic.FROMSTART -> PDiscButton(firstMod(id), label = "Von Anfang an", caption = "Von Anfang an", onLabel = setLabel, onClick = {
                                     val ch = curItem
                                     val e = Epg.current(epg)
                                     if (ch != null && e != null) playArchive(ch, e) else flash = Flash(null, "Kein Programm bekannt")
                                 }) { AppIcon(AIcon.Catchup, it, size = 26.dp) }
-                                PlayerButtonsLogic.ARCHIVE -> PRoundButton(Modifier.focusRequester(btn.getValue(Panel.ARCHIVE)).then(firstMod(id)), label = "Archiv: verpasste Sendungen", caption = "Archiv", onLabel = setLabel, onClick = { openPanel(Panel.ARCHIVE) }) {
+                                PlayerButtonsLogic.ARCHIVE -> PDiscButton(Modifier.focusRequester(btn.getValue(Panel.ARCHIVE)).then(firstMod(id)), label = "Archiv: verpasste Sendungen", caption = "Archiv", onLabel = setLabel, onClick = { openPanel(Panel.ARCHIVE) }) {
                                     AppIcon(AIcon.History, it, size = 26.dp)
                                 }
                                 // With own channel lists: choose where to (favorites or an own list); otherwise toggle favorite directly
                                 PlayerButtonsLogic.FAV -> Box {
                                     var favMenu by remember { mutableStateOf(false) }
-                                    PRoundButton(
+                                    PDiscButton(
                                         firstMod(id),
                                         label = if (ChannelLists.lists.isNotEmpty()) "Favoriten & Listen" else if (fav) "Aus Favoriten entfernen" else "Zu Favoriten hinzufügen", caption = "Favoriten", on = fav, onLabel = setLabel,
                                         onClick = { if (ChannelLists.lists.isNotEmpty() && curItem != null) favMenu = true else Library.toggleFav(ctx, cur.itemId) }
@@ -1673,31 +1682,31 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                                     val ci = curItem
                                     if (favMenu && ci != null) ChannelMenu(ci, null, null) { favMenu = false }
                                 }
-                                PlayerButtonsLogic.TRACKS -> PRoundButton(Modifier.focusRequester(btn.getValue(Panel.TRACKS)).then(firstMod(id)), label = "Audio & Untertitel", caption = "Audio & Untertitel", onLabel = setLabel, onClick = { openPanel(Panel.TRACKS) }) {
+                                PlayerButtonsLogic.TRACKS -> PDiscButton(Modifier.focusRequester(btn.getValue(Panel.TRACKS)).then(firstMod(id)), label = tracksName, caption = tracksName, onLabel = setLabel, onClick = { openPanel(Panel.TRACKS) }) {
                                     PlayerIcon(PIcon.AudioSubs, it)
                                 }
                                 // Live channel with several qualities: pick the stream (4K / Full HD / HD / SD)
-                                PlayerButtonsLogic.QUALITY -> PRoundButton(Modifier.focusRequester(btn.getValue(Panel.QUALITY)).then(firstMod(id)), label = "Qualität", caption = "Qualität", onLabel = setLabel, onClick = { openPanel(Panel.QUALITY) }) {
+                                PlayerButtonsLogic.QUALITY -> PDiscButton(Modifier.focusRequester(btn.getValue(Panel.QUALITY)).then(firstMod(id)), label = "Qualität", caption = "Qualität", onLabel = setLabel, onClick = { openPanel(Panel.QUALITY) }) {
                                     AppIcon(AIcon.Sliders, it, size = 26.dp)
                                 }
-                                PlayerButtonsLogic.SCORE -> PRoundButton(firstMod(id), label = "Score-Overlay", caption = "Score-Overlay", on = SportAlerts.miniOn, onLabel = setLabel, onClick = { scoreDlg = true }) {
+                                PlayerButtonsLogic.SCORE -> PDiscButton(firstMod(id), label = "Score-Overlay", caption = "Score-Overlay", on = SportAlerts.miniOn, onLabel = setLabel, onClick = { scoreDlg = true }) {
                                     AppIcon(AIcon.Live, it, size = 26.dp)
                                 }
                                 // Not shown by default (they are in the player menu "Settings"), but the user can add them back
-                                PlayerButtonsLogic.ASPECT -> PRoundButton(Modifier.focusRequester(btn.getValue(Panel.ASPECT)).then(firstMod(id)), label = "Bildformat", caption = "Bildformat", on = aspect != 0, onLabel = setLabel, onClick = { openPanel(Panel.ASPECT) }) {
+                                PlayerButtonsLogic.ASPECT -> PDiscButton(Modifier.focusRequester(btn.getValue(Panel.ASPECT)).then(firstMod(id)), label = "Bildformat", caption = "Bildformat", on = aspect != 0, onLabel = setLabel, onClick = { openPanel(Panel.ASPECT) }) {
                                     PlayerIcon(PIcon.Aspect, it)
                                 }
                                 // Second stream (round 22): without a second picture channel selection, otherwise the menu with arrangement, audio and swap
-                                PlayerButtonsLogic.SECOND -> PRoundButton(Modifier.focusRequester(btn.getValue(Panel.SECOND)).then(firstMod(id)), label = "Zusatzbild", caption = "Zusatzbild", on = second != null, onLabel = setLabel, onClick = {
+                                PlayerButtonsLogic.SECOND -> PDiscButton(Modifier.focusRequester(btn.getValue(Panel.SECOND)).then(firstMod(id)), label = "Zusatzbild", caption = "Zusatzbild", on = second != null, onLabel = setLabel, onClick = {
                                     if (second == null) { pickSecond = true; controls = false; openChannels() } else openPanel(Panel.SECOND)
                                 }) {
                                     AppIcon(AIcon.Layers, it, size = 26.dp)
                                 }
-                                PlayerButtonsLogic.EXTERNAL -> PRoundButton(firstMod(id), label = "Extern öffnen", caption = "Extern öffnen", onLabel = setLabel, onClick = { player.pause(); openExternal(ctx, cur.url, cur.title) }) {
+                                PlayerButtonsLogic.EXTERNAL -> PDiscButton(firstMod(id), label = "Extern öffnen", caption = "Extern öffnen", onLabel = setLabel, onClick = { player.pause(); openExternal(ctx, cur.url, cur.title) }) {
                                     PlayerIcon(PIcon.External, it)
                                 }
                             }
-                            PRoundButton(Modifier.focusRequester(btn.getValue(Panel.MENU)).then(firstMod("menu")), label = "Einstellungen", caption = "Einstellungen", onLabel = setLabel, onClick = { openPanel(Panel.MENU) }) {
+                            PDiscButton(Modifier.focusRequester(btn.getValue(Panel.MENU)).then(firstMod("menu")), label = "Einstellungen", caption = "Einstellungen", onLabel = setLabel, onClick = { openPanel(Panel.MENU) }) {
                                 PlayerIcon(PIcon.Settings, it)
                             }
                         }
@@ -1738,12 +1747,18 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                                 else false
                             }
                         ) {
+                            // T-450: all keys in one row in the middle of the screen, first the transport keys, then the rest
+                            // On a narrow phone the row scrolls sideways; its names then need their room inside the scrolled row
+                            val keyPad = PT.CaptionExtra / 2
                             Row(
-                                Modifier.fillMaxWidth().heightIn(min = PT.BtnPrimary),
-                                horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
+                                Modifier.fillMaxWidth()
+                                    .then(if (touchUi) Modifier.horizontalScroll(rememberScrollState()).padding(start = keyPad, end = keyPad, bottom = PT.CaptionLine) else Modifier)
+                                    .heightIn(min = PT.BtnPrimary),
+                                horizontalArrangement = Arrangement.spacedBy(if (touchUi) PT.BtnGapTouch else PT.BtnGroupGap, Alignment.CenterHorizontally),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(PT.BtnGap), verticalAlignment = Alignment.CenterVertically) {
-                                    PRoundButton(enabled = if (arch) archPrev != null else hasPrev, label = prevLabel, onLabel = setLabel, onClick = {
+                                    PDiscButton(enabled = if (arch) archPrev != null else hasPrev, label = prevLabel, onLabel = setLabel, onClick = {
                                         val ch = curItem
                                         val pv = archPrev
                                         if (arch) { if (ch != null && pv != null) playArchive(ch, pv) }
@@ -1751,23 +1766,23 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                                     }) {
                                         PlayerIcon(PIcon.PrevEp, it)
                                     }
-                                    PRoundButton(label = "$stepS Sekunden zurück", onLabel = setLabel, onClick = { stepSeek(-1, fromBar = false) }) { c ->
+                                    PDiscButton(label = "$stepS Sekunden zurück", onLabel = setLabel, onClick = { stepSeek(-1, fromBar = false) }) { c ->
                                         Box(contentAlignment = Alignment.Center) {
                                             PlayerIcon(PIcon.Replay, c, size = 30.dp)
                                             Text(stepS, color = c, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.offset(y = 2.dp))
                                         }
                                     }
-                                    PRoundButton(
+                                    PDiscButton(
                                         Modifier.focusRequester(playBtn), size = PT.BtnPrimary, main = true,
                                         label = if (playing) "Pause" else "Abspielen", onLabel = setLabel, onClick = { togglePlay() }
                                     ) { PlayerIcon(if (playing) PIcon.Pause else PIcon.Play, it, size = 32.dp) }
-                                    PRoundButton(label = "$stepS Sekunden vor", onLabel = setLabel, onClick = { stepSeek(1, fromBar = false) }) { c ->
+                                    PDiscButton(label = "$stepS Sekunden vor", onLabel = setLabel, onClick = { stepSeek(1, fromBar = false) }) { c ->
                                         Box(contentAlignment = Alignment.Center) {
                                             PlayerIcon(PIcon.Forward, c, size = 30.dp)
                                             Text(stepS, color = c, fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.offset(y = 2.dp))
                                         }
                                     }
-                                    PRoundButton(enabled = arch || hasNext, label = nextLabel, onLabel = setLabel, onClick = {
+                                    PDiscButton(enabled = arch || hasNext, label = nextLabel, onLabel = setLabel, onClick = {
                                         val ch = curItem
                                         val nx = archNext
                                         if (arch) { if (ch != null && nx != null) playArchive(ch, nx) else backToLive() }
@@ -1778,32 +1793,32 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(if (touchUi) PT.BtnGapTouch else PT.BtnGap), verticalAlignment = Alignment.CenterVertically) {
                                     if (arch) {
-                                        PRoundButton(label = "Zurück zu Live", caption = "Zurück zu Live", onLabel = setLabel, onClick = { backToLive() }) {
+                                        PDiscButton(label = "Zurück zu Live", caption = "Zurück zu Live", onLabel = setLabel, onClick = { backToLive() }) {
                                             AppIcon(AIcon.Live, it, size = 26.dp)
                                         }
-                                        PRoundButton(Modifier.focusRequester(btn.getValue(Panel.ARCHIVE)), label = "Archiv: verpasste Sendungen", caption = "Archiv", onLabel = setLabel, onClick = { openPanel(Panel.ARCHIVE) }) {
+                                        PDiscButton(Modifier.focusRequester(btn.getValue(Panel.ARCHIVE)), label = "Archiv: verpasste Sendungen", caption = "Archiv", onLabel = setLabel, onClick = { openPanel(Panel.ARCHIVE) }) {
                                             AppIcon(AIcon.History, it, size = 26.dp)
                                         }
                                     }
-                                    PRoundButton(Modifier.focusRequester(btn.getValue(Panel.TRACKS)), label = "Audio & Untertitel", caption = "Audio & Untertitel", onLabel = setLabel, onClick = { openPanel(Panel.TRACKS) }) {
+                                    PDiscButton(Modifier.focusRequester(btn.getValue(Panel.TRACKS)), label = "Audio & Untertitel", caption = "Audio & Untertitel", onLabel = setLabel, onClick = { openPanel(Panel.TRACKS) }) {
                                         PlayerIcon(PIcon.AudioSubs, it)
                                     }
                                     if (epList.size > 1) {
-                                        PRoundButton(Modifier.focusRequester(btn.getValue(Panel.EPISODES)), label = "Folgen", caption = "Folgen", onLabel = setLabel, onClick = { openPanel(Panel.EPISODES) }) {
+                                        PDiscButton(Modifier.focusRequester(btn.getValue(Panel.EPISODES)), label = "Folgen", caption = "Folgen", onLabel = setLabel, onClick = { openPanel(Panel.EPISODES) }) {
                                             PlayerIcon(PIcon.Episodes, it)
                                         }
                                     }
-                                    PRoundButton(Modifier.focusRequester(btn.getValue(Panel.MENU)), label = "Einstellungen", caption = "Einstellungen", onLabel = setLabel, onClick = { openPanel(Panel.MENU) }) {
+                                    PDiscButton(Modifier.focusRequester(btn.getValue(Panel.MENU)), label = "Einstellungen", caption = "Einstellungen", onLabel = setLabel, onClick = { openPanel(Panel.MENU) }) {
                                         PlayerIcon(PIcon.Settings, it)
                                     }
                                 }
                             }
                         }
-                        Row(
+                        if (!touchUi) Row(
                             // The names of the keys hang into this line; it shows the help of the timeline while that has the focus
-                            Modifier.fillMaxWidth().height(if (touchUi) PT.CaptionLine else PT.LabelLine), verticalAlignment = Alignment.CenterVertically
+                            Modifier.fillMaxWidth().height(PT.LabelLine), verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(ctrlLabel, color = PT.T2, fontSize = DS.TextHint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(ctrlLabel, color = PT.T2, fontSize = DS.TextHint, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                         }
                     }
                 }
@@ -1846,7 +1861,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 Panel.TRACKS -> TracksPanel(
                     player, tracksVer, { tracksVer++; h.postDelayed({ rememberTracks() }, 400) }, panelFocus, subsFocus,
                     { closePanel() }, { openPanel(Panel.SUBSTYLE, Panel.TRACKS) },
-                    if (cur.live) null else ({ openPanel(Panel.SUBSEARCH, Panel.TRACKS) })
+                    if (cur.live) null else ({ openPanel(Panel.SUBSEARCH, Panel.TRACKS) }),
+                    audioOnly = cur.live && !hasSubtitles(player, tracksVer)
                 )
 
                 Panel.SUBSEARCH -> SubSearchPanel(
@@ -1956,29 +1972,34 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
 
                 Panel.STEP -> SeekStepPanel(ctx, back, panelParent != Panel.NONE, panelFocus) { closePanel() }
 
-                // T-393: three levels of one menu. What stands where: PlayerMenuLogic
+                // The menus "Settings" and "Extra picture". What stands where: PlayerMenuLogic
                 // ([key]: each level is a menu of its own, with its own scroll position and focus)
-                Panel.MENU, Panel.MORE, Panel.SECOND -> key(panel) { PSimplePanel(
-                    440.dp, when (panel) { Panel.MORE -> "Weitere Einstellungen"; Panel.SECOND -> "Zusatzbild"; else -> "Einstellungen" },
+                Panel.MENU, Panel.SECOND -> key(panel) { PSimplePanel(
+                    440.dp, if (panel == Panel.SECOND) "Zusatzbild" else "Einstellungen",
                     back, { closePanel() }, leftBack = panelParent != Panel.NONE
                 ) {
                     val here = panel
                     val split = splitMode == 1
+                    val subtitles = hasSubtitles(player, tracksVer)
                     val ids = when (here) {
-                        Panel.MORE -> PlayerMenuLogic.more(cur.live, epList.size > 1)
                         Panel.SECOND -> PlayerMenuLogic.second(split)
-                        else -> PlayerMenuLogic.top(cur.live, lastChId != null)
+                        else -> if (!cur.live) PlayerMenuLogic.film(epList.size > 1) else PlayerMenuLogic.live(
+                            subtitles,
+                            quality = currentAlts().size > 1 || remember(tracksVer) { collectTracks(player, C.TRACK_TYPE_VIDEO) }.size > 1,
+                            lastChannel = lastChId != null,
+                            seekable = LiveTimeshift.active || Catchup.has(curItem),
+                            speed = LiveTimeshift.active || SPEEDS[speedIdx] != 1f
+                        )
                     }
                     fun toggle(id: Int, label: String, on: Boolean) = MenuEntry(id, label, if (on) "An" else "Aus", false, on)
                     val entries = ids.map { id ->
                         when (id) {
-                            PlayerMenuLogic.TRACKS -> MenuEntry(id, "Audio & Untertitel", null, true)
+                            PlayerMenuLogic.TRACKS -> MenuEntry(id, if (cur.live && !subtitles) "Audio" else "Audio & Untertitel", null, true)
                             PlayerMenuLogic.ASPECT -> MenuEntry(id, "Bildformat", ASPECTS[aspect].substringBefore(" ("), true)
                             PlayerMenuLogic.QUALITY -> MenuEntry(id, "Videoqualität", currentAlts().size.takeIf { it > 1 }?.let { "$it Quellen" }, true)
                             PlayerMenuLogic.SPEED -> MenuEntry(id, "Wiedergabe-Tempo", speedLabel(SPEEDS[speedIdx]), true)
                             PlayerMenuLogic.SLEEP -> MenuEntry(id, "Sleep-Timer", if (sleepIdx == 0) "Aus" else SLEEP_MIN[sleepIdx].toString() + " min", true)
                             PlayerMenuLogic.LAST_CHANNEL -> MenuEntry(id, "Letzter Kanal", null, false)
-                            PlayerMenuLogic.MORE -> MenuEntry(id, "Weitere Einstellungen", null, true)
                             PlayerMenuLogic.SECOND -> MenuEntry(id, "Zusatzbild", second?.title ?: "Aus", true)
                             PlayerMenuLogic.SECOND_LAYOUT -> MenuEntry(id, "Anordnung", if (split) "Geteilt" else "Bild-in-Bild", false)
                             PlayerMenuLogic.SECOND_SOUND -> MenuEntry(id, "Ton von", if (audioOnSecond) "Zusatzbild" else "Hauptstream", false)
@@ -1999,7 +2020,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                             else -> MenuEntry(PlayerMenuLogic.EXTERNAL, "Extern öffnen", null, false)
                         }
                     }
-                    val focusAt = when (here) { Panel.MORE -> moreSel; Panel.SECOND -> secondSel; else -> menuSel }.coerceIn(0, entries.lastIndex)
+                    val focusAt = (if (here == Panel.SECOND) secondSel else menuSel).coerceIn(0, entries.lastIndex)
                     // Starts so that the last chosen row is drawn (otherwise focus cannot find it and keys go nowhere)
                     LazyColumn(state = rememberLazyListState(maxOf(focusAt - 3, 0)), verticalArrangement = Arrangement.spacedBy(PT.RowGap)) {
                         itemsIndexed(entries) { i, e ->
@@ -2007,10 +2028,9 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                                 e.label, false, if (i == focusAt) Modifier.focusRequester(panelFocus) else Modifier,
                                 trailing = e.trailing, chevron = e.chevron, tinted = true, switch = if (PlayerMenuLogic.isSwitch(e.id)) e.on else null
                             ) {
-                                when (here) { Panel.MORE -> moreSel = i; Panel.SECOND -> secondSel = i; else -> menuSel = i }
+                                if (here == Panel.SECOND) secondSel = i else menuSel = i
                                 when (e.id) {
                                     PlayerMenuLogic.TRACKS -> openPanel(Panel.TRACKS, here)
-                                    PlayerMenuLogic.MORE -> { moreSel = 0; openPanel(Panel.MORE, here) }
                                     PlayerMenuLogic.STEP -> openPanel(Panel.STEP, here)
                                     PlayerMenuLogic.SUB_STYLE -> openPanel(Panel.SUBSTYLE, here)
                                     PlayerMenuLogic.QUALITY -> openPanel(Panel.QUALITY, here)
@@ -2064,8 +2084,13 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     }
 }
 
-/** Run-out of the dimming above the control bar. */
+/** True when the running stream carries subtitle tracks; [ver] = the counter of track changes. */
+@Composable
+private fun hasSubtitles(player: ExoPlayer, ver: Int): Boolean = remember(ver) { collectTracks(player, C.TRACK_TYPE_TEXT).isNotEmpty() }
+
+/** Run-out of the dimming above the control bar, and the smaller one of the live player (T-420). */
 private val BAR_FADE = 56.dp
+private val LIVE_FADE = 32.dp
 
 /** Centered seek display: only direction and the time actually queued ("+0:30"), without a counter. */
 @Composable

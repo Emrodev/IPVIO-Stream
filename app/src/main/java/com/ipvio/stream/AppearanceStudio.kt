@@ -92,9 +92,9 @@ internal class StudioState(val ctx: Context, val touch: Boolean) {
     fun show(i: StudioInfo) { info = i; if (i.spot.demo != ViewLive.spot.demo) ViewLive.demoId = null; ViewLive.spot = i.spot }
 
     /** Every change goes through here, so it can be undone. The same [id] in a row is one step. */
-    fun change(id: String, block: () -> Unit) { Look.trial = null; history = history.before(id, StudioValues.now()); block() }
+    fun change(id: String, block: () -> Unit) { Look.trial = null; StudioTrial.end(); history = history.before(id, StudioValues.now()); block() }
 
-    fun undo() { grabbed = null; Look.trial = null; val (v, h) = history.undo(StudioValues.now()); history = h; v?.apply(ctx) }
+    fun undo() { grabbed = null; Look.trial = null; StudioTrial.end(); val (v, h) = history.undo(StudioValues.now()); history = h; v?.apply(ctx) }
 
     fun open(s: StudioSub, landOn: String) { park.park(); landing = landOn; sub = s }
 
@@ -102,7 +102,7 @@ internal class StudioState(val ctx: Context, val touch: Boolean) {
     fun back(): Boolean {
         if (grabbed != null) { grabbed = null; return true }
         val s = sub ?: return false
-        Look.trial = null
+        Look.trial = null; StudioTrial.end()
         park.park(); landing = s.title; sub = null
         return true
     }
@@ -146,27 +146,33 @@ internal fun AppearanceStudio(ctx: Context, goTab: (Int) -> Unit, closeLists: ()
             StudioLogic.Screen.SPORT -> goTab(MenuLogic.SPORT)
         }
     }
-    val density = LocalDensity.current
+    // T-430: the studio keeps the size it opened with, so display and text size change in the preview only. A Dialog is built anew
+    // when its density changes: the open list and the cursor would be lost.
+    val live = LocalDensity.current
+    val density = remember { live }
+    SideEffect { ViewLive.dp = with(density) { 1.dp.toPx() } }
     // A dialog starts with the density and the text direction of the system: take over the app's
     val direction = LocalLayoutDirection.current
     val rtl = direction == LayoutDirection.Rtl
-    Dialog(
-        onDismissRequest = { if (!st.back()) onDone() },
-        properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false, decorFitsSystemWindows = false)
-    ) {
-        (LocalView.current.parent as? DialogWindowProvider)?.window?.setDimAmount(0f)
-        CompositionLocalProvider(LocalDensity provides density, LocalLayoutDirection provides direction, LocalStudio provides st, LocalBringIntoViewSpec provides RailSpec) {
-            var self by remember { mutableStateOf(Rect.Zero) }
-            Box(Modifier.fillMaxSize().onGloballyPositioned { self = Rect(it.positionOnScreen(), it.size.toSize()) }, contentAlignment = AbsoluteAlignment.TopLeft) {
-                if (self == Rect.Zero) return@Box
-                val app = (ViewLive.area ?: self).translate(-self.left, -self.top)
-                val f = StudioLogic.frame(app.width, app.height, with(density) { 1.dp.toPx() }, rtl)
-                val pic = Rect(Offset(app.left + f.x, app.top + f.y), Size(app.width * f.scale, app.height * f.scale))
-                StudioSurround(pic)
-                with(density) {
-                    StudioCaption(st, Modifier.absoluteOffset { IntOffset(pic.left.toInt(), pic.bottom.toInt()) }.width(pic.width.toDp()).padding(top = 16.dp))
-                    val railX = if (rtl) app.left else app.right - f.rail
-                    Rail(st, onDone, Modifier.absoluteOffset { IntOffset(railX.toInt(), app.top.toInt()) }.width(f.rail.toDp()).heightIn(max = app.height.toDp()))
+    CompositionLocalProvider(LocalDensity provides density) {
+        Dialog(
+            onDismissRequest = { if (!st.back()) onDone() },
+            properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false, decorFitsSystemWindows = false)
+        ) {
+            (LocalView.current.parent as? DialogWindowProvider)?.window?.setDimAmount(0f)
+            CompositionLocalProvider(LocalDensity provides density, LocalLayoutDirection provides direction, LocalStudio provides st, LocalBringIntoViewSpec provides RailSpec) {
+                var self by remember { mutableStateOf(Rect.Zero) }
+                Box(Modifier.fillMaxSize().onGloballyPositioned { self = Rect(it.positionOnScreen(), it.size.toSize()) }, contentAlignment = AbsoluteAlignment.TopLeft) {
+                    if (self == Rect.Zero) return@Box
+                    val app = (ViewLive.area ?: self).translate(-self.left, -self.top)
+                    val f = StudioLogic.frame(app.width, app.height, with(density) { 1.dp.toPx() }, rtl)
+                    val pic = Rect(Offset(app.left + f.x, app.top + f.y), Size(app.width * f.scale, app.height * f.scale))
+                    StudioSurround(pic)
+                    with(density) {
+                        StudioCaption(st, Modifier.absoluteOffset { IntOffset(pic.left.toInt(), pic.bottom.toInt()) }.width(pic.width.toDp()).padding(top = 16.dp))
+                        val railX = if (rtl) app.left else app.right - f.rail
+                        Rail(st, onDone, Modifier.absoluteOffset { IntOffset(railX.toInt(), app.top.toInt()) }.width(f.rail.toDp()).heightIn(max = app.height.toDp()))
+                    }
                 }
             }
         }

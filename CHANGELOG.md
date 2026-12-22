@@ -29,6 +29,7 @@
 - **Progress line while reloading** (T-398, B-398): reloading a playlist shows a thin line at the top of every page again. It shows how far the download is when the server says how large it is, and a moving piece when it does not
 - **Focus colour is yours to choose** (T-397, B-464): the focus is white with dark text again. Settings > Design and colour > "Focus" offers "White" (default), "Accent colour" (the filled accent look) and "Outline only". It applies everywhere, also in the player, in menus and on tiles.
 - **Loading sign** (T-397, B-465): the animation with the four keys only shows while a playlist is added. Everywhere else a small turning circle appears, and only when the wait is longer than a moment.
+- **Settings are more compact** (T-440, B-540): the search field is as high as a button, every description on the overview is readable and the tiles are aligned, and the settings pages show much more at once; all API keys fit on one TV screen with their explanation beside them. Not tested on a device.
 
 ### Redesign (T-384 to T-396)
 
@@ -94,6 +95,16 @@ One new look for the whole app on TV, phone and tablet. The layout of the pages 
 - Search on Stalker portals (T-363, B-412): the search now also looks up the text with "the" in front on the portal, so "cage" finds "The Cage" and "altrui" finds "The Altruists" even when they were not loaded at start. The portal ignores search requests and only pages through names in A-to-Z order, so other words in the middle of a name are still found only among titles already loaded. The hit count line now says what the portal look-up is doing: "Searching the portal too …", then "Portal searched" or how many more titles it found. When the request limit (60 requests per 2 minutes, unchanged) runs out, it says "Portal search continues shortly …" and searches again by itself once the limit allows, at most twice, while the same text stays on screen. Before, nothing showed that the portal was still being searched, and a text cut short by the limit was not searched again in the same session. Xtream and M3U lists are unchanged. Tested on the Android TV emulator with the portal copy (mock); not device tested.
 
 - Search on Stalker portals finds every title (T-365, B-414): the search now uses the portal's own search inside each category, as the portal's own TV page does, so "harry" finds "Dirty Harry" and "When Harry Met Sally" even when they were never loaded, in every category, not only titles starting with the text. Up to 4 categories are searched at a time, at most 10 requests per second; the search slows down when the portal asks it to. The hit count line shows the progress ("Portal 40/120") with a thin bar. Portals that ignore search requests fall back to the earlier look-up after one request. Tested on the Android TV emulator with the portal copy (mock), including a slow portal and one that limits requests; not tested on the real portal yet.
+
+- **Live TV player** (T-420, B-520, B-521): round black keys at the left; channel, programme and "Next" at the top left, a much smaller dimming below. The menu "Settings" of a channel has one level with only what fits Live TV; subtitles show only when the channel has them. "Score overlay" is no longer among the keys until you add it in Settings > Live TV. Not tested on a device.
+- **Movie and series player** (T-450, B-550, B-551): round black keys in one centred row. The menu "Settings" is one list again, without "More settings". Not tested on a device.
+
+### Appearance studio (T-430)
+
+- **Seven styles that look different** (B-530): IPVIO, Minimal, Modern dark, Cinema, Compact, Soft and "Weak device". A style now also sets the corners of cards and buttons, the card size and whether the search in the header is a magnifier only. A style chosen before stays; Minimal and Modern dark have new corners, and choosing a style now sets the card size too.
+- **Preview while marking** (B-531): in the style list and in the value lists (display size, font size, font, focus and more), marking a value shows it in the preview at once; OK keeps it, Back drops it. The studio itself keeps its size until it is opened again.
+- **"While loading" removed** (B-532): the two settings for the grey placeholders are gone; the placeholders follow the grid. Old stored values and backups are ignored without errors.
+- **Design scale after a display size change**: the app recalculated it one step late.
 
 ## 1.5.8 (versionCode 24)
 

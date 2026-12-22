@@ -5,33 +5,47 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** T-393: the player menu has a short first level and no entry of the former single list got lost. */
+/** The player menus have one level and no entry of the former single list got lost. */
 class PlayerMenuLogicTest {
     private val bools = listOf(false, true)
 
-    @Test fun firstLevelIsShortAndStartsWithTheFrequentOnes() {
-        for (live in bools) for (last in bools) {
-            val top = PlayerMenuLogic.top(live, last)
-            assertTrue(top.size <= PlayerMenuLogic.MAX_TOP)
-            assertEquals(listOf(PlayerMenuLogic.TRACKS, PlayerMenuLogic.ASPECT), top.take(2))
-            assertEquals(PlayerMenuLogic.MORE, top.last())
+    @Test fun filmMenuStartsWithTheFrequentOnes() {
+        for (series in bools) {
+            val rows = PlayerMenuLogic.film(series)
+            assertEquals("twice", rows.size, rows.toSet().size)
+            assertEquals(listOf(PlayerMenuLogic.TRACKS, PlayerMenuLogic.ASPECT), rows.take(2))
         }
     }
 
-    @Test fun everyFormerEntryIsStillThere() {
-        for (live in bools) for (series in bools) for (last in bools) {
-            // the single list before T-393 (20 = extra picture, 9 = last channel only live)
+    @Test fun filmMenuHoldsEveryFormerEntryOnOneLevel() {
+        for (series in bools) {
+            // the single list before T-393; 40 = audio and subtitles, which had its own key then
             val before = buildList {
-                if (live) add(20)
                 addAll(listOf(0, 1, 30, 31, 2, 3, 4))
                 if (series) addAll(listOf(5, 13))
-                addAll(listOf(6, 10, 14, 11, 8))
-                if (live && last) add(9)
-                add(7)
+                addAll(listOf(6, 10, 14, 11, 8, 7, 40))
             }
-            val now = PlayerMenuLogic.top(live, last) + PlayerMenuLogic.more(live, series)
-            assertEquals("twice", now.size, now.toSet().size)
-            assertEquals(before.toSet(), now.toSet() - setOf(PlayerMenuLogic.TRACKS, PlayerMenuLogic.MORE))
+            assertEquals(before.toSet(), PlayerMenuLogic.film(series).toSet())
+        }
+    }
+
+    @Test fun liveMenuHoldsOnlyWhatMakesSense() {
+        val plain = PlayerMenuLogic.live(subtitles = false, quality = false, lastChannel = false, seekable = false, speed = false)
+        assertEquals(
+            listOf(PlayerMenuLogic.TRACKS, PlayerMenuLogic.AV_DELAY, PlayerMenuLogic.ASPECT, PlayerMenuLogic.SECOND, PlayerMenuLogic.SLEEP,
+                PlayerMenuLogic.CLOCK, PlayerMenuLogic.TECH, PlayerMenuLogic.EXTERNAL),
+            plain
+        )
+        val all = PlayerMenuLogic.live(subtitles = true, quality = true, lastChannel = true, seekable = true, speed = true)
+        assertEquals("twice", all.size, all.toSet().size)
+        assertEquals(
+            setOf(PlayerMenuLogic.SUB_STYLE, PlayerMenuLogic.SUB_DELAY, PlayerMenuLogic.QUALITY, PlayerMenuLogic.LAST_CHANNEL,
+                PlayerMenuLogic.SPEED, PlayerMenuLogic.STEP),
+            all.toSet() - plain.toSet()
+        )
+        // films and series only
+        for (id in listOf(PlayerMenuLogic.AUTO_NEXT, PlayerMenuLogic.SKIP_OUTRO, PlayerMenuLogic.BAR_END_TIME, PlayerMenuLogic.END_TIME)) {
+            assertFalse(id in all)
         }
     }
 

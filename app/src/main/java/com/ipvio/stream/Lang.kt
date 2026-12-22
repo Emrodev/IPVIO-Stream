@@ -69,7 +69,7 @@ object Lang {
         loadT376Texts()  // T-376: backup and restore flow texts
         loadT377Texts()  // T-377: guided Discover flow texts
         loadT379Texts()  // T-379b: honest 403 texts of the player
-        loadT387Texts(); loadT388Texts(); loadT389Texts(); loadT390Texts(); loadT391Texts(); loadT392Texts(); loadT393Texts(); loadT394Texts(); loadT396Texts(); loadT397Texts(); loadT400Texts(); loadT402Texts(); loadT403Texts()  // T-387: shared quick settings panel
+        loadT387Texts(); loadT388Texts(); loadT389Texts(); loadT390Texts(); loadT391Texts(); loadT392Texts(); loadT393Texts(); loadT394Texts(); loadT396Texts(); loadT397Texts(); loadT400Texts(); loadT402Texts(); loadT430Texts(); loadT403Texts()  // T-387: shared quick settings panel
         loadT405Texts()
         loadT404Texts()
         loadT362Texts()  // T-362: "Always show playback options" switch

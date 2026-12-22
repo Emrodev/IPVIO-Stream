@@ -294,6 +294,11 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 - Ohne Rückfrage entschieden: Startseite: Hoch und Runter holen wie bisher die Seite zurück (der Trailer läuft dahinter weiter), damit man beim Stöbern nicht festhängt; der Cursor startet dort auf „Trailer stoppen". Nach dem Beenden steht der Cursor auf „Trailer". In der Traileransicht entfallen „Von vorn" und alle anderen Knöpfe. „Trailer weiter" startet sofort.
 - Offen: Bild und Ton der Trailer nur am Gerät prüfbar. Ursache des schwarzen Fensters nur vermutet (WebView innerhalb von Compose bzw. eines Fensters, wie T-032). Startseite und Discover in der Traileransicht nicht gezeichnet.
 
+## F13 Player für Live TV (T-420, Branch `redesign-b`)
+
+- Gebaut und im Bild geprüft, nicht am Gerät. Details und Entscheidungen: `docs/tasks/T-420-live-player-look.md`, Register B-520, B-521.
+- Für F12: runde Knöpfe mit `PDiscButton` (gleiche Parameter wie `PRoundButton`, `main = true` für Abspielen). `PlayerMenuLogic.top`/`more` gelten nur noch für Filme und Serien.
+
 ## F9 Discover (T-405, 22.12.2026)
 
 - Erledigt und im Bild geprüft, nicht am Gerät. Register B-500 bis B-503.
@@ -314,3 +319,10 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 - Erledigt, im Bild geprüft, nicht am Gerät. Aufgabe: `docs/tasks/T-404-sports-hub-customize.md`, Register B-490 bis B-493.
 - Entschieden: Die Vorschau nutzt immer erfundene Spiele (auch wenn echte geladen sind), damit jeder Abschnitt zu sehen ist und nichts abgefragt wird. „Groß" stellt Spiele in eine Spalte. „Ergebnisse verbergen" bleibt in Schnelleinstellungen und Einstellungen und steht nicht im Studio. „Alles zurücksetzen" setzt jetzt auch Reiter und Start-Reiter des Hubs zurück.
 - Das Studio kennt jetzt `Screen.SPORT` und die Seite `StudioLogic.SPORT_HUB` (keine Kachel der Einstellungen).
+
+## Zusammenführung F10 bis F13 auf `redesign-b`
+
+- `redesign-b-f11`, `redesign-b-f10` und `redesign` sind in `redesign-b` gemergt. Konflikte nur in `Lang.kt`, `CHANGELOG.md`, Register und dieser Datei; beide Seiten sind erhalten. Keine T- oder B-Nummer ist dadurch doppelt.
+- Tests, Build und Prüfskripte sind grün. Player, Einstellungsseiten, Auswahlfenster und die Liste der Live-Player-Tasten wurden im Bild geprüft, nicht am Gerät.
+- Offen (nicht durch das Zusammenführen entstanden): Auf OLED-Schwarz, also auch im Stil „Schwaches Gerät", sind Eingabefelder nicht zu erkennen (Suche und API-Schlüssel), weil `KeyWell` dort Schwarz ist.
+- Offen (aus F11): Im Stil Kompakt werden Sendernamen auf den Live-Karten der Startseite abgeschnitten.

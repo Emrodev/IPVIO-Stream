@@ -108,10 +108,10 @@ fun PillButton(text: String, modifier: Modifier = Modifier, light: Boolean = fal
                 .onFocusChanged { f = it.isFocused }
                 .clickable(onClick = { pulse.pulse(); onClick() })
                 .touchTarget()   // T-224a: 48 real dp on touch, unchanged on TV
-                .padding(horizontal = 24.dp, vertical = 12.dp),
+                .padding(horizontal = 24.dp, vertical = settingsMetrics().buttonPadV.dp),
             contentAlignment = Alignment.Center
         ) {
-            IconLabel(icon, text, textColor, 17.sp, FontWeight.SemiBold, iconSize = 18.dp, trailing = trailing, raw = raw)
+            IconLabel(icon, text, textColor, settingsMetrics().buttonText.sp, FontWeight.SemiBold, iconSize = 18.dp, trailing = trailing, raw = raw)
         }
     }
 }
@@ -130,13 +130,13 @@ fun SmallPill(text: String, modifier: Modifier = Modifier, icon: AIcon? = null, 
         Box(
             modifier.focusZoom { s * pulse.scale }
                 .clip(shape)
-                .defaultMinSize(minHeight = touchHeight(if (compact) 0.dp else 48.dp))
+                .defaultMinSize(minHeight = touchHeight(if (compact) 0.dp else settingsMetrics().smallButtonHeight.dp))
                 .background(c.bg)
                 .keyEdge()
                 .border(DS.Line, c.line, shape).focusOutline(f, shape)
                 .onFocusChanged { f = it.isFocused }
                 .clickable(onClick = { pulse.pulse(); onClick() })
-                .padding(horizontal = 16.dp, vertical = if (compact) 7.dp else 12.dp),
+                .padding(horizontal = 16.dp, vertical = if (compact) 7.dp else settingsMetrics().smallButtonPadV.dp),
             contentAlignment = Alignment.Center
         ) { IconLabel(icon, text, c.text, if (compact) DS.TextSmall else DS.TextHint, FontWeight.SemiBold, iconSize = 15.dp, trailing = trailing) }
     }

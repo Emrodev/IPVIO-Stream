@@ -51,7 +51,9 @@ fun PChoiceList(options: List<String>, selected: Int, focus: FocusRequester, onP
 fun BoxScope.TracksPanel(
     player: Player, ver: Int, onChanged: () -> Unit,
     audioFocus: FocusRequester, subsFocus: FocusRequester,
-    onClose: () -> Unit, onStyle: () -> Unit, onSearch: (() -> Unit)? = null
+    onClose: () -> Unit, onStyle: () -> Unit, onSearch: (() -> Unit)? = null,
+    /** T-420: a live channel without subtitles: the sound only, nothing about subtitles. */
+    audioOnly: Boolean = false
 ) {
     val audio = remember(ver) { collectTracks(player, C.TRACK_TYPE_AUDIO) }
     val subs = remember(ver) { collectTracks(player, C.TRACK_TYPE_TEXT) }
@@ -64,19 +66,22 @@ fun BoxScope.TracksPanel(
     LaunchedEffect(Unit) {
         delay(200)
         repeat(8) {
-            if (runCatching { (if (audio.isNotEmpty()) audioFocus else subsFocus).requestFocus() }.getOrDefault(false)) return@LaunchedEffect
+            if (runCatching { (if (audio.isNotEmpty() || audioOnly) audioFocus else subsFocus).requestFocus() }.getOrDefault(false)) return@LaunchedEffect
             delay(70)
         }
     }
 
-    PPanelFrame(680.dp, "Audio & Untertitel", "Links schließt das Menü  ·  Rechts wechselt zu den Untertiteln") {
+    PPanelFrame(
+        if (audioOnly) 440.dp else 680.dp, if (audioOnly) "Audio" else "Audio & Untertitel",
+        if (audioOnly) "Zurück schließt das Menü" else "Links schließt das Menü  ·  Rechts wechselt zu den Untertiteln"
+    ) {
         Row(Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             Column(
                 Modifier.weight(1f).onPreviewKeyEvent { e ->
                     if (e.type != KeyEventType.KeyDown) false
                     else when (e.key) {
                         Key.DirectionLeft -> { onClose(); true }
-                        Key.DirectionRight -> { runCatching { subsFocus.requestFocus() }; true }
+                        Key.DirectionRight -> { if (!audioOnly) runCatching { subsFocus.requestFocus() }; true }
                         else -> false
                     }
                 }
@@ -99,7 +104,7 @@ fun BoxScope.TracksPanel(
                     }
                 }
             }
-            Column(
+            if (!audioOnly) Column(
                 Modifier.weight(1f).onPreviewKeyEvent { e ->
                     if (e.type != KeyEventType.KeyDown) false
                     else when (e.key) {
@@ -137,6 +142,7 @@ fun BoxScope.TracksPanel(
                 }
             }
         }
+        if (audioOnly) return@PPanelFrame
         Spacer(Modifier.height(12.dp))
         if (onSearch != null) {
             PPanelRow(
