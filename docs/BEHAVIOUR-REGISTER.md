@@ -311,7 +311,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
   Refused while a video plays or a download runs ("Stop playback before moving the downloads." / "Pause or wait for the running downloads…").
   If the copy fails, the downloads stay at the old place.
 - Marker: `suspend fun moveTo(c: Context, base: File): String?` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
-- Marker: `if (chosen != current) {` in `app/src/main/java/com/ipvio/stream/DownloadUi.kt`
+- Marker: `if (chosen != current) SettingBox {` in `app/src/main/java/com/ipvio/stream/DownloadUi.kt`
 - Test steps: Settings > Storage: with a finished download, choose the SD card, press "Move and restart": the app restarts; the download is still listed and plays. Choose the internal storage again: same result. With a download running, the move is refused with the message. Check the free space on the SD card: the downloads are there in the app folder of the SD card.
 - Status: not device tested.
 
@@ -1229,8 +1229,8 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 
 ### B-138 Detail screen (movie): the file download sits with the watched buttons (polish P1 for films; P3 and P4 as in B-137)
 
-- Expected: on a movie detail page the "Download" button for the file is in the row with "Mark as watched" and "Remove from recently watched", not in the row with My list, Favorite, Trailer, External. The other polish (quiet description, readable hint) is as in B-137.
-- Marker: `// T-052a: download of a movie file (step 1); polish P1 (film): with the watched buttons` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Expected: on a movie detail page the "Download" button for the file is one of the blue buttons, next to "Remove from recently watched"; "Mark as watched" stands with the black title buttons (changed on request, T-474, B-592). The other polish (quiet description, readable hint) is as in B-137.
+- Marker: `val vodDlBtn: @Composable () -> Unit = { playUrl?.let { VodDownloadButton(item, it, bh) } }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Test steps (**not device tested**, Fire TV): 1. Open a movie: the download button is in the row with the watched button. 2. The download still starts as before.
 - Status: not device tested. Code only.
 
@@ -1245,9 +1245,9 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 
 ### B-140 Settings search also finds single settings and shows the page they are on
 
-- Expected: in Settings, the search field matches the tile names and, in addition, single settings by name and search words (for example "Untertitel", "Trailer", "Zeitzone", "PIN"). Each hit is a row "setting · page"; a click opens that page. "Keine Treffer" only when nothing matches.
-- Marker: `val itemHits = SETTING_HITS.filter` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
-- Marker: `private val SETTING_HITS = listOf(` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Expected: in Settings, the search field matches the tile names and, in addition, single settings by name and search words (for example "Untertitel", "Trailer", "Zeitzone", "PIN"), in the shown language (B-605). Each hit is a row "setting · page"; a click opens that page. "Keine Treffer" only when nothing matches.
+- Marker: `val itemHits = remember(q, lang) { finder.value.second.find(q) }` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `internal val SETTING_HITS = listOf(` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps (**not device tested**, Fire TV): 1. Settings: type "untertitel". The row "Untertitel-Stil · Ton & Untertitel" appears; OK opens that page. 2. Type "pin": "PIN · Jugendschutz". 3. Type "xyz": "Keine Treffer".
 - Status: not device tested. Code only. The index is maintained by hand; new settings must be added to SETTING_HITS.
 
@@ -1910,7 +1910,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 - Expected: on the home screen and the Movies, Series and Live TV start pages (big preview and classic), a soft shade in the theme's background colour runs from the left edge to about 88 % of the width behind the title, meta line and description of the banner. It is darkest at the left and fades out to the right, so the right part of the picture stays free. Title, year, genre, runtime and description stay readable on bright pictures. While the trailer plays calmly (text faded out), the shade fades out too. The search screen keeps its own darkening.
 - Marker: `if (readShade && !BbSwitch.off(BillboardPerfLogic.NO_READ_SHADE)) Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - calmFade() }` in `app/src/main/java/com/ipvio/stream/Billboard.kt`
 - Marker: `val READ_SHADE: List<Pair<Float, Float>>` in `app/src/main/java/com/ipvio/stream/BillboardLogic.kt`
-- Marker: `cinema = !General.homeClassic, readShade = true)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `cinema = !General.homeClassic, readShade = true, onScreen = !hidden)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Test steps (**not device tested**, TV and Fire TV): 1. Home with a bright banner picture (e.g. a snowy or daylight scene): title, meta line and description are clearly readable. 2. A dark picture: the banner looks as before at the right, slightly darker at the left. 3. Movies and Series tab banners and "Classic" start page: same. 4. Let the trailer start (calm mode): text and shade fade out together, the trailer is seen as it is. 5. Change the colour background (e.g. "OLED black"): the shade follows it.
 - Status: not device tested. JVM test `BillboardLogicTest` 21/21 run with kotlinc 2.0.21; checked in a browser mock with a bright picture.
 
@@ -1965,7 +1965,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 - Marker: `val maxTries = PlaybackTuningLogic.errorRetries(PlaybackPrefs.retryLevel, liveNow)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `wdTries < PlaybackTuningLogic.watchdogTries(PlaybackPrefs.retryLevel)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `retryLevel = PlaybackTuningLogic.clamp(p.getInt("retry_level", PlaybackTuningLogic.NORMAL))` in `app/src/main/java/com/ipvio/stream/Playback.kt`
-- Marker: `SelectRow("Automatische Neuversuche", retryNames[PlaybackPrefs.retryLevel], retryNames, PlaybackPrefs.retryLevel)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `SelectRow("Automatische Neuversuche", retryNames[PlaybackPrefs.retryLevel], retryNames, PlaybackPrefs.retryLevel, help = listOf(` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps (**not device tested**, TV and Fire TV): 1. After the update the row shows "Normal". 2. Movie, pull the network cable: "(1/3)" … "(3/3)", then the source switch or the error text, as before. 3. Choose "More", repeat: the text counts to 6. 4. Choose "Fewer": one retry. 5. App language English and Arabic: the message is translated with the right numbers. 6. Settings > About > reset the player settings: back to "Normal".
 - Status: not device tested. JVM tests `PlaybackTuningLogicTest` 6/6 and `DictT222Test` 7/7 run with kotlinc 2.0.21.
 
@@ -2004,7 +2004,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 - Marker: `fun backStep(tab: Int, confirmExit: Boolean, msSinceLastBack: Long): BackStep = when {` in `app/src/main/java/com/ipvio/stream/HomeTouchLogic.kt`
 - Marker: `HomeTouchLogic.backStep(tab, General.confirmExit, now - lastBack)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `if (!touch) PhoneSearchItem(true, Modifier, horizontal = true)` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
-- Marker: `(if (touch) Modifier.weight(1f).verticalScroll(androidx.compose.foundation.rememberScrollState()) else Modifier),` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
+- Marker: `Modifier.weight(1f).verticalScroll(androidx.compose.foundation.rememberScrollState()),` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
 - Marker: `if (touch) Modifier.horizontalScroll(androidx.compose.foundation.rememberScrollState()) else Modifier` in `app/src/main/java/com/ipvio/stream/Header.kt`
 - Test steps (**not device tested**, phone in landscape, then Fire TV): 1. Phone, Home with the trailer on: wait 10 s, nothing fades out; tap a row title: it opens. 2. Sidebar (left): swipe up and down; "Settings" is reachable and opens; there is no "Phone search" entry. 3. Settings > Menu: show all entries, the sidebar still scrolls to the last one. 4. Movies: with several header tabs and the playlist pill, swipe the tab row sideways: the last tab opens when tapped. 5. Tap "Show all" on a row title: it opens; no round arrow at the right edge of a row. 6. Movies, Back gesture: Home. Home, Back: the notice "Press Back again to quit", second Back within 2.5 s: app closes (with "Confirm exit" off: closes at once). 7. Fire TV: trailer fades out after 3 s, Back walks up to the sidebar, "Phone search" is at the bottom of the sidebar.
 - Status: not device tested. JVM tests `HomeTouchLogicTest` (6) and `BillboardLogicTest` (21) 27/27 run with kotlinc 2.0.21. Row sizes of sidebar and header buttons come from B-227 (T-224a).
@@ -2027,7 +2027,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 
 ### B-232 Touch: Movies / Series lists load every card by scrolling, year popup, cinema hint, category menu, pill row and Back (T-224f)
 
-- Expected: on a phone or tablet (not on TV) 1. In a large list (database mode) and in a Stalker category, the pages of the list are read for the **visible** cards, not only for the focused one: scrolling by touch to the end shows real cards (no skeleton that never loads), and the Stalker "load more" starts near the end of what is shown (audit M1). 2. The year and rating windows scroll when they are taller than the screen; their keys are at least 48 real dp (M3, layout since T-400: B-470). 3. In the cinema view the hint under the row says "Tap for details and play" and is a button that opens the detail of the shown title (M2). 4. In the category list a long press on a category opens its menu (favorite category, move, "Make private") as long OK / Menu do; the menu has no "Move with Up/Down" entry on touch, the other four move entries do the same; rows are at least 48 real dp; the header hint says "Touch and hold a category = favorite" (M6). 5. The pill row (search, Source, Sort, View, Columns, playlist, count) scrolls sideways (M8). 6. Back in the title list and in the category list leaves at once instead of first moving a focus to the filter or "Source" pill (M5). TV and Fire TV: unchanged (pages and "load more" follow the focused card, the hint "Down for details and play" is only a hint, menu by long OK / Menu with "Move with Up/Down", the pill row does not scroll, first Back moves the focus to the filter pill or "Source" pill, the second leaves).
+- Expected: on a phone or tablet (not on TV) 1. In a large list (database mode) and in a Stalker category, the pages of the list are read for the **visible** cards, not only for the focused one: scrolling by touch to the end shows real cards (no skeleton that never loads), and the Stalker "load more" starts near the end of what is shown (audit M1). 2. The year window scrolls when it is taller than the screen; its keys are at least 48 real dp (M3, layout since T-400: B-470; rating is a list again, B-590). 3. In the cinema view the hint under the row says "Tap for details and play" and is a button that opens the detail of the shown title (M2). 4. In the category list a long press on a category opens its menu (favorite category, move, "Make private") as long OK / Menu do; the menu has no "Move with Up/Down" entry on touch, the other four move entries do the same; rows are at least 48 real dp; the header hint says "Touch and hold a category = favorite" (M6). 5. The pill row (search, Source, Sort, View, Columns, playlist, count) scrolls sideways (M8). 6. Back in the title list and in the category list leaves at once instead of first moving a focus to the filter or "Source" pill (M5). TV and Fire TV: unchanged (pages and "load more" follow the focused card, the hint "Down for details and play" is only a hint, menu by long OK / Menu with "Move with Up/Down", the pill row does not scroll, first Back moves the focus to the filter pill or "Source" pill, the second leaves).
 - Marker: `val readRange = BrowseDbLogic.readRange(touch, state.focused, seen.first, seen.second, list.size)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Marker: `LaunchedEffect(paged, readRange) { paged?.want(readRange.first, readRange.last) }` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Marker: `BrowseDbLogic.nearEnd(readRange.last, list.size, StalkerMore.AHEAD)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
@@ -2275,7 +2275,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `Modifier.offset(x = -RowEdge).focusRestorer(), state = state,` in `app/src/main/java/com/ipvio/stream/CastUi.kt`
 - Marker: `Row(Modifier.fillMaxWidth().enterRemembered(tabChoice), horizontalArrangement = Arrangement.spacedBy(8.dp)) {` in `app/src/main/java/com/ipvio/stream/CastUi.kt`
 - Marker: `tabChoice.target = ContentFocus.req` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
-- Marker: `Modifier.offset(x = (-14).dp).enterRemembered(pillChoice)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `.then(downKey(toChip = true)).enterRemembered(pillChoice)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Marker: `Modifier.enterRemembered(tabChoice),` in `app/src/main/java/com/ipvio/stream/Header.kt`
 - Test steps (**not device tested**, Fire TV): cases 1 to 5 above; in each row also press Left / Right at both ends (the sidebar and the neighbouring elements are reached as before) and come from the sidebar with Right (the sidebar's own target, unchanged).
 - Status: not device tested. JVM test `FocusSwapLogicTest` run with kotlinc 2.0.21. `focus-check.py` 0 findings.
@@ -2750,7 +2750,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Expected: the background of the Home billboard (and of the Search page, darkened) looks like before: the title's picture across the whole screen (classic: top right aligned; cinema view: centred), the reading shade from the left behind the text, the fade into the theme background from the bottom. The picture is made once per shown title in the background and drawn in one step; the old picture stays until the new one is ready (never a black or empty screen between two titles). With a trailer playing, the picture steps aside and the video shows through the hole; in calm mode the shades fade out as before. A live channel shows its box with the still or logo and the muted preview; a title without a picture shows the colour placeholder. The picture is made at most 1280 x 720 and scaled up (approved, maintainer's order); gradients show no stripes. A low-memory trim empties the stored pictures; the next title makes its picture again.
 - Marker: `fun bakeSize(windowW: Int, windowH: Int, srcW: Int, small: Boolean = false, half: Boolean = false): Size` in `app/src/main/java/com/ipvio/stream/BillboardBakeLogic.kt`
 - Marker: `val FADE_CINEMA: List<Pair<Float, Float>>` in `app/src/main/java/com/ipvio/stream/BillboardLogic.kt`
-- Marker: `else BakedBackdrop(item, modifier, dim, trailerOn, liveOn, calmFade, cinema, readShade, fade)` in `app/src/main/java/com/ipvio/stream/Billboard.kt`
+- Marker: `else BakedBackdrop(item, modifier, dim, trailerOn, liveOn, calmFade, cinema, readShade, fade, onScreen)` in `app/src/main/java/com/ipvio/stream/Billboard.kt`
 - Marker: `ImageBitmap(size.w, size.h, ImageBitmapConfig.Argb8888, hasAlpha = false)` in `app/src/main/java/com/ipvio/stream/BillboardBake.kt`
 - Marker: `BillboardBake.clear()` in `app/src/main/java/com/ipvio/stream/Mem.kt`
 - Test steps (Fire TV, 1080p, **not device tested**): 1. Home with the big preview (cinema view and, in Settings > View, Classic): same titles before and after, compare screenshots: no stripes in the gradient, text readable, picture not visibly softer. 2. A series and a movie: same. 3. A title without a picture: colour placeholder with the initials, shades over it. 4. A live channel card: box at the top right with still or logo, preview plays after 1.5 s. 5. Rest 2 s on a title with a trailer: the video plays through the hole, after 3 s calm mode hides rows and shades, any key brings them back. 6. Open Search, move over the results: the darkened picture follows. 7. Sidebar open and closed: the picture is the same. 8. With a debug or bench build and `--ei bb_mask 2` the old drawing way is used (same look). 9. At 4K output compare with a 1080p screenshot of the same title.
@@ -3377,7 +3377,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 - Marker: `internal fun HubBroadcastRow(` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
 - Marker: `onMenu: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
 - Marker: `HubChannelTile(s.ch.title,` in `app/src/main/java/com/ipvio/stream/SportChannels.kt`
-- Marker: `onMenu = {` in `app/src/main/java/com/ipvio/stream/SportChannels.kt`
+- Marker: `EntryRow(e, nowSec, zone, { remind(e) })` in `app/src/main/java/com/ipvio/stream/SportChannels.kt` (since T-473)
 - Marker: `HubAddTile(FAV_CARD,` in `app/src/main/java/com/ipvio/stream/SportMine.kt`
 - Test steps: Channels: Menu key on a later show: the bell appears, again: it is gone.
 - Status: rebuilt in T-390, not device tested.
@@ -3783,8 +3783,8 @@ _Look superseded by B-444 (T-387: shared panel, key look, 35 percent dim); rows,
 ### B-425 Settings overview: System first, Backup tile, Diagnostics in the footer (T-376a)
 
 - Expected: the Settings overview shows the groups left to right in this order: "System" (General, Language & region, Memory, Backup), "Account" (Profiles, API keys, Parental controls, Discover), "Content" (Genres & categories, Playlists, Import & Trakt, Sports Hub), "Playback" (Player, Audio & subtitles, Live TV & guide, Boomer Mode), "Appearance" (View, Design and color, Customize home, Menu). The footer below holds About IPVIO Stream, Diagnostics and Reset all on the left and Donate alone at the bottom right. Everything fits on one screen without scrolling. The focus starts on "General". The Backup tile has the subtitle "Google Drive, phone, file" and opens the backup page (the same content as before, now its own page). Memory has the tabs Cache, History and Downloads (no Backup tab). The settings search finds "Backup", "Restore backup" and "Google Drive" on the Backup page. Page numbers 0..22 are unchanged, Backup is page 23.
-- Marker: `"System" to listOf(0, 1, 13, SettingsNav.BACKUP)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
-- Marker: `val FOOTER: List<Int> = listOf(19, 14, 20)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `"System" to listOf(0, 1, 13, SettingsNav.BACKUP, 14)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `val FOOTER: List<Int> get() = listOf(RESET, DONATE, 19)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `const val FIRST = 0` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `SettingsNav.BACKUP -> BackupPage(ctx)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `const val TILE_SUB = "Google Drive, Handy, Datei"` in `app/src/main/java/com/ipvio/stream/BackupFlowLogic.kt`
@@ -3903,7 +3903,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-473 Series page on TV: two columns, one button row, key hint (T-380, T-402)
 
-- Expected: on a TV or Fire TV the left column shows kind, title, meta chips, tracks, description, **one** button row and the director; the right side shows the season buttons, the "Watch now" card, "Jump to episode" and the episode list. The series picture is only the background (no framed copy). The first screen ends so that the heading "Cast" and part of its tiles show at the bottom edge; cast and similar titles use the whole width below. Button row: "Play" or "Resume", "From start", "My list", "Favorite", "Watched", "Stop trailer"/"Resume trailer", "Trailer", "External", one "Download" and, when it applies, "Remove from Recently watched"; never a second line and no "Show more"; when it does not fit (large display size) it scrolls sideways and the name of the last button is not cut off. "Download" opens "Pick episodes" (episodes of the shown season) and "Pick season" (list of the seasons, one press downloads one). Top right: "Hold OK: watched · Right: next season" ("next section" for a long season, nothing about Right for one season); hidden while the trailer plays. The "Watch now" card has no button of its own; OK on it plays that episode from the stored position. Season buttons are black with a fine edge, the shown one with an accent line.
+- Expected: on a TV or Fire TV the left column shows kind, title, meta chips, tracks, description, **one** button row and the director; the right side shows the season buttons, the "Watch now" card, "Jump to episode" and the episode list. The series picture is only the background (no framed copy). The first screen ends so that the heading "Cast" and part of its tiles show at the bottom edge; cast and similar titles use the whole width below. Button row (order: B-592): "Play" or "Resume", "My list", "Favorite", "Watched", "Stop trailer"/"Resume trailer", "Trailer", "From start", "External", one "Download" and, when it applies, "Remove from Recently watched"; never a second line and no "Show more"; when it does not fit (large display size) it scrolls sideways and the name of the last button is not cut off. "Download" opens "Pick episodes" (episodes of the shown season) and "Pick season" (list of the seasons, one press downloads one). Top right: "Hold OK: watched · Right: next season" ("next section" for a long season, nothing about Right for one season); hidden while the trailer plays. The "Watch now" card has no button of its own; OK on it plays that episode from the stored position. Season buttons are black with a fine edge, the shown one with an accent line.
 - Marker: `val twoCol = DetailTouchLogic.twoColumn(item.kind == Kind.SERIES, embedded, showActions, isTouch())` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `if (item.kind == Kind.SERIES) KeyRow(rowFocus, dpx(if (twoCol) 8 else 12)) { buttons() }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `fun SeriesDownloadButton(item: Item, eps: List<Episode>, urlOf: (Episode) -> String, h: Int)` in `app/src/main/java/com/ipvio/stream/DownloadUi.kt`
@@ -3916,11 +3916,11 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-474 Episode list: Left, Right, growing row, jump field, way back from below (T-402)
 
-- Expected: 1. Right goes to the next season (long season: next section) and puts the cursor on its first episode, the cursor stays in the list; on the last season nothing happens. 2. Left on the first episode of season 2 or later goes back one season (the mirror of Right); Left on any other episode, or in season 1, goes to the season buttons as before. 3. After a short rest (0.35 s) the focused row grows and shows date, up to three lines of description and, when started, a progress bar; only this row changes its height; a row without description stays small; while Down is held no row opens; no animation on a weak device. 4. "Jump to episode": OK turns the button into a number field of the same size; "Done" jumps, an empty "Done" or Back closes it and the cursor returns to the button. 5. From the episode list Down past the last episode reaches the cast; Up from there returns to that episode. Season and episode stay remembered.
+- Expected: 1. Right goes to the next season (long season: next section) and puts the cursor on its first episode, the cursor stays in the list; on the last season nothing happens. 2. Left on the first episode of season 2 or later goes back one season (the mirror of Right); Left on any other episode, or in season 1, goes to the season buttons as before. 3. The focused row is big at once, without animation and on every device (T-474, B-593): date, up to three lines of description and, when started, a progress bar; only this row changes its height; a row without description stays small; while Up or Down is held no row opens. 4. "Jump to episode": OK turns the button into a number field of the same size; "Done" jumps, an empty "Done" or Back closes it and the cursor returns to the button. 5. From the episode list Down past the last episode reaches the cast; Up from there returns to that episode. Season and episode stay remembered.
 - Marker: `when (EpisodeNavLogic.left(gi, j, seasons.indexOf(season))) {` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
-- Marker: `delay(EpisodeNavLogic.EXPAND_DELAY_MS)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `val open = EpisodeNavLogic.opens(f, compact, em?.overview, held)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `if (dir == androidx.compose.ui.focus.FocusDirection.Up && focusedIdx == epFocusIdx[0] &&` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
-- Test steps (**not device tested**, Fire TV): 1. Right through all seasons, then Left on the first episode back to season 1. 2. Down to episode 3, wait: the row grows; hold Down: rows stay small and scrolling is smooth; the list does not jump. 3. "Jump to episode": type 5, Done; again, Back twice. 4. Down to the last episode, Down: cast; Up: the same episode. 5. A season with more than 60 episodes: section chips, Right and Left.
+- Test steps (**not device tested**, Fire TV): 1. Right through all seasons, then Left on the first episode back to season 1. 2. Down to episode 3: the row is big at once; hold Down: rows stay small and scrolling is smooth; the list does not jump. 3. "Jump to episode": type 5, Done; again, Back twice. 4. Down to the last episode, Down: cast; Up: the same episode. 5. A season with more than 60 episodes: section chips, Right and Left.
 - Status: not device tested. JVM `EpisodeNavLogicTest`; keys and pictures on Robolectric only.
 
 ### B-436 Playback quality line and report summary (T-379d)
@@ -4007,7 +4007,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Expected: the tiles View, Design and colour, Customize Home and Menu open the same studio: a rail with the settings at the right (left in Arabic and Hebrew) and the real app, complete and smaller, next to it. The rail covers nothing of the app. The preview goes to the place the marked setting changes (a row of the home screen, the list "All movies", the categories, the open menu) and frames the marked home row or menu entry; the text below explains the setting. Left and Right change a value at once, OK opens the list. A highlighted colour, design, style or background is drawn on the whole app and is stored only with OK (weak device: only OK changes it). A row is picked up with OK, moved with Up and Down, dropped with OK or Back; the eye to the right shows or hides it. The order in the rail is the order on the home screen. "Undo" takes back one change per press, also a reset; "Reset" sets exactly the settings of this page to the default. Back goes one level: drop the row, close the list, close the studio. After that the tile of the overview has the focus, or, opened from quick settings or the button on the home screen, the area it was opened from is there again (Categories stay open). Home key or a starting playback closes the studio. Search in the settings goes to the row itself. On a phone or tablet a tap opens the list, a picked-up row has two arrows, the studio has a close button. Nothing is stored under a new name. On a weak device the banner of the preview stands still; no trailer and no channel preview runs in it on any device.
 - Marker: `internal fun AppearanceStudio(` in `app/src/main/java/com/ipvio/stream/AppearanceStudio.kt`
 - Marker: `if (id == MenuLogic.SETTINGS && StudioLogic.isStudio(SettingsNav.openPage)) {` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
-- Marker: `if (StudioLogic.isStudio(p)) { ViewLive.open(p, MenuLogic.SETTINGS, row); return }` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `if (StudioLogic.isStudio(p)) { keepSearch(); ViewLive.open(p, MenuLogic.SETTINGS, row); return }` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `HomeLayout.set(ctx, StudioLogic.storedOrder(next, General.homeClassic, General.homeTiles))` in `app/src/main/java/com/ipvio/stream/StudioPages.kt`
 - Marker: `fun undo() {` in `app/src/main/java/com/ipvio/stream/AppearanceStudio.kt`
 - Marker: `private suspend fun findBlock(` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
@@ -4218,7 +4218,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `if (quick != null) QuickSettings(text = quickText, grouped = true, panel = quick)` in `app/src/main/java/com/ipvio/stream/Header.kt`
 - Marker: `fun Modifier.solidKey(shape: Shape, focused: Boolean): Modifier` in `app/src/main/java/com/ipvio/stream/KeyLook.kt`
 - Marker: `const val RAIL_TV = 68f` in `app/src/main/java/com/ipvio/stream/TouchLayoutLogic.kt`
-- Marker: `.padding(top = dpx(SidebarFitLogic.HEADER))` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
+- Marker: `.padding(top = dpx(if (touch) SidebarFitLogic.HEADER else SidebarFitLogic.topSpace(` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
 - Test steps (**not device tested**, Fire TV, phone): 1. Home: Up to the header, Right to the last icon: "Quick settings" appears below, OK opens the panel, Back returns to the icon. 2. Look at the time over a bright picture. 3. Walk the menu with "Always with text" off and on, position left, right and top. 4. Phone: no logo, every menu name can be read, also in a long language.
 - Status: not device tested. JVM tests `TouchLayoutLogicTest`, `SidebarWidthLogicTest`, `SidebarFitLogicTest`, `HeaderCompactLogicTest`, `ReloadStatusLogicTest`.
 
@@ -4249,22 +4249,21 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Test steps (**not device tested**, Fire TV, phone): 1. Home > quick settings > "Card size": step through the three values: each looks clearly different, also in "Recently added" and the grid of "All movies". 2. Movies > categories: Up to "Categories", OK: the field has the size of the button, the other pills do not move, also while typing; Back closes it. 3. Phone: the same.
 - Status: not device tested. JVM `CardSizeLogicTest`.
 
-### B-470 Year and rating filter windows of the title lists (T-400)
+### B-470 Year filter window of the title lists (T-400, rating removed by T-474)
 
-- Expected: the "Year" tile opens a window with the number of titles at the top, the keys "2020s", "2010s", "2000s", "1990s", "before 1990", the six newest single years, "From" and "To", "Reset" and "Done". A key applies at once. On "From" or "To", Left and Right change the year (held: in steps of 5, then 10), OK types it on the number pad; "To" is never before "From". The "Rating" tile opens the same window with "All" and 5 to 9 and up; the cursor starts on the chosen value, without one on 7. "Reset" clears this filter only. Back closes the window and keeps the choice. The chips under the filters and the filtering itself are unchanged.
+- Expected: the "Year" tile opens a window with the number of titles at the top, the keys "2020s", "2010s", "2000s", "1990s", "before 1990", the six newest single years, "From" and "To", "Reset" and "Done". A key applies at once. On "From" or "To", Left and Right change the year (held: in steps of 5, then 10), OK types it on the number pad; "To" is never before "From". The rating filter has no window (B-590). "Reset" clears this filter only. Back closes the window and keeps the choice. The chips under the filters and the filtering itself are unchanged.
 - Marker: `internal fun YearWindow(` in `app/src/main/java/com/ipvio/stream/FilterWindows.kt`
-- Marker: `if (state.ratingOpen) RatingWindow(` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Marker: `fun stepSize(repeat: Int): Int` in `app/src/main/java/com/ipvio/stream/FilterRangeLogic.kt`
-- Test steps (**not device tested**, Fire TV): 1. "All movies" > Year: OK on "2020s", Down to "To", Left until 2024: the count follows. 2. Hold Left: it runs faster. 3. OK on "From": type 1975. 4. Choose 2023: only that year. 5. "Reset", "Done", Back. 6. Rating > OK: "7 and up". 7. Phone: tap the arrows and a value.
+- Test steps (**not device tested**, Fire TV): 1. "All movies" > Year: OK on "2020s", Down to "To", Left until 2024: the count follows. 2. Hold Left: it runs faster. 3. OK on "From": type 1975. 4. Choose 2023: only that year. 5. "Reset", "Done", Back. 6. Phone: tap the arrows and a value.
 - Status: not device tested. JVM `FilterRangeLogicTest`.
 
 ### B-471 Title lists and cinema view: quick settings and the trailer on the info page (T-400)
 
-- Expected: the header of "All movies" / "All series" and of every category list ends with the quick settings button. Cinema view: "View", "Titles per row (cinema)", "Play trailers automatically" (not on touch). Grid: "View", "Titles per row", "Card size", "Images for movies and series". The last row opens the view settings. "View" and "Titles per row" are no longer tiles in the filter row. In the cinema view, Down opens the info page; with "Play trailers automatically" on, the trailer starts there as on the detail page. "Trailer" > "Play in app" plays it at once behind the info page with the same player as the automatic trailer; the trailer view is that of B-400. If it cannot play, it opens with YouTube.
+- Expected: the filter row of "All movies" / "All series" and of every category list ends with the quick settings button (T-474, B-591). Cinema view: "View", "Titles per row (cinema)", "Play trailers automatically" (not on touch). Grid: "View", "Titles per row", "Card size", "Images for movies and series". The last row opens the view settings. "View" and "Titles per row" are no longer tiles in the filter row. In the cinema view, Down opens the info page; with "Play trailers automatically" on, the trailer starts there as on the detail page. "Trailer" > "Play in app" plays it at once behind the info page with the same player as the automatic trailer; the trailer view is that of B-400. If it cannot play, it opens with YouTube.
 - Marker: `TitleListQuickSettings(series = browseKind == Kind.SERIES` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Marker: `fun titles(cinema: Boolean, touch: Boolean): List<Row>` in `app/src/main/java/com/ipvio/stream/QuickPanelLogic.kt`
 - Marker: `if (i == 0 && TrailerLogic.validKey(meta?.trailerKey)) askTrailer() else openTrailer(ctx, meta?.trailerKey, item.title)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
-- Test steps (**not device tested**, Fire TV, TMDB key needed): 1. "All movies" in the cinema view: Up twice, OK on the quick settings: three rows and the link; switch to "Grid" and back. 2. Down to the info page and wait: the trailer plays (setting on). 3. Setting off: nothing starts; "Trailer" > "Play in app": picture and sound; move the cursor: it keeps playing; Back stops it, a second Back closes the info page. 4. "Stop trailer" stops it.
+- Test steps (**not device tested**, Fire TV, TMDB key needed): 1. "All movies" in the cinema view: Up, Right to the end of the filters, OK on the quick settings: three rows and the link; switch to "Grid" and back. 2. Down to the info page and wait: the trailer plays (setting on). 3. Setting off: nothing starts; "Trailer" > "Play in app": picture and sound; move the cursor: it keeps playing; Back stops it, a second Back closes the info page. 4. "Stop trailer" stops it.
 - Status: not device tested. JVM `QuickPanelLogicTest`, `TrailerHoldTest`. Trailer playback was not run here.
 
 ### B-472 Button colours and one trailer player for the whole app (T-401)
@@ -4278,7 +4277,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-520 Live TV player: round black keys at the left, the programme at the top left (T-420)
 
-- Expected: the controls of a live channel show at the top left the logo, number, channel name, below it time, show, progress and "Next"; LIVE (and REC) stay at the top right. At the bottom only "Recently watched", the keys and the hint line, over a dimming that is smaller than before. The keys are round, black with a fine edge, aligned left (right in Arabic and Hebrew); the focused one follows the "Focus" setting (white by default) and shows its name below. Which keys and their order are chosen in Settings > Live TV > "Player buttons (Live TV)", found by the settings search; "Score overlay" is off until it is added there, also for an earlier choice. Films and series use the same round keys, centred (B-550). Switching channels, channel list, TV guide, time shift, recording, second picture and Back are as before.
+- Expected: the controls of a live channel show at the top left the logo, number, channel name, below it time, show, progress and "Next"; LIVE (and REC) stay at the top right. At the bottom only "Recently watched", the keys and the hint line, over a dimming that is smaller than before. The keys are round, black with a fine edge, aligned left (right in Arabic and Hebrew); the focused one follows the "Focus" setting (white by default) and shows its name below. Which keys and their order are chosen in Settings > Live TV > "Player buttons (Live TV)", found by the settings search; "Score overlay" is off until it is added there, also for an earlier choice. Films and series use the same round keys, smaller (B-550, B-575). Switching channels, channel list, TV guide, time shift, recording, second picture and Back are as before.
 - Marker: `fun PDiscButton(` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
 - Marker: `) { LiveInfoBlock(curItem, cur.title, if (curIdx >= 0) curIdx + 1 else 0, epg) }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `fun resolve(stored: String?, former: String?): List<String>` in `app/src/main/java/com/ipvio/stream/PlayerButtonsLogic.kt`
@@ -4294,12 +4293,11 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Test steps (**not device tested**, Fire TV): 1. A channel without subtitles: "Settings" lists "Audio", no subtitle rows; the window "Audio" closes with Left and Back. 2. A channel with subtitles: "Audio & subtitles", style and delay, and subtitles can be switched. 3. Time shift on: speed and seek step appear. 4. Every row opens and Back returns to it.
 - Status: not device tested. JVM `PlayerMenuLogicTest`. Whether a stream reports subtitles it does not really carry can only be seen on a device.
 
-### B-550 Player of films and series: round black keys in the middle (T-450)
+### B-550 Player of films and series: round black keys (T-450; place and size since T-471: B-575)
 
-- Expected: the keys below the timeline are round and black with a fine edge, Play / Pause is the one accent key and a little larger. All stand in one row in the middle of the screen: previous, back, Play / Pause, forward, next, then after a wider gap (archive: back to live, archive) audio & subtitles, episodes (series), settings. The focused key follows the "Focus" setting and shows its name below; on touch a short name always stands below the second group, and on a narrow phone the row scrolls sideways. Left / Right walk the whole row, Up goes to the timeline, Down closes the bar, as before. Waiting shows only the turning circle. Seeking, "Skip intro", "Next episode" and the extra picture are unchanged.
+- Expected: the keys below the timeline are round and black with a fine edge, Play / Pause is the one accent key and a little larger. The focused key follows the "Focus" setting and shows its name below; on touch a short name always stands below the right group. Waiting shows only the turning circle. Seeking, "Skip intro", "Next episode" and the extra picture are unchanged.
 - Marker: `fun PDiscButton(` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
-- Marker: `horizontalArrangement = Arrangement.spacedBy(if (touchUi) PT.BtnGapTouch else PT.BtnGroupGap, Alignment.CenterHorizontally),` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
-- Test steps (**not device tested**, Fire TV, phone): 1. A movie: Down opens the bar on Play / Pause in the accent colour; Left / Right over every key, name below, none cut off. 2. A series: previous / next episode, "Episodes"; on the first episode "previous" is dimmed and skipped. 3. An archived programme: "Back to Live" and "Archive" are in the row. 4. Up to the timeline, Down back to Play / Pause, Down closes. 5. Phone in landscape: all keys fit and can be tapped. 6. A slow stream: only the turning circle.
+- Test steps: see B-575.
 - Status: not device tested. Checked as pictures.
 
 ### B-530 Seven styles of the Appearance studio (T-430)
@@ -4487,3 +4485,214 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `.drawBehind { drawRect(fill.value) }` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Test steps (**not device tested**, Fire TV stick, release build): 1. Press Down slowly and then hold it in a long channel list, compare with the build before. 2. The focused row fades to the focus colour in all three focus looks. 3. The same in the TV guide.
 - Status: counted with `docs/redesign/tools/ScrollCountTest.kt.txt`; smoothness not measured, not device tested.
+
+### B-590 Rating filter of the title lists is a selection list (T-474)
+
+- Expected: the "Rating" tile opens a list under the tile with "All" and 5 to 9 and up, the cursor on the chosen value; OK takes it and closes the list, Back closes it. No window of its own. The year filter keeps its window (B-470).
+- Marker: `DropdownTile("Rating", RATING_LABELS[state.minRi]` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Test steps (**not device tested**, Fire TV): 1. "All movies" > "Rating" > "≥ 7": the list closes, the count and the chip follow. 2. Open again: the cursor is on "≥ 7"; Back. 3. The same in a category list and for series.
+- Status: not device tested.
+
+### B-591 Cinema view and grid: Up reaches the filters, quick settings in the same row (T-474)
+
+- Expected: the quick settings button is the last element of the filter row (with many filters it stays at the right end while the filters scroll). Up from the title row (grid: from its first row) goes to the last used filter, the first time to "Sort", never to the quick settings button. Down from a filter goes to the first chip when a filter is on, else to the title the cursor was on; Down from a chip or from the quick settings button goes to that title. After the panel closes the cursor is on the button. With no hit the empty state is shown (not the last title); Up from it goes to the filters. Back and the Menu key are unchanged.
+- Marker: `val toFilters: () -> Unit = {` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `// T-474: the filters and, as the last element of the same row, the quick settings button` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `if (list.isNotEmpty()) CinemaView(` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Test steps (**not device tested**, Fire TV, "All movies" in the cinema view and in the grid): 1. On the third title: Up: a filter; Down: the third title. 2. Right to the end: quick settings; OK, Back: cursor on the button; Down: the title. 3. Set a year: Up, Down (chip), Down (title). 4. Set a rating without hits: "No results"; Up: filters. 5. A list with many filters (several playlists): the button stays visible at the right.
+- Status: key paths and pictures on Robolectric; not device tested.
+
+### B-592 Order of the buttons on movie and series pages (T-474)
+
+- Expected: full page and embedded page of the cinema view: "Play" or "Resume", then the black buttons together ("My list", "Favorite", "Watched", "Stop trailer"/"Resume trailer", "Trailer"), then the blue ones ("From start", "External", "Download", "Remove from Recently watched").
+- Marker: `val ORDER: List<Slot> = Slot.entries` in `app/src/main/java/com/ipvio/stream/DetailButtonLogic.kt`
+- Marker: `for (slot in DetailButtonLogic.ORDER) when (slot) {` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Test steps (**not device tested**): 1. A started movie: Play, the black keys, then "From start". 2. A series. 3. The info page of the cinema view. 4. Phone: the same order.
+- Status: pictures; not device tested. JVM `DetailButtonLogicTest`.
+
+### B-593 Episode list: the marked episode is big at once, the list stands still (T-474)
+
+- Expected: the marked episode row is big in the same moment, with its description, without growing or zoom animation and without the former wait; the row before is small again at once. On the two-column series page (TV) the marked row keeps the second place of the list (the first place on episode 1; at the end of the list it moves down), pictures are not loaded again and the list does not scroll with an animation. While Up or Down is held the rows stay small and open on release. Phone, tablet and the narrow page: rows always show the description, without zoom on focus.
+- Marker: `epListState.requestScrollToItem(EpisodeNavLogic.topRow(j))` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `private val StillSpec = object : BringIntoViewSpec` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `held = ev.type == KeyEventType.KeyDown && ev.nativeKeyEvent.repeatCount > 0` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Test steps (**not device tested**, Fire TV, strong and weak device): 1. Walk a season down and up: each row is big at once, the cursor stays in place, nothing jumps or flickers. 2. Hold Down over a long season: smooth; release: the row opens. 3. The largest display size: the big row is not cut off. 4. The series page inside the cinema view: walking the episodes has no animation.
+- Status: two-column page as pictures on Robolectric; held keys and the embedded page not tried. JVM `EpisodeNavLogicTest`.
+
+### B-595 Settings: every explanation stands inside the box of its setting (T-475)
+
+- Expected: on the settings pages a text below a switch or a selection is inside the same box, under title and value. Texts for chips, buttons, fields and lists share a box with their controls. A text for a whole group stands directly under the heading. The texts are readable with the cursor on the row, on every focus style. On "Playlists", "Open content languages" stands in the box under "Content languages", and last and next update are in the row "Update playlist". Not changed: the studio pages and dialogs.
+- Marker: `internal fun SettingBox(` in `app/src/main/java/com/ipvio/stream/SettingBox.kt`
+- Marker: `private fun RowHelp(text: String, focused: Boolean)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps (**not device tested**, Fire TV): 1. "General", "Player" (all tabs), "Audio & subtitles", "Live TV & guide": every text belongs clearly to one box. 2. Cursor on a row with a long text: readable. 3. Cursor on the last button of a page: the text in its box is not cut off. 4. Long lists (channel order, recordings, MDBList lists) still scroll with the cursor.
+- Status: pictures; not device tested.
+
+### B-596 API keys: one box per service (T-475)
+
+- Expected: each service (TMDB, OMDb, OpenSubtitles, SubDL, MDBList) has its own box with name, field, result of the check and where to get the key. The five boxes and "Save and check" are on one TV screen at the normal text size.
+- Marker: `private fun KeyEntry(title: String,` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps (**not device tested**): 1. Settings > API keys: the boxes are clearly apart. 2. Type a key, "Save and check": the result stands under its field. 3. "Enter on phone" still shows the QR code.
+- Status: pictures; not device tested.
+
+### B-597 Settings search: X and Back return to the overview (T-475)
+
+- Expected: with text in the search field an X stands at its right end (Right from the field). X or Back empty the search and the cursor is on the field. After opening a hit, Back returns to the hits with the cursor on that hit; Back again returns to the overview. After leaving the settings the search is empty.
+- Marker: `private fun SearchClear(` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `fun back(page: Int, query: String): Back` in `app/src/main/java/com/ipvio/stream/SettingsSearchLogic.kt`
+- Test steps (**not device tested**, Fire TV): 1. Search "player", Right to the X, OK. 2. Search again, open a hit, Back, Back. 3. The same with a hit that opens the studio (German app, "Karte"). 4. Search, go to another menu entry, come back: the field is empty. 5. With the on-screen keyboard open, Back closes the keyboard first.
+- Status: pictures and JVM `SettingsSearchLogicTest`; not device tested.
+
+### B-598 Settings overview: equal tiles, Reset all, Donate and About as small buttons (T-475)
+
+- Expected: all tiles of the overview have the same size. "Diagnostics" is a tile of the group "System". "Reset all" (red outline, still asks), "Donate" and "About" are small buttons at the bottom right; on a phone held upright they stand below the tiles. Down from the columns above and Right from "Diagnostics" reach them.
+- Marker: `val tileBlock:` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `val footer: @Composable (Modifier) -> Unit` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps (**not device tested**, Fire TV): 1. Move through the overview in all four directions. 2. Open each small button and go Back: the cursor is on that button. 3. A long language (Ukrainian) and the largest text size: nothing cut off.
+- Status: pictures; not device tested. JVM `SettingsGroupsTest`.
+
+### B-570 No old pages stay on the screen after a trailer (T-470)
+
+- Expected: after a trailer was played and stopped (button or Back), Back walks through Discover (results, the four questions, "Let's go") and each page stands alone. The same when leaving Discover, the search or the start page.
+- Marker: `var covers by mutableStateOf<((androidx.compose.ui.geometry.Rect) -> Boolean)?>(null)` in `app/src/main/java/com/ipvio/stream/BillboardBake.kt`
+- Marker: `var bounds by remember { mutableStateOf<Rect?>(null) }` in `app/src/main/java/com/ipvio/stream/BillboardBackdropBaked.kt`
+- Test steps (**not device tested**, Fire TV): 1. Discover, answer the questions, Trailer, "Stop trailer", then Back until "Let's go": never two pages at once, no crash. "Let's go" again works. 2. The same with Back to stop the trailer. 3. After a trailer go to the sidebar and open Settings, Search and Home.
+- Status: reproduced and checked in the picture tool; not device tested. JVM `BillboardCoverTest`.
+
+### B-571 A hidden start page does not count as covering the screen (T-470)
+
+- Expected: a page opened over the start page (details, person) is never mixed with older pages, also after the start page trailer played.
+- Marker: `onScreenNow.value && b != null && BillboardBakeLogic.opaqueCover(` in `app/src/main/java/com/ipvio/stream/BillboardBackdropBaked.kt`
+- Test steps (**not device tested**): 1. Start page, wait for the trailer of the large picture, open the details of a title, then a cast member, then Back twice.
+- Status: not device tested.
+
+### B-572 The app stays open when the trailer's web process dies (T-470)
+
+- Expected: if the system ends the WebView process of a trailer, the trailer view closes and the app goes on; Diagnostics shows "Trailer: WebView process gone".
+- Marker: `override fun onRenderProcessGone(` in `app/src/main/java/com/ipvio/stream/TrailerPreview.kt`
+- Test steps (**not device tested**): cannot be caused by hand; after a crash report, look at Diagnostics.
+- Status: not device tested.
+
+### B-573 A crash inside a library still names a place in Diagnostics (T-470)
+
+- Expected: "Last crash" in Diagnostics shows file and line numbers; without a line of the app, the top lines of the library.
+- Marker: `val frames = CrashFramesLogic.line(e.stackTrace)` in `app/src/main/java/com/ipvio/stream/Mem.kt`
+- Test steps: none by hand. JVM `CrashFramesLogicTest`.
+- Status: not device tested.
+
+### B-585 Sports Hub: one entry per game on Channels (T-473)
+
+- Expected: A game carried by several channels stands once under "Sport in the TV guide" (running) or "Upcoming shows", with time, title and the number of channels. With one channel its name stands there and OK plays it as before. Spelling of the guide ("A gegen B", "A - B", "A vs. B, Serie A", HD, competition) does not matter; a pre-game show starting up to 75 minutes apart belongs to the game.
+- Marker: `SportShowGroupLogic.group(shows, gameKeys)` in `app/src/main/java/com/ipvio/stream/SportChannelShows.kt`
+- Test steps (**not device tested**): 1. Sports Hub, Channels with your playlist: a big game stands once with "N channels". 2. A game on one channel: its name stands there, OK plays it. 3. Look for two different games in one line: there must be none.
+- Status: pictures and unit tests; not device tested.
+
+### B-586 Sports Hub: different games stay apart (T-473)
+
+- Expected: Women's and men's games, youth and second teams, repeats, highlights, talk shows, two sports of one club, and games a week apart are separate entries. In doubt two entries stay two.
+- Marker: `Variant.REPEAT to rx(folded(REPEAT))` in `app/src/main/java/com/ipvio/stream/SportShowGroupLogic.kt`
+- Test steps (**not device tested**): Unit tests `SportShowGroupLogicTest`; on the device check a match day with a women's game or a repeat.
+- Status: unit tests with invented names; not device tested.
+
+### B-587 Sports Hub: choice of the channel and reminder (T-473)
+
+- Expected: OK on an entry with several channels opens a list with logo, name, show, quality; favorite first, then the channels watched lately, then the better quality; running channels first. Menu or long OK asks for which channel to remind; with a reminder set it removes it. Back closes the list and the cursor returns to the entry.
+- Marker: `ChannelChoiceDialog(` in `app/src/main/java/com/ipvio/stream/SportChannels.kt`
+- Test steps (**not device tested**): 1. OK on "N channels", choose one: it plays; channel up and down stays within these channels. 2. Menu on the same entry: choose a channel, the bell shows; Menu again removes it. 3. Back closes the list.
+- Status: pictures and unit tests; not device tested.
+
+### B-588 Sports Hub: search on Channels (T-473)
+
+- Expected: The search field on Channels finds team, game, competition and channel name, together with the sport keys; the result is the matching games and shows and the matching sports channels. X empties it and the cursor stays on X; Back empties the search first.
+- Marker: `BackHandler(enabled = query.isNotEmpty())` in `app/src/main/java/com/ipvio/stream/SportChannels.kt`
+- Test steps (**not device tested**): 1. Type a team: only its games. 2. Type a channel name: the channel is listed, OK plays it. 3. X: field empty, cursor on X. 4. Type again, Back: search empty, page stays. 5. Phone: tap X.
+- Status: pictures and unit tests; not device tested.
+
+### B-589 Sports Hub: calendar with several channels (T-473)
+
+- Expected: In "All sports channels", "Calendar": a game with several matching channels names their number and OK offers them, with "Go to game" below; with one or none it behaves as before. The channel list of that page stays one row per channel.
+- Marker: `internal fun CalendarCell(` in `app/src/main/java/com/ipvio/stream/SportChannelShows.kt`
+- Test steps (**not device tested**): Add a team whose game is on two channels within 48 hours, open the calendar, OK: the list appears, "Go to game" opens the game.
+- Status: pictures and unit tests; not device tested.
+
+### B-575 Film player: transport keys in the middle, the other keys at the right, smaller (T-471)
+
+- Expected: in films, series and archived programmes previous, back, Play / Pause, forward and next stand in the middle of the screen, Play / Pause exactly in the centre, however many keys are at the right (previous and next are dimmed for a film). Back to Live and Archive (archive), audio & subtitles, episodes (series) and settings stand at the right end of the same line (left in Arabic and Hebrew). The keys are about 35 % smaller than on the Live TV player, which keeps its size; the bar and its dimming are lower. On a phone the target stays at least 48 real dp; where the right keys do not fit beside the middle ones (narrow phone, archive), they take their own line below, at the right.
+- Marker: `fun PFilmKeys(` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
+- Marker: `m.placeRelative((width - m.width) / 2, if (oneLine) (height - m.height) / 2 else 0)` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
+- Marker: `val FilmBtn = 34.dp` in `app/src/main/java/com/ipvio/stream/PlayerTheme.kt`
+- Test steps (**not device tested**, Fire TV, phone): 1. A movie: Down opens the bar on Play / Pause; it is in the middle, the other keys at the right, all readable from the sofa. 2. Left / Right walk through both groups; the name stands below each key, the rightmost is not cut off; dimmed previous / next are skipped. 3. A series and an archived programme: Play / Pause stays in the middle. 4. Go to another key, Up to the timeline, Down: the cursor is on that key again; Down closes the bar. 5. Phone in landscape: every key can be tapped. 6. Live TV: keys as large as before.
+- Status: not device tested. Checked as pictures; JVM `PlayerFilmKeysTest`.
+
+### B-576 Film player: Down from the timeline returns to the key before (T-471)
+
+- Expected: after Up from a key to the timeline, Down goes back to that key, not always to Play / Pause. Where that key is dimmed or gone, Play / Pause.
+- Marker: `if (back != null) runCatching { back.requestFocus() }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps: B-575, step 4.
+- Status: not device tested. Checked as pictures.
+
+### B-600 Sidebar entries sit in the middle (T-476)
+
+- Expected: the group of menu entries is vertically in the middle of the screen, the phone search at the bottom. With many entries the group moves up and the gaps get smaller; nothing overlaps and nothing leaves the screen. Menu on the right: the same. Menu at the top: the entries are centred; when they do not fit, the bar scrolls sideways as before. Phone and tablet: centred, scrolls when too long.
+- Marker: `fun topSpace(availableDesignPx: Float, count: Int, step: Step): Float` in `app/src/main/java/com/ipvio/stream/SidebarFitLogic.kt`
+- Marker: `verticalArrangement = Arrangement.spacedBy(dpx(fit.gap), Alignment.CenterVertically)` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
+- Test steps (**not device tested**, Fire TV): 1. Start page: the icons are in the middle. 2. Show every entry in Settings > Menu: all are on screen. 3. Menu on the right, at the top, "Always with text".
+- Status: pictures; not device tested. JVM `SidebarFitLogicTest`.
+
+### B-601 "Downloads" is in the menu as delivered (T-476)
+
+- Expected: the entry "Downloads" is shown with or without a download. Hidden by the user: stays hidden. "Reset" shows it again. Without a download the tab says so and offers "Discover movies". Queued downloads still go on after a restart of the app.
+- Marker: `MenuLogic.visible(AppSettings.menuOrder, AppSettings.menuHidden)` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
+- Marker: `LaunchedEffect(Unit) { DownloadStore.hasAny(ctx) }` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
+- Test steps (**not device tested**, Fire TV): 1. Fresh test app: "Downloads" is in the menu; open it, Right reaches the button. 2. Hide it, restart: still hidden. 3. Start a download, close the app, open it: it goes on.
+- Status: pictures; not device tested. JVM `MenuDownloadsDefaultTest`.
+
+### B-602 Search: the X keeps the cursor (T-476)
+
+- Expected: after OK on the X the text is gone and the cursor stays on the X, which is dimmed only once the cursor has left (while on it, it keeps the focus look). A second OK does nothing. Without text the cursor does not stop on the X. "Clear history" puts the cursor back into the search.
+- Marker: `.focusProperties { canFocus = SearchClearLogic.focusable(hasText, onClearKey) }` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Marker: `AppSettings.clearSearch(ctx); runCatching { ContentFocus.req.requestFocus() }` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Test steps (**not device tested**, Fire TV): 1. Type, go to the X, OK: the cursor stays on the X. 2. OK again: nothing. 3. Down: leaves; the dimmed X is skipped afterwards. 4. "Clear history": the menu does not open.
+- Status: keys played in pictures; not device tested. JVM `SearchClearLogicTest`.
+
+### B-603 Edit playlists on the phone: QR code (T-476)
+
+- Expected: Settings > Playlists > "Edit on phone" shows a large QR code on white with a wide margin, next to it the address and the code. The QR code holds exactly the shown address, no access code and no logins.
+- Marker: `QrImage(address, 240.dp, quiet = 4)` in `app/src/main/java/com/ipvio/stream/PhoneEdit.kt`
+- Test steps (**not device tested**, Fire TV): 1. Open the window, scan with the phone camera: the page opens; type the code from the TV. 2. Change a name, save: the TV takes it over.
+- Status: picture decoded to the shown address; not device tested.
+
+### B-604 Every started download stays visible and says its state (T-476)
+
+- Expected: a started download shows at once on the Downloads page with its progress. After the app was closed, every stored download (running, waiting, paused, failed, finished) is on the page again without any other action, and the button on its title shows its state, not "Download".
+- Also: a movie, "Pick episodes" and "Pick season" confirm the start with a short message. A failed download stays on the page ("Failed", the reason while the app keeps running, "Retry", "Delete") and a message names the title and the reason. A waiting one says "Waiting for Wi-Fi" or "Waiting for the network" when that is why.
+- Marker: `private val failedOnes: MutableMap<String, Download> = ConcurrentHashMap()` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
+- Marker: `fun reason(httpCode: Int?, messages: List<String>): String` in `app/src/main/java/com/ipvio/stream/DownloadFailureLogic.kt`
+- Marker: `override fun onInitialized(downloadManager: DownloadManager) = loaded(app, downloadManager)` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
+- Marker: `fun progressAfterLoad(engine: List<Pair<String, Int>>, finishedListed: List<String>): Map<String, Int>` in `app/src/main/java/com/ipvio/stream/DownloadLoadLogic.kt`
+- Test steps (**not device tested**, Fire TV): 1. Start the download of a movie, open "Downloads": it is there, the percentage moves. 2. Pause it, close the app completely, open it: it is on the page, its movie page shows the state. 3. The same with a finished one; "Play" works without internet.
+- Status: restart and start played with the Media3 engine on the build machine; not device tested. JVM `DownloadLoadLogicTest`, `DownloadFailureLogicTest`, `DictT476Test`.
+
+- Status: restart and start played with the Media3 engine on the build machine; not device tested. JVM `DownloadLoadLogicTest`.
+
+### B-605 Settings search works in every language (T-477)
+
+- Expected: the search of the settings finds pages and single settings by the names shown in the chosen language; German and English names find them in every language. Words of other languages are not searched. After a change of the app language the search uses the new one. Hits are shown in the chosen language.
+- Marker: `SettingsSearchLogic.Index(SETTING_HITS.map { SettingsSearchLogic.Source(it.label, it.words) }, lang, I18nCore::translate)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `private val langs = listOf(li, 0, 1).distinct()` in `app/src/main/java/com/ipvio/stream/SettingsSearchLogic.kt`
+- Test steps (**not device tested**, Fire TV and phone): 1. App in English: search "card size", OK on the hit opens "Customize home" on that row. 2. App in Turkish: "kart" finds it too. 3. App in Arabic: type a word of the shown name. 4. Change the language and search again.
+- Status: pictures (English, Turkish, Arabic, no hit); not device tested. JVM `SettingsSearchIndexTest` (all 16 languages).
+
+### B-606 Settings search: how input is compared (T-477)
+
+- Expected: case, accents, vowel marks, ß/ss, Turkish dotless and dotted i and punctuation do not matter; parts of words and several words in any order count; German ae/oe/ue find umlauts. German finds at least what it found before. Hits by name stand before hits by keyword.
+- Marker: `fun plain(s: String): String` in `app/src/main/java/com/ipvio/stream/SettingsSearchLogic.kt`
+- Marker: `return byName + rest` in `app/src/main/java/com/ipvio/stream/SettingsSearchLogic.kt`
+- Test steps (**not device tested**): 1. German: "groesse", "grosse" and "Größe" find the same. 2. "size card" in English finds "Card size".
+- Status: JVM `SettingsSearchIndexTest`; not device tested.
+
+### B-607 Settings search: keywords are translated (T-477)
+
+- Expected: the keywords of a single setting (for example "dark" for the colour theme) are found in the chosen language. A new or changed word list in `SETTING_HITS` needs its row in `DictT477.kt`.
+- Marker: `loadT477Texts()` in `app/src/main/java/com/ipvio/stream/Lang.kt`
+- Test steps (**not device tested**): App in English: "dark" finds "Color theme", "child lock" finds "PIN".
+- Status: JVM `SettingsSearchIndexTest`; not device tested. Translations not checked by native speakers.

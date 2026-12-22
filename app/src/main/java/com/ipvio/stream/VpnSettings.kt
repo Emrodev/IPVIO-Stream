@@ -80,7 +80,6 @@ internal fun VpnSection(ctx: Context) {
 
     SectionTitle("VPN")
     Hint("Verbindet das Gerät über WireGuard mit dem Server deines VPN-Anbieters, auch für den Videostream. Lade bei deinem Anbieter eine WireGuard-Konfigurationsdatei (.conf) herunter und wähle sie hier aus. Der Schlüssel wird verschlüsselt gespeichert und nie angezeigt. Es gibt keinen Kill-Switch: bricht die Verbindung ab, läuft der Verkehr ohne VPN weiter. Ob das VPN auf deinem Gerät läuft, ist nicht geprüft.")
-    Hint("Oder die Datei vom Handy über das WLAN senden.")
     if (!has) {
         PillButton("WireGuard-Datei auswählen", light = true) {
             try { pick.launch(arrayOf("*/*")) } catch (e: Exception) { noPicker = true }
@@ -117,25 +116,27 @@ internal fun VpnSection(ctx: Context) {
     }
     if (noPicker) Text("Auf diesem Gerät gibt es keine Dateiauswahl. Nutze den Import im WLAN.", color = DS.Warning, fontSize = 15.sp)
 
-    if (!serving) PillButton("Import im WLAN starten", icon = AIcon.Phone) { serving = server.start() }
-    else {
-        Column(
-            Modifier.settingsPanel().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            if (ip == null) Text("Das Gerät ist nicht mit einem WLAN verbunden.", color = DS.Warning, fontSize = 16.sp)
-            else {
-                Text("Am Handy (im selben WLAN) öffnen:", color = Muted, fontSize = 15.sp)
-                val addr = "http://$ip:${server.port}/"
-                Text(addr, color = Accent2, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, raw = true)
-                QrWithLabel(addr)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("Code", color = Muted, fontSize = 16.sp)
-                    Text(server.code, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, raw = true)
+    SettingBox {
+        Hint("Oder die Datei vom Handy über das WLAN senden.")
+        if (!serving) PillButton("Import im WLAN starten", icon = AIcon.Phone) { serving = server.start() }
+        else {
+            Column(
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (ip == null) Text("Das Gerät ist nicht mit einem WLAN verbunden.", color = DS.Warning, fontSize = 16.sp)
+                else {
+                    Text("Am Handy (im selben WLAN) öffnen:", color = Muted, fontSize = 15.sp)
+                    val addr = "http://$ip:${server.port}/"
+                    Text(addr, color = Accent2, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, raw = true)
+                    QrWithLabel(addr)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("Code", color = Muted, fontSize = 16.sp)
+                        Text(server.code, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, raw = true)
+                    }
+                    Text("Am Handy „WireGuard-Konfiguration (VPN)“ wählen, den Code eingeben und die .conf-Datei hochladen.", color = Muted, fontSize = 15.sp)
                 }
-                Text("Am Handy „WireGuard-Konfiguration (VPN)“ wählen, den Code eingeben und die .conf-Datei hochladen.", color = Muted, fontSize = 15.sp)
+                PillButton("Import beenden") { server.stop(); serving = false }
             }
-            PillButton("Import beenden") { server.stop(); serving = false }
         }
     }
     StatusLine(info)

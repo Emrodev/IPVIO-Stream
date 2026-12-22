@@ -37,8 +37,14 @@ object PT {
     val BtnSize = 52.dp
     val BtnPrimary = 64.dp
     val BtnGap = 12.dp
-    /** Gap between the transport keys and the other keys of the film bar. */
-    val BtnGroupGap = 36.dp
+    /** T-471: the film bar is about 35 % smaller than the live bar; Play / Pause a little larger than the other keys. */
+    val FilmBtn = 34.dp
+    val FilmBtnPrimary = 42.dp
+    val FilmBtnGap = 8.dp
+    /** Least free room between the transport keys and the right group; below it the right group gets its own line. */
+    val FilmGroupGap = 24.dp
+    /** Bottom margin of the film bar on TV (the line for the names lies above it). */
+    val FilmMarginY = 24.dp
     /** Line under the buttons that is always kept free for the name of the focused one. */
     val LabelLine = 28.dp
     /** Touch: gap between the keys, room of the short name (two lines) and how much wider than the key it may be. */

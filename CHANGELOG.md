@@ -7,6 +7,34 @@
 - **More coming shows** (T-472, B-580): on Live TV the shows after the running one stand one below the other beside the channel list, with the start time and the first one marked "Next". As many as fit completely are shown. Not tested on a device.
 - **Less work while scrolling** (T-472, B-581): the rows of the channel list are no longer rebuilt on every frame of the focus colour fade, and the TV guide formats its times once per show. How much smoother this feels has not been measured on a device.
 
+### Settings search in every language (T-477)
+
+- **The search in the settings works in every language of the app** (B-605 to B-607): it compared only the German names, so "Card size" found nothing in English. It now finds what is on the screen, plus German and English names in every language, without regard to capitals or accents and with several words in any order. Hits by name come first. The keywords behind the settings are translated too. Not tested on a device; translations not checked by native speakers.
+
+### Settings (T-475)
+
+- **Explanations stand in the box of their setting** (B-595): texts that stood loose under a switch, a selection or a button are now inside the box of that setting, on "Playlists" too. "Open content languages" now stands under "Content languages" with its explanation.
+- **API keys** (B-596): one box per service with name, field, result and where to get the key.
+- **Overview** (B-598): all tiles have the same size; "Diagnostics" is a tile under "System"; "Reset all", "Donate" and "About" are small buttons at the bottom right.
+- **Search** (B-597): an X in the field and the Back key return to the normal overview; after opening a hit, Back shows the hits again. Not tested on a device.
+
+### Feedback after the second device test
+
+- **Rating filter** (T-474, B-590): a selection list under the "Rating" key again, without a window of its own. The year window stays.
+- **Cinema view and grid** (T-474, B-591): the quick settings button stands at the end of the filter row. Up from the titles goes to the filters (the last used one, else the first); Down returns to the title you came from. With no hit, "No results" is shown instead of the last title. Not tested on a device.
+- **Movie and series page** (T-474, B-592): "Play", then the black buttons together, then the blue ones; "From start" moved behind the black ones.
+- **Episode list** (T-474, B-593): the marked episode is big at once, without animation, zoom or wait, and the cursor keeps its place while you walk the list. Not tested on a device.
+- **Discover no longer shows old pages over each other after a trailer** (T-470, B-570, B-571): after "Stop trailer" or Back, the pages before stayed on the screen under the next ones. The same fault could show on other pages with a large background picture. Checked in the picture tool, not on a device.
+- **Trailer: the app stays open if the web view behind it dies** (T-470, B-572), and "Last crash" in Diagnostics now names a place also for a crash inside a library (B-573). The reported crash could not be reproduced.
+- **Sports Hub, Channels: every game once** (T-473, B-585 to B-587): a game shown on several channels is one line with time, title and the number of channels; OK offers the channels (favorite and recently watched first), a reminder asks for the channel. Women's, youth and second-team games, repeats and highlights stay separate. The calendar under "All sports channels" offers the channels the same way. Not tested on a device.
+- **Sports Hub, Channels: search** (T-473, B-588): find games by team, competition or channel name and get their channels; X or Back empties the search.
+- **Menu entries in the middle again** (T-476, B-600): the entries of the sidebar stand in the middle of the screen, the phone search stays at the bottom; with the menu at the top they are centred too. Not tested on a device.
+- **"Downloads" is in the menu** (T-476, B-601): also before the first download. If you hid it yourself, it stays hidden; resetting the menu shows it.
+- **Downloads are still there after a restart of the app** (T-476, B-604): the Downloads page and the buttons on a title now know stored downloads right after the start, also paused and running ones. Not tested on a device.
+- **A download that fails no longer vanishes** (T-476, B-604): it stays on the Downloads page with the reason (for example the provider refusing it) and "Retry", and a short message says so at once. A movie confirms "Download started". A waiting download says when it waits for Wi-Fi or the network. Not tested on a device.
+- **Search: the X keeps the cursor** (T-476, B-602): after clearing, the X stays in its place, dimmed, instead of the cursor jumping to the menu. "Clear history" keeps the cursor in the search too.
+- **Edit playlists on the phone shows a QR code** (T-476, B-603), next to the address and the code. Not tested on a device.
+
 ### Feedback after the first device test
 
 - **Input fields visible on "OLED black"** (T-460, B-560): search, API keys, XMLTV and every other input field, and the search keys that open one, now have a fine line at rest. Before, they were black on black, also in the style "Weak device".
@@ -106,6 +134,7 @@ One new look for the whole app on TV, phone and tablet. The layout of the pages 
 
 - **Live TV player** (T-420, B-520, B-521): round black keys at the left; channel, programme and "Next" at the top left, a much smaller dimming below. The menu "Settings" of a channel has one level with only what fits Live TV; subtitles show only when the channel has them. "Score overlay" is no longer among the keys until you add it in Settings > Live TV. Not tested on a device.
 - **Movie and series player** (T-450, B-550, B-551): round black keys in one centred row. The menu "Settings" is one list again, without "More settings". Not tested on a device.
+- **Movie and series player keys** (T-471, B-575, B-576): about 35 % smaller; previous, seek, Play / Pause and next exactly in the middle, the other keys at the right of the same line. Down from the timeline returns to the key you came from. The Live TV player is unchanged. Not tested on a device.
 
 ### Appearance studio (T-430)
 

@@ -33,4 +33,17 @@ class EpisodeNavLogicTest {
         assertEquals("Rechts: nächster Abschnitt", EpisodeNavLogic.rightHint(2, 1))
         assertEquals(null, EpisodeNavLogic.rightHint(1, 1))
     }
+
+    @Test fun theMarkedRowIsBigAtOnceExceptWhileAKeyIsHeld() {
+        assertTrue(EpisodeNavLogic.opens(true, true, "A ship arrives.", false))
+        assertFalse(EpisodeNavLogic.opens(true, true, "A ship arrives.", true))
+        assertFalse(EpisodeNavLogic.opens(false, true, "A ship arrives.", false))
+        assertFalse(EpisodeNavLogic.opens(true, true, null, false))
+    }
+
+    @Test fun theCursorKeepsTheSecondPlaceOfTheList() {
+        assertEquals(0, EpisodeNavLogic.topRow(0))
+        assertEquals(0, EpisodeNavLogic.topRow(1))
+        assertEquals(6, EpisodeNavLogic.topRow(7))
+    }
 }

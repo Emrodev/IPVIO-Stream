@@ -42,6 +42,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -73,7 +74,6 @@ class BrowseState(req0: BrowseReq) {
     var yearFrom by mutableIntStateOf(0)
     var yearTo by mutableIntStateOf(0)
     var yearOpen by mutableStateOf(false)
-    var ratingOpen by mutableStateOf(false)
     var genre by mutableStateOf<String?>(null)
     var country by mutableStateOf<String?>(null)
     /** Language filter (code from [LangTagLogic], "?" = untagged), null = all. Saved per type in [BrowseLangPrefs]. */
@@ -267,6 +267,8 @@ fun BrowseScreen(
     val sideFocus = remember { FocusRequester() }
     val filterFocus = remember { FocusRequester() }
     val restoreFocus = remember { FocusRequester() }
+    val lastTitleFocus = remember { FocusRequester() }
+    val scope = rememberCoroutineScope()
 var restoreIdx by remember { mutableIntStateOf(state.focused) }
     // Round 18: "New info · refresh" reloads the list and puts the focus on the first title (instead of into the sidebar)
     var jumpFirst by remember { mutableStateOf(false) }
@@ -335,7 +337,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
     }
     val list = listOrNull.orEmpty()
     val ready = listOrNull != null
-    // T-400: titles the open year or rating window shows; null while the list for the new choice is still computed
+    // T-400: titles the open year window shows; null while the list for the new choice is still computed
     val hits = if (ready && shownKey == key) list.size else null
     val paged = list as? BrowsePaged
     // T-108e: read ahead around the focus (pages of the database list); back to the old path when a page fails
@@ -423,9 +425,29 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
             val pillChoice = remember { FocusChoice() }
             val pillReq = remember { mutableMapOf<String, FocusRequester>() }
             fun pill(k: String): Modifier = Modifier.rememberFocusIn(pillChoice, pillReq.getOrPut(k) { FocusRequester() })
+            // T-474: Up from the titles (and from an empty result) goes to the last used filter, else to the first one
+            val toFilters: () -> Unit = {
+                val last = pillChoice.target
+                if (last == null || !runCatching { last.requestFocus() }.getOrDefault(false)) runCatching { filterFocus.requestFocus() }
+            }
+            // T-474: Down from the filters, their chips and the quick settings button goes back to the title the cursor was on
+            val toTitle: () -> Unit = {
+                val req1 = if (BrowsePrefs.cinema) restoreFocus else lastTitleFocus
+                if (!runCatching { req1.requestFocus() }.getOrDefault(false)) scope.launch {
+                    if (BrowsePrefs.cinema) listState.scrollToItem(state.focused) else runCatching { gridState.scrollToItem(state.focused) }
+                    focusSoon(600) { runCatching { req1.requestFocus() }.getOrDefault(false) }
+                }
+            }
+            fun downKey(toChip: Boolean): Modifier = Modifier.onPreviewKeyEvent { e ->
+                if (e.type != KeyEventType.KeyDown || e.key != Key.DirectionDown) false
+                else if (toChip && chips.isNotEmpty()) runCatching { chipReq.getOrPut(chips.first().first) { FocusRequester() }.requestFocus() }.getOrDefault(false)
+                else if (ready && list.isNotEmpty()) { toTitle(); true }
+                else false
+            }
             // T-071: title, counter and filters in one card (title next to the filters, no extra title line above)
+            // T-474: not clipped and above the list, so the name below the quick settings button is not cut off
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.RadiusKey)).background(Surf).padding(start = 18.dp, end = 18.dp, top = 10.dp)
+                Modifier.zIndex(1f).fillMaxWidth().background(Surf, RoundedCornerShape(DS.RadiusKey)).padding(start = 18.dp, end = 18.dp, top = 10.dp)
             ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 // Typeset: page title 38 sp, as on the categories screen and in Settings (was 26 sp)
@@ -444,23 +466,18 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                     if (!isTouch()) Text("Zurück = Filter", color = Muted, fontSize = 15.sp)
                     FocusCounter(state, list.size)
                 }
-                // T-400: quick settings, last in the header as on every page (view, titles per row, card size, trailer)
-                Box(Modifier.onFocusChanged { inFilters = it.hasFocus }) {
-                    QuickSettings { close, leave ->
-                        TitleListQuickSettings(series = browseKind == Kind.SERIES, onClose = close,
-                            onAll = { leave(); SettingsNav.openPage = QuickPanelLogic.PAGE_VIEW; onGoTab(MenuLogic.SETTINGS) })
-                    }
-                }
                 // Space for the genre display at the top right so it covers nothing
                 if (Classifier.running) Spacer(Modifier.width(MetaBadgeWidth - 10.dp))
             }
             Spacer(Modifier.height(2.dp))
-            Box(Modifier.onFocusChanged { inFilters = it.hasFocus }) {
+            // T-474: the filters and, as the last element of the same row, the quick settings button
+            Row(Modifier.zIndex(1f).onFocusChanged { inFilters = it.hasFocus }, verticalAlignment = Alignment.CenterVertically) {
                 // Padding: the enlarged selected button would otherwise be cut off at the left/right/top
                 LazyRow(
                     // T-230 (B7): the outer group remembers the last pill; T-228 (A6): returnLevel() after it goes to the LazyRow's own
                     // focus target, as before the merge, so Right from the sidebar still finds the pill
-                    Modifier.offset(x = (-14).dp).enterRemembered(pillChoice).returnLevel(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
+                    // T-474: takes only what it needs, so the button follows the last filter; with more filters it stays at the right end
+                    Modifier.weight(1f, fill = false).offset(x = (-14).dp).then(downKey(toChip = true)).enterRemembered(pillChoice).returnLevel(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
                 ) {
                     item {
@@ -470,9 +487,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                             active = state.sort != req.sort, modifier = Modifier.focusRequester(filterFocus).rememberFocusIn(pillChoice, filterFocus, attach = false), icon = FIcon.Sort) { state.sort = sortIds[it] }
                     }
                     item {
-                        FilterTile(RATING_LABELS[state.minRi], "Rating", state.minRi != 0, pill("rating"), icon = FIcon.Rating, caret = true) { state.ratingOpen = true }
-                        if (state.ratingOpen) RatingWindow(RATING_LABELS, state.minRi, hits,
-                            onPick = { state.minRi = it }, onDismiss = { state.ratingOpen = false })
+                        DropdownTile("Rating", RATING_LABELS[state.minRi], RATING_LABELS, state.minRi, active = state.minRi != 0, modifier = pill("rating"), icon = FIcon.Rating) { state.minRi = it }
                     }
                     item {
                         FilterTile(yearText(state.yearFrom, state.yearTo), "Jahr", state.yearFrom != 0 || state.yearTo != 0, pill("year"), icon = FIcon.Year, caret = true) { state.yearOpen = true }
@@ -522,10 +537,16 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                         }
                     }
                 }
+                Box(Modifier.offset(x = (-14).dp).then(downKey(toChip = false))) {
+                    QuickSettings { close, leave ->
+                        TitleListQuickSettings(series = browseKind == Kind.SERIES, onClose = close,
+                            onAll = { leave(); SettingsNav.openPage = QuickPanelLogic.PAGE_VIEW; onGoTab(MenuLogic.SETTINGS) })
+                    }
+                }
             }
             if (chips.isNotEmpty()) {
                 LazyRow(
-                    Modifier.returnLevel().fillMaxWidth(),
+                    Modifier.then(downKey(toChip = false)).returnLevel().fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically,
                     contentPadding = PaddingValues(bottom = 10.dp, top = 2.dp, start = 2.dp, end = 2.dp)
                 ) {
@@ -548,7 +569,9 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
             }
             Spacer(Modifier.height(2.dp))
             BoxWithConstraints(Modifier.fillMaxSize()) {
-                if (ready && list.isEmpty()) Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                if (ready && list.isEmpty()) Box(Modifier.fillMaxSize().onPreviewKeyEvent { e ->
+                    if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionUp) { toFilters(); true } else false
+                }, contentAlignment = Alignment.Center) {
                     EmptyState(AIcon.Sliders, "Keine Treffer", "Mit diesen Filtern gibt es hier keine Titel.", action = "Filter zurücksetzen") {
                         runCatching { filterFocus.requestFocus() }
                         state.minRi = 0; state.yearFrom = 0; state.yearTo = 0; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.sort = defaultSort(req)
@@ -572,7 +595,8 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                         }
                     }
                 } else if (BrowsePrefs.cinema) {
-                    CinemaView(list, state, listState, restoreIdx, restoreFocus, all, onPlay, onPerson, onOpen, jumpTick,
+                    // T-474: with no hit the empty state above is all there is (the last title's detail covered it)
+                    if (list.isNotEmpty()) CinemaView(list, state, listState, restoreIdx, restoreFocus, all, onPlay, onPerson, onOpen, toFilters, jumpTick,
                         // T-079: poster size is always computed as if the chip row were shown, so a new chip does not change the cover size
                         sizeSubtract = if (chips.isEmpty()) dpx(32) + 12.dp else 0.dp)
                 } else {
@@ -593,7 +617,13 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                         modifier = Modifier.returnLevel().fillMaxSize()   // T-228: Right from the sidebar back to the card
                     ) {
                         itemsIndexed(list, contentType = { _, x -> if (x.kind == Kind.LIVE) 0 else if (land) 1 else 2 }) { idx, item ->
+                            val isLast by remember(idx) { derivedStateOf { idx == state.focused } }
                             val mod = Modifier
+                                // T-474: Up from the first row goes to the filters
+                                .onPreviewKeyEvent { e ->
+                                    if (idx < ncols && e.type == KeyEventType.KeyDown && e.key == Key.DirectionUp) { toFilters(); true } else false
+                                }
+                                .then(if (isLast) Modifier.focusRequester(lastTitleFocus) else Modifier)
                                 .onFocusChanged { st -> if (st.hasFocus) state.focused = idx }
                                 .then(if (idx == restoreIdx) Modifier.focusRequester(restoreFocus) else Modifier)
                             // T-108e: card of a database page not read yet: a focusable skeleton of the same size (keys keep moving)
@@ -635,7 +665,7 @@ private fun CinemaView(
     list: List<Item>, state: BrowseState, rowState: androidx.compose.foundation.lazy.LazyListState,
     restoreIdx: Int, restoreFocus: FocusRequester,
     all: List<Item>, onPlay: (Item, String, String, Long) -> Unit, onPerson: (PersonRef) -> Unit, onOpen: (Item) -> Unit,
-    jumpTick: Int = 0, sizeSubtract: Dp = 0.dp
+    onFilters: () -> Unit, jumpTick: Int = 0, sizeSubtract: Dp = 0.dp
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().clipToBounds()) {
         // Title row on top, below it the detail screen (the same as on the title page). Down pushes it up,
@@ -704,7 +734,9 @@ private fun CinemaView(
             IconLabel(AIcon.Down, if (touchHint) "Tippen für Details und Abspielen" else "Runter für Details und Abspielen", Tok.TextMid, 15.sp, iconSize = 16.dp, maxLines = 1)
         }
         // Title row (lies above the detail header), pushes itself up out of the picture when opened
-        Box(Modifier.fillMaxWidth().height(rowH).offset { androidx.compose.ui.unit.IntOffset(0, -(rowH.toPx() * t).toInt()) }.background(Bg)) {
+        Box(Modifier.fillMaxWidth().height(rowH).offset { androidx.compose.ui.unit.IntOffset(0, -(rowH.toPx() * t).toInt()) }.background(Bg)
+            // T-474: Up from the title row goes to the filters (the focus search used to land on the quick settings button)
+            .onPreviewKeyEvent { e -> if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionUp) { onFilters(); true } else false }) {
             CenterFollow(rowState, cur)
             Box(Modifier.fillMaxSize()) {
             androidx.compose.foundation.lazy.LazyRow(

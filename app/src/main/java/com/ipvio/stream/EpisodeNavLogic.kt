@@ -1,13 +1,10 @@
 package com.ipvio.stream
 
 /**
- * T-402: keys and the growing row of the episode list on the detail page. Pure Kotlin without Android imports, so a JVM test
+ * T-402: keys and the big focused row of the episode list on the detail page. Pure Kotlin without Android imports, so a JVM test
  * covers it.
  */
 object EpisodeNavLogic {
-    /** The focused row grows only after the cursor rested this long, so a held Down key scrolls without rows opening. */
-    const val EXPAND_DELAY_MS = 350L
-
     /** What Left does in the episode list. Right always goes on: next section, at the end of the season the next season. */
     enum class Left { PREVIOUS_SECTION, PREVIOUS_SEASON, SEASONS }
 
@@ -23,6 +20,13 @@ object EpisodeNavLogic {
 
     /** A row without a description has nothing more to show and keeps its height. */
     fun canExpand(overview: String?): Boolean = !overview.isNullOrBlank()
+
+    /** T-474: the marked row is big at once; only while Up or Down is held ([held]) do rows stay small. */
+    fun opens(focused: Boolean, compact: Boolean, overview: String?, held: Boolean): Boolean =
+        focused && compact && !held && canExpand(overview)
+
+    /** T-474: the first visible row for a cursor on [row]: the cursor stays on the second place of the list. */
+    fun topRow(row: Int): Int = (row - 1).coerceAtLeast(0)
 
     /** Key (dictionary) of the second part of the key hint: what Right does here; null = nothing to go to. */
     fun rightHint(sections: Int, seasons: Int): String? = when {
