@@ -22,7 +22,9 @@ object QuickPanelLogic {
         // TV guide (the last row is ALL_LIVE: channels and guide share one settings page)
         ZOOM("Zoom"), ROW_HEIGHT("Zeilenhöhe"), PAST("Vergangene Sendungen"), GUIDE_PREVIEW("Vorschau im TV-Guide"),
         // Categories of Movies and Series
-        TITLE_SORT("Sortierung der Titel"), SOURCE("Quelle"), VIEW("Ansicht"), COLUMNS("Spalten"), ALL_VIEW("Alle Ansichtseinstellungen")
+        TITLE_SORT("Sortierung der Titel"), SOURCE("Quelle"), VIEW("Ansicht"), COLUMNS("Spalten"), ALL_VIEW("Alle Ansichtseinstellungen"),
+        // T-400: title lists (grid and cinema view); ALL_VIEW closes them too
+        PER_ROW("Titel pro Zeile"), PER_ROW_CINEMA("Titel pro Zeile (Kino)"), AUTO_TRAILER("Trailer automatisch abspielen")
     }
 
     /** Rows that open a settings page. */
@@ -47,6 +49,14 @@ object QuickPanelLogic {
     /** The number of columns belongs to the list view only. */
     fun categories(listView: Boolean): List<Row> =
         listOfNotNull(Row.TITLE_SORT, Row.SOURCE, Row.CAT_ORDER, Row.VIEW, Row.COLUMNS.takeIf { listView }, Row.ALL_VIEW)
+
+    /**
+     * T-400: the lists with all titles. Card size and pictures act on the grid, "Titles per row" on the current view, the
+     * automatic trailer on the info page of the cinema view (none on touch).
+     */
+    fun titles(cinema: Boolean, touch: Boolean): List<Row> = if (cinema)
+        listOfNotNull(Row.VIEW, Row.PER_ROW_CINEMA, Row.AUTO_TRAILER.takeIf { !touch }, Row.ALL_VIEW)
+    else listOf(Row.VIEW, Row.PER_ROW, Row.CARD_SIZE, Row.CARD_ART, Row.ALL_VIEW)
 
     const val PAGE_VIEW = 2
     const val PAGE_LIVE = 8

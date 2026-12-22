@@ -55,4 +55,16 @@ class QuickPanelLogicTest {
         assertTrue(HeaderCompactLogic.quickText(1600f, emptyList(), true, false, true, 14))
         assertFalse(HeaderCompactLogic.quickText(900f, emptyList(), true, true, true, 14))
     }
+
+    @Test fun titleListsOfferViewPerRowAndTheTrailerOfTheCinemaView() {
+        val grid = QuickPanelLogic.titles(cinema = false, touch = false)
+        val cinema = QuickPanelLogic.titles(cinema = true, touch = false)
+        assertTrue(QuickPanelLogic.Row.CARD_SIZE in grid && QuickPanelLogic.Row.PER_ROW in grid)
+        assertTrue(QuickPanelLogic.Row.AUTO_TRAILER in cinema && QuickPanelLogic.Row.PER_ROW_CINEMA in cinema)
+        assertFalse(QuickPanelLogic.Row.AUTO_TRAILER in QuickPanelLogic.titles(cinema = true, touch = true))
+        for (rows in listOf(grid, cinema)) {
+            assertTrue(rows.size <= QuickPanelLogic.MAX_ROWS)
+            assertEquals(QuickPanelLogic.Row.ALL_VIEW, rows.last())
+        }
+    }
 }

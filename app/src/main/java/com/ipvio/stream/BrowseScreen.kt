@@ -73,6 +73,7 @@ class BrowseState(req0: BrowseReq) {
     var yearFrom by mutableIntStateOf(0)
     var yearTo by mutableIntStateOf(0)
     var yearOpen by mutableStateOf(false)
+    var ratingOpen by mutableStateOf(false)
     var genre by mutableStateOf<String?>(null)
     var country by mutableStateOf<String?>(null)
     /** Language filter (code from [LangTagLogic], "?" = untagged), null = all. Saved per type in [BrowseLangPrefs]. */
@@ -160,162 +161,11 @@ private fun facetsOf(items: List<Item>): Facets {
 /** Key of the year range for [BrowseKey]: "from-to", 0 = no limit. */
 private fun yearKey(from: Int, to: Int): String = "$from-$to"
 
-/** Does the year [y] lie in the range key "from-to"? With a limit, a title without a year does not match. */
-private fun yearInRange(key: String, y: Int): Boolean {
-    val p = key.split("-")
-    val from = p.getOrNull(0)?.toIntOrNull() ?: 0
-    val to = p.getOrNull(1)?.toIntOrNull() ?: 0
-    if (from == 0 && to == 0) return true
-    if (y <= 0) return false
-    return (from == 0 || y >= from) && (to == 0 || y <= to)
-}
+private fun yearText(from: Int, to: Int): String = FilterRangeLogic.label(from, to, Lang.tr("Von"), Lang.tr("Bis"))
 
-/** Decades of the year filter, as in the layout: the range each one stands for (0 = no limit). */
-private val DECADE_CHOICES: List<Pair<String, Pair<Int, Int>>> = listOf(
-    "2020s" to (2020 to 2029), "2010s" to (2010 to 2019), "2000s" to (2000 to 2009), "1990s" to (1990 to 1999), "vor 1990" to (0 to 1989),
-)
-
-/** Label of the year filter in the pill. */
-private fun yearLabel(from: Int, to: Int): String {
-    if (from == 0 && to == 0) return "Alle Jahre"
-    DECADE_CHOICES.firstOrNull { it.second.first == from && it.second.second == to }?.let { return it.first }
-    return when {
-        from == to -> "$from"
-        from == 0 -> "bis $to"
-        to == 0 -> "ab $from"
-        else -> "$from – $to"
-    }
-}
-
-/** Number pad for a year (1900 to 2100), same keys as the PIN pad. Four digits set the year. */
-@Composable
-private fun YearNumPad(title: String, onSubmit: (Int) -> Unit, onCancel: () -> Unit) {
-    var digits by remember { mutableStateOf("") }
-    var err by remember { mutableStateOf<String?>(null) }
-    val start = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { start.requestFocus() } }
-    LaunchedEffect(digits) {
-        if (digits.length == 4) {
-            val y = digits.toIntOrNull() ?: 0
-            if (y in 1900..2100) onSubmit(y) else { err = Lang.tr("1900 bis 2100"); digits = "" }
-        }
-    }
-    BackHandler { onCancel() }
-    fun add(d: Char) { digits = KeyPadLogic.add(digits, d) }
-    Column(Modifier.fillMaxWidth().remoteDigits { add(it) }, verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(Lang.tr(title), color = Tok.TextMid, fontSize = 15.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth())
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            repeat(4) { i ->
-                Text(digits.getOrNull(i)?.toString() ?: "–", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.width(26.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            }
-        }
-        // Typeset: error text 15 sp (B-108 minimum outside the player), was 11 sp
-        err?.let { Text(it, color = DS.Error, fontSize = 15.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center, modifier = Modifier.fillMaxWidth()) }
-        NumberKeys('1', start, 78.dp, { add(it) }, { digits = digits.dropLast(1) }, onCancel)
-    }
-}
-
-/** Compact button of the year popup: same colours and focus state as [FocusButton], smaller text and height. */
-@Composable
-private fun YearChip(text: String, modifier: Modifier = Modifier, primary: Boolean = false, onClick: () -> Unit) {
-    var f by remember { mutableStateOf(false) }
-    val focus = focusColors()
-    val shape = RoundedCornerShape(DS.RadiusKey)   // B-132: chips are rectangles
-    FocusInkScope(f) {
-        Box(
-            // Polish: 48 dp touch height (Android minimum), was 30 dp
-            modifier.height(touchHeight(48.dp)).clip(shape)   // T-224f: 48 real dp on touch
-       
-                .background(if (f) focusFill(true, keyButtonColors(false, primary).bg) else keyButtonColors(false, primary).bg)
-                .focusOutline(f, shape)
-                .onFocusChanged { f = it.isFocused }
-                .clickable(onClick = onClick)
-                .padding(horizontal = 6.dp),
-            contentAlignment = Alignment.Center
-        ) { Text(text, color = if (f) focus.text else keyButtonColors(false, primary).text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
-    }
-}
-
-/**
- * Year filter popup, layout B: "All years", the newest years in a grid, "Older" (grid from 1950), then "From" / "To"
- * (number pad) and the decades. Years and decades apply at once. Confirming "To" applies the range and closes.
- * After "From" or "To" the focus returns to that button.
- */
-@Composable
-private fun YearPopup(years: List<String>, fromV: Int, toV: Int, onApply: (Int, Int) -> Unit, onDismiss: () -> Unit) {
-    var pFrom by remember { mutableIntStateOf(fromV) }
-    var pTo by remember { mutableIntStateOf(toV) }
-    var older by remember { mutableStateOf(false) }
-    var pick by remember { mutableStateOf<Boolean?>(null) }   // true = number pad for "From", false = "To", null = none
-    var lastPick by remember { mutableStateOf<Boolean?>(null) }
-    val fromFr = remember { FocusRequester() }
-    val toFr = remember { FocusRequester() }
-    LaunchedEffect(pick) {
-        if (pick != null) lastPick = pick
-        else lastPick?.let { isFrom -> runCatching { (if (isFrom) fromFr else toFr).requestFocus() }; lastPick = null }
-    }
-    // Full range (this year down to 1950 or the oldest year in the list), so 2025 can be picked even when the
-    // titles carry no year. Titles without a year are not matched by a year filter.
-    val yrs = remember(years) {
-        val known = years.mapNotNull { it.toIntOrNull() }
-        val top = maxOf(java.util.Calendar.getInstance().get(java.util.Calendar.YEAR), known.maxOrNull() ?: 0)
-        val bottom = minOf(1950, known.minOrNull() ?: 1950)
-        (top downTo bottom).toList()
-    }
-    val newest = yrs.take(8)
-    val rest = yrs.drop(8)
-    val full = Modifier.fillMaxWidth()
-    val touch = isTouch()
-    val newestH = BrowseTouchLogic.yearGridHeightDp(touch, touchHeight(48.dp).value.toInt()).dp
-    AppPopup(screenCenter, onDismiss) {
-        Column(
-            Modifier.width(300.dp).windowSurface(DS.RadiusKey)
-                // T-224f (M3): on touch the popup is capped and scrolls (the "Older" column was about 480 dp high)
-                .then(if (touch) Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()) else Modifier).padding(8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            val p = pick
-            if (p != null) {
-                YearNumPad(if (p) "Von" else "Bis", onSubmit = { y ->
-                    if (p) { pFrom = y; if (pTo != 0 && pTo < y) pTo = y; pick = null }
-                    else {
-                        // "To" is never before "From"; confirming "To" applies the range and closes the popup
-                        val to = if (pFrom != 0 && y < pFrom) pFrom else y
-                        pTo = to
-                        onApply(pFrom, to)
-                    }
-                }, onCancel = { pick = null })
-            } else {
-                YearChip(Lang.tr("Alle Jahre"), full) { onApply(0, 0) }
-                if (!older) {
-                    LazyVerticalGrid(GridCells.Fixed(4), Modifier.fillMaxWidth().height(newestH), verticalArrangement = Arrangement.spacedBy(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        items(newest) { y -> YearChip((if (pFrom == y && pTo == y) "✓ " else "") + y, full) { onApply(y, y) } }
-                    }
-                    YearChip(Lang.tr("Älter"), full) { older = true }
-                } else {
-                    LazyVerticalGrid(GridCells.Fixed(4), Modifier.fillMaxWidth().height(150.dp), verticalArrangement = Arrangement.spacedBy(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        items(rest) { y -> YearChip((if (pFrom == y && pTo == y) "✓ " else "") + y, full) { onApply(y, y) } }
-                    }
-                    YearChip(Lang.tr("Neuere Jahre"), full) { older = false }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    YearChip(Lang.tr("Von") + (if (pFrom == 0) "" else " $pFrom"), Modifier.weight(1f).focusRequester(fromFr)) { pick = true }
-                    YearChip(Lang.tr("Bis") + (if (pTo == 0) "" else " $pTo"), Modifier.weight(1f).focusRequester(toFr)) { pick = false }
-                }
-                DECADE_CHOICES.chunked(3).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        row.forEach { (label, r) -> YearChip(Lang.tr(label), Modifier.weight(1f)) { onApply(r.first, r.second) } }
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.align(Alignment.End)) {
-                    YearChip(Lang.tr("Abbrechen")) { onDismiss() }
-                    YearChip(Lang.tr("Anwenden"), primary = true) { onApply(pFrom, pTo) }
-                }
-            }
-        }
-    }
-}
+/** Does the year [y] lie in the range key "from-to"? */
+private fun inYearKey(key: String, y: Int): Boolean =
+    FilterRangeLogic.inRange(key.substringBefore('-').toIntOrNull() ?: 0, key.substringAfter('-').toIntOrNull() ?: 0, y)
 
 /** Only titles of one source; duplicate movies are replaced by the version of this source. */
 private fun ofSource(items: List<Item>, k: Int): List<Item> {
@@ -352,7 +202,7 @@ private fun keepOf(k: BrowseKey): (Item) -> Boolean {
         val m = MetaRepo.cached(i)
         val r = m?.score() ?: 0.0
         r >= minR &&
-            yearInRange(k.year, yearOf(i)) &&
+            inYearKey(k.year, yearOf(i)) &&
             (k.genre == null || (m != null && Genres.categoriesOf(m).contains(k.genre))) &&
             (k.country == null || (m != null && m.countries.contains(k.country))) &&
             (k.lang == null || i.lang == k.lang)
@@ -450,7 +300,6 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
         }
     }
     val countries = facets?.countries.orEmpty()
-    val years = facets?.years.orEmpty()
     val browseKind = remember(req) { req.items.firstOrNull()?.kind }
     remember { SeriesMod.init(ctx); 0 }
     // Restore the saved language once, before the first list is computed
@@ -469,9 +318,11 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
     val key = BrowseKey(state.sort, state.minRi, yearKey(state.yearFrom, state.yearTo), state.genre, state.country, ver, state.source, state.lang)
     // T-108e: a database page could not be read (playlist reloaded meanwhile): compute the list on the old path again
     var dbRetry by remember { mutableIntStateOf(0) }
+    // T-400: the choice the shown list was computed for, as state: a new list equal to the old one changes nothing else
+    var shownKey by remember { mutableStateOf<BrowseKey?>(null) }
     val listOrNull by produceState(state.lastList?.takeIf { state.lastKey == key && state.lastReq === req }, req, key, dbRetry) {
         // T-108e: the paged list of the return from the detail page is kept with its page cache (S6); only for the same request
-        if (dbRetry == 0 && state.lastKey == key && state.lastReq === req && (state.lastList as? BrowsePaged)?.broken == false) return@produceState
+        if (dbRetry == 0 && state.lastKey == key && state.lastReq === req && (state.lastList as? BrowsePaged)?.broken == false) { shownKey = key; return@produceState }
         value = withContext(Dispatchers.Default) {
             // T-108 (F46): the database mode opens the list from the (new) database again after a page failed
             val paged = if (BrowseDbLogic.openFromDb(dbRetry, PlaylistStore.dbKey != null)) BrowseDb.open(ctx, req.db, key.sort, browseWant(ctx, req, key), state.focused, {
@@ -482,9 +333,12 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                 filterAndSort(req.items, key).also { SpeedLog.since("S2", "category list filtered and sorted", t0, it.size) }   // T-108b
             }
         }.also { state.lastKey = key; state.lastList = it; state.lastReq = req }
+        shownKey = key
     }
     val list = listOrNull.orEmpty()
     val ready = listOrNull != null
+    // T-400: titles the open year or rating window shows; null while the list for the new choice is still computed
+    val hits = if (ready && shownKey == key) list.size else null
     val paged = list as? BrowsePaged
     // T-108e: read ahead around the focus (pages of the database list); back to the old path when a page fails
     // T-224f (M1): on touch nothing is focused while the finger scrolls, so the pages and the Stalker "load more" follow the visible range
@@ -545,7 +399,8 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
     }
 
     Box(
-        Modifier.fillMaxSize().background(Bg)
+        // T-400: the trailer of the cinema view plays under the page ([TrailerHole])
+        Modifier.fillMaxSize().holeBackground(Bg)
             .onPreviewKeyEvent { e ->
                 if (e.type == KeyEventType.KeyDown && e.key == Key.Menu) { runCatching { filterFocus.requestFocus() }; true } else false
             }
@@ -555,7 +410,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
             val chips = buildList<Triple<String, String, () -> Unit>> {
                 if (state.sort != req.sort) add(Triple("sort", SORTS[state.sort]) { state.sort = req.sort })
                 if (state.minRi != 0) add(Triple("rating", RATING_LABELS[state.minRi]) { state.minRi = 0 })
-                if (state.yearFrom != 0 || state.yearTo != 0) add(Triple("year", yearLabel(state.yearFrom, state.yearTo)) { state.yearFrom = 0; state.yearTo = 0 })
+                if (state.yearFrom != 0 || state.yearTo != 0) add(Triple("year", yearText(state.yearFrom, state.yearTo)) { state.yearFrom = 0; state.yearTo = 0 })
                 state.genre?.let { g -> add(Triple("genre", g) { state.genre = null }) }
                 countries.firstOrNull { it.first == state.country }?.let { c -> add(Triple("country", c.second) { state.country = null }) }
                 if (state.lang != null) add(Triple("lang", if (state.lang == LangTagLogic.UNKNOWN) Lang.tr("Ohne Kennung") else LangTagLogic.name(state.lang!!))
@@ -591,6 +446,13 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                     if (!isTouch()) Text("Zurück = Filter", color = Muted, fontSize = 15.sp)
                     FocusCounter(state, list.size)
                 }
+                // T-400: quick settings, last in the header as on every page (view, titles per row, card size, trailer)
+                Box(Modifier.onFocusChanged { inFilters = it.hasFocus }) {
+                    QuickSettings { close, leave ->
+                        TitleListQuickSettings(series = browseKind == Kind.SERIES, onClose = close,
+                            onAll = { leave(); SettingsNav.openPage = QuickPanelLogic.PAGE_VIEW; onGoTab(MenuLogic.SETTINGS) })
+                    }
+                }
                 // Space for the genre display at the top right so it covers nothing
                 if (Classifier.running) Spacer(Modifier.width(MetaBadgeWidth - 10.dp))
             }
@@ -610,13 +472,14 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                             active = state.sort != req.sort, modifier = Modifier.focusRequester(filterFocus).rememberFocusIn(pillChoice, filterFocus, attach = false), icon = FIcon.Sort) { state.sort = sortIds[it] }
                     }
                     item {
-                        DropdownTile("Rating", RATING_LABELS[state.minRi], RATING_LABELS, state.minRi, active = state.minRi != 0, modifier = pill("rating"), icon = FIcon.Rating) { state.minRi = it }
+                        FilterTile(RATING_LABELS[state.minRi], "Rating", state.minRi != 0, pill("rating"), icon = FIcon.Rating, caret = true) { state.ratingOpen = true }
+                        if (state.ratingOpen) RatingWindow(RATING_LABELS, state.minRi, hits,
+                            onPick = { state.minRi = it }, onDismiss = { state.ratingOpen = false })
                     }
                     item {
-                        FilterTile(yearLabel(state.yearFrom, state.yearTo), "Jahr", state.yearFrom != 0 || state.yearTo != 0, pill("year"), icon = FIcon.Year, caret = true) { state.yearOpen = true }
-                        if (state.yearOpen) YearPopup(years, state.yearFrom, state.yearTo,
-                            onApply = { f, t -> state.yearFrom = f; state.yearTo = t; state.yearOpen = false },
-                            onDismiss = { state.yearOpen = false })
+                        FilterTile(yearText(state.yearFrom, state.yearTo), "Jahr", state.yearFrom != 0 || state.yearTo != 0, pill("year"), icon = FIcon.Year, caret = true) { state.yearOpen = true }
+                        if (state.yearOpen) YearWindow(state.yearFrom, state.yearTo, hits,
+                            onApply = { f, t -> state.yearFrom = f; state.yearTo = t }, onDismiss = { state.yearOpen = false })
                     }
                     // #27: opened from a category: this pill shows the category and picking another one replaces the list
                     req.siblings?.let { sibs -> item {
@@ -658,23 +521,6 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                     item {
                         FilterTile("Zurücksetzen", null, false, pill("reset"), icon = FIcon.Reset) {
                             state.minRi = 0; state.yearFrom = 0; state.yearTo = 0; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.sort = defaultSort(req)
-                        }
-                    }
-                    // View and grid: rarely needed, hence at the very end
-                    item {
-                        val views = listOf("Raster", "Kino")
-                        DropdownTile("Ansicht", views[if (BrowsePrefs.cinema) 1 else 0], views, if (BrowsePrefs.cinema) 1 else 0, modifier = pill("view"), icon = FIcon.View) { BrowsePrefs.set(ctx, it == 1) }
-                    }
-                    item {
-                        // Titles per row: applies only here (grid and cinema) and in the categories list, not on the home screen
-                        // Grid and cinema each have their own setting (cinema: covers always stay fully visible, at most smaller)
-                        val kino = BrowsePrefs.cinema
-                        val pr = if (kino) listOf(0, 5, 6, 7, 8, 10, 12) else listOf(0, 4, 5, 6, 8, 10, 12)
-                        val prl = pr.map { if (it == 0) "Auto" else "$it" }
-                        val curV = if (kino) General.kinoPerRow else General.perRow
-                        val ci = pr.indexOf(curV).coerceAtLeast(0)
-                        DropdownTile(if (kino) "Titel pro Zeile (Kino)" else "Titel pro Zeile", prl[ci], prl, ci, modifier = pill("perrow"), icon = FIcon.View) {
-                            if (kino) General.setKinoPerRow(ctx, pr[it]) else General.setPerRow(ctx, pr[it])
                         }
                     }
                 }
@@ -732,7 +578,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                     // info (over the neighbors; in the right columns to the left). Column count follows "View" above.
                     val g = cardGrid(maxWidth, perRow = General.perRow)
                     val land = General.cardArt == 1
-                    val ncols = cardCols(if (land) intArrayOf(8, 6, 5)[General.cardSize.coerceIn(0, 2)] else if (General.perRow > 0) General.perRow else intArrayOf(10, 8, 6)[General.cardSize.coerceIn(0, 2)])
+                    val ncols = if (!land && General.perRow > 0) cardCols(General.perRow) else CardSizeLogic.perRow(if (land) CardSizeLogic.Card.LAND else CardSizeLogic.Card.POSTER, General.cardSize, Design.narrow)
                     val gap = if (land) g.gap else g.posterGap
                     val cardW = (maxWidth - gap * (ncols - 1)) / ncols
                     Box(Modifier.fillMaxSize()) {

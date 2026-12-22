@@ -89,3 +89,32 @@ internal fun GuideQuickSettings(nowText: String, onPreviewOff: () -> Unit, onClo
     }
     QuickPanel("TV-Guide", entries, rows.last().title, onClose, onAll, foot = nowText)
 }
+
+/** T-400: quick settings of the title lists of Movies and Series; "Titles per row" and "View" moved here from the filter row. */
+@Composable
+internal fun TitleListQuickSettings(series: Boolean, onClose: () -> Unit, onAll: () -> Unit) {
+    val ctx = LocalContext.current
+    BrowsePrefs.init(ctx)
+    val cinema = BrowsePrefs.cinema
+    val rows = QuickPanelLogic.titles(cinema, isTouch())
+    val entries = rows.mapNotNull { row ->
+        when (row) {
+            QuickPanelLogic.Row.VIEW ->
+                QuickEntry.Choice(row.title, listOf("Raster", "Kino").map { Lang.tr(it) }, if (cinema) 1 else 0) { BrowsePrefs.set(ctx, it == 1) }
+            QuickPanelLogic.Row.PER_ROW, QuickPanelLogic.Row.PER_ROW_CINEMA -> {
+                // Grid and cinema view each keep their own number
+                val per = if (cinema) listOf(0, 5, 6, 7, 8, 10, 12) else listOf(0, 4, 5, 6, 8, 10, 12)
+                QuickEntry.Choice(row.title, per.map { if (it == 0) "Auto" else "$it" }, QuickPanelLogic.index(per, if (cinema) General.kinoPerRow else General.perRow)) {
+                    if (cinema) General.setKinoPerRow(ctx, per[it]) else General.setPerRow(ctx, per[it])
+                }
+            }
+            QuickPanelLogic.Row.CARD_SIZE ->
+                QuickEntry.Choice(row.title, listOf("Klein", "Normal", "Groß").map { Lang.tr(it) }, General.cardSize) { General.setCardView(ctx, it, General.cardArt) }
+            QuickPanelLogic.Row.CARD_ART ->
+                QuickEntry.Choice(row.title, listOf("Cover", "Szenenbild").map { Lang.tr(it) }, General.cardArt) { General.setCardView(ctx, General.cardSize, it) }
+            QuickPanelLogic.Row.AUTO_TRAILER -> QuickEntry.Switch(row.title, General.trailerPreview) { General.setTrailerPreview(ctx, it) }
+            else -> null
+        }
+    }
+    QuickPanel(if (series) "Serien" else "Filme", entries, rows.last().title, onClose, onAll)
+}

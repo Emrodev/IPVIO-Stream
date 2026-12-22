@@ -84,9 +84,15 @@ fun Modifier.holeBackground(color: Color, skipWhenCovered: Boolean = false): Mod
  *
  * Ends silently: when the trailer is over, when [active] turns false, when the app goes to the background, or when no
  * way plays within 10 s each. Never opens YouTube outside the app and never takes focus.
+ *
+ * T-400: a trailer started by a button passes [delayMs] = 0 and [onEnded] (failed = it never played), so the page can
+ * leave the trailer view and, if nothing played, open it outside the app.
  */
 @Composable
-fun TrailerPreview(key: String?, active: Boolean, modifier: Modifier = Modifier, trailerLang: String? = null) {
+fun TrailerPreview(
+    key: String?, active: Boolean, modifier: Modifier = Modifier, trailerLang: String? = null,
+    delayMs: Long = TrailerLogic.PREVIEW_DELAY_MS, onEnded: ((failed: Boolean) -> Unit)? = null
+) {
     if (!TrailerLogic.validKey(key)) return
     val ctx = LocalContext.current
     val activity = remember(ctx) { activityOf(ctx) }
@@ -112,7 +118,7 @@ fun TrailerPreview(key: String?, active: Boolean, modifier: Modifier = Modifier,
     var done by remember(key) { mutableStateOf(false) }
     LaunchedEffect(key, run) {
         if (!run || done) return@LaunchedEffect
-        delay(TrailerLogic.PREVIEW_DELAY_MS)
+        delay(delayMs)
         started = true
     }
     LaunchedEffect(key, run, started, attempt) {
@@ -128,6 +134,7 @@ fun TrailerPreview(key: String?, active: Boolean, modifier: Modifier = Modifier,
         delay(REVEAL_DELAY_MS)
         shown = true
     }
+    LaunchedEffect(done) { if (done) onEnded?.invoke(!playing) }
     if (!run || !started || done) return
     val content = remember(activity) { activity?.findViewById<FrameLayout>(android.R.id.content) } ?: return
     androidx.compose.runtime.key(attempt) {

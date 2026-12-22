@@ -524,19 +524,25 @@ private fun DetailScreenFull(
     }
     var trailerMenu by remember { mutableStateOf(false) }
     var trailerInApp by remember { mutableStateOf(false) }
-    val trailerOk = !embedded && showActions && item.kind != Kind.LIVE && !DemoMode.active && General.trailerPreview && TrailerLogic.validKey(meta?.trailerKey)
+    // T-400: also on the info page of the cinema view, while it is open ([showActions])
+    val trailerOk = showActions && item.kind != Kind.LIVE && !DemoMode.active && General.trailerPreview && TrailerLogic.validKey(meta?.trailerKey)
     // T-224g (D6): no automatic trailer on phone and tablet; it would cover the button rows. The "Trailer" button plays it.
     val touchDevice = isTouch()
     val trailerAuto = trailerOk && DetailTouchLogic.autoTrailer(touchDevice)
     // T-349: the trailer plays only while the cursor is still (no key for CalmLogic.QUIET_MS); a key press stops it within about 250 ms
     var cursorStill by remember { mutableStateOf(Calm.isCalm(CalmLogic.QUIET_MS)) }
     LaunchedEffect(Unit) { while (true) { delay(250); cursorStill = Calm.isCalm(CalmLogic.QUIET_MS) } }
-    val previewActive = trailerAuto && !trailerPaused && cursorStill && (if (touchInput) headerTop else heroFocused)
+    // T-400: cinema view, "Play in app": the same player as the automatic trailer (under the page, so the picture shows on
+    // TV), at once and until "Stop trailer" or Back; moving the cursor does not end it
+    var trailerAsked by remember(item.id) { mutableStateOf(false) }
+    var trailerRun by remember(item.id) { mutableIntStateOf(0) }
+    if (!showActions && trailerAsked) trailerAsked = false
+    val previewActive = trailerAsked || (trailerAuto && !trailerPaused && cursorStill && (if (touchInput) headerTop else heroFocused))
     // T-080: the trailer is really on the screen (the WebView has reported playback)
     val trailerVisible = TrailerHole.rect != null
     // T-345: Back while the trailer plays does what "Trailer stoppen" does; the page stays. Declared after the page's own Back
     // handler, so it is called first while it is enabled.
-    BackHandler(enabled = !embedded && trailerVisible && !trailerPaused) { trailerByUser = true; trailerPaused = true }
+    BackHandler(enabled = trailerAsked || (trailerVisible && !trailerPaused)) { trailerAsked = false; trailerByUser = true; trailerPaused = true }
     // T-380: the target design has taller pills in its first row (about 46 design pixels)
     val bh = if (twoCol) 46 else 44
     // Icon-only buttons need clearly different icons
@@ -556,8 +562,16 @@ private fun DetailScreenFull(
             onPlay(local ?: pick(ep).url, item.title + " S" + ep.season + "E" + ep.num, 0L)
         }
     }
+    // The button that was pressed leaves the row when the picture appears: the cursor moves to "Stop trailer"
+    val stopReq = remember { FocusRequester() }
+    LaunchedEffect(trailerAsked, trailerVisible) {
+        if (trailerAsked && trailerVisible) focusSoon(600) { runCatching { stopReq.requestFocus() }.getOrDefault(false) }
+    }
     val stopTrailerBtn: @Composable () -> Unit = {
-                                if (trailerVisible) HeroButton(if (trailerPaused) "Trailer weiter" else "Trailer stoppen", if (trailerPaused) AIcon.Play else AIcon.Stop, false, Modifier, bh) { trailerByUser = true; trailerPaused = !trailerPaused }
+                                if (trailerVisible) HeroButton(if (trailerPaused && !trailerAsked) "Trailer weiter" else "Trailer stoppen", if (trailerPaused && !trailerAsked) AIcon.Play else AIcon.Stop, false, Modifier.focusRequester(stopReq), bh) {
+                                    trailerByUser = true
+                                    if (trailerAsked) { trailerAsked = false; trailerPaused = true } else trailerPaused = !trailerPaused
+                                }
     }
     val playBtns: @Composable () -> Unit = {
                                 if (resume != null) {
@@ -597,7 +611,8 @@ private fun DetailScreenFull(
                                 }
                                 if (trailerMenu) OptionPopup(listOf("In der App abspielen", "Mit YouTube öffnen"), -1, { trailerMenu = false }) { i ->
                                     trailerMenu = false
-                                    if (i == 0) trailerInApp = true else openTrailer(ctx, meta?.trailerKey, item.title)
+                                    if (i == 0 && embedded && TrailerLogic.validKey(meta?.trailerKey)) { trailerRun++; trailerByUser = true; trailerPaused = false; trailerAsked = true }
+                                    else if (i == 0) trailerInApp = true else openTrailer(ctx, meta?.trailerKey, item.title)
                                 }
                                 if (trailerInApp) TrailerDialog(meta?.trailerKey, onClose = { trailerInApp = false }, onOpenExternal = { openTrailer(ctx, meta?.trailerKey, item.title) })
     }
@@ -851,11 +866,17 @@ private fun DetailScreenFull(
         // Weak device: the two-column page has the framed picture already, so the large copy behind it and its gradients are left out
         // (one full-screen bitmap less); the movie page loads the picture at half the size
         val lean = DevicePerf.reduceVisuals
-        if (!(twoCol && lean)) meta?.backdrop?.let { AsyncImage(if (lean) remember(it) { leanImage(ctx, it) } else it, null, Modifier.fillMaxSize().graphicsLayer { alpha = if (TrailerHole.rect != null && !embedded) 0f else 1f }, contentScale = ContentScale.Crop, alignment = Alignment.TopEnd) }
-        // Trailer behind the header after 2 s, like Prime Video (only on the real detail page, while the header has focus)
-        if (trailerAuto) {
+        if (!(twoCol && lean)) meta?.backdrop?.let { AsyncImage(if (lean) remember(it) { leanImage(ctx, it) } else it, null, Modifier.fillMaxSize().graphicsLayer { alpha = if (TrailerHole.rect != null) 0f else 1f }, contentScale = ContentScale.Crop, alignment = Alignment.TopEnd) }
+        // Trailer behind the header after 2 s, like Prime Video (only on the open detail page, while the header has focus)
+        if (trailerAuto || trailerAsked) key(trailerRun) {
             // Remote (TV): while the header buttons have focus. Touch: while the header is on screen (previewActive)
-            TrailerPreview(meta?.trailerKey, active = previewActive, modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.8f).aspectRatio(16f / 9f), trailerLang = meta?.trailerLang)
+            TrailerPreview(meta?.trailerKey, active = previewActive, modifier = Modifier.align(Alignment.Center).fillMaxWidth(0.8f).aspectRatio(16f / 9f), trailerLang = meta?.trailerLang,
+                delayMs = if (trailerAsked) 0L else TrailerLogic.PREVIEW_DELAY_MS,
+                onEnded = { failed ->
+                    // Asked for by the button and nothing played: open it outside the app, as the trailer window does
+                    if (trailerAsked && failed) openTrailer(ctx, meta?.trailerKey, item.title)
+                    trailerAsked = false
+                })
         }
         // T-080: no dark gradients while the trailer plays, so the picture is seen as it is
         if (!trailerVisible && !(twoCol && lean)) {
@@ -982,6 +1003,7 @@ private fun DetailScreenFull(
                                 ActionRow(Modifier.onFocusChanged { topRowFocused = it.hasFocus }, dpx(12), wrap = true) {
                                     if (trailerVisible) stopTrailerBtn()
                                     playBtns()
+                                    if (trailerAsked && !trailerVisible) LoadingCircle(dpx(bh))
                                     if (!trailerVisible) {
                                         listFavBtns()
                                         watchedBtn()
@@ -999,6 +1021,7 @@ private fun DetailScreenFull(
                                 ActionRow(Modifier.onFocusChanged { topRowFocused = it.hasFocus }, dpx(12), wrap = true) {
                                     if (trailerVisible) stopTrailerBtn()
                                     playBtns()
+                                    if (trailerAsked && !trailerVisible) LoadingCircle(dpx(bh))
                                     if (!trailerVisible) {
                                         listFavBtns()
                                         trailerBtns()
