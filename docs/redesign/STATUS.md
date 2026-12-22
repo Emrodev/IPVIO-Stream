@@ -7,7 +7,7 @@ Diese Datei zuerst lesen und hier weitermachen. Auftrag und Regeln stehen in `BR
 - **Runde 1:** `elements.html`, 29 Elemente. Hochgeladen (nur für den Nutzer): https://claude.ai/artifact/29aPzFRPGR44XqfVi4BCQD, Datenbank `picks/current`
 - **Runde 2:** `elements-2.html`, nur die sechs Punkte mit Notiz (5, 7, 8, 15, 23, 27), Karten ab .6. Hochgeladen: https://claude.ai/artifact/UMVCixjAU7ekY2AirEqbGM, Datenbank `picks/runde2` (`notes.rest` = Einwände zur Verteilung der übrigen Favoriten)
 - **Runde 3:** `elements-3.html`, Auswahl auf Seriendetail, Startseite und Live TV. Hochgeladen: https://claude.ai/artifact/M2T6LjbgHdxn2Ew5wvTMAV, Datenbank `picks/runde3` (`foc` 6/7/8/1 = 1.6 Farbrahmen, 1.7 Satte Farbe, 1.8 Weißer Ring, 1.1 Heute; `btn` 10/11 = 5.10 Zwei Stärken, 5.11 Alle gleich; `notes`)
-- **Nächstes Paket:** nach Freigabe des Piloten Startseite und Live TV auf `LocalKeyLook` umstellen, danach die übrigen Seiten. Zum Schluss fällt der Schalter weg.
+- **Nächstes Paket:** 3, Schnelleinstellungen als Sidebar (siehe Nachtauftrag). Zum Schluss fällt der Schalter `LocalKeyLook` weg.
 
 ## Nachtauftrag (21.12.2026, abends)
 
@@ -20,7 +20,7 @@ Dem Nutzer gestellte Fragen; ohne andere Antwort gilt die Vorgabe: (1) schlichte
 Pakete, nach jedem: Tests, Bilder, Doku, Commit, Push, hier abhaken:
 
 - [x] 1 Film- und Seriendetail (T-385): 3123 Tests ohne Fehler, nicht am Gerät geprüft
-- [ ] 2 Startseite, Filme und Serien, Live TV
+- [x] 2 Startseite, Filme und Serien, Live TV (T-386): Tests und Build ohne Fehler, nicht am Gerät geprüft. Seitenleiste und Kopfzeile sind am TV auf jeder Seite neu. „Endlose Frames" war ein Fehler des Bildwerkzeugs, nicht der App
 - [ ] 3 Schnelleinstellungen als Sidebar
 - [ ] 4 Einstellungen, vor allem Appearance
 - [ ] 5 Einfacher Modus (mit T-384)
@@ -83,6 +83,13 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 
 - `redesign` darf nach jedem Arbeitspaket nach GitHub gepusht werden. `fix/boomer-restore-lockout` ist gepusht. Kein Pull Request und kein Merge ohne Freigabe.
 
+## Bausteine für die nächsten Pakete (T-386)
+
+- Seite umstellen: `KeyLookScope { … }` um den Inhalt. Bereiche der Startseite (Einstellungen, Sports Hub, Archiv) dagegen in `KeyLookPages.home` freischalten, mit Test `KeyLookPagesTest`.
+- Fertig: `controlColors` (Knöpfe), `keySurface` + `keyClip` (Kacheln, Zeilen), `keyGlass` (Kapsel), `KeyWell` (Eingabefeld), `KeyProgress`, `keyCategoryInk`, `KeySign`/`Badge` (Marken), `OptionPopup`, `FilterPill`, `FilterTile`, `PillButton`, `SmallPill`, `FocusButton`. Tabelle in `docs/DESIGN.md`, Abschnitt 3.
+- Entschieden: Senderzeilen einspaltig neben dem Logo, weil die Spalte neben dem Programmfeld nur rund 290 dp breit ist. „Alle anzeigen" behält den Text und zeigt die Zahl nur, wenn sie stimmt. Schnellkacheln und Kategoriekacheln ohne Bild und Verlauf.
+- Offen fürs Gerät: Im Bildwerkzeug hat die Kategorienseite nach dem Öffnen keinen sichtbaren Fokus, vor dem Umbau genauso.
+
 ## Impeccable-Checkliste
 
 | Phase | Befehl | Stand |
@@ -96,6 +103,7 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 | 3 | `critique` auf drei zusammengesetzte Bildschirme | offen |
 | 4 | `document` nach Freigabe des Piloten (DESIGN.md) | offen |
 | 5 | je Bildschirm: `audit`, Korrekturen, `polish`; dazu `adapt`, `harden`, `onboard`, `clarify`, `animate` wo passend | Tabelle folgt mit dem Inventar |
+| 5 | Paket 2: `critique` vorher, `audit` (16/20), `polish` | erledigt 21.12., Befunde in `docs/tasks/T-386-key-look-home-live.md` |
 | 6 | `audit`, `optimize` (ganze App), `critique` | offen |
 | alle | `overdrive` | verboten |
 
