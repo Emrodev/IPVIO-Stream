@@ -1570,14 +1570,12 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `GuideNowLogic.categoryFor(` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
 - Test steps (**not device tested**, a normal TV box and a weak one with 2 GB): 1. Settings > Live TV: the switch is off. 2. Off: in the TV guide OK on a channel opens it full screen as before. 3. Turn it on. Open the guide (Right in the player), OK on another channel: a muted preview appears top right, the guide stays open, the running channel keeps its picture and sound. 4. OK on a third channel: the preview switches. 5. OK on the previewed channel: it opens full screen. 6. With a provider that allows one connection only: check that the running channel is not cut off when the preview starts (known risk). 7. Weak device profile: no preview, OK opens at once. 8. Back closes the guide and the preview.
 - Status: not device tested. Not compiled with Gradle. Limits: only the guide of the player (the channel list of Live TV follows later); the preview has no sound.
-### B-180 Settings tab bar: one row, returns to the chosen tab (T-167)
+### B-180 Settings tab bar: one row (T-167)
 
-- Expected: all tabs of a settings page sit in one row that scrolls sideways; Left/Right reaches every tab (for example Source & Quality on the Player page). When the focus goes up from the page into the tab bar it lands on the tab that is open, not on the nearest one.
-- Marker: `focusProperties { onEnter =` in `app/src/main/java/com/ipvio/stream/SettingsTabs.kt`
+- Expected: all tabs of a settings page sit in one row that scrolls sideways; Left/Right reaches every tab (for example Source & Quality on the Player page). When the focus goes up from the page into the tab bar it lands on the nearest tab. Landing on the open tab was tried (T-225) and taken out, because on a real Fire TV the other tabs could not be reached any more (commit 27d5d8bc).
 - Marker: `horizontalScroll(rememberScrollState())` in `app/src/main/java/com/ipvio/stream/SettingsTabs.kt`
-- Marker: `tabBarEntersChosen(requestedFocusDirection` in `app/src/main/java/com/ipvio/stream/SettingsTabs.kt`   // markers updated: commit 27d5d8bc removed focusGroup() and the second returnLevel()
-- Test steps: Settings > Player: all six tabs are in one row; Right from the first tab reaches the last one, the row scrolls. Open "Extra picture", go down into its settings, press Up: the focus is on "Extra picture", not on the tab above the focused row ("Clock on screen"). Same on Storage, Design and Color, Genres and Categories, Sports Hub. Settings > View: open "Cards", go down to "Start live preview", press Up: the focus is on "Cards", not on "Sidebar"; same from "Categories". View page (tabs switch on focus) still switches when you move along the tabs.
-- Status (T-225): the return to the open tab never worked before T-225 (the row was no focus group, so Compose ignored `onEnter`; found by `.claude/scripts/focus-check.py`). Fixed, **not device tested**.
+- Test steps: Settings > Player: all six tabs are in one row; Right from the first tab reaches the last one, the row scrolls. Open "Extra picture", go down into its settings, press Up: the focus is on a tab, and Left and Right still reach every tab. Archive page (tabs switch on focus) switches when you move along the tabs.
+- Status: **not device tested** since 27d5d8bc. T-395 removed the rest of the enter rule, which had no effect any more.
 ### B-177 Phone remote: colour key popup on a plain press (T-165)
 ### B-270 Phone remote: colour key popup on a plain press (T-165)
 ### B-175 Phone remote: colour key popup on a plain press (T-165)
@@ -1831,10 +1829,10 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-210 Home: neutral quick tiles in some styles (T-212c, issue #300)
 
-- Expected: with the style "Minimal" or "Modern dark" (Settings > "Design and color" > "Style"), the home quick tiles (Live TV, Movies, Series, Favorites, My list) use the theme surface fading into the background, with icon, motif and thin line in the colour theme's highlight colour, instead of their own orange, blue, violet, red and teal. Pictures and logos on the tiles stay. With "IPVIO" they look exactly as before. Focus (white frame, 1.04) is the same in every style.
+- Expected: with the style "Minimal" or "Modern dark" (Settings > "Design and color" > "Style"), the home quick tiles (Live TV, Movies, Series, Favorites, My list) have their icon in the colour theme's highlight colour instead of their own orange, blue, violet, red and teal. The tile itself is a plain key without a picture in every style (since T-386). Focus is the same in every style.
 - Marker: `fun tileTone(hue: Color): Color = if (Look.style.neutralTiles) Look.accent2 else hue` in `app/src/main/java/com/ipvio/stream/Ui.kt`
 - Marker: `val tLive = DS.tileTone(DS.TileLive)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
-- Test steps (**not device tested**, TV and Fire TV): 1. Style "IPVIO", "Classic" start page with the tile row shown (Customize home): tiles in their own colours, as before. 2. Pick "Minimal": tiles neutral, icons in the highlight colour of the colour theme. 3. Pick "Modern dark", switch "Tiles" on in Customize home: tiles neutral. 4. Change the colour theme (e.g. "Ocean"): neutral tiles follow its highlight colour. 5. Focus each tile: white frame, OK opens Live TV, Movies, Series, Favorites, My list.
+- Test steps (**not device tested**, TV and Fire TV): 1. Style "IPVIO", "Classic" start page with the tile row shown (Customize home): tiles in their own colours, as before. 2. Pick "Minimal": tiles neutral, icons in the highlight colour of the colour theme. 3. Pick "Modern dark", switch "Tiles" on in Customize home: tiles neutral. 4. Change the colour theme (e.g. "Ocean"): neutral tiles follow its highlight colour. 5. Focus each tile: accent fill, OK opens Live TV, Movies, Series, Favorites, My list.
 - Status: not device tested. The style flag is covered by `StyleLogicTest` (kotlinc 2.0.21, not Gradle); CI compiles the Compose code.
 
 ### B-211 Kicker without accent bar (T-213, finding F3 of the styles plan)

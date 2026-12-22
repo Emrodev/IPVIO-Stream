@@ -216,7 +216,7 @@ private fun Rail(st: StudioState, onDone: () -> Unit, modifier: Modifier) {
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             val spot = StudioLogic.start(page)
-            StudioAction("Rückgängig", AIcon.Restart, !st.history.empty, Modifier.weight(1f), StudioInfo("Rückgängig", spot) {
+            StudioAction("Rückgängig", AIcon.Undo, !st.history.empty, Modifier.weight(1f), StudioInfo("Rückgängig", spot) {
                 listOf(if (st.history.empty) "Noch nichts geändert, seit diese Seite offen ist." else "Nimmt die letzte Änderung zurück. Mehrmals drücken geht Schritt für Schritt weiter zurück.")
             }) { st.undo() }
             StudioAction("Zurücksetzen", AIcon.Refresh, true, Modifier.weight(1f), StudioInfo("Diese Seite zurücksetzen", spot) {

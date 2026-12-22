@@ -40,7 +40,9 @@ enum class AIcon {
     // T-380: three dots ("More" button of the two-column series page)
     More,
     // Redesign: film strip (trailer), arrow back to the start (play from the start), stop square (stop the trailer)
-    Film, Restart, Stop
+    Film, Restart, Stop,
+    // T-395: arrow that turns back (undo in the Appearance studio); a full circle there looked like "Reset"
+    Undo
 }
 
 @Composable
@@ -207,6 +209,12 @@ private fun DrawScope.drawAIcon(icon: AIcon, c: Color) {
             l(c, u, 3.5f, 12f, 20.5f, 12f, 1.8f)
         }
         AIcon.Stop -> drawRoundRect(c, Offset(6f * u, 6f * u), Size(12f * u, 12f * u), CornerRadius(2f * u))
+        AIcon.Undo -> {
+            poly(c, u, 2.2f, false, 9f, 4.5f, 4.5f, 9f, 9f, 13.5f)
+            poly(c, u, 2.2f, false, 4.5f, 9f, 14f, 9f)
+            arc(c, u, 14f, 14f, 5f, -90f, 180f, 2.2f)
+            l(c, u, 14f, 19f, 9.5f, 19f)
+        }
         AIcon.Restart -> {
             arc(c, u, 12f, 12.5f, 7.5f, -120f, -300f)
             fillPoly(c, u, 8.8f, 2.8f, 4.2f, 6.4f, 9.2f, 8.4f)

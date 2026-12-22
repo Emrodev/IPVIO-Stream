@@ -25,10 +25,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.focus.FocusDirection
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusProperties
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -50,26 +46,22 @@ internal fun SettingsTabs(names: List<String>, key: String, content: @Composable
 
 /**
  * The tab bar of the settings pages (T-163): text tabs on a hairline, the chosen one bold with an underline, the focused one
- * a white pill (DESIGN.md 3). With [selectOnFocus] the page switches as soon as a tab is highlighted (Archive page).
+ * filled with the focus colour (DESIGN.md 3). With [selectOnFocus] the page switches as soon as a tab is highlighted (Archive page).
  */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun SettingsTabBar(names: List<String>, selected: Int, selectOnFocus: Boolean = false, onSelect: (Int) -> Unit) {
-    // The chosen tab gets the focus again when the focus comes back into the bar from the page below (T-167).
-    val chosen = remember { FocusRequester() }
     Column(Modifier.fillMaxWidth()) {
         // One row for all tabs (T-167): it scrolls sideways, so every tab is reached with Left/Right, never by going down.
         // T-218: the row jumps to the focused tab at once (InstantSpec), instead of the app-wide soft scrolling that trailed
         // behind the cursor; only this row is affected, the page below keeps its own scrolling.
         CompositionLocalProvider(LocalBringIntoViewSpec provides InstantSpec) {
-        // T-225: onEnter only runs on a focus group. Without focusGroup() the row was no focus target, Compose never called
-        // onEnter and Up from the page landed on the nearest tab instead of the open one (B-180 never worked).
-        // T-228: both focus targets of the row are levels, so Right from the sidebar finds the way back to a tab (the enter rule
-        // above then picks the open tab, as before)
-        Row(Modifier.fillMaxWidth().returnLevel().horizontalScroll(rememberScrollState())
-            .focusProperties { onEnter = { if (FocusReturnLogic.tabBarEntersChosen(requestedFocusDirection == FocusDirection.Left || requestedFocusDirection == FocusDirection.Right) && runCatching { chosen.requestFocus() }.getOrDefault(false)) cancelFocusChange() } },
+        // Up from the page lands on the nearest tab. A focus group with an enter rule that picked the open tab (T-225, T-228) made the
+        // other tabs unreachable on a real Fire TV, so it was taken out (27d5d8bc). Do not add one again without a device test.
+        // T-228: the row is a level, so Right from the sidebar finds the way back to a tab.
+        Row(Modifier.fillMaxWidth().returnLevel().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            names.forEachIndexed { i, n -> SettingsTab(n, i == selected, selectOnFocus, if (i == selected) chosen else null) { onSelect(i) } }
+            names.forEachIndexed { i, n -> SettingsTab(n, i == selected, selectOnFocus) { onSelect(i) } }
         }
         }
         Box(Modifier.fillMaxWidth().height(DS.Line).background(DS.Hairline))
@@ -77,7 +69,7 @@ internal fun SettingsTabBar(names: List<String>, selected: Int, selectOnFocus: B
 }
 
 @Composable
-private fun SettingsTab(label: String, selected: Boolean, selectOnFocus: Boolean, requester: FocusRequester?, onClick: () -> Unit) {
+private fun SettingsTab(label: String, selected: Boolean, selectOnFocus: Boolean, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     // The underline is drawn behind the text: a child with fillMaxWidth inside a wrapping Column would stretch every tab to the
     // full width and the tabs would stack instead of sitting side by side.
@@ -86,7 +78,6 @@ private fun SettingsTab(label: String, selected: Boolean, selectOnFocus: Boolean
     Text(label, color = if (f) focus.text else if (selected) Accent2 else Muted, fontSize = 18.sp,
         fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1,
         modifier = Modifier.clip(RoundedCornerShape(DS.RadiusKey)).background(if (f) focus.bg else Color.Transparent)
-            .then(if (requester != null) Modifier.focusRequester(requester) else Modifier)
             .onFocusChanged { f = it.isFocused; if (f && selectOnFocus) onClick() }
             .clickable(onClick = onClick)
             .drawBehind { drawRect(line, topLeft = Offset(0f, size.height - 3.dp.toPx()), size = Size(size.width, 3.dp.toPx())) }
