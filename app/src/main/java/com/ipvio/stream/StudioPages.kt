@@ -53,7 +53,7 @@ internal object StudioPages {
     }
 }
 
-private const val WEAK_OFF = "Aus, solange bei „Geräteleistung“ „Schwaches Gerät“ gewählt ist (Einstellungen > Allgemein)."
+private const val WEAK_OFF = "Auf diesem Gerät aus, damit die App flüssig läuft. Ändern: Einstellungen > Allgemein > Geräteleistung."
 internal const val EMPTY_NOW = "Eingeschaltet, aber gerade leer: Erscheint, sobald es etwas zu zeigen gibt."
 
 private fun rgb(v: Int) = Look.color(v)

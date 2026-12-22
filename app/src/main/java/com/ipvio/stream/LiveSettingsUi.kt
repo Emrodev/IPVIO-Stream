@@ -63,7 +63,7 @@ internal fun LiveBufferSection(ctx: Context) {
             "Jede fertige Aufnahme wird zusätzlich in deinen Google-Drive-Ordner „IPVIO Stream Sync“ hochgeladen, nur im WLAN oder LAN. Die Aufnahme bleibt auf dem Gerät; sie wird nie automatisch gelöscht. Aufnahmen sind groß und brauchen Platz in deinem Drive.",
             recAuto
         ) { recAuto = it; DriveSync.setAutoRecordings(ctx, it) }
-        if (DriveRecUpload.lastError.isNotEmpty()) Text("Last recording upload failed: " + DriveRecUpload.lastError, color = Muted, fontSize = 15.sp)
+        if (DriveRecUpload.lastError.isNotEmpty()) Text(raw = true, text = Lang.tr("Letzter Fehler") + ": " + DriveRecUpload.lastError, color = Muted, fontSize = 15.sp)
     }
     RecordingsList(ctx)
 }

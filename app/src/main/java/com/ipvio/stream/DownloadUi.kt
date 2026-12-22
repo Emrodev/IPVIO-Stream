@@ -270,7 +270,8 @@ fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null, 
     val running = rows.any { it.state == DownloadState.DOWNLOADING || it.state == DownloadState.QUEUED }
     LaunchedEffect(running) { while (running) { delay(1000); tick++ } }
     if (rows.isEmpty()) {
-        HubEmpty(AIcon.Download, "Noch keine Downloads", "Öffne einen Film oder eine Serie und wähle dort „Herunterladen“. Die Titel stehen dann hier und laufen auch ohne Internet.", action = onFind?.let { "Filme entdecken" }, onAction = onFind)
+        // The same empty page as Favorites, My list and History
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { EmptyState(AIcon.Download, "Noch keine Downloads", "Öffne einen Film oder eine Serie und wähle dort „Herunterladen“. Die Titel stehen dann hier und laufen auch ohne Internet.", action = onFind?.let { "Filme entdecken" }, actionModifier = Modifier.trackFocus(), onAction = onFind) }
         return
     }
     // T-230: the "Total" line is the focus anchor while the series rows and the episodes are swapped (FocusPark.kt), so the
@@ -447,7 +448,7 @@ fun DownloadsTab(tab: Int, onTab: (Int) -> Unit, onPlay: (DownloadStore.Entry) -
             Modifier.fillMaxSize().sidebarPad().padding(start = 48.dp, end = DS.PageX, top = 28.dp).returnLevel().verticalScroll(rememberScrollState()),   // T-228
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text("Downloads", color = Color.White, fontSize = spx(36), fontWeight = FontWeight.ExtraBold)
+            Text("Downloads", color = Color.White, fontSize = spx(38), fontWeight = FontWeight.ExtraBold)
             DownloadList(ctx, onPlay, onFind = { onTab(1) })
         }
         Sidebar(tab, onTab, Modifier.align(SidebarPrefs.align()), sideFocus) { }

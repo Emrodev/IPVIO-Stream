@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -390,8 +391,11 @@ private fun SettingsCard(cat: Cat, idx: Int, modifier: Modifier, danger: Boolean
             AppIcon(cat.icon, if (f) ink else if (danger) DS.Error else AccentMark, size = dpx(if (compact) 24 else 28))
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dpx(3))) {
-            Text(cat.title, color = ink, fontSize = spx(if (compact) 18 else 20), fontWeight = FontWeight.Bold, maxLines = if (small) 2 else 1, overflow = TextOverflow.Ellipsis)
-            Text(cat.sub, color = if (f) ink.copy(alpha = 0.85f) else Tok.TextMid, fontSize = spx(15), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            // T-396: a name that is too long for the tile (some languages) takes a second line and leaves one to the explanation
+            var long by remember(cat.title, Lang.code()) { mutableStateOf(false) }
+            Text(cat.title, color = ink, fontSize = spx(if (compact) 18 else 20), fontWeight = FontWeight.Bold, maxLines = if (small || long) 2 else 1, overflow = TextOverflow.Ellipsis,
+                onTextLayout = { if (!long && !small && it.lineCount > 0 && it.isLineEllipsized(0)) long = true })
+            Text(cat.sub, color = if (f) ink.copy(alpha = 0.85f) else Tok.TextMid, fontSize = spx(15), maxLines = if (long) 1 else 2, overflow = TextOverflow.Ellipsis)
         }
         if (!compact) AppIcon(AIcon.Right, ink, size = dpx(18))   // the grid is narrow: the tile itself shows it opens
     }
@@ -490,7 +494,11 @@ internal fun ToggleRow(title: String, desc: String?, checked: Boolean, onChange:
             if (desc != null) Text(desc, color = if (f) focus.text.copy(alpha = 0.9f) else Muted, fontSize = 15.sp, lineHeight = 17.sp)
         }
         QuickSwitchMark(checked, f)
-        Text(if (checked) "An" else "Aus", color = if (f) focus.text else if (checked) Accent2 else Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.width(30.dp))
+        // T-396: as wide as the longer of the two words (a fixed width broke "Увімк." in two), so the switch does not move
+        Box(Modifier.widthIn(min = 30.dp)) {
+            Text(if (checked) "Aus" else "An", color = Color.Transparent, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { })
+            Text(if (checked) "An" else "Aus", color = if (f) focus.text else if (checked) Accent2 else Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+        }
     }
 }
 
@@ -674,7 +682,7 @@ private fun GeneralPage(ctx: Context) {
         DevicePerf.set(ctx, it)
         if (DevicePerfLogic.switchesToGrid(was, it)) { BrowsePrefs.init(ctx); BrowsePrefs.set(ctx, false) }
     }
-    Hint("Schwaches Gerät: keine Animationen, kein Hintergrundbild, keine Vorschau, kleinere Bilder und weniger Arbeit im Hintergrund – für Sticks und Boxen, die ruckeln. Starkes Gerät: alles an, auch bei wenig Arbeitsspeicher. Automatisch: spart bei wenig Arbeitsspeicher nur, was man nicht sieht.")
+    Hint("Automatisch: bei wenig Arbeitsspeicher die schlichte Fassung, sonst alles. Schwaches Gerät: immer schlicht, ohne Animationen, Hintergrundbild und Vorschau, mit kleineren Bildern. Starkes Gerät: alles an, auch bei wenig Arbeitsspeicher.")
     ToggleRow("Trailer automatisch abspielen", "Auf der Detailseite startet der Trailer nach 2 Sekunden hinter dem Titel, solange die Knöpfe oben ausgewählt sind. Braucht einen TMDB-Schlüssel.", General.trailerPreview) { General.setTrailerPreview(ctx, it) }
     ToggleRow("Trailer auf der Startseite", "Auf der Startseite startet der Trailer des ausgewählten Titels nach 2 Sekunden hinter dem großen Bild. Braucht einen TMDB-Schlüssel.", General.trailerHome) { General.setTrailerHome(ctx, it) }
     // Phone/tablet: landscape (the UI is built for the TV)
@@ -1341,7 +1349,7 @@ private fun LivePage(ctx: Context) {
     Text("Programm bei $xtream von ${counts.first} Sendern möglich", color = Muted, fontSize = 15.sp)
     Text("XMLTV: ${Xmltv.status}", color = Accent2, fontSize = 15.sp)
     ToggleRow("Vorschau im TV-Guide", "OK auf einem Sender im TV-Guide zeigt ihn erst in einem kleinen Fenster ohne Ton, der Guide bleibt offen. Ein zweites OK öffnet den Sender im Vollbild. Braucht eine zweite Verbindung deines Anbieters und ist auf schwachen Geräten aus. Standard: aus.", LiveSettings.guidePreview) { LiveSettings.setGuidePreview(ctx, it) }
-    if (DevicePerf.reduceVisuals) Hint("Aus, solange bei „Geräteleistung“ „Schwaches Gerät“ gewählt ist (Einstellungen > Allgemein).")
+    if (DevicePerf.reduceVisuals) Hint("Auf diesem Gerät aus, damit die App flüssig läuft. Ändern: Einstellungen > Allgemein > Geräteleistung.")
     ToggleRow("Genre-Kategorien in Live TV", "Sport, Filme, Dokumentationen, Kinder, Nachrichten und Musik stehen vor den Kategorien deines Anbieters. Aus = nur die Kategorien deines Anbieters, in seiner Reihenfolge, direkt nach „Alle Sender“.", LiveSettings.genres) { LiveSettings.setGenres(ctx, it) }
     ToggleRow("Sender-Qualitäten bündeln", SettingsTouchLogic.hint(isTouch(), SettingsTouchLogic.BUNDLE_TV), General.bundleLive) { General.setBundleLive(ctx, it) }
     val rowSizes = listOf("Klein", "Normal", "Groß")
@@ -1447,7 +1455,7 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
     PillRow {
         PillButton("+ Weitere Playlist hinzufügen", light = true) { onAdd() }
         PillButton("Aktive Playlist neu laden", icon = AIcon.Refresh) { reload() }
-        PillButton("Mit Handy bearbeiten", light = true) { phoneEdit = true }
+        PillButton("Mit Handy bearbeiten", icon = AIcon.Phone) { phoneEdit = true }
     }
     // T-100: live status of the reload right below the buttons (the full loading screen does not appear while a list is shown)
     PlaylistLoadInline()
@@ -1455,7 +1463,6 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
     // Stored list broken or incomplete (e.g. a cut-off download): forget everything stored and download it again
     if (PlaylistStore.lists.isNotEmpty()) {
         ConfirmPill("Playlist komplett neu laden") { scope.launch { PlaylistStore.reloadFromScratch(ctx) } }
-        PillButton("Mit Handy bearbeiten", light = true) { phoneEdit = true }
         Hint("Verwirft alles, was für die aktive Playlist gespeichert ist, und lädt sie neu vom Anbieter. Hilft, wenn Kategorien oder Sender fehlen. Name, Backup-Server und Sprachauswahl bleiben erhalten.")
     }
     if (phoneEdit) PhoneEditDialog { phoneEdit = false }
@@ -1895,7 +1902,7 @@ private fun UpdateSection(ctx: Context) {
 private fun PrivateCatsSection(ctx: Context) {
     PrivateCats.init(ctx)
     SectionTitle("Private Kategorien")
-    Hint("Titles from a private category only show inside that category: not in history, continue watching, \"All …\", genres, search or the home pages. Make a category private in Live TV, Movies or Series with the menu key (or a long OK) on the category.")
+    Hint("Titel aus einer privaten Kategorie erscheinen nur in dieser Kategorie: nicht im Verlauf, nicht unter „Weiterschauen“ und nicht in Suche, Genres oder auf den Startseiten. Eine Kategorie machst du in Live TV, Filme oder Serien über ihr Menü privat.")
     ToggleRow(
         "Jugendschutz-Kategorien immer privat",
         "Alles, was der Jugendschutz erkennt, wird wie eine private Kategorie behandelt.",

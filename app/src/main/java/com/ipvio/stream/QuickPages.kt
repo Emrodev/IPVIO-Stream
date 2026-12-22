@@ -82,7 +82,7 @@ internal fun GuideQuickSettings(nowText: String, onPreviewOff: () -> Unit, onClo
                 QuickEntry.Choice(row.title, listOf("Abdunkeln", "Ausblenden").map { Lang.tr(it) }, if (GuidePrefs.hidePast) 1 else 0) { GuidePrefs.hidePast = it == 1; GuidePrefs.save(ctx) }
             QuickPanelLogic.Row.GUIDE_PREVIEW -> QuickEntry.Switch(
                 row.title, LiveSettings.guidePreview,
-                if (DevicePerf.reduceVisuals) "Aus, solange bei „Geräteleistung“ „Schwaches Gerät“ gewählt ist (Einstellungen > Allgemein)." else null
+                if (DevicePerf.reduceVisuals) "Auf diesem Gerät aus, damit die App flüssig läuft. Ändern: Einstellungen > Allgemein > Geräteleistung." else null
             ) { LiveSettings.setGuidePreview(ctx, it); if (!it) onPreviewOff() }
             else -> null
         }

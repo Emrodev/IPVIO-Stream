@@ -63,7 +63,8 @@ private fun iconOf(k: Kind) = when (k) { Kind.LIVE -> AIcon.Live; Kind.SERIES ->
 fun ArtPlaceholder(item: Item, modifier: Modifier = Modifier, showTitle: Boolean = true) {
     // Round 17c: slim (without BoxWithConstraints, which was expensive in long rows); fixed, small sizes
     val base = colorFor(item)
-    Box(modifier.background(Brush.linearGradient(listOf(lerp(base, Color.Black, 0.15f), lerp(Look.bg, base, 0.22f), Look.bg)))) {
+    // Weak device: one plain colour instead of a gradient per card
+    Box(modifier.then(if (DevicePerf.reduceVisuals) Modifier.background(lerp(Look.bg, base, 0.45f)) else Modifier.background(Brush.linearGradient(listOf(lerp(base, Color.Black, 0.15f), lerp(Look.bg, base, 0.22f), Look.bg))))) {
         Text(
             raw = true, text = initialsOf(item.title), color = Color.White.copy(alpha = 0.14f), fontSize = spx(54),
             fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.align(Alignment.Center)

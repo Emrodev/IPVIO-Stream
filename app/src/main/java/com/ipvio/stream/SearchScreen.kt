@@ -422,8 +422,8 @@ fun SearchScreen(
                     ) { SearchState.query = "" }
                 }
                 Spacer(Modifier.height(sk(12)))
-                Text(Lang.tr("{0} Treffer in {1} Kategorien").replace("{0}", countAll.toString())
-                    .replace("{1}", listOf(rm0.size, rs0.size, liveAll.size, sportAll.size).count { it > 0 }.toString()) +
+                val kinds = listOf(rm0.size, rs0.size, liveAll.size, sportAll.size).count { it > 0 }
+                Text(Lang.tr(if (kinds <= 1) "Treffer: {0}" else "{0} Treffer in {1} Kategorien").replace("{0}", countAll.toString()).replace("{1}", kinds.toString()) +
                     (portalNote?.let { " · $it" } ?: ""),
                     color = Muted, fontSize = skf(19), modifier = Modifier.padding(start = sk(4)), raw = true,
                     maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)   // T-363: one line, so the keyboard below never moves
@@ -696,20 +696,21 @@ private fun CategoryTile(icon: AIcon, count: Int, label: String, selected: Boole
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusKey)
     val ink = if (f) Color.White else if (selected) Accent2 else if (count == 0) Tok.TextLow else Tok.TextHi
-    Row(
+    // T-396: icon and number share the first line, so the name has the whole width (long words in some languages)
+    Column(
         modifier.height(sk(91)).keyClip(shape) { f }.background(if (f) KeyFocusFill else Surf2).keyEdge()
             .border(if (selected && !f) DS.Border else DS.Line, if (f) Accent2 else if (selected) AccentMark else Color.Transparent, shape)
             .onFocusChanged { f = it.isFocused }
             .semantics { this.selected = selected }
             .clickable(role = Role.Tab, onClick = onClick)
-            .padding(horizontal = sk(16)),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(sk(13))
+            .padding(horizontal = sk(14)),
+        verticalArrangement = Arrangement.Center
     ) {
-        AppIcon(icon, ink, size = sk(28))
-        Column {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(sk(10))) {
+            AppIcon(icon, ink, size = sk(26))
             Text(count.toString(), color = ink, fontSize = skf(30), lineHeight = skf(34), fontWeight = FontWeight.Bold, maxLines = 1, style = TNUM, raw = true)
-            Text(label, color = if (f || selected) ink else Tok.TextMid, fontSize = skf(18), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
+        Text(label, color = if (f || selected) ink else Tok.TextMid, fontSize = skf(18), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
 
@@ -736,18 +737,20 @@ private fun SuggestionRow(text: String, label: String, typed: String, modifier: 
 
 /** Small text button (sketch: "Clear history" next to "Last searches"): no surface at rest. */
 @Composable
-private fun SearchLink(label: String, modifier: Modifier = Modifier, trailing: AIcon? = null, onClick: () -> Unit) {
+private fun SearchLink(label: String, modifier: Modifier = Modifier, trailing: AIcon? = null, showAll: Boolean = false, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val ink = if (f) Color.White else Accent2
+    val ink = if (f) Color.White else if (showAll) Tok.TextMid else Accent2
+    val shape = RoundedCornerShape(if (showAll) DS.RadiusCapsule else DS.RadiusKey)
     Row(
-        modifier.clip(RoundedCornerShape(DS.RadiusKey)).background(if (f) KeyFocusFill else Color.Transparent)
+        modifier.then(if (showAll && !f && !isTouch()) Modifier.keyGlass(shape) else Modifier.clip(shape).background(if (f) KeyFocusFill else Color.Transparent))   // T-396: "Show all" looks like on the start page
             .onFocusChanged { f = it.isFocused }
             .clickable(onClick = onClick)
             .touchTarget()   // T-224i (M19)
-            .padding(horizontal = sk(12), vertical = sk(5)),
+            .then(if (showAll && isTouch()) Modifier.wrapContentSize().keyGlass(shape) else Modifier)   // the capsule is as low as on TV, the touch target around it is not
+            .padding(horizontal = sk(if (showAll) 16 else 12), vertical = sk(5)),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(sk(6))
     ) {
-        Text(label, color = ink, fontSize = skf(19), fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(label, color = ink, fontSize = skf(if (showAll) 17 else 19), fontWeight = if (showAll) FontWeight.Normal else FontWeight.SemiBold, maxLines = 1)
         if (trailing != null) AppIcon(trailing, ink, size = sk(18))
     }
 }
@@ -780,7 +783,7 @@ private fun SearchRowHeader(title: String, count: Int, headerReq: FocusRequester
                 }
                 true
             } else false
-        }, trailing = AIcon.Right) { PillMemory.key = key; onAll() }
+        }, trailing = AIcon.Right, showAll = true) { PillMemory.key = key; onAll() }
     }
 }
 

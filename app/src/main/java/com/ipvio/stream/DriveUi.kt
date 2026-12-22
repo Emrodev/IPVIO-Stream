@@ -130,7 +130,7 @@ internal fun DriveTab(ctx: Context) {
                 else "Not synced yet.",
                 color = Muted, fontSize = 15.sp
             )
-            if (LiveSync.lastError.isNotEmpty()) Text("Live sync error: " + LiveSync.lastError, color = Muted, fontSize = 15.sp)
+            if (LiveSync.lastError.isNotEmpty()) Text(raw = true, text = Lang.tr("Letzter Fehler") + ": " + LiveSync.lastError, color = Muted, fontSize = 15.sp)
         }
         // #279: the daily backup in the background (off by default)
         var autoOn by remember { mutableStateOf(DriveSync.autoBackup(ctx)) }
@@ -143,7 +143,7 @@ internal fun DriveTab(ctx: Context) {
             DriveSync.setAutoBackup(ctx, it)
             DriveAutoBackup.apply(ctx)
         }
-        if (autoOn && DriveSync.autoError(ctx).isNotEmpty()) Text("Last automatic backup failed: " + DriveSync.autoError(ctx), color = Muted, fontSize = 15.sp)
+        if (autoOn && DriveSync.autoError(ctx).isNotEmpty()) Text(raw = true, text = Lang.tr("Letzter Fehler") + ": " + DriveSync.autoError(ctx), color = Muted, fontSize = 15.sp)
         ConfirmPill("Von Google trennen") {
             DriveSync.disconnect(ctx)
             remotes = null

@@ -92,7 +92,7 @@ internal fun ListImportPage(ctx: Context) {
                     Text(server.code, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, raw = true)
                 }
                 if (!traktMode) Text("Am Handy „Liste importieren“ wählen, den Code eingeben und die Exportdatei hochladen.", color = Muted, fontSize = 15.sp)
-                else Text(if (traktConnected) "Connected to Trakt." else "Not connected to Trakt.", color = Muted, fontSize = 15.sp)
+                else Text(if (traktConnected) "Mit Trakt verbunden" else "Nicht mit Trakt verbunden", color = Muted, fontSize = 15.sp)
             }
             PillButton("Import beenden") { server.stop(); serving = false }
         }
