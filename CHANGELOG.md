@@ -4,6 +4,11 @@
 
 ### Feedback after the first device test
 
+- **Sports Hub shows much more at once** (T-403, B-482): games stand in two columns, the header, rows, tiles and pages are smaller, and the featured game is a low strip. On a TV the overview shows more than twice as many games as before. Not tested on a device.
+- **Sports Hub tabs are back** (T-403, B-480, B-447): Overview, Live, Schedule, Leagues, Teams, Favorites, Channels and Archive, with Leagues and Teams as two tabs. Tabs you hid and the start tab from earlier versions keep their meaning.
+- **Several sports at once** (T-403, B-481, B-485): the sport button lets you tick several sports, and the choice is kept. Channels and Archive show every sport as a key.
+- **All sports channels** (T-403, B-483): the page with "All", "Calendar", "My teams" and the sports at the left and the channels at the right is back.
+- **Archive tab** (T-403, B-484): finished games from your providers' archive have their own tab again; the switch "In the archive only" in the schedule is gone.
 - **Trailer view** (T-401, B-400, B-472): while a trailer plays there are only "Play" and "Stop trailer". Left and Right move between them without ending the trailer; only "Stop trailer" or Back ends it. A second or held OK no longer starts the film, and the automatic trailer does not start again while the page stays open. Changed on request: before, any key stopped the trailer. On the start page the cursor now starts on "Stop trailer".
 - **"Play in app" shows the picture** (T-401, B-472): it now uses the same player as the automatic trailer, on movie and series pages, in the cinema view and in Discover. The separate trailer window with its black picture is gone. "Resume trailer" starts at once. Not tested on a device.
 - **Button colours** (T-401, B-472): "My list", "Favorite", "Trailer" and "Watched" are black, all other buttons keep the blue key colour, "Play" and "Resume" stay as they are.

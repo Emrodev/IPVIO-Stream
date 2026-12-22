@@ -293,3 +293,11 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 - Für die nächsten Aufgaben: Knopffarben nur über `KeyRole` (`HeroButton(primary = true)`, `title = true`, sonst blau); Regel in `DESIGN.md` Abschnitt 3 (F6, F9, F12, F13). Trailer nur über `TrailerPreview` (unter der Seite) mit `TrailerControls`; Seiten ohne automatischen Trailer nehmen `PageTrailer` (wie Discover). `TrailerDialog` gibt es nicht mehr.
 - Ohne Rückfrage entschieden: Startseite: Hoch und Runter holen wie bisher die Seite zurück (der Trailer läuft dahinter weiter), damit man beim Stöbern nicht festhängt; der Cursor startet dort auf „Trailer stoppen". Nach dem Beenden steht der Cursor auf „Trailer". In der Traileransicht entfallen „Von vorn" und alle anderen Knöpfe. „Trailer weiter" startet sofort.
 - Offen: Bild und Ton der Trailer nur am Gerät prüfbar. Ursache des schwarzen Fensters nur vermutet (WebView innerhalb von Compose bzw. eines Fensters, wie T-032). Startseite und Discover in der Traileransicht nicht gezeichnet.
+
+## F7 Sports Hub: Aufteilung und Dichte (T-403, 22.12.2026)
+
+- Erledigt, im Bild geprüft, nicht am Gerät. Aufgabe mit Critique, Zahlen und Entscheidungen: `docs/tasks/T-403-sports-hub-tabs-density.md`, Register B-480 bis B-485.
+- Acht Reiter, Sportarten mehrfach, „Alle Sportsender", zweispaltige Spielzelle `HubGameCell`. Spiele auf 960×540: Übersicht 7 → 17, Spielplan 8 → 27.
+- Für F8: Reiter `SportHubLogic.TABS` und Abschnitte der Übersicht `SportHubLogic.SECTIONS` sind geordnete Listen mit festen Kennungen (`Tab.id`, `Section.id`). Ausblenden der Reiter gibt es schon (`hidden`), Reihenfolge und Abschnitte noch nicht gespeichert.
+- Entschieden: Aus „Alle" heraus wählt der erste Haken nur diese Sportart (eigener Zustand, nicht wie bei Playlists erst alles abhaken). Der Schalter „Nur im Archiv" im Spielplan ist weg, dafür der Reiter Archiv. Die Sportauswahl wird jetzt gespeichert (neuer Schlüssel `sports`).
+

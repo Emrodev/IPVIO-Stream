@@ -72,11 +72,13 @@ Anleitung, Werkzeuge, Grenzen und Ablauf: `NIGHT-RUN.md`. **Wo diese Datei etwas
 - [ ] Besetzung und ähnliche Titel überarbeiten. Ähnliche Titel so groß wie auf der Filmseite und über die ganze Bildschirmbreite; die Folgenliste endet darüber.
 
 ### F7 Sports Hub: Aufteilung und Dichte
-- [ ] Alles kleiner und dichter, deutlich mehr auf einen Blick, auf allen Seiten des Hubs.
-- [ ] Reiter wie im DEV-Stand zurück: Übersicht, Live, Spielplan, Ligen, Teams, Favoriten, Sender, Archiv. **Ligen und Teams getrennt.** Die guten Teile der neuen Fassung behalten (Spielzeile mit Sendername, klare Zustände, Fehlerbehebungen).
-- [ ] Sportarten: Mehrfachauswahl wie bei den Playlists.
-- [ ] Sender und Archiv: alle Sportarten als Filter sichtbar, wie im DEV-Stand.
-- [ ] Seite „Alle Sportsender" zurück: links Alle, Kalender, Meine Teams, dann die Gruppen (Fußball usw.), rechts die Sender. An den neuen Look anpassen.
+- [x] Alles kleiner und dichter, deutlich mehr auf einen Blick, auf allen Seiten des Hubs.
+- [x] Reiter wie im DEV-Stand zurück: Übersicht, Live, Spielplan, Ligen, Teams, Favoriten, Sender, Archiv. **Ligen und Teams getrennt.** Die guten Teile der neuen Fassung behalten (Spielzeile mit Sendername, klare Zustände, Fehlerbehebungen).
+- [x] Sportarten: Mehrfachauswahl wie bei den Playlists. (Logik als JVM-Test und Liste im Bild; das Anhaken mit Tasten ließ sich im Bildwerkzeug nicht durchspielen.)
+- [x] Sender und Archiv: alle Sportarten als Filter sichtbar, wie im DEV-Stand. (Archiv mit Treffern nicht im Bild, nur leer.)
+- [x] Seite „Alle Sportsender" zurück: links Alle, Kalender, Meine Teams, dann die Gruppen (Fußball usw.), rechts die Sender. An den neuen Look anpassen.
+
+(F7: gebaut und im Bild geprüft, T-403. Nicht am Gerät.)
 
 ### F8 Sports Hub selbst zusammenstellen
 - [ ] Der Nutzer entscheidet selbst, welche Elemente er sieht und in welcher Reihenfolge, wie bei „Startseite anpassen": im Studio, mit Live-Vorschau, Rückgängig und Zurücksetzen. Dazu Reiter ein- und ausblenden und die Dichte.
