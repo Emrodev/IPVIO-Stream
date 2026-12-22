@@ -7,7 +7,7 @@ Diese Datei zuerst lesen und hier weitermachen. Auftrag und Regeln stehen in `BR
 - **Runde 1:** `elements.html`, 29 Elemente. Hochgeladen (nur für den Nutzer): https://claude.ai/artifact/29aPzFRPGR44XqfVi4BCQD, Datenbank `picks/current`
 - **Runde 2:** `elements-2.html`, nur die sechs Punkte mit Notiz (5, 7, 8, 15, 23, 27), Karten ab .6. Hochgeladen: https://claude.ai/artifact/UMVCixjAU7ekY2AirEqbGM, Datenbank `picks/runde2` (`notes.rest` = Einwände zur Verteilung der übrigen Favoriten)
 - **Runde 3:** `elements-3.html`, Auswahl auf Seriendetail, Startseite und Live TV. Hochgeladen: https://claude.ai/artifact/M2T6LjbgHdxn2Ew5wvTMAV, Datenbank `picks/runde3` (`foc` 6/7/8/1 = 1.6 Farbrahmen, 1.7 Satte Farbe, 1.8 Weißer Ring, 1.1 Heute; `btn` 10/11 = 5.10 Zwei Stärken, 5.11 Alle gleich; `notes`)
-- **Nächstes Paket:** 8b, Handy und Tablet (siehe Nachtauftrag). Zum Schluss fällt der Schalter `LocalKeyLook` weg.
+- **Nächstes Paket:** 9, Gesamtprüfung (siehe Nachtauftrag). Dabei fällt der Schalter `LocalKeyLook` weg.
 
 ## Nachtauftrag (21.12.2026, abends)
 
@@ -28,7 +28,7 @@ Pakete, nach jedem: Tests, Bilder, Doku, Commit, Push, hier abhaken:
 - [x] 7a Suche, TV-Guide, Dialoge, Laden, PIN, Downloads und kleine Seiten (T-391): Tests und Build ohne Fehler (Zahlen im Abschnitt unten), Registerprüfung wie vorher (3 alte Marker), nicht am Gerät geprüft
 - [x] 7b Ersteinrichtung und Playlist-Import (T-392): ohne Eingriff in Parser, Quellen und Speicherung; was dafür offen bleibt, steht im Abschnitt unten. 3237 Tests ohne Fehler (2 übersprungen), Build ohne Fehler, Registerprüfung wie vorher (3 alte Marker), nicht am Gerät geprüft
 - [x] 8 Player: Leiste, Menüs, Einblendungen, Senderliste, Archiv, Mehrfachansicht (T-393): nur Darstellung und Menüebenen. 3246 Tests ohne Fehler (2 übersprungen), Build ohne Fehler, Registerprüfung wie vorher (3 alte Marker), nicht am Gerät geprüft
-- [ ] 8b Handy und Tablet im neuen Look
+- [x] 8b Handy und Tablet im neuen Look (T-394): jede Seite auf Touch mit denselben Bausteinen wie am TV, Hochformat benutzbar, Sports Hub am Tablet quer zweispaltig. 3258 Tests ohne Fehler (2 übersprungen), Build ohne Fehler, Registerprüfung wie vorher (3 alte Marker), nicht am Gerät geprüft
 - [ ] 9 Gesamtprüfung und Testliste für den Nutzer
 
 ## Antworten aus Runde 1 (21.12.2026)
@@ -177,6 +177,20 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 - Nicht gezeichnet: Menü eines laufenden Zusatzbilds, Audio- und Untertitelliste mit Spuren, Folgenliste, Untertitelsuche, gefülltes Archiv, Tablet, lange Sprachen. Ob die Leiste auf dem Fire TV Stick flüssig aufgeht, kann nur das Gerät zeigen.
 - Bildwerkzeug: `PlayerShotTest.kt.txt` zeichnet den echten Player ohne Stream über weißem oder schwarzem Bild. Der erste Pfeil nach dem Öffnen bringt dort nur den Fokus in den Player, vor dem Umbau genauso. Die Warnung zum Bildschirmschoner ist nur im Werkzeug immer da.
 
+## Handy und Tablet (T-394)
+
+- Aufgabe mit Critique, Entscheidungen und Audit: `docs/tasks/T-394-phone-tablet-look.md`. Register B-459, B-460.
+- Prüfungen: 3258 Tests ohne Fehler (2 übersprungen), `assembleDebug` ohne Fehler, `ui-check` und `untranslated-check` ohne neue Funde, `behaviour-check` nur die 3 alten Marker. Drei Registermarker zeigen auf geänderte Codezeilen, das Verhalten dahinter ist gleich.
+- TV vorher und nachher verglichen (Startseite, Filme, Serien, Live TV, Favoriten, Einstellungen, je Ruhe und zwei Fokusstellungen): Unterschiede nur bei Uhrzeit und Programmzeiten.
+- **Schalter:** `KeyLookScope` und `LocalKeyLook` fragen nicht mehr nach dem Gerät. „Text oder nur Symbol" beantwortet allein `DetailTouchLogic.iconOnly`. Paket 9 kann den Schalter und alle Zweige `else` dahinter löschen, dazu `KeyLookPages` (heute alles wahr) und in `DetailScreen.kt` den Zweig mit drei Knopfreihen. Der Standardwert ist noch `false`: Vorher prüfen, ob etwas außerhalb eines `KeyLookScope` steht, es bekäme dann auch am TV den neuen Look.
+- **Für den Nutzer spürbar:** Die Seitenleiste zeigt auf Touch die Namen unter den Symbolen und ist dafür breiter (Handy rund 75 statt 47 dp). Texte und Symbole sind auf dem Handy größer (Text mindestens 11 sp, vorher 8 bis 9). Was man drückt, leuchtet in der Akzentfarbe. Hinweise sprechen vom Berühren statt von OK.
+- Entschieden: Der gedrückte Zustand kommt für die ganze App aus `KeyPress` in `App()`; neue Elemente brauchen nur `clickable` nach `clip` und Hintergrund.
+- Entschieden: Hochkant behält ein Designpixel die Größe vom Querformat, sonst wird alles winzig. Dafür zeigt die Seite weniger: Reiter in eigener Zeile, keine Uhr, drei Poster je Reihe, Einstellungen zweispaltig, Live TV ohne Programmfeld, Suche übereinander. Schalter im Code: `Design.narrow`. Die Einstellung fürs Querformat und ihr Standard sind unverändert.
+- Entschieden: Sports Hub am Tablet quer: Die Liste hat die volle Breite, bis man ein Spiel antippt; dann steht die Spielseite rechts, die Liste markiert das Spiel. Ohne Umbau der Navigation: Team-, Liga- und Senderseiten liegen weiter als Fenster darüber.
+- Offen: Auf Detailseiten gibt es auf Touch keinen sichtbaren Zurück-Knopf (war so, Zurück-Geste geht). Eingabefelder außerhalb der Ersteinrichtung verlassen sich wie bisher darauf, dass Android die Seite über die Tastatur schiebt (`aboveKeyboard` nur in der Ersteinrichtung); am Gerät prüfen, vor allem Live TV > Sender suchen quer. „Categories" im Suchknopf der Kategorienseite ist nicht übersetzt (war so, auch am TV).
+- Nicht gezeichnet: Tablet hochkant, Player auf Tablet und hochkant, offene Tastatur, lange Sprachen, Arabisch und Hebräisch auf dem Handy, mehrere Playlists in der Kopfzeile, Kameraausschnitt. Alles ohne Gerät.
+- Bildwerkzeug: `TouchShotTest.kt.txt` zeichnet dieselbe Seite auf Handy, Tablet, hochkant und TV (je Seite eine Klasse). `press(x, y)` hält den Finger gedrückt. Mehr Klassen auf einmal: `SHOT_TIMEOUT=900` vor `shots.sh`.
+
 ## Impeccable-Checkliste
 
 | Phase | Befehl | Stand |
@@ -198,6 +212,7 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 | 5 | Paket 7a: `critique` vorher (20/40), `audit` (17/20), `harden`, `polish` | erledigt 22.12., Befunde in `docs/tasks/T-391-search-guide-windows.md` |
 | 5 | Paket 7b: `critique` vorher (18/40), `audit` (17/20), `onboard`, `clarify`, `polish` | erledigt 22.12., Befunde in `docs/tasks/T-392-first-setup-import.md` |
 | 5 | Paket 8: `critique` vorher (22/40), `audit` (17/20), `polish` | erledigt 22.12., Befunde in `docs/tasks/T-393-player-look.md` |
+| 5 | Paket 8b: `critique` vorher (19/40), `adapt` (nativ), `audit` (17/20), `polish` | erledigt 22.12., Befunde in `docs/tasks/T-394-phone-tablet-look.md` |
 | 6 | `audit`, `optimize` (ganze App), `critique` | offen |
 | alle | `overdrive` | verboten |
 

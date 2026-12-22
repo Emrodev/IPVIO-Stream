@@ -91,7 +91,7 @@ class TouchTvFavsTest : TouchPage() { @Test fun shot() = page("tvFavs", false, M
 class TouchTvSettingsTest : TouchPage() { @Test fun shot() = page("tvSettings", false, MenuLogic.SETTINGS, "tvSettingsR" to listOf(R, W), "tvSettingsD" to listOf(D, W)) }
 
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w850dp-h392dp-land-xhdpi")
-class TouchPhMovieTest : TouchPage() { @Test fun shot() = page("phm0", true, 1, "phDetail" to listOf(tap(120, 360), W, W, W), "phDetail2" to listOf(W, press(110, 330))) }
+class TouchPhMovieTest : TouchPage() { @Test fun shot() = page("phm0", true, 1, "phDetail" to listOf(tap(120, 360), W, W, W), "phDetail2" to listOf(W, press(80, 225))) }
 
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w850dp-h392dp-land-xhdpi")
 class TouchPhSerieTest : TouchPage() { @Test fun shot() = page("phs0", true, 2, "phSerie" to listOf(tap(120, 360), W, W, W)) }
@@ -107,3 +107,18 @@ class TouchPhGenTest : TouchPage() { @Test fun shot() = page("phg0", true, MenuL
 
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w850dp-h392dp-land-xhdpi")
 class TouchPhAllTest : TouchPage() { @Test fun shot() = page("phl0", true, 3, "phAll" to listOf(tap(160, 354), W, W, W)) }
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w392dp-h850dp-port-xhdpi")
+class TouchUpMovieTest : TouchPage() { @Test fun shot() = page("upm0", true, 1, "upDetail" to listOf(tap(140, 450), W, W, W)) }
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w392dp-h850dp-port-xhdpi")
+class TouchUpBrowseTest : TouchPage() { @Test fun shot() = page("upb0", true, 1, "upBrowse" to listOf(tap(330, 335), W, W, W)) }
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w392dp-h850dp-port-xhdpi")
+class TouchUpSearchTest : TouchPage() { @Test fun shot() = app(4, true, "upSearch" to listOf(W, W, W)) { SearchState.query = "sam" } }
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w850dp-h392dp-land-xhdpi")
+class TouchPhWeakTest : TouchPage() { @Test fun shot() = app(0, true, "phWeak" to listOf(W, W, W, press(560, 370)), weak = true) }
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w392dp-h850dp-port-xhdpi")
+class TouchUpCatsTest : TouchPage() { @Test fun shot() = page("upc0", true, 1, "upCats" to listOf(tap(150, 88), W, W, W)) }

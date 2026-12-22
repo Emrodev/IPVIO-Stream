@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -256,11 +257,8 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
     Row(Modifier.fillMaxSize()) {
     Column(Modifier.weight(1f).fillMaxHeight().onFocusChanged { hubFocused = it.hasFocus }) {
         // zIndex: the name below the focused quick settings button lies over the page
-        Row(
-            Modifier.fillMaxWidth().zIndex(1f).enterRemembered(tabChoice).padding(top = if (touch) 6.dp else 12.dp, bottom = 6.dp, end = DS.PageX).onFocusChanged { inTabRow = it.hasFocus },
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)
-        ) {
-            LazyRow(Modifier.weight(1f), contentPadding = PaddingValues(start = DS.PageX - 13.dp, end = 6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        val tabs: @Composable (Modifier) -> Unit = { m ->
+            LazyRow(m, contentPadding = PaddingValues(start = DS.PageX - 13.dp, end = 6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                 items(SportHubLogic.tabRow(SportHubPrefs.hidden(), area), key = { it.name }) { a ->
                     // The chosen tab is where the focus lands when coming from the sidebar
                     HubTab(areaName(a), a == area, if (a == area) ContentFocus.req else null, if (touch) null else areaIcon(a)) {
@@ -268,6 +266,13 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
                     }
                 }
             }
+        }
+        if (Design.narrow) tabs(Modifier.fillMaxWidth().padding(top = 6.dp))   // T-394: held upright the areas have a line of their own
+        Row(
+            Modifier.fillMaxWidth().zIndex(1f).enterRemembered(tabChoice).padding(top = if (touch) 6.dp else 12.dp, bottom = 6.dp, end = DS.PageX).onFocusChanged { inTabRow = it.hasFocus },
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)
+        ) {
+            if (Design.narrow) Spacer(Modifier.weight(1f)) else tabs(Modifier.weight(1f))
             HubFilterButton(filter)
             QuickSettings(text = false, onOpen = { quickOpen = it }) { close, leave ->
                 SportQuickSettings(onClose = close, onAll = { leave(); onSettings() })

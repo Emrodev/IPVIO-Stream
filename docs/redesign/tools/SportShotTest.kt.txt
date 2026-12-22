@@ -154,3 +154,17 @@ class SportPastTest : SportShotBase() {
         SportArchiveMemory.add(mapOf("Nordliga|y1" to listOf(SportArchiveLogic.Hit(channels[0], EpgEntry("x", "", 0, 1), 0L))))
     }
 }
+
+/** Tablet held sideways (list and page of a game) and phone held upright (T-394). */
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "w1280dp-h800dp-land-mdpi")
+class SportTabletTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, true, "tbs0" to listOf(android.view.KeyEvent.KEYCODE_F12, android.view.KeyEvent.KEYCODE_F12), "tbs1" to listOf(tap(600, 330), android.view.KeyEvent.KEYCODE_F12, android.view.KeyEvent.KEYCODE_F12, android.view.KeyEvent.KEYCODE_F12, android.view.KeyEvent.KEYCODE_F12), "tbs2" to listOf(android.view.KeyEvent.KEYCODE_BACK, android.view.KeyEvent.KEYCODE_F12, android.view.KeyEvent.KEYCODE_F12), items = channels) { seedSport(it); HubMemory.area = SportHubLogic.Area.SCHEDULE }
+}
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "w1280dp-h800dp-land-mdpi")
+class SportTablet2Test : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, true, "tbt0" to listOf(android.view.KeyEvent.KEYCODE_F12, android.view.KeyEvent.KEYCODE_F12), "tbt1" to listOf(tap(300, 460), android.view.KeyEvent.KEYCODE_F12, android.view.KeyEvent.KEYCODE_F12, android.view.KeyEvent.KEYCODE_F12, android.view.KeyEvent.KEYCODE_F12), items = channels) { seedSport(it) }
+}
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "w392dp-h850dp-port-xhdpi")
+class SportUprightTest : SportShotBase() {
+    @Test fun shot() = app(MenuLogic.SPORT, true, "ups0" to listOf(android.view.KeyEvent.KEYCODE_F12, android.view.KeyEvent.KEYCODE_F12), items = channels) { seedSport(it) }
+}

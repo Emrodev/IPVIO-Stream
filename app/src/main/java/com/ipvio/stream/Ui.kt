@@ -114,7 +114,7 @@ object DS {
     // Spacing (dp)
     val SpaceXs = 4.dp
     /** Side margin of the content (TV-safe area). */
-    val PageX = 48.dp
+    val PageX: Dp get() = if (Design.narrow) 20.dp else 48.dp   // T-394: a phone held upright has no room to give away
     /** Top/bottom margin: at least 27 dp (Android TV guideline against overscan). */
     val PageY = 28.dp
     /** Width of the sidebar (always with texts as in the design: 230 of 1658 design pixels). */

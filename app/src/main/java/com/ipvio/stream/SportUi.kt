@@ -353,6 +353,14 @@ internal fun HubGameRow(
                 g.field.firstOrNull()?.takeIf { g.state != 0 && !SportFilterLogic.hidesScore(SportHubPrefs.hideResults, g.state) }?.let { e ->
                     Text(raw = true, text = "1. " + e.name + (if (e.value.isNotBlank()) "  " + e.value else ""), color = hubLow(), fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
+            } else if (Design.narrow) listOf(g.home, g.away).forEach { t ->
+                // T-394: held upright one line per team, the score at the right edge
+                val points = if (SportFilterLogic.hidesScore(SportHubPrefs.hideResults, g.state)) "–" else SportFilterLogic.cardScore(t.score)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                    LiveCrest(t.logo, t.abbr.ifBlank { t.short }, 24.dp)
+                    Text(raw = true, text = t.short, color = hubHi(), fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    if (g.state != 0) HubNum(points, hubHi(), if (points.length > SportFilterLogic.LONG_SCORE) 15.sp else 20.sp)
+                }
             } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 HubSide(g.home, g.away, g.state, true, if (long) g.home.score ?: "–" else null, Modifier.weight(1f))
                 HubScore(g)
@@ -571,6 +579,17 @@ internal fun HubHero(g: SportData.Game, line: ChanLine, modifier: Modifier, onMa
     val b = teamColor(g.away.color) ?: Accent2
     val main = SportStateLogic.main(g.state, line.state, archive = false)
     val long = !g.solo && SportFilterLogic.longScore(g.home.score, g.away.score) && !SportFilterLogic.hidesScore(SportHubPrefs.hideResults, g.state)
+    val slim = hubNarrow()   // T-394: no room next to the names, the score stands below them
+    val score: @Composable (Dp) -> Unit = { crest ->
+        Column(horizontalAlignment = if (slim) Alignment.Start else Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                LiveCrest(g.home.logo, g.home.abbr, crest)
+                HubNum(if (long) "–" else if (g.state == 0) hhmm(g.start) else scoreLine(g), Tok.TextHi, if (hhmm(g.start).length > 5 && g.state == 0) 22.sp else 36.sp)
+                LiveCrest(g.away.logo, g.away.abbr, crest)
+            }
+            if (long) listOf(g.home, g.away).forEach { t -> HubNum(t.abbr.ifBlank { t.short.take(3).uppercase() } + " " + (t.score ?: "–"), Tok.TextMid, 15.sp, weight = FontWeight.SemiBold) }
+        }
+    }
     Row(
         modifier.fillMaxWidth().clip(shape).background(Surf).then(if (isTouch()) Modifier.clickable(onClick = onOpen) else Modifier)
             .then(if (DevicePerf.reduceVisuals) Modifier else Modifier.drawBehind {
@@ -590,6 +609,7 @@ internal fun HubHero(g: SportData.Game, line: ChanLine, modifier: Modifier, onMa
             (if (g.solo) listOf(g.title) else listOf(g.home.name, g.away.name)).forEach {
                 Text(raw = true, text = it, color = Tok.TextHi, fontSize = 23.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
+            if (!g.solo && slim) score(40.dp)
             if (g.state != 2) HubChannelLine(line, size = 16.sp)
             Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
                 if (main != SportStateLogic.Main.NONE) HubMainButton(main, onClick = onMain)
@@ -597,14 +617,7 @@ internal fun HubHero(g: SportData.Game, line: ChanLine, modifier: Modifier, onMa
                 if (!isTouch()) HeroButton("Zum Spiel", AIcon.Info, main == SportStateLogic.Main.NONE, h = HUB_KEY) { onOpen() }
             }
         }
-        if (!g.solo) Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                LiveCrest(g.home.logo, g.home.abbr, 58.dp)
-                HubNum(if (long) "–" else if (g.state == 0) hhmm(g.start) else scoreLine(g), Tok.TextHi, if (hhmm(g.start).length > 5 && g.state == 0) 22.sp else 36.sp)
-                LiveCrest(g.away.logo, g.away.abbr, 58.dp)
-            }
-            if (long) listOf(g.home, g.away).forEach { t -> HubNum(t.abbr.ifBlank { t.short.take(3).uppercase() } + " " + (t.score ?: "–"), Tok.TextMid, 15.sp, weight = FontWeight.SemiBold) }
-        }
+        if (!g.solo && !slim) score(58.dp)
     }
 }
 

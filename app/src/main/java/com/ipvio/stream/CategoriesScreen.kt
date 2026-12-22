@@ -262,10 +262,10 @@ fun CategoriesScreen(
             }
             Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Bg.copy(alpha = .97f), Bg.copy(alpha = .6f)))))
         }
-        Column(Modifier.fillMaxSize().sidebarPad().padding(horizontal = 32.dp, vertical = DS.PageY)) {
+        Column(Modifier.fillMaxSize().sidebarPad().padding(horizontal = if (Design.narrow) 16.dp else 32.dp, vertical = DS.PageY)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 // Typeset: page title 38 sp, the same size as the Settings titles (was 28 sp)
-                Text(req.title, color = Color.White, fontSize = 38.sp, fontWeight = FontWeight.ExtraBold)
+                Text(req.title, color = Color.White, fontSize = if (Design.narrow) 26.sp else 38.sp, fontWeight = FontWeight.ExtraBold)
                 // In an open folder the heading names it: "Movies · Categories · ES"
                 if (openFolder != null) {
                     Text("  ·  ", color = Muted, fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, raw = true)
@@ -499,7 +499,7 @@ private fun ListMode(
         }
     }
     Row(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.returnLevel().width(if (Design.narrow) 180.dp else 250.dp).fillMaxHeight(), state = catState, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        LazyColumn(Modifier.returnLevel().width(if (Design.narrow) 150.dp else 250.dp).fillMaxHeight(), state = catState, verticalArrangement = Arrangement.spacedBy(3.dp)) {
             itemsIndexed(entries, key = { i, e -> rowKeys.getOrElse(i) { e.first + "#" + i } }, contentType = { _, _ -> "cat" }) { i, e ->
                 var moveMenu by remember { mutableStateOf(false) }
                 val all = if (isTopEntry(e.first)) e.second else StalkerMore.withAdded(e.first, e.second)
@@ -555,7 +555,7 @@ private fun ListMode(
                 }
             }
         }
-        BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().padding(start = 24.dp).onFocusChanged { inPreview = it.hasFocus }) {
+        BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().padding(start = if (Design.narrow) 12.dp else 24.dp).onFocusChanged { inPreview = it.hasFocus }) {
             // Grid: 2 rows with large covers (default 5 columns = 10 titles), columns adjustable in the "View" button
             val cols = cardCols(if (General.perRow > 0) General.perRow.coerceIn(3, 7) else 5)
             val gap = 14.dp
@@ -736,7 +736,8 @@ private fun SearchIconPill(onClick: () -> Unit) {
             .border(1.dp, if (f) focus.line else if (key) DS.Hairline else DS.GlassLine, shape)
             .onFocusChanged { f = it.isFocused }
             .trackFocus()
-            .clickable(onClick = onClick),
+            .clickable(onClick = onClick)
+            .padding(horizontal = touchDp(12)),
         contentAlignment = Alignment.Center
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

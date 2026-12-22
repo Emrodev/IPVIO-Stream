@@ -539,7 +539,7 @@ fun SearchScreen(
                 } else Spacer(Modifier.height(dpx(HERO_KEY + HERO_LABEL)))
                 // Category tiles: the selected one filters the rows below; tiles with 0 hits are dimmed but still focusable
                 Row(
-                    Modifier.fillMaxWidth().padding(start = sk(64), end = sk(64), top = sk(if (touch) 36 else 4)).onPreviewKeyEvent { e ->
+                    (if (Design.narrow) Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()) else Modifier.fillMaxWidth()).padding(start = sk(64), end = sk(64), top = sk(if (touch) 36 else 4)).onPreviewKeyEvent { e ->
                         if (e.type != KeyEventType.KeyDown) false
                         else when (e.key) {
                             Key.DirectionUp -> runCatching { heroFirst.requestFocus() }.isSuccess
@@ -552,7 +552,7 @@ fun SearchScreen(
                     tileCounts.forEachIndexed { i, (filter, icon, count) ->
                         CategoryTile(
                             icon, count, SEARCH_FILTERS[filter], fl == filter,
-                            Modifier.weight(1f).then(if (i == 0) Modifier.focusRequester(tilesFirst) else Modifier)
+                            (if (Design.narrow) Modifier.width(sk(230)) else Modifier.weight(1f)).then(if (i == 0) Modifier.focusRequester(tilesFirst) else Modifier)
                         ) { SearchState.filter = filter }
                     }
                 }
