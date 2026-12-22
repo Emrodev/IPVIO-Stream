@@ -9,13 +9,16 @@ import com.ipvio.stream.SmartCatPrefsLogic as L
 
 /**
  * T-276b: settings and marks of the smart categories, stored per profile in `ipvio_smartcat` through [Profiles.sp] (ADR 0012).
- * Keys and formats are in [SmartCatPrefsLogic]. Settings page: `SmartCatSettingsBlock.kt`. The marks come
- * with T-276h, which also adds the file to `Backup.NAMES`.
+ * Keys and formats are in [SmartCatPrefsLogic]. Settings page: `SmartCatSettingsBlock.kt`, marks on the title page:
+ * `SmartCatMarks.kt`. The file is in `Backup.NAMES`, without the consent keys (T-276h).
  */
 object SmartCatSettings {
     /** Steps with every change, so screens and the sidebar read the settings again. */
     var version by mutableIntStateOf(0)
         private set
+
+    /** T-276h: a restore wrote the file: screens read it again. */
+    fun restored() { version++ }
 
     private fun sp(c: Context): SharedPreferences = Profiles.sp(c, L.FILE)
 

@@ -45,7 +45,9 @@ object Backup {
         // T-153: own choice of TV guide channel per live channel
         "ipvio_epgmap",
         // T-275h (decision D5): Discover settings and recommendation profile; the pool cache in files/discover/ is not backed up
-        "ipvio_discover"
+        "ipvio_discover",
+        // T-276h (decision D3): smart categories: switches, age setting and marks by hand; never the consent (SyncLogic)
+        "ipvio_smartcat"
     )
 
     /** Own API keys (TMDB, OMDb); not profile-scoped. Only travel inside the encrypted part of a sync. */
@@ -128,7 +130,8 @@ object Backup {
             if (!BackupSelectLogic.includes(chosen, n)) continue
             val all = c.applicationContext.getSharedPreferences(n, Context.MODE_PRIVATE).all
             if (all.isEmpty() && !includeEmpty) continue
-            files.put(n, prefsToJson(all))
+            // T-276h: the consent to TMDB requests is not part of a backup
+            files.put(n, prefsToJson(all) { SyncLogic.baseName(n) == SmartCatPrefsLogic.FILE && SyncLogic.deviceOnlyKey(n, it) })
         }
         root.put("files", files)
         if (withPlaylists) root.put("playlists", PlaylistStore.exportLists(c))
@@ -263,6 +266,8 @@ object Backup {
             val sp = c.applicationContext.getSharedPreferences(n, Context.MODE_PRIVATE)
             // Device-only keys keep their local value
             val keep = sp.all.filterKeys { SyncLogic.deviceOnlyKey(n, it) }
+            // T-276h: on a profile with a PIN a restore must not open the Kids hub
+            val kidsBefore = if (SyncLogic.baseName(n) == SmartCatPrefsLogic.FILE && Parental.hasPinFor(c, profileOf(n))) sp.all else null
             val e = sp.edit().clear()
             for (k in o.keys()) {
                 if (SyncLogic.deviceOnlyKey(n, k)) continue
@@ -276,8 +281,10 @@ object Backup {
                 is Float -> e.putFloat(k, value)
             }
             e.commit()
+            if (kidsBefore != null) keepKidsLimits(sp, kidsBefore)
             count++
         }
+        SmartCatSettings.restored()
         if (withPlaylists) {
             root.optJSONArray("playlists")?.let { PlaylistStore.importLists(c, it) }
             secure?.optJSONArray("playlists")?.let { PlaylistStore.importLists(c, it) }
@@ -285,6 +292,18 @@ object Backup {
         }
         count
     }.getOrDefault(ERR_INVALID)
+
+    private fun profileOf(file: String): Int = file.removePrefix(SyncLogic.baseName(file)).removePrefix("_p").toIntOrNull() ?: 0
+
+    private fun keepKidsLimits(sp: android.content.SharedPreferences, before: Map<String, *>) {
+        val L = SmartCatPrefsLogic
+        val oldAge = L.age(before[L.K_KIDS_AGE] as? Int ?: SmartCatLogic.AGE_DEFAULT)
+        val newAge = L.age(sp.getInt(L.K_KIDS_AGE, SmartCatLogic.AGE_DEFAULT))
+        val marks = L.marksAfterRestore(L.decodeMarks(before[L.K_MARKS] as? String), L.decodeMarks(sp.getString(L.K_MARKS, null)))
+        val e = sp.edit().putInt(L.K_KIDS_AGE, minOf(oldAge, newAge)).putString(L.K_MARKS, L.encodeMarks(marks))
+        if (before[L.K_KIDS_UNRATED] != true) e.putBoolean(L.K_KIDS_UNRATED, false)
+        e.commit()
+    }
 
     private fun putTyped(e: android.content.SharedPreferences.Editor, k: String, a: JSONArray) {
         when (a.getString(0)) {

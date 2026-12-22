@@ -3,7 +3,7 @@
 - `origin/dev` (bf14d3a) merged, no conflict. Kids hub with age setting, own consent, B-454, TESTING T276.
 - Deviation: no TMDB certification filter for movies; one rating request per suitable title (see the plan, section 14).
 - Checks: `testDebugUnitTest assembleDebug` green; behaviour, ui, protected checks clean; focus check only the old finding; english check lists the German translation keys. Not checked: live TMDB, device.
-- Next: T-276h, i, j.
+- T-276h done in code as well (B-455, TESTING T277). Next: T-276i, j.
 
 ## UPDATE 2026-12-22 - T-276 rest of the plan, scheduled (branch claude/t276f-anime-hub)
 

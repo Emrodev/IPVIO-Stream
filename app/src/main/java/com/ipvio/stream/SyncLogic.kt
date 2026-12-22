@@ -24,7 +24,11 @@ object SyncLogic {
     private val DEVICE_ONLY_FILES = setOf("ipvio_upd")
 
     /** Keys that always stay on the device: parental control PIN and its switch (decided 14.11.2026). */
-    private val DEVICE_ONLY_KEYS = mapOf("ipvio_general" to setOf("parental_hash", "parental_hide", "parental_salt"))
+    private val DEVICE_ONLY_KEYS = mapOf(
+        "ipvio_general" to setOf("parental_hash", "parental_hide", "parental_salt"),
+        // T-276h: the consent to TMDB requests is given on each device
+        SmartCatPrefsLogic.FILE to SmartCatPrefsLogic.CONSENT_KEYS
+    )
 
     private val PROFILE_SUFFIX = Regex("_p\\d+$")
 

@@ -38,7 +38,8 @@ import kotlinx.coroutines.withContext
 internal fun SmartCatSettingsBlock(ctx: Context) {
     val keyWorks = remember { MetaRepo.enabled() }
     val s = remember(SmartCatSettings.version, Profiles.active) { SmartCatSettings.settings(ctx) }
-    val on = s.active(keyWorks)
+    // T-276h: after a restore the consent is missing on this device: the switch shows off and asks again
+    val on = s.mayLoad(keyWorks)
     var ask by remember { mutableStateOf(false) }
     var askAnime by remember { mutableStateOf(false) }
     var askKids by remember { mutableStateOf(false) }

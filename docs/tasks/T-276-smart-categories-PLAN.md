@@ -236,7 +236,7 @@ The playlist database, the TMDB cache format, the player, playlist sources and E
 | T-276e (done in code) | Split of the Movies branch in `HomeScreen.kt`, no visible change | - | no |
 | T-276f (done in code) | **Anime hub** | d, e | **yes** |
 | T-276g (done in code) | **Kids hub** with age setting | f | **yes** |
-| T-276h | Marks on the title page, backup of the marks | d | yes |
+| T-276h (done in code) | Marks on the title page, backup of the marks | d | yes |
 | T-276i | Hide hub titles from Movies, Series, search and Home (switch per hub, off by default) | f, g | yes |
 | T-276j | Measurement on a large playlist, setup row | all | partly |
 
@@ -318,4 +318,7 @@ free number when a subtask starts.
   (`release_dates`, `content_ratings`). The filter could not be checked without a key, and a wrong filter would put
   unsuitable titles into the hub. It costs more requests; the dialog shows the counted number. Titles found by the genre
   detection later are asked at the next start of the app. Build: 3,261+ unit tests, debug build. Not checked: live TMDB, device.
+- T-276h: `SmartCatMarks.kt` (button "Categories" on the title page: hubs and general collections; the hubs' own categories cannot
+  be marked), marks applied in `SmartCatTitles`, `ipvio_smartcat` in `Backup.NAMES` without the consent keys, `SmartCatMarksTest`.
+  Because a restore leaves no consent, nothing of the smart categories is shown until the user switches them on again.
 

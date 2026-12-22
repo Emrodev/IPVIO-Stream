@@ -27,5 +27,5 @@ Options for 1: a text cache file as for Discover (ADR 0011), plain SQLite as for
 - No existing file, key or table changes. No migration.
 - The database file is created by the first call of `SmartCatStore`. While smart categories are off nothing may call it.
 - A provider that renames a title gives it a new title key; its mark no longer applies.
-- The backup of `ipvio_smartcat` comes with the marks in T-276h. Until then the settings are not backed up.
+- Since T-276h `ipvio_smartcat` is in the backup, without the consent keys (`SyncLogic` device-only keys); `smartcat.db` is not.
 - 50,000 rows take about 2.5 MB (measured with desktop SQLite). Speed on a Fire TV is not measured.

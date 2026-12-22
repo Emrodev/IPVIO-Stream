@@ -604,6 +604,10 @@ private fun DetailScreenFull(
                                 }
                                 if (trailerInApp) TrailerDialog(meta?.trailerKey, onClose = { trailerInApp = false }, onOpenExternal = { openTrailer(ctx, meta?.trailerKey, item.title) })
     }
+    // T-276h: add the title to a hub or a smart category by hand, or remove it
+    val marksBtn: @Composable () -> Unit = {
+        SmartCatMarks(ctx, item) { label, onClick -> HeroButton(label, AIcon.Categories, false, Modifier, bh) { onClick() } }
+    }
     val externBtn: @Composable () -> Unit = {
                                 HeroButton("Extern", AIcon.External, false, Modifier, bh) { playUrl?.let { openExternal(ctx, it, item.title) } }
     }
@@ -993,6 +997,7 @@ private fun DetailScreenFull(
                                     externBtn()
                                     pickDlBtns()
                                     vodHistBtns()
+                                    marksBtn()
                                 }
                             } else {
                             // Two rows: Play/Resume/From start on top, below List, Favorite, Trailer, External. So nothing is
@@ -1011,6 +1016,7 @@ private fun DetailScreenFull(
                                 pickDlBtns()
                                 watchedBtn()
                                 vodHistBtns()
+                                marksBtn()
                             }
                             }
                         }

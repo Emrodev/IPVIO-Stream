@@ -96,12 +96,18 @@ object SmartCatTexts {
     fun ages(done: Int, all: Int) = "$done von $all Altersfreigaben sind abgefragt."
     const val COUNTING = "Anfragen werden gezählt …"
 
+    /** T-276h: marks on the title page. */
+    const val MARKS = "Kategorien"
+    const val MARKS_ADDED = "Hinzugefügt"
+    const val MARKS_REMOVED = "Entfernt"
+    const val MARKS_PIN_HINT = "Titel in den Kinderbereich aufzunehmen braucht die PIN dieses Profils."
+
     /** Texts that already have a row in an older dictionary. */
-    val REUSED = setOf("Horror", CANCEL, UPDATE, "Komödie", "Drama", "Mystery", "Familie", "Musik", PIN_TITLE)
+    val REUSED = setOf("Horror", CANCEL, UPDATE, "Komödie", "Drama", "Mystery", "Familie", "Musik", PIN_TITLE, MARKS, MARKS_ADDED, MARKS_REMOVED)
     /** Every text above (numbers as examples): each needs a translation (test). */
     fun all(): List<String> = GROUPS.map { it.first } + NAMES.values + listOf(
         TAB, MAIN, MAIN_DESC, NO_KEY, ASK_TITLE, askText(2450), AGREE, CANCEL, loading(3, 80), loaded(3, 80), coverage(5, 9), UPDATE, minHint(8), HOME_BLOCK, HOME_BLOCK_SUB, ANIME_HUB, ANIME_HUB_DESC, ANIME_POPULAR,
         KIDS_HUB, KIDS_HUB_DESC, KIDS_POPULAR, KIDS_NOUN, AGE_LABEL, upTo(6), UNRATED, UNRATED_DESC, NOT_A_LOCK, OPEN_PROFILES, PIN_TITLE, PIN_HINT,
-        ages(3, 80), COUNTING, askKidsText(2450)
+        ages(3, 80), COUNTING, askKidsText(2450), MARKS, MARKS_ADDED, MARKS_REMOVED, MARKS_PIN_HINT
     )
 }

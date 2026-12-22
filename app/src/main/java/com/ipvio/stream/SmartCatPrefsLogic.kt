@@ -28,6 +28,9 @@ object SmartCatPrefsLogic {
     /** T-276g: the user agreed to the lists and age ratings of the Kids hub. */
     const val K_CONSENT_KIDS = "consentKids"
 
+    /** T-276h: the consent stays on the device: never in a backup, a restore keeps the local value. */
+    val CONSENT_KEYS = setOf(K_CONSENT, K_CONSENT_ANIME, K_CONSENT_KIDS)
+
     /** Keys of the switches. */
     val FLAGS = setOf(K_ON, K_CONSENT, K_CONSENT_ANIME, K_CONSENT_KIDS, K_ANIME, K_KIDS, K_HIDE_ANIME, K_HIDE_KIDS, K_KIDS_UNRATED)
 
@@ -69,6 +72,26 @@ object SmartCatPrefsLogic {
             if (kidsLists && (kids || hideKids)) keys += CollectionRules.ADULT_ANIMATION_LIST
             return CollectionRules.LISTS.filter { it.key in keys }
         }
+    }
+
+    /** T-276h: the marks of [target]: title keys that are [mark]. */
+    fun marked(marks: Map<MarkKey, Mark>, target: String, mark: Mark): Set<String> =
+        marks.entries.filter { it.key.target == target && it.value == mark }.mapTo(HashSet()) { it.key.mk }
+
+    /** T-276h: does this change of a mark open the Kids hub? Then a profile with a PIN asks for it first. */
+    fun markNeedsPin(target: String, after: Mark): Boolean = target == T_KIDS && after != Mark.OUT
+
+    /** T-276h: the next state when a mark is pressed on the title page. */
+    fun nextMark(mark: Mark): Mark = when (mark) { Mark.AUTO -> Mark.IN; Mark.IN -> Mark.OUT; Mark.OUT -> Mark.AUTO }
+
+    /**
+     * T-276h: the marks after a restore on a profile with a PIN: the restored ones, but the restore adds no title to the Kids
+     * hub and gives back none that was removed on this device.
+     */
+    fun marksAfterRestore(local: Map<MarkKey, Mark>, restored: Map<MarkKey, Mark>): Map<MarkKey, Mark> {
+        val out = LinkedHashMap(restored.filter { (k, v) -> !(k.target == T_KIDS && v == Mark.IN && local[k] != Mark.IN) })
+        for ((k, v) in local) if (k.target == T_KIDS && v == Mark.OUT) out[k] = v
+        return out
     }
 
     /** A stored age that is no step counts as the next lower step, never as a higher one. */
