@@ -66,12 +66,17 @@ object SportHubPrefs {
     /** The arrangement as one value. */
     fun layout() = SportHubLogic.Layout(tabOrder, hidden(), startTab, sectionOrder, sectionsOff, yours, density, rowCrests, rowChannel, rowLeague)
 
-    /** Stores [l]; the keys `start` and `hidden` are the same as before. */
-    fun apply(c: Context, l: SportHubLogic.Layout) {
-        init(c)
+    /** T-430: [l] in memory only, for [StudioTrial]; nothing is stored. */
+    fun preview(l: SportHubLogic.Layout) {
         tabOrder = l.tabOrder; sectionOrder = l.sectionOrder; sectionsOff = l.sectionsOff; yours = l.yours
         density = l.density; rowCrests = l.crests; rowChannel = l.channel; rowLeague = l.league; startTab = l.start
         hiddenTabs.clear(); hiddenTabs.addAll(l.hidden)
+    }
+
+    /** Stores [l]; the keys `start` and `hidden` are the same as before. */
+    fun apply(c: Context, l: SportHubLogic.Layout) {
+        init(c)
+        preview(l)
         forgetHidden()
         prefs(c).edit()
             .putString("taborder", l.tabOrder.joinToString(",") { it.id })

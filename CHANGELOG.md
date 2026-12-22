@@ -4,6 +4,9 @@
 
 ### Feedback after the first device test
 
+- **Input fields visible on "OLED black"** (T-460, B-560): search, API keys, XMLTV and every other input field, and the search keys that open one, now have a fine line at rest. Before, they were black on black, also in the style "Weak device".
+- **Long channel names on narrow cards** (T-460, B-561): in the style "Compact" (and on other narrow channel cards of the start page) the name stands on two lines across the card, with a small logo and the running show below; the start and end time are left out there.
+- **Sports Hub size and start tab are shown while marked** (T-460, B-562): as on the other studio pages, OK keeps the value, Back drops it. Not tested on a device.
 - **Customize the Sports Hub** (T-404, B-490 to B-493): the pencil key beside the tabs (also on Settings > Sports Hub and in the settings search) opens the hub in the studio with a live preview. Put the tabs and the parts of the overview in your own order or hide them, choose the start tab, the size ("Compact", "Normal", "Large") and whether game lines show crests, channel name and league. "Undo" and "Reset" work as on the start page. The preview uses sample games. Without any change the hub looks as before. Not tested on a device.
 - **Game status in full** (T-404): "Postponed", "Cancelled" and "Finished" are no longer cut off in any language.
 - **Sports Hub shows much more at once** (T-403, B-482): games stand in two columns, the header, rows, tiles and pages are smaller, and the featured game is a low strip. On a TV the overview shows more than twice as many games as before. Not tested on a device.

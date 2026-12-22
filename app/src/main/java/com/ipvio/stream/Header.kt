@@ -179,7 +179,7 @@ private fun SearchPill(w: Int, onClick: () -> Unit, onLeft: () -> Boolean, iconO
                 e.type == KeyEventType.KeyDown && e.key == Key.DirectionLeft && SidebarPrefs.pos == SidebarPrefs.LEFT && onLeft()
             }.width(dpx(w)).height(touchHeight(dpx(50))).clip(shape)   // T-224a
                 .background(focusFill(f, KeyWell)).focusOutline(f, shape)
-                .border(1.dp, if (f) focus.line else DS.Hairline, shape)
+                .border(1.dp, if (f) focus.line else DS.FieldEdge, shape)
                 .onFocusChanged { f = it.isFocused }
                 .trackFocus()
                 .then(if (iconOnly) Modifier.semantics { contentDescription = spoken } else Modifier)

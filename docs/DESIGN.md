@@ -137,7 +137,7 @@ Parts of the key look (all in `KeyLook.kt` unless named). A new page gets it by 
 | Icon key in a header (T-391) | `HeaderKey`: icon, name below on focus, next to the icon on touch | `QuickPanel.kt` |
 | Setup pages (T-392) | same layout and look on TV and touch: `Modifier.setupPage` (plain colour on a weak device), `aboveKeyboard` on touch. A way to go on is a `WayRow`: icon, name, one line that says who needs it; exactly one is the main action. An error is a `ProblemBox` above the form: message, next step, buttons that do it (cursor on the first). A choice of many things uses `CheckTile`: check box (all, some, none), chosen = accent line, no animation | `AddPlaylistParts.kt`, `LoadingOverlay.kt`, `ImportFlowLogic.kt` |
 | Player (T-393, T-420) | All player keys are round, black with a fine edge, icon only, the name below on focus (`PDiscButton`), on touch a short name below. Live TV: at the left, channel and programme at the top left. Films and series (T-450): one centred row, one menu level. Play / Pause = the one accent key; on = icon in the accent colour. Text on the picture only on the dimming that belongs to it (`playerHead`, `playerFoot`), everything else on `playerSurface` (solid, hairline). Menu row `PPanelRow`: setting = solid row with the value in the accent colour or a switch, entry of a list = no surface. No blur, no glow | `PlayerControls.kt`, `PlayerOverlays.kt`, `PlayerTheme.kt`, `PlayerMenuLogic.kt` |
-| Input field | sunken (`KeyWell`) on a page, `Surf` in a window; white ring on focus | `Field` (`Ui.kt`) |
+| Input field | sunken (`KeyWell`) on a page, `Surf` in a window; a fine line at rest (`DS.FieldEdge`, T-460: on "OLED black" the fill alone is invisible), also on a button that opens a field; white ring on focus | `Field` (`Ui.kt`), `FieldLogic.kt` |
 | Short message | light label with dark ink at the bottom | `AppToast.kt` |
 | Phone and tablet (T-394) | the same parts; the only question left is text or icon: `DetailTouchLogic.iconOnly` (a name on focus needs a cursor, so touch keeps the text). Pressed look = `KeyPress`, given to every `clickable` by `App()` | `KeyPress.kt`, `DetailTouchLogic.kt` |
 | Right-to-left (T-396) | a horizontal shade behind text is a `sideGradient`, never `Brush.horizontalGradient`; `AppIcon` mirrors arrows by itself; a zero-size label is placed with `layoutDirection`, because `placeRelative` does not mirror there | `KeyLook.kt`, `AppIcons.kt` |
@@ -193,7 +193,7 @@ These rules apply to every focusable element.
 | Tabs in the header | text and icon, each a solid key | the focus look |
 | Header icons | icon in the solid container, no surface of its own | the focus look |
 | Setting rows (switch, selection) | solid `Surf`, 9 dp, value in the accent colour | the focus look |
-| Input field | sunken (`KeyWell`) on a page, `Surf` in a window; white ring on focus | `Field` (`Ui.kt`) |
+| Input field | sunken (`KeyWell`) on a page, `Surf` in a window; a fine line at rest (`DS.FieldEdge`, T-460: on "OLED black" the fill alone is invisible), also on a button that opens a field; white ring on focus | `Field` (`Ui.kt`), `FieldLogic.kt` |
 | Dangerous action (delete, reset) | red text | the focus look |
 | Multiple choice | eye icon or check box | the focus look |
 | Colour choice (swatches) | round swatch, the app shows the colour | white ring |

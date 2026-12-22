@@ -390,19 +390,32 @@ fun ChannelNowCard(item: Item, modifier: Modifier, cardHeight: Dp = dpx(110), on
     val soft = if (f) Color.White else null
     val epg by produceState(emptyList<EpgEntry>(), item.id) { value = Epg.now(item) }
     val nowE = Epg.current(epg)
+    // T-460: narrow cards (style "Compact") put the name above logo and programme, so long names stay readable
+    val stacked = CardSizeLogic.stacksChannelName(LocalCardGrid.current.chan.value, Design.k)
     FocusInkScope(f) {
         Column(
-            modifier.height(if (isTouch()) maxOf(cardHeight, 84.dp) else cardHeight).focusZoom { s }   // T-394: three lines of the larger text on touch
+            modifier.height(if (isTouch()) maxOf(cardHeight, if (stacked) 92.dp else 84.dp) else cardHeight).focusZoom { s }   // T-394: three lines of the larger text on touch
                 .keyClip(shape) { f }.background(keySurface(f)).focusOutline(f, shape)
                 // T-104: marks the big preview like the title cards (channel info and a muted preview)
                 .billboardFocus(item) { f = it }
                 .trackFocus()
                 .favKeys { Library.toggleFav(ctx, item.id) }
                 .tapOrHold(onLong = { Library.toggleFav(ctx, item.id) }, onClick = onClick)   // T-224a: long press on touch
-                .padding(start = dpx(14), end = dpx(14), top = dpx(12), bottom = dpx(10))
+                .padding(start = dpx(if (stacked) 10 else 14), end = dpx(if (stacked) 10 else 14), top = dpx(if (stacked) 8 else 12), bottom = dpx(if (stacked) 8 else 10))
         ) {
+            if (stacked) Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.Center) {
+                Text(raw = true, text = item.title, color = Color.White, fontSize = 15.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(6))) {
+                    if (item.logo != null) LogoPlate(Modifier.size(dpx(40), dpx(26)).clip(RoundedCornerShape(DS.RadiusBadge))) {
+                        AsyncImage(item.logo, item.title, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                    }
+                    if (Library.isFav(item.id)) AppIcon(AIcon.Star, DS.Gold, size = dpx(14))
+                    if (nowE == null) Box(Modifier.size(dpx(8)).clip(CircleShape).background(DS.LiveRed))
+                    Text(raw = nowE != null, text = nowE?.title ?: "Live", color = soft ?: Tok.TextMid, fontSize = DS.TextHint, lineHeight = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
             // Logo left, all texts left-aligned to its right: channel, what is on now, start and end time
-            Row(Modifier.weight(1f).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(12))) {
+            else Row(Modifier.weight(1f).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(12))) {
                 // T-105: the last picture seen of the channel (16:9, LIVE badge); without one the logo as before
                 // T-106: the classic home keeps the logo
                 val still = remember(item.id, LiveStills.version, General.homeClassic) { if (General.homeClassic) null else LiveStills.model(ctx, item) }

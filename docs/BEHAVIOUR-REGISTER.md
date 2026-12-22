@@ -4448,3 +4448,27 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `internal fun statusColumn(min: Dp, size: TextUnit): Dp` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
 - Test steps (**not device tested**): 1. Each size on Overview and Schedule, from the sofa. 2. Switch the three line parts. 3. A postponed game in German and another long language.
 - Status: pictures; not device tested.
+
+### B-560 Input fields are visible on every background (T-460)
+
+- Expected: every input field (search, API keys, XMLTV address, playlist data) and the search keys in the header and on the category page have a fine line at rest, also on "OLED black" and in the style "Weak device". The focused field shows the white ring as before.
+- Marker: `val FieldEdge = Color.White.copy(alpha = FieldLogic.EDGE_ALPHA / 255f)` in `app/src/main/java/com/ipvio/stream/Ui.kt`
+- Marker: `.border(DS.Line, if (f) Color.White else DS.FieldEdge, shape)` in `app/src/main/java/com/ipvio/stream/Ui.kt`
+- Test steps (**not device tested**): 1. Background "OLED black": Search, Settings > API keys, Settings > Live TV (XMLTV): every field is visible without the cursor on it. 2. The same with another background.
+- Status: pictures; not device tested. JVM `FieldLogicTest`.
+
+### B-561 Channel cards: long names on narrow cards (T-460)
+
+- Expected: where a channel card of the start page is narrow (style "Compact", "Soft"), the name takes up to two lines over the whole width; below it a small logo, the favourite star and the running show. Wider cards keep the logo at the left with name, show and time.
+- Marker: `fun stacksChannelName(cardDp: Float, k: Float): Boolean` in `app/src/main/java/com/ipvio/stream/CardSizeLogic.kt`
+- Marker: `val stacked = CardSizeLogic.stacksChannelName(LocalCardGrid.current.chan.value, Design.k)` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
+- Test steps (**not device tested**): 1. Style "Compact", start page, row "Live TV": long channel names are readable. 2. OK and holding OK on such a card work as before. 3. Style "IPVIO": the cards look as before.
+- Status: pictures; not device tested. JVM `StackedChannelNameTest`.
+
+### B-562 Customize Sports Hub: marked size and start tab are shown (T-460, extends B-531)
+
+- Expected: in the open lists "Size" and "Start tab" the preview shows the marked value at once; OK stores it, Back or leaving the row restores what was there. Nothing is stored before OK.
+- Marker: `fun preview(l: SportHubLogic.Layout)` in `app/src/main/java/com/ipvio/stream/SportHubPrefs.kt`
+- Marker: `SportHubPrefs.preview(hub)` in `app/src/main/java/com/ipvio/stream/StudioValues.kt`
+- Test steps (**not device tested**, Fire TV): 1. Open "Density", move over the three values, Back: the hub is as before. 2. The same with OK: the value stays, "Undo" takes it back.
+- Status: pictures; not device tested. JVM `SportHubPreviewTest`.

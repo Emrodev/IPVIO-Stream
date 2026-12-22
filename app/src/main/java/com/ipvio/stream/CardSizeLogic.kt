@@ -24,6 +24,12 @@ object CardSizeLogic {
         CHANNEL_DETAIL(intArrayOf(4, 3, 2), intArrayOf(1, 1, 1))
     }
 
+    /** T-460: a channel card narrower than this (design pixels) has no room for its name beside the logo. */
+    const val STACKED_BELOW = 230
+
+    /** True = the name takes the whole width of the channel card, on two lines; [k] = dp per design pixel. */
+    fun stacksChannelName(cardDp: Float, k: Float): Boolean = cardDp < STACKED_BELOW * k
+
     /** Cards per row; [narrow] = phone held upright. */
     fun perRow(card: Card, size: Int, narrow: Boolean): Int = (if (narrow) card.narrow else card.wide)[size.coerceIn(SMALL, LARGE)]
 }

@@ -744,7 +744,7 @@ private fun SearchIconPill(onClick: () -> Unit) {
         Box(
             Modifier.height(catSearchHeight()).width(catSearchWidth()).clip(shape)
                 .background(focusFill(f, KeyWell)).focusOutline(f, shape)
-                .border(1.dp, if (f) focus.line else DS.Hairline, shape)
+                .border(1.dp, if (f) focus.line else DS.FieldEdge, shape)
                 .onFocusChanged { f = it.isFocused }
                 .trackFocus()
                 .clickable(onClick = onClick)

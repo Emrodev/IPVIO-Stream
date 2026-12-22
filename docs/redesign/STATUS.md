@@ -326,3 +326,10 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 - Tests, Build und Prüfskripte sind grün. Player, Einstellungsseiten, Auswahlfenster und die Liste der Live-Player-Tasten wurden im Bild geprüft, nicht am Gerät.
 - Offen (nicht durch das Zusammenführen entstanden): Auf OLED-Schwarz, also auch im Stil „Schwaches Gerät", sind Eingabefelder nicht zu erkennen (Suche und API-Schlüssel), weil `KeyWell` dort Schwarz ist.
 - Offen (aus F11): Im Stil Kompakt werden Sendernamen auf den Live-Karten der Startseite abgeschnitten.
+
+## Zusammenführung F10 bis F13 auf `redesign` (T-460, 22.12.2026)
+
+- `redesign-b` ist in `redesign` gemergt. Die zwei oben als offen genannten Darstellungsfehler sind behoben (Eingabefelder auf OLED-Schwarz, Sendernamen auf schmalen Karten). „Sports Hub anpassen“ zeigt markierte Werte jetzt auch in der Vorschau.
+- Prüfungen: `testDebugUnitTest` 3362 Tests ohne Fehler (2 übersprungen), `assembleDebug`, `behaviour-check` 0 fehlende Marker (1553), `ui-check`, `focus-check`, `untranslated-check`, `protected-check` gegen d7834887 ohne Änderung. Nicht am Gerät.
+- Bildwerkzeug: Tasten gehen nicht in Auswahllisten (`Popup`); ein eigener Test schickt sie an das oberste Fenster (`WindowManagerGlobal`).
+- Vor der Gesamtprüfung F14 muss `dev` gemergt werden (`dev` hat seit dem Abzweig neue Einstellungen).

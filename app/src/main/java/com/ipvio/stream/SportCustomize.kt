@@ -83,7 +83,8 @@ internal fun SportHubRail(st: StudioState) {
     val shown = l.tabs
     StudioChoice(
         "Start-Reiter", shown.map { tabName(it) }, shown.indexOf(l.startTab).coerceAtLeast(0), StudioLogic.sport(SportHubLogic.START_KEY),
-        listOf("Diesen Reiter zeigt der Sports Hub beim Öffnen.")
+        listOf("Diesen Reiter zeigt der Sports Hub beim Öffnen."),
+        trial = { v, i -> v.copy(hub = v.hub.copy(start = shown[i].index)) }
     ) { save(now().copy(start = shown[it].index)) }
 
     StudioHeading("Abschnitte der Übersicht")
@@ -109,7 +110,8 @@ internal fun SportHubRail(st: StudioState) {
     StudioHeading("Darstellung")
     StudioChoice(
         "Dichte", listOf("Kompakt", "Normal", "Groß"), SportHubLogic.densityOf(l.density).id, OVERVIEW_SPOT,
-        listOf("Größe von Reitern, Spielzeilen und Schrift im Sports Hub. „Kompakt“ zeigt am meisten auf einen Blick.")
+        listOf("Größe von Reitern, Spielzeilen und Schrift im Sports Hub. „Kompakt“ zeigt am meisten auf einen Blick."),
+        trial = { v, i -> v.copy(hub = v.hub.copy(density = i)) }
     ) { save(now().copy(density = it)) }
     val rows = listOf("Was in einer Spielzeile steht.")
     StudioSwitch("Wappen", l.crests, OVERVIEW_SPOT, rows) { save(now().copy(crests = it)) }

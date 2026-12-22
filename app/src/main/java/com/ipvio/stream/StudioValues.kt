@@ -60,6 +60,7 @@ internal data class StudioValues(
         SidebarPrefs.preview(menuPos, menuLabels)
         Look.styleIdx = style; Look.bgIdx = bg; Look.motionChoice = motion; Look.uiScale = scale; Look.focusStyle = focus
         General.fontIdx = font; General.textScaleIdx = textScale
+        SportHubPrefs.preview(hub)
     }
 
     companion object {

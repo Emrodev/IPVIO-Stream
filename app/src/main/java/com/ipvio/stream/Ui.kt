@@ -230,6 +230,8 @@ object DS {
     val LiveRed = Color(0xFFFF3B5C)
     /** Line around glass buttons at rest (white 25 %). */
     val GlassLine = Color(0x40FFFFFF)
+    /** T-460: line of an input field and of a button that opens one, at rest; visible on every background ([FieldLogic]). */
+    val FieldEdge = Color.White.copy(alpha = FieldLogic.EDGE_ALPHA / 255f)
     /** T-115: brand colour of the Rotten Tomatoes score icon. */
     val TomatoRed = Color(0xFFFA320A)
     /** T-115: faint warning surface (hidden block in the home edit mode). */
@@ -425,7 +427,8 @@ fun Field(
     }
     // T-113 (docs/DESIGN.md 4.1): line only at rest; on focus a white ring with a small gap, drawn outside the field so
     // the layout does not move. Before: surface, 16 dp, frame in the highlight colour.
-    // T-391, key look: sunken and darker than the page; in a window, which is almost black itself, a solid surface. No line at rest
+    // T-391, key look: sunken and darker than the page; in a window, which is almost black itself, a solid surface.
+    // T-460: a fine line at rest, because on "OLED black" the fill alone is invisible
     val radius = DS.RadiusKey
     val shape = RoundedCornerShape(radius)
     Box(
@@ -433,7 +436,7 @@ fun Field(
             .fillMaxWidth().height(h)
             .focusRing(f, radius)
             .clip(shape).background(if (LocalInWindow.current) Surf else KeyWell)
-            .border(DS.Line, if (f) Color.White else Color.Transparent, shape)
+            .border(DS.Line, if (f) Color.White else DS.FieldEdge, shape)
             .padding(start = padStart, end = 20.dp),
         contentAlignment = Alignment.CenterStart
     ) {
