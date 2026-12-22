@@ -1,0 +1,88 @@
+"use strict";
+{
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const get = k => { try { return sessionStorage.getItem("ipvio-" + k) || ""; } catch (e) { return ""; } };
+
+// Interactive remote
+for (const box of $$("[data-remote]")) {
+  const { keys, names } = JSON.parse($("script", box).textContent), out = $(".out", box);
+  let key = "right", mode = 0;
+  const show = () => {
+    $("b", out).textContent = names[key];
+    $("span", out).textContent = keys[key][mode] || names.nothing;
+    for (const b of $$("[data-k]", box)) b.setAttribute("aria-pressed", b.dataset.k === key);
+    for (const b of $$("[data-m]", box)) b.setAttribute("aria-pressed", +b.dataset.m === mode);
+  };
+  box.addEventListener("click", ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.dataset.k) key = b.dataset.k; else mode = +b.dataset.m;
+    show();
+  });
+  show();
+}
+
+// Search
+const q = $("#q");
+if (q) {
+  const res = $("#res"); let idx;
+  const norm = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ß/g, "ss");
+  const stop = new Set("how do does can the my is it to an of in on for and not what where why wie kann ich mein meine der die das den ist es ein eine im in auf fur und nicht was wo warum geht man".split(" "));
+  const load = () => idx ||= fetch(q.dataset.index).then(r => { if (!r.ok) throw r; return r.json(); })
+    .then(a => a.map(x => ({ ...x, nt: norm(x.t), nk: norm(x.k), nb: norm(x.d + " " + x.b) }))).catch(() => { idx = null; return []; });
+  const find = (a, text) => {
+    const all = norm(text).split(/[\s,.;:!?"']+/).filter(w => w.length > 1), key = all.filter(w => !stop.has(w)), words = key.length ? key : all;
+    if (!words.length) return [];
+    const hit = a.map(x => {
+      let n = 0, s = 0;
+      for (const w of words) { const p = (x.nt.includes(w) ? 8 : 0) + (x.nk.split(",").some(k => k === w) ? 9 : x.nk.includes(w) ? 5 : 0) + (x.nb.includes(w) ? 1 : 0); if (p) n++; s += p; }
+      return { x, n, s };
+    }).filter(h => h.s);
+    const best = Math.max(0, ...hit.map(h => h.n));
+    return hit.filter(h => h.n === best).sort((a, b) => b.s - a.s).slice(0, 6).map(h => h.x);
+  };
+  const run = async () => {
+    const text = q.value.trim();
+    if (text.length < 2) { res.replaceChildren(); return; }
+    const a = await load(); if (q.value.trim() !== text) return;
+    const hits = find(a, text);
+    if (!hits.length) {
+      const p = document.createElement("p"), l = document.createElement("a");
+      l.href = q.dataset.help + "report-problem/"; l.textContent = res.dataset.link; p.append(res.dataset.none + " ", l, "."); res.replaceChildren(p); return;
+    }
+    res.replaceChildren(...hits.map(x => {
+      const l = document.createElement("a"), b = document.createElement("b"), s = document.createElement("span");
+      l.href = q.dataset.help + x.s + "/"; b.textContent = x.t; s.textContent = x.d; l.append(b, s); return l;
+    }));
+  };
+  q.addEventListener("focus", load, { once: true });
+  q.addEventListener("input", run);
+  q.form.addEventListener("submit", ev => { ev.preventDefault(); const l = $("a", res); if (l) location.href = l.href; else run(); });
+  const start = new URLSearchParams(location.search).get("q");
+  if (start) { q.value = start; run(); }
+}
+
+// "Did this solve it?" (nothing is sent anywhere)
+const solved = $("[data-solved]");
+if (solved) solved.addEventListener("click", ev => {
+  const a = ev.target.dataset.a; if (!a) return;
+  for (const p of $$("[data-r]", solved)) p.hidden = p.dataset.r !== a;
+});
+
+// Prepared text for Reddit and GitHub
+const tpl = $("#tpl");
+if (tpl) {
+  const text = JSON.parse(tpl.textContent).replace("{d}", get("d")).replace("{v}", get("v"));
+  const about = (new URLSearchParams(location.search).get("t") || "").replace(/[^a-z-]/g, "").replace(/-/g, " ");
+  for (const a of $$("[data-report]")) {
+    const p = new URLSearchParams(a.dataset.report === "reddit" ? { title: about, text } : { title: about, body: text });
+    a.href += "?" + p;
+  }
+}
+
+// Language: remember a click; on the first visit of the English start page send German browsers to German
+for (const a of $$("[data-lang]")) a.addEventListener("click", () => { try { localStorage.setItem("ipvio-lang", a.dataset.lang); } catch (e) {} });
+try {
+  const l = localStorage.getItem("ipvio-lang");
+  if (document.body.classList.contains("home") && document.documentElement.lang === "en" && (l ? l === "de" : navigator.language.toLowerCase().startsWith("de"))) location.replace("de/");
+} catch (e) {}
+}

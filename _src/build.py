@@ -1,0 +1,236 @@
+#!/usr/bin/env python3
+"""Builds the IPVIO Stream help site. Needs only Python 3. Run: python3 _src/build.py
+Texts: _src/en.md and _src/de.md. Pictures: _src/static/img/<name>.webp|png|jpg (add "-de" for a German one).
+A picture that does not exist yet is left out of the page and listed at the end of the run."""
+import html, json, os, re, shutil, sys
+SRC = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.dirname(SRC)
+BASE = "https://emrodev.github.io/IPVIO-Stream/"
+REPO = "https://github.com/Emrodev/IPVIO-Stream"
+APK = REPO + "/releases/latest/download/IPVIO-Stream.apk"
+CATS = ["fix", "start", "watch", "setup"]
+T = {
+ "en": dict(other="de", othername="Deutsch", home="IPVIO Stream", help="Help", download="Download",
+  cats=dict(fix="Something does not work", start="First steps", watch="Watching", setup="Make it yours"),
+  title="IPVIO Stream: free IPTV player for Android TV and Fire TV",
+  desc="Free, open-source IPTV player for Android TV, Google TV and Fire TV. Download, step-by-step guides and quick fixes for every problem.",
+  h1="Your playlist, made for the TV", lead="A free, open-source IPTV player for Fire TV, Google TV and Android TV. No ads, no subscription, no account.",
+  get="Download the app", code="Downloader code", ask="What do you need help with?", ph="For example: 403, no sound, favourites",
+  none="Nothing found. Try one word, or", nonelink="report the problem", hits="guides found",
+  remoteh="Press a button", remotep="See what it does in the app.", live="Live TV", movie="Movie", lists="Lists",
+  only="IPVIO Stream is only a player. It contains no channels, movies or series. You add your own legal playlist.",
+  feats="What the app can do", more="All guides", moreh="Every guide", back="All guides", next="More on this topic", solved="Did this solve it?",
+  yes="Yes", no="No", thanks="Great, enjoy watching.", sorry="Then let us look at it together.", report="Report the problem",
+  reddit="Ask on Reddit", github="Report on GitHub", priv="No cookies and no tracking.", src="Source code", missing="This page does not exist", missp="Search for your question instead.",
+  tpl="What did I do?\n\nWhat happened?\n\nDevice: {d}\nApp version: {v}\n\nDiagnostics report (Settings > Diagnostics > Open on phone):\n",
+  skip="Skip to content"),
+ "de": dict(other="en", othername="English", home="IPVIO Stream", help="Hilfe", download="Herunterladen",
+  cats=dict(fix="Etwas funktioniert nicht", start="Erste Schritte", watch="Fernsehen und Filme", setup="Einrichten und anpassen"),
+  title="IPVIO Stream: kostenloser IPTV-Player für Android TV und Fire TV",
+  desc="Kostenloser Open-Source-IPTV-Player für Android TV, Google TV und Fire TV. Download, einfache Anleitungen und schnelle Hilfe bei jedem Problem.",
+  h1="Deine Playlist, gemacht für den Fernseher", lead="Ein kostenloser Open-Source-IPTV-Player für Fire TV, Google TV und Android TV. Ohne Werbung, ohne Abo, ohne Konto.",
+  get="App herunterladen", code="Downloader-Code", ask="Wobei brauchst du Hilfe?", ph="Zum Beispiel: 403, kein Ton, Favoriten",
+  none="Nichts gefunden. Versuch ein einzelnes Wort oder", nonelink="melde das Problem", hits="Anleitungen gefunden",
+  remoteh="Drück eine Taste", remotep="Sieh, was sie in der App macht.", live="Live-TV", movie="Film", lists="Listen",
+  only="IPVIO Stream ist nur ein Player. Die App enthält keine Sender, Filme oder Serien. Du fügst deine eigene legale Playlist hinzu.",
+  feats="Das kann die App", more="Alle Anleitungen", moreh="Alle Anleitungen", back="Alle Anleitungen", next="Mehr dazu", solved="Hat das geholfen?",
+  yes="Ja", no="Nein", thanks="Super, viel Spaß beim Schauen.", sorry="Dann schauen wir uns das gemeinsam an.", report="Problem melden",
+  reddit="Auf Reddit fragen", github="Auf GitHub melden", priv="Ohne Cookies und ohne Tracking.", src="Quellcode", missing="Diese Seite gibt es nicht", missp="Such stattdessen nach deiner Frage.",
+  tpl="Was habe ich gemacht?\n\nWas ist passiert?\n\nGerät: {d}\nApp-Version: {v}\n\nDiagnosebericht (Einstellungen > Diagnose > Am Handy öffnen):\n",
+  skip="Zum Inhalt"),
+}
+FEATS = {
+ "en": [("tv-guide", "Live TV with a guide", "Now, next, reminders and past shows."), ("rewind-record", "Pause and record", "Rewind live TV or save a show to USB."),
+  ("phone-setup", "Phone as the remote", "Scan a code, then type and search on your phone."), ("google-drive", "Every TV in sync", "Favourites and history through your own Google Drive."),
+  ("profiles-parental", "Profiles for everyone", "Own favourites, own history, PIN for children."), ("boomer-mode", "Boomer Mode", "Big tiles for people who just want to watch.")],
+ "de": [("tv-guide", "Live-TV mit Programm", "Jetzt, danach, Erinnerungen und Verpasstes."), ("rewind-record", "Anhalten und aufnehmen", "Live-TV zurückspulen oder auf USB speichern."),
+  ("phone-setup", "Handy als Fernbedienung", "Code scannen, dann am Handy tippen und suchen."), ("google-drive", "Alle Fernseher gleich", "Favoriten und Verlauf über dein eigenes Google Drive."),
+  ("profiles-parental", "Profile für alle", "Eigene Favoriten, eigener Verlauf, PIN für Kinder."), ("boomer-mode", "Boomer Mode", "Große Kacheln für alle, die nur schauen wollen.")]}
+# key: (live, movie, lists)
+KEYS = {
+ "en": dict(up=("Previous channel", "Show the controls", "Move up"), down=("Next channel", "Show the controls", "Move down"),
+  left=("Open the channel list", "Skip back", "Move left, at the edge to the menu"), right=("Open the TV guide", "Skip forward", "Move right"),
+  ok=("Show the controls", "Pause and continue", "Open"), hold=("Back to the last channel", "", "Open the menu: favourites, sort, hide"),
+  back=("Close the channel", "Close the movie", "One step back"), red=("Record the current show", "", ""), num=("Go to a channel number. 0 = last channel", "Jump to 0 % to 90 %", "")),
+ "de": dict(up=("Voriger Sender", "Steuerung zeigen", "Nach oben"), down=("Nächster Sender", "Steuerung zeigen", "Nach unten"),
+  left=("Senderliste öffnen", "Zurückspulen", "Nach links, am Rand ins Menü"), right=("TV-Guide öffnen", "Vorspulen", "Nach rechts"),
+  ok=("Steuerung zeigen", "Pause und weiter", "Öffnen"), hold=("Zurück zum letzten Sender", "", "Menü öffnen: Favoriten, Ordnen, Ausblenden"),
+  back=("Sender schließen", "Film schließen", "Ein Schritt zurück"), red=("Laufende Sendung aufnehmen", "", ""), num=("Zu einer Sendernummer. 0 = letzter Sender", "Springt zu 0 % bis 90 %", ""))}
+KN = {"en": dict(up="Up", down="Down", left="Left", right="Right", ok="OK", hold="Hold OK", back="Back", red="Red", num="0-9", nothing="No function here"),
+      "de": dict(up="Hoch", down="Runter", left="Links", right="Rechts", ok="OK", hold="OK halten", back="Zurück", red="Rot", num="0-9", nothing="Hier ohne Funktion")}
+missing = set(); e = html.escape
+
+def load(lang):
+    arts = {}
+    for block in re.split(r"(?m)^=== ", open(f"{SRC}/{lang}.md", encoding="utf-8").read())[1:]:
+        head, body = block.split("\n", 1); slug, cat, kw = [x.strip() for x in head.split("|")]
+        lines = body.strip().split("\n")
+        arts[slug] = dict(slug=slug, cat=cat, kw=kw, title=lines[0][2:].strip(), sum=lines[1].strip(), body=lines[2:])
+    return arts
+
+def inline(s, arts):
+    s = e(s, quote=False)
+    s = re.sub(r"\[\[(.+?)\]\]", lambda m: '<span class="ui">' + ' <i>›</i> '.join(p.strip() for p in m[1].split("&gt;")) + "</span>", s)
+    def link(m):
+        if m[2].startswith("http"): return f'<a href="{m[2]}" rel="noopener">{m[1]}</a>'
+        if m[2] not in arts: sys.exit(f"Broken link: {m[2]}")
+        return f'<a href="../{m[2]}/">{m[1]}</a>'
+    s = re.sub(r"\[([^\]]+)\]\(([^)]+)\)", link, s)
+    s = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", s)
+    return re.sub(r"\*([^*]+)\*", r"<em>\1</em>", s)
+
+def picture(name, alt, lang, root):
+    for n in (f"{name}-{lang}", name):
+        for x in ("webp", "png", "jpg"):
+            if os.path.exists(f"{SRC}/static/img/{n}.{x}"):
+                return f'<figure><img src="{root}img/{n}.{x}" alt="{e(alt)}" loading="lazy"><figcaption>{e(alt)}</figcaption></figure>'
+    missing.add(name); return ""
+
+def remote(lang):
+    t, n = T[lang], KN[lang]
+    b = lambda k, c, x: f'<button type="button" data-k="{k}" class="{c}" aria-label="{n[k]}">{x}</button>'
+    ar = lambda d: f'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="{d}"/></svg>'
+    data = json.dumps(dict(keys=KEYS[lang], names=n), ensure_ascii=False).replace("<", "\\u003c")
+    return f'''<div class="remote" data-remote>
+<div class="body"><div class="lens"></div><div class="ring">{b("up","u",ar("M6 15l6-6 6 6"))}{b("left","l",ar("M15 6l-6 6 6 6"))}{b("ok","o","OK")}{b("right","r",ar("M9 6l6 6-6 6"))}{b("down","d",ar("M6 9l6 6 6-6"))}</div>
+<div class="keys">{b("back","",ar("M10 6L5 11l5 5M5 11h9a5 5 0 010 10h-2"))}{b("hold","w",n["hold"])}{b("red","red","")}{b("num","w","0-9")}</div></div>
+<div class="say"><p class="sayh">{t["remoteh"]}</p><p>{t["remotep"]}</p>
+<div class="modes" role="group">{"".join(f'<button type="button" data-m="{i}" aria-pressed="{str(i==0).lower()}">{t[x]}</button>' for i,x in enumerate(("live","movie","lists")))}</div>
+<p class="out" aria-live="polite"><b>{n["right"]}</b><span>{KEYS[lang]["right"][0]}</span></p></div>
+<script type="application/json">{data}</script></div>'''
+
+def report(lang):
+    t = T[lang]
+    return f'<p class="acts"><a class="btn" data-report="reddit" href="https://www.reddit.com/r/ipvio/submit">{t["reddit"]}</a><a class="btn ghost" data-report="github" href="{REPO}/issues/new">{t["github"]}</a></p>'
+
+def body(a, arts, lang, root):
+    out, L, i, opt = [], a["body"], 0, False
+    I = lambda s: inline(s, arts)
+    def close():
+        nonlocal opt
+        if opt: out.append("</div></details>"); opt = False
+    group = False
+    while i < len(L):
+        s = L[i].rstrip()
+        if s.startswith("## "):
+            close()
+            if group: out.append("</div>"); group = False
+            out.append(f"<h2>{I(s[3:])}</h2>")
+        elif s.startswith("? "):
+            out.append(f'<div class="pick"><p class="q">{I(s[2:])}</p>'); group = True
+        elif s.startswith("= "):
+            close(); out.append(f'<details name="p"><summary>{I(s[2:])}</summary><div>'); opt = True
+        elif re.match(r"\d+\. ", s) or s.startswith("- "):
+            tag = "ul" if s[0] == "-" else "ol"; items = []
+            while i < len(L) and re.match(r"\d+\. |- ", L[i]): items.append("<li><span>" + I(re.sub(r"^(\d+\.|-) ", "", L[i])) + "</span></li>"); i += 1
+            out.append(f"<{tag}>{''.join(items)}</{tag}>"); continue
+        elif s.startswith("| "):
+            rows = []
+            while i < len(L) and L[i].startswith("| "): rows.append([I(c.strip()) for c in L[i].strip().strip("|").split(" | ")]); i += 1
+            hd = rows[0]
+            out.append("<table><thead><tr>" + "".join(f"<th>{c}</th>" for c in hd) + "</tr></thead><tbody>" + "".join("<tr>" + "".join(f'<td data-l="{e(re.sub("<.*?>","",h))}"><span>{c}</span></td>' for h, c in zip(hd, r)) + "</tr>" for r in rows[1:]) + "</tbody></table>"); continue
+        elif s.startswith("! "):
+            if opt and not (i + 1 < len(L) and L[i+1].startswith("= ")):
+                close(); out.append("</div>"); group = False
+            out.append(f'<p class="note">{I(s[2:])}</p>')
+        elif s.startswith("{img:"): 
+            if group: close(); out.append("</div>"); group = False
+            out.append(picture(*s[5:-1].split("|"), lang, root))
+        elif s == "{remote}": out.append(remote(lang))
+        elif s == "{report}": out.append(report(lang))
+        elif s: out.append(f"<p>{I(s)}</p>")
+        i += 1
+    close()
+    if group: out.append("</div>")
+    return "\n".join(out)
+
+def page(lang, path, title, desc, main, root, alt=True, index=True, css=""):
+    t = T[lang]; pre = "" if lang == "en" else "de/"; o = "de/" if lang == "en" else ""
+    links = f'<link rel="canonical" href="{BASE}{pre}{path}">\n<link rel="alternate" hreflang="en" href="{BASE}{path}">\n<link rel="alternate" hreflang="de" href="{BASE}de/{path}">\n<link rel="alternate" hreflang="x-default" href="{BASE}{path}">' if index else '<meta name="robots" content="noindex">'
+    h = root + pre
+    return f'''<!DOCTYPE html>
+<html lang="{lang}" data-root="{root}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{e(title)}</title>
+<meta name="description" content="{e(desc)}">
+{links}
+<meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:type" content="website">
+<meta name="theme-color" content="#070b14">
+<link rel="icon" href="{root}icon.svg" type="image/svg+xml">
+<link rel="preload" href="{root}fonts/outfit-regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{root}style.css">
+</head>
+<body class="{css}">
+<a class="skip" href="#main">{t["skip"]}</a>
+<header><a class="logo" href="{h or './'}"><img src="{root}icon.svg" alt="" width="34" height="34">IPVIO Stream</a>
+<nav><a href="{h}help/">{t["help"]}</a><a href="{h}help/install/">{t["download"]}</a><a data-lang="{t["other"]}" lang="{t["other"]}" href="{root}{o}{path}">{t["othername"]}</a></nav></header>
+<main id="main">
+{main}
+</main>
+<footer><p>{t["only"]}</p><p><a href="{REPO}">{t["src"]}</a><a href="https://www.reddit.com/r/ipvio">Reddit</a><a href="{h}help/report-problem/">{t["report"]}</a></p><p>{t["priv"]}</p></footer>
+<script src="{root}site.js" defer></script>
+</body>
+</html>
+'''
+
+def write(path, s):
+    p = f"{OUT}/{path}"; os.makedirs(os.path.dirname(p), exist_ok=True); open(p, "w", encoding="utf-8").write(s)
+
+def search(lang, h):
+    t = T[lang]
+    return f'''<form class="search" role="search" action="{h}help/"><label for="q">{t["ask"]}</label>
+<input id="q" name="q" type="search" placeholder="{t["ph"]}" autocomplete="off" data-index="{h}search.json" data-help="{h}help/">
+<div id="res" data-none="{t["none"]}" data-link="{t["nonelink"]}" data-hits="{t["hits"]}" aria-live="polite"></div></form>'''
+
+def lists(arts, h, lang, tag="h2"):
+    t = T[lang]
+    return "".join(f'<section class="cat {c}"><{tag}>{t["cats"][c]}</{tag}><ul>' + "".join(f'<li><a href="{h}help/{a["slug"]}/">{e(a["title"])}</a></li>' for a in arts.values() if a["cat"] == c) + "</ul></section>" for c in CATS)
+
+def main():
+    for d in ("help", "de", "go", "img", "fonts"): shutil.rmtree(f"{OUT}/{d}", ignore_errors=True)
+    shutil.copytree(f"{SRC}/static", OUT, dirs_exist_ok=True)
+    urls, allarts = [], {l: load(l) for l in T}
+    if set(allarts["en"]) != set(allarts["de"]): sys.exit("en.md and de.md have different pages")
+    for lang, arts in allarts.items():
+        t = T[lang]; pre = "" if lang == "en" else "de/"
+        up = "" if lang == "en" else "../"
+        # Home
+        home = f'''<section class="hero"><div class="intro"><h1>{t["h1"]}</h1><p class="lead">{t["lead"]}</p>
+<p class="acts"><a class="btn" href="{APK}">{t["get"]}</a><a class="dl" href="help/install/">{t["code"]} <b>4200542</b></a></p></div>
+{remote(lang)}</section>
+<section class="ask">{search(lang, "")}</section>
+<div class="cats">{lists(arts, "", lang)}</div>
+<section class="feats"><h2>{t["feats"]}</h2><div>{"".join(f'<a href="help/{s}/"><b>{a}</b><span>{b}</span></a>' for s, a, b in FEATS[lang])}</div></section>'''
+        write(f"{pre}index.html", page(lang, "", t["title"], t["desc"], home, up, css="home")); urls.append(pre)
+        # Help index
+        r = up + "../"
+        write(f"{pre}help/index.html", page(lang, "help/", f'{t["help"]} · IPVIO Stream', t["desc"], f'<section class="ask top"><h1>{t["moreh"]}</h1>{search(lang, "../")}</section><div class="cats">{lists(arts, "../", lang)}</div>', r)); urls.append(pre + "help/")
+        r = up + "../../"
+        for a in arts.values():
+            rel = [x for x in arts.values() if x["cat"] == a["cat"] and x is not a]
+            k = list(arts).index(a["slug"]); rel = sorted(rel, key=lambda x: (list(arts).index(x["slug"]) - k) % len(arts))[:4]
+            ask = "" if a["slug"] == "report-problem" else f'''<div class="solved" data-solved><p>{t["solved"]}</p><button type="button" data-a="y">{t["yes"]}</button><button type="button" data-a="n">{t["no"]}</button><p data-r="y" hidden>{t["thanks"]}</p><p data-r="n" hidden>{t["sorry"]} <a href="../report-problem/?t={a["slug"]}">{t["report"]}</a></p></div>'''
+            m = f'''<article data-slug="{a["slug"]}"><p class="crumb"><a href="../">{t["back"]}</a> <i>›</i> {t["cats"][a["cat"]]}</p><h1>{e(a["title"])}</h1><p class="lead">{e(a["sum"])}</p>
+{body(a, arts, lang, r)}
+{ask}</article>
+<aside><h2>{t["next"]}</h2><ul>{"".join(f'<li><a href="../{x["slug"]}/">{e(x["title"])}</a></li>' for x in rel)}</ul></aside>'''
+            tpl = f'<script type="application/json" id="tpl">{json.dumps(t["tpl"], ensure_ascii=False)}</script>' if a["slug"] == "report-problem" else ""
+            write(f'{pre}help/{a["slug"]}/index.html', page(lang, f'help/{a["slug"]}/', f'{a["title"]} · IPVIO Stream', a["sum"], m + tpl, r, css="art")); urls.append(f'{pre}help/{a["slug"]}/')
+        plain = lambda a: re.sub(r"[\[\]*|#{}]|\([a-z-]+\)|^[=?!] ", " ", " ".join(a["body"]))
+        write(f"{pre}search.json", json.dumps([dict(s=a["slug"], t=a["title"], d=a["sum"], k=a["kw"], b=re.sub(r"\s+", " ", plain(a))) for a in arts.values()], ensure_ascii=False))
+    # QR target: go/?t=<slug>&l=<lang>&v=<app version>&d=<device>
+    slugs = json.dumps(sorted(allarts["en"]))
+    write("go/index.html", f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>IPVIO Stream help</title><link rel="stylesheet" href="../style.css">
+<script>{{const p=new URLSearchParams(location.search),s={slugs},t=p.get("t"),l=(p.get("l")||navigator.language||"en").toLowerCase().startsWith("de")?"de/":"";
+try{{for(const k of["v","d"])if(p.get(k))sessionStorage.setItem("ipvio-"+k,p.get(k).slice(0,60))}}catch(e){{}}
+location.replace("../"+l+"help/"+(s.includes(t)?t+"/":""))}}</script></head><body><main><p><a href="../help/">Open the help</a> · <a href="../de/help/">Hilfe öffnen</a></p></main></body></html>
+''')
+    t = T["en"]
+    nf = page("en", "", t["missing"], t["desc"], f'<section class="ask top"><h1>{t["missing"]}</h1><p>{t["missp"]}</p>{search("en", "/IPVIO-Stream/")}<p><a href="/IPVIO-Stream/de/help/">Hilfe auf Deutsch</a></p></section>', "/IPVIO-Stream/", index=False)
+    write("404.html", nf)
+    write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + "".join(f"<url><loc>{BASE}{u}</loc></url>" for u in urls) + "</urlset>\n")
+    write(".nojekyll", "")
+    print(f"{len(urls)} pages built.")
+    if missing: print("Pictures still missing (_src/static/img/<name>.webp): " + ", ".join(sorted(missing)))
+main()
