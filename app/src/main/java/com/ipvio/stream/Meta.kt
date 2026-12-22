@@ -314,6 +314,33 @@ object MetaRepo {
 
     private suspend fun getNow(url: String): String? = withContext(Dispatchers.IO) { httpGet(url) }
 
+    /**
+     * T-276c: one page of a TMDB list ([CollectionRules.discoverPath]). Says why there is no answer, so a failed request is never
+     * taken for an empty list. It keeps its own result and does not touch the counters the genre detection reads (T-381).
+     */
+    suspend fun discoverPage(path: String): SmartCatFetchLogic.Answer = withContext(Dispatchers.IO) {
+        gate.withPermit {
+            tmdbRequests.incrementAndGet()
+            try {
+                client.newCall(Request.Builder().url("https://api.themoviedb.org$path&api_key=${Config.TMDB_KEY}").build()).execute().use { r ->
+                    val body = if (r.isSuccessful) r.body?.string() else null
+                    if (body == null) return@use SmartCatFetchLogic.failure(r.code)
+                    val o = JSONObject(body)
+                    val a = o.getJSONArray("results")
+                    SmartCatFetchLogic.Answer.Page(o.getInt("total_pages"), (0 until a.length()).map { x ->
+                        val t = a.getJSONObject(x)
+                        val g = t.optJSONArray("genre_ids")
+                        SmartCatFetchLogic.Title(t.getInt("id"), if (g == null) emptyList() else (0 until g.length()).map { g.getInt(it) })
+                    })
+                }
+            } catch (e: java.io.IOException) {
+                SmartCatFetchLogic.Answer.Retry
+            } catch (e: org.json.JSONException) {
+                SmartCatFetchLogic.Answer.Retry   // e.g. the login page of a public Wi-Fi
+            }
+        }
+    }
+
     private fun dir(c: Context): File = File(c.filesDir, "meta3").also { it.mkdirs() }
 
     private suspend fun save(c: Context, k: String, m: Meta) = withContext(Dispatchers.IO) {

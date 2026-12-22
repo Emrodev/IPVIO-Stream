@@ -1,3 +1,10 @@
+## UPDATE 2026-12-22 - T-276c smart categories, loading (branch claude/t276c-smartcat-fetch, on top of PR #474)
+
+- Done in code: `SmartCatFetch.kt`, `SmartCatFetchLogic.kt`, `MetaRepo.discoverPage`, `Settings.lists()`; started after the genre detection in `MainActivity.kt`. It does nothing until the user agreed; that question comes in T-276d.
+- Table `title_id` dropped: the genre detection already keeps the TMDB id per title. Age ratings move to T-276g.
+- Tests: 48/48 with kotlinc (T-276a, b, c); loader run on a PC with stand-ins, also against live TMDB (75 requests). Not run: Gradle, device.
+- Next: T-276d (collections in Categories, Movies, Series and Home; settings page with consent).
+
 ## UPDATE 2026-12-22 - T-276c, first part: quality gate on live TMDB data (branch claude/t276e-vod-page, PR #474)
 
 - Done: page 1 of all lists checked; four keywords TMDB removed are replaced; Shoujo, Slice of life and School added; "Mind-bending" tested again and still left out (7 of 25).

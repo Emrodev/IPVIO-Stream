@@ -3929,3 +3929,12 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `const val GROUPS_MAX = 12` in `app/src/main/java/com/ipvio/stream/VodPageLogic.kt`
 - Test steps (**not device tested**): 1. Open Movies: picture and rows in the order above; the same for Series. 2. Move down through the rows: the big preview follows the selected title, scrolling is as smooth as before. 3. In a lower row open a title and press Back: the same card has the focus. 4. "Show all" of "Recently added" and of a category row opens the right list; Back returns to that row. 5. In the first row press Up from "Show all" (profile) and Left (button in the picture). 6. Press Back in a lower row: tabs at the top, then the sidebar. 7. "Continue watching": OK plays on, a long press removes the card. 8. Repeat step 2 with the classic home screen.
 - Status: **not device tested**, not compiled with Gradle. JVM `VodPageLogicTest` run with kotlinc.
+
+### B-451 Smart categories: no TMDB request without consent (T-276c)
+
+- Expected: the lists of the smart categories are loaded only when the smart categories are on, a TMDB key works and the user agreed. Otherwise there is no request and no file `smartcat.db`. The loading pauses while something plays and while keys are pressed, and goes on with the next page after a restart of the app.
+- Marker: `if (s.mayLoad(MetaRepo.enabled())) run(SmartCatStore.get(app), s.lists())` in `app/src/main/java/com/ipvio/stream/SmartCatFetch.kt`
+- Marker: `fun mayLoad(keyWorks: Boolean): Boolean = active(keyWorks) && consent` in `app/src/main/java/com/ipvio/stream/SmartCatPrefsLogic.kt`
+- Marker: `while (AppNav.playing) delay(2_000)` in `app/src/main/java/com/ipvio/stream/SmartCatFetch.kt`
+- Test steps (**not device tested**; steps 2 and 3 need the settings page of T-276d): 1. Update the app and use it as usual: Settings > Diagnostics has no line "Smart categories". 2. Switch the smart categories on and agree: after the loading Diagnostics shows "Smart categories end" with the number of pages. 3. Close the app during the loading and start it again: it goes on, the pages already loaded are not requested again.
+- Status: **not device tested**. JVM `SmartCatFetchLogicTest`, `SmartCatPrefsLogicTest` run with kotlinc.

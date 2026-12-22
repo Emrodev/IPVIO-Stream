@@ -41,6 +41,25 @@ object SmartCatPrefsLogic {
         fun kidsHub(keyWorks: Boolean): Boolean = active(keyWorks) && kids
         fun mayLoad(keyWorks: Boolean): Boolean = active(keyWorks) && consent
         fun collOn(key: String): Boolean = key !in off
+
+        /**
+         * The TMDB lists these settings need, so nothing is requested for what is switched off. The anime and adult animation
+         * lists belong to the rules of the hubs ([SmartCatLogic.isAnime], [SmartCatLogic.isKids]), also when a hub only hides its titles.
+         */
+        fun lists(): List<CollectionRules.Coll> {
+            val keys = HashSet<String>()
+            for (c in CollectionRules.ALL) {
+                val area = when (c.area) {
+                    CollectionRules.Area.GENERAL -> true
+                    CollectionRules.Area.ANIME -> anime
+                    CollectionRules.Area.KIDS -> kids
+                }
+                if (area && collOn(c.key) && !c.local) keys += c.list
+            }
+            if (anime || kids || hideAnime) keys += CollectionRules.ANIME_LIST
+            if (kids || hideKids) keys += CollectionRules.ADULT_ANIMATION_LIST
+            return CollectionRules.LISTS.filter { it.key in keys }
+        }
     }
 
     /** A stored age that is no step counts as the next lower step, never as a higher one. */

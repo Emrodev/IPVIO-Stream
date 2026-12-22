@@ -123,12 +123,15 @@ object SmartCatLogic {
 
     /**
      * What to load next, null = everything is there. First the [FIRST_PAGES] pages of every list, then the rest. A failed
-     * request must not change the stored state, so it comes up again.
+     * request must not change the stored state, so it comes up again. [skip]: lists (key, series?) TMDB cannot answer for good;
+     * they are left out of this pass.
      */
-    fun next(states: Collection<ListState>, now: Long, lists: List<CollectionRules.Coll> = CollectionRules.LISTS): Step? {
+    fun next(
+        states: Collection<ListState>, now: Long, lists: List<CollectionRules.Coll> = CollectionRules.LISTS, skip: Set<Pair<String, Boolean>> = emptySet()
+    ): Step? {
         val byKey = states.associateBy { it.key to it.isTv }
         for (limit in listOf(FIRST_PAGES, MAX_PAGES)) for (c in lists) for (isTv in listOf(false, true)) {
-            if (c.rule(isTv) == null) continue
+            if (c.rule(isTv) == null || (c.key to isTv) in skip) continue
             val old = byKey[c.key to isTv]
             val s = old?.takeIf { valid(it, c.version, now) }
             if (s != null && (complete(s) || s.pagesDone >= limit)) continue

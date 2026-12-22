@@ -2,8 +2,8 @@
 
 GitHub issue: #466.
 
-Status: **version 3 approved** (maintainer, 22 Dec 2026, with the recommendations D13 to D15). T-276a, T-276b and T-276e are done in code (section 14),
-nothing is visible yet. Next: T-276c (waits for PR #468 and a real key); T-276d, f and g build on it.
+Status: **version 3 approved** (maintainer, 22 Dec 2026, with the recommendations D13 to D15). T-276a, T-276b, T-276c and T-276e are done in code (section 14),
+nothing is visible yet. Next: T-276d, the first visible part.
 Version 1 (approved 14 Dec 2026, decisions D1 to D10) is on branch `claude/serene-lamport-jxs5wk`; section 10 lists what
 of it still holds.
 
@@ -208,7 +208,8 @@ gate, pauses during playback); `SmartCatSettings.kt` (new preferences file `ipvi
 Tables in `smartcat.db`:
 
 - `coll_title(coll, is_tv, tmdb_id, rank)` and `coll_state(coll, is_tv, version, pages, total, fetched_at)`
-- `title_id(kind, merge_key, tmdb_id, flags)` for titles whose provider sends no id: **not built yet**, comes with the detection in T-276c
+- `title_id(kind, merge_key, tmdb_id, flags)` for titles whose provider sends no id: **dropped in T-276c**. The genre detection
+  already keeps the TMDB id per title key in its index (`MetaRepo.cached(item).tmdbId`), reliably since T-381
 - `age(is_tv, tmdb_id, country, age, fetched_at)`
 
 Changed in T-276b: the marks by hand are not a table here but the key `marks` in `ipvio_smartcat`. The backup covers preferences
@@ -230,7 +231,7 @@ The playlist database, the TMDB cache format, the player, playlist sources and E
 |---|---|---|---|
 | T-276a (done in code) | `SmartCatLogic`, `CollectionRules`, JVM tests | - | no |
 | T-276b (done in code) | `smartcat.db`, settings store, ADR 0012 | a | no |
-| T-276c | Quality gate with a real key (script for the maintainer), loading with consent, pause, continue | b, PR #468 | no |
+| T-276c (done in code) | Quality gate with a real key (script for the maintainer), loading with consent, pause, continue | b, PR #468 | no |
 | T-276d | Collections in Categories, on Movies and Series, on Home; settings page | c | **yes** |
 | T-276e (done in code) | Split of the Movies branch in `HomeScreen.kt`, no visible change | - | no |
 | T-276f | **Anime hub** | d, e | **yes** |
@@ -294,6 +295,10 @@ free number when a subtask starts.
   film noir (9807) and based on young adult novel (246466); prison works with 378 alone. Weak spots that stay: "Film noir" is
   mostly neo-noir thrillers, "Road trips" has a Harry Potter film, "Slashers" has only 15 series. Not checked: later pages,
   matches with a real playlist.
+- T-276c, loader: `SmartCatFetchLogicTest` 6/6 (kotlinc). `SmartCatFetch.kt` and `MetaRepo.discoverPage`, taken from the source, ran on
+  a PC with stand-ins for Android and a real SQLite: no request and no database without consent, a failed page is asked again, pause
+  while playing, stop and continue, 404 skips one list, a refused key ends the pass. Live: 8 lists, 75 requests, 14 s.
+  Age ratings for the Kids hub are not loaded yet: they come with T-276g, the only part that needs them.
 - T-276e: old and new page code, both taken from the source text, ran with stand-ins for Compose on 7,680 combinations of filled and
   empty lists: same rows, keys, titles, focus targets and click results. `VodPageLogicTest` 4/4 (kotlinc). Recomposition and
   speed are not covered by this.
