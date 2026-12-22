@@ -10,9 +10,9 @@ import kotlin.math.max
  */
 object SidebarWidthLogic {
     /** Left and right padding of the bar (design px). */
-    const val BAR_PAD = 16f
-    /** Left padding inside each entry (design px). */
-    const val ITEM_PAD = 17f
+    const val BAR_PAD = 10f
+    /** Left padding inside each entry (design px): the icon of the closed bar stands in its middle. */
+    const val ITEM_PAD = 11f
     /** Icon size of an entry (design px). */
     const val ICON = 26f
     /** Gap between icon and text (design px). */

@@ -267,7 +267,8 @@ private fun SidebarBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activ
     // T-394: nothing opens the bar on touch, so its entries carry their names below the icons
     val railStyle = TextStyle(fontSize = spx(RAIL_TEXT), fontWeight = FontWeight.Bold)
     val railPx = remember(textMeasurer, density, Design.k, Design.minSp, langCode, visible, touch) {
-        if (!touch) 0f else with(density) { visible.maxOfOrNull { textMeasurer.measure(Lang.tr(MENU_LABELS[it]), railStyle, maxLines = 1).size.width }?.toDp()?.value ?: 0f } / Design.k
+        // The longest single word: a longer name takes a second line instead of widening the bar
+        if (!touch) 0f else with(density) { visible.flatMap { TouchLayoutLogic.words(Lang.tr(MENU_LABELS[it])) }.maxOfOrNull { textMeasurer.measure(it, railStyle, maxLines = 1).size.width }?.toDp()?.value ?: 0f } / Design.k
     }
     LaunchedEffect(railPx, touch) { SidebarPrefs.updateRail(TouchLayoutLogic.railWidth(railPx, touch)) }
     val dimmedId = if (discover == DiscoverMenuLogic.Entry.DIMMED) MenuLogic.DISCOVER else -1
@@ -329,8 +330,6 @@ private fun SidebarBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activ
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(dpx(8))
         ) {
-            Box(Modifier.size(dpx(40)), contentAlignment = Alignment.Center) { BrandMark(Modifier.fillMaxSize()) }
-            Spacer(Modifier.width(dpx(18)))
             visible.forEach { id ->
                 SideItem(id, MENU_LABELS[id], id == tab, true, Modifier.studioMark(ViewLive.demo == StudioLogic.Demo.MENU && ViewLive.spot.menuId == id).then(if (id == anchorId) Modifier.focusRequester(activeFocus) else Modifier), horizontal = true, dimmed = id == dimmedId) { onPick(id) }
             }
@@ -364,10 +363,9 @@ private fun SidebarBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activ
                     drawLine(DS.Hairline, Offset(x, 0f), Offset(x, size.height), 1f)
                 }
                 .then(group)
-                .padding(start = dpx(if (rail) 6 else 16), end = dpx(if (rail) 6 else 16), top = dpx(if (rail) 14 else 22))
+                .padding(horizontal = dpx(if (rail) TouchLayoutLogic.RAIL_SIDE else SidebarWidthLogic.BAR_PAD), vertical = 0.dp)
+                .padding(top = dpx(SidebarFitLogic.HEADER))
         ) {
-            Box(if (rail) Modifier.fillMaxWidth().height(dpx(48)) else Modifier.padding(start = dpx(6)).size(dpx(48)), contentAlignment = Alignment.Center) { BrandMark(Modifier.size(dpx(48))) }
-            Spacer(Modifier.height(dpx(if (rail) 12 else 34)))
             // T-224d (H2): on touch the entries scroll (all of them are about 830 design px, a phone has about 750) and the
             // phone-search entry is left out; TV keeps the fixed column with the entry at the very bottom
             Column(
@@ -405,7 +403,7 @@ private fun PhoneSearchItem(expanded: Boolean, modifier: Modifier, horizontal: B
                 .background(focusFill(f)).focusOutline(f, shape)
                 .onFocusChanged { f = it.isFocused }
                 .clickable { RemoteUi.show = true }
-                .padding(start = dpx(17), end = if (horizontal) dpx(17) else 0.dp),
+                .padding(start = dpx(if (horizontal) 17f else SidebarWidthLogic.ITEM_PAD), end = if (horizontal) dpx(17) else 0.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             AppIcon(AIcon.Phone, ink, size = dpx(26))
@@ -439,7 +437,8 @@ private fun SideItem(id: Int, label: String, active: Boolean, expanded: Boolean,
                 MenuIcon(id, ink, Modifier.size(maxOf(dpx(26), touchDp(20))))
                 Spacer(Modifier.height(dpx(3)))
                 Text(label, color = if (active) AccentMark else if (dimmed) Tok.TextLow else Tok.TextMid, fontSize = spx(RAIL_TEXT),
-                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
         }
         return
@@ -456,7 +455,7 @@ private fun SideItem(id: Int, label: String, active: Boolean, expanded: Boolean,
                 // T-285g: the closed bar shows only the icon; screen readers still read the entry's name
                 .then(if (expanded) Modifier else Modifier.semantics { contentDescription = Lang.tr(label) })
                 .clickable(onClick = onClick)
-                .padding(start = dpx(17), end = if (horizontal) dpx(17) else 0.dp),
+                .padding(start = dpx(if (horizontal) 17f else SidebarWidthLogic.ITEM_PAD), end = if (horizontal) dpx(17) else 0.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             MenuIcon(id, ink, Modifier.size(dpx(26)))

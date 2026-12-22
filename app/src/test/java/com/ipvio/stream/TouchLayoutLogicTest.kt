@@ -42,7 +42,17 @@ class TouchLayoutLogicTest {
 
     @Test fun railFollowsTheLongestNameWithinLimits() {
         assertEquals(TouchLayoutLogic.RAIL_TOUCH_MIN, T.railWidth(20f, true), 0f)
-        assertEquals(122f, T.railWidth(100f, true), 0f)
+        assertEquals(100f + TouchLayoutLogic.RAIL_PAD, T.railWidth(100f, true), 0f)
         assertEquals(TouchLayoutLogic.RAIL_TOUCH_MAX, T.railWidth(400f, true), 0f)
+    }
+
+    @Test fun railIsMeasuredByTheLongestWord() {
+        assertEquals(listOf("Zuletzt", "gesehen"), TouchLayoutLogic.words("Zuletzt gesehen"))
+        assertEquals(listOf("TV-Guide"), TouchLayoutLogic.words(" TV-Guide "))
+    }
+
+    @Test fun closedBarOnTvCentresTheIcon() {
+        val item = TouchLayoutLogic.RAIL_TV - 2 * SidebarWidthLogic.BAR_PAD
+        assertEquals(item, 2 * SidebarWidthLogic.ITEM_PAD + SidebarWidthLogic.ICON, 0f)
     }
 }

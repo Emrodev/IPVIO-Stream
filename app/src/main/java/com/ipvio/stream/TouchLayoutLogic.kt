@@ -36,8 +36,14 @@ object TouchLayoutLogic {
     fun railWidth(longestLabelPx: Float, touch: Boolean): Float =
         if (!touch) RAIL_TV else (longestLabelPx + RAIL_PAD).coerceIn(RAIL_TOUCH_MIN, RAIL_TOUCH_MAX)
 
-    const val RAIL_TV = 92f
-    const val RAIL_PAD = 22f
-    const val RAIL_TOUCH_MIN = 116f
-    const val RAIL_TOUCH_MAX = 168f
+    /** Closed bar on TV: the icon (26) with room for the focus fill around it. */
+    const val RAIL_TV = 68f
+    /** Padding of the touch bar at each side, and the room around the longest word (both paddings plus a little air). */
+    const val RAIL_SIDE = 4f
+    const val RAIL_PAD = 14f
+    const val RAIL_TOUCH_MIN = 96f
+    const val RAIL_TOUCH_MAX = 190f
+
+    /** The words of a menu name: the bar is as wide as the longest one, longer names take a second line. */
+    fun words(label: String): List<String> = label.split(' ').filter { it.isNotEmpty() }
 }

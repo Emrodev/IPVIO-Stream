@@ -8,15 +8,15 @@ import org.junit.Test
 /** Issue 283: the open sidebar width follows the longest entry. */
 class SidebarWidthLogicTest {
     @Test fun widthGrowsWithLongestLabel() {
-        val short = SidebarWidthLogic.openWidthDp(40f, 0.68f)
-        val long = SidebarWidthLogic.openWidthDp(100f, 0.68f)
+        val short = SidebarWidthLogic.openWidthDp(60f, 0.68f)
+        val long = SidebarWidthLogic.openWidthDp(120f, 0.68f)
         assertEquals(long - short, 60f, 0.001f)
     }
 
     @Test fun chromeIsAddedToTheLabel() {
         // (2*16 + 17 + 26 + 18 + 10) design px = 103 design px = 70.04 dp at k 0.68
         val w = SidebarWidthLogic.openWidthDp(100f, 0.68f)
-        assertEquals(170.04f, w, 0.01f)
+        assertEquals(157.8f, w, 0.01f)
     }
 
     @Test fun neverNarrowerThanMinimum() {

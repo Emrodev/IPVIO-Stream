@@ -5,8 +5,8 @@ package com.ipvio.stream
  * Pure logic without Android imports, so JVM tests can cover it. All sizes are design pixels (see [Design]).
  */
 object SidebarFitLogic {
-    /** Fixed part above the entries: top padding 22 + brand mark 48 + spacer 34. */
-    const val HEADER = 104f
+    /** Fixed part above the entries: the top padding (no logo since T-398). */
+    const val HEADER = 14f
     /** Space under the phone-search entry (its height is added per step). */
     const val FOOTER_PAD = 22f
 
