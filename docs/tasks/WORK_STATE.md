@@ -1,3 +1,9 @@
+## UPDATE 2026-12-22 (10) - T-479 `dev` merged into `redesign`
+
+- Done in code: merge of `origin/dev` (`bf14d3a4`). Task `docs/tasks/T-479-merge-dev-into-redesign.md`, B-615 to B-617, TESTING T278, CHANGELOG.
+- The redesign's B-442, B-444, B-446, B-448, B-450 to B-453 are now B-620 to B-627 (`dev` had published those numbers). The entries below that come from `dev` keep theirs.
+- Not run: device. Next: check of the main session, then the merge into `dev`. Next free: T-480, B-628, TESTING T279.
+
 ## UPDATE 2026-12-22 (9) - T-399 Live TV channel rows (branch redesign, feedback F3)
 
 - Done in code. Task `docs/tasks/T-399-live-channel-rows.md`, B-467, CHANGELOG. 3278 tests, 0 failures. State of the feedback round: `docs/redesign/FEEDBACK-1.md`.

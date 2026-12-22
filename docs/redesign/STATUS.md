@@ -2,6 +2,7 @@
 
 Diese Datei zuerst lesen und hier weitermachen. Auftrag und Regeln stehen in `BRIEF.md`.
 
+- **T-479:** `dev` (`bf14d3a4`) ist eingearbeitet, siehe `docs/tasks/T-479-merge-dev-into-redesign.md`.
 - **Branch:** `redesign`, abgezweigt von `dev` (`d7834887`, 21.12.2026). Push nach jedem Paket ist freigegeben, Merge nicht.
 - **Phase:** Alle Pakete sind fertig (T-385 bis T-396). **Wartet auf den Test des Nutzers:** `TESTLISTE.md`
 - **Runde 1:** `elements.html`, 29 Elemente. Hochgeladen (nur für den Nutzer): https://claude.ai/artifact/29aPzFRPGR44XqfVi4BCQD, Datenbank `picks/current`

@@ -4825,3 +4825,22 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `General.setRecommendRow(ctx, it); PreviewRow.publish(ctx)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps: 1. Discover on with a TMDB key; open Discover once so the pool exists. 2. Switch on, leave the app with Home and wait a minute: the launcher's recommendations page has the row. 3. Select a card: the title's page opens. 4. Switch Discover off or the new switch off: the row goes. 5. Switch profile: the other profile's picks only. 6. Fire TV and phone: the switch is not shown.
 - Status: tried on an Android TV 11 device with a third-party launcher 2026-12-21: the row appeared with Discover picks and selecting a card opened the title's page (movies and series). Google TV, Fire TV and other launchers **not tried**. JVM tests `PreviewRowLogicTest`.
+
+### B-615 Studio pages "Menu" and "Customize home" know the Anime hub and the collections (T-479)
+
+- Expected: while the Anime hub is off, the studio page "Menu" does not list "Anime" and moving an entry jumps over its place. While the smart categories are off, "Customize home" does not list "Collections" and moving a block jumps over its place. Switched on, both are listed and can be moved and hidden.
+- Marker: `AppSettings.menuOrder.filter { it !in absent }` in `app/src/main/java/com/ipvio/stream/StudioPages.kt`
+- Marker: `HomeLayout.available(ctx, it)` in `app/src/main/java/com/ipvio/stream/StudioPages.kt`
+- Test steps (**not device tested**): 1. Smart categories off: open both pages. 2. Switch smart categories and the Anime hub on, open both again, move "Anime" and "Collections", undo.
+
+### B-616 Settings search finds what came from dev and opens the right tab (T-479)
+
+- Expected: "anime", "smart categories" and "recommendations" find their setting; a hit of the smart categories or the Anime section opens "Genres & categories" on the tab "Smart categories".
+- Marker: `if (p == 7 && row != null) SettingsNav.openTab = row` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps (**not device tested**): search "anime", press OK on the hit.
+
+### B-617 Anime hub has the quick settings button (T-479)
+
+- Expected: the Anime page has the same quick settings button as Movies and Series, without "Movies and series straight to categories".
+- Marker: `straightCats = !hub` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Test steps (**not device tested**): open Anime, open the button, change the card size.

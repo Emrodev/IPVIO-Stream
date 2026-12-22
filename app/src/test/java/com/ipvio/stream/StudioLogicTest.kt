@@ -40,6 +40,7 @@ class StudioLogicTest {
 
     @Test fun genreBlocksAreFoundByTheirPrefix() {
         assertTrue(StudioLogic.isBlock("sg:Drama", "sg"))
+        assertTrue(StudioLogic.isBlock("coll:Slasher", "coll"))   // T-479: one item per smart collection
         assertTrue(StudioLogic.isBlock("resume", "resume"))
         assertFalse(StudioLogic.isBlock("newm", "news"))
         assertFalse(StudioLogic.isBlock("histlive", "hist"))

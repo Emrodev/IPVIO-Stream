@@ -28,6 +28,9 @@ class QuickPanelLogicTest {
         assertFalse(QuickPanelLogic.Row.COLUMNS in QuickPanelLogic.categories(listView = false))
         assertTrue(QuickPanelLogic.Row.BANNER in QuickPanelLogic.home(banner = true))
         assertFalse(QuickPanelLogic.Row.BANNER in QuickPanelLogic.vod(banner = false))
+        // T-479: the Anime hub has the same rows without "straight to categories"
+        assertFalse(QuickPanelLogic.Row.STRAIGHT_CATS in QuickPanelLogic.vod(banner = true, straightCats = false))
+        assertTrue(QuickPanelLogic.Row.STRAIGHT_CATS in QuickPanelLogic.vod(banner = true))
         assertTrue(QuickPanelLogic.Row.PLAYLIST in QuickPanelLogic.live(playlists = true))
         assertTrue(QuickPanelLogic.Row.GUIDE_PREVIEW in QuickPanelLogic.guide(touch = false))
         assertTrue(QuickPanelLogic.Row.COLUMNS in QuickPanelLogic.categories(listView = true))
