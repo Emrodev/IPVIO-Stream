@@ -2,8 +2,8 @@
 
 GitHub issue: #466.
 
-Status: **version 3 approved** (maintainer, 22 Dec 2026, with the recommendations D13 to D15). T-276a is done in code (section 14),
-nothing is visible yet. Next: T-276b.
+Status: **version 3 approved** (maintainer, 22 Dec 2026, with the recommendations D13 to D15). T-276a and T-276b are done in code (section 14),
+nothing is visible yet. Next: T-276e (T-276c waits for PR #468 and a real key, T-276d needs T-276c).
 Version 1 (approved 14 Dec 2026, decisions D1 to D10) is on branch `claude/serene-lamport-jxs5wk`; section 10 lists what
 of it still holds.
 
@@ -202,10 +202,12 @@ gate, pauses during playback); `SmartCatSettings.kt` (new preferences file `ipvi
 
 Tables in `smartcat.db`:
 
-- `coll_title(coll, is_tv, tmdb_id, rank)` and `coll_state(coll, is_tv, rules_version, pages_done, fetched_at)`
-- `title_id(kind, merge_key, tmdb_id, flags)` for titles whose provider sends no id
+- `coll_title(coll, is_tv, tmdb_id, rank)` and `coll_state(coll, is_tv, version, pages, total, fetched_at)`
+- `title_id(kind, merge_key, tmdb_id, flags)` for titles whose provider sends no id: **not built yet**, comes with the detection in T-276c
 - `age(is_tv, tmdb_id, country, age, fetched_at)`
-- `manual(profile, kind, merge_key, target, state, changed_at)`, never deleted by a refresh
+
+Changed in T-276b: the marks by hand are not a table here but the key `marks` in `ipvio_smartcat`. The backup covers preferences
+files only (D3), and so the database holds no user data and can be deleted at any time.
 
 | Changed file | Change |
 |---|---|
@@ -222,7 +224,7 @@ The playlist database, the TMDB cache format, the player, playlist sources and E
 | ID | Content | Depends on | Visible |
 |---|---|---|---|
 | T-276a (done in code) | `SmartCatLogic`, `CollectionRules`, JVM tests | - | no |
-| T-276b | `smartcat.db`, settings store, ADR 0012 | a | no |
+| T-276b (done in code) | `smartcat.db`, settings store, ADR 0012 | a | no |
 | T-276c | Quality gate with a real key (script for the maintainer), loading with consent, pause, continue | b, PR #468 | no |
 | T-276d | Collections in Categories, on Movies and Series, on Home; settings page | c | **yes** |
 | T-276e | Split of the Movies branch in `HomeScreen.kt`, no visible change | - | no |
@@ -279,4 +281,7 @@ free number when a subtask starts.
 - Filter test of section 4 and 5 on 4,803 movies (planning).
 - T-276a: `CollectionRulesTest` 7/7 and `SmartCatLogicTest` 19/19, run with kotlinc 2.2.10 outside Gradle. The 53 movie rules, read
   from the compiled code, give the same titles on the extract as in planning.
-- Not run: Gradle, Android compile, device. Not done: any request to the TMDB API, any check of series rules.
+- T-276b: `SmartCatDbLogicTest` 7/7, `SmartCatPrefsLogicTest` 7/7 (kotlinc). The statements ran against a real SQLite 3.46 on a PC:
+  load, refresh in place, shorter list, changed rule, ratings, prune, clear, rebuild. `SmartCatStore` and `SmartCatSettings` compile
+  against the Android 7.0 classes, with stand-ins for `Profiles` and the Compose state.
+- Not run: Gradle, full Android compile, device. Not done: any request to the TMDB API, any check of series rules.

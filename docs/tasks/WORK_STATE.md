@@ -1,3 +1,10 @@
+## UPDATE 2026-12-22 - T-276b smart categories, storage (branch claude/t276b-smartcat-store, on top of T-276a)
+
+- Done in code, not called anywhere yet: `SmartCatDbLogic.kt`, `SmartCatStore.kt` (`smartcat.db`), `SmartCatPrefsLogic.kt`, `SmartCatSettings.kt` (`ipvio_smartcat`), ADR 0012. Changed: `Profiles.SCOPED` has the new file.
+- Tests: 40/40 with kotlinc (T-276a and b); statements run against a real SQLite on a PC. Not run: Gradle, full Android compile, device.
+- Open: `behaviour-check.sh` reports 3 markers that are already missing on `dev` (PR #468).
+- Next: T-276c needs PR #468 in `dev` and a real TMDB key. T-276d needs T-276c. Free to start now: T-276e. Table `title_id` of the plan is not built yet (T-276c).
+
 ## UPDATE 2026-12-22 - T-276a smart categories, logic (branch claude/t276a-smartcat-logic, contains the plan)
 
 - Plan version 3 approved (issue #466, D13 to D15 as recommended): `docs/tasks/T-276-smart-categories-PLAN.md`.
