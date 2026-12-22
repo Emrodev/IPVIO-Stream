@@ -60,6 +60,7 @@ object Lang {
         loadT262hTexts()  // T-262h: Sports Hub quick settings texts
         loadT363Texts()  // T-363: portal look-up note next to the search hit count
         loadT365Texts()  // T-365: progress of the portal's own search
+        loadT385Texts()  // T-385: slow title index of a Stalker portal
         loadT321Texts()  // T-321a: Sports Hub Live tab texts
         loadT369Texts()  // T-369: category quick settings texts
         loadT361Texts()  // T-361: Watch Next switch

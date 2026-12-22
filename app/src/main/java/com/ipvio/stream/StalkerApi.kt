@@ -502,6 +502,36 @@ object StalkerApi {
         return Searched(sb.toString(), requests, beyond = beyond, morePages = more)
     }
 
+    /**
+     * T-385: one page of a category for the title index, newest first (as the first load reads it). [rows]: each title as an
+     * index row with its M3U entry; null = no answer, [limited] = the portal answered "429 Too Many Requests". One request,
+     * no retry inside: the index waits and asks again later. Logs in again once after a failed answer (the index runs alone).
+     */
+    class IndexPage(val rows: List<CatalogIndexLogic.Row>?, val total: Int, val per: Int, val limited: Boolean = false)
+
+    fun indexPage(src: StalkerLogic.Source, type: String, cid: String, cname: String, p: Int): IndexPage {
+        var ans = SearchAnswer(null, 0)
+        for (attempt in 0 until 2) {
+            val s = runCatching { login(src, force = attempt > 0) }.getOrNull() ?: break
+            ans = searchRequest(src, s, StalkerLogic.api(s.endpoint, type, "get_ordered_list", catExtra(cid) + "&p=$p"))
+            if (ans.obj != null || ans.code == 429) break
+        }
+        val obj = ans.obj ?: return IndexPage(null, 0, 0, limited = ans.code == 429)
+        val a = obj.optJSONArray("data")
+        val list = if (a == null) emptyList() else (0 until a.length()).mapNotNull { a.optJSONObject(it) }
+        val rows = list.mapNotNull { o ->
+            val sb = StringBuilder()
+            Emitter(src) { sb.append(it) }.video(o, type, cid, cname)
+            val entry = sb.toString().takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val id = o.optString("id").ifBlank { return@mapNotNull null }
+            CatalogIndexLogic.Row(
+                id, type, cid, o.optString("year"), o.optString("added"),
+                o.optString("name").ifBlank { o.optString("title") }, entry,
+            )
+        }
+        return IndexPage(rows, obj.optInt("total_items", list.size), obj.optInt("max_page_items", list.size))
+    }
+
     private val probed = HashSet<Int>()
     private val probeScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + Dispatchers.IO + BgWork.guard)
 

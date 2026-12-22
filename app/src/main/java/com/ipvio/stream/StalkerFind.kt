@@ -119,6 +119,20 @@ object StalkerFind {
         // Still running from an earlier call (the same text typed again), or ended in categories that ignore sorting by name:
         // no note, so the screen never says "searched" while a look-up is still going
         if (!once("s|$u|$lower")) return none
+        // T-385: titles of the slow index first: found at once, without a request. A complete, fresh index needs no portal search
+        val local = withContext(Dispatchers.IO) { CatalogIndex.find(c, u, lower) }
+        val localAdded = if (local.isBlank()) 0 else lookupWith(c, u) { parse(local) }
+        if (CatalogIndex.complete(c, u)) {
+            synchronized(lock) { complete.add(lower) }
+            Diag.note("T-385 search from the title index: $localAdded new, no portal request")
+            return SearchResult(StalkerFindLogic.Phase.DONE, localAdded)
+        }
+        return searchPortal(c, u, src, text, lower, onStart).let { r -> if (localAdded == 0) r else SearchResult(r.phase, r.added + localAdded) }
+    }
+
+    /** The portal part of [search]: its own search, or the name look-up when it ignores `search=`. */
+    private suspend fun searchPortal(c: Context, u: String, src: StalkerLogic.Source, text: String, lower: String, onStart: () -> Unit): SearchResult {
+        val none = SearchResult(null)
         val all = cats(c, u)
         // T-365: the portal's own search, when this portal is not known to ignore it
         if (synchronized(lock) { serverSearch[src.key] } != false) {
