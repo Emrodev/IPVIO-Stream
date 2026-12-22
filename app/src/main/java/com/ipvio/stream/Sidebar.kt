@@ -261,7 +261,7 @@ fun Sidebar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activeFocus: Foc
     val discover = remember(DiscoverGate.version, Profiles.active, tab) { discoverEntry(ctx) }
     // T-052a: the Downloads entry is shown only when at least one download exists
     // T-276f: the Anime entry only while its hub is switched on (per profile)
-    val animeHub = remember(SmartCatSettings.version, Profiles.active) { SmartCatSettings.settings(ctx).animeHub(MetaRepo.enabled()) }
+    val animeHub = remember(SmartCatSettings.version, Profiles.active, tab) { SmartCatSettings.settings(ctx).animeHub(MetaRepo.enabled()) }
     val visible = AnimeHubLogic.gate(DiscoverMenuLogic.gate(
         AppSettings.menuOrder.filter { it !in AppSettings.menuHidden && (it != MenuLogic.DOWNLOADS || DownloadStore.hasAny(ctx)) },
         discover

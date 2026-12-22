@@ -311,5 +311,5 @@ free number when a subtask starts.
   `consentAnime`: the anime lists (at most 2,800 requests in total) are loaded only after that second question; the Kids lists stay
   unrequested (T-276g asks with its own key). The switch All / Movies / Series is three header buttons and is not stored. The hub's
   categories are a fixed list on the categories page: no provider source, no database paging and no Stalker loading by name.
-  Not checked: any live TMDB request, device.
+  Gradle: 3,197 tests, 0 failed, 2 skipped; debug build. Not checked: any live TMDB request, device.
 - Not run: Gradle, full Android compile, device. Not done: any request to the TMDB API, any check of series rules.

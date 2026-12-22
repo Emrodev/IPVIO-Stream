@@ -1,6 +1,7 @@
 ## UPDATE 2026-12-22 - T-276f Anime hub (branch claude/t276f-anime-hub, on top of T-276d)
 
 - Done in code: menu entry 14 "Anime" after Series, shown only while the hub is on; page like Movies with All / Movies / Series; own categories; settings switch that asks again (consent key `consentAnime`, at most 2,800 requests). `HUBS_READY` is gone; Kids lists are still not requested.
+- Gradle `testDebugUnitTest --rerun-tasks`: 3,197 tests, 0 failed, 2 skipped; `assembleDebug` builds. Menu order expectations in `CoreLogicTest` and `DiscoverMenuLogicTest` now contain id 14.
 - Not run: device (B-453). No live TMDB check of the anime lists.
 - Next: T-276g (Kids hub): needs its own consent (`lists(kidsLists = true)`) and the age ratings.
 
