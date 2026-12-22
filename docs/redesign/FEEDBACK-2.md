@@ -22,8 +22,8 @@ Es gelten die Grundregeln und der „Ablauf je Aufgabe" aus `FEEDBACK-1.md`. Wo 
 | G7 | Seitenleiste, Suche, Playlist mit dem Handy | T-476 | B-600 bis B-604 |
 
 ## G1 Discover: kaputte Anzeige und Absturz
-- [ ] Nach dem Abspielen des Trailers und dann Zurück liegen mehrere Seiten übereinander (Ergebnisse, Fragen 3 und 4 gleichzeitig). Passiert nur nach dem Trailer.
-- [ ] Geht man weiter zurück bis zur Seite „Los geht's", stürzt die App ab.
+- [x] Nach dem Abspielen des Trailers und dann Zurück liegen mehrere Seiten übereinander (Ergebnisse, Fragen 3 und 4 gleichzeitig). Passiert nur nach dem Trailer. (T-470: Ursache im Bildwerkzeug nachgestellt und behoben, nicht am Gerät.)
+- [ ] Geht man weiter zurück bis zur Seite „Los geht's", stürzt die App ab. (T-470: hier nicht nachstellbar, ohne Absturz durchgespielt. Mögliche Ursache abgesichert, Diagnose ergänzt. Am Gerät prüfen; bei erneutem Absturz „Letzter Absturz" in der Diagnose ablesen.)
 
 ## G2 Filmplayer
 - [x] Hauptknöpfe (Zurück, Spulen, Pause, Weiter) genau in die Mitte, die Einstellungsknöpfe rechtsbündig.
@@ -36,8 +36,8 @@ Es gelten die Grundregeln und der „Ablauf je Aufgabe" aus `FEEDBACK-1.md`. Wo 
 - [ ] Scrollen in Live TV und TV-Guide ist nicht ganz flüssig. Unnötige Arbeit beim Scrollen suchen und beheben.
 
 ## G4 Sports Hub, Reiter Sender
-- [ ] Dasselbe Spiel steht unter den kommenden Sendungen siebenmal, einmal je Sender. Neu: jedes Spiel einmal mit Anzahl der Sender, OK zeigt die Sender zur Auswahl.
-- [ ] Im Reiter Sender nach einem Spiel suchen können und dessen Sender bekommen.
+- [x] Dasselbe Spiel steht unter den kommenden Sendungen siebenmal, einmal je Sender. Neu: jedes Spiel einmal mit Anzahl der Sender, OK zeigt die Sender zur Auswahl.
+- [x] Im Reiter Sender nach einem Spiel suchen können und dessen Sender bekommen.
 
 ## G5 Filter, Kinoansicht, Detailseiten
 - [ ] Filter Bewertung: kein eigenes Fenster, wieder die Auswahlliste wie vor F4. Das Jahresfenster bleibt.

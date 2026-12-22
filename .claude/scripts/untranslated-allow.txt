@@ -21,3 +21,8 @@ Server nicht gefunden	piece of an error text, compared by ImportFlowLogic.help; 
 Playlist nicht gefunden	piece of an error text, compared by ImportFlowLogic.help; the whole text has a row
 Ungültige Adresse	piece of an error text, compared by ImportFlowLogic.help; the whole text has a row
 keine gültige Playlist	piece of an error text, compared by ImportFlowLogic.help; the whole text has a row
+highlights|highlight|zusammenfassung|kompakt|best of|resumen|resume|sintesi|ozet|skrot|rückblick|recap|alle tore|goals|обзор|ملخص|集锦	word list of SportShowGroupLogic (T-473), matched against guide titles, never shown
+folge	word list of SportShowGroupLogic (T-473), matched against guide titles, never shown
+der	word list of SportShowGroupLogic (T-473), matched against guide titles, never shown
+das	word list of SportShowGroupLogic (T-473), matched against guide titles, never shown
+männer	word list of SportShowGroupLogic (T-473), matched against guide titles, never shown

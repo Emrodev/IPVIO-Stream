@@ -1910,7 +1910,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 - Expected: on the home screen and the Movies, Series and Live TV start pages (big preview and classic), a soft shade in the theme's background colour runs from the left edge to about 88 % of the width behind the title, meta line and description of the banner. It is darkest at the left and fades out to the right, so the right part of the picture stays free. Title, year, genre, runtime and description stay readable on bright pictures. While the trailer plays calmly (text faded out), the shade fades out too. The search screen keeps its own darkening.
 - Marker: `if (readShade && !BbSwitch.off(BillboardPerfLogic.NO_READ_SHADE)) Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - calmFade() }` in `app/src/main/java/com/ipvio/stream/Billboard.kt`
 - Marker: `val READ_SHADE: List<Pair<Float, Float>>` in `app/src/main/java/com/ipvio/stream/BillboardLogic.kt`
-- Marker: `cinema = !General.homeClassic, readShade = true)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `cinema = !General.homeClassic, readShade = true, onScreen = !hidden)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Test steps (**not device tested**, TV and Fire TV): 1. Home with a bright banner picture (e.g. a snowy or daylight scene): title, meta line and description are clearly readable. 2. A dark picture: the banner looks as before at the right, slightly darker at the left. 3. Movies and Series tab banners and "Classic" start page: same. 4. Let the trailer start (calm mode): text and shade fade out together, the trailer is seen as it is. 5. Change the colour background (e.g. "OLED black"): the shade follows it.
 - Status: not device tested. JVM test `BillboardLogicTest` 21/21 run with kotlinc 2.0.21; checked in a browser mock with a bright picture.
 
@@ -2750,7 +2750,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Expected: the background of the Home billboard (and of the Search page, darkened) looks like before: the title's picture across the whole screen (classic: top right aligned; cinema view: centred), the reading shade from the left behind the text, the fade into the theme background from the bottom. The picture is made once per shown title in the background and drawn in one step; the old picture stays until the new one is ready (never a black or empty screen between two titles). With a trailer playing, the picture steps aside and the video shows through the hole; in calm mode the shades fade out as before. A live channel shows its box with the still or logo and the muted preview; a title without a picture shows the colour placeholder. The picture is made at most 1280 x 720 and scaled up (approved, maintainer's order); gradients show no stripes. A low-memory trim empties the stored pictures; the next title makes its picture again.
 - Marker: `fun bakeSize(windowW: Int, windowH: Int, srcW: Int, small: Boolean = false, half: Boolean = false): Size` in `app/src/main/java/com/ipvio/stream/BillboardBakeLogic.kt`
 - Marker: `val FADE_CINEMA: List<Pair<Float, Float>>` in `app/src/main/java/com/ipvio/stream/BillboardLogic.kt`
-- Marker: `else BakedBackdrop(item, modifier, dim, trailerOn, liveOn, calmFade, cinema, readShade, fade)` in `app/src/main/java/com/ipvio/stream/Billboard.kt`
+- Marker: `else BakedBackdrop(item, modifier, dim, trailerOn, liveOn, calmFade, cinema, readShade, fade, onScreen)` in `app/src/main/java/com/ipvio/stream/Billboard.kt`
 - Marker: `ImageBitmap(size.w, size.h, ImageBitmapConfig.Argb8888, hasAlpha = false)` in `app/src/main/java/com/ipvio/stream/BillboardBake.kt`
 - Marker: `BillboardBake.clear()` in `app/src/main/java/com/ipvio/stream/Mem.kt`
 - Test steps (Fire TV, 1080p, **not device tested**): 1. Home with the big preview (cinema view and, in Settings > View, Classic): same titles before and after, compare screenshots: no stripes in the gradient, text readable, picture not visibly softer. 2. A series and a movie: same. 3. A title without a picture: colour placeholder with the initials, shades over it. 4. A live channel card: box at the top right with still or logo, preview plays after 1.5 s. 5. Rest 2 s on a title with a trailer: the video plays through the hole, after 3 s calm mode hides rows and shades, any key brings them back. 6. Open Search, move over the results: the darkened picture follows. 7. Sidebar open and closed: the picture is the same. 8. With a debug or bench build and `--ei bb_mask 2` the old drawing way is used (same look). 9. At 4K output compare with a 1080p screenshot of the same title.
@@ -3377,7 +3377,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 - Marker: `internal fun HubBroadcastRow(` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
 - Marker: `onMenu: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
 - Marker: `HubChannelTile(s.ch.title,` in `app/src/main/java/com/ipvio/stream/SportChannels.kt`
-- Marker: `onMenu = {` in `app/src/main/java/com/ipvio/stream/SportChannels.kt`
+- Marker: `EntryRow(e, nowSec, zone, { remind(e) })` in `app/src/main/java/com/ipvio/stream/SportChannels.kt` (since T-473)
 - Marker: `HubAddTile(FAV_CARD,` in `app/src/main/java/com/ipvio/stream/SportMine.kt`
 - Test steps: Channels: Menu key on a later show: the bell appears, again: it is gone.
 - Status: rebuilt in T-390, not device tested.
@@ -4471,6 +4471,70 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `SportHubPrefs.preview(hub)` in `app/src/main/java/com/ipvio/stream/StudioValues.kt`
 - Test steps (**not device tested**, Fire TV): 1. Open "Density", move over the three values, Back: the hub is as before. 2. The same with OK: the value stays, "Undo" takes it back.
 - Status: pictures; not device tested. JVM `SportHubPreviewTest`.
+
+### B-570 No old pages stay on the screen after a trailer (T-470)
+
+- Expected: after a trailer was played and stopped (button or Back), Back walks through Discover (results, the four questions, "Let's go") and each page stands alone. The same when leaving Discover, the search or the start page.
+- Marker: `var covers by mutableStateOf<((androidx.compose.ui.geometry.Rect) -> Boolean)?>(null)` in `app/src/main/java/com/ipvio/stream/BillboardBake.kt`
+- Marker: `var bounds by remember { mutableStateOf<Rect?>(null) }` in `app/src/main/java/com/ipvio/stream/BillboardBackdropBaked.kt`
+- Test steps (**not device tested**, Fire TV): 1. Discover, answer the questions, Trailer, "Stop trailer", then Back until "Let's go": never two pages at once, no crash. "Let's go" again works. 2. The same with Back to stop the trailer. 3. After a trailer go to the sidebar and open Settings, Search and Home.
+- Status: reproduced and checked in the picture tool; not device tested. JVM `BillboardCoverTest`.
+
+### B-571 A hidden start page does not count as covering the screen (T-470)
+
+- Expected: a page opened over the start page (details, person) is never mixed with older pages, also after the start page trailer played.
+- Marker: `onScreenNow.value && b != null && BillboardBakeLogic.opaqueCover(` in `app/src/main/java/com/ipvio/stream/BillboardBackdropBaked.kt`
+- Test steps (**not device tested**): 1. Start page, wait for the trailer of the large picture, open the details of a title, then a cast member, then Back twice.
+- Status: not device tested.
+
+### B-572 The app stays open when the trailer's web process dies (T-470)
+
+- Expected: if the system ends the WebView process of a trailer, the trailer view closes and the app goes on; Diagnostics shows "Trailer: WebView process gone".
+- Marker: `override fun onRenderProcessGone(` in `app/src/main/java/com/ipvio/stream/TrailerPreview.kt`
+- Test steps (**not device tested**): cannot be caused by hand; after a crash report, look at Diagnostics.
+- Status: not device tested.
+
+### B-573 A crash inside a library still names a place in Diagnostics (T-470)
+
+- Expected: "Last crash" in Diagnostics shows file and line numbers; without a line of the app, the top lines of the library.
+- Marker: `val frames = CrashFramesLogic.line(e.stackTrace)` in `app/src/main/java/com/ipvio/stream/Mem.kt`
+- Test steps: none by hand. JVM `CrashFramesLogicTest`.
+- Status: not device tested.
+
+### B-585 Sports Hub: one entry per game on Channels (T-473)
+
+- Expected: A game carried by several channels stands once under "Sport in the TV guide" (running) or "Upcoming shows", with time, title and the number of channels. With one channel its name stands there and OK plays it as before. Spelling of the guide ("A gegen B", "A - B", "A vs. B, Serie A", HD, competition) does not matter; a pre-game show starting up to 75 minutes apart belongs to the game.
+- Marker: `SportShowGroupLogic.group(shows, gameKeys)` in `app/src/main/java/com/ipvio/stream/SportChannelShows.kt`
+- Test steps (**not device tested**): 1. Sports Hub, Channels with your playlist: a big game stands once with "N channels". 2. A game on one channel: its name stands there, OK plays it. 3. Look for two different games in one line: there must be none.
+- Status: pictures and unit tests; not device tested.
+
+### B-586 Sports Hub: different games stay apart (T-473)
+
+- Expected: Women's and men's games, youth and second teams, repeats, highlights, talk shows, two sports of one club, and games a week apart are separate entries. In doubt two entries stay two.
+- Marker: `Variant.REPEAT to rx(folded(REPEAT))` in `app/src/main/java/com/ipvio/stream/SportShowGroupLogic.kt`
+- Test steps (**not device tested**): Unit tests `SportShowGroupLogicTest`; on the device check a match day with a women's game or a repeat.
+- Status: unit tests with invented names; not device tested.
+
+### B-587 Sports Hub: choice of the channel and reminder (T-473)
+
+- Expected: OK on an entry with several channels opens a list with logo, name, show, quality; favorite first, then the channels watched lately, then the better quality; running channels first. Menu or long OK asks for which channel to remind; with a reminder set it removes it. Back closes the list and the cursor returns to the entry.
+- Marker: `ChannelChoiceDialog(` in `app/src/main/java/com/ipvio/stream/SportChannels.kt`
+- Test steps (**not device tested**): 1. OK on "N channels", choose one: it plays; channel up and down stays within these channels. 2. Menu on the same entry: choose a channel, the bell shows; Menu again removes it. 3. Back closes the list.
+- Status: pictures and unit tests; not device tested.
+
+### B-588 Sports Hub: search on Channels (T-473)
+
+- Expected: The search field on Channels finds team, game, competition and channel name, together with the sport keys; the result is the matching games and shows and the matching sports channels. X empties it and the cursor stays on X; Back empties the search first.
+- Marker: `BackHandler(enabled = query.isNotEmpty())` in `app/src/main/java/com/ipvio/stream/SportChannels.kt`
+- Test steps (**not device tested**): 1. Type a team: only its games. 2. Type a channel name: the channel is listed, OK plays it. 3. X: field empty, cursor on X. 4. Type again, Back: search empty, page stays. 5. Phone: tap X.
+- Status: pictures and unit tests; not device tested.
+
+### B-589 Sports Hub: calendar with several channels (T-473)
+
+- Expected: In "All sports channels", "Calendar": a game with several matching channels names their number and OK offers them, with "Go to game" below; with one or none it behaves as before. The channel list of that page stays one row per channel.
+- Marker: `internal fun CalendarCell(` in `app/src/main/java/com/ipvio/stream/SportChannelShows.kt`
+- Test steps (**not device tested**): Add a team whose game is on two channels within 48 hours, open the calendar, OK: the list appears, "Go to game" opens the game.
+- Status: pictures and unit tests; not device tested.
 
 ### B-575 Film player: transport keys in the middle, the other keys at the right, smaller (T-471)
 
