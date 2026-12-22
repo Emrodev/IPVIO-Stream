@@ -3921,3 +3921,11 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `SettingsNav.HELP -> HelpPage(ctx)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps (**not device tested**, Fire TV, Android TV, phone): 0. The website must be online (`docs/tasks/T-381-help-qr-codes.md`). 1. Settings > Help: scan from the sofa, the overview of guides opens in the app language (German or English). 2. Add a playlist with a wrong password: "Help" appears, OK shows the large code, the phone opens "The playlist does not load" with the answer for 401 or 403 open; Back closes the code, the form is unchanged. 3. Add a wrong server name: the answer for "server not found" is open. 4. Make the only playlist fail at start (for example no network and cleared cache): Home shows the QR code to the right, the focus is on "Try again", text and buttons are not cut off. 5. Player: open a channel that fails for good: QR code beside the message; Up and Down still change the channel, Back closes. Pull the network cable: "retrying" messages have no QR code. 6. Boomer Mode: no QR code. 7. Phone: "Help" opens the browser.
 - Status: **not device tested**. Compiled; JVM `HelpLinkLogicTest`, `DictT381Test`, `SettingsGroupsTest` run with Gradle.
+
+### B-441 Label of a series in the search and note in the menu editor (T-382)
+
+- Expected: a suggested series in the search is labelled "Series"; the streak column of the basketball and baseball tables still says "Streak". Settings > Menu shows "Always shown" at Home and Settings in the app language.
+- Marker: `loadT382Texts()` in `app/src/main/java/com/ipvio/stream/Lang.kt`
+- Marker: `fun loadT382Texts` in `app/src/main/java/com/ipvio/stream/DictT382.kt`
+- Test steps (**not device tested**): 1. App language English: open the search, look at the suggestions, a series says "Series". 2. Settings > Menu: Home and Settings say "Always shown". 3. Sports Hub > a basketball league > table: the column says "Streak".
+- Status: **not device tested**. JVM `DictT382Test`.

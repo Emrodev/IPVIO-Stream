@@ -1,5 +1,7 @@
 # Settings overview
 
+What every function does, with its default: [FUNCTIONS.md](FUNCTIONS.md). Step-by-step guides: [HOW-TO.md](HOW-TO.md).
+
 All settings are on the **Settings** tab of the sidebar. They are grouped into tiles.
 
 | Tile | What it does |
@@ -10,14 +12,20 @@ All settings are on the **Settings** tab of the sidebar. They are grouped into t
 | Design | Style (IPVIO, Minimal, Modern dark: background, menu, home screen and cards in one step; the colour theme stays), colour theme, background, fonts (Outfit, Inter, system), text and display size, animations |
 | Menu | Order and visibility of sidebar entries |
 | Player | Seek steps, skip intro/credits, quality, 4K check, source fallback on broken links (and, optionally, another quality for stuttering live channels), buffer, automatic retries, live preview on the home screen, frame-rate matching, aspect ratio |
-| Audio & subtitles | Preferred audio and subtitle languages, sound levelling (louder quiet channels, clearer speech, night mode; on by default), subtitle style, remember per title |
+| Audio & subtitles | Preferred audio and subtitle languages, sound levelling (louder quiet channels, clearer speech, night mode; off by default), subtitle style, remember per title |
 | Genres & categories | Automatic genres or provider categories, hide categories |
 | Live TV & guide | TV guide source, channel lists, reminders, rewind live TV (on-device buffer), recordings and their storage |
-| Playlists | Add, edit, remove playlists, show several at the same time ("Also show"), language filter, refresh interval or fixed time |
+| Playlists | Add, edit, remove playlists, show several at the same time (playlist button per section), language filter, refresh interval or fixed time |
 | Profiles | Per-person history, favourites and parental controls |
 | API keys | Your own TMDB and OMDb keys, with a connection test |
 | Parental controls | PIN, hide adult content |
-| Storage | Cache, history, resume points, backup, transfer to another device over Wi-Fi, optional Google Drive |
+| Memory | Cache, history, resume points, download settings |
+| Backup | Google Drive (backup, live sync), transfer to another device over Wi-Fi, backup file |
+| Discover | Suggestions by mood and time: switches, taste profile, history |
+| Import & Trakt | Trakt, Letterboxd, MyAnimeList |
+| Sports Hub | Sports, competitions, alerts, tabs |
+| Boomer Mode | Very simple screen with large tiles |
+| Customize home | Rows and widgets of the home page |
 | Help | QR code and address of the help website with all guides (T-381) |
 | Diagnostics | Status and troubleshooting information |
 | About | Version, app updates from GitHub, sources, reset |
@@ -38,20 +46,20 @@ applies again when you leave "Weak device".
 Use the phone import: *Playlists > Enter from phone* shows an address; open it on a phone in the same Wi-Fi and type the login there.
 
 ## Several playlists at once
-*Playlists > Also show* adds a playlist to the active one. Movies and series appear together: the same movie only once,
+Choose the playlist button at the top of Movies or Series, or *Playlist* in the category list of Live TV, and tick the playlists; each section has its own choice. Movies and series appear together: the same movie only once,
 the same series as one series whose episodes have several sources. Filter by **Source** in Movies and Series; in Live TV
 the **Source** entry at the top of the category list switches between all playlists and a single one.
 
 ## Rewind and record live TV
 *Live TV & guide > Rewind live TV* keeps the running channel in a buffer on the device (256 MB – 2 GB). Pause without
-missing anything, jump back with the rewind keys or "30 s back", and return with "Back to live". The red button in the
+missing anything, jump back with the rewind keys or "30 s back", and return with "Back to live". The round Record button in the
 player records the current show until its end in the TV guide (from its beginning if it is still in the buffer).
 Recordings are listed under *Live TV > Recordings* and in the settings, where you can also choose internal storage or a USB stick.
 
 ## Transfer to another device
-*Storage > Start transfer over Wi-Fi* shows an address and a code. On the old device download the backup on your phone
+*Backup > Phone (Wi-Fi) > Start transfer over Wi-Fi* shows an address and a code. On the old device download the backup on your phone
 (optionally with playlists), on the new device start the transfer as well and upload the file. Optional: Google Drive
-(see [GOOGLE_DRIVE.md](GOOGLE_DRIVE.md)). The same page shows the last crash report so you can copy it on the phone.
+(see [GOOGLE_DRIVE.md](GOOGLE_DRIVE.md)). *Diagnostics > Open on phone* shows the last crash report so you can copy it on the phone.
 
 ## Playback tuning
 *Settings > Player > Network and frame rate* and *Source & quality* (T-222). All stored device-wide in `ipvio_playback`;

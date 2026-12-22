@@ -1,3 +1,10 @@
+## UPDATE 2026-12-22 (23) - T-382 Functions, how-to, FAQ, troubleshooting (branch claude/t382-howto-faq-troubleshooting, from claude/t381-help-qr)
+
+- Done: `docs/FUNCTIONS.md`, `docs/HOW-TO.md`, `docs/TROUBLESHOOTING.md` (new), `docs/FAQ.md` (extended); old paths corrected in SETTINGS, GOOGLE_DRIVE, SUBTITLES and README. App: "Series" in the search, "Always shown" translated (`DictT382.kt`).
+- Tests: Gradle `:app:testDebugUnitTest` 3137, 0 failed, 2 skipped; `:app:assembleDebug` built. `behaviour-check.sh`: the same 3 missing markers as before. Not run: device.
+- Open: six findings in `docs/tasks/T-382-functions-howto-faq.md` (parental PIN check value in file backups, no TV page for the color keys, tile "Memory", three website guides). The website was not changed on purpose.
+- Next free: T-383, B-442, TESTING T252.
+
 ## UPDATE 2026-12-22 (22) - T-381 Help on the phone by QR code (branch claude/t381-help-qr, from dev)
 
 - Done, compiled, **not device tested**: `HelpLinkLogic.kt`, `HelpUi.kt`, `DictT381.kt`; QR code or button at the errors of Home, Add playlist and the player (error box only, approved), Settings > Help (page 24). Details: `docs/tasks/T-381-help-qr-codes.md`.
