@@ -37,9 +37,8 @@ internal fun SportQuickSettings(onClose: () -> Unit, onAll: () -> Unit) {
             }
             SportQuickLogic.Row.HIDE_RESULTS -> QuickEntry.Switch(title, SportHubPrefs.hideResults, desc) { SportHubPrefs.setHideResults(ctx, it) }
             SportQuickLogic.Row.START_TAB -> {
-                val vis = SportHubLogic.visible(SportHubPrefs.hidden())
-                val cur = SportHubLogic.resolve(SportHubPrefs.startTab, SportHubPrefs.hidden())
-                QuickEntry.Choice(title, vis.map { Lang.tr(SPORT_AREA_NAMES[it]) }, QuickPanelLogic.index(vis, cur), desc) { SportHubPrefs.setStart(ctx, vis[it]) }
+                val areas = SportHubLogic.visible(SportHubPrefs.hidden())
+                QuickEntry.Choice(title, areas.map { Lang.tr(areaName(it)) }, QuickPanelLogic.index(areas, SportHubPrefs.startArea()), desc) { SportHubPrefs.setStart(ctx, areas[it]) }
             }
             SportQuickLogic.Row.ALL_SETTINGS -> null   // the link row of the panel
         }

@@ -14,7 +14,7 @@ object SportHubPrefs {
     /** OK on a goal or kick-off alert jumps to a channel that shows the game. */
     var jumpOnAlert by mutableStateOf(true)
         private set
-    /** Tab shown when the hub is opened for the first time in a session. */
+    /** Stored tab index whose area is shown when the hub is opened for the first time in a session ([SportHubLogic.areaOf]). */
     var startTab by mutableStateOf(0)
         private set
     val hiddenTabs = mutableStateListOf<Int>()
@@ -36,11 +36,14 @@ object SportHubPrefs {
 
     fun setHideResults(c: Context, v: Boolean) { init(c); hideResults = v; prefs(c).edit().putBoolean("hideResults", v).apply() }
     fun setJump(c: Context, v: Boolean) { init(c); jumpOnAlert = v; prefs(c).edit().putBoolean("jump", v).apply() }
-    fun setStart(c: Context, tab: Int) { init(c); startTab = tab.coerceIn(0, SportHubLogic.TAB_COUNT - 1); prefs(c).edit().putInt("start", startTab).apply() }
-    fun toggleTab(c: Context, tab: Int) {
+    /** T-390: the start area is written as an old tab index, so an older version of the app understands it. */
+    fun setStart(c: Context, area: SportHubLogic.Area) { init(c); startTab = area.stored; prefs(c).edit().putInt("start", startTab).apply() }
+    fun startArea(): SportHubLogic.Area = SportHubLogic.resolve(SportHubLogic.areaOf(startTab), hidden())
+    fun showArea(c: Context, area: SportHubLogic.Area, shown: Boolean) {
         init(c)
-        if (!hiddenTabs.remove(tab)) hiddenTabs.add(tab)
-        prefs(c).edit().putString("hidden", SportHubLogic.encode(hiddenTabs.toSet())).apply()
+        val next = SportHubLogic.withArea(hidden(), area, shown)
+        hiddenTabs.clear(); hiddenTabs.addAll(next)
+        prefs(c).edit().putString("hidden", SportHubLogic.encode(next)).apply()
     }
     fun hidden(): Set<Int> = hiddenTabs.toSet()
 }

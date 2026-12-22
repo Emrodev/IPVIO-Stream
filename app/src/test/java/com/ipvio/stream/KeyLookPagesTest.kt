@@ -9,13 +9,13 @@ import org.junit.Test
 /** Redesign key look: which home areas have moved, and the colour rules the shared parts follow. */
 class KeyLookPagesTest {
     @Test
-    fun homeMoviesSeriesLiveAndTheListsHaveMoved() {
-        for (t in listOf(MenuLogic.HOME, 1, 2, 3, MenuLogic.FAVS, MenuLogic.MYLIST, MenuLogic.VERLAUF, MenuLogic.SETTINGS)) assertTrue("tab $t", KeyLookPages.home(t))
+    fun homeMoviesSeriesLiveListsAndSportsHaveMoved() {
+        for (t in listOf(MenuLogic.HOME, 1, 2, 3, MenuLogic.FAVS, MenuLogic.MYLIST, MenuLogic.VERLAUF, MenuLogic.SETTINGS, MenuLogic.SPORT)) assertTrue("tab $t", KeyLookPages.home(t))
     }
 
     @Test
     fun areasWithTheirOwnPackageKeepTheirLook() {
-        for (t in listOf(MenuLogic.SPORT, MenuLogic.ARCHIVE)) assertFalse("tab $t", KeyLookPages.home(t))
+        for (t in listOf(MenuLogic.ARCHIVE)) assertFalse("tab $t", KeyLookPages.home(t))
     }
 
     @Test
