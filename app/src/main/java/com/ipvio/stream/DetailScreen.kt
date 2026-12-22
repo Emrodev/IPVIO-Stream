@@ -137,7 +137,7 @@ fun DetailScreen(
         Box(Modifier.fillMaxSize().background(Bg), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (!failed) {
-                    KeyLoader(h = 48.dp)
+                    LoadingCircle(48.dp)
                     Text("Folgen werden geladen …", color = Tok.TextMid, fontSize = 18.sp)
                 } else {
                     Text(item.title, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)

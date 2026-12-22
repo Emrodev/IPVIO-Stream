@@ -46,7 +46,7 @@ fun UpdatePromptHost() {
                 if (required) Text("Dieses Update ist erforderlich.", color = Accent2, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 Text("Deine Playlists und Einstellungen bleiben erhalten. Android fragt vor der Installation einmal nach.", color = Muted, fontSize = 15.sp, lineHeight = 21.sp)
                 if (busy) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    KeyLoader(h = 20.dp)
+                    LoadingCircle(20.dp, afterMs = 0L)
                     Text(status, color = Accent2, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                 } else if (status.isNotBlank()) Text(status, color = Accent2, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                 WindowButtons {

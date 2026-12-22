@@ -28,20 +28,13 @@ internal fun LiveChipSlot(behind: () -> Long) {
 private val MINI_FADE = 48.dp
 
 /**
- * Loading in the player (T-393, before: a turning circle): the keys on a solid plate, so they read on every picture. Where they stand still
- * (motion off, weak device) one word says what is going on.
+ * Loading in the player: only the small turning circle, after a moment (a jump or a short stall shows nothing).
  * [visible] is read here, so a seek does not recompose the player.
  */
 @Composable
 internal fun PlayerLoading(modifier: Modifier = Modifier, visible: () -> Boolean = { true }) {
     if (!visible()) return
-    Row(
-        modifier.playerSurface().padding(horizontal = 18.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        KeyLoader(h = 30.dp)
-        if (Look.motion == 0) Text("Lädt …", color = Tok.TextHi, fontSize = DS.TextBody, fontWeight = FontWeight.SemiBold)
-    }
+    LoadingCircle(48.dp, modifier, LoadingWaitLogic.PLAYER_SHOW_AFTER_MS)
 }
 
 /** One message over the picture: solid surface, icon, text. [detail] is small and already in the user's language. */

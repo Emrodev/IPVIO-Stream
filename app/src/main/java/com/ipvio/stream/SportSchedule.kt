@@ -171,7 +171,7 @@ internal fun HubSchedule(hub: HubCtx, filter: HubFilter) {
             Text(raw = true, text = SportFilterLogic.dayHeading(kindOfDay, rel, headingDayLabel(daySec)), color = Tok.TextHi, fontSize = 22.sp, fontWeight = FontWeight.Bold,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             if (search.running && shown.isNotEmpty()) {
-                KeyLoader(h = 16.dp)
+                LoadingCircle(16.dp)
                 Text("Suche im Archiv …", color = Tok.TextLow, fontSize = 15.sp, modifier = Modifier.padding(start = 9.dp))
             }
         }

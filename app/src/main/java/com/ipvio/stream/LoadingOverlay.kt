@@ -372,7 +372,7 @@ fun PlaylistLoadInline() {
         val read = PlaylistStore.bytesRead
         val f = ReloadStatusLogic.fraction(PlaylistStore.totalBytes, read, PlaylistStore.downloadDone)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            KeyLoader(h = 26.dp, fraction = f)
+            LoadingCircle(26.dp, afterMs = 0L)
             Column(Modifier.weight(1f)) {
                 Text("Playlist wird geladen", color = Tok.TextHi, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
                 if (PlaylistStore.phase.isNotBlank()) Text(PlaylistStore.phase, color = Tok.TextMid, fontSize = 15.sp)

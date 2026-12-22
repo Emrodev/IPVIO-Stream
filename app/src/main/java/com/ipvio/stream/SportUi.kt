@@ -640,7 +640,7 @@ internal fun HubMainButton(main: SportStateLogic.Main, modifier: Modifier = Modi
 @Composable
 internal fun HubLoading(text: String = "Lade Daten …") {
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 22.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-        KeyLoader(h = 24.dp)
+        LoadingCircle(24.dp)
         Text(text, color = Tok.TextMid, fontSize = 18.sp)
     }
 }

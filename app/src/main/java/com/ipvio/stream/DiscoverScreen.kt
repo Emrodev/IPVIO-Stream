@@ -328,7 +328,7 @@ private fun DiscoverReady(settings: DiscoverPrefsLogic.Settings, on: Boolean, on
     }
     when {
         // T-275i: a new request keeps the cards on screen; the loading sign shows only when there is nothing yet
-        ses.busy && ses.cards.isEmpty() -> KeyLoader(h = dpx(56))
+        ses.busy && ses.cards.isEmpty() -> LoadingCircle(dpx(46))
         ses.noPool -> EmptyState(AIcon.Sparkle, S.NO_POOL_TITLE, S.NO_POOL_TEXT)
         ses.cards.isEmpty() -> {
             val w = S.widen(choice)
@@ -402,7 +402,7 @@ private fun DiscoverResults(
                 else -> null
             }
             if (line != null) Text(line, color = Tok.TextMid, fontSize = DS.TextHint, textAlign = TextAlign.Center, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            else if (ses.busy) KeyLoader(h = dpx(24))
+            else if (ses.busy) LoadingCircle(dpx(26))
         }
         // Play is the one accent key, the other actions show their name below while they have the focus; wraps on a narrow screen
         FlowRow(

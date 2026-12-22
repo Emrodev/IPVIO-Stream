@@ -19,10 +19,20 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import kotlinx.coroutines.delay
 
 /**
- * T-391: the loading sign of the app: four keys, one lit after the other. It moves in steps and reads the step only while drawing, so nothing
+ * T-391: the loading sign of adding a playlist (elsewhere [LoadingCircle]): four keys, one lit after the other. It moves in steps and reads the step only while drawing, so nothing
  * is recomposed. With "Motion: off" and on a weak device it stands still; with a known [fraction] the keys then fill up. Put a number or a word next to it.
  */
 @Composable
@@ -60,10 +70,48 @@ fun KeyLoader(modifier: Modifier = Modifier, h: Dp = 36.dp, fraction: Float? = n
 
 private const val KEYS_WIDTH = 3.4f
 
-/** A short wait inside a page: the sign and one word ("Loading", "Searching"). [text] is a German key. */
+/** The turning circle, as before the redesign. Still with "Motion: off", in steps on a device with little memory (T-310). */
 @Composable
-internal fun LoadingLine(text: String, modifier: Modifier = Modifier) =
-    Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        KeyLoader(h = 20.dp)
+private fun Spinner(color: Color, modifier: Modifier = Modifier) {
+    val p = rememberLoopPhase(1100)
+    Canvas(modifier.graphicsLayer { rotationZ = p.value * 360f }) {
+        val w = size.minDimension * 0.09f
+        val tl = Offset(w / 2, w / 2)
+        val sz = Size(size.width - w, size.height - w)
+        drawArc(color.copy(alpha = 0.18f), 0f, 360f, false, tl, sz, style = Stroke(w))
+        drawArc(color, -90f, 100f, false, tl, sz, style = Stroke(w, cap = StrokeCap.Round))
+    }
+}
+
+/** True once [on] has held for [afterMs]; false at once when it ends. */
+@Composable
+internal fun rememberAfter(on: Boolean, afterMs: Long = LoadingWaitLogic.SHOW_AFTER_MS): Boolean {
+    var due by remember { mutableStateOf(false) }
+    LaunchedEffect(on, afterMs) { due = false; if (on) { delay(afterMs); due = true } }
+    return on && due
+}
+
+/**
+ * The waiting sign everywhere except while a playlist is added: a small turning circle ([Spinner], so it stands still with "Motion: off"
+ * and on a weak device). Compose it only while something is waited for. Its room is kept, the circle itself appears after [afterMs].
+ */
+@Composable
+internal fun LoadingCircle(size: Dp, modifier: Modifier = Modifier, afterMs: Long = LoadingWaitLogic.SHOW_AFTER_MS) {
+    val show = rememberAfter(true, afterMs)
+    Box(modifier.size(size).semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate }) {
+        if (show) Spinner(Accent2, Modifier.fillMaxSize())
+    }
+}
+
+/**
+ * A short wait inside a page: the circle and one word ("Loading", "Searching"), both only after a moment. [text] is a German key.
+ * [keys] = the sign of the playlist loading screen instead, for the steps of adding a playlist.
+ */
+@Composable
+internal fun LoadingLine(text: String, modifier: Modifier = Modifier, keys: Boolean = false) {
+    val show = rememberAfter(true)
+    Row(modifier.alpha(if (show) 1f else 0f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (keys) KeyLoader(h = 20.dp) else LoadingCircle(20.dp, afterMs = 0L)
         Text(text, color = Tok.TextMid, fontSize = DS.TextBody)
     }
+}

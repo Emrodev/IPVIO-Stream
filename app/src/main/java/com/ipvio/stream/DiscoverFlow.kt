@@ -223,7 +223,7 @@ internal fun DiscoverQuestion(choice: Choice, step: Int, forward: Boolean, busy:
         Spacer(Modifier.height(dpx(40)))
         // The room is kept so nothing jumps when it shows
         Box(Modifier.height(dpx(40)), contentAlignment = Alignment.Center) {
-            if (busy) KeyLoader(h = dpx(32))
+            if (busy) LoadingCircle(dpx(34))
         }
         coverage?.takeIf { S.lowCoverage(it) }?.let {
             Spacer(Modifier.height(dpx(10)))

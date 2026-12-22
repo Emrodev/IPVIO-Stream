@@ -158,7 +158,7 @@ internal fun ImportResult(firstPlaylist: Boolean, first: FocusRequester, onDone:
         FocusButton("Los geht’s", Modifier.focusRequester(first), primary = true) { onDone() }
         if (url != null) FocusButton("Auswahl ändern") { if (!busy) scope.launch { note = PlaylistStore.rechoose(ctx, url) } }
     }
-    if (busy && PlaylistStore.rechooseAsk == null) LoadingLine("Kategorien werden gelesen …")
+    if (busy && PlaylistStore.rechooseAsk == null) LoadingLine("Kategorien werden gelesen …", keys = true)
     note?.let { Text(it, color = Tok.TextMid, fontSize = DS.TextBody, lineHeight = 22.sp) }
     if (ImportFlowLogic.offersSimple(firstPlaylist, Boomer.enabled)) {
         Column(Modifier.padding(top = 26.dp).widthIn(max = 620.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
