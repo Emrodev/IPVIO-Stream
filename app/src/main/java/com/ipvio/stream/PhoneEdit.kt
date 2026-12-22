@@ -3,6 +3,10 @@ package com.ipvio.stream
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -73,14 +77,31 @@ fun PhoneEditDialog(onClose: () -> Unit) {
     }
     AppDialog(onClose) {
         val start = rememberStartFocus()
-        WindowCard(640.dp, scroll = true) {
+        WindowCard(if (Design.narrow) 420.dp else 720.dp, scroll = true) {
             WindowTitle("Mit Handy bearbeiten")
             if (serving && ip != null) {
-                Text("Handy mit demselben WLAN verbinden wie dieses Gerät. Im Browser des Handys diese Adresse öffnen:", color = Tok.TextMid, fontSize = 17.sp, lineHeight = 24.sp)
-                Text("http://$ip:${receiver.port}/edit", color = Accent2, fontSize = 22.sp, fontWeight = FontWeight.Bold, raw = true)
-                Text("Code", color = Tok.TextMid, fontSize = 17.sp, lineHeight = 24.sp)
-                Text(receiver.code, color = Color.White, fontSize = 36.sp, fontWeight = FontWeight.Bold, raw = true)
-                Text("Dann die Playlists auf dem Handy ändern und „Save“ wählen. Die Änderung wird auf dem Fernseher übernommen.", color = Tok.TextMid, fontSize = 17.sp, lineHeight = 24.sp)
+                // T-476: QR code like on "add playlist" (white surface, wide quiet zone), address and code next to it
+                // (below it on a phone held upright). The code holds only the shown address: no access code, no logins.
+                val address = "http://$ip:${receiver.port}/edit"
+                val steps: @Composable () -> Unit = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Handy mit demselben WLAN verbinden wie dieses Gerät.", color = Tok.TextMid, fontSize = 17.sp, lineHeight = 24.sp)
+                        Text("Mit der Handy-Kamera scannen oder diese Adresse im Browser öffnen:", color = Tok.TextMid, fontSize = 17.sp, lineHeight = 24.sp)
+                        Text(address, color = Accent2, fontSize = 22.sp, fontWeight = FontWeight.Bold, raw = true)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text("Code", color = Tok.TextMid, fontSize = 17.sp)
+                            Text(receiver.code, color = Color.White, fontSize = 36.sp, fontWeight = FontWeight.Bold, raw = true)
+                        }
+                        Text("Dann die Playlists auf dem Handy ändern und „Save“ wählen. Die Änderung wird auf dem Fernseher übernommen.", color = Tok.TextMid, fontSize = 17.sp, lineHeight = 24.sp)
+                    }
+                }
+                if (Design.narrow) {
+                    QrImage(address, 220.dp, quiet = 4)
+                    steps()
+                } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                    QrImage(address, 240.dp, quiet = 4)
+                    steps()
+                }
             } else {
                 IconLabel(AIcon.Warning, "Die Bearbeitung über das Handy ist gerade nicht verfügbar. Prüfe das WLAN.", DS.Error, 17.sp, maxLines = 3)
             }

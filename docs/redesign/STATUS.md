@@ -341,3 +341,9 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 - Gefunden und behoben: Bei 0 Treffern verdeckte die Kinoansicht den Leer-Hinweis.
 - Beobachtet, nicht behoben (auch ohne diese Änderung): Im Bildwerkzeug steht der Cursor beim Öffnen der Rasteransicht in der Seitenleiste statt auf dem ersten Titel. Am Gerät prüfen.
 - Neu im Bildwerkzeug: `BrowseShotTest.kt.txt` (Titelliste, Kinoansicht und Raster).
+
+## G1 Discover nach dem Trailer (T-470, 22.12.2026)
+
+- Ursache der übereinanderliegenden Seiten: Das Fenster hat keinen Hintergrund (T-296), die Wurzel lässt ihre Füllung unter dem großen Bild aus. `BillboardCover.covers` war kein Compose-Zustand; verschwand das Bild in einer eigenen Zeichenebene (`screenEnter`), zeichnete die Wurzel nie neu. Scharf erst nach dem Trailer, weil er die Wurzel einmal neu zeichnen lässt. Behoben in `BillboardBake.kt` und `BillboardBackdropBaked.kt`, dazu meldet die versteckte Startseite nichts mehr (`onScreen`). Außerhalb des Discover-Gebiets, weil die Ursache dort liegt.
+- Absturz: nicht nachstellbar. Abgesichert: `onRenderProcessGone` im Trailer (ohne das beendet Android die App), „Letzter Absturz" nennt auch Stellen in Bibliotheken.
+- Bildwerkzeug: Es zeichnet jedes Bild neu und zeigt stehengebliebene Reste nicht; nachweisen lässt sich das nur über eine Sonde auf der Wurzel. `DiscoverShotBase` beendet nach 100 s den ganzen Lauf.

@@ -177,7 +177,7 @@ private fun MenuRail(st: StudioState) {
             StudioBlock(
                 "m$id", MENU_LABELS[id], on, canGrab = true, canHide = canHide, position = i, note = if (canHide) null else "Immer sichtbar",
                 info = StudioInfo(MENU_LABELS[id], StudioLogic.menu(id), blockKeys(st)) {
-                    listOf(if (!on) "Versteckt" else if (id == MenuLogic.DOWNLOADS && !DownloadStore.hasAny(ctx)) EMPTY_NOW else if (canHide) "Gezeigt" else "Immer sichtbar")
+                    listOf(if (!on) "Versteckt" else if (canHide) "Gezeigt" else "Immer sichtbar")
                 },
                 onMove = { AppSettings.moveMenu(ctx, id, it) }, onToggle = { AppSettings.toggleMenu(ctx, id) }
             )

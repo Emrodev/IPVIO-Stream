@@ -141,7 +141,7 @@ private fun ChannelList(hub: HubCtx, channels: List<Item>, shows: SportShows, pr
 
 /** One channel row ([ChannelRowLines], progress along the lower edge); [prog] null = the running show of the guide. */
 @Composable
-private fun SportChannelRow(c: Item, prog: EpgEntry?, nowSec: Long, onClick: () -> Unit) {
+internal fun SportChannelRow(c: Item, prog: EpgEntry?, nowSec: Long, onClick: () -> Unit) {
     val epg = remember(c.id, Xmltv.channelCount, nowSec / 60) { Xmltv.forItem(c) }
     val now = prog ?: epg.firstOrNull { it.start <= nowSec && it.end > nowSec }
     val d = ChannelRowLogic.dims(0)
@@ -188,8 +188,12 @@ private fun CalendarList(hub: HubCtx, games: List<SportData.Game>?) {
         SportHubFavs.teamList().isEmpty() -> HubEmpty(AIcon.StarOutline, "Noch keine Teams gemerkt", "Du hast noch keine Teams gemerkt. Unter „Meine Teams“ kannst du Teams merken.", "Teams auswählen") { hub.nav.pop(); hub.go(SportHubLogic.Tab.TEAMS) }
         games == null -> HubLoading("Kalender wird geladen …")
         games.isEmpty() -> HubEmpty(AIcon.Info, "Keine Spiele für diese Auswahl.", "In den nächsten 7 Tagen spielt keines deiner Teams.")
-        else -> LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(3.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
-            items(games, key = { it.key }) { g -> GameCell(SportFeed.latest[g.key] ?: g, hub, Modifier.fillMaxWidth(), day = dayNumLabel(g.start)) }
+        else -> {
+            var pick by remember { mutableStateOf<SportData.Game?>(null) }
+            LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(3.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
+                items(games, key = { it.key }) { g -> CalendarCell(SportFeed.latest[g.key] ?: g, hub) { pick = it } }
+            }
+            pick?.let { g -> CalendarPick(g, hub) { pick = null } }
         }
     }
 }

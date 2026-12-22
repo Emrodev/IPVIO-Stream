@@ -55,14 +55,16 @@ internal fun DriveTab(ctx: Context) {
         val validPass = SyncLogic.validPassphrase(pass)
 
         // T-376b: what a backup contains, then the sync password and the one backup button
-        Text(BackupFlowLogic.driveStatusLine(validPass), color = Muted, fontSize = 15.sp, modifier = Modifier.widthIn(max = 680.dp))
-        Field(pass, { pass = it.take(64); asking = false }, "Sync-Passwort (mindestens 8 Zeichen)", Modifier.widthIn(max = 760.dp), password = true,
-            onDone = { if (SyncLogic.validPassphrase(pass)) DriveSync.savePassphrase(ctx, pass) })
-        Hint("Auf allen Geräten das gleiche Passwort verwenden. Auf dem Fire TV kannst du auch mit der Fire-TV-App am Handy tippen. Vergisst du es, lassen sich die Playlists aus Drive nicht mehr lesen.")
+        SettingBox {
+            Text(BackupFlowLogic.driveStatusLine(validPass), color = Muted, fontSize = 15.sp, modifier = Modifier.widthIn(max = 680.dp))
+            Field(pass, { pass = it.take(64); asking = false }, "Sync-Passwort (mindestens 8 Zeichen)", Modifier.widthIn(max = 760.dp), password = true,
+                onDone = { if (SyncLogic.validPassphrase(pass)) DriveSync.savePassphrase(ctx, pass) })
+            Hint("Auf allen Geräten das gleiche Passwort verwenden. Auf dem Fire TV kannst du auch mit der Fire-TV-App am Handy tippen. Vergisst du es, lassen sich die Playlists aus Drive nicht mehr lesen.")
 
-        if (DriveSync.lastBackup > 0) {
-            val s = DriveSync.lastBackup / 1000
-            Text("Letzte Sicherung von diesem Gerät: " + dayLabel(s) + " " + hhmm(s), color = Muted, fontSize = 15.sp)
+            if (DriveSync.lastBackup > 0) {
+                val s = DriveSync.lastBackup / 1000
+                Text("Letzte Sicherung von diesem Gerät: " + dayLabel(s) + " " + hhmm(s), color = Muted, fontSize = 15.sp)
+            }
         }
         fun upload(p: String?) {
             if (busy) return
@@ -97,7 +99,7 @@ internal fun DriveTab(ctx: Context) {
             }
         }
         // Q3 (a): no valid sync password yet, so ask once: with playlists (needs the password above) or without
-        if (asking) {
+        if (asking) SettingBox {
             Hint("Für die Playlists brauchst du ein Sync-Passwort (mindestens 8 Zeichen). Gib es oben ein oder sichere ohne Playlists.")
             PillRow {
                 PillButton("Mit Playlists sichern") {
@@ -322,11 +324,13 @@ internal fun UndoRestoreRow(ctx: Context) {
     var status by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val s = at / 1000
-    Hint("Vor der letzten Wiederherstellung (" + dayLabel(s) + " " + hhmm(s) + ") hat die App automatisch eine Sicherung angelegt.")
-    ConfirmPill("Letzte Wiederherstellung rückgängig") {
-        scope.launch {
-            val n = withContext(Dispatchers.IO) { Backup.undoLastRestore(ctx) }
-            if (n >= 0) Profiles.restart(ctx, BackupFlowLogic.NOTE_UNDONE) else status = "Rückgängig machen ist fehlgeschlagen."
+    SettingBox {
+        Hint("Vor der letzten Wiederherstellung (" + dayLabel(s) + " " + hhmm(s) + ") hat die App automatisch eine Sicherung angelegt.")
+        ConfirmPill("Letzte Wiederherstellung rückgängig") {
+            scope.launch {
+                val n = withContext(Dispatchers.IO) { Backup.undoLastRestore(ctx) }
+                if (n >= 0) Profiles.restart(ctx, BackupFlowLogic.NOTE_UNDONE) else status = "Rückgängig machen ist fehlgeschlagen."
+            }
         }
     }
     StatusLine(status)

@@ -42,7 +42,7 @@ import kotlin.math.roundToInt
  *  - the first picture is still being made (the old one stays until the new one is ready).
  */
 @Composable
-internal fun BakedBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerOn: Boolean, liveOn: Boolean, calmFade: () -> Float, cinema: Boolean, readShade0: Boolean, fade: (() -> Float)?) {
+internal fun BakedBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerOn: Boolean, liveOn: Boolean, calmFade: () -> Float, cinema: Boolean, readShade0: Boolean, fade: (() -> Float)?, onScreen: Boolean = true) {
     val readShade = readShade0 && !BbSwitch.off(BillboardPerfLogic.NO_READ_SHADE)   // T-320b (test builds)
     // While a trailer plays under the page (TrailerPreview), the background leaves a hole and the picture steps aside
     val hole = trailerOn && TrailerHole.rect != null
@@ -91,16 +91,18 @@ internal fun BakedBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerO
             if (BillboardBakeLogic.modulateAlpha(cheap, holeNow.value, deck.cur != null, deck.prev != null, shadeLive)) CompositingStrategy.ModulateAlpha else CompositingStrategy.Auto
     }
     // T-296: tells the root background when this picture paints the whole root opaque (the root then skips its fill, bit DRAW_HIDDEN draws it again)
-    val bounds = remember { arrayOfNulls<Rect>(1) }
+    // T-470: a state, so the root fills again when the picture moves or shrinks
+    var bounds by remember { mutableStateOf<Rect?>(null) }
     val rootView = androidx.compose.ui.platform.LocalView.current.rootView
     val picNow = deck.cur
     LaunchedEffect(picNow, own) { if (own) BillboardSurface.show(picNow) }
     val fadeNow = rememberUpdatedState(fade)
     val cheapNow = rememberUpdatedState(cheap)
+    val onScreenNow = rememberUpdatedState(onScreen)
     DisposableEffect(deck) {
         val check: (Rect) -> Boolean = { r ->
-            val b = bounds[0]
-            b != null && BillboardBakeLogic.opaqueCover(
+            val b = bounds
+            onScreenNow.value && b != null && BillboardBakeLogic.opaqueCover(
                 fadeNow.value?.invoke() ?: 1f, holeNow.value, deck.cur != null, deck.prev != null, cheapNow.value,
                 b.left, b.top, b.right, b.bottom, r.left, r.top, r.right, r.bottom
             )
@@ -112,10 +114,10 @@ internal fun BakedBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerO
     // same colour). The hole stays: without the baked picture the old fill with its hole is drawn (bit DRAW_HIDDEN: always, as before T-296)
     Box(
         modifier.then(fadeMod).then(if (BbSwitch.off(BillboardPerfLogic.DRAW_HIDDEN)) Modifier.holeBackground(bg) else Modifier)
-            .onGloballyPositioned { bounds[0] = Rect(it.positionInRoot(), androidx.compose.ui.geometry.Size(it.size.width.toFloat(), it.size.height.toFloat())) }
+            .onGloballyPositioned { bounds = Rect(it.positionInRoot(), androidx.compose.ui.geometry.Size(it.size.width.toFloat(), it.size.height.toFloat())) }
             .onSizeChanged { win = it }.drawWithContent {
             bbTrace("bb.draw") {
-                val b = bounds[0]
+                val b = bounds
                 val layer = own && b != null && BillboardBakeLogic.layerShowing(
                     own, deck.cur != null && BillboardSurface.shown === deck.cur, deck.prev != null, fadeNow.value?.invoke() ?: 1f,
                     BillboardBakeLogic.coversWindow(b.left, b.top, b.right, b.bottom, rootView.width, rootView.height)

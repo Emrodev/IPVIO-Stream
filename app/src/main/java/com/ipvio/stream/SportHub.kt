@@ -154,6 +154,8 @@ internal object HubMemory {
     var archiveDay = 0
     /** T-403: entry of the left column of "All sports channels". */
     var channelGroup = ""
+    /** T-473: the search of the Channels tab, kept while a channel plays. */
+    var channelQuery = ""
 }
 
 /** Name of a tab (German key); also used by the settings page and the quick settings. */
