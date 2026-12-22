@@ -19,7 +19,7 @@ Nächster Schritt: [Playlist hinzufügen](add-playlist).
 
 === add-playlist | start | m3u,xtream,stalker,mac,login,link,url,portal,demo,hinzufügen,welcher link,anmelden
 # Playlist hinzufügen
-IPVIO Stream ist nur der Player. Die Sender kommen aus deiner eigenen Playlist.
+IPVIO ist nur der Player. Die Sender kommen aus deiner eigenen Playlist.
 ! Die App enthält keine Sender, Filme oder Serien, und wir können dir keinen Link geben. Die Zugangsdaten bekommst du von deinem IPTV-Anbieter.
 ## Was hast du vom Anbieter bekommen?
 ? Wähle, was du hast
@@ -299,7 +299,7 @@ Der Server weist dich ab. Meist ist die Adresse alt oder gesperrt. Frag deinen A
 2. Starte Router und Fernseher neu.
 3. Geht das Internet, hat der Anbieter ein Problem. Versuch es in einer Stunde wieder.
 = Der Anbieter begrenzt die Verbindungen (429, 458, 509) {429 458 509}
-1. Beende IPVIO Stream und andere Player auf allen Geräten.
+1. Beende IPVIO und andere Player auf allen Geräten.
 2. Warte eine Minute und lade die Playlist noch einmal.
 = Das Zertifikat passt nicht, oder die sichere Verbindung ist fehlgeschlagen {tls}
 Frag deinen Anbieter nach der aktuellen Adresse. Prüfe auch, ob Datum und Uhrzeit am Fernseher stimmen.
@@ -346,7 +346,7 @@ Dein Zugang ist in Ordnung. Oft gibt es diesen Sender nur in einigen Ländern od
 = Nicht mehr vorhanden (404 oder 410) {404 410}
 Dein Anbieter hat ihn entfernt oder verschoben. Wähle [[Neu laden]] unter [[Einstellungen > Playlists]] und versuche es noch einmal.
 = Maximale Verbindungen erreicht (429, 458, 509) {429 458 509}
-1. Beende IPVIO Stream und andere Player auf allen Geräten.
+1. Beende IPVIO und andere Player auf allen Geräten.
 2. Warte eine Minute und versuche es noch einmal.
 3. Passiert das oft? Schalte [[Live-Vorschau auf der Startseite]] unter [[Einstellungen > Player > Netzwerk und Bildrate]] aus. Sie braucht eine zweite Verbindung.
 = Der Server lehnt die Verbindung ab (512) {512}

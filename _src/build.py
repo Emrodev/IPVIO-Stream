@@ -1,37 +1,39 @@
 #!/usr/bin/env python3
-"""Builds the IPVIO Stream help site. Needs only Python 3. Run: python3 _src/build.py
+"""Builds the IPVIO website (home page: home.py, guides: en.md and de.md). Needs only Python 3. Run: python3 _src/build.py
 Texts: _src/en.md and _src/de.md. Pictures: _src/static/img/<name>.webp|png|jpg (add "-de" for a German one).
 A picture that does not exist yet is left out of the page and listed at the end of the run."""
-import html, json, os, re, shutil, sys
+import datetime, html, json, os, re, shutil, sys
 SRC = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.dirname(SRC)
 BASE = "https://emrodev.github.io/IPVIO-Stream/"
 REPO = "https://github.com/Emrodev/IPVIO-Stream"
 APK = REPO + "/releases/latest/download/IPVIO-Stream.apk"
+sys.path.insert(0, SRC); sys.dont_write_bytecode = True
+import home as H
 CATS = ["fix", "start", "watch", "setup"]
 T = {
- "en": dict(other="de", othername="Deutsch", home="IPVIO Stream", help="Help", download="Download",
+ "en": dict(other="de", othername="Deutsch", home="IPVIO", help="Help", download="Download",
   cats=dict(fix="Something does not work", start="First steps", watch="Watching", setup="Make it yours"),
-  title="IPVIO Stream: free IPTV player for Android TV and Fire TV",
+  title="IPVIO: free IPTV player for Android TV and Fire TV",
   desc="Free, open-source IPTV player for Android TV, Google TV and Fire TV. Download, step-by-step guides and quick fixes for every problem.",
   h1="Your playlist, made for the TV", lead="A free, open-source IPTV player for Fire TV, Google TV and Android TV. No ads, no subscription, no account.",
   get="Download the app", code="Downloader code", ask="What do you need help with?", ph="For example: 403, no sound, favourites",
   none="Nothing found. Try one word, or", nonelink="report the problem", hits="guides found",
   remoteh="Press a button", remotep="See what it does in the app.", live="Live TV", movie="Movie", lists="Lists",
-  only="IPVIO Stream is only a player. It contains no channels, movies or series. You add your own legal playlist.",
+  only="IPVIO is only a player. It contains no channels, movies or series. You add your own legal playlist.",
   feats="What the app can do", more="All guides", moreh="Every guide", back="All guides", next="More on this topic", solved="Did this solve it?",
   yes="Yes", no="No", thanks="Great, enjoy watching.", sorry="Then let us look at it together.", report="Report the problem",
   reddit="Ask on Reddit", github="Report on GitHub", priv="No cookies and no tracking.", src="Source code", missing="This page does not exist", missp="Search for your question instead.",
   tpl="What did I do?\n\nWhat happened?\n\nDevice: {d}\nApp version: {v}\n\nDiagnostics report (Settings > Diagnostics > Open on phone):\n",
   skip="Skip to content"),
- "de": dict(other="en", othername="English", home="IPVIO Stream", help="Hilfe", download="Herunterladen",
+ "de": dict(other="en", othername="English", home="IPVIO", help="Hilfe", download="Herunterladen",
   cats=dict(fix="Etwas funktioniert nicht", start="Erste Schritte", watch="Fernsehen und Filme", setup="Einrichten und anpassen"),
-  title="IPVIO Stream: kostenloser IPTV-Player für Android TV und Fire TV",
+  title="IPVIO: kostenloser IPTV-Player für Android TV und Fire TV",
   desc="Kostenloser Open-Source-IPTV-Player für Android TV, Google TV und Fire TV. Download, einfache Anleitungen und schnelle Hilfe bei jedem Problem.",
   h1="Deine Playlist, gemacht für den Fernseher", lead="Ein kostenloser Open-Source-IPTV-Player für Fire TV, Google TV und Android TV. Ohne Werbung, ohne Abo, ohne Konto.",
   get="App herunterladen", code="Downloader-Code", ask="Wobei brauchst du Hilfe?", ph="Zum Beispiel: 403, kein Ton, Favoriten",
   none="Nichts gefunden. Versuch ein einzelnes Wort oder", nonelink="melde das Problem", hits="Anleitungen gefunden",
   remoteh="Drück eine Taste", remotep="Sieh, was sie in der App macht.", live="Live-TV", movie="Film", lists="Listen",
-  only="IPVIO Stream ist nur ein Player. Die App enthält keine Sender, Filme oder Serien. Du fügst deine eigene legale Playlist hinzu.",
+  only="IPVIO ist nur ein Player. Die App enthält keine Sender, Filme oder Serien. Du fügst deine eigene legale Playlist hinzu.",
   feats="Das kann die App", more="Alle Anleitungen", moreh="Alle Anleitungen", back="Alle Anleitungen", next="Mehr dazu", solved="Hat das geholfen?",
   yes="Ja", no="Nein", thanks="Super, viel Spaß beim Schauen.", sorry="Dann schauen wir uns das gemeinsam an.", report="Problem melden",
   reddit="Auf Reddit fragen", github="Auf GitHub melden", priv="Ohne Cookies und ohne Tracking.", src="Quellcode", missing="Diese Seite gibt es nicht", missp="Such stattdessen nach deiner Frage.",
@@ -145,10 +147,14 @@ def body(a, arts, lang, root):
     if group: out.append("</div>")
     return "\n".join(out)
 
-def page(lang, path, title, desc, main, root, alt=True, index=True, css=""):
+def page(lang, path, title, desc, main, root, alt=True, index=True, css="", crumbs=()):
     t = T[lang]; pre = "" if lang == "en" else "de/"; o = "de/" if lang == "en" else ""
     links = f'<link rel="canonical" href="{BASE}{pre}{path}">\n<link rel="alternate" hreflang="en" href="{BASE}{path}">\n<link rel="alternate" hreflang="de" href="{BASE}de/{path}">\n<link rel="alternate" hreflang="x-default" href="{BASE}{path}">' if index else '<meta name="robots" content="noindex">'
     h = root + pre
+    extra = js = ""
+    if css == "home":
+        extra = f'<link rel="stylesheet" href="{root}home.css"><link rel="stylesheet" href="{root}tv.css">'; js = f'<script src="{root}tv.js" defer></script><script src="{root}home.js" defer></script>'
+    if crumbs: extra += '\n<script type="application/ld+json">' + json.dumps({"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": i+1, "name": n, "item": BASE + pre + u} for i, (n, u) in enumerate(crumbs)]}, ensure_ascii=False).replace("<", "\\u003c") + "</script>"
     return f'''<!DOCTYPE html>
 <html lang="{lang}" data-root="{root}">
 <head>
@@ -157,26 +163,28 @@ def page(lang, path, title, desc, main, root, alt=True, index=True, css=""):
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
 {links}
-<meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:type" content="website">
+<meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:type" content="website"><meta property="og:site_name" content="IPVIO"><meta property="og:url" content="{BASE}{pre}{path}"><meta property="og:locale" content="{"en_US" if lang == "en" else "de_DE"}">
+<meta property="og:image" content="{BASE}img/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#070b14">
-<link rel="icon" href="{root}icon.svg" type="image/svg+xml">
+<link rel="icon" href="{root}icon.png" type="image/png" sizes="192x192"><link rel="apple-touch-icon" href="{root}icon.png">
 <link rel="preload" href="{root}fonts/outfit-regular.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="{root}style.css">
+<link rel="stylesheet" href="{root}style.css">{extra}
 </head>
 <body class="{css}">
 <a class="skip" href="#main">{t["skip"]}</a>
-<header><a class="logo" href="{h or './'}"><img src="{root}icon.svg" alt="" width="34" height="34">IPVIO Stream</a>
+<header><a class="logo" href="{h or './'}"><img src="{root}img/mark.webp" alt="" width="34" height="36"><img src="{root}img/wordmark.webp" alt="IPVIO" width="83" height="16"></a>
 <nav><a href="{h}help/">{t["help"]}</a><a href="{h}help/install/">{t["download"]}</a><a data-lang="{t["other"]}" lang="{t["other"]}" href="{root}{o}{path}">{t["othername"]}</a></nav></header>
 <main id="main">
 {main}
 </main>
 <footer><p>{t["only"]}</p><p><a href="{REPO}">{t["src"]}</a><a href="https://www.reddit.com/r/ipvio">Reddit</a><a href="{h}help/report-problem/">{t["report"]}</a></p><p>{t["priv"]}</p></footer>
-<script src="{root}site.js" defer></script>
+<script src="{root}site.js" defer></script>{js}
 </body>
 </html>
 '''
 
 def write(path, s):
+    if os.path.exists(f"{OUT}/{path}") and open(f"{OUT}/{path}", encoding="utf-8").read() != s or not os.path.exists(f"{OUT}/{path}"): changed.add(path)
     p = f"{OUT}/{path}"; os.makedirs(os.path.dirname(p), exist_ok=True); open(p, "w", encoding="utf-8").write(s)
 
 def search(lang, h):
@@ -189,7 +197,10 @@ def lists(arts, h, lang, tag="h2"):
     t = T[lang]
     return "".join(f'<section class="cat {c}"><{tag}>{t["cats"][c]}</{tag}><ul>' + "".join(f'<li><a href="{h}help/{a["slug"]}/">{e(a["title"])}</a></li>' for a in arts.values() if a["cat"] == c) + "</ul></section>" for c in CATS)
 
+changed = set()
 def main():
+    old = dict(re.findall(r"<loc>(.*?)</loc><lastmod>(.*?)</lastmod>", open(f"{OUT}/sitemap.xml").read())) if os.path.exists(f"{OUT}/sitemap.xml") else {}
+    today = datetime.date.today().isoformat()
     shutil.copytree(f"{SRC}/static", OUT, dirs_exist_ok=True)
     urls, allarts = [], {l: load(l) for l in T}
     if set(allarts["en"]) != set(allarts["de"]): sys.exit("en.md and de.md have different pages")
@@ -197,16 +208,11 @@ def main():
         t = T[lang]; pre = "" if lang == "en" else "de/"
         up = "" if lang == "en" else "../"
         # Home
-        home = f'''<section class="hero"><div class="intro"><h1>{t["h1"]}</h1><p class="lead">{t["lead"]}</p>
-<p class="acts"><a class="btn" href="{APK}">{t["get"]}</a><a class="dl" href="help/install/">{t["code"]} <b>4200542</b></a></p></div>
-{remote(lang)}</section>
-<section class="ask">{search(lang, "")}</section>
-<div class="cats">{lists(arts, "", lang)}</div>
-<section class="feats"><h2>{t["feats"]}</h2><div>{"".join(f'<a href="help/{s}/"><b>{a}</b><span>{b}</span></a>' for s, a, b in FEATS[lang])}</div></section>'''
-        write(f"{pre}index.html", page(lang, "", t["title"], t["desc"], home, up, css="home")); urls.append(pre)
+        home = H.home(lang, up, arts, search, REPO)
+        write(f"{pre}index.html", page(lang, "", H.T[lang]["title"], H.T[lang]["desc"], home, up, css="home")); urls.append(pre)
         # Help index
         r = up + "../"
-        write(f"{pre}help/index.html", page(lang, "help/", f'{t["help"]} · IPVIO Stream', t["desc"], f'<section class="ask top"><h1>{t["moreh"]}</h1>{search(lang, "../")}</section><div class="cats">{lists(arts, "../", lang)}</div>', r)); urls.append(pre + "help/")
+        write(f"{pre}help/index.html", page(lang, "help/", f'{t["help"]} · IPVIO', t["desc"], f'<section class="ask top"><h1>{t["moreh"]}</h1>{search(lang, "../")}</section><div class="cats">{lists(arts, "../", lang)}</div>', r)); urls.append(pre + "help/")
         r = up + "../../"
         for a in arts.values():
             rel = [x for x in arts.values() if x["cat"] == a["cat"] and x is not a]
@@ -217,12 +223,12 @@ def main():
 {ask}</article>
 <aside><h2>{t["next"]}</h2><ul>{"".join(f'<li><a href="../{x["slug"]}/">{e(x["title"])}</a></li>' for x in rel)}</ul></aside>'''
             tpl = f'<script type="application/json" id="tpl">{json.dumps(t["tpl"], ensure_ascii=False)}</script>' if a["slug"] == "report-problem" else ""
-            write(f'{pre}help/{a["slug"]}/index.html', page(lang, f'help/{a["slug"]}/', f'{a["title"]} · IPVIO Stream', a["sum"], m + tpl, r, css="art")); urls.append(f'{pre}help/{a["slug"]}/')
+            write(f'{pre}help/{a["slug"]}/index.html', page(lang, f'help/{a["slug"]}/', f'{a["title"]} · IPVIO', a["sum"], m + tpl, r, css="art", crumbs=((t["home"], ""), (t["help"], "help/"), (a["title"], f'help/{a["slug"]}/')))); urls.append(f'{pre}help/{a["slug"]}/')
         plain = lambda a: re.sub(r"\{[a-z0-9 ]+\}|[\[\]*|#{}]|\([a-z-]+\)|^[=?!] ", " ", " ".join(a["body"]))
         write(f"{pre}search.json", json.dumps([dict(s=a["slug"], t=a["title"], d=a["sum"], k=a["kw"], b=re.sub(r"\s+", " ", plain(a))) for a in arts.values()], ensure_ascii=False))
     # QR target: go/?t=<slug>&e=<error code>&l=<lang>&v=<app version>&d=<device>
     slugs = json.dumps(sorted(allarts["en"]))
-    write("go/index.html", f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>IPVIO Stream help</title><link rel="stylesheet" href="../style.css">
+    write("go/index.html", f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>IPVIO help</title><link rel="stylesheet" href="../style.css">
 <script>{{const p=new URLSearchParams(location.search),s={slugs},t=p.get("t"),e=p.get("e")||"",l=(p.get("l")||navigator.language||"en").toLowerCase().startsWith("de")?"de/":"";
 try{{for(const k of["v","d","e"])sessionStorage.setItem("ipvio-"+k,(p.get(k)||"").slice(0,60))}}catch(x){{}}
 location.replace("../"+l+"help/"+(s.includes(t)?t+"/"+(/^[a-z0-9]{{1,12}}$/.test(e)?"?e="+e:""):""))}}</script></head><body><main><p><a href="../help/">Open the help</a> · <a href="../de/help/">Hilfe öffnen</a></p></main></body></html>
@@ -230,7 +236,7 @@ location.replace("../"+l+"help/"+(s.includes(t)?t+"/"+(/^[a-z0-9]{{1,12}}$/.test
     t = T["en"]
     nf = page("en", "", t["missing"], t["desc"], f'<section class="ask top"><h1>{t["missing"]}</h1><p>{t["missp"]}</p>{search("en", "/IPVIO-Stream/")}<p><a href="/IPVIO-Stream/de/help/">Hilfe auf Deutsch</a></p></section>', "/IPVIO-Stream/", index=False)
     write("404.html", nf)
-    write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + "".join(f"<url><loc>{BASE}{u}</loc></url>" for u in urls) + "</urlset>\n")
+    write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + "".join(f"<url><loc>{BASE}{u}</loc><lastmod>{today if u + 'index.html' in changed else old.get(BASE + u, today)}</lastmod></url>" for u in urls) + "</urlset>\n")
     write(".nojekyll", "")
     print(f"{len(urls)} pages built.")
     if missing: print("Pictures still missing (_src/static/img/<name>.webp): " + ", ".join(sorted(missing)))

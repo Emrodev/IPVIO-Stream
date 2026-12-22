@@ -1,14 +1,20 @@
-# IPVIO Stream website
+# IPVIO website
 
 This branch holds only the website (GitHub Pages). The app is on `main` and `dev`.
 
 | Change | File |
 |---|---|
+| Home page texts and structure | `_src/home.py` |
+| Home page look, demo TV, scrolling | `_src/static/home.css`, `home.js`, `tv.css`, `tv.js` |
 | Guides | `_src/en.md` and `_src/de.md` (same pages in both) |
 | Pictures | `_src/static/img/<name>.webp`, `.png` or `.jpg`; add `-de` or `-en` for one language |
 | Design and behaviour | `_src/static/style.css`, `_src/static/site.js` |
 
 Then run `python3 _src/build.py` (only Python 3 needed) and commit everything. The run lists the pictures that are still missing; a missing picture is simply left out of the page. Do not edit the files in `help/` and `de/` by hand, they are overwritten. The build never deletes anything: remove the folder of a deleted guide yourself.
+
+## Pictures of the home page
+
+All pictures are our own Blender renders of made-up titles; no real films, people or channel logos. `_src/render/art.py` (landscapes), `scene.py` (living room, remote, phone), `views.js` (views of the demo TV and the share picture), then `_src/pictures.py <folder>` turns them into small web files. The logo comes from `ic_brand_mark.png` and `ic_brand_wordmark.png` of the app. If the living room changes, copy the printed `SCREEN` values into `.tvbox` in `home.css`.
 
 ## Turn the website on (once, needs repository admin)
 

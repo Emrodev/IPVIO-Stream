@@ -87,10 +87,13 @@ if (tpl) {
   }
 }
 
-// Language: remember a click; on the first visit of the English start page send German browsers to German
+// Language: remember a click; a German browser gets a hint on the English start page, never a forced redirect
 for (const a of $$("[data-lang]")) a.addEventListener("click", () => { try { localStorage.setItem("ipvio-lang", a.dataset.lang); } catch (e) {} });
 try {
-  const l = localStorage.getItem("ipvio-lang");
-  if (document.body.classList.contains("home") && document.documentElement.lang === "en" && (l ? l === "de" : navigator.language.toLowerCase().startsWith("de"))) location.replace("de/");
+  const l = localStorage.getItem("ipvio-lang"), a = $("[data-lang=de]");
+  if (a && document.body.classList.contains("home") && (l ? l === "de" : navigator.language.toLowerCase().startsWith("de"))) {
+    const p = document.createElement("p"), k = document.createElement("a"); p.className = "hint"; p.lang = "de"; k.href = a.href; k.textContent = "Diese Seite auf Deutsch lesen"; k.addEventListener("click", () => a.click());
+    p.append(k); document.body.prepend(p);
+  }
 } catch (e) {}
 }

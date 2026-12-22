@@ -21,14 +21,14 @@ nav{display:flex;gap:20px}nav a{color:var(--mid);text-decoration:none;min-height
 .dl{color:var(--mid);text-decoration:none}.dl b{color:#fff;font-size:23px;margin-left:6px}
 .hero{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center;padding:34px var(--gut) 56px;max-width:1400px;margin:auto}
 .remote{display:grid;grid-template-columns:auto 1fr;gap:34px;align-items:center}
-.body{width:204px;border-radius:102px;padding:26px 19px 34px;background:linear-gradient(155deg,var(--green),var(--teal));box-shadow:inset -10px -8px 0 #0f9d8c55,inset 5px 5px 0 #ffffff40,18px 22px 0 var(--deep)}
-.lens{width:9px;height:9px;border-radius:50%;background:#06281f;margin:0 auto 18px}
+.body{width:204px;border-radius:102px;padding:26px 19px 34px;background:linear-gradient(100deg,#2b303c,#171a22 70%);border-radius:44px;box-shadow:inset 3px 0 0 #22c55e,inset -3px 0 0 #2563eb,inset 0 -3px 0 #db2777}
+.lens{width:9px;height:9px;border-radius:50%;background:#05070b;margin:0 auto 18px}
 .ring{width:166px;height:166px;border-radius:50%;background:#0b1220;display:grid;grid-template:1fr 70px 1fr/1fr 70px 1fr;box-shadow:inset 0 5px 0 #000}
 .body button{border:0;background:none;color:#fff;cursor:pointer;display:grid;place-items:center;border-radius:14px;padding:0}
 .body svg{width:24px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .ring .u{grid-area:1/2}.ring .l{grid-area:2/1}.ring .o{grid-area:2/2;background:#263349;border-radius:50%;font-weight:700;font-size:20px}.ring .r{grid-area:2/3}.ring .d{grid-area:3/2}
 .keys{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px}
-.body .keys button{background:#0b1220;height:46px;border-radius:23px;font-size:14px;font-weight:700;box-shadow:0 4px 0 #0a6f60}
+.body .keys button{background:#0b1220;height:46px;border-radius:23px;font-size:14px;font-weight:700;}
 .body .keys .red{background:#e5383b}
 .body button:hover{background:#33425c}.body .keys .red:hover{background:#ff5a5d}
 .body button[aria-pressed=true]{background:#fff!important;color:#0b0f19}

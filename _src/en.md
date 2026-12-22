@@ -19,7 +19,7 @@ Next step: [add your playlist](add-playlist).
 
 === add-playlist | start | m3u,xtream,stalker,mac,login,link,url,portal,demo,add playlist,which link
 # Add your playlist
-IPVIO Stream is only a player. The channels come from your own playlist.
+IPVIO is only a player. The channels come from your own playlist.
 ! The app contains no channels, movies or series, and we cannot give you a link. You get the login from your IPTV provider.
 ## What did your provider give you?
 ? Choose what you have
@@ -299,7 +299,7 @@ The server is refusing you. Usually the address is old or blocked. Ask your prov
 2. Restart your router and TV.
 3. If the internet works, the provider has a problem. Try again in an hour.
 = The provider limits the connections (429, 458, 509) {429 458 509}
-1. Stop IPVIO Stream and other players on all your devices.
+1. Stop IPVIO and other players on all your devices.
 2. Wait one minute and load the playlist again.
 = The certificate does not match, or the secure connection failed {tls}
 Ask your provider for the current address. Also check that date and time on the TV are correct.
@@ -346,7 +346,7 @@ Your login is fine. This one is often available only in some countries or only o
 = No longer exists (404 or 410) {404 410}
 Your provider removed it or moved it. Choose [[Reload]] under [[Settings > Playlists]] and try again.
 = Maximum connections reached (429, 458, 509) {429 458 509}
-1. Stop IPVIO Stream and other players on all your devices.
+1. Stop IPVIO and other players on all your devices.
 2. Wait one minute and try again.
 3. Does it happen often? Switch off [[Live preview on the home screen]] under [[Settings > Player > Network and frame rate]]. It uses a second connection.
 = The server refuses the connection (512) {512}
