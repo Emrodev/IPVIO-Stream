@@ -96,10 +96,8 @@ fun Modifier.keyClip(shape: Shape, lifted: () -> Boolean): Modifier = graphicsLa
     clip = true
 }
 
-/** Glass capsule that carries several buttons (header icons, tabs, "Show all"); tinted with the page colour so it reads on bright pictures. Flat and opaque on a weak device. */
-fun Modifier.keyGlass(shape: Shape): Modifier =
-    if (DevicePerf.reduceVisuals) clip(shape).background(Surf2)
-    else clip(shape).background(Tok.Glass.copy(alpha = 0.55f)).background(Brush.verticalGradient(listOf(DS.KeyGlassTop, DS.KeyGlassBottom))).border(DS.Line, DS.Hairline, shape)
+/** A small solid key that is not a whole button component ("Show all", header tabs): opaque, so it reads on bright pictures. */
+fun Modifier.solidKey(shape: Shape, focused: Boolean): Modifier = clip(shape).background(focusFill(focused, Surf2)).keyEdge().focusOutline(focused, shape)
 
 /** Fill of a sunken field (search): darker than the page. */
 val KeyWell: Color get() = lerp(Look.bg, Color.Black, 0.5f)
@@ -166,7 +164,7 @@ fun KeyButton(
     val height = touchHeight(dpx(h))
     val white = f && FocusLogic.darkInk(Look.focusStyle)
     val ink = if (white) DS.FocusInk else if (main) OnAccent else Color.White
-    val rest = if (role == KeyRole.ACTION) Surf2 else Bg.copy(alpha = 0.78f)
+    val rest = if (role == KeyRole.ACTION) Surf2 else Bg
     val fill = if (main) (if (white) Color.White else Accent1) else focusFill(f, rest)
     val spoken = Lang.tr(label)
     Box(Modifier.padding(bottom = if (touch) 0.dp else dpx(KEY_LABEL_LINE))) {
@@ -193,7 +191,7 @@ fun KeyButton(
             Modifier.layout { m, _ ->
                 val p = m.measure(Constraints())
                 layout(0, 0) { p.place(if (layoutDirection == LayoutDirection.Rtl) -p.width else 0, dpx(h + 7).roundToPx()) }
-            }.clip(RoundedCornerShape(DS.RadiusBadge)).background(Tok.Glass).padding(end = dpx(6))
+            }.clip(RoundedCornerShape(DS.RadiusBadge)).background(KeyWell).padding(horizontal = dpx(8), vertical = dpx(2))
         ) { Text(label, color = Tok.TextHi, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1) }
     }
 }

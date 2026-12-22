@@ -90,9 +90,6 @@ object Tok {
     val TextLow = Color(0xFFA0A6B8)
     /** Card/row at rest, marked row */
     val Card: Color get() = lerp(Look.surf, Color.White, 0.03f)
-    /** Glass over images (bars, pills), strong for cards with a lot of text */
-    val Glass: Color get() = Look.bg.copy(alpha = 0.8f)
-    val GlassStrong: Color get() = Look.bg.copy(alpha = 0.94f)
     val Line = Color(0x26FFFFFF)
     /** Shadow for raised (selected) cards */
     val Lift = Color(0xE6000000)
@@ -146,18 +143,16 @@ object DS {
     val KeyEdge = 2.5.dp
     val KeyShade = Color(0x4D000000)
     val KeyLift = 10.dp
-    /** Key look: glass capsule of the header (corner), button inside it, progress bar with a track. */
+    /** Key look: larger corner (windows, panels), progress bar with a track. */
     val RadiusCapsule = 14.dp
-    val RadiusCapsuleKey = 11.dp
     val KeyProgress = 5.dp
     val KeyTrack = Color(0x33FFFFFF)
     /** Track of a progress bar or switch on the white focus fill. */
     val FocusTrack = Color(0x330B0F19)
     /** Ring of the focus look "Only outline". */
     val FocusOutline = 3.dp
-    /** Key look: glass (top to bottom) and its light top edge. */
-    val KeyGlassTop = Color(0x2EFFFFFF)
-    val KeyGlassBottom = Color(0x14FFFFFF)
+    /** Shadow behind header text that lies on a picture without a surface (clock and date). */
+    val TextShade = Color(0xE6000000)
     /** Key look: light label on pictures (4K, rating, list) with dark ink, and the red of the LIVE label. */
     val SignFill = Color(0xFFF7F3E8)
     val SignInk = Color(0xFF17130A)

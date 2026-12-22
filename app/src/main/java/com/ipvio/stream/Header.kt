@@ -100,8 +100,8 @@ fun HeaderBar(
                 // HeaderFocus.returnTo (a direct request) keeps its own target.
                 val tabChoice = remember { FocusChoice() }
                 Row(
-                    Modifier.enterRemembered(tabChoice).keyGlass(RoundedCornerShape(DS.RadiusPillPercent)).padding(dpx(3)),
-                    horizontalArrangement = Arrangement.spacedBy(dpx(2)), verticalAlignment = Alignment.CenterVertically
+                    Modifier.enterRemembered(tabChoice),
+                    horizontalArrangement = Arrangement.spacedBy(dpx(8)), verticalAlignment = Alignment.CenterVertically
                 ) {
                     tabs.forEachIndexed { i, t ->
                         NavTab(t, if (i == 0) (if (firstIsContent) ContentFocus.req else HeaderFocus.firstTab) else null, tabChoice, iconOnly = HeaderCompactLogic.tabIcons(level, touch))
@@ -141,19 +141,17 @@ fun HeaderBar(
             ClockPill()
             Spacer(Modifier.width(dpx(14)))
         }
-        // A6: bell and profile share one glass group (no surface per icon). Height 52 dp = header height.
-        Row(
-            Modifier.keyGlass(RoundedCornerShape(DS.RadiusCapsule)).padding(dpx(2)),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            ReloadButton()   // T-171 (#232)
-            BellButton(onReminder, onNewEpisode)
-            ProfileCircle(onProfile)
-        }
-        // T-387: always the last element. On touch the name stands next to the icon only where the header has room for it
-        if (quick != null) {
-            Spacer(Modifier.width(dpx(14)))
-            QuickSettings(text = quickText, panel = quick)
+        // A6: reload, bell, profile and (T-387, always last) quick settings share one solid container. Height 52 dp = header height.
+        Box {
+            // The surface lies behind the buttons and is not their parent: the name of the quick settings button hangs below it, unclipped
+            Box(Modifier.matchParentSize().clip(RoundedCornerShape(DS.RadiusKey)).background(Surf2).keyEdge())
+            Row(Modifier.padding(dpx(2)), horizontalArrangement = Arrangement.spacedBy(dpx(2)), verticalAlignment = Alignment.CenterVertically) {
+                ReloadButton()   // T-171 (#232)
+                BellButton(onReminder, onNewEpisode)
+                ProfileCircle(onProfile)
+                // On touch the name stands next to the icon only where the header has room for it
+                if (quick != null) QuickSettings(text = quickText, grouped = true, panel = quick)
+            }
         }
         // T-217: while the genre detection card shows at the top right (MetaBadge), keep room for it, as BrowseScreen does,
         // so the bell and profile buttons stay visible and reachable
@@ -195,12 +193,12 @@ private fun SearchPill(w: Int, onClick: () -> Unit, onLeft: () -> Boolean, iconO
     }
 }
 
-/** Tab: text and icon in the glass bar, the focus fills its place. */
+/** Tab: one solid key with icon and text, the focus fills it. */
 @Composable
 private fun NavTab(t: HeaderTab, fixedReq: FocusRequester?, choice: FocusChoice? = null, iconOnly: Boolean = false) {
     var f by remember { mutableStateOf(false) }
     val focus = focusColors()
-    val shape = RoundedCornerShape(DS.RadiusPillPercent)
+    val shape = RoundedCornerShape(DS.RadiusKey)
     // Back from "All …", "Newly added", "Top rated" or "Categories": highlight the same tab again
     // Only ONE focusRequester per element (two on one element: the return focus did not work for the first tab)
     val own = remember { FocusRequester() }
@@ -215,9 +213,7 @@ private fun NavTab(t: HeaderTab, fixedReq: FocusRequester?, choice: FocusChoice?
     val spoken = Lang.tr(t.label)
     FocusInkScope(f) {
         Row(
-            Modifier.height(touchHeight(dpx(44))).clip(shape)   // T-224a
-                // The tabs lie in one glass bar, the focus fills its place without growing
-                .background(focusFill(f, Color.Transparent)).focusOutline(f, shape)
+            Modifier.height(touchHeight(dpx(44))).solidKey(shape, f)   // T-224a; the focus fills the key without growing
                 .border(DS.Line, if (f) focus.line else Color.Transparent, shape)
                 .onFocusChanged { f = it.isFocused; if (it.isFocused) choice?.target = back }   // T-230: remembered by the tab row
                 .trackFocus(back)
@@ -240,9 +236,9 @@ private fun RoundHeaderButton(icon: AIcon, name: String, modifier: Modifier = Mo
     val spoken = Lang.tr(name)
     FocusInkScope(f) {
         Box(
-            modifier.size(touchHeight(dpx(48))).clip(RoundedCornerShape(DS.RadiusCapsuleKey))   // T-224a: 48 real dp on touch
-                // T-113: icon only at rest (no surface, no ring), white circle on focus (docs/DESIGN.md 4.1)
-                .background(focusFill(f, Color.Transparent)).focusOutline(f, RoundedCornerShape(DS.RadiusCapsuleKey))
+            modifier.size(touchHeight(dpx(48))).clip(RoundedCornerShape(DS.RadiusBadge))   // T-224a: 48 real dp on touch
+                // Icon only at rest (the container behind is the surface), filled on focus
+                .background(focusFill(f, Color.Transparent)).focusOutline(f, RoundedCornerShape(DS.RadiusBadge))
                 .onFocusChanged { f = it.isFocused }
                 .trackFocus()
                 .semantics { contentDescription = spoken }
@@ -343,13 +339,14 @@ private fun ClockPill() {
     fmt.timeZone = General.zone()
     val dfmt = java.text.SimpleDateFormat("EEE, d. MMM", Lang.locale())
     dfmt.timeZone = General.zone()
-    // Key look: the same glass as the icons next to it, so the time reads on a bright banner picture
+    // No container: plain text; the shade keeps it readable on a bright banner picture
+    val shade = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(DS.TextShade, androidx.compose.ui.geometry.Offset(0f, 2f), 8f))
     Column(
-        Modifier.keyGlass(RoundedCornerShape(DS.RadiusCapsule)).height(maxOf(dpx(52), touchMin() + dpx(4))).padding(horizontal = dpx(14)),
+        Modifier.height(maxOf(dpx(52), touchMin() + dpx(4))),
         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.End
     ) {
-        Text(fmt.format(java.util.Date(now)), color = Color.White, fontSize = spx(18), lineHeight = spx(21), fontWeight = FontWeight.SemiBold, maxLines = 1, raw = true, modifier = Modifier.height(dpx(21)).wrapContentHeight(unbounded = true))
-        Text(dfmt.format(java.util.Date(now)), color = Tok.TextMid, fontSize = spx(14), lineHeight = spx(17), maxLines = 1, raw = true, modifier = Modifier.height(dpx(17)).wrapContentHeight(unbounded = true))
+        Text(fmt.format(java.util.Date(now)), color = Color.White, fontSize = spx(18), lineHeight = spx(21), fontWeight = FontWeight.SemiBold, maxLines = 1, style = shade, raw = true, modifier = Modifier.height(dpx(21)).wrapContentHeight(unbounded = true))
+        Text(dfmt.format(java.util.Date(now)), color = Color.White, fontSize = spx(14), lineHeight = spx(17), maxLines = 1, style = shade, raw = true, modifier = Modifier.height(dpx(17)).wrapContentHeight(unbounded = true))
     }
 }
 

@@ -253,7 +253,7 @@ fun RowTitle(
             modifier = Modifier.weight(1f), raw = raw)
         if (onAll != null) {
             var f by remember { mutableStateOf(false) }
-            val shape = RoundedCornerShape(DS.RadiusPillPercent)
+            val shape = RoundedCornerShape(DS.RadiusKey)
             val scope = rememberCoroutineScope()
             val scrollTop = LocalScrollTop.current
             val bring = remember { BringIntoViewRequester() }
@@ -264,7 +264,7 @@ fun RowTitle(
                 Row(
                     (if (linkReq != null) Modifier.focusRequester(linkReq) else Modifier)
                         .bringIntoViewRequester(bring)
-                        .then(if (!f && !touch) Modifier.keyGlass(shape) else Modifier.clip(shape).background(focusFill(f, Color.Transparent)).focusOutline(f, shape))
+                        .then(if (!touch) Modifier.solidKey(shape, f) else Modifier.clip(shape).background(focusFill(f, Color.Transparent)).focusOutline(f, shape))
                         .onFocusChanged {
                             f = it.isFocused
                             // Bring the row with some space above into view so the highlight never gets stuck at the edge
@@ -311,9 +311,9 @@ fun RowTitle(
                         .trackFocus()
                         .clickable(onClick = onAll)
                         .touchTarget()   // T-224d (M13): 48 real dp on touch, nothing on TV
-                        .then(if (touch) Modifier.wrapContentSize().keyGlass(shape) else Modifier)   // T-394: the capsule is as low as on TV, the touch target around it is not
-                        .padding(horizontal = dpx(16), vertical = dpx(6)),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(10))
+                        .then(if (touch) Modifier.wrapContentSize().solidKey(shape, f) else Modifier)   // T-394: the key is as low as on TV, the touch target around it is not
+                        .padding(horizontal = dpx(14), vertical = dpx(4)),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(8))
                 ) {
                     val ink = if (f) focus.text else Tok.TextMid
                     Text("Alle anzeigen", color = ink, fontSize = spx(16))

@@ -272,7 +272,7 @@ fun SportAlertHost() {
         val shown = games.take(SportAlerts.MAX_GAMES)
         @Composable
         fun card(content: @Composable () -> Unit) = Box(
-            Modifier.clip(RoundedCornerShape(DS.RadiusKey)).background(Tok.GlassStrong).border(DS.Line, DS.GlassLine, RoundedCornerShape(DS.RadiusKey))
+            Modifier.clip(RoundedCornerShape(DS.RadiusKey)).background(Surf).border(DS.Line, DS.GlassLine, RoundedCornerShape(DS.RadiusKey))
                 .padding(horizontal = (22 * k).dp, vertical = (10 * k).dp)
         ) { content() }
         if (SportAlerts.miniLayout == 2 && shown.size > 1) {

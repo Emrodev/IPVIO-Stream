@@ -846,13 +846,13 @@ private fun CinemaView(
         val touchHint = isTouch()
         if (t < 0.99f) Row(
             Modifier.align(Alignment.BottomEnd).padding(end = dpx(28), bottom = dpx(18)).graphicsLayer { alpha = 1f - t }
-                .clip(RoundedCornerShape(DS.RadiusField)).background(Tok.Glass)
+                .clip(RoundedCornerShape(DS.RadiusKey)).background(Surf)
                 // T-224f (M2): on touch the hint is a button that opens the detail of the shown title
                 .then(if (touchHint) Modifier.heightIn(min = touchMin()).clickable { if (BrowseTouchLogic.hintOpensDetail(true, shown != null, open)) open = true } else Modifier)
                 .padding(horizontal = dpx(16), vertical = dpx(6)),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(8))
         ) {
-            // polish P4: readable hint (was muted 14 sp on a glass pill)
+            // polish P4: readable hint (was muted 14 sp on a translucent pill)
             IconLabel(AIcon.Down, if (touchHint) "Tippen für Details und Abspielen" else "Runter für Details und Abspielen", Tok.TextMid, 15.sp, iconSize = 16.dp, maxLines = 1)
         }
         // Title row (lies above the detail header), pushes itself up out of the picture when opened

@@ -993,7 +993,7 @@ fun ReminderCard(r: Reminder, modifier: Modifier, onClose: () -> Unit, onSwitch:
         repeat(4) { kotlinx.coroutines.delay(15_000); nowSec = System.currentTimeMillis() / 1000 }
         onClose()
     }
-    // T-114 (DESIGN.md 4.4): glass panel with a hairline instead of an accent frame
+    // T-114 (DESIGN.md 4.4): window surface with a hairline instead of an accent frame
     Row(
         modifier.widthIn(max = 760.dp).windowSurface().padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,

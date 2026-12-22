@@ -744,14 +744,14 @@ private fun SuggestionRow(text: String, label: String, typed: String, modifier: 
 private fun SearchLink(label: String, modifier: Modifier = Modifier, trailing: AIcon? = null, showAll: Boolean = false, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val ink = if (f) Color.White else if (showAll) Tok.TextMid else Accent2
-    val shape = RoundedCornerShape(if (showAll) DS.RadiusCapsule else DS.RadiusKey)
+    val shape = RoundedCornerShape(DS.RadiusKey)
     FocusInkScope(f) {
         Row(
-            modifier.then(if (showAll && !f && !isTouch()) Modifier.keyGlass(shape) else Modifier.clip(shape).background(focusFill(f, Color.Transparent)).focusOutline(f, shape))   // T-396: "Show all" looks like on the start page
+            modifier.then(if (showAll && !isTouch()) Modifier.solidKey(shape, f) else Modifier.clip(shape).background(focusFill(f, Color.Transparent)).focusOutline(f, shape))   // T-396: "Show all" looks like on the start page
                 .onFocusChanged { f = it.isFocused }
                 .clickable(onClick = onClick)
                 .touchTarget()   // T-224i (M19)
-                .then(if (showAll && isTouch()) Modifier.wrapContentSize().keyGlass(shape) else Modifier)   // the capsule is as low as on TV, the touch target around it is not
+                .then(if (showAll && isTouch()) Modifier.wrapContentSize().solidKey(shape, f) else Modifier)   // the key is as low as on TV, the touch target around it is not
                 .padding(horizontal = sk(if (showAll) 16 else 12), vertical = sk(5)),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(sk(6))
         ) {

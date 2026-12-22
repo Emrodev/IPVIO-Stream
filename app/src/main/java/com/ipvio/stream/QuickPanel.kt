@@ -69,7 +69,7 @@ internal sealed class QuickEntry(val title: String, val desc: String?) {
  */
 @Composable
 internal fun QuickSettings(
-    modifier: Modifier = Modifier, text: Boolean = true, onOpen: (Boolean) -> Unit = {},
+    modifier: Modifier = Modifier, text: Boolean = true, onOpen: (Boolean) -> Unit = {}, grouped: Boolean = false,
     panel: @Composable (close: () -> Unit, leave: () -> Unit) -> Unit
 ) {
     val req = remember { FocusRequester() }
@@ -77,36 +77,40 @@ internal fun QuickSettings(
     var closed by remember { mutableIntStateOf(0) }
     val touch = isTouch()
     LaunchedEffect(closed) { if (closed > 0 && !touch) focusSoon(600) { runCatching { req.requestFocus() }.getOrDefault(false) } }
-    QuickButton(modifier, req, showText = touch && text) { open = true; onOpen(true) }
+    QuickButton(modifier, req, showText = touch && text, grouped) { open = true; onOpen(true) }
     if (open) panel({ open = false; onOpen(false); closed++ }, { open = false; onOpen(false) })
 }
 
 @Composable
-private fun QuickButton(modifier: Modifier, req: FocusRequester, showText: Boolean, onClick: () -> Unit) =
-    HeaderKey(QUICK_TITLE, AIcon.Sliders, showText, modifier, req, onClick)
+private fun QuickButton(modifier: Modifier, req: FocusRequester, showText: Boolean, grouped: Boolean, onClick: () -> Unit) =
+    HeaderKey(QUICK_TITLE, AIcon.Sliders, showText, modifier, req, grouped, onClick)
 
-/** Icon key at the end of a header: the name hangs below while it has the focus, on touch it stands next to the icon ([showText]). [name] is a German key. */
+/**
+ * Icon key at the end of a header: the name hangs below while it has the focus, on touch it stands next to the icon ([showText]). [name] is a German key.
+ * [grouped] = it sits in the container of the other header icons and has no surface of its own at rest.
+ */
 @Composable
-internal fun HeaderKey(name: String, icon: AIcon, showText: Boolean, modifier: Modifier = Modifier, req: FocusRequester? = null, onClick: () -> Unit) {
+internal fun HeaderKey(name: String, icon: AIcon, showText: Boolean, modifier: Modifier = Modifier, req: FocusRequester? = null, grouped: Boolean = false, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val press = remember { MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
     val hot = f || pressed
     val colors = keyButtonColors(hot, primary = false)
-    val shape = RoundedCornerShape(DS.RadiusKey)
+    val shape = RoundedCornerShape(if (grouped) DS.RadiusBadge else DS.RadiusKey)
     val h = touchHeight(dpx(48))
     val spoken = Lang.tr(name)
     Box(modifier) {
         FocusInkScope(f) {
             Row(
-                Modifier.heightIn(min = h).widthIn(min = h).keyClip(shape) { f }.background(colors.bg).keyEdge().border(DS.Line, colors.line, shape).focusOutline(hot, shape)
+                Modifier.heightIn(min = h).widthIn(min = h).keyClip(shape) { f && !grouped }.background(if (grouped && !hot) Color.Transparent else colors.bg)
+                    .then(if (grouped) Modifier else Modifier.keyEdge().border(DS.Line, colors.line, shape)).focusOutline(hot, shape)
                     .onFocusChanged { f = it.isFocused }.then(if (req != null) Modifier.trackFocus(req) else Modifier.trackFocus())
                     .semantics { if (!showText) contentDescription = spoken }
                     .clickable(press, androidx.compose.foundation.LocalIndication.current, role = Role.Button, onClick = onClick)
                     .heightIn(min = h).padding(horizontal = if (showText) dpx(16) else 0.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(9), Alignment.CenterHorizontally)
             ) {
-                AppIcon(icon, colors.text, size = touchIcon(dpx(22)))
+                AppIcon(icon, if (grouped && !hot) Accent2 else colors.text, size = touchIcon(dpx(22)))
                 if (showText) Text(name, color = colors.text, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         }

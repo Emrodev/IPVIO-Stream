@@ -363,7 +363,7 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
 }
 
 /**
- * Settings tile: neutral dark glass with a hairline and an accent icon (no coloured gradient per area).
+ * Settings tile: neutral dark surface with a hairline and an accent icon (no coloured gradient per area).
  * Focus is the deep accent colour with light text, as on all other tiles (DESIGN.md 3).
  */
 @Composable
