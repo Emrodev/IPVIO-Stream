@@ -45,7 +45,7 @@ object BillboardLogic {
      * T-104: the Live TV row ("chnow") shows the preview too (channel info and a muted channel preview). Before T-103 also "Continue watching", "My list" and
      * "Recently watched" were left out; now the preview stays while the focus is in any movie or series row.
      */
-    val HIDDEN_ROWS: Set<String> = setOf("hero", "top", "tiles", "hero1", "hero2", "top1", "top2", "hint1", "hint2")
+    val HIDDEN_ROWS: Set<String> = setOf("hero", "top", "tiles", "hero1", "hero2", "top1", "top2", "hint1", "hint2", "hero14", "top14", "hint14")
 
     fun showsFor(rowKey: String?): Boolean = rowKey !in HIDDEN_ROWS
 
@@ -65,7 +65,7 @@ object BillboardLogic {
 
     /** Rows without preview in the classic home screen (the list before T-103). */
     val CLASSIC_HIDDEN_ROWS: Set<String> = setOf(
-        "hero", "top", "tiles", "resume", "chnow", "hero1", "hero2", "top1", "top2", "res1", "res2", "wl1", "wl2", "hr1", "hr2", "hint1", "hint2"
+        "hero", "top", "tiles", "resume", "chnow", "hero1", "hero2", "top1", "top2", "res1", "res2", "wl1", "wl2", "hr1", "hr2", "hint1", "hint2", "hero14", "top14", "res14", "wl14", "hr14", "hint14"
     )
 
     fun showsFor(rowKey: String?, classic: Boolean): Boolean = if (classic) rowKey !in CLASSIC_HIDDEN_ROWS else showsFor(rowKey)

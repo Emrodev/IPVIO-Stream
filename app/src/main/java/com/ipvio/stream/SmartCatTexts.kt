@@ -37,7 +37,15 @@ object SmartCatTexts {
         )
     )
 
-    private val NAMES: Map<String, String> = GROUPS.flatMap { it.second }.toMap()
+    /** T-276f: the categories of the Anime hub ([CollectionRules.ANIME]); they are not part of the settings chips. */
+    val ANIME: List<Pair<String, String>> = listOf(
+        "a_shounen" to "Shounen", "a_seinen" to "Seinen", "a_isekai" to "Isekai", "a_mecha" to "Mecha", "a_shoujo" to "Shoujo",
+        "a_slice" to "Slice of Life", "a_school" to "Schule", "a_movies" to "Anime-Filme", "a_action" to "Action und Abenteuer",
+        "a_fantasy" to "Science-Fiction und Fantasy", "a_comedy" to "Komödie", "a_drama" to "Drama", "a_mystery" to "Mystery",
+        "a_family" to "Familie"
+    )
+
+    private val NAMES: Map<String, String> = (GROUPS.flatMap { it.second } + ANIME).toMap()
     fun name(key: String): String = NAMES[key] ?: key
 
     const val TAB = "Smart-Kategorien"
@@ -56,10 +64,14 @@ object SmartCatTexts {
     const val HOME_BLOCK = "Sammlungen"
     const val HOME_BLOCK_SUB = "Smart-Kategorien, jeden Tag andere"
 
+    const val ANIME_HUB = "Anime-Bereich"
+    const val ANIME_HUB_DESC = "Ein eigener Menüpunkt „Anime“: nur Anime-Filme und -Serien aus deiner Playlist, mit eigenen Kategorien."
+    const val ANIME_POPULAR = "Beliebte Anime"
+
     /** Texts that already have a row in an older dictionary. */
-    val REUSED = setOf("Horror", CANCEL, UPDATE)
+    val REUSED = setOf("Horror", CANCEL, UPDATE, "Komödie", "Drama", "Mystery", "Familie")
     /** Every text above (numbers as examples): each needs a translation (test). */
     fun all(): List<String> = GROUPS.map { it.first } + NAMES.values + listOf(
-        TAB, MAIN, MAIN_DESC, NO_KEY, ASK_TITLE, askText(2450), AGREE, CANCEL, loading(3, 80), loaded(3, 80), coverage(5, 9), UPDATE, minHint(8), HOME_BLOCK, HOME_BLOCK_SUB
+        TAB, MAIN, MAIN_DESC, NO_KEY, ASK_TITLE, askText(2450), AGREE, CANCEL, loading(3, 80), loaded(3, 80), coverage(5, 9), UPDATE, minHint(8), HOME_BLOCK, HOME_BLOCK_SUB, ANIME_HUB, ANIME_HUB_DESC, ANIME_POPULAR
     )
 }

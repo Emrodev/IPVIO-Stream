@@ -16,6 +16,13 @@ class SmartCatTextsTest {
         assertEquals(listed.size, listed.map { it.second }.toSet().size)
     }
 
+    @Test
+    fun everyAnimeCategoryHasOneName() {
+        assertEquals(CollectionRules.ANIME.map { it.key }, SmartCatTexts.ANIME.map { it.first })
+        assertEquals(SmartCatTexts.ANIME.size, SmartCatTexts.ANIME.map { it.second }.toSet().size)
+        for ((key, name) in SmartCatTexts.ANIME) assertEquals(name, SmartCatTexts.name(key))
+    }
+
     /** The categories page puts genres and collections into one map: an equal name would hide the genre. */
     @Test
     fun noNameEqualsAGenre() {
@@ -38,7 +45,7 @@ class SmartCatTextsTest {
     @Test
     fun everyTextIsTranslated() {
         I18nCore.load(DictT276)
-        val same = setOf("LGBTQ+", "Zombies", "Film noir", "Musicals")   // the same word in English
+        val same = setOf("LGBTQ+", "Zombies", "Film noir", "Musicals", "Seinen", "Isekai", "Mecha")   // the same word in English
         for (t in SmartCatTexts.all() - SmartCatTexts.REUSED - same) assertTrue(t, I18nCore.translate(t, 1) != t)
         assertEquals("Loading lists … 3 of 80", I18nCore.translate(SmartCatTexts.loading(3, 80), 1))
         assertEquals("80 listeden 3 tanesi yüklendi.", I18nCore.translate(SmartCatTexts.loaded(3, 80), 2))

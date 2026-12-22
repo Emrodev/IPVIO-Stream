@@ -71,9 +71,7 @@ internal object SmartCatTitles {
             val titles = if (cat == null) memory else {
                 val mks = HashSet<String>(cat.mksByTmdb(wanted, kind))
                 metas.forEach { (k, m) -> if (m.tmdbId in wanted) mks.add(k) }
-                val rows = HomeDbLogic.rows(cat.byMks(mks).filter(PlaylistStore.shownFilter()).filter { it.kind == kind }, !isTv, { PrivateCats.filter(it) },
-                    LangVersions.pref(), noAdult) { ParentalLogic.isAdult(it.group, it.title) }
-                LangVersions.merge(rows)
+                fromDb(cat, mks, kind, noAdult)
             }
             val byTmdb = HashMap<Int, ArrayList<Item>>()
             for (i in titles) {
@@ -92,6 +90,94 @@ internal object SmartCatTitles {
         coverage = if (cat == null && withId > 0) withId to movies.size + series.size else null   // 0: nothing was compared yet
         runCatching { Diag.note("Smart categories: ${m.size} with movies, ${t.size} with series, matched in ${SpeedLog.now() - t0} ms") }
         return Lists(m, t)
+    }
+
+    /** The titles [mks] of the database as the lists in memory hold them: without private and, with [noAdult], adult titles. */
+    private fun fromDb(cat: Catalog, mks: Collection<String>, kind: Kind, noAdult: Boolean): List<Item> {
+        val rows = HomeDbLogic.rows(cat.byMks(mks).filter(PlaylistStore.shownFilter()).filter { it.kind == kind }, kind == Kind.MOVIE,
+            { PrivateCats.filter(it) }, LangVersions.pref(), noAdult) { ParentalLogic.isAdult(it.group, it.title) }
+        return LangVersions.merge(rows)
+    }
+
+    private fun idOf(i: Item): Int = if (i.tmdb > 0) i.tmdb else MetaRepo.cached(i)?.tmdbId?.coerceAtLeast(0) ?: 0
+
+    private fun isAnime(m: Meta?, inList: Boolean): Boolean =
+        AnimeHubLogic.isAnime(m?.genreIds.orEmpty(), m?.lang, m?.countries.orEmpty(), inList)
+
+    /** T-276f: the titles of the Anime hub and its categories (collection key to titles, best known first), movies and series apart. */
+    class Anime(
+        val movies: List<Item>, val series: List<Item>, val movieColls: Map<String, List<Item>>, val seriesColls: Map<String, List<Item>>,
+        private val movieList: Set<Int>, private val seriesList: Set<Int>
+    ) {
+        private val keys: Set<String> = HashSet<String>().also { s -> movies.forEach { s.add(it.mk) }; series.forEach { s.add(it.mk) } }
+        /** Is [i] an anime? Also for a title of the history that is not one of the lists (another language version). */
+        fun has(i: Item): Boolean = i.kind != Kind.LIVE && (i.mk in keys ||
+            isAnime(MetaRepo.cached(i), idOf(i).let { it > 0 && it in if (i.kind == Kind.SERIES) seriesList else movieList }))
+    }
+
+    private class AnimeEntry(val data: Any, val key: Key, val indexReady: Boolean, val anime: Anime)
+    @Volatile private var lastAnime: AnimeEntry? = null
+
+    fun cachedAnime(data: Any, fetch: Int, noAdult: Boolean): Anime? =
+        lastAnime?.takeIf { it.data === data && it.key == key(fetch, noAdult) && it.indexReady == MetaRepo.indexReady }?.anime
+
+    /** Null while the Anime hub is off. The arguments are those of [get]. */
+    suspend fun anime(ctx: Context, data: Any, movies: List<Item>, series: List<Item>, noAdult: Boolean, fetch: Int = SmartCatFetch.version): Anime? {
+        cachedAnime(data, fetch, noAdult)?.let { return it }
+        val k = key(fetch, noAdult)
+        val indexReady = MetaRepo.indexReady
+        val s = SmartCatSettings.settings(ctx)
+        if (!s.animeHub(MetaRepo.enabled())) return null
+        val built = withContext(BgWork.io) {
+            runCatching { buildAnime(ctx, s, movies, series, noAdult) }.onFailure { Diag.note("Anime hub: matching failed (${it.javaClass.simpleName})") }.getOrNull()
+        }
+        // A failure shows an empty page instead of a skeleton for ever; it is not kept, so the next visit tries again
+        return built?.also { lastAnime = AnimeEntry(data, k, indexReady, it) }
+            ?: Anime(emptyList(), emptyList(), emptyMap(), emptyMap(), emptySet(), emptySet())
+    }
+
+    private fun buildAnime(ctx: Context, s: SmartCatPrefsLogic.Settings, movies: List<Item>, series: List<Item>, noAdult: Boolean): Anime {
+        val t0 = SpeedLog.now()
+        val store = SmartCatStore.get(ctx)
+        val cat = if (PlaylistStore.dbKey != null) PlaylistStore.catalogNow() else null
+        val known = if (cat != null) MetaRepo.knownKeys() else emptySet()
+        val colls = CollectionRules.ANIME.filter { s.collOn(it.key) }
+
+        fun of(kind: Kind, memory: List<Item>): Triple<List<Item>, Map<String, List<Item>>, Set<Int>> {
+            val isTv = kind == Kind.SERIES
+            val list = store.ids(CollectionRules.ANIME_LIST, isTv).toHashSet()
+            val titles = if (cat == null) memory else {
+                val mks = HashSet<String>(cat.mksByTmdb(list, kind))
+                val prefix = kind.name + "|"
+                for (k in known) if (k.startsWith(prefix)) MetaRepo.cachedKey(k)?.let { if (isAnime(it, it.tmdbId in list)) mks.add(k) }
+                fromDb(cat, mks, kind, noAdult)
+            }
+            val anime = ArrayList<Item>()
+            val metas = ArrayList<Pair<Int, Meta>>()
+            val byTmdb = HashMap<Int, ArrayList<Item>>()
+            for (i in titles) {
+                val id = idOf(i)
+                val m = MetaRepo.cached(i)
+                if (!isAnime(m, id > 0 && id in list)) continue
+                anime.add(i)
+                if (id <= 0) continue
+                byTmdb.getOrPut(id) { ArrayList(1) }.add(i)
+                if (m != null) metas.add(id to m)
+            }
+            val out = LinkedHashMap<String, List<Item>>()
+            for (c in colls) {
+                val rule = c.rule(isTv) ?: continue
+                val ids = if (c.local) SmartCatLogic.localIds(metas, rule, { it.first }, { it.second.genreIds }, { it.second.votes })
+                    else store.ids(c.list, isTv)
+                SmartCatLogic.titles(ids, byTmdb) { it.mk }.let { if (it.isNotEmpty()) out[c.key] = it }
+            }
+            return Triple(anime, out, list)
+        }
+
+        val m = of(Kind.MOVIE, movies)
+        val t = of(Kind.SERIES, series)
+        runCatching { Diag.note("Anime hub: ${m.first.size} movies, ${t.first.size} series, matched in ${SpeedLog.now() - t0} ms") }
+        return Anime(m.first, t.first, m.second, t.second, m.third, t.third)
     }
 
     /** Named rows of today: another part of the collections every day, all of them when there are at most [n]. */

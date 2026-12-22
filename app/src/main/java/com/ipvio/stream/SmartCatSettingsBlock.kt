@@ -40,6 +40,7 @@ internal fun SmartCatSettingsBlock(ctx: Context) {
     val s = remember(SmartCatSettings.version, Profiles.active) { SmartCatSettings.settings(ctx) }
     val on = s.active(keyWorks)
     var ask by remember { mutableStateOf(false) }
+    var askAnime by remember { mutableStateOf(false) }
 
     ToggleRow(T.MAIN, T.MAIN_DESC, on) { v ->
         if (!keyWorks) return@ToggleRow
@@ -48,6 +49,11 @@ internal fun SmartCatSettingsBlock(ctx: Context) {
     }
     if (!keyWorks) Hint(T.NO_KEY)
     if (on) {
+        // T-276f: the Anime hub asks again, because its lists raise the number of requests
+        ToggleRow(T.ANIME_HUB, T.ANIME_HUB_DESC, s.animeHub(keyWorks)) { v ->
+            if (v && !s.consentAnime) askAnime = true
+            else { SmartCatSettings.setFlag(ctx, SmartCatPrefsLogic.K_ANIME, v); SmartCatFetch.restart(ctx) }
+        }
         val lists = remember(s) { s.lists() }
         val progress by produceState<Pair<Int, Int>?>(null, s, SmartCatFetch.running, SmartCatFetch.pages / 5) {
             if (s.consent) value = withContext(BgWork.io) { runCatching { SmartCatLogic.progress(SmartCatStore.get(ctx).states(), lists) }.getOrNull() } ?: value
@@ -68,6 +74,11 @@ internal fun SmartCatSettingsBlock(ctx: Context) {
     if (ask) ConsentDialog(SmartCatLogic.maxRequests(s.lists()), onCancel = { ask = false }) {
         ask = false
         SmartCatSettings.agree(ctx)
+        SmartCatFetch.restart(ctx)
+    }
+    if (askAnime) ConsentDialog(SmartCatLogic.maxRequests(s.copy(anime = true).lists(animeLists = true)), onCancel = { askAnime = false }) {
+        askAnime = false
+        SmartCatSettings.agreeAnime(ctx)
         SmartCatFetch.restart(ctx)
     }
 }

@@ -31,7 +31,8 @@ object SmartCatSettings {
             hideKids = p.getBoolean(L.K_HIDE_KIDS, d.hideKids),
             kidsUnrated = p.getBoolean(L.K_KIDS_UNRATED, d.kidsUnrated),
             kidsAge = L.age(p.getInt(L.K_KIDS_AGE, d.kidsAge)),
-            off = L.decodeOff(p.getString(L.K_OFF, null))
+            off = L.decodeOff(p.getString(L.K_OFF, null)),
+            consentAnime = p.getBoolean(L.K_CONSENT_ANIME, d.consentAnime)
         )
     }
 
@@ -57,6 +58,12 @@ object SmartCatSettings {
     /** The user agreed to the requests: switches the smart categories on. */
     fun agree(c: Context) {
         sp(c).edit().putBoolean(L.K_CONSENT, true).putBoolean(L.K_ON, true).apply()
+        version++
+    }
+
+    /** T-276f: the user agreed to the lists of the Anime hub: switches the hub on. */
+    fun agreeAnime(c: Context) {
+        sp(c).edit().putBoolean(L.K_CONSENT_ANIME, true).putBoolean(L.K_ANIME, true).apply()
         version++
     }
 

@@ -3,7 +3,7 @@
 GitHub issue: #466.
 
 Status: **version 3 approved** (maintainer, 22 Dec 2026, with the recommendations D13 to D15). T-276a to T-276e are done in code (section 14),
-T-276d is the first visible part. Next: T-276f (Anime hub).
+T-276d is the first visible part. T-276f (Anime hub) is done in code. Next: T-276g (Kids hub).
 Version 1 (approved 14 Dec 2026, decisions D1 to D10) is on branch `claude/serene-lamport-jxs5wk`; section 10 lists what
 of it still holds.
 
@@ -234,7 +234,7 @@ The playlist database, the TMDB cache format, the player, playlist sources and E
 | T-276c (done in code) | Quality gate with a real key (script for the maintainer), loading with consent, pause, continue | b, PR #468 | no |
 | T-276d (done in code) | Collections in Categories, on Movies and Series, on Home; settings page | c | **yes** |
 | T-276e (done in code) | Split of the Movies branch in `HomeScreen.kt`, no visible change | - | no |
-| T-276f | **Anime hub** | d, e | **yes** |
+| T-276f (done in code) | **Anime hub** | d, e | **yes** |
 | T-276g | **Kids hub** with age setting | f | **yes** |
 | T-276h | Marks on the title page, backup of the marks | d | yes |
 | T-276i | Hide hub titles from Movies, Series, search and Home (switch per hub, off by default) | f, g | yes |
@@ -307,4 +307,9 @@ free number when a subtask starts.
 - T-276e: old and new page code, both taken from the source text, ran with stand-ins for Compose on 7,680 combinations of filled and
   empty lists: same rows, keys, titles, focus targets and click results. `VodPageLogicTest` 4/4 (kotlinc). Recomposition and
   speed are not covered by this.
+- T-276f: `AnimeHubLogic.kt`, `SmartCatTitles.anime`, the hub's `VodPage`. `HUBS_READY` is replaced by the stored consent
+  `consentAnime`: the anime lists (at most 2,800 requests in total) are loaded only after that second question; the Kids lists stay
+  unrequested (T-276g asks with its own key). The switch All / Movies / Series is three header buttons and is not stored. The hub's
+  categories are a fixed list on the categories page: no provider source, no database paging and no Stalker loading by name.
+  Not checked: any live TMDB request, device.
 - Not run: Gradle, full Android compile, device. Not done: any request to the TMDB API, any check of series rules.

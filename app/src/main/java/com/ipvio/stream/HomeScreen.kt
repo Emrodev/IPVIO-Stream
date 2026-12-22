@@ -59,6 +59,11 @@ object SearchState {
     var filter by mutableIntStateOf(0)
 }
 
+/** T-276f: the switch of the Anime hub ([AnimeHubLogic.VIEW_NAMES]); kept while the app runs, not stored. */
+private object AnimeHubView {
+    var view by mutableIntStateOf(AnimeHubLogic.ALL)
+}
+
 /** Titles of the big picture per area (tab) with the candidate ids they were picked from. */
 private object HeroCache {
     val byTab = HashMap<Int, Pair<List<String>, List<Item>>>()
@@ -499,6 +504,21 @@ fun HomeScreen(
     val homeColls = remember(colls) { SmartCatTitles.today(colls.both, 5) }
     val vodColls = remember(colls, tab) { if (tab in 1..2) SmartCatTitles.today(colls.of(if (tab == 1) Kind.MOVIE else Kind.SERIES), VodPageLogic.COLLS_MAX) else emptyList() }
     val vodCollCount = if (tab in 1..2) colls.of(if (tab == 1) Kind.MOVIE else Kind.SERIES).size else 0
+    // T-276f: the Anime hub. Null = not the hub, or its titles are not matched yet (a skeleton is shown)
+    val hub = tab == MenuLogic.ANIME
+    val animeBuilt by produceState<SmartCatTitles.Anime?>(null, data, collVer, SmartCatSettings.version, noAdult, hub, MetaRepo.indexReady) {
+        if (!hub || data.partial || data.byId.isEmpty()) return@produceState
+        value = SmartCatTitles.anime(ctx, data, data.rowMovies, data.rowSeries, noAdult, collVer)
+    }
+    val anime = if (hub) SmartCatTitles.cachedAnime(data, collVer, noAdult) ?: animeBuilt else null
+    val animeView = AnimeHubView.view
+    val hubList = remember(anime, animeView) { anime?.let { AnimeHubLogic.pick(animeView, it.movies, it.series) }.orEmpty() }
+    val hubCats = remember(anime, animeView) {
+        anime?.let { a -> AnimeHubLogic.categories(animeView, a.movieColls, a.seriesColls).mapKeys { SmartCatTexts.name(it.key) } }.orEmpty()
+    }
+    val hubRows = remember(hubCats) { hubCats.toList() }
+    val hubTop by produceState<List<Item>>(emptyList(), hubList) { value = withContext(Dispatchers.Default) { topRated(hubList) } }
+    val hubNew = remember(hubList) { RecentSortLogic.homeRowN(hubList, HomeDb.NEW_ROW, { it.added }) { it.group } }
     val byId = data.byId
     // T-285c: a title chosen on a row of the home snapshot opens once the full list is there (looked up by id; nothing when it is
     // gone). "Show all" and the categories need the full list and do nothing until then (about 1–2 s after the first frame).
@@ -613,6 +633,11 @@ fun HomeScreen(
         if (byId.isNotEmpty() && !data.partial) NewEpisodes.checkLoading(ctx, Library.favs.mapNotNull { byId[it] }.filter { it.kind == Kind.SERIES })   // T-348
     }
 
+    // T-276f: the hub was switched off (settings, profile) while it is the open area
+    LaunchedEffect(hub, SmartCatSettings.version, Profiles.active) {
+        if (hub && !SmartCatSettings.settings(ctx).animeHub(MetaRepo.enabled())) onTab(0)
+    }
+
     SideEffect { if (!hidden) { NavState.tab = tab; ContentFocus.tab = if (tab in 0 until MenuLogic.COUNT) tab else -1 } }
 
     // Header (search, reminders, profile) and quick access as in the design
@@ -620,8 +645,14 @@ fun HomeScreen(
     val ready = remember { mutableStateListOf<Item>() }
     // Also use the sizes of movies/series as a key: if the computed home screen arrives only after the list (and without trend titles,
     // i.e. the same empty trend list), the selection stayed empty and the big picture was missing.
-    val candidates = remember(all, trendItems, rowMovies.size, rowSeries.size, tab) {
+    // Only anime, of the kind the switch shows
+    val hubFilter: (Item) -> Boolean = { i -> anime != null && AnimeHubLogic.shows(animeView, i.kind == Kind.SERIES) && anime.has(i) }
+    val trendHub = remember(anime, animeView, trendItems) { trendItems.filter(hubFilter) }
+    val watchHub = remember(anime, animeView, watchHome) { watchHome.filter(hubFilter) }
+    val recentHub = remember(anime, animeView, histHome) { histHome.filter(hubFilter) }
+    val candidates = remember(all, trendItems, rowMovies.size, rowSeries.size, tab, trendHub, hubNew) {
         when (tab) {
+            MenuLogic.ANIME -> (trendHub.take(8) + hubNew)
             1 -> (trendItems.filter { it.kind == Kind.MOVIE }.take(8) + rowMovies.takeLast(30).reversed())
             2 -> (trendItems.filter { it.kind == Kind.SERIES }.take(8) + rowSeries.takeLast(30).reversed())
             else -> HomeSnapshotLogic.heroCandidates(trendItems, rowMovies, rowSeries) { it.id }
@@ -644,8 +675,11 @@ fun HomeScreen(
     val vodDb = if (tab in 1..2) BrowseDbReq(if (tab == 1) Kind.MOVIE else Kind.SERIES, null) else null
     val vodTop = if (tab == 1) topM else topS
     val vodNoun = if (tab == 1) "Filme" else "Serien"
+    val isAreaPage = isVod || hub   // T-276f: Movies, Series and the Anime hub look and behave alike
     val openCats: () -> Unit = {
-        scope.launch { snapCats(catReqOf(ctx, tab, data)) }
+        // The hub's own categories and nothing else
+        if (hub) snapCats(CatReq("Anime · Kategorien", hubCats, emptyMap(), SORT_NEW, fixed = true))
+        else scope.launch { snapCats(catReqOf(ctx, tab, data)) }
     }
     // One header button per imported service (Letterboxd, Trakt, MyAnimeList) that has titles in this area
     val importedTabs = if (!isVod) emptyList() else remember(tab, byId) {
@@ -680,7 +714,21 @@ fun HomeScreen(
             st.animateScrollBy(700f)
         }
     }
-    val navTabs = if (!isVod) emptyList() else listOf(
+    // T-276f: the switch All / Movies / Series, then the buttons of Movies and Series with the hub's titles
+    val hubTabs = if (!hub) emptyList() else AnimeHubLogic.VIEW_NAMES.mapIndexed { i, name ->
+        val id = "tb:view$i$tab"
+        HeaderTab(name, listOf(AIcon.Grid, AIcon.Play, AIcon.Layers)[i], id, selected = animeView == i) {
+            AnimeHubView.view = i
+            // The return mark is only needed when the header moves to another row; dropped afterwards
+            scope.launch { delay(1_000); if (HeaderFocus.returnTo == id) HeaderFocus.returnTo = null }
+        }
+    } + listOf(
+        HeaderTab("Kategorien", AIcon.Categories, "tb:cats$tab") { openCats() },
+        HeaderTab("Top bewertet", AIcon.Star, "tb:top$tab") { snapBrowse(BrowseReq("Top bewertet · Anime", hubTop, SORT_RATING)) },
+        HeaderTab("Neu hinzugefügt", AIcon.Sparkle, "tb:new$tab") { snapBrowse(BrowseReq("Neu hinzugefügt · Anime", hubList, SORT_NEW)) },
+        HeaderTab("Alle Anime", AIcon.Lists, "tb:all$tab") { snapBrowse(BrowseReq("Alle Anime", hubList, SORT_NEW)) }
+    )
+    val navTabs = if (hub) hubTabs else if (!isVod) emptyList() else listOf(
         HeaderTab("Kategorien", AIcon.Categories, "tb:cats$tab") { openCats() },
         HeaderTab("Top bewertet", AIcon.Star, "tb:top$tab") { snapBrowse(BrowseReq("Top bewertet · $vodNoun", vodTop, SORT_RATING)) },
         HeaderTab("Neu hinzugefügt", AIcon.Sparkle, "tb:new$tab") { snapBrowse(BrowseReq("Neu hinzugefügt · $vodNoun", vodBase, SORT_NEW, db = vodDb)) },
@@ -703,7 +751,7 @@ fun HomeScreen(
             // Round 20: the View button is gone (now in Settings > View), only bell and profile at the top right
             showView = false,
             // Without a big picture (no title images yet): the first tab is the target from the sidebar
-            firstIsContent = isVod && heroItems.isEmpty(),
+            firstIsContent = isAreaPage && heroItems.isEmpty(),
             showSearch = tab != MenuLogic.SETTINGS
         )
     }
@@ -828,7 +876,7 @@ fun HomeScreen(
             if (LastFocus.pending != null) {
                 LastFocus.pending = null
                 val st = states[tab]
-                val atTop = (tab == 0 && st.firstVisibleItemIndex == 0) || (tab in 1..2 && st.firstVisibleItemIndex <= 1)
+                val atTop = (tab == 0 && st.firstVisibleItemIndex == 0) || ((tab in 1..2 || hub) && st.firstVisibleItemIndex <= 1)
                 if (atTop) runCatching { ContentFocus.req.requestFocus() }
             }
         }
@@ -850,7 +898,7 @@ fun HomeScreen(
             if (LastFocus.pending != null) {
                 LastFocus.pending = null
                 val st = states[tab]
-                val atTop = (tab == 0 && st.firstVisibleItemIndex == 0) || (tab in 1..2 && st.firstVisibleItemIndex <= 1)
+                val atTop = (tab == 0 && st.firstVisibleItemIndex == 0) || ((tab in 1..2 || hub) && st.firstVisibleItemIndex <= 1)
                 if (atTop) runCatching { ContentFocus.req.requestFocus() }
             }
         } else if (AppNav.focusTab == tab) {
@@ -917,7 +965,7 @@ fun HomeScreen(
         else runCatching { sideFocus.requestFocus() }
     }
     // Movies/series: Back from the rows leads first to the tabs at the top, from there into the sidebar
-    BackHandler(enabled = !hidden && !inSidebar && !inHeader && isVod && all.isNotEmpty() && !touch) {
+    BackHandler(enabled = !hidden && !inSidebar && !inHeader && isAreaPage && all.isNotEmpty() && !touch) {
         scope.launch {
             runCatching { states[tab].scrollToItem(0) }
             repeat(8) {
@@ -951,6 +999,7 @@ fun HomeScreen(
             favLiveHome.take(n) + favVod.take(n)
         withContext(BgWork.io) { PlaylistStore.writeHomeSnapshot(ctx, all, picked, profile) }
     }
+    val resumeHub = remember(anime, animeView, resumeList) { resumeList.filter { hubFilter(it.second) } }
     // Movies/series tab: the same lists filtered by kind, kept between recompositions
     val vodKind = if (tab == 1) Kind.MOVIE else Kind.SERIES
     val resumeK = remember(resumeList, vodKind) { resumeList.filter { it.second.kind == vodKind } }
@@ -961,7 +1010,7 @@ fun HomeScreen(
 
     // Round 17b (Cinematic Remake): background and info follow the selected title once the big picture has scrolled away
     // T-070: "Weak device" without the background picture: Home, Movies and Series then scroll like Favorites and My list
-    val bbTab = tab in 0..2 && !DevicePerf.reduceVisuals
+    val bbTab = (tab in 0..2 || hub) && !DevicePerf.reduceVisuals
     val bbState = states[tab.coerceIn(0, states.lastIndex)]
     // Round 18: even when the big picture is still partly visible (e.g. first row "Popular series"), the background shows
     // the info of the selected title – and the big picture (slideshow) pauses.
@@ -1085,6 +1134,8 @@ fun HomeScreen(
                 // The settings page stays mounted while the list is empty or being rebuilt (e.g. after a playlist mode switch):
                 // replacing it would drop the focus, and the next OK press could land on "Add playlist"
                 !keepSettings && StartupLogic.showSkeleton(PlaylistStore.loading, startupPending, PlaylistStore.error != null, all.isEmpty(), computing) -> SkeletonHome()
+                // T-276f: until the hub's titles are matched, not "no anime"
+                hub && anime == null && all.isNotEmpty() -> SkeletonHome()
                 !keepSettings && all.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         val err = PlaylistStore.error
@@ -1222,6 +1273,18 @@ fun HomeScreen(
                                 states[tab], scope, heroH, cardW, header, snapOpen, snapPlay, snapResume, snapBrowse
                             )
                         }
+                        MenuLogic.ANIME -> {
+                            // T-276f: the same page as Movies and Series; every list holds only anime of the kind the switch shows
+                            vodPage(
+                                VodPage(
+                                    id = tab, noun = "Anime", popTitle = SmartCatTexts.ANIME_POPULAR, empty = hubList.isEmpty(),
+                                    hero = heroItems, trend = trendHub, top = hubTop,
+                                    resume = resumeHub, watch = watchHub, recent = recentHub,
+                                    new = hubNew, newAll = hubList, newDb = null, groups = emptyMap(), colls = hubRows, modeHint = false
+                                ),
+                                states[tab], scope, heroH, cardW, header, snapOpen, snapPlay, snapResume, snapBrowse
+                            )
+                        }
                         MenuLogic.FAVS -> {
                             // Round 14: besides channels also movies and series (detail page > "Add to favorites")
                             val favM = Library.favs.mapNotNull { byId[it] }.filter { it.kind == Kind.MOVIE }
@@ -1332,7 +1395,9 @@ private class VodPage(
     val resume: List<Pair<Entry, Item>>, val watch: List<Item>, val recent: List<Item>,
     val new: List<Item>, val newAll: List<Item>, val newDb: BrowseDbReq?, val groups: Map<String, List<Item>>,
     /** T-276d: today's smart collections (name, titles) and how many there are in all. */
-    val colls: List<Pair<String, List<Item>>> = emptyList(), val collCount: Int = 0
+    val colls: List<Pair<String, List<Item>>> = emptyList(), val collCount: Int = 0,
+    /** T-276f: false = an empty page does not point to the playlist's content mode (Anime hub: titles may not be recognised yet). */
+    val modeHint: Boolean = true
 )
 
 /**
@@ -1370,7 +1435,9 @@ private fun LazyListScope.vodPage(
     if (recent.isNotEmpty()) item(key = "hr$id") { ItemsRow("Zuletzt geschaut", recent, cardW, onOpen) { onBrowse(BrowseReq("Zuletzt geschaut · $noun", recent, SORT_PLAYLIST)) } }
     if (p.empty) {
         item(key = "empty$id", contentType = "hint") { EmptyHint("Keine $noun in dieser Playlist") }
-        item(key = "emptyMode$id", contentType = "hint") { EmptyHint(CONTENT_MODE_HINT.format(noun, "Nur Live TV")) }
+        if (p.modeHint) {
+            item(key = "emptyMode$id", contentType = "hint") { EmptyHint(CONTENT_MODE_HINT.format(noun, "Nur Live TV")) }
+        }
     }
     val new = p.new
     val newAll = p.newAll

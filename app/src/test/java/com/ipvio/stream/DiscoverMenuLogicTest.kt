@@ -12,7 +12,7 @@ class DiscoverMenuLogicTest {
 
     @Test fun discoverIsTheNewLastId() {
         assertEquals(13, MenuLogic.DISCOVER)
-        assertEquals(14, MenuLogic.COUNT)
+        assertEquals(15, MenuLogic.COUNT)
         assertTrue(MenuLogic.DISCOVER in MenuLogic.DEFAULT_ORDER)
         assertEquals(MenuLogic.COUNT, MenuLogic.DEFAULT_ORDER.toSet().size)
         // Not hidden through menu_hidden: the Discover gate decides, the user's hidden list stays as it was

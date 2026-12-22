@@ -37,7 +37,7 @@ object SubStyle {
     val EDGES = listOf("Kein", "Schatten", "Kontur")
 }
 
-val MENU_LABELS = listOf("Home", "Filme", "Serien", "Live TV", "Suche", "Einstellungen", "EPG", "Favoriten", "Meine Liste", "Verlauf", "Sport", "Downloads", "Archiv", "Discover")
+val MENU_LABELS = listOf("Home", "Filme", "Serien", "Live TV", "Suche", "Einstellungen", "EPG", "Favoriten", "Meine Liste", "Verlauf", "Sport", "Downloads", "Archiv", "Discover", "Anime")
 
 object AppSettings {
     var ipvioFilter by mutableStateOf(false)
@@ -473,8 +473,8 @@ object AppSettings {
             .putString("menu_hidden", menuHidden.joinToString(",")).apply()
     }
 
-    fun moveMenu(c: Context, id: Int, delta: Int) {
-        val moved = MenuLogic.move(menuOrder.toList(), id, delta)
+    fun moveMenu(c: Context, id: Int, delta: Int, absent: Set<Int> = emptySet()) {
+        val moved = MenuLogic.move(menuOrder.toList(), id, delta, absent)
         if (moved == menuOrder.toList()) return
         menuOrder.clear(); menuOrder.addAll(moved)
         saveMenu(c)

@@ -558,7 +558,8 @@ private fun AppContent() {
         rememberLazyListState(), rememberLazyListState(), rememberLazyListState(), rememberLazyListState(),
         rememberLazyListState(), rememberLazyListState(), rememberLazyListState(), rememberLazyListState(),
         rememberLazyListState(), rememberLazyListState(),
-        rememberLazyListState()   // T-275e: Discover (13); its screen has no list yet, the index stays valid
+        rememberLazyListState(),   // T-275e: Discover (13); its screen has no list yet, the index stays valid
+        rememberLazyListState()   // T-276f: Anime hub (14)
     )
     val states = remember { statesRaw }
 
@@ -1078,10 +1079,12 @@ private fun AppContent() {
                 c, tab,
                 onPick = { name, list, sort, genre ->
                     // #27: a provider category keeps the categories of its page, so the Category pill can switch between them
-                    val sibs = BrowseSiblings.entries.takeIf { genre == null && it.any { e -> e.first == name } }
+                    // T-276f: a category of the Anime hub is only its list: no provider category of the same name behind it
+                    val fixed = c.fixed
+                    val sibs = BrowseSiblings.entries.takeIf { !fixed && genre == null && it.any { e -> e.first == name } }
                     // T-108e: a provider category can page from the database in the test build (list = exactly that category)
-                    val dbReq = list.firstOrNull()?.kind?.takeIf { genre == null && it != Kind.LIVE && !isTopEntry(name) }?.let { BrowseDbReq(it, name) }
-                    browse = BrowseState(BrowseReq(name, list, sort, genre, category = if (genre == null) name else null, siblings = sibs, db = dbReq, sortFixed = !isTopEntry(name)))
+                    val dbReq = list.firstOrNull()?.kind?.takeIf { genre == null && it != Kind.LIVE && !fixed && !isTopEntry(name) }?.let { BrowseDbReq(it, name) }
+                    browse = BrowseState(BrowseReq(name, list, sort, genre, category = if (genre == null && !fixed) name else null, siblings = sibs, db = dbReq, sortFixed = !isTopEntry(name)))
                 },
                 onOpen = open,
                 onBack = { cats = null },

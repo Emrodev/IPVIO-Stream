@@ -1,3 +1,9 @@
+## UPDATE 2026-12-22 - T-276f Anime hub (branch claude/t276f-anime-hub, on top of T-276d)
+
+- Done in code: menu entry 14 "Anime" after Series, shown only while the hub is on; page like Movies with All / Movies / Series; own categories; settings switch that asks again (consent key `consentAnime`, at most 2,800 requests). `HUBS_READY` is gone; Kids lists are still not requested.
+- Not run: device (B-453). No live TMDB check of the anime lists.
+- Next: T-276g (Kids hub): needs its own consent (`lists(kidsLists = true)`) and the age ratings.
+
 ## UPDATE 2026-12-22 - T-276d smart categories visible (branch claude/t276d-smartcat-ui, on top of T-276c)
 
 - Done in code: rows on Movies, Series and Home (block `coll`), collections in "Categories", settings tab with consent dialog, 16 languages. Off by default.

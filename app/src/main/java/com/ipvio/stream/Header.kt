@@ -54,7 +54,10 @@ object HeaderFocus {
 }
 
 /** Tabs at the top next to the search (movies/series: All, Newly added, Top rated, Categories). */
-class HeaderTab(val label: String, val icon: AIcon, val id: String, val onClick: () -> Unit)
+class HeaderTab(val label: String, val icon: AIcon, val id: String,
+    /** T-276f: not null = one choice of a switch: keeps its label, and the chosen one is tinted. */
+    val selected: Boolean? = null,
+    val onClick: () -> Unit)
 
 /**
  * Header (round 14): search field, on movies/series the tabs, on the right "View" (card size/images), bell (reminders)
@@ -82,7 +85,7 @@ fun HeaderBar(
     androidx.compose.foundation.layout.BoxWithConstraints(modifier.fillMaxWidth()) {
     val level = HeaderCompactLogic.level(
         maxWidth.value / Design.k, tabs.map { Lang.tr(it.label).length }, showSearch,
-        PlaylistStore.lists.size > 1, General.showClock, showView
+        PlaylistStore.lists.size > 1, General.showClock, showView, labelled = tabs.count { it.selected != null }
     )
     Row(
         // T-224a: on touch the row grows so its buttons reach 48 real dp, plus the 2 px frame of the bell group
@@ -192,8 +195,8 @@ private fun NavTab(t: HeaderTab, fixedReq: FocusRequester?, choice: FocusChoice?
     Row(
         Modifier.focusZoom { s }.height(touchHeight(dpx(44))).clip(shape)   // T-224a
             // T-113: glass pill with a hairline at rest, white on focus (docs/DESIGN.md 4.1)
-            .background(if (f) DS.FocusFill else DS.Overlay1)
-            .border(DS.Line, if (f) DS.FocusFill else DS.GlassLine, shape)
+            .background(if (f) DS.FocusFill else if (t.selected == true) AccentMark.copy(alpha = .16f) else DS.Overlay1)
+            .border(DS.Line, if (f) DS.FocusFill else if (t.selected == true) AccentMark else DS.GlassLine, shape)
             .onFocusChanged { f = it.isFocused; if (it.isFocused) choice?.target = back }   // T-230: remembered by the tab row
             .trackFocus(back)
             .clickable { HeaderFocus.returnTo = t.id; t.onClick() }
@@ -201,8 +204,8 @@ private fun NavTab(t: HeaderTab, fixedReq: FocusRequester?, choice: FocusChoice?
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(dpx(9))
     ) {
-        AppIcon(t.icon, if (f) DS.FocusInk else Tok.TextMid, size = dpx(18))
-        if (!iconOnly || f) Text(t.label, color = if (f) DS.FocusInk else Color.White, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1)
+        AppIcon(t.icon, if (f) DS.FocusInk else if (t.selected == true) AccentMark else Tok.TextMid, size = dpx(18))
+        if (!iconOnly || f || t.selected != null) Text(t.label, color = if (f) DS.FocusInk else Color.White, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
