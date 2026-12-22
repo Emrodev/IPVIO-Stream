@@ -136,6 +136,9 @@ Parts of the key look (all in `KeyLook.kt` unless named). A new page gets it by 
 | Empty page (T-396) | a page of the menu without content shows `EmptyState` (dashed posters, title, reason, next step) in the middle; an empty part of a page that goes on below shows `HubEmpty` at the start | `Visuals.kt`, `SportUi.kt` |
 | Very dark own colour (T-396) | `Accent1` is lifted until it stands out from the page (`ThemeMath.visibleFillRgb`); built-in themes never change | `Look.kt` |
 | Weak device | plain strip under captions, no dimmed neighbours, no page pictures | `captionShade`, `dimsRow` |
+| Buttons of a series (T-402) | one line that never wraps and scrolls sideways when it does not fit; no "more" button; one "Download" with a small menu | `KeyRow`, `KeyRowLogic`, `SeriesDownloadButton` |
+| Growing row (T-402) | only the focused episode grows, after 0.35 s of rest, without animation on a weak device | `EpisodeNavLogic` |
+| Key hint (T-402) | one short line of small text in the top right corner of the series page, TV only, not a button | `KeyHint` |
 
 **Button colours (T-401, the maintainer's rule).** A button's colour says what it acts on. Every screen uses these roles (`KeyRole`, `keyRest` in `KeyLook.kt`); no screen picks a button colour of its own.
 
@@ -203,7 +206,7 @@ These rules apply to every focusable element.
 | Now playing | pulsing dot plus "Live" |
 | Episodes | row with picture, text and progress |
 | Seasons | round numbers only |
-| Cast | round photos, name below |
+| Cast | a tile with the round photo at the start, name and role next to it; all tiles equally high (T-402) |
 | Rating | inside the meta text, with a divider (no badge); IMDb as text "IMDb 7.4" (T-214) |
 | Badges | light label with dark ink on pictures (`KeySign`), outline without a surface |
 | Edge of a row with more content | small arrow at the edge |

@@ -294,6 +294,13 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 - Ohne Rückfrage entschieden: Startseite: Hoch und Runter holen wie bisher die Seite zurück (der Trailer läuft dahinter weiter), damit man beim Stöbern nicht festhängt; der Cursor startet dort auf „Trailer stoppen". Nach dem Beenden steht der Cursor auf „Trailer". In der Traileransicht entfallen „Von vorn" und alle anderen Knöpfe. „Trailer weiter" startet sofort.
 - Offen: Bild und Ton der Trailer nur am Gerät prüfbar. Ursache des schwarzen Fensters nur vermutet (WebView innerhalb von Compose bzw. eines Fensters, wie T-032). Startseite und Discover in der Traileransicht nicht gezeichnet.
 
+## F9 Discover (T-405, 22.12.2026)
+
+- Erledigt und im Bild geprüft, nicht am Gerät. Register B-500 bis B-503.
+- Ohne Rückfrage entschieden: Fokus auf einem Poster ändert den großen Titel nicht mehr; OK tauscht ihn nach oben, die Detailseite öffnet der neue Knopf „Mehr Infos". Bei „Nichts gefunden" ohne Erweiterung führt ein Knopf zurück zur Auswahl. Einen Knopf „Gesehen" gibt es in Discover nicht, es kam keiner dazu.
+- `protected-check` meldet drei entfernte Pref-Namen (`ipvio_previewrow`, `ipvio_recommended`, `ipvio_smartcat`); diese Aufgabe hat sie nicht angefasst.
+- Neu im Bildwerkzeug: `DiscoverShotTest.kt.txt` (Ergebnisse mit erfundenen Titeln).
+
 ## F7 Sports Hub: Aufteilung und Dichte (T-403, 22.12.2026)
 
 - Erledigt, im Bild geprüft, nicht am Gerät. Aufgabe mit Critique, Zahlen und Entscheidungen: `docs/tasks/T-403-sports-hub-tabs-density.md`, Register B-480 bis B-485.

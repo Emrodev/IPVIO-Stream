@@ -215,7 +215,9 @@ fun PosterCard(
     item: Item, onClick: () -> Unit, modifier: Modifier = Modifier,
     progress: Float? = null, subtitle: String? = null,
     fixedPosterHeight: Dp? = null, onFocus: () -> Unit = {}, titleLines: Int = 1,
-    kindBadge: Boolean = true
+    kindBadge: Boolean = true,
+    /** T-405: the kind mark as a small label, readable on a narrow card in every language. */
+    smallKind: Boolean = false
 ) {
     val st = rememberMetaState(item)
     val m = st.meta
@@ -263,7 +265,7 @@ fun PosterCard(
             Box(Modifier.align(Alignment.TopStart).padding(8.dp)) {
                 // Broken (on playback "no longer available" or failed several times): warning icon instead of artwork
                 // kindBadge = false inside a list whose heading already names the kind (search results)
-                if (item.kind != Kind.SERIES && DeadLinks.isDead(item.url)) Badge("Gestört", DS.Scrim, DS.Warning, AIcon.Warning) else if (kindBadge) Badge(kindLabel(item.kind), DS.Scrim)
+                if (item.kind != Kind.SERIES && DeadLinks.isDead(item.url)) Badge("Gestört", DS.Scrim, DS.Warning, AIcon.Warning) else if (kindBadge) { if (smallKind) KeySign(kindLabel(item.kind), small = true) else Badge(kindLabel(item.kind), DS.Scrim) }
             }
             qualityOf(item)?.let { Box(Modifier.align(Alignment.TopEnd).padding(8.dp)) { QualityBadge(it) } }
             m?.rating?.let {

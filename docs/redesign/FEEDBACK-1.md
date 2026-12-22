@@ -61,15 +61,17 @@ Anleitung, Werkzeuge, Grenzen und Ablauf: `NIGHT-RUN.md`. **Wo diese Datei etwas
 (F5: gebaut und im Bild geprüft, T-401. **Ob Bild und Ton bei „In der App abspielen" wirklich kommen, ist nur am Gerät prüfbar und noch offen**, deshalb dieser Haken erst danach.)
 
 ### F6 Seriendetail
-- [ ] Knopffarben wie beim Film.
-- [ ] „Mehr anzeigen" weg, alle Knöpfe in eine Reihe. Nur **ein** Download-Knopf, danach Auswahl „Folgen wählen" oder „Staffel wählen".
-- [ ] Bild rechts weg, es ist schon im Hintergrund zu sehen.
-- [ ] Marke „Als Nächstes" durch „Jetzt ansehen" ersetzen, den Knopf „Jetzt ansehen" in der Karte entfernen.
-- [ ] Staffelknöpfe schwarz wie die Titelknöpfe.
-- [ ] „Zu Folge springen" öffnet ein riesiges Eingabefeld. Viel kleiner.
-- [ ] „OK halten = gesehen" nicht mehr in die Folgenzeilen. Stattdessen ein Hinweistext oben rechts in der Ecke, auch dass Rechts in der Folgenliste zur nächsten Staffel führt (prüfen, ob es so ist, sonst einbauen).
-- [ ] Folgenzeile wird beim Markieren größer und zeigt die Beschreibung.
-- [ ] Besetzung und ähnliche Titel überarbeiten. Ähnliche Titel so groß wie auf der Filmseite und über die ganze Bildschirmbreite; die Folgenliste endet darüber.
+- [x] Knopffarben wie beim Film.
+- [x] „Mehr anzeigen" weg, alle Knöpfe in eine Reihe. Nur **ein** Download-Knopf, danach Auswahl „Folgen wählen" oder „Staffel wählen".
+- [x] Bild rechts weg, es ist schon im Hintergrund zu sehen.
+- [x] Marke „Als Nächstes" durch „Jetzt ansehen" ersetzen, den Knopf „Jetzt ansehen" in der Karte entfernen.
+- [x] Staffelknöpfe schwarz wie die Titelknöpfe.
+- [x] „Zu Folge springen" öffnet ein riesiges Eingabefeld. Viel kleiner.
+- [x] „OK halten = gesehen" nicht mehr in die Folgenzeilen. Stattdessen ein Hinweistext oben rechts in der Ecke, auch dass Rechts in der Folgenliste zur nächsten Staffel führt (prüfen, ob es so ist, sonst einbauen).
+- [x] Folgenzeile wird beim Markieren größer und zeigt die Beschreibung.
+- [x] Besetzung und ähnliche Titel überarbeiten. Ähnliche Titel so groß wie auf der Filmseite und über die ganze Bildschirmbreite; die Folgenliste endet darüber.
+
+(F6: gebaut und im Bild geprüft, T-402. Nicht am Gerät: Fernbedienung, Bildschirmtastatur, echte Downloads, Flüssigkeit beim Halten von Runter. „Links zur vorigen Staffel" gilt auf der ersten Folge einer Staffel, damit Links weiter unten wie bisher zu den Staffeln führt.)
 
 ### F7 Sports Hub: Aufteilung und Dichte
 - [x] Alles kleiner und dichter, deutlich mehr auf einen Blick, auf allen Seiten des Hubs.
@@ -84,13 +86,15 @@ Anleitung, Werkzeuge, Grenzen und Ablauf: `NIGHT-RUN.md`. **Wo diese Datei etwas
 - [ ] Der Nutzer entscheidet selbst, welche Elemente er sieht und in welcher Reihenfolge, wie bei „Startseite anpassen": im Studio, mit Live-Vorschau, Rückgängig und Zurücksetzen. Dazu Reiter ein- und ausblenden und die Dichte.
 
 ### F9 Discover
-- [ ] „Mein Profil" und „Einstellungen" sind viel zu groß. Kleiner, Symbol mit Text, eckig, und klar als Discover-Knöpfe erkennbar, nicht zu verwechseln mit dem Profil der Kopfzeile.
-- [ ] Ergebnisse: „Auswahl ändern", Profil, Einstellungen ebenfalls viel kleiner.
-- [ ] Titel unten etwas größer, die Marke „FILM" wird abgeschnitten und muss kleiner werden. Überschrift über der Reihe, etwa „Passende Titel".
-- [ ] Trailer zeigt nur Schwarz (Lösung aus F5 benutzen).
-- [ ] Der große Titel oben darf nicht auch an erster Stelle der Vorschläge unten stehen.
-- [ ] Bei jedem Druck auf „Weiter" oder „Kein Interesse" verschwindet der Trailer-Knopf und kommt wieder. Er soll ruhig stehen bleiben.
-- [ ] Nach „Mehr davon" springt der Cursor auf Abspielen. Der Cursor bleibt immer auf dem gedrückten Knopf.
+- [x] „Mein Profil" und „Einstellungen" sind viel zu groß. Kleiner, Symbol mit Text, eckig, und klar als Discover-Knöpfe erkennbar, nicht zu verwechseln mit dem Profil der Kopfzeile.
+- [x] Ergebnisse: „Auswahl ändern", Profil, Einstellungen ebenfalls viel kleiner.
+- [x] Titel unten etwas größer, die Marke „FILM" wird abgeschnitten und muss kleiner werden. Überschrift über der Reihe, etwa „Passende Titel".
+- [ ] Trailer zeigt nur Schwarz (Lösung aus F5 benutzen). (Angeschlossen und im Bild geprüft; ob Bild und Ton wirklich kommen, ist nur am Gerät prüfbar.)
+- [x] Der große Titel oben darf nicht auch an erster Stelle der Vorschläge unten stehen.
+- [x] Bei jedem Druck auf „Weiter" oder „Kein Interesse" verschwindet der Trailer-Knopf und kommt wieder. Er soll ruhig stehen bleiben.
+- [x] Nach „Mehr davon" springt der Cursor auf Abspielen. Der Cursor bleibt immer auf dem gedrückten Knopf.
+
+(F9: T-405, gebaut und im Bild geprüft, nicht am Gerät. „Auswahl ändern" steht nur auf den Ergebnissen.)
 
 ### F10 Einstellungen
 - [ ] Suchfeld viel zu hoch und groß.
