@@ -55,7 +55,6 @@ The tokens live in `object DS` in `Ui.kt` and in `Look.kt`. New UI code uses the
 
 | Token | Value | Used for |
 |---|---|---|
-| `RadiusHub` | 4.5 dp | Sports Hub tab bar, sport chips and bar buttons only (T-321b; draft 6 px on 1280 px) |
 | `RadiusCard` | 6 dp | posters, live tiles, episode pictures, popups, settings tiles, notices |
 | `RadiusField` | 12 dp | input fields, sidebar items |
 | `RadiusPanel` | 22 dp | dialogs, toggle and select rows |
@@ -97,7 +96,7 @@ Rules:
 
 ## 3. Focus and motion
 
-**Key look (redesign, T-385, T-386).** Pages that set `LocalKeyLook` (on TV: movie and series page, home, Movies, Series, Categories, the title list, Favorites, My list, History, Live TV and Settings; sidebar and header on every page) follow the maintainer's newer choice instead of the white focus below: the focused element is filled with `KeyFocusFill` (the accent, dark enough for white text) and its text stays light; the main action keeps the accent and gets a white ring; keys have 9 dp corners (`DS.RadiusKey`) and a darker lower edge; the focused element may have a shadow (`Modifier.keyClip`, off with "Motion: Off" and "Weak device"). Pictures keep the white frame. Secondary buttons show only the icon, the label appears below on focus. All other pages still follow the table.
+**Key look (redesign, T-385, T-386).** Pages that set `LocalKeyLook` (on TV: movie and series page, home, Movies, Series, Categories, the title list, Favorites, My list, History, Live TV, Sports Hub and Settings; sidebar and header on every page) follow the maintainer's newer choice instead of the white focus below: the focused element is filled with `KeyFocusFill` (the accent, dark enough for white text) and its text stays light; the main action keeps the accent and gets a white ring; keys have 9 dp corners (`DS.RadiusKey`) and a darker lower edge; the focused element may have a shadow (`Modifier.keyClip`, off with "Motion: Off" and "Weak device"). Pictures keep the white frame. Secondary buttons show only the icon, the label appears below on focus. All other pages still follow the table.
 
 Parts of the key look (all in `KeyLook.kt` unless named). A page moves with `KeyLookScope { … }`; the parts read the switch themselves.
 
@@ -116,6 +115,7 @@ Parts of the key look (all in `KeyLook.kt` unless named). A page moves with `Key
 | Settings pages (T-388) | solid `Surf` rows without a line, value in the accent colour, focus fills the row; chosen chip and tab = accent line or underline and accent text; groups on a solid surface | `ToggleRow`, `SelectRow`, `ChoiceChip`, `SettingsTabBar`, `ListButton`, `Modifier.settingsPanel` |
 | Appearance studio (T-388) | settings that change the look sit in a rail of 380 app dp at the end; the real app is drawn smaller next to it and never covered; the explanation of the marked row stands below it. Row = title above, value below; Left and Right step the value, OK opens the list; colours are a list one level deeper with a trial while highlighted; every change goes through `StudioState.change`, so Undo knows it. A new look setting gets a row with a `Spot` (where it is seen), never its own preview picture | `AppearanceStudio.kt`, `StudioRows.kt`, `StudioPages.kt`, `StudioLogic.kt` |
 | Simple mode (T-389) | own scale for three metres: text 22 to 40 sp, two or three tiles per row, buttons at least 68 dp; **every button shows icon and text**; focus = accent fill plus a 5 dp white frame, no motion on any device; sizes from `BoomerLogic.grid` only; one question per screen, the safe answer has the focus | `BoomerButton`, `BoomerTile` (`Boomer.kt`), `BoomerExit.kt`, `BoomerLogic.kt` |
+| Sports Hub (T-390) | every element is a `HubKey` (surface, focus, press, menu, on TV and touch); texts inside read their ink from `hubHi`, `hubLow`, `hubMark`. One row for a game, `HubGameRow`: marks and channel keep their place when empty, scores in two columns. Every number that changes or stands in a column is a `HubNum` (digits of equal width). Text at least 15 sp. A game names its channel, not a count. Every state is a `HubEmpty` (what, why, next step) or a `HubNotice` above usable content | `SportBar.kt`, `SportUi.kt`, `SportStateLogic.kt` |
 | Weak device | flat capsules, plain strip under captions, no dimmed neighbours, no page pictures | `keyGlass`, `captionShade`, `dimsRow` |
 
 These rules apply to every focusable element.

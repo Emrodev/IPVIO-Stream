@@ -1,3 +1,8 @@
+## UPDATE 2026-12-22 (2) - T-390 Sports Hub (branch redesign, package 6)
+
+- Done in code: four areas, one filter, one game row, states, new look on every page of the hub. Task `docs/tasks/T-390-sports-hub.md`, B-447 to B-449, TESTING T253, CHANGELOG. State of the redesign: `docs/redesign/STATUS.md`.
+- Not run: device. Next: package 7. Next free: T-391, B-450, TESTING T254.
+
 ## UPDATE 2026-12-22 - T-389 Boomer Mode (branch redesign, package 5)
 
 - Done in code: T-384 merged; simple mode reworked, settings in the studio. Task `docs/tasks/T-389-boomer-mode.md`, B-446, TESTING T252, CHANGELOG. State of the redesign: `docs/redesign/STATUS.md`.

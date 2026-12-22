@@ -75,7 +75,7 @@ Branch `claude/t-275-discover` (T-275a to T-275h), not in `dev` yet. Plan: `docs
 
 | Feature | Code anchor | Code present | Device tested | Notes |
 |---|---|---|---|---|
-| Sports hub (ESPN, leagues, tables) | `SportHub.kt`, `SportLeague.kt`, `SportTable.kt`, `SportTab.kt`, `SportUi.kt` | yes | no | Competitions added in 1.4.8 are off by default and their ESPN addresses are not verified |
+| Sports hub (ESPN, leagues, tables) | `SportHub.kt`, `SportToday.kt`, `SportSchedule.kt`, `SportMine.kt`, `SportChannels.kt`, `SportLeague.kt`, `SportUi.kt` | yes | no | Competitions added in 1.4.8 are off by default and their ESPN addresses are not verified |
 | Sports alerts | `SportAlerts.kt`, `SportWatch.kt` | yes | no | 1.4.8 |
 | Sports Hub settings | `SportSettings.kt`, `SportHubPrefs.kt` | yes | no | 1.4.8 |
 

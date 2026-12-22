@@ -7,7 +7,7 @@ Diese Datei zuerst lesen und hier weitermachen. Auftrag und Regeln stehen in `BR
 - **Runde 1:** `elements.html`, 29 Elemente. Hochgeladen (nur für den Nutzer): https://claude.ai/artifact/29aPzFRPGR44XqfVi4BCQD, Datenbank `picks/current`
 - **Runde 2:** `elements-2.html`, nur die sechs Punkte mit Notiz (5, 7, 8, 15, 23, 27), Karten ab .6. Hochgeladen: https://claude.ai/artifact/UMVCixjAU7ekY2AirEqbGM, Datenbank `picks/runde2` (`notes.rest` = Einwände zur Verteilung der übrigen Favoriten)
 - **Runde 3:** `elements-3.html`, Auswahl auf Seriendetail, Startseite und Live TV. Hochgeladen: https://claude.ai/artifact/M2T6LjbgHdxn2Ew5wvTMAV, Datenbank `picks/runde3` (`foc` 6/7/8/1 = 1.6 Farbrahmen, 1.7 Satte Farbe, 1.8 Weißer Ring, 1.1 Heute; `btn` 10/11 = 5.10 Zwei Stärken, 5.11 Alle gleich; `notes`)
-- **Nächstes Paket:** 5, Einfacher Modus (siehe Nachtauftrag). Zum Schluss fällt der Schalter `LocalKeyLook` weg.
+- **Nächstes Paket:** 7, Suche, TV-Guide, Dialoge, Laden, Ersteinrichtung, Playlist-Import (siehe Nachtauftrag). Zum Schluss fällt der Schalter `LocalKeyLook` weg.
 
 ## Nachtauftrag (21.12.2026, abends)
 
@@ -24,7 +24,7 @@ Pakete, nach jedem: Tests, Bilder, Doku, Commit, Push, hier abhaken:
 - [x] 3 Schnelleinstellungen als Sidebar (T-387): ein gemeinsames Panel auf Startseite, Live TV, TV-Guide, Kategorien und Sports Hub. Tests und Build ohne Fehler, nicht am Gerät geprüft
 - [x] 4 Einstellungen, vor allem Appearance (T-388): Studio mit Leiste und echter App daneben, übrige Einstellungsseiten im neuen Look, Schnelleinstellungen auf Filme und Serien. 3160 Tests ohne Fehler, Build ohne Fehler, Registerprüfung wie vorher (3 alte Marker), nicht am Gerät geprüft
 - [x] 5 Einfacher Modus (mit T-384, T-389): drei Bereiche, sichtbarer Ausgang, eigene Serienseite, einfacher Player, Einstellungen im Studio. 3192 Tests ohne Fehler (2 übersprungen), Build ohne Fehler, Registerprüfung wie vorher (3 alte Marker), nicht am Gerät geprüft
-- [ ] 6 Sports Hub
+- [x] 6 Sports Hub (T-390): vier Bereiche statt acht Reiter, ein Filter, eine Spielzeile mit Sendername, klare Zustände. 3192 Tests ohne Fehler (2 übersprungen), Build ohne Fehler, Registerprüfung wie vorher (3 alte Marker), nicht am Gerät geprüft
 - [ ] 7 Suche, TV-Guide, Dialoge, Laden, Ersteinrichtung, Playlist-Import
 - [ ] 8 Player-Leiste
 - [ ] 8b Handy und Tablet im neuen Look
@@ -121,6 +121,19 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 - Paket 9: `RestTouchLogic.layoutHintKey` wird nur noch von Tests benutzt.
 - Bildwerkzeug: Nach einem Seitenwechsel braucht der Fokus dort mehrere Sekunden Testzeit; eine unbenutzte Taste (F12) als Pause hilft. Je Schritt ein Bild, sonst gehen Tasten verloren.
 
+## Sports Hub (T-390)
+
+- Aufgabe mit Critique, Entscheidungen und Audit: `docs/tasks/T-390-sports-hub.md`. Register B-447 bis B-449, die älteren Sport-Einträge sind angepasst.
+- Bereiche: Heute, Spielplan (mit Archiv), Meine Teams & Ligen, Sender. „Alle Ligen", „Teams suchen" und „Läuft jetzt: Alle zeigen" sind Listen eine Ebene darunter, Zurück führt zum Bereich.
+- **Für den Nutzer spürbar:** OK auf einem laufenden Spiel startet nicht mehr sofort, sondern öffnet die Spielseite mit „Live ansehen"; das zweite OK startet. Menü oder OK lang bietet beides direkt an.
+- Alle Elemente des Hubs bauen auf `HubKey` (`SportBar.kt`) und sehen auf TV und Handy gleich aus. Ausnahme: der Hauptknopf (`HeroButton`) ist auf dem Handy noch die alte Pille, das löst Paket 8b.
+- Entschieden: Das Archiv wird für vergangene Tage von selbst durchsucht, für heute erst mit „Nur im Archiv", weil das bis zu 120 Senderprogramme liest. „Ergebnisse verbergen" steht nur noch in Schnelleinstellungen und Einstellungen und verdeckt jetzt auch Bericht, Ereignisse und Form.
+- Entschieden: Der Ergebnisdienst gilt als gestört, wenn mindestens die Hälfte der abgefragten Ligen nicht antwortet. „Kein Sender" steht nur bei Spielen in den nächsten 48 Stunden, so weit reicht der TV-Guide des Hubs.
+- Die alte Senderseite (`SportTab.kt`) ist weg. Wo ihre Inhalte jetzt sind, steht als Tabelle in der Aufgabendatei. Der Dialog „Score-Overlay" hat dafür zwei Einstellungen mehr; Paket 8 (Player) benutzt ihn auch.
+- Offen für Paket 8b: Tablet quer mit Liste links und Spielseite rechts, Hochformat ansehen (Zeilen haben schon eine zweizeilige Form, nicht gezeichnet).
+- Nicht gezeichnet: Archivmarken, „Teams suchen", Aufstellung, Spielerseite, Auswahllisten, Einstellungsseite, lange Sprachen.
+- Bildwerkzeug: `SportShotTest.kt.txt` füllt alle Sport-Caches mit erfundenen Ligen und Teams; `app(…, items = …)` nimmt jetzt eigene Sender. Der Filter für Maven-Drosselung (429): `~/.gradle/init.d/mirror.gradle.kts`.
+
 ## Impeccable-Checkliste
 
 | Phase | Befehl | Stand |
@@ -138,6 +151,7 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 | 5 | Paket 3: `critique` vorher, `audit` (17/20), `polish` | erledigt 22.12., Befunde in `docs/tasks/T-387-quick-settings-panel.md` |
 | 5 | Paket 4: `critique` vorher (14/40), `audit` (17/20), `clarify`, `polish` | erledigt 22.12., Befunde in `APPEARANCE.md` und `docs/tasks/T-388-appearance-studio.md` |
 | 5 | Paket 5: `critique` vorher (17/40), `audit` (17/20), `clarify`, `polish` | erledigt 22.12., Befunde in `docs/tasks/T-389-boomer-mode.md` |
+| 5 | Paket 6: `critique` vorher (18/40), `audit` (17/20), `clarify`, `polish` | erledigt 22.12., Befunde in `docs/tasks/T-390-sports-hub.md` |
 | 6 | `audit`, `optimize` (ganze App), `critique` | offen |
 | alle | `overdrive` | verboten |
 
