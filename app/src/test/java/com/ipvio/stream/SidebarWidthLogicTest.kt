@@ -56,4 +56,11 @@ class SidebarWidthLogicTest {
         assertEquals(false, SidebarWidthLogic.sideOnRight(barRight = true, rtl = true))
         assertEquals(true, SidebarWidthLogic.sideOnRight(barRight = true, rtl = false))
     }
+
+    /** T-396: the shade behind a text starts at the side of the text. */
+    @Test fun shadeStartsAtTheText() {
+        val stops = listOf(0f to "dark", 0.75f to "light")
+        assertEquals(stops, SidebarWidthLogic.sideStops(stops, rtl = false))
+        assertEquals(listOf(0.25f to "light", 1f to "dark"), SidebarWidthLogic.sideStops(stops, rtl = true))
+    }
 }

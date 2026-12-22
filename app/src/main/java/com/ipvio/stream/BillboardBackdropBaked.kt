@@ -57,7 +57,7 @@ internal fun BakedBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerO
     val shadeLive = BbSwitch.on2(BillboardBakeMask.SHADE_LIVE) && !BbSwitch.off(BillboardPerfLogic.OWN_LAYER)
     val bakeIdle = BbSwitch.on2(BillboardBakeMask.BAKE_IDLE)
     val bakeShade = readShade && !shadeLive   // what goes into the bitmap
-    val shades = remember(bgArgb, cinema, readShade, dim) { BillboardShades(bg, cinema, readShade, dim) }
+    val shades = remember(bgArgb, cinema, readShade, dim, Lang.code()) { BillboardShades(bg, cinema, readShade, dim) }
     val fadeMs = if (BbSwitch.off(BillboardPerfLogic.OWN_LAYER) || BbSwitch.off(BillboardPerfLogic.NO_BB_FADE)) 0 else BillboardSettleLogic.fadeMs(Look.motion, 600)
     // T-295: the cross-fade between two pictures and the fade of the whole billboard without an intermediate buffer
     // (the bit NO_CHEAP_FADE of the measurement mask brings back the layers of the old way)

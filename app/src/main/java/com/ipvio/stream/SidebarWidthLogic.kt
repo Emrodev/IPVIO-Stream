@@ -38,6 +38,9 @@ object SidebarWidthLogic {
     /** Languages laid out right to left (the same codes as the layout direction in MainActivity). */
     fun isRtl(langCode: String): Boolean = langCode == "ar" || langCode == "he"
 
+    /** T-396: stops of a shade that starts at the side of the text (position 0..1 to value); mirrored where the text stands on the right. */
+    fun <T> sideStops(stops: List<Pair<Float, T>>, rtl: Boolean): List<Pair<Float, T>> = if (!rtl) stops else stops.reversed().map { (x, v) -> 1f - x to v }
+
     /**
      * Labels whose width sets the open bar (issue #331). Right-to-left languages show translated labels,
      * so those are measured. Other languages keep measuring the German keys, so their width does not change.

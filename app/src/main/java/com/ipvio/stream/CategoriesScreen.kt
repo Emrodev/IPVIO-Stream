@@ -24,7 +24,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -252,7 +251,8 @@ fun CategoriesScreen(
     BrowseSiblings.entries = entries   // #27: the Category pill of the opened list switches between these
     val restoring = remember { CatMemory.restore[req.title] == true || (folder != null && CatMemory.restore[CatFolderMemoryLogic.listTitle(req.title, folder!!)] == true) }
     var bgItem by remember { mutableStateOf<Item?>(null) }
-    LaunchedEffect(Unit) { if (!restoring) runCatching { firstFocus.requestFocus() } }
+    // T-396: as soon as the first row is laid out (before: one try, which failed when the list took longer than the first frame)
+    LaunchedEffect(Unit) { if (!restoring) focusSoon(FocusSwapLogic.MIN_WAIT_MS) { runCatching { firstFocus.requestFocus() }.getOrDefault(false) } }
 
     Box(Modifier.fillMaxSize().background(Bg)) {
         FocusParkAnchor(park)   // T-230: size 0, stays while the rows are swapped
@@ -260,7 +260,7 @@ fun CategoriesScreen(
             bgItem?.let { MetaRepo.cached(it)?.backdrop }?.let {
                 AsyncImage(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = 0.25f)
             }
-            Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Bg.copy(alpha = .97f), Bg.copy(alpha = .6f)))))
+            Box(Modifier.fillMaxSize().background(sideGradient(0f to Bg.copy(alpha = .97f), 1f to Bg.copy(alpha = .6f))))
         }
         Column(Modifier.fillMaxSize().sidebarPad().padding(horizontal = if (Design.narrow) 16.dp else 32.dp, vertical = DS.PageY)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -285,9 +285,9 @@ fun CategoriesScreen(
             Box(Modifier.zIndex(1f).onFocusChanged { inPills = it.hasFocus }) {   // zIndex: the name of the quick settings button lies over the list
                 // T-224f (M8): on touch the pill row scrolls sideways, so the last pills are not cut off
                 Row(Modifier.then(if (isTouch()) Modifier.horizontalScroll(rememberScrollState()) else Modifier), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    // Search (#225, T-336): the first pill is wide and reads "Categories"; OK turns it into the input field in place
+                    // Search (#225, T-336): the first pill is wide and reads "Categories" (translated); OK turns it into the input field in place
                     if (searching) {
-                        Field(query, { query = it.take(60) }, "Categories", Modifier.width(dpx(300)), autoOpen = true, height = dpx(50),
+                        Field(query, { query = it.take(60) }, "Kategorien", Modifier.width(dpx(300)), autoOpen = true, height = dpx(50),
                             leading = { MenuIcon(MenuLogic.SEARCH, Tok.TextMid, Modifier.size(18.dp)) })
                     } else {
                         SearchIconPill { searching = true }
@@ -343,7 +343,7 @@ fun CategoriesScreen(
                 val countOf = if (dbKind == null) noCount else dbCount
                 val dbPrevFn: suspend (String) -> List<Item>? = { name -> if (dbKind == null || folderByLabel.containsKey(name)) null else dbPreview(ctx, dbKind, name) }
                 // key(title): another folder is another list, so the selection and the scroll position start again
-                if (searching && query.isNotBlank() && shown.isEmpty()) Text("No category found", color = Muted, fontSize = 18.sp)
+                if (searching && query.isNotBlank() && shown.isEmpty()) Text("Keine Kategorie gefunden", color = Muted, fontSize = 18.sp)
                 else if (CatPrefs.listView) key(title, query) {
                     ListMode(title, shown, catSort, firstFocus, pillFocus, pickOrOpen, onOpen, onMove, mode == 1, countOf,
                         if (dbKind == null) null else dbPrevFn, favSet, if (area == null) null else ({ n: String -> VodCatFavs.toggle(ctx, area, n) })) { bgItem = it }
@@ -735,7 +735,7 @@ private fun SearchIconPill(onClick: () -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             MenuIcon(MenuLogic.SEARCH, if (f) focus.text else Tok.TextMid, Modifier.size(dpx(22)))
-            Text("Categories", color = if (f) focus.text else Tok.TextMid, fontSize = 18.sp)
+            Text("Kategorien", color = if (f) focus.text else Tok.TextMid, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
     }
 }

@@ -69,7 +69,7 @@ fun LiveBackdrop(ch: Item?, modifier: Modifier = Modifier) {
         for (l in layers) key(l) {
             BackdropTint(l.item, Modifier.fillMaxSize().graphicsLayer { alpha = l.alpha.value; compositingStrategy = CompositingStrategy.ModulateAlpha })
         }
-        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Bg, 0.3f to Bg.copy(alpha = .9f), 0.55f to Bg.copy(alpha = .35f), 1f to Bg.copy(alpha = .15f))))
+        Box(Modifier.fillMaxSize().background(sideGradient(0f to Bg, 0.3f to Bg.copy(alpha = .9f), 0.55f to Bg.copy(alpha = .35f), 1f to Bg.copy(alpha = .15f))))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Bg.copy(alpha = .9f))))
     }
 }

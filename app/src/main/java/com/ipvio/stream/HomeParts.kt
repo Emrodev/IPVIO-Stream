@@ -727,7 +727,7 @@ fun RowPosterCard(item: Item, baseW: Dp, modifier: Modifier, overlay: Int = 0, a
             Box(Modifier.fillMaxSize().graphicsLayer { alpha = p }) {
                 AsyncImage(cardBackdrop(m.backdrop), item.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.1f to Color.Transparent, 0.75f to Color.Black.copy(alpha = 0.9f), 1f to Color.Black.copy(alpha = 0.97f))))
-                Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Color.Black.copy(alpha = 0.7f), 0.7f to Color.Transparent)))
+                Box(Modifier.fillMaxSize().background(sideGradient(0f to Color.Black.copy(alpha = 0.7f), 0.7f to Color.Transparent)))
             }
             // Fade in the text only when the card is almost open
             val ta = ((p - 0.55f) / 0.45f).coerceIn(0f, 1f)

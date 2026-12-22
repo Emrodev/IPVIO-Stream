@@ -36,6 +36,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -91,6 +92,10 @@ fun KeyProgress(frac: Float, focused: Boolean, modifier: Modifier = Modifier) {
         Box(Modifier.fillMaxWidth(frac.coerceIn(0f, 1f)).fillMaxHeight().background(if (focused) Color.White else Accent2))
     }
 }
+
+/** T-396: horizontal shade that starts at the side of the text: from the left, in Arabic and Hebrew from the right. */
+fun sideGradient(vararg stops: Pair<Float, Color>, rtl: Boolean = SidebarWidthLogic.isRtl(Lang.code())): Brush =
+    Brush.horizontalGradient(*SidebarWidthLogic.sideStops(stops.toList(), rtl).toTypedArray())
 
 /** Shade under a caption in a small picture: a gradient that starts at [from]; on a weak device one plain strip from [strip] down. */
 fun Modifier.captionShade(from: Float, strip: Float, end: Color): Modifier =
@@ -148,7 +153,7 @@ fun KeyButton(
         if (f && !wide) Box(
             Modifier.layout { m, _ ->
                 val p = m.measure(Constraints())
-                layout(0, 0) { p.place(0, dpx(h + 7).roundToPx()) }
+                layout(0, 0) { p.place(if (layoutDirection == LayoutDirection.Rtl) -p.width else 0, dpx(h + 7).roundToPx()) }
             }.clip(RoundedCornerShape(DS.RadiusBadge)).background(Tok.Glass).padding(end = dpx(6))
         ) { Text(label, color = Tok.TextHi, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1) }
     }

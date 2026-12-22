@@ -173,7 +173,7 @@ private fun LegacyBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerO
         // T-220 (DESIGN.md 4.6): reading shade from the left in the theme background, behind title, meta line and description;
         // it fades out with the calm trailer like the text does
         if (readShade && !BbSwitch.off(BillboardPerfLogic.NO_READ_SHADE)) Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - calmFade() }
-            .background(Brush.horizontalGradient(*BillboardLogic.READ_SHADE.map { (x, a) -> x to Bg.copy(alpha = a) }.toTypedArray())))
+            .background(sideGradient(*BillboardLogic.READ_SHADE.map { (x, a) -> x to Bg.copy(alpha = a) }.toTypedArray())))
         // T-115 (DESIGN.md 4.6): the picture is free above; one fade from the bottom only, into the background (rows)
         // T-107: the calm trailer fades the gradient out too, so the video is seen as it is
         // Cinema view: the cover fills the screen; only a soft shade at the bottom (stops: BillboardLogic.verticalFade)

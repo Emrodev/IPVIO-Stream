@@ -16,8 +16,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
@@ -47,7 +49,10 @@ enum class AIcon {
 
 @Composable
 fun AppIcon(icon: AIcon, tint: Color, modifier: Modifier = Modifier, size: Dp = 20.dp) {
-    Canvas(modifier.size(size)) { drawAIcon(icon, tint) }
+    // T-396: arrows point the other way in Arabic and Hebrew ("Back" to the right, "more" to the left)
+    Canvas(modifier.size(size)) {
+        if (layoutDirection == LayoutDirection.Rtl && (icon == AIcon.Left || icon == AIcon.Right || icon == AIcon.Undo)) scale(-1f, 1f) { drawAIcon(icon, tint) } else drawAIcon(icon, tint)
+    }
 }
 
 /** Icon + text in one row (for buttons, badges, menu entries). */
