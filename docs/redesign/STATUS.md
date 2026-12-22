@@ -347,3 +347,11 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 - Ursache der übereinanderliegenden Seiten: Das Fenster hat keinen Hintergrund (T-296), die Wurzel lässt ihre Füllung unter dem großen Bild aus. `BillboardCover.covers` war kein Compose-Zustand; verschwand das Bild in einer eigenen Zeichenebene (`screenEnter`), zeichnete die Wurzel nie neu. Scharf erst nach dem Trailer, weil er die Wurzel einmal neu zeichnen lässt. Behoben in `BillboardBake.kt` und `BillboardBackdropBaked.kt`, dazu meldet die versteckte Startseite nichts mehr (`onScreen`). Außerhalb des Discover-Gebiets, weil die Ursache dort liegt.
 - Absturz: nicht nachstellbar. Abgesichert: `onRenderProcessGone` im Trailer (ohne das beendet Android die App), „Letzter Absturz" nennt auch Stellen in Bibliotheken.
 - Bildwerkzeug: Es zeichnet jedes Bild neu und zeigt stehengebliebene Reste nicht; nachweisen lässt sich das nur über eine Sonde auf der Wurzel. `DiscoverShotBase` beendet nach 100 s den ganzen Lauf.
+
+## G9 Downloads automatisch löschen (T-478, 22.12.2026)
+
+- Ursache bestätigt (fertige Downloads stehen nicht in `currentDownloads`), behoben, mit der echten Engine auf dem Baurechner geprüft, nicht am Gerät. Register B-610 bis B-614.
+- Ohne Rückfrage entschieden: „Genutzt“ ist das letzte Abspielen; nie Abgespieltes zählt ab der ersten Prüfung. Während etwas spielt, wird nichts gelöscht. Kein neuer Text.
+- Nebenbei behoben: Ein von Hand gelöschter fertiger HLS-Download ließ seine Segmente liegen.
+- Beobachtet, nicht geändert (auch in `dev`): Die Engine führt eine Liste für alle Profile, die Dateien liegen je Profil.
+- Bildwerkzeug: neu `DownloadCleanupTest.kt.txt` (echte Download-Engine).
