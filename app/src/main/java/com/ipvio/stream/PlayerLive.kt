@@ -332,26 +332,28 @@ private fun PCatRow(
     var f by remember { mutableStateOf(false) }
     val touch = isTouch()
     val shape = RoundedCornerShape(DS.RadiusKey)
-    Row(
-        modifier.fillMaxWidth().padding(vertical = 2.dp).clip(shape)
-            .background(if (f) KeyFocusFill else Color.Transparent)
-            .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
-            .favKeys { onFav?.invoke() }
-            // T-224h (V7): a tap picks the category (on TV the focus already did); T-224m (V8): long press on touch = long OK
-            .tapOrHold(onLong = onFav) { if (touch) onFocus(); onClick() }
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
-    ) {
-        Row(Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            val ic = if (fav) AIcon.Star else icon
-            if (ic != null) AppIcon(ic, if (f) Color.White else if (fav) PT.Gold else PT.T2, size = 17.dp)
-            Text(
-                label, color = keyCategoryInk(f, selected), fontSize = 17.sp,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, raw = raw
-            )
+    FocusInkScope(f) {
+        Row(
+            modifier.fillMaxWidth().padding(vertical = 2.dp).clip(shape)
+                .background(focusFill(f, Color.Transparent)).focusOutline(f, shape)
+                .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
+                .favKeys { onFav?.invoke() }
+                // T-224h (V7): a tap picks the category (on TV the focus already did); T-224m (V8): long press on touch = long OK
+                .tapOrHold(onLong = onFav) { if (touch) onFocus(); onClick() }
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                val ic = if (fav) AIcon.Star else icon
+                if (ic != null) AppIcon(ic, if (f) Color.White else if (fav) PT.Gold else PT.T2, size = 17.dp)
+                Text(
+                    label, color = keyCategoryInk(f, selected), fontSize = 17.sp,
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, raw = raw
+                )
+            }
+            Text("$count", color = if (f) Color.White else PT.T2, fontSize = DS.TextSmall, style = TNUM)
         }
-        Text("$count", color = if (f) Color.White else PT.T2, fontSize = DS.TextSmall, style = TNUM)
     }
 }
 
@@ -382,38 +384,41 @@ private fun ChannelRow(item: Item, current: Boolean, modifier: Modifier, onFocus
             AppToast.show(ctx, Lang.tr(if (on) "Zu Favoriten hinzugefügt" else "Aus Favoriten entfernt"))
         }
     }
-    Row(
-        modifier.fillMaxWidth().padding(vertical = 3.dp).clip(shape)
-            .background(if (current && !f) Surf2 else keySurface(f))
-            .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
-            .menuKeys(onMenu = { menu = true }, onLong = onLong)
-            .tapOrHold(onLong = onLong, onClick = onClick)   // T-224m (V8): long press on touch = long OK
-            .padding(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Box(Modifier.size(46.dp).clip(RoundedCornerShape(DS.RadiusXs)).background(DS.Overlay1), contentAlignment = Alignment.Center) {
-            val glogo = Xmltv.logoFor(item)   // T-153: guide logo as fallback
-            if (glogo != null) AsyncImage(glogo, null, Modifier.fillMaxSize().padding(4.dp), contentScale = ContentScale.Fit)
-            else Text(raw = true, text = item.title.take(2).uppercase(), color = PT.T2, fontSize = DS.TextBody, fontWeight = FontWeight.Bold)
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                item.title, color = if (current && !f) Accent2 else Color.White, fontSize = 17.sp,
-                fontWeight = if (current) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis
-            )
-            if (nowE != null) {
-                val frac = ((System.currentTimeMillis() / 1000 - nowE.start).toFloat() / (nowE.end - nowE.start).coerceAtLeast(1)).coerceIn(0f, 1f)
+    FocusInkScope(f) {
+        Row(
+            modifier.fillMaxWidth().padding(vertical = 3.dp).clip(shape)
+                .background(if (current && !f) Surf2 else keySurface(f))
+                .focusOutline(f, shape)
+                .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
+                .menuKeys(onMenu = { menu = true }, onLong = onLong)
+                .tapOrHold(onLong = onLong, onClick = onClick)   // T-224m (V8): long press on touch = long OK
+                .padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            LogoPlate(Modifier.size(46.dp).clip(RoundedCornerShape(DS.RadiusXs)), DS.Overlay1) {
+                val glogo = Xmltv.logoFor(item)   // T-153: guide logo as fallback
+                if (glogo != null) AsyncImage(glogo, null, Modifier.fillMaxSize().padding(4.dp), contentScale = ContentScale.Fit)
+                else Text(raw = true, text = item.title.take(2).uppercase(), color = PT.T2, fontSize = DS.TextBody, fontWeight = FontWeight.Bold)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    "${hhmm(nowE.start)}  ${nowE.title}", color = if (f) Color.White else PT.T2, fontSize = DS.TextSmall,
-                    style = TNUM, maxLines = 1, overflow = TextOverflow.Ellipsis
+                    item.title, color = if (current && !f) Accent2 else Color.White, fontSize = 17.sp,
+                    fontWeight = if (current) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
-                KeyProgress(frac, f)
-            } else Text(raw = true, text = item.group, color = if (f) Color.White else PT.T2, fontSize = DS.TextSmall, maxLines = 1)
+                if (nowE != null) {
+                    val frac = ((System.currentTimeMillis() / 1000 - nowE.start).toFloat() / (nowE.end - nowE.start).coerceAtLeast(1)).coerceIn(0f, 1f)
+                    Text(
+                        "${hhmm(nowE.start)}  ${nowE.title}", color = if (f) Color.White else PT.T2, fontSize = DS.TextSmall,
+                        style = TNUM, maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
+                    KeyProgress(frac, f)
+                } else Text(raw = true, text = item.group, color = if (f) Color.White else PT.T2, fontSize = DS.TextSmall, maxLines = 1)
+            }
+            if (Catchup.version >= 0 && Catchup.has(item)) AppIcon(AIcon.Catchup, if (f) Color.White else Accent2, size = 18.dp)
+            if (DeadLinks.isDead(item.url)) AppIcon(AIcon.Warning, if (f) Color.White else PT.Gold, size = 18.dp)
+            if (Library.isFav(item.id)) AppIcon(AIcon.Star, if (f) Color.White else PT.Gold, size = 18.dp)
         }
-        if (Catchup.version >= 0 && Catchup.has(item)) AppIcon(AIcon.Catchup, if (f) Color.White else Accent2, size = 18.dp)
-        if (DeadLinks.isDead(item.url)) AppIcon(AIcon.Warning, if (f) Color.White else PT.Gold, size = 18.dp)
-        if (Library.isFav(item.id)) AppIcon(AIcon.Star, if (f) Color.White else PT.Gold, size = 18.dp)
     }
 }
 
@@ -448,21 +453,23 @@ private fun RecentChannelChip(item: Item, onLabel: (String) -> Unit, onClick: ()
     val ctx = androidx.compose.ui.platform.LocalContext.current
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusKey)
-    Row(
-        Modifier.height(touchHeight(46.dp)).widthIn(max = 240.dp).clip(shape)
-            .background(if (f) KeyFocusFill else Surf2)
-            .onFocusChanged { f = it.isFocused; if (it.isFocused) onLabel(item.title) }
-            // W-009: long OK removes the channel from "Recently watched"
-            .favKeys { removeRecent(ctx, item) }
-            .tapOrHold(onLong = { removeRecent(ctx, item) }, onClick = onClick)   // T-224m (V8): long press on touch = long OK
-            .padding(horizontal = 10.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
-            val lg = Xmltv.logoFor(item)
-            if (lg != null) AsyncImage(lg, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-            else Text(raw = true, text = item.title.take(2).uppercase(), color = Color.White, fontSize = DS.TextSmall, fontWeight = FontWeight.Bold)
+    FocusInkScope(f) {
+        Row(
+            Modifier.height(touchHeight(46.dp)).widthIn(max = 240.dp).clip(shape)
+                .background(focusFill(f, Surf2)).focusOutline(f, shape)
+                .onFocusChanged { f = it.isFocused; if (it.isFocused) onLabel(item.title) }
+                // W-009: long OK removes the channel from "Recently watched"
+                .favKeys { removeRecent(ctx, item) }
+                .tapOrHold(onLong = { removeRecent(ctx, item) }, onClick = onClick)   // T-224m (V8): long press on touch = long OK
+                .padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            LogoPlate(Modifier.size(30.dp).clip(RoundedCornerShape(DS.RadiusBadge))) {
+                val lg = Xmltv.logoFor(item)
+                if (lg != null) AsyncImage(lg, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                else Text(raw = true, text = item.title.take(2).uppercase(), color = Color.White, fontSize = DS.TextSmall, fontWeight = FontWeight.Bold)
+            }
+            Text(raw = true, text = item.title, color = Color.White, fontSize = DS.TextHint, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Text(raw = true, text = item.title, color = Color.White, fontSize = DS.TextHint, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }

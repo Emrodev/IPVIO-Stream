@@ -395,15 +395,17 @@ private fun TypeSwitch(label: String, on: Boolean, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val c = keyButtonColors(f, primary = false)
     val shape = RoundedCornerShape(DS.RadiusKey)
-    Row(
-        Modifier.clip(shape).background(c.bg).keyEdge().border(DS.Line, if (f) c.line else if (on) AccentMark else Color.Transparent, shape)
-            .onFocusChanged { f = it.isFocused }
-            .toggleable(on, role = androidx.compose.ui.semantics.Role.Switch) { onClick() }
-            .heightIn(min = touchHeight(46.dp)).padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        QuickSwitchMark(on, f)
-        Text(label, color = c.text, fontSize = DS.TextBody, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    FocusInkScope(f) {
+        Row(
+            Modifier.clip(shape).background(c.bg).focusOutline(f, shape).keyEdge().border(DS.Line, if (f) c.line else if (on) AccentMark else Color.Transparent, shape)
+                .onFocusChanged { f = it.isFocused }
+                .toggleable(on, role = androidx.compose.ui.semantics.Role.Switch) { onClick() }
+                .heightIn(min = touchHeight(46.dp)).padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            QuickSwitchMark(on, f)
+            Text(label, color = c.text, fontSize = DS.TextBody, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
     }
 }
 
@@ -432,11 +434,13 @@ private enum class PhoneHelp { LOGIN, PLAYLIST }
 internal fun EyeToggle(shown: Boolean, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val spoken = Lang.tr(if (shown) "Passwort verbergen" else "Passwort anzeigen")
-    Box(
-        Modifier.size(touchHeight(40.dp)).clip(RoundedCornerShape(DS.RadiusKey)).background(if (f) KeyFocusFill else Color.Transparent)
-            .onFocusChanged { f = it.isFocused }.semantics { contentDescription = spoken }.clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) { AppIcon(if (shown) AIcon.EyeOff else AIcon.Eye, if (f) Color.White else Tok.TextMid, size = 22.dp) }
+    FocusInkScope(f) {
+        Box(
+            Modifier.size(touchHeight(40.dp)).clip(RoundedCornerShape(DS.RadiusKey)).background(focusFill(f, Color.Transparent)).focusOutline(f, RoundedCornerShape(DS.RadiusKey))
+                .onFocusChanged { f = it.isFocused }.semantics { contentDescription = spoken }.clickable(onClick = onClick),
+            contentAlignment = Alignment.Center
+        ) { AppIcon(if (shown) AIcon.EyeOff else AIcon.Eye, if (f) Color.White else Tok.TextMid, size = 22.dp) }
+    }
 }
 
 /** The QR code at full size with the address and the code; Back or OK closes it. */
@@ -514,16 +518,18 @@ internal fun ModeTab(text: String, selected: Boolean, modifier: Modifier = Modif
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusKey)
     val c = keyButtonColors(f, primary = false)
-    Row(
-        modifier.clip(shape).background(c.bg).keyEdge().border(DS.Line, if (f) c.line else if (selected) AccentMark else Color.Transparent, shape)
-            .onFocusChanged { f = it.isFocused }.selectable(selected, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = onClick)
-            .heightIn(min = touchHeight(DS.ButtonHeight)).padding(horizontal = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center
-    ) {
-        // The dot is always there (transparent when not chosen), so the text does not move when the choice changes
-        Box(Modifier.padding(end = 8.dp).size(7.dp).clip(CircleShape).background(if (!selected) Color.Transparent else if (f) Color.White else AccentMark))
-        Text(text, color = if (!f && selected) Accent2 else c.text, fontSize = DS.TextBody, fontWeight = FontWeight.SemiBold, maxLines = 1)
+    FocusInkScope(f) {
+        Row(
+            modifier.clip(shape).background(c.bg).keyEdge().border(DS.Line, if (f) c.line else if (selected) AccentMark else Color.Transparent, shape)
+                .onFocusChanged { f = it.isFocused }.selectable(selected, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = onClick)
+                .heightIn(min = touchHeight(DS.ButtonHeight)).padding(horizontal = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            // The dot is always there (transparent when not chosen), so the text does not move when the choice changes
+            Box(Modifier.padding(end = 8.dp).size(7.dp).clip(CircleShape).background(if (!selected) Color.Transparent else if (f) focusInk() else AccentMark))
+            Text(text, color = if (!f && selected) Accent2 else c.text, fontSize = DS.TextBody, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
     }
 }
 

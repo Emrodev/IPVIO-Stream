@@ -1148,73 +1148,75 @@ private fun EpisodeRow(ep: Episode, em: EpMeta?, v: Variant, prog: ResumeLogic.E
     val sc by androidx.compose.animation.core.animateFloatAsState(if (f) focusScale(1.02f) else 1f, focusTween(), label = "ep")
     // T-380 (compact): small picture, title line, length line, chevron
     val hint = if (prog?.done == true) "OK lange drücken = als ungesehen markieren" else "OK lange drücken = als gesehen markieren"
-    Row(
-        modifier.zIndex(if (f) 1f else 0f).fillMaxWidth().padding(vertical = dpx(if (compact) 4 else 6))
-            .focusZoom(pivotX = 0f) { sc }
-            .keyClip(shape) { f }.background(if (f) KeyFocusFill else Tok.Card)
-            .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
-            .favKeys(onToggleSeen)
-            // T-052a: menu key starts the download of this episode
-            .then(if (onMenu != null) Modifier.onPreviewKeyEvent { ev -> if (ev.type == KeyEventType.KeyDown && ev.key == Key.Menu) { onMenu(); true } else false } else Modifier)
-            .tapOrHold(if (touchMenu != null) ({ menuOpen = true }) else null, onClick)
-            .padding(horizontal = dpx(if (compact) 9 else 14), vertical = dpx(if (compact) 8 else 14)),
-        horizontalArrangement = Arrangement.spacedBy(dpx(if (compact) 14 else 22)), verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (menuOpen && touchMenu != null) OptionPopup(touchMenu, -1, { menuOpen = false }) { i -> menuOpen = false; onTouchMenu(i) }
-        Box(
-            Modifier.width(dpx(if (compact) 106 else 300)).height(dpx(if (compact) 60 else 169)).clip(RoundedCornerShape(DS.RadiusCard))
-                .background(Brush.linearGradient(listOf(lerp(Surf2, Accent1, 0.22f), Surf2))),
-            contentAlignment = Alignment.Center
+    FocusInkScope(f) {
+        Row(
+            modifier.zIndex(if (f) 1f else 0f).fillMaxWidth().padding(vertical = dpx(if (compact) 4 else 6))
+                .focusZoom(pivotX = 0f) { sc }
+                .keyClip(shape) { f }.background(focusFill(f, Tok.Card)).focusOutline(f, shape)
+                .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
+                .favKeys(onToggleSeen)
+                // T-052a: menu key starts the download of this episode
+                .then(if (onMenu != null) Modifier.onPreviewKeyEvent { ev -> if (ev.type == KeyEventType.KeyDown && ev.key == Key.Menu) { onMenu(); true } else false } else Modifier)
+                .tapOrHold(if (touchMenu != null) ({ menuOpen = true }) else null, onClick)
+                .padding(horizontal = dpx(if (compact) 9 else 14), vertical = dpx(if (compact) 8 else 14)),
+            horizontalArrangement = Arrangement.spacedBy(dpx(if (compact) 14 else 22)), verticalAlignment = Alignment.CenterVertically
         ) {
-            if (em?.still != null) AsyncImage(em.still, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            else Text("E${ep.num}", color = Color.White, fontSize = if (compact) 16.sp else 26.sp, fontWeight = FontWeight.ExtraBold)
-            // Selected: round play button in the middle
-            if (f) Box(Modifier.align(Alignment.Center).size(dpx(if (compact) 30 else 58)).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Color.White.copy(alpha = 0.92f)), contentAlignment = Alignment.Center) {
-                AppIcon(AIcon.Play, DS.FocusInk, size = dpx(if (compact) 15 else 26))
+            if (menuOpen && touchMenu != null) OptionPopup(touchMenu, -1, { menuOpen = false }) { i -> menuOpen = false; onTouchMenu(i) }
+            Box(
+                Modifier.width(dpx(if (compact) 106 else 300)).height(dpx(if (compact) 60 else 169)).clip(RoundedCornerShape(DS.RadiusCard))
+                    .background(Brush.linearGradient(listOf(lerp(Surf2, Accent1, 0.22f), Surf2))),
+                contentAlignment = Alignment.Center
+            ) {
+                if (em?.still != null) AsyncImage(em.still, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                else FocusInkScope(false) { Text("E${ep.num}", color = Color.White, fontSize = if (compact) 16.sp else 26.sp, fontWeight = FontWeight.ExtraBold) }
+                // Selected: round play button in the middle
+                if (f) Box(Modifier.align(Alignment.Center).size(dpx(if (compact) 30 else 58)).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Color.White.copy(alpha = 0.92f)), contentAlignment = Alignment.Center) {
+                    AppIcon(AIcon.Play, DS.FocusInk, size = dpx(if (compact) 15 else 26))
+                }
+                // Progress: bar at the bottom, watched = check mark top right (compact: the mark only, the word does not fit)
+                if (prog != null && prog.done) Box(Modifier.align(Alignment.TopEnd).padding(if (compact) 3.dp else 6.dp)) {
+                    if (compact) Badge("", DS.Scrim, Accent2, AIcon.Check) else Badge("Gesehen", DS.Scrim, Accent2, AIcon.Check)
+                }
+                else if (prog != null && prog.fraction > 0.02f) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(DS.ProgressHeight)) {
+                    Box(Modifier.fillMaxWidth(prog.fraction).fillMaxHeight().background(Accent2))
+                }
             }
-            // Progress: bar at the bottom, watched = check mark top right (compact: the mark only, the word does not fit)
-            if (prog != null && prog.done) Box(Modifier.align(Alignment.TopEnd).padding(if (compact) 3.dp else 6.dp)) {
-                if (compact) Badge("", DS.Scrim, Accent2, AIcon.Check) else Badge("Gesehen", DS.Scrim, Accent2, AIcon.Check)
-            }
-            else if (prog != null && prog.fraction > 0.02f) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(DS.ProgressHeight)) {
-                Box(Modifier.fillMaxWidth(prog.fraction).fillMaxHeight().background(Accent2))
-            }
-        }
-        if (compact) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dpx(4))) {
+            if (compact) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dpx(4))) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(raw = true, text = "E${ep.num} · ${em?.name ?: ep.title}", color = Tok.TextHi, fontSize = spx(18),
+                            fontWeight = if (f) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false))
+                        v.quality?.let { QualityBadge(it) }
+                    }
+                    // Length, rating and download state as quiet text; on focus the long-OK hint follows on the same line (fixed row height)
+                    Row(horizontalArrangement = Arrangement.spacedBy(dpx(12)), verticalAlignment = Alignment.CenterVertically) {
+                        em?.runtime?.let { Text(raw = true, text = "$it Min", color = quiet, fontSize = spx(15), maxLines = 1) }
+                        em?.imdb?.let { Text(raw = true, text = "IMDb $it", color = quiet, fontSize = spx(15), maxLines = 1) }
+                        if (dlState == DownloadStore.DONE) Text("Heruntergeladen", color = signal, fontSize = spx(15), maxLines = 1)
+                        else if (dlState != null && dlState >= 0) Text(raw = true, text = Lang.tr("Lädt {0} %").replace("{0}", dlState.toString()), color = signal, fontSize = spx(15), maxLines = 1)
+                        if (f) Text(hint, color = quiet, fontSize = spx(15), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    }
+                }
+                AppIcon(AIcon.Right, if (f) Tok.TextHi else Muted, size = dpx(22))
+            } else Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(raw = true, text = "E${ep.num} · ${em?.name ?: ep.title}", color = Tok.TextHi, fontSize = spx(18),
-                        fontWeight = if (f) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false))
+                    Text(raw = true, text = "S${ep.season} · E${ep.num}  ${em?.name ?: ep.title}", color = if (f) Tok.TextHi else Tok.TextMid, fontSize = spx(if (f) 26 else 24), fontWeight = FontWeight.Bold,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     v.quality?.let { QualityBadge(it) }
+                    // T-214 (DESIGN.md 4.2): IMDb rating as text, no yellow badge
+                    em?.imdb?.let { Text(raw = true, text = "IMDb $it", color = if (f) Tok.TextHi else Tok.TextMid, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+                    if (em?.imdb == null) em?.rating?.let { RatingBadge(it, DS.Overlay2) }
+                    em?.runtime?.let { Badge("$it Min") }
+                    // T-052a: download state of the episode
+                    if (dlState == DownloadStore.DONE) Badge("Heruntergeladen", DS.Scrim, Accent2)
+                    else if (dlState != null && dlState >= 0) Badge(Lang.tr("Lädt {0} %").replace("{0}", dlState.toString()), DS.Scrim, Accent2)
                 }
-                // Length, rating and download state as quiet text; on focus the long-OK hint follows on the same line (fixed row height)
-                Row(horizontalArrangement = Arrangement.spacedBy(dpx(12)), verticalAlignment = Alignment.CenterVertically) {
-                    em?.runtime?.let { Text(raw = true, text = "$it Min", color = quiet, fontSize = spx(15), maxLines = 1) }
-                    em?.imdb?.let { Text(raw = true, text = "IMDb $it", color = quiet, fontSize = spx(15), maxLines = 1) }
-                    if (dlState == DownloadStore.DONE) Text("Heruntergeladen", color = signal, fontSize = spx(15), maxLines = 1)
-                    else if (dlState != null && dlState >= 0) Text(raw = true, text = Lang.tr("Lädt {0} %").replace("{0}", dlState.toString()), color = signal, fontSize = spx(15), maxLines = 1)
-                    if (f) Text(hint, color = quiet, fontSize = spx(15), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                }
+                em?.air?.let { Text(raw = true, text = it, color = quiet, fontSize = spx(16)) }
+                em?.overview?.let { Text(raw = true, text = it, color = if (f) Tok.TextMid else Tok.TextLow, fontSize = spx(18), lineHeight = spx(25), maxLines = 3, overflow = TextOverflow.Ellipsis) }
+                if (touchHint) Text("Folge lange berühren = gesehen oder Download", color = Muted, fontSize = spx(15))
+                else if (f) Text(hint, color = quiet, fontSize = spx(15))
             }
-            AppIcon(AIcon.Right, if (f) Tok.TextHi else Muted, size = dpx(22))
-        } else Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(raw = true, text = "S${ep.season} · E${ep.num}  ${em?.name ?: ep.title}", color = if (f) Tok.TextHi else Tok.TextMid, fontSize = spx(if (f) 26 else 24), fontWeight = FontWeight.Bold,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                v.quality?.let { QualityBadge(it) }
-                // T-214 (DESIGN.md 4.2): IMDb rating as text, no yellow badge
-                em?.imdb?.let { Text(raw = true, text = "IMDb $it", color = if (f) Tok.TextHi else Tok.TextMid, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
-                if (em?.imdb == null) em?.rating?.let { RatingBadge(it, DS.Overlay2) }
-                em?.runtime?.let { Badge("$it Min") }
-                // T-052a: download state of the episode
-                if (dlState == DownloadStore.DONE) Badge("Heruntergeladen", DS.Scrim, Accent2)
-                else if (dlState != null && dlState >= 0) Badge(Lang.tr("Lädt {0} %").replace("{0}", dlState.toString()), DS.Scrim, Accent2)
-            }
-            em?.air?.let { Text(raw = true, text = it, color = quiet, fontSize = spx(16)) }
-            em?.overview?.let { Text(raw = true, text = it, color = if (f) Tok.TextMid else Tok.TextLow, fontSize = spx(18), lineHeight = spx(25), maxLines = 3, overflow = TextOverflow.Ellipsis) }
-            if (touchHint) Text("Folge lange berühren = gesehen oder Download", color = Muted, fontSize = spx(15))
-            else if (f) Text(hint, color = quiet, fontSize = spx(15))
         }
     }
 }
@@ -1227,22 +1229,24 @@ private fun EpisodeRow(ep: Episode, em: EpMeta?, v: Variant, prog: ResumeLogic.E
 private fun SeasonChip(season: Int, selected: Boolean, count: Int, seen: Int, modifier: Modifier, onSelect: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusKey)
-    val bgC by animateColorAsState(if (f) KeyFocusFill else Surf2, focusTween(), label = "seasonChipBg")
+    val bgC by animateColorAsState(focusFill(f, Surf2), focusTween(), label = "seasonChipBg")
     val ink = if (f) Color.White else if (selected) Accent2 else Tok.TextHi
-    Box(
-        modifier.keyClip(shape) { f }.background(bgC).keyEdge()
-            .border(if (selected) DS.Border else DS.Line, if (f) Accent2 else if (selected) AccentMark else Color.Transparent, shape)
-            .onFocusChanged { f = it.isFocused }
-            .clickable(onClick = onSelect),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(Lang.tr("Staffel") + " " + season, color = ink, fontSize = spx(17), fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, raw = true,
-            modifier = Modifier.padding(horizontal = dpx(19), vertical = dpx(10)))
-        if (count > 0 && seen > 0) Box(
-            Modifier.align(Alignment.BottomCenter).padding(bottom = dpx(4)).fillMaxWidth(0.55f).height(dpx(3))
-                .clip(RoundedCornerShape(DS.RadiusPillPercent)).background(DS.Overlay3)
+    FocusInkScope(f) {
+        Box(
+            modifier.keyClip(shape) { f }.background(bgC).focusOutline(f, shape).keyEdge()
+                .border(if (selected) DS.Border else DS.Line, if (f) Accent2 else if (selected) AccentMark else Color.Transparent, shape)
+                .onFocusChanged { f = it.isFocused }
+                .clickable(onClick = onSelect),
+            contentAlignment = Alignment.Center
         ) {
-            Box(Modifier.fillMaxHeight().fillMaxWidth((seen.toFloat() / count).coerceIn(0f, 1f)).background(if (f) Color.White else Accent2))
+            Text(Lang.tr("Staffel") + " " + season, color = ink, fontSize = spx(17), fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, raw = true,
+                modifier = Modifier.padding(horizontal = dpx(19), vertical = dpx(10)))
+            if (count > 0 && seen > 0) Box(
+                Modifier.align(Alignment.BottomCenter).padding(bottom = dpx(4)).fillMaxWidth(0.55f).height(dpx(3))
+                    .clip(RoundedCornerShape(DS.RadiusPillPercent)).background(focusTint(DS.Overlay3))
+        ) {
+            Box(Modifier.fillMaxHeight().fillMaxWidth((seen.toFloat() / count).coerceIn(0f, 1f)).background(onFocusInk(if (f && Look.focusStyle == FocusLogic.ACCENT) Color.White else Accent2)))
+            }
         }
     }
 }
@@ -1287,13 +1291,15 @@ private fun TextLinkButton(text: String, icon: AIcon, modifier: Modifier, ink: C
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusKey)
     val color = if (f) Color.White else ink
-    Row(
-        modifier.clip(shape).background(if (f) KeyFocusFill else Color.Transparent)
-            .onFocusChanged { f = it.isFocused }.clickable(onClick = onClick).padding(horizontal = dpx(10), vertical = dpx(6)),
-        horizontalArrangement = Arrangement.spacedBy(dpx(8)), verticalAlignment = Alignment.CenterVertically
-    ) {
-        AppIcon(icon, color, size = dpx(18))
-        Text(text, color = color, fontSize = spx(17), fontWeight = FontWeight.Medium, maxLines = 1)
+    FocusInkScope(f) {
+        Row(
+            modifier.clip(shape).background(focusFill(f, Color.Transparent)).focusOutline(f, shape)
+                .onFocusChanged { f = it.isFocused }.clickable(onClick = onClick).padding(horizontal = dpx(10), vertical = dpx(6)),
+            horizontalArrangement = Arrangement.spacedBy(dpx(8)), verticalAlignment = Alignment.CenterVertically
+        ) {
+            AppIcon(icon, color, size = dpx(18))
+            Text(text, color = color, fontSize = spx(17), fontWeight = FontWeight.Medium, maxLines = 1)
+        }
     }
 }
 
@@ -1307,46 +1313,48 @@ private fun NextUpCard(ep: Episode, em: EpMeta?, modifier: Modifier, onClick: ()
     var f by remember { mutableStateOf(false) }
     val card = RoundedCornerShape(DS.RadiusKey)
     val quiet = if (f) Tok.TextHi else Tok.TextMid
-    Column(
-        modifier.padding(horizontal = dpx(6)).fillMaxWidth().keyClip(card) { f }.background(if (f) KeyFocusFill else Tok.Card)
-            .onFocusChanged { f = it.isFocused }
-            .clickable(onClick = onClick)
-            .padding(start = dpx(20), end = dpx(20), top = dpx(18), bottom = dpx(22)),
-        verticalArrangement = Arrangement.spacedBy(dpx(10))
-    ) {
-        // Existing key "Als Nächstes", written in capitals like the design
-        Text(raw = true, text = Lang.tr("Als Nächstes").uppercase(), color = quiet, fontSize = spx(14), fontWeight = FontWeight.SemiBold,
-            letterSpacing = 1.sp, maxLines = 1,
-            modifier = Modifier.clip(RoundedCornerShape(DS.RadiusBadge)).background(DS.Overlay3).padding(horizontal = dpx(8), vertical = dpx(3)))
-        Text(raw = true, text = "S${ep.season} · E${ep.num}:  ${em?.name ?: ep.title}", color = Tok.TextHi, fontSize = spx(21), fontWeight = FontWeight.Bold,
-            maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Row(Modifier.padding(top = dpx(4)), horizontalArrangement = Arrangement.spacedBy(dpx(18))) {
-            Box(
-                Modifier.width(dpx(250)).height(dpx(140)).clip(RoundedCornerShape(DS.RadiusCard))
-                    .background(Brush.linearGradient(listOf(lerp(Surf2, Accent1, 0.22f), Surf2))),
-                contentAlignment = Alignment.Center
-            ) {
-                if (em?.still != null) AsyncImage(em.still, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                else Text("E${ep.num}", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold)
-                em?.runtime?.let { Box(Modifier.align(Alignment.BottomEnd).padding(6.dp)) { Badge("$it Min", DS.Scrim, Tok.TextHi, AIcon.Play) } }
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dpx(9))) {
-                Row(horizontalArrangement = Arrangement.spacedBy(dpx(14)), verticalAlignment = Alignment.CenterVertically) {
-                    // T-214 (DESIGN.md 4.2): IMDb as text, no yellow logo
-                    em?.imdb?.let { Text(raw = true, text = "IMDb $it", color = Tok.TextHi, fontSize = spx(17), fontWeight = FontWeight.Bold, maxLines = 1) }
-                    em?.runtime?.let {
-                        Text(raw = true, text = "$it Min", color = quiet, fontSize = spx(16), maxLines = 1)
-                    }
-                    em?.air?.let { Text(raw = true, text = it, color = quiet, fontSize = spx(16), maxLines = 1) }
-                }
-                em?.overview?.let { Text(raw = true, text = it, color = quiet, fontSize = spx(16), lineHeight = spx(23), maxLines = 3, overflow = TextOverflow.Ellipsis) }
-                Row(
-                    Modifier.clip(card).background(DS.Overlay3).padding(horizontal = dpx(16), vertical = dpx(8)),
-                    horizontalArrangement = Arrangement.spacedBy(dpx(8)), verticalAlignment = Alignment.CenterVertically
+    FocusInkScope(f) {
+        Column(
+            modifier.padding(horizontal = dpx(6)).fillMaxWidth().keyClip(card) { f }.background(focusFill(f, Tok.Card)).focusOutline(f, card)
+                .onFocusChanged { f = it.isFocused }
+                .clickable(onClick = onClick)
+                .padding(start = dpx(20), end = dpx(20), top = dpx(18), bottom = dpx(22)),
+            verticalArrangement = Arrangement.spacedBy(dpx(10))
+        ) {
+            // Existing key "Als Nächstes", written in capitals like the design
+            Text(raw = true, text = Lang.tr("Als Nächstes").uppercase(), color = quiet, fontSize = spx(14), fontWeight = FontWeight.SemiBold,
+                letterSpacing = 1.sp, maxLines = 1,
+                modifier = Modifier.clip(RoundedCornerShape(DS.RadiusBadge)).background(focusTint(DS.Overlay3)).padding(horizontal = dpx(8), vertical = dpx(3)))
+            Text(raw = true, text = "S${ep.season} · E${ep.num}:  ${em?.name ?: ep.title}", color = Tok.TextHi, fontSize = spx(21), fontWeight = FontWeight.Bold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(Modifier.padding(top = dpx(4)), horizontalArrangement = Arrangement.spacedBy(dpx(18))) {
+                Box(
+                    Modifier.width(dpx(250)).height(dpx(140)).clip(RoundedCornerShape(DS.RadiusCard))
+                        .background(Brush.linearGradient(listOf(lerp(Surf2, Accent1, 0.22f), Surf2))),
+                    contentAlignment = Alignment.Center
                 ) {
-                    AppIcon(AIcon.Play, Color.White, size = dpx(16))
-                    Text(raw = true, text = Lang.tr("Jetzt ansehen").uppercase(), color = Color.White, fontSize = spx(15), fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 0.5.sp, maxLines = 1)
+                    if (em?.still != null) AsyncImage(em.still, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    else FocusInkScope(false) { Text("E${ep.num}", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold) }
+                    em?.runtime?.let { Box(Modifier.align(Alignment.BottomEnd).padding(6.dp)) { Badge("$it Min", DS.Scrim, Tok.TextHi, AIcon.Play) } }
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dpx(9))) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(dpx(14)), verticalAlignment = Alignment.CenterVertically) {
+                        // T-214 (DESIGN.md 4.2): IMDb as text, no yellow logo
+                        em?.imdb?.let { Text(raw = true, text = "IMDb $it", color = Tok.TextHi, fontSize = spx(17), fontWeight = FontWeight.Bold, maxLines = 1) }
+                        em?.runtime?.let {
+                            Text(raw = true, text = "$it Min", color = quiet, fontSize = spx(16), maxLines = 1)
+                        }
+                        em?.air?.let { Text(raw = true, text = it, color = quiet, fontSize = spx(16), maxLines = 1) }
+                    }
+                    em?.overview?.let { Text(raw = true, text = it, color = quiet, fontSize = spx(16), lineHeight = spx(23), maxLines = 3, overflow = TextOverflow.Ellipsis) }
+                    Row(
+                        Modifier.clip(card).background(focusTint(DS.Overlay3)).padding(horizontal = dpx(16), vertical = dpx(8)),
+                        horizontalArrangement = Arrangement.spacedBy(dpx(8)), verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        AppIcon(AIcon.Play, Color.White, size = dpx(16))
+                        Text(raw = true, text = Lang.tr("Jetzt ansehen").uppercase(), color = Color.White, fontSize = spx(15), fontWeight = FontWeight.SemiBold,
+                            letterSpacing = 0.5.sp, maxLines = 1)
+                    }
                 }
             }
         }
@@ -1362,25 +1370,27 @@ private fun SeasonEntry(season: Int, selected: Boolean, count: Int, seen: Int, m
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusKey)
     val focus = focusColors()
-    val bgC by animateColorAsState(if (f) focus.bg else Surf2, focusTween(), label = "seasonBg")   // T-394: the same key as the season chips of the TV
+    val bgC by animateColorAsState(focusFill(f, Surf2), focusTween(), label = "seasonBg")   // T-394: the same key as the season chips of the TV
     val ink = if (f) focus.text else if (selected) Accent2 else Tok.TextHi
-    Column(
-        modifier.fillMaxWidth().clip(shape).background(bgC)
-            .keyEdge().border(if (selected) DS.Border else DS.Line, if (f) focus.line else if (selected) AccentMark else Color.Transparent, shape)
-            .onFocusChanged { f = it.isFocused }
-            .onPreviewKeyEvent { ev ->
-                if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionRight) { if (ev.nativeKeyEvent.repeatCount == 0) onRight(); true } else false
+    FocusInkScope(f) {
+        Column(
+            modifier.fillMaxWidth().clip(shape).background(bgC).focusOutline(f, shape)
+                .keyEdge().border(if (selected) DS.Border else DS.Line, if (f) focus.line else if (selected) AccentMark else Color.Transparent, shape)
+                .onFocusChanged { f = it.isFocused }
+                .onPreviewKeyEvent { ev ->
+                    if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionRight) { if (ev.nativeKeyEvent.repeatCount == 0) onRight(); true } else false
+                }
+                .clickable(onClick = onRight)
+                .heightIn(min = touchMin())
+                .padding(horizontal = dpx(8), vertical = dpx(8)),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(dpx(2), Alignment.CenterVertically)
+        ) {
+            Text(Lang.tr("Staffel") + " " + season, color = ink, fontSize = spx(17), fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, raw = true)
+            if (count > 0) Text("$seen / $count", color = if (f) focus.text.copy(alpha = 0.8f) else Muted, fontSize = spx(15), maxLines = 1, raw = true)
+            if (count > 0) Box(Modifier.fillMaxWidth().padding(top = dpx(4)).height(dpx(3)).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(focusTint(DS.Overlay2))) {
+                Box(Modifier.fillMaxHeight().fillMaxWidth(seen.toFloat() / count).background(if (f) focus.text else Accent2))
             }
-            .clickable(onClick = onRight)
-            .heightIn(min = touchMin())
-            .padding(horizontal = dpx(8), vertical = dpx(8)),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(dpx(2), Alignment.CenterVertically)
-    ) {
-        Text(Lang.tr("Staffel") + " " + season, color = ink, fontSize = spx(17), fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, raw = true)
-        if (count > 0) Text("$seen / $count", color = if (f) focus.text.copy(alpha = 0.8f) else Muted, fontSize = spx(15), maxLines = 1, raw = true)
-        if (count > 0) Box(Modifier.fillMaxWidth().padding(top = dpx(4)).height(dpx(3)).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(DS.Overlay2)) {
-            Box(Modifier.fillMaxHeight().fillMaxWidth(seen.toFloat() / count).background(if (f) focus.text else Accent2))
         }
     }
 }

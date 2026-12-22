@@ -112,6 +112,7 @@ private val SETTING_HITS = listOf(
     SettingHit("Eigene Farben", 3, "farbe color", "Eigene Farben"),
     SettingHit("Anzeigegröße", 3, "größe skalierung scale size", "Anzeigegröße"),
     SettingHit("Animationen", 3, "bewegung motion", "Animationen"),
+    SettingHit("Fokus", 3, "fokus focus markierung weiß akzent umrandung rahmen", "Fokus"),
     SettingHit("Bildschirmrand einstellen (Kalibrierung)", 3, "kalibrieren overscan rand", "Bildschirmrand einstellen"),
     SettingHit("Uhr anzeigen", 3, "uhr clock", "Uhr anzeigen"),
     SettingHit("Reihenfolge des Menüs", 4, "menü reihenfolge sidebar"),
@@ -376,28 +377,30 @@ private fun SettingsCard(cat: Cat, idx: Int, modifier: Modifier, danger: Boolean
     // T-394: on a phone the tiles are narrow for the readable text size, so the name may take a second line
     val small = currentSizeClass() == SizeClass.PHONE
     // Polish: a destructive tile keeps the red outline at rest (as the confirm buttons), so it is not taken for a normal setting
-    Row(
-        modifier.height(maxOf(dpx(84), if (small) 80.dp else 0.dp)).focusZoom { s }.keyClip(shape) { f }
-            .background(keySurface(f))
-            .border(DS.Line, if (f) focus.line else if (danger) DS.Error else Color.Transparent, shape)
-            .onFocusChanged { f = it.isFocused }
-            .trackFocus()
-            .clickable(onClick = onClick)
-            .padding(horizontal = dpx(if (compact) 14 else 20)),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(dpx(if (compact) 12 else 16))
-    ) {
-        Box(Modifier.size(dpx(if (compact) 42 else 48)).clip(CircleShape).background(if (f) ink.copy(alpha = .12f) else DS.Overlay2), contentAlignment = Alignment.Center) {
-            AppIcon(cat.icon, if (f) ink else if (danger) DS.Error else AccentMark, size = dpx(if (compact) 24 else 28))
+    FocusInkScope(f) {
+        Row(
+            modifier.height(maxOf(dpx(84), if (small) 80.dp else 0.dp)).focusZoom { s }.keyClip(shape) { f }
+                .background(keySurface(f)).focusOutline(f, shape)
+                .border(DS.Line, if (f) focus.line else if (danger) DS.Error else Color.Transparent, shape)
+                .onFocusChanged { f = it.isFocused }
+                .trackFocus()
+                .clickable(onClick = onClick)
+                .padding(horizontal = dpx(if (compact) 14 else 20)),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(dpx(if (compact) 12 else 16))
+        ) {
+            Box(Modifier.size(dpx(if (compact) 42 else 48)).clip(CircleShape).background(if (f) ink.copy(alpha = .12f) else DS.Overlay2), contentAlignment = Alignment.Center) {
+                AppIcon(cat.icon, if (f) ink else if (danger) DS.Error else AccentMark, size = dpx(if (compact) 24 else 28))
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dpx(3))) {
+                // T-396: a name that is too long for the tile (some languages) takes a second line and leaves one to the explanation
+                var long by remember(cat.title, Lang.code()) { mutableStateOf(false) }
+                Text(cat.title, color = ink, fontSize = spx(if (compact) 18 else 20), fontWeight = FontWeight.Bold, maxLines = if (small || long) 2 else 1, overflow = TextOverflow.Ellipsis,
+                    onTextLayout = { if (!long && !small && it.lineCount > 0 && it.isLineEllipsized(0)) long = true })
+                Text(cat.sub, color = if (f) ink.copy(alpha = 0.85f) else Tok.TextMid, fontSize = spx(15), maxLines = if (long) 1 else 2, overflow = TextOverflow.Ellipsis)
+            }
+            if (!compact) AppIcon(AIcon.Right, ink, size = dpx(18))   // the grid is narrow: the tile itself shows it opens
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dpx(3))) {
-            // T-396: a name that is too long for the tile (some languages) takes a second line and leaves one to the explanation
-            var long by remember(cat.title, Lang.code()) { mutableStateOf(false) }
-            Text(cat.title, color = ink, fontSize = spx(if (compact) 18 else 20), fontWeight = FontWeight.Bold, maxLines = if (small || long) 2 else 1, overflow = TextOverflow.Ellipsis,
-                onTextLayout = { if (!long && !small && it.lineCount > 0 && it.isLineEllipsized(0)) long = true })
-            Text(cat.sub, color = if (f) ink.copy(alpha = 0.85f) else Tok.TextMid, fontSize = spx(15), maxLines = if (long) 1 else 2, overflow = TextOverflow.Ellipsis)
-        }
-        if (!compact) AppIcon(AIcon.Right, ink, size = dpx(18))   // the grid is narrow: the tile itself shows it opens
     }
 }
 
@@ -407,15 +410,17 @@ private fun SettingsBack(modifier: Modifier, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val focus = focusColors()
     val shape = RoundedCornerShape(DS.RadiusKey)
-    Box(
-        modifier.size(touchHeight(dpx(52))).clip(shape)
-            .background(if (f) focus.bg else Surf2)
-            .keyEdge()
-            .border(DS.Line, if (f) focus.line else Color.Transparent, shape)
-            .onFocusChanged { f = it.isFocused }
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) { AppIcon(AIcon.Left, if (f) focus.text else Color.White, size = touchIcon(dpx(24))) }
+    FocusInkScope(f) {
+        Box(
+            modifier.size(touchHeight(dpx(52))).clip(shape)
+                .background(focusFill(f, Surf2)).focusOutline(f, shape)
+                .keyEdge()
+                .border(DS.Line, if (f) focus.line else Color.Transparent, shape)
+                .onFocusChanged { f = it.isFocused }
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center
+        ) { AppIcon(AIcon.Left, if (f) focus.text else Color.White, size = touchIcon(dpx(24))) }
+    }
 }
 
 /**
@@ -453,21 +458,23 @@ internal fun ChoiceChip(label: String, selected: Boolean, dots: List<Color> = em
     val shape = RoundedCornerShape(DS.RadiusKey)   // B-132: chips are rectangles
     // Focus like all buttons. Selected (without focus): accent line, accent text and check mark.
     val chosen = selected && check
-    Row(
-        // Polish: 48 dp touch height (Android minimum), was 46 dp
-        modifier.focusZoom { sc }.height(touchHeight(48.dp)).clip(shape)
-            .background(if (f) focus.bg else Surf2)
-            .keyEdge()
-            .border(DS.Line, if (f) focus.line else if (selected) AccentMark else Color.Transparent, shape)
-            .onFocusChanged { if (f != it.isFocused) { f = it.isFocused; onFocus?.invoke(it.isFocused) } }
-            .clickable(onClick = onClick)
-            .padding(horizontal = 18.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        dots.forEach { Box(Modifier.size(18.dp).clip(CircleShape).background(it).border(1.dp, if (f) focus.text.copy(alpha = .3f) else DS.Overlay3, CircleShape)) }
-        Text(label, color = if (f) focus.text else if (selected) Accent2 else Color.White, fontSize = DS.TextBody, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
-        if (chosen) AppIcon(AIcon.Check, if (f) focus.text else Accent2, size = 18.dp)
+    FocusInkScope(f) {
+        Row(
+            // Polish: 48 dp touch height (Android minimum), was 46 dp
+            modifier.focusZoom { sc }.height(touchHeight(48.dp)).clip(shape)
+                .background(focusFill(f, Surf2)).focusOutline(f, shape)
+                .keyEdge()
+                .border(DS.Line, if (f) focus.line else if (selected) AccentMark else Color.Transparent, shape)
+                .onFocusChanged { if (f != it.isFocused) { f = it.isFocused; onFocus?.invoke(it.isFocused) } }
+                .clickable(onClick = onClick)
+                .padding(horizontal = 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            dots.forEach { Box(Modifier.size(18.dp).clip(CircleShape).background(it).border(1.dp, if (f) focus.text.copy(alpha = .3f) else DS.Overlay3, CircleShape)) }
+            Text(label, color = if (f) focus.text else if (selected) Accent2 else Color.White, fontSize = DS.TextBody, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+            if (chosen) AppIcon(AIcon.Check, if (f) focus.text else Accent2, size = 18.dp)
+        }
     }
 }
 
@@ -478,26 +485,29 @@ internal fun ToggleRow(title: String, desc: String?, checked: Boolean, onChange:
     val focus = focusColors()
     val shape = RoundedCornerShape(DS.RadiusKey)   // B-132: switch rows are rectangles
     // T-123 (DESIGN.md 4): focus = filled row, the deep accent colour with light text
-    val bgC by animateColorAsState(if (f) focus.bg else Surf, focusTween(), label = "toggleBg")
-    Row(
-        Modifier.fillMaxWidth().widthIn(max = 760.dp).clip(shape)
-            .background(bgC)
-            .border(DS.Line, if (f) focus.line else Color.Transparent, shape)
-            .onFocusChanged { f = it.isFocused }
-            .clickable { onChange(!checked) }
-            .heightIn(min = touchMin())
-            .padding(horizontal = 18.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(title, color = if (f) focus.text else Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
-            if (desc != null) Text(desc, color = if (f) focus.text.copy(alpha = 0.9f) else Muted, fontSize = 15.sp, lineHeight = 17.sp)
-        }
-        QuickSwitchMark(checked, f)
-        // T-396: as wide as the longer of the two words (a fixed width broke "Увімк." in two), so the switch does not move
-        Box(Modifier.widthIn(min = 30.dp)) {
-            Text(if (checked) "Aus" else "An", color = Color.Transparent, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { })
-            Text(if (checked) "An" else "Aus", color = if (f) focus.text else if (checked) Accent2 else Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+    val bgC by animateColorAsState(focusFill(f, Surf), focusTween(), label = "toggleBg")
+    FocusInkScope(f) {
+        Row(
+            Modifier.fillMaxWidth().widthIn(max = 760.dp).clip(shape)
+                .background(bgC)
+                .focusOutline(f, shape)
+                .border(DS.Line, if (f) focus.line else Color.Transparent, shape)
+                .onFocusChanged { f = it.isFocused }
+                .clickable { onChange(!checked) }
+                .heightIn(min = touchMin())
+                .padding(horizontal = 18.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, color = if (f) focus.text else Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                if (desc != null) Text(desc, color = if (f) focus.text.copy(alpha = 0.9f) else Muted, fontSize = 15.sp, lineHeight = 17.sp)
+            }
+            QuickSwitchMark(checked, f)
+            // T-396: as wide as the longer of the two words (a fixed width broke "Увімк." in two), so the switch does not move
+            Box(Modifier.widthIn(min = 30.dp)) {
+                Text(if (checked) "Aus" else "An", color = Color.Transparent, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, modifier = Modifier.clearAndSetSemantics { })
+                Text(if (checked) "An" else "Aus", color = if (f) focus.text else if (checked) Accent2 else Muted, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+            }
         }
     }
 }
@@ -526,21 +536,24 @@ internal fun SelectRow(label: String, value: String, options: List<String>, sele
     var open by remember { mutableStateOf(false) }
     val focus = focusColors()
     val shape = RoundedCornerShape(DS.RadiusKey)   // B-132: select rows are rectangles
-    val bgC by animateColorAsState(if (f) focus.bg else Surf, focusTween(), label = "selectBg")
+    val bgC by animateColorAsState(focusFill(f, Surf), focusTween(), label = "selectBg")
     Box {
-        Row(
-            Modifier.fillMaxWidth().widthIn(max = 760.dp).clip(shape)
-                .background(bgC)
-                .border(DS.Line, if (f) focus.line else Color.Transparent, shape)
-                .onFocusChanged { f = it.isFocused }
-                .clickable { open = true }
-                .heightIn(min = touchMin())
-                .padding(horizontal = 18.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Text(label, color = if (f) focus.text else Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1)
-            Text(value, color = if (f) focus.text else Accent2, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 380.dp))
-            AppIcon(AIcon.Caret, if (f) focus.text else Muted, size = 18.dp)
+        FocusInkScope(f) {
+            Row(
+                Modifier.fillMaxWidth().widthIn(max = 760.dp).clip(shape)
+                    .background(bgC)
+                    .focusOutline(f, shape)
+                    .border(DS.Line, if (f) focus.line else Color.Transparent, shape)
+                    .onFocusChanged { f = it.isFocused }
+                    .clickable { open = true }
+                    .heightIn(min = touchMin())
+                    .padding(horizontal = 18.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Text(label, color = if (f) focus.text else Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1)
+                Text(value, color = if (f) focus.text else Accent2, fontSize = 18.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 380.dp))
+                AppIcon(AIcon.Caret, if (f) focus.text else Muted, size = 18.dp)
+            }
         }
         if (open) OptionPopup(options, selected, { open = false }) { onPick(it); open = false }
     }

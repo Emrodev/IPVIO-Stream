@@ -140,23 +140,25 @@ private fun HoldButton(g: BoomerLogic.Grid, modifier: Modifier, onDone: () -> Un
         held -> Lang.tr("Noch {0} Sekunden").replace("{0}", (BoomerExitLogic.HOLD_SEC - secs).toString())
         else -> "Hier gedrückt halten"
     }
-    Box(
-        modifier.widthIn(min = 420.dp).clip(shape).background(if (f || held) KeyFocusFill else Surf2)
-            .border(5.dp, if (f || held) Color.White else Color.Transparent, shape)
-            .onFocusChanged { f = it.isFocused; if (!f) { held = false; secs = 0 } }
-            .onKeyEvent { e ->
-                if (e.key != Key.DirectionCenter && e.key != Key.Enter && e.key != Key.NumPadEnter) false
-                else { if (e.type == KeyEventType.KeyDown) held = true else if (e.type == KeyEventType.KeyUp) release(); true }
+    FocusInkScope(f || held) {
+        Box(
+            modifier.widthIn(min = 420.dp).clip(shape).background(focusFill(f || held, Surf2))
+                .border(5.dp, if (f || held) Color.White else Color.Transparent, shape)
+                .onFocusChanged { f = it.isFocused; if (!f) { held = false; secs = 0 } }
+                .onKeyEvent { e ->
+                    if (e.key != Key.DirectionCenter && e.key != Key.Enter && e.key != Key.NumPadEnter) false
+                    else { if (e.type == KeyEventType.KeyDown) held = true else if (e.type == KeyEventType.KeyUp) release(); true }
+                }
+                // A screen reader cannot hold: its double tap counts, the text before has said what happens
+                .semantics { role = Role.Button; onClick { onDone(); true } }
+                .focusable()
+                .pointerInput(Unit) { detectTapGestures(onPress = { held = true; tryAwaitRelease(); release() }) },
+            contentAlignment = Alignment.Center
+        ) {
+            Box(Modifier.matchParentSize()) { Box(Modifier.fillMaxHeight().fillMaxWidth(secs / BoomerExitLogic.HOLD_SEC.toFloat()).background(AccentMark.copy(alpha = 0.5f))) }
+            Box(Modifier.heightIn(min = touchHeight(76.dp)).padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
+                Text(label, color = Color.White, fontSize = (g.text + 2).sp, fontWeight = FontWeight.Bold)
             }
-            // A screen reader cannot hold: its double tap counts, the text before has said what happens
-            .semantics { role = Role.Button; onClick { onDone(); true } }
-            .focusable()
-            .pointerInput(Unit) { detectTapGestures(onPress = { held = true; tryAwaitRelease(); release() }) },
-        contentAlignment = Alignment.Center
-    ) {
-        Box(Modifier.matchParentSize()) { Box(Modifier.fillMaxHeight().fillMaxWidth(secs / BoomerExitLogic.HOLD_SEC.toFloat()).background(AccentMark.copy(alpha = 0.5f))) }
-        Box(Modifier.heightIn(min = touchHeight(76.dp)).padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
-            Text(label, color = Color.White, fontSize = (g.text + 2).sp, fontWeight = FontWeight.Bold)
         }
     }
 }

@@ -427,7 +427,7 @@ private class GuideInk(val show: Color, val now: Color, val past: Color, val pas
 
 @Composable
 private fun guideInk(): GuideInk {
-    val bg = Look.bg; val surf = Surf; val accent = Accent1; val focus = KeyFocusFill
+    val bg = Look.bg; val surf = Surf; val accent = Accent1; val focus = focusFill(true, Surf2)
     return remember(bg, surf, accent, focus) { GuideInk(Surf2, lerp(Surf2, accent, 0.24f), lerp(bg, surf, 0.55f), Tok.TextLow, focus) }
 }
 
@@ -455,20 +455,22 @@ fun guideCategories(list: List<Item>, all: List<Item>, order: (List<String>) -> 
 private fun GuideCatRow(c: GuideCat, selected: Boolean, modifier: Modifier, onFocus: () -> Unit, onLeft: () -> Unit, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val ink = keyCategoryInk(f, selected)   // as in Live TV: plain text, the chosen one in the accent colour
-    Row(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(DS.RadiusKey)).background(if (f) KeyFocusFill else Color.Transparent)
-            .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
-            // Left in the categories: close the guide (like Back)
-            .onPreviewKeyEvent { ev -> if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionLeft) { onLeft(); true } else false }
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 9.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        if (c.icon != null) AppIcon(c.icon, if (f) ink else if (c.icon == AIcon.Star) DS.Gold else ink, size = 16.dp)
-        // Provider names stay as they are; the app's own labels are translated
-        Text(c.name, color = ink, fontSize = DS.TextHint, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), raw = c.icon == null || c.icon == AIcon.Lists)
-        Text(raw = true, text = c.items.size.toString(), color = if (f) ink else Tok.TextLow, fontSize = DS.TextSmall, style = TNUM)
+    FocusInkScope(f) {
+        Row(
+            modifier.fillMaxWidth().clip(RoundedCornerShape(DS.RadiusKey)).background(focusFill(f, Color.Transparent)).focusOutline(f, RoundedCornerShape(DS.RadiusKey))
+                .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
+                // Left in the categories: close the guide (like Back)
+                .onPreviewKeyEvent { ev -> if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionLeft) { onLeft(); true } else false }
+                .clickable(onClick = onClick)
+                .padding(horizontal = 10.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (c.icon != null) AppIcon(c.icon, if (f) ink else if (c.icon == AIcon.Star) DS.Gold else ink, size = 16.dp)
+            // Provider names stay as they are; the app's own labels are translated
+            Text(c.name, color = ink, fontSize = DS.TextHint, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), raw = c.icon == null || c.icon == AIcon.Lists)
+            Text(raw = true, text = c.items.size.toString(), color = if (f) ink else Tok.TextLow, fontSize = DS.TextSmall, style = TNUM)
+        }
     }
 }
 
@@ -598,40 +600,43 @@ private fun GuideRow(
     // hasFocus is true for the row's channel cell and for every show block in it
     Row(Modifier.height(rowH).padding(vertical = 3.dp).onFocusChanged { if (it.hasFocus) onRowHasFocus() }) {
         var f by remember { mutableStateOf(false) }
-        Row(
-            Modifier.focusRequester(cellReq).width(208.dp).fillMaxHeight().padding(end = 8.dp).clip(GuideShape)
-                .background(if (f) ink.focus else ink.show)
-                .then(if (current && !f) Modifier.border(DS.Line, AccentMark, GuideShape) else Modifier)
-                .onFocusChanged {
-                    f = it.isFocused
-                    if (it.isFocused) {
-                        onBlock(false, cellReq)
-                        onRowFocus(Epg.current(entries))
+        FocusInkScope(f) {
+            Row(
+                Modifier.focusRequester(cellReq).width(208.dp).fillMaxHeight().padding(end = 8.dp).clip(GuideShape)
+                    .background(if (f) ink.focus else ink.show)
+                    .focusOutline(f, GuideShape)
+                    .then(if (current && !f) Modifier.border(DS.Line, AccentMark, GuideShape) else Modifier)
+                    .onFocusChanged {
+                        f = it.isFocused
+                        if (it.isFocused) {
+                            onBlock(false, cellReq)
+                            onRowFocus(Epg.current(entries))
+                        }
                     }
+                    .onPreviewKeyEvent { ev ->
+                        if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionLeft) { onClose(); true }
+                        // Right: to the running show (or the next one). The search by position skipped a show that began
+                        // before the window, because its block starts under the channel column.
+                        else if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionRight) {
+                            val target = Epg.current(entries) ?: entries.firstOrNull { it.end > nowSec }
+                            val r = target?.let { blockReqs[it.start] }
+                            r != null && runCatching { r.requestFocus() }.isSuccess
+                        } else false
+                    }
+                    .clickable(onClick = onPick)
+                    .padding(horizontal = 10.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                LogoPlate(Modifier.size(38.dp).clip(RoundedCornerShape(DS.RadiusBadge))) {
+                    val glogo = Xmltv.logoFor(ch)   // T-153: guide logo as fallback
+                    if (glogo != null) AsyncImage(glogo, null, Modifier.fillMaxSize().padding(3.dp), contentScale = ContentScale.Fit)
+                    else Text(raw = true, text = ch.title.take(2).uppercase(), color = Tok.TextLow, fontSize = DS.TextSmall, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
-                .onPreviewKeyEvent { ev ->
-                    if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionLeft) { onClose(); true }
-                    // Right: to the running show (or the next one). The search by position skipped a show that began
-                    // before the window, because its block starts under the channel column.
-                    else if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionRight) {
-                        val target = Epg.current(entries) ?: entries.firstOrNull { it.end > nowSec }
-                        val r = target?.let { blockReqs[it.start] }
-                        r != null && runCatching { r.requestFocus() }.isSuccess
-                    } else false
-                }
-                .clickable(onClick = onPick)
-                .padding(horizontal = 10.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Box(Modifier.size(38.dp), contentAlignment = Alignment.Center) {
-                val glogo = Xmltv.logoFor(ch)   // T-153: guide logo as fallback
-                if (glogo != null) AsyncImage(glogo, null, Modifier.fillMaxSize().padding(3.dp), contentScale = ContentScale.Fit)
-                else Text(raw = true, text = ch.title.take(2).uppercase(), color = Tok.TextLow, fontSize = DS.TextSmall, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(
+                    ch.title, color = if (current && !f) Accent2 else Tok.TextHi, fontSize = DS.TextSmall, lineHeight = 17.sp,
+                    fontWeight = if (current) FontWeight.Bold else FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis
+                )
             }
-            Text(
-                ch.title, color = if (current && !f) Accent2 else Tok.TextHi, fontSize = DS.TextSmall, lineHeight = 17.sp,
-                fontWeight = if (current) FontWeight.Bold else FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis
-            )
         }
         Box(Modifier.weight(1f).fillMaxHeight().clipToBounds()) {
             val shown = remember(entries, from, to) { entries.filter { it.end > from && it.start < to } }
@@ -652,82 +657,85 @@ private fun GuideRow(
                     val dw = if (bf) maxOf(w, 200f) else w
                     val frac = if (isNow) ((nowSec - e.start).toFloat() / (e.end - e.start)).coerceIn(0f, 1f) else 0f
                     val req = blockReqs.getOrPut(e.start) { FocusRequester() }
-                    Box(
-                        // Unbounded: a long show keeps its real width (before, it was cut to the width of the grid area)
-                        Modifier.wrapContentWidth(Alignment.Start, unbounded = true).offset(x = x.dp).zIndex(if (bf) 2f else 0f).width(dw.dp).fillMaxHeight().clip(GuideShape)
-                            // All fields opaque (round 14): the selected show becomes wider and lies over its neighbors. One plain fill per field and
-                            // no line, except on the focus: less to draw while the grid moves (T-391)
-                            .background(if (bf) ink.focus else if (isNow) ink.now else if (past && !inArchive) ink.past else ink.show)
-                            .then(if (bf) Modifier.border(DS.Border, Accent2, GuideShape) else Modifier)
-                            .focusRequester(req)
-                            .onPreviewKeyEvent { ev ->
-                                // Seek keys: one day back/forward (quickly to older shows in the archive)
-                                if (ev.type == KeyEventType.KeyDown && (ev.key == Key.MediaRewind || ev.key == Key.MediaFastForward)) {
-                                    val want = e.start + (if (ev.key == Key.MediaFastForward) 86400L else -86400L)
-                                    val target = entries.minByOrNull { kotlin.math.abs(it.start - want) }
-                                    if (target != null && target.start != e.start) {
-                                        onShift(target)
-                                        scope.launch {
-                                            androidx.compose.runtime.withFrameNanos { }
-                                            androidx.compose.runtime.withFrameNanos { }
-                                            runCatching { blockReqs[target.start]?.requestFocus() }
+                    FocusInkScope(bf) {
+                        Box(
+                            // Unbounded: a long show keeps its real width (before, it was cut to the width of the grid area)
+                            Modifier.wrapContentWidth(Alignment.Start, unbounded = true).offset(x = x.dp).zIndex(if (bf) 2f else 0f).width(dw.dp).fillMaxHeight().clip(GuideShape)
+                                // All fields opaque (round 14): the selected show becomes wider and lies over its neighbors. One plain fill per field and
+                                // no line, except on the focus: less to draw while the grid moves (T-391)
+                                .background(if (bf) ink.focus else if (isNow) ink.now else if (past && !inArchive) ink.past else ink.show)
+                                    .focusOutline(bf, GuideShape)
+                                .then(if (bf && Look.focusStyle == FocusLogic.ACCENT) Modifier.border(DS.Border, Accent2, GuideShape) else Modifier)
+                                .focusRequester(req)
+                                .onPreviewKeyEvent { ev ->
+                                    // Seek keys: one day back/forward (quickly to older shows in the archive)
+                                    if (ev.type == KeyEventType.KeyDown && (ev.key == Key.MediaRewind || ev.key == Key.MediaFastForward)) {
+                                        val want = e.start + (if (ev.key == Key.MediaFastForward) 86400L else -86400L)
+                                        val target = entries.minByOrNull { kotlin.math.abs(it.start - want) }
+                                        if (target != null && target.start != e.start) {
+                                            onShift(target)
+                                            scope.launch {
+                                                androidx.compose.runtime.withFrameNanos { }
+                                                androidx.compose.runtime.withFrameNanos { }
+                                                runCatching { blockReqs[target.start]?.requestFocus() }
+                                            }
                                         }
+                                        return@onPreviewKeyEvent true
                                     }
-                                    return@onPreviewKeyEvent true
-                                }
-                                if (ev.type == KeyEventType.KeyDown && (ev.key == Key.DirectionRight || ev.key == Key.DirectionLeft)) {
-                                    val i = entries.indexOfFirst { it.start == e.start }
-                                    val ni = i + (if (ev.key == Key.DirectionRight) 1 else -1)
-                                    if (ni < 0 || (ev.key == Key.DirectionLeft && GuideWindowLogic.leftGoesToChannel(e.start, winStart()))) {
-                                        runCatching { cellReq.requestFocus() }
-                                    }
-                                    else if (ni <= entries.lastIndex) {
-                                        val target = entries[ni]
-                                        onShift(target)
-                                        scope.launch {
-                                            androidx.compose.runtime.withFrameNanos { }
-                                            androidx.compose.runtime.withFrameNanos { }
-                                            runCatching { blockReqs[target.start]?.requestFocus() }
+                                    if (ev.type == KeyEventType.KeyDown && (ev.key == Key.DirectionRight || ev.key == Key.DirectionLeft)) {
+                                        val i = entries.indexOfFirst { it.start == e.start }
+                                        val ni = i + (if (ev.key == Key.DirectionRight) 1 else -1)
+                                        if (ni < 0 || (ev.key == Key.DirectionLeft && GuideWindowLogic.leftGoesToChannel(e.start, winStart()))) {
+                                            runCatching { cellReq.requestFocus() }
                                         }
-                                    }
-                                    true
-                                } else false
-                            }
-                            .onFocusChanged { bf = it.isFocused; if (it.isFocused) { onBlock(true, cellReq); onInfo(e); onShift(e) } }
-                            // Later show: OK sets/deletes the reminder (round 14: without a selection window);
-                            // in the archive: play the show; otherwise watch the channel
-                            .clickable {
-                                val n = System.currentTimeMillis() / 1000
-                                if (ReminderLogic.canRemind(e.start, n)) {
-                                    val on = Reminders.toggle(ctx, Reminder(ch.id, ch.title, e.title, e.start, e.end))
-                                    if (on) Reminders.askPermission(ctx as? android.app.Activity)
-                                    android.widget.Toast.makeText(
-                                        ctx,
-                                        if (on) Lang.tr("Erinnerung gesetzt – ${Reminders.leadMin} Min vorher") else Lang.tr("Erinnerung gelöscht"),
-                                        android.widget.Toast.LENGTH_SHORT
-                                    ).show()
+                                        else if (ni <= entries.lastIndex) {
+                                            val target = entries[ni]
+                                            onShift(target)
+                                            scope.launch {
+                                                androidx.compose.runtime.withFrameNanos { }
+                                                androidx.compose.runtime.withFrameNanos { }
+                                                runCatching { blockReqs[target.start]?.requestFocus() }
+                                            }
+                                        }
+                                        true
+                                    } else false
                                 }
-                                else if (e.end <= n && CatchupLogic.canPlay(cu, e.start, e.end, n)) onArchive(e)
-                                else onPick()
+                                .onFocusChanged { bf = it.isFocused; if (it.isFocused) { onBlock(true, cellReq); onInfo(e); onShift(e) } }
+                                // Later show: OK sets/deletes the reminder (round 14: without a selection window);
+                                // in the archive: play the show; otherwise watch the channel
+                                .clickable {
+                                    val n = System.currentTimeMillis() / 1000
+                                    if (ReminderLogic.canRemind(e.start, n)) {
+                                        val on = Reminders.toggle(ctx, Reminder(ch.id, ch.title, e.title, e.start, e.end))
+                                        if (on) Reminders.askPermission(ctx as? android.app.Activity)
+                                        android.widget.Toast.makeText(
+                                            ctx,
+                                            if (on) Lang.tr("Erinnerung gesetzt – ${Reminders.leadMin} Min vorher") else Lang.tr("Erinnerung gelöscht"),
+                                            android.widget.Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                    else if (e.end <= n && CatchupLogic.canPlay(cu, e.start, e.end, n)) onArchive(e)
+                                    else onPick()
+                                }
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            if (reminded) AppIcon(AIcon.Bell, if (bf) Color.White else Accent2, Modifier.align(Alignment.TopEnd), 13.dp)
+                            if (inArchive && dw >= 30f) AppIcon(AIcon.Catchup, if (bf) Color.White else Accent2, Modifier.align(Alignment.TopEnd), 13.dp)
+                            // Design: title on top, time below
+                            // Show that started before the window: title and time move along to the visible start (placement only)
+                            if (dw >= 44f) Column(Modifier.offset { IntOffset((GuideWindowLogic.labelShiftMin(winStart(), e.start, e.end) * dpm).dp.roundToPx(), 0) }) {
+                                if (dw >= 72f) Text(
+                                    e.title, color = if (past && !inArchive && !bf) ink.pastText else Tok.TextHi,
+                                    fontSize = DS.TextSmall, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, raw = true
+                                )
+                                Text(
+                                    raw = true, text = hhmm(e.start) + " – " + hhmm(e.end), color = if (bf) Color.White else if (past && !inArchive) ink.pastText else Tok.TextMid,
+                                    fontSize = 13.sp, lineHeight = 16.sp, style = TNUM, maxLines = 1
+                                )
                             }
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
-                        contentAlignment = Alignment.CenterStart
-                    ) {
-                        if (reminded) AppIcon(AIcon.Bell, if (bf) Color.White else Accent2, Modifier.align(Alignment.TopEnd), 13.dp)
-                        if (inArchive && dw >= 30f) AppIcon(AIcon.Catchup, if (bf) Color.White else Accent2, Modifier.align(Alignment.TopEnd), 13.dp)
-                        // Design: title on top, time below
-                        // Show that started before the window: title and time move along to the visible start (placement only)
-                        if (dw >= 44f) Column(Modifier.offset { IntOffset((GuideWindowLogic.labelShiftMin(winStart(), e.start, e.end) * dpm).dp.roundToPx(), 0) }) {
-                            if (dw >= 72f) Text(
-                                e.title, color = if (past && !inArchive && !bf) ink.pastText else Tok.TextHi,
-                                fontSize = DS.TextSmall, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, raw = true
-                            )
-                            Text(
-                                raw = true, text = hhmm(e.start) + " – " + hhmm(e.end), color = if (bf) Color.White else if (past && !inArchive) ink.pastText else Tok.TextMid,
-                                fontSize = 13.sp, lineHeight = 16.sp, style = TNUM, maxLines = 1
-                            )
+                            if (isNow) Box(Modifier.align(Alignment.BottomStart).height(3.dp).width((dw * frac).dp).background(if (bf) onFocusInk(if (Look.focusStyle == FocusLogic.ACCENT) Color.White else AccentMark) else AccentMark))
                         }
-                        if (isNow) Box(Modifier.align(Alignment.BottomStart).height(3.dp).width((dw * frac).dp).background(if (bf) Color.White else AccentMark))
                     }
                 }
             }

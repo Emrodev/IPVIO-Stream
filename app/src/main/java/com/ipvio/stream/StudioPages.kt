@@ -208,6 +208,11 @@ private fun DesignRail(st: StudioState) {
     )
     StudioLink(StudioSub.BACKGROUND, Lang.tr(Look.BGS[Look.bgIdx].name), listOf(now.bg, now.surf2), top, "Die Farbe der Seite und der Flächen darauf.", Look.BGS[Look.bgIdx].name)
 
+    StudioChoice(
+        "Fokus", FOCUS_NAMES, Look.focusStyle, top,
+        listOf("So sieht das ausgewählte Element aus: weiß mit dunkler Schrift, in der Akzentfarbe mit heller Schrift oder nur mit weißem Rahmen.")
+    ) { AppSettings.setFocusStyle(ctx, it) }
+
     StudioHeading("Schrift und Größe")
     StudioChoice(
         "Anzeigegröße", Look.SCALES, Look.uiScale, top,
@@ -232,6 +237,9 @@ private fun DesignRail(st: StudioState) {
         if (calibrate) FitCalibration { calibrate = false }
     }
 }
+
+/** German keys of the focus looks, by [FocusLogic] value. */
+private val FOCUS_NAMES = listOf("Weiß", "Akzentfarbe", "Nur Umrandung")
 
 /** T-212b: German keys of the style names and descriptions, by style id (see [StyleLogic.STYLES]). */
 private val STYLE_NAMES = listOf("IPVIO", "Minimal", "Modern dunkel")

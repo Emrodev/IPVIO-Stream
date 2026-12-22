@@ -1330,15 +1330,17 @@ private fun CalmButton(text: String, icon: AIcon, selected: Boolean) {
     val h = 52
     val focus = focusColors()
     val shape = RoundedCornerShape(DS.RadiusKey)
-    Row(
-        Modifier.height(dpx(h)).clip(shape)
-            .background(if (selected) focus.bg else Color.Black.copy(alpha = 0.4f))
-            .border(DS.Line, if (selected) focus.line else DS.GlassLine, shape)
-            .padding(horizontal = dpx(h * 0.6f)),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(h * 0.28f))
-    ) {
-        AppIcon(icon, if (selected) focus.text else Color.White, size = dpx(h * 0.4f))
-        Text(text, color = if (selected) focus.text else Color.White, fontSize = spx(h * 0.34f), fontWeight = FontWeight.SemiBold, maxLines = 1)
+    FocusInkScope(selected) {
+        Row(
+            Modifier.height(dpx(h)).clip(shape)
+                .background(focusFill(selected, Color.Black.copy(alpha = 0.4f))).focusOutline(selected, shape)
+                .border(DS.Line, if (selected) focus.line else DS.GlassLine, shape)
+                .padding(horizontal = dpx(h * 0.6f)),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(h * 0.28f))
+        ) {
+            AppIcon(icon, if (selected) focus.text else Color.White, size = dpx(h * 0.4f))
+            Text(text, color = if (selected) focus.text else Color.White, fontSize = spx(h * 0.34f), fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
     }
 }
 

@@ -40,26 +40,29 @@ fun FilterPill(text: String, active: Boolean, modifier: Modifier = Modifier, ico
     val focus = focusColors()
     // Consistent with the buttons of the detail page (round 15): slightly transparent with a fine border, selection filled light
     val c = ButtonColors(
-        if (f) focus.bg else Surf2,
+        focusFill(f, Surf2),
         if (f) focus.text else if (active) Accent2 else Color.White
     )
-    Box(
-        modifier.focusZoom { s }
-            .height(touchHeight(dpx(42)))   // T-224a: 48 real dp on touch
-            .clip(shape)
-            .background(c.bg)
-            .keyEdge()
-            .border(1.dp, if (f) focus.line else if (active) AccentMark else Color.Transparent, shape)
-            .onFocusChanged { f = it.isFocused }
-            .clickable(onClick = onClick)
-            .padding(horizontal = dpx(18)),
-        contentAlignment = Alignment.Center
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (icon != null) FilterIcon(icon, c.text, 20.dp)
-            if (aicon != null) AppIcon(aicon, c.text, size = 17.dp)
-            if (text.isNotEmpty()) Text(text, color = c.text, fontSize = spx(14.3f), fontWeight = FontWeight.SemiBold, maxLines = 1, raw = raw)
-            if (caret) AppIcon(AIcon.Caret, c.text, size = 16.dp)
+    FocusInkScope(f) {
+        Box(
+            modifier.focusZoom { s }
+                .height(touchHeight(dpx(42)))   // T-224a: 48 real dp on touch
+                .clip(shape)
+                .background(c.bg)
+                .focusOutline(f, shape)
+                .keyEdge()
+                .border(1.dp, if (f) focus.line else if (active) AccentMark else Color.Transparent, shape)
+                .onFocusChanged { f = it.isFocused }
+                .clickable(onClick = onClick)
+                .padding(horizontal = dpx(18)),
+            contentAlignment = Alignment.Center
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (icon != null) FilterIcon(icon, c.text, 20.dp)
+                if (aicon != null) AppIcon(aicon, c.text, size = 17.dp)
+                if (text.isNotEmpty()) Text(text, color = c.text, fontSize = spx(14.3f), fontWeight = FontWeight.SemiBold, maxLines = 1, raw = raw)
+                if (caret) AppIcon(AIcon.Caret, c.text, size = 16.dp)
+            }
         }
     }
 }
@@ -75,24 +78,26 @@ fun FilterTile(value: String, label: String?, active: Boolean, modifier: Modifie
     val focus = focusColors()
     val shape = RoundedCornerShape(DS.RadiusKey)   // B-132: filter tiles are rectangles
     val ink = if (f) focus.text else if (active) Accent2 else Color.White
-    Row(
-        modifier.focusZoom { s }
-            .widthIn(min = dpx(150)).height(touchHeight(dpx(54)))   // T-224a
-            .clip(shape)
-            .background(if (f) focus.bg else Surf2)
-            .keyEdge()
-            .border(1.dp, if (f) focus.line else if (active) AccentMark else Color.Transparent, shape)
-            .onFocusChanged { f = it.isFocused }
-            .clickable(onClick = onClick)
-            .padding(horizontal = dpx(14)),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        if (icon != null) FilterIcon(icon, ink, 20.dp)
-        Column(verticalArrangement = Arrangement.Center) {
-            Text(value, color = ink, fontSize = spx(15f), fontWeight = FontWeight.SemiBold, maxLines = 1)
-            if (label != null) Text(label, color = if (f) ink else Muted, fontSize = spx(11f), maxLines = 1)
+    FocusInkScope(f) {
+        Row(
+            modifier.focusZoom { s }
+                .widthIn(min = dpx(150)).height(touchHeight(dpx(54)))   // T-224a
+                .clip(shape)
+                .background(focusFill(f, Surf2)).focusOutline(f, shape)
+                .keyEdge()
+                .border(1.dp, if (f) focus.line else if (active) AccentMark else Color.Transparent, shape)
+                .onFocusChanged { f = it.isFocused }
+                .clickable(onClick = onClick)
+                .padding(horizontal = dpx(14)),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            if (icon != null) FilterIcon(icon, ink, 20.dp)
+            Column(verticalArrangement = Arrangement.Center) {
+                Text(value, color = ink, fontSize = spx(15f), fontWeight = FontWeight.SemiBold, maxLines = 1)
+                if (label != null) Text(label, color = if (f) ink else Muted, fontSize = spx(11f), maxLines = 1)
+            }
+            if (caret) AppIcon(AIcon.Caret, ink, size = 16.dp)
         }
-        if (caret) AppIcon(AIcon.Caret, ink, size = 16.dp)
     }
 }
 
@@ -115,17 +120,19 @@ fun ActiveChip(text: String, close: Boolean = true, modifier: Modifier = Modifie
     val focus = focusColors()
     val shape = RoundedCornerShape(DS.RadiusKey)
     val ink = if (f) focus.text else Color.White
-    Row(
-        modifier.height(touchHeight(dpx(32))).clip(shape)   // T-224a
-            .background(if (f) focus.bg else Surf2)
-            .border(1.dp, if (f) focus.line else Color.Transparent, shape)
-            .onFocusChanged { f = it.isFocused }
-            .clickable(onClick = onClick)
-            .padding(horizontal = dpx(12)),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Text(text, color = ink, fontSize = spx(13f), maxLines = 1)
-        if (close) AppIcon(AIcon.Close, ink, size = 14.dp)
+    FocusInkScope(f) {
+        Row(
+            modifier.height(touchHeight(dpx(32))).clip(shape)   // T-224a
+                .background(focusFill(f, Surf2)).focusOutline(f, shape)
+                .border(1.dp, if (f) focus.line else Color.Transparent, shape)
+                .onFocusChanged { f = it.isFocused }
+                .clickable(onClick = onClick)
+                .padding(horizontal = dpx(12)),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Text(text, color = ink, fontSize = spx(13f), maxLines = 1)
+            if (close) AppIcon(AIcon.Close, ink, size = 14.dp)
+        }
     }
 }
 
@@ -187,20 +194,22 @@ fun OptionRow(text: String, selected: Boolean, modifier: Modifier = Modifier, ic
     // T-113: the focus fill on focus, like every focused row and button (before: highlight frame)
     val focus = focusColors()
     val shape = RoundedCornerShape(DS.RadiusCard)
-    Row(
-        modifier.fillMaxWidth().clip(shape)
-            .background(if (f) focus.bg else Color.Transparent)
-            .onFocusChanged { f = it.isFocused }
-            .clickable(onClick = onClick)
-            .touchTarget()   // T-224a
-            .padding(horizontal = 14.dp, vertical = 11.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(Modifier.width(26.dp)) {
-            if (selected) AppIcon(AIcon.Check, if (f) focus.text else Accent2, size = 18.dp)
-            else if (icon != null) AppIcon(icon, if (f) focus.text else if (icon == AIcon.Star) DS.Gold else Muted, size = 18.dp)
+    FocusInkScope(f) {
+        Row(
+            modifier.fillMaxWidth().clip(shape)
+                .background(focusFill(f, Color.Transparent)).focusOutline(f, shape)
+                .onFocusChanged { f = it.isFocused }
+                .clickable(onClick = onClick)
+                .touchTarget()   // T-224a
+                .padding(horizontal = 14.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(Modifier.width(26.dp)) {
+                if (selected) AppIcon(AIcon.Check, if (f) focus.text else Accent2, size = 18.dp)
+                else if (icon != null) AppIcon(icon, if (f) focus.text else if (icon == AIcon.Star) DS.Gold else Muted, size = 18.dp)
+            }
+            Text(text, color = if (f) focus.text else Color.White, fontSize = 16.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
         }
-        Text(text, color = if (f) focus.text else Color.White, fontSize = 16.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 1)
     }
 }
 

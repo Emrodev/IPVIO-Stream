@@ -49,9 +49,10 @@ enum class AIcon {
 
 @Composable
 fun AppIcon(icon: AIcon, tint: Color, modifier: Modifier = Modifier, size: Dp = 20.dp) {
+    val ink = onFocusInk(tint)
     // T-396: arrows point the other way in Arabic and Hebrew ("Back" to the right, "more" to the left)
     Canvas(modifier.size(size)) {
-        if (layoutDirection == LayoutDirection.Rtl && (icon == AIcon.Left || icon == AIcon.Right || icon == AIcon.Undo)) scale(-1f, 1f) { drawAIcon(icon, tint) } else drawAIcon(icon, tint)
+        if (layoutDirection == LayoutDirection.Rtl && (icon == AIcon.Left || icon == AIcon.Right || icon == AIcon.Undo)) scale(-1f, 1f) { drawAIcon(icon, ink) } else drawAIcon(icon, ink)
     }
 }
 

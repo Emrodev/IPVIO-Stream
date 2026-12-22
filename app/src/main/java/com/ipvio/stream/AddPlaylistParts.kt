@@ -77,18 +77,20 @@ internal fun WayRow(icon: AIcon, title: String, sub: String, modifier: Modifier 
     var f by remember { mutableStateOf(false) }
     val c = keyButtonColors(f, primary)
     val shape = RoundedCornerShape(DS.RadiusKey)
-    Row(
-        modifier.fillMaxWidth().focusRing(f && primary, DS.RadiusKey).keyClip(shape) { f }.background(c.bg).keyEdge()
-            .onFocusChanged { f = it.isFocused }.clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = touchHeight(64.dp)).padding(horizontal = 18.dp, vertical = 9.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        AppIcon(icon, c.text, size = 26.dp)
-        Column(Modifier.weight(1f)) {
-            Text(title, color = c.text, fontSize = DS.TextLead, fontWeight = FontWeight.Bold)
-            Text(sub, color = if (primary || f) c.text else Tok.TextMid, fontSize = DS.TextHint, lineHeight = 20.sp)
+    FocusInkScope(f) {
+        Row(
+            modifier.fillMaxWidth().focusRing(f && primary, DS.RadiusKey).keyClip(shape) { f }.background(c.bg).keyEdge().focusOutline(f && !primary, shape)
+                .onFocusChanged { f = it.isFocused }.clickable(role = Role.Button, onClick = onClick)
+                .heightIn(min = touchHeight(64.dp)).padding(horizontal = 18.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            AppIcon(icon, c.text, size = 26.dp)
+            Column(Modifier.weight(1f)) {
+                Text(title, color = c.text, fontSize = DS.TextLead, fontWeight = FontWeight.Bold)
+                Text(sub, color = if (primary || f) c.text else Tok.TextMid, fontSize = DS.TextHint, lineHeight = 20.sp)
+            }
+            AppIcon(AIcon.Right, c.text, size = 18.dp)
         }
-        AppIcon(AIcon.Right, c.text, size = 18.dp)
     }
 }
 

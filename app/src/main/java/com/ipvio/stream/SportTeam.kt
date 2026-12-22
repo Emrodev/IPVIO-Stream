@@ -35,7 +35,7 @@ internal fun FormBadge(letter: Char, size: Dp = 30.dp) {
         else -> Triple(DS.Overlay4, Color.White, "U")
     }
     Box(Modifier.size(size).clip(RoundedCornerShape(DS.RadiusBadge)).background(bg), contentAlignment = Alignment.Center) {
-        Text(Lang.tr(key).take(1).uppercase(), color = ink, fontSize = (size.value * 0.52f).sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, raw = true)
+        FocusInkScope(false) { Text(Lang.tr(key).take(1).uppercase(), color = ink, fontSize = (size.value * 0.52f).sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false, raw = true) }
     }
 }
 

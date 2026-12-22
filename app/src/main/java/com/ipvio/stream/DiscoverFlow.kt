@@ -301,15 +301,17 @@ private fun ChoiceChip(text: String, selected: Boolean, modifier: Modifier = Mod
     var f by remember { mutableStateOf(false) }
     val sc by animateFloatAsState(if (f) focusScale(1.04f) else 1f, focusTween(), label = "choiceChip")
     val shape = RoundedCornerShape(DS.RadiusKey)
-    Box(
-        modifier.widthIn(min = CHIP_MIN_WIDTH).focusZoom { sc }
-            .clip(shape).background(if (f) KeyFocusFill else Surf2).keyEdge()
-            .border(if (selected && !f) 2.dp else DS.Line, if (f) Accent2 else if (selected) AccentMark else Color.Transparent, shape)
-            .onFocusChanged { f = it.isFocused }.clickable(onClick = onClick)
-            .touchTarget().heightIn(min = dpx(76)).padding(horizontal = dpx(30)),
-        contentAlignment = Alignment.Center
-    ) {
-        if (selected) Box(Modifier.align(Alignment.CenterStart).offset(x = -dpx(16)).size(dpx(9)).clip(CircleShape).background(if (f) Color.White else AccentMark))
+    FocusInkScope(f) {
+        Box(
+            modifier.widthIn(min = CHIP_MIN_WIDTH).focusZoom { sc }
+                .clip(shape).background(focusFill(f, Surf2)).focusOutline(f, shape).keyEdge()
+                .border(if (selected && !f) 2.dp else DS.Line, if (f) Accent2 else if (selected) AccentMark else Color.Transparent, shape)
+                .onFocusChanged { f = it.isFocused }.clickable(onClick = onClick)
+                .touchTarget().heightIn(min = dpx(76)).padding(horizontal = dpx(30)),
+            contentAlignment = Alignment.Center
+        ) {
+            if (selected) Box(Modifier.align(Alignment.CenterStart).offset(x = -dpx(16)).size(dpx(9)).clip(CircleShape).background(if (f) focusInk() else AccentMark))
         Text(text, color = if (selected && !f) Accent2 else Tok.TextHi, fontSize = spx(23), fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
     }
 }

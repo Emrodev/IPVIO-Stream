@@ -102,7 +102,8 @@ object Tok {
  * Design system: central measures and colors. New UIs use only these values. The rules are in docs/DESIGN.md.
  *
  * Focus (remote control), the same everywhere (T-113):
- *  - Buttons, pills, tabs, rows, tiles: deep accent fill, light text ([focusColors], [keyButtonColors]); the main action keeps the accent and gets a white ring.
+ *  - Buttons, pills, tabs, rows, tiles: the look picked in Appearance ([FocusLogic]): white with dark ink (default), the deep accent with light
+ *    text, or a white outline ([focusFill], [focusOutline], [FocusInkScope], [focusColors], [keyButtonColors]).
  *  - Cards and posters: white frame [PictureFocusBorder], no shadow ([focusGlow] draws nothing any more).
  *  - Input fields: white ring with a small gap around the field.
  *  - Scale at most [ThemeMath.FOCUS_SCALE_MAX], [ThemeMath.FOCUS_MS] ms, no overshoot.
@@ -150,6 +151,10 @@ object DS {
     val RadiusCapsuleKey = 11.dp
     val KeyProgress = 5.dp
     val KeyTrack = Color(0x33FFFFFF)
+    /** Track of a progress bar or switch on the white focus fill. */
+    val FocusTrack = Color(0x330B0F19)
+    /** Ring of the focus look "Only outline". */
+    val FocusOutline = 3.dp
     /** Key look: glass (top to bottom) and its light top edge. */
     val KeyGlassTop = Color(0x2EFFFFFF)
     val KeyGlassBottom = Color(0x14FFFFFF)
@@ -314,20 +319,23 @@ fun FocusButton(text: String, modifier: Modifier = Modifier, primary: Boolean = 
     val s by animateFloatAsState(if (f) focusScale(1.07f) else 1f, focusTween(), label = "btn")
     val shape = RoundedCornerShape(DS.RadiusKey)
     val c = keyButtonColors(f, primary)
-    Box(
-        modifier
-            .focusZoom { s }
-            .focusRing(f && primary, DS.RadiusKey)
-            .clip(shape)
-            .background(c.bg)
-            .keyEdge()
-            .border(DS.Line, c.line, shape)
-            .onFocusChanged { f = it.isFocused }
-            .clickable(onClick = onClick)
-            .touchTarget()   // T-224a
-            .padding(horizontal = if (compact) 20.dp else 28.dp, vertical = if (compact) 9.dp else 14.dp),
-        contentAlignment = Alignment.Center
-    ) { Text(text, color = c.text, fontSize = if (compact) 16.sp else DS.TextLead, fontWeight = FontWeight.SemiBold) }
+    FocusInkScope(f) {
+        Box(
+            modifier
+                .focusZoom { s }
+                .focusRing(f && primary, DS.RadiusKey)
+                .clip(shape)
+                .background(c.bg)
+                .focusOutline(f && !primary, shape)
+                .keyEdge()
+                .border(DS.Line, c.line, shape)
+                .onFocusChanged { f = it.isFocused }
+                .clickable(onClick = onClick)
+                .touchTarget()   // T-224a
+                .padding(horizontal = if (compact) 20.dp else 28.dp, vertical = if (compact) 9.dp else 14.dp),
+            contentAlignment = Alignment.Center
+        ) { Text(text, color = c.text, fontSize = if (compact) 16.sp else DS.TextLead, fontWeight = FontWeight.SemiBold) }
+    }
 }
 
 /**
@@ -347,20 +355,22 @@ fun ListButton(
     val shape = RoundedCornerShape(DS.RadiusKey)
     val fill = c.bg
     val ink = c.text
-    androidx.compose.foundation.layout.Row(
-        modifier.focusZoom { sc }
-            .focusRing(f && primary, DS.RadiusKey)
-            .clip(shape).background(fill).keyEdge()
-            .onFocusChanged { f = it.isFocused }
-            .clickable(onClick = onClick)
-            .heightIn(min = touchHeight(DS.ButtonHeight))   // T-224a: 48 real dp on touch
-            .padding(horizontal = if (center) 12.dp else 22.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = if (center) androidx.compose.foundation.layout.Arrangement.Center else androidx.compose.foundation.layout.Arrangement.SpaceBetween
-    ) {
-        Text(text, color = ink, fontSize = DS.TextLead, fontWeight = FontWeight.SemiBold,
-            modifier = if (center) Modifier else Modifier.weight(1f))
-        if (chevron && !center) AppIcon(AIcon.Right, ink, size = 18.dp)
+    FocusInkScope(f) {
+        androidx.compose.foundation.layout.Row(
+            modifier.focusZoom { sc }
+                .focusRing(f && primary, DS.RadiusKey)
+                .clip(shape).background(fill).focusOutline(f && !primary, shape).keyEdge()
+                .onFocusChanged { f = it.isFocused }
+                .clickable(onClick = onClick)
+                .heightIn(min = touchHeight(DS.ButtonHeight))   // T-224a: 48 real dp on touch
+                .padding(horizontal = if (center) 12.dp else 22.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = if (center) androidx.compose.foundation.layout.Arrangement.Center else androidx.compose.foundation.layout.Arrangement.SpaceBetween
+        ) {
+            Text(text, color = ink, fontSize = DS.TextLead, fontWeight = FontWeight.SemiBold,
+                modifier = if (center) Modifier else Modifier.weight(1f))
+            if (chevron && !center) AppIcon(AIcon.Right, ink, size = 18.dp)
+        }
     }
 }
 

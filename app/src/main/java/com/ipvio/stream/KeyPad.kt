@@ -63,18 +63,20 @@ internal fun InputKey(
     val shape = RoundedCornerShape(DS.RadiusKey)
     val ink = if (hot) Color.White else if (special) Tok.TextMid else Tok.TextHi
     val name = spoken?.let { Lang.tr(it) }
-    Box(
-        modifier.height(height).focusZoom { s }.clip(shape)
-            .background(if (hot) KeyFocusFill else if (special) Surf else Surf2).keyEdge()
-            .border(DS.Line, if (hot) Accent2 else if (special) DS.Hairline else Color.Transparent, shape)
-            .onFocusChanged { if (f != it.isFocused) { f = it.isFocused; onFocus?.invoke(it.isFocused) } }
-            .semantics { if (name != null) contentDescription = name }
-            .clickable(press, LocalIndication.current, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            if (icon != null) AppIcon(icon, ink, size = height * 0.4f)
-            if (label.isNotEmpty()) Text(label, color = ink, fontSize = textSize, fontWeight = FontWeight.SemiBold, maxLines = 1, raw = raw)
+    FocusInkScope(hot) {
+        Box(
+            modifier.height(height).focusZoom { s }.clip(shape)
+                .background(focusFill(hot, if (special) Surf else Surf2)).focusOutline(hot, shape).keyEdge()
+                .border(DS.Line, if (hot && Look.focusStyle == FocusLogic.ACCENT) Accent2 else if (!hot && special) DS.Hairline else Color.Transparent, shape)
+                .onFocusChanged { if (f != it.isFocused) { f = it.isFocused; onFocus?.invoke(it.isFocused) } }
+                .semantics { if (name != null) contentDescription = name }
+                .clickable(press, LocalIndication.current, role = Role.Button, onClick = onClick),
+            contentAlignment = Alignment.Center
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                if (icon != null) AppIcon(icon, ink, size = height * 0.4f)
+                if (label.isNotEmpty()) Text(label, color = ink, fontSize = textSize, fontWeight = FontWeight.SemiBold, maxLines = 1, raw = raw)
+            }
         }
     }
 }

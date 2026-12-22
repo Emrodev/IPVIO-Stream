@@ -75,13 +75,15 @@ private fun SettingsTab(label: String, selected: Boolean, selectOnFocus: Boolean
     // full width and the tabs would stack instead of sitting side by side.
     val focus = focusColors()
     val line = if (selected && !f) AccentMark else Color.Transparent
-    Text(label, color = if (f) focus.text else if (selected) Accent2 else Muted, fontSize = 18.sp,
-        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1,
-        modifier = Modifier.clip(RoundedCornerShape(DS.RadiusKey)).background(if (f) focus.bg else Color.Transparent)
-            .onFocusChanged { f = it.isFocused; if (f && selectOnFocus) onClick() }
-            .clickable(onClick = onClick)
-            .drawBehind { drawRect(line, topLeft = Offset(0f, size.height - 3.dp.toPx()), size = Size(size.width, 3.dp.toPx())) }
-            .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 13.dp))
+    FocusInkScope(f) {
+        Text(label, color = if (f) focus.text else if (selected) Accent2 else Muted, fontSize = 18.sp,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1,
+            modifier = Modifier.clip(RoundedCornerShape(DS.RadiusKey)).background(focusFill(f)).focusOutline(f, RoundedCornerShape(DS.RadiusKey))
+                .onFocusChanged { f = it.isFocused; if (f && selectOnFocus) onClick() }
+                .clickable(onClick = onClick)
+                .drawBehind { drawRect(line, topLeft = Offset(0f, size.height - 3.dp.toPx()), size = Size(size.width, 3.dp.toPx())) }
+                .padding(start = 14.dp, end = 14.dp, top = 10.dp, bottom = 13.dp))
+    }
 }
 
 /** Surface around a group of a settings page (a profile, a playlist, a box with a QR code): solid (T-388). */

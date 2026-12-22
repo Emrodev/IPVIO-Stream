@@ -232,6 +232,13 @@ object AppSettings {
         Look.uiScale = p.getInt("look_scale", Look.DEFAULT_SCALE).coerceIn(0, Look.SCALES.lastIndex)
         // T-212: missing key = IPVIO (today's look); nothing is written until the user picks a style
         Look.styleIdx = StyleLogic.sanitize(p.getInt(StyleLogic.KEY, StyleLogic.IPVIO))
+        Look.focusStyle = FocusLogic.sanitize(p.getInt("look_focus", FocusLogic.WHITE))
+    }
+
+    /** Focus look (Appearance > Design and color). */
+    fun setFocusStyle(c: Context, style: Int) {
+        Look.focusStyle = FocusLogic.sanitize(style)
+        prefs(c).edit().putInt("look_focus", Look.focusStyle).apply()
     }
 
     /** T-212: stores the chosen style id only. [applyStyle] also writes the style's settings. */

@@ -100,6 +100,8 @@ object Look {
     var bgIdx by mutableIntStateOf(DEFAULT_BG)
     /** Animation level chosen in Settings > "Design and color" (0 off, 1 subtle, 2 normal); stored as `look_motion`. */
     var motionChoice by mutableIntStateOf(2)
+    /** Focus look ([FocusLogic]), stored as `look_focus`; missing = White. */
+    var focusStyle by mutableIntStateOf(FocusLogic.WHITE)
     /** T-070: the level in use: "Off" while "Device performance" is "Weak device", otherwise the choice. */
     val motion: Int get() = if (DevicePerf.reduceVisuals) 0 else motionChoice
     var uiScale by mutableIntStateOf(DEFAULT_SCALE)
@@ -153,7 +155,7 @@ object Look {
         return LookPalette(c(b.bg), c(b.surf), c(b.surf2), c(fill), c(high), c(ThemeMath.onAccent(fill)))
     }
 
-    fun reset() { accentIdx = DEFAULT_ACCENT; custom = BRAND_GREEN; custom2 = -1; bgIdx = DEFAULT_BG; motionChoice = 2; uiScale = DEFAULT_SCALE; styleIdx = StyleLogic.IPVIO }
+    fun reset() { accentIdx = DEFAULT_ACCENT; custom = BRAND_GREEN; custom2 = -1; bgIdx = DEFAULT_BG; motionChoice = 2; uiScale = DEFAULT_SCALE; styleIdx = StyleLogic.IPVIO; focusStyle = FocusLogic.WHITE }
 }
 
 /** Focus enlargement, depending on the chosen animation level. */

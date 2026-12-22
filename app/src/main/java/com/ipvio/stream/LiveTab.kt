@@ -811,30 +811,33 @@ private fun CatRow(
     val shape = RoundedCornerShape(DS.RadiusKey)
     // T-114 (DESIGN.md 3): focus = deep accent fill with light text, colours follow with the shared focus timing
     val bgC by animateColorAsState(
-        if (floating) Accent2.copy(alpha = 0.30f) else if (f) focus.bg else Color.Transparent, focusTween(), label = "catBg")
+        if (floating) Accent2.copy(alpha = 0.30f) else focusFill(f), focusTween(), label = "catBg")
     val ink by animateColorAsState(if (!floating) keyCategoryInk(f, selected) else Color.White, focusTween(), label = "catInk")
     val inkMuted by animateColorAsState(if (!floating && (f || selected)) keyCategoryInk(f, selected) else Muted, focusTween(), label = "catMuted")
-    Row(
-        modifier.fillMaxWidth().clip(shape)
-            .focusZoom { if (floating) ThemeMath.FOCUS_SCALE_MAX else 1f }
-            .background(bgC)
-            .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
-            .onPreviewKeyEvent { e ->
-                if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight && e.nativeKeyEvent.repeatCount == 0) { onRight(); true } else false
+    FocusInkScope(f && !floating) {
+        Row(
+            modifier.fillMaxWidth().clip(shape)
+                .focusZoom { if (floating) ThemeMath.FOCUS_SCALE_MAX else 1f }
+                .background(bgC)
+                .focusOutline(f && !floating, shape)
+                .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
+                .onPreviewKeyEvent { e ->
+                    if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight && e.nativeKeyEvent.repeatCount == 0) { onRight(); true } else false
+                }
+                .favKeys { onFav() }
+                .tapOrHold(onLong = { onFav() }, onClick = onClick)   // T-224e (L2): long press on touch opens the category menu
+                .touchTarget()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (icon != null) AppIcon(icon, if (icon == AIcon.Star && !f) DS.Gold else ink, size = 17.dp)
+                Text(label, color = ink, fontSize = 16.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, raw = raw)
             }
-            .favKeys { onFav() }
-            .tapOrHold(onLong = { onFav() }, onClick = onClick)   // T-224e (L2): long press on touch opens the category menu
-            .touchTarget()
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
-    ) {
-        Row(Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (icon != null) AppIcon(icon, if (icon == AIcon.Star && !f) DS.Gold else ink, size = 17.dp)
-            Text(label, color = ink, fontSize = 16.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, raw = raw)
+            if (floating) AppIcon(AIcon.Sliders, Accent2, size = 16.dp)
+            else if (count >= 0) Text("$count", color = inkMuted, fontSize = 15.sp)
         }
-        if (floating) AppIcon(AIcon.Sliders, Accent2, size = 16.dp)
-        else if (count >= 0) Text("$count", color = inkMuted, fontSize = 15.sp)
     }
 }
 
@@ -873,18 +876,21 @@ private fun ChannelLine(item: Item, modifier: Modifier, inList: ChList?, onNewLi
     val sc by androidx.compose.animation.core.animateFloatAsState(if (f) focusScale(1.03f) else 1f, focusTween(), label = "chl")
     val kd = KEY_ROW_DIMS[General.channelRowSize.coerceIn(0, 2)]
     val fill by animateColorAsState(keySurface(f), focusTween(), label = "chlKey")
-    Row(
-        modifier.fillMaxWidth().height(kd.height)   // fixed height: rows do not grow when guide data arrives, so the list never measures again while it scrolls
-            .focusZoom(pivotX = 0f) { sc }
-            .keyClip(shape) { f }
-            .background(fill)
-            .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
-            .menuKeys(onMenu = { menu = true }, onLong = { menu = true })
-            .tapOrHold(onLong = { menu = true }, onClick = onClick)
-            .padding(end = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) { KeyChannelContent(item, epg, variants.size, kd, f) }
+    FocusInkScope(f) {
+        Row(
+            modifier.fillMaxWidth().height(kd.height)   // fixed height: rows do not grow when guide data arrives, so the list never measures again while it scrolls
+                .focusZoom(pivotX = 0f) { sc }
+                .keyClip(shape) { f }
+                .background(fill)
+                .focusOutline(f, shape)
+                .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
+                .menuKeys(onMenu = { menu = true }, onLong = { menu = true })
+                .tapOrHold(onLong = { menu = true }, onClick = onClick)
+                .padding(end = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) { KeyChannelContent(item, epg, variants.size, kd, f) }
+    }
     }
 }
 
@@ -924,7 +930,7 @@ private fun KeyMark(text: String, ink: Color) = Text(
 /** Logo field of a channel row in the key look: full height at the left edge. Plain parameters, so a focus change skips it. */
 @Composable
 private fun KeyChannelLogo(logo: String?, title: String, width: Dp) {
-    Box(Modifier.width(width).fillMaxHeight().background(DS.Overlay1), contentAlignment = Alignment.Center) {
+    LogoPlate(Modifier.width(width).fillMaxHeight(), DS.Overlay1) {
         if (logo != null) AsyncImage(logo, null, Modifier.fillMaxSize().padding(8.dp), contentScale = ContentScale.Fit)
         else Text(raw = true, text = title.take(2).uppercase(), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
     }
@@ -933,7 +939,7 @@ private fun KeyChannelLogo(logo: String?, title: String, width: Dp) {
 /** Logo of a channel row. Own composable with plain String parameters, so a focus change of the row skips it (no new image request). */
 @Composable
 internal fun ChannelLogo(logo: String?, title: String, size: Dp) {
-    Box(Modifier.size(size).clip(RoundedCornerShape(DS.RadiusCard)).background(DS.Overlay2), contentAlignment = Alignment.Center) {
+    LogoPlate(Modifier.size(size).clip(RoundedCornerShape(DS.RadiusCard)), DS.Overlay2) {
         if (logo != null) AsyncImage(logo, null, Modifier.fillMaxSize().padding(6.dp), contentScale = ContentScale.Fit)
         else Text(raw = true, text = title.take(2).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
     }

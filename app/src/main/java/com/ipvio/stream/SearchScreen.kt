@@ -697,20 +697,22 @@ private fun CategoryTile(icon: AIcon, count: Int, label: String, selected: Boole
     val shape = RoundedCornerShape(DS.RadiusKey)
     val ink = if (f) Color.White else if (selected) Accent2 else if (count == 0) Tok.TextLow else Tok.TextHi
     // T-396: icon and number share the first line, so the name has the whole width (long words in some languages)
-    Column(
-        modifier.height(sk(91)).keyClip(shape) { f }.background(if (f) KeyFocusFill else Surf2).keyEdge()
-            .border(if (selected && !f) DS.Border else DS.Line, if (f) Accent2 else if (selected) AccentMark else Color.Transparent, shape)
-            .onFocusChanged { f = it.isFocused }
-            .semantics { this.selected = selected }
-            .clickable(role = Role.Tab, onClick = onClick)
-            .padding(horizontal = sk(14)),
-        verticalArrangement = Arrangement.Center
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(sk(10))) {
-            AppIcon(icon, ink, size = sk(26))
-            Text(count.toString(), color = ink, fontSize = skf(30), lineHeight = skf(34), fontWeight = FontWeight.Bold, maxLines = 1, style = TNUM, raw = true)
+    FocusInkScope(f) {
+        Column(
+            modifier.height(sk(91)).keyClip(shape) { f }.background(focusFill(f, Surf2)).focusOutline(f, shape).keyEdge()
+                .border(if (selected && !f) DS.Border else DS.Line, if (f) Accent2 else if (selected) AccentMark else Color.Transparent, shape)
+                .onFocusChanged { f = it.isFocused }
+                .semantics { this.selected = selected }
+                .clickable(role = Role.Tab, onClick = onClick)
+                .padding(horizontal = sk(14)),
+            verticalArrangement = Arrangement.Center
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(sk(10))) {
+                AppIcon(icon, ink, size = sk(26))
+                Text(count.toString(), color = ink, fontSize = skf(30), lineHeight = skf(34), fontWeight = FontWeight.Bold, maxLines = 1, style = TNUM, raw = true)
+            }
+            Text(label, color = if (f || selected) ink else Tok.TextMid, fontSize = skf(18), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
-        Text(label, color = if (f || selected) ink else Tok.TextMid, fontSize = skf(18), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
     }
 }
 
@@ -719,19 +721,21 @@ private fun CategoryTile(icon: AIcon, count: Int, label: String, selected: Boole
 private fun SuggestionRow(text: String, label: String, typed: String, modifier: Modifier = Modifier, onPick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val starts = typed.isNotEmpty() && text.startsWith(typed, ignoreCase = true)
-    Row(
-        modifier.fillMaxWidth().height(touchHeight(sk(53))).clip(RoundedCornerShape(DS.RadiusKey)).background(keySurface(f))
-            .onFocusChanged { f = it.isFocused }
-            .clickable(onClick = onPick)
-            .padding(horizontal = sk(16)),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Row(Modifier.weight(1f)) {
-            if (starts) Text(text.take(typed.length), color = Tok.TextHi, fontSize = skf(20), fontWeight = FontWeight.Bold, maxLines = 1, raw = true)
-            Text(if (starts) text.drop(typed.length) else text, color = Tok.TextHi, fontSize = skf(20), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, raw = true)
+    FocusInkScope(f) {
+        Row(
+            modifier.fillMaxWidth().height(touchHeight(sk(53))).clip(RoundedCornerShape(DS.RadiusKey)).background(keySurface(f)).focusOutline(f, RoundedCornerShape(DS.RadiusKey))
+                .onFocusChanged { f = it.isFocused }
+                .clickable(onClick = onPick)
+                .padding(horizontal = sk(16)),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(Modifier.weight(1f)) {
+                if (starts) Text(text.take(typed.length), color = Tok.TextHi, fontSize = skf(20), fontWeight = FontWeight.Bold, maxLines = 1, raw = true)
+                Text(if (starts) text.drop(typed.length) else text, color = Tok.TextHi, fontSize = skf(20), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, raw = true)
+            }
+            Spacer(Modifier.width(sk(10)))
+            Text(label, color = if (f) Color.White else Tok.TextMid, fontSize = skf(18), fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
-        Spacer(Modifier.width(sk(10)))
-        Text(label, color = if (f) Color.White else Tok.TextMid, fontSize = skf(18), fontWeight = FontWeight.SemiBold, maxLines = 1)
     }
 }
 
@@ -741,17 +745,19 @@ private fun SearchLink(label: String, modifier: Modifier = Modifier, trailing: A
     var f by remember { mutableStateOf(false) }
     val ink = if (f) Color.White else if (showAll) Tok.TextMid else Accent2
     val shape = RoundedCornerShape(if (showAll) DS.RadiusCapsule else DS.RadiusKey)
-    Row(
-        modifier.then(if (showAll && !f && !isTouch()) Modifier.keyGlass(shape) else Modifier.clip(shape).background(if (f) KeyFocusFill else Color.Transparent))   // T-396: "Show all" looks like on the start page
-            .onFocusChanged { f = it.isFocused }
-            .clickable(onClick = onClick)
-            .touchTarget()   // T-224i (M19)
-            .then(if (showAll && isTouch()) Modifier.wrapContentSize().keyGlass(shape) else Modifier)   // the capsule is as low as on TV, the touch target around it is not
-            .padding(horizontal = sk(if (showAll) 16 else 12), vertical = sk(5)),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(sk(6))
-    ) {
-        Text(label, color = ink, fontSize = skf(if (showAll) 17 else 19), fontWeight = if (showAll) FontWeight.Normal else FontWeight.SemiBold, maxLines = 1)
-        if (trailing != null) AppIcon(trailing, ink, size = sk(18))
+    FocusInkScope(f) {
+        Row(
+            modifier.then(if (showAll && !f && !isTouch()) Modifier.keyGlass(shape) else Modifier.clip(shape).background(focusFill(f, Color.Transparent)).focusOutline(f, shape))   // T-396: "Show all" looks like on the start page
+                .onFocusChanged { f = it.isFocused }
+                .clickable(onClick = onClick)
+                .touchTarget()   // T-224i (M19)
+                .then(if (showAll && isTouch()) Modifier.wrapContentSize().keyGlass(shape) else Modifier)   // the capsule is as low as on TV, the touch target around it is not
+                .padding(horizontal = sk(if (showAll) 16 else 12), vertical = sk(5)),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(sk(6))
+        ) {
+            Text(label, color = ink, fontSize = skf(if (showAll) 17 else 19), fontWeight = if (showAll) FontWeight.Normal else FontWeight.SemiBold, maxLines = 1)
+            if (trailing != null) AppIcon(trailing, ink, size = sk(18))
+        }
     }
 }
 
@@ -1085,17 +1091,19 @@ private fun MiniChip(label: String, selected: Boolean, modifier: Modifier = Modi
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusKey)
     val ink = if (f) Color.White else if (selected) Accent2 else Tok.TextHi
-    Row(
-        modifier.height(touchHeight(sk(48))).clip(shape)
-            .background(if (f) KeyFocusFill else Surf2).keyEdge()
-            .border(DS.Line, if (f) Accent2 else if (selected) AccentMark else Color.Transparent, shape)
-            .onFocusChanged { f = it.isFocused }
-            .tapOrHold(onLong, onClick)
-            .padding(horizontal = sk(16)),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(sk(8))
-    ) {
-        if (icon != null) AppIcon(icon, if (f) Color.White else Tok.TextMid, size = sk(18))
-        Text(label, color = ink, fontSize = skf(19), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, raw = raw, modifier = Modifier.widthIn(max = sk(360)))
+    FocusInkScope(f) {
+        Row(
+            modifier.height(touchHeight(sk(48))).clip(shape)
+                .background(focusFill(f, Surf2)).focusOutline(f, shape).keyEdge()
+                .border(DS.Line, if (f) Accent2 else if (selected) AccentMark else Color.Transparent, shape)
+                .onFocusChanged { f = it.isFocused }
+                .tapOrHold(onLong, onClick)
+                .padding(horizontal = sk(16)),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(sk(8))
+        ) {
+            if (icon != null) AppIcon(icon, if (f) Color.White else Tok.TextMid, size = sk(18))
+            Text(label, color = ink, fontSize = skf(19), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, raw = raw, modifier = Modifier.widthIn(max = sk(360)))
+        }
     }
 }
 

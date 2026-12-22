@@ -97,16 +97,18 @@ internal fun HeaderKey(name: String, icon: AIcon, showText: Boolean, modifier: M
     val h = touchHeight(dpx(48))
     val spoken = Lang.tr(name)
     Box(modifier) {
-        Row(
-            Modifier.heightIn(min = h).widthIn(min = h).keyClip(shape) { f }.background(colors.bg).keyEdge().border(DS.Line, colors.line, shape)
-                .onFocusChanged { f = it.isFocused }.then(if (req != null) Modifier.trackFocus(req) else Modifier.trackFocus())
-                .semantics { if (!showText) contentDescription = spoken }
-                .clickable(press, androidx.compose.foundation.LocalIndication.current, role = Role.Button, onClick = onClick)
-                .heightIn(min = h).padding(horizontal = if (showText) dpx(16) else 0.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(9), Alignment.CenterHorizontally)
-        ) {
-            AppIcon(icon, colors.text, size = touchIcon(dpx(22)))
-            if (showText) Text(name, color = colors.text, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1)
+        FocusInkScope(f) {
+            Row(
+                Modifier.heightIn(min = h).widthIn(min = h).keyClip(shape) { f }.background(colors.bg).keyEdge().border(DS.Line, colors.line, shape).focusOutline(hot, shape)
+                    .onFocusChanged { f = it.isFocused }.then(if (req != null) Modifier.trackFocus(req) else Modifier.trackFocus())
+                    .semantics { if (!showText) contentDescription = spoken }
+                    .clickable(press, androidx.compose.foundation.LocalIndication.current, role = Role.Button, onClick = onClick)
+                    .heightIn(min = h).padding(horizontal = if (showText) dpx(16) else 0.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(9), Alignment.CenterHorizontally)
+            ) {
+                AppIcon(icon, colors.text, size = touchIcon(dpx(22)))
+                if (showText) Text(name, color = colors.text, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
         }
         // Zero size for the layout: the name hangs below the button and runs to the left, away from the screen edge
         if (f && !showText) Box(
@@ -209,15 +211,18 @@ internal fun QuickRow(modifier: Modifier, minHeight: Dp = 50.dp, role: Role = Ro
     val pressed by press.collectIsPressedAsState()
     val hot = f || pressed
     val shape = RoundedCornerShape(DS.RadiusKey)
-    Row(
-        modifier.fillMaxWidth().keyClip(shape) { f }
-            .background(fill ?: if (quiet && !hot) Color.Transparent else keySurface(hot))
-            .onFocusChanged { f = it.isFocused }
-            .clickable(press, androidx.compose.foundation.LocalIndication.current, role = role, onClick = onClick)
-            .heightIn(min = touchHeight(minHeight))
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) { content(hot) }
+    FocusInkScope(hot && fill == null) {
+        Row(
+            modifier.fillMaxWidth().keyClip(shape) { f }
+                .background(fill ?: if (quiet && !hot) Color.Transparent else keySurface(hot))
+                .focusOutline(hot, shape)
+                .onFocusChanged { f = it.isFocused }
+                .clickable(press, androidx.compose.foundation.LocalIndication.current, role = role, onClick = onClick)
+                .heightIn(min = touchHeight(minHeight))
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) { content(hot) }
+    }
 }
 
 @Composable
@@ -241,7 +246,7 @@ private fun QuickValue(value: String, f: Boolean, active: Boolean) {
 internal fun QuickSwitchMark(on: Boolean, f: Boolean) {
     val shape = RoundedCornerShape(DS.RadiusPillPercent)
     Box(
-        Modifier.size(width = 38.dp, height = 22.dp).clip(shape).background(if (!on) DS.KeyTrack else if (f) Color.White else AccentMark),
+        Modifier.size(width = 38.dp, height = 22.dp).clip(shape).background(if (f && FocusLogic.darkInk(Look.focusStyle)) (if (on) DS.FocusInk else DS.FocusTrack) else if (!on) DS.KeyTrack else if (f && Look.focusStyle == FocusLogic.ACCENT) Color.White else AccentMark),
         contentAlignment = if (on) Alignment.CenterEnd else Alignment.CenterStart
-    ) { Box(Modifier.padding(3.dp).size(16.dp).clip(shape).background(if (!on) Color.White else if (f) KeyFocusFill else KeyWell)) }
+    ) { Box(Modifier.padding(3.dp).size(16.dp).clip(shape).background(if (f && FocusLogic.darkInk(Look.focusStyle)) (if (on) Color.White else DS.FocusInk) else if (!on) Color.White else if (f && Look.focusStyle == FocusLogic.ACCENT) DeepAccent else KeyWell)) }
 }

@@ -94,20 +94,22 @@ fun EpgPickerHost(modifier: Modifier = Modifier) {
 private fun EpgPickRow(title: String, sub: String, icon: String?, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusKey)
-    Row(
-        modifier.fillMaxWidth().clip(shape).background(if (f) KeyFocusFill else Color.Transparent)
-            .onFocusChanged { f = it.isFocused }.clickable(onClick = onClick).touchTarget().padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Box(Modifier.size(44.dp).clip(shape).background(DS.Overlay2), contentAlignment = Alignment.Center) {
-            if (icon != null) AsyncImage(icon, null, Modifier.fillMaxSize().padding(4.dp), contentScale = ContentScale.Fit)
-            else if (selected) AppIcon(AIcon.Check, if (f) Color.White else Accent2, size = 20.dp)
+    FocusInkScope(f) {
+        Row(
+            modifier.fillMaxWidth().clip(shape).background(focusFill(f, Color.Transparent)).focusOutline(f, shape)
+                .onFocusChanged { f = it.isFocused }.clickable(onClick = onClick).touchTarget().padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            LogoPlate(Modifier.size(44.dp).clip(shape), DS.Overlay2) {
+                if (icon != null) AsyncImage(icon, null, Modifier.fillMaxSize().padding(4.dp), contentScale = ContentScale.Fit)
+                else if (selected) AppIcon(AIcon.Check, if (f) Color.White else Accent2, size = 20.dp)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(raw = true, text = title, color = if (selected && !f) Accent2 else Tok.TextHi, fontSize = 17.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(raw = true, text = sub, color = if (f) Color.White else Tok.TextMid, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (selected && icon != null) AppIcon(AIcon.Check, if (f) Color.White else Accent2, size = 20.dp)
         }
-        Column(Modifier.weight(1f)) {
-            Text(raw = true, text = title, color = if (selected && !f) Accent2 else Tok.TextHi, fontSize = 17.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(raw = true, text = sub, color = if (f) Color.White else Tok.TextMid, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        if (selected && icon != null) AppIcon(AIcon.Check, if (f) Color.White else Accent2, size = 20.dp)
     }
 }

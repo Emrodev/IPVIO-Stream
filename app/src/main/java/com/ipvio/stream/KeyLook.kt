@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,12 +43,45 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Key look (docs/DESIGN.md, section 3): solid keys with 9 dp corners. Fill of a focused element: the accent, dark enough for white text ([ThemeMath.focusFillRgb]). */
-val KeyFocusFill: Color get() = Color(ThemeMath.focusFillRgb(Accent1.toArgb() and 0xFFFFFF) or (0xFF shl 24))
+/*
+ * Key look (docs/DESIGN.md, section 3): solid keys with 9 dp corners. The focus has three looks ([FocusLogic], chosen in Appearance):
+ * white with dark ink (default), the deep accent with light text, or only a white outline. Everything that draws a focused element
+ * takes its fill from [focusFill], adds [focusOutline] and wraps its content in [FocusInkScope].
+ */
 
-/** Colours of a focused control: light text stays light. */
-fun focusColors(): ButtonColors =
-    ButtonColors(KeyFocusFill, Color.White, Accent2)
+/** The accent, dark enough for white text ([ThemeMath.focusFillRgb]). */
+val DeepAccent: Color get() = Color(ThemeMath.focusFillRgb(Accent1.toArgb() and 0xFFFFFF) or (0xFF shl 24))
+
+/** Fill of an element that is [focused]; [rest] otherwise (with "Only outline" also while focused). */
+fun focusFill(focused: Boolean, rest: Color = Color.Transparent): Color =
+    if (!focused) rest else Color(FocusLogic.fill(Look.focusStyle, DeepAccent.toArgb(), rest.toArgb()))
+
+/** Ink of text and icons on a focused element where no [FocusInkScope] can do it (drawing code). */
+fun focusInk(): Color = if (FocusLogic.darkInk(Look.focusStyle)) DS.FocusInk else Color.White
+
+/** The white ring of "Only outline". Nothing for the other two looks. */
+fun Modifier.focusOutline(focused: Boolean, shape: Shape): Modifier =
+    if (focused && FocusLogic.ring(Look.focusStyle)) border(DS.FocusOutline, Color.White, shape) else this
+
+/** True inside an element drawn on the white focus fill: text and icons turn dark ([onFocusInk]). */
+val LocalFocusInk = compositionLocalOf { false }
+
+/** [color] as it has to be drawn here: dark enough on the white focus fill, unchanged everywhere else. */
+@Composable
+fun onFocusInk(color: Color): Color =
+    if (!LocalFocusInk.current || color == Color.Unspecified) color else remember(color) { Color(FocusLogic.onWhite(color.toArgb())) }
+
+/** Content of an element that is [focused]. Surfaces inside it with a fill of their own (a label, a logo plate) use `FocusInkScope(false)`. */
+@Composable
+fun FocusInkScope(focused: Boolean, content: @Composable () -> Unit) =
+    CompositionLocalProvider(LocalFocusInk provides (focused && FocusLogic.darkInk(Look.focusStyle)), content = content)
+
+/** Colours of a focused control. */
+fun focusColors(): ButtonColors = when (Look.focusStyle) {
+    FocusLogic.ACCENT -> ButtonColors(DeepAccent, Color.White, Accent2)
+    FocusLogic.OUTLINE -> ButtonColors(Surf2, Color.White, Color.White)
+    else -> ButtonColors(Color.White, DS.FocusInk)
+}
 
 /** Darker lower edge that makes a filled surface look like a key. Put it after the background. Flat on a weak device. */
 fun Modifier.keyEdge(): Modifier = if (DevicePerf.reduceVisuals) this else drawBehind {
@@ -68,10 +104,14 @@ fun Modifier.keyGlass(shape: Shape): Modifier =
 /** Fill of a sunken field (search): darker than the page. */
 val KeyWell: Color get() = lerp(Look.bg, Color.Black, 0.5f)
 
-/** Colours of a button in the key look: main action = accent with a white ring on focus, the others a filled key. */
+/**
+ * Colours of a button in the key look. On focus the main action turns white like every button; with the other two looks it keeps the
+ * accent and gets a white ring.
+ */
 fun keyButtonColors(focused: Boolean, primary: Boolean): ButtonColors = when {
+    primary && focused && FocusLogic.darkInk(Look.focusStyle) -> ButtonColors(Color.White, DS.FocusInk)
     primary -> ButtonColors(Accent1, OnAccent, if (focused) Color.White else Color.Transparent)
-    focused -> ButtonColors(KeyFocusFill, Color.White, Accent2)
+    focused -> focusColors()
     else -> ButtonColors(Surf2, Color.White)
 }
 
@@ -81,15 +121,17 @@ fun keyCategoryInk(focused: Boolean, selected: Boolean): Color = if (focused) Co
 /** The other cards of the row with the cursor step back (not on a weak device). */
 fun dimsRow(rowFocused: Boolean, focused: Boolean): Boolean = rowFocused && !focused && !DevicePerf.reduceVisuals
 
-/** Fill of a tile or row that is a surface (channel tile, channel row): solid at rest, focus colour with light text on focus. */
-fun keySurface(focused: Boolean): Color = if (focused) KeyFocusFill else Surf
+/** Fill of a tile or row that is a surface (channel tile, channel row): solid at rest, the focus look on focus. */
+fun keySurface(focused: Boolean): Color = focusFill(focused, Surf)
 
-/** Progress bar with a track; white on the focus fill. */
+/** Progress bar with a track; on the focus fill dark (white look) or white (accent look). */
 @Composable
 fun KeyProgress(frac: Float, focused: Boolean, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(DS.RadiusPillPercent)
-    Box(modifier.fillMaxWidth().height(DS.KeyProgress).clip(shape).background(DS.KeyTrack)) {
-        Box(Modifier.fillMaxWidth(frac.coerceIn(0f, 1f)).fillMaxHeight().background(if (focused) Color.White else Accent2))
+    val dark = LocalFocusInk.current || (focused && FocusLogic.darkInk(Look.focusStyle))
+    val bar = if (dark) Color(FocusLogic.onWhite(Accent2.toArgb())) else if (focused && Look.focusStyle == FocusLogic.ACCENT) Color.White else Accent2
+    Box(modifier.fillMaxWidth().height(DS.KeyProgress).clip(shape).background(if (dark) DS.FocusTrack else DS.KeyTrack)) {
+        Box(Modifier.fillMaxWidth(frac.coerceIn(0f, 1f)).fillMaxHeight().background(bar))
     }
 }
 
@@ -122,13 +164,10 @@ fun KeyButton(
     val touch = isTouch()
     val wide = main || showText || !DetailTouchLogic.iconOnly(touch)
     val height = touchHeight(dpx(h))
-    val ink = if (main) OnAccent else Color.White
-    val fill = when {
-        main -> Accent1
-        f -> KeyFocusFill
-        role == KeyRole.ACTION -> Surf2
-        else -> Bg.copy(alpha = 0.78f)
-    }
+    val white = f && FocusLogic.darkInk(Look.focusStyle)
+    val ink = if (white) DS.FocusInk else if (main) OnAccent else Color.White
+    val rest = if (role == KeyRole.ACTION) Surf2 else Bg.copy(alpha = 0.78f)
+    val fill = if (main) (if (white) Color.White else Accent1) else focusFill(f, rest)
     val spoken = Lang.tr(label)
     Box(Modifier.padding(bottom = if (touch) 0.dp else dpx(KEY_LABEL_LINE))) {
         Row(
@@ -137,7 +176,7 @@ fun KeyButton(
                 .keyClip(shape) { f }
                 .background(fill)
                 .then(if (role == KeyRole.SWITCH && !f) Modifier else Modifier.keyEdge())
-                .then(if (main) Modifier else if (f) Modifier.border(DS.Line, Accent2, shape) else if (role == KeyRole.SWITCH) Modifier.border(DS.Line, DS.GlassLine, shape) else Modifier)
+                .then(if (main) Modifier else if (f) (if (Look.focusStyle == FocusLogic.ACCENT) Modifier.border(DS.Line, Accent2, shape) else Modifier.focusOutline(true, shape)) else if (role == KeyRole.SWITCH) Modifier.border(DS.Line, DS.GlassLine, shape) else Modifier)
                 .onFocusChanged { f = it.isFocused }
                 .trackFocus()
                 .semantics { if (!wide) contentDescription = spoken }
@@ -161,3 +200,14 @@ fun KeyButton(
 
 /** Design pixels under a key that are reserved for its label. */
 private const val KEY_LABEL_LINE = 30
+
+/** A faint surface (label, pill, bar track) inside an element: on the white focus fill a dark tint, a white one would vanish there. */
+@Composable
+fun focusTint(rest: Color): Color = if (LocalFocusInk.current) DS.FocusTrack else rest
+
+/** The field of a channel logo. Most logos are drawn for dark ground: on the white focus fill the field turns dark and its content stays light. */
+@Composable
+fun LogoPlate(modifier: Modifier, rest: Color = Color.Transparent, content: @Composable BoxScope.() -> Unit) =
+    Box(modifier.background(if (LocalFocusInk.current) Surf2 else rest), contentAlignment = Alignment.Center) {
+        FocusInkScope(false) { content() }
+    }

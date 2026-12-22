@@ -620,28 +620,31 @@ private fun CatListRow(
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusKey)
     val ink = if (!floating) keyCategoryInk(f, selected) else Color.White
-    Row(
-        modifier.fillMaxWidth().clip(shape)
-            .then(if (onMenu != null && !floating) Modifier.favKeys(onMenu) else Modifier)
-            // Floating (being moved): lifted look, so it is clear that Up/Down now move the category
-            .focusZoom { if (floating) 1.04f else 1f }
-            .background(if (floating) Accent2.copy(alpha = 0.30f) else if (f) KeyFocusFill else Color.Transparent)
-            .border(DS.Border, if (floating) Accent2 else Color.Transparent, shape)
-            .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
-            .onPreviewKeyEvent { k ->
-                if (k.type == KeyEventType.KeyDown && k.key == Key.DirectionRight && k.nativeKeyEvent.repeatCount == 0) { onRight(); true } else false
+    FocusInkScope(f && !floating) {
+        Row(
+            modifier.fillMaxWidth().clip(shape)
+                .then(if (onMenu != null && !floating) Modifier.favKeys(onMenu) else Modifier)
+                // Floating (being moved): lifted look, so it is clear that Up/Down now move the category
+                .focusZoom { if (floating) 1.04f else 1f }
+                .background(if (floating) Accent2.copy(alpha = 0.30f) else focusFill(f))
+                .focusOutline(f && !floating, shape)
+                .border(DS.Border, if (floating) Accent2 else Color.Transparent, shape)
+                .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
+                .onPreviewKeyEvent { k ->
+                    if (k.type == KeyEventType.KeyDown && k.key == Key.DirectionRight && k.nativeKeyEvent.repeatCount == 0) { onRight(); true } else false
+                }
+                .tapOrHold(onLong = onMenu?.takeIf { !floating }, onClick = onClick)   // T-224f (M6): long press = long OK / Menu on touch
+                .touchTarget()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(name, color = if (isTopEntry(name) && !f) Accent2 else ink, fontSize = 15.sp, fontWeight = if (selected || isTopEntry(name)) FontWeight.Bold else FontWeight.Normal,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            if (floating) AppIcon(AIcon.Sliders, Accent2, size = 16.dp)
+            else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (fav) AppIcon(AIcon.Star, if (f) Color.White else Accent2, size = 14.dp)
+                Text("$count", color = if (f || selected) ink else Muted, fontSize = 15.sp)
             }
-            .tapOrHold(onLong = onMenu?.takeIf { !floating }, onClick = onClick)   // T-224f (M6): long press = long OK / Menu on touch
-            .touchTarget()
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(name, color = if (isTopEntry(name) && !f) Accent2 else ink, fontSize = 15.sp, fontWeight = if (selected || isTopEntry(name)) FontWeight.Bold else FontWeight.Normal,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-        if (floating) AppIcon(AIcon.Sliders, Accent2, size = 16.dp)
-        else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (fav) AppIcon(AIcon.Star, if (f) Color.White else Accent2, size = 14.dp)
-            Text("$count", color = if (f || selected) ink else Muted, fontSize = 15.sp)
         }
     }
 }
@@ -684,32 +687,34 @@ private fun CatTile(name: String, items: List<Item>, modifier: Modifier, count: 
     val posters by remember(picks) { derivedStateOf { Classifier.version; picks.mapNotNull { MetaRepo.cached(it)?.poster?.let { p -> cardPoster(p) } } } }
     val backdrop by remember(picks) { derivedStateOf { Classifier.version; picks.firstNotNullOfOrNull { MetaRepo.cached(it)?.backdrop } } }
     val tint = TILE_COLORS[(name.hashCode() and 0x7fffffff) % TILE_COLORS.size]
-    Box(
-        modifier.focusZoom { s }.fillMaxWidth().height(132.dp)
-            .then(
-                Modifier.keyClip(shape) { f }.background(keySurface(f)).keyEdge()
-            )
-            .onFocusChanged { f = it.isFocused }
-            .clickable(onClick = onClick)
-    ) {
-        Column(
-            Modifier.fillMaxHeight().fillMaxWidth(0.62f).padding(start = 20.dp, top = 16.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.SpaceBetween
+    FocusInkScope(f) {
+        Box(
+            modifier.focusZoom { s }.fillMaxWidth().height(132.dp)
+                .then(
+                    Modifier.keyClip(shape) { f }.background(keySurface(f)).focusOutline(f, shape).keyEdge()
+                )
+                .onFocusChanged { f = it.isFocused }
+                .clickable(onClick = onClick)
         ) {
-            Text(name, color = if (isTopEntry(name) && !f) Accent2 else Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text("${count ?: items.size} Titel", color = if (f) Color.White else Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-        }
-        if (posters.isNotEmpty()) {
-            Box(Modifier.align(Alignment.CenterEnd).padding(end = 16.dp).width(118.dp).height(100.dp)) {
-                posters.indices.reversed().forEach { i ->
-                    AsyncImage(
-                        posters[i], null,
-                        Modifier.align(Alignment.CenterEnd).offset(x = (-i * 26).dp).height(100.dp - (i * 10).dp).aspectRatio(2f / 3f)
-                            .then(
-                                Modifier.clip(RoundedCornerShape(DS.RadiusCard))
-                            ),
-                        contentScale = ContentScale.Crop
-                    )
+            Column(
+                Modifier.fillMaxHeight().fillMaxWidth(0.62f).padding(start = 20.dp, top = 16.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(name, color = if (isTopEntry(name) && !f) Accent2 else Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text("${count ?: items.size} Titel", color = if (f) Color.White else Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            }
+            if (posters.isNotEmpty()) {
+                Box(Modifier.align(Alignment.CenterEnd).padding(end = 16.dp).width(118.dp).height(100.dp)) {
+                    posters.indices.reversed().forEach { i ->
+                        AsyncImage(
+                            posters[i], null,
+                            Modifier.align(Alignment.CenterEnd).offset(x = (-i * 26).dp).height(100.dp - (i * 10).dp).aspectRatio(2f / 3f)
+                                .then(
+                                    Modifier.clip(RoundedCornerShape(DS.RadiusCard))
+                                ),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
                 }
             }
         }
@@ -723,19 +728,21 @@ private fun SearchIconPill(onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val focus = focusColors()
     val shape = RoundedCornerShape(DS.RadiusKey)
-    Box(
-        (if (isTouch()) Modifier.height(touchMin()).widthIn(min = dpx(190)) else Modifier.height(dpx(42)).width(dpx(190))).clip(shape)
-            .background(if (f) focus.bg else KeyWell)
-            .border(1.dp, if (f) focus.line else DS.Hairline, shape)
-            .onFocusChanged { f = it.isFocused }
-            .trackFocus()
-            .clickable(onClick = onClick)
-            .padding(horizontal = touchDp(12)),
-        contentAlignment = Alignment.Center
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MenuIcon(MenuLogic.SEARCH, if (f) focus.text else Tok.TextMid, Modifier.size(dpx(22)))
-            Text("Kategorien", color = if (f) focus.text else Tok.TextMid, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1)
+    FocusInkScope(f) {
+        Box(
+            (if (isTouch()) Modifier.height(touchMin()).widthIn(min = dpx(190)) else Modifier.height(dpx(42)).width(dpx(190))).clip(shape)
+                .background(focusFill(f, KeyWell)).focusOutline(f, shape)
+                .border(1.dp, if (f) focus.line else DS.Hairline, shape)
+                .onFocusChanged { f = it.isFocused }
+                .trackFocus()
+                .clickable(onClick = onClick)
+                .padding(horizontal = touchDp(12)),
+            contentAlignment = Alignment.Center
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MenuIcon(MenuLogic.SEARCH, if (f) focus.text else Tok.TextMid, Modifier.size(dpx(22)))
+                Text("Kategorien", color = if (f) focus.text else Tok.TextMid, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
         }
     }
 }

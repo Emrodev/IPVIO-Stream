@@ -52,6 +52,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun MenuIcon(id: Int, color: Color, modifier: Modifier = Modifier) {
+    val color = onFocusInk(color)
     Canvas(modifier.size(26.dp)) {
         val s = size.minDimension
         // Stroke width in proportion to size (like the outline icons in the design)
@@ -397,20 +398,22 @@ private fun PhoneSearchItem(expanded: Boolean, modifier: Modifier, horizontal: B
     val shape = RoundedCornerShape(DS.RadiusField)
     val focus = focusColors()
     val ink = if (f) focus.text else if (RemoteHub.active) AccentMark else SidebarInk
-    Row(
-        // T-224a: 48 real dp on touch (touchHeight is the design height on TV)
-        (if (horizontal) modifier.height(touchHeight(dpx(48))) else modifier.fillMaxWidth().height(touchHeight(dpx(itemH)))).clip(shape)
-            .background(if (f) SolidColor(focus.bg) else SolidColor(Color.Transparent))
-            .onFocusChanged { f = it.isFocused }
-            .clickable { RemoteUi.show = true }
-            .padding(start = dpx(17), end = if (horizontal) dpx(17) else 0.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        AppIcon(AIcon.Phone, ink, size = dpx(26))
-        if (expanded) {
-            Spacer(Modifier.width(dpx(18)))
-            Text("Handy-Suche", color = if (f) focus.text else Color.White, fontSize = spx(19),
-                fontWeight = if (f) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+    FocusInkScope(f) {
+        Row(
+            // T-224a: 48 real dp on touch (touchHeight is the design height on TV)
+            (if (horizontal) modifier.height(touchHeight(dpx(48))) else modifier.fillMaxWidth().height(touchHeight(dpx(itemH)))).clip(shape)
+                .background(focusFill(f)).focusOutline(f, shape)
+                .onFocusChanged { f = it.isFocused }
+                .clickable { RemoteUi.show = true }
+                .padding(start = dpx(17), end = if (horizontal) dpx(17) else 0.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AppIcon(AIcon.Phone, ink, size = dpx(26))
+            if (expanded) {
+                Spacer(Modifier.width(dpx(18)))
+                Text("Handy-Suche", color = if (f) focus.text else Color.White, fontSize = spx(19),
+                    fontWeight = if (f) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+            }
         }
     }
 }
@@ -425,43 +428,46 @@ private fun SideItem(id: Int, label: String, active: Boolean, expanded: Boolean,
     val focus = focusColors()
     val ink = if (f) focus.text else if (active) AccentMark else if (dimmed) Tok.TextLow.copy(alpha = .6f) else SidebarInk
     if (rail) {
-        Column(
-            modifier.fillMaxWidth().clip(shape).background(if (active) AccentMark.copy(alpha = .16f) else Color.Transparent)
-                .onFocusChanged { fRaw = it.isFocused }
-                .clickable(onClick = onClick)
-                .heightIn(min = touchMin()).padding(vertical = dpx(4)),
-            verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            MenuIcon(id, ink, Modifier.size(maxOf(dpx(26), touchDp(20))))
-            Spacer(Modifier.height(dpx(3)))
-            Text(label, color = if (active) AccentMark else if (dimmed) Tok.TextLow else Tok.TextMid, fontSize = spx(RAIL_TEXT),
-                fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        FocusInkScope(f) {
+            Column(
+                modifier.fillMaxWidth().clip(shape).background(focusFill(f, if (active) AccentMark.copy(alpha = .16f) else Color.Transparent)).focusOutline(f, shape)
+                    .onFocusChanged { fRaw = it.isFocused }
+                    .clickable(onClick = onClick)
+                    .heightIn(min = touchMin()).padding(vertical = dpx(4)),
+                verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                MenuIcon(id, ink, Modifier.size(maxOf(dpx(26), touchDp(20))))
+                Spacer(Modifier.height(dpx(3)))
+                Text(label, color = if (active) AccentMark else if (dimmed) Tok.TextLow else Tok.TextMid, fontSize = spx(RAIL_TEXT),
+                    fontWeight = if (active) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            }
         }
         return
     }
-    Row(
-        // T-224a: 48 real dp on touch (touchHeight is the design height on TV)
-        (if (horizontal) modifier.height(touchHeight(dpx(48))) else modifier.fillMaxWidth().height(touchHeight(dpx(itemH)))).clip(shape)
-            .background(
-                if (f) SolidColor(focus.bg)
-                else if (active) SolidColor(AccentMark.copy(alpha = .16f))
-                else SolidColor(Color.Transparent)
-            )
-            .onFocusChanged { fRaw = it.isFocused }
-            // T-285g: the closed bar shows only the icon; screen readers still read the entry's name
-            .then(if (expanded) Modifier else Modifier.semantics { contentDescription = Lang.tr(label) })
-            .clickable(onClick = onClick)
-            .padding(start = dpx(17), end = if (horizontal) dpx(17) else 0.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        MenuIcon(id, ink, Modifier.size(dpx(26)))
-        if (expanded) {
-            Spacer(Modifier.width(dpx(18)))
-            Text(label, color = if (f) focus.text else if (dimmed) Tok.TextLow else Color.White, fontSize = spx(19),
-                fontWeight = if (active || f) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
-            if (dimmed) {
-                Spacer(Modifier.width(dpx(10)))
-                Text(DiscoverMenuLogic.OFF_MARK, color = if (f) focus.text else Tok.TextLow, fontSize = spx(15), maxLines = 1)
+    FocusInkScope(f) {
+        Row(
+            // T-224a: 48 real dp on touch (touchHeight is the design height on TV)
+            (if (horizontal) modifier.height(touchHeight(dpx(48))) else modifier.fillMaxWidth().height(touchHeight(dpx(itemH)))).clip(shape)
+                .background(
+                    focusFill(f, if (active) AccentMark.copy(alpha = .16f) else Color.Transparent)
+                )
+                .focusOutline(f, shape)
+                .onFocusChanged { fRaw = it.isFocused }
+                // T-285g: the closed bar shows only the icon; screen readers still read the entry's name
+                .then(if (expanded) Modifier else Modifier.semantics { contentDescription = Lang.tr(label) })
+                .clickable(onClick = onClick)
+                .padding(start = dpx(17), end = if (horizontal) dpx(17) else 0.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            MenuIcon(id, ink, Modifier.size(dpx(26)))
+            if (expanded) {
+                Spacer(Modifier.width(dpx(18)))
+                Text(label, color = if (f) focus.text else if (dimmed) Tok.TextLow else Color.White, fontSize = spx(19),
+                    fontWeight = if (active || f) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+                if (dimmed) {
+                    Spacer(Modifier.width(dpx(10)))
+                    Text(DiscoverMenuLogic.OFF_MARK, color = if (f) focus.text else Tok.TextLow, fontSize = spx(15), maxLines = 1)
+                }
             }
         }
     }

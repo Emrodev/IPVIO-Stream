@@ -110,21 +110,23 @@ fun GuideSearchDialog(channels: List<Item>, onPick: (Item) -> Unit, onClose: () 
                     val nowShow by produceState(h.now, h.channel.id) {
                         if (e == null && value == null) value = runCatching { Epg.current(Epg.now(h.channel)) }.getOrNull()
                     }
-                    Column(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.RadiusKey))
-                            .background(keySurface(f))
-                            .onFocusChanged { f = it.isFocused }
-                            .clickable { onPick(h.channel) }
-                            .touchTarget()   // T-224i
-                            .padding(horizontal = 14.dp, vertical = 10.dp)
-                    ) {
-                        Text(raw = true, text = e?.title ?: h.channel.title, color = Tok.TextHi, fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Text(
-                            raw = true,
-                            text = if (e == null) h.channel.group + (nowShow?.let { "  ·  " + Lang.tr("Jetzt") + ": " + it.title + "  " + hhmm(it.start) + " - " + hhmm(it.end) } ?: "") else h.channel.title + "  ·  " + dayLabel(e.start) + " " + hhmm(e.start) + " - " + hhmm(e.end),
-                            color = if (f) Color.White else Tok.TextMid, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
-                        )
+                    FocusInkScope(f) {
+                        Column(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(DS.RadiusKey))
+                                .background(keySurface(f)).focusOutline(f, RoundedCornerShape(DS.RadiusKey))
+                                .onFocusChanged { f = it.isFocused }
+                                .clickable { onPick(h.channel) }
+                                .touchTarget()   // T-224i
+                                .padding(horizontal = 14.dp, vertical = 10.dp)
+                        ) {
+                            Text(raw = true, text = e?.title ?: h.channel.title, color = Tok.TextHi, fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                raw = true,
+                                text = if (e == null) h.channel.group + (nowShow?.let { "  ·  " + Lang.tr("Jetzt") + ": " + it.title + "  " + hhmm(it.start) + " - " + hhmm(it.end) } ?: "") else h.channel.title + "  ·  " + dayLabel(e.start) + " " + hhmm(e.start) + " - " + hhmm(e.end),
+                                color = if (f) Color.White else Tok.TextMid, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
                 }
             }

@@ -107,23 +107,26 @@ fun PRoundButton(
     val c = keyButtonColors(hot && enabled, main)
     val spoken = Lang.tr(label)
     Box {
-        Box(
-            modifier
-                .focusProperties { canFocus = enabled }
-                // T-231 (focus audit B5): zoom drawn inside the focus node, so the focus search sees the real size (see FocusZoom.kt)
-                .focusZoom { sc }
-                .focusRing(f && main, DS.RadiusKey)
-                .size(h)
-                .keyClip(shape) { f }
-                .background(if (enabled) c.bg else Bg.copy(alpha = 0.6f))
-                .then(if (enabled) Modifier.keyEdge() else Modifier)
-                .border(DS.Line, if (main) Color.Transparent else c.line, shape)
-                .onFocusChanged { f = it.isFocused; if (it.isFocused) onLabel("") }   // the line of the bar is free for the name of this key
-                .semantics { contentDescription = spoken }
-                .clickable(press, LocalIndication.current, enabled = enabled, role = Role.Button, onClick = onClick),
-            contentAlignment = Alignment.Center
-        ) {
-            content(if (!enabled) Tok.TextLow.copy(alpha = 0.6f) else if (on && !hot) Accent2 else c.text)
+        FocusInkScope(hot && enabled) {
+            Box(
+                modifier
+                    .focusProperties { canFocus = enabled }
+                    // T-231 (focus audit B5): zoom drawn inside the focus node, so the focus search sees the real size (see FocusZoom.kt)
+                    .focusZoom { sc }
+                    .focusRing(f && main, DS.RadiusKey)
+                    .size(h)
+                    .keyClip(shape) { f }
+                    .background(if (enabled) c.bg else Bg.copy(alpha = 0.6f))
+                    .then(if (enabled) Modifier.keyEdge() else Modifier)
+                    .focusOutline(f && !main, shape)
+                    .border(DS.Line, if (main) Color.Transparent else c.line, shape)
+                    .onFocusChanged { f = it.isFocused; if (it.isFocused) onLabel("") }   // the line of the bar is free for the name of this key
+                    .semantics { contentDescription = spoken }
+                    .clickable(press, LocalIndication.current, enabled = enabled, role = Role.Button, onClick = onClick),
+                contentAlignment = Alignment.Center
+            ) {
+                content(if (!enabled) Tok.TextLow.copy(alpha = 0.6f) else if (on && !hot) Accent2 else c.text)
+            }
         }
         if (touch) { if (caption != null) KeyCaption(caption, h) }
         else if (f && label.isNotEmpty()) KeyName(label, h)
@@ -165,7 +168,7 @@ fun PChip(text: String, modifier: Modifier = Modifier, filled: Boolean = false, 
         modifier.height(26.dp).clip(RoundedCornerShape(DS.RadiusSign)).background(if (filled) DS.SignFill else Surf2).padding(horizontal = 9.dp),
         contentAlignment = Alignment.Center
     ) {
-        IconLabel(icon, text, if (filled) DS.SignInk else Color.White, DS.TextSmall, FontWeight.Bold, iconSize = 15.dp, raw = raw)
+        FocusInkScope(false) { IconLabel(icon, text, if (filled) DS.SignInk else Color.White, DS.TextSmall, FontWeight.Bold, iconSize = 15.dp, raw = raw) }
     }
 }
 
@@ -173,14 +176,16 @@ fun PChip(text: String, modifier: Modifier = Modifier, filled: Boolean = false, 
 @Composable
 fun PLiveChip(modifier: Modifier = Modifier, behindSec: Long = 0L) {
     val behind = behindSec >= 3
-    Box(
-        modifier.height(26.dp).clip(RoundedCornerShape(DS.RadiusSign)).background(if (behind) Surf2 else PT.Live).padding(horizontal = 9.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            if (behind) "LIVE  −" + (behindSec / 60) + ":" + (behindSec % 60).toString().padStart(2, '0') else "LIVE",
-            color = Color.White, fontSize = DS.TextSmall, fontWeight = FontWeight.Bold, style = TNUM, maxLines = 1
-        )
+    FocusInkScope(false) {
+        Box(
+            modifier.height(26.dp).clip(RoundedCornerShape(DS.RadiusSign)).background(if (behind) Surf2 else PT.Live).padding(horizontal = 9.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                if (behind) "LIVE  −" + (behindSec / 60) + ":" + (behindSec % 60).toString().padStart(2, '0') else "LIVE",
+                color = Color.White, fontSize = DS.TextSmall, fontWeight = FontWeight.Bold, style = TNUM, maxLines = 1
+            )
+        }
     }
 }
 
@@ -204,22 +209,24 @@ fun PSkipPill(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) 
     val shape = RoundedCornerShape(DS.RadiusKey)
     val c = keyButtonColors(f || pressed, primary = false)
     val ok = (f || text.endsWith("(OK)")) && !isTouch()
-    Row(
-        modifier
-            // T-231 (focus audit B5): zoom drawn inside the focus node, so the focus search sees the real size (see FocusZoom.kt)
-            .focusZoom { sc }
-            .height(touchHeight(46.dp)).keyClip(shape) { f }   // T-224h (V17)
-            .background(c.bg).keyEdge()
-            .border(DS.Line, if (f || pressed) c.line else PT.PanelBorder, shape)
-            .onFocusChanged { f = it.isFocused }
-            .clickable(press, LocalIndication.current, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        PlayerIcon(PIcon.NextEp, c.text, size = 18.dp)
-        Text(Lang.tr(text.removeSuffix("(OK)").trimEnd()), raw = true, color = c.text, fontSize = DS.TextBody, fontWeight = FontWeight.SemiBold, style = TNUM, maxLines = 1)
-        if (ok) KeySign("OK")
+    FocusInkScope(f || pressed) {
+        Row(
+            modifier
+                // T-231 (focus audit B5): zoom drawn inside the focus node, so the focus search sees the real size (see FocusZoom.kt)
+                .focusZoom { sc }
+                .height(touchHeight(46.dp)).keyClip(shape) { f }   // T-224h (V17)
+                .background(c.bg).keyEdge().focusOutline(f || pressed, shape)
+                .border(DS.Line, if (f || pressed) c.line else PT.PanelBorder, shape)
+                .onFocusChanged { f = it.isFocused }
+                .clickable(press, LocalIndication.current, role = Role.Button, onClick = onClick)
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            PlayerIcon(PIcon.NextEp, c.text, size = 18.dp)
+            Text(Lang.tr(text.removeSuffix("(OK)").trimEnd()), raw = true, color = c.text, fontSize = DS.TextBody, fontWeight = FontWeight.SemiBold, style = TNUM, maxLines = 1)
+            if (ok) KeySign("OK")
+        }
     }
 }
 
@@ -496,33 +503,36 @@ fun PPanelRow(
     val hot = f || pressed
     val shape = RoundedCornerShape(DS.RadiusKey)
     val solid = tinted || chevron || trailing != null
-    Row(
-        modifier.fillMaxWidth().height(touchHeight(PT.RowHeight)).clip(shape)
-            .background(if (hot) KeyFocusFill else if (solid) Surf else Color.Transparent)
-            .onFocusChanged { f = it.isFocused }
-            .then(if (chevron || trailing != null) Modifier.onPreviewKeyEvent { e ->
-                if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight) { onClick(); true } else false
-            } else Modifier)
-            .semantics { if (switch != null) toggleableState = ToggleableState(switch) else if (!solid) this.selected = selected }
-            .clickable(press, LocalIndication.current, role = if (switch != null) Role.Switch else Role.Button, onClick = onClick)
-            .padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Text(
-            text, color = if (selected && !hot) Accent2 else Color.White, fontSize = nameSize,
-            fontWeight = if (selected) FontWeight.Bold else if (solid) FontWeight.SemiBold else FontWeight.Medium,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), raw = raw
-        )
-        if (switch != null) QuickSwitchMark(switch, hot)
-        else if (trailing != null) {
+    FocusInkScope(hot) {
+        Row(
+            modifier.fillMaxWidth().height(touchHeight(PT.RowHeight)).clip(shape)
+                .background(focusFill(hot, if (solid) Surf else Color.Transparent))
+                    .focusOutline(hot, shape)
+                .onFocusChanged { f = it.isFocused }
+                .then(if (chevron || trailing != null) Modifier.onPreviewKeyEvent { e ->
+                    if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight) { onClick(); true } else false
+                } else Modifier)
+                .semantics { if (switch != null) toggleableState = ToggleableState(switch) else if (!solid) this.selected = selected }
+                .clickable(press, LocalIndication.current, role = if (switch != null) Role.Switch else Role.Button, onClick = onClick)
+                .padding(horizontal = 14.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
             Text(
-                trailing, color = if (hot) Color.White else if (PlayerMenuLogic.isActive(trailing)) Accent2 else PT.T2, fontSize = DS.TextBody, fontWeight = FontWeight.SemiBold,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 220.dp)
+                text, color = if (selected && !hot) Accent2 else Color.White, fontSize = nameSize,
+                fontWeight = if (selected) FontWeight.Bold else if (solid) FontWeight.SemiBold else FontWeight.Medium,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), raw = raw
             )
+            if (switch != null) QuickSwitchMark(switch, hot)
+            else if (trailing != null) {
+                Text(
+                    trailing, color = if (hot) Color.White else if (PlayerMenuLogic.isActive(trailing)) Accent2 else PT.T2, fontSize = DS.TextBody, fontWeight = FontWeight.SemiBold,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 220.dp)
+                )
+            }
+            if (trailingIcon != null) AppIcon(trailingIcon, if (hot) Color.White else PT.Gold, size = 18.dp)
+            if (chevron) PlayerIcon(PIcon.Chevron, if (hot) Color.White else PT.T2, size = 18.dp)
+            else if (selected) PlayerIcon(PIcon.Check, if (hot) Color.White else Accent2, size = 20.dp)
         }
-        if (trailingIcon != null) AppIcon(trailingIcon, if (hot) Color.White else PT.Gold, size = 18.dp)
-        if (chevron) PlayerIcon(PIcon.Chevron, if (hot) Color.White else PT.T2, size = 18.dp)
-        else if (selected) PlayerIcon(PIcon.Check, if (hot) Color.White else Accent2, size = 20.dp)
     }
 }
 

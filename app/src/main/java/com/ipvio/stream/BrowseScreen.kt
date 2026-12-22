@@ -222,16 +222,19 @@ private fun YearChip(text: String, modifier: Modifier = Modifier, primary: Boole
     var f by remember { mutableStateOf(false) }
     val focus = focusColors()
     val shape = RoundedCornerShape(DS.RadiusKey)   // B-132: chips are rectangles
-    Box(
-        // Polish: 48 dp touch height (Android minimum), was 30 dp
-        modifier.height(touchHeight(48.dp)).clip(shape)   // T-224f: 48 real dp on touch
+    FocusInkScope(f) {
+        Box(
+            // Polish: 48 dp touch height (Android minimum), was 30 dp
+            modifier.height(touchHeight(48.dp)).clip(shape)   // T-224f: 48 real dp on touch
        
-            .background(if (f) focus.bg else keyButtonColors(false, primary).bg)
-            .onFocusChanged { f = it.isFocused }
-            .clickable(onClick = onClick)
-            .padding(horizontal = 6.dp),
-        contentAlignment = Alignment.Center
-    ) { Text(text, color = if (f) focus.text else keyButtonColors(false, primary).text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+                .background(if (f) focusFill(true, keyButtonColors(false, primary).bg) else keyButtonColors(false, primary).bg)
+                .focusOutline(f, shape)
+                .onFocusChanged { f = it.isFocused }
+                .clickable(onClick = onClick)
+                .padding(horizontal = 6.dp),
+            contentAlignment = Alignment.Center
+        ) { Text(text, color = if (f) focus.text else keyButtonColors(false, primary).text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1) }
+    }
 }
 
 /**

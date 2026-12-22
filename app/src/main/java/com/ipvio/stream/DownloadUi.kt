@@ -182,24 +182,26 @@ private fun EpisodePickDialog(ctx: Context, item: Item, eps: List<Episode>, urlO
                     val on = i in picked.value
                     // Focus fills the row, chosen = check mark in an accent box and accent text: both at once are easy to tell apart on the TV
                     var focused by remember { mutableStateOf(false) }
-                    Row(
-                        (if (i == 0) Modifier.focusRequester(start) else Modifier).fillMaxWidth().clip(RoundedCornerShape(DS.RadiusKey))
-                            .background(keySurface(focused))
-                            .onFocusChanged { focused = it.isFocused }
-                            .toggleable(on, role = Role.Checkbox) { picked.value = if (on) picked.value - i else picked.value + i }
-                            .heightIn(min = touchHeight(50.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            Modifier.size(28.dp).clip(RoundedCornerShape(DS.RadiusBadge))
-                                .background(if (!on) DS.KeyTrack else if (focused) Color.White else Accent1),
-                            contentAlignment = Alignment.Center
-                        ) { if (on) AppIcon(AIcon.Check, if (focused) KeyFocusFill else OnAccent, size = 19.dp) }
-                        Text(raw = true, text = "S${ep.season}E${ep.num}  ${ep.title}",
-                            color = if (on && !focused) Accent2 else Tok.TextHi,
-                            fontSize = 18.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    FocusInkScope(focused) {
+                        Row(
+                            (if (i == 0) Modifier.focusRequester(start) else Modifier).fillMaxWidth().clip(RoundedCornerShape(DS.RadiusKey))
+                                .background(keySurface(focused)).focusOutline(focused, RoundedCornerShape(DS.RadiusKey))
+                                .onFocusChanged { focused = it.isFocused }
+                                .toggleable(on, role = Role.Checkbox) { picked.value = if (on) picked.value - i else picked.value + i }
+                                .heightIn(min = touchHeight(50.dp)).padding(horizontal = 14.dp, vertical = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                Modifier.size(28.dp).clip(RoundedCornerShape(DS.RadiusBadge))
+                                    .background(if (!on) focusTint(DS.KeyTrack) else if (focused && Look.focusStyle == FocusLogic.ACCENT) Color.White else Accent1),
+                                contentAlignment = Alignment.Center
+                            ) { FocusInkScope(false) { if (on) AppIcon(AIcon.Check, if (focused && Look.focusStyle == FocusLogic.ACCENT) DeepAccent else OnAccent, size = 19.dp) } }
+                            Text(raw = true, text = "S${ep.season}E${ep.num}  ${ep.title}",
+                                color = if (on && !focused) Accent2 else Tok.TextHi,
+                                fontSize = 18.sp, fontWeight = if (on) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
                     }
                 }
             }
@@ -387,14 +389,16 @@ private fun DownloadRow(
         if (focus != null) titleMod = titleMod.focusRequester(focus)
         // T-391: the title is a button of its own (OK plays); before, the cursor on it could not be seen
         var f by remember { mutableStateOf(false) }
-        if (playable) titleMod = titleMod.clip(RoundedCornerShape(DS.RadiusKey)).background(if (f) KeyFocusFill else Color.Transparent)
+        if (playable) titleMod = titleMod.clip(RoundedCornerShape(DS.RadiusKey)).background(focusFill(f, Color.Transparent)).focusOutline(f, RoundedCornerShape(DS.RadiusKey))
             .onFocusChanged { f = it.isFocused }.clickable { onPlay?.invoke(r) }
         val bad = r.missing || r.state == DownloadState.FAILED
-        Column(titleMod.padding(horizontal = 8.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(raw = true, text = r.title, color = Tok.TextHi, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            IconLabel(if (bad) AIcon.Warning else null, Lang.tr(status) + "  ·  " + SettingsLogic.fmtBytes(r.bytes), if (f) Color.White else if (bad) DS.Warning else Tok.TextMid, 15.sp, iconSize = 15.dp, raw = true)
-            // T-127 (DESIGN.md 4.5): fills while it loads or is paused
-            if (r.state == DownloadState.DOWNLOADING || r.state == DownloadState.STOPPED) KeyProgress(r.percent / 100f, f, Modifier.padding(top = 2.dp))
+        FocusInkScope(f && playable) {
+            Column(titleMod.padding(horizontal = 8.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(raw = true, text = r.title, color = Tok.TextHi, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                IconLabel(if (bad) AIcon.Warning else null, Lang.tr(status) + "  ·  " + SettingsLogic.fmtBytes(r.bytes), if (f) Color.White else if (bad) DS.Warning else Tok.TextMid, 15.sp, iconSize = 15.dp, raw = true)
+                // T-127 (DESIGN.md 4.5): fills while it loads or is paused
+                if (r.state == DownloadState.DOWNLOADING || r.state == DownloadState.STOPPED) KeyProgress(r.percent / 100f, f, Modifier.padding(top = 2.dp))
+            }
         }
         // Queue actions. Pause and resume are one button (same place in the row), so the focus stays on it when the label changes
         if (r.state == DownloadState.COMPLETED && onPlay != null && !r.missing) PillButton("Abspielen", icon = AIcon.Play) { onPlay(r) }

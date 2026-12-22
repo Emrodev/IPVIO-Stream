@@ -172,7 +172,7 @@ fun BoxScope.ArchivePanel(
                             // T-224h (V13): on touch a tap selects the channel (before, only the focus did)
                             onClick = { if (touch) { pendingDay = false; selCh = c; autoDone = true } else moveFocus(daySel, dayState, dayIdx) }
                         ) {
-                            Box(Modifier.size(34.dp).clip(RoundedCornerShape(DS.RadiusXs)).background(DS.Overlay1), contentAlignment = Alignment.Center) {
+                            LogoPlate(Modifier.size(34.dp).clip(RoundedCornerShape(DS.RadiusXs)), DS.Overlay1) {
                                 val glogo = Xmltv.logoFor(c)   // T-153: guide logo as fallback
                                 if (glogo != null) AsyncImage(glogo, null, Modifier.fillMaxSize().padding(3.dp), contentScale = ContentScale.Fit)
                                 else Text(raw = true, text = c.title.take(2).uppercase(), color = PT.T2, fontSize = DS.TextSmall, fontWeight = FontWeight.Bold)
@@ -266,15 +266,18 @@ private fun ArchiveRow(
 ) {
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusKey)
-    Row(
-        modifier.fillMaxWidth().height(touchHeight(50.dp)).clip(shape)
-            .background(if (f) KeyFocusFill else if (selected) Surf2 else Color.Transparent)
-            .border(DS.Line, if (selected && !f) AccentMark else Color.Transparent, shape)
-            .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        content = content
-    )
+    FocusInkScope(f) {
+        Row(
+            modifier.fillMaxWidth().height(touchHeight(50.dp)).clip(shape)
+                .background(focusFill(f, if (selected) Surf2 else Color.Transparent))
+                .focusOutline(f, shape)
+                .border(DS.Line, if (selected && !f) AccentMark else Color.Transparent, shape)
+                .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
+                .clickable(onClick = onClick)
+                .padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            content = content
+        )
+    }
 }

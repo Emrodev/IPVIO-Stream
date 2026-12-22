@@ -339,28 +339,30 @@ private fun BoomerTile(title: String, logo: String?, number: Int?, g: BoomerLogi
     val shape = RoundedCornerShape(DS.RadiusM)
     val pictures = Boomer.logos
     // With a larger system font the tile grows, the name is not cut off
-    Column(
-        modifier.width(g.tileW.dp).heightIn(min = g.tileH.dp).clip(shape).background(keySurface(hot)).border(BoomerRing, if (hot) Color.White else Color.Transparent, shape)
-            .onFocusChanged { f = it.isFocused }.clickable(press, null, role = Role.Button, onClick = onClick).padding(16.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
-    ) {
-        val pic = (g.tileH - 32 - 8 - 2 * g.name * 1.2f).coerceAtLeast(60f).dp
-        if (pictures || number != null) Box(Modifier.fillMaxWidth().height(pic), contentAlignment = Alignment.Center) {
-            // T-131 (DESIGN.md 4.6): big channel number, name below. Number = position in the row (the playlist has no channel number)
-            if (!pictures) Text(number.toString(), raw = true, color = Color.White, fontSize = (g.name * 2.4f).sp, fontWeight = FontWeight.ExtraBold)
-            else {
-                if (logo != null) AsyncImage(logo, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-                else Text(raw = true, text = title.take(3).uppercase(), color = Color.White, fontSize = (g.name * 1.8f).sp, fontWeight = FontWeight.ExtraBold)
-                if (number != null) Text(
-                    number.toString(), raw = true, color = Color.White, fontSize = g.text.sp, fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier.align(Alignment.TopStart).clip(RoundedCornerShape(DS.RadiusBadge)).background(KeyWell).padding(horizontal = 10.dp)
-                )
+    FocusInkScope(hot) {
+        Column(
+            modifier.width(g.tileW.dp).heightIn(min = g.tileH.dp).clip(shape).background(keySurface(hot)).border(BoomerRing, if (hot) Color.White else Color.Transparent, shape)
+                .onFocusChanged { f = it.isFocused }.clickable(press, null, role = Role.Button, onClick = onClick).padding(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
+        ) {
+            val pic = (g.tileH - 32 - 8 - 2 * g.name * 1.2f).coerceAtLeast(60f).dp
+            if (pictures || number != null) LogoPlate(Modifier.fillMaxWidth().height(pic).clip(RoundedCornerShape(DS.RadiusBadge))) {
+                // T-131 (DESIGN.md 4.6): big channel number, name below. Number = position in the row (the playlist has no channel number)
+                if (!pictures) Text(number.toString(), raw = true, color = Color.White, fontSize = (g.name * 2.4f).sp, fontWeight = FontWeight.ExtraBold)
+                else {
+                    if (logo != null) AsyncImage(logo, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
+                    else Text(raw = true, text = title.take(3).uppercase(), color = Color.White, fontSize = (g.name * 1.8f).sp, fontWeight = FontWeight.ExtraBold)
+                    if (number != null) Text(
+                        number.toString(), raw = true, color = Color.White, fontSize = g.text.sp, fontWeight = FontWeight.ExtraBold,
+                        modifier = Modifier.align(Alignment.TopStart).clip(RoundedCornerShape(DS.RadiusBadge)).background(KeyWell).padding(horizontal = 10.dp)
+                    )
+                }
             }
+            Text(
+                raw = true, text = title, color = Color.White, fontSize = g.name.sp, lineHeight = (g.name * 1.2f).sp, fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center, maxLines = if (pictures) 2 else 4, overflow = TextOverflow.Ellipsis
+            )
         }
-        Text(
-            raw = true, text = title, color = Color.White, fontSize = g.name.sp, lineHeight = (g.name * 1.2f).sp, fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center, maxLines = if (pictures) 2 else 4, overflow = TextOverflow.Ellipsis
-        )
     }
 }
 
@@ -375,16 +377,18 @@ internal fun BoomerButton(
     val hot = f || pressed
     val c = keyButtonColors(hot, main)
     val shape = RoundedCornerShape(DS.RadiusS)
-    Row(
-        modifier.clip(shape).background(c.bg).border(BoomerRing, if (hot) Color.White else Color.Transparent, shape)
-            .onFocusChanged { f = it.isFocused }.clickable(press, null, role = Role.Button, onClick = onClick)
-            .heightIn(min = touchHeight(minHeight)).padding(horizontal = 24.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        AppIcon(icon, c.text, size = (g.text * 1.2f).dp)
-        Column {
-            Text(text, color = c.text, fontSize = (g.text + 2).sp, lineHeight = ((g.text + 2) * 1.2f).sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (sub != null) Text(sub, color = c.text, fontSize = g.text.sp, lineHeight = (g.text * 1.2f).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    FocusInkScope(hot) {
+        Row(
+            modifier.clip(shape).background(c.bg).border(BoomerRing, if (hot) Color.White else Color.Transparent, shape)
+                .onFocusChanged { f = it.isFocused }.clickable(press, null, role = Role.Button, onClick = onClick)
+                .heightIn(min = touchHeight(minHeight)).padding(horizontal = 24.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            AppIcon(icon, c.text, size = (g.text * 1.2f).dp)
+            Column {
+                Text(text, color = c.text, fontSize = (g.text + 2).sp, lineHeight = ((g.text + 2) * 1.2f).sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                if (sub != null) Text(sub, color = c.text, fontSize = g.text.sp, lineHeight = (g.text * 1.2f).sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
     }
 }
@@ -462,16 +466,18 @@ private fun BoomerEpisode(e: Episode, series: String, done: Boolean, g: BoomerLo
     val pressed by press.collectIsPressedAsState()
     val hot = f || pressed
     val shape = RoundedCornerShape(DS.RadiusS)
-    Row(
-        Modifier.fillMaxWidth().clip(shape).background(keySurface(hot)).border(BoomerRing, if (hot) Color.White else Color.Transparent, shape)
-            .onFocusChanged { f = it.isFocused }.clickable(press, null, role = Role.Button, onClick = onClick)
-            .heightIn(min = touchHeight(68.dp)).padding(horizontal = 24.dp, vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)
-    ) {
-        Text("Folge " + e.num, color = Color.White, fontSize = (g.text + 2).sp, fontWeight = FontWeight.Bold, maxLines = 1)
-        val name = e.title.trim().takeIf { it.isNotEmpty() && !EPISODE_CODE.containsMatchIn(it) && !it.equals(series, true) }
-        Text(name.orEmpty(), raw = true, color = Color.White, fontSize = g.text.sp, lineHeight = (g.text * 1.2f).sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        if (done) IconLabel(AIcon.Check, "Gesehen", Color.White, g.text.sp, iconSize = g.text.dp)
+    FocusInkScope(hot) {
+        Row(
+            Modifier.fillMaxWidth().clip(shape).background(keySurface(hot)).border(BoomerRing, if (hot) Color.White else Color.Transparent, shape)
+                .onFocusChanged { f = it.isFocused }.clickable(press, null, role = Role.Button, onClick = onClick)
+                .heightIn(min = touchHeight(68.dp)).padding(horizontal = 24.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)
+        ) {
+            Text("Folge " + e.num, color = Color.White, fontSize = (g.text + 2).sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            val name = e.title.trim().takeIf { it.isNotEmpty() && !EPISODE_CODE.containsMatchIn(it) && !it.equals(series, true) }
+            Text(name.orEmpty(), raw = true, color = Color.White, fontSize = g.text.sp, lineHeight = (g.text * 1.2f).sp, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            if (done) IconLabel(AIcon.Check, "Gesehen", Color.White, g.text.sp, iconSize = g.text.dp)
+        }
     }
 }
 
@@ -519,13 +525,15 @@ internal fun BoomerPlayerOverlay(title: String, tick: Int, live: Boolean, paused
 private fun BoomerKey(text: String, g: BoomerLogic.Grid, modifier: Modifier, icon: @Composable () -> Unit, onClick: () -> Unit) {
     val press = remember { MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
-    Column(
-        modifier.clip(RoundedCornerShape(DS.RadiusS)).background(if (pressed) KeyFocusFill else Surf2)
-            .clickable(press, null, role = Role.Button, onClick = onClick).heightIn(min = touchHeight(76.dp)).padding(8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
-    ) {
-        icon()
-        Text(text, color = Color.White, fontSize = (g.text - 2).sp, lineHeight = ((g.text - 2) * 1.15f).sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    FocusInkScope(pressed) {
+        Column(
+            modifier.clip(RoundedCornerShape(DS.RadiusS)).background(focusFill(pressed, Surf2)).focusOutline(pressed, RoundedCornerShape(DS.RadiusS))
+                .clickable(press, null, role = Role.Button, onClick = onClick).heightIn(min = touchHeight(76.dp)).padding(8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically)
+        ) {
+            icon()
+            Text(text, color = Color.White, fontSize = (g.text - 2).sp, lineHeight = ((g.text - 2) * 1.15f).sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 

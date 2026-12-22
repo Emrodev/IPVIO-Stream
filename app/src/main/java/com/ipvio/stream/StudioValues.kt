@@ -12,7 +12,7 @@ internal data class StudioValues(
     val cinema: Boolean, val perRow: Int, val kinoPerRow: Int, val sort: Int, val catList: Boolean, val gridCols: Int, val gridRows: Int,
     val menuPos: Int, val menuLabels: Boolean, val menuOrder: List<Int>, val menuHidden: List<Int>,
     val style: Int, val accent: Int, val custom: Int, val custom2: Int, val bg: Int, val motion: Int, val scale: Int,
-    val font: Int, val textScale: Int, val clock: Boolean, val fitX: Int, val fitY: Int, val simple: Simple
+    val focus: Int, val font: Int, val textScale: Int, val clock: Boolean, val fitX: Int, val fitY: Int, val simple: Simple
 ) {
     /** T-389: the simple mode (not whether it is on, and not the PIN itself). */
     data class Simple(val order: List<String>, val hidden: Set<String>, val size: Int, val logos: Boolean, val lock: Boolean, val tv: List<String>, val films: List<String>)
@@ -43,6 +43,7 @@ internal data class StudioValues(
         if (style != n.style) AppSettings.setStyle(c, style)
         if (accent != n.accent || custom != n.custom || custom2 != n.custom2 || bg != n.bg || motion != n.motion || scale != n.scale)
             AppSettings.setLook(c, accent, custom, bg, motion, scale, custom2)
+        if (focus != n.focus) AppSettings.setFocusStyle(c, focus)
         if (font != n.font) General.setFont(c, font)
         if (textScale != n.textScale) General.setTextScale(c, textScale)
         if (clock != n.clock) General.setShowClock(c, clock)
@@ -56,7 +57,7 @@ internal data class StudioValues(
             BrowsePrefs.detail, General.perRow, General.kinoPerRow, AppSettings.browseSort, CatPrefs.listView, AppSettings.gridCols, AppSettings.gridRows,
             SidebarPrefs.pos, SidebarPrefs.labels, AppSettings.menuOrder.toList(), AppSettings.menuHidden.toList(),
             Look.styleIdx, Look.accentIdx, Look.custom, Look.custom2, Look.bgIdx, Look.motionChoice, Look.uiScale,
-            General.fontIdx, General.textScaleIdx, General.showClock, General.fitX, General.fitY,
+            Look.focusStyle, General.fontIdx, General.textScaleIdx, General.showClock, General.fitX, General.fitY,
             Simple(BoomerLayout.order, BoomerLayout.hidden, Boomer.size, Boomer.logos, Boomer.lock, Boomer.custom.toList(), Boomer.vod.toList())
         )
     }

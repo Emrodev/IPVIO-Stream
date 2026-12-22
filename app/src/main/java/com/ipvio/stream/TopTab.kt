@@ -34,21 +34,23 @@ fun TopTab(text: String, active: Boolean, modifier: Modifier = Modifier, aicon: 
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusKey)
     val ink = if (f) Color.White else if (active) Accent2 else Tok.TextMid
-    Column(
-        modifier
-            .clip(shape)
-            .background(if (f) KeyFocusFill else Color.Transparent)
-            .onFocusChanged { f = it.isFocused }
-            .clickable(onClick = onClick)
-            .touchTarget()   // T-224a: 48 real dp on touch, unchanged on TV
-            // Drawn behind the text: a line as a child with the full width stretched the tab over the whole row and pushed the next tab off the screen (T-391)
-            .drawBehind { if (active && !f) drawRect(AccentMark, Offset(0f, size.height - DS.ProgressHeight.toPx()), Size(size.width, DS.ProgressHeight.toPx())) }
-            .padding(horizontal = dpx(16)).padding(top = dpx(6), bottom = dpx(13)),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(8))) {
-            if (aicon != null) AppIcon(aicon, ink, size = dpx(20))
-            Text(text, color = ink, fontSize = spx(18), fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1)
+    FocusInkScope(f) {
+        Column(
+            modifier
+                .clip(shape)
+                .background(focusFill(f, Color.Transparent)).focusOutline(f, shape)
+                .onFocusChanged { f = it.isFocused }
+                .clickable(onClick = onClick)
+                .touchTarget()   // T-224a: 48 real dp on touch, unchanged on TV
+                // Drawn behind the text: a line as a child with the full width stretched the tab over the whole row and pushed the next tab off the screen (T-391)
+                .drawBehind { if (active && !f) drawRect(AccentMark, Offset(0f, size.height - DS.ProgressHeight.toPx()), Size(size.width, DS.ProgressHeight.toPx())) }
+                .padding(horizontal = dpx(16)).padding(top = dpx(6), bottom = dpx(13)),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(8))) {
+                if (aicon != null) AppIcon(aicon, ink, size = dpx(20))
+                Text(text, color = ink, fontSize = spx(18), fontWeight = if (active) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1)
+            }
         }
     }
 }

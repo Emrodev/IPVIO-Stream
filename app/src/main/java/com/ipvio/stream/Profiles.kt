@@ -266,13 +266,13 @@ fun ProfilePicker(onPick: (Int) -> Unit) {
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         Box(
-                            Modifier.size(110.dp).clip(CircleShape).background(if (f) KeyFocusFill else Surf2)
+                            Modifier.size(110.dp).clip(CircleShape).background(focusFill(f, Surf2)).focusOutline(f, CircleShape)
                                 .then(if (f) Modifier.border(DS.PictureFocusBorder, Color.White, CircleShape) else Modifier),
                             contentAlignment = Alignment.Center
                         ) {
                             androidx.compose.foundation.text.BasicText(
                                 Profiles.displayName(p).take(1).uppercase(),
-                                style = androidx.compose.ui.text.TextStyle(color = Color.White, fontSize = 48.sp, fontWeight = FontWeight.ExtraBold)
+                                style = androidx.compose.ui.text.TextStyle(color = if (f) focusInk() else Color.White, fontSize = 48.sp, fontWeight = FontWeight.ExtraBold)
                             )
                         }
                         androidx.compose.foundation.text.BasicText(

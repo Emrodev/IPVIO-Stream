@@ -179,7 +179,7 @@ internal fun HubPageFrame(
 @Composable
 internal fun LiveCrest(url: String?, abbr: String, size: Dp, disc: Boolean = true) {
     var loaded by remember(url) { mutableStateOf(false) }
-    Box(Modifier.size(size).then(if (disc) Modifier.clip(CircleShape).background(DS.Overlay2) else Modifier), contentAlignment = Alignment.Center) {
+    LogoPlate(Modifier.size(size).then(if (disc) Modifier.clip(CircleShape) else Modifier), if (disc) DS.Overlay2 else Color.Transparent) {
         if (abbr.isNotBlank() && !loaded) Text(raw = true, text = abbr.take(3).uppercase(), color = hubHi(), fontSize = (size.value * 0.34f).sp, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
         if (url != null) AsyncImage(url, null, Modifier.fillMaxSize().padding(if (disc) size / 8 else 0.dp), contentScale = ContentScale.Fit, onSuccess = { loaded = true })
     }
@@ -189,7 +189,7 @@ internal fun LiveCrest(url: String?, abbr: String, size: Dp, disc: Boolean = tru
 @Composable
 internal fun LiveMark(status: String, size: Int = 15) = Box(
     Modifier.clip(RoundedCornerShape(DS.RadiusSign)).background(DS.SignLive).padding(horizontal = 6.dp, vertical = 1.dp), contentAlignment = Alignment.Center
-) { HubNum(SportFilterLogic.liveBadge(status), Color.White, size.sp) }
+) { FocusInkScope(false) { HubNum(SportFilterLogic.liveBadge(status), Color.White, size.sp) } }
 
 /** Status of a game on its page ([time] false: the day alone, the time stands large below): live mark, start time, final, postponed or cancelled, each with its own colour and always as text. */
 @Composable

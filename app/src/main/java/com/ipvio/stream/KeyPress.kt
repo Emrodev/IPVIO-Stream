@@ -43,7 +43,7 @@ object KeyPress : IndicationNodeFactory {
         override fun onDetach() { presses = 0 }
 
         override fun ContentDrawScope.draw() {
-            if (presses > 0) drawRect(KeyFocusFill, alpha = FILL)
+            if (presses > 0) drawRect(DeepAccent, alpha = FILL)
             drawContent()
             if (presses > 0) drawRect(DS.Overlay1)
         }

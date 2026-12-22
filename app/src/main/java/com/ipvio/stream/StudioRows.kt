@@ -179,15 +179,17 @@ internal fun StudioAction(label: String, icon: AIcon, on: Boolean, modifier: Mod
     val c = keyButtonColors(f || pressed, primary = false)
     val ink = if (on) c.text else Tok.TextMid
     val shape = RoundedCornerShape(DS.RadiusKey)
-    Row(
-        modifier.studioRow(label, info).heightIn(min = touchHeight(StudioKeySize)).keyClip(shape) { f }.background(c.bg).keyEdge().border(DS.Line, c.line, shape)
-            .onFocusChanged { f = it.isFocused }
-            .clickable(press, LocalIndication.current, role = Role.Button) { st.show(info); if (on) onClick() }
-            .heightIn(min = touchHeight(StudioKeySize)).padding(horizontal = 10.dp, vertical = 4.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
-    ) {
-        AppIcon(icon, ink, size = 16.dp)
-        Text(label, color = ink, fontSize = DS.TextHint, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    FocusInkScope(f || pressed) {
+        Row(
+            modifier.studioRow(label, info).heightIn(min = touchHeight(StudioKeySize)).keyClip(shape) { f }.background(c.bg).keyEdge().border(DS.Line, c.line, shape).focusOutline(f || pressed, shape)
+                .onFocusChanged { f = it.isFocused }
+                .clickable(press, LocalIndication.current, role = Role.Button) { st.show(info); if (on) onClick() }
+                .heightIn(min = touchHeight(StudioKeySize)).padding(horizontal = 10.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)
+        ) {
+            AppIcon(icon, ink, size = 16.dp)
+            Text(label, color = ink, fontSize = DS.TextHint, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
@@ -201,12 +203,14 @@ internal fun StudioKey(icon: AIcon, label: String, modifier: Modifier, ink: Colo
     val shape = RoundedCornerShape(DS.RadiusKey)
     val spoken = Lang.tr(label)
     val spokenState = state?.let { Lang.tr(it) }
-    Box(
-        modifier.keyClip(shape) { f }.background(keySurface(hot)).onFocusChanged { f = it.isFocused }
-            .semantics { contentDescription = spoken; if (spokenState != null) stateDescription = spokenState }
-            .clickable(press, LocalIndication.current, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) { AppIcon(icon, if (hot) Color.White else ink, size = 20.dp) }
+    FocusInkScope(hot) {
+        Box(
+            modifier.keyClip(shape) { f }.background(keySurface(hot)).focusOutline(hot, shape).onFocusChanged { f = it.isFocused }
+                .semantics { contentDescription = spoken; if (spokenState != null) stateDescription = spokenState }
+                .clickable(press, LocalIndication.current, role = Role.Button, onClick = onClick),
+            contentAlignment = Alignment.Center
+        ) { AppIcon(icon, if (hot) Color.White else ink, size = 20.dp) }
+    }
 }
 
 /**

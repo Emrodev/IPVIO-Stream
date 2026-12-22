@@ -39,7 +39,7 @@ class SettingsResetLogicTest {
     @Test fun designReset_coversColorsFontsAndScreenFit() {
         val app = SettingsResetLogic.appSettingsKeys(SettingsResetLogic.DESIGN)
         val general = SettingsResetLogic.generalKeys(SettingsResetLogic.DESIGN)
-        assertTrue(app.containsAll(listOf("look_accent", "look_custom", "look_custom2", "look_bg", "look_motion", "look_scale")))
+        assertTrue(app.containsAll(listOf("look_accent", "look_custom", "look_custom2", "look_bg", "look_motion", "look_scale", "look_focus")))
         // "font" is the old font key; init() falls back to it while "font2" is missing
         assertTrue(general.containsAll(listOf("font2", "font", "text_scale", "show_clock", "fit_x", "fit_y")))
     }

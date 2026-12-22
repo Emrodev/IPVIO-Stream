@@ -106,19 +106,21 @@ private fun ChannelRow(c: Item, selected: Boolean, modifier: Modifier, onFocus: 
     val shape = RoundedCornerShape(DS.RadiusKey)
     val ink = if (f) Color.White else if (selected) Accent2 else Tok.TextHi
     val days = Catchup.of(c)?.days ?: 0
-    Row(
-        modifier.fillMaxWidth().height(touchHeight(dpx(60))).clip(shape)
-            .background(keySurface(f)).border(DS.Line, if (selected && !f) AccentMark else Color.Transparent, shape)
-            .onFocusChanged { f = it.isFocused; onFocus(it.isFocused) }
-            // Right and OK go to the shows; Left is left to the sidebar
-            .onPreviewKeyEvent { e -> e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight && toShows() }
-            .clickable { if (onSelect != null) onSelect() else toShows() }
-            .padding(horizontal = dpx(14)),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(14))
-    ) {
-        ChannelLogo(Xmltv.logoFor(c), c.title, dpx(36))
-        Text(c.title, color = ink, fontSize = spx(19), fontWeight = if (selected || f) FontWeight.Bold else FontWeight.Medium, maxLines = 1, raw = true, modifier = Modifier.weight(1f))
-        if (days > 0) Text(days.toString() + " " + Lang.tr(if (days == 1) "Tag" else "Tage"), color = if (f) Color.White else Tok.TextMid, fontSize = DS.TextHint, maxLines = 1, raw = true)
+    FocusInkScope(f) {
+        Row(
+            modifier.fillMaxWidth().height(touchHeight(dpx(60))).clip(shape)
+                .background(keySurface(f)).focusOutline(f, shape).border(DS.Line, if (selected && !f) AccentMark else Color.Transparent, shape)
+                .onFocusChanged { f = it.isFocused; onFocus(it.isFocused) }
+                // Right and OK go to the shows; Left is left to the sidebar
+                .onPreviewKeyEvent { e -> e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight && toShows() }
+                .clickable { if (onSelect != null) onSelect() else toShows() }
+                .padding(horizontal = dpx(14)),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(14))
+        ) {
+            ChannelLogo(Xmltv.logoFor(c), c.title, dpx(36))
+            Text(c.title, color = ink, fontSize = spx(19), fontWeight = if (selected || f) FontWeight.Bold else FontWeight.Medium, maxLines = 1, raw = true, modifier = Modifier.weight(1f))
+            if (days > 0) Text(days.toString() + " " + Lang.tr(if (days == 1) "Tag" else "Tage"), color = if (f) Color.White else Tok.TextMid, fontSize = DS.TextHint, maxLines = 1, raw = true)
+        }
     }
 }
 
@@ -173,16 +175,18 @@ private fun ShowRow(e: EpgEntry, modifier: Modifier, onFocus: (Boolean) -> Unit,
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusKey)
     val soft = if (f) Color.White else Tok.TextMid
-    Row(
-        modifier.fillMaxWidth().height(touchHeight(dpx(60))).clip(shape)
-            .background(keySurface(f))
-            .onFocusChanged { f = it.isFocused; onFocus(it.isFocused) }
-            .tapOrHold(onLong = onHold, onClick = onClick)
-            .padding(horizontal = dpx(16)),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(18))
-    ) {
-        Text(hhmm(e.start), color = soft, fontSize = spx(18), maxLines = 1, style = TNUM, raw = true, modifier = Modifier.width(dpx(76)))
-        Text(e.title, color = Tok.TextHi, fontSize = spx(20), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, raw = true, modifier = Modifier.weight(1f))
-        Text(ArchiveLogic.minutes(e).toString() + " min", color = soft, fontSize = DS.TextHint, maxLines = 1, raw = true)
+    FocusInkScope(f) {
+        Row(
+            modifier.fillMaxWidth().height(touchHeight(dpx(60))).clip(shape)
+                .background(keySurface(f)).focusOutline(f, shape)
+                .onFocusChanged { f = it.isFocused; onFocus(it.isFocused) }
+                .tapOrHold(onLong = onHold, onClick = onClick)
+                .padding(horizontal = dpx(16)),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(18))
+        ) {
+            Text(hhmm(e.start), color = soft, fontSize = spx(18), maxLines = 1, style = TNUM, raw = true, modifier = Modifier.width(dpx(76)))
+            Text(e.title, color = Tok.TextHi, fontSize = spx(20), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, raw = true, modifier = Modifier.weight(1f))
+            Text(ArchiveLogic.minutes(e).toString() + " min", color = soft, fontSize = DS.TextHint, maxLines = 1, raw = true)
+        }
     }
 }

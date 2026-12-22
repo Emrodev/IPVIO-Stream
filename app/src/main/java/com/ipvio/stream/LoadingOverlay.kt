@@ -309,28 +309,32 @@ internal fun CheckTile(
     val shape = RoundedCornerShape(DS.RadiusKey)
     val checked = state != ContentChoiceLogic.State.NONE
     val low = if (f) Color.White else Tok.TextMid
-    Row(
-        modifier.fillMaxWidth().height(touchHeight(62.dp)).clip(shape).background(keySurface(f))
-            .border(DS.Line, if (f) Accent2 else if (checked) AccentMark else Color.Transparent, shape)
-            .onFocusChanged { f = it.isFocused }
-            .semantics { toggleableState = when (state) { ContentChoiceLogic.State.ALL -> ToggleableState.On; ContentChoiceLogic.State.SOME -> ToggleableState.Indeterminate; else -> ToggleableState.Off } }
-            .tapOrHold(onLong, onClick)   // T-224c: plain clickable on TV
-            .padding(horizontal = 12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Box(
-            Modifier.size(22.dp).clip(RoundedCornerShape(DS.RadiusBadge)).background(if (checked) Accent1 else DS.KeyTrack),
-            contentAlignment = Alignment.Center
+    FocusInkScope(f) {
+        Row(
+            modifier.fillMaxWidth().height(touchHeight(62.dp)).clip(shape).background(keySurface(f)).focusOutline(f, shape)
+                .border(DS.Line, if (f) Accent2 else if (checked) AccentMark else Color.Transparent, shape)
+                .onFocusChanged { f = it.isFocused }
+                .semantics { toggleableState = when (state) { ContentChoiceLogic.State.ALL -> ToggleableState.On; ContentChoiceLogic.State.SOME -> ToggleableState.Indeterminate; else -> ToggleableState.Off } }
+                .tapOrHold(onLong, onClick)   // T-224c: plain clickable on TV
+                .padding(horizontal = 12.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            if (state == ContentChoiceLogic.State.ALL) AppIcon(AIcon.Check, OnAccent, size = 16.dp)
-            else if (state == ContentChoiceLogic.State.SOME) Box(Modifier.size(width = 12.dp, height = 3.dp).background(OnAccent))
+            Box(
+                Modifier.size(22.dp).clip(RoundedCornerShape(DS.RadiusBadge)).background(if (checked) Accent1 else focusTint(DS.KeyTrack)),
+                contentAlignment = Alignment.Center
+            ) {
+                FocusInkScope(false) {
+                    if (state == ContentChoiceLogic.State.ALL) AppIcon(AIcon.Check, OnAccent, size = 16.dp)
+                    else if (state == ContentChoiceLogic.State.SOME) Box(Modifier.size(width = 12.dp, height = 3.dp).background(OnAccent))
+                }
+            }
+            Column(Modifier.weight(1f)) {
+                Text(title, color = Color.White, fontSize = 16.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = if (sub.isEmpty()) 2 else 1, overflow = TextOverflow.Ellipsis, raw = true)
+                if (sub.isNotEmpty()) Text(sub, color = low, fontSize = DS.TextHint, lineHeight = 19.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (tag.isNotEmpty()) Text(tag, color = low, fontSize = DS.TextHint, fontWeight = FontWeight.Bold, maxLines = 1, raw = true)
+            if (opens) AppIcon(AIcon.Right, low, size = 18.dp)
         }
-        Column(Modifier.weight(1f)) {
-            Text(title, color = Color.White, fontSize = 16.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, maxLines = if (sub.isEmpty()) 2 else 1, overflow = TextOverflow.Ellipsis, raw = true)
-            if (sub.isNotEmpty()) Text(sub, color = low, fontSize = DS.TextHint, lineHeight = 19.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        if (tag.isNotEmpty()) Text(tag, color = low, fontSize = DS.TextHint, fontWeight = FontWeight.Bold, maxLines = 1, raw = true)
-        if (opens) AppIcon(AIcon.Right, low, size = 18.dp)
     }
 }
 

@@ -54,7 +54,7 @@ internal fun AppDialog(
     Dialog(onDismissRequest = onDismissRequest, properties = properties) {
         if (dim != null) (LocalView.current.parent as? DialogWindowProvider)?.window?.setDimAmount(dim)
         CompositionLocalProvider(
-            LocalDensity provides density, LocalLayoutDirection provides direction, LocalInWindow provides true, content = content
+            LocalDensity provides density, LocalLayoutDirection provides direction, LocalInWindow provides true, content = { FocusInkScope(false, content) }
         )
     }
 }
@@ -66,7 +66,7 @@ internal fun AppPopup(position: PopupPositionProvider, onDismissRequest: () -> U
     val direction = LocalLayoutDirection.current
     Popup(popupPositionProvider = position, onDismissRequest = onDismissRequest, properties = PopupProperties(focusable = true)) {
         CompositionLocalProvider(
-            LocalDensity provides density, LocalLayoutDirection provides direction, LocalInWindow provides true, content = content
+            LocalDensity provides density, LocalLayoutDirection provides direction, LocalInWindow provides true, content = { FocusInkScope(false, content) }
         )
     }
 }

@@ -100,9 +100,9 @@ internal fun HubKey(
     val ripple = androidx.compose.foundation.LocalIndication.current
     val own = req ?: remember { FocusRequester() }
     Box(
-        modifier.keyClip(shape) { f }.background(if (hot) KeyFocusFill else fill)
+        modifier.keyClip(shape) { f }.background(focusFill(hot, fill)).focusOutline(hot, shape)
             .then(if (edge && !hot) Modifier.keyEdge() else Modifier)
-            .then(if (hot || line != Color.Transparent) Modifier.border(DS.Line, if (hot) Accent2 else line, shape) else Modifier)
+            .then(if ((hot && Look.focusStyle == FocusLogic.ACCENT) || (!hot && line != Color.Transparent)) Modifier.border(DS.Line, if (hot) Accent2 else line, shape) else Modifier)
             .onFocusChanged { f = it.isFocused }
             .then(if (track) Modifier.trackFocus(own) else Modifier.focusRequester(own))
             .then(
@@ -115,7 +115,7 @@ internal fun HubKey(
             )
             .padding(padding),
         contentAlignment = alignment
-    ) { CompositionLocalProvider(LocalHubFocus provides hot) { content() } }
+    ) { CompositionLocalProvider(LocalHubFocus provides hot) { FocusInkScope(hot) { content() } } }
 }
 
 /** Area tab of the hub: icon and name, no surface at rest; the chosen one is brighter with an accent underline. */

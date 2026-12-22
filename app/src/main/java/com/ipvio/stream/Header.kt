@@ -172,24 +172,26 @@ private fun SearchPill(w: Int, onClick: () -> Unit, onLeft: () -> Boolean, iconO
     val focus = focusColors()
     val spoken = Lang.tr("Suche")
     val shape = RoundedCornerShape(DS.RadiusKey)   // B-132: the search is an input field, a rectangle
-    Row(
-        // Left: into the sidebar. Without it Compose found nothing to the left and Android entered the screen again
-        // from the right edge, so the focus jumped to the profile circle.
-        Modifier.onPreviewKeyEvent { e ->
-            e.type == KeyEventType.KeyDown && e.key == Key.DirectionLeft && SidebarPrefs.pos == SidebarPrefs.LEFT && onLeft()
-        }.width(dpx(w)).height(touchHeight(dpx(50))).clip(shape)   // T-224a
-            .background(if (f) focus.bg else KeyWell)
-            .border(1.dp, if (f) focus.line else DS.Hairline, shape)
-            .onFocusChanged { f = it.isFocused }
-            .trackFocus()
-            .then(if (iconOnly) Modifier.semantics { contentDescription = spoken } else Modifier)
-            .clickable(onClick = onClick)
-            .padding(horizontal = dpx(20)),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(dpx(14))
-    ) {
-        MenuIcon(4, if (f) focus.text else Tok.TextMid, Modifier.size(touchIcon(dpx(22))))
-        if (!iconOnly) Text("Suche nach Sendern, Filmen, Serien …", color = if (f) focus.text else Tok.TextLow, fontSize = spx(16), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    FocusInkScope(f) {
+        Row(
+            // Left: into the sidebar. Without it Compose found nothing to the left and Android entered the screen again
+            // from the right edge, so the focus jumped to the profile circle.
+            Modifier.onPreviewKeyEvent { e ->
+                e.type == KeyEventType.KeyDown && e.key == Key.DirectionLeft && SidebarPrefs.pos == SidebarPrefs.LEFT && onLeft()
+            }.width(dpx(w)).height(touchHeight(dpx(50))).clip(shape)   // T-224a
+                .background(focusFill(f, KeyWell)).focusOutline(f, shape)
+                .border(1.dp, if (f) focus.line else DS.Hairline, shape)
+                .onFocusChanged { f = it.isFocused }
+                .trackFocus()
+                .then(if (iconOnly) Modifier.semantics { contentDescription = spoken } else Modifier)
+                .clickable(onClick = onClick)
+                .padding(horizontal = dpx(20)),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(dpx(14))
+        ) {
+            MenuIcon(4, if (f) focus.text else Tok.TextMid, Modifier.size(touchIcon(dpx(22))))
+            if (!iconOnly) Text("Suche nach Sendern, Filmen, Serien …", color = if (f) focus.text else Tok.TextLow, fontSize = spx(16), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
@@ -211,21 +213,23 @@ private fun NavTab(t: HeaderTab, fixedReq: FocusRequester?, choice: FocusChoice?
         }
     }
     val spoken = Lang.tr(t.label)
-    Row(
-        Modifier.height(touchHeight(dpx(44))).clip(shape)   // T-224a
-            // The tabs lie in one glass bar, the focus fills its place without growing
-            .background(if (f) focus.bg else Color.Transparent)
-            .border(DS.Line, if (f) focus.line else Color.Transparent, shape)
-            .onFocusChanged { f = it.isFocused; if (it.isFocused) choice?.target = back }   // T-230: remembered by the tab row
-            .trackFocus(back)
-            .then(if (iconOnly && !f) Modifier.semantics { contentDescription = spoken } else Modifier)
-            .clickable { HeaderFocus.returnTo = t.id; t.onClick() }
-            .padding(horizontal = dpx(18)),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(dpx(9))
-    ) {
-        AppIcon(t.icon, if (f) focus.text else Tok.TextMid, size = maxOf(dpx(18), touchDp(16)))
-        if (!iconOnly || f) Text(t.label, color = if (f) focus.text else Color.White, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1)
+    FocusInkScope(f) {
+        Row(
+            Modifier.height(touchHeight(dpx(44))).clip(shape)   // T-224a
+                // The tabs lie in one glass bar, the focus fills its place without growing
+                .background(focusFill(f, Color.Transparent)).focusOutline(f, shape)
+                .border(DS.Line, if (f) focus.line else Color.Transparent, shape)
+                .onFocusChanged { f = it.isFocused; if (it.isFocused) choice?.target = back }   // T-230: remembered by the tab row
+                .trackFocus(back)
+                .then(if (iconOnly && !f) Modifier.semantics { contentDescription = spoken } else Modifier)
+                .clickable { HeaderFocus.returnTo = t.id; t.onClick() }
+                .padding(horizontal = dpx(18)),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(dpx(9))
+        ) {
+            AppIcon(t.icon, if (f) focus.text else Tok.TextMid, size = maxOf(dpx(18), touchDp(16)))
+            if (!iconOnly || f) Text(t.label, color = if (f) focus.text else Color.White, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
     }
 }
 
@@ -234,18 +238,20 @@ private fun RoundHeaderButton(icon: AIcon, name: String, modifier: Modifier = Mo
     var f by remember { mutableStateOf(false) }
     val focus = focusColors()
     val spoken = Lang.tr(name)
-    Box(
-        modifier.size(touchHeight(dpx(48))).clip(RoundedCornerShape(DS.RadiusCapsuleKey))   // T-224a: 48 real dp on touch
-            // T-113: icon only at rest (no surface, no ring), white circle on focus (docs/DESIGN.md 4.1)
-            .background(if (f) focus.bg else Color.Transparent)
-            .onFocusChanged { f = it.isFocused }
-            .trackFocus()
-            .semantics { contentDescription = spoken }
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        AppIcon(icon, if (f) focus.text else Accent2, size = touchIcon(dpx(22)))
-        extra()
+    FocusInkScope(f) {
+        Box(
+            modifier.size(touchHeight(dpx(48))).clip(RoundedCornerShape(DS.RadiusCapsuleKey))   // T-224a: 48 real dp on touch
+                // T-113: icon only at rest (no surface, no ring), white circle on focus (docs/DESIGN.md 4.1)
+                .background(focusFill(f, Color.Transparent)).focusOutline(f, RoundedCornerShape(DS.RadiusCapsuleKey))
+                .onFocusChanged { f = it.isFocused }
+                .trackFocus()
+                .semantics { contentDescription = spoken }
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center
+        ) {
+            AppIcon(icon, if (f) focus.text else Accent2, size = touchIcon(dpx(22)))
+            extra()
+        }
     }
 }
 
@@ -254,18 +260,20 @@ private fun RoundHeaderButton(icon: AIcon, name: String, modifier: Modifier = Mo
 private fun TextHeaderButton(label: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val focus = focusColors()
-    Box(
-        modifier.height(touchHeight(dpx(48))).clip(RoundedCornerShape(DS.RadiusKey))   // T-224a
-            // T-113: icon only at rest (no surface, no ring), white circle on focus (docs/DESIGN.md 4.1)
-            .background(if (f) focus.bg else Surf2)
-            .keyEdge()
-            .onFocusChanged { f = it.isFocused }
-            .trackFocus()
-            .clickable(onClick = onClick)
-            .padding(horizontal = dpx(20)),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(label, color = if (f) focus.text else Color.White, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1)
+    FocusInkScope(f) {
+        Box(
+            modifier.height(touchHeight(dpx(48))).clip(RoundedCornerShape(DS.RadiusKey))   // T-224a
+                // T-113: icon only at rest (no surface, no ring), white circle on focus (docs/DESIGN.md 4.1)
+                .background(focusFill(f, Surf2)).focusOutline(f, RoundedCornerShape(DS.RadiusKey))
+                .keyEdge()
+                .onFocusChanged { f = it.isFocused }
+                .trackFocus()
+                .clickable(onClick = onClick)
+                .padding(horizontal = dpx(20)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(label, color = if (f) focus.text else Color.White, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
     }
 }
 
