@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Builds the IPVIO website (home page: home.py, guides: en.md and de.md). Needs only Python 3. Run: python3 _src/build.py
-Texts: _src/en.md and _src/de.md. Pictures: _src/static/img/<name>.webp|png|jpg (add "-de" for a German one).
-A picture that does not exist yet is left out of the page and listed at the end of the run."""
+Texts: _src/en.md and _src/de.md. Guide pictures: _src/static/img/<name>.webp|png|jpg (add "-de" for a German one);
+a missing one is left out. Screenshots of the home page: _src/shots.py. Everything missing is listed at the end of the run."""
 import datetime, html, json, os, re, shutil, sys
 SRC = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.dirname(SRC)
 BASE = "https://emrodev.github.io/IPVIO-Stream/"
@@ -166,7 +166,7 @@ def page(lang, path, title, desc, main, root, alt=True, index=True, css="", crum
     h = root + pre
     extra = js = ""
     if css == "home":
-        extra = f'<link rel="stylesheet" href="{root}home.css">'; js = f'<script src="{root}app.js" defer></script><script src="{root}home.js" defer></script>'
+        extra = f'<link rel="stylesheet" href="{root}home.css">'; js = f'<script src="{root}app.js" defer></script>'
     if crumbs: extra += '\n<script type="application/ld+json">' + json.dumps({"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": i+1, "name": n, "item": BASE + pre + u} for i, (n, u) in enumerate(crumbs)]}, ensure_ascii=False).replace("<", "\\u003c") + "</script>"
     return f'''<!DOCTYPE html>
 <html lang="{lang}" data-root="{root}">
@@ -186,7 +186,7 @@ def page(lang, path, title, desc, main, root, alt=True, index=True, css="", crum
 <body class="{css}">
 <a class="skip" href="#main">{t["skip"]}</a>
 <header><a class="logo" href="{h or './'}"><img src="{root}img/mark.webp" alt="" width="34" height="36"><img src="{root}img/wordmark.webp" alt="IPVIO" width="83" height="16"></a>
-<nav><a href="{h}help/">{t["help"]}</a><a href="{h}help/install/">{t["download"]}</a><a data-lang="{t["other"]}" lang="{t["other"]}" href="{root}{o}{path}">{t["othername"]}</a></nav></header>
+<nav>{f'<a href="#features">{H.T[lang]["nav"]}</a>' if css == "home" else ""}<a href="{h}help/">{t["help"]}</a><a href="{h}help/install/">{t["download"]}</a><a data-lang="{t["other"]}" lang="{t["other"]}" href="{root}{o}{path}">{t["othername"]}</a></nav></header>
 <main id="main">
 {main}
 </main>
@@ -252,5 +252,8 @@ location.replace("../"+l+"help/"+(s.includes(t)?t+"/"+(/^[a-z0-9]{{1,12}}$/.test
     write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + "".join(f"<url><loc>{BASE}{u}</loc><lastmod>{today if u + 'index.html' in changed else old.get(BASE + u, today)}</lastmod></url>" for u in urls) + "</urlset>\n")
     write(".nojekyll", "")
     print(f"{len(urls)} pages built.")
-    if missing: print("Pictures still missing (_src/static/img/<name>.webp): " + ", ".join(sorted(missing)))
+    if missing: print("Guide pictures still missing (_src/static/img/<name>.webp): " + ", ".join(sorted(missing)))
+    for head, mobile in (("TV", False), ("Phone and tablet", True)):
+        gone = sorted((n for n in H.missing if n.startswith("m") == mobile), key=lambda n: n)
+        if gone: print(f"{head} screenshots still missing (python3 _src/shots.py <folder>):\n" + "".join(f"  {n}.png  {H.SH.SHOTS[n][3]}{' (temporary old picture shown)' if H.SH.SHOTS[n][2] else ''}\n" for n in gone), end="")
 main()

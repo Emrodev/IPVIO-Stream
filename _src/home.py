@@ -1,51 +1,154 @@
-"""The home page: texts (T), the click-through preview (preview) and the page (home). Called by build.py."""
+"""The home page: texts (T), screenshots (shot), the click-through preview (preview) and the page (home). Called by build.py.
+Facts come from the app (branch dev: CHANGELOG.md, docs/, code); screen labels are the English ones of its Dict*.kt files."""
 import html, json
 import screens as SC
+import shots as SH
 e = html.escape
 BASE = "https://emrodev.github.io/IPVIO-Stream/"
 APPS = "https://github.com/Emrodev/IPVIO-Stream/releases/latest/download/IPVIO-Stream.apk"
-FILMS = ["orbit", "dunes", "harbor", "ridge", "forest", "tide"]
+SIZES = SH.sizes()
+
+# tags: off = off by default, key = needs the user's own free key, prov = depends on the provider
 T = {
 "en": dict(
  title="IPVIO: free IPTV player for Fire TV, Google TV and Android TV",
- desc="IPVIO is a free, open-source IPTV player for Fire TV, Google TV and Android TV. TV guide, recording, phone remote, 16 languages. No ads, no account.",
- h1="The free IPTV player for your TV", lead="IPVIO turns your own playlist into real television. For Fire TV, Google TV and Android TV. Free, open source and without ads.",
- get="Download IPVIO", code="Downloader code", sample="Made-up titles. The app contains no channels or films.",
- tryb="Click through the app", ah="Click through the app", ap="These are real screens of the app. Click a tile, a channel or the menu on the left, or use your arrow keys.", aalt="Home screen of the IPVIO app on a television", bk="Back", fs="Full screen", fc="Close",
- tab=dict(home="Home", live="Live TV", guide="TV guide", play_ctl="Player", movies="Movies", series="Series", search="Search", fav="Favorites", settings="Settings", phone="Phone"),
- cap=dict(home="The home screen: suggestions, live channels and what is new.", live="Your channels, sorted by category.", guide="What is on now and what comes next, for every channel.", play_ctl="Live TV: pause, rewind, record or go back to the start.", movies="Your films in rows, with description and rating.", series="Series with seasons and episodes.", search="One search for channels, films and series.", fav="Everything you saved, in one place.", settings="Everything can be changed, and it has a search.", phone="Scan the code and your phone becomes keyboard and remote."),
- ph="Type on your phone, not with the remote", pp="Scan the code on the TV. Your phone becomes remote control, keyboard and search, right in the browser. You do not need a second app.", plink="Connect your phone", palt="Smartphone showing the IPVIO remote page in front of a television",
- wh="Everything a TV app needs", wp="Free, without a paid version.",
- feats=[("tv-guide", "TV guide", "Programme, reminders and catch-up on one timeline."), ("rewind-record", "Pause, rewind, record", "Hold live TV or save a show to USB."), ("google-drive", "The same on every TV", "Favourites and history travel through your own Google Drive."), ("profiles-parental", "Profiles", "Own favourites and history for everyone, with a PIN for children."), ("boomer-mode", "Boomer Mode", "Only big channel tiles, for people who just want to watch."), ("audio-subtitles", "Sound and subtitles", "Choose your languages once. Missing subtitles can be found online."), ("posters-ratings", "Posters and ratings", "Descriptions, cast and scores for your films."), ("design-menu", "Your look", "Colours, fonts, card size and menu, as you like them.")],
+ desc="IPVIO is a free, open-source IPTV player for Fire TV, Google TV and Android TV. TV guide, recording, downloads, Sports Hub, phone remote, 16 languages. No ads, no account.",
+ h1="The free, open-source IPTV player for your TV: your own playlist, no ads, no account.",
+ devices="For Fire TV, Google TV, Android TV, phones and tablets with Android 7.0 or newer.",
+ get="Download IPVIO", code="Downloader code", only="IPVIO is only a player. It contains no channels, films or series. You add your own legal playlist.",
+ nav="Features", jump="On this page", tryl="Click through", allf="All features", mobl="Phone and tablet", instl="Install",
+ wait="Screenshot {n} follows", old="Temporary picture, old design", big="Open the large picture",
+ ah="Click through the app", ap="Choose an area, then click on the screen or use “Next”. With the keyboard: Tab to the screen, then the arrow keys and Enter.",
+ ap_en="", bk="Back", nx="Next", fs="Full screen", fc="Close",
+ tab=dict(home="Home", live="Live TV", guide="TV guide", player="Player", movies="Movies", series="Series", search="Search", discover="Discover", smart="Smart categories", sports="Sports Hub", boomer="Boomer Mode", downloads="Downloads", settings="Settings"),
+ tags=dict(off="Off by default", key="Needs your own free key", prov="Depends on your provider"),
+ hh2="What makes it good", more="Guide",
+ hi=[
+  ("discover", ["12", "13"], "Discover: what shall we watch today?", "Pick a genre, a mood, how much time you have and movie or series. Discover suggests up to five titles from your own playlist, with trailer, “More like this”, “Not interested” and “My list”. It learns from that on your device.", ["key"], ""),
+  ("smart", ["14", "15"], "Smart categories and Anime hub", "53 extra collections such as “Heists” or “Time travel and time loops”, built from your playlist, as rows on the home screen, Movies and Series. The Anime hub adds its own menu entry with only your anime. The app asks before it loads the lists from TMDB.", ["off", "key"], ""),
+  ("sports", ["16", "17"], "Sports Hub", "What is on now and next, schedules, tables, your favourite teams and the channels in your playlist that show a game. Alerts for kick-off and goals, and results can be hidden. Scores come from public ESPN data; which games you can watch depends on your channels.", ["prov"], ""),
+  ("boomer", ["18"], "Boomer Mode, the simple mode", "For people who just want to watch: at most three big areas (TV, Continue watching, Movies and series), no menu and no search. Up and down change the channel. A visible exit, protected by a PIN if you want.", ["off"], "boomer-mode"),
+  ("downloads", ["19"], "Downloads", "Save movies and episodes on the device, a USB stick or SD card and watch them without internet. Optional: only on Wi-Fi, and automatic deletion after 14, 30 or 90 days. Use it only for content you are allowed to keep.", ["prov"], ""),
+  ("keys", ["20"], "Your own API keys", "Add free keys for TMDB (posters, descriptions, cast, trailers), OMDb (IMDb and Rotten Tomatoes), MDBList (Metacritic, Letterboxd, Trakt) and SubDL or OpenSubtitles. “Save and check” tests them. They stay on your device. Without keys the app uses what your provider sends.", ["key"], "posters-ratings"),
+  ("player", ["21", "22"], "A player with online subtitle search", "Choose audio and subtitles, remembered per title. Missing subtitles? “Search subtitles online” looks on SubDL and OpenSubtitles and attaches the file to the running film. Also: skip intro, next episode, quality choice.", ["key"], "audio-subtitles"),
+  ("multiview", ["23"], "Multi view", "Watch up to four live channels at once; one of them has sound. Or show a second channel as picture-in-picture or side by side. Many providers allow only one or two connections at the same time.", ["prov"], ""),
+  ("styles", ["24", "25a", "25b", "25c"], "Styles and colours", "Seven styles from IPVIO to Cinema and “Weak device”, plus colour theme, background, fonts, text size and the look of the focus. The real app sits next to the settings, so you see every change at once. Rows and menu can be reordered.", [], "design-menu"),
+  ("profiles", ["26"], "Profiles", "Up to five profiles, each with its own favourites, history and downloads. A 4-digit PIN protects parental controls.", [], "profiles-parental"),
+  ("remote", ["27", "28"], "Your phone as the remote", "Scan the QR code on the TV. In the phone browser you get remote control, search and setup: type logins and API keys on the phone, choose categories, import lists. No second app; phone and TV must be on the same Wi-Fi.", [], "phone-setup"),
+ ],
+ mh="On phone and tablet", mp="The same app runs on Android phones and tablets. It starts in landscape; switch that off in the settings to use it upright.",
+ wh="All features", wp="Free, without a paid version.",
+ topics=[
+  ("Live TV", [("TV guide with preview, now and next", ""), ("Reminders", ""), ("Pause and rewind live TV, buffer 256 MB to 2 GB", ""), ("Record to the device or a USB stick", ""), ("Catch-up and watch from the start", "prov"), ("Your own channel lists and favourite order", ""), ("Own XMLTV guide address", ""), ("Multi view and picture-in-picture", "prov")]),
+  ("Movies and series", [("Continue watching and “Because you watched”", ""), ("Filters by genre, year, rating and country", ""), ("Automatic genres", "key"), ("Posters, cast and trailers from TMDB", "key"), ("Extra ratings and public MDBList lists", "key"), ("Search for channels, titles and people, also by voice", ""), ("Downloads", "prov"), ("Import from Letterboxd, MyAnimeList and Trakt", ""), ("Sync your Trakt history (read only)", "")]),
+  ("Player", [("Audio and subtitle choice, remembered per title", ""), ("Online subtitle search", "key"), ("Skip intro and credits where times are known", ""), ("Next episode automatically", ""), ("AC3, E-AC3 and DTS sound", ""), ("Louder quiet channels, clearer speech, night mode", ""), ("Frame-rate matching and picture format", ""), ("Other source or quality when a stream fails", "prov")]),
+  ("Phone", [("App for Android phones and tablets", ""), ("Phone as remote control and keyboard", ""), ("Search on the phone, play on the TV", ""), ("Add and edit playlists from the phone", ""), ("Manage categories from the phone", "")]),
+  ("Backup and sync", [("Back up to a file, over Wi-Fi or to Google Drive", ""), ("Favourites and history in sync through your own Google Drive", "off"), ("Move everything to another device", ""), ("Updates inside the app", ""), ("Continue watching and suggestions on the Android TV home screen", "off")]),
+  ("Network and privacy", [("No account, no ads", ""), ("VPN with your own WireGuard file (no kill switch yet)", "off"), ("Own DNS server, also encrypted", "off"), ("Parental controls with PIN", "off"), ("API keys stay on the device", "")]),
+  ("Playlists and languages", [("M3U link or file, Xtream Codes, Stalker portal", ""), ("Several playlists at once", ""), ("Load only Live TV, movies or series", ""), ("Try it first without a playlist (demo mode)", ""), ("16 app languages: Deutsch, English, Türkçe, Bosanski, Hrvatski, Srpski, Español, Français, Italiano, Nederlands, العربية, Polski, 简体中文, Português (Brasil), עברית, Українська", "")]),
+ ],
  ih="On your TV in three steps", steps=[("Get Downloader", "Install the free app “Downloader” from the app store of your TV."), ("Enter the code", "Type 4200542 and install IPVIO."), ("Add your playlist", "M3U link, Xtream login or Stalker portal. By phone it takes seconds.")], ilink="Guide with every step", idl="Or download the APK directly", ireq="For Android 7.0 or newer.",
- hh="Stuck? You will find the answer here", hp="28 short guides, step by step.", hall="All guides",
+ hh="Stuck? You will find the answer here", hp="{} short guides, step by step.", hall="All guides",
  top=["playlist-not-loading", "channel-not-playing", "buffering", "no-sound", "add-playlist", "guide-empty"],
- fh="Frequently asked questions", faq=[("Is IPVIO really free?", "Yes. There are no ads, no subscription and no paid extras. The source code is public under the GPL-3.0 licence."), ("Does the app come with channels?", "No. IPVIO is only a player and contains no channels, films or series. You add a playlist that you are allowed to use."), ("Which devices does it run on?", "Fire TV, Google TV, Android TV and Android boxes with Android 7.0 or newer, and also Android phones and tablets. There is no version for Samsung Tizen, LG webOS or Apple TV."), ("Which playlists work?", "M3U and M3U8 links or files, Xtream Codes logins and Stalker portals. You can combine several playlists."), ("Do I need an account?", "No. Install the app, add your playlist and watch.")],
- eh="Turn your TV on", only="IPVIO is only a player. It contains no channels, films or series. You add your own legal playlist.", priv="No cookies, no tracking.", src="Source code", help="Help", lang="Deutsch", lcode="de", report="Report a problem", room="Living room at night with a television showing the IPVIO app"),
+ fh="Frequently asked questions", faq=[("Is IPVIO really free?", "Yes. There are no ads, no subscription and no paid extras. The source code is public under the GPL-3.0 licence."), ("Does the app come with channels?", "No. IPVIO is only a player and contains no channels, films or series. You add a playlist that you are allowed to use."), ("Which devices does it run on?", "Fire TV, Google TV, Android TV and Android boxes with Android 7.0 or newer, and also Android phones and tablets. There is no version for Samsung Tizen, LG webOS or Apple TV."), ("Which playlists work?", "M3U and M3U8 links or files, Xtream Codes logins and Stalker portals. You can combine several playlists."), ("Do I need an account?", "No. Install the app, add your playlist and watch.")]),
 "de": dict(
  title="IPVIO: kostenloser IPTV-Player für Fire TV, Google TV und Android TV",
- desc="IPVIO ist ein kostenloser Open-Source-IPTV-Player für Fire TV, Google TV und Android TV. TV-Guide, Aufnahme, Handy als Fernbedienung. Ohne Werbung und Konto.",
- h1="Der kostenlose IPTV-Player für deinen Fernseher", lead="IPVIO macht aus deiner eigenen Playlist richtiges Fernsehen. Für Fire TV, Google TV und Android TV. Kostenlos, Open Source und ohne Werbung.",
- get="IPVIO herunterladen", code="Downloader-Code", sample="Erfundene Titel. Die App enthält keine Sender oder Filme.",
- tryb="App ausprobieren", ah="Klick dich durch die App", ap="Das sind echte Screens der App, hier auf Englisch. Klick auf eine Kachel, einen Sender oder das Menü links, oder nimm die Pfeiltasten.", aalt="Startbildschirm der App IPVIO auf einem Fernseher", bk="Zurück", fs="Vollbild", fc="Schließen",
- tab=dict(home="Start", live="Live-TV", guide="TV-Guide", play_ctl="Player", movies="Filme", series="Serien", search="Suche", fav="Favoriten", settings="Einstellungen", phone="Handy"),
- cap=dict(home="Die Startseite: Vorschläge, Live-Sender und Neues.", live="Deine Sender, nach Kategorien sortiert.", guide="Was jetzt läuft und was danach kommt, für jeden Sender.", play_ctl="Live-TV: anhalten, zurückspulen, aufnehmen oder von vorn starten.", movies="Deine Filme in Reihen, mit Beschreibung und Bewertung.", series="Serien mit Staffeln und Folgen.", search="Eine Suche für Sender, Filme und Serien.", fav="Alles, was du gespeichert hast, an einem Ort.", settings="Alles ist einstellbar, und eine Suche gibt es auch.", phone="Code scannen, und dein Handy wird Tastatur und Fernbedienung."),
- ph="Tipp am Handy, nicht mit der Fernbedienung", pp="Scanne den Code am Fernseher. Dein Handy wird zu Fernbedienung, Tastatur und Suche, direkt im Browser. Eine zweite App brauchst du nicht.", plink="Handy verbinden", palt="Smartphone mit der IPVIO-Fernbedienung vor einem Fernseher",
- wh="Alles, was eine TV-App braucht", wp="Kostenlos, ohne Bezahlversion.",
- feats=[("tv-guide", "TV-Guide", "Programm, Erinnerungen und Verpasstes auf einer Zeitleiste."), ("rewind-record", "Anhalten, zurückspulen, aufnehmen", "Live-TV anhalten oder eine Sendung auf USB speichern."), ("google-drive", "Auf jedem Fernseher gleich", "Favoriten und Verlauf wandern über dein eigenes Google Drive mit."), ("profiles-parental", "Profile", "Eigene Favoriten und eigener Verlauf für jeden, mit PIN für Kinder."), ("boomer-mode", "Boomer Mode", "Nur große Senderkacheln, für alle, die einfach schauen wollen."), ("audio-subtitles", "Ton und Untertitel", "Einmal deine Sprachen wählen. Fehlende Untertitel findest du online."), ("posters-ratings", "Poster und Bewertungen", "Beschreibung, Besetzung und Wertungen zu deinen Filmen."), ("design-menu", "Dein Aussehen", "Farben, Schrift, Kartengröße und Menü, wie du es magst.")],
+ desc="IPVIO ist ein kostenloser Open-Source-IPTV-Player für Fire TV, Google TV und Android TV. TV-Guide, Aufnahme, Downloads, Sports Hub, Handy als Fernbedienung. Ohne Werbung und Konto.",
+ h1="Der kostenlose Open-Source-IPTV-Player für deinen Fernseher: deine Playlist, ohne Werbung, ohne Konto.",
+ devices="Für Fire TV, Google TV, Android TV, Handys und Tablets ab Android 7.0.",
+ get="IPVIO herunterladen", code="Downloader-Code", only="IPVIO ist nur ein Player. Die App enthält keine Sender, Filme oder Serien. Du fügst deine eigene legale Playlist hinzu.",
+ nav="Funktionen", jump="Auf dieser Seite", tryl="Durchklicken", allf="Alle Funktionen", mobl="Handy und Tablet", instl="Installieren",
+ wait="Screenshot {n} folgt", old="Vorläufiges Bild, altes Design", big="Großes Bild öffnen",
+ ah="Klick dich durch die App", ap="Wähle einen Bereich, dann klick auf den Bildschirm oder nimm „Weiter“. Mit der Tastatur: mit Tab auf den Bildschirm, dann Pfeiltasten und Enter.",
+ ap_en="Die Screenshots zeigen die App auf Englisch.", bk="Zurück", nx="Weiter", fs="Vollbild", fc="Schließen",
+ tab=dict(home="Start", live="Live-TV", guide="TV-Guide", player="Player", movies="Filme", series="Serien", search="Suche", discover="Discover", smart="Smarte Kategorien", sports="Sports Hub", boomer="Boomer Mode", downloads="Downloads", settings="Einstellungen"),
+ tags=dict(off="Standardmäßig aus", key="Eigener kostenloser Schlüssel nötig", prov="Hängt vom Anbieter ab"),
+ hh2="Was die App besonders macht", more="Anleitung",
+ hi=[
+  ("discover", ["12", "13"], "Discover: Was schauen wir heute?", "Wähle Genre, Stimmung, wie viel Zeit du hast und Film oder Serie. Discover schlägt bis zu fünf Titel aus deiner eigenen Playlist vor, mit Trailer, „Mehr davon“, „Kein Interesse“ und Merkliste. Daraus lernt es, direkt auf deinem Gerät.", ["key"], ""),
+  ("smart", ["14", "15"], "Smarte Kategorien und Anime-Bereich", "53 zusätzliche Sammlungen wie Raubzüge oder Zeitreisen, gebaut aus deiner Playlist, als Reihen auf der Startseite, bei Filmen und Serien. Der Anime-Bereich bekommt einen eigenen Menüpunkt nur mit deinen Anime. Die App fragt, bevor sie die Listen von TMDB lädt.", ["off", "key"], ""),
+  ("sports", ["16", "17"], "Sports Hub", "Was jetzt läuft und was kommt, Spielpläne, Tabellen, deine Lieblingsteams und die Sender in deiner Playlist, die ein Spiel zeigen. Hinweise zu Anstoß und Toren, Ergebnisse lassen sich verbergen. Die Spielstände kommen aus öffentlichen ESPN-Daten; welche Spiele du sehen kannst, hängt von deinen Sendern ab.", ["prov"], ""),
+  ("boomer", ["18"], "Boomer Mode, der einfache Modus", "Für alle, die nur schauen wollen: höchstens drei große Bereiche (TV, Weiterschauen, Filme und Serien), kein Menü, keine Suche. Hoch und runter wechselt den Sender. Ein sichtbarer Ausgang, auf Wunsch mit PIN.", ["off"], "boomer-mode"),
+  ("downloads", ["19"], "Downloads", "Speichere Filme und Folgen auf dem Gerät, einem USB-Stick oder einer SD-Karte und schau sie ohne Internet. Auf Wunsch nur im WLAN und mit automatischem Löschen nach 14, 30 oder 90 Tagen. Nur für Inhalte, die du speichern darfst.", ["prov"], ""),
+  ("keys", ["20"], "Eigene API-Schlüssel", "Trag kostenlose Schlüssel ein für TMDB (Poster, Beschreibungen, Besetzung, Trailer), OMDb (IMDb und Rotten Tomatoes), MDBList (Metacritic, Letterboxd, Trakt) und SubDL oder OpenSubtitles. „Speichern und prüfen“ testet sie. Sie bleiben auf deinem Gerät. Ohne Schlüssel zeigt die App, was dein Anbieter liefert.", ["key"], "posters-ratings"),
+  ("player", ["21", "22"], "Player mit Untertitel-Suche im Netz", "Ton und Untertitel wählen, pro Titel gemerkt. Untertitel fehlen? „Untertitel online suchen“ schaut bei SubDL und OpenSubtitles und hängt die Datei an den laufenden Film. Außerdem: Intro überspringen, nächste Folge, Qualität wählen.", ["key"], "audio-subtitles"),
+  ("multiview", ["23"], "Mehrfachansicht", "Bis zu vier Live-Sender gleichzeitig, einer davon mit Ton. Oder ein zweiter Sender als Bild-im-Bild oder nebeneinander. Viele Anbieter erlauben nur eine oder zwei Verbindungen zur selben Zeit.", ["prov"], ""),
+  ("styles", ["24", "25a", "25b", "25c"], "Stile und Farben", "Sieben Stile von IPVIO über Cinema bis „Weak device“ für schwache Geräte, dazu Farbschema, Hintergrund, Schriften, Textgröße und die Art des Fokus. Die echte App steht neben den Einstellungen, du siehst jede Änderung sofort. Reihen und Menü lassen sich umsortieren.", [], "design-menu"),
+  ("profiles", ["26"], "Profile", "Bis zu fünf Profile, jedes mit eigenen Favoriten, eigenem Verlauf und eigenen Downloads. Eine vierstellige PIN schützt die Kindersicherung.", [], "profiles-parental"),
+  ("remote", ["27", "28"], "Dein Handy als Fernbedienung", "Scanne den QR-Code am Fernseher. Im Browser des Handys hast du Fernbedienung, Suche und Einrichtung: Logins und API-Schlüssel am Handy tippen, Kategorien wählen, Listen importieren. Keine zweite App; Handy und Fernseher müssen im selben WLAN sein.", [], "phone-setup"),
+ ],
+ mh="Auf Handy und Tablet", mp="Dieselbe App läuft auf Android-Handys und -Tablets. Sie startet im Querformat; schalte das in den Einstellungen ab, um sie hochkant zu nutzen.",
+ wh="Alle Funktionen", wp="Kostenlos, ohne Bezahlversion.",
+ topics=[
+  ("Live-TV", [("TV-Guide mit Vorschau, jetzt und danach", ""), ("Erinnerungen", ""), ("Live-TV anhalten und zurückspulen, Puffer 256 MB bis 2 GB", ""), ("Aufnehmen auf das Gerät oder einen USB-Stick", ""), ("Verpasstes und von vorn schauen", "prov"), ("Eigene Senderlisten und Favoriten-Reihenfolge", ""), ("Eigene XMLTV-Adresse", ""), ("Mehrfachansicht und Bild-im-Bild", "prov")]),
+  ("Filme und Serien", [("Weiterschauen und „Weil du gesehen hast“", ""), ("Filter nach Genre, Jahr, Bewertung und Land", ""), ("Automatische Genres", "key"), ("Poster, Besetzung und Trailer von TMDB", "key"), ("Weitere Wertungen und öffentliche MDBList-Listen", "key"), ("Suche nach Sendern, Titeln und Personen, auch per Sprache", ""), ("Downloads", "prov"), ("Import von Letterboxd, MyAnimeList und Trakt", ""), ("Trakt-Verlauf abgleichen (nur lesend)", "")]),
+  ("Player", [("Ton- und Untertitelwahl, pro Titel gemerkt", ""), ("Untertitel online suchen", "key"), ("Intro und Abspann überspringen, wenn Zeiten bekannt sind", ""), ("Nächste Folge automatisch", ""), ("AC3-, E-AC3- und DTS-Ton", ""), ("Leise Sender lauter, Sprache klarer, Nachtmodus", ""), ("Bildrate anpassen und Bildformat", ""), ("Andere Quelle oder Qualität, wenn ein Stream ausfällt", "prov")]),
+  ("Handy", [("App für Android-Handys und -Tablets", ""), ("Handy als Fernbedienung und Tastatur", ""), ("Am Handy suchen, am Fernseher abspielen", ""), ("Playlists am Handy hinzufügen und ändern", ""), ("Kategorien am Handy verwalten", "")]),
+  ("Sichern und synchronisieren", [("Sicherung als Datei, über WLAN oder auf Google Drive", ""), ("Favoriten und Verlauf abgleichen über dein eigenes Google Drive", "off"), ("Alles auf ein anderes Gerät übertragen", ""), ("Updates direkt in der App", ""), ("Weiterschauen und Vorschläge auf der Android-TV-Startseite", "off")]),
+  ("Netzwerk und Datenschutz", [("Kein Konto, keine Werbung", ""), ("VPN mit eigener WireGuard-Datei (noch ohne Kill-Switch)", "off"), ("Eigener DNS-Server, auch verschlüsselt", "off"), ("Kindersicherung mit PIN", "off"), ("API-Schlüssel bleiben auf dem Gerät", "")]),
+  ("Playlists und Sprachen", [("M3U-Link oder -Datei, Xtream Codes, Stalker-Portal", ""), ("Mehrere Playlists gleichzeitig", ""), ("Nur Live-TV, Filme oder Serien laden", ""), ("Erst ohne Playlist ausprobieren (Demo-Modus)", ""), ("16 Sprachen der App: Deutsch, English, Türkçe, Bosanski, Hrvatski, Srpski, Español, Français, Italiano, Nederlands, العربية, Polski, 简体中文, Português (Brasil), עברית, Українська", "")]),
+ ],
  ih="In drei Schritten auf deinem Fernseher", steps=[("Downloader holen", "Installiere die kostenlose App „Downloader“ aus dem App-Store deines Fernsehers."), ("Code eingeben", "Tippe 4200542 ein und installiere IPVIO."), ("Playlist hinzufügen", "M3U-Link, Xtream-Zugang oder Stalker-Portal. Mit dem Handy dauert das nur Sekunden.")], ilink="Anleitung mit jedem Schritt", idl="Oder die APK direkt herunterladen", ireq="Für Android 7.0 oder neuer.",
- hh="Du hängst fest? Hier ist die Lösung", hp="28 kurze Anleitungen, Schritt für Schritt.", hall="Alle Anleitungen",
+ hh="Du hängst fest? Hier ist die Lösung", hp="{} kurze Anleitungen, Schritt für Schritt.", hall="Alle Anleitungen",
  top=["playlist-not-loading", "channel-not-playing", "buffering", "no-sound", "add-playlist", "guide-empty"],
- fh="Häufige Fragen", faq=[("Ist IPVIO wirklich kostenlos?", "Ja. Es gibt keine Werbung, kein Abo und keine Extras gegen Geld. Der Quellcode ist öffentlich, unter der Lizenz GPL-3.0."), ("Sind Sender dabei?", "Nein. IPVIO ist nur ein Player und enthält keine Sender, Filme oder Serien. Du fügst eine Playlist hinzu, die du nutzen darfst."), ("Auf welchen Geräten läuft die App?", "Auf Fire TV, Google TV, Android TV und Android-Boxen ab Android 7.0, außerdem auf Android-Handys und -Tablets. Für Samsung Tizen, LG webOS und Apple TV gibt es keine Version."), ("Welche Playlists gehen?", "M3U- und M3U8-Links oder -Dateien, Xtream-Codes-Zugänge und Stalker-Portale. Du kannst mehrere Playlists kombinieren."), ("Brauche ich ein Konto?", "Nein. App installieren, Playlist hinzufügen, schauen.")],
- eh="Schalt deinen Fernseher ein", only="IPVIO ist nur ein Player. Die App enthält keine Sender, Filme oder Serien. Du fügst deine eigene legale Playlist hinzu.", priv="Ohne Cookies und ohne Tracking.", src="Quellcode", help="Hilfe", lang="English", lcode="en", report="Problem melden", room="Wohnzimmer bei Nacht, auf dem Fernseher läuft die App IPVIO")}
-TABS = ("home", "live", "guide", "play_ctl", "movies", "series", "search", "fav", "settings", "phone")
+ fh="Häufige Fragen", faq=[("Ist IPVIO wirklich kostenlos?", "Ja. Es gibt keine Werbung, kein Abo und keine Extras gegen Geld. Der Quellcode ist öffentlich, unter der Lizenz GPL-3.0."), ("Sind Sender dabei?", "Nein. IPVIO ist nur ein Player und enthält keine Sender, Filme oder Serien. Du fügst eine Playlist hinzu, die du nutzen darfst."), ("Auf welchen Geräten läuft die App?", "Auf Fire TV, Google TV, Android TV und Android-Boxen ab Android 7.0, außerdem auf Android-Handys und -Tablets. Für Samsung Tizen, LG webOS und Apple TV gibt es keine Version."), ("Welche Playlists gehen?", "M3U- und M3U8-Links oder -Dateien, Xtream-Codes-Zugänge und Stalker-Portale. Du kannst mehrere Playlists kombinieren."), ("Brauche ich ein Konto?", "Nein. App installieren, Playlist hinzufügen, schauen.")]),
+}
+
+missing = set()
+
+def picture(n, lang, root):
+    """What there is for screenshot n: (kind, source, width, height, small source, small width). kind: real, old or wait."""
+    name, (w, h), old = SH.SHOTS[n][:3]
+    if n in SIZES:
+        w, h, sw = SIZES[n]; base = f"{root}img/shots/{SH.file(n)}"
+        return "real", base + ".webp", w, h, base + "-s.webp", sw
+    missing.add(n)
+    return ("old", f"{root}img/app/{old}.webp", 1920, 1080, None, 0) if old else ("wait", None, w, h, None, 0)
+
+def label(n, lang):
+    return SH.SHOTS[n][3 if lang == "en" else 4]
+
+def shot(n, lang, root, wide="(min-width:900px) 800px, 100vw", eager=False, open_=True):
+    """A screenshot with fixed size, a marked stand-in, or a placeholder of the same size."""
+    t = T[lang]; kind, src, w, h, small, sw = picture(n, lang, root)
+    form = "tall" if h > w else "flat"
+    if kind == "wait":
+        return f'<figure class="shot {form} wait" style="--r:{w}/{h}"><div><b>{t["wait"].format(n=n)}</b><span>{e(label(n, lang))}</span></div></figure>'
+    load = ' fetchpriority="high"' if eager else ' loading="lazy" decoding="async"'
+    sets = f' srcset="{small} {sw}w, {src} {w}w" sizes="{wide}"' if small else ""
+    img = f'<img src="{src}"{sets} alt="{e(label(n, lang))}" width="{w}" height="{h}"{load}>'
+    if open_: img = f'<a href="{src}" aria-label="{e(t["big"] + ": " + label(n, lang))}">{img}</a>'
+    mark = f'<figcaption>{t["old"]} · {n}</figcaption>' if kind == "old" else ""
+    return f'<figure class="shot {form}" style="--r:{w}/{h}">{img}{mark}</figure>'
+
 def preview(lang, root):
-    t = T[lang]; data = dict(root=root, screens=SC.SCREENS, text=t["cap"], full=t["fs"], close=t["fc"])
-    return f'''<section class="try" id="try"><h2>{t["ah"]}</h2><p class="lead">{t["ap"]}</p>
-<div class="app" id="app"><div class="tabs">{"".join(f'<button type="button" data-go="{n}" aria-current="{str(n == "home").lower()}">{t["tab"][n]}</button>' for n in TABS)}</div>
-<div class="frame"><div class="shots"><img src="{root}img/app/home.webp" alt="{e(t["aalt"])}" width="1920" height="1080" loading="lazy"></div><div class="spots"></div></div>
-<div class="under"><button type="button" class="bk" disabled>{t["bk"]}</button><p class="cap" aria-live="polite">{t["cap"]["home"]}</p><button type="button" class="fs">{t["fs"]}</button></div>
-<script type="application/json" id="appd">{json.dumps(data, ensure_ascii=False).replace("<", chr(92)+"u003c")}</script></div><p class="smp">{t["sample"]}</p></section>'''
+    t = T[lang]; screens = {}
+    for tab, ids in SC.TABS:
+        for n in ids:
+            kind, src, w, h, _, _ = picture(n, lang, root)
+            spots = SC.AREAS.get(n, []) + (SC.SIDE if n in SC.WITH_SIDE else []) if kind == "real" else SC.OLD.get(n, []) if kind == "old" else []
+            screens[n] = dict(tab=tab, src=src, kind=kind, s=spots, name=label(n, lang), note=t["old"] if kind == "old" else t["wait"].format(n=n) if kind == "wait" else "")
+    data = dict(screens=screens, order=[n for _, ids in SC.TABS for n in ids], full=t["fs"], close=t["fc"])
+    tabs = "".join(f'<button type="button" data-tab="{tab}" data-go="{ids[0]}" aria-current="{str(tab == "home").lower()}">{t["tab"][tab]}</button>' for tab, ids in SC.TABS)
+    return f'''<section class="try" id="try"><h2>{t["ah"]}</h2><p class="intro needjs">{t["ap"]} {t["ap_en"]}</p>
+<div class="app" id="app"><div class="tabs needjs">{tabs}</div>
+<div class="frame"><div class="shots">{shot("01", lang, root, "(min-width:1200px) 1100px, 100vw", open_=False)}</div><div class="spots"></div></div>
+<div class="under needjs"><button type="button" class="bk" disabled>{t["bk"]}</button><p class="cap" aria-live="polite">{e(label("01", lang))}</p><button type="button" class="nx">{t["nx"]}</button><button type="button" class="fs">{t["fs"]}</button></div>
+<pre class="area" hidden></pre>
+<script type="application/json" id="appd">{json.dumps(data, ensure_ascii=False).replace("<", chr(92)+"u003c")}</script></div></section>'''
+
+def tags(lang, keys):
+    return "".join(f'<span class="tag {k}">{T[lang]["tags"][k]}</span>' for k in keys)
+
+def highlight(lang, root, item):
+    key, ids, title, text, marks, guide = item; t = T[lang]
+    half = "(min-width:900px) 580px, 100vw"
+    if key == "remote": pics = f'<div class="pics phones">{"".join(shot(n, lang, root, "280px") for n in ids)}</div>'
+    elif len(ids) == 1: pics = f'<div class="pics">{shot(ids[0], lang, root)}</div>'
+    elif len(ids) == 2: pics = f'<div class="pics two">{"".join(shot(n, lang, root, half) for n in ids)}</div>'
+    else: pics = f'<div class="pics">{shot(ids[0], lang, root)}<div class="three">{"".join(shot(n, lang, root, "(min-width:900px) 260px, 33vw") for n in ids[1:])}</div></div>'
+    link = f'<p><a href="help/{guide}/">{t["more"]}<span class="sr">: {e(title)}</span></a></p>' if guide else ""
+    return f'<article class="hl{" pair" if len(ids) == 2 and key != "remote" else ""}" id="{key}"><div class="txt"><h3>{e(title)}</h3><p>{e(text)}</p>{f"<p>{tags(lang, marks)}</p>" if marks else ""}{link}</div>{pics}</article>'
 
 def home(lang, root, arts, search, repo):
     t = T[lang]
@@ -53,20 +156,22 @@ def home(lang, root, arts, search, repo):
     ld = [{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "IPVIO", "alternateName": "IPVIO Stream", "applicationCategory": "MultimediaApplication", "operatingSystem": "Android 7.0+, Android TV, Google TV, Fire OS", "description": t["desc"], "url": BASE + ("" if lang == "en" else "de/"), "downloadUrl": APPS, "installUrl": BASE + ("" if lang == "en" else "de/") + "help/install/", "image": BASE + "img/share.jpg", "license": "https://www.gnu.org/licenses/gpl-3.0.html", "isAccessibleForFree": True, "inLanguage": lang, "sameAs": [repo, "https://www.reddit.com/r/ipvio"], "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}},
           {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in t["faq"]]}]
     if lang == "en": ld.append({"@context": "https://schema.org", "@type": "WebSite", "name": "IPVIO", "alternateName": "IPVIO Stream", "url": BASE})
-    wall = "".join('<div>' + "".join(f'<img src="{root}img/art/{FILMS[(i+k*2) % 6]}-s.webp" alt="" width="320" height="180" loading="lazy">' for i in range(12)) + "</div>" for k in range(3))
-    return f'''<section class="hero" id="hero">
-<div class="scene"><picture><source media="(max-width:899px)" srcset="{root}img/room-m.webp"><img class="room" src="{root}img/room.webp" alt="{e(t["room"])}" width="2200" height="1375" fetchpriority="high"></picture>
-<a class="tvbox" href="#try" aria-label="{t["tryb"]}">{"".join(f'<img src="{root}img/app/{n}.webp" alt="" width="1920" height="1080"{"" if i == 0 else " loading=lazy"}>' for i, n in enumerate(("home", "guide", "low", "play_ctl")))}</a></div>
-<div class="intro"><h1>{t["h1"]}</h1><p class="lead">{t["lead"]}</p>
-<p class="acts"><a class="btn" href="help/install/">{t["get"]}</a><a class="btn ghost" href="#try">{t["tryb"]}</a></p><p class="dl">{t["code"]} <b>4200542</b></p></div>
-</section>
+    jump = [("try", t["tryl"])] + [(h[0], t["tab"].get(h[0]) or h[2]) for h in t["hi"] if h[0] in ("discover", "sports", "boomer", "downloads")] + [("mobile", t["mobl"]), ("features", t["allf"]), ("install", t["instl"])]
+    topics = "".join(f'<section><h3>{e(name)}</h3><ul>{"".join(f"<li>{e(x)}{tags(lang, [m]) if m else str()}</li>" for x, m in items)}</ul></section>' for name, items in t["topics"])
+    mobile = lambda ids, cls, wide: f'<div class="{cls}">{"".join(shot(n, lang, root, wide) for n in ids)}</div>'
+    return f'''<section class="top"><h1>{t["h1"]}</h1>
+<p class="get"><a class="btn" href="help/install/">{t["get"]}</a><span class="code">{t["code"]} <b>4200542</b></span></p>
+<p class="req">{t["devices"]}</p>
+{shot("01", lang, root, "(min-width:1200px) 1100px, 100vw", eager=True)}</section>
+<nav class="jump" aria-label="{t["jump"]}">{"".join(f'<a href="#{k}">{e(v)}</a>' for k, v in jump)}</nav>
 {preview(lang, root)}
-<section class="phone"><div class="txt"><h2>{t["ph"]}</h2><p>{t["pp"]}</p><p><a href="help/phone-setup/">{t["plink"]}</a></p></div>
-<div class="pic"><img src="{root}img/phone.webp" alt="{e(t["palt"])}" width="1400" height="1050" loading="lazy"></div></section>
-<section class="what"><h2>{t["wh"]}</h2><p class="lead">{t["wp"]}</p><div class="duo"><img src="{root}img/app/guide.webp" alt="{e(t["tab"]["guide"])}" width="1920" height="1080" loading="lazy"><img src="{root}img/app/movies.webp" alt="{e(t["tab"]["movies"])}" width="1920" height="1080" loading="lazy"></div><ul>{"".join(f'<li><a href="help/{s}/"><b>{a}</b><span>{b}</span></a></li>' for s, a, b in t["feats"])}</ul></section>
+<section class="hls" id="highlights"><h2>{t["hh2"]}</h2>{"".join(highlight(lang, root, h) for h in t["hi"])}</section>
+<section class="mobile" id="mobile"><h2>{t["mh"]}</h2><p class="intro">{t["mp"]}</p>
+{mobile(["m01", "m02", "m03"], "row3", "(min-width:900px) 380px, 100vw")}
+<div class="mix">{mobile(["m04"], "upright", "260px")}{mobile(["m05", "m06"], "tablets", "(min-width:900px) 420px, 100vw")}</div></section>
+<section class="all" id="features"><h2>{t["wh"]}</h2><p class="intro">{t["wp"]}</p><div class="topics">{topics}</div></section>
 <section class="inst" id="install"><h2>{t["ih"]}</h2><ol>{"".join(f"<li><h3>{a}</h3><p>{b.replace('4200542', '<strong>4200542</strong>')}</p></li>" for a, b in t["steps"])}</ol>
-<p class="acts"><a class="btn" href="help/install/">{t["ilink"]}</a><a class="dl" href="{APPS}">{t["idl"]}</a><span class="req">{t["ireq"]}</span></p></section>
-<section class="ask"><h2>{t["hh"]}</h2><p>{t["hp"]}</p>{search(lang, "")}<ul class="top6">{"".join(li(s) for s in t["top"])}</ul><p><a class="btn" href="help/">{t["hall"]}</a></p></section>
+<p class="get"><a class="btn" href="help/install/">{t["ilink"]}</a><a class="dl" href="{APPS}">{t["idl"]}</a><span class="req">{t["ireq"]}</span></p></section>
+<section class="ask"><h2>{t["hh"]}</h2><p>{t["hp"].format(len(arts))}</p>{search(lang, "")}<ul class="top6">{"".join(li(s) for s in t["top"])}</ul><p><a class="btn ghost" href="help/">{t["hall"]}</a></p></section>
 <section class="faq"><h2>{t["fh"]}</h2><div>{"".join(f"<details><summary>{q}</summary><div><p>{a}</p></div></details>" for q, a in t["faq"])}</div></section>
-<section class="end"><div class="wall" aria-hidden="true">{wall}</div><div class="fin"><h2>{t["eh"]}</h2><p class="acts"><a class="btn" href="help/install/">{t["get"]}</a><a class="dl" href="#install">{t["code"]} <b>4200542</b></a></p></div></section>
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False).replace("<", chr(92)+"u003c")}</script>'''
