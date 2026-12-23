@@ -98,6 +98,7 @@ object SmartCatFetch {
         val skip = HashSet<Pair<String, Boolean>>()
         var stopped = false
         pages = 0
+        val steps = SmartCatRefreshLogic.Steps(SmartCatFetchLogic.PAGES_PER_STEP)
         running = true
         try {
             store.prune()
@@ -116,7 +117,8 @@ object SmartCatFetch {
                     is Act.Save -> {
                         store.savePage(coll, step.isTv, step.page, a.totalPages, a.ids, System.currentTimeMillis())
                         attempt = 1
-                        if (++pages % SmartCatFetchLogic.PAGES_PER_STEP == 0) version++
+                        pages++
+                        if (steps.item(System.currentTimeMillis())) version++
                         delay(CalmLogic.genrePauseMs(light))
                     }
                     is Act.Wait -> { attempt++; delay(a.ms) }
@@ -147,6 +149,7 @@ object SmartCatFetch {
         agesDone = 0
         agesAll = due.size
         val light = DevicePerf.profile.reduceVisuals || DevicePerf.profile.genreDelayMs >= DevicePerfLogic.GENRE_DELAY_LIGHT_MS
+        val steps = SmartCatRefreshLogic.Steps(AGES_PER_STEP)
         try {
             var i = 0
             var attempt = 1
@@ -160,7 +163,7 @@ object SmartCatFetch {
                         attempt = 1
                         i++
                         agesDone = i
-                        if (i % AGES_PER_STEP == 0) ageVersion++
+                        if (steps.item(System.currentTimeMillis())) ageVersion++
                         delay(CalmLogic.genrePauseMs(light))
                     }
                     SmartCatFetchLogic.AgeAnswer.Retry ->
@@ -174,7 +177,7 @@ object SmartCatFetch {
         }
     }
 
-    /** Ratings between two steps of [ageVersion]. */
+    /** Fewest ratings between two steps of [ageVersion]. */
     private const val AGES_PER_STEP = 100
 
     private fun note(line: String) { runCatching { Diag.note(line) } }
