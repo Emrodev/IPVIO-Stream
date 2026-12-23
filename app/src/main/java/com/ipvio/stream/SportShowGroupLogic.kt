@@ -310,6 +310,11 @@ object SportShowGroupLogic {
     }
 
     /** True when every word of [query] stands in [haystack] (made with [haystack]); an empty query matches everything. */
-    fun matches(query: String, haystack: String): Boolean =
-        words(query).all { w -> haystack.contains(w) || cityOf[w]?.let { haystack.contains(it) } == true }
+    fun matches(query: String, haystack: String): Boolean = matcher(query)(haystack)
+
+    /** [matches] with the words of [query] read once, for long lists (T-490: every channel of the playlist). */
+    fun matcher(query: String): (String) -> Boolean {
+        val wanted = words(query).map { it to cityOf[it] }
+        return { haystack -> wanted.all { (w, city) -> haystack.contains(w) || (city != null && haystack.contains(city)) } }
+    }
 }

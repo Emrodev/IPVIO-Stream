@@ -83,6 +83,7 @@ object Lang {
         loadT481Texts()  // T-481: help QR codes and Settings > Help
         loadT483Texts()  // T-483: series label of the search
         loadT493Texts()  // T-493: autostart guide, Google Drive note
+        loadT490Texts()  // T-490: channel window of the Sports Hub
         loadT362Texts()  // T-362: "Always show playback options" switch
         loadT276Texts()  // T-276d: smart categories
         loadT479Texts()  // T-479: settings search words for what came from dev
