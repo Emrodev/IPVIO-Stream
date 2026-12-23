@@ -89,7 +89,9 @@ Stand 23.12.2026. Grundlage: Test des Nutzers mit einem eigenen Bau aus `dev` au
 - [ ] Die Symbole oben rechts stehen wieder in einer runden Pille wie vor dem Redesign: halb durchsichtig mit feinem hellem Rand. Nur die Form ändert sich: Alle vier Knöpfe bleiben (Neu laden, Glocke, Profil, Schnelleinstellungen). Vom Nutzer entschiedene Ausnahme von "Kein Glas", nur für diese Pille.
 
 ## H13 Handy als Tastatur (Nutzer, 23.12.)
-- [ ] Ist am TV ein Eingabefeld offen, kann man auf der Handyseite (QR-Code) mit der Tastatur des Handys hineinschreiben.
+- [x] Ist am TV ein Eingabefeld offen, kann man auf der Handyseite (QR-Code) mit der Tastatur des Handys hineinschreiben.
+
+(H13: T-502, B-760, gebaut, mit Tests (echter lokaler Server) und im Bild geprüft. Nicht am Gerät; die Systemtastatur des TVs zusammen mit dem Handy ist ungeprüft.)
 
 ## H14 Texte (Nutzer, 23.12.)
 - [ ] API-Schlüssel wieder als lesbaren Text zeigen, nicht als Punkte.

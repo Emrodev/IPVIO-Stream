@@ -141,7 +141,7 @@ internal fun HubChannels(hub: HubCtx, filter: HubFilter) {
             Box(Modifier.weight(1f, fill = false).widthIn(max = 420.dp)) {
                 Field(
                     query, search, "Spiel, Team, Liga oder Sender suchen …", modifier = Modifier.fillMaxWidth(), height = touchHeight(32.dp), textSize = 13.sp, padStart = 10.dp,
-                    leading = { AppIcon(AIcon.Search, Tok.TextLow, size = 15.dp) }
+                    leading = { AppIcon(AIcon.Search, Tok.TextLow, size = 15.dp) }, phone = PhoneKeyboardLogic.Mode.SHARED
                 )
             }
             val spoken = Lang.tr("Suche löschen")

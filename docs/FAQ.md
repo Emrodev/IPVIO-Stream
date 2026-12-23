@@ -206,6 +206,9 @@ No. Scan the QR code on the TV; the phone opens a web page in its browser.
 **What can I do on the phone?**
 Steer the TV, type, search and start titles, add playlists, sort categories, enter keys and set the color keys. See [PHONE.md](PHONE.md).
 
+**Can I use the phone keyboard for fields on the TV?**
+Yes. Move the cursor to the field on the TV; the phone page then shows a text field for it. Not for PINs. Steps: [HOW-TO.md](HOW-TO.md#type-on-the-tv-with-the-phone-keyboard).
+
 **The phone page does not open.**
 Phone and TV must be on the same Wi-Fi. Turn off a VPN or a guest network on the phone.
 

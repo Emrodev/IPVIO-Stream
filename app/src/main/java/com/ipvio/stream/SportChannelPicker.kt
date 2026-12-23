@@ -94,7 +94,8 @@ internal fun ChannelPicker(g: SportData.Game, live: List<Item>, onClose: () -> U
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Field(
                     query, { query = it }, "Sender oder Kategorie suchen …", modifier = Modifier.weight(1f), inner = Modifier.focusRequester(search),
-                    height = touchHeight(32.dp), textSize = 13.sp, padStart = 10.dp, leading = { AppIcon(AIcon.Search, Tok.TextLow, size = 15.dp) }
+                    height = touchHeight(32.dp), textSize = 13.sp, padStart = 10.dp, leading = { AppIcon(AIcon.Search, Tok.TextLow, size = 15.dp) },
+                    phone = PhoneKeyboardLogic.Mode.SHARED
                 )
                 val spoken = Lang.tr("Suche löschen")
                 HubKey({ query = ""; runCatching { search.requestFocus() } }, Modifier.size(touchHeight(32.dp)).semantics { contentDescription = spoken }, fill = Surf2) {

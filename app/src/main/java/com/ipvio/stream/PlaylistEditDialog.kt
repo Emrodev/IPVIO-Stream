@@ -88,7 +88,7 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
             // Scroll without the app-wide soft scrolling: with it the list trailed slowly behind the focus (same fix as the add screen)
             CompositionLocalProvider(LocalBringIntoViewSpec provides InstantSpec) {
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {   // room for the focus ring of the first field
-                Field(name, { name = it }, "Name der Playlist", inner = Modifier.focusRequester(first))
+                Field(name, { name = it }, "Name der Playlist", inner = Modifier.focusRequester(first), phone = PhoneKeyboardLogic.Mode.SHARED)
                 if (stalker == null && acct != null) {
                     Field(xHost, { xHost = it; addressErr = null }, "Server (z. B. http://server.tld:8080)")
                     Field(xUser, { xUser = it; addressErr = null }, "Benutzername")

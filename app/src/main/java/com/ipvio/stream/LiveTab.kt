@@ -651,7 +651,8 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                     PillButton("Fertig", light = true) { finishAdd() }
                 }
                 if (Design.narrow && sel == "SEARCH") Field(
-                    query, { query = it.take(40) }, "Sender suchen", Modifier.fillMaxWidth().padding(bottom = 12.dp), inner = Modifier.focusRequester(kbFirst)
+                    query, { query = it.take(40) }, "Sender suchen", Modifier.fillMaxWidth().padding(bottom = 12.dp), inner = Modifier.focusRequester(kbFirst),
+                    phone = PhoneKeyboardLogic.Mode.SHARED_ON_SCREEN
                 )
                 if (list.isEmpty()) EmptyState(
                     if (sel == FAV_CAT) AIcon.Heart else AIcon.Live,
@@ -721,11 +722,11 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                     // T-224e (L6): on touch always the device keyboard, so the TV keyboard does not take the column
                     if (LiveTouchLogic.deviceKeyboard(AppSettings.systemKeyboard, isTouch())) Field(
                         query, { query = it.take(40) }, "Sender suchen",
-                        Modifier.fillMaxWidth().padding(bottom = dpx(24)), inner = Modifier.focusRequester(kbFirst)
+                        Modifier.fillMaxWidth().padding(bottom = dpx(24)), inner = Modifier.focusRequester(kbFirst), phone = PhoneKeyboardLogic.Mode.SHARED_ON_SCREEN
                     ) else {
                         Field(
                             query, { query = it.take(40) }, "Sender suchen",
-                            Modifier.fillMaxWidth().padding(bottom = 8.dp), inner = Modifier.focusRequester(searchReq)
+                            Modifier.fillMaxWidth().padding(bottom = 8.dp), inner = Modifier.focusRequester(searchReq), phone = PhoneKeyboardLogic.Mode.SHARED_ON_SCREEN
                         )
                         SearchKeyboard(
                             Modifier.fillMaxWidth().padding(bottom = dpx(24)),
@@ -795,7 +796,7 @@ private fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, on
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             WindowTitle(title)
-            Field(text, { text = it.take(ChannelListLogic.MAX_NAME) }, "Name", onDone = { onSave(text) })
+            Field(text, { text = it.take(ChannelListLogic.MAX_NAME) }, "Name", onDone = { onSave(text) }, phone = PhoneKeyboardLogic.Mode.SHARED)
             KeyGroup { group ->
                 Row(group, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     PillButton("Speichern", Modifier.focusRequester(fr), light = true) { onSave(text) }

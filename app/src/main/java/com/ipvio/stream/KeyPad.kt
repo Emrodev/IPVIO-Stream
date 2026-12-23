@@ -1,5 +1,6 @@
 package com.ipvio.stream
 
+import androidx.compose.runtime.DisposableEffect
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.LocalIndication
@@ -119,6 +120,8 @@ internal fun PinPad(title: String, hint: String?, error: String?, onSubmit: (Str
     var pin by remember { mutableStateOf("") }
     val start = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { start.requestFocus() } }
+    // T-502: a PIN is typed with the remote only; the phone keyboard is off meanwhile
+    DisposableEffect(Unit) { RemoteHub.fields.block(); onDispose { RemoteHub.fields.unblock() } }
     LaunchedEffect(pin) { if (pin.length == KeyPadLogic.LENGTH) { val p = pin; pin = ""; onSubmit(p) } }
     BackHandler { onCancel() }
     fun add(d: Char) { pin = KeyPadLogic.add(pin, d) }

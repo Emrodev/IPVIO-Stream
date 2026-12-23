@@ -5083,3 +5083,15 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `KeyGroup { keys -> Column(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps (**not device tested**): `docs/tasks/T-500-player-key-focus.md`, "Device test steps".
 - Status: **not device tested**. Seen in pictures only. JVM `KeyGroupLogicTest`.
+
+### B-760 The phone as keyboard for input fields on the TV (T-502)
+
+- Expected: with a phone connected to the phone page, a field that has the cursor on the TV (and the search field on screen, also while the app's keyboard is used) shows up on the phone as a card with its name, without covering the remote and without opening the phone keyboard by itself. Text appears on the TV while it is typed; "Done" runs the field's "Done" action and closes the editing. Search texts, names and numbers are shown on the phone; addresses, logins, keys and passwords never are and start empty; "Done" without typing keeps them. No typing while a PIN is entered. Text for an earlier field is refused. On the TV only, a hint in a wide empty field and under the search field while no phone is connected. Remote typing on the TV works as before.
+- Marker: `fun type(fields: Registry, q: Map<String, String>): Typed?` in `app/src/main/java/com/ipvio/stream/PhoneKeyboardLogic.kt`
+- Marker: `private fun PhoneField(` in `app/src/main/java/com/ipvio/stream/Ui.kt`
+- Marker: `phone: PhoneKeyboardLogic.Mode = PhoneKeyboardLogic.Mode.PRIVATE` in `app/src/main/java/com/ipvio/stream/Ui.kt`
+- Marker: `RemoteHub.fields.block()` in `app/src/main/java/com/ipvio/stream/KeyPad.kt`
+- Marker: `"POST /api/type" -> {` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Marker: `function kbPoll()` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Test steps (**not device tested**): `docs/tasks/T-502-phone-keyboard.md`, "Device test steps".
+- Status: **not device tested**. JVM `PhoneKeyboardLogicTest` (with the real local server); phone page driven in Chromium, TV hint seen in pictures.

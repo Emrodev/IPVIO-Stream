@@ -86,6 +86,7 @@ object Lang {
         loadT493Texts()  // T-493: autostart guide, Google Drive note
         loadT490Texts()  // T-490: channel window of the Sports Hub
         loadT497Texts()  // T-497: complete ready-made designs
+        loadT502Texts()  // T-502: phone as keyboard for input fields on the TV
         loadT362Texts()  // T-362: "Always show playback options" switch
         loadT276Texts()  // T-276d: smart categories
         loadT479Texts()  // T-479: settings search words for what came from dev

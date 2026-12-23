@@ -375,6 +375,13 @@ Both are under **Settings > General**.
 
 Now you can steer the TV, search, start titles, add playlists and enter keys. No app needed. Details: [PHONE.md](PHONE.md).
 
+### Type on the TV with the phone keyboard
+1. Connect the phone once as above (**Phone search** in the menu).
+2. On the TV, move to any input field, for example the search, a playlist address or an API key.
+3. The phone page shows **Type with your phone** with the name of the field. Type, paste or dictate, then **Done**.
+
+Addresses, keys and passwords are never shown on the phone; what you type replaces them. A PIN is entered with the remote only.
+
 ### Make a backup
 Open **Settings > Backup** and choose a tab:
 

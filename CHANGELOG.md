@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Phone as keyboard (T-502, B-760): when the cursor is on an input field on the TV, the connected phone page shows a text field with that field's name. Typing, pasting and dictating appear on the TV at once, "Done" takes it over. Addresses, keys and passwords are never sent to the phone; PINs are typed with the remote only. The connection is plain HTTP in your home network. Not device tested.
 - Sports Hub (T-490, B-644): reading the TV guide for sports shows takes less time and gives way to the screen, so opening the hub stutters less. Same results. Measured with made-up data only.
 - Player, easier to see where you are (T-500, B-740): only the key with the cursor is filled, with a white ring and a little larger. "Play" / "Pause" turns dark with an accent icon and edge while the cursor is on another key or on the timeline. A running recording and the extra picture stay marked as switched on. On phones and tablets nothing changes. Not device tested.
 - Sports Hub (T-490, B-642): a game can have several channels. A second one no longer replaces the first; on "Channels for this game" each chosen channel can be removed on its own, and "Assign automatically" removes all. Channels you already chose stay. Not device tested.

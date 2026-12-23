@@ -311,7 +311,7 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                 }
             }
             val search: @Composable (Modifier) -> Unit = { m ->
-                Field(query, { query = it; openedHit = -1 }, "Suche", m, height = touchHeight(44.dp), textSize = 16.sp, padStart = 14.dp,
+                Field(query, { query = it; openedHit = -1 }, "Suche", m, height = touchHeight(44.dp), textSize = 16.sp, padStart = 14.dp, phone = PhoneKeyboardLogic.Mode.SHARED,
                     inner = Modifier.focusRequester(searchFocus).focusProperties { if (query.isNotEmpty()) right = clearFocus },
                     leading = { AppIcon(AIcon.Search, Muted, size = 18.dp) },
                     // T-475 (B-597): the X at the right end brings the overview back
@@ -1315,7 +1315,7 @@ private fun CategoryFilterSection(d: IgnoreDraft) {
     // Like every switch here it only changes the draft, so nothing is filtered again until "Apply".
     var query by remember { mutableStateOf("") }
     BackHandler(enabled = query.isNotEmpty()) { query = "" }
-    Field(query, { query = it }, "Kategorien suchen, z. B. EU | DE")
+    Field(query, { query = it }, "Kategorien suchen, z. B. EU | DE", phone = PhoneKeyboardLogic.Mode.SHARED)
     val hits = remember(groups, query) {
         val m = GroupSearch.matcher(query)
         if (m == null) null else groups.mapValues { (_, l) -> l.filter { m(it.first) } }
@@ -1739,7 +1739,7 @@ private fun ProfilesPage(ctx: Context, onExit: () -> Unit) {
         }
     } }
     if (editing >= 0) {
-        Field(name, { name = it }, "Name des Profils")
+        Field(name, { name = it }, "Name des Profils", phone = PhoneKeyboardLogic.Mode.SHARED)
         PillButton("Name speichern", light = true) { Profiles.rename(ctx, editing, name); editing = -1 }
     }
     // T-079: the PIN is set per profile with its own button (not right after "Add profile")
