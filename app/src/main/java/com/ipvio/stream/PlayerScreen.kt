@@ -202,6 +202,14 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     var bannerTick by remember { mutableIntStateOf(0) }
     // Boomer mode: channel permanently unplayable → big friendly message, then back to the tiles
     var boomerFail by remember { mutableStateOf(false) }
+    // T-489: nothing more happens by itself: the message box offers its buttons (PlayerRecoveryLogic)
+    var stuck by remember { mutableStateOf(false) }
+    var stuckIndex by remember { mutableIntStateOf(0) }
+    val stuckFocus = remember { FocusRequester() }
+    /** Counts up with "Try again": the current title is opened anew. */
+    var openTick by remember { mutableIntStateOf(0) }
+    /** Stall watchdog: buffering since (ms, 0 = no), reconnects so far. */
+    val stallWatch = remember { longArrayOf(0L, 0L) }
     var miniBar by remember { mutableStateOf(false) }
     var miniTick by remember { mutableIntStateOf(0) }
     var nextDismissed by remember { mutableStateOf(false) }
@@ -373,6 +381,17 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         cur.alts.isNotEmpty() -> cur.alts
         cur.season > 0 || cur.episode > 0 -> epList.firstOrNull { it.season == cur.season && it.num == cur.episode }?.variants.orEmpty()
         else -> emptyList()
+    }
+
+    /** T-489: buttons of the message box when nothing more happens by itself. */
+    fun stuckChoices() = PlayerRecoveryLogic.choices(cur.live, currentAlts().size, zapSrc.any { it.id == lastChId })
+
+    /** T-489: "Try again": opens the title anew at the same place (a portal address is fetched again). */
+    fun tryAgain() {
+        triedUrls.clear()
+        cur = cur.copy(startMs = PlayerRecoveryLogic.retryAt(cur.live, player.currentPosition, cur.startMs), note = null)
+        LiveTimeshift.stop(); player.stop(); player.clearMediaItems()
+        openTick++
     }
 
     /** Switch to another (preferably smaller) source – after an error or on stutter. true = switched. */
@@ -763,25 +782,31 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     // Phone search shows what is playing now (also after switching / next episode)
     LaunchedEffect(cur) { RemoteHub.nowTitle = cur.title; RemoteHub.nowLive = cur.live; RemoteHub.nowItem = cur.itemId }
     DisposableEffect(Unit) {
-        // If the player hangs in buffering for a long time (dead connection without an error): reconnect up to twice
-        var bufSince = 0L
-        var wdTries = 0
+        // If the player hangs in buffering for a long time (dead connection without an error): reconnect up to twice, then offer the choices (T-489)
         val tick = object : Runnable {
             override fun run() {
                 saveProgress(fromTick = true)
                 val nowT = System.currentTimeMillis()
                 if (player.playbackState == Player.STATE_BUFFERING && player.playWhenReady && !pError) {
-                    if (bufSince == 0L) bufSince = nowT
-                    else if (nowT - bufSince > LiveRecoverLogic.stallMs(cur.live) && (cur.live || wdTries < PlaybackTuningLogic.watchdogTries(PlaybackPrefs.retryLevel))) {
-                        // Live: reconnect without limit (like a receiver), movie/series: twice (T-222: from "Automatic retries")
-                        wdTries++; bufSince = nowT
-                        val wdMax = PlaybackTuningLogic.watchdogTries(PlaybackPrefs.retryLevel)
-                        msg = if (cur.live) "Verbindung hängt – neuer Versuch ($wdTries)" else "Verbindung hängt – neuer Versuch ($wdTries/$wdMax)"
-                        if (cur.live && cur.archive == null) LiveTimeshift.reconnect(player) else reconnectStalled(player)
+                    // Live: reconnect without limit (like a receiver), movie/series: twice (T-222: from "Automatic retries")
+                    val wdMax = PlaybackTuningLogic.watchdogTries(PlaybackPrefs.retryLevel)
+                    if (stallWatch[0] == 0L) stallWatch[0] = nowT
+                    else when (PlayerRecoveryLogic.onStall(cur.live, nowT - stallWatch[0], stallWatch[1].toInt(), wdMax)) {
+                        PlayerRecoveryLogic.Stall.WAIT -> {}
+                        PlayerRecoveryLogic.Stall.GIVE_UP -> if (!stuck) {
+                            Diag.note("Playback stalled: no data after " + stallWatch[1] + " reconnects")
+                            msg = PLAYER_STALLED; stuck = true
+                        }
+                        PlayerRecoveryLogic.Stall.RECONNECT -> {
+                            stallWatch[1]++; stallWatch[0] = nowT
+                            val wdTries = stallWatch[1]
+                            msg = if (cur.live) "Verbindung hängt – neuer Versuch ($wdTries)" else "Verbindung hängt – neuer Versuch ($wdTries/$wdMax)"
+                            if (cur.live && cur.archive == null) LiveTimeshift.reconnect(player) else reconnectStalled(player)
+                        }
                     }
                 } else {
-                    bufSince = 0L
-                    if (player.playbackState == Player.STATE_READY) wdTries = 0
+                    stallWatch[0] = 0L
+                    if (player.playbackState == Player.STATE_READY) stallWatch[1] = 0L
                 }
                 h.postDelayed(this, 5000)
             }
@@ -874,8 +899,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     if (status == 403 && browserTried == cur.url) BrowserUa.clear(streamHost)
                     if (cur.archive == null && DeadLinkLogic.counts(status, decoder, DeviceCaps.online(ctx))) DeadLinks.fail(ctx, cur.url, DeadLinkLogic.permanent(status))
                     if (switchSource(if (decoder) "Format nicht abspielbar" else "Quelle gestört", sameFirst = !decoder)) { pError = false; msg = null }
-                    else if (cur.archive != null) msg = "Diese Sendung ist im Archiv des Anbieters nicht abrufbar.  Zurück = Live-Sender."
-                    else { msg = Lang.tr(playbackErrorText(e.errorCode, status, cur.live, TlsFallback.isHostMismatch(e), thirdParty = !providerHost)) + "  " + Lang.tr("Zurück mit der Zurück-Taste."); failed = msg.orEmpty() to HelpLinkLogic.playerCode(e.errorCode, status, TlsFallback.isHostMismatch(e), thirdParty = !providerHost); if (Boomer.enabled) boomerFail = true }
+                    else if (cur.archive != null) { msg = "Diese Sendung ist im Archiv des Anbieters nicht abrufbar.  Zurück = Live-Sender."; stuck = true }
+                    else { msg = Lang.tr(playbackErrorText(e.errorCode, status, cur.live, TlsFallback.isHostMismatch(e), thirdParty = !providerHost)) + "  " + Lang.tr("Zurück mit der Zurück-Taste."); failed = msg.orEmpty() to HelpLinkLogic.playerCode(e.errorCode, status, TlsFallback.isHostMismatch(e), thirdParty = !providerHost); if (Boomer.enabled) boomerFail = true; stuck = true }
                 }
             }
             override fun onPlaybackStateChanged(state: Int) {
@@ -883,7 +908,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 if (state == Player.STATE_BUFFERING || state == Player.STATE_READY) pError = false
                 buffering = state == Player.STATE_BUFFERING
                 if (state == Player.STATE_READY) {
-                    msg = null; retries = 0; boomerFail = false
+                    msg = null; retries = 0; boomerFail = false; stuck = false
                     if (readySince == 0L) readySince = System.currentTimeMillis()
                     if (player.duration > 0 && player.currentPosition < player.duration - 3000) endGuard = ""
                     if (!readyOnce) { readyOnce = true; DeadLinks.ok(ctx, cur.url) }
@@ -1038,7 +1063,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             override fun onAvailable(network: Network) {
                 h.post {
                     if (player.playerError != null) {
-                        retries = 0
+                        retries = 0; stuck = false
                         msg = "Verbindung wieder da – lade neu …"
                         if (cur.live) player.seekToDefaultPosition()
                         player.prepare()
@@ -1055,10 +1080,11 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         if (ScreenAwake.unavailable) { awakeWarn = true; delay(8000); awakeWarn = false }
     }
 
-    LaunchedEffect(cur.url) {
+    LaunchedEffect(cur.url, openTick) {
         loadControl.setOnDemand(!cur.live || cur.archive != null)
         tsSplice.on = cur.live && cur.archive == null
         readyOnce = false; stalls = emptyList()
+        stuck = false; stallWatch.fill(0L)
         retries = 0; msg = null; boomerFail = false; buffering = true; segs = emptyList(); pos = 0; dur = 0; buffered = 0
         infoFor = ""; info = null; badges = emptyList(); nextDismissed = false
         if (cur.live) bannerTick++
@@ -1070,7 +1096,9 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         // Stalker portal: fetch the real address from the portal only now (it is valid only briefly)
         val playUrl = if (StalkerLogic.isItem(cur.url)) StalkerApi.resolve(ctx, cur.url) else cur.url
         if (playUrl == null) {
-            msg = STALKER_NO_ADDRESS; buffering = false
+            // T-489: the stream before must not go on under the name of this title
+            LiveTimeshift.stop(); player.stop(); player.clearMediaItems()
+            msg = STALKER_NO_ADDRESS; buffering = false; stuck = true
             return@LaunchedEffect
         }
         resolvedUrl = playUrl
@@ -1080,7 +1108,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             if (!LiveTimeshift.start(ctx, player, playUrl)) {
                 LiveTimeshift.stop()
                 notice = "Zu wenig freier Speicher für den Live-Puffer"
-                if (!openStream(player, playUrl, 0L)) { msg = PlayerLogic.MSG_FORMAT; buffering = false }
+                if (!openStream(player, playUrl, 0L)) { msg = PlayerLogic.MSG_FORMAT; buffering = false; stuck = true }
             }
         } else if (loaded != playUrl) {
             LiveTimeshift.stop()
@@ -1089,7 +1117,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             // T-379e: only an HLS live channel whose earlier playbacks stalled repeatedly near the live edge; everything else is unchanged
             val edgeMs = if (cur.live && cur.archive == null && HlsLogic.isHls(playUrl)) LiveEdgeLogic.memory.offsetFor(PlaybackSummaryLogic.tagOf(cur.itemId)) else -1L
             if (edgeMs > 0L) Diag.note(LiveEdgeLogic.line(edgeMs))
-            if (!openStream(player, playUrl, if (cur.startMs > 0) cur.startMs else 0L, item, edgeMs)) { msg = PlayerLogic.MSG_FORMAT; buffering = false }
+            if (!openStream(player, playUrl, if (cur.startMs > 0) cur.startMs else 0L, item, edgeMs)) { msg = PlayerLogic.MSG_FORMAT; buffering = false; stuck = true }
         } else if (tookPending) {
             // T-342b (b3): the player already plays this address (taken from the Home preview). Its READY and first-frame events
             // happened before this screen listened, so the state is read from the player now; otherwise the spinner would stay.
@@ -1198,7 +1226,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         }
     }
     LaunchedEffect(controls) { if (!controls) { lastPanel = Panel.NONE; focusSeek = false; ctrlLabel = "" } }
-    LaunchedEffect(controls, panel, showChannels, showCats, showGuide) {
+    LaunchedEffect(controls, panel, showChannels, showCats, showGuide, stuck) {
         delay(40)
         // Focus is tried up to 6 times: lists sometimes need a moment until the target is drawn.
         // Without focus the keys would go nowhere and the list seems "stuck".
@@ -1210,6 +1238,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     showChannels && showCats -> catsFocus.requestFocus()
                     showChannels -> chanFocus.requestFocus()
                     controls -> (if (lastPanel != Panel.NONE) btn.getValue(lastPanel) else if (focusSeek && !cur.live) seekFocus else firstFocus).requestFocus()
+                    stuck && !Boomer.enabled -> stuckFocus.requestFocus()
                     else -> rootFocus.requestFocus()
                 }
             }.getOrDefault(false)
@@ -1351,6 +1380,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     }
                     cur.live && digitBuf.isNotEmpty() && (k == Key.DirectionCenter || k == Key.Enter) -> { commitDigits(); true }
                     controls || panel != Panel.NONE || showChannels || showGuide -> false
+                    // T-489: the buttons of the message box; at their ends Left and Right keep their meaning
+                    stuck && (k == Key.DirectionLeft || k == Key.DirectionRight) && PlayerRecoveryLogic.movesFocus(k == Key.DirectionRight, stuckIndex, stuckChoices().size) -> false
                     else -> when (k) {
                         Key.DirectionLeft -> { if (cur.live) openChannels() else stepSeek(-1); true }
                         Key.DirectionRight -> { if (cur.live) { controls = false; showGuide = true } else stepSeek(1); true }
@@ -1499,7 +1530,19 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             val help = HelpLinkLogic.forPlayer(m, failed)
             // Stalker portal: what the portal answered (masked), so the cause can be found
             PlayerMessage(m, Modifier.align(midAlign), detail = if (m == STALKER_NO_ADDRESS) StalkerApi.lastDetail else "", big = true,
-                action = if (help != null && touchUi) ({ PillButton("Hilfe") { openHelp(ctx, help) } }) else null,
+                action = if (stuck || (help != null && touchUi)) ({
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (stuck) RecoveryButtons(stuckChoices(), stuckFocus, { stuckIndex = it }) { c ->
+                            when (c) {
+                                PlayerRecoveryLogic.Choice.RETRY -> tryAgain()
+                                PlayerRecoveryLogic.Choice.SOURCE -> openPanel(Panel.QUALITY)
+                                PlayerRecoveryLogic.Choice.PREVIOUS_CHANNEL -> lastChannel()
+                                PlayerRecoveryLogic.Choice.BACK -> handleBack()
+                            }
+                        }
+                        if (help != null && touchUi) PillButton("Hilfe") { openHelp(ctx, help) }
+                    }
+                }) else null,
                 side = if (help != null && !touchUi) ({ HelpQr(help, 180.dp) }) else null)
         }
         flash?.let { fl -> PlayerFlash(fl.icon, fl.text, Modifier.align(Alignment.Center)) }
@@ -1555,7 +1598,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         }
         // The two messages without a retry never reach the error handler, so they end the simple player as well
         if (Boomer.enabled) BoomerPlayerOverlay(
-            cur.title, bannerTick, live = cur.live && cur.archive == null, paused = !pWhenReady, failed = boomerFail || msg == STALKER_NO_ADDRESS || msg == PlayerLogic.MSG_FORMAT,
+            cur.title, bannerTick, live = cur.live && cur.archive == null, paused = !pWhenReady, failed = boomerFail || stuck || msg == STALKER_NO_ADDRESS || msg == PlayerLogic.MSG_FORMAT,
             keys = BoomerPlayerKeys({ onBack() }, { togglePlay() }, { d -> if (cur.live) zap(d) else stepSeek(d) })
         )
 

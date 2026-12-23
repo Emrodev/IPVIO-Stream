@@ -72,6 +72,9 @@ the list, host only as an 8-digit tag). `LiveTap` (OkHttp) and downloads do not 
   `reconnectStalled` (T-235): Media3 ignores `prepare()` unless the player is IDLE, so a buffering player is stopped and
   prepared again at its position (`StallReconnectLogic`). A hard stall (no data at all) is caught earlier by the 15 s read
   timeout and Media3's own load retry, which continues with a Range request.
+- Nothing more happens by itself (T-489, `PlayerRecoveryLogic`): after the last reconnect of a movie or episode, after a final
+  error and when a portal gives no address, `stuck` is set and the message box shows its buttons ("Try again", "Other source",
+  "Previous channel", "Back"). "Try again" opens the title anew at the place reached (`openTick`). READY clears `stuck`.
 - User-Agent (T-235): every Media3 HTTP request (player, PiP/split, live preview, media probe, downloads) goes through
   `PlayerUaHttp.wrap`, which adds the identifier of the playlist on the same host (`PlayerUaLogic`): the VLC value, the app
   identifier when the playlist opted in (#90), the MAG value for a Stalker portal, else the VLC value. The live buffer
