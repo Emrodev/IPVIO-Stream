@@ -46,7 +46,8 @@ Written by the coordinator session only. Other sessions read it.
 ## Baseline
 
 Checks on the start commit: behaviour-check 1808 markers, 0 missing; protected-check no change; ui-check 0 over baseline; focus-check 0;
-untranslated-check 0; english-check 0. Unit tests and debug build: see below.
+untranslated-check 0; english-check 0. `testDebugUnitTest assembleDebug`: 3,781 tests, 0 failed,
+2 skipped, debug APK built (4 min 50 s from an empty cache, 00:17).
 
 ## Open reports, refreshed 2026-12-24 00:15
 
