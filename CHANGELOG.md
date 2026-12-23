@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Test builds (T-342a, B-391): a new switch `bb_mask2` 32 shows the light billboard background only while a live channel is focused; movies and series keep the normal one. `-Preset Light` measures it too. Release builds are unchanged. Not device tested.
 - Device test script (T-320): `t320-gpu-sweep` has `-RowsDown <n>` to choose the row of the key part "rows"; the result file names the value. Default 2, as before. The app is unchanged. The script was not run.
 - Phone remote (T-382, B-635): the "Now playing" card shows the channel logo or poster, the running and the next show with progress, and a seek bar for movies and series. Audio and subtitle tracks can be picked on the phone. A new quick start bar with logos of the last watched and favorite channels starts a channel with one tap. A small button switches between the arrow pad and a touchpad (swipe to move, tap for OK).
 - Setup (T-276j, B-633, issue #466): with a TMDB key, the setup step of a new install now names the smart categories and where to switch them on. Not device tested.

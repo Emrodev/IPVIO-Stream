@@ -22,6 +22,7 @@ object LightBackdropLogic {
     /** Fade from the bottom edge of the box into the theme background: (y as a part of the box height, alpha of the background). */
     val BOTTOM_FADE: List<Pair<Float, Float>> = listOf(0f to 0f, 0.45f to 0f, 0.75f to 0.6f, 1f to 1f)
 
-    /** True when the light background replaces the full-window billboard background for this `bb_mask2`. */
-    fun on(mask2: Int): Boolean = BillboardBakeMask.has(mask2, BillboardBakeMask.LIGHT_BACKDROP)
+    /** True when the light background replaces the full-window billboard background for this `bb_mask2`; [live]: a live channel is focused. */
+    fun on(mask2: Int, live: Boolean): Boolean = BillboardBakeMask.has(mask2, BillboardBakeMask.LIGHT_BACKDROP) ||
+        (live && BillboardBakeMask.has(mask2, BillboardBakeMask.LIGHT_LIVE))
 }

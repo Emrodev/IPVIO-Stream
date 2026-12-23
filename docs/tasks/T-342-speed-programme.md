@@ -170,6 +170,9 @@ T-342a done in code on branch `claude/zen-cerf-oymdgm` (from `dev` at `d529e49`,
 tested**. T-342b planned (section below), waiting for approval. T-342a2, T-342c, T-342d not started.
 T-342b steps b1 to b4 approved (b3 to b5 by the maintainer, 18 Dec 2026) and done in code on branch `claude/t342b-player-timing` (PR #414), **not device tested**: `docs/tasks/T-342b-timing-and-player-build.md`. b5 is a plan only (see the task file), not implemented.
 
+### Live channels only (`bb_mask2` 32, 23 Dec 2026)
+The stick runs of 23 Dec 2026 (`docs/tasks/T-320-home-gpu-cost.md`) show that movie rows are faster with the normal backdrop (frame p95 15 ms against 53 ms light), Live TV rows faster with the light one (48 against 105 ms). Bit `LIGHT_LIVE` = 32 of `bb_mask2` draws the light background only while a live channel is focused (rule `LightBackdropLogic.on`). Test builds only; `-Preset Light` now has 4 runs (0, 16384, 0:16, 0:32). Not measured. Known effect of the test build: moving between a live row and a movie row builds the other background anew (a cut; the first movie picture may come a moment later). Checks: see `WORK_STATE.md`.
+
 ## T-342b - plan: one player for preview and full screen (needs approval)
 
 **Status: plan only, nothing implemented.** `PlayerScreen.kt` and the player core are protected (CLAUDE.md sections 5 and 6); the

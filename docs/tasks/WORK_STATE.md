@@ -1,3 +1,9 @@
+## UPDATE 2026-12-23 - T-342a light background on live channels only (branch claude/t320-rows-down)
+
+- Done in code: `bb_mask2` 32 (`LIGHT_LIVE`, rule `LightBackdropLogic.on`), one line in `HomeScreen.kt`, `-Preset Light` now 4 runs. Test builds only, B-391.
+- Checks: `BillboardPerfLogicTest` + `HeroSlideLogicTest` 33/33 (kotlinc 2.0.21, not Gradle), behaviour-check 0 missing, ui-check 0 over baseline, sweep script parses. Not run: device.
+- Next: CI run of the branch started by hand (bench APK), then `-Preset Light` on the stick with `-RowsDown 2` (live) and `-RowsDown 3` (movies).
+
 ## UPDATE 2026-12-23 - T-320 sweep: row of the key part "rows" selectable (branch claude/t320-rows-down)
 
 - Stick run of CI run 51280885713 (dev at 5f83b5b): billboard picture off gives frame p95 20 ms (top) and 13 ms (rows) against 69 and 105 ms with it.

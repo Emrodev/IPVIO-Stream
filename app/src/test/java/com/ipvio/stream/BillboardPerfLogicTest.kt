@@ -164,10 +164,11 @@ class BillboardPerfLogicTest {
         assertEquals(0, BillboardBakeMask.parse("x"))
         assertEquals(0, BillboardBakeMask.parse("-1"))
         assertEquals(5, BillboardBakeMask.parse(" 5 "))
-        // T-342a: bit 16 (LIGHT_BACKDROP) is known now; 32 and above are still cut
-        assertEquals(31, BillboardBakeMask.parse("255"))
+        // T-342a: bits 16 (LIGHT_BACKDROP) and 32 (LIGHT_LIVE) are known; 64 and above are still cut
+        assertEquals(63, BillboardBakeMask.parse("255"))
         assertEquals(16, BillboardBakeMask.parse("16"))
-        assertEquals(0, BillboardBakeMask.parse("32"))
+        assertEquals(32, BillboardBakeMask.parse("32"))
+        assertEquals(0, BillboardBakeMask.parse("64"))
     }
 
     @Test fun describeKeepsTheOldTextAndNamesTheNewBits() {
@@ -205,18 +206,29 @@ class BillboardPerfLogicTest {
         assertEquals(16, BillboardBakeMask.LIGHT_BACKDROP)
         assertEquals(15, BillboardBakeMask.ALL_CANDIDATES)
         assertEquals(0, BillboardBakeMask.ALL_CANDIDATES and BillboardBakeMask.LIGHT_BACKDROP)
-        assertEquals(31, BillboardBakeMask.ALL_BITS)
-        assertTrue(LightBackdropLogic.on(16))
-        assertTrue(LightBackdropLogic.on(31))
-        assertFalse(LightBackdropLogic.on(15))
-        assertFalse(LightBackdropLogic.on(0))
+        assertEquals(63, BillboardBakeMask.ALL_BITS)
+        for (live in listOf(true, false)) {
+            assertTrue(LightBackdropLogic.on(16, live))
+            assertTrue(LightBackdropLogic.on(31, live))
+            assertFalse(LightBackdropLogic.on(15, live))
+            assertFalse(LightBackdropLogic.on(0, live))
+        }
         assertTrue(BillboardPerfLogic.describe(0, 16).contains("light backdrop"))
         assertFalse(BillboardPerfLogic.describe(0, 15).contains("light backdrop"))
     }
 
+    @Test fun lightOnLiveOnlyLeavesMoviesAlone() {
+        assertEquals(32, BillboardBakeMask.LIGHT_LIVE)
+        assertEquals(0, BillboardBakeMask.ALL_CANDIDATES and BillboardBakeMask.LIGHT_LIVE)
+        assertTrue(LightBackdropLogic.on(32, live = true))
+        assertFalse(LightBackdropLogic.on(32, live = false))
+        assertTrue(LightBackdropLogic.on(48, live = false))
+        assertTrue(BillboardPerfLogic.describe(0, 32).contains("light backdrop on live only"))
+    }
+
     @Test fun lightSweepPairs() {
         val l = BillboardBakeMask.lightSweepPairs()
-        assertEquals(listOf(0 to 0, 16384 to 0, 0 to 16), l)
+        assertEquals(listOf(0 to 0, 16384 to 0, 0 to 16, 0 to 32), l)
         l.forEach { (m, m2) -> assertEquals(m, BillboardPerfLogic.parse(m.toString())); assertEquals(m2, BillboardBakeMask.parse(m2.toString())) }
     }
 
