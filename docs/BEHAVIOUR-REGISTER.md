@@ -5211,3 +5211,12 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `CatalogIndexSearchNote(skf(19)` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
 - Test steps: 1. Replica mock with `"replica_max_total": 1500`, load the list, open Search: the note and the bar show, the percentage grows. 2. Type a text: the note gives way to the suggestions; clear it: the note is back. 3. Do a few searches: the chips and the note fit above the keyboard. 4. When Settings > Playlists says "complete": no note. 5. Switch to an Xtream or M3U playlist: no note.
 - Status: steps 1 and 2 emulator tested 2026-12-23; steps 3 to 5 not run (the rule for "complete" has a unit test). **Not device tested.**
+
+### B-790 A provider that refuses the VLC identifier for streams still plays (T-508)
+
+- Expected: a stream of a shown playlist's own server (or of its backup server, or a part of such a stream on another server) that answers HTTP 403 is requested once more at once with Android's own identifier ("Dalvik/..."), as versions up to 1.5.7 sent it. When that is answered, every stream request to this server carries it until the app is closed (memory only, nothing stored): player, preview, picture in picture, live rewind, recordings, format line, downloads. When it is refused as well, the first answer counts and the quiet retries of B-396 go on with the playlist's identifier; the server is not asked twice again for 30 s. No repeat for a Stalker portal, a channel with an identifier in the playlist, a third-party server (B-434) or any other status. A provider that accepts the VLC identifier never sees another one (B-254).
+- Marker: `object DeviceUaLogic` in `app/src/main/java/com/ipvio/stream/DeviceUaLogic.kt`
+- Marker: `DeviceUaDataSource(named.createDataSource(), holder, sources)` in `app/src/main/java/com/ipvio/stream/PlayerUaHttp.kt`
+- Marker: `DeviceUaLogic.shouldTry(r.code, host, host, own, sources(), System.currentTimeMillis())` in `app/src/main/java/com/ipvio/stream/LiveTap.kt`
+- Test steps (mock provider, `docs/testing/mock/README.md`): 1. `{"refuse_ua": "VLC/"}`: a channel and a movie play; the log shows one request with `VLC/` and then only `Dalvik/`. 2. The same with "Rewind live TV" on, and a download. 3. `{"require_ua": "VLC/"}`: channel and movie play, the log shows no `Dalvik/`. 4. Xtream login whose connection limit is reached: the quiet tries and the login text as before.
+- Status: steps 1 and 3 emulator tested (Android TV, mock provider, 23 Dec 2026); steps 2 and 4 and a real provider **not device tested**.
