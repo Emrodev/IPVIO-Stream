@@ -179,6 +179,7 @@ object PlaylistStore {
      * memory mode or when the title is already in memory.
      */
     fun adopt(c: Context, id: String) {
+        keepFound(c, id)
         if (dbKey == null) return
         val u = primaryUrl ?: return
         if (primaryItems.any { it.id == id }) return
@@ -187,6 +188,25 @@ object PlaylistStore {
         // with a long press, from the phone, an import) is read from the database with the other missing references
         if (i != null && (i.kind != Kind.SERIES || i.episodes.isNotEmpty())) runCatching { appendItems(c, u, listOf(i)) }
         else syncRefs(c)
+    }
+
+    /** T-511: the title [id] was found on the portal later and is now a user reference: keep it for the next start. */
+    private fun keepFound(c: Context, id: String) {
+        val u = primaryUrl?.takeIf { StalkerLogic.isSource(it) } ?: return
+        if (id !in LangVersions.foundIds() && id !in StalkerMore.addedIds()) return
+        val i = primaryItems.firstOrNull { it.id == id } ?: return
+        val app = c.applicationContext
+        refScope.launch { KeptTitles.add(app, u, i) }
+    }
+
+    /** T-511: the kept titles of the active profile join the shown list again. */
+    private fun restoreFound(c: Context, u: String) {
+        if (!StalkerLogic.isSource(u)) return
+        val app = c.applicationContext
+        refScope.launch {
+            val items = KeptTitles.wanted(KeptTitles.read(app, u), userRefs(app))
+            if (items.isNotEmpty()) withContext(Dispatchers.Main) { if (primaryUrl == u) appendItems(app, u, items) }
+        }
     }
 
     private val refScope = CoroutineScope(SupervisorJob() + BgWork.io + BgWork.guard)
@@ -1063,7 +1083,7 @@ object PlaylistStore {
         if (url.startsWith("file://")) runCatching { File(java.net.URI(url)).takeIf { it.path.contains("/imports/") }?.delete() }
         val db = CatalogDb.file(c, key(url))   // T-108b: playlist database and the files SQLite may leave next to it
         Catalog.drop(db)   // T-108c: close a read connection first; the packed search keys go with the database
-        val main = listOf(cacheFile(c, url), gzFile(c, url), rawFile(c, url), partFile(c, url), infoFile(c, url), Catchup.file(c, url), stalkerMoreFile(c, url)) +
+        val main = listOf(cacheFile(c, url), gzFile(c, url), rawFile(c, url), partFile(c, url), infoFile(c, url), Catchup.file(c, url), stalkerMoreFile(c, url), KeptTitles.file(c, url)) +
             CatalogDb.filesOf(db) + Catalog.keysFile(c, key(url))
         // T-108 (F52): also what a load stopped by the system left: the temporary episode storage and the key writer's parts
         val left = CatalogDb.filesOf(EpisodeSpillDb.file(c, key(url))) + CatalogDb.filesOf(CatalogDb.tmpFile(c, key(url))) +
@@ -2476,6 +2496,7 @@ object PlaylistStore {
         SpeedLog.firstTitles(items.size)   // T-108b: S1 timing line, once per app start
         Catalog.report(c, key(u), force = false)   // T-108c: test build only, size and rows of the database once per app start
         CatCounts.prefetch(c)   // T-108 (E16): card counts of the categories page in the background (database mode only)
+        restoreFound(c, u)   // T-511
         syncRefs(c)   // T-108 (R3): references not in the stored window (adopted since it was written) back into memory
         CatalogIndex.start(c, u)   // T-385: slow title index of a Stalker portal (no-op for other playlists, or when it runs)
     }

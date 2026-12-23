@@ -5239,3 +5239,11 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `val countSeasons = item.kind == Kind.SERIES && episodesKnown(item)` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
 - Test steps: 1. Xtream or Stalker playlist: search a series; its card and the info line at the top show no "0 seasons". 2. Open it: seasons and episodes are listed and counted. 3. M3U playlist with episodes: the cards show the counts as before.
 - Status: step 1 emulator tested (Android TV, mock provider, 23 Dec 2026); steps 2 and 3 and a real device **not tested**.
+### B-793 Titles found later on a portal stay in the viewer's lists (T-511)
+
+- Expected: on a Stalker portal, a title that is not in the loaded list but was found by the search, by the look-up of other languages or by scrolling a category, and was then played, marked as a favorite or put on My list, is still in "Continue watching", History, Favorites and My list after a restart. At most 500 titles per playlist are kept, the ones used last. Only titles the active profile refers to join the list. The file goes when the playlist is removed.
+- Marker: `keepFound(c, id)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `restoreFound(c, u)   // T-511` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `fun wanted(kept: List<Item>, refs: Set<String>): List<Item>` in `app/src/main/java/com/ipvio/stream/KeptTitles.kt`
+- Test steps: 1. Stalker portal: search a title that only the portal search finds, play it for a minute, close the app, start it: the title is in "Continue watching" and plays. 2. The same with a favorite and My list. 3. A second profile does not see the title in its lists. 4. Remove the playlist: `stalker_kept_*.bin` is gone.
+- Status: step 1 emulator tested up to the card in "Continue watching" (Android TV, mock portal, 23 Dec 2026); the rest and a real device **not tested**.
