@@ -17,7 +17,7 @@ class PlayerCheckTest {
     fun reportsThePartsOfTheOwnBuild() {
         assertEquals(
             listOf("mpv v0.41", "dvb-subtitles true", "teletext true", "dash true"),
-            PlayerCheck.found("v0.41", """["dash","hls"]""", folder("x\u0000dvbsub\u0000libzvbi_teletextdec\u0000y"))
+            PlayerCheck.found("v0.41", """["dash","hls"]""", folder("x\u0001dvbsub\u0000libzvbi_teletextdec\u0000y"))
         )
     }
 
@@ -25,7 +25,7 @@ class PlayerCheckTest {
     fun reportsWhatIsMissing() {
         assertEquals(
             listOf("mpv unknown", "dvb-subtitles false", "teletext false", "dash false"),
-            PlayerCheck.found(null, """["hls"]""", folder("x\u0000dvbsubtitle\u0000y"))
+            PlayerCheck.found(null, """["hls"]""", folder("x\u0000dvbsubtitle\u0000ff_dvbsub\u0000y"))
         )
         assertEquals("teletext false", PlayerCheck.found(null, "", null)[2])
     }

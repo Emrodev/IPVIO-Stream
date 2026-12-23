@@ -42,7 +42,11 @@ object PlayerCheck {
     fun found(version: String?, demuxers: String, libraries: File?): List<String> {
         val decoders = libraries?.listFiles().orEmpty().filter { "avcodec" in it.name }
             .map { it.readBytes().toString(Charsets.ISO_8859_1) }
-        fun has(registered: String) = decoders.any { "\u0000$registered\u0000" in it }
+        // As W0's SelfCheck: the byte before a name can belong to a table, only a letter, digit or "_" means another name
+        fun has(registered: String): Boolean {
+            val pattern = Regex("(?<![A-Za-z0-9_])$registered\u0000")
+            return decoders.any { pattern.containsMatchIn(it) }
+        }
         return listOf(
             "mpv " + (version ?: "unknown"),
             "dvb-subtitles " + has("dvbsub"),
