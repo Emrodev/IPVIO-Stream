@@ -59,6 +59,7 @@ object SettingsReset {
                 LiveSettings.init(ctx)
                 LiveSettings.setTimeshift(ctx, false)
                 LiveSettings.setBufferMb(ctx, 512)
+                LiveSettings.setRewindMin(ctx, 0)
                 LiveSettings.setRecDir(ctx, 0)
                 LiveSettings.setRecPad(ctx, 3)
                 LiveSettings.setUpIsNext(ctx, false)

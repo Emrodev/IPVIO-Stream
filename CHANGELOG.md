@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Live TV rewind (T-526a, B-801, issue #495, protected area): in Settings > Live TV you can choose how far back you can rewind: 30 minutes, 1, 2, 3 or 4 hours. Without a choice the buffer size decides, as before. The free storage is watched while the channel plays: when it gets short, the buffer gets shorter and the picture goes on. One hour needs about 2 to 7 GB, so many devices cannot hold 4 hours. Not device tested.
 - Large playlists: switching channels, going back from the player and opening the channel list should react quicker (T-519, B-800). Not measured on a device.
 - Search: typing should stay smoother with large playlists (T-518). Not device tested.
 - Sports Hub: should open with less stutter, answers of the score service are shown in groups (T-517). Not measured on a device.

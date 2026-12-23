@@ -25,6 +25,9 @@ object LiveSettings {
         private set
     var bufferMb by mutableIntStateOf(512)
         private set
+    /** T-526a: rewind time in minutes ([TapLogic.REWIND_MIN]); 0 = the buffer is limited by size only. */
+    var rewindMin by mutableIntStateOf(0)
+        private set
     /** Storage location of the recordings: index into [Recorder.dirs]. */
     var recDir by mutableIntStateOf(0)
         private set
@@ -48,6 +51,7 @@ object LiveSettings {
         val p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         timeshift = p.getBoolean("ts", false)
         bufferMb = p.getInt("mb", 512).takeIf { it in BUFFER_MB } ?: 512
+        rewindMin = TapLogic.rewindMin(p.getInt("ts_min", 0))
         recDir = p.getInt("dir", 0).coerceAtLeast(0)
         recPad = p.getInt("pad", 3).coerceIn(0, 30)
         upIsNext = p.getBoolean("up_next", false)
@@ -57,13 +61,15 @@ object LiveSettings {
 
     private fun save(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
         .putBoolean("ts", timeshift).putInt("mb", bufferMb).putInt("dir", recDir).putInt("pad", recPad)
-        .putBoolean("up_next", upIsNext).putBoolean("genres", genres).putBoolean("guide_preview", guidePreview).apply()
+        .putBoolean("up_next", upIsNext).putBoolean("genres", genres).putBoolean("guide_preview", guidePreview)
+        .putInt("ts_min", rewindMin).apply()
 
     fun setUpIsNext(c: Context, v: Boolean) { upIsNext = v; save(c) }
     fun setGenres(c: Context, v: Boolean) { genres = v; save(c) }
     fun setGuidePreview(c: Context, v: Boolean) { guidePreview = v; save(c) }
     fun setTimeshift(c: Context, v: Boolean) { timeshift = v; save(c) }
     fun setBufferMb(c: Context, v: Int) { bufferMb = v; save(c) }
+    fun setRewindMin(c: Context, v: Int) { rewindMin = v; save(c) }
     fun setRecDir(c: Context, v: Int) { recDir = v; save(c) }
     fun setRecPad(c: Context, v: Int) { recPad = v; save(c) }
 }
@@ -233,11 +239,18 @@ object LiveTimeshift {
     /** How far back the buffer reaches (ms). */
     fun spanMs(): Long { val t = tap ?: return 0; return (t.nowMs() - t.oldestMs()).coerceAtLeast(0) }
 
+    /** T-526a: chosen rewind time in ms, 0 = by size. */
+    fun limitMs(): Long = (tap?.rewindMin ?: LiveSettings.rewindMin) * 60_000L
+
+    /** T-526a: true when the free space, not the chosen time, cuts the buffer. */
+    val spaceLimited: Boolean get() = tap?.spaceLimited == true
+
     /** Jump by [deltaMs] (negative = back). Not beyond the live picture, not before the buffer. */
     fun seekBy(player: ExoPlayer, deltaMs: Long) {
         val t = tap ?: return
         val now = t.nowMs()
-        val target = (posMs(player) + deltaMs).coerceIn(t.oldestMs(), now - 1500)
+        val oldest = t.oldestMs()
+        val target = (posMs(player) + deltaMs).coerceIn(oldest, maxOf(oldest, now - 1500))
         if (now - target < 3000) { goLive(player); return }
         val wasPlaying = player.playWhenReady
         openAt(player, t, t.index.byteAt(target))

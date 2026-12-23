@@ -39,10 +39,19 @@ internal fun LiveBufferSection(ctx: Context) {
         "Speichert den laufenden Sender auf dem Gerät. Dann kannst du pausieren, ohne etwas zu verpassen, mit den Spultasten zurückspringen und mit „Zurück zu Live“ wieder aufholen. Gilt für normale Live-Streams (nicht HLS).",
         LiveSettings.timeshift
     ) { LiveSettings.setTimeshift(ctx, it) }
-    val mbs = LiveSettings.BUFFER_MB
-    val mbLabels = mbs.map { if (it >= 1024) "${it / 1024} GB" else "$it MB" }
-    SelectRow("Puffergröße", mbLabels[mbs.indexOf(LiveSettings.bufferMb).coerceAtLeast(0)], mbLabels, mbs.indexOf(LiveSettings.bufferMb).coerceAtLeast(0), help = listOf("Ungefähr: 512 MB reichen für 10–20 Minuten in HD. Der Puffer wird beim Schließen des Players gelöscht.")) {
-        LiveSettings.setBufferMb(ctx, mbs[it])
+    // T-526a: rewind time; the size row only belongs to "by size"
+    val times = TapLogic.REWIND_MIN
+    val timeLabels = times.map { if (it == 0) "Nach Puffergröße" else if (it >= 60) "${it / 60} h" else "$it min" }
+    val time = times.indexOf(LiveSettings.rewindMin).coerceAtLeast(0)
+    SelectRow("Rückspulzeit", timeLabels[time], timeLabels, time, help = listOf("Eine Stunde braucht je nach Sender etwa 2 bis 7 GB. Wie weit du wirklich zurückkommst, hängt vom freien Speicher ab. Der Puffer wird beim Senderwechsel und beim Schließen des Players gelöscht.")) {
+        LiveSettings.setRewindMin(ctx, times[it])
+    }
+    if (LiveSettings.rewindMin == 0) {
+        val mbs = LiveSettings.BUFFER_MB
+        val mbLabels = mbs.map { if (it >= 1024) "${it / 1024} GB" else "$it MB" }
+        SelectRow("Puffergröße", mbLabels[mbs.indexOf(LiveSettings.bufferMb).coerceAtLeast(0)], mbLabels, mbs.indexOf(LiveSettings.bufferMb).coerceAtLeast(0), help = listOf("Ungefähr: 512 MB reichen für 10–20 Minuten in HD. Der Puffer wird beim Schließen des Players gelöscht.")) {
+            LiveSettings.setBufferMb(ctx, mbs[it])
+        }
     }
     val dirs = remember { Recorder.dirs(ctx) }
     val labels = dirs.mapIndexed { i, f -> Recorder.dirLabel(ctx, i, f) }

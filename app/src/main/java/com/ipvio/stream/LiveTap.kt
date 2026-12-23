@@ -6,6 +6,7 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InterruptedIOException
+import java.io.OutputStream
 import java.io.RandomAccessFile
 import java.util.concurrent.TimeUnit
 
@@ -17,7 +18,11 @@ import java.util.concurrent.TimeUnit
  * and the folder deleted.
  */
 class LiveTap(
-    val id: Int, val url: String, private val dir: File, private val maxBytes: Long, private val ua: String,
+    val id: Int, val url: String, private val dir: File, maxBytes: Long, private val ua: String,
+    /** T-526a: chosen rewind time in minutes, 0 = by size. */
+    val rewindMin: Int = 0,
+    /** T-526a: bytes the buffer may hold, asked at every new piece with the bytes held. null = always [maxBytes]. */
+    private val room: ((Long) -> Long)? = null,
     /** The shown playlists, for the repeat after a 403 (T-508). */
     private val sources: () -> List<PlayerUaLogic.Source> = { emptyList() }
 ) {
@@ -35,6 +40,10 @@ class LiveTap(
     /** Number of reconnects (for the hint in the player). */
     @Volatile var reconnects = 0
         private set
+    /** T-526a: true while the free space, not the chosen rewind time, cuts the buffer. */
+    @Volatile var spaceLimited = false
+        private set
+    private var limit = maxBytes
     val index = TapLogic.TimeIndex()
     /** Start of the buffer: clock time (for show times from the TV guide) and monotonic time (for the distance). */
     val startedWall = System.currentTimeMillis()
@@ -81,30 +90,68 @@ class LiveTap(
 
     @Volatile private var call: okhttp3.Call? = null
 
-    private var out: FileOutputStream? = null
+    private var out: OutputStream? = null
+    /** Opens a piece for appending; tests replace it to imitate a full disk. */
+    internal var openStream: (File) -> OutputStream = { FileOutputStream(it, true) }
     private var outIdx = -1L
     private var lastSample = -1000L
 
-    /** Append received data to the buffer (piece by piece), note the time, delete old pieces. */
-    internal fun append(buf: ByteArray, n: Int) {
+    /**
+     * Append received data to the buffer (piece by piece), note the time, delete old pieces.
+     * false = the storage does not take any more data ([failure] is set).
+     */
+    internal fun append(buf: ByteArray, n: Int): Boolean {
         var done = 0
         while (done < n) {
             val pos = written
             val idx = TapLogic.chunkOf(pos)
             if (idx != outIdx) {
-                runCatching { out?.close() }
-                out = FileOutputStream(chunkFile(idx), true)
+                closeOut()
                 outIdx = idx
+                // T-526a: the free space is read again for every piece (on the buffer's thread)
+                room?.let { limit = maxOf(it(written - start), 3 * TapLogic.CHUNK) }
             }
-            val room = (TapLogic.CHUNK - TapLogic.offsetIn(pos)).toInt()
-            val k = minOf(room, n - done)
-            out!!.write(buf, done, k)
+            val off = TapLogic.offsetIn(pos)
+            val k = minOf((TapLogic.CHUNK - off).toInt(), n - done)
+            val ok = TapLogic.writeRetrying(
+                write = { (out ?: openPiece(idx)).write(buf, done, k) },
+                cut = { closeOut(); cutPiece(idx, off) },
+                free = { dropOldest(idx) }
+            )
+            if (!ok) { failure = "Storage full or not writable"; return false }
             done += k
             synchronized(lock) { written = pos + k; lock.notifyAll() }
         }
         val now = nowMs()
         if (now - lastSample >= 500) { lastSample = now; index.add(now, written) }
         trim()
+        return true
+    }
+
+    private fun openPiece(idx: Long): OutputStream {
+        if (!closed) dir.mkdirs()
+        return openStream(chunkFile(idx)).also { out = it }
+    }
+
+    private fun closeOut() {
+        runCatching { out?.close() }
+        out = null
+    }
+
+    /** Back to [length] bytes, so a repeated write does not store anything twice. */
+    private fun cutPiece(idx: Long, length: Long) {
+        val f = chunkFile(idx)
+        if (f.length() != length) RandomAccessFile(f, "rw").use { it.setLength(length) }
+    }
+
+    /** Disk full: the oldest piece goes. false = only the piece being written ([writing]) is left. */
+    private fun dropOldest(writing: Long): Boolean {
+        val i = TapLogic.chunkOf(start)
+        if (closed || i >= writing) return false
+        dropTo((i + 1) * TapLogic.CHUNK)
+        limit = minOf(limit, written - start)   // no room to grow until the space is read again
+        if (rewindMin > 0) spaceLimited = true
+        return true
     }
 
     private val reqUrl: String
@@ -147,7 +194,7 @@ class LiveTap(
                         while (!closed) {
                             val n = ins.read(buf)
                             if (n < 0) break   // server ended the stream: reconnect
-                            if (n > 0) append(buf, n)
+                            if (n > 0 && !append(buf, n)) return
                         }
                     }
                 } catch (e: IOException) {
@@ -161,17 +208,22 @@ class LiveTap(
                 backoff = minOf(backoff * 2, 8000L)
             }
         } finally {
-            runCatching { out?.close() }
-            out = null
+            closeOut()
             call = null
             synchronized(lock) { lock.notifyAll() }
         }
     }
 
-    /** Delete older pieces as soon as more than [maxBytes] are stored. */
+    /** Delete older pieces as soon as there are too many bytes or (T-526a) they are older than the rewind time. */
     private fun trim() {
-        val keep = TapLogic.keepFrom(written, maxBytes)
-        if (keep <= start) return
+        val sizeKeep = TapLogic.keepFrom(written, limit)
+        val timeKeep = TapLogic.keepFromTime(index, nowMs(), rewindMin)
+        spaceLimited = TapLogic.spaceLimited(spaceLimited, rewindMin, sizeKeep, timeKeep, start, written - start, limit)
+        val keep = maxOf(sizeKeep, timeKeep)
+        if (keep > start) dropTo(keep)
+    }
+
+    private fun dropTo(keep: Long) {
         var i = TapLogic.chunkOf(start)
         while (i < TapLogic.chunkOf(keep)) { chunkFile(i).delete(); i++ }
         start = keep
@@ -196,8 +248,7 @@ class LiveTap(
         if (rafIdx[0] != idx || raf[0] == null) {
             runCatching { raf[0]?.close() }
             raf[0] = try { RandomAccessFile(chunkFile(idx), "r") } catch (e: IOException) {
-                // Piece just deleted: jump to the oldest position
-                at[0] = start; rafIdx[0] = -1; return 0.also { if (closed) return -1 }
+                return skipMissing(at, raf, rafIdx)
             }
             rafIdx[0] = idx
         }
@@ -206,9 +257,22 @@ class LiveTap(
         val r = raf[0]!!
         r.seek(inChunk)
         val n = r.read(buf, off, minOf(len, avail))
-        if (n <= 0) return 0
+        if (n <= 0) return skipMissing(at, raf, rafIdx)
         at[0] = pos + n
         return n
+    }
+
+    /**
+     * T-526a: the data at [at] is not there (piece deleted by the trim or by the system): go on at the next piece
+     * that exists, without one wait for new data. The position only moves forward, so callers never spin.
+     */
+    private fun skipMissing(at: LongArray, raf: Array<RandomAccessFile?>, rafIdx: LongArray): Int {
+        runCatching { raf[0]?.close() }
+        raf[0] = null; rafIdx[0] = -1
+        if (closed) return -1
+        val end = written
+        at[0] = maxOf(start, TapLogic.nextPiece(at[0], end) { chunkFile(it).isFile } ?: end)
+        return 0
     }
 
     /** Estimated data rate (bytes per second) of the recent time, 0 = unknown. */
@@ -248,12 +312,16 @@ object LiveTaps {
         // thread for large folders when zapping fast (T-054); closed buffers delete their own folder in the background.
         if (!leftoversCleared) { leftoversCleared = true; runCatching { root.deleteRecursively() } }
         root.mkdirs()
-        val budget = TapLogic.budget(LiveSettings.bufferMb, root.usableSpace)
+        val minutes = LiveSettings.rewindMin
+        val mb = LiveSettings.bufferMb
+        val budget = TapLogic.room(minutes, mb, 0L, root.usableSpace)
         if (budget <= 0) return null
         // T-235: the channel's playlist identifier (PlayerUaLogic), as the player sends it; UA was used for every channel
         val ua = PlayerUaLogic.forStream(url, PlayerUaHttp.sources(c), BuildConfig.VERSION_NAME)
         val app = c.applicationContext
-        val t = LiveTap(next++, url, File(root, "t" + System.currentTimeMillis()), budget, ua) { PlayerUaHttp.sources(app) }
+        val dir = File(root, "t" + System.currentTimeMillis())
+        val room = { held: Long -> TapLogic.room(minutes, mb, held, root.usableSpace) }
+        val t = LiveTap(next++, url, dir, budget, ua, minutes, room) { PlayerUaHttp.sources(app) }
         taps[t.id] = t
         t.acquire()
         t.begin()
