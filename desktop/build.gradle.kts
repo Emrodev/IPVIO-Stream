@@ -206,6 +206,9 @@ dependencies {
     // Windows DPAPI for logins
     implementation("net.java.dev.jna:jna-platform:5.19.1")
 
+    // The player (libmpv) for player/engine. The native Windows library is separate: tools/windows-native
+    implementation("org.openani.mediamp:mediamp-mpv:0.6.0")
+
     testImplementation("junit:junit:4.13.2")
 }
 

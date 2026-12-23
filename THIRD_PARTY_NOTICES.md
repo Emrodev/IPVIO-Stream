@@ -16,6 +16,23 @@ IPVIO Stream itself is licensed under the GNU General Public License v3 (see `LI
 
 The libraries are downloaded by Gradle at build time and are not stored in this repository. Their licence texts are available from the respective projects.
 
+## Windows app: player (T-486, W0)
+
+Only in the Windows app and in `tools/windows-player-proof`, not in the Android app.
+
+| Component | License |
+|---|---|
+| MediaMP 0.6.0 (`org.openani.mediamp`, OpenAni and contributors) | Apache License 2.0 |
+| JNA (`net.java.dev.jna:jna`) | Apache License 2.0 or LGPL 2.1 or later |
+| libmpv (mpv 0.41, built with `-Dgpl=false`) | LGPL 2.1 or later |
+| FFmpeg 8 (built with `--enable-gpl --enable-version3`) | GPL 3.0 or later |
+| dav1d | BSD 2-Clause |
+| zvbi (teletext) | GPL 2.0 or later, parts LGPL 2.1 or later, BSD, MIT |
+| Libraries from MSYS2 that these need (libass, libplacebo, FreeType, HarfBuzz, OpenSSL, libxml2, shaderc and others) | see `SOURCES.txt` in the build |
+
+The native libraries together are under GPL 3.0 or later, which fits IPVIO Stream. `tools/windows-native/` builds them and writes
+`SOURCES.txt` (exact commits, package versions, build flags) and the licence texts. Both are part of every program that contains the libraries.
+
 ## Fonts
 
 | Font | License | File |
@@ -53,3 +70,11 @@ The VesperTV name, logo, icons and servers are not used.
 | TheIntroDB | intro, recap and credits times | Read access without a key. |
 
 IMDb, Rotten Tomatoes, TMDB, Android TV, Google TV and Fire TV are trademarks of their respective owners. IPVIO Stream is not affiliated with or endorsed by them.
+
+## Windows app: window, keyboard and mouse (T-486, W3)
+
+| Source | License | Used in |
+|---|---|---|
+| VesperTV (https://github.com/NoXqc/VesperTV), Copyright (C) 2026 VesperTV contributors | GNU GPL v3 | Window rules ported to Kotlin in `desktop/.../window/WindowRules.kt` |
+
+No VesperTV name, logo, icon or server is used.
