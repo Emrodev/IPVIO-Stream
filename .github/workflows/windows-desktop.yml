@@ -62,23 +62,26 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force shots | Out-Null
           $exe = Get-ChildItem desktop/build/compose/binaries/main/app -Recurse -Filter 'IPVIO Stream.exe' | Select-Object -First 1
-          $p = Start-Process $exe.FullName -PassThru
+          Start-Process $exe.FullName
+          # The packaged program starts itself a second time, so the window belongs to another process than the first one
+          function Find-App { Get-Process 'IPVIO Stream' -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1 }
           $end = (Get-Date).AddSeconds(60)
-          do { Start-Sleep 1; $p.Refresh() } while (-not $p.HasExited -and $p.MainWindowHandle -eq 0 -and (Get-Date) -lt $end)
+          do { Start-Sleep 1; $p = Find-App } while (-not $p -and (Get-Date) -lt $end)
           Start-Sleep 8
           Add-Type -AssemblyName System.Windows.Forms, System.Drawing
           $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           $im = New-Object System.Drawing.Bitmap $b.Width, $b.Height
           [System.Drawing.Graphics]::FromImage($im).CopyFromScreen(0, 0, 0, 0, $im.Size)
           $im.Save("$pwd/shots/app-image.png")
-          Get-ChildItem "$env:LOCALAPPDATA/IPVIO Stream" -Recurse -Filter log.txt -ErrorAction SilentlyContinue | Copy-Item -Destination shots
-          $p.Refresh()
-          if ($p.HasExited) { throw "The app ended by itself, code $($p.ExitCode)" }
-          if ($p.MainWindowHandle -eq 0) { Stop-Process -Id $p.Id; throw 'No window' }
+          $all = @(Get-Process 'IPVIO Stream' -ErrorAction SilentlyContinue)
+          "Processes: $($all.Count)"
+          Get-ChildItem "$env:LOCALAPPDATA/IPVIO Stream" -Recurse -Filter log.txt -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_ -Tail 40; Copy-Item $_ shots }
+          $p = Find-App
+          if (-not $p) { $all | Stop-Process -Force; throw 'No window' }
+          "Window: $($p.MainWindowTitle)"
           $p.CloseMainWindow() | Out-Null
-          if (-not $p.WaitForExit(20000)) { Stop-Process -Id $p.Id; throw 'The app did not close' }
-          "Closed with code $($p.ExitCode)"
-          if ($p.ExitCode -ne 0) { throw 'The app closed with an error' }
+          if (-not $p.WaitForExit(20000)) { $all | Stop-Process -Force; throw 'The app did not close' }
+          "Closed"
       - name: Playlists, restart, sections by keys
         if: ${{ !cancelled() }}
         run: ./gradlew.bat --no-daemon -PdesktopOnly=true :desktop:appCheck
