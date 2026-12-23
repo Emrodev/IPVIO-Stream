@@ -874,7 +874,7 @@ private fun ChannelLine(item: Item, modifier: Modifier, inList: ChList?, onNewLi
     val fill = animateColorAsState(keySurface(f), focusTween(), label = "chlKey")
     FocusInkScope(f) {
         Row(
-            modifier.fillMaxWidth().height(kd.height.dp)   // fixed height: rows do not grow when guide data arrives, so the list never measures again while it scrolls
+            modifier.fillMaxWidth().height(textRoom(kd.height.dp))   // fixed height: rows do not grow when guide data arrives, so the list never measures again while it scrolls
                 .focusZoom(pivotX = 0f) { sc }
                 .keyClip(shape) { f }
                 .drawBehind { drawRect(fill.value) }

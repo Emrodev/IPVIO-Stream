@@ -1,3 +1,9 @@
+## UPDATE 2026-12-23 - T-504 large text (branch redesign, feedback H15)
+
+- Done: cards and rows with a fixed height grow with the text size (B-780). Task `docs/tasks/T-504-large-text-rows.md`.
+- 3703 tests, 0 failures, debug build ok. Not run: device.
+- Feedback round 3 is done in code; open are the maintainer's device tests. Next free: T-505, B-790.
+
 ## UPDATE 2026-12-23 - T-276g to j: dev with #484 and #485 merged (branch claude/t276f-anime-hub)
 
 - `origin/dev` (b905d4ff) merged. `Backup.kt` uses `SyncLogic.exportable` (T-482) in place of the own filter of T-276h: it leaves out the parental PIN and the consent keys of the smart categories.

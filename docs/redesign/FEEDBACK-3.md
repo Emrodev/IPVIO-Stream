@@ -102,4 +102,6 @@ Stand 23.12.2026. Grundlage: Test des Nutzers mit einem eigenen Bau aus `dev` au
 (H14: T-503, B-770 und B-771. Gebaut und im Bild geprüft, nicht am Gerät.)
 
 ## H15 Sehr große Schrift
-- [ ] Kacheln und Senderzeilen werden bei "Sehr groß" abgeschnitten (Fund aus H8).
+- [x] Kacheln und Senderzeilen werden bei "Sehr groß" abgeschnitten (Fund aus H8).
+
+(H15: T-504, B-780, gebaut und im Bild geprüft: Startseite, Senderliste, TV-Guide, Senderliste im Player. Nicht am Gerät. Favoritenkarten, Sports-Hub-Kanäle und Schnellkacheln wachsen mit, ohne eigenes Bild.)

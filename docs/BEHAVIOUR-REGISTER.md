@@ -5119,3 +5119,11 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `query, { query = it }, "Team suchen …",` in `app/src/main/java/com/ipvio/stream/SportMine.kt`
 - Test steps (**not device tested**): open Sports Hub > Teams: the hint is short; typing still filters the teams.
 - Status: **not device tested**. Seen in pictures. JVM `ApiKeyLogicTest.teamSearchHintHasNoRemark`.
+
+### B-780 Cards and rows grow with large text (T-504)
+
+- Expected: with text size "Large" or "Very large" (or a large system font) the channel cards of the home and hub rows, the favorite channel cards, the Live TV channel rows, the channel rows of the Sports Hub, the TV guide rows and the quick tiles are taller in the same ratio (at most 1.6), and the channel cards in rows are also wider. With "Small" and "Normal" the sizes are unchanged.
+- Marker: `fun height(base: Float, fontScale: Float)` in `app/src/main/java/com/ipvio/stream/TextGrowLogic.kt`
+- Marker: `.height(textRoom(kd.height.dp))` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Test steps (**not device tested**, TV and phone): 1. Settings > Design and color > text size "Very large". 2. Home, row "Live TV": name, show and both times are complete. 3. Live TV > "All channels" and the TV guide: no cut lines. 4. Back to "Normal": as before.
+- Status: **not device tested**. Seen in pictures (home, channel list, guide, player channel list). JVM `TextGrowLogicTest`.
