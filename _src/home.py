@@ -16,9 +16,9 @@ T = {
  h1="The free, open-source IPTV player for your TV: your own playlist, no ads, no account.",
  devices="For Fire TV, Google TV, Android TV, phones and tablets with Android 7.0 or newer.",
  get="Download IPVIO", code="Downloader code", only="IPVIO is only a player. It contains no channels, films or series. You add your own legal playlist.",
- nav="Features", jump="On this page", tryl="Click through", allf="All features", mobl="Phone and tablet", instl="Install",
+ nav="Features", jump="On this page", allf="All features", mobl="Phone and tablet", instl="Install",
  wait="Screenshot {n} follows", old="Temporary picture, old design", big="Open the large picture",
- ah="Click through the app", ap="Choose an area, then click on the screen or use “Next”. With the keyboard: Tab to the screen, then the arrow keys and Enter.",
+ ah="Click through the app", ap="Click through the app: pick an area, then click the screen or “Next”. Keyboard: arrow keys and Enter.",
  ap_en="", bk="Back", nx="Next", fs="Full screen", fc="Close",
  tab=dict(home="Home", live="Live TV", guide="TV guide", player="Player", movies="Movies", series="Series", search="Search", discover="Discover", smart="Smart categories", sports="Sports Hub", boomer="Boomer Mode", downloads="Downloads", settings="Settings"),
  tags=dict(off="Off by default", key="Needs your own free key", prov="Depends on your provider"),
@@ -57,9 +57,9 @@ T = {
  h1="Der kostenlose Open-Source-IPTV-Player für deinen Fernseher: deine Playlist, ohne Werbung, ohne Konto.",
  devices="Für Fire TV, Google TV, Android TV, Handys und Tablets ab Android 7.0.",
  get="IPVIO herunterladen", code="Downloader-Code", only="IPVIO ist nur ein Player. Die App enthält keine Sender, Filme oder Serien. Du fügst deine eigene legale Playlist hinzu.",
- nav="Funktionen", jump="Auf dieser Seite", tryl="Durchklicken", allf="Alle Funktionen", mobl="Handy und Tablet", instl="Installieren",
+ nav="Funktionen", jump="Auf dieser Seite", allf="Alle Funktionen", mobl="Handy und Tablet", instl="Installieren",
  wait="Screenshot {n} folgt", old="Vorläufiges Bild, altes Design", big="Großes Bild öffnen",
- ah="Klick dich durch die App", ap="Wähle einen Bereich, dann klick auf den Bildschirm oder nimm „Weiter“. Mit der Tastatur: mit Tab auf den Bildschirm, dann Pfeiltasten und Enter.",
+ ah="Klick dich durch die App", ap="Klick dich durch die App: Bereich wählen, dann auf den Bildschirm oder „Weiter“. Tastatur: Pfeiltasten und Enter.",
  ap_en="Die Screenshots zeigen die App auf Englisch.", bk="Zurück", nx="Weiter", fs="Vollbild", fc="Schließen",
  tab=dict(home="Start", live="Live-TV", guide="TV-Guide", player="Player", movies="Filme", series="Serien", search="Suche", discover="Discover", smart="Smarte Kategorien", sports="Sports Hub", boomer="Boomer Mode", downloads="Downloads", settings="Einstellungen"),
  tags=dict(off="Standardmäßig aus", key="Eigener kostenloser Schlüssel nötig", prov="Hängt vom Anbieter ab"),
@@ -96,6 +96,10 @@ T = {
 
 missing = set()
 
+# "All features": open in the page (readable without JavaScript), folded on phone width. Inline, so that it runs
+# before the first paint and a link to a section below still lands correctly.
+FOLD = """{const q=matchMedia("(max-width:639px)"),all=document.querySelectorAll(".topics details"),set=()=>{for(const d of all){d.open=!q.matches;const s=d.firstElementChild;q.matches?s.removeAttribute("tabindex"):s.tabIndex=-1}};set();q.addEventListener("change",set);for(const d of all)d.firstElementChild.addEventListener("click",e=>{if(!q.matches)e.preventDefault()})}"""
+
 def picture(n, lang, root):
     """What there is for screenshot n: (kind, source, width, height, small source, small width). kind: real, old or wait."""
     name, (w, h), old = SH.SHOTS[n][:3]
@@ -130,9 +134,9 @@ def preview(lang, root):
             screens[n] = dict(tab=tab, src=src, kind=kind, s=spots, name=label(n, lang), note=t["old"] if kind == "old" else t["wait"].format(n=n) if kind == "wait" else "")
     data = dict(screens=screens, order=[n for _, ids in SC.TABS for n in ids], full=t["fs"], close=t["fc"])
     tabs = "".join(f'<button type="button" data-tab="{tab}" data-go="{ids[0]}" aria-current="{str(tab == "home").lower()}">{t["tab"][tab]}</button>' for tab, ids in SC.TABS)
-    return f'''<section class="try" id="try"><h2>{t["ah"]}</h2><p class="intro needjs">{t["ap"]} {t["ap_en"]}</p>
+    return f'''<section class="try" id="try"><h2 class="sr">{t["ah"]}</h2><p class="intro needjs">{t["ap"]} {t["ap_en"]}</p>
 <div class="app" id="app"><div class="tabs needjs">{tabs}</div>
-<div class="frame"><div class="shots">{shot("01", lang, root, "(min-width:1200px) 1100px, 100vw", open_=False)}</div><div class="spots"></div></div>
+<div class="frame"><div class="shots">{shot("01", lang, root, "(min-width:1200px) 1100px, 100vw", eager=True, open_=False)}</div><div class="spots"></div></div>
 <div class="under needjs"><button type="button" class="bk" disabled>{t["bk"]}</button><p class="cap" aria-live="polite">{e(label("01", lang))}</p><button type="button" class="nx">{t["nx"]}</button><button type="button" class="fs">{t["fs"]}</button></div>
 <pre class="area" hidden></pre>
 <script type="application/json" id="appd">{json.dumps(data, ensure_ascii=False).replace("<", chr(92)+"u003c")}</script></div></section>'''
@@ -156,20 +160,19 @@ def home(lang, root, arts, search, repo):
     ld = [{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "IPVIO", "alternateName": "IPVIO Stream", "applicationCategory": "MultimediaApplication", "operatingSystem": "Android 7.0+, Android TV, Google TV, Fire OS", "description": t["desc"], "url": BASE + ("" if lang == "en" else "de/"), "downloadUrl": APPS, "installUrl": BASE + ("" if lang == "en" else "de/") + "help/install/", "image": BASE + "img/share.jpg", "license": "https://www.gnu.org/licenses/gpl-3.0.html", "isAccessibleForFree": True, "inLanguage": lang, "sameAs": [repo, "https://www.reddit.com/r/ipvio"], "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}},
           {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in t["faq"]]}]
     if lang == "en": ld.append({"@context": "https://schema.org", "@type": "WebSite", "name": "IPVIO", "alternateName": "IPVIO Stream", "url": BASE})
-    jump = [("try", t["tryl"])] + [(h[0], t["tab"].get(h[0]) or h[2]) for h in t["hi"] if h[0] in ("discover", "sports", "boomer", "downloads")] + [("mobile", t["mobl"]), ("features", t["allf"]), ("install", t["instl"])]
-    topics = "".join(f'<section><h3>{e(name)}</h3><ul>{"".join(f"<li>{e(x)}{tags(lang, [m]) if m else str()}</li>" for x, m in items)}</ul></section>' for name, items in t["topics"])
+    jump = [(h[0], t["tab"].get(h[0]) or h[2]) for h in t["hi"] if h[0] in ("discover", "sports", "boomer", "downloads")] + [("mobile", t["mobl"]), ("features", t["allf"]), ("install", t["instl"])]
+    topics = "".join(f'<details open><summary><h3>{e(name)}</h3></summary><ul>{"".join(f"<li>{e(x)}{tags(lang, [m]) if m else str()}</li>" for x, m in items)}</ul></details>' for name, items in t["topics"])
     mobile = lambda ids, cls, wide: f'<div class="{cls}">{"".join(shot(n, lang, root, wide) for n in ids)}</div>'
     return f'''<section class="top"><h1>{t["h1"]}</h1>
 <p class="get"><a class="btn" href="help/install/">{t["get"]}</a><span class="code">{t["code"]} <b>4200542</b></span></p>
-<p class="req">{t["devices"]}</p>
-{shot("01", lang, root, "(min-width:1200px) 1100px, 100vw", eager=True)}</section>
-<nav class="jump" aria-label="{t["jump"]}">{"".join(f'<a href="#{k}">{e(v)}</a>' for k, v in jump)}</nav>
+<p class="req">{t["devices"]}</p></section>
 {preview(lang, root)}
+<nav class="jump" aria-label="{t["jump"]}">{"".join(f'<a href="#{k}">{e(v)}</a>' for k, v in jump)}</nav>
 <section class="hls" id="highlights"><h2>{t["hh2"]}</h2>{"".join(highlight(lang, root, h) for h in t["hi"])}</section>
 <section class="mobile" id="mobile"><h2>{t["mh"]}</h2><p class="intro">{t["mp"]}</p>
 {mobile(["m01", "m02", "m03"], "row3", "(min-width:900px) 380px, 100vw")}
 <div class="mix">{mobile(["m04"], "upright", "260px")}{mobile(["m05", "m06"], "tablets", "(min-width:900px) 420px, 100vw")}</div></section>
-<section class="all" id="features"><h2>{t["wh"]}</h2><p class="intro">{t["wp"]}</p><div class="topics">{topics}</div></section>
+<section class="all" id="features"><h2>{t["wh"]}</h2><p class="intro">{t["wp"]}</p><div class="topics">{topics}</div><script>{FOLD}</script></section>
 <section class="inst" id="install"><h2>{t["ih"]}</h2><ol>{"".join(f"<li><h3>{a}</h3><p>{b.replace('4200542', '<strong>4200542</strong>')}</p></li>" for a, b in t["steps"])}</ol>
 <p class="get"><a class="btn" href="help/install/">{t["ilink"]}</a><a class="dl" href="{APPS}">{t["idl"]}</a><span class="req">{t["ireq"]}</span></p></section>
 <section class="ask"><h2>{t["hh"]}</h2><p>{t["hp"].format(len(arts))}</p>{search(lang, "")}<ul class="top6">{"".join(li(s) for s in t["top"])}</ul><p><a class="btn ghost" href="help/">{t["hall"]}</a></p></section>
