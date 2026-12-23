@@ -111,6 +111,7 @@ ktlint, detekt, Android Lint, mobsfscan, OSV-Scanner. Rules:
 - `.github/workflows/build.yml`: unit tests and a debug build on push to `main` and `dev` and on pull requests.
 - `.github/workflows/pr-checks.yml`: on pull requests into `dev` and `main`. It blocks on the behaviour register (7a), protected identifiers (5) and the design checks (section 19). The test-change warning, the German-word check and mobsfscan only report.
 - `.github/workflows/release.yml`: runs on push to `main` (a merge from `dev`). Steps: unit tests, lint report, signed release build, then a GitHub release `v<versionName>` with `IPVIO-Stream.apk` and `update.json`. The publish step runs only when the tests are green. An existing tag stops the run.
+- `.github/workflows/issue-helper.yml` (T-487): Claude answers new issues of other people. It can only read; `.github/scripts/post_issue_reply.py` checks and posts the answer. After a change run `python3 .github/scripts/test_issue_helper.py`.
 - Changing a workflow needs the maintainer's approval (section 6).
 - Actions in `release.yml` are pinned to commit SHAs. `build.yml` still uses `@v4` tags (open item).
 - The signing key and its passwords are GitHub secrets only. Never in the repository or in logs.
