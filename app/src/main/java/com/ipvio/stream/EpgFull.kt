@@ -5,7 +5,7 @@ import kotlinx.coroutines.withContext
 
 object EpgFull {
     private val cache = LruCache<String, Pair<Long, List<EpgEntry>>>(300)
-    fun trim() = cache.clear()
+    fun trim() { cache.clear(); EpgNet.nothing.clear() }
 
     /**
      * Program of a channel: from 1 h back, for channels with archive (catchup) as far back as the archive reaches.
@@ -33,11 +33,13 @@ object EpgFull {
         val localOk = local.size >= 3 && local.any { it.end > nowSec } && (days == 0 || local.first().start <= nowSec - 6 * 3600)
         if (localOk) return local
         val url = Epg.xtreamApi(item, "get_simple_data_table")
-        if (url != null) {
+        // T-515: a channel whose table was empty a moment ago is not asked again; the loaded XMLTV above is always read
+        if (url != null && !EpgNet.nothing.skip(url, nowMs)) {
             val body = EpgNet.fetch(url)
             if (body != null) {
                 val out = Epg.parseListings(body) { _, e -> e > from }
                 if (out.isNotEmpty()) { cache[item.id] = nowMs to out; return out }
+                EpgNet.nothing.empty(url, System.currentTimeMillis())
             }
         }
         if (local.isNotEmpty()) return local

@@ -2,6 +2,7 @@ package com.ipvio.stream
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertNotSame
 import org.junit.Test
 
 class PlayerOverlayFilterLogicTest {
@@ -27,5 +28,18 @@ class PlayerOverlayFilterLogicTest {
         assertEquals(3, PlayerOverlayFilterLogic.catRowIndex("ALL", "FAV", lists, cats))
         assertEquals(5, PlayerOverlayFilterLogic.catRowIndex("DE", "FAV", lists, cats))
         assertEquals(0, PlayerOverlayFilterLogic.catRowIndex("gone", "FAV", lists, cats))
+    }
+
+    @Test fun theFilteredListIsTheSameObjectForTheSameListAndSources() {
+        fun ch(id: String, src: Int) = Item(id, Kind.LIVE, id, null, "u", null, "g", src = src)
+        val all = listOf(ch("a", 0), ch("b", 1))
+        PlayerOverlayLists.clear()
+        val one = PlayerOverlayLists.get(all, setOf(1))
+        assertEquals(listOf("b"), one.map { it.id })
+        assertSame(one, PlayerOverlayLists.get(all, setOf(1)))
+        assertSame(all, PlayerOverlayLists.get(all, emptySet()))
+        assertEquals(listOf("a"), PlayerOverlayLists.get(all, setOf(0)).map { it.id })
+        PlayerOverlayLists.clear()
+        assertNotSame(one, PlayerOverlayLists.get(all, setOf(1)))
     }
 }

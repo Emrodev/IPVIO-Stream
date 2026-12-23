@@ -56,6 +56,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -125,12 +127,14 @@ private suspend fun progHits(all: List<Item>, q: String): ProgState {
     return withContext(Dispatchers.Default) { progMatch(all, q) }
 }
 
-private fun progMatch(all: List<Item>, q: String): ProgState {
+private suspend fun progMatch(all: List<Item>, q: String): ProgState {
     val now = System.currentTimeMillis() / 1000
     val sportIds = HashSet<String>()
     val hits = ArrayList<ProgSearchLogic.Hit>()
+    var seen = 0
     for (c in all) {
         if (c.kind != Kind.LIVE) continue
+        if (++seen % ProgSearchLogic.CANCEL_CHECK_EVERY == 0) currentCoroutineContext().ensureActive()   // T-518: stops when typing goes on
         if (SearchSport.isSport(c)) sportIds.add(c.id)
         val list = if (Xmltv.hasItem(c)) Xmltv.forItem(c) else Epg.peek(c).orEmpty()
         for (e in list) if (ProgSearchLogic.matches(e.title, q)) hits.add(ProgSearchLogic.Hit(c.id, c.title, e.title, e.start, e.end))

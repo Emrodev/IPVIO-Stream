@@ -1,3 +1,19 @@
+## UPDATE 2026-12-23 - website rule (CLAUDE.md section 20)
+
+- New: `docs/WEBSITE.md` lists what the website (`gh-pages`) still needs; line in the pull request template; warning in the pre-release check. Docs and check script only, no app code.
+- Open: the rows in `docs/WEBSITE.md`, to be written and published with the next release.
+
+## UPDATE 2026-12-23 - performance audit (T-524, T-525, T-513 to T-519), ready for dev (branch claude/perf-audit-implementation)
+
+- Done, one commit each: billboard stills and preview shades (T-524, B-799), TV guide (T-525, B-794), sports alert rounds (T-513, B-795), detail page layer (T-514, B-796), guide empty answers (T-515, B-797), Live TV genres in one pass (T-516), sports feed collected (T-517), programme search (T-518), channel index (T-519, B-800). Then corrected for the maintainer's rule "no change to notice except much faster".
+- Renumbered because `dev` had taken the numbers: T-511 -> T-524, T-512 -> T-525, B-793 -> B-799, B-798 -> B-800, TESTING T286 -> T407. Older commit messages and the raw files under `docs/quality/` keep the old numbers.
+- `dev` (e05f7cd) and the device test branch `claude/vibrant-thompson-13itkw` are merged in.
+- Device (one run, Fire TV AFTKM, `docs/quality/fire-tv-gpu-sweep-2026-12-23-2114`): Home with the Live TV row clearly cheaper, see T-524; other findings in the task files. Detail page look and sports notifications not checked on the device.
+- Plans only, waiting for approval: T-520 (list identity), T-521 (Home parts), T-522 (import, needs T-342d first), T-523 (metadata in SQLite).
+- With `dev` merged: Gradle `testDebugUnitTest assembleDebug` in the cloud session 3,780 tests, 0 failed, 2 skipped; behaviour, ui, focus, untranslated, protected and english checks clean.
+- No pull request from this session; the maintainer's other session opens it.
+- Next free: T-526, B-801, TESTING T408.
+
 ## UPDATE 2026-12-23 - T-511 Rolling refresh of the TMDB data (branch feat/T-511-metadata-rolling-refresh, from dev)
 
 - Plan of T-226 approved by the maintainer on issue #477. `docs/tasks/T-511-metadata-rolling-refresh.md`, B-798, TESTING T406.

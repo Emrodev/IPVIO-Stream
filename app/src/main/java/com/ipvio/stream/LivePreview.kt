@@ -55,9 +55,10 @@ private fun activityOf(c: Context): ComponentActivity? = when (c) {
  * the channel changes, when the app goes to the background, and when the full player starts ([LivePreviewHub]).
  * No sound: the audio track is not even selected. At most 720p and a small buffer. On an error it ends silently (the
  * channel logo stays). A TextureView is used so the preview's gradients and text are drawn over the video.
+ * [onVideo] (T-524) reports true while the video view is on screen (it redraws with every video frame) and false when it goes.
  */
 @Composable
-fun LivePreview(item: Item, active: Boolean, modifier: Modifier = Modifier, startDelayMs: Long = BillboardLogic.LIVE_PREVIEW_DELAY_MS) {
+fun LivePreview(item: Item, active: Boolean, modifier: Modifier = Modifier, startDelayMs: Long = BillboardLogic.LIVE_PREVIEW_DELAY_MS, onVideo: ((Boolean) -> Unit)? = null) {
     val ctx = LocalContext.current
     val lifecycle = remember(ctx) { activityOf(ctx) }?.lifecycle
     var resumed by remember { mutableStateOf(true) }
@@ -130,6 +131,12 @@ fun LivePreview(item: Item, active: Boolean, modifier: Modifier = Modifier, star
                 }
         }.getOrNull()
     } ?: return
+    val videoNow = androidx.compose.runtime.rememberUpdatedState(onVideo)
+    val video = !failed
+    DisposableEffect(player, video) {
+        if (video) videoNow.value?.invoke(true)
+        onDispose { if (video) videoNow.value?.invoke(false) }
+    }
     DisposableEffect(player) {
         LivePreviewHub.player = player
         onDispose {

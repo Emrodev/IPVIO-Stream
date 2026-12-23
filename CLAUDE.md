@@ -67,7 +67,7 @@ Working rules for AI-assisted changes to this repository. Read this file first i
 - **Implement:** keep unrelated code untouched.
 - **Validate:** run what is possible (section 3); list the rest as test steps.
 - **Behaviour check (mandatory, section 7a):** before reporting a change as done, run `.claude/scripts/behaviour-check.sh` and go through the test steps of every entry in `docs/BEHAVIOUR-REGISTER.md` that the change touches.
-- **Document:** update the affected file under `docs/` and `CHANGELOG.md`.
+- **Document:** update the affected file under `docs/` and `CHANGELOG.md`. Add a row to `docs/WEBSITE.md` when a website page is affected (section 20).
 - **Report:** what changed, which files, why, which checks ran and passed, what remains open, what the risks are.
 
 ## 8. Session handoff
@@ -128,6 +128,7 @@ Maintained in `docs/` (English), kept in line with the code:
 - `DESIGN.md` – the binding design system (section 19): tokens, focus, motion, components, which component for what, adding a new element. Apply it with the skill `/ui-system`; `.claude/scripts/ui-check.sh` reports new hard-coded colours and radii
 - `RELEASE.md` (exists); `CHANGELOG.md` at repo root, updated for every task
 - `release-notes/vX.Y.md` – user-facing notes for every GitHub release (section 18)
+- `WEBSITE.md` – what the website still needs (section 20)
 
 Documentation must describe the actual code. Mark unknowns as unknown.
 
@@ -194,3 +195,12 @@ The redesign is the standard of the app (maintainer decision, December 2026). `d
 - A new shared component or rule is documented in DESIGN.md in the same change.
 - **CI blocks** pull requests into `dev` and `main` on `ui-check.sh`, `focus-check.py` and `untranslated-check.py`. When one fails, fix the code: use the shared component or token, fix the focus chain, add the missing English column. **Never raise the ui-check baseline.**
 - The checks do not catch everything (for example a named colour such as `Color.Red` used for focus). A green CI does not replace the checklist.
+
+## 20. Website (mandatory)
+
+The website (branch `gh-pages`, https://emrodev.github.io/IPVIO-Stream/) holds the guides and the solutions for problems and error messages. The QR codes in the app open its pages. It must match the released app (maintainer decision, December 2026).
+
+- **Every new function, changed operation, new or changed error message and every new solution for a problem** gets a row in `docs/WEBSITE.md` in the same pull request. No page affected: say so in the pull request.
+- **Every release:** go through the open rows with the maintainer. Update the pages in all ten languages and publish them together with the release, not before. The README on `gh-pages` says how.
+- Never rename page names or error codes; installed app versions link to them.
+- Publishing the website (a push to `gh-pages`) needs the maintainer's approval.

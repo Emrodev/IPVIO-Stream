@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -45,12 +46,18 @@ class BillboardShades(bg: Color, cinema: Boolean, readShade: Boolean, private va
     /** T-320c (bit SHADE_LIVE): only the reading shade, scaled by [k], drawn over a picture that was baked without it. */
     fun drawRead(scope: DrawScope, k: Float) { if (k > 0f) read?.let { scope.drawRect(it, alpha = k) } }
 
-    fun draw(scope: DrawScope, k: Float, dimK: Float = 1f) {
+    /** T-524: with [box] the two gradients are drawn only inside it (same coordinates as over the whole window); the darkening is not cut. */
+    fun draw(scope: DrawScope, k: Float, dimK: Float = 1f, box: BillboardBakeLogic.Box? = null) {
         if (k > 0f) {
-            read?.let { scope.drawRect(it, alpha = k) }
-            scope.drawRect(fade, alpha = k)
+            if (box == null) gradients(scope, k)
+            else scope.clipRect(box.left.toFloat(), box.top.toFloat(), box.right.toFloat(), box.bottom.toFloat()) { gradients(this, k) }
         }
         if (dim > 0f && dimK > 0f) scope.drawRect(Color.Black, alpha = dim * dimK)
+    }
+
+    private fun gradients(scope: DrawScope, k: Float) {
+        read?.let { scope.drawRect(it, alpha = k) }
+        scope.drawRect(fade, alpha = k)
     }
 
     companion object {

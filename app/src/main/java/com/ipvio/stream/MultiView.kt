@@ -45,8 +45,7 @@ object MultiViewLogic {
     fun visibleTiles(layout: Int): Int = if (layout == GRID4) SLOTS else 2
 
     /** Start channels: the first distinct live channels from favorites, then history, then the list. */
-    fun startChannels(live: List<Item>, favs: List<String>, hist: List<String>): List<Item> {
-        val byId = live.associateBy { it.id }
+    fun startChannels(live: List<Item>, favs: List<String>, hist: List<String>, byId: Map<String, Item> = live.associateBy { it.id }): List<Item> {
         val out = LinkedHashMap<String, Item>()
         for (id in favs + hist) byId[id]?.let { out.putIfAbsent(it.id, it) }
         for (i in live) { if (out.size >= SLOTS) break; out.putIfAbsent(i.id, i) }
@@ -62,7 +61,11 @@ object MultiViewLogic {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MultiViewScreen(live: List<Item>, onClose: () -> Unit) {
-    val slots = remember { mutableStateListOf<Item>().also { it.addAll(MultiViewLogic.startChannels(live, Library.favs.toList(), History.ids.toList())) } }
+    val slots = remember { mutableStateListOf<Item>().also {
+        val favs = Library.favs.toList()
+        val hist = History.ids.toList()
+        it.addAll(MultiViewLogic.startChannels(live, favs, hist, ChannelIndexes.of(live).lookup(favs + hist)))
+    } }
     var layout by remember { mutableIntStateOf(MultiViewLogic.GRID) }
     var audio by remember { mutableIntStateOf(0) }
     var picking by remember { mutableIntStateOf(-1) }
