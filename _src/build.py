@@ -12,7 +12,7 @@ import home as H
 CATS = ["fix", "start", "watch", "setup"]
 T = {
  "en": dict(other="de", othername="Deutsch", home="IPVIO", help="Help", download="Download",
-  cats=dict(fix="Something does not work", start="First steps", watch="Watching", setup="Make it yours"),
+  cats=dict(fix="Something does not work", start="First steps", watch="Watching", setup="Make it yours", about="About IPVIO"),
   title="IPVIO: free IPTV player for Android TV and Fire TV",
   desc="Free, open-source IPTV player for Android TV, Google TV and Fire TV. Download, step-by-step guides and quick fixes for every problem.",
   h1="Your playlist, made for the TV", lead="A free, open-source IPTV player for Fire TV, Google TV and Android TV. No ads, no subscription, no account.",
@@ -23,10 +23,13 @@ T = {
   feats="What the app can do", more="All guides", moreh="Every guide", back="All guides", next="More on this topic", solved="Did this solve it?",
   yes="Yes", no="No", thanks="Great, enjoy watching.", sorry="Then let us look at it together.", report="Report the problem",
   reddit="Ask on Reddit", github="Report on GitHub", priv="No cookies and no tracking.", src="Source code", missing="This page does not exist", missp="Search for your question instead.",
-  tpl="What did I do?\n\nWhat happened?\n\nDevice: {d}\nApp version: {v}\n\nDiagnostics report (Settings > Diagnostics > Open on phone):\n",
+  tpl="What did I do?\n\nWhat happened?\n{p}\nDevice: {d}\nApp version: {v}\n\nDiagnostics report (Settings > Diagnostics > Open on phone):\n",
+  privacy="Privacy", verify="Verify the APK", fdev="Device", fver="App version", fprob="What is the problem?",
+  fhint="Nothing is sent until you choose Reddit or GitHub. Then your text is part of the link that opens there.",
+  fwarn="This looks like it contains a playlist address or a login (web address, user name, password or MAC address). Your text is not passed on to Reddit or GitHub until you remove it. Do not paste it there by hand either.",
   skip="Skip to content"),
  "de": dict(other="en", othername="English", home="IPVIO", help="Hilfe", download="Herunterladen",
-  cats=dict(fix="Etwas funktioniert nicht", start="Erste Schritte", watch="Fernsehen und Filme", setup="Einrichten und anpassen"),
+  cats=dict(fix="Etwas funktioniert nicht", start="Erste Schritte", watch="Fernsehen und Filme", setup="Einrichten und anpassen", about="Über IPVIO"),
   title="IPVIO: kostenloser IPTV-Player für Android TV und Fire TV",
   desc="Kostenloser Open-Source-IPTV-Player für Android TV, Google TV und Fire TV. Download, einfache Anleitungen und schnelle Hilfe bei jedem Problem.",
   h1="Deine Playlist, gemacht für den Fernseher", lead="Ein kostenloser Open-Source-IPTV-Player für Fire TV, Google TV und Android TV. Ohne Werbung, ohne Abo, ohne Konto.",
@@ -37,7 +40,10 @@ T = {
   feats="Das kann die App", more="Alle Anleitungen", moreh="Alle Anleitungen", back="Alle Anleitungen", next="Mehr dazu", solved="Hat das geholfen?",
   yes="Ja", no="Nein", thanks="Super, viel Spaß beim Schauen.", sorry="Dann schauen wir uns das gemeinsam an.", report="Problem melden",
   reddit="Auf Reddit fragen", github="Auf GitHub melden", priv="Ohne Cookies und ohne Tracking.", src="Quellcode", missing="Diese Seite gibt es nicht", missp="Such stattdessen nach deiner Frage.",
-  tpl="Was habe ich gemacht?\n\nWas ist passiert?\n\nGerät: {d}\nApp-Version: {v}\n\nDiagnosebericht (Einstellungen > Diagnose > Am Handy öffnen):\n",
+  tpl="Was habe ich gemacht?\n\nWas ist passiert?\n{p}\nGerät: {d}\nApp-Version: {v}\n\nDiagnosebericht (Einstellungen > Diagnose > Am Handy öffnen):\n",
+  privacy="Datenschutz", verify="APK prüfen", fdev="Gerät", fver="App-Version", fprob="Was ist das Problem?",
+  fhint="Nichts wird gesendet, bevor du Reddit oder GitHub wählst. Dann steckt dein Text in dem Link, der dort geöffnet wird.",
+  fwarn="Das sieht nach einer Playlist-Adresse oder einem Login aus (Webadresse, Benutzername, Passwort oder MAC-Adresse). Dein Text wird erst an Reddit oder GitHub weitergegeben, wenn du das entfernt hast. Füge es dort auch nicht von Hand ein.",
   skip="Zum Inhalt"),
 }
 FEATS = {
@@ -102,7 +108,12 @@ def remote(lang):
 
 def report(lang):
     t = T[lang]
-    return f'<p class="acts"><a class="btn" data-report="reddit" href="https://www.reddit.com/r/ipvio/submit">{t["reddit"]}</a><a class="btn ghost" data-report="github" href="{REPO}/issues/new">{t["github"]}</a></p>'
+    field = lambda k, label, el: f'<label for="r{k}">{label}</label>{el}'
+    one = lambda k, n: f'<input id="r{k}" data-f="{k}" maxlength="{n}" autocomplete="off">'
+    form = (f'<div class="report" data-form hidden>{field("d", t["fdev"], one("d", 60))}{field("v", t["fver"], one("v", 30))}'
+        + field("p", t["fprob"], '<textarea id="rp" data-f="p" rows="5" maxlength="1500" autocomplete="off"></textarea>')
+        + f'<p class="hint2">{t["fhint"]}</p><p class="note" role="alert" hidden>{t["fwarn"]}</p></div>')
+    return form + f'<p class="acts"><a class="btn" data-report="reddit" href="https://www.reddit.com/r/ipvio/submit">{t["reddit"]}</a><a class="btn ghost" data-report="github" href="{REPO}/issues/new">{t["github"]}</a></p>'
 
 def body(a, arts, lang, root):
     out, L, i, opt = [], a["body"], 0, False
@@ -113,6 +124,8 @@ def body(a, arts, lang, root):
     group = False
     while i < len(L):
         s = L[i].rstrip()
+        if s == "```":
+            j = L.index("```", i + 1); out.append("<pre><code>" + e("\n".join(L[i+1:j]), quote=False) + "</code></pre>"); i = j + 1; continue
         if s.startswith("## "):
             close()
             if group: out.append("</div>"); group = False
@@ -177,7 +190,7 @@ def page(lang, path, title, desc, main, root, alt=True, index=True, css="", crum
 <main id="main">
 {main}
 </main>
-<footer><p>{t["only"]}</p><p><a href="{REPO}">{t["src"]}</a><a href="https://www.reddit.com/r/ipvio">Reddit</a><a href="{h}help/report-problem/">{t["report"]}</a></p><p>{t["priv"]}</p></footer>
+<footer><p>{t["only"]}</p><p><a href="{REPO}">{t["src"]}</a><a href="https://www.reddit.com/r/ipvio">Reddit</a><a href="{h}help/report-problem/">{t["report"]}</a><a href="{h}help/privacy/">{t["privacy"]}</a><a href="{h}help/verify-apk/">{t["verify"]}</a></p><p>{t["priv"]}</p></footer>
 <script src="{root}site.js" defer></script>{js}
 </body>
 </html>
@@ -217,14 +230,14 @@ def main():
         for a in arts.values():
             rel = [x for x in arts.values() if x["cat"] == a["cat"] and x is not a]
             k = list(arts).index(a["slug"]); rel = sorted(rel, key=lambda x: (list(arts).index(x["slug"]) - k) % len(arts))[:4]
-            ask = "" if a["slug"] == "report-problem" else f'''<div class="solved" data-solved><p>{t["solved"]}</p><button type="button" data-a="y">{t["yes"]}</button><button type="button" data-a="n">{t["no"]}</button><p data-r="y" hidden>{t["thanks"]}</p><p data-r="n" hidden>{t["sorry"]} <a href="../report-problem/?t={a["slug"]}">{t["report"]}</a></p></div>'''
+            ask = "" if a["slug"] == "report-problem" or a["cat"] == "about" else f'''<div class="solved" data-solved><p>{t["solved"]}</p><button type="button" data-a="y">{t["yes"]}</button><button type="button" data-a="n">{t["no"]}</button><p data-r="y" hidden>{t["thanks"]}</p><p data-r="n" hidden>{t["sorry"]} <a href="../report-problem/?t={a["slug"]}">{t["report"]}</a></p></div>'''
             m = f'''<article data-slug="{a["slug"]}"><p class="crumb"><a href="../">{t["back"]}</a> <i>›</i> {t["cats"][a["cat"]]}</p><h1>{e(a["title"])}</h1><p class="lead">{e(a["sum"])}</p>
 {body(a, arts, lang, r)}
 {ask}</article>
 <aside><h2>{t["next"]}</h2><ul>{"".join(f'<li><a href="../{x["slug"]}/">{e(x["title"])}</a></li>' for x in rel)}</ul></aside>'''
             tpl = f'<script type="application/json" id="tpl">{json.dumps(t["tpl"], ensure_ascii=False)}</script>' if a["slug"] == "report-problem" else ""
             write(f'{pre}help/{a["slug"]}/index.html', page(lang, f'help/{a["slug"]}/', f'{a["title"]} · IPVIO', a["sum"], m + tpl, r, css="art", crumbs=((t["home"], ""), (t["help"], "help/"), (a["title"], f'help/{a["slug"]}/')))); urls.append(f'{pre}help/{a["slug"]}/')
-        plain = lambda a: re.sub(r"\{[a-z0-9 ]+\}|[\[\]*|#{}]|\([a-z-]+\)|^[=?!] ", " ", " ".join(a["body"]))
+        plain = lambda a: re.sub(r"\{[a-z0-9 ]+\}|[\[\]*|#{}]|\([a-z-]+\)|```|^[=?!] ", " ", " ".join(a["body"]))
         write(f"{pre}search.json", json.dumps([dict(s=a["slug"], t=a["title"], d=a["sum"], k=a["kw"], b=re.sub(r"\s+", " ", plain(a))) for a in arts.values()], ensure_ascii=False))
     # QR target: go/?t=<slug>&e=<error code>&l=<lang>&v=<app version>&d=<device>
     slugs = json.dumps(sorted(allarts["en"]))

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="de" data-root="../../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Datenschutz und Sicherheit · IPVIO</title>
+<meta name="description" content="Was die App und diese Website mit deinen Daten machen.">
+<link rel="canonical" href="https://emrodev.github.io/IPVIO-Stream/de/help/privacy/">
+<link rel="alternate" hreflang="en" href="https://emrodev.github.io/IPVIO-Stream/help/privacy/">
+<link rel="alternate" hreflang="de" href="https://emrodev.github.io/IPVIO-Stream/de/help/privacy/">
+<link rel="alternate" hreflang="x-default" href="https://emrodev.github.io/IPVIO-Stream/help/privacy/">
+<meta property="og:title" content="Datenschutz und Sicherheit · IPVIO"><meta property="og:description" content="Was die App und diese Website mit deinen Daten machen."><meta property="og:type" content="website"><meta property="og:site_name" content="IPVIO"><meta property="og:url" content="https://emrodev.github.io/IPVIO-Stream/de/help/privacy/"><meta property="og:locale" content="de_DE">
+<meta property="og:image" content="https://emrodev.github.io/IPVIO-Stream/img/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#070b14">
+<link rel="icon" href="../../../icon.png" type="image/png" sizes="192x192"><link rel="apple-touch-icon" href="../../../icon.png">
+<link rel="preload" href="../../../fonts/outfit-regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "IPVIO", "item": "https://emrodev.github.io/IPVIO-Stream/de/"}, {"@type": "ListItem", "position": 2, "name": "Hilfe", "item": "https://emrodev.github.io/IPVIO-Stream/de/help/"}, {"@type": "ListItem", "position": 3, "name": "Datenschutz und Sicherheit", "item": "https://emrodev.github.io/IPVIO-Stream/de/help/privacy/"}]}</script>
+</head>
+<body class="art">
+<a class="skip" href="#main">Zum Inhalt</a>
+<header><a class="logo" href="../../../de/"><img src="../../../img/mark.webp" alt="" width="34" height="36"><img src="../../../img/wordmark.webp" alt="IPVIO" width="83" height="16"></a>
+<nav><a href="../../../de/help/">Hilfe</a><a href="../../../de/help/install/">Herunterladen</a><a data-lang="en" lang="en" href="../../../help/privacy/">English</a></nav></header>
+<main id="main">
+<article data-slug="privacy"><p class="crumb"><a href="../">Alle Anleitungen</a> <i>›</i> Über IPVIO</p><h1>Datenschutz und Sicherheit</h1><p class="lead">Was die App und diese Website mit deinen Daten machen.</p>
+<h2>Die App</h2>
+<p>IPVIO Stream ist kostenlos und Open Source (GPL-3.0). Die App hat keine eigenen Konten und keinen eigenen Server. Der Entwickler erhält deine Daten nicht, und die App enthält weder Analyse noch Werbung.</p>
+<h2>Was auf deinem Gerät bleibt</h2>
+<ul><li><span>Playlists samt Login-Daten, Favoriten, Verlauf, Einstellungen und API-Keys werden nur auf deinem Gerät gespeichert.</span></li><li><span>Playlist-Adressen mit ihren Login-Daten werden mit dem Android-Keystore verschlüsselt, wenn das Gerät einen hat. Ohne Keystore werden sie unverschlüsselt gespeichert.</span></li><li><span>Eine Sicherungsdatei entsteht nur, wenn du sie anforderst. Du wählst, wohin sie geht: in eine Datei, auf dein Handy oder in dein eigenes Google Drive, wenn du das einschaltest.</span></li></ul>
+<h2>Womit sich die App verbindet</h2>
+<ul><li><span><b>Dein Playlist-Anbieter</b> erhält die Anfragen, die zum Abspielen und Auflisten nötig sind.</span></li><li><span><b>GitHub</b>: Dort sucht die App nach Updates.</span></li><li><span><b>TMDB, OMDb und Untertiteldienste</b> werden nur mit Keys genutzt, die du selbst einträgst. Sie erhalten die Titel, die du nachschlägst. TheIntroDB braucht keinen Key.</span></li><li><span><b>MDBList</b> (freiwillig): Mit einem Key schickt die App Titel-IDs und Listenadressen an api.mdblist.com, um Bewertungen und Listeneinträge zu holen. Ohne Key wird nichts gesendet. Der Key ist auf dem Gerät verschlüsselt und nicht Teil der Sicherung.</span></li><li><span><b>Xtream-Backup-Server</b> erhalten den Login ihrer Playlist. Trage nur Adressen ein, denen du vertraust.</span></li></ul>
+<h2>Trakt (freiwillig)</h2>
+<p>IPVIO Stream nutzt Trakt, wird aber nicht von Trakt unterstützt oder zertifiziert. Trakt ist aus, bis du es unter <span class="ui">Einstellungen <i>›</i> Import &amp; Trakt</span> verbindest.</p>
+<ul><li><span>Die App liest deine gesehenen Filme und Folgen und deine Merkliste. Sie <b>liest nur</b> und ändert dein Trakt-Konto nie.</span></li><li><span>Die Titel werden auf dem Gerät mit deiner Playlist abgeglichen. Außer an Trakt wird nichts gesendet.</span></li><li><span>Du meldest dich am Handy bei trakt.tv an. Trakt schickt das Handy dann auf eine <a href="https://emrodev.github.io/IPVIO-Stream/trakt-callback/" rel="noopener">Seite dieser Website</a>, die nur einen Einmal-Code zeigt und nichts speichert oder sendet.</span></li><li><span>Zugriffs- und Erneuerungs-Token werden mit dem Android-Keystore verschlüsselt. Ohne Keystore wird nichts gespeichert und die Anmeldung abgelehnt. Die Token sind nicht Teil der Sicherungsdatei.</span></li><li><span><span class="ui">Trennen</span> auf derselben Seite widerruft den Token bei Trakt und löscht ihn vom Gerät.</span></li></ul>
+<h2>Das solltest du wissen</h2>
+<ul><li><span>Die Seiten der <b>Handy-Fernbedienung</b> laufen über unverschlüsseltes HTTP in deinem Heimnetz und sind nur durch einen 4-stelligen Code geschützt. Nutze sie nur in deinem eigenen, vertrauten WLAN. Wer den Code hat, kann zum Beispiel Playlist-Adressen sehen und ändern, die Passwörter enthalten können.</span></li><li><span><b>Unverschlüsselte Verbindungen</b> sind in der App erlaubt, weil viele IPTV-Anbieter ihre Streams über HTTP liefern.</span></li><li><span><b>Zertifikatsprobleme:</b> Passt ein Zertifikat nicht zum Servernamen, kann die App ohne Warnung von HTTPS auf HTTP wechseln. Das wird beim Stalker-Login genutzt, Login-Daten können also unverschlüsselt übertragen werden.</span></li><li><span><b>VPN:</b> Es gibt noch keinen Kill-Switch. Bricht der Tunnel ab, läuft der Datenverkehr ohne VPN weiter.</span></li><li><span><b>Eigener DNS-Server:</b> Normales DNS überträgt die Namen der besuchten Server unverschlüsselt. Nimm eine https-Adresse für verschlüsselte Abfragen. Die Einstellung gilt nicht für den Videostream.</span></li></ul>
+<p>Alle bekannten Punkte stehen in den <a href="https://github.com/Emrodev/IPVIO-Stream/blob/main/docs/SECURITY.md" rel="noopener">Sicherheitshinweisen</a> (englisch). Diese Seite fasst sie und den <a href="https://github.com/Emrodev/IPVIO-Stream/blob/main/docs/PRIVACY.md" rel="noopener">Datenschutztext</a> (englisch) zusammen.</p>
+<h2>Diese Website</h2>
+<ul><li><span>Keine Cookies, keine Analyse, keine Werbung. Seiten, Schriften und Bilder kommen alle von dieser Website.</span></li><li><span>Der <b>lokale Speicher</b> deines Browsers merkt sich eines: die Sprache, wenn du auf den Sprachwechsel klickst.</span></li><li><span>Der <b>Sitzungsspeicher</b> hält App-Version, Gerät und Fehlercode aus einem QR-Code der App, um eine Problemmeldung vorauszufüllen. Der Browser löscht ihn, wenn du den Tab schließt.</span></li><li><span>Die <b>Suche</b> läuft in deinem Browser.</span></li><li><span>Die <b>Problemmeldung</b> sendet von selbst nichts. Wählst du Reddit oder GitHub, steckt dein Text in dem Link, der dort geöffnet wird.</span></li><li><span>Die Website liegt bei <b>GitHub Pages</b>. GitHub erhält, was jeder Webserver erhält, etwa deine IP-Adresse und die Adresse der Seite, samt dem, was ein QR-Code der App daran anhängt. Siehe die <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">Datenschutzerklärung von GitHub</a>.</span></li></ul>
+<h2>Fragen</h2>
+<p>Frag auf <a href="https://github.com/Emrodev/IPVIO-Stream/issues" rel="noopener">GitHub</a>. Poste nie deine Playlist-Adresse oder deinen Login.</p>
+</article>
+<aside><h2>Mehr dazu</h2><ul><li><a href="../verify-apk/">APK prüfen</a></li></ul></aside>
+</main>
+<footer><p>IPVIO ist nur ein Player. Die App enthält keine Sender, Filme oder Serien. Du fügst deine eigene legale Playlist hinzu.</p><p><a href="https://github.com/Emrodev/IPVIO-Stream">Quellcode</a><a href="https://www.reddit.com/r/ipvio">Reddit</a><a href="../../../de/help/report-problem/">Problem melden</a><a href="../../../de/help/privacy/">Datenschutz</a><a href="../../../de/help/verify-apk/">APK prüfen</a></p><p>Ohne Cookies und ohne Tracking.</p></footer>
+<script src="../../../site.js" defer></script>
+</body>
+</html>

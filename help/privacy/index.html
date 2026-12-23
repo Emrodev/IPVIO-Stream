@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en" data-root="../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy and security · IPVIO</title>
+<meta name="description" content="What the app and this website do with your data.">
+<link rel="canonical" href="https://emrodev.github.io/IPVIO-Stream/help/privacy/">
+<link rel="alternate" hreflang="en" href="https://emrodev.github.io/IPVIO-Stream/help/privacy/">
+<link rel="alternate" hreflang="de" href="https://emrodev.github.io/IPVIO-Stream/de/help/privacy/">
+<link rel="alternate" hreflang="x-default" href="https://emrodev.github.io/IPVIO-Stream/help/privacy/">
+<meta property="og:title" content="Privacy and security · IPVIO"><meta property="og:description" content="What the app and this website do with your data."><meta property="og:type" content="website"><meta property="og:site_name" content="IPVIO"><meta property="og:url" content="https://emrodev.github.io/IPVIO-Stream/help/privacy/"><meta property="og:locale" content="en_US">
+<meta property="og:image" content="https://emrodev.github.io/IPVIO-Stream/img/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#070b14">
+<link rel="icon" href="../../icon.png" type="image/png" sizes="192x192"><link rel="apple-touch-icon" href="../../icon.png">
+<link rel="preload" href="../../fonts/outfit-regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "IPVIO", "item": "https://emrodev.github.io/IPVIO-Stream/"}, {"@type": "ListItem", "position": 2, "name": "Help", "item": "https://emrodev.github.io/IPVIO-Stream/help/"}, {"@type": "ListItem", "position": 3, "name": "Privacy and security", "item": "https://emrodev.github.io/IPVIO-Stream/help/privacy/"}]}</script>
+</head>
+<body class="art">
+<a class="skip" href="#main">Skip to content</a>
+<header><a class="logo" href="../../"><img src="../../img/mark.webp" alt="" width="34" height="36"><img src="../../img/wordmark.webp" alt="IPVIO" width="83" height="16"></a>
+<nav><a href="../../help/">Help</a><a href="../../help/install/">Download</a><a data-lang="de" lang="de" href="../../de/help/privacy/">Deutsch</a></nav></header>
+<main id="main">
+<article data-slug="privacy"><p class="crumb"><a href="../">All guides</a> <i>›</i> About IPVIO</p><h1>Privacy and security</h1><p class="lead">What the app and this website do with your data.</p>
+<h2>The app</h2>
+<p>IPVIO Stream is free and open source (GPL-3.0). It has no accounts of its own and no server of its own. The developer does not receive your data, and the app has no analytics or advertising.</p>
+<h2>What stays on your device</h2>
+<ul><li><span>Playlists and their login data, favorites, watch history, settings and API keys are stored on your device only.</span></li><li><span>Playlist addresses with their login data are encrypted with the Android keystore where the device has one. Without a keystore they are stored unencrypted.</span></li><li><span>A backup file is only created when you ask for it. You choose where it goes: a file, your phone, or your own Google Drive if you turn that on.</span></li></ul>
+<h2>What the app connects to</h2>
+<ul><li><span><b>Your playlist provider</b> receives the requests needed to play and list content.</span></li><li><span><b>GitHub</b>: the app checks for updates there.</span></li><li><span><b>TMDB, OMDb and subtitle services</b> are only used with keys you enter yourself. They receive the titles you look up. TheIntroDB needs no key.</span></li><li><span><b>MDBList</b> (optional): with a key, the app sends title IDs and list addresses to api.mdblist.com to get ratings and list items. Without a key nothing is sent. The key is encrypted on the device and is not part of backups.</span></li><li><span><b>Xtream backup servers</b> receive the login of their playlist. Add only addresses you trust.</span></li></ul>
+<h2>Trakt (optional)</h2>
+<p>IPVIO Stream uses Trakt but is not endorsed or certified by Trakt. It is off until you connect it under <span class="ui">Settings <i>›</i> Import &amp; Trakt</span>.</p>
+<ul><li><span>The app reads your watched movies and episodes and your watchlist. It <b>only reads</b> and never changes your Trakt account.</span></li><li><span>The titles are matched with your playlist on the device. Nothing is sent anywhere except to Trakt.</span></li><li><span>You sign in at trakt.tv on your phone. Trakt then sends the phone to a <a href="https://emrodev.github.io/IPVIO-Stream/trakt-callback/" rel="noopener">page of this website</a> that only shows a one-time code and stores or sends nothing.</span></li><li><span>The access and refresh token are encrypted with the Android keystore. Without a keystore nothing is stored and the sign-in is refused. The tokens are not part of the backup file.</span></li><li><span><span class="ui">Disconnect</span> on the same page revokes the token at Trakt and deletes it from the device.</span></li></ul>
+<h2>What you should know</h2>
+<ul><li><span><b>Phone remote</b> pages use plain HTTP on your local network and are protected only by a 4-digit code. Use them only on your own, trusted Wi-Fi. Whoever has the code can, for example, see and change playlist addresses, which can contain passwords.</span></li><li><span><b>Unencrypted connections</b> are allowed in the app, because many IPTV providers serve their streams over plain HTTP.</span></li><li><span><b>Certificate problems:</b> if a certificate does not match the server name, the app can switch from HTTPS to HTTP without a warning. This is used for the Stalker login, so login data can be sent unencrypted.</span></li><li><span><b>VPN:</b> there is no kill switch yet. If the tunnel drops, traffic continues without the VPN.</span></li><li><span><b>Own DNS server:</b> plain DNS sends the names of visited hosts unencrypted. Use an https address for encrypted lookups. The setting does not cover the video stream.</span></li></ul>
+<p>All known items are listed in the <a href="https://github.com/Emrodev/IPVIO-Stream/blob/main/docs/SECURITY.md" rel="noopener">security notes</a>. This page is a summary of them and of the <a href="https://github.com/Emrodev/IPVIO-Stream/blob/main/docs/PRIVACY.md" rel="noopener">privacy text</a>.</p>
+<h2>This website</h2>
+<ul><li><span>No cookies, no analytics, no advertising. Pages, fonts and pictures all come from this website.</span></li><li><span><b>Local storage</b> in your browser keeps one thing: the language, if you click the language switch.</span></li><li><span><b>Session storage</b> keeps the app version, device and error code from a QR code of the app, to prefill a problem report. The browser deletes it when you close the tab.</span></li><li><span>The <b>search</b> runs in your browser.</span></li><li><span>The <b>problem report</b> sends nothing by itself. If you choose Reddit or GitHub, your text is part of the link that opens there.</span></li><li><span>The site is hosted by <b>GitHub Pages</b>. GitHub receives what every web server receives, such as your IP address and the address of the page, including what a QR code of the app adds to it. See <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub's privacy statement</a>.</span></li></ul>
+<h2>Questions</h2>
+<p>Ask on <a href="https://github.com/Emrodev/IPVIO-Stream/issues" rel="noopener">GitHub</a>. Never post your playlist address or login.</p>
+</article>
+<aside><h2>More on this topic</h2><ul><li><a href="../verify-apk/">Verify the APK</a></li></ul></aside>
+</main>
+<footer><p>IPVIO is only a player. It contains no channels, movies or series. You add your own legal playlist.</p><p><a href="https://github.com/Emrodev/IPVIO-Stream">Source code</a><a href="https://www.reddit.com/r/ipvio">Reddit</a><a href="../../help/report-problem/">Report the problem</a><a href="../../help/privacy/">Privacy</a><a href="../../help/verify-apk/">Verify the APK</a></p><p>No cookies and no tracking.</p></footer>
+<script src="../../site.js" defer></script>
+</body>
+</html>

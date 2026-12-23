@@ -1,20 +1,31 @@
 === install | start | download,apk,fire tv,firestick,google tv,android tv,downloader,4200542,vega,installieren
 # App auf Fire TV oder Android TV installieren
 Zwei Minuten mit der kostenlosen App „Downloader“. Ohne Konto.
-## Installieren
+## Welches Gerät hast du?
+? Wähle dein Gerät und sieh, wie du installierst
+= Fire TV
+Einige neue Fire-TV-Modelle laufen mit Vega OS statt Android. Dort lassen sich Android-Apps wie diese nicht installieren.
 1. Öffne den App-Store auf deinem Fernseher und installiere **Downloader** (von AFTVnews).
 2. Öffne Downloader und gib den Code **4200542** ein. Die App wird geladen.
 3. Der Fernseher fragt nach einer Erlaubnis. Erlaube Downloader, [[Unbekannte Apps zu installieren]].
 4. Wähle **Installieren**, dann **Öffnen**.
-## Wo ist diese Erlaubnis?
-? Welches Gerät hast du?
-= Fire TV
-Öffne [[Einstellungen > Mein Fire TV > Entwickleroptionen > Unbekannte Apps installieren]] und schalte Downloader ein. Fehlen die *Entwickleroptionen*? Öffne [[Mein Fire TV > Info]] und drücke siebenmal OK auf den Namen deines Geräts.
-= Google TV oder Android TV
-Suche in den Einstellungen des Fernsehers nach [[Apps > Sicherheit & Einschränkungen > Unbekannte Quellen]]. Schalte Downloader ein. Die Namen sind je nach Marke etwas anders.
-= Handy oder Tablet
+**Wo ist diese Erlaubnis?** Öffne [[Einstellungen > Mein Fire TV > Entwickleroptionen > Unbekannte Apps installieren]] und schalte Downloader ein. Fehlen die *Entwickleroptionen*? Öffne [[Mein Fire TV > Info]] und drücke siebenmal OK auf den Namen deines Geräts.
+= Google TV, Android TV oder Android-Box
+1. Öffne den App-Store auf deinem Fernseher und installiere **Downloader** (von AFTVnews).
+2. Öffne Downloader und gib den Code **4200542** ein. Die App wird geladen.
+3. Der Fernseher fragt nach einer Erlaubnis. Erlaube Downloader, [[Unbekannte Apps zu installieren]].
+4. Wähle **Installieren**, dann **Öffnen**.
+**Wo ist diese Erlaubnis?** Suche in den Einstellungen des Fernsehers nach [[Apps > Sicherheit & Einschränkungen > Unbekannte Quellen]]. Schalte Downloader ein. Die Namen sind je nach Marke etwas anders.
+= Android-Handy oder -Tablet
 Lade die Datei im Browser von der [Download-Seite](https://github.com/Emrodev/IPVIO-Stream/releases/latest), öffne sie und erlaube die Installation.
-! Du brauchst Android 7.0 oder neuer. Einige neue Fire-TV-Modelle laufen mit Vega OS statt Android. Dort lassen sich Android-Apps wie diese nicht installieren.
+= Fire TV mit Vega OS
+**IPVIO läuft hier nicht.** Vega OS ist kein Android. Android-Apps wie diese lassen sich dort nicht installieren.
+= Samsung-Fernseher (Tizen) oder LG-Fernseher (webOS)
+**IPVIO läuft hier nicht.** Für Samsung Tizen und LG webOS gibt es keine Version.
+= Apple TV
+**IPVIO läuft hier nicht.** Für Apple TV gibt es keine Version.
+! Du brauchst Android 7.0 oder neuer.
+Du willst bei der Datei sichergehen? [APK prüfen](verify-apk).
 Nächster Schritt: [Playlist hinzufügen](add-playlist).
 
 === add-playlist | start | m3u,xtream,stalker,mac,login,link,url,portal,demo,hinzufügen,welcher link,anmelden
@@ -509,3 +520,65 @@ Der Bericht enthält keine Adressen, Benutzernamen oder Passwörter.
 ## Abschicken
 {report}
 Schreib dazu, was du gemacht hast, was passiert ist und welches Gerät du hast. **Poste nie deine Playlist-Adresse oder deinen Login.**
+
+=== privacy | about | datenschutz,daten,tracking,cookies,sicherheit,verschlüsselung,trakt,speicher,passwort
+# Datenschutz und Sicherheit
+Was die App und diese Website mit deinen Daten machen.
+## Die App
+IPVIO Stream ist kostenlos und Open Source (GPL-3.0). Die App hat keine eigenen Konten und keinen eigenen Server. Der Entwickler erhält deine Daten nicht, und die App enthält weder Analyse noch Werbung.
+## Was auf deinem Gerät bleibt
+- Playlists samt Login-Daten, Favoriten, Verlauf, Einstellungen und API-Keys werden nur auf deinem Gerät gespeichert.
+- Playlist-Adressen mit ihren Login-Daten werden mit dem Android-Keystore verschlüsselt, wenn das Gerät einen hat. Ohne Keystore werden sie unverschlüsselt gespeichert.
+- Eine Sicherungsdatei entsteht nur, wenn du sie anforderst. Du wählst, wohin sie geht: in eine Datei, auf dein Handy oder in dein eigenes Google Drive, wenn du das einschaltest.
+## Womit sich die App verbindet
+- **Dein Playlist-Anbieter** erhält die Anfragen, die zum Abspielen und Auflisten nötig sind.
+- **GitHub**: Dort sucht die App nach Updates.
+- **TMDB, OMDb und Untertiteldienste** werden nur mit Keys genutzt, die du selbst einträgst. Sie erhalten die Titel, die du nachschlägst. TheIntroDB braucht keinen Key.
+- **MDBList** (freiwillig): Mit einem Key schickt die App Titel-IDs und Listenadressen an api.mdblist.com, um Bewertungen und Listeneinträge zu holen. Ohne Key wird nichts gesendet. Der Key ist auf dem Gerät verschlüsselt und nicht Teil der Sicherung.
+- **Xtream-Backup-Server** erhalten den Login ihrer Playlist. Trage nur Adressen ein, denen du vertraust.
+## Trakt (freiwillig)
+IPVIO Stream nutzt Trakt, wird aber nicht von Trakt unterstützt oder zertifiziert. Trakt ist aus, bis du es unter [[Einstellungen > Import & Trakt]] verbindest.
+- Die App liest deine gesehenen Filme und Folgen und deine Merkliste. Sie **liest nur** und ändert dein Trakt-Konto nie.
+- Die Titel werden auf dem Gerät mit deiner Playlist abgeglichen. Außer an Trakt wird nichts gesendet.
+- Du meldest dich am Handy bei trakt.tv an. Trakt schickt das Handy dann auf eine [Seite dieser Website](https://emrodev.github.io/IPVIO-Stream/trakt-callback/), die nur einen Einmal-Code zeigt und nichts speichert oder sendet.
+- Zugriffs- und Erneuerungs-Token werden mit dem Android-Keystore verschlüsselt. Ohne Keystore wird nichts gespeichert und die Anmeldung abgelehnt. Die Token sind nicht Teil der Sicherungsdatei.
+- [[Trennen]] auf derselben Seite widerruft den Token bei Trakt und löscht ihn vom Gerät.
+## Das solltest du wissen
+- Die Seiten der **Handy-Fernbedienung** laufen über unverschlüsseltes HTTP in deinem Heimnetz und sind nur durch einen 4-stelligen Code geschützt. Nutze sie nur in deinem eigenen, vertrauten WLAN. Wer den Code hat, kann zum Beispiel Playlist-Adressen sehen und ändern, die Passwörter enthalten können.
+- **Unverschlüsselte Verbindungen** sind in der App erlaubt, weil viele IPTV-Anbieter ihre Streams über HTTP liefern.
+- **Zertifikatsprobleme:** Passt ein Zertifikat nicht zum Servernamen, kann die App ohne Warnung von HTTPS auf HTTP wechseln. Das wird beim Stalker-Login genutzt, Login-Daten können also unverschlüsselt übertragen werden.
+- **VPN:** Es gibt noch keinen Kill-Switch. Bricht der Tunnel ab, läuft der Datenverkehr ohne VPN weiter.
+- **Eigener DNS-Server:** Normales DNS überträgt die Namen der besuchten Server unverschlüsselt. Nimm eine https-Adresse für verschlüsselte Abfragen. Die Einstellung gilt nicht für den Videostream.
+Alle bekannten Punkte stehen in den [Sicherheitshinweisen](https://github.com/Emrodev/IPVIO-Stream/blob/main/docs/SECURITY.md) (englisch). Diese Seite fasst sie und den [Datenschutztext](https://github.com/Emrodev/IPVIO-Stream/blob/main/docs/PRIVACY.md) (englisch) zusammen.
+## Diese Website
+- Keine Cookies, keine Analyse, keine Werbung. Seiten, Schriften und Bilder kommen alle von dieser Website.
+- Der **lokale Speicher** deines Browsers merkt sich eines: die Sprache, wenn du auf den Sprachwechsel klickst.
+- Der **Sitzungsspeicher** hält App-Version, Gerät und Fehlercode aus einem QR-Code der App, um eine Problemmeldung vorauszufüllen. Der Browser löscht ihn, wenn du den Tab schließt.
+- Die **Suche** läuft in deinem Browser.
+- Die **Problemmeldung** sendet von selbst nichts. Wählst du Reddit oder GitHub, steckt dein Text in dem Link, der dort geöffnet wird.
+- Die Website liegt bei **GitHub Pages**. GitHub erhält, was jeder Webserver erhält, etwa deine IP-Adresse und die Adresse der Seite, samt dem, was ein QR-Code der App daran anhängt. Siehe die [Datenschutzerklärung von GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+## Fragen
+Frag auf [GitHub](https://github.com/Emrodev/IPVIO-Stream/issues). Poste nie deine Playlist-Adresse oder deinen Login.
+
+=== verify-apk | about | apk prüfen,signatur,zertifikat,sha-256,prüfsumme,attestation,echt,offiziell
+# APK prüfen
+So prüfst du, ob deine IPVIO-Stream.apk vom Projekt signiert ist.
+Du brauchst einen Computer und die heruntergeladene Datei. Die offizielle Datei liegt auf der [Download-Seite](https://github.com/Emrodev/IPVIO-Stream/releases/latest).
+## Zertifikat prüfen
+Jede Release-APK ist mit dem Zertifikat des Projekts signiert. Der SHA-256-Fingerabdruck dieses Zertifikats ist:
+```
+e447a64b67fa17ad8caf0372e93e8b52fc9809b9e4c17c75e8477538ebe8b560
+```
+So prüfst du eine heruntergeladene Datei:
+```
+apksigner verify --print-certs IPVIO-Stream.apk
+```
+Die Zeile *certificate SHA-256 digest* muss den Fingerabdruck von oben zeigen. *apksigner* gehört zu den Build-Tools des Android SDK.
+! Zeigt die Zeile etwas anderes, installiere die Datei nicht.
+## Herkunft prüfen (freiwillig)
+Releases, die mit GitHub Actions gebaut wurden, tragen zusätzlich einen Herkunftsnachweis (build provenance attestation). Er zeigt, dass die Datei aus diesem Repository durch dessen Release-Workflow gebaut wurde. Prüfe ihn mit der [GitHub CLI](https://cli.github.com/):
+```
+gh attestation verify IPVIO-Stream.apk --repo Emrodev/IPVIO-Stream
+```
+Releases von vor der Einführung dieses Schritts haben keinen Nachweis.
+Nächster Schritt: [App installieren](install).

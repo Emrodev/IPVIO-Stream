@@ -11,6 +11,8 @@ This branch holds only the website (GitHub Pages). The app is on `main` and `dev
 | Pictures | `_src/static/img/<name>.webp`, `.png` or `.jpg`; add `-de` or `-en` for one language |
 | Design and behaviour | `_src/static/style.css`, `_src/static/site.js` |
 
+The pages `privacy` and `verify-apk` summarise `docs/PRIVACY.md`, `docs/SECURITY.md` and the README of `main`: update them when those change.
+
 Then run `python3 _src/build.py` (only Python 3 needed) and commit everything. The run lists the pictures that are still missing; a missing picture is simply left out of the page. Do not edit the files in `help/` and `de/` by hand, they are overwritten. The build never deletes anything: remove the folder of a deleted guide yourself.
 
 ## Pictures of the home page

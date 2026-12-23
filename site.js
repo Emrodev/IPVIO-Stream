@@ -79,12 +79,46 @@ if (solved) solved.addEventListener("click", ev => {
 // Prepared text for Reddit and GitHub
 const tpl = $("#tpl");
 if (tpl) {
-  const text = JSON.parse(tpl.textContent).replace("{d}", get("d")).replace("{v}", get("v"));
+  // Text that looks like a playlist address or a login is never put into a link
+  const secret = [
+    /\b(?:https?|rtmps?|rtsps?|udp|rtp):\/\/(?!(?:www\.)?(?:github\.com|reddit\.com|emrodev\.github\.io)(?![\w.:@-]))\S/i,
+    /:\/\/[^\s\/]*@/, /[^\s\/@:]+:[^\s\/@]+@[^\s\/@]+\.[^\s\/@]/,
+    /\b(?:get|player_api|xmltv|portal)\.php\b|stalker_portal/i,
+    /[?&](?:user|username|pass|password|pwd|token|mac)=/i,
+    /\b(?:username|password|passwd|pwd)\s*=\s*\S/i,
+    /\b(?:user|user ?name|pass|password|passwd|pwd|passwort|kennwort|benutzer|benutzername)\s*:[ \t]*\S/i,
+    /\b(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}\b/i,
+    /\b(?:[a-z0-9-]+\.)+[a-z]{2,}:\d{2,5}\b/i, /\b(?:\d{1,3}\.){3}\d{1,3}[:\/]\d/,
+    /\/\S*\.m3u8?\b|\.m3u8?\?/i, /\/(?:live|movie|series)\/[^\s\/]+\/[^\s\/]+\//i
+  ];
+  const template = JSON.parse(tpl.textContent), form = $("[data-form]"), links = $$("[data-report]"), base = links.map(a => a.getAttribute("href"));
+  const fields = $$("[data-f]", form), warn = $("[role=alert]", form);
   const about = (new URLSearchParams(location.search).get("t") || "").replace(/[^a-z-]/g, "").replace(/-/g, " ") + (/^[a-z0-9]{1,12}$/.test(get("e")) ? " (" + get("e") + ")" : "");
-  for (const a of $$("[data-report]")) {
-    const p = new URLSearchParams(a.dataset.report === "reddit" ? { title: about, text } : { title: about, body: text });
-    a.href += "?" + p;
-  }
+  let blocked = false;
+  const update = () => {
+    const val = {};
+    blocked = false;
+    for (const f of fields) {
+      val[f.dataset.f] = f.value.trim();
+      const bad = secret.some(r => r.test(f.value));
+      f.setAttribute("aria-invalid", bad); blocked ||= bad;
+    }
+    warn.hidden = !blocked;
+    const text = template.replace(/\{([dvp])\}/g, (m, k) => k === "p" && val.p ? val.p + "\n" : val[k]);
+    links.forEach((a, i) => {
+      a.setAttribute("aria-disabled", blocked);
+      a.href = blocked ? base[i] : base[i] + "?" + new URLSearchParams(a.dataset.report === "reddit" ? { title: about, text } : { title: about, body: text });
+    });
+  };
+  for (const f of fields) f.value = get(f.dataset.f);
+  form.hidden = false;
+  form.addEventListener("input", update);
+  for (const a of links) for (const type of ["click", "auxclick"]) a.addEventListener(type, ev => {
+    update(); // a restored or autofilled field fires no input event
+    if (blocked) { ev.preventDefault(); $("[aria-invalid=true]", form).focus(); }
+  });
+  addEventListener("pageshow", update);
+  update();
 }
 
 // Language: remember a click; a German browser gets a hint on the English start page, never a forced redirect
