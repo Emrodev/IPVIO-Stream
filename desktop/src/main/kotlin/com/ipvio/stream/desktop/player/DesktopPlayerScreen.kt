@@ -98,6 +98,7 @@ import com.ipvio.stream.PChip
 import com.ipvio.stream.PDiscButton
 import com.ipvio.stream.PEndsAt
 import com.ipvio.stream.PFilmKeys
+import com.ipvio.stream.PKeyHints
 import com.ipvio.stream.PIcon
 import com.ipvio.stream.POverlays
 import com.ipvio.stream.PSeekBar
@@ -115,6 +116,7 @@ import com.ipvio.stream.PlayerLoading
 import com.ipvio.stream.PlayerMessage
 import com.ipvio.stream.PlayerSync
 import com.ipvio.stream.RecentChannelsRow
+import com.ipvio.stream.RemoteNav
 import com.ipvio.stream.SPEEDS
 import com.ipvio.stream.STALKER_NO_ADDRESS
 import com.ipvio.stream.StalkerApi
@@ -122,7 +124,6 @@ import com.ipvio.stream.StalkerLogic
 import com.ipvio.stream.SubStyle
 import com.ipvio.stream.TNUM
 import com.ipvio.stream.Text
-import com.ipvio.stream.Tok
 import com.ipvio.stream.dayLabel
 import com.ipvio.stream.digitOf
 import com.ipvio.stream.fmtDelta
@@ -278,6 +279,12 @@ internal fun DesktopPlayerScreen(
         }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
+    }
+    // Colour keys of a media centre remote: the actions of PlayerScreen
+    val actionStart = remember { RemoteNav.playerRequest?.first }
+    LaunchedEffect(RemoteNav.playerRequest) {
+        val wanted = RemoteNav.playerRequest ?: return@LaunchedEffect
+        if (wanted.first != actionStart) c.remoteAction(wanted.second)
     }
     KeepScreenOn("player", !c.paused && c.message?.final != true)
 
@@ -546,9 +553,14 @@ internal fun DesktopPlayerScreen(
                     Modifier.align(Alignment.BottomCenter).fillMaxWidth().playerFoot(fade)
                         .padding(start = PT.MarginX, end = PT.MarginX, top = fade, bottom = if (cur.live) PT.MarginY else PT.FilmMarginY)
                 ) {
-                    if (cur.live) LiveKeys(c, focus, label, { label = it }) { scope.launch { c.rewindLive() } }
-                    else FilmKeys(c, focus, label) { label = it }
+                    if (cur.live) LiveKeys(c, focus, { label = it }) { scope.launch { c.rewindLive() } }
+                    else FilmKeys(c, focus) { label = it }
                 }
+                // The line about the keys, at the bottom left, as in PlayerScreen
+                PKeyHints(
+                    if (cur.live) "Links: Senderliste  ·  Rechts: TV-Guide  ·  Hoch und Runter wechseln den Sender" else label,
+                    stacked = !cur.live, modifier = Modifier.align(Alignment.BottomStart)
+                )
             }
         }
 
@@ -635,11 +647,11 @@ private fun BoxScope.FilmHead(c: PlayerController, epName: String?) {
 
 /** The recently watched channels and the keys of the live player. */
 @Composable
-private fun LiveKeys(c: PlayerController, focus: PlayerFocus, label: String, setLabel: (String) -> Unit, rewind: () -> Unit) {
+private fun LiveKeys(c: PlayerController, focus: PlayerFocus, setLabel: (String) -> Unit, rewind: () -> Unit) {
     val ctx = LocalContext.current
     val cur = c.cur
     val item = c.currentItem
-    RecentChannelsRow(c.liveAll, cur.itemId, setLabel) { c.switchTo(it, c.zapSrc) }
+    RecentChannelsRow(c.liveAll, cur.itemId) { c.switchTo(it, c.zapSrc) }
     Row(
         Modifier.fillMaxWidth().offset(x = (-6).dp).horizontalScroll(rememberScrollState()).onPreviewKeyEvent { e ->
             if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionDown) {
@@ -712,18 +724,12 @@ private fun LiveKeys(c: PlayerController, focus: PlayerFocus, label: String, set
             PlayerIcon(PIcon.Settings, it)
         }
     }
-    Row(
-        Modifier.fillMaxWidth().padding(top = 4.dp).height(20.dp),
-        horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(label, color = Tok.TextHi, fontSize = DS.TextHint, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-        Text("Links: Senderliste  ·  Rechts: TV-Guide  ·  Hoch und Runter wechseln den Sender", color = PT.T2, fontSize = DS.TextSmall, maxLines = 1)
-    }
+    Spacer(Modifier.height(24.dp))
 }
 
 /** Timeline and keys of a movie, an episode or an archive show. */
 @Composable
-private fun FilmKeys(c: PlayerController, focus: PlayerFocus, label: String, setLabel: (String) -> Unit) {
+private fun FilmKeys(c: PlayerController, focus: PlayerFocus, setLabel: (String) -> Unit) {
     val cur = c.cur
     val stepS = (c.seekStepMs / 1000).toString()
     // Down from the timeline goes back to the key the focus came from
@@ -821,7 +827,5 @@ private fun FilmKeys(c: PlayerController, focus: PlayerFocus, label: String, set
             }
         )
     }
-    Row(Modifier.fillMaxWidth().height(PT.LabelLine), verticalAlignment = Alignment.CenterVertically) {
-        Text(label, color = PT.T2, fontSize = DS.TextHint, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-    }
+    Spacer(Modifier.height(PT.LabelLine))
 }

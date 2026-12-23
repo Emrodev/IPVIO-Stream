@@ -8,12 +8,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.ipvio.stream.AppNav
 import com.ipvio.stream.AppSettings
+import com.ipvio.stream.ASPECTS
 import com.ipvio.stream.ArchiveRef
 import com.ipvio.stream.BuildConfig
 import com.ipvio.stream.Catchup
 import com.ipvio.stream.CatchupLogic
 import com.ipvio.stream.CatchupSeekLogic
 import com.ipvio.stream.ChannelLists
+import com.ipvio.stream.ColourKeyLogic
 import com.ipvio.stream.DeadLinks
 import com.ipvio.stream.DetailReturn
 import com.ipvio.stream.Diag
@@ -28,6 +30,8 @@ import com.ipvio.stream.History
 import com.ipvio.stream.HostFailover
 import com.ipvio.stream.Item
 import com.ipvio.stream.Kind
+import com.ipvio.stream.Lang
+import com.ipvio.stream.Library
 import com.ipvio.stream.LiveBundleLogic
 import com.ipvio.stream.LiveSettings
 import com.ipvio.stream.PIcon
@@ -629,6 +633,49 @@ internal class PlayerController(
                 Variant(v.url, q + "  ·  " + v.title, v.quality ?: q, v.lang)
             }
         return qualities
+    }
+
+    /** A colour key with an action for the player (Settings > Remote). */
+    fun remoteAction(action: ColourKeyLogic.Action) {
+        when (action) {
+            ColourKeyLogic.Action.PLAYER_INFO -> picture?.let { showNote(it.line) }
+            ColourKeyLogic.Action.PLAYER_END_TIME ->
+                AppSettings.setPlayerExtra(ctx, AppSettings.autoNext, AppSettings.hideSec, !AppSettings.showEndTime, AppSettings.autoSkipIntro)
+            ColourKeyLogic.Action.PLAYER_SUBS -> {
+                val tracks = playback.tracks().filter { it.type == MpvTracks.SUB }
+                val on = tracks.any { it.selected }
+                val plan = MpvTracks.subtitlePlan(rememberedTracks(cur.itemId), AppSettings.subMode, AppSettings.subLangEffective())
+                if (tracks.isNotEmpty()) chooseTrack(MpvTracks.SUB, if (on) null else MpvTracks.pickSubtitle(tracks, plan.language, AppSettings.ccPref) ?: tracks.first())
+            }
+            ColourKeyLogic.Action.PLAYER_AUDIO -> {
+                val tracks = playback.tracks().filter { it.type == MpvTracks.AUDIO }
+                if (tracks.size > 1) chooseTrack(MpvTracks.AUDIO, tracks[(tracks.indexOfFirst { it.selected } + 1) % tracks.size])
+            }
+            ColourKeyLogic.Action.PLAYER_ASPECT -> {
+                chooseAspect((aspect + 1) % ASPECTS.size)
+                showNote(Lang.tr(ASPECTS[aspect].substringBefore(" (")))
+            }
+            ColourKeyLogic.Action.PLAYER_SLEEP -> {
+                chooseSleep((sleepIndex + 1) % SLEEP_MIN.size)
+                showNote(Lang.tr("Sleep-Timer") + ": " + if (sleepIndex == 0) Lang.tr("Aus") else SLEEP_MIN[sleepIndex].toString() + " min")
+            }
+            ColourKeyLogic.Action.PLAYER_CHANNELS -> if (cur.live) {
+                controls = false
+                openChannels()
+            }
+            ColourKeyLogic.Action.PLAYER_GUIDE -> if (cur.live) openGuide()
+            ColourKeyLogic.Action.PLAYER_FAV -> if (cur.live) {
+                Library.toggleFav(ctx, cur.itemId)
+                showNote(Lang.tr(if (Library.isFav(cur.itemId)) "Zu Favoriten hinzugefügt" else "Aus Favoriten entfernt"))
+            }
+            // Score overlay and online subtitle search are not part of the Windows version yet
+            else -> {}
+        }
+    }
+
+    private fun showNote(text: String) {
+        note = text
+        noteUntil = clock() + NOTE_MS
     }
 
     // ---------------------------------------------------------------- Time
