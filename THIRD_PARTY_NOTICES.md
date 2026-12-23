@@ -50,6 +50,17 @@ The font files in `app/src/main/res/font/` are subsets/copies of the original fo
 
 The VesperTV name, logo, icons and servers are not used.
 
+## Windows app: module and compatibility layer
+
+| Component | License |
+|---|---|
+| Compose Multiplatform, Skiko, Lifecycle, `kotlinx-coroutines-swing` (JetBrains) | Apache License 2.0 (Skia inside Skiko: BSD 3-Clause) |
+| Coil 3 (`io.coil-kt.coil3`) | Apache License 2.0 |
+| SQLite JDBC (`org.xerial:sqlite-jdbc`) | Apache License 2.0, SQLite itself is in the public domain |
+| JNA (`net.java.dev.jna:jna-platform`) | Apache License 2.0 or LGPL 2.1 or later; used under the Apache License 2.0 |
+| ASM (`org.ow2.asm:asm`), only while building | BSD 3-Clause |
+| `org.json` of Android 15, Copyright (C) 2010 The Android Open Source Project, stored in `desktop/src/main/java/org/json/` with its annotations removed | Apache License 2.0 |
+
 ## Online services (optional, user-supplied keys)
 
 | Service | Purpose | Notes |

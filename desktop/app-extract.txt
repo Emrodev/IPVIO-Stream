@@ -1,0 +1,16 @@
+# Parts of excluded files that have no Media3 in them and are compiled as they are (task extractShared).
+# "File.kt: A B" = only the top-level declarations A and B; "A-x-y" = A without its members x and y.
+AudioLevel.kt: AudioLevel
+DualView.kt: DualPrefs BoxScope.pipModifier
+HostFailover.kt: HostFailoverLogic HostFailover-DataSourceWrapper-serverDown
+LiveTimeshift.kt: LiveSettings fileUrl
+Mem.kt: Mem-loadControl ScreenCaches CrashLog
+PlayerPanels.kt: PChoiceList EpRow BoxScope.EpisodesPanel SyncRows
+PlayerScreen.kt: PlayReq BAR_FADE LIVE_FADE ScrubCard
+PlayerSync.kt: AvSyncLogic PlayerSync-wrap-ShiftedText-ShiftedVideo
+PlayerUaHttp.kt: PlayerUaHttp-wrap StreamHeaderHolder StreamHeaders
+SubSearch.kt: SubSearch-config-item-attach
+TrailerPreview.kt: TrailerHole Modifier.holeBackground
+TsSpliceExtractor.kt: TsSpliceSwitch
+MediaProbe.kt: ProbeLine
+DownloadUi.kt: episodeDownloadItem
