@@ -62,6 +62,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.lerp
 import coil.compose.AsyncImage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -146,23 +149,29 @@ fun Guide(
     var showSearch by remember { mutableStateOf(false) }
     // Categories on the left (as in the design): current list, all channels, favorites, own lists, provider groups
     // #216 / T-165: provider groups in the category order of Live TV (CatOrder.version: recompute after a change there)
-    val cats = remember(list, all, Library.favs.size, ChannelLists.lists.size, CatOrder.version) {
-        guideCategories(list, all) { CatOrder.sorted(CatOrder.LIVE, it) }
+    // T-512: with tens of thousands of channels the full list takes a while, so it is built in the background. Until then the
+    // first one or two categories stand (they are the same objects in the full list, so the shown channels and the cursor stay)
+    val cats by produceState(remember { guideHead(list, all) }, list, all, Library.favs.size, ChannelLists.lists.size, CatOrder.version) {
+        val favIds = Library.favs.toList()
+        val ownLists = ChannelLists.lists.toList().map { it.name to it.ids.toList() }
+        value = withContext(Dispatchers.Default) { guideCategories(list, all, favIds, ownLists) { CatOrder.sorted(CatOrder.LIVE, it) } }
     }
     var catIdx by remember { mutableIntStateOf(0) }
     val shown = cats.getOrNull(catIdx)?.items ?: list
     val catReq = remember { FocusRequester() }
-    val idx = shown.indexOfFirst { it.id == curId }.coerceAtLeast(0)
+    val idx = remember(shown, curId) { shown.indexOfFirst { it.id == curId }.coerceAtLeast(0) }
     val ls = key(catIdx) { rememberLazyListState(maxOf(idx - 1, 0)) }
     // Row with the focus (-1 = none yet) and the first/last row requesters for the Up/Down wrap-around (#107)
     var focusedIdx by remember { mutableIntStateOf(-1) }
     val wrapStartReq = remember { FocusRequester() }
     val wrapEndReq = remember { FocusRequester() }
 
-    // Preload program data: first the channels around the current one, 8 at a time
+    // Preload program data: first the channels around the current one. T-512: only the rows on screen and a few more, 3 at a time
     LaunchedEffect(shown) {
-        val order = shown.indices.sortedBy { kotlin.math.abs(it - idx) }.map { shown[it] }
-        for (chunk in order.take(80).chunked(8)) {
+        if (shown.isEmpty()) return@LaunchedEffect
+        val visible = androidx.compose.runtime.snapshotFlow { ls.layoutInfo.visibleItemsInfo.size }.first { it > 0 }
+        val order = GuideWindowLogic.nearestFirst(shown.size, idx, visible + GuideWindowLogic.PRELOAD_EXTRA).map { shown[it] }
+        for (chunk in order.chunked(GuideWindowLogic.PRELOAD_PARALLEL)) {
             // No preloading while Up/Down is held: network and parsing would compete with scrolling
             while (LiveHold.active()) delay(150)
             coroutineScope { chunk.map { async { EpgFull.get(it) } }.awaitAll() }
@@ -434,18 +443,24 @@ private fun guideInk(): GuideInk {
 /** A category on the left in the TV guide. */
 class GuideCat(val name: String, val items: List<Item>, val icon: AIcon?)
 
-/** Categories for the TV guide: current list (if different from all), all channels, favorites, own lists, groups. */
-fun guideCategories(list: List<Item>, all: List<Item>, order: (List<String>) -> List<String> = { it }): List<GuideCat> {
-    val out = ArrayList<GuideCat>()
-    val allIds = all.size
-    if (list.size != allIds && list.isNotEmpty()) out.add(GuideCat("Aktuelle Liste", list, AIcon.Play))
-    out.add(GuideCat("Alle Sender", all, AIcon.Grid))
+/** The categories that need no look through the channels: current list (if different from all) and all channels. */
+private fun guideHead(list: List<Item>, all: List<Item>): List<GuideCat> = buildList {
+    if (list.size != all.size && list.isNotEmpty()) add(GuideCat("Aktuelle Liste", list, AIcon.Play))
+    add(GuideCat("Alle Sender", all, AIcon.Grid))
+}
+
+/** Categories for the TV guide: current list (if different from all), all channels, favorites, own lists ([ownLists], name to ids), groups. */
+fun guideCategories(
+    list: List<Item>, all: List<Item>, favIds: List<String>, ownLists: List<Pair<String, List<String>>>,
+    order: (List<String>) -> List<String> = { it }
+): List<GuideCat> {
+    val out = ArrayList(guideHead(list, all))
     val byId = all.associateBy { it.id }
-    val favs = Library.favs.mapNotNull { byId[it] }
+    val favs = favIds.mapNotNull { byId[it] }
     if (favs.isNotEmpty()) out.add(GuideCat("Favoriten", favs, AIcon.Star))
-    for (l in ChannelLists.lists.toList()) {
-        val items = l.ids.mapNotNull { byId[it] }
-        if (items.isNotEmpty()) out.add(GuideCat(l.name, items, AIcon.Lists))
+    for ((name, ids) in ownLists) {
+        val items = ids.mapNotNull { byId[it] }
+        if (items.isNotEmpty()) out.add(GuideCat(name, items, AIcon.Lists))
     }
     for ((g, l) in GuideGroupLogic.groups(all, order)) out.add(GuideCat(g, l, null))
     return out

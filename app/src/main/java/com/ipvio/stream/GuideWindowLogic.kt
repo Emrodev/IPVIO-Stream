@@ -40,5 +40,24 @@ object GuideWindowLogic {
      * to one of them and the channel name needed a second press. Shows further right still go to their left neighbour.
      */
     fun leftGoesToChannel(showStart: Long, winStart: Long): Boolean = showStart <= winStart
-}
 
+    /** T-512: rows preloaded beyond the ones on screen, and how many at a time. */
+    const val PRELOAD_EXTRA = 10
+    const val PRELOAD_PARALLEL = 3
+
+    /**
+     * T-512: the first [count] row numbers of a list of [size] rows, nearest to [idx] first; of two rows equally near the upper one.
+     * Same order as sorting all row numbers by their distance, without sorting them.
+     */
+    fun nearestFirst(size: Int, idx: Int, count: Int): List<Int> {
+        val n = minOf(count, size).coerceAtLeast(0)
+        val out = ArrayList<Int>(n)
+        var up = idx.coerceIn(0, maxOf(size - 1, 0))
+        var down = up + 1
+        while (out.size < n) {
+            val takeUp = up >= 0 && (down >= size || idx - up <= down - idx)
+            out.add(if (takeUp) up-- else down++)
+        }
+        return out
+    }
+}

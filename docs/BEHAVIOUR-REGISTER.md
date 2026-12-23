@@ -5248,3 +5248,11 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `videoNow.value?.invoke(true)` in `app/src/main/java/com/ipvio/stream/LivePreview.kt`
 - Test steps (**not device tested**, Fire TV, then phone or tablet): 1. Home, focus a card of the "Live TV" row: still or logo and the shades as before; after 1.5 s the preview fades in, the shade over its left and lower edge as before. 2. Move along the row: the fade from channel to channel has no flash and no hard edge. 3. Move from a live card to a movie card and back. 4. A movie without any picture: placeholder with initials and icon as before. 5. Home trailer and the calm view (B-045): as before. 6. Search, a live result and a result without picture: darkened as before. 7. Arabic or Hebrew: the video box and the cut are on the left. 8. Cinema view and Classic start page.
 - Status: **not device tested**. JVM `BillboardBakeLogicTest`, `BillboardPathLogicTest`.
+
+### B-794 TV guide in the player: opens on the playing channel, categories and program data arrive as before (T-512)
+
+- Expected: the guide opens with the cursor on the running channel. The categories on the left are complete after a moment (the first one or two stand at once) and their content and order are as before. Program data of the rows on screen and about ten channels around the current one is loaded ahead; other rows load when they come on screen.
+- Marker: `value = withContext(Dispatchers.Default) { guideCategories(list, all, favIds, ownLists)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `GuideWindowLogic.nearestFirst(shown.size, idx, visible + GuideWindowLogic.PRELOAD_EXTRA)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Test steps (**not device tested**, Fire TV with a large playlist): 1. Play a channel far down in the list, open the TV guide: cursor on that channel, its programme appears. 2. Press Left: the categories are all there (current list, all channels, favorites, own lists, groups) in the Live TV order. 3. Go through some categories; OK on a channel plays it and switching stays within that category. 4. "Now" returns to the running channel. 5. Hold Down through the list: programme data appears as before.
+- Status: **not device tested**. JVM `GuideWindowLogicTest`.

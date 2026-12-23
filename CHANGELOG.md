@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- TV guide in the player: should open quicker with very large playlists (T-512, B-794). Not measured on a device yet.
 - Home: moving through the Live TV row and over titles without a picture should be smoother on the Fire TV, because the background is no longer shaded again for every frame (T-511, B-793). Looks the same. Not measured on a device yet.
 - Movies and Series > Categories: the posters beside the category list now follow the title sort, in the same order as the opened category. It can be chosen right above the posters ("Titles: …"); the sort of the category names is labelled "Categories: …" (T-507).
 - Held arrows move faster in the channel lists and the TV guide (T-506, B-783). Not device tested.
