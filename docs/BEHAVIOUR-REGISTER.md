@@ -5317,3 +5317,9 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `fun wanted(kept: List<Item>, refs: Set<String>): List<Item>` in `app/src/main/java/com/ipvio/stream/KeptTitles.kt`
 - Test steps: 1. Stalker portal: search a title that only the portal search finds, play it for a minute, close the app, start it: the title is in "Continue watching" and plays. 2. The same with a favorite and My list. 3. A second profile does not see the title in its lists. 4. Remove the playlist: `stalker_kept_*.bin` is gone.
 - Status: step 1 emulator tested up to the card in "Continue watching" (Android TV, mock portal, 23 Dec 2026); the rest and a real device **not tested**.
+
+### B-801 Profiles: the start picker never carries data over to another profile (T-526, issue #500)
+
+- Expected: each profile has its own Continue watching, My list, favorites and settings, also when it is chosen on "Who is watching?" after the app was left with Back. Choosing a profile other than the last one restarts the app; choosing the last one goes on without a restart.
+- Marker: `if (id != Profiles.active) Profiles.switchTo(c, id)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Test steps (**not device tested**, Fire TV and Android TV): 1. Two profiles, "ask at start" on. Profile A: watch a movie for a minute, add a title to My list and one to favorites. 2. Leave with Back (not force stop), open the app again, choose B: the app restarts, B shows none of A's titles. 3. In B add another title, leave with Back, open, choose A: only A's titles. 4. Force stop, open, choose the other profile: same result. 5. With a PIN on a profile: the PIN is asked once, not again after the restart. 6. Leave with Back, open, choose the same profile: no restart, its lists are there.

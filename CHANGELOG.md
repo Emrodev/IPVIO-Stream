@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Profiles: choosing another profile on "Who is watching?" at start now restarts the app, so Continue watching, My list, favorites and settings of one profile no longer show up in the other (#500, T-526, B-801). Titles that were already mixed stay and have to be removed by hand. Not device tested.
 - Large playlists: switching channels, going back from the player and opening the channel list should react quicker (T-519, B-800). Not measured on a device.
 - Search: typing should stay smoother with large playlists (T-518). Not device tested.
 - Sports Hub: should open with less stutter, answers of the score service are shown in groups (T-517). Not measured on a device.

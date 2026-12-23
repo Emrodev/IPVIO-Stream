@@ -159,12 +159,6 @@ object Profiles {
         return true
     }
 
-    /** Set the active profile (without restart yet; only for the start before the data is loaded). */
-    fun select(c: Context, id: Int) {
-        init(c)
-        if (list.any { it.id == id }) { active = id; save(c) }
-    }
-
     /** Switch profile: the app restarts so all data is loaded cleanly from the new profile. */
     fun switchTo(c: Context, id: Int) {
         init(c)
