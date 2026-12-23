@@ -82,6 +82,7 @@ object Lang {
         loadT404Texts(); loadT473Texts(); loadT476Texts(); loadT477Texts()
         loadT481Texts()  // T-481: help QR codes and Settings > Help
         loadT483Texts()  // T-483: series label of the search
+        loadT492Texts()  // T-492: settings pages Downloads and Updates, deleting one API key
         loadT362Texts()  // T-362: "Always show playback options" switch
         loadT276Texts()  // T-276d: smart categories
         loadT479Texts()  // T-479: settings search words for what came from dev

@@ -18,7 +18,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <!-- T-361: "Continue watching" on the Android TV home screen (Watch Next). Only used when switched on in Settings -->
     <uses-permission android:name="com.android.providers.tv.permission.WRITE_EPG_DATA" />
-    <!-- In-app update (Settings > About): allows opening the downloaded APK for installation -->
+    <!-- In-app update (Settings > Updates): allows opening the downloaded APK for installation -->
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <!-- Voice search: from Android 11 the app must declare that it looks for the system speech recognition -->

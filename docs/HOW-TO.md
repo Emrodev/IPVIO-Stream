@@ -62,7 +62,7 @@ Just want to look around? Choose **Continue without playlist**. A demo opens. No
 
 ### Update the app
 1. When a new version exists, a window appears at the start and an entry in the bell at the top right.
-2. Choose **Update now**. Or open **Settings > About IPVIO Stream > Check for updates now**.
+2. Choose **Update now**. Or open **Settings > Updates > Check for updates now**.
 3. Android asks once before it installs. Playlists, favorites and settings stay.
 
 ---
@@ -140,7 +140,7 @@ In the player open **Settings > Open externally**, or choose **External** on the
 ### Download movies and episodes
 1. Open the title and choose **Download**. For a series you then choose **Pick episodes** or **Pick season**.
 2. Find the files in the menu under **Downloads**. They play without internet.
-3. Choose the place under **Settings > Memory > Downloads > Download location**.
+3. Choose the place under **Settings > Downloads > Download location**.
 
 Set **Delete automatically** there if old downloads should go after 14, 30 or 90 days. At least 2 GB must be free. Live channels cannot be downloaded, use [recording](#record-a-show). Only download what you are allowed to use.
 
@@ -289,7 +289,7 @@ Only titles that are in your playlist appear.
 ### Add posters and ratings
 1. Create a free account at themoviedb.org. Open Settings > API there and copy the key.
 2. Open **Settings > API keys**. **Enter on phone** saves you the typing.
-3. Paste it as **TMDB API key (v3)** and choose **Save and check**.
+3. Paste it as **TMDB API key (v3)** and choose **Save and check**. To delete a stored key later, choose the red X behind its field and confirm.
 4. Restart the app once.
 
 For IMDb and Rotten Tomatoes add an OMDb key, for more ratings an MDBList key. All are free. Steps with links: [README](../README.md#your-own-api-keys-optional).

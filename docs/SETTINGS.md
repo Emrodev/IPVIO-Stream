@@ -17,9 +17,11 @@ All settings are on the **Settings** tab of the sidebar. They are grouped into t
 | Live TV & guide | TV guide source, channel lists, reminders, rewind live TV (on-device buffer), recordings and their storage |
 | Playlists | Add, edit, remove playlists, show several at the same time (playlist button per section), language filter, refresh interval or fixed time |
 | Profiles | Per-person history, favourites and parental controls |
-| API keys | Your own TMDB and OMDb keys, with a connection test |
+| API keys | Your own TMDB, OMDb, subtitle and MDBList keys, with a connection test; a red X behind a stored key deletes it after a question |
 | Parental controls | PIN, hide adult content |
-| Memory | Cache, history, resume points, download settings |
+| Memory | Cache, history, resume points; one row leads to Downloads |
+| Downloads | Download location, delete automatically, only on Wi-Fi, the list of downloads (also reached with **Settings** on the Downloads page of the menu) |
+| Updates | Installed version, check for updates now, download and install, automatic check, own update address |
 | Backup | Google Drive (backup, live sync), transfer to another device over Wi-Fi, backup file |
 | Discover | Suggestions by mood and time: switches, taste profile, history |
 | Import & Trakt | Trakt, Letterboxd, MyAnimeList |
@@ -28,7 +30,7 @@ All settings are on the **Settings** tab of the sidebar. They are grouped into t
 | Customize home | Start page style, card size and pictures, rows and widgets, with a live preview |
 | Help | Small button on the overview: QR code and address of the help website with all guides (T-481) |
 | Diagnostics | Status and troubleshooting information |
-| About | Version, app updates from GitHub, sources, reset |
+| About | Version and sources; one row leads to Updates |
 
 ## API keys
 Step-by-step instructions for the free TMDB and OMDb keys are in the [README](../README.md#your-own-api-keys-optional). Enter them under *Settings > API keys* and press **Save and check**. Without keys the app uses the information of your Xtream provider.

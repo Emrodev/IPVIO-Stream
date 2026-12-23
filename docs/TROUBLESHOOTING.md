@@ -25,7 +25,7 @@ Labels in **bold** are the English labels in the app. `A > B` means: open A, the
 5. **Is a VPN on?** Switch it off to test. If your provider needs one, switch it on.
 6. **Refresh the playlist:** **Settings > Playlists > Reload**.
 7. **Restart the TV:** unplug it for ten seconds.
-8. **Install the latest version:** **Settings > About IPVIO Stream > Check for updates now**.
+8. **Install the latest version:** **Settings > Updates > Check for updates now**.
 
 ---
 
@@ -213,7 +213,7 @@ The app cannot show or reset it. **Reset all** keeps it. The only way is to make
 Choose **Exit Boomer Mode**, then **Forgot the PIN?** and hold the button for 10 seconds.
 
 **A download is gone**
-Is **Delete automatically** on under **Settings > Memory > Downloads**? It removes downloads that were not played for the chosen time.
+Is **Delete automatically** on under **Settings > Downloads**? It removes downloads that were not played for the chosen time.
 
 **I forgot the sync password**
 The playlists in Drive cannot be opened any more. Set a new password on a TV that still works and back up again.

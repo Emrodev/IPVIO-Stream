@@ -9,14 +9,13 @@ class SettingsGroupsTest {
     private val all = SettingsGroups.GROUPS.flatMap { it.second } + SettingsGroups.FOOTER
 
     @Test fun everyPageAppearsExactlyOnce() {
-        assertEquals((0..24).toList(), all.sorted())
+        assertEquals((0..26).toList(), all.sorted())
     }
 
     @Test fun groupsFitOneScreenGrid() {
         assertTrue(SettingsGroups.GROUPS.size <= 5)
-        // only the first column has a fifth tile, so the small buttons fit beside it
-        assertTrue(SettingsGroups.GROUPS.first().second.size <= 5)
-        assertTrue(SettingsGroups.GROUPS.drop(1).all { it.second.size <= 4 })
+        // T-492: three columns of five and two of four, so the free places are beside each other at the bottom right
+        assertEquals(listOf(5, 5, 5, 4, 4), SettingsGroups.GROUPS.map { it.second.size })
     }
 
     @Test fun discoverPageIsInTheGrid() {
@@ -48,6 +47,22 @@ class SettingsGroupsTest {
     // T-481: Help is the first small button, so the row does not start with "Reset all"
     @Test fun helpIsFirstInTheFooter() {
         assertEquals(SettingsNav.HELP, SettingsGroups.FOOTER.first())
+    }
+
+    // T-492
+    @Test fun downloadsAndUpdatesAreTilesAtTheEndOfTheList() {
+        assertEquals(listOf("Downloads", "Updates"), CATS.takeLast(2).map { it.title })
+        assertEquals("Downloads", CATS[SettingsNav.DOWNLOADS].title)
+        assertEquals("Updates", CATS[SettingsNav.UPDATES].title)
+        assertTrue(SettingsNav.UPDATES in SettingsGroups.GROUPS.first { it.first == "System" }.second)
+        assertTrue(SettingsNav.DOWNLOADS in SettingsGroups.GROUPS.first { it.first == "Inhalte" }.second)
+    }
+
+    @Test fun searchFindsDownloadAndUpdateSettingsOnTheirPages() {
+        val page = SETTING_HITS.associate { it.label to it.page }
+        assertEquals(SettingsNav.UPDATES, page["Update-Prüfung"])
+        assertEquals(SettingsNav.DOWNLOADS, page["Nur im WLAN laden"])
+        assertEquals(SettingsNav.DOWNLOADS, page["Speicherort der Downloads"])
     }
 
     @Test fun firstTileIsGeneral() {
