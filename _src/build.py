@@ -13,7 +13,7 @@ import lang as LG
 import shots as SH
 CATS = ["fix", "start", "watch", "setup"]
 # The languages in the menu, in this order. English is the root of the site, the others are folders.
-ORDER = ["en", "de", "es", "fr", "it", "pt", "tr", "pl"]
+ORDER = ["en", "de", "es", "fr", "it", "pt", "tr", "pl", "nl"]
 T = {
  "en": dict(tag="en", name="English", locale="en_US", lang_label="Language", hint="Read this page in English", home="IPVIO", help="Help", download="Download",
   cats=dict(fix="Something does not work", start="First steps", watch="Watching", setup="Make it yours", about="About IPVIO"),
