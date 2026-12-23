@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Sports Hub (T-490, B-642): a game can have several channels. A second one no longer replaces the first; on "Channels for this game" each chosen channel can be removed on its own, and "Assign automatically" removes all. Channels you already chose stay. Not device tested.
+- Sports Hub (T-490, B-643): the channel window has a search over every channel of the playlist, and each row shows logo, name, category, the current programme with time and progress and the next one. OK ticks a channel on or off and the window stays open. New texts in all 16 languages (assistant translations, not reviewed by native speakers). Not device tested.
 - Diagnostics (T-490, B-641): the line of the last crash names class, method and line, so optimized builds no longer show only the mapping id.
 - Sports Hub (T-490, B-640): fixed a crash when opening the hub while the results service delivered the same headline twice. The same headline now stands once, and games, squad players and guide entries that arrive twice no longer crash their lists. Reproduced in a test, not device tested.
 ### Simple Mode, autostart, Google Drive (T-493)

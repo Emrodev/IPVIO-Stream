@@ -318,7 +318,8 @@ internal fun WatchPage(g0: SportData.Game, hub: HubCtx) {
     // T-490: while a changed choice is computed again, the last rows stay (without the channels just removed), so the page does not flash
     val last = remember { mutableStateOf<List<SportWatch.Hit>?>(null) }
     if (hitsOrNull != null) last.value = hitsOrNull
-    val shown = hitsOrNull ?: last.value?.filter { it.why != 0 || it.ch.id in chosen }
+    // An empty stale list is not kept: its button would vanish under the cursor when the channels arrive, and the focus would not follow
+    val shown = hitsOrNull ?: last.value?.filter { it.why != 0 || it.ch.id in chosen }?.takeIf { it.isNotEmpty() }
     val hits = shown.orEmpty()
     var pick by remember { mutableStateOf(false) }
     var refocus by remember { mutableIntStateOf(0) }
@@ -327,8 +328,8 @@ internal fun WatchPage(g0: SportData.Game, hub: HubCtx) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             MatchStatus(g)
             Spacer(Modifier.weight(1f))
-            if (chosen.isNotEmpty()) HubChip("Automatisch zuordnen", null, false, aicon = AIcon.Refresh, translate = true, height = 44.dp) { SportFix.clear(ctx, g); refocus++ }
-            if (hits.isNotEmpty()) HubChip("Sender hinzufügen", null, false, aicon = AIcon.Plus, translate = true, height = 44.dp) { pick = true }
+            if (chosen.isNotEmpty()) HubChip("Automatisch zuordnen", null, false, aicon = AIcon.Refresh, translate = true, height = 44.dp, maxName = 240.dp) { SportFix.clear(ctx, g); refocus++ }
+            if (hits.isNotEmpty()) HubChip("Sender hinzufügen", null, false, aicon = AIcon.Plus, translate = true, height = 44.dp, maxName = 240.dp) { pick = true }
         }
         if (shown == null) HubLoading("Sender wird gesucht")
         else if (hits.isEmpty()) {
