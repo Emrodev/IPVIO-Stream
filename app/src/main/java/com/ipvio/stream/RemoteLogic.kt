@@ -335,6 +335,19 @@ padding:10px 18px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;t
 #cd b{display:block;font-size:18px;margin-bottom:8px}#cd small{display:block;color:var(--warn);min-height:18px;margin-bottom:6px}
 #cd input{width:100%;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--s2);color:var(--tx);text-align:center;font-size:28px;letter-spacing:8px}
 #cd button{width:100%;height:46px;margin-top:12px;border-radius:999px;border:0;background:var(--tx);color:var(--bg);font-size:16px;font-weight:700}
+/* T-506: the remote tab fits on one screen; short phones get smaller parts */
+.mid,.dpad{max-width:min(248px,31vh)}
+@media (max-height:900px){
+#pr{padding-top:8px}
+.qn{margin:0;gap:4px}.qn button{flex:1 0 auto;height:34px;padding:0 6px;font-size:12px}
+.quick{margin-top:8px}.quick button{width:68px;gap:2px}.quick .lg{width:56px;height:36px}
+.pad{margin:8px 0 6px}.col button{height:46px}.col span{padding:0}
+.trio{margin:0}.rb{width:48px;height:48px}
+h3{display:none}.ck{margin-top:8px}.ck button{gap:2px}.ck i{width:34px;height:34px;font-size:20px}.ck b{font-size:12px;min-height:0}.ck small{display:none}
+.now{margin:8px 0 6px;padding:8px 12px;gap:8px}#nowi{width:40px;height:56px}#nowi.tv{width:52px;height:38px}.now .rb{width:40px;height:40px}#nowe small{-webkit-line-clamp:1}
+#seek{height:28px;margin:0 0 4px}#btns button{height:38px}
+}
+@media (max-height:700px){.qn{flex-wrap:nowrap;overflow-x:auto}.quick small{display:none}.quick .lg{height:30px}.quick{margin-top:6px}.col button{height:32px}.mid,.dpad{max-width:min(220px,26vh)}.rb{width:42px;height:42px}.ck{margin-top:4px}.ck i{width:28px;height:28px}.pad{margin:4px 0 2px}#nowx{display:none}.now{margin:4px 0;padding:6px 10px}#btns button{height:34px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* C18: follow the phone's system theme; dark stays the default, the accent buttons keep their colours */
 @media (prefers-color-scheme: light){
@@ -369,7 +382,7 @@ padding:10px 18px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;t
 <div id="sheet" hidden role="dialog" aria-modal="true"><div class="sh"><button class="x" id="shx" aria-label="${h(t("Schließen", "Close"))}">${svg("close")}</button><div id="shb"></div></div></div>
 <div id="toast" role="status"></div>
 <script>
-var L={trT:'${js(t("Audio & Untertitel", "Audio & Subtitles"))}',trA:'${js(t("Audio", "Audio"))}',trS:'${js(t("Untertitel", "Subtitles"))}',trOff:'${js(t("Aus", "Off"))}',trNoA:'${js(t("Keine Auswahl verfügbar", "No choice available"))}',trNoS:'${js(t("Dieser Stream enthält keine Untertitel.", "This stream has no subtitles."))}',trN:'${js(t("Spur", "Track"))}',next:'${js(t("Danach", "Next"))}',swOn:'${js(t("Wischfläche anzeigen", "Show touchpad"))}',swOff:'${js(t("Steuerkreuz anzeigen", "Show arrow pad"))}',
+var L={subS:'${js(t("Untertitel online suchen", "Search subtitles online"))}',subNone:'${js(t("Keine Untertitel gefunden", "No subtitles found"))}',subOk:'${js(t("Untertitel geladen", "Subtitle loaded"))}',trT:'${js(t("Audio & Untertitel", "Audio & Subtitles"))}',trA:'${js(t("Audio", "Audio"))}',trS:'${js(t("Untertitel", "Subtitles"))}',trOff:'${js(t("Aus", "Off"))}',trNoA:'${js(t("Keine Auswahl verfügbar", "No choice available"))}',trNoS:'${js(t("Dieser Stream enthält keine Untertitel.", "This stream has no subtitles."))}',trN:'${js(t("Spur", "Track"))}',next:'${js(t("Danach", "Next"))}',swOn:'${js(t("Wischfläche anzeigen", "Show touchpad"))}',swOff:'${js(t("Steuerkreuz anzeigen", "Show arrow pad"))}',
 code:'${js(t("Code vom Fernseher:", "Code from the TV:"))}',fSort:'${js(t("Sortieren", "Sort"))}',fRel:'${js(t("Beste Treffer", "Best match"))}',fNew:'${js(t("Neueste zuerst", "Newest first"))}',fOld:'${js(t("Älteste zuerst", "Oldest first"))}',fBest:'${js(t("Beste Bewertung", "Top rated"))}',fRate:'${js(t("Bewertung", "Rating"))}',fYear:'${js(t("Jahr", "Year"))}',fCat:'${js(t("Kategorie", "Category"))}',fGenre:'${js(t("Genre", "Genre"))}',fCountry:'${js(t("Land", "Country"))}',fLang:'${js(t("Sprache", "Language"))}',fReset:'${js(t("Filter zurücksetzen", "Reset filters"))}',codeBad:'${js(t("Falscher Code. Gib die 4 Ziffern vom Fernseher ein.", "Wrong code. Enter the 4 digits shown on the TV."))}',lock:'${js(t("Zu viele Fehlversuche. Warte eine Minute.", "Too many attempts. Wait one minute."))}',none:'${js(t("Nichts gefunden.", "Nothing found."))}',hint:'${js(t("Tippe einen Titel ein.", "Type a title."))}',
 cats:'${js(t("Kategorien", "Categories"))}',favs:'${js(t("Meine Favoriten", "My favorites"))}',manage:'${js(t("Kategorien ein-/ausblenden", "Show / hide categories"))}',manageHint:'${js(t("Tippen blendet eine Kategorie am Fernseher ein oder aus.", "Tap to show or hide a category on the TV."))}',hidden:'${js(t("ausgeblendet", "hidden"))}',shown:'${js(t("sichtbar", "visible"))}',mylists:'${js(t("Meine Senderlisten", "My channel lists"))}',imp:'${js(t("Liste importieren (Letterboxd, MyAnimeList, Trakt)", "Import list (Letterboxd, MyAnimeList, Trakt)"))}',impDone:'${js(t("Liste wurde an den Fernseher gesendet", "List sent to the TV"))}',back:'${js(t("Zurück", "Back"))}',season:'${js(t("Staffel", "Season"))}',ep:'${js(t("Folge", "Episode"))}',
 ok:'${js(t("Läuft auf dem Fernseher.", "Playing on the TV."))}',err:'${js(t("Fehler. Ist der Fernseher noch an?", "Error. Is the TV still on?"))}',
@@ -698,7 +711,8 @@ function clock(s){s=Math.max(0,s|0);var h=(s/3600)|0,m=((s%3600)/60)|0,r=s%60;re
 var nowId='',seekHold=0,QK=null,qkT=0;
 var seekEl=document.getElementById('seek'),nowImg=document.getElementById('nowi'),nowTr=document.getElementById('nowtr');
 function hhmm(s){return new Date(s*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
-function showNow(d){
+var isLive=false;
+function showNow(d){isLive=!!(d.a&&d.live);
  document.getElementById('nowc').className='now'+(d.a&&d.pl?' on':'');document.getElementById('nowt').textContent=d.a?(d.t||L.ok):L.idle;
  document.getElementById('nows').textContent=d.a?(d.live?L.live:clock(d.pos)+(d.dur>0?' / '+clock(d.dur):''))+(d.pl?'':' · '+L.paused):'';
  var src=d.a&&d.p?d.p:'';if(nowImg.getAttribute('data-src')!==src){nowImg.setAttribute('data-src',src);nowImg.hidden=!src;if(src)nowImg.src=src}
@@ -722,12 +736,17 @@ function quick(now){if(!now&&Date.now()-qkT<30000)return;qkT=Date.now();
 var LN=null;try{LN=new Intl.DisplayNames([document.documentElement.lang],{type:'language'})}catch(e){}
 function trName(x,i){var n=x.n;if(!n&&x.l){try{n=LN?LN.of(x.l):x.l}catch(e){n=x.l}}if(!n)n=L.trN+' '+(i+1);
  var c={1:'Mono',2:'Stereo',6:'5.1',8:'7.1'}[x.c];return c?n+' · '+c:n}
+function subFind(){shb.innerHTML='';var w=el('div','tr');shb.appendChild(w);w.appendChild(el('h2',null,L.subS));var m=el('div','msg',L.load);w.appendChild(m);
+ api('subs').then(function(d){if(d.idle){m.textContent=L.idle;return}if(d.rate){m.textContent=L.rate;return}
+  if(!d.hits.length){m.textContent=d.err||L.subNone;return}m.remove();
+  d.hits.forEach(function(h,i){w.appendChild(row(h.l,h.m,null,function(){toast(L.load);api('subget',{i:i}).then(function(r){if(r.ok){toast(L.subOk);closeSheet()}else toast(r.err||L.err)}).catch(fail)}))})}).catch(function(e){if(e!==0)m.textContent=L.err})}
 function trDraw(d){shb.innerHTML='';var w=el('div','tr');shb.appendChild(w);w.appendChild(el('h2',null,L.trT));
  if(d.idle){w.appendChild(el('div','msg',L.idle));return}
  function opt(name,on,kind,i){var r=row(name,null,null,function(){api('track',{t:kind,i:i}).then(function(){setTimeout(trLoad,500)}).catch(fail)});r.setAttribute('aria-pressed',on?'true':'false');if(on)r.appendChild(ic('check'));w.appendChild(r)}
  w.appendChild(el('div','sec',L.trA));if(!d.a.length)w.appendChild(el('div','msg',L.trNoA));
  d.a.forEach(function(x,i){opt(trName(x,i),x.s,'a',i)});
  w.appendChild(el('div','sec',L.trS));opt(L.trOff,d.off,'s',-1);
+ if(!isLive){var sr=row(L.subS,null,null,function(){subFind()});sr.appendChild(ic('right'));w.appendChild(sr)}
  d.t.forEach(function(x,i){opt(trName(x,i),x.s&&!d.off,'s',i)});if(!d.t.length)w.appendChild(el('div','msg',L.trNoS))}
 function trLoad(){if(sheet.hidden)return;api('tracks').then(function(d){if(!sheet.hidden&&shb.querySelector('.tr'))trDraw(d)}).catch(fail)}
 nowTr.onclick=function(){openSheet();shb.innerHTML='';var w=el('div','tr');w.appendChild(el('div','msg',L.load));shb.appendChild(w);trLoad()};
@@ -806,6 +825,12 @@ kbPoll();
         ColourKeyLogic.Action.SPORTS to "Sports", ColourKeyLogic.Action.MUTE to "Mute",
         ColourKeyLogic.Action.PHONE to "Phone remote", ColourKeyLogic.Action.SURPRISE to "Surprise me",
         ColourKeyLogic.Action.CHANNEL to "A channel …", ColourKeyLogic.Action.CATEGORIES to "Categories",
-        ColourKeyLogic.Action.CATEGORY to "A category …"
+        ColourKeyLogic.Action.CATEGORY to "A category …",
+        ColourKeyLogic.Action.PLAYER_INFO to "Technical info", ColourKeyLogic.Action.PLAYER_END_TIME to "End time on/off",
+        ColourKeyLogic.Action.PLAYER_SUBS to "Subtitles on/off", ColourKeyLogic.Action.PLAYER_SUB_SEARCH to "Search subtitles online",
+        ColourKeyLogic.Action.PLAYER_AUDIO to "Next audio track", ColourKeyLogic.Action.PLAYER_ASPECT to "Change picture format",
+        ColourKeyLogic.Action.PLAYER_SLEEP to "Next sleep timer step", ColourKeyLogic.Action.PLAYER_SCORE to "Score overlay settings",
+        ColourKeyLogic.Action.PLAYER_CHANNELS to "Channel list in the player", ColourKeyLogic.Action.PLAYER_GUIDE to "TV guide in the player",
+        ColourKeyLogic.Action.PLAYER_FAV to "Favorite channel on/off"
     )
 }

@@ -67,8 +67,8 @@ object LiveHold {
 }
 
 /** T-265: held-key throttle of the Live channel list and of the Live category column (own trackers: the lists do not share timing). */
-internal val liveChanHeld = HeldKeyLogic.Tracker()
-internal val liveCatHeld = HeldKeyLogic.Tracker()
+internal val liveChanHeld = HeldKeyLogic.Tracker(HeldKeyLogic.LIST_STEP_MS, throttleQuick = false)
+internal val liveCatHeld = HeldKeyLogic.Tracker(HeldKeyLogic.LIST_STEP_MS, throttleQuick = false)
 
 /**
  * While Up/Down is held, the list jumps to the focused row at once instead of animating every step: the scroll animation of

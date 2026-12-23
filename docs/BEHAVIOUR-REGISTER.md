@@ -5143,6 +5143,37 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Test steps (**not device tested**, phone): 1. Text size "Very large". 2. Film player: "Einstellungen" under its key is one word. 3. Live player: the names do not touch. 4. Live TV: "Mehrfachansicht" and "Neue Senderliste" are complete. 5. Back to "Normal": as before.
 - Status: **not device tested**. Seen in pictures (phone in landscape).
 
+### B-783 Held arrows in the channel lists are faster (T-506)
+
+- Expected: Live TV channel list and category column, the player's channel list and the TV guide let a held arrow pass every 80 ms (before 110 ms). In the Live TV lists, arrows sent as separate presses are no longer slowed down. This replaces the rate and the R-12 rule of B-280 for these lists; the title grids are unchanged.
+- Marker: `const val LIST_STEP_MS = 80L` in `app/src/main/java/com/ipvio/stream/HeldKeyLogic.kt`
+- Marker: `HeldKeyLogic.Tracker(HeldKeyLogic.LIST_STEP_MS, throttleQuick = false)` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Test steps (**not device tested**, Fire TV and phone remote): 1. Live TV > All channels: hold Down, compare with the TV guide. 2. One press moves one row. 3. The list stops at the last channel while the key is held.
+- Status: **not device tested**. JVM `HeldKeyLogicTest`.
+
+### B-784 Colour keys: actions for the running player (T-506)
+
+- Expected: each colour key (press and hold) can also run: technical info, end time on/off, subtitles on/off, search subtitles online, next audio track, change picture format, next sleep timer step, score overlay settings, channel list, TV guide and favorite for the running channel. Without a running player these do nothing.
+- Marker: `PLAYER_INFO("pinfo"` in `app/src/main/java/com/ipvio/stream/ColourKeyLogic.kt`
+- Marker: `LaunchedEffect(RemoteNav.playerRequest)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps (**not device tested**): assign several of them on the phone (Setup > Color keys), play a film and a channel, press each key.
+- Status: **not device tested**. JVM `PlayerInfoLogicTest`.
+
+### B-785 Phone: search subtitles online (T-506)
+
+- Expected: while a film or episode runs, the phone's "Audio & Subtitles" sheet has "Search subtitles online". It lists the hits of OpenSubtitles and SubDL (keys stay on the TV); a tap downloads one and the TV switches it on and remembers it.
+- Marker: `"subget" ->` in `app/src/main/java/com/ipvio/stream/RemoteHub.kt`
+- Marker: `LaunchedEffect(RemoteHub.subPick)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps (**not device tested**, needs an API key): start a film, open the sheet on the phone, search, pick a hit; restart the film: the subtitle is on again. During Live TV the entry is not there.
+- Status: **not device tested**.
+
+### B-786 Phone: the remote tab fits on one screen (T-506)
+
+- Expected: the "Remote" tab needs no scrolling on a usual phone (tested 381 × 750 and 360 × 640 in Chromium); short screens get smaller parts.
+- Marker: `.mid,.dpad{max-width:min(248px,31vh)}` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Test steps (**not device tested**): open the page on the phone with nothing playing, with a film and with a channel.
+- Status: **not device tested**. Seen in Chromium.
+
 ### B-635 Phone remote: now playing card, tracks on the phone, quick start bar, touchpad (T-382)
 
 - Expected: the Remote tab shows a quick start bar (up to 6 last watched live channels, then favorites, at most 24; no private categories); a tap starts the channel on the TV. The "Now playing" card shows logo or poster; on live TV the running and the next show with progress, on movies and series a seek bar. Its track button opens audio and subtitle tracks; a pick applies at once and is remembered like a pick in the player menu. A small button at the arrow pad switches to a touchpad and back (swipe = arrows, tap = OK, holding still after a swipe repeats); the phone remembers the choice. Routes `/r` and `/api/` and existing parameters are unchanged; new api names `quick`, `tracks`, `track`, and `ctl` with `c=seek`. All need the access code.

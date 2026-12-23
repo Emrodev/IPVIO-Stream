@@ -373,7 +373,7 @@ fun Guide(
                             if (e.type == KeyEventType.KeyDown && (e.key == Key.DirectionDown || e.key == Key.DirectionUp) && e.nativeKeyEvent.repeatCount > 0) {
                                 val now = android.os.SystemClock.uptimeMillis()
                                 LiveHold.lastRepeat = now
-                                if (now - LiveHold.lastStep < 110) true else { LiveHold.lastStep = now; false }
+                                if (now - LiveHold.lastStep < HeldKeyLogic.LIST_STEP_MS) true else { LiveHold.lastStep = now; false }
                             } else false
                         }
                     ) {

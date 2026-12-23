@@ -563,6 +563,68 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         if (RemoteHub.trackPick != phonePickStart) { manualTracks = true; delay(400); tracksVer++; rememberTracks() }
     }
 
+    // T-506: the subtitle search of the phone and the player actions of the colour keys
+    LaunchedEffect(cur) {
+        RemoteHub.subQuery = if (cur.live) null else SubSearchLogic.query(cur.title, cur.tmdbId, cur.season, cur.episode, AppSettings.subSearchLangs())
+        RemoteHub.subKey = if (cur.live) "" else subKey()
+    }
+    fun subtitleAttached(s: SubSearch.Sub) {
+        notice = Lang.tr("Untertitel geladen") + ": " + s.label
+        // Remember the choice like a subtitle picked by hand (on again next time).
+        // T-379: stored at once. Read back from the player 1.5 s later, the reloading stream often had no tracks yet
+        // (nothing stored) or the subtitle had been switched off by then (stored as "off").
+        manualTracks = true
+        val tm = TrackLogic.afterSubAttach(TrackMemory.get(ctx, cur.itemId), s.lang, s.label)
+        TrackMemory.set(ctx, cur.itemId, tm.first, tm.second)
+        tracksVer++
+    }
+    val subPickStart = remember { RemoteHub.subPick?.first }
+    LaunchedEffect(RemoteHub.subPick) {
+        val pick = RemoteHub.subPick ?: return@LaunchedEffect
+        if (pick.first != subPickStart && !cur.live && SubSearch.attach(player, pick.second)) subtitleAttached(pick.second)
+    }
+    val actionStart = remember { RemoteNav.playerRequest?.first }
+    LaunchedEffect(RemoteNav.playerRequest) {
+        val req0 = RemoteNav.playerRequest ?: return@LaunchedEffect
+        if (req0.first == actionStart) return@LaunchedEffect
+        fun tracksChanged() { manualTracks = true; scope.launch { delay(400); tracksVer++; rememberTracks() } }
+        when (req0.second) {
+            ColourKeyLogic.Action.PLAYER_INFO -> {
+                val v = player.videoFormat
+                val a = player.audioFormat
+                notice = PlayerInfoLogic.line(v?.width ?: 0, v?.height ?: 0, v?.frameRate ?: 0f, v?.sampleMimeType, v?.bitrate ?: 0, a?.sampleMimeType, a?.channelCount ?: 0)
+            }
+            ColourKeyLogic.Action.PLAYER_END_TIME -> AppSettings.setPlayerExtra(ctx, AppSettings.autoNext, AppSettings.hideSec, !AppSettings.showEndTime, AppSettings.autoSkipIntro)
+            ColourKeyLogic.Action.PLAYER_SUBS -> {
+                val off = player.trackSelectionParameters.disabledTrackTypes.contains(C.TRACK_TYPE_TEXT)
+                player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !off).build()
+                tracksChanged()
+            }
+            ColourKeyLogic.Action.PLAYER_AUDIO -> {
+                val tracks = collectTracks(player, C.TRACK_TYPE_AUDIO)
+                if (tracks.size > 1) {
+                    val next = (tracks.indexOfFirst { it.selected } + 1) % tracks.size
+                    if (RemoteNow.select(player, "a", next)) tracksChanged()
+                }
+            }
+            ColourKeyLogic.Action.PLAYER_SUB_SEARCH -> if (!cur.live) openPanel(Panel.SUBSEARCH)
+            ColourKeyLogic.Action.PLAYER_ASPECT -> { aspect = (aspect + 1) % ASPECTS.size; notice = Lang.tr(ASPECTS[aspect].substringBefore(" (")) }
+            ColourKeyLogic.Action.PLAYER_SLEEP -> {
+                sleepIdx = (sleepIdx + 1) % SLEEP_MIN.size
+                sleepAt = if (sleepIdx == 0) 0L else System.currentTimeMillis() + SLEEP_MIN[sleepIdx] * 60_000L
+                notice = Lang.tr("Sleep-Timer") + ": " + if (sleepIdx == 0) Lang.tr("Aus") else SLEEP_MIN[sleepIdx].toString() + " min"
+            }
+            ColourKeyLogic.Action.PLAYER_SCORE -> scoreDlg = true
+            ColourKeyLogic.Action.PLAYER_CHANNELS -> if (cur.live) { controls = false; openChannels() }
+            ColourKeyLogic.Action.PLAYER_GUIDE -> if (cur.live) { controls = false; showGuide = true }
+            ColourKeyLogic.Action.PLAYER_FAV -> if (cur.live) {
+                Library.toggleFav(ctx, cur.itemId)
+                notice = Lang.tr(if (Library.isFav(cur.itemId)) "Zu Favoriten hinzugefügt" else "Aus Favoriten entfernt")
+            }
+            else -> {}
+        }
+    }
+
     // T-222: what was saved last (stream, position, duration); the 5-second tick skips a save that would change nothing
     val savedUrl = remember { arrayOf("") }
     val savedAt = remember { longArrayOf(-1L, -1L) }
@@ -1888,14 +1950,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     SubSearchLogic.query(cur.title, cur.tmdbId, cur.season, cur.episode, AppSettings.subSearchLangs()),   // T-238
                     subKey(), player, panelFocus, back, { closePanel() }
                 ) { s ->
-                    notice = Lang.tr("Untertitel geladen") + ": " + s.label
-                    // Remember the choice like a subtitle picked by hand (on again next time).
-                    // T-379: stored at once. Read back from the player 1.5 s later, the reloading stream often had no tracks yet
-                    // (nothing stored) or the subtitle had been switched off by then (stored as "off").
-                    manualTracks = true
-                    val tm = TrackLogic.afterSubAttach(TrackMemory.get(ctx, cur.itemId), s.lang, s.label)
-                    TrackMemory.set(ctx, cur.itemId, tm.first, tm.second)
-                    tracksVer++
+                    subtitleAttached(s)
                     panelParent = Panel.NONE; panel = Panel.NONE
                 }
 

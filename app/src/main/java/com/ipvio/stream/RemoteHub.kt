@@ -46,6 +46,16 @@ object RemoteHub {
     var trackPick by mutableIntStateOf(0)
         private set
 
+    /** T-506: what the subtitle search of the running film or episode asks for, and its key (set by PlayerScreen). */
+    @Volatile var subQuery: SubSearchLogic.Query? = null
+    @Volatile var subKey: String = ""
+    /** T-506: a subtitle the phone downloaded; PlayerScreen attaches it. The number makes two equal picks two requests. */
+    var subPick by mutableStateOf<Pair<Int, SubSearch.Sub>?>(null)
+        private set
+    private var subTick = 0
+    @Volatile private var subHits: List<SubSearchLogic.Hit> = emptyList()
+    private val subLimit = RemoteKeyLogic.Limiter(perSecond = 0.5, burst = 3.0)
+
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var appCtx: Context? = null
 
@@ -293,6 +303,24 @@ object RemoteHub {
                     else { trackPick++; "{\"ok\":true}" }
                 }
             }
+            // T-506: online subtitle search for the running film or episode; the keys stay on the TV
+            "subs" -> {
+                val query = subQuery ?: return "{\"idle\":true}"
+                if (!subLimit.allow()) return "{\"rate\":true}"
+                val r = runBlocking { SubSearch.search(query) }
+                subHits = r.hits.take(SUB_LIMIT)
+                "{\"err\":" + RemoteLogic.q(r.error.orEmpty()) + ",\"hits\":" + RemoteLogic.arr(subHits.map {
+                    "{\"l\":" + RemoteLogic.q(SubSearchLogic.label(it)) + ",\"m\":" + RemoteLogic.q((if (it.hi) "CC · " else "") + it.provider) + "}"
+                }) + "}"
+            }
+            "subget" -> {
+                val c = appCtx ?: return null
+                val query = subQuery ?: return "{\"idle\":true}"
+                val hit = subHits.getOrNull(q["i"]?.toIntOrNull() ?: -1) ?: return null
+                val (sub, err) = runBlocking { SubSearch.download(c, subKey, hit, query.season, query.episode) }
+                if (sub == null) "{\"err\":" + RemoteLogic.q(err.orEmpty()) + "}"
+                else { main.post { subPick = ++subTick to sub }; "{\"ok\":true}" }
+            }
             else -> null
         }
     }
@@ -379,6 +407,7 @@ object RemoteHub {
     }
 
     private const val DONE_DELAY_MS = 120L
+    private const val SUB_LIMIT = 30
     private const val LIMIT = 60
     private const val CHANNEL_LIMIT = 800
     private const val EPISODE_LIMIT = 5000
