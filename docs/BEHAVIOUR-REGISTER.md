@@ -5317,3 +5317,24 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `fun wanted(kept: List<Item>, refs: Set<String>): List<Item>` in `app/src/main/java/com/ipvio/stream/KeptTitles.kt`
 - Test steps: 1. Stalker portal: search a title that only the portal search finds, play it for a minute, close the app, start it: the title is in "Continue watching" and plays. 2. The same with a favorite and My list. 3. A second profile does not see the title in its lists. 4. Remove the playlist: `stalker_kept_*.bin` is gone.
 - Status: step 1 emulator tested up to the card in "Continue watching" (Android TV, mock portal, 23 Dec 2026); the rest and a real device **not tested**.
+
+### B-801 Live rewind reaches back by time and never fills the storage (T-526a)
+
+- Expected: without a chosen "Rewind time" the buffer has the chosen "Buffer size" and keeps 400 MB free, as before. With a time (30 min to 4 h) the buffer keeps that much of the channel being watched, older parts disappear, and 1 GB stays free. When the storage gets short the buffer gets shorter and the picture goes on; when not even one piece can be written, the channel plays on without a buffer. Removed pieces are skipped, the player does not hang.
+- Marker: `fun room(rewindMin: Int, settingMb: Int, held: Long, usable: Long): Long` in `app/src/main/java/com/ipvio/stream/TapLogic.kt`
+- Marker: `TapLogic.keepFromTime(index, nowMs(), rewindMin)` in `app/src/main/java/com/ipvio/stream/LiveTap.kt`
+- Marker: `free = { dropOldest(idx) }` in `app/src/main/java/com/ipvio/stream/LiveTap.kt`
+- Marker: `return skipMissing(at, raf, rafIdx)` in `app/src/main/java/com/ipvio/stream/LiveTap.kt`
+- Marker: `p.getInt("ts_min", 0)` in `app/src/main/java/com/ipvio/stream/LiveTimeshift.kt`
+- Test steps (**not device tested**, Fire TV and Android TV): 1. No time chosen: rewind works as before the update. 2. Settings > Live TV > "Rewind time" 4 h: the "Buffer size" row is gone; watch for a long time: no stutter, you can rewind further and further, old content disappears. 3. Fill the storage while a channel plays: the buffer gets shorter, the picture goes on. 4. Change channels 20 times quickly, then check that the storage is free again. 5. Pause for 30 minutes, resume, go back to live. 6. Record a show that began an hour ago: the recording starts at its beginning. 7. "Reset" for Live TV sets "Rewind time" back to "By buffer size".
+- Status: **not device tested**. JVM `LiveRewindLogicTest`, `LiveTapBufferTest`, `DictT526aTest`.
+
+### B-802 Live buffer on a USB stick or SD card (T-526b)
+
+- Expected: the row "Storage for the buffer" shows only when there is a stick or card. Without a choice the internal storage is used, as before. A chosen place that is missing or not writable means internal storage. A stick pulled out while playing: the channel plays on without a buffer, no crash. Leftovers of a crash are removed in every place at the next app start, in the background.
+- Marker: `fun pickDir(stored: Int, count: Int, writable: (Int) -> Boolean): Int` in `app/src/main/java/com/ipvio/stream/TapLogic.kt`
+- Marker: `p.getInt("ts_dir", 0)` in `app/src/main/java/com/ipvio/stream/LiveTimeshift.kt`
+- Marker: `LiveTaps.clearLeftovers(c)` in `app/src/main/java/com/ipvio/stream/LiveTimeshift.kt`
+- Marker: `c.externalCacheDirs.drop(1)` in `app/src/main/java/com/ipvio/stream/LiveTap.kt`
+- Test steps (**not device tested**, Fire TV and Android TV): 1. Without a stick: no row "Storage for the buffer". 2. Insert a stick, open Settings > Live TV, choose it, play a channel and rewind. 3. Pull the stick while playing: the channel goes on (after a short stop at most), no crash. 4. Open a channel without the stick: rewind works from internal storage. 5. Force stop the app while a channel plays, start it again: the storage is free again.
+- Status: **not device tested**. JVM `LiveRewindLogicTest`, `LiveTapBufferTest`.

@@ -1,11 +1,14 @@
 package com.ipvio.stream
 
+import java.io.IOException
+
 /**
  * Live buffer on the device (rewinding and recording in Live TV, round 20). Without Android, testable.
  *
  * The live stream (MPEG-TS) is written over ONE connection in pieces of [CHUNK] bytes to the storage.
  * The player reads from these pieces (a few seconds behind the live picture), a recording copies from them.
- * Old pieces are deleted as soon as the configured buffer size is exceeded (ring buffer).
+ * Old pieces are deleted as soon as the configured buffer size is exceeded (ring buffer), or, with a chosen
+ * rewind time (T-526a), when they are older than that time or the free space needs it.
  * Time and byte position are noted continuously ([TimeIndex]) so "30 s back" finds the right position.
  */
 object TapLogic {
@@ -30,6 +33,81 @@ object TapLogic {
         val can = usable - reserve
         return if (can < 3 * CHUNK) 0L else minOf(want, can).coerceAtLeast(3 * CHUNK)
     }
+
+    /** T-526a: rewind times in minutes that can be chosen; 0 = by buffer size. */
+    val REWIND_MIN = listOf(0, 30, 60, 120, 180, 240)
+
+    /** A stored value the app does not know means "by size". */
+    fun rewindMin(stored: Int): Int = if (stored in REWIND_MIN) stored else 0
+
+    /**
+     * T-526a: how many bytes the buffer may hold now. [held] is what it holds, [usable] what is still free.
+     * By size ([rewindMin] 0): the setting, 400 MB stay free. By time: everything but 1 GB, at least what
+     * "by size" with 512 MB gives. 0 = too little space for a buffer.
+     */
+    fun room(rewindMin: Int, settingMb: Int, held: Long, usable: Long): Long {
+        val free = held + usable
+        if (rewindMin <= 0) return budget(settingMb, free)
+        return maxOf(free - TIME_RESERVE, budget(512, free))
+    }
+
+    private const val TIME_RESERVE = 1024L * 1024 * 1024
+
+    /** T-526a: from which position the buffer is still needed for the last [rewindMin] minutes (whole pieces). */
+    fun keepFromTime(index: TimeIndex, nowMs: Long, rewindMin: Int): Long {
+        if (rewindMin <= 0) return 0L
+        val from = nowMs - rewindMin * 60_000L
+        if (from <= index.firstMs()) return 0L
+        return chunkOf(index.byteAt(from)) * CHUNK
+    }
+
+    /**
+     * T-526a: does the free space, not the chosen time, cut the buffer? [sizeKeep] and [timeKeep] are the start
+     * positions the two limits ask for. The answer stays until the time cuts again or there is room to grow.
+     */
+    fun spaceLimited(before: Boolean, rewindMin: Int, sizeKeep: Long, timeKeep: Long, start: Long, held: Long, room: Long): Boolean = when {
+        rewindMin <= 0 -> false
+        sizeKeep > start && sizeKeep > timeKeep -> true
+        timeKeep > start -> false
+        room >= held + CHUNK -> false
+        else -> before
+    }
+
+    /**
+     * T-526a: writes, and on a failed write (disk full) makes room and writes the same bytes again. [cut] removes
+     * what arrived only partly, [free] deletes the oldest data. false = not possible: nothing left to delete.
+     */
+    fun writeRetrying(write: () -> Unit, cut: () -> Unit, free: () -> Boolean): Boolean {
+        while (true) {
+            try {
+                write()
+                return true
+            } catch (e: IOException) {
+                try { cut() } catch (e2: IOException) { return false }
+                if (!free()) return false
+            }
+        }
+    }
+
+    /** T-526a: the piece of [pos] is missing: start of the next piece that exists before [written], null = none. */
+    fun nextPiece(pos: Long, written: Long, exists: (Long) -> Boolean): Long? {
+        var i = chunkOf(pos) + 1
+        while (i * CHUNK < written) {
+            if (exists(i)) return i * CHUNK
+            i++
+        }
+        return null
+    }
+
+    /**
+     * T-526b: which place takes the buffer. 0 = internal storage, also for a stored value the app does not know and
+     * for a stick or card that is missing or cannot be written ([writable]).
+     */
+    fun pickDir(stored: Int, count: Int, writable: (Int) -> Boolean): Int =
+        if (stored in 1 until count && writable(stored)) stored else 0
+
+    /** T-526b: a buffer folder that is not from this run of the app ([session]) is left over from a crash. */
+    fun isLeftover(name: String, session: Long): Boolean = !name.startsWith("t$session-")
 
     /** Text for the display "LIVE −1:05". */
     fun behindText(ms: Long): String {
