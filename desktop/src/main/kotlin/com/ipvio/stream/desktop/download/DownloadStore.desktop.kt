@@ -147,14 +147,18 @@ object DownloadStore {
     }
 
     /**
-     * What the player opens for [url]: the file of a finished download, otherwise [url] itself (on Android the player reads
-     * such an address from the download cache). Also notes the use, for the automatic deletion.
+     * What the player really opens for a stream address, asked each time it loads one: the buffer of a running recording of
+     * this channel, the file of a finished download (on Android the player reads such an address from the download cache),
+     * otherwise [url] itself. Titles, progress and error handling keep the address of the provider.
      */
-    fun playAddress(url: String): String {
-        val e = engine ?: return url
-        val c = appContext ?: return url
+    fun playAddress(url: String): String = DesktopRecording.relayFor(url) ?: downloadedFile(url) ?: url
+
+    /** The file of a finished download of [url]; also notes the use, for the automatic deletion. */
+    private fun downloadedFile(url: String): String? {
+        val e = engine ?: return null
+        val c = appContext ?: return null
         val clean = StreamHeaderLogic.clean(url)
-        val (job, file) = e.jobs().firstNotNullOfOrNull { j -> if (j.url == clean) e.fileOf(j)?.let { j to it } else null } ?: return url
+        val (job, file) = e.jobs().firstNotNullOfOrNull { j -> if (j.url == clean) e.fileOf(j)?.let { j to it } else null } ?: return null
         val p = prefs(c)
         val now = System.currentTimeMillis()
         if (now - p.getLong("used_" + job.id, 0L) > USE_STEP_MS) p.edit().putLong("used_" + job.id, now).apply()

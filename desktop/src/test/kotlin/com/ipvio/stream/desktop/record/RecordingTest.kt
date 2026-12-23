@@ -1,9 +1,9 @@
 package com.ipvio.stream.desktop.record
 
 import com.ipvio.stream.DesktopRecording
+import com.ipvio.stream.DownloadStore
 import com.ipvio.stream.Item
 import com.ipvio.stream.Kind
-import com.ipvio.stream.PlayAddress
 import com.ipvio.stream.Recorder
 import com.ipvio.stream.RecordingFiles
 import com.sun.net.httpserver.HttpServer
@@ -54,7 +54,7 @@ class RecordingTest {
         val url = "http://127.0.0.1:${server.address.port}/live/1.ts"
         val channel = Item("rec-test-channel", Kind.LIVE, "Test: channel?", null, url, null, "Live")
         try {
-            assertEquals(url, PlayAddress.of(url))
+            assertEquals(url, DownloadStore.playAddress(url))
             val started = ui { DesktopRecording.toggle(ctx, channel, url, null) }
             assertEquals("Aufnahme gestartet", started.message)
             assertTrue(started.reload)
@@ -62,7 +62,7 @@ class RecordingTest {
             assertEquals(null, DesktopRecording.otherRunningNotice(channel.id))
             assertTrue(DesktopRecording.otherRunningNotice("another") != null)
 
-            val relay = PlayAddress.of(url)
+            val relay = DownloadStore.playAddress(url)
             assertNotEquals(url, relay)
             assertTrue(relay, relay.startsWith("http://127.0.0.1:"))
             val c = URL(relay).openConnection(Proxy.NO_PROXY) as HttpURLConnection
@@ -81,7 +81,7 @@ class RecordingTest {
             ui { RecordingFiles.delete(Recorder, ctx, file) }
             assertFalse(file.file.exists())
             assertFalse(DesktopRecording.isRecording(channel.id))
-            assertEquals(url, PlayAddress.of(url))
+            assertEquals(url, DownloadStore.playAddress(url))
         } finally {
             ui { Recorder.active.toList().forEach { Recorder.stop(ctx, it) } }
             server.stop(0)
