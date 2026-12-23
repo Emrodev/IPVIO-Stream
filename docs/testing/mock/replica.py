@@ -12,6 +12,7 @@ No stream address, token or image of the real portal is used. Switches in config
   {"replica_name_order": "none"}       the portal ignores sortby=name (pages come in a shuffled order)
   {"replica_search": true}             the portal honours search= (most do not)
   {"replica_plant": ["Dirty Harry"]}   load tests: every third category gets these titles deep inside (page 20 or later)
+  {"replica_max_total": 70}            index tests: every category has at most this many titles (a full read takes minutes)
 """
 import json, os, random, re, threading, time
 
@@ -114,7 +115,8 @@ def _category_items(st, cid):
     have = {x["id"] for x in items}
     items += [dict(x) for x in snap.get("found", []) if x.get("category_id") == cid and x["id"] not in have]
     oldest = min((_ts(x.get("added")) for x in cat["page1"] if x.get("added")), default=time.time())
-    items += _filler(cat, max(0, cat["total"] - len(items)), oldest, int(cid) if cid.isdigit() else hash(cid) % 1000)
+    total = min(cat["total"], st.get("cap") or cat["total"])
+    items += _filler(cat, max(0, total - len(items)), oldest, int(cid) if cid.isdigit() else hash(cid) % 1000)
     _plant(st, cid, items)
     items.sort(key=lambda x: _ts(x.get("added")), reverse=True)
     st["cats"][cid] = items
@@ -127,10 +129,12 @@ def _plant(st, cid, items):
     """Load tests: rename generated titles deep in every third category to the names in config "replica_plant"."""
     names = st.get("plant") or []
     seed = int(cid) if cid.isdigit() else hash(cid) % 1000
-    if not names or seed % 3 or len(items) < 300:
+    if not names or seed % 3 or len(items) < 40:
         return
+    # Page 20 or later in a big category; near the end of a small one (replica_max_total), always after page 1
+    base = min(280, len(items) - 7 * len(names) - 1)
     for i, n in enumerate(names):
-        at = 280 + i * 7
+        at = base + i * 7
         if items[at].get("filler"):
             items[at]["name"] = items[at]["o_name"] = "%s (%s)" % (n, cid)
 
@@ -256,6 +260,9 @@ def answer(state_dir, base, q, cfg):
                     cid = snap["vod"][0]["id"]
                 search = q.get("search", [""])[0]
                 st["plant"] = cfg.get("replica_plant") or []
+                if st.get("cap") != cfg.get("replica_max_total"):
+                    st["cap"] = cfg.get("replica_max_total")
+                    st["cats"] = {}
                 if q.get("sortby", ["added"])[0] == "name":
                     items = _by_name(st, cid, cfg.get("replica_name_order") == "none")
                 else:

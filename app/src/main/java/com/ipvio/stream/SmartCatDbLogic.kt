@@ -31,6 +31,7 @@ object SmartCatDbLogic {
     val CLEAR: List<String> = listOf("coll_title", "coll_state", "age").map { "DELETE FROM $it" }
 
     const val STATES_SQL = "SELECT coll, is_tv, version, pages, total, fetched_at FROM coll_state"
+    const val EXPIRE_SQL = "UPDATE coll_state SET fetched_at = 0"
     const val IDS_SQL = "SELECT tmdb_id FROM coll_title WHERE coll = ? AND is_tv = CAST(? AS INTEGER) ORDER BY rank"
     const val AGES_SQL = "SELECT tmdb_id, age, fetched_at FROM age WHERE is_tv = CAST(? AS INTEGER) AND country = ?"
 

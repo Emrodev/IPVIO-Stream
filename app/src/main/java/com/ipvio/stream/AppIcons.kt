@@ -16,8 +16,10 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import kotlin.math.PI
@@ -38,12 +40,20 @@ enum class AIcon {
     // T-321f: magnifier of the Sports Hub Teams search field
     Search,
     // T-380: three dots ("More" button of the two-column series page)
-    More
+    More,
+    // Redesign: film strip (trailer), arrow back to the start (play from the start), stop square (stop the trailer)
+    Film, Restart, Stop,
+    // T-395: arrow that turns back (undo in the Appearance studio); a full circle there looked like "Reset"
+    Undo
 }
 
 @Composable
 fun AppIcon(icon: AIcon, tint: Color, modifier: Modifier = Modifier, size: Dp = 20.dp) {
-    Canvas(modifier.size(size)) { drawAIcon(icon, tint) }
+    val ink = onFocusInk(tint)
+    // T-396: arrows point the other way in Arabic and Hebrew ("Back" to the right, "more" to the left)
+    Canvas(modifier.size(size)) {
+        if (layoutDirection == LayoutDirection.Rtl && (icon == AIcon.Left || icon == AIcon.Right || icon == AIcon.Undo)) scale(-1f, 1f) { drawAIcon(icon, ink) } else drawAIcon(icon, ink)
+    }
 }
 
 /** Icon + text in one row (for buttons, badges, menu entries). */
@@ -199,6 +209,22 @@ private fun DrawScope.drawAIcon(icon: AIcon, c: Color) {
         AIcon.Right -> poly(c, u, 2.4f, false, 9f, 5.5f, 15.5f, 12f, 9f, 18.5f)
         AIcon.Caret -> fillPoly(c, u, 7f, 9.5f, 17f, 9.5f, 12f, 15.5f)
         AIcon.Dot -> drawCircle(c, radius = 4.5f * u, center = Offset(12f * u, 12f * u))
+        AIcon.Film -> {
+            drawRoundRect(c, Offset(3.5f * u, 5f * u), Size(17f * u, 14f * u), CornerRadius(2f * u), style = Stroke(width = 2f * u))
+            l(c, u, 8f, 5f, 8f, 19f, 1.8f); l(c, u, 16f, 5f, 16f, 19f, 1.8f)
+            l(c, u, 3.5f, 12f, 20.5f, 12f, 1.8f)
+        }
+        AIcon.Stop -> drawRoundRect(c, Offset(6f * u, 6f * u), Size(12f * u, 12f * u), CornerRadius(2f * u))
+        AIcon.Undo -> {
+            poly(c, u, 2.2f, false, 9f, 4.5f, 4.5f, 9f, 9f, 13.5f)
+            poly(c, u, 2.2f, false, 4.5f, 9f, 14f, 9f)
+            arc(c, u, 14f, 14f, 5f, -90f, 180f, 2.2f)
+            l(c, u, 14f, 19f, 9.5f, 19f)
+        }
+        AIcon.Restart -> {
+            arc(c, u, 12f, 12.5f, 7.5f, -120f, -300f)
+            fillPoly(c, u, 8.8f, 2.8f, 4.2f, 6.4f, 9.2f, 8.4f)
+        }
         AIcon.More -> for (x in listOf(5.5f, 12f, 18.5f)) drawCircle(c, radius = 1.9f * u, center = Offset(x * u, 12f * u))
         AIcon.Gear -> {
             for (i in 0 until 8) {

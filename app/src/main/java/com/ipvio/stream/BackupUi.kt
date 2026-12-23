@@ -92,26 +92,28 @@ internal fun BackupFileTab(ctx: Context) {
     ToggleRow("Favoriten und Listen", null, SyncLogic.Category.FAVORITES in chosen) { chosen = BackupSelectLogic.toggle(chosen, SyncLogic.Category.FAVORITES) }
     ToggleRow("Verlauf und Weiterschauen", null, SyncLogic.Category.HISTORY in chosen) { chosen = BackupSelectLogic.toggle(chosen, SyncLogic.Category.HISTORY) }
     ToggleRow("Einstellungen, Profile und Ausblendungen", null, SyncLogic.Category.SETTINGS in chosen) { chosen = BackupSelectLogic.toggle(chosen, SyncLogic.Category.SETTINGS) }
-    PillRow {
-        PillButton("Sicherung erstellen") {
-            scope.launch {
-                val f = withContext(Dispatchers.IO) { Backup.export(ctx, chosen) }
-                backupMsg = if (f != null) "Gespeichert: " + f.absolutePath else "Sicherung fehlgeschlagen."
+    SettingBox {
+        PillRow {
+            PillButton("Sicherung erstellen") {
+                scope.launch {
+                    val f = withContext(Dispatchers.IO) { Backup.export(ctx, chosen) }
+                    backupMsg = if (f != null) "Gespeichert: " + f.absolutePath else "Sicherung fehlgeschlagen."
+                }
+            }
+            PillButton("Sicherung speichern unter …") {
+                launchedAt = android.os.SystemClock.elapsedRealtime(); launchedFull = false; launchedLoad = false
+                try { saveAs.launch("ipvio_backup.json") }
+                catch (e: Exception) { backupMsg = BackupPickerLogic.saveMessage(false) }
+            }
+            PillButton("Sicherung mit Playlists speichern …") {
+                launchedAt = android.os.SystemClock.elapsedRealtime(); launchedFull = true; launchedLoad = false
+                try { saveAsFull.launch("ipvio_backup_full.json") }
+                catch (e: Exception) { backupMsg = BackupPickerLogic.saveMessage(true) }
             }
         }
-        PillButton("Sicherung speichern unter …") {
-            launchedAt = android.os.SystemClock.elapsedRealtime(); launchedFull = false; launchedLoad = false
-            try { saveAs.launch("ipvio_backup.json") }
-            catch (e: Exception) { backupMsg = BackupPickerLogic.saveMessage(false) }
-        }
-        PillButton("Sicherung mit Playlists speichern …") {
-            launchedAt = android.os.SystemClock.elapsedRealtime(); launchedFull = true; launchedLoad = false
-            try { saveAsFull.launch("ipvio_backup_full.json") }
-            catch (e: Exception) { backupMsg = BackupPickerLogic.saveMessage(true) }
-        }
+        Hint("„Speichern unter“ lässt dich den Ort wählen, zum Beispiel Google Drive, Downloads oder einen USB-Stick – so nimmst du die Sicherung auf ein anderes Gerät mit.")
+        Hint("Gesichert werden Einstellungen, Favoriten, Verlauf, Weiterschauen und Profile. Playlists und Zugangsdaten sind nur in „Sicherung mit Playlists“ enthalten (die Datei enthält Passwörter, gib sie nicht weiter). Beim Wiederherstellen startet die App neu. Auf einem neuen Gerät geht das gleich beim Hinzufügen der ersten Playlist.")
     }
-    Hint("„Speichern unter“ lässt dich den Ort wählen, zum Beispiel Google Drive, Downloads oder einen USB-Stick – so nimmst du die Sicherung auf ein anderes Gerät mit.")
-    Hint("Gesichert werden Einstellungen, Favoriten, Verlauf, Weiterschauen und Profile. Playlists und Zugangsdaten sind nur in „Sicherung mit Playlists“ enthalten (die Datei enthält Passwörter, gib sie nicht weiter). Beim Wiederherstellen startet die App neu. Auf einem neuen Gerät geht das gleich beim Hinzufügen der ersten Playlist.")
 
     SectionTitle("Sicherung wiederherstellen")
     PillRow {

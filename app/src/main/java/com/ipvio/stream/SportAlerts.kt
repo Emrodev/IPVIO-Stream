@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -240,14 +241,14 @@ object SportAlerts {
 @Composable
 fun SportAlertHost() {
     val a = SportAlerts.current
-    // T-116 (DESIGN.md 4.4): glass pill at the bottom, centred, like a toast (before: box at the top right with an accent frame)
+    // T-116 (DESIGN.md 4.4), T-390: solid card at the bottom, centred, like a toast; readable on every picture
     if (a != null) Box(Modifier.fillMaxSize().padding(bottom = 48.dp), contentAlignment = Alignment.BottomCenter) {
         // T-224k (T1): on touch a tap on the card jumps to the game (no focus involved); TV keeps OK only
         val touch = isTouch()
         val canJump = androidx.compose.runtime.remember(a, SportWatch.version, SportWatch.sportReady) { SportAlerts.jumpTarget(a) } != null
         Column(
-            Modifier.widthIn(max = 640.dp).clip(RoundedCornerShape(DS.RadiusField)).background(Tok.GlassStrong)
-                .border(DS.Line, DS.GlassLine, RoundedCornerShape(DS.RadiusField))
+            Modifier.widthIn(max = 640.dp).clip(RoundedCornerShape(DS.RadiusCapsule)).background(KeyWell)
+                .border(DS.Line, DS.GlassLine, RoundedCornerShape(DS.RadiusCapsule))
                 .then(
                     if (SportTouchLogic.alertTapJumps(touch, canJump)) Modifier.pointerInput(a) { detectTapGestures { SportAlerts.jump() } }
                     else Modifier
@@ -256,11 +257,11 @@ fun SportAlertHost() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
-            Text(a.title, color = Accent2, fontSize = 15.sp, fontWeight = FontWeight.ExtraBold)
-            Text(raw = true, text = a.text, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(a.title, color = Accent2, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text(raw = true, text = a.text, color = Color.White, fontSize = 22.sp, lineHeight = 27.sp, fontWeight = FontWeight.Bold, textAlign = androidx.compose.ui.text.style.TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis, style = TNUM)
             // T-049a: OK jumps to the game when a channel for it is known
             if (canJump) {
-                Text(SportTouchLogic.alertHint(touch), color = Accent2, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(SportTouchLogic.alertHint(touch), color = Tok.TextMid, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -271,7 +272,7 @@ fun SportAlertHost() {
         val shown = games.take(SportAlerts.MAX_GAMES)
         @Composable
         fun card(content: @Composable () -> Unit) = Box(
-            Modifier.clip(RoundedCornerShape(DS.RadiusField)).background(Tok.GlassStrong).border(DS.Line, DS.GlassLine, RoundedCornerShape(DS.RadiusField))
+            Modifier.clip(RoundedCornerShape(DS.RadiusKey)).background(Surf).border(DS.Line, DS.GlassLine, RoundedCornerShape(DS.RadiusKey))
                 .padding(horizontal = (22 * k).dp, vertical = (10 * k).dp)
         ) { content() }
         if (SportAlerts.miniLayout == 2 && shown.size > 1) {
@@ -292,8 +293,8 @@ fun SportAlertHost() {
 }
 
 /**
- * Quick settings of the score overlay (from the player and the Sports Hub): on/off, corner, arrangement, size.
- * While open, the overlay shows an example if no game is running.
+ * Settings of the score window (from the player and Settings > Sports Hub): on or off, corner, arrangement, size, names and playing time (the last
+ * two came from the earlier channel page, T-390). While open, the window shows an example if no game is running.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -301,35 +302,33 @@ fun ScoreOverlayDialog(onClose: () -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     SportAlerts.init(ctx)
     androidx.compose.runtime.DisposableEffect(Unit) { SportAlerts.preview = true; onDispose { SportAlerts.preview = false } }
-    androidx.compose.ui.window.Dialog(onDismissRequest = onClose, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
-        (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.setDimAmount(0.25f)
+    AppDialog(onClose, dim = 0.25f) {
         val first = androidx.compose.runtime.remember { androidx.compose.ui.focus.FocusRequester() }
         androidx.compose.runtime.LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(120)) { runCatching { first.requestFocus() }.getOrDefault(false) } }   // T-230 (C2): as soon as it can take the focus
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            val shape = RoundedCornerShape(DS.RadiusCapsule)
             Column(
-                Modifier.widthIn(max = 760.dp).clip(RoundedCornerShape(DS.RadiusPanel)).background(Tok.GlassStrong).border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel)).padding(22.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+                Modifier.widthIn(max = 760.dp).clip(shape).background(KeyWell).border(DS.Line, DS.GlassLine, shape)
+                    .verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(20.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("Score-Overlay", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text("Score-Overlay", color = Tok.TextHi, fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 @Composable
                 fun row(label: String, content: @Composable () -> Unit) = androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(label, color = Muted, fontSize = 15.sp, modifier = Modifier.widthIn(min = 100.dp))
-                    content()
+                    Text(label, color = Tok.TextMid, fontSize = 16.sp, maxLines = 1, modifier = Modifier.widthIn(min = 112.dp))
+                    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
                 }
-                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    row("Anzeige") {
-                        FilterPill("An", SportAlerts.miniOn, Modifier.focusRequester(first)) { SportAlerts.setMini(ctx, on = true) }
-                        FilterPill("Aus", !SportAlerts.miniOn) { SportAlerts.setMini(ctx, on = false) }
-                    }
+                row("Fenster") {
+                    FilterPill("An", SportAlerts.miniOn, Modifier.focusRequester(first)) { SportAlerts.setMini(ctx, on = true) }
+                    FilterPill("Aus", !SportAlerts.miniOn) { SportAlerts.setMini(ctx, on = false) }
                 }
-                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    row("Position") { SportAlerts.POS_NAMES.forEachIndexed { i, n -> FilterPill(n, SportAlerts.miniPos == i) { SportAlerts.setMini(ctx, pos = i) } } }
-                }
-                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    row("Anordnung") { SportAlerts.LAYOUT_NAMES.forEachIndexed { i, n -> FilterPill(n, SportAlerts.miniLayout == i) { SportAlerts.setMini(ctx, layout = i) } } }
-                }
-                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    row("Größe") { SportAlerts.SIZE_NAMES.forEachIndexed { i, n -> FilterPill(n, SportAlerts.miniSize == i) { SportAlerts.setMini(ctx, size = i) } } }
+                row("Position") { SportAlerts.POS_NAMES.forEachIndexed { i, n -> FilterPill(n, SportAlerts.miniPos == i) { SportAlerts.setMini(ctx, pos = i) } } }
+                row("Anordnung") { SportAlerts.LAYOUT_NAMES.forEachIndexed { i, n -> FilterPill(n, SportAlerts.miniLayout == i) { SportAlerts.setMini(ctx, layout = i) } } }
+                row("Größe") { SportAlerts.SIZE_NAMES.forEachIndexed { i, n -> FilterPill(n, SportAlerts.miniSize == i) { SportAlerts.setMini(ctx, size = i) } } }
+                row("Anzeige") {
+                    FilterPill("Logos und Namen", SportAlerts.miniNames) { SportAlerts.setMini(ctx, names = true) }
+                    FilterPill("Nur Logos", !SportAlerts.miniNames) { SportAlerts.setMini(ctx, names = false) }
+                    FilterPill("Spielzeit", SportAlerts.miniTime, aicon = if (SportAlerts.miniTime) AIcon.Check else null) { SportAlerts.setMini(ctx, time = !SportAlerts.miniTime) }
                 }
                 androidx.compose.foundation.layout.Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (SportAlerts.pinned.isNotEmpty()) FilterPill("Ausgewählte Spiele entfernen", false) { SportAlerts.clearPins(ctx) }
@@ -347,9 +346,9 @@ private fun MiniGame(g: SportData.Game?, k: Float) {
     val names = SportAlerts.miniNames
     androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((10 * k).dp)) {
         MiniTeam(home, names, k, true)
-        Text(raw = true, text = (home.score ?: "0") + " : " + (away.score ?: "0"), color = Color.White, fontSize = (24 * k).sp, fontWeight = FontWeight.ExtraBold)
+        Text(raw = true, text = (home.score ?: "0") + " : " + (away.score ?: "0"), color = Color.White, fontSize = (24 * k).sp, fontWeight = FontWeight.Bold, style = TNUM)
         MiniTeam(away, names, k, false)
-        if (SportAlerts.miniTime) Text(raw = true, text = g?.detail ?: "67'", color = Accent2, fontSize = (15 * k).sp, fontWeight = FontWeight.Bold)
+        if (SportAlerts.miniTime) Text(raw = true, text = g?.detail ?: "67'", color = Accent2, fontSize = (15 * k).sp, fontWeight = FontWeight.Bold, style = TNUM)
     }
 }
 

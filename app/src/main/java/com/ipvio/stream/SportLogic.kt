@@ -110,8 +110,6 @@ object SportLogic {
         Cat("Darts & Snooker", rx("""\b(darts|snooker)\b""")),
         Cat("Baseball", rx("""\b(mlb|baseball)\b"""))
     )
-    /** Number of a sport by name (-1 if it does not exist). */
-    fun catIndex(name: String): Int = CATS.indexOfFirst { it.name == name }
     val OTHER: Int get() = CATS.size
     fun catName(i: Int): String = CATS.getOrNull(i)?.name ?: "Sonstige"
 

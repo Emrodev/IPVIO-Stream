@@ -4,7 +4,7 @@ import com.ipvio.stream.DiscoverLogic.Genre as G
 
 /**
  * T-276a: the smart collections ("Slasher", "Heists", ...) and the categories of the Anime and Kids hubs as data.
- * Pure logic, no Android imports, covered by `CollectionRulesTest`. Not called anywhere yet (loading: T-276c, screens: T-276d).
+ * Pure logic, no Android imports, covered by `CollectionRulesTest`. Loaded by [SmartCatFetch], matched by [SmartCatTitles].
  *
  * A collection is a TMDB keyword list with a genre condition, or a genre condition alone. The movie rules were tested on a
  * public TMDB extract (plan T-276, section 4). The series rules and the current data are **unverified** until the quality

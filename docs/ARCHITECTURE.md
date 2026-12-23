@@ -133,7 +133,7 @@ TODO: playback start, playlist refresh by the user, phone import.
 ## 7. Deployment view
 
 - Distribution: APK in GitHub Releases. In-app update checks GitHub Releases once a day (`AppUpdate.kt:20-34`). Signing: see [RELEASE.md](RELEASE.md).
-- CI: `build.yml` runs unit tests and a debug build on push to `main` and `dev` and on pull requests. `release.yml` runs on push to `main`: tests, lint report (not blocking yet), signed release APK, then the GitHub release `v<versionName>` with `IPVIO-Stream.apk` and `update.json`. `pr-checks.yml` warns when app code changes without test changes. `build.yml` uses `@v4` tags; `release.yml` pins commit SHAs.
+- CI: `build.yml` runs unit tests and a debug build on push to `main` and `dev` and on pull requests; the bench build only on `dev` and on manual runs. `release.yml` runs on push to `main`: tests, lint report (not blocking yet), signed release APK, then the GitHub release `v<versionName>` with `IPVIO-Stream.apk` and `update.json`. `pr-checks.yml` warns when app code changes without test changes. `build.yml` and `release.yml` pin commit SHAs.
 - Branches and release rules: [CLAUDE.md](../CLAUDE.md) section 16 and [ADR 0006](adr/0006-branch-model-and-release-pipeline.md).
 - Network ports: the phone server uses ports 8765-8775 (`PhoneImport.kt:195`).
 
@@ -144,7 +144,7 @@ TODO: playback start, playlist refresh by the user, phone import.
 - **Background work** (T-093): long jobs the viewer does not wait for (TV guide, archive list, genre detection, search and movie source index, silent refresh at start) run on `BgWork.io`, the IO threads at a lower thread priority (nice 5) while such a job runs. The long-lived background scopes (guide, archive, genre detection, downloads, Trakt, Stalker, list filter) carry `BgWork.guard`: an error that escapes a job is written to Settings > Diagnostics instead of ending the app.
 - **Profiles**: up to 5; profile files use the suffix `_p<ID>`, profile 0 keeps the original names (`Profiles.kt:49, 113`, CLAUDE.md section 5).
 - **Discover data** (ADR 0011): settings and recommendation profile in `ipvio_discover` per profile (in `Profiles.SCOPED` and, since T-275h, in `Backup.NAMES`); candidate pool as a cache file `files/discover/pool_<playlist key>.tsv`, not backed up. No database, no new dependency.
-- **Smart category data** (ADR 0012, T-276b, not used by the app yet): cache `files/smartcat.db` (rebuilt on a schema change, not backed up); settings and marks in `ipvio_smartcat` per profile (in `Profiles.SCOPED`, not in the backup until T-276h).
+- **Smart category data** (ADR 0012, T-276b, loaded by `SmartCatFetch` only with the user's consent, matched with the playlist by `SmartCatTitles`): cache `files/smartcat.db` (rebuilt on a schema change, not backed up); settings and marks in `ipvio_smartcat` per profile (in `Profiles.SCOPED`, not in the backup until T-276h).
 - **Lint**: `UnsafeOptInUsageError` is disabled globally (`app/build.gradle.kts:85-87`).
 
 ## 9. Architecture decisions

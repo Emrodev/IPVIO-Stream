@@ -24,7 +24,11 @@ object SyncLogic {
     private val DEVICE_ONLY_FILES = setOf("ipvio_upd")
 
     /** Keys that always stay on the device: parental control PIN and its switch (decided 14.11.2026). */
-    private val DEVICE_ONLY_KEYS = mapOf("ipvio_general" to setOf("parental_hash", "parental_hide", "parental_salt"))
+    private val DEVICE_ONLY_KEYS = mapOf(
+        "ipvio_general" to setOf("parental_hash", "parental_hide", "parental_salt"),
+        // T-276h: the consent to TMDB requests is given on each device
+        SmartCatPrefsLogic.FILE to SmartCatPrefsLogic.CONSENT_KEYS
+    )
 
     private val PROFILE_SUFFIX = Regex("_p\\d+$")
 
@@ -42,6 +46,9 @@ object SyncLogic {
 
     /** True if this key keeps its local value on restore and is left out of a sync export. */
     fun deviceOnlyKey(file: String, key: String): Boolean = DEVICE_ONLY_KEYS[baseName(file)]?.contains(key) == true
+
+    /** T-482: the entries of a preference file that may leave the device, for every kind of backup (file, Wi-Fi, Drive). */
+    fun exportable(file: String, all: Map<String, *>): Map<String, *> = all.filterKeys { !deviceOnlyKey(file, it) }
 
     /** Should this file be written when restoring the chosen categories? */
     fun shouldRestore(file: String, chosen: Set<Category>): Boolean = travels(file) && categoryOf(file) in chosen

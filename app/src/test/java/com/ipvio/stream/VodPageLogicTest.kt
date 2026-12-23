@@ -36,4 +36,10 @@ class VodPageLogicTest {
         assertFalse(VodPageLogic.showsHint(empty = false, hero = true, popular = 0))
         assertFalse(VodPageLogic.showsHint(empty = true, hero = false, popular = 0))
     }
+
+    @Test
+    fun moreHintAlsoForMoreCollectionsThanRows() {
+        assertTrue(VodPageLogic.showsMoreHint(3, VodPageLogic.COLLS_MAX + 1))
+        assertFalse(VodPageLogic.showsMoreHint(3, VodPageLogic.COLLS_MAX))
+    }
 }

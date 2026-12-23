@@ -127,27 +127,26 @@ fun BoxScope.ArchivePanel(
     // T-224h (V6): on touch the screen height is converted to app dp (TV: as before)
     val maxH = PlayerTouchLogic.panelMaxDp(touch, LocalConfiguration.current.screenHeightDp, LocalUiFactor.current, 64, 260).dp
     val w = (LocalConfiguration.current.screenWidthDp - 64).coerceIn(600, 1120).dp
-    val shape = RoundedCornerShape(PT.PanelRadius)
     Column(
         Modifier.align(Alignment.TopEnd).padding(top = PT.MarginY, end = PT.MarginY).width(w).heightIn(max = maxH)
-            .clip(shape).background(PT.PanelBg).border(1.dp, PT.PanelBorder, shape).touchSwallow().padding(22.dp)   // T-224h (V5)
+            .playerSurface().touchSwallow().padding(20.dp)   // T-224h (V5)
     ) {
         // Header: which channel, which day
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Box(Modifier.size(46.dp).clip(RoundedCornerShape(DS.RadiusS)).background(DS.Overlay2), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(46.dp).clip(RoundedCornerShape(DS.RadiusKey)).background(Surf2), contentAlignment = Alignment.Center) {
                 val lg = ch?.let { Xmltv.logoFor(it) }
                 if (lg != null) AsyncImage(lg, null, Modifier.fillMaxSize().padding(5.dp), contentScale = ContentScale.Fit)
                 else AppIcon(AIcon.Catchup, Accent2, size = 24.dp)
             }
             Column(Modifier.weight(1f)) {
-                Text("Archiv", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                Text("Archiv", color = Tok.TextHi, fontSize = 23.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 Text(
                     raw = true,
                     text = listOfNotNull(ch?.title, ch?.let { Lang.tr("${Catchup.of(it)?.days ?: 0} Tage") }, day?.let { dayName(it) }).joinToString("  ·  "),
-                    color = Accent2, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis
+                    color = Accent2, fontSize = DS.TextBody, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
             }
-            Text("Links/Rechts = Spalte  ·  Zurück schließt", color = Muted, fontSize = 13.sp, maxLines = 1)
+            if (!touch) Text("Links/Rechts = Spalte  ·  Zurück schließt", color = PT.T2, fontSize = DS.TextSmall, maxLines = 1)
         }
         Row(Modifier.fillMaxWidth().padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             // 1) Channels with archive
@@ -173,13 +172,14 @@ fun BoxScope.ArchivePanel(
                             // T-224h (V13): on touch a tap selects the channel (before, only the focus did)
                             onClick = { if (touch) { pendingDay = false; selCh = c; autoDone = true } else moveFocus(daySel, dayState, dayIdx) }
                         ) {
-                            Box(Modifier.size(34.dp).clip(RoundedCornerShape(DS.RadiusXs)).background(DS.Overlay1), contentAlignment = Alignment.Center) {
+                            LogoPlate(Modifier.size(34.dp).clip(RoundedCornerShape(DS.RadiusXs)), DS.Overlay1) {
                                 val glogo = Xmltv.logoFor(c)   // T-153: guide logo as fallback
                                 if (glogo != null) AsyncImage(glogo, null, Modifier.fillMaxSize().padding(3.dp), contentScale = ContentScale.Fit)
+                                else Text(raw = true, text = c.title.take(2).uppercase(), color = PT.T2, fontSize = DS.TextSmall, fontWeight = FontWeight.Bold)
                             }
                             Column(Modifier.weight(1f)) {
-                                Text(raw = true, text = c.title, color = Color.White, fontSize = 15.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text("${Catchup.of(c)?.days ?: 0} Tage", color = Muted, fontSize = 13.sp)
+                                Text(raw = true, text = c.title, color = Color.White, fontSize = DS.TextBody, fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("${Catchup.of(c)?.days ?: 0} Tage", color = PT.T2, fontSize = DS.TextSmall)
                             }
                         }
                     }
@@ -188,8 +188,8 @@ fun BoxScope.ArchivePanel(
             // 2) Days of the channel
             ArchiveColumn("Tag", Modifier.width(210.dp)) {
                 // T-154: the loading text takes the focus too, so Right from the channels is not lost while the programme loads
-                if (progs == null) Text("lädt …", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(12.dp).focusRequester(daySel).onFocusChanged { if (it.isFocused) pendingDay = true }.focusable())
-                else if (days.isEmpty()) Text("Keine vergangenen Sendungen im Programm.", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(12.dp).focusRequester(daySel).focusable())
+                if (progs == null) Text("lädt …", color = PT.T2, fontSize = DS.TextHint, modifier = Modifier.padding(12.dp).focusRequester(daySel).onFocusChanged { if (it.isFocused) pendingDay = true }.focusable())
+                else if (days.isEmpty()) Text("Keine vergangenen Sendungen im Programm.", color = PT.T2, fontSize = DS.TextHint, modifier = Modifier.padding(12.dp).focusRequester(daySel).focusable())
                 else LazyColumn(state = dayState, contentPadding = PaddingValues(4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     itemsIndexed(days) { _, d ->
                         val sel = d == day
@@ -207,14 +207,14 @@ fun BoxScope.ArchivePanel(
                             // T-224h (V13): on touch a tap selects the day
                             onClick = { if (touch) selDay = d else moveFocus(progFirst, progState, progTarget) }
                         ) {
-                            Text(raw = true, text = dayName(d), color = Color.White, fontSize = 15.sp, fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
+                            Text(raw = true, text = dayName(d), color = Color.White, fontSize = DS.TextBody, fontWeight = if (sel) FontWeight.Bold else FontWeight.Medium, maxLines = 1)
                         }
                     }
                 }
             }
             // 3) Programs of the day
             ArchiveColumn("Sendungen", Modifier.weight(1f)) {
-                if (dayProgs.isEmpty()) Text(if (progs == null) "lädt …" else "", color = Muted, fontSize = 14.sp, modifier = Modifier.padding(12.dp))
+                if (dayProgs.isEmpty()) Text(if (progs == null) "lädt …" else "", color = PT.T2, fontSize = DS.TextHint, modifier = Modifier.padding(12.dp))
                 else {
                     // Focus on opening: running archive show, otherwise the newest of the day
                     val target = progTarget
@@ -232,12 +232,12 @@ fun BoxScope.ArchivePanel(
                                 onFocus = {},
                                 onClick = { if (ch != null) onPlay(ch, e) }
                             ) {
-                                Text(raw = true, text = hhmm(e.start), color = Accent2, fontSize = 15.sp, fontWeight = FontWeight.Bold, style = TNUM, modifier = Modifier.width(56.dp))
+                                Text(raw = true, text = hhmm(e.start), color = Accent2, fontSize = DS.TextBody, fontWeight = FontWeight.Bold, style = TNUM, modifier = Modifier.width(56.dp))
                                 Column(Modifier.weight(1f)) {
-                                    Text(raw = true, text = e.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                    if (e.desc.isNotBlank()) Text(raw = true, text = e.desc, color = Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(raw = true, text = e.title, color = Color.White, fontSize = DS.TextBody, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    if (e.desc.isNotBlank()) Text(raw = true, text = e.desc, color = PT.T2, fontSize = DS.TextSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 }
-                                Text("${((e.end - e.start) / 60).coerceAtLeast(1)} Min", color = Muted, fontSize = 13.sp)
+                                Text("${((e.end - e.start) / 60).coerceAtLeast(1)} Min", color = PT.T2, fontSize = DS.TextSmall)
                                 if (playing) AppIcon(AIcon.Play, Accent2, size = 16.dp)
                             }
                         }
@@ -253,8 +253,8 @@ private fun FocusRequester.tryFocus(): Boolean = runCatching { requestFocus() }.
 
 @Composable
 private fun ArchiveColumn(title: String, modifier: Modifier, content: @Composable () -> Unit) {
-    Column(modifier.fillMaxHeight().clip(RoundedCornerShape(DS.RadiusL)).background(Color(0x0DFFFFFF)).padding(6.dp)) {
-        Text(title, color = PT.T2, fontSize = 13.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp, top = 4.dp, bottom = 6.dp))
+    Column(modifier.fillMaxHeight().clip(RoundedCornerShape(DS.RadiusKey)).background(Surf).padding(6.dp)) {
+        Text(title, color = PT.T2, fontSize = DS.TextSmall, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp, top = 4.dp, bottom = 6.dp))
         content()
     }
 }
@@ -265,16 +265,19 @@ private fun ArchiveRow(
     content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit
 ) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(DS.RadiusS)
-    Row(
-        modifier.fillMaxWidth().height(50.dp).clip(shape)
-            .background(if (f) RowFocus else if (selected) Accent1.copy(alpha = .18f) else Color.Transparent)
-            .border(if (f) DS.Border else 1.dp, if (f) DS.FocusFill else if (selected) Accent1.copy(alpha = .5f) else Color.Transparent, shape)
-            .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        content = content
-    )
+    val shape = RoundedCornerShape(DS.RadiusKey)
+    FocusInkScope(f) {
+        Row(
+            modifier.fillMaxWidth().height(touchHeight(50.dp)).clip(shape)
+                .background(focusFill(f, if (selected) Surf2 else Color.Transparent))
+                .focusOutline(f, shape)
+                .border(DS.Line, if (selected && !f) AccentMark else Color.Transparent, shape)
+                .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
+                .clickable(onClick = onClick)
+                .padding(horizontal = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            content = content
+        )
+    }
 }

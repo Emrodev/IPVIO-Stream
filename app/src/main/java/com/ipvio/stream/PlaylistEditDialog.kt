@@ -1,19 +1,14 @@
 package com.ipvio.stream
 
-import androidx.compose.foundation.border
 import android.content.Context
-import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -22,7 +17,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -30,8 +24,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -85,21 +77,17 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
     var backupErr by remember { mutableStateOf<String?>(null) }
     val first = remember { FocusRequester() }
 
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+    AppDialog(onClose) {
         // Focus into the window at once: without it the remote could not reach the fields (OK and D-pad did nothing)
         LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(50)) { runCatching { first.requestFocus() }.getOrDefault(false) } }   // T-230 (C2): as soon as it can take the focus
         // Never taller than the screen: the middle part scrolls, title and the "Apply" / "Cancel" row always stay visible
-        // (on a phone in landscape and on a 1080p TV a fixed 420 dp middle part pushed the buttons off the screen)
-        val maxH = (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp - 24).coerceAtLeast(240).dp
-        Column(
-            Modifier.width(760.dp).heightIn(max = maxH).clip(RoundedCornerShape(DS.RadiusPanel)).background(Tok.GlassStrong).border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel)).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(Lang.tr("Playlist bearbeiten"), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        // (on a phone in landscape and on a 1080p TV a fixed 420 dp middle part pushed the buttons off the screen); the window itself is the limit
+        WindowCard(760.dp, gap = 12.dp) {
+            WindowTitle("Playlist bearbeiten")
             Text(PlaylistStore.hostOf(url), color = Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             // Scroll without the app-wide soft scrolling: with it the list trailed slowly behind the focus (same fix as the add screen)
             CompositionLocalProvider(LocalBringIntoViewSpec provides InstantSpec) {
-            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {   // room for the focus ring of the first field
                 Field(name, { name = it }, "Name der Playlist", inner = Modifier.focusRequester(first))
                 if (stalker == null && acct != null) {
                     Field(xHost, { xHost = it; addressErr = null }, "Server (z. B. http://server.tld:8080)")
@@ -152,7 +140,7 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
                     StatusLine(backupErr, color = DS.Error, fontSize = 15.sp)
                 }
                 // Actions (not part of the draft)
-                if (!isActive) PillButton("Zur Hauptliste machen", modifier = Modifier.fillMaxWidth(), light = true) {
+                if (!isActive) PillButton("Zur Hauptliste machen", modifier = Modifier.fillMaxWidth()) {
                     PlaylistStore.switchAsync(ctx, index); onClose()
                 }
                 ConfirmPill("Löschen") {
@@ -229,13 +217,13 @@ private fun ExpiryEditor(day: Long?, providerDay: Long?, onChange: (Long?) -> Un
     }
     Text(info, color = Muted, fontSize = 15.sp)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        PillButton(Lang.tr("+1 Woche"), light = true) { onChange(PlaylistExpiryLogic.addDays(base, 7)) }
-        PillButton(Lang.tr("+1 Monat"), light = true) { onChange(PlaylistExpiryLogic.addMonths(base, 1)) }
-        PillButton(Lang.tr("+1 Jahr"), light = true) { onChange(PlaylistExpiryLogic.addMonths(base, 12)) }
+        PillButton(Lang.tr("+1 Woche"), light = false) { onChange(PlaylistExpiryLogic.addDays(base, 7)) }
+        PillButton(Lang.tr("+1 Monat"), light = false) { onChange(PlaylistExpiryLogic.addMonths(base, 1)) }
+        PillButton(Lang.tr("+1 Jahr"), light = false) { onChange(PlaylistExpiryLogic.addMonths(base, 12)) }
         if (day != null) PillButton(Lang.tr("Kein Datum"), light = false) { onChange(null) }
     }
     if (providerDay != null && providerDay != day && PlaylistExpiryLogic.valid(providerDay)) {
-        PillButton(Lang.tr("Datum vom Anbieter übernehmen ({0})").replace("{0}", PlaylistExpiry.format(providerDay)), modifier = Modifier.fillMaxWidth(), light = true) {
+        PillButton(Lang.tr("Datum vom Anbieter übernehmen ({0})").replace("{0}", PlaylistExpiry.format(providerDay)), modifier = Modifier.fillMaxWidth()) {
             onChange(providerDay)
         }
     }

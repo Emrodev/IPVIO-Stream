@@ -45,7 +45,7 @@ object BillboardLogic {
      * T-104: the Live TV row ("chnow") shows the preview too (channel info and a muted channel preview). Before T-103 also "Continue watching", "My list" and
      * "Recently watched" were left out; now the preview stays while the focus is in any movie or series row.
      */
-    val HIDDEN_ROWS: Set<String> = setOf("hero", "top", "tiles", "hero1", "hero2", "top1", "top2", "hint1", "hint2")
+    val HIDDEN_ROWS: Set<String> = setOf("hero", "top", "tiles", "hero1", "hero2", "top1", "top2", "hint1", "hint2", "hero14", "hero15", "top14", "top15", "hint14", "hint15")
 
     fun showsFor(rowKey: String?): Boolean = rowKey !in HIDDEN_ROWS
 
@@ -65,7 +65,7 @@ object BillboardLogic {
 
     /** Rows without preview in the classic home screen (the list before T-103). */
     val CLASSIC_HIDDEN_ROWS: Set<String> = setOf(
-        "hero", "top", "tiles", "resume", "chnow", "hero1", "hero2", "top1", "top2", "res1", "res2", "wl1", "wl2", "hr1", "hr2", "hint1", "hint2"
+        "hero", "top", "tiles", "resume", "chnow", "hero1", "hero2", "top1", "top2", "res1", "res2", "wl1", "wl2", "hr1", "hr2", "hint1", "hint2", "hero14", "hero15", "top14", "top15", "res14", "res15", "wl14", "wl15", "hr14", "hr15", "hint14", "hint15"
     )
 
     fun showsFor(rowKey: String?, classic: Boolean): Boolean = if (classic) rowKey !in CLASSIC_HIDDEN_ROWS else showsFor(rowKey)
@@ -101,11 +101,6 @@ object BillboardLogic {
     /** Height of the big picture on the home start page, in design points: the screen minus the Live TV row (title and cards). */
     fun heroHeightDp(screenDp: Int, classic: Boolean, default: Int): Int =
         if (classic) default else (screenDp - LIVE_ROW_DP).coerceIn(default, MAX_HERO_DP)
-
-    /** Poster cards per row in the new home screen (maintainer, 1 Dec 2026: about 8 per screen); 0 = the size setting decides. */
-    const val POSTERS_PER_ROW = 8
-
-    fun posterPerRow(cardSize: Int, classic: Boolean): Int = if (classic || cardSize <= 0) 0 else POSTERS_PER_ROW
 
     /** Where the top edge of the selected row sits (share of the screen height): the cinema view keeps the rows low, with a gap below. */
     fun rowPivot(classic: Boolean): Float = if (classic) 0.5f else CINEMA_PIVOT

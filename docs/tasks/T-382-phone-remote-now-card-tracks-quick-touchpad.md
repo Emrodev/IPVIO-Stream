@@ -12,7 +12,7 @@ Status: implemented on `dev`, not compiled, not device tested. Requested by the 
 `RemoteNowLogic.kt` (new, pure), `RemoteNow.kt` (new), `RemoteHub.kt`, `RemoteLogic.kt` (page), `PlayerScreen.kt` (player file: sets the running id, remembers a track picked on the phone), `DictT382.kt` (new), `Lang.kt`.
 
 ## Acceptance
-See B-451 in the behaviour register.
+See B-635 in the behaviour register.
 
 ## Risks
 - Phone-to-TV control grows (seek, tracks); same access code and limits as before.
@@ -20,7 +20,7 @@ See B-451 in the behaviour register.
 - Xtream and Stalker channels without XMLTV: the guide is requested when the phone asks, at most once a minute when there is no answer.
 
 ## Documentation
-CHANGELOG, behaviour register B-451, FEATURES.md row, TESTING.md.
+CHANGELOG, behaviour register B-635, FEATURES.md row, TESTING.md.
 
 ## Test results
 `RemoteNowLogicTest` added; see WORK_STATE for what ran.

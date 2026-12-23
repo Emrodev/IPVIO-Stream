@@ -22,10 +22,11 @@ object SettingsReset {
         when (page) {
             SettingsResetLogic.GENERAL -> resetPhoneOrientation(ctx)
             SettingsResetLogic.VIEW -> {
-                SidebarPrefs.set(ctx, SidebarPrefs.LEFT, false)
                 BrowsePrefs.set(ctx, true)
                 CatPrefs.set(ctx, true)
             }
+            SettingsResetLogic.MENU -> SidebarPrefs.set(ctx, SidebarPrefs.LEFT, false)
+            SettingsResetLogic.HOME -> HomeLayout.reset(ctx)
             SettingsResetLogic.PLAYER -> {
                 DualPrefs.init(ctx)
                 DualPrefs.set(ctx, split = 0, size = 1, corner = 0)
@@ -49,6 +50,8 @@ object SettingsReset {
                 // content language too. Before, only the ignored groups were cleared, so hidden categories and switched-off
                 // languages stayed off and the reset looked like it did nothing. Private categories stay private.
                 HiddenCats.showAll(ctx)
+                SmartCatSettings.reset(ctx)   // T-276d: off again, the loaded lists stay
+                SmartCatFetch.restart(ctx)
                 LangFilter.init(ctx)
                 if (LangFilter.hidden.isNotEmpty()) LangFilter.setAndApply(ctx, emptySet())
             }
@@ -75,6 +78,7 @@ object SettingsReset {
         for (p in SettingsResetLogic.RESETTABLE) page(ctx, p)
         AppSettings.resetAll(ctx)
         General.resetAll(ctx)
+        SportHubPrefs.resetLayout(ctx)   // T-404: order, parts and size of the Sports Hub
     }
 
     /** Phones and tablets: back to the default (landscape). Does nothing on TV devices. */

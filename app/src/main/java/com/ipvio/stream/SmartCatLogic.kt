@@ -74,6 +74,13 @@ object SmartCatLogic {
     /** A mark by hand always wins over the rule. */
     fun effective(auto: Boolean, mark: Mark): Boolean = when (mark) { Mark.AUTO -> auto; Mark.IN -> true; Mark.OUT -> false }
 
+    /** T-276h: the titles of a rule with the marks by hand: without [removed], with [added] at the end. Each title key once. */
+    fun <T> marked(auto: List<T>, added: List<T>, removed: Set<String>, keyOf: (T) -> String): List<T> {
+        if (added.isEmpty() && removed.isEmpty()) return auto
+        val seen = HashSet<String>(removed)
+        return (auto + added).filter { seen.add(keyOf(it)) }
+    }
+
     // ---- Titles of a collection ----
 
     /** A collection with fewer titles in the playlist is not shown. */
@@ -91,6 +98,21 @@ object SmartCatLogic {
         return out
     }
 
+    /**
+     * T-276d: the list of a collection that is decided on the device ([CollectionRules.Coll.local]): TMDB ids of the titles whose
+     * genres fit [rule], most votes first, as long as a TMDB list can get. A title without a TMDB id is left out.
+     */
+    fun <M> localIds(metas: List<M>, rule: CollectionRules.Rule, idOf: (M) -> Int, genresOf: (M) -> Collection<Int>, votesOf: (M) -> Int): List<Int> =
+        metas.filter { idOf(it) > 0 && CollectionRules.genresFit(rule, genresOf(it)) }.sortedByDescending(votesOf)
+            .map(idOf).distinct().take(LIST_MAX)
+
+    /** One row with movies and series: in turns, then the rest of the longer list. */
+    fun <T> mix(a: List<T>, b: List<T>): List<T> {
+        val out = ArrayList<T>(a.size + b.size)
+        for (i in 0 until maxOf(a.size, b.size)) { a.getOrNull(i)?.let(out::add); b.getOrNull(i)?.let(out::add) }
+        return out
+    }
+
     /** Collections of the Home rows on [epochDay]: another set every day, every collection gets its turn. */
     fun dailyRows(keys: List<String>, epochDay: Long, n: Int = 5): List<String> {
         if (keys.size <= n) return keys
@@ -104,6 +126,9 @@ object SmartCatLogic {
     const val FIRST_PAGES = 5
     const val MAX_PAGES = 25
     const val REFRESH_MS = 30L * 24 * 3600 * 1000
+
+    /** Most titles of one list: [MAX_PAGES] pages of 20. */
+    const val LIST_MAX = MAX_PAGES * 20
 
     /** Stored state of one list. [totalPages] null = not known yet; [fetchedAt] = time of the last loaded page. */
     data class ListState(
@@ -123,18 +148,29 @@ object SmartCatLogic {
 
     /**
      * What to load next, null = everything is there. First the [FIRST_PAGES] pages of every list, then the rest. A failed
-     * request must not change the stored state, so it comes up again.
+     * request must not change the stored state, so it comes up again. [skip]: lists (key, series?) TMDB cannot answer for good;
+     * they are left out of this pass.
      */
-    fun next(states: Collection<ListState>, now: Long, lists: List<CollectionRules.Coll> = CollectionRules.LISTS): Step? {
+    fun next(
+        states: Collection<ListState>, now: Long, lists: List<CollectionRules.Coll> = CollectionRules.LISTS, skip: Set<Pair<String, Boolean>> = emptySet()
+    ): Step? {
         val byKey = states.associateBy { it.key to it.isTv }
         for (limit in listOf(FIRST_PAGES, MAX_PAGES)) for (c in lists) for (isTv in listOf(false, true)) {
-            if (c.rule(isTv) == null) continue
+            if (c.rule(isTv) == null || (c.key to isTv) in skip) continue
             val old = byKey[c.key to isTv]
             val s = old?.takeIf { valid(it, c.version, now) }
             if (s != null && (complete(s) || s.pagesDone >= limit)) continue
             return Step(c.key, isTv, (s?.pagesDone ?: 0) + 1, restart = s == null && old != null)
         }
         return null
+    }
+
+    /** For the settings page: lists that can be used (first round loaded, or complete) and all lists. */
+    fun progress(states: Collection<ListState>, lists: List<CollectionRules.Coll>): Pair<Int, Int> {
+        val byKey = states.associateBy { it.key to it.isTv }
+        val all = lists.flatMap { c -> listOf(false, true).filter { c.rule(it) != null }.map { c to it } }
+        val ready = all.count { (c, tv) -> byKey[c.key to tv]?.let { it.version == c.version && (complete(it) || it.pagesDone >= FIRST_PAGES) } == true }
+        return ready to all.size
     }
 
     /** Most requests a complete load can need; shown to the user before the start. */

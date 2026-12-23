@@ -137,6 +137,8 @@ object SportData {
     fun leagueOf(g: Game): League? = league(g.league)
     fun sportOf(g: Game): String = leagueOf(g)?.sport ?: ""
     fun kindOf(g: Game): Int = leagueOf(g)?.kind ?: KIND_TEAM
+    /** T-390: does the service list the games of [sport] by day? Tennis, racing, fights, golf and cricket: only the current events ([urlFor]). */
+    fun hasDays(sport: String): Boolean = LEAGUES.any { it.sport == sport && it.kind == KIND_TEAM }
     fun sportLabel(key: String): String = SPORTS.firstOrNull { it.key == key }?.label ?: key
 
     /** League logos as delivered by the scoreboard (path → URL). No URL is built by hand. */
@@ -454,6 +456,15 @@ object SportData {
         if (l.kind == KIND_TEAM) emptyList() else load(l, l.path + "|now", null, maxAgeMs)
     }
 
+    /** T-390: last answer and last failure per league (path), so one league that answers does not hide a service that is down. */
+    private val states = java.util.concurrent.ConcurrentHashMap<String, SportStateLogic.LeagueState>()
+    fun state(l: League): SportStateLogic.LeagueState = states[l.path] ?: SportStateLogic.LeagueState(0, 0)
+    private fun note(l: League, ok: Boolean) {
+        val now = System.currentTimeMillis()
+        val old = state(l)
+        states[l.path] = if (ok) SportStateLogic.LeagueState(now, 0) else SportStateLogic.LeagueState(old.okAt, now)
+    }
+
     private fun load(l: League, key: String, ymd: String?, maxAgeMs: Long): List<Game> {
         val now = System.currentTimeMillis()
         val hit = synchronized(cache) { cache[key] }
@@ -461,17 +472,19 @@ object SportData {
         return try {
             val req = Request.Builder().url(urlFor(l, ymd)).header("User-Agent", "IPVIO-Stream").build()
             Net.withTimeouts(8, 12).newCall(req).execute().use { r ->
-                if (!r.isSuccessful) { lastOk = false; lastError = "HTTP " + r.code; return hit?.second ?: emptyList() }
+                if (!r.isSuccessful) { note(l, false); lastOk = false; lastError = "HTTP " + r.code; return hit?.second ?: emptyList() }
                 val g = parse(r.body?.string().orEmpty(), l)
                 synchronized(cache) {
                     if (cache.size > 300) cache.clear()
                     cache[key] = now to g
                 }
+                note(l, true)
                 lastOk = true
                 lastError = ""
                 g
             }
         } catch (e: Exception) {
+            note(l, false)
             lastOk = false
             lastError = e.javaClass.simpleName
             hit?.second ?: emptyList()
