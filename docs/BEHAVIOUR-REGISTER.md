@@ -5127,3 +5127,16 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `.height(textRoom(kd.height.dp))` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Test steps (**not device tested**, TV and phone): 1. Settings > Design and color > text size "Very large". 2. Home, row "Live TV": name, show and both times are complete. 3. Live TV > "All channels" and the TV guide: no cut lines. 4. Back to "Normal": as before.
 - Status: **not device tested**. Seen in pictures (home, channel list, guide, player channel list). JVM `TextGrowLogicTest`.
+
+### B-635 Phone remote: now playing card, tracks on the phone, quick start bar, touchpad (T-382)
+
+- Expected: the Remote tab shows a quick start bar (up to 6 last watched live channels, then favorites, at most 24; no private categories); a tap starts the channel on the TV. The "Now playing" card shows logo or poster; on live TV the running and the next show with progress, on movies and series a seek bar. Its track button opens audio and subtitle tracks; a pick applies at once and is remembered like a pick in the player menu. A small button at the arrow pad switches to a touchpad and back (swipe = arrows, tap = OK, holding still after a swipe repeats); the phone remembers the choice. Routes `/r` and `/api/` and existing parameters are unchanged; new api names `quick`, `tracks`, `track`, and `ctl` with `c=seek`. All need the access code.
+- Marker: `"quick" -> {` in `app/src/main/java/com/ipvio/stream/RemoteHub.kt`
+- Marker: `"track" -> {` in `app/src/main/java/com/ipvio/stream/RemoteHub.kt`
+- Marker: `"seek" -> if` in `app/src/main/java/com/ipvio/stream/RemoteHub.kt`
+- Marker: `LaunchedEffect(RemoteHub.trackPick)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `RemoteHub.nowItem = cur.itemId` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `function showNow(d)` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Marker: `localStorage.setItem('ipvio_swipe'` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Test steps (**not device tested**, TV plus phone): 1. Open the Remote tab: the bar shows logos; tap one: the channel starts. 2. Live channel with guide: card shows logo, current and next show, progress. 3. Movie: poster and seek bar; drag it: playback jumps. 4. Title with two audio tracks and subtitles: pick each on the phone, set subtitles "Off"; restart the title: the choice is kept; the TV track menu shows the same selection. 5. Touchpad button: swipe in all directions, tap, swipe and hold; reload the page: still the touchpad. 6. Arrow pad, colour keys, -30/+30 and Stop work as before. 7. Phone in light theme.
+- Status: not device tested.

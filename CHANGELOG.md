@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Phone remote (T-382, B-635): the "Now playing" card shows the channel logo or poster, the running and the next show with progress, and a seek bar for movies and series. Audio and subtitle tracks can be picked on the phone. A new quick start bar with logos of the last watched and favorite channels starts a channel with one tap. A small button switches between the arrow pad and a touchpad (swipe to move, tap for OK).
 - Large text (T-504, B-780): with "Large" or "Very large" the channel cards and channel rows, the guide rows and the quick tiles grow with the text, so lines are no longer cut off; the channel cards in the rows are also wider. Nothing changes with "Small" or "Normal". Not device tested.
 - Header (T-501, B-750): reload, notifications, profile and quick settings stand in a round, see-through pill with a fine light edge again, with white icons and a round cursor. All four buttons and what they do are unchanged. Not device tested.
 - Phone as keyboard (T-502, B-760): when the cursor is on an input field on the TV, the connected phone page shows a text field with that field's name. Typing, pasting and dictating appear on the TV at once, "Done" takes it over. Addresses, keys and passwords are never sent to the phone; PINs are typed with the remote only. The connection is plain HTTP in your home network. Not device tested.

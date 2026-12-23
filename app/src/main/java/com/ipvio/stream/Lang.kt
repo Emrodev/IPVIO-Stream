@@ -72,6 +72,7 @@ object Lang {
         loadT369Texts()  // T-369: category quick settings texts
         loadT361Texts()  // T-361: Watch Next switch
         loadT343Texts()  // T-343: Choose content texts (last, wins over the English-only rows of DictPhone)
+        loadT382Texts()  // T-382: phone remote texts
         loadT371Texts()  // T-371: content type switch texts
         loadT375Texts()  // T-375: quick menu hints of the Categories screen
         loadT376Texts()  // T-376: backup and restore flow texts

@@ -40,6 +40,11 @@ object RemoteHub {
     @Volatile var player: Player? = null
     @Volatile var nowTitle: String = ""
     @Volatile var nowLive: Boolean = false
+    /** T-382: playlist id of the running title (set by PlayerScreen). */
+    @Volatile var nowItem: String = ""
+    /** T-382: counts up when the phone picks an audio or subtitle track; PlayerScreen then remembers the choice. */
+    var trackPick by mutableIntStateOf(0)
+        private set
 
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var appCtx: Context? = null
@@ -260,12 +265,32 @@ object RemoteHub {
                 val c = appCtx ?: return null
                 RemoteMore.handle(name, q, c, { f -> main.post { f() } }, { f -> onMain(false, f) })
             }
-            "state" -> onMain(RemoteLogic.state(false, "", false, 0, 0, false)) {
-                val p = player
-                if (p == null) RemoteLogic.state(false, "", false, 0, 0, false)
-                else {
-                    val dur = p.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: 0L
-                    RemoteLogic.state(true, nowTitle, p.playWhenReady, p.currentPosition / 1000, dur / 1000, nowLive)
+            "state" -> {
+                val s = onMain(RemoteLogic.state(false, "", false, 0, 0, false)) {
+                    val p = player
+                    if (p == null) RemoteLogic.state(false, "", false, 0, 0, false)
+                    else {
+                        val dur = p.duration.takeIf { it != C.TIME_UNSET && it > 0 } ?: 0L
+                        RemoteLogic.state(true, nowTitle, p.playWhenReady, p.currentPosition / 1000, dur / 1000, nowLive)
+                    }
+                }
+                // T-382: picture and guide of the running title
+                if (player == null) s else RemoteNow.extras(s, nowItem, nowLive)
+            }
+            // T-382: quick start bar: the last watched channels, then the favorites
+            "quick" -> {
+                val byId = PrivateCats.visible(all).filter { it.kind == Kind.LIVE }.associateBy { it.id }
+                val ids = RemoteNowLogic.quickIds(History.ids.toList(), Library.favs.toList(), byId.keys)
+                RemoteLogic.arr(ids.mapNotNull { byId[it] }.map(::liveJson))
+            }
+            // T-382: audio and subtitle tracks of the running title, and picking one
+            "tracks" -> onMain("{\"idle\":true}") { player?.let { RemoteNow.tracks(it) } ?: "{\"idle\":true}" }
+            "track" -> {
+                val i = q["i"]?.toIntOrNull() ?: return null
+                onMain("{\"idle\":true}") {
+                    val p = player
+                    if (p == null || !RemoteNow.select(p, q["t"].orEmpty(), i)) "{\"idle\":true}"
+                    else { trackPick++; "{\"ok\":true}" }
                 }
             }
             else -> null
@@ -334,6 +359,13 @@ object RemoteHub {
                     }
                 }) return idle
             }
+            // T-382: the seek bar of the phone, "v" = position in seconds
+            "seek" -> if (!onMain(false) {
+                    val p = player
+                    val to = if (p == null || nowLive) null else RemoteNowLogic.seekMs(v.toLongOrNull(), p.duration.takeIf { it != C.TIME_UNSET } ?: 0L)
+                    if (p != null && to != null) p.seekTo(to)
+                    to != null
+                }) return idle
             "vol" -> {
                 val am = appCtx?.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
                 am?.adjustStreamVolume(
