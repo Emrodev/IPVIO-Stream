@@ -5,6 +5,7 @@ import com.ipvio.stream.PlayerUaLogic
 import com.ipvio.stream.PlaylistUaLogic
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -24,7 +25,7 @@ class MpvSetupTest {
         assertEquals("33554432", engine.options["demuxer-max-back-bytes"])
         assertEquals("30", engine.options["network-timeout"])
         assertEquals(
-            "reconnect=1,reconnect_at_eof=1,reconnect_streamed=1,reconnect_delay_max=5,rw_timeout=30000000",
+            "reconnect=1,reconnect_streamed=1,reconnect_delay_max=5,rw_timeout=30000000",
             engine.options["demuxer-lavf-o"],
         )
         assertEquals("no", engine.options["sid"])
@@ -64,6 +65,26 @@ class MpvSetupTest {
     }
 
     @Test
+    fun aCookieIsBoundToTheHostOfTheStream() {
+        assertEquals(
+            "mac=00:1A; domain=host.example:8080; path=/\nstb_lang=en; domain=host.example:8080; path=/",
+            MpvSetup.hostCookies("http://user:pw@host.example:8080/live/1.ts?a=/", "mac=00:1A; stb_lang=en"),
+        )
+        // A part cannot bring its own host, and without a host nothing is sent
+        assertEquals("domain=other.example; domain=h; path=/", MpvSetup.hostCookies("http://h/a", "domain=other.example"))
+        assertNull(MpvSetup.hostCookies("C:\\film.mp4", "a=1"))
+        assertNull(MpvSetup.hostCookies("http://h/a", "junk"))
+        assertNull(MpvSetup.hostCookies("http://h/a", null))
+    }
+
+    @Test
+    fun onlyMpegTsReconnectsAtTheEndOfTheData() {
+        assertTrue(MpvSetup.lavfOptions("http://h/live/u/p/1.TS?t=1").contains("reconnect_at_eof=1"))
+        assertFalse(MpvSetup.lavfOptions("http://h/live/u/p/1.m3u8").contains("reconnect_at_eof"))
+        assertFalse(MpvSetup.lavfOptions("http://h/live/u/p/1").contains("reconnect_at_eof"))
+    }
+
+    @Test
     fun openSetsEverythingMpvWouldKeepFromTheFileBefore() {
         val engine = FakeMpvEngine()
         engine.properties["speed"] = "0.96"
@@ -74,8 +95,9 @@ class MpvSetupTest {
         assertEquals("no", engine.properties["pause"])
         assertEquals("0", engine.properties["sub-delay"])
         assertEquals(listOf("change-list", "http-header-fields", "clr", ""), engine.commands.first())
-        // The comma inside the value stays in one item
-        assertEquals(listOf("change-list", "http-header-fields", "append", "Cookie: a=1,2"), engine.commands.last())
+        // The cookie is no header for every host: ffmpeg gets it for this host. The comma inside the value stays
+        assertEquals(listOf("change-list", "stream-lavf-o", "append", "cookies=a=1,2; domain=cdn.example; path=/"), engine.commands.last())
+        assertTrue(engine.commands.none { it.getOrNull(1) == "http-header-fields" && it.getOrNull(2) == "append" })
         val (url, options) = engine.loads.single()
         assertEquals("http://cdn.example/a", url)
         assertEquals("90.500", options["start"])

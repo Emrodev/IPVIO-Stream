@@ -45,7 +45,15 @@ object MpvSetup {
      * ffmpeg options of the demuxer. VesperTV found (mpv 0.36) that the reconnect options do not reach mpv's own HTTP
      * connection, so a dropped live stream ends and [MpvLiveRecovery] reopens it. Not measured yet.
      */
-    const val LAVF_OPTIONS = "reconnect=1,reconnect_at_eof=1,reconnect_streamed=1,reconnect_delay_max=5,rw_timeout=30000000"
+    const val LAVF_OPTIONS = "reconnect=1,reconnect_streamed=1,reconnect_delay_max=5,rw_timeout=30000000"
+
+    /**
+     * The options for one address. VesperTV also reconnects at the end of the data. With an HLS playlist (mpv 0.41,
+     * checked in RealPlaybackTest) ffmpeg then reloads the playlist for ever and never plays, so only MPEG-TS addresses
+     * get it.
+     */
+    fun lavfOptions(url: String): String =
+        if (url.substringBefore('?').endsWith(".ts", ignoreCase = true)) "$LAVF_OPTIONS,reconnect_at_eof=1" else LAVF_OPTIONS
 
     /** How long closing one player may take before the app goes on without it. */
     const val CLOSE_TIMEOUT_MS = 2_000L
@@ -93,16 +101,43 @@ object MpvSetup {
     }
 
     /**
+     * A Cookie header as ffmpeg's `cookies` option: one line per cookie, bound to the host (and port) of [url]. ffmpeg
+     * compares the end of the host name, so a host that ends like it also gets them. Null when there is nothing to send or
+     * [url] has no host: then no cookie is sent at all.
+     */
+    fun hostCookies(url: String, cookie: String?): String? {
+        if (cookie.isNullOrBlank()) return null
+        val host = AUTHORITY.find(url)?.groupValues?.get(1)?.substringAfterLast('@')
+        if (host.isNullOrBlank()) return null
+        return cookie.split(';')
+            .map { part -> part.filter { it >= ' ' }.trim() }
+            .filter { it.indexOf('=') > 0 }
+            .joinToString("\n") { "$it; domain=$host; path=/" }
+            .ifEmpty { null }
+    }
+
+    private val AUTHORITY = Regex("^[A-Za-z][A-Za-z0-9+.-]*://([^/?#]*)")
+
+    /**
      * Opens [request] on [engine]. Everything mpv would keep from the file before (headers, speed, pause, subtitle
      * delay) is set again. [startMs] > 0 opens at that position, [extra] are further per-file options.
      */
     fun open(engine: MpvEngine, request: StreamRequest, startMs: Long = 0L, extra: Map<String, String> = emptyMap()) {
         // One command per header: a comma inside a value must not split the list
         engine.command("change-list", "http-header-fields", "clr", "")
-        for ((name, value) in request.headers) engine.command("change-list", "http-header-fields", "append", "$name: $value")
+        for ((name, value) in request.headers) {
+            if (name != "Cookie") engine.command("change-list", "http-header-fields", "append", "$name: $value")
+        }
+        // mpv sends header fields to every host a stream leads to (HLS segments, redirects). The cookie goes to ffmpeg's
+        // own cookie list instead, which is bound to the stream's host, as on Android
+        engine.command("change-list", "stream-lavf-o", "remove", "cookies")
+        hostCookies(request.url, request.headers["Cookie"])?.let {
+            engine.command("change-list", "stream-lavf-o", "append", "cookies=$it")
+        }
         engine.setProperty("speed", "1")
         engine.setProperty("pause", "no")
         engine.setProperty("sub-delay", "0")
+        engine.setProperty("demuxer-lavf-o", lavfOptions(request.url))
         val options = LinkedHashMap<String, String>()
         options["user-agent"] = request.userAgent
         options["referrer"] = request.referrer.orEmpty()
