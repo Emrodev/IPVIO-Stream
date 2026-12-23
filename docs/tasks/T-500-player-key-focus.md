@@ -29,7 +29,7 @@ Play / Pause was filled in the accent colour while the white cursor stood on ano
 
 See the report of the session; JVM `KeyGroupLogicTest` covers the rule.
 
-- `testDebugUnitTest`: 3674 tests, 0 failures, 2 skipped (before the merge of `origin/redesign`); `assembleDebug` passed.
+- `testDebugUnitTest`: 3680 tests after merging `origin/redesign` (with T-490), 0 failures, 2 skipped; `assembleDebug` passed. behaviour-check: 0 missing; ui-check, focus-check, untranslated-check, protected-check without findings.
 - Pictures (Roborazzi, throwaway test): film with the cursor on Pause, on a side key and on the timeline; live with the cursor on the recording key, idle and recording; the three focus looks; yellow and dark blue accent; white and black picture; weak device; phone in landscape.
 
 ## Device test steps

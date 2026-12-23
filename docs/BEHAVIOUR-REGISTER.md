@@ -841,7 +841,7 @@ _Look superseded by B-624 to B-627 (T-391: key look); what happens on a key pres
 ### B-091 Player focus, live red and corners use the design tokens (T-138, look replaced by T-393)
 
 - Expected: the focused control button, archive row, guide row and guide block in the player are filled with the deep accent colour and keep light text; the play button keeps the accent and gets a white ring. The LIVE mark uses the red of the LIVE label. Buttons are keys with small corners (before T-393: white focus, round shapes). Playback, guide content and keys are unchanged.
-- Marker: `val c = if (main) keyButtonColors(hot && enabled, true) else discColors(hot && enabled, on)` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
+- Marker: `val c = if (main) keyButtonColors(hot && enabled, true, back) else discColors(hot && enabled, on)` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
 - Marker: `val Live = DS.SignLive` in `app/src/main/java/com/ipvio/stream/PlayerTheme.kt`
 - Test steps (not device tested): see `docs/tasks/T-138-player-look.md`.
 
