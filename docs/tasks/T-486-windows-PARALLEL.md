@@ -11,7 +11,7 @@ Read first: `CLAUDE.md`, the plan `T-486-windows-app-PLAN.md`, ADR 0013. The pla
 | **W2** playback | `claude/t-486-w2-playback` | `desktop/src/main/kotlin/com/ipvio/stream/desktop/player/` except `engine/` |
 | **W3 + W4** window, keyboard, mouse, installer | `claude/t-486-w3-window` | `desktop/src/main/kotlin/com/ipvio/stream/desktop/window/`, `desktop/packaging/`, `.github/workflows/windows-installer.yml` |
 | **W5a** phone remote, downloads, recording, sports alerts and reminders | `claude/t-486-w5a-extras` | `desktop/src/main/kotlin/com/ipvio/stream/desktop/remote/`, `.../desktop/download/`, `.../desktop/record/`, `.../desktop/alerts/`, and from W1 (finished) the entries of its files in `app-exclude.txt`, `app-extract.txt`, `platform/shared/`, `MenuEntries` |
-| **W5b** timeshift, catch-up, multi view, dual view, subtitle search | `claude/t-486-w5b-player` | set when it starts, after the first player screen of W2 |
+| **W5b** timeshift, catch-up, multi view, dual view, subtitle search | `claude/t-486-w5b-player` | `desktop/src/main/kotlin/com/ipvio/stream/desktop/player/live/` (timeshift, catch-up), `.../player/multi/` (multi view, dual view), `.../player/subsearch/`. In W2's files only short calls into these folders, agreed with W2 |
 
 W0 and W1 are finished (23 December 2026).
 
