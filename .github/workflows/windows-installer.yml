@@ -1,0 +1,129 @@
+name: Windows installer
+
+# T-486 W4: builds the .msi, installs it, starts the app, installs a newer one over it, checks that the settings are still
+# there and uninstalls. Uploads the .msi as an artifact. Publishes nothing, signs nothing.
+on:
+  push:
+    branches: [ 'claude/t-486-*' ]
+    paths:
+      - 'desktop/packaging/**'
+      - 'desktop/build.gradle.kts'
+      - 'desktop/src/main/**'
+      - 'gradle/libs.versions.toml'
+      - 'settings.gradle.kts'
+      - '.github/workflows/windows-installer.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-installer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      # Two installers: the app's version, and one patch level higher to test the update
+      - name: Build both installers
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $text = Get-Content app/build.gradle.kts -Raw
+          if ($text -notmatch 'versionName\s*=\s*"(\d+)\.(\d+)(?:\.(\d+))?"') { throw 'No versionName' }
+          $version = "$($Matches[1]).$($Matches[2]).$([int]$Matches[3])"
+          $newer = "$($Matches[1]).$($Matches[2]).$([int]$Matches[3] + 1)"
+          New-Item -ItemType Directory -Force out | Out-Null
+          foreach ($pair in @(@('old', $version), @('new', $newer))) {
+            ./gradlew.bat --no-daemon -PdesktopOnly=true "-PinstallerVersion=$($pair[1])" :desktop:packageMsi
+            if ($LASTEXITCODE -ne 0) { throw "Build of $($pair[1]) failed" }
+            $msi = Get-ChildItem desktop/build/compose/binaries/main/msi/*.msi | Where-Object Name -like "*$($pair[1]).msi"
+            if (-not $msi) { throw "No .msi for $($pair[1])" }
+            Copy-Item $msi.FullName "out/$($pair[0]).msi"
+          }
+          "VERSION=$version" >> $env:GITHUB_ENV
+          "NEWER=$newer" >> $env:GITHUB_ENV
+
+      - name: Install, start, update, uninstall
+        shell: pwsh
+        env:
+          # The runner has no graphics card
+          SKIKO_RENDER_API: SOFTWARE
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $app = Join-Path $env:LOCALAPPDATA 'Programs\IPVIO Stream'
+          $exe = Join-Path $app 'IPVIO Stream.exe'
+          $settings = Join-Path $env:APPDATA 'IPVIO Stream\installer-check.txt'
+          $cache = Join-Path $env:LOCALAPPDATA 'IPVIO Stream\installer-check.txt'
+
+          function Msi([string]$what, [string]$file) {
+            $log = "out/msi-$([IO.Path]::GetFileNameWithoutExtension($file))$($what.Trim('/')).log"
+            $p = Start-Process msiexec -ArgumentList "$what `"$(Resolve-Path $file)`" /qn /norestart /l*v `"$log`"" -Wait -PassThru
+            if ($p.ExitCode -ne 0) { Get-Content $log -Tail 60; throw "msiexec $what $file ended with $($p.ExitCode)" }
+          }
+          function Entries {
+            @(Get-ItemProperty HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*, HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\* -ErrorAction SilentlyContinue |
+              Where-Object DisplayName -eq 'IPVIO Stream')
+          }
+          function CheckInstalled([string]$version) {
+            if (-not (Test-Path $exe)) { throw "Not installed at $app" }
+            $e = Entries
+            if ($e.Count -ne 1) { throw "Expected one entry in Apps, found $($e.Count)" }
+            if ($e[0].DisplayVersion -ne $version) { throw "Version $($e[0].DisplayVersion) instead of $version" }
+          }
+          function StartAndStop {
+            Start-Process $exe
+            Start-Sleep -Seconds 30
+            # The launcher starts the app as a second process of the same name
+            $running = @(Get-Process | Where-Object { $_.Path -and $_.Path.StartsWith($app) })
+            if ($running.Count -eq 0) { throw 'The app did not stay open' }
+            $running | Stop-Process -Force
+            Start-Sleep -Seconds 3
+          }
+          function CheckSettings {
+            foreach ($f in $settings, $cache) {
+              if (-not (Test-Path $f) -or (Get-Content $f -Raw).Trim() -ne 'keep me') { throw "Lost: $f" }
+            }
+          }
+
+          Msi '/i' 'out/old.msi'
+          CheckInstalled $env:VERSION
+          foreach ($f in $settings, $cache) {
+            New-Item -ItemType Directory -Force (Split-Path $f) | Out-Null
+            Set-Content $f 'keep me'
+          }
+          StartAndStop
+
+          Msi '/i' 'out/new.msi'
+          CheckInstalled $env:NEWER
+          CheckSettings
+          StartAndStop
+
+          Msi '/x' 'out/new.msi'
+          if (Test-Path $exe) { throw 'The app is still there after uninstall' }
+          if ((Entries).Count -ne 0) { throw 'The entry in Apps is still there' }
+          CheckSettings
+
+          Copy-Item out/old.msi "out/IPVIO-Stream-$($env:VERSION).msi"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: success()
+        with:
+          name: IPVIO-Stream-msi
+          path: out/IPVIO-Stream-*.msi
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: installer-logs
+          path: out/*.log
+          if-no-files-found: ignore
