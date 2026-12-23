@@ -9,9 +9,13 @@ REPO = "https://github.com/Emrodev/IPVIO-Stream"
 APK = REPO + "/releases/latest/download/IPVIO-Stream.apk"
 sys.path.insert(0, SRC); sys.dont_write_bytecode = True
 import home as H
+import lang as LG
+import shots as SH
 CATS = ["fix", "start", "watch", "setup"]
+# The languages in the menu, in this order. English is the root of the site, the others are folders.
+ORDER = ["en", "de"]
 T = {
- "en": dict(other="de", othername="Deutsch", home="IPVIO", help="Help", download="Download",
+ "en": dict(tag="en", name="English", locale="en_US", lang_label="Language", hint="Read this page in English", home="IPVIO", help="Help", download="Download",
   cats=dict(fix="Something does not work", start="First steps", watch="Watching", setup="Make it yours", about="About IPVIO"),
   title="IPVIO: free IPTV player for Android TV and Fire TV",
   desc="Free, open-source IPTV player for Android TV, Google TV and Fire TV. Download, step-by-step guides and quick fixes for every problem.",
@@ -28,7 +32,7 @@ T = {
   fhint="Nothing is sent until you choose Reddit or GitHub. Then your text is part of the link that opens there.",
   fwarn="This looks like it contains a playlist address or a login (web address, user name, password or MAC address). Your text is not passed on to Reddit or GitHub until you remove it. Do not paste it there by hand either.",
   skip="Skip to content"),
- "de": dict(other="en", othername="English", home="IPVIO", help="Hilfe", download="Herunterladen",
+ "de": dict(tag="de", name="Deutsch", locale="de_DE", lang_label="Sprache", hint="Diese Seite auf Deutsch lesen", home="IPVIO", help="Hilfe", download="Herunterladen",
   cats=dict(fix="Etwas funktioniert nicht", start="Erste Schritte", watch="Fernsehen und Filme", setup="Einrichten und anpassen", about="Über IPVIO"),
   title="IPVIO: kostenloser IPTV-Player für Android TV und Fire TV",
   desc="Kostenloser Open-Source-IPTV-Player für Android TV, Google TV und Fire TV. Download, einfache Anleitungen und schnelle Hilfe bei jedem Problem.",
@@ -65,6 +69,8 @@ KEYS = {
   back=("Sender schließen", "Film schließen", "Ein Schritt zurück"), red=("Laufende Sendung aufnehmen", "", ""), num=("Zu einer Sendernummer. 0 = letzter Sender", "Springt zu 0 % bis 90 %", ""))}
 KN = {"en": dict(up="Up", down="Down", left="Left", right="Right", ok="OK", hold="Hold OK", back="Back", red="Red", num="0-9", nothing="No function here"),
       "de": dict(up="Hoch", down="Runter", left="Links", right="Rechts", ok="OK", hold="OK halten", back="Zurück", red="Rot", num="0-9", nothing="Hier ohne Funktion")}
+for c, m in LG.MODS.items():
+    T[c], FEATS[c], KEYS[c], KN[c] = m.T, m.FEATS, m.KEYS, m.KN
 missing = set(); e = html.escape
 
 def load(lang):
@@ -99,7 +105,7 @@ def remote(lang):
     ar = lambda d: f'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="{d}"/></svg>'
     data = json.dumps(dict(keys=KEYS[lang], names=n), ensure_ascii=False).replace("<", "\\u003c")
     return f'''<div class="remote" data-remote>
-<div class="body"><div class="lens"></div><div class="ring">{b("up","u",ar("M6 15l6-6 6 6"))}{b("left","l",ar("M15 6l-6 6 6 6"))}{b("ok","o","OK")}{b("right","r",ar("M9 6l6 6-6 6"))}{b("down","d",ar("M6 9l6 6 6-6"))}</div>
+<div class="body" dir="ltr"><div class="lens"></div><div class="ring">{b("up","u",ar("M6 15l6-6 6 6"))}{b("left","l",ar("M15 6l-6 6 6 6"))}{b("ok","o","OK")}{b("right","r",ar("M9 6l6 6-6 6"))}{b("down","d",ar("M6 9l6 6 6-6"))}</div>
 <div class="keys">{b("back","",ar("M10 6L5 11l5 5M5 11h9a5 5 0 010 10h-2"))}{b("hold","w",n["hold"])}{b("red","red","")}{b("num","w","0-9")}</div></div>
 <div class="say"><p class="sayh">{t["remoteh"]}</p><p>{t["remotep"]}</p>
 <div class="modes" role="group">{"".join(f'<button type="button" data-m="{i}" aria-pressed="{str(i==0).lower()}">{t[x]}</button>' for i,x in enumerate(("live","movie","lists")))}</div>
@@ -160,23 +166,34 @@ def body(a, arts, lang, root):
     if group: out.append("</div>")
     return "\n".join(out)
 
+def prefix(lang):
+    """The folder of a language: none for English (the root), "de/" for German, and so on."""
+    return "" if lang == "en" else lang + "/"
+
 def page(lang, path, title, desc, main, root, alt=True, index=True, css="", crumbs=()):
-    t = T[lang]; pre = "" if lang == "en" else "de/"; o = "de/" if lang == "en" else ""
-    links = f'<link rel="canonical" href="{BASE}{pre}{path}">\n<link rel="alternate" hreflang="en" href="{BASE}{path}">\n<link rel="alternate" hreflang="de" href="{BASE}de/{path}">\n<link rel="alternate" hreflang="x-default" href="{BASE}{path}">' if index else '<meta name="robots" content="noindex">'
+    t = T[lang]; pre = prefix(lang)
+    if index:
+        links = f'<link rel="canonical" href="{BASE}{pre}{path}">' + "".join(f'\n<link rel="alternate" hreflang="{T[c]["tag"]}" href="{BASE}{prefix(c)}{path}">' for c in ORDER) + f'\n<link rel="alternate" hreflang="x-default" href="{BASE}{path}">'
+    else: links = '<meta name="robots" content="noindex">'
     h = root + pre
     extra = js = ""
     if css == "home":
         extra = f'<link rel="stylesheet" href="{root}home.css">'; js = f'<script src="{root}app.js" defer></script>'
     if crumbs: extra += '\n<script type="application/ld+json">' + json.dumps({"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": i+1, "name": n, "item": BASE + pre + u} for i, (n, u) in enumerate(crumbs)]}, ensure_ascii=False).replace("<", "\\u003c") + "</script>"
+    def item(c):
+        tag = T[c]["tag"]; cur = ' aria-current="page"' if c == lang else ""
+        return f'<li><a href="{root}{prefix(c)}{path}" lang="{tag}" hreflang="{tag}" data-lang="{c}" data-hint="{e(T[c]["hint"])}"{cur}>{e(T[c]["name"])}</a></li>'
+    menu = f'<details class="lang"><summary><span class="sr">{t["lang_label"]}: </span>{e(t["name"])}</summary><ul>' + "".join(item(c) for c in ORDER) + "</ul></details>"
+    rtl = ' dir="rtl"' if t.get("dir") == "rtl" else ""
     return f'''<!DOCTYPE html>
-<html lang="{lang}" data-root="{root}">
+<html lang="{t["tag"]}"{rtl} data-root="{root}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{e(title)}</title>
 <meta name="description" content="{e(desc)}">
 {links}
-<meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:type" content="website"><meta property="og:site_name" content="IPVIO"><meta property="og:url" content="{BASE}{pre}{path}"><meta property="og:locale" content="{"en_US" if lang == "en" else "de_DE"}">
+<meta property="og:title" content="{e(title)}"><meta property="og:description" content="{e(desc)}"><meta property="og:type" content="website"><meta property="og:site_name" content="IPVIO"><meta property="og:url" content="{BASE}{pre}{path}"><meta property="og:locale" content="{t["locale"]}">
 <meta property="og:image" content="{BASE}img/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#070b14">
 <link rel="icon" href="{root}icon.png" type="image/png" sizes="192x192"><link rel="apple-touch-icon" href="{root}icon.png">
@@ -186,7 +203,8 @@ def page(lang, path, title, desc, main, root, alt=True, index=True, css="", crum
 <body class="{css}">
 <a class="skip" href="#main">{t["skip"]}</a>
 <header><a class="logo" href="{h or './'}"><img src="{root}img/mark.webp" alt="" width="34" height="36"><img src="{root}img/wordmark.webp" alt="IPVIO" width="83" height="16"></a>
-<nav>{f'<a href="#features">{H.T[lang]["nav"]}</a>' if css == "home" else ""}<a href="{h}help/">{t["help"]}</a><a href="{h}help/install/">{t["download"]}</a><a data-lang="{t["other"]}" lang="{t["other"]}" href="{root}{o}{path}">{t["othername"]}</a></nav></header>
+<nav>{f'<a href="#features">{H.T[lang]["nav"]}</a>' if css == "home" else ""}<a href="{h}help/">{t["help"]}</a><a href="{h}help/install/">{t["download"]}</a>{menu}</nav>
+</header>
 <main id="main">
 {main}
 </main>
@@ -210,15 +228,61 @@ def lists(arts, h, lang, tag="h2"):
     t = T[lang]
     return "".join(f'<section class="cat {c}"><{tag}>{t["cats"][c]}</{tag}><ul>' + "".join(f'<li><a href="{h}help/{a["slug"]}/">{e(a["title"])}</a></li>' for a in arts.values() if a["cat"] == c) + "</ul></section>" for c in CATS)
 
+GO = """<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>IPVIO help</title><link rel="stylesheet" href="../style.css">
+<script>{const p=new URLSearchParams(location.search),s=SLUGS,t=p.get("t"),e=p.get("e")||"",P=PREFIXES,
+l=(p.get("l")||navigator.language||"en").toLowerCase().split(/[-_]/)[0],d=Object.prototype.hasOwnProperty.call(P,l)?P[l]:"";
+try{for(const k of["v","d","e"])sessionStorage.setItem("ipvio-"+k,(p.get(k)||"").slice(0,60))}catch(x){}
+location.replace("../"+d+"help/"+(s.includes(t)?t+"/"+(/^[a-z0-9]{1,12}$/.test(e)?"?e="+e:""):""))}</script></head><body><main><p><a href="../help/">Open the help</a></p><ul>LINKS</ul></main></body></html>
+"""
+
+def sig(a):
+    """What a translated guide must keep from English: its headings, option lines, error codes, pictures and boxes."""
+    L = [x.strip() for x in a["body"]]
+    return dict(heads=sum(x.startswith("## ") for x in L), picks=sum(x.startswith("? ") for x in L), notes=sum(x.startswith("! ") for x in L),
+        opts=sum(x.startswith("= ") for x in L), codes=sorted(m[1] for x in L if x.startswith("= ") for m in [re.search(r"\{([a-z0-9 ]+)\}$", x)] if m),
+        pics=sorted(m[1] for x in L for m in [re.match(r"\{img:([^|}]+)", x)] if m), boxes=sorted(x for x in L if x in ("{remote}", "{report}")),
+        code=sum(x == "```" for x in L), tables=sum(x.startswith("| ") for x in L))
+
+def check(allarts):
+    """Stops the build when a language misses a page, an option line, an error code or a key that English has."""
+    bad, en = [], allarts["en"]
+    for c in ORDER:
+        if c not in allarts or c not in T or c not in H.T: bad.append(f"{c}: no texts or no guides"); continue
+        arts = allarts[c]
+        if set(arts) != set(en): bad.append(f"{c}.md: pages differ: {sorted(set(en) ^ set(arts))}")
+        for s in en:
+            if s in arts and sig(arts[s]) != sig(en[s]):
+                a, b = sig(en[s]), sig(arts[s]); bad.append(f"{c}.md, {s}: " + ", ".join(f"{k} {a[k]} (en) vs {b[k]}" for k in a if a[k] != b[k]))
+        for name, d in (("T", T[c]), ("H", H.T[c])):
+            miss = set(T["en"] if name == "T" else H.T["en"]) ^ set(d)
+            if miss: bad.append(f"{c}: keys of {name} differ: {sorted(miss)}")
+        for k in ("cats", "tags", "tab"):
+            if k in H.T[c] and set(H.T["en"][k]) != set(H.T[c][k]): bad.append(f"{c}: {k} keys differ")
+        if set(KEYS[c]) != set(KEYS["en"]) or set(KN[c]) != set(KN["en"]) or [x[0] for x in FEATS[c]] != [x[0] for x in FEATS["en"]]: bad.append(f"{c}: remote keys, feature list or their order differ from English")
+        if any(len(KEYS[c][k]) != 3 for k in KEYS[c]): bad.append(f"{c}: a remote key needs three texts")
+        for k in ("hi", "topics", "steps", "faq", "top"):
+            if len(H.T[c][k]) != len(H.T["en"][k]): bad.append(f"{c}: {k} has {len(H.T[c][k])} entries, English {len(H.T['en'][k])}")
+        if [x[1] for x in H.T[c]["hi"]] != [x[1] for x in H.T["en"]["hi"]] or [x[0] for x in H.T[c]["hi"]] != [x[0] for x in H.T["en"]["hi"]]:
+            bad.append(f"{c}: highlights differ in order or screenshots")
+        if [[m for _, m in items] for _, items in H.T[c]["topics"]] != [[m for _, m in items] for _, items in H.T["en"]["topics"]]:
+            bad.append(f"{c}: feature marks (off, key, provider) differ from English")
+        if [x[5] for x in H.T[c]["hi"]] != [x[5] for x in H.T["en"]["hi"]]: bad.append(f"{c}: highlight guide links differ")
+        if [len(x[1]) for x in H.T[c]["hi"]] != [len(x[1]) for x in H.T["en"]["hi"]]: bad.append(f"{c}: highlight screenshot count differs")
+        if not c in LG.MODS and c not in ("en", "de"): bad.append(f"{c}: no file in _src/lang/")
+        if c not in ("en", "de") and set(LG.MODS[c].SHOTS) != set(SH.SHOTS): bad.append(f"{c}: picture labels differ")
+        for k in ("name", "tag", "locale", "hint", "lang_label"):
+            if not T[c].get(k): bad.append(f"{c}: {k} is missing")
+    if bad: sys.exit("Build stopped, texts incomplete:\n  " + "\n  ".join(bad))
+
 changed = set()
 def main():
     old = dict(re.findall(r"<loc>(.*?)</loc><lastmod>(.*?)</lastmod>", open(f"{OUT}/sitemap.xml").read())) if os.path.exists(f"{OUT}/sitemap.xml") else {}
     today = datetime.date.today().isoformat()
     shutil.copytree(f"{SRC}/static", OUT, dirs_exist_ok=True)
     urls, allarts = [], {l: load(l) for l in T}
-    if set(allarts["en"]) != set(allarts["de"]): sys.exit("en.md and de.md have different pages")
+    check(allarts)
     for lang, arts in allarts.items():
-        t = T[lang]; pre = "" if lang == "en" else "de/"
+        t = T[lang]; pre = prefix(lang)
         up = "" if lang == "en" else "../"
         # Home
         home = H.home(lang, up, arts, search, REPO)
@@ -241,13 +305,11 @@ def main():
         write(f"{pre}search.json", json.dumps([dict(s=a["slug"], t=a["title"], d=a["sum"], k=a["kw"], b=re.sub(r"\s+", " ", plain(a))) for a in arts.values()], ensure_ascii=False))
     # QR target: go/?t=<slug>&e=<error code>&l=<lang>&v=<app version>&d=<device>
     slugs = json.dumps(sorted(allarts["en"]))
-    write("go/index.html", f'''<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>IPVIO help</title><link rel="stylesheet" href="../style.css">
-<script>{{const p=new URLSearchParams(location.search),s={slugs},t=p.get("t"),e=p.get("e")||"",l=(p.get("l")||navigator.language||"en").toLowerCase().startsWith("de")?"de/":"";
-try{{for(const k of["v","d","e"])sessionStorage.setItem("ipvio-"+k,(p.get(k)||"").slice(0,60))}}catch(x){{}}
-location.replace("../"+l+"help/"+(s.includes(t)?t+"/"+(/^[a-z0-9]{{1,12}}$/.test(e)?"?e="+e:""):""))}}</script></head><body><main><p><a href="../help/">Open the help</a> · <a href="../de/help/">Hilfe öffnen</a></p></main></body></html>
-''')
+    prefixes = json.dumps({c: prefix(c) for c in ORDER})
+    links = "".join(f'<li><a href="../{prefix(c)}help/" lang="{T[c]["tag"]}">{T[c]["name"]}</a></li>' for c in ORDER)
+    write("go/index.html", GO.replace("SLUGS", slugs).replace("PREFIXES", prefixes).replace("LINKS", links))
     t = T["en"]
-    nf = page("en", "", t["missing"], t["desc"], f'<section class="ask top"><h1>{t["missing"]}</h1><p>{t["missp"]}</p>{search("en", "/IPVIO-Stream/")}<p><a href="/IPVIO-Stream/de/help/">Hilfe auf Deutsch</a></p></section>', "/IPVIO-Stream/", index=False)
+    nf = page("en", "", t["missing"], t["desc"], f'<section class="ask top"><h1>{t["missing"]}</h1><p>{t["missp"]}</p>{search("en", "/IPVIO-Stream/")}</section>', "/IPVIO-Stream/", index=False)
     write("404.html", nf)
     write("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' + "".join(f"<url><loc>{BASE}{u}</loc><lastmod>{today if u + 'index.html' in changed else old.get(BASE + u, today)}</lastmod></url>" for u in urls) + "</urlset>\n")
     write(".nojekyll", "")

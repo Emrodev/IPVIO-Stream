@@ -1,8 +1,10 @@
 """The home page: texts (T), screenshots (shot), the click-through preview (preview) and the page (home). Called by build.py.
 Facts come from the app (branch dev: CHANGELOG.md, docs/, code); screen labels are the English ones of its Dict*.kt files."""
 import html, json
+TAG = {"pt": "pt-BR"}  # the language tag of a folder, where it differs
 import screens as SC
 import shots as SH
+import lang as LG
 e = html.escape
 BASE = "https://emrodev.github.io/IPVIO-Stream/"
 APPS = "https://github.com/Emrodev/IPVIO-Stream/releases/latest/download/IPVIO-Stream.apk"
@@ -96,6 +98,8 @@ T = {
  fh="Häufige Fragen", faq=[("Ist IPVIO wirklich kostenlos?", "Ja. Es gibt keine Werbung, kein Abo und keine Extras gegen Geld. Der Quellcode ist öffentlich, unter der Lizenz GPL-3.0."), ("Sind Sender dabei?", "Nein. IPVIO ist nur ein Player und enthält keine Sender, Filme oder Serien. Du fügst eine Playlist hinzu, die du nutzen darfst."), ("Auf welchen Geräten läuft die App?", "Auf Fire TV, Google TV, Android TV und Android-Boxen ab Android 7.0, außerdem auf Android-Handys und -Tablets. Für Samsung Tizen, LG webOS und Apple TV gibt es keine Version."), ("Welche Playlists gehen?", "M3U- und M3U8-Links oder -Dateien, Xtream-Codes-Zugänge und Stalker-Portale. Du kannst mehrere Playlists kombinieren."), ("Brauche ich ein Konto?", "Nein. App installieren, Playlist hinzufügen, schauen.")]),
 }
 
+for c, m in LG.MODS.items(): T[c] = m.H
+
 missing = set()
 
 # "All features": open in the page (readable without JavaScript), folded on phone width. Inline, so that it runs
@@ -108,7 +112,7 @@ def have(ids):
     return [n for n in ids if n in SIZES]
 
 def label(n, lang):
-    return SH.SHOTS[n][2 if lang == "en" else 3]
+    return SH.SHOTS[n][2 if lang == "en" else 3] if lang in ("en", "de") else LG.MODS[lang].SHOTS[n]
 
 def shot(n, lang, root, wide="(min-width:900px) 800px, 100vw", eager=False, open_=True):
     """A screenshot with its fixed size."""
@@ -128,7 +132,7 @@ def preview(lang, root):
     data = dict(screens=screens, order=[n for _, ids in shown for n in ids], full=t["fs"], close=t["fc"])
     tabs = "".join(f'<button type="button" data-tab="{tab}" data-go="{ids[0]}" aria-current="{str(tab == "home").lower()}">{t["tab"][tab]}</button>' for tab, ids in shown)
     return f'''<section class="try" id="try"><h2 class="sr">{t["ah"]}</h2><p class="intro needjs">{t["ap"]} {t["ap_en"]}</p>
-<div class="app" id="app"><div class="tabs needjs">{tabs}</div>
+<div class="app" id="app" dir="ltr"><div class="tabs needjs">{tabs}</div>
 <div class="frame"><div class="shots">{shot("01", lang, root, "(min-width:1200px) 1100px, 100vw", eager=True, open_=False)}</div><div class="spots"></div></div>
 <div class="under needjs"><button type="button" class="bk" disabled>{t["bk"]}</button><p class="cap" aria-live="polite">{e(label("01", lang))}</p><button type="button" class="nx">{t["nx"]}</button><button type="button" class="fs">{t["fs"]}</button></div>
 <pre class="area" hidden></pre>
@@ -151,7 +155,7 @@ def highlight(lang, root, item):
 def home(lang, root, arts, search, repo):
     t = T[lang]
     li = lambda s: f'<li><a href="help/{s}/">{e(arts[s]["title"])}</a></li>'
-    ld = [{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "IPVIO", "alternateName": "IPVIO Stream", "applicationCategory": "MultimediaApplication", "operatingSystem": "Android 7.0+, Android TV, Google TV, Fire OS", "description": t["desc"], "url": BASE + ("" if lang == "en" else "de/"), "downloadUrl": APPS, "installUrl": BASE + ("" if lang == "en" else "de/") + "help/install/", "image": BASE + "img/share.jpg", "license": "https://www.gnu.org/licenses/gpl-3.0.html", "isAccessibleForFree": True, "inLanguage": lang, "sameAs": [repo, "https://www.reddit.com/r/ipvio"], "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}},
+    ld = [{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "IPVIO", "alternateName": "IPVIO Stream", "applicationCategory": "MultimediaApplication", "operatingSystem": "Android 7.0+, Android TV, Google TV, Fire OS", "description": t["desc"], "url": BASE + ("" if lang == "en" else lang + "/"), "downloadUrl": APPS, "installUrl": BASE + ("" if lang == "en" else lang + "/") + "help/install/", "image": BASE + "img/share.jpg", "license": "https://www.gnu.org/licenses/gpl-3.0.html", "isAccessibleForFree": True, "inLanguage": TAG.get(lang, lang), "sameAs": [repo, "https://www.reddit.com/r/ipvio"], "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}},
           {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in t["faq"]]}]
     if lang == "en": ld.append({"@context": "https://schema.org", "@type": "WebSite", "name": "IPVIO", "alternateName": "IPVIO Stream", "url": BASE})
     jump = [(h[0], t["tab"].get(h[0]) or h[2]) for h in t["hi"] if h[0] in ("discover", "sports", "boomer", "downloads")] + [("mobile", t["mobl"]), ("features", t["allf"]), ("install", t["instl"])]

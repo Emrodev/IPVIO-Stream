@@ -33,12 +33,12 @@ if (/^[a-z0-9]{1,12}$/.test(code)) {
 const q = $("#q");
 if (q) {
   const res = $("#res"); let idx;
-  const norm = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ß/g, "ss");
-  const stop = new Set("how do does can the my is it to an of in on for and not what where why wie kann ich mein meine der die das den ist es ein eine im in auf fur und nicht was wo warum geht man".split(" "));
+  const norm = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ß/g, "ss").replace(/ł/g, "l").replace(/ı/g, "i").replace(/ø/g, "o").replace(/đ/g, "d").replace(/[\u064b-\u0652]/g, "").replace(/[أإآ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
+  const stop = new Set("how do does can the my is it to an of in on for and not what where why wie kann ich mein meine der die das den ist es ein eine im in auf fur und nicht was wo warum geht man como que el la los las de un una por para con cual pour le les des est une quel quelle comment ou je mon ma il et che il lo gli di da per come dove cosa ve ile bir mi nasil neden ne ile jak czy nie co jest sie mijn het een van hoe waarom wat ik niet der kan ما هي هو في على من إلى عن و لا كيف".split(" "));
   const load = () => idx ||= fetch(q.dataset.index).then(r => { if (!r.ok) throw r; return r.json(); })
     .then(a => a.map(x => ({ ...x, nt: norm(x.t), nk: norm(x.k), nb: norm(x.d + " " + x.b) }))).catch(() => { idx = null; return []; });
   const find = (a, text) => {
-    const all = norm(text).split(/[\s,.;:!?"']+/).filter(w => w.length > 1), key = all.filter(w => !stop.has(w)), words = key.length ? key : all;
+    const all = norm(text).split(/[\s,.;:!?"'«»¿¡،؟()]+/).filter(w => w.length > 1), key = all.filter(w => !stop.has(w)), words = key.length ? key : all;
     if (!words.length) return [];
     const hit = a.map(x => {
       let n = 0, s = 0;
@@ -86,7 +86,8 @@ if (tpl) {
     /\b(?:get|player_api|xmltv|portal)\.php\b|stalker_portal/i,
     /[?&](?:user|username|pass|password|pwd|token|mac)=/i,
     /\b(?:username|password|passwd|pwd)\s*=\s*\S/i,
-    /\b(?:user|user ?name|pass|password|passwd|pwd|passwort|kennwort|benutzer|benutzername)\s*:[ \t]*\S/i,
+    /\b(?:user|user ?name|pass|password|passwd|pwd|passwort|kennwort|benutzer|benutzername|usuario|contraseña|contrasena|utilisateur|mot de passe|identifiant|utente|usuário|senha|kullanıcı|şifre|sifre|parola|użytkownik|hasło|gebruiker|wachtwoord|lozinka)\s*:[ \t]*\S/i,
+    /(?:اسم المستخدم|كلمة المرور|كلمة السر)[ \t]*:[ \t]*\S/,
     /\b(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}\b/i,
     /\b(?:[a-z0-9-]+\.)+[a-z]{2,}:\d{2,5}\b/i, /\b(?:\d{1,3}\.){3}\d{1,3}[:\/]\d/,
     /\/\S*\.m3u8?\b|\.m3u8?\?/i, /\/(?:live|movie|series)\/[^\s\/]+\/[^\s\/]+\//i
@@ -121,13 +122,24 @@ if (tpl) {
   update();
 }
 
-// Language: remember a click; a German browser gets a hint on the English start page, never a forced redirect
-for (const a of $$("[data-lang]")) a.addEventListener("click", () => { try { localStorage.setItem("ipvio-lang", a.dataset.lang); } catch (e) {} });
+// Language: remember a choice from the menu; a browser in another language gets a hint on the English start page, never a forced redirect
+for (const a of $$(".lang [data-lang]")) a.addEventListener("click", () => { try { localStorage.setItem("ipvio-lang", a.dataset.lang); } catch (e) {} });
+const menu = $("details.lang");
+if (menu) {
+  addEventListener("click", ev => { if (menu.open && !menu.contains(ev.target)) menu.open = false; });
+  menu.addEventListener("keydown", ev => { if (ev.key === "Escape" && menu.open) { menu.open = false; $("summary", menu).focus(); } });
+}
 try {
-  const l = localStorage.getItem("ipvio-lang"), a = $("[data-lang=de]");
-  if (a && document.body.classList.contains("home") && (l ? l === "de" : navigator.language.toLowerCase().startsWith("de"))) {
-    const p = document.createElement("p"), k = document.createElement("a"); p.className = "hint"; p.lang = "de"; k.href = a.href; k.textContent = "Diese Seite auf Deutsch lesen"; k.addEventListener("click", () => a.click());
-    p.append(k); document.body.prepend(p);
+  if (document.body.classList.contains("home") && document.documentElement.lang === "en") {
+    const l = localStorage.getItem("ipvio-lang") || "", base = (l || navigator.language || "en").toLowerCase().split(/[-_]/)[0];
+    const a = base !== "en" && $(`.lang [data-lang="${base}"]`);
+    if (a) {
+      const p = document.createElement("p"), k = document.createElement("a");
+      p.className = "hint"; p.lang = a.lang; p.dir = a.lang === "ar" ? "rtl" : "ltr";
+      k.href = a.href; k.textContent = a.dataset.hint;
+      k.addEventListener("click", () => { try { localStorage.setItem("ipvio-lang", base); } catch (e) {} });
+      p.append(k); document.body.prepend(p);
+    }
   }
 } catch (e) {}
 }
