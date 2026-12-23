@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Parental PIN no longer in backups (T-482)
+
+- A backup file and the transfer over Wi-Fi contained a check value of the parental control PIN, from which the four digits could be found. It is now left out, as in Google Drive backups. Old backups can still be restored. Delete old backup files you no longer need, and do not share them (B-629).
+
 ### Help on your phone (T-481)
 
 - **QR code at errors** (B-628): when a playlist does not load or a channel fails for good, the TV shows a QR code that opens the matching solution on your phone, with the right answer already open. The error box of "Add playlist" has a "Help" button, and Settings has a new small "Help" button with all guides. On phones and tablets a button opens the browser. The code holds only the topic, error code, language, app version and device model, never a playlist address, login or channel name. The guides are in German and English. New texts in all 16 languages (own translations, not yet checked by native speakers). Not device tested.

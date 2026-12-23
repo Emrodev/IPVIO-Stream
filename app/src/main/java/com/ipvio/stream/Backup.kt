@@ -93,10 +93,9 @@ object Backup {
         f
     }.getOrNull()
 
-    private fun prefsToJson(all: Map<String, *>, skip: (String) -> Boolean = { false }): JSONObject {
+    private fun prefsToJson(all: Map<String, *>): JSONObject {
         val o = JSONObject()
         for ((k, v) in all) {
-            if (skip(k)) continue
             when (v) {
                 is String -> o.put(k, JSONArray().put("s").put(v))
                 is Boolean -> o.put(k, JSONArray().put("b").put(v))
@@ -111,7 +110,7 @@ object Backup {
 
     /**
      * Backup as text. [withPlaylists] = also the playlists with login data (only for transfer to another
-     * own device on the Wi-Fi; never in the file on the device).
+     * own device on the Wi-Fi; never in the file on the device). The parental control PIN is never included (T-482).
      */
     fun exportText(c: Context, withPlaylists: Boolean): String? = exportText(c, withPlaylists, false)
 
@@ -128,7 +127,8 @@ object Backup {
             if (!BackupSelectLogic.includes(chosen, n)) continue
             val all = c.applicationContext.getSharedPreferences(n, Context.MODE_PRIVATE).all
             if (all.isEmpty() && !includeEmpty) continue
-            files.put(n, prefsToJson(all))
+            // T-482: the parental PIN check value stays on the device; four digits could be found from it
+            files.put(n, prefsToJson(SyncLogic.exportable(n, all)))
         }
         root.put("files", files)
         if (withPlaylists) root.put("playlists", PlaylistStore.exportLists(c))
@@ -148,7 +148,7 @@ object Backup {
         for (n in fileNames(c)) {
             if (!SyncLogic.travels(n) || !BackupSelectLogic.includes(chosen, n)) continue
             val all = c.applicationContext.getSharedPreferences(n, Context.MODE_PRIVATE).all
-            val o = prefsToJson(all) { SyncLogic.deviceOnlyKey(n, it) }
+            val o = prefsToJson(SyncLogic.exportable(n, all))
             if (o.length() > 0) files.put(n, o)
         }
         root.put("files", files)

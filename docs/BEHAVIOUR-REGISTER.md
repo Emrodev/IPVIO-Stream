@@ -4845,6 +4845,14 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `straightCats = !hub` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Test steps (**not device tested**): open Anime, open the button, change the card size.
 
+### B-629 No backup contains the parental PIN (T-482)
+
+- Expected: a backup file, the transfer over Wi-Fi, the Google Drive backup and the internal copies for undo do not contain `parental_hash`, `parental_salt` or `parental_hide`, for no profile. A restore, also of an older backup that has them, keeps the PIN and the switch of the device.
+- Marker: `files.put(n, prefsToJson(SyncLogic.exportable(n, all)))` in `app/src/main/java/com/ipvio/stream/Backup.kt`
+- Marker: `fun exportable(file: String, all: Map<String, *>)` in `app/src/main/java/com/ipvio/stream/SyncLogic.kt`
+- Marker: `if (SyncLogic.deviceOnlyKey(n, k)) continue` in `app/src/main/java/com/ipvio/stream/Backup.kt`
+- Test steps (**not device tested**): 1. Set a PIN, save a backup file, open it on a computer: "parental_hash" is not in it. 2. Restore the file on the same device: the PIN still works. 3. Transfer to a second device without a PIN: favorites and settings arrive, no PIN is set. 4. Restore a backup from version 1.5.8: works, the PIN of the device stays.
+
 ### B-628 Help on the phone by QR code (T-481)
 
 - Expected: errors offer the matching page of the help website. **Home** (TV): when the playlist could not be loaded, a QR code with "Help on your phone" stands to the right of the error; on touch there is a "Help" button instead. **Add playlist**: the error box has a "Help" button next to its other buttons (first step, "Restore backup", manual entry); on TV it opens a window with a large QR code and the cursor on "Close" (Back closes it too), on touch the browser. A cancelled load has no button. **Player**: only the final error shows the QR code (touch: the "Help" button), never a "retrying" message, never in Boomer Mode, and not while the TV guide is open. The QR code in the player and on Home takes no focus, so all remote keys work as before. **Settings**: "Help" is the first of the small buttons at the bottom right of the overview and shows the QR code and the address of all guides; the settings search finds it. The link holds only topic, error code, language, app version and device model, never a playlist address, login or channel name. The website address, page names and codes must not change, because older versions keep using them.
