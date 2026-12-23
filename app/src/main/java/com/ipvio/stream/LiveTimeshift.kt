@@ -25,10 +25,10 @@ object LiveSettings {
         private set
     var bufferMb by mutableIntStateOf(512)
         private set
-    /** T-526a: rewind time in minutes ([TapLogic.REWIND_MIN]); 0 = the buffer is limited by size only. */
+    /** T-527a: rewind time in minutes ([TapLogic.REWIND_MIN]); 0 = the buffer is limited by size only. */
     var rewindMin by mutableIntStateOf(0)
         private set
-    /** T-526b: place of the live buffer: index into [LiveTaps.places], 0 = internal storage. */
+    /** T-527b: place of the live buffer: index into [LiveTaps.places], 0 = internal storage. */
     var bufferDir by mutableIntStateOf(0)
         private set
     /** Storage location of the recordings: index into [Recorder.dirs]. */
@@ -245,10 +245,10 @@ object LiveTimeshift {
     /** How far back the buffer reaches (ms). */
     fun spanMs(): Long { val t = tap ?: return 0; return (t.nowMs() - t.oldestMs()).coerceAtLeast(0) }
 
-    /** T-526a: chosen rewind time in ms, 0 = by size. */
+    /** T-527a: chosen rewind time in ms, 0 = by size. */
     fun limitMs(): Long = (tap?.rewindMin ?: LiveSettings.rewindMin) * 60_000L
 
-    /** T-526a: true when the free space, not the chosen time, cuts the buffer. */
+    /** T-527a: true when the free space, not the chosen time, cuts the buffer. */
     val spaceLimited: Boolean get() = tap?.spaceLimited == true
 
     /** Jump by [deltaMs] (negative = back). Not beyond the live picture, not before the buffer. */

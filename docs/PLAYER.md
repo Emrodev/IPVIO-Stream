@@ -134,20 +134,20 @@ second for live) is read only inside `LiveChipSlot` (T-222).
 
 `LiveTimeshift.kt`: optional live buffer on the device (rewind, recording); `reconnect` kicks the buffer's connection or
 prepares at the live edge. Still pictures for the home cards: first after 15 s, then every 2 minutes (`LiveStills.kt`).
-The buffer (`LiveTap`, rules in `TapLogic`) stores the stream in 16 MB pieces in `cacheDir/livetap` (or, T-526b, `ipvio_livetv` / `ts_dir`, in the cache folder of a USB stick or SD card) and
+The buffer (`LiveTap`, rules in `TapLogic`) stores the stream in 16 MB pieces in `cacheDir/livetap` (or, T-527b, `ipvio_livetv` / `ts_dir`, in the cache folder of a USB stick or SD card) and
 drops the oldest.
-It is limited by "Buffer size", or (T-526a) by "Rewind time" (`ipvio_livetv` / `ts_min`: 30 to 240 minutes). The free space
+It is limited by "Buffer size", or (T-527a) by "Rewind time" (`ipvio_livetv` / `ts_min`: 30 to 240 minutes). The free space
 is read at every new piece: by size 400 MB stay free, by time 1 GB. A full disk deletes the oldest pieces and writes the
 same bytes again; when nothing is left to delete the buffer fails and the channel plays directly. Missing pieces are
 skipped. `LiveTimeshift.limitMs()` and `spaceLimited` tell the player how far back it may reach and whether space cuts it.
 Several qualities of the same channel are found by base name (`LiveBundleLogic`) 0.8 s after a zap.
 
-**Rewind bar (T-526c, B-803).** With an active buffer the live controls show `TimeshiftSection` (`TimeshiftBar.kt`,
+**Rewind bar (T-527c, B-804).** With an active buffer the live controls show `TimeshiftSection` (`TimeshiftBar.kt`,
 calculations in `TimeshiftBarLogic.kt`) above the recent channels. A chosen position is kept in buffer time, so it
 stays put while the span moves; one `LiveTimeshift.seekBy` (or `goLive` at the right end) follows on OK, on release or
 900 ms after the last step, because every seek reopens the stream. It is dropped when the controls close, the channel
 changes, the focus leaves the bar or another key is pressed. The bar takes the focus only from the recent channels row
-(or when that row is empty). `limitMs` and `spaceLimited` are `0L` and `false` until the time setting (T-526a) is
+(or when that row is empty). `limitMs` and `spaceLimited` are `0L` and `false` until the time setting (T-527a) is
 connected. Programme marks come from guide data that is already loaded (`Epg.now` of the player, `Xmltv.forItem`,
 `EpgFull.peek`); the bar makes no request of its own, so earlier shows can be unmarked.
 

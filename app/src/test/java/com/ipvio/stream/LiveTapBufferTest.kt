@@ -14,7 +14,7 @@ import java.io.OutputStream
 import java.io.RandomAccessFile
 import java.nio.file.Files
 
-/** T-526a: the buffer itself with files (no network: data is appended directly). */
+/** T-527a: the buffer itself with files (no network: data is appended directly). */
 class LiveTapBufferTest {
     private val c = TapLogic.CHUNK
     private val dir = Files.createTempDirectory("tapbuf").toFile()

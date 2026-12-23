@@ -27,7 +27,7 @@ This file is the contract for what the app must keep doing. A feature is removed
 | Live TV and TV guide (XMLTV) | `Epg.kt`, `EpgFull.kt` | yes | unknown | |
 | Own TV guide: fallback, guide logos, manual channel choice (T-153) | `EpgOverrideLogic.kt`, `EpgPicker.kt`, `Epg.kt` | yes | unknown | |
 | Catch-up | `Catchup.kt`, `CatchupLogic.kt` | yes | unknown | Works only if the provider supplies it |
-| Live rewind with buffer | `LiveTimeshift.kt`, `LiveTap.kt`, `TapLogic.kt` | yes | unknown | T-526a: limited by buffer size or by a rewind time of up to 4 hours. T-526b: optionally on a USB stick or SD card. Not device tested |
+| Live rewind with buffer | `LiveTimeshift.kt`, `LiveTap.kt`, `TapLogic.kt` | yes | unknown | T-527a: limited by buffer size or by a rewind time of up to 4 hours. T-527b: optionally on a USB stick or SD card. Not device tested |
 | Recording | `Recorder.kt` | yes | unknown | |
 | Second stream (picture-in-picture or split) | `DualView.kt` | yes | unknown | |
 | Lazy series loading | `LazySeries.kt` | yes | unknown | |

@@ -28,7 +28,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import kotlinx.coroutines.delay
 
 /**
- * T-526c (issue #495): the live controls above [below] (the recently watched channels) with the rewind bar on top,
+ * T-527c (issue #495): the live controls above [below] (the recently watched channels) with the rewind bar on top,
  * while a live buffer runs. Without the bar the layout is that of [below] alone.
  * The bar takes the focus only from [below] (Up), so Up from the keys keeps reaching the recent channels first.
  */

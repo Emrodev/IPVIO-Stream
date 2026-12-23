@@ -19,9 +19,9 @@ import java.util.concurrent.TimeUnit
  */
 class LiveTap(
     val id: Int, val url: String, private val dir: File, maxBytes: Long, private val ua: String,
-    /** T-526a: chosen rewind time in minutes, 0 = by size. */
+    /** T-527a: chosen rewind time in minutes, 0 = by size. */
     val rewindMin: Int = 0,
-    /** T-526a: bytes the buffer may hold, asked at every new piece with the bytes held. null = always [maxBytes]. */
+    /** T-527a: bytes the buffer may hold, asked at every new piece with the bytes held. null = always [maxBytes]. */
     private val room: ((Long) -> Long)? = null,
     /** The shown playlists, for the repeat after a 403 (T-508). */
     private val sources: () -> List<PlayerUaLogic.Source> = { emptyList() }
@@ -40,7 +40,7 @@ class LiveTap(
     /** Number of reconnects (for the hint in the player). */
     @Volatile var reconnects = 0
         private set
-    /** T-526a: true while the free space, not the chosen rewind time, cuts the buffer. */
+    /** T-527a: true while the free space, not the chosen rewind time, cuts the buffer. */
     @Volatile var spaceLimited = false
         private set
     private var limit = maxBytes
@@ -108,7 +108,7 @@ class LiveTap(
             if (idx != outIdx) {
                 closeOut()
                 outIdx = idx
-                // T-526a: the free space is read again for every piece (on the buffer's thread)
+                // T-527a: the free space is read again for every piece (on the buffer's thread)
                 room?.let { limit = maxOf(it(written - start), 3 * TapLogic.CHUNK) }
             }
             val off = TapLogic.offsetIn(pos)
@@ -214,7 +214,7 @@ class LiveTap(
         }
     }
 
-    /** Delete older pieces as soon as there are too many bytes or (T-526a) they are older than the rewind time. */
+    /** Delete older pieces as soon as there are too many bytes or (T-527a) they are older than the rewind time. */
     private fun trim() {
         val sizeKeep = TapLogic.keepFrom(written, limit)
         val timeKeep = TapLogic.keepFromTime(index, nowMs(), rewindMin)
@@ -263,7 +263,7 @@ class LiveTap(
     }
 
     /**
-     * T-526a: the data at [at] is not there (piece deleted by the trim or by the system): go on at the next piece
+     * T-527a: the data at [at] is not there (piece deleted by the trim or by the system): go on at the next piece
      * that exists, without one wait for new data. The position only moves forward, so callers never spin.
      */
     private fun skipMissing(at: LongArray, raf: Array<RandomAccessFile?>, rafIdx: LongArray): Int {
@@ -303,7 +303,7 @@ object LiveTaps {
     /** Part of the folder names of this run, so the clean-up never meets a buffer in use. */
     private val session = System.currentTimeMillis()
 
-    /** T-526b: places for the buffer: the internal cache first, then USB sticks and SD cards. */
+    /** T-527b: places for the buffer: the internal cache first, then USB sticks and SD cards. */
     fun places(c: android.content.Context): List<File> =
         // The first external entry is the internal storage again
         listOf(c.cacheDir) + runCatching { c.externalCacheDirs.drop(1).filterNotNull() }.getOrDefault(emptyList())

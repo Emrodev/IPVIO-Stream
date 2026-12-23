@@ -9,7 +9,7 @@ import org.junit.Test
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 
-/** T-526a: rules of the live buffer with a rewind time (size, trim by time, disk full, missing pieces). */
+/** T-527a: rules of the live buffer with a rewind time (size, trim by time, disk full, missing pieces). */
 class LiveRewindLogicTest {
     private val mb = 1024L * 1024
     private val gb = 1024 * mb

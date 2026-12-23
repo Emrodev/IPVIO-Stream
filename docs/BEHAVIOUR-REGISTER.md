@@ -5318,7 +5318,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Test steps: 1. Stalker portal: search a title that only the portal search finds, play it for a minute, close the app, start it: the title is in "Continue watching" and plays. 2. The same with a favorite and My list. 3. A second profile does not see the title in its lists. 4. Remove the playlist: `stalker_kept_*.bin` is gone.
 - Status: step 1 emulator tested up to the card in "Continue watching" (Android TV, mock portal, 23 Dec 2026); the rest and a real device **not tested**.
 
-### B-801 Live rewind reaches back by time and never fills the storage (T-526a)
+### B-802 Live rewind reaches back by time and never fills the storage (T-527a)
 
 - Expected: without a chosen "Rewind time" the buffer has the chosen "Buffer size" and keeps 400 MB free, as before. With a time (30 min to 4 h) the buffer keeps that much of the channel being watched, older parts disappear, and 1 GB stays free. When the storage gets short the buffer gets shorter and the picture goes on; when not even one piece can be written, the channel plays on without a buffer. Removed pieces are skipped, the player does not hang.
 - Marker: `fun room(rewindMin: Int, settingMb: Int, held: Long, usable: Long): Long` in `app/src/main/java/com/ipvio/stream/TapLogic.kt`
@@ -5327,9 +5327,9 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `return skipMissing(at, raf, rafIdx)` in `app/src/main/java/com/ipvio/stream/LiveTap.kt`
 - Marker: `p.getInt("ts_min", 0)` in `app/src/main/java/com/ipvio/stream/LiveTimeshift.kt`
 - Test steps (**not device tested**, Fire TV and Android TV): 1. No time chosen: rewind works as before the update. 2. Settings > Live TV > "Rewind time" 4 h: the "Buffer size" row is gone; watch for a long time: no stutter, you can rewind further and further, old content disappears. 3. Fill the storage while a channel plays: the buffer gets shorter, the picture goes on. 4. Change channels 20 times quickly, then check that the storage is free again. 5. Pause for 30 minutes, resume, go back to live. 6. Record a show that began an hour ago: the recording starts at its beginning. 7. "Reset" for Live TV sets "Rewind time" back to "By buffer size".
-- Status: **not device tested**. JVM `LiveRewindLogicTest`, `LiveTapBufferTest`, `DictT526aTest`.
+- Status: **not device tested**. JVM `LiveRewindLogicTest`, `LiveTapBufferTest`, `DictT527aTest`.
 
-### B-802 Live buffer on a USB stick or SD card (T-526b)
+### B-803 Live buffer on a USB stick or SD card (T-527b)
 
 - Expected: the row "Storage for the buffer" shows only when there is a stick or card. Without a choice the internal storage is used, as before. A chosen place that is missing or not writable means internal storage. A stick pulled out while playing: the channel plays on without a buffer, no crash. Leftovers of a crash are removed in every place at the next app start, in the background.
 - Marker: `fun pickDir(stored: Int, count: Int, writable: (Int) -> Boolean): Int` in `app/src/main/java/com/ipvio/stream/TapLogic.kt`
@@ -5339,7 +5339,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Test steps (**not device tested**, Fire TV and Android TV): 1. Without a stick: no row "Storage for the buffer". 2. Insert a stick, open Settings > Live TV, choose it, play a channel and rewind. 3. Pull the stick while playing: the channel goes on (after a short stop at most), no crash. 4. Open a channel without the stick: rewind works from internal storage. 5. Force stop the app while a channel plays, start it again: the storage is free again.
 - Status: **not device tested**. JVM `LiveRewindLogicTest`, `LiveTapBufferTest`.
 
-### B-803 Rewind bar in the live player (T-526c, issue #495)
+### B-804 Rewind bar in the live player (T-527c, issue #495)
 
 - Expected: in the live controls, only while a live buffer runs, a bar above "Recently watched" shows the rewindable span, the position and how far back the buffer reaches ("1:20", with a chosen time "1:20 of 4:00 h"; a hint when storage cuts it shorter). Programme starts already loaded from the TV guide are marks on it. The focus is on the first button when the controls open. Up from the buttons reaches the recent channels as before, Up from there the bar, Down leads back; Down on the buttons still closes the controls. Left and Right on the bar only move a preview (steps grow while held: the jump size, then 1, 5 and 10 minutes); one jump follows on OK or about a second after the last step, and the right end is the live picture. Down, Back, closing the controls or changing the channel drop a jump that has not happened yet. On touch: tap or drag, the jump follows on release. Without a live buffer, in Simple mode, for movies and for catch-up nothing changes on screen.
 - Marker: `TimeshiftSection(player, curItem, { epg }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
@@ -5347,4 +5347,4 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `if (!open() || LiveTimeshift.tap !== tap || tap.closed) return` in `app/src/main/java/com/ipvio/stream/TimeshiftBar.kt`
 - Marker: `fun shown(live: Boolean, catchup: Boolean, buffer: Boolean, simple: Boolean): Boolean` in `app/src/main/java/com/ipvio/stream/TimeshiftBarLogic.kt`
 - Test steps (**not device tested**, Fire TV or Android TV, Settings > Live TV rewind switched on): 1. Open a channel, wait a few minutes, press OK: the bar shows, the focus is on the first button. 2. Up: recent channels. Up: the bar. Down: recent channels. Down: the keys. Down: the controls close. With no recent channels, Up goes to the bar directly. 3. On the bar press Left several times: only the handle and the time move; after about a second the picture jumps once. 4. Hold Left: hours are passed in a few seconds; OK jumps at once. 5. Hold Right to the end, OK: live picture. Pressing Right while live does not reload. 6. Move on the bar, then press Down or Back before the jump: the picture does not jump. 7. Move on the bar and change the channel (channel keys): no jump on the new channel. 8. Pause, move back, OK: it plays from there. 9. Rewind switch off (no recording): no bar. Simple mode, a movie, a catch-up show: no bar. 10. Phone: tap the bar; drag it: one jump on release. 11. App language Arabic or Hebrew: time still runs from left to right.
-- Status: **not device tested**. JVM `TimeshiftBarLogicTest`, `DictT526cTest`.
+- Status: **not device tested**. JVM `TimeshiftBarLogicTest`, `DictT527cTest`.

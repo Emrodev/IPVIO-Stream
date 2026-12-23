@@ -39,7 +39,7 @@ internal fun LiveBufferSection(ctx: Context) {
         "Speichert den laufenden Sender auf dem Gerät. Dann kannst du pausieren, ohne etwas zu verpassen, mit den Spultasten zurückspringen und mit „Zurück zu Live“ wieder aufholen. Gilt für normale Live-Streams (nicht HLS).",
         LiveSettings.timeshift
     ) { LiveSettings.setTimeshift(ctx, it) }
-    // T-526a: rewind time; the size row only belongs to "by size"
+    // T-527a: rewind time; the size row only belongs to "by size"
     val times = TapLogic.REWIND_MIN
     val timeLabels = times.map { if (it == 0) "Nach Puffergröße" else if (it >= 60) "${it / 60} h" else "$it min" }
     val time = times.indexOf(LiveSettings.rewindMin).coerceAtLeast(0)
@@ -53,7 +53,7 @@ internal fun LiveBufferSection(ctx: Context) {
             LiveSettings.setBufferMb(ctx, mbs[it])
         }
     }
-    // T-526b: only when there is a USB stick or SD card
+    // T-527b: only when there is a USB stick or SD card
     val places = remember { LiveTaps.places(ctx) }
     if (places.size > 1) {
         val placeLabels = places.mapIndexed { i, f -> Recorder.dirLabel(ctx, i, f) }

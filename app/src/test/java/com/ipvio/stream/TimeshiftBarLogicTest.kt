@@ -5,7 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** T-526c: calculations of the live rewind bar. */
+/** T-527c: calculations of the live rewind bar. */
 class TimeshiftBarLogicTest {
     private val min = 60_000L
     private val hour = 60 * min

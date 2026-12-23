@@ -1,4 +1,4 @@
-# T-526 – Live TV: rewind up to 4 hours (issue #495)
+# T-527 – Live TV: rewind up to 4 hours (issue #495)
 
 Plan approved by the maintainer on 23 Dec 2026.
 
@@ -31,8 +31,8 @@ Storage: Mbit/s x 0.45 = GB per hour.
 | 8 Mbit/s | 3.6 GB | 7.2 GB | 14.4 GB |
 | 16 Mbit/s | 7.2 GB | 14.4 GB | 28.8 GB |
 
-## T-526a – time limit and storage guard (B-801, TESTING T408)
-Files: `TapLogic.kt`, `LiveTap.kt`, `LiveTimeshift.kt`, `LiveSettingsUi.kt`, `SettingsReset.kt`, new `DictT526a.kt`, tests.
+## T-527a – time limit and storage guard (B-802, TESTING T409)
+Files: `TapLogic.kt`, `LiveTap.kt`, `LiveTimeshift.kt`, `LiveSettingsUi.kt`, `SettingsReset.kt`, new `DictT527a.kt`, tests.
 
 1. `LiveSettings.rewindMin`: new key `ts_min` in `ipvio_livetv`; values 0 (by size, default), 30, 60, 120, 180, 240. Unknown value = 0.
    Keys `ts` and `mb` keep name and meaning.
@@ -44,13 +44,13 @@ Files: `TapLogic.kt`, `LiveTap.kt`, `LiveTimeshift.kt`, `LiveSettingsUi.kt`, `Se
 5. Disk full while writing: delete the oldest pieces and write the same bytes again, never a reconnect. If nothing can be deleted:
    set `failure`, so `LiveTimeshift.reconnect` goes on without a buffer.
 6. Missing pieces: `read` goes on at the next piece that exists and never spins.
-7. For T-526c: `LiveTimeshift.limitMs(): Long` (chosen time in ms, 0 = by size) and `LiveTimeshift.spaceLimited: Boolean`
+7. For T-527c: `LiveTimeshift.limitMs(): Long` (chosen time in ms, 0 = by size) and `LiveTimeshift.spaceLimited: Boolean`
    (true when space, not the chosen time, cuts the buffer).
 
 Accept: with no time chosen, size, reserve and behaviour are as before; the rules of 3 to 6 have JVM tests.
 
-## T-526b – buffer on USB or SD card (B-802, TESTING T409), after T-526a, same session
-Files: `LiveTap.kt`, `LiveTimeshift.kt`, `LiveSettingsUi.kt`, `DictT526a.kt`, tests.
+## T-527b – buffer on USB or SD card (B-803, TESTING T410), after T-527a, same session
+Files: `LiveTap.kt`, `LiveTimeshift.kt`, `LiveSettingsUi.kt`, `DictT527a.kt`, tests.
 
 1. New key `ts_dir` (index, default 0 = internal `cacheDir`, as today); others from `getExternalCacheDirs()`, labels as
    `Recorder.dirLabel`. The row shows only when there is more than one place.
@@ -58,8 +58,8 @@ Files: `LiveTap.kt`, `LiveTimeshift.kt`, `LiveSettingsUi.kt`, `DictT526a.kt`, te
    without a buffer. No crash.
 3. Leftovers of a crash are deleted in every place, once per app start, not on the main thread.
 
-## T-526c – rewind bar in the player (B-803, TESTING T410), parallel session
-Files: new `TimeshiftBar.kt`, new `TimeshiftBarLogic.kt`, `PlayerScreen.kt` (as few lines as possible), new `DictT526c.kt`, tests.
+## T-527c – rewind bar in the player (B-804, TESTING T411), parallel session
+Files: new `TimeshiftBar.kt`, new `TimeshiftBarLogic.kt`, `PlayerScreen.kt` (as few lines as possible), new `DictT527c.kt`, tests.
 
 1. In the live controls, only while `LiveTimeshift.active`: a bar with the rewindable span, the position, and text such as
    "1:20 of 4:00 h" (only "1:20" without a time limit).
@@ -69,11 +69,11 @@ Files: new `TimeshiftBar.kt`, new `TimeshiftBarLogic.kt`, `PlayerScreen.kt` (as 
 3. The first focus stays on the first button; Up, Down, Left and Right outside the bar work as before. Not in Simple mode (`Boomer`).
 4. Programme starts from the TV guide as marks on the bar when known.
 5. State that changes every second is read only inside the bar (as `LiveChipSlot`), so the player is not recomposed.
-6. Parameters `limitMs: Long` and `spaceLimited: Boolean` (shows a short hint). `PlayerScreen` passes `0L` and `false` until T-526a is
+6. Parameters `limitMs: Long` and `spaceLimited: Boolean` (shows a short hint). `PlayerScreen` passes `0L` and `false` until T-527a is
    merged in.
 
 ## Integration (planning session)
-Branches: `claude/t526a-live-rewind-engine` (a, b) and `claude/t526c-live-rewind-bar` (c), both from this plan's branch. File ownership as
+Branches: `claude/t527a-live-rewind-engine` (a, b) and `claude/t527c-live-rewind-bar` (c), both from this plan's branch. File ownership as
 listed; neither edits the other's files. Then: merge both, pass `limitMs()` and `spaceLimited`, run all checks. Pull request into
 `dev` only when the maintainer asks.
 

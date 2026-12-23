@@ -2,10 +2,10 @@
 
 ## Unreleased
 
-- Live TV rewind (T-526a): pressing rewind right after opening a channel, when there is almost nothing to rewind yet, now stays on the live picture instead of possibly closing the app. Not device tested.
-- Live TV rewind (T-526a, B-801, issue #495, protected area): in Settings > Live TV you can choose how far back you can rewind: 30 minutes, 1, 2, 3 or 4 hours. Without a choice the buffer size decides, as before. The free storage is watched while the channel plays: when it gets short, the buffer gets shorter and the picture goes on. One hour needs about 2 to 7 GB, so many devices cannot hold 4 hours. Not device tested.
-- Live TV rewind (T-526b, B-802): with a USB stick or SD card you can put the buffer there (Settings > Live TV > "Storage for the buffer"). Without it, or when the stick is missing, the internal storage is used. Not device tested.
-- Live TV with rewind switched on (T-526c, B-803, issue #495): the live controls show a bar with how far back you can go and where you are. Press Up to the bar and hold Left or Right to move through hours in a few seconds; the picture jumps once, when you press OK or stop for a moment. On a phone or tablet, tap or drag the bar. Not tested on a device yet.
+- Live TV rewind (T-527a): pressing rewind right after opening a channel, when there is almost nothing to rewind yet, now stays on the live picture instead of possibly closing the app. Not device tested.
+- Live TV rewind (T-527a, B-802, issue #495, protected area): in Settings > Live TV you can choose how far back you can rewind: 30 minutes, 1, 2, 3 or 4 hours. Without a choice the buffer size decides, as before. The free storage is watched while the channel plays: when it gets short, the buffer gets shorter and the picture goes on. One hour needs about 2 to 7 GB, so many devices cannot hold 4 hours. Not device tested.
+- Live TV rewind (T-527b, B-803): with a USB stick or SD card you can put the buffer there (Settings > Live TV > "Storage for the buffer"). Without it, or when the stick is missing, the internal storage is used. Not device tested.
+- Live TV with rewind switched on (T-527c, B-804, issue #495): the live controls show a bar with how far back you can go and where you are. Press Up to the bar and hold Left or Right to move through hours in a few seconds; the picture jumps once, when you press OK or stop for a moment. On a phone or tablet, tap or drag the bar. Not tested on a device yet.
 - Large playlists: switching channels, going back from the player and opening the channel list should react quicker (T-519, B-800). Not measured on a device.
 - Search: typing should stay smoother with large playlists (T-518). Not device tested.
 - Sports Hub: should open with less stutter, answers of the score service are shown in groups (T-517). Not measured on a device.

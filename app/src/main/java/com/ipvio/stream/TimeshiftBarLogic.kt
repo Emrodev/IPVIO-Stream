@@ -1,7 +1,7 @@
 package com.ipvio.stream
 
 /**
- * T-526c: calculations of the rewind bar in the live player (issue #495). Without Android, testable.
+ * T-527c: calculations of the rewind bar in the live player (issue #495). Without Android, testable.
  * All times are buffer times in ms (since the start of the buffer), as in [TapLogic.TimeIndex]. A chosen target keeps
  * its buffer time while the oldest data and the live picture move on.
  */
