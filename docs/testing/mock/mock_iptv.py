@@ -21,6 +21,7 @@ Faults are read from <state>/config.json on every request (edit it while the app
                                  for the same URL (a reconnect) is served normally. Restart the server to arm it again.
   {"vod_trickle": true}          with vod_stall_after_kb: instead of going silent, send 1 KB every 5 s (a throttled link;
                                  the player's read timeout never fires, it just keeps buffering)
+  {"refuse_ua": "VLC/"}          the same requests answer 403 when the User-Agent contains it (#478)
   {"require_ua": "VLC/"}         live, movie, series and timeshift requests answer 403 unless the User-Agent contains it
   {"profile": "large"}           provider-sized catalogue on top (mockdata.build_large): ~5,200 channels, ~40,000 movies,
                                  ~45,000 series in 54 categories, "ENGLISH | TV SHOWS" alone 15,844 (portal paging 14)
@@ -565,6 +566,8 @@ class H(BaseHTTPRequestHandler):
             need = c.get("require_ua")
             if need and need not in ua:
                 return self.send(403, b"forbidden user agent", "text/plain", body)
+            if c.get("refuse_ua") and c["refuse_ua"] in ua:
+                return self.send(403, b"refused user agent", "text/plain", body)
             if kind in ("live", "timeshift"):
                 return self.live(ident, body)
             name, ext = media_for(kind, ident)

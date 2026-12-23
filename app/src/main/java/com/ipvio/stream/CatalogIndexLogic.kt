@@ -299,4 +299,15 @@ object CatalogIndexLogic {
         else -> (if (paused) tr(PAUSED_NOTE) + " · " else "") +
             tr(PROGRESS_NOTE).replace("{0}", read.toString()).replace("{1}", all.toString()).replace("{2}", leftMs?.let { clock(it) } ?: "…")
     }
+
+    /** T-488: the note on the search page while the index is not complete: "Building the title index: 4 % · 3:46 h left". */
+    const val SEARCH_NOTE = "Titelindex wird aufgebaut: {0} % · noch {1}"
+
+    /** T-488: the line under [SEARCH_NOTE]: the search works already, and the index only grows while the app is open. */
+    const val SEARCH_HINT = "Du kannst schon alles suchen. Mit dem fertigen Index geht es schneller. Er wächst, solange die App offen ist."
+
+    /** T-488: [SEARCH_NOTE] for [read] of [all] pages and [leftMs] (null = not known), or null when there is nothing to say. */
+    fun searchNote(read: Int, all: Int, leftMs: Long?, complete: Boolean, tr: (String) -> String): String? =
+        if (complete || all <= 0 || read >= all) null
+        else tr(SEARCH_NOTE).replace("{0}", (read * 100L / all).toString()).replace("{1}", leftMs?.let { clock(it) } ?: "…")
 }

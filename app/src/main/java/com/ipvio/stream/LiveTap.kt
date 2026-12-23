@@ -16,7 +16,11 @@ import java.util.concurrent.TimeUnit
  * Lifetime via counters: [acquire]/[release]. When nobody is attached any more (player closed, no recording), it is closed
  * and the folder deleted.
  */
-class LiveTap(val id: Int, val url: String, private val dir: File, private val maxBytes: Long, private val ua: String) {
+class LiveTap(
+    val id: Int, val url: String, private val dir: File, private val maxBytes: Long, private val ua: String,
+    /** The shown playlists, for the repeat after a 403 (T-508). */
+    private val sources: () -> List<PlayerUaLogic.Source> = { emptyList() }
+) {
     private val lock = Object()
     @Volatile var written = 0L
         private set
@@ -109,17 +113,32 @@ class LiveTap(val id: Int, val url: String, private val dir: File, private val m
 
     private fun run() {
         var backoff = 1000L
+        val host = PlayerUaLogic.hostOf(reqUrl)
+        var trial: String? = null   // T-508: Android's identifier while the one repeat after a 403 runs
         val buf = ByteArray(64 * 1024)
         try {
             while (!closed) {
+                // Taken before the request: when the connection breaks during the repeat, the normal waiting time applies
+                val tried = trial
+                trial = null
                 try {
                     // T-379a: the address without the playlist's header suffix; those headers win over the app's User-Agent
-                    val rb = Request.Builder().url(reqUrl).header("User-Agent", ua)
+                    val rb = Request.Builder().url(reqUrl).header("User-Agent", tried ?: BrowserUa.get(host) ?: ua)
                     for ((hn, hv) in reqHeaders) runCatching { rb.header(hn, hv) }   // OkHttp refuses non-ASCII values: skipped
                     val c = client.newCall(rb.build())
                     call = c
                     c.execute().use { r ->
+                        if (tried != null && host != null) {
+                            if (r.isSuccessful) DeviceUaLogic.worked(host, tried)
+                            else if (r.code == 403) DeviceUaLogic.refused(host, System.currentTimeMillis())
+                        }
                         if (!r.isSuccessful) {
+                            // T-508 (#478): refused with the playlist's identifier: ask once more with Android's own, at once
+                            val own = reqHeaders.keys.any { it.equals("User-Agent", true) }
+                            if (DeviceUaLogic.shouldTry(r.code, host, host, own, sources(), System.currentTimeMillis())) {
+                                trial = DeviceUaLogic.value(System.getProperty("http.agent"))
+                                if (trial != null) return@use
+                            }
                             if (isPermanentHttp(r.code)) { failure = PlaylistLogic.httpError(r.code); return }
                             throw IOException("HTTP " + r.code)
                         }
@@ -135,6 +154,7 @@ class LiveTap(val id: Int, val url: String, private val dir: File, private val m
                     if (closed) break
                 }
                 if (closed || failure != null) break
+                if (trial != null) continue
                 reconnects++
                 synchronized(lock) { lock.notifyAll() }
                 try { Thread.sleep(backoff) } catch (e: InterruptedException) { break }
@@ -232,7 +252,8 @@ object LiveTaps {
         if (budget <= 0) return null
         // T-235: the channel's playlist identifier (PlayerUaLogic), as the player sends it; UA was used for every channel
         val ua = PlayerUaLogic.forStream(url, PlayerUaHttp.sources(c), BuildConfig.VERSION_NAME)
-        val t = LiveTap(next++, url, File(root, "t" + System.currentTimeMillis()), budget, ua)
+        val app = c.applicationContext
+        val t = LiveTap(next++, url, File(root, "t" + System.currentTimeMillis()), budget, ua) { PlayerUaHttp.sources(app) }
         taps[t.id] = t
         t.acquire()
         t.begin()

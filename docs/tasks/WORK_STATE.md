@@ -1,3 +1,9 @@
+## UPDATE 2026-12-23 - pull requests #489, #491, #492, #493 merged into redesign for dev
+
+- T-488, T-508, T-509, T-510 by an outside contributor, conflicts only in CHANGELOG and the behaviour register, both sides kept.
+- Added in review: in the rewind buffer a connection that breaks during the repeat after a 403 waits as usual before the next request (`LiveTap.kt`, `LiveTapRepeatTest`).
+- Not device tested. T-508 is not proven for the provider of issue #478. Next free: T-511, B-793.
+
 ## UPDATE 2026-12-23 - feedback round 3 (H1 to H16) goes into dev
 
 - T-490 to T-507 are on `redesign` with the state of `dev` merged in. The maintainer asked for the merge into `dev`.

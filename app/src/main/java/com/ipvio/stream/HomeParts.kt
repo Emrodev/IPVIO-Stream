@@ -123,7 +123,7 @@ fun HeroMetaLine(item: Item, m: Meta?, dots: Boolean = false, mdb: List<Pair<Str
     if (dots) m?.genres?.firstOrNull()?.let { parts.add(it to true) }
     (m?.year ?: item.year?.toString())?.let { parts.add(it to true) }
     if (!dots) m?.genres?.firstOrNull()?.let { parts.add(it to true) }
-    if (item.kind == Kind.SERIES) parts.add(seriesCountText(item) to false)
+    if (item.kind == Kind.SERIES) seriesCountText(item).takeIf { it.isNotEmpty() }?.let { parts.add(it to false) }   // T-510: no empty part
     else m?.runtime?.takeIf { it > 0 }?.let { parts.add((if (it >= 60) "${it / 60}h ${it % 60}min" else "$it min") to true) }
     m?.age?.let { parts.add(it to true) }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(14))) {
@@ -142,11 +142,11 @@ fun HeroMetaLine(item: Item, m: Meta?, dots: Boolean = false, mdb: List<Pair<Str
     }
 }
 
-/** "3 seasons · 64 episodes" (big picture and expanded card). */
+/** "3 seasons · 64 episodes" (big picture and expanded card); empty while they are not known. */
 fun seriesCountText(item: Item): String {
-    if (XtreamLogic.isLazy(item)) return ""
+    if (!episodesKnown(item)) return ""   // T-510
     val e = item.episodes.size
-    return if (e > 0) Lang.tr(seasonsText(item)) + " · " + Lang.tr(if (e == 1) "1 Episode" else "$e Episoden") else Lang.tr(seasonsText(item))
+    return Lang.tr(seasonsText(item)) + " · " + Lang.tr(if (e == 1) "1 Episode" else "$e Episoden")
 }
 
 /**
@@ -565,11 +565,12 @@ fun LandscapeCard(item: Item, modifier: Modifier, reorder: List<Item>? = null, q
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = dpx(12), end = dpx(12), bottom = dpx(10))) {
             Text(raw = true, text = item.title, color = Color.White, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             m?.genres?.firstOrNull()?.let { Text(raw = true, text = it, color = SoftInk, fontSize = DS.TextHint, maxLines = 1) }
+            val countSeasons = item.kind == Kind.SERIES && episodesKnown(item)   // T-510: otherwise the year, as for a movie
             Row(Modifier.padding(top = dpx(4)), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    if (item.kind == Kind.SERIES) seasonsText(item) else (m?.year ?: item.year?.toString() ?: "Film"),
+                    if (countSeasons) seasonsText(item) else (m?.year ?: item.year?.toString() ?: if (item.kind == Kind.SERIES) "" else "Film"),
                     color = SoftInk, fontSize = DS.TextHint, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
-                    raw = item.kind != Kind.SERIES
+                    raw = !countSeasons
                 )
                 m?.rating?.let {
                     AppIcon(AIcon.Star, AccentMark, size = dpx(14))
@@ -821,7 +822,7 @@ private fun PreviewInfo(item: Item, base: Meta, load: Boolean, modifier: Modifie
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(14))) {
             ScoreRow(m, 18)
             (m.year ?: item.year?.toString())?.let { Text(raw = true, text = it, color = soft, fontSize = spx(19), fontWeight = FontWeight.Medium) }
-            if (item.kind == Kind.SERIES) Text(seriesCountText(item), color = soft, fontSize = spx(19), maxLines = 1)
+            if (item.kind == Kind.SERIES) { if (episodesKnown(item)) Text(seriesCountText(item), color = soft, fontSize = spx(19), maxLines = 1) }
             else m.runtime?.takeIf { it > 0 }?.let { Text(raw = true, text = if (it >= 60) "${it / 60}h ${it % 60}min" else "$it min", color = soft, fontSize = spx(19)) }
             (item.quality ?: QualityStore.get(item.id))?.let { q -> PreviewQualityBadge(q) }
         }
