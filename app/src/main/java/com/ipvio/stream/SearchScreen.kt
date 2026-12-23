@@ -1,20 +1,14 @@
 package com.ipvio.stream
 
-import androidx.compose.animation.animateColorAsState
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -22,34 +16,42 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.style.TextAlign
-import coil.compose.AsyncImage
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.*
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -388,19 +390,21 @@ fun SearchScreen(
     }
 
     Box(Modifier.fillMaxSize()) {
-        // Backdrop of the focused title; the left panel covers its part. Darkened (dim 0.5) so white text stays readable
-        BillboardBackdrop(preview, Modifier.fillMaxSize(), dim = 0.5f)
-        Row(Modifier.fillMaxSize().sidebarPad()) {
+        // Backdrop of the focused title; the left panel covers its part. Darkened (dim 0.5) so white text stays readable. Plain page on a weak device
+        if (!DevicePerf.reduceVisuals) BillboardBackdrop(preview, Modifier.fillMaxSize(), dim = 0.5f)
+        // T-394: next to each other; held upright the results stand below the input
+        SidePanes(Modifier.fillMaxSize().sidebarPad(), Design.narrow, sk(601), sk(600), start = { pane ->
             // Left panel (sketch: 601 px wide, 37 px side margins, own background, thin line on the right):
             // heading, field, hit count, fixed area (suggestions or last searches), on-screen keyboard
             Column(
-                Modifier.width(sk(601)).fillMaxHeight().background(Bg.copy(alpha = 0.94f))
+                pane.background(if (DevicePerf.reduceVisuals) Bg else Bg.copy(alpha = 0.94f))
                     .drawBehind { drawLine(DS.Hairline, Offset(size.width - 1f, 0f), Offset(size.width - 1f, size.height), 2f) }
                     .padding(start = sk(37), end = sk(37), top = sk(44), bottom = sk(40))
             ) {
                 // Typeset: page title 38 sp (was 36 sp)
                 Text(Lang.tr("Suche"), color = Color.White, fontSize = skf(38), fontWeight = FontWeight.ExtraBold, raw = true)
                 Spacer(Modifier.height(sk(22)))
+                val fieldH = touchHeight(sk(79))
                 Box(Modifier.fillMaxWidth()) {
                     if (sysKb) {
                         // The device's own keyboard (e.g. Gboard) in a normal text field: OK or a tap opens it
@@ -409,7 +413,7 @@ fun SearchScreen(
                             Modifier.fillMaxWidth(),
                             inner = Modifier.focusRequester(ContentFocus.req).onFocusChanged { fieldFocused = it.isFocused || it.hasFocus },
                             onDone = { SearchState.query.trim().takeIf { it.length >= 2 }?.let { AppSettings.addSearch(ctx, it) } },
-                            height = sk(79)
+                            height = fieldH, trailing = {}   // T-476: keeps the text clear of the X
                         )
                     } else {
                         // Tappable: OK or a tap opens the device keyboard for typing (the app keyboard below stays available).
@@ -418,20 +422,26 @@ fun SearchScreen(
                             SearchState.query, { SearchState.query = it.take(60) }, "Filme, Serien oder Sender suchen…",
                             Modifier.fillMaxWidth(),
                             onDone = { SearchState.query.trim().takeIf { it.length >= 2 }?.let { AppSettings.addSearch(ctx, it) } },
-                            height = sk(79)
+                            height = fieldH, trailing = {}
                         )
                     }
-                    // Clear button (X) at the right end of the field
-                    if (SearchState.query.isNotEmpty()) Box(
-                        Modifier.align(Alignment.CenterEnd).padding(end = sk(14)).size(touchHeight(sk(48))).clip(RoundedCornerShape(sk(10)))
-                            .background(Surf2).clickable { SearchState.query = "" },
-                        contentAlignment = Alignment.Center
-                    ) { AppIcon(AIcon.Close, Color.White, size = sk(20)) }
+                    // Clear button (X) at the right end of the field. T-476: it keeps its place when the text is gone, dimmed,
+                    // so the cursor stays on it (before: it vanished with the text and the cursor jumped to the sidebar).
+                    // Without text it is no stop for the cursor unless the cursor is already there.
+                    var onClearKey by remember { mutableStateOf(false) }
+                    val hasText = SearchState.query.isNotEmpty()
+                    InputKey(
+                        "", Modifier.align(Alignment.CenterEnd).padding(end = if (touch) 0.dp else sk(14)).width(touchHeight(sk(48)))
+                            .alpha(if (hasText || onClearKey) 1f else 0.4f)
+                            .focusProperties { canFocus = SearchClearLogic.focusable(hasText, onClearKey) },
+                        if (touch) fieldH else sk(48), skf(20),
+                        special = true, icon = AIcon.Close, spoken = "Alles löschen", onFocus = { onClearKey = it }
+                    ) { SearchState.query = "" }
                 }
                 Spacer(Modifier.height(sk(12)))
+                val kinds = listOf(rm0.size, rs0.size, liveAll.size, sportAll.size).count { it > 0 }
                 PortalLine(
-                    Lang.tr("{0} Treffer in {1} Kategorien").replace("{0}", countAll.toString())
-                        .replace("{1}", listOf(rm0.size, rs0.size, liveAll.size, sportAll.size).count { it > 0 }.toString()),
+                    Lang.tr(if (kinds <= 1) "Treffer: {0}" else "{0} Treffer in {1} Kategorien").replace("{0}", countAll.toString()).replace("{1}", kinds.toString()),
                     portalProgress, portalWait, portalNote,
                 )
                 // Fixed area: the same height in both states, so the keyboard below never moves
@@ -442,12 +452,13 @@ fun SearchScreen(
                     verticalArrangement = Arrangement.spacedBy(sk(9))
                 ) {
                     if (SearchState.query.isNotBlank()) {
-                        Text(Lang.tr("Vorschläge"), color = Muted, fontSize = skf(20), fontWeight = FontWeight.Bold, raw = true)
                         // Up to 4 rows: titles of the hits first, then completions of the word being typed
                         val titleRows = suggItems.take(4)
                         val wordRows = sugg.map { WordSuggest.apply(SearchState.query, it) }
                             .filter { w -> titleRows.none { it.title.equals(w.trim(), ignoreCase = true) } }
                             .distinct().take(4 - titleRows.size)
+                        if (titleRows.isNotEmpty() || wordRows.isNotEmpty())
+                            Text(Lang.tr("Vorschläge"), color = Muted, fontSize = skf(20), fontWeight = FontWeight.Bold, raw = true)
                         titleRows.forEachIndexed { i, item ->
                             SuggestionRow(item.title, suggestLabel(item), q, if (i == 0) Modifier.focusRequester(firstSugg) else Modifier) {
                                 SearchState.query = item.title.take(60)
@@ -469,7 +480,10 @@ fun SearchScreen(
                         var showAllHistory by remember { mutableStateOf(false) }
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text(Lang.tr("Letzte Suchen"), color = Muted, fontSize = skf(20), fontWeight = FontWeight.Bold, raw = true, modifier = Modifier.weight(1f))
-                            if (allRecent.isNotEmpty()) SearchLink("Verlauf löschen") { AppSettings.clearSearch(ctx) }
+                            if (allRecent.isNotEmpty()) SearchLink("Verlauf löschen") {
+                                // T-476: this link and the chips go away with the history; the cursor stays in the search screen
+                                AppSettings.clearSearch(ctx); runCatching { ContentFocus.req.requestFocus() }
+                            }
                         }
                         if (allRecent.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(sk(10)), verticalAlignment = Alignment.CenterVertically) {
                             recent.forEachIndexed { i, term ->
@@ -484,14 +498,16 @@ fun SearchScreen(
                             }
                             if (allRecent.size > 3) MiniChip("Alle anzeigen", false) { showAllHistory = true }
                         }
-                        if (showAllHistory) Dialog(onDismissRequest = { showAllHistory = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-                            Column(Modifier.width(620.dp).then(if (touch) Modifier.fillMaxHeight(0.9f) else Modifier.heightIn(max = 640.dp)).clip(RoundedCornerShape(DS.RadiusPanel)).background(Tok.GlassStrong).border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel)).padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Text(Lang.tr("Letzte Suchanfragen"), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-                                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                        allRecent.forEach { term ->
-                                            MiniChip(term, false, raw = true) { SearchState.query = term; showAllHistory = false }
-                                        }
+                        if (showAllHistory) AppDialog({ showAllHistory = false }) {
+                            val first = rememberStartFocus()
+                            WindowCard(620.dp, if (touch) Modifier.fillMaxHeight(0.92f) else Modifier.heightIn(max = 640.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    WindowTitle("Letzte Suchanfragen", Modifier.weight(1f))
+                                    if (touch) QuickClose { showAllHistory = false }
+                                }
+                                FlowRow(Modifier.verticalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    allRecent.forEachIndexed { i, term ->
+                                        MiniChip(term, false, if (i == 0) Modifier.focusRequester(first) else Modifier, raw = true, icon = AIcon.History) { SearchState.query = term; showAllHistory = false }
                                     }
                                 }
                             }
@@ -518,24 +534,26 @@ fun SearchScreen(
                 )
                 }
             }
+        }, end = { pane ->
             // Right side (sketch: 64 px margins): hero of the focused hit, its buttons, category tiles, result rows
-            Column(Modifier.weight(1f).fillMaxHeight()) {
+            Column(pane) {
                 // Fixed height, so the tiles below do not jump when the focused hit changes
                 SearchHeroInfo(preview, Modifier.fillMaxWidth().height(sk(337)).padding(start = sk(64), end = sk(64), top = sk(56)))
                 Spacer(Modifier.height(sk(20)))
                 // Detail page: a marked title is opened with OK (no own "Watch" button, maintainer decision 22 and 23 Nov 2026)
                 if (preview != null) Row(Modifier.padding(start = sk(64)), horizontalArrangement = Arrangement.spacedBy(sk(14)), verticalAlignment = Alignment.CenterVertically) {
                     val watched = Library.isWatch(preview.id)
-                    HeroButton("Details", AIcon.Info, Modifier.focusRequester(heroFirst)) { onOpen(preview) }
-                    HeroButton(if (watched) "Auf der Merkliste" else "Merkliste", if (watched) AIcon.Check else AIcon.Plus) { Library.toggleWatch(ctx, preview.id) }
-                } else Spacer(Modifier.height(sk(64)))
+                    KeyButton("Details", AIcon.Info, KeyRole.MAIN, Modifier.focusRequester(heroFirst), HERO_KEY, on = false, label = "Details", showText = true) { onOpen(preview) }
+                    val listText = if (watched) "Auf der Merkliste" else "Merkliste"
+                    KeyButton(listText, if (watched) AIcon.Check else AIcon.Plus, KeyRole.TITLE, Modifier, HERO_KEY, on = watched, label = listText, showText = false) { Library.toggleWatch(ctx, preview.id) }
+                } else Spacer(Modifier.height(dpx(HERO_KEY + HERO_LABEL)))
                 // Category tiles: the selected one filters the rows below; tiles with 0 hits are dimmed but still focusable
                 Row(
-                    Modifier.fillMaxWidth().padding(start = sk(64), end = sk(64), top = sk(36)).onPreviewKeyEvent { e ->
+                    (if (Design.narrow) Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()) else Modifier.fillMaxWidth()).padding(start = sk(64), end = sk(64), top = sk(if (touch) 36 else 4)).onPreviewKeyEvent { e ->
                         if (e.type != KeyEventType.KeyDown) false
                         else when (e.key) {
                             Key.DirectionUp -> runCatching { heroFirst.requestFocus() }.isSuccess
-                            Key.DirectionDown -> runCatching { (if (selectedEmpty && fl != 0) noHitsBtn else firstRes).requestFocus() }.isSuccess
+                            Key.DirectionDown -> runCatching { (if (selectedEmpty && q.length >= 2) noHitsBtn else firstRes).requestFocus() }.isSuccess
                             else -> false
                         }
                     },
@@ -544,7 +562,7 @@ fun SearchScreen(
                     tileCounts.forEachIndexed { i, (filter, icon, count) ->
                         CategoryTile(
                             icon, count, SEARCH_FILTERS[filter], fl == filter,
-                            Modifier.weight(1f).then(if (i == 0) Modifier.focusRequester(tilesFirst) else Modifier)
+                            (if (Design.narrow) Modifier.width(sk(230)) else Modifier.weight(1f)).then(if (i == 0) Modifier.focusRequester(tilesFirst) else Modifier)
                         ) { SearchState.filter = filter }
                     }
                 }
@@ -554,7 +572,7 @@ fun SearchScreen(
                     LazyColumn(Modifier.returnLevel().fillMaxWidth(), state = state, contentPadding = PaddingValues(bottom = sk(48))) {   // T-228: levels for Right from the sidebar
                 if (fl == 4) item(key = "hubbtn") {
                     Row(Modifier.padding(start = sk(64), end = sk(64), top = sk(24))) {
-                        PillButton("Sports Hub öffnen", icon = AIcon.Live) { onTab(MenuLogic.SPORT) }
+                        PillButton("Sports Hub öffnen", icon = AIcon.Pulse) { onTab(MenuLogic.SPORT) }
                     }
                 }
                 if (q.length < 2) {
@@ -579,39 +597,26 @@ fun SearchScreen(
                 } else {
                     val openS: (Item) -> Unit = { i -> AppSettings.addSearch(ctx, q); onOpen(i) }
                     if (searching) item {
-                        Text("Suche …", color = Muted, fontSize = skf(20), modifier = Modifier.padding(horizontal = sk(64), vertical = sk(32)))
+                        LoadingLine("Suche …", Modifier.padding(horizontal = sk(64), vertical = sk(32)))
                     } else if (selectedEmpty) {
                         if (fl == 0) item {
-                            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                EmptyState(AIcon.Info, "Keine Treffer", "Prüfe die Schreibweise oder suche nach einem Teil des Titels. Kleine Tippfehler findet die Suche trotzdem.")
-                            }
+                            NoHits(
+                                AIcon.Search, Lang.tr("Keine Treffer zu „{0}“").replace("{0}", q),
+                                listOf(Lang.tr("Prüfe die Schreibweise oder suche nach einem Teil des Titels. Kleine Tippfehler findet die Suche trotzdem.")),
+                                "Neue Suche", noHitsBtn
+                            ) { SearchState.query = ""; runCatching { ContentFocus.req.requestFocus() } }
                         } else item(key = "nohits") {
-                            // Selected category has no hits (sketch: dashed box): say so, name the categories that do have hits, offer all hits
+                            // Selected category has no hits: say so, name the categories that do have hits, offer all hits
                             val others = listOf("Filme" to rm0.size, "Serien" to rs0.size, "Live TV" to liveAll.size, "Sport" to sportAll.size, "Personen" to people.size)
                                 .filter { it.second > 0 }.joinToString(", ") { Lang.tr(it.first) }
-                            val shape = RoundedCornerShape(sk(18))
-                            Row(
-                                Modifier.padding(start = sk(64), end = sk(64), top = sk(32)).fillMaxWidth()
-                                    .drawBehind {
-                                        drawRoundRect(
-                                            DS.Overlay4, cornerRadius = androidx.compose.ui.geometry.CornerRadius(sk(18).toPx()),
-                                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f,
-                                                pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(12f, 8f)))
-                                        )
-                                    }
-                                    .clip(shape).padding(horizontal = sk(36), vertical = sk(30)),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                AppIcon(tileCounts.firstOrNull { it.first == fl }?.second ?: AIcon.Info, Muted, size = sk(40))
-                                Spacer(Modifier.width(sk(28)))
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(sk(6))) {
-                                    Text(Lang.tr("Keine {0} zu „{1}“").replace("{0}", Lang.tr(SEARCH_FILTERS[fl])).replace("{1}", q),
-                                        color = Color.White, fontSize = skf(24), fontWeight = FontWeight.Bold, raw = true)
-                                    if (others.isNotEmpty()) Text(Lang.tr("Treffer gibt es in {0}.").replace("{0}", others), color = Muted, fontSize = skf(19), raw = true)
-                                    if (fl == 5 && !MetaRepo.enabled()) Text(Lang.tr("Personen-Suche braucht einen TMDB-Schlüssel."), color = Muted, fontSize = skf(19), raw = true)
-                                }
-                                PillButton("Alle Treffer zeigen", Modifier.focusRequester(noHitsBtn), light = true) { SearchState.filter = 0 }
-                            }
+                            NoHits(
+                                tileCounts.firstOrNull { it.first == fl }?.second ?: AIcon.Info,
+                                Lang.tr("Keine {0} zu „{1}“").replace("{0}", Lang.tr(SEARCH_FILTERS[fl])).replace("{1}", q),
+                                listOfNotNull(
+                                    if (others.isNotEmpty()) Lang.tr("Treffer gibt es in {0}.").replace("{0}", others) else null,
+                                    if (fl == 5 && !MetaRepo.enabled()) Lang.tr("Personen-Suche braucht einen TMDB-Schlüssel.") else null
+                                ), "Alle Treffer zeigen", noHitsBtn
+                            ) { SearchState.filter = 0 }
                         }
                     }
                     rowOrder.forEach { key ->
@@ -644,7 +649,7 @@ fun SearchScreen(
                 }
                 }
             }
-        }
+        })
         Sidebar(
             tab,
             { id -> if (id == tab) scope.launch { state.scrollToItem(0) }; onTab(id) },
@@ -669,97 +674,100 @@ private fun suggestLabel(i: Item): String = when (i.kind) {
     Kind.LIVE -> if (SearchSport.isSport(i)) "Sport" else "Live TV"
 }
 
+/** Height of the two buttons below the title, and the line under them for the name of the icon key (design pixels). */
+private const val HERO_KEY = 52
+private const val HERO_LABEL = 30
+
+/** Nothing found: what was searched, what to try, and one button that goes on. All texts are given in the user's language, [action] is a German key. */
+@Composable
+private fun NoHits(icon: AIcon, title: String, lines: List<String>, action: String, req: FocusRequester, onAction: () -> Unit) {
+    Row(
+        Modifier.padding(start = sk(64), end = sk(64), top = sk(32)).fillMaxWidth().clip(RoundedCornerShape(DS.RadiusKey)).background(Surf)
+            .padding(horizontal = sk(30), vertical = sk(26)),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        AppIcon(icon, Accent2, size = sk(40))
+        Spacer(Modifier.width(sk(26)))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(sk(6))) {
+            Text(title, color = Tok.TextHi, fontSize = skf(24), fontWeight = FontWeight.Bold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, raw = true)
+            lines.forEach { Text(it, color = Tok.TextMid, fontSize = skf(20), lineHeight = skf(27), raw = true) }
+        }
+        Spacer(Modifier.width(sk(26)))
+        PillButton(action, Modifier.focusRequester(req), light = true) { onAction() }
+    }
+}
+
 /**
- * Category tile (sketch: 91 px high): icon in a small square, big hit count, name below. The selected tile is filled light
- * with dark text; a tile with 0 hits is dimmed but stays focusable.
+ * Category tile (sketch: 91 px high): icon, big hit count, name below. A solid key; the chosen one has an accent line and accent text. A tile
+ * with 0 hits is muted but stays focusable.
  */
 @Composable
 private fun CategoryTile(icon: AIcon, count: Int, label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(sk(14))
-    val ink = if (selected) DS.FocusInk else Color.White
-    Row(
-        modifier.height(sk(91)).graphicsLayer { alpha = if (count == 0) 0.45f else 1f }.clip(shape)
-            .background(if (selected) DS.FocusFill else Color.Transparent)
-            .border(if (f) DS.FocusBorder else DS.Border, if (f) Accent2 else if (selected) DS.FocusFill else DS.Overlay3, shape)
-            .onFocusChanged { f = it.isFocused }
-            .clickable(onClick = onClick)
-            .padding(horizontal = sk(18)),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(
-            Modifier.size(sk(48)).clip(RoundedCornerShape(sk(10))).background(if (selected) DS.FocusInk else Surf2),
-            contentAlignment = Alignment.Center
-        ) { AppIcon(icon, Color.White, size = sk(22)) }
-        Spacer(Modifier.width(sk(14)))
-        Column {
-            Text(count.toString(), color = ink, fontSize = skf(30), fontWeight = FontWeight.ExtraBold, maxLines = 1, raw = true)
-            Text(label, color = if (selected) Muted else Tok.TextMid, fontSize = skf(18), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+    val shape = RoundedCornerShape(DS.RadiusKey)
+    val ink = if (f) Color.White else if (selected) Accent2 else if (count == 0) Tok.TextLow else Tok.TextHi
+    // T-396: icon and number share the first line, so the name has the whole width (long words in some languages)
+    FocusInkScope(f) {
+        Column(
+            modifier.height(sk(91)).keyClip(shape) { f }.background(focusFill(f, Surf2)).focusOutline(f, shape).keyEdge()
+                .border(if (selected && !f) DS.Border else DS.Line, if (f) Accent2 else if (selected) AccentMark else Color.Transparent, shape)
+                .onFocusChanged { f = it.isFocused }
+                .semantics { this.selected = selected }
+                .clickable(role = Role.Tab, onClick = onClick)
+                .padding(horizontal = sk(14)),
+            verticalArrangement = Arrangement.Center
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(sk(10))) {
+                AppIcon(icon, ink, size = sk(26))
+                Text(count.toString(), color = ink, fontSize = skf(30), lineHeight = skf(34), fontWeight = FontWeight.Bold, maxLines = 1, style = TNUM, raw = true)
+            }
+            Text(label, color = if (f || selected) ink else Tok.TextMid, fontSize = skf(18), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
     }
 }
 
-/** Suggestion row (sketch: 53 px high): the typed part in bold, the rest normal, the category on the right in a small badge. */
+/** Suggestion row (sketch: 53 px high): the typed part in bold, the rest normal, the category on the right. */
 @Composable
 private fun SuggestionRow(text: String, label: String, typed: String, modifier: Modifier = Modifier, onPick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(sk(10))
     val starts = typed.isNotEmpty() && text.startsWith(typed, ignoreCase = true)
-    val ink = if (f) DS.FocusInk else Color.White
-    Row(
-        modifier.fillMaxWidth().height(touchHeight(sk(53))).clip(shape).background(if (f) DS.FocusFill else Surf)
-            .onFocusChanged { f = it.isFocused }
-            .clickable(onClick = onPick)
-            .padding(horizontal = sk(16)),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Row(Modifier.weight(1f)) {
-            if (starts) Text(text.take(typed.length), color = ink, fontSize = skf(20), fontWeight = FontWeight.Bold, maxLines = 1, raw = true)
-            Text(if (starts) text.drop(typed.length) else text, color = ink, fontSize = skf(20), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, raw = true)
-        }
-        Spacer(Modifier.width(sk(10)))
-        Box(Modifier.clip(RoundedCornerShape(sk(6))).background(if (f) DS.Overlay2 else DS.Overlay2).padding(horizontal = sk(8), vertical = sk(3))) {
-            // Typeset: chip label 15 sp (B-108 minimum outside the player), was 14 sp
-            Text(label, color = if (f) DS.FocusInk else Tok.TextMid, fontSize = skf(15), fontWeight = FontWeight.Bold, maxLines = 1)
+    FocusInkScope(f) {
+        Row(
+            modifier.fillMaxWidth().height(touchHeight(sk(53))).clip(RoundedCornerShape(DS.RadiusKey)).background(keySurface(f)).focusOutline(f, RoundedCornerShape(DS.RadiusKey))
+                .onFocusChanged { f = it.isFocused }
+                .clickable(onClick = onPick)
+                .padding(horizontal = sk(16)),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(Modifier.weight(1f)) {
+                if (starts) Text(text.take(typed.length), color = Tok.TextHi, fontSize = skf(20), fontWeight = FontWeight.Bold, maxLines = 1, raw = true)
+                Text(if (starts) text.drop(typed.length) else text, color = Tok.TextHi, fontSize = skf(20), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, raw = true)
+            }
+            Spacer(Modifier.width(sk(10)))
+            Text(label, color = if (f) Color.White else Tok.TextMid, fontSize = skf(18), fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
     }
 }
 
-/** Small text button (sketch: "Clear history" next to "Last searches"). */
+/** Small text button (sketch: "Clear history" next to "Last searches"): no surface at rest. */
 @Composable
-private fun SearchLink(label: String, modifier: Modifier = Modifier, trailing: AIcon? = null, onClick: () -> Unit) {
+private fun SearchLink(label: String, modifier: Modifier = Modifier, trailing: AIcon? = null, showAll: Boolean = false, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val ink = if (f) DS.FocusInk else Muted
-    Row(
-        modifier.clip(RoundedCornerShape(sk(8))).background(if (f) DS.FocusFill else Color.Transparent)
-            .onFocusChanged { f = it.isFocused }
-            .clickable(onClick = onClick)
-            .touchTarget()   // T-224i (M19)
-            .padding(horizontal = sk(10), vertical = sk(4)),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(sk(6))
-    ) {
-        Text(label, color = ink, fontSize = skf(19), maxLines = 1)
-        if (trailing != null) AppIcon(trailing, ink, size = sk(18))
-    }
-}
-
-/** Button of the hero (sketch: 64 px high, rounded corners, icon and text). */
-@Composable
-private fun HeroButton(label: String, icon: AIcon, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    var f by remember { mutableStateOf(false) }
-    val s by animateFloatAsState(if (f) focusScale(1.05f) else 1f, label = "herobtn")
-    val shape = RoundedCornerShape(sk(12))
-    val ink = if (f) DS.FocusInk else Color.White
-    Row(
-        modifier.height(touchHeight(sk(64))).focusZoom { s }.clip(shape)
-            .background(if (f) DS.FocusFill else Surf2)
-            .onFocusChanged { f = it.isFocused }
-            .clickable(onClick = onClick)
-            .padding(horizontal = sk(30)),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(sk(12))
-    ) {
-        AppIcon(icon, ink, size = sk(22))
-        Text(label, color = ink, fontSize = skf(22), fontWeight = FontWeight.SemiBold, maxLines = 1)
+    val ink = if (f) Color.White else if (showAll) Tok.TextMid else Accent2
+    val shape = RoundedCornerShape(DS.RadiusKey)
+    FocusInkScope(f) {
+        Row(
+            modifier.then(if (showAll && !isTouch()) Modifier.solidKey(shape, f) else Modifier.clip(shape).background(focusFill(f, Color.Transparent)).focusOutline(f, shape))   // T-396: "Show all" looks like on the start page
+                .onFocusChanged { f = it.isFocused }
+                .clickable(onClick = onClick)
+                .touchTarget()   // T-224i (M19)
+                .then(if (showAll && isTouch()) Modifier.wrapContentSize().solidKey(shape, f) else Modifier)   // the key is as low as on TV, the touch target around it is not
+                .padding(horizontal = sk(if (showAll) 16 else 12), vertical = sk(5)),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(sk(6))
+        ) {
+            Text(label, color = ink, fontSize = skf(if (showAll) 17 else 19), fontWeight = if (showAll) FontWeight.Normal else FontWeight.SemiBold, maxLines = 1)
+            if (trailing != null) AppIcon(trailing, ink, size = sk(18))
+        }
     }
 }
 
@@ -778,9 +786,7 @@ private fun SearchRowHeader(title: String, count: Int, headerReq: FocusRequester
     Row(Modifier.fillMaxWidth().padding(start = sk(64), end = sk(64), top = sk(32)), verticalAlignment = Alignment.CenterVertically) {
         Text(title, color = Color.White, fontSize = skf(26), fontWeight = FontWeight.Bold, maxLines = 1)
         Spacer(Modifier.width(sk(12)))
-        Box(Modifier.clip(RoundedCornerShape(DS.RadiusField)).background(DS.Overlay2).padding(horizontal = sk(10), vertical = sk(2))) {
-            Text(count.toString(), color = Tok.TextMid, fontSize = skf(16), fontWeight = FontWeight.SemiBold, raw = true)
-        }
+        Text(count.toString(), color = Tok.TextLow, fontSize = skf(22), fontWeight = FontWeight.SemiBold, style = TNUM, raw = true)
         Spacer(Modifier.weight(1f))
         SearchLink("Alle anzeigen", Modifier.focusRequester(headerReq).onPreviewKeyEvent { ev ->
             if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionDown) {
@@ -793,7 +799,7 @@ private fun SearchRowHeader(title: String, count: Int, headerReq: FocusRequester
                 }
                 true
             } else false
-        }, trailing = AIcon.Right) { PillMemory.key = key; onAll() }
+        }, trailing = AIcon.Right, showAll = true) { PillMemory.key = key; onAll() }
     }
 }
 
@@ -883,7 +889,7 @@ private fun HitRow(
 private fun SportCard(c: HitCard, onClick: () -> Unit, modifier: Modifier) {
     var f by remember { mutableStateOf(false) }
     val s by animateFloatAsState(if (f) focusScale(1.04f) else 1f, focusTween(), label = "sportcard")
-    val fb = animateColorAsState(if (f) DS.FocusFill else Color.Transparent, focusTween(), label = "sportFb")
+    val fb = animateColorAsState(if (f) Color.White else Color.Transparent, focusTween(), label = "sportFb")
     val shape = RoundedCornerShape(DS.RadiusCard)
     val p = c.program
     Column(
@@ -894,7 +900,7 @@ private fun SportCard(c: HitCard, onClick: () -> Unit, modifier: Modifier) {
     ) {
         Box(
             Modifier.fillMaxWidth().height(110.dp)
-                .background(Brush.linearGradient(listOf(colorFor(c.item).copy(alpha = .8f), Surf2)))
+                .background(lerp(Surf2, colorFor(c.item), 0.45f))
                 .padding(12.dp)
         ) {
             Text(raw = true, text = c.item.group.ifBlank { c.item.title }, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold,
@@ -963,41 +969,32 @@ internal fun SearchKeyboard(
                     KbKey(k.toString(), Modifier.weight(1f), onFocusChange, if (r < 2 && c == row.lastIndex) onRight else null) { onKey(k.toString()) }
                 }
                 if (r == 1 && !symbols) Spacer(Modifier.weight(0.5f))
-                if (r == 2) KbKey("⌫", Modifier.weight(1.5f), onFocusChange, onRight) { onDelete() }
+                if (r == 2) KbKey("", Modifier.weight(1.5f), onFocusChange, onRight, icon = AIcon.Backspace, spoken = "Letztes Zeichen löschen") { onDelete() }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
-            KbKey("Leer", Modifier.weight(if (onPhone == null) (if (onVoice != null) 3.9f else 4.5f) else if (onVoice != null) 2f else 2.6f), onFocusChange, null) { onSpace() }
+            KbKey(SPACE, Modifier.weight(if (onPhone == null) (if (onVoice != null) 3.9f else 4.5f) else if (onVoice != null) 2f else 2.6f), onFocusChange, null) { onSpace() }
             if (onPhone != null) KbKey("Handy", Modifier.weight(1.9f), onFocusChange, null, icon = AIcon.Phone) { onPhone() }
-            if (onVoice != null) KbKey("", Modifier.weight(0.9f), onFocusChange, null, icon = AIcon.Mic) { onVoice() }
+            if (onVoice != null) KbKey("", Modifier.weight(0.9f), onFocusChange, null, icon = AIcon.Mic, spoken = "Sprachsuche") { onVoice() }
             KbKey(KeyboardLayersLogic.keyLabel(KeyboardLayersLogic.next(Lang.code(), layer)), Modifier.weight(1.5f), onFocusChange, null) { layer = KeyboardLayersLogic.next(Lang.code(), layer); symbols = false }
             KbKey("Alles", Modifier.weight(1.8f), onFocusChange, onRight) { onClear() }
         }
     }
 }
 
+/** Key of [SearchKeyboard]. More than one letter or an icon = a special key, except the space bar. */
 @Composable
-private fun KbKey(label: String, modifier: Modifier, onFocusChange: (Boolean) -> Unit, onRight: (() -> Boolean)?, icon: AIcon? = null, onClick: () -> Unit) {
-    var f by remember { mutableStateOf(false) }
-    val sc by animateFloatAsState(if (f) focusScale(1.08f) else 1f, label = "kbkey")
-    val shape = RoundedCornerShape(DS.RadiusField)
-    Box(
-        // Polish: 48 dp touch height (Android minimum), was 42 dp
-        modifier.height(48.dp).focusZoom { sc }.clip(shape)
-            .background(if (f) DS.FocusFill else DS.Overlay2)
-            .onPreviewKeyEvent { e ->
-                if (onRight != null && e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight) onRight() else false
-            }
-            .onFocusChanged { if (f != it.isFocused) { f = it.isFocused; onFocusChange(it.isFocused) } }
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            if (icon != null) AppIcon(icon, if (f) DS.FocusInk else Color.White, size = 18.dp)
-            if (label.isNotEmpty()) Text(label, color = if (f) DS.FocusInk else Color.White, fontSize = if (label.length > 1) 15.sp else 20.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-        }
-    }
-}
+private fun KbKey(label: String, modifier: Modifier, onFocusChange: (Boolean) -> Unit, onRight: (() -> Boolean)?, icon: AIcon? = null, spoken: String? = null, onClick: () -> Unit) =
+    InputKey(
+        label, modifier.toTheRight(onRight), 48.dp, if (label.length > 1) 16.sp else 20.sp,
+        special = icon != null || (label.length > 1 && label != SPACE), icon = icon, spoken = spoken, onFocus = onFocusChange, onClick = onClick
+    )
+
+/** The last key of a row can send Right to the element next to the keyboard. */
+private fun Modifier.toTheRight(onRight: (() -> Boolean)?): Modifier =
+    if (onRight == null) this else onPreviewKeyEvent { e -> e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight && onRight() }
+
+private const val SPACE = "Leer"
 
 /**
  * On-screen keyboard (sketch: keys 57 px high, 9 px apart, 5 rows): numbers, three letter rows with backspace at the end of
@@ -1034,42 +1031,26 @@ private fun SketchKeyboard(
                     val last = c == row.lastIndex && r == 0
                     SketchKey(k.toString(), Modifier.weight(1f), onFocusChange, if (last) onRight else null) { onKey(k.toString()) }
                 }
-                if (r == 1) SketchKey("⌫", Modifier.weight(1f), onFocusChange, onRight) { onDelete() }
+                if (r == 1) SketchKey("", Modifier.weight(1f), onFocusChange, onRight, icon = AIcon.Backspace, spoken = "Letztes Zeichen löschen") { onDelete() }
                 if (r == 2) SketchKey("-", Modifier.weight(1f), onFocusChange, onRight) { onKey("-") }
             }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(gap), modifier = Modifier.fillMaxWidth()) {
             SketchKey(KeyboardLayersLogic.keyLabel(KeyboardLayersLogic.next(Lang.code(), layer)), Modifier.weight(103f), onFocusChange, null) { layer = KeyboardLayersLogic.next(Lang.code(), layer); symbols = false }
-            SketchKey("Leer", Modifier.weight(147f), onFocusChange, null, big = true) { onSpace() }
+            SketchKey(SPACE, Modifier.weight(147f), onFocusChange, null) { onSpace() }
             if (onPhone != null) SketchKey("Handy", Modifier.weight(102f), onFocusChange, null) { onPhone() }
-            if (onVoice != null) SketchKey("", Modifier.weight(55f), onFocusChange, null, icon = AIcon.Mic) { onVoice() }
+            if (onVoice != null) SketchKey("", Modifier.weight(55f), onFocusChange, null, icon = AIcon.Mic, spoken = "Sprachsuche") { onVoice() }
             SketchKey("Alles löschen", Modifier.weight(148f), onFocusChange, onRight) { onClear() }
         }
     }
 }
 
 @Composable
-private fun SketchKey(label: String, modifier: Modifier, onFocusChange: (Boolean) -> Unit, onRight: (() -> Boolean)?, icon: AIcon? = null, big: Boolean = false, onClick: () -> Unit) {
-    var f by remember { mutableStateOf(false) }
-    val sc by animateFloatAsState(if (f) focusScale(1.08f) else 1f, label = "kbkey")
-    val shape = RoundedCornerShape(sk(10))
-    Box(
-        modifier.height(sk(57)).focusZoom { sc }.clip(shape)
-            .background(if (f) DS.FocusFill else Surf2)
-            .onPreviewKeyEvent { e ->
-                if (onRight != null && e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight) onRight() else false
-            }
-            .onFocusChanged { if (f != it.isFocused) { f = it.isFocused; onFocusChange(it.isFocused) } }
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        val ink = if (f) DS.FocusInk else if (label.length > 1 && !big) Tok.TextMid else Color.White
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(sk(6))) {
-            if (icon != null) AppIcon(icon, ink, size = sk(22))
-            if (label.isNotEmpty()) Text(label, color = ink, fontSize = if (label.length > 1 && !big) skf(20) else skf(24), fontWeight = if (big) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
-        }
-    }
-}
+private fun SketchKey(label: String, modifier: Modifier, onFocusChange: (Boolean) -> Unit, onRight: (() -> Boolean)?, icon: AIcon? = null, spoken: String? = null, onClick: () -> Unit) =
+    InputKey(
+        label, modifier.toTheRight(onRight), sk(57), if (label.length > 1) skf(20) else skf(25),
+        special = icon != null || (label.length > 1 && label != SPACE), icon = icon, spoken = spoken, onFocus = onFocusChange, onClick = onClick
+    )
 
 private val LocalSearchFocus = compositionLocalOf<(Item) -> Unit> { {} }
 
@@ -1092,11 +1073,9 @@ private fun SearchHeroInfo(item: Item?, modifier: Modifier) {
         }
         val nowE = Epg.current(epg)
         Column(verticalArrangement = Arrangement.spacedBy(sk(14))) {
-            // Sketch: gold badge with the kind (no "Best match" label, maintainer decision 22 and 23 Nov 2026); the picture quality next to it
+            // Light label with the kind (no "Best match" label, maintainer decision 22 and 23 Nov 2026); the picture quality next to it
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(sk(12))) {
-                Box(Modifier.clip(RoundedCornerShape(sk(6))).background(DS.Gold).padding(horizontal = sk(10), vertical = sk(3))) {
-                    Text(Lang.tr(kindLabel(item.kind)).uppercase(), color = DS.FocusInk, fontSize = skf(18), fontWeight = FontWeight.ExtraBold, letterSpacing = 1.5.sp, maxLines = 1, raw = true)
-                }
+                KeySign(kindLabel(item.kind))
                 qualityOf(item)?.let { Text(it.uppercase(), color = Tok.TextMid, fontSize = skf(20), maxLines = 1, raw = true) }
             }
             Text(
@@ -1120,21 +1099,21 @@ private fun SearchHeroInfo(item: Item?, modifier: Modifier) {
 @Composable
 private fun MiniChip(label: String, selected: Boolean, modifier: Modifier = Modifier, raw: Boolean = false, icon: AIcon? = null, onLong: (() -> Unit)? = null, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(DS.RadiusField)   // Pill style reduced (B-132): chips are rectangles
-    val ink = if (f) DS.FocusInk else Color.White
-    // Sketch: last searches as chips 44 px high with a clock icon
-    Row(
-        // Polish: 48 dp touch height (Android minimum), was 44 dp
-        modifier.height(touchHeight(sk(48))).clip(shape)
-            .background(if (f) DS.FocusFill else if (selected) DS.Overlay3 else Surf)
-            .border(DS.Border, if (f) DS.FocusFill else if (selected) Color.White.copy(alpha = 0.6f) else DS.Hairline, shape)
-            .onFocusChanged { f = it.isFocused }
-            .tapOrHold(onLong, onClick)
-            .padding(horizontal = sk(16)),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(sk(8))
-    ) {
-        if (icon != null) AppIcon(icon, ink, size = sk(18))
-        Text(label, color = ink, fontSize = skf(19), fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, maxLines = 1, raw = raw)
+    val shape = RoundedCornerShape(DS.RadiusKey)
+    val ink = if (f) Color.White else if (selected) Accent2 else Tok.TextHi
+    FocusInkScope(f) {
+        Row(
+            modifier.height(touchHeight(sk(48))).clip(shape)
+                .background(focusFill(f, Surf2)).focusOutline(f, shape).keyEdge()
+                .border(DS.Line, if (f) Accent2 else if (selected) AccentMark else Color.Transparent, shape)
+                .onFocusChanged { f = it.isFocused }
+                .tapOrHold(onLong, onClick)
+                .padding(horizontal = sk(16)),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(sk(8))
+        ) {
+            if (icon != null) AppIcon(icon, if (f) Color.White else Tok.TextMid, size = sk(18))
+            Text(label, color = ink, fontSize = skf(19), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, raw = raw, modifier = Modifier.widthIn(max = sk(360)))
+        }
     }
 }
 
@@ -1168,7 +1147,7 @@ private fun PersonCard(p: PersonRef, w: Dp, modifier: Modifier = Modifier, onCli
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Box(
-            Modifier.size(w).clip(CircleShape).background(Surf2).border(if (f) DS.FocusBorder else 0.dp, if (f) Accent2 else Color.Transparent, CircleShape),
+            Modifier.size(w).clip(CircleShape).background(Surf2).then(if (f) Modifier.border(DS.PictureFocusBorder, Color.White, CircleShape) else Modifier),
             contentAlignment = Alignment.Center
         ) {
             if (p.photo != null) AsyncImage(p.photo, p.name, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -1206,7 +1185,7 @@ private fun PortalLine(count: String, progress: StalkerFind.Progress?, wait: Pai
         val share = progress?.let { StalkerFindLogic.progressFraction(it.done, it.all) }
             ?: waitLeft?.let { (left, total) -> StalkerFindLogic.waitFraction(left, total) }
         if (share != null) {
-            Box(Modifier.fillMaxSize().background(Surf2))
+            Box(Modifier.fillMaxSize().background(DS.KeyTrack))
             // The wait fills in a calmer colour than the search itself
             Box(Modifier.fillMaxWidth(share).fillMaxHeight().background(if (progress != null) Accent2 else Muted))
         }

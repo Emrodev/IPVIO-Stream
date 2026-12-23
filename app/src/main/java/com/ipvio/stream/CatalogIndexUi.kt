@@ -23,7 +23,7 @@ fun CatalogIndexLine() {
         if (!st.complete && st.all > 0 && st.read < st.all) {
             Spacer(Modifier.height(6.dp))
             Box(Modifier.fillMaxWidth().height(DS.ProgressHeight)) {
-                Box(Modifier.fillMaxSize().background(Surf2))
+                Box(Modifier.fillMaxSize().background(DS.KeyTrack))
                 Box(Modifier.fillMaxWidth(StalkerFindLogic.progressFraction(st.read, st.all)).fillMaxHeight().background(if (st.paused) Muted else Accent2))
             }
         }

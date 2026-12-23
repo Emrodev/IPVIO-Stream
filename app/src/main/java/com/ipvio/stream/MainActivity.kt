@@ -170,6 +170,7 @@ class MainActivity : ComponentActivity() {
         if (event.action == android.view.KeyEvent.ACTION_DOWN) { Calm.onKey(); StartKeys.onKey(event.keyCode) }   // T-285g: first key opens the sidebar
         // T-160c: colour keys run the shortcut chosen in Settings (press and hold); keys without an action pass on as before
         val colour = RemoteNav.colourOf(event.keyCode)
+        if (colour >= 0 && !BoomerLogic.allows(BoomerLogic.Notice.COLOUR_KEYS, Boomer.enabled)) return true
         if (colour >= 0) {
             val acts = General.colourKeys
             val press = acts[ColourKeyLogic.slot(colour, false)]
@@ -185,7 +186,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         val ok = event.keyCode == android.view.KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == android.view.KeyEvent.KEYCODE_ENTER
-        if (ok && SportAlerts.current?.game != null && SportAlerts.jumpTarget(SportAlerts.current) != null) {
+        if (ok && !Boomer.enabled && SportAlerts.current?.game != null && SportAlerts.jumpTarget(SportAlerts.current) != null) {
             if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) SportAlerts.jump()
             return true
         }
@@ -394,6 +395,8 @@ fun App(pick: Boolean = false) {
         LocalViewConfiguration provides touchCfg,
         LocalBringIntoViewSpec provides SmoothSpec,
         LocalOverscrollFactory provides null,
+        // T-394: pressed look on phone and tablet; TV has the focus instead
+        androidx.compose.foundation.LocalIndication provides (if (isTouch()) KeyPress else androidx.compose.foundation.LocalIndication.current),
         // T-029: Arabic is laid out right to left (the other languages stay left to right)
         androidx.compose.ui.platform.LocalLayoutDirection provides
             (if (Lang.code() == "ar" || Lang.code() == "he") androidx.compose.ui.unit.LayoutDirection.Rtl else androidx.compose.ui.unit.LayoutDirection.Ltr)
@@ -405,13 +408,13 @@ fun App(pick: Boolean = false) {
             // after the start: the playlist and the home screen come first (T-096: and a moment without keys)
             LaunchedEffect(Unit) { delay(StartupLogic.SPORT_ALERTS_DELAY_MS); StartQueue.runSettled(StartQueueLogic.RANK_SPORT) { runCatching { SportAlerts.run(c.applicationContext) } } }   // T-318c: the loop never ends: only its start is queued
             Box(Modifier.fillMaxSize()) {
-                AppContent(); SportAlertHost(); AppToastHost()
+                AppContent(); if (BoomerLogic.allows(BoomerLogic.Notice.SPORT, Boomer.enabled)) SportAlertHost(); AppToastHost()
                 // T-109c: "Choose content" of a playlist that is already loaded (above every screen)
                 PlaylistStore.rechooseAsk?.let { ContentPicker(it) }
             }
         }
         // New version available: dialog with one button (above every screen)
-        UpdatePromptHost()
+        if (BoomerLogic.allows(BoomerLogic.Notice.UPDATE, Boomer.enabled)) UpdatePromptHost()
         // Provider certificate does not match its address: ask once per host before an unencrypted connection (#69)
         TlsConsentDialog()
         // #95: keep the screen awake while the app is open, if the user switched it on (default off)
@@ -541,7 +544,11 @@ private fun AppContent() {
     val trail = remember { mutableStateListOf<Any>() }
     val detail = top as? Item
     val personTop = top as? PersonRef
-    fun pushTop(x: Any) { top?.let { trail.add(it) }; top = x; (x as? Item)?.let { PlaylistStore.noteOpened(it) } }   // T-108f (F4)
+    fun pushTop(x: Any) {
+        (x as? Item)?.let { PlaylistStore.noteOpened(it) }   // T-108f (F4)
+        if (!BoomerLogic.hasPage(Boomer.enabled, (x as? Item)?.kind)) return
+        top?.let { trail.add(it) }; top = x
+    }
     fun popTop() { top = trail.removeLastOrNull() }
     var browse by remember { mutableStateOf<BrowseState?>(null) }
     // Stalker portal: load the opened category on demand, stop when leaving
@@ -664,7 +671,7 @@ private fun AppContent() {
         }
         if (wasAdding && !adding && noPlaylistAtStart) {
             val fresh = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).let { it.firstInstallTime == it.lastUpdateTime } }.getOrDefault(false)
-            discoverSetup = DiscoverIntroLogic.askInSetup(
+            discoverSetup = !ViewLive.active && BoomerLogic.allows(BoomerLogic.Notice.DISCOVER, Boomer.enabled) && DiscoverIntroLogic.askInSetup(
                 noPlaylistAtStart, PlaylistStore.savedUrl(ctx) != null, fresh, DiscoverStore.settings(ctx).on, MetaRepo.enabled(), autoTest = AutoTest.running
             )
         }
@@ -804,8 +811,17 @@ private fun AppContent() {
             delay(40)
         }
     }
+    // T-388: categories screen the studio was opened from; it is there again when the studio closes
+    var studioCats by remember { mutableStateOf<CatReq?>(null) }
     fun goTab(id: Int) {
         if (id == MenuLogic.EPG) { openEpg(); return }
+        // T-388: a link to one of the Appearance pages opens the studio; it closes back to the area it was opened from
+        if (id == MenuLogic.SETTINGS && StudioLogic.isStudio(SettingsNav.openPage)) {
+            val page = SettingsNav.openPage
+            SettingsNav.openPage = -1
+            ViewLive.open(page, from = tab)
+            return
+        }
         tab = id; CatMemory.reset()
         // W-002: movies/series straight to their categories (the area opens them when its data is ready)
         AppNav.pendingVodCats = if (General.vodCats && !ViewLive.active && (id == 1 || id == 2)) id else -1
@@ -821,6 +837,24 @@ private fun AppContent() {
         LastFocus.pending = i.id
         if (i.kind == Kind.LIVE) start(i, i.title, i.url) else pushTop(i)
     }
+
+    // T-389: tiles of the simple mode. A movie starts at once and Back leads to the tiles, a series opens the simple series page.
+    // Remembered: new function objects would rebuild its rows (and move the cursor) with every recomposition
+    val retry = rememberCoroutineScope()
+    var resuming by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    val playSimple: (Item, List<Item>) -> Unit = remember { { ch, list -> ZapContext.list = list; ZapContext.key = null; start(ch, ch.title, ch.url) } }
+    val openSimple: (Item) -> Unit = remember { { i -> if (i.kind == Kind.SERIES) pushTop(i) else { PlaylistStore.noteOpened(i); start(i, i.title, i.url) } } }
+    val resumeSimple: (Entry, Item) -> Unit = remember { { e, i ->
+        PlaylistStore.noteOpened(i)
+        fun resume() { val t = WatchStore.target(ctx, i, e); start(i, t.first, t.second, e.pos) }
+        // T-395: after an app start a series still has its placeholder episode, which has no address: load the episodes first (as for Watch Next)
+        if (i.kind != Kind.SERIES || !LazySeries.isStub(i) || LazySeries.full(i) !== i) resume()
+        else if (resuming?.isActive != true) resuming = retry.launch {
+            val before = playing
+            val ready = LazySeries.load(ctx, i) != null
+            if (playing === before && top == null) { if (ready) resume() else pushTop(i) }   // the series page says why and tries again
+        }
+    } }
 
     // Reminder notification tapped: open the channel as soon as the list is loaded
     LaunchedOnList(AppNav.openChannel) { all ->
@@ -860,6 +894,7 @@ private fun AppContent() {
     LaunchedOnList(RemoteNav.request) { all ->
         val b = RemoteNav.request ?: return@LaunchedOnList
         val a = b.action
+        if (!BoomerLogic.allowsShortcut(a, Boomer.enabled)) { RemoteNav.request = null; return@LaunchedOnList }
         if (all.isEmpty()) return@LaunchedOnList
         val liveAll = liveOf(all)
         RemoteNav.request = null
@@ -947,6 +982,7 @@ private fun AppContent() {
         if (item != null) {
             General.startupHandled = true
             playing = null
+            ViewLive.close()   // T-479: not under an open Appearance studio
             RemoteUi.show = false
             top = null; trail.clear(); browse = null; cats = null; adding = false
             pushTop(item)
@@ -994,12 +1030,18 @@ private fun AppContent() {
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize().holeBackground(Bg, skipWhenCovered = true).fitScreenInset(playing == null)) {   // T-296: no fill while the billboard picture covers it
+    BoxWithConstraints(Modifier.fillMaxSize().studioFrame().holeBackground(Bg, skipWhenCovered = true).fitScreenInset(playing == null)) {   // T-296: no fill while the billboard picture covers it
         val focusManager = LocalFocusManager.current
         val homeFocus = remember { BooleanArray(1) }
         // Scale of the design from the available width (see Design)
-        val dk = maxWidth.value / Design.WIDTH
-        SideEffect { if (Design.k != dk) Design.k = dk }
+        val touch = isTouch()
+        // T-430: from the pixels and the current density. After a change of the display size, maxWidth is still the one of the old density
+        // while this is composed again, so the design scale lagged one step behind
+        val screen = with(LocalDensity.current) { androidx.compose.ui.unit.DpSize(constraints.maxWidth.toDp(), constraints.maxHeight.toDp()) }
+        val dk = TouchLayoutLogic.scale(screen.width.value, screen.height.value, touch)
+        val slim = TouchLayoutLogic.narrow(screen.width.value, touch)
+        val minSp = TouchLayoutLogic.minText(touch, LocalUiFactor.current)
+        SideEffect { if (Design.k != dk) Design.k = dk; Design.narrow = slim; Design.minSp = minSp }
         val p = playing
         val d = detail
         val b = browse
@@ -1021,7 +1063,9 @@ private fun AppContent() {
         ScreenTimer(shownName)
         // T-069b: the home screen is drawn first and stays composed, hidden and not laid out, under a detail or person page
         // opened from it, so Back shows it at once (rows, scroll positions, images). Every other screen replaces it as before.
-        val homeBase = HomeKeepLogic.homeIsBase(p != null, b != null, c != null, adding || discoverSetup, Boomer.enabled, tab == 4 && searchOpen, tab == MenuLogic.DOWNLOADS,
+        // T-389: the simple mode, or its settings page, which shows the same screen as a preview
+        val simple = Boomer.enabled || ViewLive.simple
+        val homeBase = HomeKeepLogic.homeIsBase(p != null, b != null, c != null, adding || discoverSetup, simple, tab == 4 && searchOpen, tab == MenuLogic.DOWNLOADS,
             discover = tab == MenuLogic.DISCOVER)
         val pageOnTop = personTop != null || d != null
         // Checked when a page opens and again when Android reports low memory (then the hidden home screen is let go)
@@ -1081,17 +1125,26 @@ private fun AppContent() {
                         // Live TV tab is 3 (see LiveTab: ContentFocus.tab = 3). Without this, a stream started from Home returns to Home.
                         // Exception: a stream started in the Sports Hub returns to the hub (maintainer, 23 Nov 2026); the hub restores
                         // its open pages and tab itself (HubMemory)
-                        if ((p.live || p.archive != null) && tab != MenuLogic.SPORT) {
+                        // T-387: "All Live TV settings" in the TV guide leads to the settings instead
+                        val toSettings = AppNav.settingsAfterPlayer
+                        AppNav.settingsAfterPlayer = false
+                        if (!toSettings && (p.live || p.archive != null) && tab != MenuLogic.SPORT) {
                             LastFocus.pending = History.ids.firstOrNull { id -> liveAll.any { it.id == id } }
                             tab = 3
                         }
                         playing = null
+                        if (toSettings) goTab(MenuLogic.SETTINGS)
                     }
                 }
             }
             // Round 17: every screen fades in softly (screenEnter); the player deliberately without an effect
             personTop != null -> key(personTop.id) { Box(Modifier.fillMaxSize().screenEnter()) { WithChannels { all, _ -> PersonScreen(personTop, all, onOpen = { pushTop(it) }, onBack = { popTop() }) } } }
-            d != null -> key(d.id) { Box(Modifier.fillMaxSize().screenEnter()) { WithChannels { all, _ ->
+            // T-389: the simple mode has a series page of its own; any other detail page does not exist there
+            Boomer.enabled && d?.kind == Kind.SERIES -> key(d!!.id) {
+                val shown = rememberShownVersion(d)
+                key(shown.lang) { BoomerSeries(shown, onPlay = { t, url, pos -> start(shown, t, url, pos) }) { popTop() } }
+            }
+            d != null && !Boomer.enabled -> key(d.id) { Box(Modifier.fillMaxSize().screenEnter()) { WithChannels { all, _ ->
                 // T-356: the version shown (a series may switch to its version in a preferred language) is played and recorded
                 val shown = rememberShownVersion(d)
                 // the page keeps its state per id, which the language versions of a series share: rebuild it per language
@@ -1120,30 +1173,25 @@ private fun AppContent() {
                 },
                 onOpen = open,
                 onBack = { cats = null },
-                onGoTab = { if (it != MenuLogic.EPG) cats = null; goTab(it) }
+                onGoTab = {
+                    if (it == MenuLogic.SETTINGS && StudioLogic.isStudio(SettingsNav.openPage)) studioCats = c
+                    if (it != MenuLogic.EPG) cats = null; goTab(it)
+                }
             ) }
-            adding -> Box(Modifier.fillMaxSize().screenEnter()) { AddPlaylistScreen { adding = false } }
+            adding -> Box(Modifier.fillMaxSize().screenEnter()) { AddPlaylistScreen { simpleMode ->
+                adding = false
+                if (simpleMode) ViewLive.open(StudioLogic.BOOMER, MenuLogic.HOME)   // T-392: the settings of the simple mode with its preview; nothing is on yet
+            } }
             // T-275g: setup step of Discover (new users only, see above); "Customize" opens Settings > Discover
             discoverSetup -> Box(Modifier.fillMaxSize().screenEnter()) { DiscoverSetupStep { a ->
                 discoverSetup = false
                 if (DiscoverIntroLogic.opensSettings(a)) { SettingsNav.openPage = SettingsNav.DISCOVER; goTab(MenuLogic.SETTINGS) }
             } }
-            // Boomer mode: very simple home screen with big channel tiles instead of the normal UI
-            Boomer.enabled -> WithChannels { all, _ -> BoomerHome(
-                all, PlaylistStore.loading,
-                onPlay = { ch, list ->
-                    ZapContext.list = list; ZapContext.key = null
-                    start(ch, ch.title, ch.url)
-                },
-                // Movie: starts immediately (Back leads to the detail page underneath); series: episode list
-                onVod = { i ->
-                    LastFocus.pending = i.id
-                    if (i.kind == Kind.SERIES) pushTop(i) else { pushTop(i); start(i, i.title, i.url) }
-                },
-                onResume = { e, i ->
-                    LastFocus.pending = i.id
-                    resume(i, e)
-                }
+            // Boomer mode: very simple home screen with big tiles instead of the normal UI
+            simple -> WithChannels { all, _ -> BoomerHome(
+                all, PlaylistStore.loading || startupPending, preview = !Boomer.enabled,
+                onPlay = playSimple, onVod = openSimple, onResume = resumeSimple,
+                onRetry = { retry.launch { PlaylistStore.savedUrl(ctx)?.let { PlaylistStore.load(ctx, it, false) } } }
             ) }
             tab == 4 && searchOpen -> Box(Modifier.fillMaxSize().screenEnter()) { SearchScreen(
                 tab = tab, state = states[4],
@@ -1162,19 +1210,31 @@ private fun AppContent() {
             // Home screen: drawn above the screens (T-069b)
             else -> {}
         }
+        // T-347 (#387): reload with the list on screen: a thin progress line above every page, not in the player or Simple mode
+        if (p == null && !adding && !discoverSetup && !simple) ReloadLine(Modifier.align(Alignment.TopCenter))
         if (RemoteUi.show) RemoteOverlay(Modifier.align(Alignment.Center))
         // T-153: guide channel picker of the channel menu (Live TV and player)
         EpgPickerHost()
         // W-004: not over the player or the add screen, and not at the same time as the update dialog
-        if (p == null && !adding && !discoverSetup && (AppUpdate.available == null || AppUpdate.promptDismissed)) WhatsNewHost()
-        // Live preview of the View settings: bar at the bottom, the real app stays visible
-        if (ViewLive.active) ViewLivePanel(ctx, goTab = { goTab(it) }, closeCats = { cats = null; browse = null }) {
-            ViewLive.active = false
-            SettingsNav.openPage = 2
-            goTab(MenuLogic.SETTINGS)
+        if (p == null && !adding && !discoverSetup && BoomerLogic.allows(BoomerLogic.Notice.WHATS_NEW, Boomer.enabled) && (AppUpdate.available == null || AppUpdate.promptDismissed)) WhatsNewHost()
+        // T-388: Appearance studio: settings in a rail, the real app smaller next to it (studioFrame)
+        if (ViewLive.active) {
+            val rows = rememberCoroutineScope()
+            fun closeStudio(to: Int) {
+                cats = studioCats; browse = null; studioCats = null
+                if (to == MenuLogic.SETTINGS) ViewLive.tile = ViewLive.page
+                if (to == MenuLogic.SETTINGS && ViewLive.page == StudioLogic.SPORT_HUB) SettingsNav.openPage = SettingsNav.SPORT   // T-404: back to the page it was opened from
+                goTab(to)   // while the studio is still open: "Movies and series straight to the categories" does not apply to the way back
+                ViewLive.close()
+                rows.launch { states[MenuLogic.HOME].scrollToItem(0) }
+            }
+            AppearanceStudio(ctx, goTab = { goTab(it) }, closeLists = { cats = null; browse = null }) { closeStudio(ViewLive.returnTab) }
+            // Playback from outside (a reminder) and the Home key end the studio
+            val homeAt = remember { AppNav.homeSignal }
+            LaunchedEffect(playing, AppNav.homeSignal) { if (playing != null || AppNav.homeSignal != homeAt) { studioCats = null; ViewLive.close() } }
         }
         // Genre detection in the background: unobtrusive at the top right, never in the player
-        if (p == null && !adding) MetaBadge(Modifier.align(Alignment.TopEnd).padding(top = 16.dp, end = MetaBadgeEnd))
+        if (p == null && !adding && BoomerLogic.allows(BoomerLogic.Notice.GENRES, Boomer.enabled)) MetaBadge(Modifier.align(Alignment.TopEnd).padding(top = 16.dp, end = MetaBadgeEnd))
         remindNow?.let { r ->
             ReminderCard(r, Modifier.align(Alignment.TopCenter).padding(top = 24.dp), onClose = { remindNow = null }) {
                 remindNow = null

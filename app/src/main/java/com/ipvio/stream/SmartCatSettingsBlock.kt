@@ -1,31 +1,16 @@
 package com.ipvio.stream
 
 import android.content.Context
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.ipvio.stream.SmartCatTexts as T
 import kotlinx.coroutines.withContext
 
@@ -45,9 +30,8 @@ internal fun SmartCatSettingsBlock(ctx: Context) {
     var askKids by remember { mutableStateOf(false) }
     // T-276g: a change that opens the Kids hub for more titles waits for the PIN of the profile
     var pinFor by remember { mutableStateOf<(() -> Unit)?>(null) }
-    var pinErr by remember { mutableStateOf<String?>(null) }
     fun guarded(after: SmartCatPrefsLogic.Settings, change: () -> Unit) {
-        if (SmartCatPrefsLogic.loosensKids(s, after) && Parental.hasPinFor(ctx, Profiles.active)) { pinErr = null; pinFor = change } else change()
+        if (SmartCatPrefsLogic.loosensKids(s, after) && Parental.hasPinFor(ctx, Profiles.active)) pinFor = change else change()
     }
 
     ToggleRow(T.MAIN, T.MAIN_DESC, on) { v ->
@@ -55,7 +39,7 @@ internal fun SmartCatSettingsBlock(ctx: Context) {
         if (v && !s.consent) ask = true
         else { SmartCatSettings.setFlag(ctx, SmartCatPrefsLogic.K_ON, v); SmartCatFetch.restart(ctx) }
     }
-    if (!keyWorks) Hint(T.NO_KEY)
+    if (!keyWorks) SettingBox { Hint(T.NO_KEY) }
     if (on) {
         // T-276f: the Anime hub asks again, because its lists raise the number of requests
         ToggleRow(T.ANIME_HUB, T.ANIME_HUB_DESC, s.animeHub(keyWorks)) { v ->
@@ -82,10 +66,10 @@ internal fun SmartCatSettingsBlock(ctx: Context) {
             ToggleRow(T.UNRATED, T.UNRATED_DESC, s.kidsUnrated) { v ->
                 guarded(s.copy(kidsUnrated = v)) { SmartCatSettings.setFlag(ctx, SmartCatPrefsLogic.K_KIDS_UNRATED, v) }
             }
-            if (SmartCatFetch.agesAll > 0) Hint(T.ages(SmartCatFetch.agesDone, SmartCatFetch.agesAll))
+            if (SmartCatFetch.agesAll > 0) SettingBox { Hint(T.ages(SmartCatFetch.agesDone, SmartCatFetch.agesAll)) }
             ToggleRow(T.HIDE_KIDS, T.HIDE_DESC, s.hideKids) { v -> SmartCatSettings.setFlag(ctx, SmartCatPrefsLogic.K_HIDE_KIDS, v) }
         }
-        if (s.kids) {
+        if (s.kids) SettingBox {
             Hint(T.NOT_A_LOCK)
             PillRow { PillButton(T.OPEN_PROFILES) { SettingsNav.openPage = SettingsNav.PROFILES } }
         }
@@ -93,15 +77,20 @@ internal fun SmartCatSettingsBlock(ctx: Context) {
         val progress by produceState<Pair<Int, Int>?>(null, s, SmartCatFetch.running, SmartCatFetch.pages / 5) {
             if (s.consent) value = withContext(BgWork.io) { runCatching { SmartCatLogic.progress(SmartCatStore.get(ctx).states(), lists) }.getOrNull() } ?: value
         }
-        progress?.let { (ready, all) -> Hint(if (SmartCatFetch.running) T.loading(ready, all) else T.loaded(ready, all)) }
-        SmartCatTitles.coverage?.let { (withId, all) -> Hint(T.coverage(withId, all)) }
-        PillRow { PillButton(T.UPDATE) { SmartCatFetch.restart(ctx, refresh = true) } }
-        Hint(T.minHint(SmartCatLogic.MIN_TITLES))
+        // T-479: state and collections each in one box, as on the other settings pages (B-595)
+        SettingBox {
+            progress?.let { (ready, all) -> Hint(if (SmartCatFetch.running) T.loading(ready, all) else T.loaded(ready, all)) }
+            SmartCatTitles.coverage?.let { (withId, all) -> Hint(T.coverage(withId, all)) }
+            PillRow { PillButton(T.UPDATE) { SmartCatFetch.restart(ctx, refresh = true) } }
+            Hint(T.minHint(SmartCatLogic.MIN_TITLES))
+        }
         T.GROUPS.forEach { (heading, colls) ->
             SectionTitle(heading)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                colls.forEach { (key, name) ->
-                    ChoiceChip(name, s.collOn(key)) { SmartCatSettings.setCollection(ctx, key, !s.collOn(key)); SmartCatFetch.restart(ctx) }
+            SettingBox {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    colls.forEach { (key, name) ->
+                        ChoiceChip(name, s.collOn(key)) { SmartCatSettings.setCollection(ctx, key, !s.collOn(key)); SmartCatFetch.restart(ctx) }
+                    }
                 }
             }
         }
@@ -122,46 +111,28 @@ internal fun SmartCatSettingsBlock(ctx: Context) {
             value = withContext(BgWork.io) { runCatching { SmartCatFetch.kidsRequests(ctx, s) }.getOrNull() }
         }
         val n = requests
-        if (n == null) Hint(T.COUNTING)
+        if (n == null) SettingBox { Hint(T.COUNTING) }
         else ConsentDialog(T.askKidsText(n), onCancel = { askKids = false }) {
             askKids = false
             SmartCatSettings.agreeKids(ctx)
             SmartCatFetch.restart(ctx)
         }
     }
-    pinFor?.let { change ->
-        androidx.compose.ui.window.Dialog(
-            onDismissRequest = { pinFor = null }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
-        ) {
-            val shape = RoundedCornerShape(DS.RadiusPanel)
-            Column(Modifier.width(420.dp).clip(shape).background(Surf).border(DS.Line, DS.Hairline, shape).padding(24.dp)) {
-                PinPad(T.PIN_TITLE, T.PIN_HINT, pinErr, {
-                    if (Parental.verify(ctx, it)) { pinFor = null; change() } else pinErr = Parental.pinError()
-                }, { pinFor = null })
-            }
-        }
-    }
+    pinFor?.let { change -> SmartCatPin(ctx, T.PIN_HINT, { pinFor = null }) { pinFor = null; change() } }
 }
 
-/** The question before the first request. Focus starts on "Cancel", so a stray OK press agrees to nothing. */
+/** The question before the first request. The shared question window puts the focus on "Cancel", so a stray OK agrees to nothing. */
 @Composable
-private fun ConsentDialog(text: String, onCancel: () -> Unit, onAgree: () -> Unit) {
-    val cancelFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(100)) { runCatching { cancelFocus.requestFocus() }.getOrDefault(false) } }
-    androidx.compose.ui.window.Dialog(
-        onDismissRequest = onCancel, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        val shape = RoundedCornerShape(DS.RadiusPanel)
-        Column(
-            Modifier.width(560.dp).clip(shape).background(Surf).border(DS.Line, DS.Hairline, shape).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Text(T.ASK_TITLE, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Text(text, color = Muted, fontSize = DS.TextHint, lineHeight = 22.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PillButton(T.CANCEL, Modifier.focusRequester(cancelFocus), light = true) { onCancel() }
-                PillButton(T.AGREE) { onAgree() }
-            }
+private fun ConsentDialog(text: String, onCancel: () -> Unit, onAgree: () -> Unit) =
+    AskDialog(T.ASK_TITLE, text, yes = T.AGREE, onNo = onCancel, no = T.CANCEL, danger = false, onYes = onAgree)
+
+/** T-276g/h: a change that lets more titles into the Kids hub asks for the PIN of the profile; [onOk] runs only after the right one. */
+@Composable
+internal fun SmartCatPin(ctx: Context, hint: String, onClose: () -> Unit, onOk: () -> Unit) {
+    var err by remember { mutableStateOf<String?>(null) }
+    AppDialog(onClose) {
+        WindowCard(420.dp, scroll = true) {
+            PinPad(T.PIN_TITLE, hint, err, { if (Parental.verify(ctx, it)) onOk() else err = Parental.pinError() }, onClose)
         }
     }
 }

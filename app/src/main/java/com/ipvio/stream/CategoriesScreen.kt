@@ -19,11 +19,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -150,7 +150,6 @@ fun CategoriesScreen(
     val ctx = LocalContext.current
     CatPrefs.init(ctx)
     CatPrefs.initSort(ctx)
-    var quickOpen by remember { mutableStateOf(false) }
     // T-098: playlist selection on this page (same selection as the movies/series home screen). A change rebuilds the
     // categories for the selected playlists; until then the page keeps showing the previous ones.
     val section = when (start.area) { CatOrder.MOVIE -> 1; CatOrder.SERIES -> 2; else -> 0 }
@@ -254,20 +253,21 @@ fun CategoriesScreen(
     BrowseSiblings.entries = entries   // #27: the Category pill of the opened list switches between these
     val restoring = remember { CatMemory.restore[req.title] == true || (folder != null && CatMemory.restore[CatFolderMemoryLogic.listTitle(req.title, folder!!)] == true) }
     var bgItem by remember { mutableStateOf<Item?>(null) }
-    LaunchedEffect(Unit) { if (!restoring) runCatching { (if (req.fixed && req.ipvio.isEmpty()) pillFocus else firstFocus).requestFocus() } }
+    // T-396: as soon as the first row is laid out (before: one try, which failed when the list took longer than the first frame)
+    LaunchedEffect(Unit) { if (!restoring) focusSoon(FocusSwapLogic.MIN_WAIT_MS) { runCatching { (if (req.fixed && req.ipvio.isEmpty()) pillFocus else firstFocus).requestFocus() }.getOrDefault(false) } }
 
     Box(Modifier.fillMaxSize().background(Bg)) {
         FocusParkAnchor(park)   // T-230: size 0, stays while the rows are swapped
-        if (CatPrefs.listView) {
+        if (CatPrefs.listView && !DevicePerf.reduceVisuals) {   // weak device: plain page
             bgItem?.let { MetaRepo.cached(it)?.backdrop }?.let {
                 AsyncImage(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = 0.25f)
             }
-            Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Bg.copy(alpha = .97f), Bg.copy(alpha = .6f)))))
+            Box(Modifier.fillMaxSize().background(sideGradient(0f to Bg.copy(alpha = .97f), 1f to Bg.copy(alpha = .6f))))
         }
-        Column(Modifier.fillMaxSize().sidebarPad().padding(horizontal = 32.dp, vertical = DS.PageY)) {
+        Column(Modifier.fillMaxSize().sidebarPad().padding(horizontal = if (Design.narrow) 16.dp else 32.dp, vertical = DS.PageY)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 // Typeset: page title 38 sp, the same size as the Settings titles (was 28 sp)
-                Text(req.title, color = Color.White, fontSize = 38.sp, fontWeight = FontWeight.ExtraBold)
+                Text(req.title, color = Color.White, fontSize = if (Design.narrow) 26.sp else 38.sp, fontWeight = FontWeight.ExtraBold)
                 // In an open folder the heading names it: "Movies · Categories · ES"
                 if (openFolder != null) {
                     Text("  ·  ", color = Muted, fontSize = 38.sp, fontWeight = FontWeight.ExtraBold, raw = true)
@@ -277,20 +277,20 @@ fun CategoriesScreen(
                 Text("  ${shown.size}", color = Muted, fontSize = 22.sp, fontWeight = FontWeight.SemiBold, raw = true, modifier = Modifier.padding(start = 6.dp, top = 8.dp))
                 Spacer(Modifier.weight(1f))
                 // The same hint as in Live TV: how to reach the menu of a category (favorite, move, private)
-                if (CatPrefs.listView && area != null && !(mode == 0 && req.ipvio.isEmpty())) Column(horizontalAlignment = Alignment.End) {
+                if (!Design.narrow && CatPrefs.listView && area != null && !(mode == 0 && req.ipvio.isEmpty())) Column(horizontalAlignment = Alignment.End) {
                     Text(if (isTouch()) "Kategorie lange berühren = Favorit" else "OK halten = Kategorie als Favorit", color = Muted, fontSize = 15.sp)   // T-224f: touch wording
                     // T-375: the quick menu of a title (T-366) is not found by itself
                     Text(if (isTouch()) "Titel lange berühren = Schnellmenü" else "Menütaste oder OK halten auf einem Titel = Schnellmenü", color = Muted, fontSize = 15.sp)
                 }
             }
             Spacer(Modifier.height(10.dp))
-            Box(Modifier.onFocusChanged { inPills = it.hasFocus }) {
+            Box(Modifier.zIndex(1f).onFocusChanged { inPills = it.hasFocus }) {   // zIndex: the name of the quick settings button lies over the list
                 // T-224f (M8): on touch the pill row scrolls sideways, so the last pills are not cut off
                 Row(Modifier.then(if (isTouch()) Modifier.horizontalScroll(rememberScrollState()) else Modifier), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                    // Search (#225, T-336): the first pill is wide and reads "Categories"; OK turns it into the input field in place
+                    // Search (#225, T-336): the first pill is wide and reads "Categories" (translated); OK turns it into the input field in place
                     if (searching) {
-                        Field(query, { query = it.take(60) }, "Categories", Modifier.width(dpx(300)), autoOpen = true, height = dpx(50),
-                            leading = { MenuIcon(MenuLogic.SEARCH, Tok.TextMid, Modifier.size(18.dp)) })
+                        Field(query, { query = it.take(60) }, "Kategorien", Modifier.width(catSearchWidth()), autoOpen = true, height = catSearchHeight(),
+                            leading = { MenuIcon(MenuLogic.SEARCH, Tok.TextMid, Modifier.size(18.dp)) }, textSize = spx(16), padStart = CAT_SEARCH_PAD)
                     } else {
                         SearchIconPill { searching = true }
                     }
@@ -316,13 +316,12 @@ fun CategoriesScreen(
                     // T-375: "View" and "Columns" are only in the quick settings (panel after the pills)
                     // T-098: which playlists the categories come from (checkbox per playlist, as on the home screen)
                     if (section != 0 && PlaylistStore.lists.size > 1) SectionPlaylistPill(section)
-                    // T-369: quick settings of the categories (panel like the Sports Hub one)
-                    FilterPill("", false, aicon = AIcon.Sliders) { quickOpen = true }
-                    if (quickOpen) CatQuickSettings(
+                    // T-369, T-387: quick settings of the categories (the shared panel)
+                    QuickSettings { close, leave -> CatQuickSettings(
                         series = area == CatOrder.SERIES, area = area, provider = saved, az = az, onAz = { az = it },
                         mode = mode, onSource = { mode = if (it == 1) 0 else 1; folder = null; AppSettings.set(ctx, mode == 0) },
-                        source = !req.fixed, onClose = { quickOpen = false }, onAll = { quickOpen = false; SettingsNav.openPage = 2; onGoTab(MenuLogic.SETTINGS) }
-                    )
+                        source = !req.fixed, onClose = close, onAll = { leave(); SettingsNav.openPage = QuickPanelLogic.PAGE_VIEW; onGoTab(MenuLogic.SETTINGS) }
+                    ) }
                 }
             }
             Spacer(Modifier.height(12.dp))
@@ -349,7 +348,7 @@ fun CategoriesScreen(
                 val countOf = if (dbKind == null) noCount else dbCount
                 val dbPrevFn: suspend (String) -> List<Item>? = { name -> if (dbKind == null || folderByLabel.containsKey(name)) null else dbPreview(ctx, dbKind, name) }
                 // key(title): another folder is another list, so the selection and the scroll position start again
-                if (searching && query.isNotBlank() && shown.isEmpty()) Text("No category found", color = Muted, fontSize = 18.sp)
+                if (searching && query.isNotBlank() && shown.isEmpty()) Text("Keine Kategorie gefunden", color = Muted, fontSize = 18.sp)
                 else if (CatPrefs.listView) key(title, query) {
                     ListMode(title, shown, catSort, firstFocus, pillFocus, pickOrOpen, onOpen, onMove, mode == 1, countOf,
                         if (dbKind == null) null else dbPrevFn, favSet, if (area == null) null else ({ n: String -> VodCatFavs.toggle(ctx, area, n) }), stalker = !req.fixed) { bgItem = it }
@@ -507,7 +506,7 @@ private fun ListMode(
         }
     }
     Row(Modifier.fillMaxSize()) {
-        LazyColumn(Modifier.returnLevel().width(250.dp).fillMaxHeight(), state = catState, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        LazyColumn(Modifier.returnLevel().width(if (Design.narrow) 150.dp else 250.dp).fillMaxHeight(), state = catState, verticalArrangement = Arrangement.spacedBy(3.dp)) {
             itemsIndexed(entries, key = { i, e -> rowKeys.getOrElse(i) { e.first + "#" + i } }, contentType = { _, _ -> "cat" }) { i, e ->
                 var moveMenu by remember { mutableStateOf(false) }
                 val all = if (!stalker || isTopEntry(e.first)) e.second else StalkerMore.withAdded(e.first, e.second)
@@ -563,9 +562,9 @@ private fun ListMode(
                 }
             }
         }
-        BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().padding(start = 24.dp).onFocusChanged { inPreview = it.hasFocus }) {
+        BoxWithConstraints(Modifier.weight(1f).fillMaxHeight().padding(start = if (Design.narrow) 12.dp else 24.dp).onFocusChanged { inPreview = it.hasFocus }) {
             // Grid: 2 rows with large covers (default 5 columns = 10 titles), columns adjustable in the "View" button
-            val cols = if (General.perRow > 0) General.perRow.coerceIn(3, 7) else 5
+            val cols = cardCols(if (General.perRow > 0) General.perRow.coerceIn(3, 7) else 5)
             val gap = 14.dp
             val byWidth = (maxWidth - gap * (cols - 1)) / cols
             val posterW = minOf(byWidth, ((maxHeight - gap - 48.dp) / 2f) / 1.5f)
@@ -626,29 +625,33 @@ private fun CatListRow(
     onFocus: () -> Unit, onRight: () -> Unit, onMenu: (() -> Unit)? = null, floating: Boolean = false, fav: Boolean = false, onClick: () -> Unit
 ) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(DS.RadiusS)
-    Row(
-        modifier.fillMaxWidth().clip(shape)
-            .then(if (onMenu != null && !floating) Modifier.favKeys(onMenu) else Modifier)
-            // Floating (being moved): lifted look, so it is clear that Up/Down now move the category
-            .focusZoom { if (floating) 1.04f else 1f }
-            .background(if (floating) Accent2.copy(alpha = 0.30f) else if (f) DS.Overlay4 else if (selected) DS.Overlay2 else Color.Transparent)
-            .border(DS.Border, if (f || floating) Accent2 else Color.Transparent, shape)
-            .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
-            .onPreviewKeyEvent { k ->
-                if (k.type == KeyEventType.KeyDown && k.key == Key.DirectionRight && k.nativeKeyEvent.repeatCount == 0) { onRight(); true } else false
+    val shape = RoundedCornerShape(DS.RadiusKey)
+    val ink = if (!floating) keyCategoryInk(f, selected) else Color.White
+    FocusInkScope(f && !floating) {
+        Row(
+            modifier.fillMaxWidth().clip(shape)
+                .then(if (onMenu != null && !floating) Modifier.favKeys(onMenu) else Modifier)
+                // Floating (being moved): lifted look, so it is clear that Up/Down now move the category
+                .focusZoom { if (floating) 1.04f else 1f }
+                .background(if (floating) Accent2.copy(alpha = 0.30f) else focusFill(f))
+                .focusOutline(f && !floating, shape)
+                .border(DS.Border, if (floating) Accent2 else Color.Transparent, shape)
+                .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
+                .onPreviewKeyEvent { k ->
+                    if (k.type == KeyEventType.KeyDown && k.key == Key.DirectionRight && k.nativeKeyEvent.repeatCount == 0) { onRight(); true } else false
+                }
+                .tapOrHold(onLong = onMenu?.takeIf { !floating }, onClick = onClick)   // T-224f (M6): long press = long OK / Menu on touch
+                .touchTarget()
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(name, color = if (isTopEntry(name) && !f) Accent2 else ink, fontSize = 15.sp, fontWeight = if (selected || isTopEntry(name)) FontWeight.Bold else FontWeight.Normal,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            if (floating) AppIcon(AIcon.Sliders, Accent2, size = 16.dp)
+            else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (fav) AppIcon(AIcon.Star, if (f) Color.White else Accent2, size = 14.dp)
+                Text("$count", color = if (f || selected) ink else Muted, fontSize = 15.sp)
             }
-            .tapOrHold(onLong = onMenu?.takeIf { !floating }, onClick = onClick)   // T-224f (M6): long press = long OK / Menu on touch
-            .touchTarget()
-            .padding(horizontal = 12.dp, vertical = 10.dp),
-        horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(name, color = if (isTopEntry(name)) Accent2 else Color.White, fontSize = 15.sp, fontWeight = if (selected || isTopEntry(name)) FontWeight.Bold else FontWeight.Normal,
-            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-        if (floating) AppIcon(AIcon.Sliders, Accent2, size = 16.dp)
-        else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (fav) AppIcon(AIcon.Star, Accent2, size = 14.dp)
-            Text("$count", color = Muted, fontSize = 15.sp)
         }
     }
 }
@@ -664,7 +667,7 @@ private fun TileMode(
     // T-358: database mode with a Stalker portal: the database count holds only the first portal page
     val tileCount: (String, List<Item>) -> Int? = { n, l -> countOf(n)?.let { CatStalkerLogic.count(it, StalkerMore.total(ctx, n, setOfNotNull(l.firstOrNull()?.kind)), StalkerMore.added[n]?.size ?: 0, it) } }
     LazyVerticalGrid(
-        columns = GridCells.Fixed(3),
+        columns = GridCells.Fixed(if (Design.narrow) 1 else 3),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
         contentPadding = PaddingValues(vertical = 8.dp, horizontal = 4.dp),
@@ -684,38 +687,41 @@ private fun TileMode(
 private fun CatTile(name: String, items: List<Item>, modifier: Modifier, count: Int? = null, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val s by animateFloatAsState(if (f) focusScale(1.04f) else 1f, label = "tile")
-    val shape = RoundedCornerShape(DS.RadiusL)
+    val shape = RoundedCornerShape(DS.RadiusKey)
     val picks = remember(items) { (if (isTopEntry(name)) items.take(3) else items.takeLast(3).reversed()).filterNot { CatPlaceholder.isPlaceholder(it) } }
     // T-096: derived from the genre detection step, so a tile is recomposed only when its images really change
     // (before: every tile at every step, about every 96 titles)
     val posters by remember(picks) { derivedStateOf { Classifier.version; picks.mapNotNull { MetaRepo.cached(it)?.poster?.let { p -> cardPoster(p) } } } }
     val backdrop by remember(picks) { derivedStateOf { Classifier.version; picks.firstNotNullOfOrNull { MetaRepo.cached(it)?.backdrop } } }
     val tint = TILE_COLORS[(name.hashCode() and 0x7fffffff) % TILE_COLORS.size]
-    Box(
-        modifier.focusZoom { s }.fillMaxWidth().height(132.dp).focusGlow(f, shape).clip(shape)
-            .background(Brush.linearGradient(listOf(tint, Surf)))
-            .border(DS.FocusBorder, if (f) Accent2 else DS.Overlay1, shape)
-            .onFocusChanged { f = it.isFocused }
-            .clickable(onClick = onClick)
-    ) {
-        if (backdrop != null) AsyncImage(backdrop, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alpha = 0.5f)
-        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(Surf.copy(alpha = .96f), Surf.copy(alpha = .55f), Color.Transparent))))
-        Column(
-            Modifier.fillMaxHeight().fillMaxWidth(0.62f).padding(start = 20.dp, top = 16.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.SpaceBetween
+    FocusInkScope(f) {
+        Box(
+            modifier.focusZoom { s }.fillMaxWidth().height(132.dp)
+                .then(
+                    Modifier.keyClip(shape) { f }.background(keySurface(f)).focusOutline(f, shape).keyEdge()
+                )
+                .onFocusChanged { f = it.isFocused }
+                .clickable(onClick = onClick)
         ) {
-            Text(name, color = if (isTopEntry(name)) Accent2 else Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Text("${count ?: items.size} Titel", color = Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-        }
-        if (posters.isNotEmpty()) {
-            Box(Modifier.align(Alignment.CenterEnd).padding(end = 16.dp).width(118.dp).height(100.dp)) {
-                posters.indices.reversed().forEach { i ->
-                    AsyncImage(
-                        posters[i], null,
-                        Modifier.align(Alignment.CenterEnd).offset(x = (-i * 26).dp).height(100.dp - (i * 10).dp).aspectRatio(2f / 3f)
-                            .clip(RoundedCornerShape(DS.RadiusS)).border(1.dp, DS.Overlay3, RoundedCornerShape(DS.RadiusS)),
-                        contentScale = ContentScale.Crop
-                    )
+            Column(
+                Modifier.fillMaxHeight().fillMaxWidth(0.62f).padding(start = 20.dp, top = 16.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(name, color = if (isTopEntry(name) && !f) Accent2 else Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text("${count ?: items.size} Titel", color = if (f) Color.White else Muted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            }
+            if (posters.isNotEmpty()) {
+                Box(Modifier.align(Alignment.CenterEnd).padding(end = 16.dp).width(118.dp).height(100.dp)) {
+                    posters.indices.reversed().forEach { i ->
+                        AsyncImage(
+                            posters[i], null,
+                            Modifier.align(Alignment.CenterEnd).offset(x = (-i * 26).dp).height(100.dp - (i * 10).dp).aspectRatio(2f / 3f)
+                                .then(
+                                    Modifier.clip(RoundedCornerShape(DS.RadiusCard))
+                                ),
+                            contentScale = ContentScale.Crop
+                        )
+                    }
                 }
             }
         }
@@ -723,23 +729,39 @@ private fun CatTile(name: String, items: List<Item>, modifier: Modifier, count: 
 }
 
 /** Explains why the automatic genres are empty (library too large) and what you can do. */
+/**
+ * T-400: the search button of the category page and the field it turns into share one size, so nothing moves when the search
+ * opens. Icon and text also stay where they are ([CAT_SEARCH_PAD], 18 dp icon, 12 dp gap, as in [Field]).
+ */
+@Composable
+private fun catSearchHeight() = if (isTouch()) touchMin() else dpx(42)
+
+@Composable
+private fun catSearchWidth() = maxOf(dpx(300), if (isTouch()) touchDp(190) else 190.dp)
+
+private val CAT_SEARCH_PAD = 12.dp
+
 /** Search button of the Categories pill row (#225): a wide pill with the search icon and the text "Categories", same focus colours as the header search. */
 @Composable
 private fun SearchIconPill(onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(DS.RadiusPillPercent)
-    Box(
-        Modifier.height(dpx(50)).width(dpx(190)).clip(shape)
-            .background(if (f) DS.FocusFill else Color.Black.copy(alpha = 0.8f))
-            .border(1.dp, if (f) DS.FocusFill else DS.GlassLine, shape)
-            .onFocusChanged { f = it.isFocused }
-            .trackFocus()
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MenuIcon(MenuLogic.SEARCH, if (f) DS.FocusInk else Tok.TextMid, Modifier.size(dpx(22)))
-            Text("Categories", color = if (f) DS.FocusInk else Tok.TextMid, fontSize = 18.sp)
+    val focus = focusColors()
+    val shape = RoundedCornerShape(DS.RadiusKey)
+    FocusInkScope(f) {
+        Box(
+            Modifier.height(catSearchHeight()).width(catSearchWidth()).clip(shape)
+                .background(focusFill(f, KeyWell)).focusOutline(f, shape)
+                .border(1.dp, if (f) focus.line else DS.FieldEdge, shape)
+                .onFocusChanged { f = it.isFocused }
+                .trackFocus()
+                .clickable(onClick = onClick)
+                .padding(horizontal = CAT_SEARCH_PAD),
+            contentAlignment = Alignment.CenterStart
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                MenuIcon(MenuLogic.SEARCH, if (f) focus.text else Tok.TextMid, Modifier.size(18.dp))
+                Text("Kategorien", color = if (f) focus.text else Tok.TextMid, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1)
+            }
         }
     }
 }

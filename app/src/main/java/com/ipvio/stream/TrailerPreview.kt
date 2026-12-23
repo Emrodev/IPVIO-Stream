@@ -2,10 +2,17 @@ package com.ipvio.stream
 
 import android.content.Context
 import android.content.ContextWrapper
+import android.media.MediaCodecList
+import android.net.http.SslError
+import android.os.Build
 import android.view.ViewGroup
 import android.webkit.ConsoleMessage
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.SslErrorHandler
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.FrameLayout
@@ -34,9 +41,11 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 
-/** Time a way gets to report "playing" before the next way is tried (same rule as the trailer dialog, T-032). */
+/** Time a way gets to report "playing" before the next way is tried (T-032). */
 private const val PREVIEW_ATTEMPT_MS = 10_000L
 
 /** After "playing", wait a moment before the hole opens: YouTube may still show a spinner or pause symbol. */
@@ -50,6 +59,19 @@ private const val EXTRA_HEIGHT = 0.6f
 
 private fun activityOf(c: Context): ComponentActivity? =
     generateSequence(c) { (it as? ContextWrapper)?.baseContext }.filterIsInstance<ComponentActivity>().firstOrNull()
+
+/** Diagnose lines about the WebView version and the video decoders (T-032: sound plays, picture stays black). */
+private suspend fun reportDeviceForTrailer() = withContext(Dispatchers.Default) {
+    runCatching {
+        val ver = if (Build.VERSION.SDK_INT >= 26) WebView.getCurrentWebViewPackage()?.let { "${it.packageName} ${it.versionName}" } else null
+        Diag.report("Trailer: WebView ${ver ?: "unknown"}, Android ${Build.VERSION.SDK_INT}")
+    }
+    runCatching {
+        val dec = MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filter { !it.isEncoder }
+            .map { TrailerLogic.Decoder(it.name, it.supportedTypes.toList()) }
+        Diag.report(TrailerLogic.decoderLine(dec))
+    }
+}
 
 /** Place of the trailer (root coordinates) while it plays under the page; backgrounds leave it out. */
 object TrailerHole {
@@ -84,10 +106,19 @@ fun Modifier.holeBackground(color: Color, skipWhenCovered: Boolean = false): Mod
  *
  * Ends silently: when the trailer is over, when [active] turns false, when the app goes to the background, or when no
  * way plays within 10 s each. Never opens YouTube outside the app and never takes focus.
+ *
+ * T-400, T-401: this is the only player of trailers in the app. A trailer started by a button passes [delayMs] = 0,
+ * [asked] and [onEnded] (failed = it never played), so the page can leave the trailer view and, if nothing played, open
+ * it outside the app. Both kinds switch the sound on once the player reports "playing" ([TrailerLogic.embedHtml]).
  */
 @Composable
-fun TrailerPreview(key: String?, active: Boolean, modifier: Modifier = Modifier, trailerLang: String? = null) {
+fun TrailerPreview(
+    key: String?, active: Boolean, modifier: Modifier = Modifier, trailerLang: String? = null,
+    delayMs: Long = TrailerLogic.PREVIEW_DELAY_MS, asked: Boolean = false, onEnded: ((failed: Boolean) -> Unit)? = null
+) {
     if (!TrailerLogic.validKey(key)) return
+    // Diagnose: WebView and decoders of the device, when a trailer was asked for
+    LaunchedEffect(asked) { if (asked) reportDeviceForTrailer() }
     val ctx = LocalContext.current
     val activity = remember(ctx) { activityOf(ctx) }
     var resumed by remember { mutableStateOf(true) }
@@ -112,7 +143,7 @@ fun TrailerPreview(key: String?, active: Boolean, modifier: Modifier = Modifier,
     var done by remember(key) { mutableStateOf(false) }
     LaunchedEffect(key, run) {
         if (!run || done) return@LaunchedEffect
-        delay(TrailerLogic.PREVIEW_DELAY_MS)
+        delay(delayMs)
         started = true
     }
     LaunchedEffect(key, run, started, attempt) {
@@ -128,6 +159,7 @@ fun TrailerPreview(key: String?, active: Boolean, modifier: Modifier = Modifier,
         delay(REVEAL_DELAY_MS)
         shown = true
     }
+    LaunchedEffect(done) { if (done) onEnded?.invoke(!playing) }
     if (!run || !started || done) return
     val content = remember(activity) { activity?.findViewById<FrameLayout>(android.R.id.content) } ?: return
     androidx.compose.runtime.key(attempt) {
@@ -166,6 +198,26 @@ fun TrailerPreview(key: String?, active: Boolean, modifier: Modifier = Modifier,
                     webViewClient = object : WebViewClient() {
                         override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean =
                             request?.isForMainFrame != false
+                        // T-470: without this the system ends the whole app when the WebView's own process dies
+                        override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
+                            Diag.report("Trailer: WebView process gone (crashed=${Build.VERSION.SDK_INT >= 26 && detail?.didCrash() == true})")
+                            view?.let { (it.parent as? ViewGroup)?.removeView(it); it.destroy() }
+                            holder[0] = null
+                            done = true
+                            return true
+                        }
+                        // Diagnostics for black-picture trailers (T-032): codes only, no addresses
+                        override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
+                            Diag.report("Trailer: WebView error ${error?.errorCode} (main page=${request?.isForMainFrame != false})")
+                        }
+                        // Same behaviour as the default (connection is refused); only reports the reason
+                        override fun onReceivedSslError(view: WebView?, handler: SslErrorHandler?, error: SslError?) {
+                            Diag.report("Trailer: SSL error ${error?.primaryError}")
+                            handler?.cancel()
+                        }
+                        override fun onReceivedHttpError(view: WebView?, request: WebResourceRequest?, errorResponse: WebResourceResponse?) {
+                            Diag.report("Trailer: HTTP ${errorResponse?.statusCode} (main page=${request?.isForMainFrame == true})")
+                        }
                     }
                     webChromeClient = object : WebChromeClient() {
                         override fun onConsoleMessage(m: ConsoleMessage?): Boolean {

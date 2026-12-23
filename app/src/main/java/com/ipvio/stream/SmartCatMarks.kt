@@ -1,20 +1,11 @@
 package com.ipvio.stream
 
 import android.content.Context
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.unit.dp
 import com.ipvio.stream.SmartCatPrefsLogic as L
 import com.ipvio.stream.SmartCatTexts as T
 
@@ -30,7 +21,6 @@ internal fun SmartCatMarks(ctx: Context, item: Item, button: @Composable (label:
     if (!s.mayLoad(works)) return
     var open by remember(item.id) { mutableStateOf(false) }
     var pinFor by remember { mutableStateOf<(() -> Unit)?>(null) }
-    var pinErr by remember { mutableStateOf<String?>(null) }
     button(T.MARKS) { open = true }
     if (open) {
         val marks = remember(SmartCatSettings.version) { SmartCatSettings.marks(ctx) }
@@ -56,20 +46,9 @@ internal fun SmartCatMarks(ctx: Context, item: Item, button: @Composable (label:
             val target = targets[i].first
             val next = L.nextMark(state[i])
             val change = { SmartCatSettings.setMark(ctx, target, item.mk, next); Unit }
-            if (L.markNeedsPin(target, next) && Parental.hasPinFor(ctx, Profiles.active)) { open = false; pinErr = null; pinFor = change }
+            if (L.markNeedsPin(target, next) && Parental.hasPinFor(ctx, Profiles.active)) { open = false; pinFor = change }
             else change()
         }
     }
-    pinFor?.let { change ->
-        androidx.compose.ui.window.Dialog(
-            onDismissRequest = { pinFor = null }, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
-        ) {
-            val shape = RoundedCornerShape(DS.RadiusPanel)
-            Column(Modifier.width(420.dp).clip(shape).background(Surf).border(DS.Line, DS.Hairline, shape).padding(24.dp)) {
-                PinPad(T.PIN_TITLE, T.MARKS_PIN_HINT, pinErr, {
-                    if (Parental.verify(ctx, it)) { pinFor = null; change(); open = true } else pinErr = Parental.pinError()
-                }, { pinFor = null })
-            }
-        }
-    }
+    pinFor?.let { change -> SmartCatPin(ctx, T.MARKS_PIN_HINT, { pinFor = null }) { pinFor = null; change(); open = true } }
 }

@@ -1,13 +1,10 @@
 package com.ipvio.stream
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -59,7 +56,7 @@ fun UpdateCardHost() {
             // Compact card in the bottom-right corner, so it does not cover the content of the start screen.
             Modifier.align(Alignment.BottomEnd).padding(end = 40.dp, bottom = 28.dp)
                 .widthIn(max = 560.dp)
-                .clip(RoundedCornerShape(DS.RadiusCard)).background(Tok.GlassStrong).padding(14.dp),
+                .windowSurface().padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.Bottom) {
