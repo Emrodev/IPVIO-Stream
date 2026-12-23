@@ -381,6 +381,7 @@ All files are in `app/src/main/java/com/ipvio/stream/`.
 | Person page | `PersonScreen`, `PersonCard` | `CastUi.kt` |
 | Sports Hub element | `HubKey`, `HubGameCell`, `HubNum` | `SportBar.kt`, `SportUi.kt` |
 | Boomer mode button | `BoomerButton` | `Boomer.kt` |
+| Help on the phone (T-481): QR code beside an error; "Help" button in an error box | `HelpQr`, `HelpButton`, `openHelp` | `HelpUi.kt` |
 | Number pad, keys | `PinPad`, `NumberKeys`, `InputKey` | `KeyPad.kt` |
 | Setup page | `Modifier.setupPage`, `aboveKeyboard`, `WayRow`, `CheckTile` | `AddPlaylistParts.kt`, `LoadingOverlay.kt` |
 

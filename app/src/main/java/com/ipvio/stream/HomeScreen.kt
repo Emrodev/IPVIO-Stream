@@ -1126,7 +1126,10 @@ fun HomeScreen(
                 // T-276f: until the hub's titles are matched, not "no anime"
                 hub && anime == null && all.isNotEmpty() -> SkeletonHome()
                 !keepSettings && all.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    // T-481: the QR code of the matching help page stands beside the error (TV), so the text and the buttons keep their height
+                    val help = HelpLinkLogic.forPlaylist(PlaylistStore.error)
+                    Row(horizontalArrangement = Arrangement.spacedBy(48.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f, fill = false), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         val err = PlaylistStore.error
                         // Load error: a warning icon in an outline circle (maintainer decision, 7 Dec 2026); otherwise the brand mark
                         if (err != null) Box(
@@ -1150,7 +1153,10 @@ fun HomeScreen(
                             if (allHidden) PillButton("Alle Sprachen zeigen", light = true) { LangFilter.setAndApply(ctx, emptySet()) }
                             if (err != null) PillButton("Erneut versuchen", light = true) { reload() }
                             PillButton("Playlist hinzufügen", light = err == null && !allHidden) { onAdd() }
+                            if (help != null && isTouch()) PillButton("Hilfe") { openHelp(ctx, help) }
                         }
+                    }
+                    if (help != null && !isTouch()) HelpQr(help)
                     }
                 }
                 tab == 3 -> {

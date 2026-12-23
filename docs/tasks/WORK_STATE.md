@@ -1,3 +1,13 @@
+## UPDATE 2026-12-23 - T-481 Help on the phone by QR code (branch claude/t381-help-qr; dev merged in)
+
+- Renumbered from T-381 / B-440 / T250 (taken by genre detection on `dev`) to T-481 / B-628 / T279. The branch keeps its name.
+- `origin/dev` with the redesign (T-479) merged; the QR code and the buttons fitted to the redesigned screens. Details, checks and device steps: `docs/tasks/T-481-help-qr-codes.md`.
+- Checks after the merge: `HelpLinkLogicTest`, `DictT481Test` 17/17 and `AppWindowSourceTest` with kotlinc 2.0.21 outside Gradle (player, backup and portal constants stubbed); behaviour-check 0 missing, ui-check 0 over baseline, focus-check 0, untranslated-check 0, protected-check clean. english-check lists only German translation keys used as test inputs or matched texts.
+- CI on pull request #482 (`e7d51c11`): the app compiles; 3610 tests, 1 failed (`SettingsSearchIndexTest.everyWordListIsTranslated`, search words of the Help setting without a dictionary row). Fixed in `DictT481.kt`; 12/12 of that test and `DictT481Test` outside Gradle. CI result of the fix: see the pull request.
+- **Not device tested.**
+- Open: the maintainer turns on GitHub Pages before the release; pull request #482 into `dev` is open, not merged.
+- Next free: T-482, B-629, TESTING T280.
+
 ## UPDATE 2026-12-22 (10) - T-479 `dev` merged into `redesign`
 
 - Done in code: merge of `origin/dev` (`bf14d3a4`). Task `docs/tasks/T-479-merge-dev-into-redesign.md`, B-615 to B-617, TESTING T278, CHANGELOG.

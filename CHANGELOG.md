@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Help on your phone (T-481)
+
+- **QR code at errors** (B-628): when a playlist does not load or a channel fails for good, the TV shows a QR code that opens the matching solution on your phone, with the right answer already open. The error box of "Add playlist" has a "Help" button, and Settings has a new small "Help" button with all guides. On phones and tablets a button opens the browser. The code holds only the topic, error code, language, app version and device model, never a playlist address, login or channel name. The guides are in German and English. New texts in all 16 languages (own translations, not yet checked by native speakers). Not device tested.
+
 ### Redesign and the newest changes together (T-479)
 
 - Smart categories, the Anime hub and the Android TV recommendations listed further down have the look of the redesign. The settings search finds them, and the Anime hub has the quick settings button (B-615 to B-617).
