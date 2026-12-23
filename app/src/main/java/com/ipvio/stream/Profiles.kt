@@ -49,11 +49,19 @@ object Profiles {
     const val MAX = 5
     const val META = "ipvio_profiles"
 
-    /** Files that are separate per profile (cleared when a profile is deleted). T-275c: `ipvio_discover` (Discover settings and profile). T-276b: `ipvio_smartcat`. */
+    /**
+     * Every file that is separate per profile (cleared when a profile is deleted: the next new profile gets the same id).
+     * A new `Profiles.sp` file belongs here; `ProfileScopedFilesTest` checks it.
+     */
     private val SCOPED = listOf(
-        "ipvio_settings", "ipvio_lib", "ipvio_quality", "ipvio_hist", "ipvio_watch", "ipvio_catfavs",
-        "ipvio_variants", "ipvio_guide", "ipvio_browse", "ipvio_cat", "ipvio_general", "ipvio_lang",
-        "ipvio_chlists", "ipvio_tracks", "ipvio_eprog", DiscoverPrefsLogic.FILE, SmartCatPrefsLogic.FILE
+        "ipvio_settings", "ipvio_general", "ipvio_lib", "ipvio_quality", "ipvio_hist", "ipvio_watch", "ipvio_eprog", "ipvio_resumelog",
+        "ipvio_catfavs", "ipvio_vodcatfavs", "ipvio_chlists", "ipvio_importedlists", "ipvio_newep", "ipvio_trakt",
+        "ipvio_variants", "ipvio_tracks", "ipvio_guide", "ipvio_browse", "ipvio_browselang", "ipvio_cat", "ipvio_catorder",
+        "ipvio_lang", "ipvio_hidecats", "ipvio_ignored", "ipvio_privatecats",
+        "ipvio_side", "ipvio_homelayout", "ipvio_boomerlayout", "ipvio_boomer",
+        "ipvio_live", "ipvio_livequal", "ipvio_dual", "ipvio_playerbtns", "ipvio_audio", "ipvio_sync",
+        "ipvio_sportfavs", "ipvio_sportalerts", "ipvio_sportleagues", "ipvio_sporthub", "ipvio_sportfix", "ipvio_sportset",
+        DiscoverPrefsLogic.FILE, SmartCatPrefsLogic.FILE
     )
 
     val list = mutableStateListOf<Profile>()
@@ -157,12 +165,6 @@ object Profiles {
         runCatching { PlaylistStore.deleteProfileHomeFiles(c.applicationContext, id) }
         save(c)
         return true
-    }
-
-    /** Set the active profile (without restart yet; only for the start before the data is loaded). */
-    fun select(c: Context, id: Int) {
-        init(c)
-        if (list.any { it.id == id }) { active = id; save(c) }
     }
 
     /** Switch profile: the app restarts so all data is loaded cleanly from the new profile. */

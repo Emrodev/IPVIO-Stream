@@ -1,9 +1,16 @@
 ## UPDATE 2026-12-23 - T-527 Live TV rewind up to 4 hours (issue #495), implemented
 
-- Plan approved: `docs/tasks/T-527-issue-495-live-rewind-4h-PLAN.md`. Two coding sessions: a and b on `claude/t527a-live-rewind-engine`, c on `claude/t527c-live-rewind-bar`. Both are done and merged here; the bar shows the chosen time and the storage hint (read again every half second).
-- Checks on the merged state: behaviour, ui, focus, untranslated and protected clean; english check lists 3 translation keys only. Gradle on the merged state: result pending. **Not device tested.**
+- Plan approved: `docs/tasks/T-527-issue-495-live-rewind-4h-PLAN.md`. Two coding sessions: a and b on `claude/t526a-live-rewind-engine`, c on `claude/t526c-live-rewind-bar`. Both are done and merged here; the bar shows the chosen time and the storage hint (read again every half second).
+- Checks on the merged state: behaviour, ui, focus, untranslated and protected clean; english check lists 3 translation keys only. Gradle `testDebugUnitTest assembleDebug` before the last merge of `dev`: 3,815 tests, 0 failed, 2 skipped; after it: result pending. **Not device tested.**
 - Next: device tests (list in the plan), then a pull request into `dev` when the maintainer asks.
-- Reserved: T-527, B-802 to B-804, TESTING T409 to T411. Next free: T-527, B-804, TESTING T411.
+- Reserved: T-527, B-802 to B-804, TESTING T409 to T411. Next free: T-528, B-805, TESTING T412.
+- Renumbered because `dev` had taken the numbers: T-526 -> T-527, B-801 to B-803 -> B-802 to B-804, TESTING T408 to T410 -> T409 to T411. Older commit messages and the two session branches keep the old numbers.
+
+## UPDATE 2026-12-23 - T-526 issue #500 profiles share watch data (branch claude/adoring-edison-kbypbm, from dev)
+
+- Cause from the code: the start picker changed the profile without a restart while the stores could still hold the previous one. Fix: it restarts for another profile. Task file `T-526-issue-500-profile-picker-leak.md`, B-801, TESTING T408.
+- Not compiled, not device tested. No pull request yet.
+- Next free: T-527, B-802, TESTING T409.
 
 ## UPDATE 2026-12-23 - website rule (CLAUDE.md section 20)
 
@@ -19,7 +26,7 @@
 - Plans only, waiting for approval: T-520 (list identity), T-521 (Home parts), T-522 (import, needs T-342d first), T-523 (metadata in SQLite).
 - With `dev` merged: Gradle `testDebugUnitTest assembleDebug` in the cloud session 3,780 tests, 0 failed, 2 skipped; behaviour, ui, focus, untranslated, protected and english checks clean.
 - No pull request from this session; the maintainer's other session opens it.
-- Next free: T-527, B-802, TESTING T409.
+- Next free: T-526, B-801, TESTING T408.
 
 ## UPDATE 2026-12-23 - T-511 Rolling refresh of the TMDB data (branch feat/T-511-metadata-rolling-refresh, from dev)
 

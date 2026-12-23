@@ -73,7 +73,7 @@ Files: new `TimeshiftBar.kt`, new `TimeshiftBarLogic.kt`, `PlayerScreen.kt` (as 
    merged in.
 
 ## Integration (planning session)
-Branches: `claude/t527a-live-rewind-engine` (a, b) and `claude/t527c-live-rewind-bar` (c), both from this plan's branch. File ownership as
+Branches: `claude/t526a-live-rewind-engine` (a, b) and `claude/t526c-live-rewind-bar` (c), both from this plan's branch. File ownership as
 listed; neither edits the other's files. Then: merge both, pass `limitMs()` and `spaceLimited`, run all checks. Pull request into
 `dev` only when the maintainer asks.
 

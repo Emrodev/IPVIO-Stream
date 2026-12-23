@@ -98,6 +98,6 @@ object TraktAuth {
     /** Sign-out: removes the stored tokens. */
     fun signOut(context: Context): Boolean = prefs(context).edit().remove(KEY).commit()
 
-    private fun prefs(context: Context) =
-        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    /** T-526: one Trakt account per profile; the main profile keeps the earlier file and with it the existing sign-in. */
+    private fun prefs(context: Context) = Profiles.sp(context, PREFS)
 }
