@@ -8,7 +8,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.awt.ComposeWindow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.FrameWindowScope
@@ -17,6 +21,7 @@ import androidx.compose.ui.window.WindowPosition
 import androidx.compose.ui.window.WindowState
 import androidx.compose.ui.window.rememberWindowState
 import com.ipvio.stream.ColourKeyLogic
+import com.ipvio.stream.Lang
 import com.ipvio.stream.RemoteNav
 import com.ipvio.stream.desktop.platform.AppLauncher
 import com.ipvio.stream.desktop.platform.DesktopPaths
@@ -49,6 +54,7 @@ object DesktopWindow {
     private var instance: SingleInstance? = null
     private var activity: ComponentActivity? = null
     private var state: WindowState? = null
+    private var frameWindow: ComposeWindow? = null
     private val store by lazy { WindowStore(File(dataDir(), "window.properties")) }
     private var memory = WindowMemory()
     private val repeat = KeyRepeat()
@@ -118,7 +124,7 @@ object DesktopWindow {
     @Composable
     private fun FrameWindowScope.Frame(content: @Composable () -> Unit) {
         val app = LocalContext.current as? ComponentActivity
-        SideEffect { activity = app }
+        SideEffect { activity = app; frameWindow = window }
         val changes = remember { androidx.compose.runtime.mutableIntStateOf(0) }
         DisposableEffect(window) {
             window.minimumSize = Dimension(WindowRules.MIN_WIDTH, WindowRules.MIN_HEIGHT)
@@ -182,6 +188,28 @@ object DesktopWindow {
         else -> PcKey.OTHER
     }
 
+    /** Typing and Backspace while the app's own keyboard is on screen ([ScreenKeyboard]). */
+    private fun typeOnScreen(e: Awt): Boolean {
+        if (e.isControlDown || e.isAltDown || e.isMetaDown || e.component?.inputMethodRequests != null) return false
+        val erase = e.keyCode == Awt.VK_BACK_SPACE
+        val space = e.keyCode == Awt.VK_SPACE
+        if (!erase && !space && !e.keyChar.isLetterOrDigit() && e.keyChar != '-') return false
+        val window = frameWindow ?: return false
+        val keys = ScreenTree.topElements(window).filter { it.config.getOrNull(SemanticsActions.OnClick) != null }
+        val labels = keys.map { node -> node.config.getOrNull(SemanticsProperties.Text)?.joinToString("") { it.text }.orEmpty() }
+        if (!ScreenKeyboard.isKeyboard(labels)) return false
+        val index = when {
+            // The keys without a letter are named by the app in the language of the app
+            erase -> keys.indexOfFirst { node ->
+                node.config.getOrNull(SemanticsProperties.ContentDescription)?.contains(Lang.tr("Letztes Zeichen löschen")) == true
+            }.takeIf { it >= 0 }
+            space -> labels.indexOf(Lang.tr("Leer")).takeIf { it >= 0 }
+            else -> ScreenKeyboard.keyFor(e.keyChar, labels)
+        } ?: return false
+        keys[index].config[SemanticsActions.OnClick].action?.invoke()
+        return true
+    }
+
     /**
      * Sees every key before `KeyTracker`. Only what differs from the plain remote mapping is used here; arrows, Enter, Esc
      * and digits go on to `KeyTracker`, which already turns them into the remote's keys.
@@ -195,6 +223,10 @@ object DesktopWindow {
             return true
         }
         val count = repeat.down(e.keyCode)
+        if (typeOnScreen(e)) {
+            used[e.keyCode] = null
+            return true
+        }
         val ctx = KeyContext(textField = e.component?.inputMethodRequests != null, player = playerOpen())
         val mods = Modifiers(ctrl = e.isControlDown || e.isMetaDown || e.isAltGraphDown, alt = e.isAltDown, shift = e.isShiftDown)
         val key = pcKey(e.keyCode)

@@ -116,33 +116,18 @@ private class Mouse(private val window: ComposeWindow, private val scope: Corout
         }
     }
 
-    /** All elements under [at], outermost first; dialogs and menus (the newest owner) win over the page behind them. */
-    @OptIn(ExperimentalComposeUiApi::class, androidx.compose.runtime.tooling.ComposeToolingApi::class)
-    private fun pathAt(at: Offset): List<SemanticsNode> {
-        fun walk(node: SemanticsNode): List<SemanticsNode>? {
-            for (child in node.children.asReversed()) walk(child)?.let { return listOf(node) + it }
-            return if (node.boundsInWindow.contains(at)) listOf(node) else null
-        }
-        for (owner in window.semanticsOwners.toList().asReversed()) {
-            val path = walk(owner.unmergedRootSemanticsNode)
-            // A layer of which only the bare root lies under the pointer is not the one that is meant
-            if (path != null && path.size > 1) return path
-        }
-        return emptyList()
-    }
-
     /** True when the element under the pointer has the focus now. */
     private fun focusAt(at: Offset): Boolean {
-        val node = pathAt(at).lastOrNull { it.config.getOrNull(SemanticsActions.RequestFocus) != null } ?: return false
+        val node = ScreenTree.pathAt(window, at).lastOrNull { it.config.getOrNull(SemanticsActions.RequestFocus) != null } ?: return false
         if (node.config.getOrNull(SemanticsProperties.Focused) == true) return true
         return node.config[SemanticsActions.RequestFocus].action?.invoke() == true
     }
 
-    private fun rowAt(at: Offset): SemanticsNode? = pathAt(at).lastOrNull {
+    private fun rowAt(at: Offset): SemanticsNode? = ScreenTree.pathAt(window, at).lastOrNull {
         (it.config.getOrNull(SemanticsProperties.HorizontalScrollAxisRange)?.maxValue?.invoke() ?: 0f) > 0f
     }
 
-    private fun pageScrollsAt(at: Offset): Boolean = pathAt(at).any {
+    private fun pageScrollsAt(at: Offset): Boolean = ScreenTree.pathAt(window, at).any {
         (it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange)?.maxValue?.invoke() ?: 0f) > 0f
     }
 
