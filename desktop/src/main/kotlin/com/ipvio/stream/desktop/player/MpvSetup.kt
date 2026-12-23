@@ -60,6 +60,9 @@ object MpvSetup {
         // Closed captions inside the picture are listed as a track, but no subtitle is shown until a rule picks one
         "sub-create-cc-track" to "yes",
         "sid" to "no",
+        // Neither is mpv's or MediaMP's default (W0): interlaced channels, and hardware decoding for every codec
+        "deinterlace" to "auto",
+        "hwdec-codecs" to "all",
     )
 
     /** Sets [baseOptions]; returns the names mpv refused. */
