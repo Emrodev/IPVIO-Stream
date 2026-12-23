@@ -36,6 +36,7 @@ import com.ipvio.stream.PPanelRow
 import com.ipvio.stream.PSimplePanel
 import com.ipvio.stream.PT
 import com.ipvio.stream.Panel
+import com.ipvio.stream.DualPrefs
 import com.ipvio.stream.PlayerMenuLogic
 import com.ipvio.stream.PlayerOverlayFilterLogic
 import com.ipvio.stream.PlayerSync
@@ -128,7 +129,7 @@ internal fun BoxScope.PlayerPanel(c: PlayerController, focus: PlayerFocus, liveA
             c.controls = false
             c.playEpisode(episode)
         }
-        Panel.MENU -> key(c.panel) { SettingsMenu(c, focus, back, sub) }
+        Panel.MENU, Panel.SECOND -> key(c.panel) { SettingsMenu(c, focus, back, sub) }
         Panel.SUBSEARCH -> SubSearchMenu(
             SubSearchLogic.query(c.cur.title, c.cur.tmdbId, c.cur.season, c.cur.episode, AppSettings.subSearchLangs()),
             SubSearchRules.key(c.cur.itemId, c.cur.season, c.cur.episode), focus.panel, back, close,
@@ -176,6 +177,8 @@ internal val DESKTOP_MENU = setOf(
     PlayerMenuLogic.TRACKS, PlayerMenuLogic.ASPECT, PlayerMenuLogic.QUALITY, PlayerMenuLogic.SPEED, PlayerMenuLogic.SLEEP,
     PlayerMenuLogic.LAST_CHANNEL, PlayerMenuLogic.STEP, PlayerMenuLogic.SUB_STYLE, PlayerMenuLogic.SUB_DELAY, PlayerMenuLogic.AV_DELAY,
     PlayerMenuLogic.AUTO_NEXT, PlayerMenuLogic.SKIP_OUTRO, PlayerMenuLogic.BAR_END_TIME, PlayerMenuLogic.CLOCK, PlayerMenuLogic.END_TIME,
+    PlayerMenuLogic.SECOND, PlayerMenuLogic.SECOND_SOUND, PlayerMenuLogic.SECOND_LAYOUT, PlayerMenuLogic.SECOND_SIZE,
+    PlayerMenuLogic.SECOND_CORNER, PlayerMenuLogic.SECOND_SWAP, PlayerMenuLogic.SECOND_OFF,
 )
 
 @Composable
@@ -183,8 +186,10 @@ private fun BoxScope.SettingsMenu(c: PlayerController, focus: PlayerFocus, back:
     val ctx = LocalContext.current
     val subtitles = hasSubtitles(c)
     val sources = c.sourceChoices().size
-    PSimplePanel(440.dp, "Einstellungen", back, { c.closePanel() }, leftBack = sub) {
-        val ids = (if (!c.cur.live) PlayerMenuLogic.film(c.episodes.size > 1) else PlayerMenuLogic.live(
+    val here = c.panel
+    val second = here == Panel.SECOND
+    PSimplePanel(440.dp, if (second) "Zusatzbild" else "Einstellungen", back, { c.closePanel() }, leftBack = sub) {
+        val ids = (if (second) PlayerMenuLogic.second(DualPrefs.split == 1) else if (!c.cur.live) PlayerMenuLogic.film(c.episodes.size > 1) else PlayerMenuLogic.live(
             subtitles, quality = sources > 1, lastChannel = c.lastChannelId != null, seekable = c.shiftable || Catchup.has(c.currentItem),
             speed = false,
         )).filter { it in DESKTOP_MENU && (it != PlayerMenuLogic.QUALITY || sources > 1) }
@@ -198,6 +203,13 @@ private fun BoxScope.SettingsMenu(c: PlayerController, focus: PlayerFocus, back:
                 PlayerMenuLogic.SLEEP -> MenuEntry(id, "Sleep-Timer", if (c.sleepIndex == 0) "Aus" else SLEEP_MIN[c.sleepIndex].toString() + " min", true)
                 PlayerMenuLogic.LAST_CHANNEL -> MenuEntry(id, "Letzter Kanal", null, false)
                 PlayerMenuLogic.STEP -> MenuEntry(id, "Sprungweite", "${c.seekStepMs / 1000} s", true)
+                PlayerMenuLogic.SECOND -> MenuEntry(id, "Zusatzbild", c.dual.second?.title ?: "Aus", true)
+                PlayerMenuLogic.SECOND_LAYOUT -> MenuEntry(id, "Anordnung", if (DualPrefs.split == 1) "Geteilt" else "Bild-in-Bild", false)
+                PlayerMenuLogic.SECOND_SOUND -> MenuEntry(id, "Ton von", if (DualPrefs.audioSecond) "Zusatzbild" else "Hauptstream", false)
+                PlayerMenuLogic.SECOND_SIZE -> MenuEntry(id, "Fenstergröße", DualPrefs.SIZE_NAMES[DualPrefs.size], false)
+                PlayerMenuLogic.SECOND_CORNER -> MenuEntry(id, "Position", DualPrefs.CORNER_NAMES[DualPrefs.corner], false)
+                PlayerMenuLogic.SECOND_SWAP -> MenuEntry(id, "Streams tauschen", null, false)
+                PlayerMenuLogic.SECOND_OFF -> MenuEntry(id, "Zusatzbild ausschalten", null, false)
                 PlayerMenuLogic.SUB_STYLE -> MenuEntry(id, "Untertitel-Stil", null, true)
                 PlayerMenuLogic.SUB_DELAY -> MenuEntry(id, "Untertitel-Verzögerung", PlayerSync.label(PlayerSync.subMs), true)
                 PlayerMenuLogic.AV_DELAY -> MenuEntry(id, "Ton-Verzögerung", PlayerSync.label(PlayerSync.avMs), true)
@@ -208,16 +220,30 @@ private fun BoxScope.SettingsMenu(c: PlayerController, focus: PlayerFocus, back:
                 else -> MenuEntry(PlayerMenuLogic.END_TIME, "Endzeit im Bild", if (AppSettings.endOverlayOn) "An" else "Aus", true)
             }
         }
-        val focusAt = c.menuSel.coerceIn(0, entries.lastIndex)
+        val focusAt = (if (second) c.dual.menuSel else c.menuSel).coerceIn(0, entries.lastIndex)
         LazyColumn(state = rememberLazyListState(maxOf(focusAt - 3, 0)), verticalArrangement = Arrangement.spacedBy(PT.RowGap)) {
             itemsIndexed(entries) { i, e ->
                 PPanelRow(
                     e.label, false, if (i == focusAt) Modifier.focusRequester(focus.panel) else Modifier.padding(0.dp),
                     trailing = e.trailing, chevron = e.chevron, tinted = true, switch = if (PlayerMenuLogic.isSwitch(e.id)) e.on else null
                 ) {
-                    c.menuSel = i
-                    val here = Panel.MENU
+                    if (second) c.dual.menuSel = i else c.menuSel = i
                     when (e.id) {
+                        PlayerMenuLogic.SECOND ->
+                            if (c.dual.second == null) c.chooseSecond()
+                            else {
+                                c.dual.menuSel = 0
+                                c.openPanel(Panel.SECOND, here)
+                            }
+                        PlayerMenuLogic.SECOND_OFF -> {
+                            c.dual.second = null
+                            c.closePanel()
+                        }
+                        PlayerMenuLogic.SECOND_LAYOUT -> DualPrefs.set(ctx, split = 1 - DualPrefs.split)
+                        PlayerMenuLogic.SECOND_SOUND -> DualPrefs.set(ctx, audio = !DualPrefs.audioSecond)
+                        PlayerMenuLogic.SECOND_SIZE -> DualPrefs.set(ctx, size = (DualPrefs.size + 1) % DualPrefs.SIZES.size)
+                        PlayerMenuLogic.SECOND_CORNER -> DualPrefs.set(ctx, corner = (DualPrefs.corner + 1) % DualPrefs.CORNER_NAMES.size)
+                        PlayerMenuLogic.SECOND_SWAP -> c.swapSecond()
                         PlayerMenuLogic.TRACKS -> c.openPanel(Panel.TRACKS, here)
                         PlayerMenuLogic.STEP -> c.openPanel(Panel.STEP, here)
                         PlayerMenuLogic.SUB_STYLE -> c.openPanel(Panel.SUBSTYLE, here)

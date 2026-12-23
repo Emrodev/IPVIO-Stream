@@ -57,6 +57,7 @@ import com.ipvio.stream.ZapContext
 import com.ipvio.stream.dayLabel
 import com.ipvio.stream.hhmm
 import com.ipvio.stream.pickVariant
+import com.ipvio.stream.desktop.player.multi.DualState
 import com.ipvio.stream.desktop.player.subsearch.keptSubtitle
 import com.ipvio.stream.desktop.player.live.Timeshift
 import java.io.File
@@ -114,6 +115,9 @@ internal class PlayerController(
         private set
     var menuSel by mutableIntStateOf(0)
     var showChannels by mutableStateOf(false)
+
+    /** Dual view (W5b). */
+    internal val dual = DualState()
     var showCats by mutableStateOf(false)
     var showGuide by mutableStateOf(false)
     var inHeader by mutableStateOf(false)
@@ -330,6 +334,23 @@ internal class PlayerController(
 
     // ---------------------------------------------------------------- Live: channels
 
+    /** Turns the second picture and the main one around. */
+    fun swapSecond() {
+        val other = dual.second ?: return
+        val main = currentItem ?: return
+        dual.second = main
+        closeAllPanels()
+        switchTo(other, zapSrc)
+    }
+
+    /** "Second picture" without one: the channel list opens and the picked channel becomes it. */
+    fun chooseSecond() {
+        closeAllPanels()
+        controls = false
+        dual.pick = true
+        openChannels()
+    }
+
     fun openChannels() {
         focusedCh = currentItem
         showCats = false
@@ -353,7 +374,10 @@ internal class PlayerController(
     /** A channel picked in the channel list. */
     fun pickFromList(item: Item, source: List<Item>) {
         playCat = chanCat
-        switchTo(item, source)
+        if (dual.take(item)) {
+            showChannels = false
+            showCats = false
+        } else switchTo(item, source)
     }
 
     fun zap(step: Int) {

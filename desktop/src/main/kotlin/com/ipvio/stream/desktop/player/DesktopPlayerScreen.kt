@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -78,6 +79,10 @@ import com.ipvio.stream.ChannelLists
 import com.ipvio.stream.ChannelMenu
 import com.ipvio.stream.ChannelOverlay
 import com.ipvio.stream.DS
+import com.ipvio.stream.desktop.player.multi.MainSound
+import com.ipvio.stream.pipModifier
+import com.ipvio.stream.SecondStream
+import com.ipvio.stream.DualPrefs
 import com.ipvio.stream.DevicePerf
 import com.ipvio.stream.Epg
 import com.ipvio.stream.EpgFull
@@ -216,6 +221,16 @@ internal fun DesktopPlayerScreen(
     val cur = c.cur
     val item = c.currentItem
     val obstructed = c.panel != Panel.NONE || c.showChannels || c.showGuide
+
+    // ---------------------------------------------------------------- Dual view (W5b)
+
+    val mainSound = remember { MainSound(engine) }
+    DualPrefs.init(ctx)
+    val secondHasSound = c.dual.second != null && DualPrefs.audioSecond
+    LaunchedEffect(secondHasSound) { mainSound.follow(secondHasSound) }
+    DisposableEffect(Unit) { onDispose { mainSound.follow(false) } }
+    // The list closed without a pick: the next pick switches the channel again
+    LaunchedEffect(c.showChannels) { if (!c.showChannels) c.dual.pick = false }
 
     // ---------------------------------------------------------------- Life of the player
 
@@ -439,11 +454,19 @@ internal fun DesktopPlayerScreen(
             .focusable()
     ) {
         // ---------------------------------------------------------------- Picture
+        val second = c.dual.second
+        val split = second != null && DualPrefs.split == 1
         MpvPicture(
             engine,
             if (c.showGuide) Modifier.align(Alignment.TopEnd).padding(top = 20.dp, end = 24.dp).size(width = 400.dp, height = 225.dp)
                 .clip(RoundedCornerShape(DS.RadiusM))
+            else if (split) Modifier.align(Alignment.CenterStart).fillMaxHeight().fillMaxWidth(0.5f)
             else Modifier.fillMaxSize(),
+        )
+        // Dual view (W5b): the second channel beside or inside the picture, on its own mpv
+        if (second != null) SecondStream(
+            second, split, DualPrefs.audioSecond,
+            if (split) Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(0.5f) else pipModifier(),
         )
         // The mouse (W3): on the bare picture a click is OK, the right button long OK, the wheel changes the live channel.
         // Here only the click on the picture beside an open bar, menu or list, which closes it
@@ -678,7 +701,8 @@ private fun LiveKeys(c: PlayerController, focus: PlayerFocus, setLabel: (String)
                 PlayerButtonsLogic.FROMSTART, PlayerButtonsLogic.ARCHIVE -> hasCatchup
                 PlayerButtonsLogic.QUALITY -> c.sourceChoices().size > 1
                 PlayerButtonsLogic.REC -> c.canRecord
-                // Score overlay, second picture and external player are not part of the Windows version yet
+                PlayerButtonsLogic.SECOND -> true
+                // Score overlay and external player are not part of the Windows version yet
                 else -> false
             }
         }
@@ -729,6 +753,9 @@ private fun LiveKeys(c: PlayerController, focus: PlayerFocus, setLabel: (String)
                 ) { PlayerIcon(if (fav) PIcon.StarOn else PIcon.StarOff, it) }
                 if (menu && item != null) ChannelMenu(item, null, null) { menu = false }
             }
+            PlayerButtonsLogic.SECOND -> PDiscButton(Modifier.focusRequester(focus.buttons.getValue(Panel.SECOND)).then(firstMod(id)), label = "Zusatzbild", caption = "Zusatzbild", on = c.dual.second != null, onLabel = setLabel, onClick = {
+                if (c.dual.second == null) c.chooseSecond() else c.openPanel(Panel.SECOND)
+            }) { AppIcon(AIcon.Layers, it, size = 26.dp) }
             PlayerButtonsLogic.TRACKS -> {
                 val name = if (hasSubtitles(c)) "Audio & Untertitel" else "Audio"
                 PDiscButton(Modifier.focusRequester(focus.buttons.getValue(Panel.TRACKS)), label = name, caption = name, onLabel = setLabel, onClick = { c.openPanel(Panel.TRACKS) }) {
