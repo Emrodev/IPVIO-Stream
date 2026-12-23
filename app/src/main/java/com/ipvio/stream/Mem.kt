@@ -94,6 +94,7 @@ object ScreenCaches {
         LiveListCache.clear()
         ChannelOverlayCache.clear()
         CatFolderCache.v.clear()
+        CatPreviewCache.v.clear()
         Sources.clearIndex()
     }
 }

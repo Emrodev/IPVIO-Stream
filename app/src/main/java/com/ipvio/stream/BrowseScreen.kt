@@ -252,6 +252,34 @@ private fun passOf(k: BrowseKey, whole: Boolean): BrowseDb.Pass {
     }
 }
 
+/**
+ * T-507: the first posters of the category [name] in Browse sort [sort], beside the category list: the same functions as the
+ * opened category, so both show the same order. [items] = its titles in memory (with the ones a portal loaded later, [more]);
+ * [dbKind] = set in the database mode for a provider category; [unique] leaves out second entries of a film.
+ */
+internal suspend fun categoryPreview(
+    c: Context, name: String, items: List<Item>, sort: Int, dbKind: Kind?, more: List<Item>, unique: (List<Item>) -> List<Item>
+): List<Item> = withContext(Dispatchers.Default) {
+    val max = CatPreviewLogic.MAX
+    val key = BrowseKey(sort, 0, yearKey(0, 0), null, null, Classifier.version)
+    var base = items
+    if (dbKind != null) {
+        val db = BrowseDbReq(dbKind, name)
+        val paged = BrowseDb.open(c, db, sort, browseWant(c, BrowseReq(name, items, sort, category = name, db = db), key), 0,
+            { emptyList() }, pass = { passOf(key, false) }, quiet = true)
+        if (paged != null) return@withContext unique((0 until minOf(paged.size, max * 2)).mapNotNull { paged.at(it) }).take(max)
+        // No database list (several playlists, portal): the titles in memory. A portal category that is not fully in the
+        // database (T-358), or a category without a title in memory, takes the database preview with the ones loaded later.
+        val portal = more.isNotEmpty() || StalkerMore.total(c, name, setOf(dbKind)) != null
+        if (portal || items.all { CatPlaceholder.isPlaceholder(it) }) {
+            val fromDb = runCatching { CatCounts.preview(c, dbKind, name) }.getOrNull()
+            // The preview comes newest first; the sort expects the order of the list (oldest first)
+            CatStalkerLogic.preview(fromDb, more, max) { it.id }?.let { base = it.asReversed() }
+        }
+    }
+    unique(filterAndSort(base, key)).take(max)
+}
+
 @Composable
 fun BrowseScreen(
     state: BrowseState, gridState: LazyGridState, tab: Int,

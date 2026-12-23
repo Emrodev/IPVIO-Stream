@@ -108,4 +108,7 @@ Stand 23.12.2026. Grundlage: Test des Nutzers mit einem eigenen Bau aus `dev` au
 (H15: T-504, B-780, gebaut und im Bild geprüft: Startseite, Senderliste, TV-Guide, Senderliste im Player. Nicht am Gerät. Favoritenkarten, Sports-Hub-Kanäle und Schnellkacheln wachsen mit, ohne eigenes Bild.)
 
 ## H16 Kategorien (Nutzer, 23.12.)
-- [ ] Filme und Serien > Kategorien: Die Sortierung der Titel gilt heute erst, wenn man eine Kategorie öffnet. Sie soll auch die Poster rechts in der Listenansicht ordnen und dort wählbar sein.
+- [x] Filme und Serien > Kategorien: Die Sortierung der Titel gilt heute erst, wenn man eine Kategorie öffnet. Sie soll auch die Poster rechts in der Listenansicht ordnen und dort wählbar sein.
+
+(H16: T-507, B-787 und B-788, gebaut und im Bild geprüft, nicht am Gerät. Handy quer: Titel-Sortierung nur in den Schnelleinstellungen.)
+

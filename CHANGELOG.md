@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Movies and Series > Categories: the posters beside the category list now follow the title sort, in the same order as the opened category. It can be chosen right above the posters ("Titles: …"); the sort of the category names is labelled "Categories: …" (T-507).
 - Held arrows move faster in the channel lists and the TV guide (T-506, B-783). Not device tested.
 - Colour keys can run player actions, for example technical info, subtitles, audio track, picture format or the channel list (T-506, B-784). Not device tested.
 - Phone remote: search online subtitles for the running film or episode, and the remote tab fits on one screen (T-506, B-785, B-786). Not device tested.
