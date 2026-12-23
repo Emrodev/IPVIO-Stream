@@ -219,6 +219,8 @@ dependencies {
     implementation("org.openani.mediamp:mediamp-mpv:0.6.0")
 
     testImplementation("junit:junit:4.13.2")
+    // The real mpv for RealPlaybackTest, tests only: published for Windows and Linux. The app gets its own build, see packaging
+    testRuntimeOnly("org.openani.mediamp:mediamp-mpv-runtime-" + (if (System.getProperty("os.name").startsWith("Windows")) "windows-x64" else "linux-x64") + ":0.6.0")
 }
 
 compose.desktop {
