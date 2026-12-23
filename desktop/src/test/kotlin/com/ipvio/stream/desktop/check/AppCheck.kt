@@ -3,6 +3,7 @@ package com.ipvio.stream.desktop.check
 import android.content.DesktopContext
 import com.ipvio.stream.AppNav
 import com.ipvio.stream.ContentFocus
+import com.ipvio.stream.Diag
 import com.ipvio.stream.Kind
 import com.ipvio.stream.MenuLogic
 import com.ipvio.stream.PlaylistStore
@@ -89,6 +90,8 @@ private fun load(url: String): Boolean = runBlocking {
     (1..2).all { n ->
         val ok = withTimeoutOrNull(60_000) { PlaylistStore.load(c, url, save = true, ask = false) } == true
         say("load $n: $ok, titles ${counts()}" + (PlaylistStore.error?.let { ", $it" } ?: ""))
+        // The app's own notes tell why (they reach the list on the main thread)
+        if (!ok) { Thread.sleep(500); Diag.history.takeLast(12).forEach { say("  " + it.second) } }
         ok && counts() == WANTED
     }
 }
