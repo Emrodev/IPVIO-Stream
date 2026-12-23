@@ -1,4 +1,6 @@
-# T-481 Bench build not on pull requests
+# T-484 Bench build not on pull requests
+
+Was T-481, which the help QR code task also uses; T-482 and T-483 were taken by open pull requests.
 
 - Goal: shorter CI on pull requests (maintainer decision, 23 December 2026).
 - Affected files: `.github/workflows/build.yml`, `docs/quality/start-perf-howto.md`, `docs/ARCHITECTURE.md`, `CHANGELOG.md`.
