@@ -1,0 +1,46 @@
+// Windows installer of IPVIO Stream (T-486, W4). Applied by desktop/build.gradle.kts in one line; Groovy, because a script
+// applied from a Kotlin build file cannot see the types of the Compose plugin.
+// Build on Windows: gradlew :desktop:packageMsi  (the .msi lands in desktop/build/compose/binaries/main/msi/)
+
+// The version of the installer is the app's versionName; -PinstallerVersion=x.y.z overrides it (upgrade test in CI).
+def appBuild = providers.fileContents(rootProject.layout.projectDirectory.file('app/build.gradle.kts')).asText.get()
+def versionFromApp = (appBuild =~ /versionName\s*=\s*"(\d+(?:\.\d+){1,2})"/)
+if (!versionFromApp.find()) throw new GradleException('No numeric versionName in app/build.gradle.kts')
+def installerVersion = providers.gradleProperty('installerVersion').getOrElse(versionFromApp.group(1))
+
+// The window icon, loaded by the app as the resource /ipvio-window.png
+sourceSets.main.resources.srcDir(file('packaging/resources'))
+
+compose {
+    desktop {
+        application {
+            nativeDistributions {
+                def formats = delegate.getClass().classLoader.loadClass('org.jetbrains.compose.desktop.application.dsl.TargetFormat')
+                targetFormats(formats.valueOf('Msi'))
+                packageName = 'IPVIO Stream'
+                packageVersion = installerVersion
+                vendor = 'IPVIO'
+                description = 'IPVIO Stream'
+                licenseFile.set(rootProject.file('LICENSE'))
+                // Parts of the bundled Java beyond the minimum: SQLite (java.sql), DNS and TLS helpers, DPAPI bridge
+                // (jdk.unsupported for JNA), zip files, the app's own logging
+                modules('java.instrument', 'java.management', 'java.naming', 'java.sql', 'jdk.crypto.ec', 'jdk.management', 'jdk.unsupported', 'jdk.zipfs')
+                windows {
+                    iconFile.set(project.file('packaging/ipvio.ico'))
+                    // For the signed-in user only, no administrator rights
+                    perUserInstall = true
+                    // %LOCALAPPDATA%\IPVIO Stream App. Not "IPVIO Stream": that folder holds the app's cache, and settings live
+                    // in %APPDATA%\IPVIO Stream. Both stay out of the install folder and survive updates and uninstall.
+                    // One folder level only: jpackage cannot build a per-user .msi with a nested one (light.exe fails).
+                    installationPath = 'IPVIO Stream App'
+                    dirChooser = false
+                    // Never change this: Windows recognises a newer .msi as an update of the installed app by it
+                    upgradeUuid = '9B1E6F0A-5C2D-4E5B-8A53-7D2C9F4A1B66'
+                    menu = true
+                    menuGroup = 'IPVIO Stream'
+                    shortcut = true
+                }
+            }
+        }
+    }
+}

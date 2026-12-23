@@ -248,3 +248,6 @@ tasks.register<JavaExec>("appCheck") {
     javaLauncher = javaToolchains.launcherFor(java.toolchain)
     systemProperty("check.out", layout.buildDirectory.dir("app-check").get().asFile.path)
 }
+
+// The Windows installer (T-486 W4, owned by W3/W4)
+apply(from = "packaging/windows.gradle")
