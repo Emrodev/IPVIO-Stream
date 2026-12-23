@@ -1,3 +1,9 @@
+## UPDATE 2026-12-24 - T-533 Matching names with Arabic letters (branch fix/373-arabic-title-matching, from dev)
+
+- Issue #373 point 3, asked for by the maintainer. `docs/tasks/T-533-arabic-title-matching.md`, B-815, TESTING T420.
+- Done in code and unit tested. Run once on an Android TV: 1,463 more titles found, no existing match changed; numbers and the wrong matches seen are in the task file. Not tried on a Fire TV.
+- Next free: T-534, B-816, TESTING T421.
+
 ## UPDATE 2026-12-23 - issues from #466 on, T-528 and T-529 (branch claude/issues-478-479-xtream)
 
 - The fix announced on #478 and #479 was only on `claude/inspiring-meitner-76e6jm` (as T-390, T-391) and not in `dev`. Brought over with new numbers: T-528 (#479, B-810, TESTING T415), T-529 (#478, B-811, TESTING T416).

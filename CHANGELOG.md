@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- TMDB matching of Arabic names (T-533, B-815, issue #373): when a name finds nothing, it is searched again without "dubbed" or "subtitled", and then by its Latin or Arabic part alone. Titles that were already found are not touched.
 - Series, "Last modified" (T-528, B-810, issue #479): with large playlists loaded through the provider's API, choosing "Last modified" changed nothing, because the titles read from the database carry no series ID. The sort now falls back to the provider's date stored with each series. Reload the playlist once after the update. Not device tested.
 - Xtream login refused by the API with HTTP 401 or 403 (T-529, B-811, issue #478): since 1.5.8 a playlist loads through the provider's API first. If a provider blocks that but still delivers the playlist file, the app now loads the file, as 1.5.7 did, and remembers it. A wrong username or password that the provider reports itself still ends with the message at once. Not device tested.
 - Movies and series in several languages now have one Play button per language instead of a single "Play" (T-530, B-812). The preferred language comes first; more than four languages are behind "More languages". A movie resumes in the language you watched last, also from "Continue watching". Tested on an emulator, not on a real TV.
