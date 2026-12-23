@@ -144,6 +144,7 @@ TODO: playback start, playlist refresh by the user, phone import.
 - **Background work** (T-093): long jobs the viewer does not wait for (TV guide, archive list, genre detection, search and movie source index, silent refresh at start) run on `BgWork.io`, the IO threads at a lower thread priority (nice 5) while such a job runs. The long-lived background scopes (guide, archive, genre detection, downloads, Trakt, Stalker, list filter) carry `BgWork.guard`: an error that escapes a job is written to Settings > Diagnostics instead of ending the app.
 - **Profiles**: up to 5; profile files use the suffix `_p<ID>`, profile 0 keeps the original names (`Profiles.kt:49, 113`, CLAUDE.md section 5).
 - **Discover data** (ADR 0011): settings and recommendation profile in `ipvio_discover` per profile (in `Profiles.SCOPED` and, since T-275h, in `Backup.NAMES`); candidate pool as a cache file `files/discover/pool_<playlist key>.tsv`, not backed up. No database, no new dependency.
+- **Smart category data** (ADR 0012, T-276b, loaded by `SmartCatFetch` only with the user's consent, matched with the playlist by `SmartCatTitles`): cache `files/smartcat.db` (rebuilt on a schema change, not backed up); settings and marks in `ipvio_smartcat` per profile (in `Profiles.SCOPED`, not in the backup until T-276h).
 - **Lint**: `UnsafeOptInUsageError` is disabled globally (`app/build.gradle.kts:85-87`).
 
 ## 9. Architecture decisions
@@ -155,6 +156,7 @@ TODO: playback start, playlist refresh by the user, phone import.
 - [ADR 0005](adr/0005-r8-whole-app.md): R8 over the whole app, own code kept (0004 exists only on the old branch `perf/T-007`).
 - [ADR 0007](adr/0007-playlist-titles-in-sqlite.md): playlist titles in an on-device SQLite database (supersedes ADR 0003 for playlist titles only).
 - [ADR 0011](adr/0011-discover-storage.md): Discover settings and profile in SharedPreferences per profile, candidate pool as a cache file; `ipvio_discover` is in the backup.
+- [ADR 0012](adr/0012-smart-category-storage.md): TMDB lists and age ratings of the smart categories in the cache `smartcat.db`, choices of the user in `ipvio_smartcat` per profile.
 
 ## 10. Quality requirements
 

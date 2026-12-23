@@ -27,6 +27,7 @@ object General {
     var resumeVod by mutableStateOf(false)
     /** T-361: show "Continue watching" on the Android TV home screen (Watch Next). Off by default. */
     var watchNext by mutableStateOf(false)
+    var recommendRow by mutableStateOf(false)   // T-383
     var confirmExit by mutableStateOf(true)
     /** T-160c: binding per colour key, press and hold (8 slots, all empty at first, see [ColourKeyLogic]); stored as "colour_keys". */
     var colourKeys by mutableStateOf(ColourKeyLogic.DEFAULTS)
@@ -45,7 +46,7 @@ object General {
     /** Live TV: show the quality variants of one channel (8K/4K/FHD/HD/SD) as a single row. */
     var bundleLive by mutableStateOf(true)
     /** Live TV channel row size: 0 = small, 1 = normal (default), 2 = large. */
-    var channelRowSize by mutableIntStateOf(1)
+    var channelRowSize by mutableIntStateOf(ChannelRowLogic.DEFAULT_SIZE)
     /** Playlist refresh: 0 = at every start, 1 = every X hours, 2 = daily, 3 = weekly, 4 = by hand only */
     var refreshMode by mutableIntStateOf(DEFAULT_REFRESH_MODE)
     var refreshInterval by mutableIntStateOf(12)
@@ -72,7 +73,7 @@ object General {
      */
     val ASPECT_NAMES = listOf("Einpassen", "Zuschneiden", "Strecken", "Zoom 115 %", "Zoom 133 %", "4:3", "16:9", "Originalgröße")
     /** Card size in the rows ("View" button at the top): 0 = small, 1 = normal, 2 = large. */
-    var cardSize by mutableIntStateOf(2)
+    var cardSize by mutableIntStateOf(CardSizeLogic.DEFAULT)
     /** Titles per row in rows, grid and categories ("View" button): 0 = automatic by card size. */
     var perRow by mutableIntStateOf(0)
     /** Titles per row in the cinema view (separate from the grid, 0 = automatic) */
@@ -141,6 +142,7 @@ object General {
         startChannel = p.getString("start_channel", "") ?: ""
         resumeVod = p.getBoolean("resume_vod", false)
         watchNext = p.getBoolean("watch_next", false)
+        recommendRow = p.getBoolean("recommend_row", false)   // T-383
         confirmExit = p.getBoolean("confirm_exit", true)
         colourKeys = ColourKeyLogic.parse(p.getString("colour_keys", null))
         // T-339: on for everyone once (new key marks it done), a later choice of the user stays
@@ -155,7 +157,7 @@ object General {
         homeTiles = p.getBoolean("home_tiles", false)
         vodCats = p.getBoolean("vod_cats", false)
         bundleLive = p.getBoolean("bundle_live", true)
-        channelRowSize = p.getInt("channel_row_size", 1).coerceIn(0, 2)
+        channelRowSize = p.getInt("channel_row_size", ChannelRowLogic.DEFAULT_SIZE).coerceIn(0, 2)
         // Users who never chose a mode get "daily": the first start still loads the list once (lastRefresh = 0),
         // later starts use the cache. Before 1.4 the default was "at every start", which re-downloaded the whole line each time.
         // One-time switch for existing installs: "at every start" (0, the old default) becomes "daily" (maintainer decision,
@@ -185,7 +187,7 @@ object General {
         sportLive = p.getBoolean("sport_live", true)
         fitX = p.getInt("fit_x", 0).coerceIn(0, 10)
         fitY = p.getInt("fit_y", 0).coerceIn(0, 10)
-        cardSize = p.getInt("card_size", 2).coerceIn(0, 2)
+        cardSize = p.getInt("card_size", CardSizeLogic.DEFAULT).coerceIn(0, 2)
         perRow = p.getInt("per_row", 0).let { if (it == 0) 0 else it.coerceIn(3, 14) }
         kinoPerRow = p.getInt("kino_per_row", 0).let { if (it == 0) 0 else it.coerceIn(3, 14) }
         cardArt = p.getInt("card_art", 0).coerceIn(0, 1)
@@ -206,6 +208,7 @@ object General {
     fun setResumeLive(c: Context, v: Boolean) { resumeLive = v; prefs(c).edit().putBoolean("resume_live", v).apply() }
     fun setResumeVod(c: Context, v: Boolean) { resumeVod = v; prefs(c).edit().putBoolean("resume_vod", v).apply() }
     fun setWatchNext(c: Context, v: Boolean) { watchNext = v; prefs(c).edit().putBoolean("watch_next", v).apply() }
+    fun setRecommendRow(c: Context, v: Boolean) { recommendRow = v; prefs(c).edit().putBoolean("recommend_row", v).apply() }   // T-383
     fun setBundleLive(c: Context, v: Boolean) { bundleLive = v; prefs(c).edit().putBoolean("bundle_live", v).apply() }
     fun setChannelRowSize(c: Context, v: Int) { channelRowSize = v.coerceIn(0, 2); prefs(c).edit().putInt("channel_row_size", channelRowSize).apply() }
     fun setVodCats(c: Context, v: Boolean) { vodCats = v; prefs(c).edit().putBoolean("vod_cats", v).apply() }

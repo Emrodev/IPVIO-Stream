@@ -435,8 +435,9 @@ object StalkerApi {
      */
     class Searched(
         val m3u: String, val requests: Int, val ignored: Boolean = false, val beyond: Boolean = false, val failed: Boolean = false,
-        val limited: Boolean = false, val interrupted: Boolean = false,
+        val limited: Boolean = false, val interrupted: Boolean = false, val morePages: Int = 0,
     ) {
+        // morePages (T-365): pages of matches after the last one read, up to StalkerFindLogic.SERVER_SEARCH_PAGES
         /** The category was searched to the end (its matches up to the page cap are in [m3u]). */
         val finished: Boolean get() = !ignored && !failed && !limited && !interrupted
     }
@@ -460,14 +461,17 @@ object StalkerApi {
      */
     fun searchCategory(
         src: StalkerLogic.Source, c: StalkerFindLogic.Cat, text: String, relogin: Boolean, take: () -> Boolean,
+        from: Int = 1, to: Int = 1,
     ): Searched {
+        // Pages [from]..[to]; page 1 decides whether the portal searched and how many pages of matches there are
         val sb = StringBuilder()
         val em = Emitter(src) { sb.append(it).append('\n') }
         val q = StalkerFindLogic.serverText(text)
         var requests = 0
-        var pages = 1
+        var pages = to
         var beyond = false
-        var p = 1
+        var more = 0
+        var p = from
         while (p <= pages) {
             if (!take()) return Searched(sb.toString(), requests, beyond = beyond, interrupted = true)
             requests++
@@ -486,14 +490,46 @@ object StalkerApi {
                 val names = rows.map { it.optString("name").ifBlank { it.optString("title") } }
                 if (!StalkerFindLogic.serverSearched(names, total, c.total, q)) return Searched("", requests, ignored = true)
                 val per = obj.optInt("max_page_items", rows.size)
-                pages = StalkerFindLogic.searchPages(total, per)
-                beyond = per > 0 && total > pages * per
+                val all = StalkerFindLogic.searchPages(total, per)
+                beyond = per > 0 && total > all * per
+                more = (all - to).coerceAtLeast(0)
+                pages = minOf(to, all)
             }
             rows.forEach { em.video(it, c.type, c.id, c.name) }
-            if (rows.isEmpty()) break
+            if (rows.isEmpty()) { more = 0; break }
             p++
         }
-        return Searched(sb.toString(), requests, beyond = beyond)
+        return Searched(sb.toString(), requests, beyond = beyond, morePages = more)
+    }
+
+    /**
+     * T-385: one page of a category for the title index, newest first (as the first load reads it). [rows]: each title as an
+     * index row with its M3U entry; null = no answer, [limited] = the portal answered "429 Too Many Requests". One request,
+     * no retry inside: the index waits and asks again later. Logs in again once after a failed answer (the index runs alone).
+     */
+    class IndexPage(val rows: List<CatalogIndexLogic.Row>?, val total: Int, val per: Int, val limited: Boolean = false)
+
+    fun indexPage(src: StalkerLogic.Source, type: String, cid: String, cname: String, p: Int): IndexPage {
+        var ans = SearchAnswer(null, 0)
+        for (attempt in 0 until 2) {
+            val s = runCatching { login(src, force = attempt > 0) }.getOrNull() ?: break
+            ans = searchRequest(src, s, StalkerLogic.api(s.endpoint, type, "get_ordered_list", catExtra(cid) + "&p=$p"))
+            if (ans.obj != null || ans.code == 429) break
+        }
+        val obj = ans.obj ?: return IndexPage(null, 0, 0, limited = ans.code == 429)
+        val a = obj.optJSONArray("data")
+        val list = if (a == null) emptyList() else (0 until a.length()).mapNotNull { a.optJSONObject(it) }
+        val rows = list.mapNotNull { o ->
+            val sb = StringBuilder()
+            Emitter(src) { sb.append(it) }.video(o, type, cid, cname)
+            val entry = sb.toString().takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val id = o.optString("id").ifBlank { return@mapNotNull null }
+            CatalogIndexLogic.Row(
+                id, type, cid, o.optString("year"), o.optString("added"),
+                o.optString("name").ifBlank { o.optString("title") }, entry,
+            )
+        }
+        return IndexPage(rows, obj.optInt("total_items", list.size), obj.optInt("max_page_items", list.size))
     }
 
     private val probed = HashSet<Int>()

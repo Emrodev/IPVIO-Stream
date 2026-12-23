@@ -42,4 +42,7 @@ object DetailTouchLogic {
      */
     fun twoColumn(isSeries: Boolean, embedded: Boolean, showActions: Boolean, touch: Boolean): Boolean =
         isSeries && !embedded && showActions && !touch
+
+    /** The one difference of the key look between TV and touch: a name that appears only on focus needs a cursor, so touch keeps the text. */
+    fun iconOnly(touch: Boolean): Boolean = !touch
 }

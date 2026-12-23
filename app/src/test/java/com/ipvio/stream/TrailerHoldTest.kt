@@ -41,9 +41,13 @@ class TrailerHoldTest {
     @Test
     fun everyWayTheUserStartsOrStopsTheTrailerCounts() {
         val detail = src("DetailScreen.kt") ?: return
-        // "Stop trailer" / "Resume trailer" in both button rows, and Back while the trailer plays
-        assertEquals(2, Regex(Regex.escape("{ trailerByUser = true; trailerPaused = !trailerPaused }")).findAll(detail).count())
-        assertTrue(detail.contains("{ trailerByUser = true; trailerPaused = true }"))
-        assertFalse(detail.contains("{ trailerPaused = !trailerPaused }"))
+        // T-401: one way to stop ("Stop trailer" on the page and over the trailer, Back) and one to start ("Resume
+        // trailer", "Play in app"); both mark the choice as the user's
+        assertTrue(detail.contains("fun stopTrailer() { closedByUser = true; trailerKeys.closed(); trailerAsked = false; trailerByUser = true; trailerPaused = true }"))
+        assertTrue(detail.contains("fun askTrailer() { closedByUser = false; trailerRun++; trailerByUser = true; trailerPaused = true; trailerAsked = true }"))
+        assertTrue(detail.contains("if (trailerPaused) askTrailer() else stopTrailer()"))
+        assertTrue(detail.contains("BackHandler(enabled = trailerAsked || trailerVisible) { stopTrailer() }"))
+        assertFalse(detail.contains("trailerPaused = !trailerPaused"))
+        assertFalse(detail.contains("trailerPaused = false"))
     }
 }

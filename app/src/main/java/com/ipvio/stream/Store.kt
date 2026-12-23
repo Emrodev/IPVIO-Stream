@@ -37,7 +37,7 @@ object SubStyle {
     val EDGES = listOf("Kein", "Schatten", "Kontur")
 }
 
-val MENU_LABELS = listOf("Home", "Filme", "Serien", "Live TV", "Suche", "Einstellungen", "EPG", "Favoriten", "Meine Liste", "Verlauf", "Sport", "Downloads", "Archiv", "Discover")
+val MENU_LABELS = listOf("Home", "Filme", "Serien", "Live TV", "Suche", "Einstellungen", "EPG", "Favoriten", "Meine Liste", "Verlauf", "Sport", "Downloads", "Archiv", "Discover", "Anime")
 
 object AppSettings {
     var ipvioFilter by mutableStateOf(false)
@@ -232,6 +232,13 @@ object AppSettings {
         Look.uiScale = p.getInt("look_scale", Look.DEFAULT_SCALE).coerceIn(0, Look.SCALES.lastIndex)
         // T-212: missing key = IPVIO (today's look); nothing is written until the user picks a style
         Look.styleIdx = StyleLogic.sanitize(p.getInt(StyleLogic.KEY, StyleLogic.IPVIO))
+        Look.focusStyle = FocusLogic.sanitize(p.getInt("look_focus", FocusLogic.WHITE))
+    }
+
+    /** Focus look (Appearance > Design and color). */
+    fun setFocusStyle(c: Context, style: Int) {
+        Look.focusStyle = FocusLogic.sanitize(style)
+        prefs(c).edit().putInt("look_focus", Look.focusStyle).apply()
     }
 
     /** T-212: stores the chosen style id only. [applyStyle] also writes the style's settings. */
@@ -243,12 +250,12 @@ object AppSettings {
     /** T-212b: the settings a style can change, as they are now (background, menu, home screen, cards). */
     fun styleValues(): StyleLogic.Values = StyleLogic.Values(
         bg = Look.bgIdx, menuPos = SidebarPrefs.pos, menuLabels = SidebarPrefs.labels, homeClassic = General.homeClassic,
-        heroSec = General.heroSec, trailerHome = General.trailerHome, cardArt = General.cardArt, previewStyle = General.previewStyle
+        heroSec = General.heroSec, trailerHome = General.trailerHome, cardArt = General.cardArt, previewStyle = General.previewStyle, cardSize = General.cardSize
     )
 
     /**
      * T-212b: applies a style through the existing setters, so every value lands in its usual key, and stores the style id.
-     * The colour theme, animations, display size, card size and everything else stay as they are (plan decision D3).
+     * The colour theme, animations, display size and everything else stay as they are (plan decision D3; T-430 added card size).
      */
     fun applyStyle(c: Context, style: Int) {
         val s = StyleLogic.of(style)
@@ -258,7 +265,7 @@ object AppSettings {
         General.setHomeClassic(c, v.homeClassic)
         General.setHeroSec(c, v.heroSec)
         General.setTrailerHome(c, v.trailerHome)
-        General.setCardView(c, General.cardSize, v.cardArt)
+        General.setCardView(c, v.cardSize, v.cardArt)
         General.setPreviewStyle(c, v.previewStyle)
         setStyle(c, s.id)
     }
@@ -278,12 +285,6 @@ object AppSettings {
     fun setTz(c: Context, mode: Int) {
         tzMode = mode.coerceIn(0, 1)
         prefs(c).edit().putInt("tz_mode", tzMode).apply()
-    }
-
-    fun setMenuDefault(c: Context) {
-        menuOrder.clear(); menuOrder.addAll(MenuLogic.DEFAULT_ORDER)
-        menuHidden.clear(); menuHidden.addAll(MenuLogic.parseHidden(MenuLogic.DEFAULT_HIDDEN))
-        saveMenu(c)
     }
 
     /**
@@ -411,12 +412,6 @@ object AppSettings {
         prefs(c).edit().putBoolean("endov_label", on).apply()
     }
 
-    fun setGrid(c: Context, cols: Int, rows: Int) {
-        gridCols = cols.coerceIn(3, 10)
-        gridRows = rows.coerceIn(2, 8)
-        prefs(c).edit().putInt("grid_cols", gridCols).putInt("grid_rows", gridRows).apply()
-    }
-
     fun setCardW(c: Context, w: Int) {
         cardW = w.coerceIn(110, 220)
         prefs(c).edit().putInt("card_w", cardW).apply()
@@ -473,8 +468,15 @@ object AppSettings {
             .putString("menu_hidden", menuHidden.joinToString(",")).apply()
     }
 
-    fun moveMenu(c: Context, id: Int, delta: Int) {
-        val moved = MenuLogic.move(menuOrder.toList(), id, delta)
+    /** T-388: order and hidden entries at once (undo of the Appearance studio). */
+    fun setMenu(c: Context, order: List<Int>, hidden: List<Int>) {
+        menuOrder.clear(); menuOrder.addAll(order)
+        menuHidden.clear(); menuHidden.addAll(hidden)
+        saveMenu(c)
+    }
+
+    fun moveMenu(c: Context, id: Int, delta: Int, absent: Set<Int> = emptySet()) {
+        val moved = MenuLogic.move(menuOrder.toList(), id, delta, absent)
         if (moved == menuOrder.toList()) return
         menuOrder.clear(); menuOrder.addAll(moved)
         saveMenu(c)
@@ -949,10 +951,29 @@ object Classifier {
             val batch = CalmLogic.genreBatch(light)
             val step = CalmLogic.batchesPerStep(batch)
             var n = 0
+            var sinceSave = 0
+            var lastSave = System.currentTimeMillis()
+            var waitNoted = false
+            MetaRepo.keyRejected = false
             for (chunk in todo.chunked(batch)) {
                 if (lowMemory()) { MetaRepo.trim(); if (lowMemory()) { version++; return } }
-                coroutineScope { chunk.map { async { MetaRepo.basic(ctx, it); MetaRepo.fillCountry(ctx, it) } }.awaitAll() }
-                progress += chunk.size
+                // T-381: a title counts when TMDB answered; without an answer the pass waits and tries it again
+                var open = chunk
+                var attempt = 1
+                while (true) {
+                    val failures = MetaRepo.transientFailures.get()
+                    coroutineScope { open.map { async { MetaRepo.basic(ctx, it); MetaRepo.fillCountry(ctx, it) } }.awaitAll() }
+                    if (MetaRepo.keyRejected) { note("Genre detection stopped: TMDB refused the key"); return }
+                    val step = ClassifierLogic.settle(open, MetaRepo.transientFailures.get() != failures) { ClassifierLogic.needsWork(stateOf(it)) }
+                    progress += step.finished
+                    sinceSave += step.finished
+                    if (step.retry.isEmpty() || attempt >= ClassifierLogic.MAX_ATTEMPTS) break
+                    if (!waitNoted) { waitNoted = true; note("Genre detection waits: no answer from TMDB") }
+                    open = step.retry
+                    kotlinx.coroutines.delay(ClassifierLogic.retryDelayMs(attempt))
+                    attempt++
+                    while (AppNav.playing) kotlinx.coroutines.delay(2000)
+                }
                 n++
                 if (n % step == 0) version++
                 // Gentle on weak boxes: short pause between batches, and none at all while something plays
@@ -960,7 +981,11 @@ object Classifier {
                 while (AppNav.playing) kotlinx.coroutines.delay(2000)
                 // T-096: no requests while the viewer presses keys (at most 30 s per batch)
                 Calm.await(CalmLogic.QUIET_MS, CalmLogic.PAUSE_MAX_MS)
-                if (n % (200 * 12 / batch) == 0) MetaRepo.saveIndex(ctx)
+                if (ClassifierLogic.saveDue(sinceSave, System.currentTimeMillis() - lastSave)) {
+                    MetaRepo.saveIndex(ctx)
+                    sinceSave = 0
+                    lastSave = System.currentTimeMillis()
+                }
             }
             if (todo.isNotEmpty()) { version++; MetaRepo.saveIndex(ctx) }
             note(ClassifierLogic.line("end", ClassifierLogic.counts(items.map { stateOf(it) }),

@@ -1070,6 +1070,7 @@ object PlaylistStore {
             SearchKeysLogic.Writer.partsOf(tmp(Catalog.keysFile(c, key(url))))
         (main + main.map { tmp(it) } + left + homeFiles(c, url)).forEach { runCatching { it.delete() } }
         homeSnap = null; homeSig = 0L   // T-285c
+        CatalogIndex.delete(c, url)   // T-385: the title index of a Stalker portal goes with the playlist
     }
 
     /**
@@ -1773,7 +1774,7 @@ object PlaylistStore {
         if (!part.renameTo(raw)) throw IOException("Datei konnte nicht umbenannt werden")
         // Only after a successful load: which categories are loaded further on opening
         runCatching { stalkerMoreFile(c, u).writeText(StalkerLogic.encodeCats(more)) }
-        StalkerMore.reset(); StalkerFind.reset()
+        StalkerMore.reset(); StalkerFind.reset(); CatalogIndex.stop()   // T-385: the index starts again with the new categories
         return raw to Charsets.UTF_8
     }
 
@@ -2476,6 +2477,7 @@ object PlaylistStore {
         Catalog.report(c, key(u), force = false)   // T-108c: test build only, size and rows of the database once per app start
         CatCounts.prefetch(c)   // T-108 (E16): card counts of the categories page in the background (database mode only)
         syncRefs(c)   // T-108 (R3): references not in the stored window (adopted since it was written) back into memory
+        CatalogIndex.start(c, u)   // T-385: slow title index of a Stalker portal (no-op for other playlists, or when it runs)
     }
 
     /** Set the active sublist for the playlist at [url] before it is loaded. [null] = full playlist. */

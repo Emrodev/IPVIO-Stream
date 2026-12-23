@@ -7,11 +7,10 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -43,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
@@ -55,6 +55,11 @@ object SearchState {
     var query by mutableStateOf("")
     /** Quick filter: 0 all, 1 movies, 2 series, 3 live TV, 4 sports hub. Survives switching between keyboard and results. */
     var filter by mutableIntStateOf(0)
+}
+
+/** T-276f: the switch of the Anime hub ([AnimeHubLogic.VIEW_NAMES]); kept while the app runs, not stored. */
+private object AnimeHubView {
+    var view by mutableIntStateOf(AnimeHubLogic.ALL)
 }
 
 /** Titles of the big picture per area (tab) with the candidate ids they were picked from. */
@@ -70,14 +75,12 @@ private object HomeReturn {
 
 /**
  * T-069b: results of the home screen's background lookups for the last inputs (compared by object), kept when the screen is
- * built again (back from the player, a title list or the search): the tile images and the "Because you watched" row are there
+ * built again (back from the player, a title list or the search): the "Because you watched" row is there
  * at once instead of appearing late and pushing the rows down. A new playlist or new home data gives new objects, so the
  * lookup runs again as before.
  */
 private object HomeLookCache {
-    class Tiles(val topM: List<Item>, val topS: List<Item>, val favs: Int, val watch: Int, val images: Map<Int, String>)
     class Because(val srcIds: List<String>, val byId: Map<String, Item>, val row: Pair<Item, List<Item>>?)
-    @Volatile var tiles: Tiles? = null
     @Volatile var because: Because? = null
 }
 
@@ -225,7 +228,10 @@ private suspend fun catReqOf(ctx: Context, tab: Int, data: HomeData): CatReq {
     val db = if (PlaylistStore.dbKey != null) withContext(BgWork.io) { runCatching { dbProvider(ctx, kind, prov0) }.getOrNull() } else null
     val prov = db?.first ?: prov0
     val vodNoun = if (tab == 1) "Filme" else "Serien"
-    return CatReq("$vodNoun · Kategorien", imported + g, imported + prov, SORT_NEW, area = if (tab == 1) CatOrder.MOVIE else CatOrder.SERIES,
+    // T-276d: the smart collections follow the genres (source "Auto genres"); none while they are off
+    val colls = if (data.partial) emptyMap() else SmartCatTitles.get(ctx, data, data.rowMovies, data.rowSeries, Parental.adultOffHome).of(kind)
+        .mapKeys { SmartCatTexts.name(it.key) }
+    return CatReq("$vodNoun · Kategorien", imported + g + colls, imported + prov, SORT_NEW, area = if (tab == 1) CatOrder.MOVIE else CatOrder.SERIES,
         counts = db?.second ?: emptyMap(), dbKind = if (db != null) kind else null)
 }
 
@@ -478,6 +484,37 @@ fun HomeScreen(
     val seriesG = remember(genS, data.seriesP, catVer, ignVer) { orderedGroups(genS, data.seriesP, CatOrder.SERIES, Kind.SERIES) }
     val topM = dbLists?.topM ?: data.topM
     val topS = dbLists?.topS ?: data.topS
+    // T-276d: smart collections. A newly loaded part of the lists is taken over only after 8 s without a key (as the genre progress above),
+    // so the rows do not change under the cursor; a change of the settings counts at once
+    var collVer by remember { mutableIntStateOf(SmartCatFetch.version) }
+    LaunchedEffect(SmartCatFetch.version) {
+        while (!Calm.isCalm(CalmLogic.HOME_QUIET_MS)) delay(2_000)
+        collVer = SmartCatFetch.version
+    }
+    val colls by produceState(SmartCatTitles.cached(data, collVer, noAdult) ?: SmartCatTitles.EMPTY, data, collVer, SmartCatSettings.version, noAdult) {
+        if (data.partial || data.byId.isEmpty()) return@produceState
+        val hit = SmartCatTitles.cached(data, collVer, noAdult)
+        if (hit == null) delay(300)   // several switches in a row
+        value = hit ?: SmartCatTitles.get(ctx, data, data.rowMovies, data.rowSeries, noAdult, collVer)
+    }
+    val homeColls = remember(colls) { SmartCatTitles.today(colls.both, 5) }
+    val vodColls = remember(colls, tab) { if (tab in 1..2) SmartCatTitles.today(colls.of(if (tab == 1) Kind.MOVIE else Kind.SERIES), VodPageLogic.COLLS_MAX) else emptyList() }
+    val vodCollCount = if (tab in 1..2) colls.of(if (tab == 1) Kind.MOVIE else Kind.SERIES).size else 0
+    // T-276f: the Anime hub. Null = not the hub, or its titles are not matched yet (a skeleton is shown)
+    val hub = tab == MenuLogic.ANIME
+    val animeBuilt by produceState<SmartCatTitles.Anime?>(null, data, collVer, SmartCatSettings.version, noAdult, hub, MetaRepo.indexReady) {
+        if (!hub || data.partial || data.byId.isEmpty()) return@produceState
+        value = SmartCatTitles.anime(ctx, data, data.rowMovies, data.rowSeries, noAdult, collVer)
+    }
+    val anime = if (hub) SmartCatTitles.cachedAnime(data, collVer, noAdult) ?: animeBuilt else null
+    val animeView = AnimeHubView.view
+    val hubList = remember(anime, animeView) { anime?.let { AnimeHubLogic.pick(animeView, it.movies, it.series) }.orEmpty() }
+    val hubCats = remember(anime, animeView) {
+        anime?.let { a -> AnimeHubLogic.categories(animeView, a.movieColls, a.seriesColls).mapKeys { SmartCatTexts.name(it.key) } }.orEmpty()
+    }
+    val hubRows = remember(hubCats) { hubCats.toList() }
+    val hubTop by produceState<List<Item>>(emptyList(), hubList) { value = withContext(Dispatchers.Default) { topRated(hubList) } }
+    val hubNew = remember(hubList) { RecentSortLogic.homeRowN(hubList, HomeDb.NEW_ROW, { it.added }) { it.group } }
     val byId = data.byId
     // T-285c: a title chosen on a row of the home snapshot opens once the full list is there (looked up by id; nothing when it is
     // gone). "Show all" and the categories need the full list and do nothing until then (about 1–2 s after the first frame).
@@ -592,6 +629,11 @@ fun HomeScreen(
         if (byId.isNotEmpty() && !data.partial) NewEpisodes.checkLoading(ctx, Library.favs.mapNotNull { byId[it] }.filter { it.kind == Kind.SERIES })   // T-348
     }
 
+    // T-276f: the hub was switched off (settings, profile) while it is the open area
+    LaunchedEffect(hub, SmartCatSettings.version, Profiles.active) {
+        if (hub && !SmartCatSettings.settings(ctx).animeHub(MetaRepo.enabled())) onTab(0)
+    }
+
     SideEffect { if (!hidden) { NavState.tab = tab; ContentFocus.tab = if (tab in 0 until MenuLogic.COUNT) tab else -1 } }
 
     // Header (search, reminders, profile) and quick access as in the design
@@ -599,8 +641,14 @@ fun HomeScreen(
     val ready = remember { mutableStateListOf<Item>() }
     // Also use the sizes of movies/series as a key: if the computed home screen arrives only after the list (and without trend titles,
     // i.e. the same empty trend list), the selection stayed empty and the big picture was missing.
-    val candidates = remember(all, trendItems, rowMovies.size, rowSeries.size, tab) {
+    // Only anime, of the kind the switch shows
+    val hubFilter: (Item) -> Boolean = { i -> anime != null && AnimeHubLogic.shows(animeView, i.kind == Kind.SERIES) && anime.has(i) }
+    val trendHub = remember(anime, animeView, trendItems) { trendItems.filter(hubFilter) }
+    val watchHub = remember(anime, animeView, watchHome) { watchHome.filter(hubFilter) }
+    val recentHub = remember(anime, animeView, histHome) { histHome.filter(hubFilter) }
+    val candidates = remember(all, trendItems, rowMovies.size, rowSeries.size, tab, trendHub, hubNew) {
         when (tab) {
+            MenuLogic.ANIME -> (trendHub.take(8) + hubNew)
             1 -> (trendItems.filter { it.kind == Kind.MOVIE }.take(8) + rowMovies.takeLast(30).reversed())
             2 -> (trendItems.filter { it.kind == Kind.SERIES }.take(8) + rowSeries.takeLast(30).reversed())
             else -> HomeSnapshotLogic.heroCandidates(trendItems, rowMovies, rowSeries) { it.id }
@@ -623,8 +671,11 @@ fun HomeScreen(
     val vodDb = if (tab in 1..2) BrowseDbReq(if (tab == 1) Kind.MOVIE else Kind.SERIES, null) else null
     val vodTop = if (tab == 1) topM else topS
     val vodNoun = if (tab == 1) "Filme" else "Serien"
+    val isAreaPage = isVod || hub   // T-276f: Movies, Series and the Anime hub look and behave alike
     val openCats: () -> Unit = {
-        scope.launch { snapCats(catReqOf(ctx, tab, data)) }
+        // The hub's own categories and nothing else
+        if (hub) snapCats(CatReq("Anime · Kategorien", hubCats, emptyMap(), SORT_NEW, fixed = true))
+        else scope.launch { snapCats(catReqOf(ctx, tab, data)) }
     }
     // One header button per imported service (Letterboxd, Trakt, MyAnimeList) that has titles in this area
     val importedTabs = if (!isVod) emptyList() else remember(tab, byId) {
@@ -643,23 +694,41 @@ fun HomeScreen(
     LaunchedEffect(AppNav.openBrowseSignal) {
         if (AppNav.openBrowseSignal > 0) { AppNav.openBrowseSignal = 0; if (tab == 1) snapBrowse(BrowseReq("Alle $vodNoun", vodBase, SORT_NEW, db = vodDb)) }
     }
-    // Asked by the View settings preview: bring the home rows into view (they are far down the list)
-    LaunchedEffect(AppNav.homeScrollKey) {
-        val want = AppNav.homeScrollKey
-        if (want.isEmpty()) return@LaunchedEffect
-        AppNav.homeScrollKey = ""
-        if (tab != 0) return@LaunchedEffect
+    // T-388: the studio brings the block into view that the marked setting changes, and follows it when it moves. Jumps without
+    // animation; the whole list is searched, because a lazy list only knows the items on screen.
+    val homeOrderNow = if (ViewLive.active) HomeLayout.order to HomeLayout.hidden else null
+    LaunchedEffect(ViewLive.active, ViewLive.spot, homeOrderNow, General.homeTiles, General.homeClassic, tab) {
+        ViewLive.missing = false
+        val spot = ViewLive.spot
+        if (!ViewLive.active || tab != MenuLogic.HOME || spot.screen != StudioLogic.Screen.HOME) return@LaunchedEffect
+        delay(120)   // a quick move over several rows of the rail jumps once
         val st = states[0]
-        if (want == "top") { st.scrollToItem(0); return@LaunchedEffect }
-        val keys = want.split("|")
-        repeat(25) {
-            val hit = st.layoutInfo.visibleItemsInfo.filter { it.key in keys }.minByOrNull { it.index }
-            if (hit != null) { st.scrollToItem(hit.index); return@LaunchedEffect }
-            if (!st.canScrollForward) return@LaunchedEffect
-            st.animateScrollBy(700f)
+        if (spot.keys.isEmpty()) { st.scrollToItem(0); return@LaunchedEffect }
+        if (spot.mark && !HomeLayout.shown(spot.keys[0])) return@LaunchedEffect
+        repeat(STUDIO_TRIES) {
+            val at = findBlock(st, spot.keys)
+            if (at == 0) { ViewLive.missing = false; st.scrollToItem(0); return@LaunchedEffect }
+            if (at > 0) { ViewLive.missing = false; st.scrollToItem(at, -(st.layoutInfo.viewportSize.height * 0.25f).toInt()); return@LaunchedEffect }
+            st.scrollToItem(0)
+            ViewLive.missing = spot.mark && st.layoutInfo.totalItemsCount > 0
+            delay(600)   // the row can still be on its way (just opened)
         }
     }
-    val navTabs = if (!isVod) emptyList() else listOf(
+    // T-276f: the switch All / Movies / Series, then the buttons of Movies and Series with the hub's titles
+    val hubTabs = if (!hub) emptyList() else AnimeHubLogic.VIEW_NAMES.mapIndexed { i, name ->
+        val id = "tb:view$i$tab"
+        HeaderTab(name, listOf(AIcon.Grid, AIcon.Play, AIcon.Layers)[i], id, selected = animeView == i) {
+            AnimeHubView.view = i
+            // The return mark is only needed when the header moves to another row; dropped afterwards
+            scope.launch { delay(1_000); if (HeaderFocus.returnTo == id) HeaderFocus.returnTo = null }
+        }
+    } + listOf(
+        HeaderTab("Kategorien", AIcon.Categories, "tb:cats$tab") { openCats() },
+        HeaderTab("Top bewertet", AIcon.Star, "tb:top$tab") { snapBrowse(BrowseReq("Top bewertet · Anime", hubTop, SORT_RATING)) },
+        HeaderTab("Neu hinzugefügt", AIcon.Sparkle, "tb:new$tab") { snapBrowse(BrowseReq("Neu hinzugefügt · Anime", hubList, SORT_NEW)) },
+        HeaderTab("Alle Anime", AIcon.Lists, "tb:all$tab") { snapBrowse(BrowseReq("Alle Anime", hubList, SORT_NEW)) }
+    )
+    val navTabs = if (hub) hubTabs else if (!isVod) emptyList() else listOf(
         HeaderTab("Kategorien", AIcon.Categories, "tb:cats$tab") { openCats() },
         HeaderTab("Top bewertet", AIcon.Star, "tb:top$tab") { snapBrowse(BrowseReq("Top bewertet · $vodNoun", vodTop, SORT_RATING)) },
         HeaderTab("Neu hinzugefügt", AIcon.Sparkle, "tb:new$tab") { snapBrowse(BrowseReq("Neu hinzugefügt · $vodNoun", vodBase, SORT_NEW, db = vodDb)) },
@@ -679,36 +748,25 @@ fun HomeScreen(
             onProfile = { if (Profiles.list.size > 1) picker = true else { SettingsNav.openPage = SettingsNav.PROFILES; onTab(MenuLogic.SETTINGS) } },
             tabs = navTabs,
             areaTab = tab,
-            // Round 20: the View button is gone (now in Settings > View), only bell and profile at the top right
-            showView = false,
+            // T-387: quick settings of the start page
+            quick = if (tab == MenuLogic.HOME) ({ close, leave ->
+                HomeQuickSettings(onClose = close, onAll = { leave(); SettingsNav.openPage = QuickPanelLogic.PAGE_HOME; onTab(MenuLogic.SETTINGS) })
+            }) else if (isAreaPage) ({ close, leave ->
+                // T-388: the start pages of Movies and Series; "All view settings" leads to the lists. T-479: the Anime hub too
+                VodQuickSettings(
+                    if (hub) "Anime" else if (tab == 2) "Serien" else "Filme", heroItems.isNotEmpty(), onClose = close,
+                    onAll = { leave(); SettingsNav.openPage = QuickPanelLogic.PAGE_VIEW; onTab(MenuLogic.SETTINGS) }, straightCats = !hub
+                )
+            }) else null,
             // Without a big picture (no title images yet): the first tab is the target from the sidebar
-            firstIsContent = isVod && heroItems.isEmpty(),
+            firstIsContent = isAreaPage && heroItems.isEmpty(),
             showSearch = tab != MenuLogic.SETTINGS
         )
     }
-    // Tiles with real images from the own library (round 15): scene image of a top title per area,
-    // for favorites and My list a title from it, for Live TV the logos of favorite channels.
     val nowChannels = remember(favLiveHome, histHome, live) {
         (favLiveHome + histHome.filter { it.kind == Kind.LIVE }).distinctBy { it.id }.ifEmpty { homeSafe(live.take(40), noAdult).take(20) }
     }
     val favVod by remember(byId) { derivedStateOf { Library.favs.mapNotNull { byId[it] }.filter { it.kind != Kind.LIVE } } }
-    val tilesHit = HomeLookCache.tiles?.takeIf { it.topM === topM && it.topS === topS && it.favs == favVod.size && it.watch == watchList.size }
-    val tileImg by produceState(tilesHit?.images ?: emptyMap(), topM.size, topS.size, favVod.size, watchList.size) {
-        if (tilesHit != null) { value = tilesHit.images; return@produceState }
-        val used = HashSet<String>()
-        val out = HashMap<Int, String>()
-        suspend fun pick(id: Int, list: List<Item>) {
-            for (c in list.take(14)) {
-                val u = MetaRepo.basic(ctx, c)?.backdrop
-                if (u != null && used.add(u)) { out[id] = u; value = HashMap(out); return }
-            }
-        }
-        pick(1, topM); pick(2, topS)
-        pick(MenuLogic.FAVS, favVod.ifEmpty { topM.drop(3) })
-        pick(MenuLogic.MYLIST, watchList.filter { it.kind != Kind.LIVE }.ifEmpty { topS.drop(3) })
-        HomeLookCache.tiles = HomeLookCache.Tiles(topM, topS, favVod.size, watchList.size, HashMap(out))
-    }
-    val liveLogos = nowChannels.mapNotNull { Xmltv.logoFor(it) }.take(3)
     // #109: after playback the list is rebuilt and briefly empty; show the last count while it loads instead of 0
     val lastLive = remember { IntArray(1) }
     if (live.isNotEmpty()) lastLive[0] = live.size
@@ -722,15 +780,15 @@ fun HomeScreen(
     if (series.isNotEmpty()) lastSeries[0] = series.size
     val movieCount = snapCounts?.movies ?: if (movies.isEmpty() && PlaylistStore.loading) lastMovies[0] else movies.size
     val seriesCount = snapCounts?.series ?: if (series.isEmpty() && PlaylistStore.loading) lastSeries[0] else series.size
-    // T-212c: the style decides between the tiles' own hues and the neutral tone (DS.tileTone)
+    // T-212c: the style decides between the areas' own hues and the neutral tone (DS.tileTone)
     val tLive = DS.tileTone(DS.TileLive); val tMovies = DS.tileTone(DS.TileMovies); val tSeries = DS.tileTone(DS.TileSeries)
     val tFavs = DS.tileTone(DS.TileFavorites); val tMyList = DS.tileTone(DS.TileMyList)
     val tiles = listOf(
-        QuickTile("Live TV", "$liveCount Sender", 3, tLive.top, tLive.bottom, tLive.icon, logos = liveLogos) { onTab(3) },
-        QuickTile("Filme", "$movieCount Filme", 1, tMovies.top, tMovies.bottom, tMovies.icon, image = tileImg[1]) { onTab(1) },
-        QuickTile("Serien", "$seriesCount Serien", 2, tSeries.top, tSeries.bottom, tSeries.icon, image = tileImg[2]) { onTab(2) },
-        QuickTile("Favoriten", "Deine Auswahl", 7, tFavs.top, tFavs.bottom, tFavs.icon, image = tileImg[MenuLogic.FAVS]) { onTab(MenuLogic.FAVS) },
-        QuickTile("Meine Liste", "${watchList.count { it.kind != Kind.LIVE }} Titel", 8, tMyList.top, tMyList.bottom, tMyList.icon, image = tileImg[MenuLogic.MYLIST]) { onTab(MenuLogic.MYLIST) }
+        QuickTile("Live TV", "$liveCount Sender", 3, tLive) { onTab(3) },
+        QuickTile("Filme", "$movieCount Filme", 1, tMovies) { onTab(1) },
+        QuickTile("Serien", "$seriesCount Serien", 2, tSeries) { onTab(2) },
+        QuickTile("Favoriten", "Deine Auswahl", 7, tFavs) { onTab(MenuLogic.FAVS) },
+        QuickTile("Meine Liste", "${watchList.count { it.kind != Kind.LIVE }} Titel", 8, tMyList) { onTab(MenuLogic.MYLIST) }
     )
     DisposableEffect(Unit) { onDispose { HomeReturn.returning = true } }
 
@@ -807,7 +865,7 @@ fun HomeScreen(
             if (LastFocus.pending != null) {
                 LastFocus.pending = null
                 val st = states[tab]
-                val atTop = (tab == 0 && st.firstVisibleItemIndex == 0) || (tab in 1..2 && st.firstVisibleItemIndex <= 1)
+                val atTop = (tab == 0 && st.firstVisibleItemIndex == 0) || ((tab in 1..2 || hub) && st.firstVisibleItemIndex <= 1)
                 if (atTop) runCatching { ContentFocus.req.requestFocus() }
             }
         }
@@ -829,7 +887,7 @@ fun HomeScreen(
             if (LastFocus.pending != null) {
                 LastFocus.pending = null
                 val st = states[tab]
-                val atTop = (tab == 0 && st.firstVisibleItemIndex == 0) || (tab in 1..2 && st.firstVisibleItemIndex <= 1)
+                val atTop = (tab == 0 && st.firstVisibleItemIndex == 0) || ((tab in 1..2 || hub) && st.firstVisibleItemIndex <= 1)
                 if (atTop) runCatching { ContentFocus.req.requestFocus() }
             }
         } else if (AppNav.focusTab == tab) {
@@ -896,7 +954,7 @@ fun HomeScreen(
         else runCatching { sideFocus.requestFocus() }
     }
     // Movies/series: Back from the rows leads first to the tabs at the top, from there into the sidebar
-    BackHandler(enabled = !hidden && !inSidebar && !inHeader && isVod && all.isNotEmpty() && !touch) {
+    BackHandler(enabled = !hidden && !inSidebar && !inHeader && isAreaPage && all.isNotEmpty() && !touch) {
         scope.launch {
             runCatching { states[tab].scrollToItem(0) }
             repeat(8) {
@@ -930,6 +988,7 @@ fun HomeScreen(
             favLiveHome.take(n) + favVod.take(n)
         withContext(BgWork.io) { PlaylistStore.writeHomeSnapshot(ctx, all, picked, profile) }
     }
+    val resumeHub = remember(anime, animeView, resumeList) { resumeList.filter { hubFilter(it.second) } }
     // Movies/series tab: the same lists filtered by kind, kept between recompositions
     val vodKind = if (tab == 1) Kind.MOVIE else Kind.SERIES
     val resumeK = remember(resumeList, vodKind) { resumeList.filter { it.second.kind == vodKind } }
@@ -940,7 +999,7 @@ fun HomeScreen(
 
     // Round 17b (Cinematic Remake): background and info follow the selected title once the big picture has scrolled away
     // T-070: "Weak device" without the background picture: Home, Movies and Series then scroll like Favorites and My list
-    val bbTab = tab in 0..2 && !DevicePerf.reduceVisuals
+    val bbTab = (tab in 0..2 || hub) && !DevicePerf.reduceVisuals
     val bbState = states[tab.coerceIn(0, states.lastIndex)]
     // Round 18: even when the big picture is still partly visible (e.g. first row "Popular series"), the background shows
     // the info of the selected title – and the big picture (slideshow) pauses.
@@ -948,15 +1007,15 @@ fun HomeScreen(
     // My list and Recently watched. And only if the row is low enough not to cover the info.
     val listTop = remember { floatArrayOf(0f) }
     // T-103: also in Continue watching, My list and Recently watched (the preview stays while the focus is in any title row)
-    // T-106: in the live preview of Settings > View, tab "Start page", the big preview is shown with a sample title so the
-    // choice "Big preview" / "Classic" is visible at once (the focus is in the settings bar, not on a card)
-    val viewDemo = ViewLive.active && ViewLive.tab == 3
+    // T-106: while "Big preview" / "Classic" is edited in the studio, the big preview is shown with a sample title so the
+    // choice is visible at once (the focus is in the rail, not on a card)
+    val viewDemo = ViewLive.demo == StudioLogic.Demo.BIG
     LaunchedEffect(viewDemo, rowMovies) {
         if (viewDemo && (Billboard.focused == null || Billboard.focused?.kind == Kind.LIVE)) rowMovies.firstOrNull()?.let { Billboard.focused = it }
     }
     val bbOnState = remember(tab) {
         derivedStateOf {
-            if (bbTab && ViewLive.active && ViewLive.tab == 3 && Billboard.focused != null) return@derivedStateOf true
+            if (bbTab && ViewLive.demo == StudioLogic.Demo.BIG && Billboard.focused != null) return@derivedStateOf true
             if (!bbTab || !Billboard.cardFocus || Billboard.focused == null) return@derivedStateOf false
             val co = Billboard.focusCo
             if (co == null || !co.isAttached) return@derivedStateOf false
@@ -1004,7 +1063,7 @@ fun HomeScreen(
             (BillboardLogic.calmWanted(TrailerHole.rect != null, Billboard.active, hiddenNow, touch) && Billboard.focused?.kind != Kind.LIVE) to Billboard.keyTick
         }.collectLatest { (wanted, _) ->
             Billboard.calm = false
-            if (wanted) { delay(BillboardLogic.CALM_IDLE_MS); Billboard.calmSel = BillboardLogic.CALM_PLAY; Billboard.calm = true }
+            if (wanted) { delay(BillboardLogic.CALM_IDLE_MS); Billboard.calmSel = BillboardLogic.CALM_STOP; Billboard.calm = true }
         }
     }
     LaunchedEffect(Unit) {
@@ -1015,8 +1074,10 @@ fun HomeScreen(
     }
     val calmA: () -> Float = remember(calmAnim) { { calmAnim.value } }
     val swallowed = remember { HashSet<Key>() }
+    // T-401: after "Stop trailer" a second or held OK starts nothing
+    val trailerKeys = remember { TrailerGuard() }
     val pivotSpec = remember(tab, General.homeClassic) { PivotSpec(BillboardLogic.rowPivot(General.homeClassic)) { states[tab.coerceIn(0, states.lastIndex)] } }
-    Box(Modifier.fillMaxSize().onPreviewKeyEvent { ev ->
+    Box(Modifier.fillMaxSize().trailerGuard(trailerKeys).onPreviewKeyEvent { ev ->
         val k = ev.key
         if (ev.type == KeyEventType.KeyUp) return@onPreviewKeyEvent swallowed.remove(k)
         if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
@@ -1025,37 +1086,35 @@ fun HomeScreen(
             swallowed.add(k); Billboard.trailerStopped = true; Billboard.keyTick++
             return@onPreviewKeyEvent true
         }
-        if (!Billboard.calm) { Billboard.keyTick++; return@onPreviewKeyEvent false }
+        // A held key acts once
+        if (k in swallowed && ev.nativeKeyEvent.repeatCount > 0) return@onPreviewKeyEvent true
+        if (!Billboard.calm) { swallowed.remove(k); Billboard.keyTick++; return@onPreviewKeyEvent false }
         swallowed.add(k)
         when (k) {
             Key.DirectionLeft -> Billboard.calmSel = BillboardLogic.calmMove(Billboard.calmSel, -1)
             Key.DirectionRight -> Billboard.calmSel = BillboardLogic.calmMove(Billboard.calmSel, 1)
             Key.DirectionCenter, Key.Enter, Key.NumPadEnter ->
                 if (Billboard.calmSel == BillboardLogic.CALM_PLAY) bbItemState.value?.let { snapPlay(it) }
-                else { Billboard.trailerStopped = true; Billboard.keyTick++ }
+                else { trailerKeys.closed(); Billboard.trailerStopped = true; Billboard.keyTick++ }
             else -> Billboard.keyTick++
         }
         true
     }) {
-        if (bbTab) BillboardLayer(bbA, calmA, bbItemState, hidden, Modifier.padding(start = SideStart + dpx(56), top = dpx(64) + (if (SidebarPrefs.pos == SidebarPrefs.TOP) TopBarH else 0.dp)))
+        if (bbTab) BillboardLayer(bbA, calmA, bbItemState, hidden || ViewLive.active, Modifier.padding(start = SideStart + dpx(56), top = dpx(64) + (if (SidebarPrefs.pos == SidebarPrefs.TOP) TopBarH else 0.dp)))
         // C4 (UI loop): demo mode marker, outline badge in the top right corner
         // In the free middle of the header (between search and clock), so it covers no content or header button
         if (DemoMode.active) Box(Modifier.fillMaxSize().padding(top = dpx(22)), contentAlignment = Alignment.TopCenter) { Badge("DEMO", fg = Accent2) }
         BoxWithConstraints(Modifier.fillMaxSize().sidebarPad()) {
             // Card widths and height of the big picture from the available space (as in the design: everything at a glance)
-            // T-107: the new home shows 8 poster cards per row (the "Large" size showed 6); "Small" keeps its 10
-            val grid = remember(maxWidth, Design.k, General.cardSize, General.homeClassic) {
-                cardGrid(maxWidth - RowPadX * 2, perRow = BillboardLogic.posterPerRow(General.cardSize, General.homeClassic))
-            }
+            // T-400: the card size alone decides the cards per row (Normal, the default, keeps 8 posters; T-107 forced 8 for Large too)
+            val grid = remember(maxWidth, Design.k, Design.narrow, General.cardSize) { cardGrid(maxWidth - RowPadX * 2) }
             // Design: big picture 420 px high (start), 345 px (movies/series)
             // T-107: in the new home screen the big picture fills the screen down to the Live TV row (reference picture)
             val heroH = if (tab == 0) {
                 val screenDp = (maxHeight.value / dpx(1).value).toInt()
                 dpx(BillboardLogic.heroHeightDp(screenDp, General.homeClassic, 540))
-            } else dpx(450)
+            } else dpx(if (Design.narrow) 640 else 450)   // upright the header has a second line
             val keepSettings = AddFlowLogic.keepsSettingsPage(tab, PlaylistStore.lists.isNotEmpty())
-            // T-347 (#387): reload with the list on screen: a thin progress line at the top
-            if (all.isNotEmpty()) HomeReloadBar(Modifier.align(Alignment.TopCenter))
             when {
                 // Download/parse without a shown list: loading screen with progress (and possibly language selection)
                 // On the settings tab only when a language choice is waiting: a mode switch re-parses the stored copy (heavy)
@@ -1064,8 +1123,10 @@ fun HomeScreen(
                 // The settings page stays mounted while the list is empty or being rebuilt (e.g. after a playlist mode switch):
                 // replacing it would drop the focus, and the next OK press could land on "Add playlist"
                 !keepSettings && StartupLogic.showSkeleton(PlaylistStore.loading, startupPending, PlaylistStore.error != null, all.isEmpty(), computing) -> SkeletonHome()
+                // T-276f: until the hub's titles are matched, not "no anime"
+                hub && anime == null && all.isNotEmpty() -> SkeletonHome()
                 !keepSettings && all.isEmpty() -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    // T-381: the QR code of the matching help page stands beside the error (TV), so the text and the buttons keep their height
+                    // T-481: the QR code of the matching help page stands beside the error (TV), so the text and the buttons keep their height
                     val help = HelpLinkLogic.forPlaylist(PlaylistStore.error)
                     Row(horizontalArrangement = Arrangement.spacedBy(48.dp), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f, fill = false), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -1099,12 +1160,13 @@ fun HomeScreen(
                     }
                 }
                 tab == 3 -> {
+                    val liveSettings = { SettingsNav.openPage = QuickPanelLogic.PAGE_LIVE; onTab(MenuLogic.SETTINGS) }
                     // T-289: over the snapshot the channels of the database; the same order as the stored list, so the hand-over keeps the position
                     val early = liveEarly?.takeIf { data.partial }
                     if (early != null) {
                         val favEarly = Library.favs.mapNotNull { early.byId[it] }
-                        LiveTab(early.idx.live, early.idx.index.groups, favEarly, snapOpen, snapPlay)
-                    } else LiveTab(live, liveP, favLive, snapOpen, snapPlay)
+                        LiveTab(early.idx.live, early.idx.index.groups, favEarly, snapOpen, snapPlay, onSettings = liveSettings)
+                    } else LiveTab(live, liveP, favLive, snapOpen, snapPlay, onSettings = liveSettings)
                 }
                 tab == MenuLogic.ARCHIVE -> ArchivePage(live) { c, e, l -> ZapContext.list = l; ZapContext.key = null; AppNav.archiveShow = c.id to e; snapOpen(c) }
                 tab == MenuLogic.SPORT -> SportHub(live, onSettings = { SettingsNav.openPage = SettingsNav.SPORT; onTab(MenuLogic.SETTINGS) }) { ch, l -> ZapContext.list = l; ZapContext.key = null; snapOpen(ch) }
@@ -1128,6 +1190,17 @@ fun HomeScreen(
                         edge.coerceIn(0f, size.height * 0.75f)
                     } else 0f
                     if (ct > 1f && !BbSwitch.off(BillboardPerfLogic.NO_LIST_CLIP)) clipRect(top = ct) { this@drawWithContent.drawContent() } else drawContent()
+                    // T-388: frame around the block the marked row of the studio is about
+                    val spot = ViewLive.spot
+                    if (ViewLive.active && spot.mark && tab == MenuLogic.HOME) {
+                        val hits = states[tab].layoutInfo.visibleItemsInfo.filter { StudioLogic.isBlock(it.key, spot.keys[0]) }
+                        if (hits.isNotEmpty()) {
+                            val w = DS.PictureFocusBorder.toPx()
+                            val y0 = hits.first().offset + w / 2; val y1 = hits.last().offset + hits.last().size - w / 2
+                            drawRoundRect(AccentMark, androidx.compose.ui.geometry.Offset(w, y0), androidx.compose.ui.geometry.Size(size.width - 2 * w, y1 - y0),
+                                androidx.compose.ui.geometry.CornerRadius(DS.RadiusField.toPx()), style = androidx.compose.ui.graphics.drawscope.Stroke(w))
+                        }
+                    }
                 }, state = states[tab], contentPadding = PaddingValues(bottom = dpx(420))) {
                     when (tab) {
                         0 -> {
@@ -1147,34 +1220,38 @@ fun HomeScreen(
                                     "chnow" -> { if (nowChannels.isNotEmpty()) item(key = "chnow") { ChannelNowRow("Live TV", nowChannels, snapOpen) { onTab(3) } } }
                                     // Top 10 always as whole covers (independent of the picture setting)
                                     "trend" -> { if (trendItems.size >= 3) item(key = "trend") {
-                                        ItemsRow("Top 10 heute", trendTop, cardW, snapOpen, style = CARD_TOP10) { snapBrowse(BrowseReq("Im Trend", trendItems, SORT_PLAYLIST)) }
+                                        ItemsRow("Top 10 heute", trendTop, cardW, snapOpen, style = CARD_TOP10, total = trendItems.size) { snapBrowse(BrowseReq("Im Trend", trendItems, SORT_PLAYLIST)) }
                                     } }
                                     "because" -> { because?.let { (src, l) ->
-                                        item(key = "because") { ItemsRow("Weil du „" + src.title + "“ geschaut hast", l, cardW, snapOpen) { snapBrowse(BrowseReq("Ähnlich wie " + src.title, l, SORT_PLAYLIST)) } }
+                                        item(key = "because") { ItemsRow("Weil du „" + src.title + "“ geschaut hast", l, cardW, snapOpen, total = l.size) { snapBrowse(BrowseReq("Ähnlich wie " + src.title, l, SORT_PLAYLIST)) } }
                                     } }
-                                    "wl" -> { if (wl.isNotEmpty()) item(key = "wl") { ItemsRow("Meine Liste", wl, cardW, snapOpen) { onTab(MenuLogic.MYLIST) } } }
-                                    "hist" -> { if (histVod.isNotEmpty()) item(key = "hist") { ItemsRow("Zuletzt geschaut", histTop, cardW, snapOpen) { snapBrowse(BrowseReq("Zuletzt geschaut", histVod, SORT_PLAYLIST)) } } }
+                                    "wl" -> { if (wl.isNotEmpty()) item(key = "wl") { ItemsRow("Meine Liste", wl, cardW, snapOpen, total = wl.size) { onTab(MenuLogic.MYLIST) } } }
+                                    "hist" -> { if (histVod.isNotEmpty()) item(key = "hist") { ItemsRow("Zuletzt geschaut", histTop, cardW, snapOpen, total = histVod.size) { snapBrowse(BrowseReq("Zuletzt geschaut", histVod, SORT_PLAYLIST)) } } }
                                     // Recently watched live channels: own row with the channel card (see LiveRecentRow)
                                     "histlive" -> { if (histLiveRow.isNotEmpty()) item(key = "histlive") { LiveRecentRow(Lang.tr("Zuletzt geschaut") + " · " + Lang.tr("Live TV"), histLiveRow, snapOpen) { onTab(3) } } }
                                     "newm" -> { if (rowMovies.isNotEmpty()) item(key = "newm") {
                                         ItemsRow("Neu hinzugefügt · Filme", newMovies, cardW, snapOpen) { snapBrowse(BrowseReq("Neu hinzugefügt · Filme", rowMovies, SORT_NEW, db = BrowseDbReq(Kind.MOVIE, null))) }
                                     } }
                                     "topm" -> { if (topM.size >= 8) item(key = "topm") {
-                                        ItemsRow("Top bewertet · Filme", topM, cardW, snapOpen) { snapBrowse(BrowseReq("Top bewertet · Filme", topM, SORT_RATING)) }
+                                        ItemsRow("Top bewertet · Filme", topM, cardW, snapOpen, total = topM.size) { snapBrowse(BrowseReq("Top bewertet · Filme", topM, SORT_RATING)) }
                                     } }
                                     "news" -> { if (rowSeries.isNotEmpty()) item(key = "news") {
                                         ItemsRow("Neu hinzugefügt · Serien", newSeries, cardW, snapOpen) { snapBrowse(BrowseReq("Neu hinzugefügt · Serien", rowSeries, SORT_NEW, db = BrowseDbReq(Kind.SERIES, null))) }
                                     } }
                                     "tops" -> { if (topS.size >= 8) item(key = "tops") {
-                                        ItemsRow("Top bewertet · Serien", topS, cardW, snapOpen) { snapBrowse(BrowseReq("Top bewertet · Serien", topS, SORT_RATING)) }
+                                        ItemsRow("Top bewertet · Serien", topS, cardW, snapOpen, total = topS.size) { snapBrowse(BrowseReq("Top bewertet · Serien", topS, SORT_RATING)) }
                                     } }
                                     // T-285c: genre rows need the full list (not shown from the home snapshot)
                                     "sg" -> if (!data.partial) { seriesG.entries.take(3).forEach { (g, l) ->
-                                        item(key = "sg:$g", contentType = "row") { ItemsRow("Serien · $g", l, cardW, snapOpen) { snapBrowse(BrowseReq("Serien · $g", l, SORT_NEW)) } }
+                                        item(key = "sg:$g", contentType = "row") { ItemsRow("Serien · $g", l, cardW, snapOpen, total = l.size) { snapBrowse(BrowseReq("Serien · $g", l, SORT_NEW)) } }
                                     } }
                                     "mg" -> if (!data.partial) { movieG.entries.take(3).forEach { (g, l) ->
-                                        item(key = "mg:$g", contentType = "row") { ItemsRow("Filme · $g", l, cardW, snapOpen) { snapBrowse(BrowseReq("Filme · $g", l, SORT_NEW)) } }
+                                        item(key = "mg:$g", contentType = "row") { ItemsRow("Filme · $g", l, cardW, snapOpen, total = l.size) { snapBrowse(BrowseReq("Filme · $g", l, SORT_NEW)) } }
                                     } }
+                                    // T-276d: up to 5 smart collections, others every day; empty while the smart categories are off
+                                    HomeLayout.COLLECTIONS -> homeColls.forEach { (g, l) ->
+                                        item(key = "coll:$g", contentType = "row") { ItemsRow(g, l, cardW, snapOpen, total = l.size) { snapBrowse(BrowseReq(g, l, SORT_PLAYLIST)) } }
+                                    }
                                 }
                             }
                             // Build own home screen: entry at the end of the page
@@ -1190,39 +1267,30 @@ fun HomeScreen(
                         }
                         1, 2 -> {
                             val isM = tab == 1
-                            val base = if (isM) movies else series
-                            val top = if (isM) topM else topS
                             val noun = if (isM) "Filme" else "Serien"
-                            val kind = if (isM) Kind.MOVIE else Kind.SERIES
-                            val groups = if (isM) movieG else seriesG
-                            if (heroItems.isNotEmpty()) item(key = "hero$tab") { Hero(heroItems, heroH, false, snapOpen, snapPlay, header, { heroScroll(states[tab]) }) { scope.launch { states[tab].animateScrollToItem(0) } } }
-                            else item(key = "top$tab") { header(Modifier) }
-                            // Popular (trending, otherwise top rated) directly under the big picture. First row:
-                            // "Show all" up = profile at the top right, left = "To list" in the picture
-                            val tt = trendK
-                            val pop = if (tt.size >= 5) tt else top
-                            if (pop.size >= 3) item(key = "pop$tab") {
-                                ItemsRow(if (isM) "Beliebte Filme" else "Beliebte Serien", pop, cardW, snapOpen,
-                                    upReq = HeaderFocus.profile, leftReq = if (heroItems.isNotEmpty()) HeroFocus.second else null) {
-                                    snapBrowse(BrowseReq((if (isM) "Beliebte Filme" else "Beliebte Serien"), pop, SORT_PLAYLIST))
-                                }
-                            }
-                            if (base.isNotEmpty() && heroItems.isEmpty() && pop.size < 3) item(key = "hint$tab") { EmptyHint("Oben findest du alle $noun, Neuheiten, Top bewertet und Kategorien.") }
-                            val rl = resumeK
-                            if (rl.isNotEmpty()) item(key = "res$tab") { ResumeRow(rl, cardW, snapResume) }
-                            val wl = watchK
-                            if (wl.isNotEmpty()) item(key = "wl$tab") { ItemsRow("Meine Liste", wl, cardW, snapOpen) { snapBrowse(BrowseReq("Meine Liste · $noun", wl, SORT_PLAYLIST)) } }
-                            val recent = histK
-                            if (recent.isNotEmpty()) item(key = "hr$tab") { ItemsRow("Zuletzt geschaut", recent, cardW, snapOpen) { snapBrowse(BrowseReq("Zuletzt geschaut · $noun", recent, SORT_PLAYLIST)) } }
-                            if (base.isEmpty()) {
-                                item(key = "empty$tab", contentType = "hint") { EmptyHint("Keine $noun in dieser Playlist") }
-                                item(key = "emptyMode$tab", contentType = "hint") { EmptyHint(CONTENT_MODE_HINT.format(if (isM) "Filme" else "Serien", "Nur Live TV")) }
-                            }
-                            if (base.isNotEmpty() && (if (isM) newMovies else newSeries).isNotEmpty()) item(key = "new$tab") { ItemsRow("Neu hinzugefügt", if (isM) newMovies else newSeries, cardW, snapOpen) { snapBrowse(BrowseReq("Neu hinzugefügt · $noun", if (isM) rowMovies else rowSeries, SORT_NEW, db = BrowseDbReq(if (isM) Kind.MOVIE else Kind.SERIES, null))) } }
-                            if (top.size >= 8) item(key = "best$tab") { ItemsRow("Top bewertet", top, cardW, snapOpen) { snapBrowse(BrowseReq("Top bewertet · $noun", top, SORT_RATING)) } }
-                            groups.entries.take(12).forEach { (g, l) -> item(key = "G$tab:$g", contentType = "row") { ItemsRow(g, l, cardW, snapOpen) { snapBrowse(BrowseReq(g, l, SORT_NEW)) } } }
-                            if (groups.size > 12) item(key = "more$tab", contentType = "hint") { EmptyHint("Weitere Kategorien findest du unter „Kategorien“ oben.") }
-
+                            vodPage(
+                                VodPage(
+                                    id = tab, noun = noun, popTitle = if (isM) "Beliebte Filme" else "Beliebte Serien",
+                                    empty = (if (isM) movies else series).isEmpty(), hero = heroItems, trend = trendK, top = if (isM) topM else topS,
+                                    resume = resumeK, watch = watchK, recent = histK,
+                                    new = if (isM) newMovies else newSeries, newAll = if (isM) rowMovies else rowSeries,
+                                    newDb = BrowseDbReq(if (isM) Kind.MOVIE else Kind.SERIES, null), groups = if (isM) movieG else seriesG,
+                                    colls = vodColls, collCount = vodCollCount
+                                ),
+                                states[tab], scope, heroH, cardW, header, snapOpen, snapPlay, snapResume, snapBrowse
+                            )
+                        }
+                        MenuLogic.ANIME -> {
+                            // T-276f: the same page as Movies and Series; every list holds only anime of the kind the switch shows
+                            vodPage(
+                                VodPage(
+                                    id = tab, noun = "Anime", popTitle = SmartCatTexts.ANIME_POPULAR, empty = hubList.isEmpty(),
+                                    hero = heroItems, trend = trendHub, top = hubTop,
+                                    resume = resumeHub, watch = watchHub, recent = recentHub,
+                                    new = hubNew, newAll = hubList, newDb = null, groups = emptyMap(), colls = hubRows, modeHint = false
+                                ),
+                                states[tab], scope, heroH, cardW, header, snapOpen, snapPlay, snapResume, snapBrowse
+                            )
                         }
                         MenuLogic.FAVS -> {
                             // Round 14: besides channels also movies and series (detail page > "Add to favorites")
@@ -1233,7 +1301,7 @@ fun HomeScreen(
                                 item(key = "favh") { RowTitle("Favoriten", null, null, onAll = null) }
                                 item(key = "fave") {
                                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                        EmptyState(AIcon.Heart, "Noch keine Favoriten", "Auf einem Sender OK gedrückt halten, bei Filmen und Serien auf der Detailseite „Zu Favoriten“ wählen.",
+                                        EmptyState(AIcon.Heart, "Noch keine Favoriten", if (isTouch()) "Einen Sender lange berühren, bei Filmen und Serien auf der Detailseite „Zu Favoriten“ wählen." else "Auf einem Sender OK gedrückt halten, bei Filmen und Serien auf der Detailseite „Zu Favoriten“ wählen.",
                                             action = "Zu Live TV", actionModifier = Modifier.focusRequester(ContentFocus.req)) { onTab(3) }
                                     }
                                 }
@@ -1307,8 +1375,6 @@ fun HomeScreen(
                     }
                 } }
             }
-            // Design settings: the preview stays fixed at the top right, the settings scroll away below
-            if (DesignPreview.visible) DesignPreviewPanel(Modifier.align(Alignment.TopEnd).padding(top = dpx(84), end = DS.PageX))
         }
         if (picker) {
             BackHandler(enabled = !hidden) { picker = false }
@@ -1324,32 +1390,82 @@ fun HomeScreen(
     }
 }
 
-/** T-107: "Watch now" and "Stop trailer" over the calm trailer. Drawn only while visible; the selected one is filled. */
+/**
+ * T-276e: what the page of one area (Movies, Series, later the Anime and Kids hub) shows. [id] = menu id of the area; it is part
+ * of the row keys, which the big preview, the focus and the scroll position depend on. [newAll] and [newDb]: the list behind
+ * "Show all" of the new titles. The texts are dictionary keys.
+ */
+private class VodPage(
+    val id: Int, val noun: String, val popTitle: String, val empty: Boolean, val hero: List<Item>, val trend: List<Item>, val top: List<Item>,
+    val resume: List<Pair<Entry, Item>>, val watch: List<Item>, val recent: List<Item>,
+    val new: List<Item>, val newAll: List<Item>, val newDb: BrowseDbReq?, val groups: Map<String, List<Item>>,
+    /** T-276d: today's smart collections (name, titles) and how many there are in all. */
+    val colls: List<Pair<String, List<Item>>> = emptyList(), val collCount: Int = 0,
+    /** T-276f: false = an empty page does not point to the playlist's content mode (Anime hub: titles may not be recognised yet). */
+    val modeHint: Boolean = true
+)
+
+/**
+ * T-276e: the rows of an area page, moved out of [HomeScreen] unchanged; which rows appear is decided in [VodPageLogic].
+ *
+ * [p] is a new object on every run of the list content. The rows must not use it directly: a click handler that holds [p] is new
+ * each time as well, and every card of the row would be composed again. So its values are read into locals first.
+ */
+private fun LazyListScope.vodPage(
+    p: VodPage, state: LazyListState, scope: CoroutineScope, heroH: Dp, cardW: Int, header: @Composable (Modifier) -> Unit,
+    onOpen: (Item) -> Unit, onPlay: (Item) -> Unit, onResume: (Entry, Item) -> Unit, onBrowse: (BrowseReq) -> Unit
+) {
+    val id = p.id
+    val noun = p.noun
+    val hero = p.hero
+    if (hero.isNotEmpty()) item(key = "hero$id") { Hero(hero, heroH, false, onOpen, onPlay, header, { heroScroll(state) }) { scope.launch { state.animateScrollToItem(0) } } }
+    else item(key = "top$id") { header(Modifier) }
+    // Popular (trending, otherwise top rated) directly under the big picture. First row:
+    // "Show all" up = profile at the top right, left = "To list" in the picture
+    val top = p.top
+    val pop = VodPageLogic.popular(p.trend, top)
+    val popTitle = p.popTitle
+    if (VodPageLogic.showsPopular(pop.size)) item(key = "pop$id") {
+        ItemsRow(popTitle, pop, cardW, onOpen,
+            total = pop.size, upReq = HeaderFocus.profile, leftReq = if (hero.isNotEmpty()) HeroFocus.second else null) {
+            onBrowse(BrowseReq(popTitle, pop, SORT_PLAYLIST))
+        }
+    }
+    if (VodPageLogic.showsHint(p.empty, hero.isNotEmpty(), pop.size)) item(key = "hint$id") { EmptyHint("Oben findest du alle $noun, Neuheiten, Top bewertet und Kategorien.") }
+    val rl = p.resume
+    if (rl.isNotEmpty()) item(key = "res$id") { ResumeRow(rl, cardW, onResume) }
+    val wl = p.watch
+    if (wl.isNotEmpty()) item(key = "wl$id") { ItemsRow("Meine Liste", wl, cardW, onOpen, total = wl.size) { onBrowse(BrowseReq("Meine Liste · $noun", wl, SORT_PLAYLIST)) } }
+    val recent = p.recent
+    if (recent.isNotEmpty()) item(key = "hr$id") { ItemsRow("Zuletzt geschaut", recent, cardW, onOpen, total = recent.size) { onBrowse(BrowseReq("Zuletzt geschaut · $noun", recent, SORT_PLAYLIST)) } }
+    if (p.empty) {
+        item(key = "empty$id", contentType = "hint") { EmptyHint("Keine $noun in dieser Playlist") }
+        if (p.modeHint) {
+            item(key = "emptyMode$id", contentType = "hint") { EmptyHint(CONTENT_MODE_HINT.format(noun, "Nur Live TV")) }
+        }
+    }
+    val new = p.new
+    val newAll = p.newAll
+    val newDb = p.newDb
+    if (!p.empty && new.isNotEmpty()) item(key = "new$id") { ItemsRow("Neu hinzugefügt", new, cardW, onOpen) { onBrowse(BrowseReq("Neu hinzugefügt · $noun", newAll, SORT_NEW, db = newDb)) } }
+    if (VodPageLogic.showsTop(top.size)) item(key = "best$id") { ItemsRow("Top bewertet", top, cardW, onOpen, total = top.size) { onBrowse(BrowseReq("Top bewertet · $noun", top, SORT_RATING)) } }
+    p.groups.entries.take(VodPageLogic.GROUPS_MAX).forEach { (g, l) -> item(key = "G$id:$g", contentType = "row") { ItemsRow(g, l, cardW, onOpen, total = l.size) { onBrowse(BrowseReq(g, l, SORT_NEW)) } } }
+    p.colls.forEach { (g, l) -> item(key = "C$id:$g", contentType = "row") { ItemsRow(g, l, cardW, onOpen, total = l.size) { onBrowse(BrowseReq(g, l, SORT_PLAYLIST)) } } }
+    if (VodPageLogic.showsMoreHint(p.groups.size, p.collCount)) item(key = "more$id", contentType = "hint") { EmptyHint("Weitere Kategorien findest du unter „Kategorien“ oben.") }
+}
+
+
+/** T-107, T-401: "Watch now" and "Stop trailer" over the calm trailer. Drawn only while visible; the selected one is filled. */
 @Composable
 private fun CalmButtons(fade: () -> Float, modifier: Modifier) {
     val shown by remember { derivedStateOf { fade() > 0.01f } }
     if (!shown) return
     Row(modifier.graphicsLayer { alpha = fade() }, horizontalArrangement = Arrangement.spacedBy(dpx(16))) {
-        CalmButton("Jetzt ansehen", AIcon.Play, Billboard.calmSel == BillboardLogic.CALM_PLAY)
-        CalmButton("Trailer stoppen", AIcon.Close, Billboard.calmSel == BillboardLogic.CALM_STOP)
+        TrailerViewKey("Jetzt ansehen", AIcon.Play, Billboard.calmSel == BillboardLogic.CALM_PLAY, main = true)
+        TrailerViewKey("Trailer stoppen", AIcon.Stop, Billboard.calmSel == BillboardLogic.CALM_STOP, main = false)
     }
 }
 
-@Composable
-private fun CalmButton(text: String, icon: AIcon, selected: Boolean) {
-    val h = 52
-    val shape = RoundedCornerShape(DS.RadiusPillPercent)
-    Row(
-        Modifier.height(dpx(h)).clip(shape)
-            .background(if (selected) DS.FocusFill else Color.Black.copy(alpha = 0.4f))
-            .border(DS.Line, if (selected) DS.FocusFill else DS.GlassLine, shape)
-            .padding(horizontal = dpx(h * 0.6f)),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(h * 0.28f))
-    ) {
-        AppIcon(icon, if (selected) DS.FocusInk else Color.White, size = dpx(h * 0.4f))
-        Text(text, color = if (selected) DS.FocusInk else Color.White, fontSize = spx(h * 0.34f), fontWeight = FontWeight.SemiBold, maxLines = 1)
-    }
-}
 
 /** Shown when the playlist has no movies/series; most likely its content mode hides them. Args: kind of content, mode name. */
 private const val CONTENT_MODE_HINT = "Es gibt keine %s. Falls es welche geben sollte, prüfe Einstellungen > Playlists: Der Inhaltsmodus dieser Playlist steht vielleicht auf „%s“."
@@ -1371,7 +1487,7 @@ object PillMemory {
 private fun ItemsRow(
     title: String, list: List<Item>, cardW: Int, onOpen: (Item) -> Unit,
     firstReq: FocusRequester? = null, style: Int = -1,
-    upReq: FocusRequester? = null, leftReq: FocusRequester? = null, onAll: () -> Unit
+    upReq: FocusRequester? = null, leftReq: FocusRequester? = null, total: Int? = null, onAll: () -> Unit
 ) {
     // After "Show all" and back: focus the link of this row again
     val key = NavState.tab.toString() + "|" + title
@@ -1386,7 +1502,7 @@ private fun ItemsRow(
     // Picture type from "View" (default: cover); Top 10 always cover
     val st = if (style >= 0) style else if (General.cardArt == 1) CARD_LAND else CARD_POSTER
     CardRow(title, list, st, onOpen, { PillMemory.key = key; onAll() }, RowStates.get("${NavState.tab}|$title"), headerReq, firstCard,
-        upReq = upReq, leftReq = leftReq)
+        upReq = upReq, leftReq = leftReq, total = total)
 }
 
 @Composable
@@ -1402,7 +1518,7 @@ private fun ResumeRow(list: List<Pair<Entry, Item>>, cardW: Int, onResume: (Entr
         Row(Modifier.padding(start = dpx(29), top = dpx(26), end = dpx(28)), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(dpx(16))) {
             // Typeset: row heading 26 sp, as the other row headings (was 23 sp)
             Text("Weiterschauen", color = Color.White, fontSize = spx(26), fontWeight = FontWeight.Bold)
-            Text("OK lange drücken = entfernen", color = Muted, fontSize = DS.TextHint, modifier = Modifier.padding(bottom = dpx(3)))
+            Text(if (isTouch()) "Lange berühren = entfernen" else "OK lange drücken = entfernen", color = Muted, fontSize = DS.TextHint, modifier = Modifier.padding(bottom = dpx(3)))
         }
         LazyRow(
             state = RowStates.get("${NavState.tab}|resume"),
@@ -1454,7 +1570,7 @@ private fun WideCard(item: Item, sub: String?, progress: Float, modifier: Modifi
                 .drawnBorder(DS.PictureFocusBorder, DS.RadiusCard) { fb.value }
         ) {
             if (img != null) ArtImage(img, item.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.87f))))
+            Box(Modifier.fillMaxSize().captionShade(0.45f, 0.72f, Color.Black.copy(alpha = 0.87f)))
             AppIcon(AIcon.Play, Color.White, Modifier.align(Alignment.Center), 30.dp)
             Text(raw = true, text = item.title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp, end = 12.dp, bottom = if (progress > 0f) 14.dp else 10.dp))
@@ -1468,6 +1584,22 @@ private fun WideCard(item: Item, sub: String?, progress: Float, modifier: Modifi
 
 /** Second button in the big picture ("More info" / "To list"): target for Left from "Show all" of the first row. */
 object HeroFocus { val second = FocusRequester() }
+
+/** T-388: how often the studio looks for a block that is not there yet. */
+private const val STUDIO_TRIES = 4
+
+/** Index of the first item of one of the blocks [keys] in list order, -1 = not there. Pages through the list without drawing in between. */
+private suspend fun findBlock(st: LazyListState, keys: List<String>): Int {
+    var from = 0
+    while (from < st.layoutInfo.totalItemsCount) {
+        st.scrollToItem(from)
+        val seen = st.layoutInfo.visibleItemsInfo.filter { it.index >= from }
+        if (seen.isEmpty()) return -1
+        seen.firstOrNull { i -> keys.any { StudioLogic.isBlock(i.key, it) } }?.let { return it.index }
+        from = seen.last().index + 1
+    }
+    return -1
+}
 
 /** How far the big picture is pushed up (for the parallax effect); 0 when it is no longer at the top. */
 private fun heroScroll(st: LazyListState): Int = if (st.firstVisibleItemIndex == 0) st.firstVisibleItemScrollOffset else 0
@@ -1487,7 +1619,8 @@ private fun Hero(
         while (true) {
             delay(HeroSlideLogic.TICK_MS)
             val now = android.os.SystemClock.uptimeMillis()
-            val on = HeroSlideLogic.running(now, StartGate.homeShownAtMs, Calm.lastKeyUptime())
+            // T-388: the preview of the studio stands still on a weak device
+            val on = HeroSlideLogic.running(now, StartGate.homeShownAtMs, Calm.lastKeyUptime()) && !(ViewLive.active && DevicePerf.reduceVisuals)
             if (on && !wasRunning) shownSince = now
             wasRunning = on
             if (on && HeroSlideLogic.due(now, shownSince, General.heroSec) && !Billboard.active &&
@@ -1520,13 +1653,14 @@ private fun Hero(
                 }
             }
             // Gradients: left and bottom into the background, subtle at the top behind the header; plus a soft vignette
-            Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(0f to Bg, 0.28f to Bg.copy(alpha = .9f), 0.5f to Bg.copy(alpha = .45f), 0.72f to Color.Transparent)))
+            Box(Modifier.fillMaxSize().background(sideGradient(0f to Bg, 0.28f to Bg.copy(alpha = .9f), 0.5f to Bg.copy(alpha = .45f), 0.72f to Color.Transparent)))
             Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Bg.copy(alpha = .55f), 0.22f to Color.Transparent, 0.62f to Color.Transparent, 0.88f to Bg.copy(alpha = .85f), 1f to Bg)))
             Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(Color.Transparent, Bg.copy(alpha = .35f)), radius = 2200f)))
         }
         header(Modifier.align(Alignment.TopStart))
         Column(
-            Modifier.align(Alignment.BottomStart).padding(start = dpx(39), bottom = dpx(if (home) 34 else 26)).widthIn(max = dpx(780)),
+            // Key look on TV: the buttons reserve a line for their label below, so the block itself needs less room at the bottom
+            Modifier.align(Alignment.BottomStart).padding(start = dpx(39), bottom = dpx((if (home) 34 else 26) - (if (!isTouch()) 24 else 0)), end = if (Design.narrow) dpx(39) else 0.dp).widthIn(max = dpx(780)),
             verticalArrangement = Arrangement.spacedBy(dpx(10))
         ) {
             if (!BbSwitch.off(BillboardPerfLogic.NO_HERO_TEXT)) Crossfade(item, animationSpec = tween(0), label = "heroText") { c ->
@@ -1555,11 +1689,8 @@ private fun Hero(
                 // Polish: 48 dp minimum touch height on the other screens (was 46 dp)
                 val h = if (home) 52 else 48
                 HeroButton("Jetzt ansehen", AIcon.Play, true, Modifier.focusRequester(ContentFocus.req), h) { onPlay(item) }
-                if (home) HeroButton("Mehr Infos", AIcon.Info, false, Modifier.focusRequester(HeroFocus.second), h = h) { onOpen(item) }
-                else {
-                    val inList = Library.isWatch(item.id)
-                    HeroButton(if (inList) "In Meiner Liste" else "Zur Liste", if (inList) AIcon.Check else AIcon.Plus, false, Modifier.focusRequester(HeroFocus.second), h = h) { Library.toggleWatch(ctx, item.id) }
-                }
+                // Start page, Movies and Series: the same second button ("My list" is on the detail page)
+                HeroButton("Mehr Infos", AIcon.Info, false, Modifier.focusRequester(HeroFocus.second), h = h) { onOpen(item) }
             }
         }
         if (featured.size > 1) Row(
@@ -1604,7 +1735,7 @@ private fun BillboardLayer(fade: () -> Float, calm: () -> Float, item: State<Ite
     // under the page; the home trailer is on by default)
     // T-342a (test builds, bb_mask2 LIGHT_BACKDROP): the light background modelled on IMD TV instead of the full-window one
     if (!BbSwitch.off(BillboardPerfLogic.NO_BB_BACKDROP) && BbSwitch.on2(BillboardBakeMask.LIGHT_BACKDROP)) LightBackdrop(bi, Modifier.fillMaxSize(), fade = fade, liveOn = full && !hidden && PlaybackPrefs.homePreview)
-    else if (!BbSwitch.off(BillboardPerfLogic.NO_BB_BACKDROP)) BillboardBackdrop(bi, Modifier.fillMaxSize(), fade = fade, trailerOn = General.trailerHome && full && !Billboard.trailerStopped && !hidden, liveOn = full && !hidden && PlaybackPrefs.homePreview, calmFade = calm, cinema = !General.homeClassic, readShade = true)
+    else if (!BbSwitch.off(BillboardPerfLogic.NO_BB_BACKDROP)) BillboardBackdrop(bi, Modifier.fillMaxSize(), fade = fade, trailerOn = General.trailerHome && full && !Billboard.trailerStopped && !hidden, liveOn = full && !hidden && PlaybackPrefs.homePreview, calmFade = calm, cinema = !General.homeClassic, readShade = true, onScreen = !hidden)
     if (!BbSwitch.off(BillboardPerfLogic.NO_BB_INFO)) bi?.let { BillboardInfo(it, infoMod.graphicsLayer { alpha = fade() * (1f - calm()); translationY = (1f - fade()) * 20.dp.toPx() }) }
 }
 

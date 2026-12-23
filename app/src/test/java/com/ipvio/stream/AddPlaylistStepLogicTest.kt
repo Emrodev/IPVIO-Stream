@@ -26,4 +26,9 @@ class AddPlaylistStepLogicTest {
         assertEquals(Back.CANCEL, AddPlaylistStepLogic.back(Step.WAYS, canCancel = true))
         assertEquals(Back.NONE, AddPlaylistStepLogic.back(Step.WAYS, canCancel = false))
     }
+
+    @Test fun theResultPageIsFinishedByBack() {
+        assertEquals(Back.FINISH, AddPlaylistStepLogic.back(Step.DONE, true))
+        assertEquals(Back.FINISH, AddPlaylistStepLogic.back(Step.DONE, false))
+    }
 }

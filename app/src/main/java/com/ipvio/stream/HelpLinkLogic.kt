@@ -3,7 +3,7 @@ package com.ipvio.stream
 import java.net.URLEncoder
 
 /**
- * T-381: addresses of the help website (GitHub Pages, branch `gh-pages`) for the QR codes in the app.
+ * T-481: addresses of the help website (GitHub Pages, branch `gh-pages`) for the QR codes in the app.
  * A link carries only a topic, an error code from the fixed list [CODES], the app language, the app version and the device
  * model. Playlist addresses, logins and channel names never go in: error texts are only compared, never copied.
  * The page `go/` of the website reads the parameters; its topics and codes must stay the same for older app versions.
@@ -18,6 +18,7 @@ object HelpLinkLogic {
     const val TOPIC_ADD = "add-playlist"
     const val TOPIC_PHONE = "phone-page"
     const val TOPIC_PLAYER = "channel-not-playing"
+    const val TOPIC_BACKUP = "backup-transfer"
 
     /** Every error code a link may carry, apart from the HTTP status numbers 400 to 599. */
     val CODES = setOf("timeout", "dns", "refused", "tls", "memory", "storage", "empty", "portal", "format", "geo")
@@ -44,7 +45,8 @@ object HelpLinkLogic {
 
     private fun allowed(code: String): Boolean = code in CODES || code.toIntOrNull() in 400..599
 
-    private val STATUS = Regex("""\b([45]\d\d)\b""")
+    /** A status as the playlist texts write it, "(403)" or "Fehler 403"; a line number such as "File.kt:512" is none. */
+    private val STATUS = Regex("""(?:\(|Fehler )([45]\d\d)\b""")
 
     /**
      * Help for an error text of the playlist screens ([PlaylistStore.error], German source text); null = nothing to help with
@@ -53,17 +55,18 @@ object HelpLinkLogic {
     fun forPlaylist(error: String?): Target? {
         if (error.isNullOrBlank() || error.startsWith("Laden abgebrochen")) return null
         if (error.startsWith("Angaben unvollständig") || error.startsWith("Das ist keine gültige M3U-Datei")) return Target(TOPIC_ADD)
+        if (error.startsWith("Bitte eine gültige Adresse") || error.startsWith("Backup-Server ungültig")) return Target(TOPIC_ADD)
+        if (error == BackupFlowLogic.NO_PICKER || error == "Keine gültige Sicherung gefunden.") return Target(TOPIC_BACKUP)
         if (error.startsWith("Die Übertragung vom Handy")) return Target(TOPIC_PHONE)
         val code = when {
             error == PlaylistLogic.TOO_BIG_HINT || error.startsWith("Die gewählten Inhalte sind zu groß") -> "memory"
             error == PlaylistLogic.NO_SPACE -> "storage"
-            error.startsWith("Das Portal hat keine Sender") -> "portal"
+            error.startsWith("Das Portal hat keine Sender") || error.startsWith("Das Portal hat die Anmeldung abgelehnt") -> "portal"
             error.startsWith("Server nicht gefunden") || error == "Ungültige Adresse." -> "dns"
             error == "Keine Verbindung zum Server." || error.startsWith("Zeitüberschreitung") || error.startsWith("Verbindung unterbrochen") -> "timeout"
             error.contains("Zertifikat") -> "tls"
-            error.startsWith("Zugang abgelehnt") -> STATUS.find(error)?.value ?: "401"
-            error.contains("(") || error.startsWith("Server antwortet mit Fehler") -> STATUS.find(error)?.value.orEmpty()
-            else -> ""
+            error.startsWith("Zugang abgelehnt") -> STATUS.find(error)?.groupValues?.get(1) ?: "401"
+            else -> STATUS.find(error)?.groupValues?.get(1).orEmpty()
         }
         return Target(TOPIC_PLAYLIST, code)
     }

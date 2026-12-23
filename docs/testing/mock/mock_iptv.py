@@ -210,11 +210,20 @@ def episode_id(sid, season, ep):
     return sid * 10000 + season * 100 + ep
 
 
+# T-387: episode names as a provider sends them, some in Arabic; None = only the series name and the episode mark
+EPISODE_NAMES = ["The Arrival", "Old Friends", "الحلقة الثالثة", None, "A Quiet Night", "العودة إلى البيت", "Crossroads"]
+
+
+def episode_title(s, season, e):
+    name = EPISODE_NAMES[(e - 1) % len(EPISODE_NAMES)]
+    return "%s S%02dE%02d%s" % (s.title, season, e, " - " + name if name else "")
+
+
 def x_series_info(base, s):
     eps = {}
     for season, nums in s.seasons.items():
         eps[str(season)] = [{"id": str(episode_id(s.id, season, e)), "episode_num": e, "season": season,
-                             "title": "%s S%02dE%02d - Episode %d" % (s.title, season, e, e), "container_extension": "mp4",
+                             "title": episode_title(s, season, e), "container_extension": "mp4",
                              "info": {"duration_secs": 60, "plot": "Episode %d of season %d." % (e, season),
                                       "movie_image": "%s/img/poster/%d.png" % (base, episode_id(s.id, season, e))}} for e in nums]
     return {"seasons": [{"season_number": n, "name": "Season %d" % n if n else "Specials", "episode_count": len(v)}

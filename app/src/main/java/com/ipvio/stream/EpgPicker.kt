@@ -63,15 +63,15 @@ fun EpgPickerHost(modifier: Modifier = Modifier) {
     val first = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(100)) { runCatching { first.requestFocus() }.getOrDefault(false) } }   // T-230 (C2): as soon as it can take the focus
     // T-224e (L7): on touch the scrim closes the picker and the card swallows taps
-    Box(modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.7f)).touchScrim { close() }, contentAlignment = Alignment.Center) {
+    Box(modifier.fillMaxSize().background(DS.Scrim).touchScrim { close() }, contentAlignment = Alignment.Center) { CompositionLocalProvider(LocalInWindow provides true) {
         Column(
-            Modifier.width(720.dp).fillMaxHeight(0.9f).touchCard().clip(RoundedCornerShape(DS.RadiusPanel)).background(Surf.copy(alpha = 0.98f)).padding(20.dp),
+            Modifier.width(720.dp).fillMaxHeight(0.9f).touchCard().windowSurface().padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             if (isTouch()) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("TV-Guide wählen", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                WindowTitle("TV-Guide wählen", Modifier.weight(1f))
                 PillButton("Schließen") { close() }   // T-224e (L7): no Back key on touch needed
-            } else Text("TV-Guide wählen", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            } else WindowTitle("TV-Guide wählen")
             Text(raw = true, text = ch.title, color = Accent2, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text("Wähle den Sender aus deinem TV-Guide, dessen Programm und Logo dieser Sender zeigen soll. Der Name darf anders sein.", color = Muted, fontSize = 15.sp)
             Field(query, { query = it }, Lang.tr("Sender im TV-Guide suchen"))
@@ -79,7 +79,7 @@ fun EpgPickerHost(modifier: Modifier = Modifier) {
                 item(key = "auto") { EpgPickRow(Lang.tr("Automatisch"), Lang.tr("tvg-id oder Name, wie bisher"), null, current == null, Modifier.focusRequester(first)) { choose(null) } }
                 item(key = "none") { EpgPickRow(Lang.tr("Kein TV-Guide"), Lang.tr("Nur das Programm des Anbieters"), null, current == EpgOverrideLogic.NONE) { choose(EpgOverrideLogic.NONE) } }
                 when {
-                    all == null -> item(key = "wait") { Text("Wird geladen …", color = Muted, fontSize = 15.sp, modifier = Modifier.padding(12.dp)) }
+                    all == null -> item(key = "wait") { LoadingLine("Wird geladen …", Modifier.padding(12.dp)) }
                     all!!.isEmpty() -> item(key = "empty") {
                         Text("Noch keine Senderliste: lade den TV-Guide unter Einstellungen > Live TV einmal neu.", color = Muted, fontSize = 15.sp, modifier = Modifier.padding(12.dp))
                     }
@@ -87,27 +87,29 @@ fun EpgPickerHost(modifier: Modifier = Modifier) {
                 }
             }
         }
-    }
+    } }
 }
 
 @Composable
 private fun EpgPickRow(title: String, sub: String, icon: String?, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(DS.RadiusCard)
-    Row(
-        modifier.fillMaxWidth().clip(shape).background(if (f) DS.FocusFill else Color.Transparent)
-            .onFocusChanged { f = it.isFocused }.clickable(onClick = onClick).touchTarget().padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        Box(Modifier.size(44.dp).clip(shape).background(DS.Overlay2), contentAlignment = Alignment.Center) {
-            if (icon != null) AsyncImage(icon, null, Modifier.fillMaxSize().padding(4.dp), contentScale = ContentScale.Fit)
-            else if (selected) AppIcon(AIcon.Check, if (f) DS.FocusInk else Accent2, size = 20.dp)
+    val shape = RoundedCornerShape(DS.RadiusKey)
+    FocusInkScope(f) {
+        Row(
+            modifier.fillMaxWidth().clip(shape).background(focusFill(f, Color.Transparent)).focusOutline(f, shape)
+                .onFocusChanged { f = it.isFocused }.clickable(onClick = onClick).touchTarget().padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            LogoPlate(Modifier.size(44.dp).clip(shape), DS.Overlay2) {
+                if (icon != null) AsyncImage(icon, null, Modifier.fillMaxSize().padding(4.dp), contentScale = ContentScale.Fit)
+                else if (selected) AppIcon(AIcon.Check, if (f) Color.White else Accent2, size = 20.dp)
+            }
+            Column(Modifier.weight(1f)) {
+                Text(raw = true, text = title, color = if (selected && !f) Accent2 else Tok.TextHi, fontSize = 17.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(raw = true, text = sub, color = if (f) Color.White else Tok.TextMid, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (selected && icon != null) AppIcon(AIcon.Check, if (f) Color.White else Accent2, size = 20.dp)
         }
-        Column(Modifier.weight(1f)) {
-            Text(raw = true, text = title, color = if (f) DS.FocusInk else Color.White, fontSize = 17.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(raw = true, text = sub, color = if (f) DS.FocusInk else Muted, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        if (selected && icon != null) AppIcon(AIcon.Check, if (f) DS.FocusInk else Accent2, size = 20.dp)
     }
 }

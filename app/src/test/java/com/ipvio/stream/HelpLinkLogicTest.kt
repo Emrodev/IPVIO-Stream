@@ -7,7 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** T-381: links of the help QR codes: right page and code, and never anything private. */
+/** T-481: links of the help QR codes: right page and code, and never anything private. */
 class HelpLinkLogicTest {
     private fun code(error: String) = HelpLinkLogic.forPlaylist(error)?.code
 
@@ -56,11 +56,26 @@ class HelpLinkLogicTest {
 
     @Test fun lineNumbersInUnexpectedErrorsAreNoStatus() {
         assertEquals("", code("Laden fehlgeschlagen (IllegalStateException, XtreamApi.kt:1040)."))
+        assertEquals("", code("Laden fehlgeschlagen (IllegalStateException, XtreamApi.kt:512)."))
         assertEquals("", code("Keine Sender in der Playlist gefunden."))
     }
 
     @Test fun inputErrorsLeadToTheAddGuide() {
         assertEquals(HelpLinkLogic.TOPIC_ADD, HelpLinkLogic.forPlaylist("Angaben unvollständig: Server, Benutzername und Passwort nötig.")?.topic)
+    }
+
+    @Test fun addScreenInputErrorsLeadToTheAddGuide() {
+        for (e in listOf("Bitte eine gültige Adresse eingeben (beginnt mit http:// oder https://).", "Backup-Server ungültig: Adresse wie http://server.tld:8080 eingeben."))
+            assertEquals(e, HelpLinkLogic.TOPIC_ADD, HelpLinkLogic.forPlaylist(e)?.topic)
+    }
+
+    @Test fun backupErrorsLeadToTheBackupGuide() {
+        for (e in listOf(BackupFlowLogic.NO_PICKER, "Keine gültige Sicherung gefunden."))
+            assertEquals(e, HelpLinkLogic.TOPIC_BACKUP, HelpLinkLogic.forPlaylist(e)?.topic)
+    }
+
+    @Test fun portalLoginErrorLeadsToThePortalAnswer() {
+        assertEquals("portal", code("Das Portal hat die Anmeldung abgelehnt. Adresse und MAC-Adresse prüfen."))
     }
 
     @Test fun noHelpWithoutAnErrorOrAfterCancel() {
