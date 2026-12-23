@@ -35,6 +35,16 @@ sealed interface MouseAction {
 
 object MouseRules {
     /**
+     * What the pointer is over. [picture] = the player's uncovered picture, else null. A sideways row only counts as a row
+     * when nothing around it scrolls up and down: on a page of rows the wheel scrolls the page, as everywhere on a PC.
+     */
+    fun areaOf(picture: PointerArea?, overSidewaysRow: Boolean, pageScrollsUpDown: Boolean): PointerArea = when {
+        picture != null -> picture
+        overSidewaysRow && !pageScrollsUpDown -> PointerArea.ROW
+        else -> PointerArea.LIST
+    }
+
+    /**
      * A click. Right click = long OK on the element under the pointer (the glue code gives it the focus first). The side
      * button "back" = Back. On the picture a click is OK; the second click of a double click also switches full screen, so
      * the two OKs cancel each other and only the window changes.
