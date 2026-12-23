@@ -1,4 +1,4 @@
-﻿Short test, new run 51416735524 against dev run 51402354771, 2026-12-23 21:14
+﻿Short test, new run 51416735524 against dev run 51402354771, 2026-12-23 22:14
 
 HOME (0 = new drawing, 0-b32 = old drawing, 16384 = no picture at all):
 T-320a GPU sweep, CI run 51416735524, 2026-12-23 20:56
@@ -26,5 +26,13 @@ mask 0-b32 rows: none=0/0 baked=1190/25 still=0/0 box=0/0 full=4/4
 times in ms; p50/p95/p99 from gfxinfo of the whole part, main/render/GPU from framestats (the last 120 frames read every 8 s); GPU is empty before Android 8
 screenshots: shot-m<mask>-<part>.png (a switch that removes a drawing step may look wrong on purpose)
 
-PAGES by hand (frame times in ms; they depend on what was pressed):
+PAGES (frame times in ms; comparable only when both builds got the same keys):
 page           build  frames    p50    p95    p99  >=200 ms
+detail         dev         2      9      9      9         0
+detail         new        23     10     15     18         0
+guide          dev       243     12     28    101         2
+guide          new       222     11     28     85         2
+search         dev       196     27     57    250         2
+search         new       198     14     48    250         2
+zap            dev       348      5     15     25         0
+zap            new      1099      5      7     23         0
