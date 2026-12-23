@@ -9,7 +9,7 @@ All settings are on the **Settings** tab of the sidebar. They are grouped into t
 | General | Start screen, exit behaviour, autostart, landscape on phones, device performance (Automatic, Weak device, Strong device) |
 | Language & region | App language (16 languages), clock format, time zone |
 | View | Grid or cinema view, titles per row, default sorting, category view, with a live preview |
-| Design and color | Style (seven styles: corners, card size, header, menu, home screen and background in one step; the colour theme stays), colour theme, background, focus, fonts (Outfit, Inter, system), text and display size, animations |
+| Design and color | Style (seven styles: corners, card size, header, menu, home screen and background in one step; the colour theme stays), ready-made designs (complete looks and colour designs), colour theme, background, focus, fonts (Outfit, Inter, system), text and display size, animations |
 | Menu | Position (left, right, top), text, order and visibility of the entries |
 | Player | Seek steps, skip intro/credits, quality, 4K check, source fallback on broken links (and, optionally, another quality for stuttering live channels), buffer, automatic retries, live preview on the home screen, frame-rate matching, aspect ratio |
 | Audio & subtitles | Preferred audio and subtitle languages, sound levelling (louder quiet channels, clearer speech, night mode; off by default), subtitle style, remember per title |

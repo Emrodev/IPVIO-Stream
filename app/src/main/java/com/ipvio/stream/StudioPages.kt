@@ -197,7 +197,50 @@ private fun MenuRail(st: StudioState) {
 
 // ───────── Design and colour ─────────
 
-private fun designName(): String = Look.DESIGNS.firstOrNull { it.accent == Look.accentIdx && it.bg == Look.bgIdx }?.name.orEmpty()
+/** The design the stored settings show: a complete one only if everything it sets matches, else a colour design. */
+private fun designName(): String {
+    val stored = StudioTrial.stored()
+    return (Look.DESIGNS.firstOrNull { it.full != null && designChanges(stored, it).isEmpty() }
+        ?: Look.DESIGNS.firstOrNull { it.full == null && it.accent == stored.accent && it.bg == stored.bg })?.name.orEmpty()
+}
+
+/** German keys of the settings design [d] would change, in display order. */
+private fun designChanges(stored: StudioValues, d: Look.ReadyDesign): List<String> {
+    val f = d.full ?: return listOfNotNull("Farbthema".takeIf { stored.accent != d.accent }, "Hintergrund".takeIf { stored.bg != d.bg })
+    val v = f.values
+    val current = StyleLogic.Values(
+        bg = stored.bg, menuPos = stored.menuPos, menuLabels = stored.menuLabels, homeClassic = stored.homeClassic,
+        heroSec = stored.heroSec, trailerHome = stored.trailerHome, cardArt = stored.cardArt, previewStyle = stored.previewStyle, cardSize = stored.cardSize
+    )
+    val target = StyleLogic.of(f.style).id
+    return buildList {
+        if (stored.accent != d.accent) add("Farbthema")
+        if (current.bg != v.bg) add("Hintergrund")
+        if (stored.style != target) add("Stil")
+        if (stored.font != f.font) add("Schriftart")
+        if (stored.textScale != f.textScale) add("Schriftgröße")
+        if (stored.focus != f.focus) add("Fokus")
+        if (current.menuPos != v.menuPos) add("Menü")
+        if (current.menuLabels != v.menuLabels) add("Immer mit Text")
+        if (current.homeClassic != v.homeClassic) add("Startseite")
+        if (current.heroSec != v.heroSec) add("Banner wechselt")
+        if (current.trailerHome != v.trailerHome) add("Trailer auf der Startseite")
+        if (current.cardArt != v.cardArt) add("Kartenbild")
+        if (current.previewStyle != v.previewStyle) add("Beim Markieren")
+        if (current.cardSize != v.cardSize) add("Kartengröße")
+    }
+}
+
+/** The values the preview shows while design [d] is marked. */
+private fun designTrial(d: Look.ReadyDesign, it: StudioValues): StudioValues {
+    val f = d.full ?: return it.copy(accent = d.accent, bg = d.bg)
+    val v = f.values
+    return it.copy(
+        accent = d.accent, bg = v.bg, style = f.style, font = f.font, textScale = f.textScale, focus = f.focus, menuPos = v.menuPos,
+        menuLabels = v.menuLabels, homeClassic = v.homeClassic, heroSec = v.heroSec, trailerHome = v.trailerHome, cardArt = v.cardArt,
+        previewStyle = v.previewStyle, cardSize = v.cardSize
+    )
+}
 private fun accentName(i: Int): String = Look.ACCENTS.getOrNull(i)?.name ?: "Eigene Farben"
 
 @Composable
@@ -211,7 +254,7 @@ private fun DesignRail(st: StudioState) {
         "Ein Stil bestimmt Ecken, Kartengröße, Kopfzeile, Menü, Startseite und Hintergrund. Dein Farbthema bleibt. Danach kannst du alles einzeln ändern.", STYLE_NAMES[StyleLogic.sanitize(Look.styleIdx)]
     )
     StudioHeading("Farben")
-    StudioLink(StudioSub.DESIGNS, designName().ifEmpty { null }?.let { Lang.tr(it) }, emptyList(), top, "Stellt Farbthema und Hintergrund passend zueinander ein.", designName().ifEmpty { Look.DESIGNS[0].name })
+    StudioLink(StudioSub.DESIGNS, designName().ifEmpty { null }?.let { Lang.tr(it) }, emptyList(), top, "Fertige Looks zum Auswählen. Komplette Designs stellen Farben, Stil, Schrift und Fokus ein, Farbdesigns nur die Farben.", designName().ifEmpty { Look.DESIGNS.first { it.full != null }.name })
     StudioLink(StudioSub.ACCENT, Lang.tr(accentName(Look.accentIdx)), listOf(now.fill, now.high), top, "Die Farbe für Knöpfe, Balken und Hervorhebungen.", accentName(Look.accentIdx).takeIf { Look.accentIdx in Look.ACCENTS.indices } ?: Look.ACCENTS[0].name)
     StudioLink(
         StudioSub.CUSTOM, Lang.tr(if (Look.accentIdx == Look.CUSTOM) "An" else "Aus"), listOf(rgb(Look.custom), rgb(if (Look.custom2 >= 0) Look.custom2 else Look.autoHighRgb())), top,
@@ -311,11 +354,32 @@ private fun StylePicks(st: StudioState) {
     }
 }
 
+/** T-497: complete designs first, then the colour designs. A marked design is shown in the preview; OK stores it. */
 @Composable
-private fun DesignPicks(st: StudioState) = Look.DESIGNS.forEach { d ->
+private fun DesignPicks(st: StudioState) {
+    val stored = StudioTrial.stored()
+    val (full, colours) = Look.DESIGNS.partition { it.full != null }
+    StudioHeading("Komplette Designs")
+    full.forEach { DesignPick(st, it, stored) }
+    StudioHeading("Nur Farben")
+    colours.forEach { DesignPick(st, it, stored) }
+}
+
+@Composable
+private fun DesignPick(st: StudioState, d: Look.ReadyDesign, stored: StudioValues) {
     val p = Look.palette(accent = d.accent, bgI = d.bg)
-    StudioPick(d.name, Look.accentIdx == d.accent && Look.bgIdx == d.bg, listOf(p.bg, p.fill, p.high), p) {
-        AppSettings.setLook(st.ctx, d.accent, Look.custom, d.bg, Look.motionChoice, Look.uiScale, Look.custom2)
+    val changes = designChanges(stored, d)
+    val lines = d.full?.let { f ->
+        listOfNotNull(
+            f.line,
+            if (changes.isEmpty()) "Dieses Design ist eingestellt." else Lang.tr("Ändert: {0}").replace("{0}", changes.joinToString(" · ") { Lang.tr(it) }),
+            if (Profiles.list.size > 1 && changes.isNotEmpty()) "Die Einstellungen der Startseite gelten für alle Profile." else null
+        )
+    }.orEmpty()
+    // A colour design is tried as colours only, as before (nothing on a weak device)
+    StudioPick(d.name, changes.isEmpty(), listOf(p.bg, p.fill, p.high), p.takeIf { d.full == null }, lines,
+        style = d.full?.let { { values -> designTrial(d, values) } }) {
+        AppSettings.applyDesign(st.ctx, d)
     }
 }
 

@@ -102,6 +102,23 @@ Rules:
 - Treatments use existing tokens only: `DS.TileNeutral` is `Tok.Card` to `Look.bg` with the icon in `Look.accent2`. The kicker has no bar in any style (4.3, T-213).
 - In code: `StyleLogic.kt` (the table above), `AppSettings.applyStyle` / `styleValues` (`Store.kt`), `Look.style`, `DS.tileTone` (`Ui.kt`).
 
+### 2.6 Ready-made designs (T-497)
+
+Settings > "Design and color" > "Ready-made designs" (`Look.DESIGNS`) has two groups. A **colour design** sets colour theme and background. A **complete design** (`ReadyDesignLogic.Full`) sets colour theme, background, style, font, text size and focus look, and may adjust the style's settings (menu, start page, cards). It never touches animations, display size or custom colours.
+
+| Design | Colour theme / background | Style | Font, text | Focus |
+|---|---|---|---|---|
+| Clear view (weak eyes) | Ice blue / OLED black | Minimal, large cards | Inter, large | White |
+| Neon night | Purple / OLED black | Modern dark | Outfit, normal | Accent |
+| Velvet hall | Gold / Burgundy | Cinema | Serif, normal | Outline |
+| Floodlight | Orange / Royal blue | IPVIO, still images | Condensed, large | White |
+| Terminal | Emerald / OLED black | Minimal, menu on top, small cards | Monospace, small | Outline |
+| Sage | Lime / Moss | Minimal | Light, normal | Accent |
+| Candy | Rose / Aubergine | Soft, large cards | Outfit, normal | White |
+| Cockpit | Ocean / Steel | Compact | Inter, small | Accent |
+
+Rules: only existing settings and fonts; no names or looks of other services; text on page, rows and surfaces and every focus look reach 4.5 : 1 (`ReadyDesignLogicTest`). Designs, colour themes and backgrounds are only appended. Colour themes are not appended at all without moving the stored number of the custom theme (12).
+
 ## 3. Focus and motion
 
 The key look (T-385 to T-478) is on every page, window and menu on TV, phone and tablet. There is no switch and no second look. The focused element takes the focus look the user chose (below); keys have a darker lower edge; a focused key may be lifted by a shadow (`Modifier.keyClip`, off with "Motion: Off", on a weak device and in flat styles). Pictures keep the white frame. Secondary buttons of the detail pages show only the icon on TV, the name appears below on focus.
