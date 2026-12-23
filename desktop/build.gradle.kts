@@ -162,6 +162,8 @@ tasks.processResources {
  * `AutoStartRow` of BoomerSettings.kt goes to `MenuEntries.kt`, which leaves it out.
  *
  * `PhoneImport.localIp`: goes to `LanAddress`, which skips the virtual network cards of a PC.
+ *
+ * `Recorder.delete`: goes to `RecordingFiles`; a running recording closes its file first, else Windows keeps it.
  */
 class RedirectCalls(private val dir: Provider<Directory>) : Action<Task> {
     override fun execute(t: Task) {
@@ -185,6 +187,9 @@ class RedirectCalls(private val dir: Provider<Directory>) : Action<Task> {
                             } else if (owner == "com/ipvio/stream/BoomerSettingsKt" && name == "AutoStartRow") {
                                 hit = true
                                 super.visitMethodInsn(op, "$own/MenuEntries", name, desc, itf)
+                            } else if (owner == "com/ipvio/stream/Recorder" && name == "delete") {
+                                hit = true
+                                super.visitMethodInsn(Opcodes.INVOKESTATIC, "com/ipvio/stream/RecordingFiles", name, "(L$owner;" + desc.substring(1), false)
                             } else if (owner == "com/ipvio/stream/PhoneImport\$Companion" && name == "localIp") {
                                 hit = true
                                 super.visitMethodInsn(Opcodes.INVOKESTATIC, "com/ipvio/stream/desktop/remote/LanAddress", name, "(L$owner;" + desc.substring(1), false)
