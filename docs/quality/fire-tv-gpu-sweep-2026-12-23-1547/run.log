@@ -1,0 +1,22 @@
+15:38:43  masks: 0, 16384, 0-b16, 0-b32, CI run 51346515425. Keep the TV on and showing the stick; do not use the remote.
+15:38:43  step 1 skipped (-SkipAdd)
+15:38:43  step 2: bench APK of run 51346515425
+15:39:02    installed; first start, then compile (cmd package compile -m speed-profile -f)
+15:39:44    compile: Success
+15:39:44  mask 1 of 4: 0 (all on (default))
+15:39:49    cold start to the first frame: 619 ms; waiting 30 s
+15:40:56    top: 17 keys, 408 frames, p50 19 / p95 73 / p99 150 ms, >=200 ms: 3, main p95 10,3, render p95 15,4, GPU median 37,8 / p95 52,7
+15:41:38    rows: 21 keys, 1279 frames, p50 9 / p95 15 / p99 19 ms, >=200 ms: 0, main p95 3, render p95 7,1, GPU median 16,3 / p95 18,4
+15:41:38  mask 2 of 4: 16384 (billboard picture off)
+15:41:43    cold start to the first frame: 798 ms; waiting 30 s
+15:42:50    top: 21 keys, 303 frames, p50 9 / p95 20 / p99 26 ms, >=200 ms: 0, main p95 7,1, render p95 10,4, GPU median 8,4 / p95 12
+15:43:30    rows: 21 keys, 986 frames, p50 8 / p95 11 / p99 15 ms, >=200 ms: 0, main p95 2,8, render p95 6,9, GPU median 16,1 / p95 17,8
+15:43:30  mask 3 of 4: 0-b16 (light backdrop)
+15:43:35    cold start to the first frame: 624 ms; waiting 30 s
+15:44:41    top: 17 keys, 440 frames, p50 11 / p95 53 / p99 200 ms, >=200 ms: 5, main p95 9,2, render p95 19,6, GPU median 20,6 / p95 29,8
+15:45:22    rows: 21 keys, 710 frames, p50 40 / p95 53 / p99 53 ms, >=200 ms: 0, main p95 5, render p95 17,2, GPU median 35,1 / p95 42,8
+15:45:22  mask 4 of 4: 0-b32 (light backdrop on live only)
+15:45:28    cold start to the first frame: 913 ms; waiting 30 s
+15:46:35    top: 20 keys, 298 frames, p50 22 / p95 53 / p99 150 ms, >=200 ms: 0, main p95 9,4, render p95 21,1, GPU median 22,1 / p95 33,7
+15:47:16    rows: 21 keys, 1241 frames, p50 9 / p95 12 / p99 18 ms, >=200 ms: 0, main p95 3,6, render p95 6,9, GPU median 16,4 / p95 18,7
+15:47:16  summary: <repo>\t320-gpu-sweep-20261223-1538\SUMMARY-gpu.txt
