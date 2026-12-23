@@ -28,7 +28,9 @@ The pill is part of `HeaderBar` (Home, Movies, Series, hubs shown there, Setting
 
 ## Test results
 
-See the report of the session.
+- `testDebugUnitTest`: 3683 tests, 0 failures, 2 skipped; `assembleDebug` passed (both in a copy that uses a Maven mirror, because Maven Central answered 429).
+- behaviour-check: 0 markers missing; ui-check, focus-check, untranslated-check without findings; protected-check reports nothing removed.
+- Pictures (Roborazzi, throwaway test): Home with a normal and a white banner, cursor on each of the four keys, the three focus looks, Settings, Movies with very large text on a weak device, Arabic, phone in landscape, Live TV. Taken before the fill was made about 2 percent darker.
 
 ## Device test steps
 
