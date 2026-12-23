@@ -96,7 +96,7 @@ $All = @{
     @("03", "Live TV with the channel list", { Menu "Live TV" }),
     @("04", "TV guide with several channels", $null),
     @("05", "Live channel playing, press OK so that the control bar shows. $Video", { if ($IsTest -and (GoHome) -and (Extra @("--ei", "autotest_open", "$Channel"))) { Start-Sleep 8; Key @("DPAD_CENTER"); $script:Quick = $true; $true } else { $false } }),
-    @("06", "Movies", { Menu "Movies" }),
+    @("06", "Movies, categories with posters", $null),
     @("07", "Page of one movie", $null),
     @("08", "Series", { Menu "Series" }),
     @("09", "Page of one series with the episode list", $null),
@@ -118,6 +118,7 @@ $All = @{
     @("25a", "Home in another style (Settings > Design and color > Style)", $null),
     @("25b", "Home in a second other style", $null),
     @("25c", "Home in a third other style", $null),
+    @("30", "Movies in the cinema view", $null),
     @("26", "Profile choice: Who's watching?", $null))
   phone = @(
     @("27", "Phone browser: remote control page of the TV", $null),
