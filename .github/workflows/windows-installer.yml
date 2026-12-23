@@ -75,7 +75,12 @@ jobs:
               Where-Object DisplayName -eq 'IPVIO Stream')
           }
           function CheckInstalled([string]$version) {
-            if (-not (Test-Path $exe)) { throw "Not installed at $app" }
+            if (-not (Test-Path $exe)) {
+              Get-ChildItem $env:LOCALAPPDATA, $env:APPDATA, $env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:USERPROFILE -Recurse -Depth 5 -Filter 'IPVIO Stream.exe' -ErrorAction SilentlyContinue |
+                ForEach-Object { Write-Host "Found: $($_.FullName)" }
+              Entries | ForEach-Object { Write-Host "Entry: $($_.DisplayName) $($_.DisplayVersion) at '$($_.InstallLocation)'" }
+              throw "Not installed at $app"
+            }
             $e = Entries
             if ($e.Count -ne 1) { throw "Expected one entry in Apps, found $($e.Count)" }
             if ($e[0].DisplayVersion -ne $version) { throw "Version $($e[0].DisplayVersion) instead of $version" }
