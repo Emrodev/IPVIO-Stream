@@ -796,9 +796,11 @@ private fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, on
         ) {
             WindowTitle(title)
             Field(text, { text = it.take(ChannelListLogic.MAX_NAME) }, "Name", onDone = { onSave(text) })
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PillButton("Speichern", Modifier.focusRequester(fr), light = true) { onSave(text) }
-                PillButton("Abbrechen") { onDismiss() }
+            KeyGroup { group ->
+                Row(group, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    PillButton("Speichern", Modifier.focusRequester(fr), light = true) { onSave(text) }
+                    PillButton("Abbrechen") { onDismiss() }
+                }
             }
         }
     } }
@@ -1016,19 +1018,21 @@ fun ReminderCard(r: Reminder, modifier: Modifier, onClose: () -> Unit, onSwitch:
         onClose()
     }
     // T-114 (DESIGN.md 4.4): window surface with a hairline instead of an accent frame
-    Row(
-        modifier.widthIn(max = 760.dp).windowSurface().padding(horizontal = 20.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        AppIcon(AIcon.Bell, Accent2, size = 30.dp)
-        Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(raw = true, text = Reminders.whenText(r, nowSec), color = Accent2, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            Text(raw = true, text = r.title, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(raw = true, text = r.chTitle, color = Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    KeyGroup { group ->
+        Row(
+            modifier.then(group).widthIn(max = 760.dp).windowSurface().padding(horizontal = 20.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            AppIcon(AIcon.Bell, Accent2, size = 30.dp)
+            Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(raw = true, text = Reminders.whenText(r, nowSec), color = Accent2, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(raw = true, text = r.title, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(raw = true, text = r.chTitle, color = Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            PillButton("Umschalten", Modifier.focusRequester(fr), light = true) { onSwitch() }
+            PillButton("Schließen") { onClose() }
         }
-        PillButton("Umschalten", Modifier.focusRequester(fr), light = true) { onSwitch() }
-        PillButton("Schließen") { onClose() }
     }
 }
 

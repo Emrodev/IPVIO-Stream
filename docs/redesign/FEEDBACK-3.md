@@ -1,4 +1,4 @@
-# Feedback-Runde 3 (H1 bis H9)
+# Feedback-Runde 3 (H1 bis H10)
 
 Stand 23.12.2026. Grundlage: Test des Nutzers mit einem eigenen Bau aus `dev` auf dem Emulator. Alles, was der Nutzer nicht kommentiert hat, gilt als geprüft und in Ordnung.
 
@@ -21,6 +21,7 @@ Stand 23.12.2026. Grundlage: Test des Nutzers mit einem eigenen Bau aus `dev` au
 | H7 | Kinoansicht: Serien im neuen Aufbau | T-496 | B-700 bis B-709 |
 | H8 | Mehr fertige Designs | T-497 | B-710 bis B-719 |
 | H9 | Startseite rechnet beim Laden der Smart Collections dauernd neu | T-498 | B-720 bis B-729 |
+| H10 | Kein Release ohne Google-Zugangsdaten | T-499 | B-730 bis B-739 |
 
 ## H1 Sports Hub
 - [ ] Absturz beim Öffnen (IllegalArgumentException). Wahrscheinliche Ursache: `HubNewsRow` nimmt Liga und Schlagzeile als Schlüssel, eine doppelte Schlagzeile stürzt ab.
@@ -30,29 +31,42 @@ Stand 23.12.2026. Grundlage: Test des Nutzers mit einem eigenen Bau aus `dev` au
 - [ ] Öffnen dauert länger als sonst: prüfen.
 
 ## H2 Fokus bei zwei Knöpfen
-- [ ] Weiß (Cursor) und Grün (Hauptknopf) stehen nebeneinander, man weiß nicht, wo man ist. App-weit lösen.
+- [x] Weiß (Cursor) und Grün (Hauptknopf) stehen nebeneinander, man weiß nicht, wo man ist. App-weit lösen.
+
+(H2: gebaut und im Bild geprüft, T-491, B-650. Nicht am Gerät. Der Player ist als geschützter Bereich unverändert.)
 
 ## H3 Einstellungen
-- [ ] Eigener Punkt "Downloads" (bisher in Speicher versteckt).
-- [ ] Eigener Punkt "Updates" (bisher in Über IPVIO Stream versteckt).
-- [ ] API-Schlüssel: je Feld ein rotes X zum Löschen, mit Bestätigung.
+- [x] Eigener Punkt "Downloads" (bisher in Speicher versteckt).
+- [x] Eigener Punkt "Updates" (bisher in Über IPVIO Stream versteckt).
+- [x] API-Schlüssel: je Feld ein rotes X zum Löschen, mit Bestätigung.
+
+(H3: gebaut und im Bild geprüft, T-492. Nicht am Gerät.)
 
 ## H4 Simple Mode, Autostart, Google Drive
-- [ ] "Boomer Mode" überall in "Simple Mode" umbenennen.
-- [ ] Autostart: Der Knopf für die Berechtigung tut auf dem Emulator nichts.
-- [ ] Sicherung: Google Drive fehlt in Bauten ohne Zugangsdaten ohne jede Erklärung.
+- [x] "Boomer Mode" überall in "Simple Mode" umbenennen.
+- [ ] Autostart: Der Knopf für die Berechtigung tut auf dem Emulator nichts. (Gebaut, T-493: nächster Weg oder Anleitung mit adb-Befehl; in Robolectric geprüft. Am Emulator ungeprüft, deshalb offen.)
+- [x] Sicherung: Google Drive fehlt in Bauten ohne Zugangsdaten ohne jede Erklärung.
+
+(H4: gebaut und im Bild geprüft, T-493. Nicht am Gerät.)
 
 ## H5 Playlist
-- [ ] Seite "Deine Playlist ist da" entfernen; nach dem Einlesen geht es direkt in die App.
+- [x] Seite "Deine Playlist ist da" entfernen; nach dem Einlesen geht es direkt in die App. (T-494, B-680; nicht am Gerät getestet)
 
 ## H6 Player
-- [ ] Hinweistexte (OK halten usw.) nicht mehr unter den Knöpfen, sondern links in der Ecke.
+- [x] Hinweistexte (OK halten usw.) nicht mehr unter den Knöpfen, sondern links in der Ecke. (Gebaut und im Bild geprüft, T-495. Nicht am Gerät.)
 
 ## H7 Kinoansicht
 - [ ] Serien zeigen dort noch die alte Serienansicht.
 
 ## H8 Designs
-- [ ] Mehr fertige Designs.
+- [x] Mehr fertige Designs. (T-497, B-710: acht komplette Looks und fünf Hintergründe; im Bild geprüft, nicht am Gerät.)
 
 ## H9 Leistung (aus dem Diagnoseprotokoll)
-- [ ] Während die Smart Collections laden (rund 9 Minuten), werden Top-Listen und Sammlungen etwa alle 13 Sekunden neu berechnet, je 2 bis 3 Sekunden Arbeit.
+- [x] Während die Smart Collections laden (rund 9 Minuten), werden Top-Listen und Sammlungen etwa alle 13 Sekunden neu berechnet, je 2 bis 3 Sekunden Arbeit.
+
+(H9: T-498, gebaut, mit Tests und auf dem Baurechner gemessen, nicht am Gerät.)
+
+## H10 Release-Sperre für die Zugangsdaten
+- [x] Ein Release darf nie ohne die Google-Zugangsdaten erscheinen: `release.yml` bricht vor dem Bau ab, wenn `GOOGLE_CLIENT_ID` oder `GOOGLE_CLIENT_SECRET` fehlt oder unbrauchbar ist.
+
+(H10: T-499, B-730. Prüfschritt als Shell mit erfundenen Werten durchgespielt; in GitHub Actions nicht gelaufen.)

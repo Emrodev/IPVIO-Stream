@@ -159,20 +159,22 @@ internal fun HubPageFrame(
                 delay(60)
                 if (!focusSoon(400) { runCatching { first.requestFocus() }.getOrDefault(false) }) runCatching { backReq.requestFocus() }
             }
-            Column(
-                (if (pane != null) Modifier.fillMaxSize().padding(top = 6.dp, end = 20.dp, bottom = 12.dp).clip(RoundedCornerShape(DS.RadiusKey)).background(Tok.Card).padding(horizontal = 18.dp)
-                else Modifier.fillMaxSize().background(Bg).padding(horizontal = DS.PageX)).padding(top = if (isTouch()) 12.dp else DS.PageY),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (pane != null) HubIconKey(AIcon.Close, "Schließen", false, pane.close) else HubBack(backReq, onBack)
-                    if (heading) Column(Modifier.weight(1f)) {
-                        Text(title, color = Tok.TextHi, fontSize = 24.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, raw = rawTitle)
-                        if (sub.isNotBlank()) Text(raw = true, text = sub, color = Tok.TextLow, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            KeyGroup { group ->
+                Column(
+                    (if (pane != null) Modifier.fillMaxSize().padding(top = 6.dp, end = 20.dp, bottom = 12.dp).clip(RoundedCornerShape(DS.RadiusKey)).background(Tok.Card).padding(horizontal = 18.dp)
+                    else Modifier.fillMaxSize().background(Bg).padding(horizontal = DS.PageX)).padding(top = if (isTouch()) 12.dp else DS.PageY).then(group),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (pane != null) HubIconKey(AIcon.Close, "Schließen", false, pane.close) else HubBack(backReq, onBack)
+                        if (heading) Column(Modifier.weight(1f)) {
+                            Text(title, color = Tok.TextHi, fontSize = 24.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, raw = rawTitle)
+                            if (sub.isNotBlank()) Text(raw = true, text = sub, color = Tok.TextLow, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        end?.invoke(this)
                     }
-                    end?.invoke(this)
+                    content()
                 }
-                content()
             }
         }
     }
@@ -647,10 +649,12 @@ internal fun HubHero(g: SportData.Game, line: ChanLine, modifier: Modifier, onMa
     val long = !g.solo && SportFilterLogic.longScore(g.home.score, g.away.score) && !SportFilterLogic.hidesScore(SportHubPrefs.hideResults, g.state)
     val slim = hubNarrow() || Design.narrow
     val buttons: @Composable () -> Unit = {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            if (main != SportStateLogic.Main.NONE) HubMainButton(main, onClick = onMain)
-            // On touch the whole card opens the game
-            if (!isTouch()) HeroButton("Zum Spiel", AIcon.Info, main == SportStateLogic.Main.NONE, h = HUB_KEY) { onOpen() }
+        KeyGroup { group ->
+            Row(group, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                if (main != SportStateLogic.Main.NONE) HubMainButton(main, onClick = onMain)
+                // On touch the whole card opens the game
+                if (!isTouch()) HeroButton("Zum Spiel", AIcon.Info, main == SportStateLogic.Main.NONE, h = HUB_KEY) { onOpen() }
+            }
         }
     }
     Row(

@@ -16,6 +16,7 @@ The redesign is the standard of the app (CLAUDE.md section 19). `docs/DESIGN.md`
 ## Rules that are easy to break
 
 - Focus has three looks ("White", "Accent colour", "Outline only"): `focusFill`, `focusOutline`, `FocusInkScope`; logos on `LogoPlate`, faint surfaces `focusTint`. No own focus colour.
+- Buttons that stand together are one `KeyGroup`: only the one with the cursor looks filled and has the ring; the main button steps back (DESIGN.md 3). Look at every group with the cursor on each button.
 - Button colour by meaning (`KeyRole`): accent = main action, black = about the title, `Surf2` = everything else.
 - Keys with `DS.Radius*` tokens, not pills. No glass, no glow.
 - Colours from `DS` / `Look`, sizes through `dpx()` / `spx()`, icons from `AppIcons.kt`.

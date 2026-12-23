@@ -41,13 +41,15 @@ fun DiscoverIntro(first: Modifier = Modifier, onAnswer: (I.Answer) -> Unit) {
             Text(line, color = Tok.TextLow, fontSize = spx(19), lineHeight = spx(27), textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = dpx(24)))
         }
         // DESIGN.md 4.1: pills, glass at rest, white focus; the first answer has the focus. Wraps on a narrow phone screen.
-        FlowRow(
-            Modifier.padding(top = dpx(18)),
-            horizontalArrangement = Arrangement.spacedBy(dpx(14), Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(dpx(12))
-        ) {
-            PillButton(I.label(I.Answer.TURN_ON), first, light = true, icon = AIcon.Sparkle) { onAnswer(I.Answer.TURN_ON) }
-            PillButton(I.label(I.Answer.CUSTOMIZE), icon = AIcon.Gear) { onAnswer(I.Answer.CUSTOMIZE) }
-            PillButton(I.label(I.Answer.SKIP)) { onAnswer(I.Answer.SKIP) }
+        KeyGroup { group ->
+            FlowRow(
+                group.padding(top = dpx(18)),
+                horizontalArrangement = Arrangement.spacedBy(dpx(14), Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(dpx(12))
+            ) {
+                PillButton(I.label(I.Answer.TURN_ON), first, light = true, icon = AIcon.Sparkle) { onAnswer(I.Answer.TURN_ON) }
+                PillButton(I.label(I.Answer.CUSTOMIZE), icon = AIcon.Gear) { onAnswer(I.Answer.CUSTOMIZE) }
+                PillButton(I.label(I.Answer.SKIP)) { onAnswer(I.Answer.SKIP) }
+            }
         }
     }
 }

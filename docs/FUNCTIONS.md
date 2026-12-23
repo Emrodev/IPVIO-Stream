@@ -98,7 +98,7 @@ Order, visibility and position: **Settings > Menu**. At the top right: quick set
 | Similar titles | Bottom of the page | – | TMDB key |
 | New episodes notice | Bell | – | – |
 | Downloads: movie, episode, season | **Download** | – | 2 GB free |
-| Download place, only on Wi-Fi, delete automatically | **Settings > Memory > Downloads** | device, off, off | – |
+| Download place, only on Wi-Fi, delete automatically | **Settings > Downloads**, also **Settings** on the Downloads page | device, off, off | – |
 | External player | **External** | – | For example VLC |
 | Continue watching on the TV home screen | **Settings > General** | off | Android TV or Google TV 8 or newer |
 | Recommendations on the TV home screen | **Settings > General** | off | Discover and a TMDB key |
@@ -230,7 +230,7 @@ Everything is optional. Without keys the app shows what your provider sends.
 | DNS server | same page | **System default** | Not for the video stream |
 | VPN (WireGuard) | same page | none | `.conf` file. No kill switch. Not verified on all devices |
 | Color keys | Phone page > **Setup > Color keys** | free | 8 actions: press and hold |
-| Update check | **Settings > About IPVIO Stream** | once a day | – |
+| Update check | **Settings > Updates** | once a day | – |
 | Diagnostics and report | **Settings > Diagnostics** | – | Contains no logins |
 | Help by QR code | **Settings > Help**, and at errors | – | Phone with internet |
 

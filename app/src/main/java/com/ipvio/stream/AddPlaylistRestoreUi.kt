@@ -34,13 +34,17 @@ internal fun AddWaysButtons(
     canCancel: Boolean, firstFocus: FocusRequester, onPhone: (() -> Unit)?,
     onAdd: () -> Unit, onRestore: () -> Unit, onCancel: () -> Unit, onDemo: () -> Unit
 ) {
-    if (onPhone != null) WayRow(AIcon.Phone, "Mit dem Handy eintragen", "Empfohlen: QR-Code scannen und am Handy tippen", Modifier.focusRequester(firstFocus), primary = true) { onPhone() }
-    WayRow(AIcon.Edit, "Hier eintragen", "Link, Xtream-Login, Stalker-Portal oder Datei", if (onPhone == null) Modifier.focusRequester(firstFocus) else Modifier, primary = onPhone == null) { onAdd() }
-    WayRow(AIcon.Restart, "Sicherung wiederherstellen", "Playlists, Favoriten und Verlauf von einem anderen Gerät") { onRestore() }
-    // Nothing to add yet (first start): demo mode with sample entries and neutral placeholders, so the UI can be explored.
-    // Settings then offer "Add playlist" to leave it.
-    if (canCancel) ListButton("Abbrechen", Modifier.fillMaxWidth(), center = true) { onCancel() }
-    else WayRow(AIcon.Eye, "Weiter ohne Playlist", "Die App mit Beispielen ansehen") { onDemo() }
+    KeyGroup { group ->
+        Column(group, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (onPhone != null) WayRow(AIcon.Phone, "Mit dem Handy eintragen", "Empfohlen: QR-Code scannen und am Handy tippen", Modifier.focusRequester(firstFocus), primary = true) { onPhone() }
+            WayRow(AIcon.Edit, "Hier eintragen", "Link, Xtream-Login, Stalker-Portal oder Datei", if (onPhone == null) Modifier.focusRequester(firstFocus) else Modifier, primary = onPhone == null) { onAdd() }
+            WayRow(AIcon.Restart, "Sicherung wiederherstellen", "Playlists, Favoriten und Verlauf von einem anderen Gerät") { onRestore() }
+            // Nothing to add yet (first start): demo mode with sample entries and neutral placeholders, so the UI can be explored.
+            // Settings then offer "Add playlist" to leave it.
+            if (canCancel) ListButton("Abbrechen", Modifier.fillMaxWidth(), center = true) { onCancel() }
+            else WayRow(AIcon.Eye, "Weiter ohne Playlist", "Die App mit Beispielen ansehen") { onDemo() }
+        }
+    }
 }
 
 /** `amazon.hardware.fire_tv`, the same check as [MobilePrefs.isMobile]: no document UI there (decision Q4). */

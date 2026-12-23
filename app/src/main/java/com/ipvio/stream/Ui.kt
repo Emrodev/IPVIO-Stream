@@ -322,15 +322,16 @@ fun FocusButton(text: String, modifier: Modifier = Modifier, primary: Boolean = 
     var f by remember { mutableStateOf(false) }
     val s by animateFloatAsState(if (f) focusScale(1.07f) else 1f, focusTween(), label = "btn")
     val shape = RoundedCornerShape(DS.RadiusKey)
-    val c = keyButtonColors(f, primary)
+    val inGroup = keyInGroup()
+    val c = keyButtonColors(f, primary, keyStepsBack(f, primary))
     FocusInkScope(f) {
         Box(
             modifier
                 .focusZoom { s }
-                .focusRing(f && primary, DS.RadiusKey)
+                .keyRing(KeyGroupLogic.ring(f, primary, inGroup), DS.RadiusKey)
                 .clip(shape)
                 .background(c.bg)
-                .focusOutline(f && !primary, shape)
+                .focusOutline(KeyGroupLogic.outline(f, primary, inGroup), shape)
                 .keyEdge()
                 .border(DS.Line, c.line, shape)
                 .onFocusChanged { f = it.isFocused }
@@ -355,15 +356,16 @@ fun ListButton(
 ) {
     var f by remember { mutableStateOf(false) }
     val sc by animateFloatAsState(if (f) focusScale(1.04f) else 1f, focusTween(), label = "listBtn")
-    val c = keyButtonColors(f, primary)
+    val inGroup = keyInGroup()
+    val c = keyButtonColors(f, primary, keyStepsBack(f, primary))
     val shape = RoundedCornerShape(DS.RadiusKey)
     val fill = c.bg
     val ink = c.text
     FocusInkScope(f) {
         androidx.compose.foundation.layout.Row(
             modifier.focusZoom { sc }
-                .focusRing(f && primary, DS.RadiusKey)
-                .clip(shape).background(fill).focusOutline(f && !primary, shape).keyEdge()
+                .keyRing(KeyGroupLogic.ring(f, primary, inGroup), DS.RadiusKey)
+                .clip(shape).background(fill).focusOutline(KeyGroupLogic.outline(f, primary, inGroup), shape).keyEdge().border(DS.Line, c.line, shape)
                 .onFocusChanged { f = it.isFocused }
                 .clickable(onClick = onClick)
                 .heightIn(min = touchHeight(DS.ButtonHeight))   // T-224a: 48 real dp on touch
@@ -485,10 +487,10 @@ fun Field(
 private val LEADING_SPACE = 30.dp
 
 /** White ring with a small gap, drawn outside the element so the layout does not move (DESIGN.md 3). */
-internal fun Modifier.focusRing(focused: Boolean, radius: Dp): Modifier = drawWithContent {
+internal fun Modifier.focusRing(focused: Boolean, radius: Dp, width: Dp = DS.FieldRing): Modifier = drawWithContent {
     drawContent()
     if (!focused) return@drawWithContent
-    val w = DS.FieldRing.toPx()
+    val w = width.toPx()
     val out = DS.FieldRingGap.toPx() + w / 2f
     drawRoundRect(
         Color.White, topLeft = androidx.compose.ui.geometry.Offset(-out, -out),

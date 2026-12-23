@@ -173,6 +173,30 @@ fun PFilmKeys(modifier: Modifier, gap: Dp, sideGap: Dp, transport: @Composable (
     }
 }
 
+/**
+ * T-495 (H6): the key hints of the player, a fixed quiet plate in the bottom start corner (mirrored in right-to-left
+ * languages). [stacked] (films): one line per part, never wider than the room left of the centred transport keys.
+ */
+@Composable
+fun PKeyHints(text: String, stacked: Boolean, modifier: Modifier = Modifier) {
+    if (text.isBlank()) return
+    val shown = Lang.tr(text)
+    Column(
+        modifier.padding(bottom = PT.HintBottom)
+            .layout { m, c ->
+                val margin = PT.MarginX.roundToPx()
+                val max = if (!stacked) c.maxWidth - 2 * margin
+                    else PlayerBarLogic.hintWidth(c.maxWidth, PT.FilmTransport.roundToPx(), margin, PT.FilmBtnGap.roundToPx() * 2)
+                val p = m.measure(Constraints(maxWidth = (max + margin).coerceAtLeast(0)))
+                layout(p.width, p.height) { p.placeRelative(0, 0) }
+            }
+            .padding(start = PT.MarginX).playerSurface(DS.RadiusKey).padding(horizontal = 12.dp, vertical = 6.dp)
+    ) {
+        for (line in if (stacked) PlayerBarLogic.hintLines(shown) else listOf(shown))
+            Text(line, color = PT.T2, fontSize = DS.TextSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, raw = true)
+    }
+}
+
 /** T-420: colours of a round key: black with a fine edge at rest, the chosen focus look with the cursor. */
 private fun discColors(focused: Boolean, on: Boolean): ButtonColors = ButtonColors(
     focusFill(focused, DS.KeyBlack),

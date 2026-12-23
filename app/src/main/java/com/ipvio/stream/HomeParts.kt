@@ -209,12 +209,14 @@ fun DetailPill(text: String, modifier: Modifier = Modifier, light: Boolean = fal
     // B-134: detail chips (names, jumps) are rectangles; only the light primary action stays a pill.
     // Key look: a filled key; [light] (the chosen one) has an accent outline and accent text
     val focus = focusColors()
+    val inGroup = keyInGroup()
     val shape = RoundedCornerShape(DS.RadiusKey)
     val ink = if (f) focus.text else if (light) Accent2 else Color.White
     FocusInkScope(f) {
         Row(
-            modifier.focusZoom { s * pulse.scale }.height(touchHeight(dpx(h))).clip(shape)   // T-224a
-                .background(focusFill(f, Surf2)).focusOutline(f, shape)
+            modifier.focusZoom { s * pulse.scale }.keyRing(KeyGroupLogic.ring(f, false, inGroup), DS.RadiusKey)
+                .height(touchHeight(dpx(h))).clip(shape)   // T-224a
+                .background(focusFill(f, Surf2)).focusOutline(KeyGroupLogic.outline(f, false, inGroup), shape)
                 .keyEdge()
                 .border(DS.Line, if (f) focus.line else if (light) AccentMark else Color.Transparent, shape)
                 .onFocusChanged { f = it.isFocused }

@@ -102,6 +102,23 @@ Rules:
 - Treatments use existing tokens only: `DS.TileNeutral` is `Tok.Card` to `Look.bg` with the icon in `Look.accent2`. The kicker has no bar in any style (4.3, T-213).
 - In code: `StyleLogic.kt` (the table above), `AppSettings.applyStyle` / `styleValues` (`Store.kt`), `Look.style`, `DS.tileTone` (`Ui.kt`).
 
+### 2.6 Ready-made designs (T-497)
+
+Settings > "Design and color" > "Ready-made designs" (`Look.DESIGNS`) has two groups. A **colour design** sets colour theme and background. A **complete design** (`ReadyDesignLogic.Full`) sets colour theme, background, style, font, text size and focus look, and may adjust the style's settings (menu, start page, cards). It never touches animations, display size or custom colours.
+
+| Design | Colour theme / background | Style | Font, text | Focus |
+|---|---|---|---|---|
+| Clear view (weak eyes) | Ice blue / OLED black | Minimal, large cards | Inter, large | White |
+| Neon night | Purple / OLED black | Modern dark | Outfit, normal | Accent |
+| Velvet hall | Gold / Burgundy | Cinema | Serif, normal | Outline |
+| Floodlight | Orange / Royal blue | IPVIO, still images | Condensed, large | White |
+| Terminal | Emerald / OLED black | Minimal, menu on top, small cards | Monospace, small | Outline |
+| Sage | Lime / Moss | Minimal | Light, normal | Accent |
+| Candy | Rose / Aubergine | Soft, large cards | Outfit, normal | White |
+| Cockpit | Ocean / Steel | Compact | Inter, small | Accent |
+
+Rules: only existing settings and fonts; no names or looks of other services; text on page, rows and surfaces and every focus look reach 4.5 : 1 (`ReadyDesignLogicTest`). Designs, colour themes and backgrounds are only appended. Colour themes are not appended at all without moving the stored number of the custom theme (12).
+
 ## 3. Focus and motion
 
 The key look (T-385 to T-478) is on every page, window and menu on TV, phone and tablet. There is no switch and no second look. The focused element takes the focus look the user chose (below); keys have a darker lower edge; a focused key may be lifted by a shadow (`Modifier.keyClip`, off with "Motion: Off", on a weak device and in flat styles). Pictures keep the white frame. Secondary buttons of the detail pages show only the icon on TV, the name appears below on focus.
@@ -136,13 +153,14 @@ Parts of the key look (all in `KeyLook.kt` unless named). A new page gets it by 
 | Appearance studio (T-388) | settings that change the look sit in a rail of 380 app dp at the end; the real app is drawn smaller next to it and never covered; the explanation of the marked row stands below it. Row = title above, value below; Left and Right step the value, OK opens the list; colours are a list one level deeper with a trial while highlighted; every change goes through `StudioState.change`, so Undo knows it. A new look setting gets a row with a `Spot` (where it is seen), never its own preview picture | `AppearanceStudio.kt`, `StudioRows.kt`, `StudioPages.kt`, `StudioLogic.kt` |
 | Simple mode (T-389) | own scale for three metres: text 22 to 40 sp, two or three tiles per row, buttons at least 68 dp; **every button shows icon and text**; focus = the chosen focus look plus a 5 dp white frame, no motion on any device; sizes from `BoomerLogic.grid` only; one question per screen, the safe answer has the focus | `BoomerButton`, `BoomerTile` (`Boomer.kt`), `BoomerExit.kt`, `BoomerLogic.kt` |
 | Sports Hub (T-390, sizes T-403) | every element is a `HubKey` (surface, focus, press, menu, on TV and touch); texts inside read their ink from `hubHi`, `hubLow`, `hubMark`. Dense: eight tabs in one row (`HubTab`, 14.5 sp), lists of games and channels in two columns (`hubCells`, `hubColumns`), one compact game cell `HubGameCell` (names 14 sp, second line 12 sp), keys 30 dp on TV (`touchHeight` on touch), section headings 16 sp. Nothing in the hub goes below 11.5 sp. One sport filter for all tabs, several sports at once (`HubFilterButton`; `HubSportChips` where every sport is a key). Every number that changes or stands in a column is a `HubNum`. A game names its channel, not a count; only where one line stands for several channels (Channels tab, calendar; T-473) it names their number and OK offers them (`ChannelChoiceDialog`). Every state is a `HubEmpty` (what, why, next step) or a `HubNotice` above usable content | `SportBar.kt`, `SportUi.kt`, `SportStateLogic.kt` |
+| Delete one stored value (T-492) | a small key with a red X behind its field, only while there is something to delete (never for a built-in value); OK asks in an `AskDialog` that names it; afterwards the cursor is on the field | `DeleteKeyButton` (`SettingsHub.kt`) |
 | Windows and menus (T-391) | every window goes through `AppDialog`, every menu through `AppPopup` (display size, text size, mirrored, key look); almost black with a hairline, 14 dp corners (menu 9 dp), no shadow, no blur; content in `WindowCard` with `WindowTitle`, `WindowText`, `WindowButtons`; the cursor starts on `rememberStartFocus`. A question that removes something is an `AskDialog`: harmless answer first and with the cursor, the other one red, both with text | `AppWindow.kt`, `PopupLogic.kt` |
 | Number pad and keyboard (T-391) | solid keys like a remote; special keys (delete, cancel, layer) darker with a hairline; never mirrored for numbers | `InputKey`, `NumberKeys`, `PinPad` (`KeyPad.kt`) |
 | Loading (T-391, T-397) | only while a playlist is added: `KeyLoader`, four keys. Everywhere else `LoadingCircle` / `LoadingLine` (a small turning circle, shown after 350 ms, player 500 ms); both stand still with motion off and on a weak device; a bar only when the size is known. In the player on a solid plate (`PlayerLoading`), with one word where the keys stand still | `LoadKeys.kt`, `LoadKeysLogic.kt` |
 | TV guide (T-391) | solid fields without a line; running = tinted, past = darker, focus = accent fill with a line; colours from one `GuideInk` per guide | `PlayerGuide.kt` |
 | Icon key in a header (T-391) | `HeaderKey`: icon, name below on focus, next to the icon on touch | `QuickPanel.kt` |
 | Setup pages (T-392) | same layout and look on TV and touch: `Modifier.setupPage` (plain colour on a weak device), `aboveKeyboard` on touch. A way to go on is a `WayRow`: icon, name, one line that says who needs it; exactly one is the main action. An error is a `ProblemBox` above the form: message, next step, buttons that do it (cursor on the first). A choice of many things uses `CheckTile`: check box (all, some, none), chosen = accent line, no animation | `AddPlaylistParts.kt`, `LoadingOverlay.kt`, `ImportFlowLogic.kt` |
-| Player (T-393, T-420) | All player keys are round, black with a fine edge, icon only, the name below on focus (`PDiscButton`), on touch a short name below. Live TV: at the left, channel and programme at the top left. Films and series (T-450, T-471): smaller keys (34 dp, Play / Pause 42 dp, `compact`), transport keys centred, the rest at the right of the same line (`PFilmKeys`), one menu level. Play / Pause = the one accent key; on = icon in the accent colour. Text on the picture only on the dimming that belongs to it (`playerHead`, `playerFoot`), everything else on `playerSurface` (solid, hairline). Menu row `PPanelRow`: setting = solid row with the value in the accent colour or a switch, entry of a list = no surface. No blur, no glow | `PlayerControls.kt`, `PlayerOverlays.kt`, `PlayerTheme.kt`, `PlayerMenuLogic.kt` |
+| Player (T-393, T-420) | All player keys are round, black with a fine edge, icon only, the name below on focus (`PDiscButton`), on touch a short name below. Live TV: at the left, channel and programme at the top left. Films and series (T-450, T-471): smaller keys (34 dp, Play / Pause 42 dp, `compact`), transport keys centred, the rest at the right of the same line (`PFilmKeys`), one menu level. Key hints (T-495, remote only): `PKeyHints`, one solid plate in the bottom start corner, never centred under the keys; films: one line per part, left of the transport keys; Live TV: one line below the keys. Play / Pause = the one accent key; on = icon in the accent colour. Text on the picture only on the dimming that belongs to it (`playerHead`, `playerFoot`), everything else on `playerSurface` (solid, hairline). Menu row `PPanelRow`: setting = solid row with the value in the accent colour or a switch, entry of a list = no surface. No blur, no glow | `PlayerControls.kt`, `PlayerOverlays.kt`, `PlayerTheme.kt`, `PlayerMenuLogic.kt` |
 | Input field | sunken (`KeyWell`) on a page, `Surf` in a window; a fine line at rest (`DS.FieldEdge`, T-460: on "OLED black" the fill alone is invisible), also on a button that opens a field; white ring on focus | `Field` (`Ui.kt`), `FieldLogic.kt` |
 | Short message | light label with dark ink at the bottom | `AppToast.kt` |
 | Phone and tablet (T-394) | the same parts; the only question left is text or icon: `DetailTouchLogic.iconOnly` (a name on focus needs a cursor, so touch keeps the text). Pressed look = `KeyPress`, given to every `clickable` by `App()` | `KeyPress.kt`, `DetailTouchLogic.kt` |
@@ -164,6 +182,14 @@ Parts of the key look (all in `KeyLook.kt` unless named). A new page gets it by 
 
 A switched-on button (in My list, favorite, watched, reminder set) keeps its colour and gets an accent icon and edge. Focus is the chosen focus look for all roles.
 
+**Buttons that stand together (T-491, maintainer decision, December 2026).** Only one button at a time looks filled and strong: the one with the cursor.
+
+- A group is made with `KeyGroup` (`KeyLook.kt`). `WindowCard` and `WindowButtons` (every window), `KeyRow`, `PillRow`, `SettingBox` and the Sports Hub pages (`HubPageFrame`) are groups already; put buttons that stand together anywhere else into one `KeyGroup`. A group inside a group joins the outer one.
+- While the cursor is in the group but not on the main button, the main button steps back: surface `Surf2`, text and 1 dp edge in `AccentMark` (`keyButtonColors(…, back = true)`, `keyStepsBack`). With no cursor (touch) it stays filled.
+- The button with the cursor is also told apart by shape and size: a white ring with a gap (`Modifier.keyRing`; 2 dp, 3 dp with "Outline only", where it replaces the outline) and the usual small scale-up. The ring is drawn outside, so nothing moves; leave it room inside scroll areas.
+- A button that removes something is never drawn as the main button and keeps red text and edge, also on the white focus.
+- A button of your own takes these from `keyInGroup`, `keyStepsBack` and `KeyGroupLogic`.
+
 **Trailer view (T-401).** While a trailer is on the screen only two buttons are left, at the bottom start: "Play" (main) and "Stop trailer" (title): `TrailerControls` (`TrailerView.kt`), keys in `TrailerViewLogic`. Trailers are played by `TrailerPreview` under the page only; a WebView inside Compose or in a window stays black on TV devices.
 
 **The three focus looks (T-397, `look_focus`, `FocusLogic`).** White is the default; "Accent colour" is the deep accent fill with light text; "Outline only" keeps the surface and draws a 3 dp white ring. A new focusable element needs three things:
@@ -181,6 +207,7 @@ These rules apply to every focusable element.
 | Focus on pictures | 4 dp white frame |
 | Focus on input fields | white ring with a small gap (`focusRing`) |
 | Scale | at most 1.04 (`focusScale` caps it) |
+| Cursor among several buttons | filled only where the cursor is; ring with a gap and scale; the main button steps back (`KeyGroup`, see above) |
 | Zoom and the focus node | draw the zoom inside the focus node with `Modifier.focusZoom { s }`, never a `graphicsLayer` scale before `clickable` / `focusable` (`focus-check.py`) |
 | Duration | 160 ms, ease out, no overshoot (`focusTween()`) |
 | Shadow / glow | no glow; only the lift of a focused key |
@@ -193,7 +220,7 @@ These rules apply to every focusable element.
 
 | Component | Rest | Focus |
 |---|---|---|
-| Main action (e.g. "Play") | solid key in the accent colour, icon and text | the focus look; with "Accent colour" or "Outline only" it keeps the accent and gets a white ring |
+| Main action (e.g. "Play") | solid key in the accent colour, icon and text; dark with accent text and edge while the cursor is on another button of its group | the focus look with a white ring; with "Accent colour" or "Outline only" it keeps the accent |
 | Title buttons ("My list", "Favorite", "Trailer", "Watched") | black key, icon only on TV | the focus look, name below |
 | Other buttons | solid key `Surf2` | the focus look |
 | Tabs in the header | text and icon, each a solid key | the focus look |
@@ -391,6 +418,7 @@ All files are in `app/src/main/java/com/ipvio/stream/`.
 2. Only if none fits: build **one shared component** (not a copy inside a screen) from the tokens and focus parts, and add it to section 7 (and to section 3 or 4 if it has rules) in the same change.
 3. Check every item:
    - [ ] Focus in all three looks: "White", "Accent colour", "Outline only".
+   - [ ] Buttons that stand together are a `KeyGroup`: only the one with the cursor is filled, and it has the ring (section 3). Check with the cursor on each.
    - [ ] All seven styles (2.6), also the flat "Weak device" style with 0 dp corners.
    - [ ] A weak device (`DevicePerf.reduceVisuals`): no motion, no lift, plain surfaces.
    - [ ] Phone in landscape (and upright, `Design.narrow`); touch targets (4.8).

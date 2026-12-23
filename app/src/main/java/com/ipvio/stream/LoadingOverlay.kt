@@ -170,9 +170,11 @@ private fun SlowHint(onChoose: () -> Unit, onClose: () -> Unit) {
             color = Muted, fontSize = DS.TextHint, lineHeight = 21.sp
         )
         // T-140: list buttons, the main action in the accent colour
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 6.dp)) {
-            ListButton("Sprachen wählen", Modifier.weight(1f).focusRequester(first), primary = true, center = true) { onChoose() }
-            ListButton("Weiter warten", Modifier.weight(1f), center = true) { onClose() }
+        KeyGroup { group ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = group.padding(top = 6.dp)) {
+                ListButton("Sprachen wählen", Modifier.weight(1f).focusRequester(first), primary = true, center = true) { onChoose() }
+                ListButton("Weiter warten", Modifier.weight(1f), center = true) { onClose() }
+            }
         }
     }
 }
@@ -221,10 +223,12 @@ private fun LangIntro(ask: PlaylistStore.LangAsk, onSelect: () -> Unit) {
             "Wähle die Sprachen, die du sprichst – dann zeigt dir die App nur Filme, Serien und Sender in diesen Sprachen. Das Laden geht deutlich schneller und braucht weniger Speicher. Ändern kannst du das jederzeit unter Einstellungen > Sprachen.",
             color = DS.TextSoft, fontSize = 17.sp, lineHeight = 25.sp
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 8.dp)) {
-            FocusButton("Sprachen auswählen", Modifier.focusRequester(first), primary = true) { onSelect() }
-            FocusButton("Alles laden") { ask.chooseAll() }
-            if (FirstStartTouchLogic.showBackButton(sc)) FocusButton("Abbrechen") { ask.choose(null) }   // T-224c: the double Back, as a button
+        KeyGroup { group ->
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = group.padding(top = 8.dp)) {
+                FocusButton("Sprachen auswählen", Modifier.focusRequester(first), primary = true) { onSelect() }
+                FocusButton("Alles laden") { ask.chooseAll() }
+                if (FirstStartTouchLogic.showBackButton(sc)) FocusButton("Abbrechen") { ask.choose(null) }   // T-224c: the double Back, as a button
+            }
         }
         Text(
             "„Alles laden“ lädt alle " + nf.format(ask.titles) + " Titel. Das kann einige Minuten dauern.",
@@ -258,19 +262,21 @@ private fun LangSelect(ask: PlaylistStore.LangAsk, onBack: () -> Unit) {
             "Markiere die Sprachen, deren Titel du sehen möchtest. Erkannt wird die Kennzeichnung deines Anbieters (z. B. „DE |“ oder „[TR]“) – bei IPTV ist das die Sprache der Tonspur, nicht das Herkunftsland.",
             color = Muted, fontSize = 15.sp, lineHeight = 21.sp
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            FocusButton("Laden", Modifier.focusRequester(go), primary = true) { if (shown.isNotEmpty()) ask.choose(shown) }
-            FocusButton("Alles laden") { ask.chooseAll() }
-            if (FirstStartTouchLogic.showBackButton(currentSizeClass())) FocusButton("Zurück") { onBack() }   // T-224c
-            Column {
-                Text(
-                    if (shown.isEmpty()) "Bitte mindestens eine Sprache wählen." else "Gewählt: " + nf.format(ask.titlesOf(shown)) + " Titel",
-                    color = if (shown.isEmpty()) DS.Error else Color.White, fontSize = 15.sp
-                )
-                if (shown.isNotEmpty()) Text(
-                    if (fits) "Passt in den Speicher dieses Geräts." else "Sehr groß für dieses Gerät – das Laden kann lange dauern.",
-                    color = if (fits) Accent2 else DS.Warning, fontSize = 15.sp
-                )
+        KeyGroup { group ->
+            Row(group, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                FocusButton("Laden", Modifier.focusRequester(go), primary = true) { if (shown.isNotEmpty()) ask.choose(shown) }
+                FocusButton("Alles laden") { ask.chooseAll() }
+                if (FirstStartTouchLogic.showBackButton(currentSizeClass())) FocusButton("Zurück") { onBack() }   // T-224c
+                Column {
+                    Text(
+                        if (shown.isEmpty()) "Bitte mindestens eine Sprache wählen." else "Gewählt: " + nf.format(ask.titlesOf(shown)) + " Titel",
+                        color = if (shown.isEmpty()) DS.Error else Color.White, fontSize = 15.sp
+                    )
+                    if (shown.isNotEmpty()) Text(
+                        if (fits) "Passt in den Speicher dieses Geräts." else "Sehr groß für dieses Gerät – das Laden kann lange dauern.",
+                        color = if (fits) Accent2 else DS.Warning, fontSize = 15.sp
+                    )
+                }
             }
         }
         LazyVerticalGrid(

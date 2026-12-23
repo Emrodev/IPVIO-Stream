@@ -52,7 +52,7 @@ Android 7.0 (API 24) or newer.
 No, as long as the new APK is signed with the same key as the installed one (see [RELEASE.md](RELEASE.md)). The app offers updates itself, from the GitHub release.
 
 **How do I update?**
-A window appears at the start when there is a new version. Or open **Settings > About IPVIO Stream > Check for updates now**.
+A window appears at the start when there is a new version. Or open **Settings > Updates > Check for updates now**.
 
 **The update does not install and says the signature does not match.**
 Install the APK from the official release. An APK signed by someone else cannot replace the installed app without removing your data.
@@ -139,7 +139,7 @@ The channel uses HLS. Rewind and recording work only with normal live streams.
 Yes, with **Download** on the page of the title. At least 2 GB must be free. Only download what you are allowed to use.
 
 **Can I save to a USB stick?**
-Yes. Recordings: **Settings > Live TV & guide > Storage for recordings**. Downloads: **Settings > Memory > Downloads > Download location**.
+Yes. Recordings: **Settings > Live TV & guide > Storage for recordings**. Downloads: **Settings > Downloads > Download location**.
 
 **What happens to my files when I uninstall the app?**
 Recordings and downloads are deleted. They are not in the backup either.

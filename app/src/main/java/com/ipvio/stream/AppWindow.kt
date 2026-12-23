@@ -82,11 +82,13 @@ internal fun Modifier.windowSurface(radius: Dp = DS.RadiusCapsule): Modifier {
 internal fun WindowCard(
     width: Dp, modifier: Modifier = Modifier, scroll: Boolean = false, gap: Dp = 14.dp,
     padding: PaddingValues = PaddingValues(24.dp), content: @Composable ColumnScope.() -> Unit
-) = Column(
-    Modifier.padding(12.dp).width(width).then(modifier).windowSurface()
-        .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(padding),
-    verticalArrangement = Arrangement.spacedBy(gap), content = content
-)
+) = KeyGroup { group ->   // T-491: a window is one group, its main button steps back while the cursor is anywhere else in it
+    Column(
+        Modifier.padding(12.dp).width(width).then(modifier).then(group).windowSurface()
+            .then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier).padding(padding),
+        verticalArrangement = Arrangement.spacedBy(gap), content = content
+    )
+}
 
 /** Heading of a window. */
 @Composable
@@ -98,11 +100,12 @@ internal fun WindowTitle(text: String, modifier: Modifier = Modifier) =
 internal fun WindowText(text: String, modifier: Modifier = Modifier, raw: Boolean = false) =
     Text(text, color = Tok.TextMid, fontSize = 17.sp, lineHeight = 24.sp, raw = raw, modifier = modifier)
 
-/** Buttons of a window; they wrap when a language needs more room. */
+/** Buttons of a window; they wrap when a language needs more room. They are one [KeyGroup]. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun WindowButtons(modifier: Modifier = Modifier, content: @Composable () -> Unit) =
-    FlowRow(modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
+internal fun WindowButtons(modifier: Modifier = Modifier, content: @Composable () -> Unit) = KeyGroup { group ->
+    FlowRow(modifier.then(group).padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
+}
 
 /** Requester that takes the focus as soon as its element is on screen: where the cursor starts in a window. Nothing on touch. */
 @Composable
