@@ -13,6 +13,7 @@
 | [0010](0010-xtream-categories-in-background.md) | Xtream categories filled in the background | Proposed (T-306), plan only |
 | [0011](0011-discover-storage.md) | Discover storage: SharedPreferences per profile plus a cache file, in the backup | Accepted (T-275, decisions D1 and D5) |
 | [0012](0012-smart-category-storage.md) | Smart category storage: a small SQLite cache plus SharedPreferences per profile | Accepted (T-276, decisions D1 to D3) |
+| [0014](0014-tizen-web-app.md) | Samsung TV app: Kotlin/JS web app that shares rules and texts (0013 is the Windows app, on its own branch) | Proposed (T-526) |
 
 Number 0004 was never merged into `main`. It existed only on the old branch `perf/T-007`. Number 0010 is used on the branch `claude/pensive-feynman-4k6z11` (not in this branch yet). Numbers are not reused.
 

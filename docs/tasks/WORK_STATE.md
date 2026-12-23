@@ -1,3 +1,8 @@
+## UPDATE 2026-12-23 - T-526 Samsung TV app (Tizen): plan and work packages (branch claude/t-526-tizen)
+
+- Ordered by the maintainer, built side by side overnight. Plan `docs/tasks/T-526-tizen-app-PLAN.md`, division of work `docs/tasks/T-526-tizen-PARALLEL.md`, ADR 0014. VesperTV has no Tizen version.
+- `app/` is not changed. Nothing goes into `dev` before a test on a real Samsung TV. Next free: T-527.
+
 ## UPDATE 2026-12-23 - website rule (CLAUDE.md section 20)
 
 - New: `docs/WEBSITE.md` lists what the website (`gh-pages`) still needs; line in the pull request template; warning in the pre-release check. Docs and check script only, no app code.
