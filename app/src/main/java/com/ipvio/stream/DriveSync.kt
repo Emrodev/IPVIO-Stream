@@ -27,7 +27,7 @@ import java.net.URLEncoder
  * (see [DriveLogic.fileName]), so no device overwrites another one. Restoring is always a manual step in the UI.
  *
  * Needs an own OAuth client (type "TVs and Limited Input devices") in secrets.properties, see docs/GOOGLE_DRIVE.md.
- * Without it the section stays hidden.
+ * Without it Backup only says that Google Drive is not set up in this build (T-493).
  */
 object DriveSync {
     private const val SCOPE = "https://www.googleapis.com/auth/drive.file"

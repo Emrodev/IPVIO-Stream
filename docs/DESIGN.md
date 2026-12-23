@@ -16,7 +16,7 @@ IPVIO looks like a calm cinema remote, not a generic app template:
 - Solid surfaces: **no glass** anywhere, no blur.
 - Buttons are **keys**: solid, with small corners (9 dp in the IPVIO style) and a darker lower edge. Not pills.
 - Focus is **white with dark text** unless the user picks another look (accent colour, outline only); pictures get a white frame (section 3).
-- **Compact:** more content at a glance matters more than large surfaces (exception: Boomer mode).
+- **Compact:** more content at a glance matters more than large surfaces (exception: Simple mode).
 - Fast and plain motion: a small scale-up, no bounce. An animation that does not run smoothly is left out.
 - Lines rather than filled boxes for secondary things (icons, marks).
 
@@ -266,7 +266,7 @@ A button that exists for touch or TV only is an exception, not the rule: same pa
 | Search | keyboard at the start, the focused hit beside it |
 | Phone pairing | QR code on the left, steps on the right |
 | Sports Hub | dense; see section 3 |
-| Boomer mode | its own larger scale; every button shows icon and text |
+| Simple mode | its own larger scale; every button shows icon and text |
 | Phone pages (in the browser) | follow the phone's light or dark setting |
 
 ### 4.7 Player
@@ -380,7 +380,7 @@ All files are in `app/src/main/java/com/ipvio/stream/`.
 | Trailer | `TrailerPreview` under the page with `TrailerControls`; pages without automatic trailer `PageTrailer`, `PageTrailerPlayer`, `PageTrailerControls`. Never a WebView in a window | `TrailerPreview.kt`, `TrailerView.kt`, `PageTrailer.kt` |
 | Person page | `PersonScreen`, `PersonCard` | `CastUi.kt` |
 | Sports Hub element | `HubKey`, `HubGameCell`, `HubNum` | `SportBar.kt`, `SportUi.kt` |
-| Boomer mode button | `BoomerButton` | `Boomer.kt` |
+| Simple mode button | `BoomerButton` | `Boomer.kt` |
 | Help on the phone (T-481): QR code beside an error; "Help" button in an error box | `HelpQr`, `HelpButton`, `openHelp` | `HelpUi.kt` |
 | Number pad, keys | `PinPad`, `NumberKeys`, `InputKey` | `KeyPad.kt` |
 | Setup page | `Modifier.setupPage`, `aboveKeyboard`, `WayRow`, `CheckTile` | `AddPlaylistParts.kt`, `LoadingOverlay.kt` |
