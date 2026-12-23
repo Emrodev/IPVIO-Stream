@@ -5270,3 +5270,11 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `compositingStrategy = if (still && TrailerHole.rect == null) CompositingStrategy.Offscreen` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Test steps (**not device tested**, Fire TV, then phone or tablet): 1. Open a movie with a picture: picture and shades as before; scroll down and up. 2. Same for a series, TV two-column page and cinema view. 3. Wait for the trailer: it shows without shades, not covered by the picture; "Stop trailer" and Back bring the page back. 4. "Weak device" profile: movie page with picture and shades, series page without.
 - Status: **not device tested**; no JVM test (drawing on the device only).
+
+### B-797 Channels without program data are not asked again for a few minutes (T-515)
+
+- Expected: programme data shows as before. A channel for which the provider answered without any show is asked again after five minutes at the earliest, after a failed query after 20 seconds. Newly loaded XMLTV data shows at once; a playlist change or a manual guide assignment asks again at once.
+- Marker: `!EpgNet.nothing.skip(url, nowMs)` in `app/src/main/java/com/ipvio/stream/Epg.kt`
+- Marker: `!EpgNet.nothing.skip(url, nowMs)` in `app/src/main/java/com/ipvio/stream/EpgFull.kt`
+- Test steps (**not device tested**, Xtream playlist): 1. TV guide: channels with and without programme; scroll away and back: programme stays, empty rows stay empty. 2. Settings: add or reload an XMLTV guide: a channel that was empty shows its programme. 3. Switch the network off, open the guide, switch it on: after about 20 seconds the programme loads when the rows are shown again.
+- Status: **not device tested**. JVM `EpgRequestLogicTest`.

@@ -70,8 +70,13 @@ object EpgNet {
     val client = Net.withTimeouts(8, 12)
     val gate = Semaphore(6)
 
-    suspend fun fetch(url: String): String? = gate.withPermit {
-        withContext(Dispatchers.IO) {
+    /** T-515: queries that gave nothing a moment ago (empty guide or failure). */
+    val nothing = EmptyAnswers<String>()
+    private val shared = SharedCalls<String, String?>(CoroutineScope(SupervisorJob() + Dispatchers.IO))
+
+    /** T-515: the same address asked twice at the same time is loaded once. */
+    suspend fun fetch(url: String): String? = shared.run(url) {
+        gate.withPermit {
             try {
                 client.newCall(Request.Builder().url(url).build()).execute().use { r -> if (r.isSuccessful) r.body?.string() else null }
             } catch (e: Exception) {
@@ -526,7 +531,7 @@ class LruCache<K, V>(private val max: Int) {
 
 object Epg {
     private val cache = LruCache<String, Pair<Long, List<EpgEntry>>>(400)
-    fun trim() = cache.clear()
+    fun trim() { cache.clear(); EpgNet.nothing.clear() }
     private val LIVE_RE = Regex("""^(https?://[^/]+)/(?:live/)?([^/]+)/([^/]+)/(\d+)(?:\.\w+)?(?:\?.*)?$""")
 
     fun supported(item: Item): Boolean = LIVE_RE.matches(item.url) || Xmltv.hasItem(item)
@@ -579,12 +584,13 @@ object Epg {
         val local = Xmltv.forItem(item).filter { it.end > nowSec }
         if (local.isNotEmpty() && current(local) != null) return local.take(8).also { cache[item.id] = nowMs to it }
         val url = xtreamApi(item, "get_short_epg")
-        if (url != null) {
+        if (url != null && !EpgNet.nothing.skip(url, nowMs)) {
             val body = EpgNet.fetch("$url&limit=8")
             if (body != null) {
                 val out = parseListings(body)
                 if (out.isNotEmpty()) { cache[item.id] = nowMs to out; return out }
-            }
+                EpgNet.nothing.empty(url, System.currentTimeMillis())
+            } else EpgNet.nothing.failed(url, System.currentTimeMillis())
         }
         return local.take(8)
     }
