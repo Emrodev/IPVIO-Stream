@@ -67,8 +67,8 @@ object LiveHold {
 }
 
 /** T-265: held-key throttle of the Live channel list and of the Live category column (own trackers: the lists do not share timing). */
-internal val liveChanHeld = HeldKeyLogic.Tracker()
-internal val liveCatHeld = HeldKeyLogic.Tracker()
+internal val liveChanHeld = HeldKeyLogic.Tracker(HeldKeyLogic.LIST_STEP_MS, throttleQuick = false)
+internal val liveCatHeld = HeldKeyLogic.Tracker(HeldKeyLogic.LIST_STEP_MS, throttleQuick = false)
 
 /**
  * While Up/Down is held, the list jumps to the focused row at once instead of animating every step: the scroll animation of
@@ -398,8 +398,10 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                     }
                 }
             }
+            // T-504: with "Very large" the category column is wider, so a long word does not break in the middle
+            val catGrow = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.2f) 1.2f else 1f
             LazyColumn(
-                Modifier.width(if (Design.narrow) 190.dp else if (isTouch()) 204.dp else 228.dp).fillMaxHeight().padding(start = 8.dp, end = 8.dp).onPreviewKeyEvent { e ->
+                Modifier.width((if (Design.narrow) 190.dp else if (isTouch()) 204.dp else 228.dp) * catGrow).fillMaxHeight().padding(start = 8.dp, end = 8.dp).onPreviewKeyEvent { e ->
                     // T-265: a held Up/Down is throttled (not while a category is being moved)
                     val code = e.nativeKeyEvent.keyCode
                     if (e.type == KeyEventType.KeyUp && HeldKeyLogic.isDpad(code)) { liveCatHeld.release(code, android.os.SystemClock.uptimeMillis()); false }
@@ -651,7 +653,8 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                     PillButton("Fertig", light = true) { finishAdd() }
                 }
                 if (Design.narrow && sel == "SEARCH") Field(
-                    query, { query = it.take(40) }, "Sender suchen", Modifier.fillMaxWidth().padding(bottom = 12.dp), inner = Modifier.focusRequester(kbFirst)
+                    query, { query = it.take(40) }, "Sender suchen", Modifier.fillMaxWidth().padding(bottom = 12.dp), inner = Modifier.focusRequester(kbFirst),
+                    phone = PhoneKeyboardLogic.Mode.SHARED_ON_SCREEN
                 )
                 if (list.isEmpty()) EmptyState(
                     if (sel == FAV_CAT) AIcon.Heart else AIcon.Live,
@@ -721,11 +724,11 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                     // T-224e (L6): on touch always the device keyboard, so the TV keyboard does not take the column
                     if (LiveTouchLogic.deviceKeyboard(AppSettings.systemKeyboard, isTouch())) Field(
                         query, { query = it.take(40) }, "Sender suchen",
-                        Modifier.fillMaxWidth().padding(bottom = dpx(24)), inner = Modifier.focusRequester(kbFirst)
+                        Modifier.fillMaxWidth().padding(bottom = dpx(24)), inner = Modifier.focusRequester(kbFirst), phone = PhoneKeyboardLogic.Mode.SHARED_ON_SCREEN
                     ) else {
                         Field(
                             query, { query = it.take(40) }, "Sender suchen",
-                            Modifier.fillMaxWidth().padding(bottom = 8.dp), inner = Modifier.focusRequester(searchReq)
+                            Modifier.fillMaxWidth().padding(bottom = 8.dp), inner = Modifier.focusRequester(searchReq), phone = PhoneKeyboardLogic.Mode.SHARED_ON_SCREEN
                         )
                         SearchKeyboard(
                             Modifier.fillMaxWidth().padding(bottom = dpx(24)),
@@ -795,10 +798,12 @@ private fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, on
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             WindowTitle(title)
-            Field(text, { text = it.take(ChannelListLogic.MAX_NAME) }, "Name", onDone = { onSave(text) })
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PillButton("Speichern", Modifier.focusRequester(fr), light = true) { onSave(text) }
-                PillButton("Abbrechen") { onDismiss() }
+            Field(text, { text = it.take(ChannelListLogic.MAX_NAME) }, "Name", onDone = { onSave(text) }, phone = PhoneKeyboardLogic.Mode.SHARED)
+            KeyGroup { group ->
+                Row(group, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    PillButton("Speichern", Modifier.focusRequester(fr), light = true) { onSave(text) }
+                    PillButton("Abbrechen") { onDismiss() }
+                }
             }
         }
     } }
@@ -836,7 +841,8 @@ private fun CatRow(
             Row(Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (icon != null) AppIcon(icon, if (icon == AIcon.Star && !f) DS.Gold else ink, size = 17.dp)
                 Text(label, color = ink, fontSize = 16.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, raw = raw)
+                    // T-504: with "Very large" a long name takes a second line instead of being cut
+                    maxLines = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.2f) 2 else 1, overflow = TextOverflow.Ellipsis, raw = raw)
             }
             if (floating) AppIcon(AIcon.Sliders, Accent2, size = 16.dp)
             else if (count >= 0) Text("$count", color = inkMuted, fontSize = 15.sp)
@@ -871,7 +877,7 @@ private fun ChannelLine(item: Item, modifier: Modifier, inList: ChList?, onNewLi
     val fill = animateColorAsState(keySurface(f), focusTween(), label = "chlKey")
     FocusInkScope(f) {
         Row(
-            modifier.fillMaxWidth().height(kd.height.dp)   // fixed height: rows do not grow when guide data arrives, so the list never measures again while it scrolls
+            modifier.fillMaxWidth().height(textRoom(kd.height.dp))   // fixed height: rows do not grow when guide data arrives, so the list never measures again while it scrolls
                 .focusZoom(pivotX = 0f) { sc }
                 .keyClip(shape) { f }
                 .drawBehind { drawRect(fill.value) }
@@ -1016,19 +1022,21 @@ fun ReminderCard(r: Reminder, modifier: Modifier, onClose: () -> Unit, onSwitch:
         onClose()
     }
     // T-114 (DESIGN.md 4.4): window surface with a hairline instead of an accent frame
-    Row(
-        modifier.widthIn(max = 760.dp).windowSurface().padding(horizontal = 20.dp, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        AppIcon(AIcon.Bell, Accent2, size = 30.dp)
-        Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(raw = true, text = Reminders.whenText(r, nowSec), color = Accent2, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            Text(raw = true, text = r.title, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(raw = true, text = r.chTitle, color = Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    KeyGroup { group ->
+        Row(
+            modifier.then(group).widthIn(max = 760.dp).windowSurface().padding(horizontal = 20.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            AppIcon(AIcon.Bell, Accent2, size = 30.dp)
+            Column(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(raw = true, text = Reminders.whenText(r, nowSec), color = Accent2, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(raw = true, text = r.title, color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(raw = true, text = r.chTitle, color = Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            PillButton("Umschalten", Modifier.focusRequester(fr), light = true) { onSwitch() }
+            PillButton("Schließen") { onClose() }
         }
-        PillButton("Umschalten", Modifier.focusRequester(fr), light = true) { onSwitch() }
-        PillButton("Schließen") { onClose() }
     }
 }
 

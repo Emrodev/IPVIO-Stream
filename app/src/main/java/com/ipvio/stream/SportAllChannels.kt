@@ -147,7 +147,7 @@ internal fun SportChannelRow(c: Item, prog: EpgEntry?, nowSec: Long, onClick: ()
     val d = ChannelRowLogic.dims(0)
     val frac = now?.takeIf { it.start <= nowSec }?.let { SportFilterLogic.progress(it.start, it.end, nowSec) }
     var focused = false
-    HubKey(onClick, Modifier.fillMaxWidth().height(d.height.dp), alignment = Alignment.CenterStart) {
+    HubKey(onClick, Modifier.fillMaxWidth().height(textRoom(d.height.dp)), alignment = Alignment.CenterStart) {
         focused = LocalHubFocus.current
         Row(
             Modifier.fillMaxSize().edgeProgress(frac, focused).padding(start = 6.dp, end = 10.dp),

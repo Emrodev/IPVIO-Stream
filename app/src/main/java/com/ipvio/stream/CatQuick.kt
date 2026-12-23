@@ -1,5 +1,6 @@
 package com.ipvio.stream
 
+import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 
@@ -19,14 +20,8 @@ internal fun CatQuickSettings(
     val rows = QuickPanelLogic.categories(CatPrefs.listView)
     val entries = rows.mapNotNull { row ->
         when (row) {
-            QuickPanelLogic.Row.TITLE_SORT -> {
-                // "Same as default sort" first, then the sorts of the lists (series only: "last modified")
-                val sortIds = SORTS.indices.filter { it != CatSortLogic.LAST_MODIFIED || series }
-                val cur = CatSortLogic.effective(CatPrefs.titleSort, AppSettings.browseSort, SORTS.size, series)
-                val sel = if (CatPrefs.titleSort == CatSortLogic.FOLLOW) 0 else QuickPanelLogic.index(sortIds, cur) + 1
-                QuickEntry.Choice(row.title, listOf(Lang.tr("Wie die Standardsortierung")) + sortIds.map { Lang.tr(SORTS[it]) }, sel) { i ->
-                    CatPrefs.setTitleSort(ctx, if (i == 0) CatSortLogic.FOLLOW else sortIds[i - 1])
-                }
+            QuickPanelLogic.Row.TITLE_SORT -> titleSortChoices(series).let { t ->
+                QuickEntry.Choice(row.title, t.options, t.selected) { i -> t.pick(ctx, i) }
             }
             QuickPanelLogic.Row.SOURCE -> if (!source) null else
                 QuickEntry.Choice(row.title, listOf("Anbieter-Kategorien", "Auto-Genres").map { Lang.tr(it) }, if (mode == 0) 1 else 0) { onSource(it) }
@@ -45,4 +40,21 @@ internal fun CatQuickSettings(
         }
     }
     QuickPanel("Kategorien", entries, rows.last().title, onClose, onAll)
+}
+
+/**
+ * T-507: the choices of the title sort, the same in the quick settings and in the pill above the posters. [options] and [current]
+ * (the sort that applies now) are translated.
+ */
+internal class TitleSortChoices(private val ids: List<Int>, val options: List<String>, val selected: Int, val current: String) {
+    /** Stores the option at [position]: 0 = "Same as default sort". */
+    fun pick(c: Context, position: Int) = CatPrefs.setTitleSort(c, if (position == 0) CatSortLogic.FOLLOW else ids[position - 1])
+}
+
+internal fun titleSortChoices(series: Boolean): TitleSortChoices {
+    // "Same as default sort" first, then the sorts of the lists (series only: "last modified")
+    val ids = SORTS.indices.filter { it != CatSortLogic.LAST_MODIFIED || series }
+    val cur = CatSortLogic.effective(CatPrefs.titleSort, AppSettings.browseSort, SORTS.size, series)
+    val sel = if (CatPrefs.titleSort == CatSortLogic.FOLLOW) 0 else QuickPanelLogic.index(ids, cur) + 1
+    return TitleSortChoices(ids, listOf(Lang.tr("Wie die Standardsortierung")) + ids.map { Lang.tr(SORTS[it]) }, sel, Lang.tr(SORTS[cur]))
 }

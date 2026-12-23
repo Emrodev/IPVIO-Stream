@@ -46,8 +46,31 @@ object RemoteHub {
     var trackPick by mutableIntStateOf(0)
         private set
 
+    /** T-506: what the subtitle search of the running film or episode asks for, and its key (set by PlayerScreen). */
+    @Volatile var subQuery: SubSearchLogic.Query? = null
+    @Volatile var subKey: String = ""
+    /** T-506: a subtitle the phone downloaded; PlayerScreen attaches it. The number makes two equal picks two requests. */
+    var subPick by mutableStateOf<SubPick?>(null)
+        private set
+    private var subTick = 0
+    /** [key] of the title the subtitle was searched for. */
+    class SubPick(val tick: Int, val key: String, val sub: SubSearch.Sub)
+    private class SubFound(val key: String, val query: SubSearchLogic.Query, val hits: List<SubSearchLogic.Hit>)
+    @Volatile private var subFound: SubFound? = null
+    private val subGetLimit = RemoteKeyLogic.Limiter(perSecond = 0.2, burst = 2.0)
+    private val subLimit = RemoteKeyLogic.Limiter(perSecond = 0.5, burst = 3.0)
+
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var appCtx: Context? = null
+
+    /** T-502: the input fields on screen the phone can type into (main thread only). */
+    val fields = PhoneKeyboardLogic.Registry(java.security.SecureRandom().nextInt(1_000_000) * 1000L + 1)
+
+    /** T-502: when the phone last asked for anything (0 = never); the TV then needs no hint about the QR code. */
+    var phoneSeen by mutableStateOf(0L)
+        private set
+
+    fun phoneNear(): Boolean = active && PhoneKeyboardLogic.phoneNear(phoneSeen, System.currentTimeMillis())
 
     fun start(ctx: Context): PhoneImport? {
         appCtx = ctx.applicationContext
@@ -68,8 +91,10 @@ object RemoteHub {
         s.traktFinish = { code, state -> appCtx?.let { TraktSignIn.finish(it, code, state) } ?: TraktAuth.Outcome.REJECTED }
         s.api = { name, q ->
             // The phone opened the page or used it: close the QR card on the TV (it would otherwise stay in front of the player).
-            // "state" is polled all the time and must not count.
-            if (name != "state") main.post { RemoteUi.show = false }
+            // "state" and "input" are polled all the time and must not count.
+            val now = System.currentTimeMillis()
+            main.post { if (now - phoneSeen > 10_000) phoneSeen = now }
+            if (name != "state" && name != "input") main.post { RemoteUi.show = false }
             runCatching { handle(name, q) }.getOrNull()
         }
         if (!s.start()) return null
@@ -219,6 +244,9 @@ object RemoteHub {
                 playReq = Play(id, q["s"]?.toIntOrNull() ?: 0, q["e"]?.toIntOrNull() ?: 0)
                 "{\"ok\":true}"
             }
+            // T-502: the input field the phone can type into, and what it typed
+            "input" -> onMain(PhoneKeyboardLogic.NONE) { if (RemoteNav.current() == null) PhoneKeyboardLogic.NONE else fields.json() }
+            "type" -> type(q)
             "ctl" -> control(q["c"].orEmpty(), q["v"].orEmpty())
             // T-160b: a key of the phone's remote tab (D-pad, Play/Pause, channel, mute, colour and area keys)
             "key" -> key(q)
@@ -279,6 +307,32 @@ object RemoteHub {
                     else { trackPick++; "{\"ok\":true}" }
                 }
             }
+            // T-506: online subtitle search for the running film or episode; the keys stay on the TV
+            "subs" -> {
+                val query = subQuery ?: return "{\"idle\":true}"
+                val key = subKey
+                if (!subLimit.allow()) return "{\"rate\":true}"
+                val r = runBlocking { SubSearch.search(query) }
+                val hits = r.hits.take(SUB_LIMIT)
+                subFound = SubFound(key, query, hits)
+                "{\"err\":" + RemoteLogic.q(r.error.orEmpty()) + ",\"hits\":" + RemoteLogic.arr(hits.map {
+                    "{\"l\":" + RemoteLogic.q(SubSearchLogic.label(it)) + ",\"m\":" + RemoteLogic.q((if (it.hi) "CC · " else "") + it.provider) + "}"
+                }) + "}"
+            }
+            "subget" -> {
+                val c = appCtx ?: return null
+                val found = subFound ?: return "{\"idle\":true}"
+                // The next episode may have started since the search: its hits must not be stored for another title
+                if (!SubPickLogic.stillRunning(found.key, subKey)) return "{\"changed\":true}"
+                val hit = found.hits.getOrNull(q["i"]?.toIntOrNull() ?: -1) ?: return null
+                if (!subGetLimit.allow()) return "{\"rate\":true}"
+                val (sub, err) = runBlocking { SubSearch.download(c, found.key, hit, found.query.season, found.query.episode) }
+                when {
+                    sub == null -> "{\"err\":" + RemoteLogic.q(err.orEmpty()) + "}"
+                    !SubPickLogic.stillRunning(found.key, subKey) -> "{\"changed\":true}"
+                    else -> { main.post { subPick = SubPick(++subTick, found.key, sub) }; "{\"ok\":true}" }
+                }
+            }
             else -> null
         }
     }
@@ -293,6 +347,19 @@ object RemoteHub {
     private fun ckeysJson(): String = RemoteLogic.colourKeys(General.colourKeys.map { it.wire to bindingName(it) })
 
     private val keyLimit = RemoteKeyLogic.Limiter()
+
+    private val typeLimit = RemoteKeyLogic.Limiter()
+
+    /** T-502: `POST /api/type` ([PhoneKeyboardLogic.type]); limited like the keys. The text is not logged. */
+    private fun type(q: Map<String, String>): String? {
+        if (!typeLimit.allow()) return "{\"ok\":false,\"rate\":true}"
+        val r = onMain(PhoneKeyboardLogic.Typed(PhoneKeyboardLogic.GONE)) {
+            if (RemoteNav.current() == null) PhoneKeyboardLogic.Typed(PhoneKeyboardLogic.GONE) else PhoneKeyboardLogic.type(fields, q)
+        } ?: return null
+        // A moment later, so the screen has taken over the text before its "Done" action reads it
+        r.done?.let { id -> main.postDelayed({ fields.done(id) }, DONE_DELAY_MS) }
+        return r.json
+    }
 
     /**
      * T-160b: one key from the phone. Only known names; at most about 12 per second. Arrows, OK, Back, Play/Pause and the
@@ -351,6 +418,8 @@ object RemoteHub {
         return "{\"ok\":true}"
     }
 
+    private const val DONE_DELAY_MS = 120L
+    private const val SUB_LIMIT = 30
     private const val LIMIT = 60
     private const val CHANNEL_LIMIT = 800
     private const val EPISODE_LIMIT = 5000

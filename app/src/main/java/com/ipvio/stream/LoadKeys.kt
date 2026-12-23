@@ -105,13 +105,12 @@ internal fun LoadingCircle(size: Dp, modifier: Modifier = Modifier, afterMs: Lon
 
 /**
  * A short wait inside a page: the circle and one word ("Loading", "Searching"), both only after a moment. [text] is a German key.
- * [keys] = the sign of the playlist loading screen instead, for the steps of adding a playlist.
  */
 @Composable
-internal fun LoadingLine(text: String, modifier: Modifier = Modifier, keys: Boolean = false) {
+internal fun LoadingLine(text: String, modifier: Modifier = Modifier) {
     val show = rememberAfter(true)
     Row(modifier.alpha(if (show) 1f else 0f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (keys) KeyLoader(h = 20.dp) else LoadingCircle(20.dp, afterMs = 0L)
+        LoadingCircle(20.dp, afterMs = 0L)
         Text(text, color = Tok.TextMid, fontSize = DS.TextBody)
     }
 }

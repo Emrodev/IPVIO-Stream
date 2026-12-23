@@ -88,7 +88,7 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
             // Scroll without the app-wide soft scrolling: with it the list trailed slowly behind the focus (same fix as the add screen)
             CompositionLocalProvider(LocalBringIntoViewSpec provides InstantSpec) {
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {   // room for the focus ring of the first field
-                Field(name, { name = it }, "Name der Playlist", inner = Modifier.focusRequester(first))
+                Field(name, { name = it }, "Name der Playlist", inner = Modifier.focusRequester(first), phone = PhoneKeyboardLogic.Mode.SHARED)
                 if (stalker == null && acct != null) {
                     Field(xHost, { xHost = it; addressErr = null }, "Server (z. B. http://server.tld:8080)")
                     Field(xUser, { xUser = it; addressErr = null }, "Benutzername")
@@ -155,47 +155,49 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
             }
             }
             Hint("Änderungen gelten erst, wenn du „Übernehmen“ wählst.")
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PillButton("Übernehmen", light = true) {
-                    val now = PlaylistManageLogic.Draft(name, mode, shown, backups.toList(), refresh)
-                    val ch = PlaylistManageLogic.changes(orig, now)
-                    if (ch.backups && !backupsValid(backups)) { backupErr = BACKUP_INVALID; return@PillButton }
-                    // T-169 (#226): the login file address must be https, or http inside the home network after the permission
-                    val rcNow = rcAddress.trim()
-                    if (acct != null && rcNow.isNotEmpty() && !RemoteConfigLogic.mayRead(rcNow, rcHttp)) { rcErr = RC_ADDRESS_INVALID; return@PillButton }
-                    val rcChanged = acct != null && (rcNow != (rcOrig?.address ?: "") || (rcNow.isNotEmpty() && rcHttp != (rcOrig?.allowHttp ?: false)))
-                    if (rcChanged) {
-                        RemoteConfig.set(ctx, url, if (rcNow.isEmpty()) null else RemoteConfigLogic.Setting(rcNow, rcHttp && rcNow.startsWith("http://", true)))
-                        if (rcNow.isNotEmpty()) scope.launch { PlaylistStore.load(ctx, url, false) }
+            KeyGroup { group ->
+                Row(group, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    PillButton("Übernehmen", light = true) {
+                        val now = PlaylistManageLogic.Draft(name, mode, shown, backups.toList(), refresh)
+                        val ch = PlaylistManageLogic.changes(orig, now)
+                        if (ch.backups && !backupsValid(backups)) { backupErr = BACKUP_INVALID; return@PillButton }
+                        // T-169 (#226): the login file address must be https, or http inside the home network after the permission
+                        val rcNow = rcAddress.trim()
+                        if (acct != null && rcNow.isNotEmpty() && !RemoteConfigLogic.mayRead(rcNow, rcHttp)) { rcErr = RC_ADDRESS_INVALID; return@PillButton }
+                        val rcChanged = acct != null && (rcNow != (rcOrig?.address ?: "") || (rcNow.isNotEmpty() && rcHttp != (rcOrig?.allowHttp ?: false)))
+                        if (rcChanged) {
+                            RemoteConfig.set(ctx, url, if (rcNow.isEmpty()) null else RemoteConfigLogic.Setting(rcNow, rcHttp && rcNow.startsWith("http://", true)))
+                            if (rcNow.isNotEmpty()) scope.launch { PlaylistStore.load(ctx, url, false) }
+                        }
+                        val newAddress = if (stalker != null) StalkerLogic.source(portal, mac, sn, id1, id2, stalker.model)?.encode()
+                            else if (acct != null && xHost.trim().trimEnd('/') == acct.base && xUser == acct.user && xPass == acct.pass) PlaylistLogic.normalizeUrl(url)   // login not touched: the address stays byte for byte
+                            else if (acct != null) XtreamLogic.withLogin(url, xHost, xUser, xPass)?.let { PlaylistLogic.normalizeUrl(it) }
+                            else PlaylistLogic.normalizeUrl(address)
+                        if (newAddress == null) { addressErr = if (stalker != null) STALKER_INVALID else PhoneEditLogic.ADDRESS_INVALID; return@PillButton }
+                        val addressChanged = newAddress != PlaylistLogic.normalizeUrl(url)
+                        if (ch.rename) PlaylistStore.rename(ctx, index, name)
+                        if (ch.backups) PlaylistStore.setBackups(ctx, url, backups.toList())
+                        if (ch.mode) PlaylistMode.set(ctx, url, mode)
+                        if (ch.refresh) { PlaylistRefresh.set(ctx, url, refresh); Updater.apply(ctx) }
+                        if (expiry != expiryOrig) { PlaylistExpiry.set(ctx, url, expiry); PlaylistExpiry.apply(ctx) }   // T-210
+                        if (ch.shown && !shown) PlaylistStore.setShown(ctx, index, false)
+                        // Main list: the mode is applied while parsing the stored list again (no download); retried while a
+                        // load runs, in a scope that outlives this window
+                        val mainMode = ch.mode && index == PlaylistStore.active
+                        if (mainMode) PlaylistStore.modeChanged(ctx)
+                        if ((ch.mode && !mainMode) || (ch.shown && !shown)) scope.launch {
+                            // The mode is applied while parsing the stored list again (no download); then the extra lists are rebuilt
+                            if (ch.mode && !mainMode && !PlaylistStore.reapplyLanguages(ctx)) PlaylistStore.applyMode(ctx)
+                            if (ch.shown) PlaylistStore.applyMulti(ctx)
+                        }
+                        // Switched on: loaded in a scope that outlives this window (stored copy first, otherwise the server)
+                        if (ch.shown && shown) PlaylistStore.showAsync(ctx, listOf(index))
+                        // T-082: new main server: checked and loaded in the background, the settings above move with it
+                        if (addressChanged) PlaylistStore.replaceAddressAsync(ctx, index, newAddress)
+                        onClose()
                     }
-                    val newAddress = if (stalker != null) StalkerLogic.source(portal, mac, sn, id1, id2, stalker.model)?.encode()
-                        else if (acct != null && xHost.trim().trimEnd('/') == acct.base && xUser == acct.user && xPass == acct.pass) PlaylistLogic.normalizeUrl(url)   // login not touched: the address stays byte for byte
-                        else if (acct != null) XtreamLogic.withLogin(url, xHost, xUser, xPass)?.let { PlaylistLogic.normalizeUrl(it) }
-                        else PlaylistLogic.normalizeUrl(address)
-                    if (newAddress == null) { addressErr = if (stalker != null) STALKER_INVALID else PhoneEditLogic.ADDRESS_INVALID; return@PillButton }
-                    val addressChanged = newAddress != PlaylistLogic.normalizeUrl(url)
-                    if (ch.rename) PlaylistStore.rename(ctx, index, name)
-                    if (ch.backups) PlaylistStore.setBackups(ctx, url, backups.toList())
-                    if (ch.mode) PlaylistMode.set(ctx, url, mode)
-                    if (ch.refresh) { PlaylistRefresh.set(ctx, url, refresh); Updater.apply(ctx) }
-                    if (expiry != expiryOrig) { PlaylistExpiry.set(ctx, url, expiry); PlaylistExpiry.apply(ctx) }   // T-210
-                    if (ch.shown && !shown) PlaylistStore.setShown(ctx, index, false)
-                    // Main list: the mode is applied while parsing the stored list again (no download); retried while a
-                    // load runs, in a scope that outlives this window
-                    val mainMode = ch.mode && index == PlaylistStore.active
-                    if (mainMode) PlaylistStore.modeChanged(ctx)
-                    if ((ch.mode && !mainMode) || (ch.shown && !shown)) scope.launch {
-                        // The mode is applied while parsing the stored list again (no download); then the extra lists are rebuilt
-                        if (ch.mode && !mainMode && !PlaylistStore.reapplyLanguages(ctx)) PlaylistStore.applyMode(ctx)
-                        if (ch.shown) PlaylistStore.applyMulti(ctx)
-                    }
-                    // Switched on: loaded in a scope that outlives this window (stored copy first, otherwise the server)
-                    if (ch.shown && shown) PlaylistStore.showAsync(ctx, listOf(index))
-                    // T-082: new main server: checked and loaded in the background, the settings above move with it
-                    if (addressChanged) PlaylistStore.replaceAddressAsync(ctx, index, newAddress)
-                    onClose()
+                    PillButton("Abbrechen", light = false) { onClose() }
                 }
-                PillButton("Abbrechen", light = false) { onClose() }
             }
         }
     }

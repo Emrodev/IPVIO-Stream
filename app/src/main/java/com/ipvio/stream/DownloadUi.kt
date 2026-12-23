@@ -243,7 +243,7 @@ private fun EpisodePickDialog(ctx: Context, item: Item, eps: List<Episode>, urlO
     }
 }
 
-/** T-052a: list of the downloads in Settings > Storage, with delete and the space they take. */
+/** T-052a: Settings > Downloads (a page of its own since T-492): place, automatic deletion, Wi-Fi only and the list. */
 @Composable
 fun DownloadsSettings(ctx: Context) {
     var wifi by remember { mutableStateOf(DownloadStore.wifiOnly(ctx)) }
@@ -481,7 +481,11 @@ fun DownloadsTab(tab: Int, onTab: (Int) -> Unit, onPlay: (DownloadStore.Entry) -
             Modifier.fillMaxSize().sidebarPad().padding(start = 48.dp, end = DS.PageX, top = 28.dp).returnLevel().verticalScroll(rememberScrollState()),   // T-228
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            Text("Downloads", color = Color.White, fontSize = spx(38), fontWeight = FontWeight.ExtraBold)
+            // T-492: from the list to Settings > Downloads
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+                Text("Downloads", color = Color.White, fontSize = spx(38), fontWeight = FontWeight.ExtraBold)
+                PillButton("Einstellungen", Modifier.trackFocus(), icon = AIcon.Gear) { SettingsNav.openPage = SettingsNav.DOWNLOADS; onTab(MenuLogic.SETTINGS) }
+            }
             DownloadList(ctx, onPlay, onFind = { onTab(1) })
         }
         Sidebar(tab, onTab, Modifier.align(SidebarPrefs.align()), sideFocus) { }

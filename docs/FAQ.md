@@ -52,7 +52,7 @@ Android 7.0 (API 24) or newer.
 No, as long as the new APK is signed with the same key as the installed one (see [RELEASE.md](RELEASE.md)). The app offers updates itself, from the GitHub release.
 
 **How do I update?**
-A window appears at the start when there is a new version. Or open **Settings > About IPVIO Stream > Check for updates now**.
+A window appears at the start when there is a new version. Or open **Settings > Updates > Check for updates now**.
 
 **The update does not install and says the signature does not match.**
 Install the APK from the official release. An APK signed by someone else cannot replace the installed app without removing your data.
@@ -139,7 +139,7 @@ The channel uses HLS. Rewind and recording work only with normal live streams.
 Yes, with **Download** on the page of the title. At least 2 GB must be free. Only download what you are allowed to use.
 
 **Can I save to a USB stick?**
-Yes. Recordings: **Settings > Live TV & guide > Storage for recordings**. Downloads: **Settings > Memory > Downloads > Download location**.
+Yes. Recordings: **Settings > Live TV & guide > Storage for recordings**. Downloads: **Settings > Downloads > Download location**.
 
 **What happens to my files when I uninstall the app?**
 Recordings and downloads are deleted. They are not in the backup either.
@@ -206,6 +206,9 @@ No. Scan the QR code on the TV; the phone opens a web page in its browser.
 **What can I do on the phone?**
 Steer the TV, type, search and start titles, add playlists, sort categories, enter keys and set the color keys. See [PHONE.md](PHONE.md).
 
+**Can I use the phone keyboard for fields on the TV?**
+Yes. Move the cursor to the field on the TV; the phone page then shows a text field for it. Not for PINs. Steps: [HOW-TO.md](HOW-TO.md#type-on-the-tv-with-the-phone-keyboard).
+
 **The phone page does not open.**
 Phone and TV must be on the same Wi-Fi. Turn off a VPN or a guest network on the phone.
 
@@ -258,10 +261,10 @@ Your device has little memory, so the app saves work. **Settings > General > Dev
 **Settings > Design and color > Adjust screen edge**.
 
 **Everything is too small.**
-**Settings > Design and color > Display size**. Or set up **Boomer Mode**: large tiles and nothing else.
+**Settings > Design and color > Display size**. Or set up **Simple Mode**: large tiles and nothing else.
 
-**How do I leave Boomer Mode?**
-Choose **Exit Boomer Mode** at the very bottom, or hold Back for 10 seconds. Forgot the PIN? Choose **Forgot the PIN?** and hold the button for 10 seconds.
+**How do I leave Simple Mode?**
+Choose **Exit Simple Mode** at the very bottom, or hold Back for 10 seconds. Forgot the PIN? Choose **Forgot the PIN?** and hold the button for 10 seconds.
 
 **How do I go back to the start settings?**
 **Reset this page** on a settings page, or **Settings > Reset all**. Playlists, favorites and history stay.

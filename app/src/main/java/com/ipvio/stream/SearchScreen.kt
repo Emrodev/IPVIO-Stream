@@ -413,7 +413,7 @@ fun SearchScreen(
                             Modifier.fillMaxWidth(),
                             inner = Modifier.focusRequester(ContentFocus.req).onFocusChanged { fieldFocused = it.isFocused || it.hasFocus },
                             onDone = { SearchState.query.trim().takeIf { it.length >= 2 }?.let { AppSettings.addSearch(ctx, it) } },
-                            height = fieldH, trailing = {}   // T-476: keeps the text clear of the X
+                            height = fieldH, trailing = {}, phone = PhoneKeyboardLogic.Mode.SHARED_ON_SCREEN   // T-476: keeps the text clear of the X
                         )
                     } else {
                         // Tappable: OK or a tap opens the device keyboard for typing (the app keyboard below stays available).
@@ -422,7 +422,7 @@ fun SearchScreen(
                             SearchState.query, { SearchState.query = it.take(60) }, "Filme, Serien oder Sender suchen…",
                             Modifier.fillMaxWidth(),
                             onDone = { SearchState.query.trim().takeIf { it.length >= 2 }?.let { AppSettings.addSearch(ctx, it) } },
-                            height = fieldH, trailing = {}
+                            height = fieldH, trailing = {}, phone = PhoneKeyboardLogic.Mode.SHARED_ON_SCREEN
                         )
                     }
                     // Clear button (X) at the right end of the field. T-476: it keeps its place when the text is gone, dimmed,
@@ -440,8 +440,11 @@ fun SearchScreen(
                 }
                 Spacer(Modifier.height(sk(12)))
                 val kinds = listOf(rm0.size, rs0.size, liveAll.size, sportAll.size).count { it > 0 }
+                // T-502: before anything is typed, the line says that the phone can type, until a phone is connected
+                val phoneHint = !touch && SearchState.query.isEmpty() && !RemoteHub.phoneNear()
                 PortalLine(
-                    Lang.tr(if (kinds <= 1) "Treffer: {0}" else "{0} Treffer in {1} Kategorien").replace("{0}", countAll.toString()).replace("{1}", kinds.toString()),
+                    if (phoneHint) Lang.tr(if (sysKb) "Mit dem Handy tippen: „Handy-Suche“" else "Mit dem Handy tippen: Taste „Handy“")
+                    else Lang.tr(if (kinds <= 1) "Treffer: {0}" else "{0} Treffer in {1} Kategorien").replace("{0}", countAll.toString()).replace("{1}", kinds.toString()),
                     portalProgress, portalWait, portalNote,
                 )
                 // Fixed area: the same height in both states, so the keyboard below never moves
@@ -541,12 +544,14 @@ fun SearchScreen(
                 SearchHeroInfo(preview, Modifier.fillMaxWidth().height(sk(337)).padding(start = sk(64), end = sk(64), top = sk(56)))
                 Spacer(Modifier.height(sk(20)))
                 // Detail page: a marked title is opened with OK (no own "Watch" button, maintainer decision 22 and 23 Nov 2026)
-                if (preview != null) Row(Modifier.padding(start = sk(64)), horizontalArrangement = Arrangement.spacedBy(sk(14)), verticalAlignment = Alignment.CenterVertically) {
-                    val watched = Library.isWatch(preview.id)
-                    KeyButton("Details", AIcon.Info, KeyRole.MAIN, Modifier.focusRequester(heroFirst), HERO_KEY, on = false, label = "Details", showText = true) { onOpen(preview) }
-                    val listText = if (watched) "Auf der Merkliste" else "Merkliste"
-                    KeyButton(listText, if (watched) AIcon.Check else AIcon.Plus, KeyRole.TITLE, Modifier, HERO_KEY, on = watched, label = listText, showText = false) { Library.toggleWatch(ctx, preview.id) }
-                } else Spacer(Modifier.height(dpx(HERO_KEY + HERO_LABEL)))
+                KeyGroup { group ->
+                    if (preview != null) Row(group.padding(start = sk(64)), horizontalArrangement = Arrangement.spacedBy(sk(14)), verticalAlignment = Alignment.CenterVertically) {
+                        val watched = Library.isWatch(preview.id)
+                        KeyButton("Details", AIcon.Info, KeyRole.MAIN, Modifier.focusRequester(heroFirst), HERO_KEY, on = false, label = "Details", showText = true) { onOpen(preview) }
+                        val listText = if (watched) "Auf der Merkliste" else "Merkliste"
+                        KeyButton(listText, if (watched) AIcon.Check else AIcon.Plus, KeyRole.TITLE, Modifier, HERO_KEY, on = watched, label = listText, showText = false) { Library.toggleWatch(ctx, preview.id) }
+                    } else Spacer(Modifier.height(dpx(HERO_KEY + HERO_LABEL)))
+                }
                 // Category tiles: the selected one filters the rows below; tiles with 0 hits are dimmed but still focusable
                 Row(
                     (if (Design.narrow) Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()) else Modifier.fillMaxWidth()).padding(start = sk(64), end = sk(64), top = sk(if (touch) 36 else 4)).onPreviewKeyEvent { e ->

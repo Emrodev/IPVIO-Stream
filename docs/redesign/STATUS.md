@@ -35,7 +35,7 @@ Pakete, nach jedem: Tests, Bilder, Doku, Commit, Push, hier abhaken:
 
 ## Rückmeldung nach dem ersten Gerätetest
 
-Zweite Runde (G1 bis G8, alle gebaut; am Gerät noch offen): `FEEDBACK-2.md`. Plan, Regeln und Haken der ersten Runde: `FEEDBACK-1.md` (F1 bis F14). Je Aufgabe eine Session, eine nach der anderen.
+Dritte Runde (H1 bis H9, in Arbeit): `FEEDBACK-3.md`. Zweite Runde (G1 bis G8, alle gebaut; am Gerät noch offen): `FEEDBACK-2.md`. Plan, Regeln und Haken der ersten Runde: `FEEDBACK-1.md` (F1 bis F14). Je Aufgabe eine Session, eine nach der anderen.
 
 ## Antworten aus Runde 1 (21.12.2026)
 
@@ -356,3 +356,8 @@ Gewählte Vorgaben ohne Rückfrage: keine ViewModels einführen; neue Texte in a
 - Nebenbei behoben: Ein von Hand gelöschter fertiger HLS-Download ließ seine Segmente liegen.
 - Beobachtet, nicht geändert (auch in `dev`): Die Engine führt eine Liste für alle Profile, die Dateien liegen je Profil.
 - Bildwerkzeug: neu `DownloadCleanupTest.kt.txt` (echte Download-Engine).
+
+## H5 Seite "Deine Playlist ist da" (T-494, 23.12.2026)
+
+- Entfernt. Nach der ersten Playlist kommt die Startseite, nach einer weiteren der Reiter, von dem aus hinzugefügt wurde (wie vorher "Los geht's"; aus den Einstellungen ist das die Übersicht). Der Discover-Schritt für neue Nutzer mit TMDB-Schlüssel kommt wie bisher davor.
+- Ersatzlos weg: Anzahl gewählter Kategorien und ohne Land, Hinweis auf den Einfachen Modus.

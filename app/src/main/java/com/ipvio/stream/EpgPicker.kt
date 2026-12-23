@@ -74,7 +74,7 @@ fun EpgPickerHost(modifier: Modifier = Modifier) {
             } else WindowTitle("TV-Guide wählen")
             Text(raw = true, text = ch.title, color = Accent2, fontSize = 17.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text("Wähle den Sender aus deinem TV-Guide, dessen Programm und Logo dieser Sender zeigen soll. Der Name darf anders sein.", color = Muted, fontSize = 15.sp)
-            Field(query, { query = it }, Lang.tr("Sender im TV-Guide suchen"))
+            Field(query, { query = it }, Lang.tr("Sender im TV-Guide suchen"), phone = PhoneKeyboardLogic.Mode.SHARED)
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 item(key = "auto") { EpgPickRow(Lang.tr("Automatisch"), Lang.tr("tvg-id oder Name, wie bisher"), null, current == null, Modifier.focusRequester(first)) { choose(null) } }
                 item(key = "none") { EpgPickRow(Lang.tr("Kein TV-Guide"), Lang.tr("Nur das Programm des Anbieters"), null, current == EpgOverrideLogic.NONE) { choose(EpgOverrideLogic.NONE) } }

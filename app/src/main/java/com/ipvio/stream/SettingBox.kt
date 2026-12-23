@@ -40,14 +40,17 @@ internal fun SettingBox(modifier: Modifier = Modifier, padV: Dp = Dp.Unspecified
     // a box that is higher than about half the screen (long lists) is left alone: scrolling to it could push the cursor out
     val limit = with(LocalDensity.current) { (LocalConfiguration.current.screenHeightDp / 2).dp.toPx() }
     LaunchedEffect(inside) { if (inside && height <= limit) runCatching { view.bringIntoView() } }
-    Column(
-        modifier.fillMaxWidth().widthIn(max = m.rowMaxWidth.dp)
-            .bringIntoViewRequester(view)
-            .onFocusChanged { inside = it.hasFocus }
-            .onSizeChanged { height = it.height }
-            .settingsPanel()
-            .padding(horizontal = 18.dp, vertical = if (padV != Dp.Unspecified) padV else (m.togglePadV + 2).dp),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-        content = content
-    )
+    // T-491: a box is one group (docs/DESIGN.md 3)
+    KeyGroup { group ->
+        Column(
+            modifier.then(group).fillMaxWidth().widthIn(max = m.rowMaxWidth.dp)
+                .bringIntoViewRequester(view)
+                .onFocusChanged { inside = it.hasFocus }
+                .onSizeChanged { height = it.height }
+                .settingsPanel()
+                .padding(horizontal = 18.dp, vertical = if (padV != Dp.Unspecified) padV else (m.togglePadV + 2).dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+            content = content
+        )
+    }
 }

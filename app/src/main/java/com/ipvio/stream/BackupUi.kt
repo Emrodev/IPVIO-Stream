@@ -17,15 +17,14 @@ import kotlinx.coroutines.withContext
 
 /**
  * Settings > Backup (T-335, T-376b): one page with three tabs, the same three ways the first start offers:
- * Google Drive (only when the build has a Google client), Phone (Wi-Fi), File. Texts are German source texts (translation keys).
+ * Google Drive (a note instead where the build has no Google client), Phone (Wi-Fi), File. Texts are German source texts (translation keys).
  */
 @Composable
 internal fun BackupPage(ctx: Context) {
     val drive = DriveSync.available()
-    val ways = BackupFlowLogic.ways(drive)
-    SettingsTabs(BackupFlowLogic.tabNames(drive), "backup") { i ->
-        when (ways[i]) {
-            BackupFlowLogic.Way.DRIVE -> DriveTab(ctx)
+    SettingsTabs(BackupFlowLogic.TAB_NAMES, "backup", BackupFlowLogic.firstWay(BackupFlowLogic.WAYS, drive)) { i ->
+        when (BackupFlowLogic.WAYS[i]) {
+            BackupFlowLogic.Way.DRIVE -> if (drive) DriveTab(ctx) else SettingBox { Hint(BackupFlowLogic.driveMissingText(fileOffered = true)) }
             BackupFlowLogic.Way.PHONE -> TransferSection(ctx)
             BackupFlowLogic.Way.FILE -> BackupFileTab(ctx)
         }

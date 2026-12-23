@@ -6,6 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class AddPlaylistStepLogicTest {
     @Test fun interruptedEntryOpensManualStep() {
@@ -27,8 +28,19 @@ class AddPlaylistStepLogicTest {
         assertEquals(Back.NONE, AddPlaylistStepLogic.back(Step.WAYS, canCancel = false))
     }
 
-    @Test fun theResultPageIsFinishedByBack() {
-        assertEquals(Back.FINISH, AddPlaylistStepLogic.back(Step.DONE, true))
-        assertEquals(Back.FINISH, AddPlaylistStepLogic.back(Step.DONE, false))
+    @Test fun goesOnOnlyWithTheSavedPlaylist() {
+        val url = "http://server.example.invalid/list.m3u"
+        assertTrue(AddPlaylistStepLogic.goesOn(url, url))
+        assertFalse("another load held the store, the old list is still the main one", AddPlaylistStepLogic.goesOn("http://old.example.invalid/a.m3u", url))
+        assertFalse(AddPlaylistStepLogic.goesOn(null, url))
+        assertFalse(AddPlaylistStepLogic.goesOn(null, null))
+    }
+
+    @Test fun noPageBetweenTheLoadAndTheApp() {
+        val dir = File("src/main/java/com/ipvio/stream").takeIf { it.exists() } ?: return
+        val screen = File(dir, "AddPlaylistScreen.kt").readText()
+        // Every way that loads hands the loaded address to loaded(), which leaves the screen
+        assertTrue(Regex("""PlaylistStore\.load\(ctx""").findAll(screen).count() == Regex("""loaded\([\w.]+\) \}|\) loaded\([\w.]+\)""").findAll(screen).count())
+        assertTrue(screen.contains("onDone(firstPlaylist)"))
     }
 }

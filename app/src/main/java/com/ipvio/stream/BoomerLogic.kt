@@ -1,6 +1,6 @@
 package com.ipvio.stream
 
-/** Rules of the simple mode ("Boomer Mode", T-389): what the screen shows, sizes, focus, keys. Pure, no Android imports, JVM tests. */
+/** Rules of the simple mode (T-389): what the screen shows, sizes, focus, keys. Pure, no Android imports, JVM tests. */
 object BoomerLogic {
     /** The three areas of the screen. The ids are those of the stored layout (`ipvio_boomerlayout`) and must not change. */
     const val TV = "ch"

@@ -80,38 +80,42 @@ internal fun VpnSection(ctx: Context) {
 
     SectionTitle("VPN")
     Hint("Verbindet das Gerät über WireGuard mit dem Server deines VPN-Anbieters, auch für den Videostream. Lade bei deinem Anbieter eine WireGuard-Konfigurationsdatei (.conf) herunter und wähle sie hier aus. Der Schlüssel wird verschlüsselt gespeichert und nie angezeigt. Es gibt keinen Kill-Switch: bricht die Verbindung ab, läuft der Verkehr ohne VPN weiter. Ob das VPN auf deinem Gerät läuft, ist nicht geprüft.")
-    if (!has) {
-        PillButton("WireGuard-Datei auswählen", light = true) {
-            try { pick.launch(arrayOf("*/*")) } catch (e: Exception) { noPicker = true }
-        }
-    } else {
-        AppVpn.server(ctx)?.let { Text("Server: $it", color = Muted, fontSize = 15.sp, raw = true) }
-        val st = AppVpn.state
-        StatusLine(
-            when (st) {
-                AppVpn.St.ON -> "VPN verbunden"
-                AppVpn.St.CONNECTING -> "Verbinde …"
-                AppVpn.St.ERROR -> AppVpn.message ?: "Fehler"
-                AppVpn.St.OFF -> "VPN aus"
+    KeyGroup { group ->
+        Column(group, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (!has) {
+                PillButton("WireGuard-Datei auswählen", light = true) {
+                    try { pick.launch(arrayOf("*/*")) } catch (e: Exception) { noPicker = true }
+                }
+            } else {
+                AppVpn.server(ctx)?.let { Text("Server: $it", color = Muted, fontSize = 15.sp, raw = true) }
+                val st = AppVpn.state
+                StatusLine(
+                    when (st) {
+                        AppVpn.St.ON -> "VPN verbunden"
+                        AppVpn.St.CONNECTING -> "Verbinde …"
+                        AppVpn.St.ERROR -> AppVpn.message ?: "Fehler"
+                        AppVpn.St.OFF -> "VPN aus"
+                    }
+                )
+                if (st == AppVpn.St.ON || st == AppVpn.St.CONNECTING) {
+                    PillButton("VPN trennen") { scope.launch { AppVpn.disconnect(ctx) } }
+                } else {
+                    PillButton("VPN verbinden", light = true) {
+                        val i = AppVpn.consentIntent(ctx)
+                        if (i == null) scope.launch { AppVpn.connect(ctx) } else consent.launch(i)
+                    }
+                }
+                PillButton("Andere Datei auswählen") {
+                    try { pick.launch(arrayOf("*/*")) } catch (e: Exception) { noPicker = true }
+                }
+                // T-227 (audit A5): the buttons above go with the configuration; move the cursor down to the WLAN import button first,
+                // otherwise it fell into the sidebar
+                val fm = androidx.compose.ui.platform.LocalFocusManager.current
+                ConfirmPill("VPN-Konfiguration löschen") {
+                    fm.moveAway(androidx.compose.ui.focus.FocusDirection.Down)
+                    scope.launch { AppVpn.disconnect(ctx); AppVpn.remove(ctx); info = null }
+                }
             }
-        )
-        if (st == AppVpn.St.ON || st == AppVpn.St.CONNECTING) {
-            PillButton("VPN trennen") { scope.launch { AppVpn.disconnect(ctx) } }
-        } else {
-            PillButton("VPN verbinden", light = true) {
-                val i = AppVpn.consentIntent(ctx)
-                if (i == null) scope.launch { AppVpn.connect(ctx) } else consent.launch(i)
-            }
-        }
-        PillButton("Andere Datei auswählen") {
-            try { pick.launch(arrayOf("*/*")) } catch (e: Exception) { noPicker = true }
-        }
-        // T-227 (audit A5): the buttons above go with the configuration; move the cursor down to the WLAN import button first,
-        // otherwise it fell into the sidebar
-        val fm = androidx.compose.ui.platform.LocalFocusManager.current
-        ConfirmPill("VPN-Konfiguration löschen") {
-            fm.moveAway(androidx.compose.ui.focus.FocusDirection.Down)
-            scope.launch { AppVpn.disconnect(ctx); AppVpn.remove(ctx); info = null }
         }
     }
     if (noPicker) Text("Auf diesem Gerät gibt es keine Dateiauswahl. Nutze den Import im WLAN.", color = DS.Warning, fontSize = 15.sp)

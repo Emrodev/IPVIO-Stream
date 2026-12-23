@@ -408,7 +408,7 @@ fun App(pick: Boolean = false) {
             // after the start: the playlist and the home screen come first (T-096: and a moment without keys)
             LaunchedEffect(Unit) { delay(StartupLogic.SPORT_ALERTS_DELAY_MS); StartQueue.runSettled(StartQueueLogic.RANK_SPORT) { runCatching { SportAlerts.run(c.applicationContext) } } }   // T-318c: the loop never ends: only its start is queued
             Box(Modifier.fillMaxSize()) {
-                AppContent(); if (BoomerLogic.allows(BoomerLogic.Notice.SPORT, Boomer.enabled)) SportAlertHost(); AppToastHost()
+                AppContent(); if (BoomerLogic.allows(BoomerLogic.Notice.SPORT, Boomer.enabled)) SportAlertHost(); AutoStartGuideHost(); AppToastHost()
                 // T-109c: "Choose content" of a playlist that is already loaded (above every screen)
                 PlaylistStore.rechooseAsk?.let { ContentPicker(it) }
             }
@@ -1178,9 +1178,10 @@ private fun AppContent() {
                     if (it != MenuLogic.EPG) cats = null; goTab(it)
                 }
             ) }
-            adding -> Box(Modifier.fillMaxSize().screenEnter()) { AddPlaylistScreen { simpleMode ->
+            adding -> Box(Modifier.fillMaxSize().screenEnter()) { AddPlaylistScreen { firstLoaded ->
                 adding = false
-                if (simpleMode) ViewLive.open(StudioLogic.BOOMER, MenuLogic.HOME)   // T-392: the settings of the simple mode with its preview; nothing is on yet
+                // T-494: after the first playlist the start page, also when the add screen was opened elsewhere (all lists deleted, demo)
+                if (firstLoaded) tab = SettingsLogic.resolveStartTab(General.startTab, AppSettings.menuOrder.toList(), AppSettings.menuHidden.toList())
             } }
             // T-275g: setup step of Discover (new users only, see above); "Customize" opens Settings > Discover
             discoverSetup -> Box(Modifier.fillMaxSize().screenEnter()) { DiscoverSetupStep { a ->
