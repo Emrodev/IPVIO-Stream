@@ -13,7 +13,7 @@ import lang as LG
 import shots as SH
 CATS = ["fix", "start", "watch", "setup"]
 # The languages in the menu, in this order. English is the root of the site, the others are folders.
-ORDER = ["en", "de", "es", "fr", "it", "pt", "tr", "pl", "nl"]
+ORDER = ["en", "de", "es", "fr", "it", "pt", "tr", "pl", "nl", "ar"]
 T = {
  "en": dict(tag="en", name="English", locale="en_US", lang_label="Language", hint="Read this page in English", home="IPVIO", help="Help", download="Download",
   cats=dict(fix="Something does not work", start="First steps", watch="Watching", setup="Make it yours", about="About IPVIO"),
@@ -254,7 +254,7 @@ def check(allarts):
             if s in arts and sig(arts[s]) != sig(en[s]):
                 a, b = sig(en[s]), sig(arts[s]); bad.append(f"{c}.md, {s}: " + ", ".join(f"{k} {a[k]} (en) vs {b[k]}" for k in a if a[k] != b[k]))
         for name, d in (("T", T[c]), ("H", H.T[c])):
-            miss = set(T["en"] if name == "T" else H.T["en"]) ^ set(d)
+            miss = (set(T["en"] if name == "T" else H.T["en"]) ^ set(d)) - {"dir"}  # dir: text direction, only Arabic has it
             if miss: bad.append(f"{c}: keys of {name} differ: {sorted(miss)}")
         for k in ("cats", "tags", "tab"):
             if k in H.T[c] and set(H.T["en"][k]) != set(H.T[c][k]): bad.append(f"{c}: {k} keys differ")
