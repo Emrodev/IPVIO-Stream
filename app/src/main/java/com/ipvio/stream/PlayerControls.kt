@@ -81,7 +81,9 @@ import androidx.compose.ui.unit.sp
 
 /**
  * The player button of the live and the film bar (T-420, T-450): a round black key with a fine edge, the name below while it
- * has the focus (on touch always). [main] stays the accent key, [on] marks a thing that is switched on.
+ * has the focus (on touch always). [main] is the accent key, [on] marks a thing that is switched on.
+ * H11 (T-500): only the key with the cursor is filled and has the ring with a gap; on a remote the [main] key steps back to a
+ * dark key with accent icon and edge while the cursor is anywhere else, the timeline too ([KeyGroupLogic.playerStepsBack]).
  * T-471: a [compact] key (film bar) is drawn smaller; its content is scaled with it and on touch the target stays at least
  * 48 real dp.
  */
@@ -112,7 +114,8 @@ fun PDiscButton(
     val hit = if (compact) maxOf(h, touchMin()) else h
     val radius = h / 2
     val shape = RoundedCornerShape(radius)
-    val c = if (main) keyButtonColors(hot && enabled, true) else discColors(hot && enabled, on)
+    val back = KeyGroupLogic.playerStepsBack(main, hot && enabled, touch, keyStepsBack(hot && enabled, main))
+    val c = if (main) keyButtonColors(hot && enabled, true, back) else discColors(hot && enabled, on)
     val spoken = Lang.tr(label)
     Box {
         FocusInkScope(hot && enabled) {
@@ -121,12 +124,11 @@ fun PDiscButton(
                 // T-231 (focus audit B5): zoom drawn inside the focus node, so the focus search sees the real size (see FocusZoom.kt)
                 .focusZoom { sc }
             val look = Modifier
-                .focusRing(f && main, radius)
+                .keyRing(f, radius)
                 .size(h)
                 .keyClip(shape) { f }
                 .background(if (enabled) c.bg else Bg.copy(alpha = 0.6f))
-                .focusOutline(f && !main, shape)
-                .border(DS.Line, if (main) Color.Transparent else c.line, shape)
+                .border(DS.Line, if (main && !back) Color.Transparent else c.line, shape)
             fun Modifier.press(indication: Indication?) = this
                 .onFocusChanged { f = it.isFocused; if (it.isFocused) onLabel("") }   // the line of the bar is free for the name of this key
                 .semantics { contentDescription = spoken }

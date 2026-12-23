@@ -9,6 +9,13 @@ object KeyGroupLogic {
     /** The main button gives up its filled look: the cursor is in its group, but not on it. Without a cursor (touch) it stays filled. */
     fun stepsBack(main: Boolean, focused: Boolean, groupHasCursor: Boolean): Boolean = main && !focused && groupHasCursor
 
+    /**
+     * H11 (T-500), the main key of the player (Play / Pause): on a remote it is filled only with the cursor on it, wherever else
+     * the cursor is (another key, the timeline, the skip button). On touch it follows its group ([stepsBack]).
+     */
+    fun playerStepsBack(main: Boolean, focused: Boolean, touch: Boolean, groupStepsBack: Boolean): Boolean =
+        main && !focused && (!touch || groupStepsBack)
+
     /** Ring with a gap around the focused button. Inside a group every button has it, outside only the main button (as before). */
     fun ring(focused: Boolean, main: Boolean, inGroup: Boolean): Boolean = focused && (main || inGroup)
 

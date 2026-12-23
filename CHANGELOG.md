@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Player, easier to see where you are (T-500, B-740): only the key with the cursor is filled, with a white ring and a little larger. "Play" / "Pause" turns dark with an accent icon and edge while the cursor is on another key or on the timeline. A running recording and the extra picture stay marked as switched on. On phones and tablets nothing changes. Not device tested.
 - Easier to see where you are (T-491, B-650): where buttons stand together, only the one with the cursor is filled, and it now has a white ring and is a little larger. The main button (for example "Agree and load" or "Play") turns dark with an accent edge while the cursor is on another one. Buttons that delete something stay red, also with the cursor on them. In all three focus looks; on phones and tablets nothing changes. Not device tested.
 - Internal (T-499, B-730): the release job now stops before the build when the Google access data for Google Drive is missing or unusable, so no release can go out without it.
 - Internal (T-499): the pre-release check no longer reports loaded dictionaries as not registered in Lang.kt.
