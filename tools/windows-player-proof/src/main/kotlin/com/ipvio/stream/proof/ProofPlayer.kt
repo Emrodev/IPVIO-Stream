@@ -49,6 +49,9 @@ data class PlaybackInfo(
         val shown = measuredFps?.toDoubleOrNull() ?: return false
         return deinterlacing == "yes" && shown > source * 1.5
     }
+
+    /** mpv describes the picture after the filter, and there it is no longer interlaced. */
+    val sourceInterlaced get() = if (deinterlaceWorks) "yes" else interlaced
     private val deinterlaceText get() = when {
         deinterlacing == null -> "?"
         deinterlacing != "yes" -> deinterlacing
@@ -57,7 +60,7 @@ data class PlaybackInfo(
     }
 
     fun line() = "decoder ${videoCodec ?: "-"} | hardware $hardwareText | ${width ?: "?"}x${height ?: "?"} ${pixels ?: ""} | " +
-        "${short(fps)} fps (measured ${short(measuredFps)}) | interlaced ${interlaced ?: "?"}, deinterlacing $deinterlaceText | " +
+        "${short(fps)} fps (measured ${short(measuredFps)}) | interlaced ${sourceInterlaced ?: "?"}, deinterlacing $deinterlaceText | " +
         "dropped ${droppedByOutput ?: "0"} output, ${droppedByDecoder ?: "0"} decoder | audio ${audioCodec ?: "-"} | " +
         "A/V ${short(avSync)} s | buffer ${short(cacheSeconds)} s"
 
