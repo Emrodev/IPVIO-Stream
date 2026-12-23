@@ -28,8 +28,7 @@ val hasKeystore = listOf("storeFile", "storePassword", "keyAlias", "keyPassword"
 android {
     namespace = "com.ipvio.stream"
     compileSdk {
-        // Compose 1.13 (BOM 2026.12.00) needs API 37.1 or newer to compile; targetSdk and minSdk stay as they are.
-        version = release(37) { minorApiLevel = 1 }
+        version = release(37)
     }
 
     defaultConfig {
@@ -111,7 +110,7 @@ android {
 }
 
 dependencies {
-    implementation(platform("androidx.compose:compose-bom:2026.12.00"))
+    implementation(platform("androidx.compose:compose-bom:2026.09.00"))
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.foundation:foundation")

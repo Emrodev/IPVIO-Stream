@@ -15,7 +15,7 @@ All Kotlin files are in `app/src/main/java/com/ipvio/stream/`, so file names bel
 | Constraint | Value | Source |
 |---|---|---|
 | Gradle wrapper | 9.6.0 | `gradle/wrapper/gradle-wrapper.properties:5` |
-| Android Gradle Plugin / Kotlin Compose plugin | 9.4.1 / 2.5.0 | `gradle/libs.versions.toml:3-8` |
+| Android Gradle Plugin / Kotlin Compose plugin | 9.4.1 / 2.2.10 | `gradle/libs.versions.toml:3-8` |
 | compileSdk / targetSdk / minSdk | 37 / 37 / 24 | `app/build.gradle.kts:30-37` |
 | Java source/target | 11 | `app/build.gradle.kts:77-78` |
 | Gradle daemon toolchain | 25 | `gradle/gradle-daemon-jvm.properties` |
