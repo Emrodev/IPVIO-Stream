@@ -253,7 +253,7 @@ Gib deinem eigenen Profil mit [[PIN hinzufügen]] eine PIN. Dann lässt es sich 
 
 === boomer-mode | setup | einfacher modus,boomer mode,boomer,einfach,eltern,großeltern,senioren,oma,opa,große kacheln,verlassen,beenden,komme nicht raus
 # Einfacher Modus: ganz einfach für Eltern und Großeltern
-Große Kacheln, kein Menü, keine Suche. Du richtest ein, sie wählen nur noch aus. Früher hieß er *Boomer Mode*.
+Große Kacheln, kein Menü, keine Suche. Du richtest ein, sie wählen nur noch aus. Früher hieß er Boomer Mode.
 ## Einrichten
 1. Öffne [[Einstellungen > Einfacher Modus]].
 2. Wähle mit [[Sender auswählen …]] die Sender. Ohne Auswahl erscheinen deine Favoriten.

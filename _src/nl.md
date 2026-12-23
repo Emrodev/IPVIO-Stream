@@ -253,7 +253,7 @@ Geef je eigen profiel een pincode met *PIN toevoegen*. Dan kan het alleen met di
 
 === boomer-mode | setup | simple mode,boomer mode,boomer,eenvoudig,makkelijk,ouders,grootouders,senioren,grote tegels,weggaan,vastzitten
 # Eenvoudige modus: extra eenvoudig voor ouders en grootouders
-Grote tegels, geen menu, geen zoekfunctie. Jij stelt het in, zij kiezen alleen. Vroeger heette hij *Boomer Mode*.
+Grote tegels, geen menu, geen zoekfunctie. Jij stelt het in, zij kiezen alleen. Vroeger heette hij Boomer Mode.
 ## Instellen
 1. Open [[Instellingen > Eenvoudige modus]].
 2. Gebruik [[Zenders kiezen …]] om de zenders te kiezen. Zonder keuze worden je favorieten getoond.

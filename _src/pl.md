@@ -253,7 +253,7 @@ Daj swojemu profilowi PIN za pomocą *Dodaj PIN*. Wtedy można go otworzyć tylk
 
 === boomer-mode | setup | simple mode,boomer mode,boomer,prosty,łatwy,rodzice,dziadkowie,seniorzy,duże kafelki,wyjść,utknąć
 # Tryb prosty: bardzo prosty dla rodziców i dziadków
-Duże kafelki, bez menu, bez wyszukiwania. Ty ustawiasz, oni tylko wybierają. Wcześniej nazywał się *Boomer Mode*.
+Duże kafelki, bez menu, bez wyszukiwania. Ty ustawiasz, oni tylko wybierają. Wcześniej nazywał się Boomer Mode.
 ## Ustawienie
 1. Otwórz [[Ustawienia > Tryb prosty]].
 2. Użyj [[Wybierz kanały …]], żeby wybrać kanały. Bez wyboru pokażą się twoje ulubione.

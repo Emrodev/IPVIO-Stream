@@ -252,7 +252,7 @@ Dê ao seu próprio perfil um PIN com *Adicionar PIN*. Assim ele só pode ser ab
 
 === boomer-mode | setup | simple mode,boomer mode,boomer,simples,fácil,pais,avós,idosos,blocos grandes,sair,preso
 # Modo simples: super simples para pais e avós
-Blocos grandes, sem menu, sem busca. Você configura, eles só escolhem. Antes se chamava *Boomer Mode*.
+Blocos grandes, sem menu, sem busca. Você configura, eles só escolhem. Antes se chamava Boomer Mode.
 ## Configurar
 1. Abra [[Configurações > Modo simples]].
 2. Use [[Escolher canais …]] para escolher os canais. Sem escolha, mostram-se os seus favoritos.

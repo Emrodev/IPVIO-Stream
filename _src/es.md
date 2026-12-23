@@ -252,7 +252,7 @@ Pon a tu propio perfil un PIN con *Añadir PIN*. Así solo se puede abrir con es
 
 === boomer-mode | setup | modo sencillo,boomer mode,boomer,sencillo,fácil,padres,abuelos,mayores,mosaicos grandes,salir,atascado
 # Modo sencillo: muy fácil para padres y abuelos
-Mosaicos grandes, sin menú y sin búsqueda. Lo configuras tú y ellos solo eligen. Antes se llamaba *Boomer Mode*.
+Mosaicos grandes, sin menú y sin búsqueda. Lo configuras tú y ellos solo eligen. Antes se llamaba Boomer Mode.
 ## Configurarlo
 1. Abre [[Ajustes > Modo sencillo]].
 2. Usa [[Elegir canales …]] para elegir los canales. Sin elección, se muestran tus favoritos.

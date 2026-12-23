@@ -254,7 +254,7 @@ Give your own profile a PIN with *Add PIN*. It can then only be opened with that
 
 === boomer-mode | setup | simple,simple mode,boomer mode,boomer,easy,parents,grandparents,seniors,big tiles,leave,exit,stuck
 # Simple Mode: extra simple for parents and grandparents
-Big tiles, no menu, no search. You set it up, they just choose. It was called *Boomer Mode* before.
+Big tiles, no menu, no search. You set it up, they just choose. It was called Boomer Mode before.
 ## Set it up
 1. Open [[Settings > Simple Mode]].
 2. Use [[Choose channels …]] to pick the channels. Without a choice, your favourites are shown.

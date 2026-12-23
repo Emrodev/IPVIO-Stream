@@ -253,7 +253,7 @@ Donnez à votre propre profil un code PIN avec *Ajouter un PIN*. Il ne peut alor
 
 === boomer-mode | setup | mode simple,boomer mode,boomer,simple,facile,parents,grands-parents,seniors,grandes vignettes,quitter,sortie,bloqué
 # Mode simple : très simple pour les parents et grands-parents
-De grandes vignettes, pas de menu, pas de recherche. Vous le réglez, ils choisissent seulement. Il s'appelait avant *Boomer Mode*.
+De grandes vignettes, pas de menu, pas de recherche. Vous le réglez, ils choisissent seulement. Il s'appelait avant Boomer Mode.
 ## Le régler
 1. Ouvrez [[Réglages > Mode simple]].
 2. Utilisez [[Choisir des chaînes …]] pour choisir les chaînes. Sans choix, vos favoris s'affichent.

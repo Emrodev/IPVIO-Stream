@@ -252,7 +252,7 @@ Dai al tuo profilo un PIN con *Aggiungi PIN*. Si potrà aprire solo con quel PIN
 
 === boomer-mode | setup | modalità semplice,boomer mode,boomer,semplice,facile,genitori,nonni,anziani,riquadri grandi,uscire,bloccato
 # Modalità semplice: molto semplice per genitori e nonni
-Riquadri grandi, niente menu, niente ricerca. Lo configuri tu, loro scelgono solo. Prima si chiamava *Boomer Mode*.
+Riquadri grandi, niente menu, niente ricerca. Lo configuri tu, loro scelgono solo. Prima si chiamava Boomer Mode.
 ## Configurarlo
 1. Apri [[Impostazioni > Modalità semplice]].
 2. Usa [[Scegli i canali …]] per scegliere i canali. Senza scelta si mostrano i tuoi preferiti.

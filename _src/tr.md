@@ -252,7 +252,7 @@ Kendi profiline *PIN ekle* ile bir PIN ver. Böylece yalnızca bu PIN ile açıl
 
 === boomer-mode | setup | basit mod,boomer mode,boomer,basit,kolay,ebeveynler,büyükanne,yaşlılar,büyük kutucuklar,çıkmak,takılmak
 # Basit mod: ebeveynler ve büyükanne-büyükbaba için çok basit
-Büyük kutucuklar, menü yok, arama yok. Sen kurarsın, onlar sadece seçer. Daha önce *Boomer Mode* adı kullanılıyordu.
+Büyük kutucuklar, menü yok, arama yok. Sen kurarsın, onlar sadece seçer. Daha önce Boomer Mode adı kullanılıyordu.
 ## Kurmak
 1. [[Ayarlar > Basit mod]] bölümünü aç.
 2. Kanalları seçmek için [[Kanal seç …]] ile kanalları seç. Seçim yoksa favorilerin gösterilir.
