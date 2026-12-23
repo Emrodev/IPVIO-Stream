@@ -74,6 +74,8 @@ class ProofPlayer {
             "demuxer-max-bytes" to "256MiB",
             "demuxer-max-back-bytes" to "32MiB",
             "network-timeout" to "30",
+            // The app's default name (PlaylistUaLogic.VLC): some providers refuse a player they do not know
+            "user-agent" to "VLC/3.0.21 LibVLC/3.0.21",
             "deinterlace" to "auto",
             "hwdec-codecs" to "all",
             "sub-create-cc-track" to "yes",
