@@ -255,5 +255,5 @@ location.replace("../"+l+"help/"+(s.includes(t)?t+"/"+(/^[a-z0-9]{{1,12}}$/.test
     if missing: print("Guide pictures still missing (_src/static/img/<name>.webp): " + ", ".join(sorted(missing)))
     for head, mobile in (("TV", False), ("Phone and tablet", True)):
         gone = sorted((n for n in H.missing if n.startswith("m") == mobile), key=lambda n: n)
-        if gone: print(f"{head} screenshots still missing (python3 _src/shots.py <folder>):\n" + "".join(f"  {n}.png  {H.SH.SHOTS[n][3]}{' (temporary old picture shown)' if H.SH.SHOTS[n][2] else ''}\n" for n in gone), end="")
+        if gone: print(f"{head} screenshots not on the page yet (python3 _src/shots.py <folder>):\n" + "".join(f"  {n}.png  {H.SH.SHOTS[n][2]}\n" for n in gone), end="")
 main()

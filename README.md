@@ -24,11 +24,9 @@ TV screenshots are 1920 x 1080 PNG with the app in English. Each has a number (`
 2. Run `python3 _src/shots.py <folder>` (needs Pillow). It writes the web files to `_src/static/img/shots/`, notes their sizes in `_src/shots.json` and builds the pages.
 3. Commit `_src/static/img/shots/`, `_src/shots.json`, `img/shots/` and the pages.
 
-A missing screenshot shows as a marked placeholder; some show a picture of the old design (`_src/static/img/app/`), marked as temporary. The build lists what is missing. Never use screenshots with a real playlist, real channel logos or film posters. A made-up provider for screenshots: `_src/render/art.py` renders its pictures, `_src/demo/server.py <renders folder> <work folder> 8181` serves it (Xtream login `demo` / `demo`).
+A missing screenshot is left out: its screen and tab disappear from the preview, and a highlight without any picture becomes a text card. The build lists what is missing. **Before importing, check every picture:** no provider name or playlist address (the "Playlist" button in the header of Movies and Series can show it), login, MAC address, API key or active QR code. Cover such places with a solid colour, not with blur. No empty pages.
 
 **Click areas** of the preview: import the screenshot, open the home page with `#areas` at the end of the address, drag over the picture and copy the line into `AREAS` in `_src/screens.py`. Then build. Without areas a click goes to the next screen.
-
-When all temporary pictures are replaced, delete `_src/static/img/app/`, `img/app/` and `OLD` in `_src/screens.py`.
 
 The share picture `img/share.jpg` comes from `node _src/render/views.js` (needs Playwright), then build; run it again after importing screenshot `01`. The logo comes from `ic_brand_mark.png` and `ic_brand_wordmark.png` of the app.
 

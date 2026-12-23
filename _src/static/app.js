@@ -7,15 +7,10 @@ if (box) {
   const D = JSON.parse(document.querySelector("#appd").textContent), $ = s => box.querySelector(s), stage = $(".shots"), frame = $(".frame"), layer = $(".spots"), say = $(".cap");
   const calm = matchMedia("(prefers-reduced-motion:reduce)").matches, measure = location.hash === "#areas";
   let now = "01", trail = [], busy = 0, near = false; const kept = {};
-  const load = n => { const s = D.screens[n]; return !s.src ? Promise.resolve(null) : kept[n] ||= new Promise(ok => { const i = new Image(); i.onload = i.onerror = () => ok(i); i.alt = s.name; i.width = 1920; i.height = 1080; i.src = s.src; }); };
+  const load = n => { const s = D.screens[n]; return kept[n] ||= new Promise(ok => { const i = new Image(); i.onload = i.onerror = () => ok(i); i.alt = s.name; i.width = 1920; i.height = 1080; i.src = s.src; }); };
   const next = (by = 1) => D.order[(D.order.indexOf(now) + by + D.order.length) % D.order.length];
   const around = () => { if (near) for (const n of [next(), ...D.screens[now].s.map(x => x[4])]) if (D.screens[n]) load(n); };
-  const view = (s, img) => {
-    const f = document.createElement("figure"); f.className = "shot flat" + (s.kind === "wait" ? " wait" : ""); f.style.setProperty("--r", "1920/1080");
-    if (img) { f.append(img.cloneNode()); if (s.note) { const c = document.createElement("figcaption"); c.textContent = s.note + " · " + now; f.append(c); } }
-    else { const d = document.createElement("div"), b = document.createElement("b"), t = document.createElement("span"); b.textContent = s.note; t.textContent = s.name; d.append(b, t); f.append(d); }
-    return f;
-  };
+  const view = img => { const f = document.createElement("figure"); f.className = "shot flat"; f.style.setProperty("--r", "1920/1080"); f.append(img.cloneNode()); return f; };
   const spots = keep => {
     const s = D.screens[now];
     layer.replaceChildren(...s.s.filter(x => D.screens[x[4]]).map(([a, b, c, d, to, name]) => {
@@ -32,7 +27,7 @@ if (box) {
   const show = async (n, back) => {
     if (n === now || !D.screens[n]) return; const id = ++busy, held = document.activeElement.closest(".frame") && document.activeElement.matches(":focus-visible");
     const img = await load(n); if (id !== busy) return;
-    if (!back) trail.push(now); now = n; const s = D.screens[n], pic = view(s, img); if (!calm) pic.classList.add("in");
+    if (!back) trail.push(now); now = n; const s = D.screens[n], pic = view(img); if (!calm) pic.classList.add("in");
     stage.append(pic); const done = () => { while (stage.children.length > 1) stage.firstChild.remove(); pic.classList.remove("in"); }; calm ? done() : setTimeout(done, 260);
     for (const t of box.querySelectorAll("[data-tab]")) t.setAttribute("aria-current", t.dataset.tab === s.tab);
     const tab = box.querySelector("[data-tab][aria-current=true]"), row = tab.parentElement; row.scrollTo({ left: tab.offsetLeft - row.offsetLeft - 20, behavior: calm ? "auto" : "smooth" });

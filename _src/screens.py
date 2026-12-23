@@ -5,7 +5,7 @@ CLICK AREAS for the new screenshots go into AREAS below, one entry per screensho
 in pixels of the 1920 x 1080 picture. To get the numbers, open the home page with #areas at the end of the address and
 drag a rectangle over the picture: the line below the preview shows the entry to copy.
 A screen without areas still works: clicking it (or "Next") goes on to the next screen.
-Areas are only used once the real screenshot is imported; placeholders have none."""
+Screens without a screenshot, and tabs without any screen, are left out."""
 
 # Tabs above the preview and the screens behind each, in the order of "Next"
 TABS = [
@@ -15,31 +15,31 @@ TABS = [
  ("settings", ["11", "20", "24", "25a", "25b", "25c", "26"]),
 ]
 
-# The menu at the left of the app, the same on several screens. Fill in once, for example:
-#   SIDE = [(18, 120, 88, 185, "01", "Home"), (18, 198, 88, 262, "03", "Live TV")]
-SIDE = []
-WITH_SIDE = {"01", "02", "03", "06", "08", "10", "11", "14", "15", "16", "19"}
+# The menu at the left of the app. Its entries move with their number, so there are three positions: the y of each entry.
+_NAMES = {"01": "Home", "03": "Live TV", "07": "Movies", "08": "Series", "15": "Anime", "17": "Sports", "12": "Discover", "11": "Settings"}
+def _side(**y):
+    return [(12, v - 29, 68, v + 29, k[1:], _NAMES[k[1:]]) for k, v in y.items()]
+_SHORT = _side(_01=118, _03=194, _07=270, _08=348, _17=424, _11=964)
+_LONG = _side(_01=93, _03=155, _07=218, _08=281, _15=344, _17=470, _12=911, _11=974)
+_MID = _side(_01=162, _03=224, _07=288, _08=350, _17=414, _12=854, _11=918)
 
 AREAS = {
- # "01": [(152, 642, 379, 702, "05", "Watch now")],
-}
-
-# Areas that fit the temporary pictures of the old design (img/app). Remove together with those pictures.
-_MENU = [(18, 120, 88, 185, "01", "Home"), (18, 198, 88, 262, "03", "Live TV"), (18, 275, 88, 339, "06", "Movies"),
-         (18, 352, 88, 416, "08", "Series"), (18, 737, 88, 801, "11", "Settings")]
-_SEARCH = (150, 16, 550, 76, "10", "Search")
-_CHANNELS = ("Lumo One", "Lumo Two", "Brightside", "Harbor TV")
-OLD = {
- "01": _MENU + [_SEARCH, (152, 642, 379, 702, "05", "Watch now"), (900, 1012, 1110, 1080, "02", "Scroll down")],
- "02": _MENU + [(900, 0, 1110, 60, "01", "Scroll up")],
- "03": _MENU + [(148, 116, 550, 188, "04", "TV guide")] + [(565, 36 + i * 180, 1140, 201 + i * 180, "05", n) for i, n in enumerate(_CHANNELS)],
- "04": [(425, 517 + i * 92, 1865, 598 + i * 92, "05", n) for i, n in enumerate(_CHANNELS)],
- "05": [(1374, 985, 1615, 1040, "04", "Right: TV guide"), (96, 60, 1700, 660, "03", "Back to the channel list")],
- "06": _MENU + [_SEARCH, (136, 626, 340, 931, "07", "Low Orbit")],
- "07": [],
- "08": _MENU + [_SEARCH, (136, 626, 340, 931, "09", "Signal Lost")],
- "09": [],
- "10": [(772, 357, 940, 420, "07", "Details")],
- "11": _MENU + [(1520, 512, 1838, 610, "24", "Design and color")],
- "24": [(188, 85, 245, 145, "11", "Back to the settings")],
+ "01": _SHORT + [(332, 846, 542, 1080, "09", "From")],
+ "02": _SHORT,
+ "03": _SHORT + [(468, 350, 1318, 446, "05", "90's Kids")],
+ "04": [(410, 624, 1880, 706, "05", "90's Kids")],
+ "05": [(96, 1004, 300, 1054, "03", "Left: channel list"), (302, 1004, 466, 1054, "04", "Right: TV guide")],
+ "08": _SHORT + [(332, 626, 542, 938, "09", "From")],
+ "11": _SHORT + [(500, 224, 824, 326, "26", "Profiles"), (500, 340, 824, 442, "20", "API keys"), (500, 688, 824, 790, "12", "Discover"),
+        (836, 688, 1162, 790, "17", "Sports Hub"), (1174, 456, 1500, 558, "04", "Live TV & guide"), (1512, 340, 1838, 442, "24", "Design and color")],
+ "12": _MID,
+ "15": _LONG,
+ "17": _LONG,
+ "20": _LONG + [(160, 90, 214, 144, "11", "Back to the settings")],
+ "24": [(40, 40, 1234, 712, "01", "Home"), (1280, 202, 1886, 294, "25a", "Style")],
+ "25a": [(32, 10, 184, 72, "01", "Home"), (198, 10, 356, 72, "03", "Live TV"), (370, 10, 520, 72, "07", "Movies"), (536, 10, 682, 72, "08", "Series"),
+         (694, 10, 844, 72, "15", "Anime"), (996, 10, 1150, 72, "17", "Sports")],
+ "25b": _LONG,
+ "25c": _LONG,
+ "26": _LONG + [(700, 470, 940, 750, "01", "Main profile")],
 }

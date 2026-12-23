@@ -17,12 +17,12 @@ T = {
  devices="For Fire TV, Google TV, Android TV, phones and tablets with Android 7.0 or newer.",
  get="Download IPVIO", code="Downloader code", only="IPVIO is only a player. It contains no channels, films or series. You add your own legal playlist.",
  nav="Features", jump="On this page", allf="All features", mobl="Phone and tablet", instl="Install",
- wait="Screenshot {n} follows", old="Temporary picture, old design", big="Open the large picture",
+  big="Open the large picture",
  ah="Click through the app", ap="Click through the app: pick an area, then click the screen or “Next”. Keyboard: arrow keys and Enter.",
  ap_en="", bk="Back", nx="Next", fs="Full screen", fc="Close",
  tab=dict(home="Home", live="Live TV", guide="TV guide", player="Player", movies="Movies", series="Series", search="Search", discover="Discover", smart="Smart categories", sports="Sports Hub", boomer="Boomer Mode", downloads="Downloads", settings="Settings"),
  tags=dict(off="Off by default", key="Needs your own free key", prov="Depends on your provider"),
- hh2="What makes it good", more="Guide",
+ also="And there is more", hh2="What makes it good", more="Guide",
  hi=[
   ("discover", ["12", "13"], "Discover: what shall we watch today?", "Pick a genre, a mood, how much time you have and movie or series. Discover suggests up to five titles from your own playlist, with trailer, “More like this”, “Not interested” and “My list”. It learns from that on your device.", ["key"], ""),
   ("smart", ["14", "15"], "Smart categories and Anime hub", "53 extra collections such as “Heists” or “Time travel and time loops”, built from your playlist, as rows on the home screen, Movies and Series. The Anime hub adds its own menu entry with only your anime. The app asks before it loads the lists from TMDB.", ["off", "key"], ""),
@@ -58,12 +58,12 @@ T = {
  devices="Für Fire TV, Google TV, Android TV, Handys und Tablets ab Android 7.0.",
  get="IPVIO herunterladen", code="Downloader-Code", only="IPVIO ist nur ein Player. Die App enthält keine Sender, Filme oder Serien. Du fügst deine eigene legale Playlist hinzu.",
  nav="Funktionen", jump="Auf dieser Seite", allf="Alle Funktionen", mobl="Handy und Tablet", instl="Installieren",
- wait="Screenshot {n} folgt", old="Vorläufiges Bild, altes Design", big="Großes Bild öffnen",
+  big="Großes Bild öffnen",
  ah="Klick dich durch die App", ap="Klick dich durch die App: Bereich wählen, dann auf den Bildschirm oder „Weiter“. Tastatur: Pfeiltasten und Enter.",
  ap_en="Die Screenshots zeigen die App auf Englisch.", bk="Zurück", nx="Weiter", fs="Vollbild", fc="Schließen",
  tab=dict(home="Start", live="Live-TV", guide="TV-Guide", player="Player", movies="Filme", series="Serien", search="Suche", discover="Discover", smart="Smarte Kategorien", sports="Sports Hub", boomer="Boomer Mode", downloads="Downloads", settings="Einstellungen"),
  tags=dict(off="Standardmäßig aus", key="Eigener kostenloser Schlüssel nötig", prov="Hängt vom Anbieter ab"),
- hh2="Was die App besonders macht", more="Anleitung",
+ also="Und außerdem", hh2="Was die App besonders macht", more="Anleitung",
  hi=[
   ("discover", ["12", "13"], "Discover: Was schauen wir heute?", "Wähle Genre, Stimmung, wie viel Zeit du hast und Film oder Serie. Discover schlägt bis zu fünf Titel aus deiner eigenen Playlist vor, mit Trailer, „Mehr davon“, „Kein Interesse“ und Merkliste. Daraus lernt es, direkt auf deinem Gerät.", ["key"], ""),
   ("smart", ["14", "15"], "Smarte Kategorien und Anime-Bereich", "53 zusätzliche Sammlungen wie Raubzüge oder Zeitreisen, gebaut aus deiner Playlist, als Reihen auf der Startseite, bei Filmen und Serien. Der Anime-Bereich bekommt einen eigenen Menüpunkt nur mit deinen Anime. Die App fragt, bevor sie die Listen von TMDB lädt.", ["off", "key"], ""),
@@ -100,40 +100,31 @@ missing = set()
 # before the first paint and a link to a section below still lands correctly.
 FOLD = """{const q=matchMedia("(max-width:639px)"),all=document.querySelectorAll(".topics details"),set=()=>{for(const d of all){d.open=!q.matches;const s=d.firstElementChild;q.matches?s.removeAttribute("tabindex"):s.tabIndex=-1}};set();q.addEventListener("change",set);for(const d of all)d.firstElementChild.addEventListener("click",e=>{if(!q.matches)e.preventDefault()})}"""
 
-def picture(n, lang, root):
-    """What there is for screenshot n: (kind, source, width, height, small source, small width). kind: real, old or wait."""
-    name, (w, h), old = SH.SHOTS[n][:3]
-    if n in SIZES:
-        w, h, sw = SIZES[n]; base = f"{root}img/shots/{SH.file(n)}"
-        return "real", base + ".webp", w, h, base + "-s.webp", sw
-    missing.add(n)
-    return ("old", f"{root}img/app/{old}.webp", 1920, 1080, None, 0) if old else ("wait", None, w, h, None, 0)
+def have(ids):
+    """The screenshots of ids that exist; the others are left out of the page and listed at the end of the build."""
+    missing.update(n for n in ids if n not in SIZES)
+    return [n for n in ids if n in SIZES]
 
 def label(n, lang):
-    return SH.SHOTS[n][3 if lang == "en" else 4]
+    return SH.SHOTS[n][2 if lang == "en" else 3]
 
 def shot(n, lang, root, wide="(min-width:900px) 800px, 100vw", eager=False, open_=True):
-    """A screenshot with fixed size, a marked stand-in, or a placeholder of the same size."""
-    t = T[lang]; kind, src, w, h, small, sw = picture(n, lang, root)
+    """A screenshot with its fixed size."""
+    t = T[lang]; w, h, sw = SIZES[n]; base = f"{root}img/shots/{SH.file(n)}"; src = base + ".webp"
     form = "tall" if h > w else "flat"
-    if kind == "wait":
-        return f'<figure class="shot {form} wait" style="--r:{w}/{h}"><div><b>{t["wait"].format(n=n)}</b><span>{e(label(n, lang))}</span></div></figure>'
     load = ' fetchpriority="high"' if eager else ' loading="lazy" decoding="async"'
-    sets = f' srcset="{small} {sw}w, {src} {w}w" sizes="{wide}"' if small else ""
+    sets = f' srcset="{base}-s.webp {sw}w, {src} {w}w" sizes="{wide}"'
     img = f'<img src="{src}"{sets} alt="{e(label(n, lang))}" width="{w}" height="{h}"{load}>'
     if open_: img = f'<a href="{src}" aria-label="{e(t["big"] + ": " + label(n, lang))}">{img}</a>'
-    mark = f'<figcaption>{t["old"]} · {n}</figcaption>' if kind == "old" else ""
-    return f'<figure class="shot {form}" style="--r:{w}/{h}">{img}{mark}</figure>'
+    return f'<figure class="shot {form}" style="--r:{w}/{h}">{img}</figure>'
 
 def preview(lang, root):
-    t = T[lang]; screens = {}
-    for tab, ids in SC.TABS:
+    t = T[lang]; screens = {}; shown = [(tab, ids) for tab, ids in ((tab, have(ids)) for tab, ids in SC.TABS) if ids]
+    for tab, ids in shown:
         for n in ids:
-            kind, src, w, h, _, _ = picture(n, lang, root)
-            spots = SC.AREAS.get(n, []) + (SC.SIDE if n in SC.WITH_SIDE else []) if kind == "real" else SC.OLD.get(n, []) if kind == "old" else []
-            screens[n] = dict(tab=tab, src=src, kind=kind, s=spots, name=label(n, lang), note=t["old"] if kind == "old" else t["wait"].format(n=n) if kind == "wait" else "")
-    data = dict(screens=screens, order=[n for _, ids in SC.TABS for n in ids], full=t["fs"], close=t["fc"])
-    tabs = "".join(f'<button type="button" data-tab="{tab}" data-go="{ids[0]}" aria-current="{str(tab == "home").lower()}">{t["tab"][tab]}</button>' for tab, ids in SC.TABS)
+            screens[n] = dict(tab=tab, src=f"{root}img/shots/{SH.file(n)}.webp", s=SC.AREAS.get(n, []), name=label(n, lang))
+    data = dict(screens=screens, order=[n for _, ids in shown for n in ids], full=t["fs"], close=t["fc"])
+    tabs = "".join(f'<button type="button" data-tab="{tab}" data-go="{ids[0]}" aria-current="{str(tab == "home").lower()}">{t["tab"][tab]}</button>' for tab, ids in shown)
     return f'''<section class="try" id="try"><h2 class="sr">{t["ah"]}</h2><p class="intro needjs">{t["ap"]} {t["ap_en"]}</p>
 <div class="app" id="app"><div class="tabs needjs">{tabs}</div>
 <div class="frame"><div class="shots">{shot("01", lang, root, "(min-width:1200px) 1100px, 100vw", eager=True, open_=False)}</div><div class="spots"></div></div>
@@ -145,14 +136,15 @@ def tags(lang, keys):
     return "".join(f'<span class="tag {k}">{T[lang]["tags"][k]}</span>' for k in keys)
 
 def highlight(lang, root, item):
-    key, ids, title, text, marks, guide = item; t = T[lang]
+    key, ids, title, text, marks, guide = item; t = T[lang]; ids = have(ids)
     half = "(min-width:900px) 580px, 100vw"
-    if key == "remote": pics = f'<div class="pics phones">{"".join(shot(n, lang, root, "280px") for n in ids)}</div>'
+    if not ids: pics = ""
+    elif key == "remote": pics = f'<div class="pics phones">{"".join(shot(n, lang, root, "280px") for n in ids)}</div>'
     elif len(ids) == 1: pics = f'<div class="pics">{shot(ids[0], lang, root)}</div>'
     elif len(ids) == 2: pics = f'<div class="pics two">{"".join(shot(n, lang, root, half) for n in ids)}</div>'
     else: pics = f'<div class="pics">{shot(ids[0], lang, root)}<div class="three">{"".join(shot(n, lang, root, "(min-width:900px) 260px, 33vw") for n in ids[1:])}</div></div>'
     link = f'<p><a href="help/{guide}/">{t["more"]}<span class="sr">: {e(title)}</span></a></p>' if guide else ""
-    return f'<article class="hl{" pair" if len(ids) == 2 and key != "remote" else ""}" id="{key}"><div class="txt"><h3>{e(title)}</h3><p>{e(text)}</p>{f"<p>{tags(lang, marks)}</p>" if marks else ""}{link}</div>{pics}</article>'
+    return f'<article class="{"card" if not ids else "hl"}{" pair" if len(ids) == 2 and key != "remote" else ""}" id="{key}"><div class="txt"><h3>{e(title)}</h3><p>{e(text)}</p>{f"<p>{tags(lang, marks)}</p>" if marks else ""}{link}</div>{pics}</article>'
 
 def home(lang, root, arts, search, repo):
     t = T[lang]
@@ -162,16 +154,19 @@ def home(lang, root, arts, search, repo):
     if lang == "en": ld.append({"@context": "https://schema.org", "@type": "WebSite", "name": "IPVIO", "alternateName": "IPVIO Stream", "url": BASE})
     jump = [(h[0], t["tab"].get(h[0]) or h[2]) for h in t["hi"] if h[0] in ("discover", "sports", "boomer", "downloads")] + [("mobile", t["mobl"]), ("features", t["allf"]), ("install", t["instl"])]
     topics = "".join(f'<details open><summary><h3>{e(name)}</h3></summary><ul>{"".join(f"<li>{e(x)}{tags(lang, [m]) if m else str()}</li>" for x, m in items)}</ul></details>' for name, items in t["topics"])
-    mobile = lambda ids, cls, wide: f'<div class="{cls}">{"".join(shot(n, lang, root, wide) for n in ids)}</div>'
+    plain = [h for h in t["hi"] if not have(h[1])]
+    cards = f'<h3 class="also">{t["also"]}</h3><div class="cards">{"".join(highlight(lang, root, h) for h in plain)}</div>' if plain else ""
+    mobile = lambda ids, cls, wide: f'<div class="{cls}">{"".join(shot(n, lang, root, wide) for n in have(ids))}</div>' if have(ids) else ""
+    upright, tablets = mobile(["m04"], "upright", "260px"), mobile(["m05", "m06"], "tablets", "(min-width:900px) 420px, 100vw")
     return f'''<section class="top"><h1>{t["h1"]}</h1>
 <p class="get"><a class="btn" href="help/install/">{t["get"]}</a><span class="code">{t["code"]} <b>4200542</b></span></p>
 <p class="req">{t["devices"]}</p></section>
 {preview(lang, root)}
 <nav class="jump" aria-label="{t["jump"]}">{"".join(f'<a href="#{k}">{e(v)}</a>' for k, v in jump)}</nav>
-<section class="hls" id="highlights"><h2>{t["hh2"]}</h2>{"".join(highlight(lang, root, h) for h in t["hi"])}</section>
+<section class="hls" id="highlights"><h2>{t["hh2"]}</h2>{"".join(highlight(lang, root, h) for h in t["hi"] if have(h[1]))}{cards}</section>
 <section class="mobile" id="mobile"><h2>{t["mh"]}</h2><p class="intro">{t["mp"]}</p>
 {mobile(["m01", "m02", "m03"], "row3", "(min-width:900px) 380px, 100vw")}
-<div class="mix">{mobile(["m04"], "upright", "260px")}{mobile(["m05", "m06"], "tablets", "(min-width:900px) 420px, 100vw")}</div></section>
+{f'<div class="mix">{upright}{tablets}</div>' if upright or tablets else ""}</section>
 <section class="all" id="features"><h2>{t["wh"]}</h2><p class="intro">{t["wp"]}</p><div class="topics">{topics}</div><script>{FOLD}</script></section>
 <section class="inst" id="install"><h2>{t["ih"]}</h2><ol>{"".join(f"<li><h3>{a}</h3><p>{b.replace('4200542', '<strong>4200542</strong>')}</p></li>" for a, b in t["steps"])}</ol>
 <p class="get"><a class="btn" href="help/install/">{t["ilink"]}</a><a class="dl" href="{APPS}">{t["idl"]}</a><span class="req">{t["ireq"]}</span></p></section>
