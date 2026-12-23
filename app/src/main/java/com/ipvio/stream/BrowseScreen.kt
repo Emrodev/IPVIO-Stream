@@ -225,7 +225,7 @@ private fun filterAndSort(items: List<Item>, k: BrowseKey): List<Item> {
         6 -> f.sortedByCached(false) { it.title.lowercase() }
         7 -> f.sortedByCached(true) { it.title.lowercase() }
         // Series with new episodes first (Xtream "last_modified"); titles without a value keep the "recently added" order
-        SORT_LAST_MODIFIED -> SeriesModLogic.sortNewestFirst(f, { it.added }) { SeriesMod.of(it) }
+        SORT_LAST_MODIFIED -> SeriesModLogic.sortNewestFirst(f, { it.added }) { SeriesModLogic.sortDate(SeriesMod.of(it), it.added) }
         else -> f
     }
 }
@@ -247,7 +247,7 @@ private fun passOf(k: BrowseKey, whole: Boolean): BrowseDb.Pass {
         4 -> BrowseDb.Pass(all, { yearOf(it).toDouble() }, true)
         5 -> BrowseDb.Pass(all, { (if (yearOf(it) == 0) 9999 else yearOf(it)).toDouble() }, false)
         // Series with new episodes first; the pass starts from the "recently added" order ([BrowseDbLogic.passBase])
-        SORT_LAST_MODIFIED -> BrowseDb.Pass(all, { SeriesMod.of(it).toDouble() }, true)
+        SORT_LAST_MODIFIED -> BrowseDb.Pass(all, { SeriesModLogic.sortDate(SeriesMod.of(it), it.added).toDouble() }, true)
         else -> BrowseDb.Pass(all, null, false)
     }
 }

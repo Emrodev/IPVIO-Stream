@@ -1405,7 +1405,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 
 - Expected: TV shows > Sort offers "Last modified" as the last choice; Movies do not offer it. With it, series whose provider `last_modified` date is newest come first; series without a date follow in the "recently added" order. Works for Xtream API playlists and for get.php lists (matched by name to the provider's series list), and in database mode. The other sort choices keep their positions and their stored values.
 - Marker: `internal const val SORT_LAST_MODIFIED = SeriesModLogic.SORT_INDEX` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
-- Marker: `SORT_LAST_MODIFIED -> BrowseDb.Pass(all, { SeriesMod.of(it).toDouble() }, true)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `SORT_LAST_MODIFIED -> BrowseDb.Pass(all, { SeriesModLogic.sortDate(SeriesMod.of(it), it.added).toDouble() }, true)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Marker: `SORTS.indices.filter { it != SORT_LAST_MODIFIED || browseKind == Kind.SERIES }` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Marker: `BrowseDbLogic.passBase(sort).takeIf { dbMode }` in `app/src/main/java/com/ipvio/stream/BrowseDb.kt`
 - Marker: `SeriesMod.save(c, key(u), acct.base, api.seriesMod)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
@@ -5325,3 +5325,19 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `"ipvio_importedlists", "ipvio_newep",` in `app/src/main/java/com/ipvio/stream/Profiles.kt`
 - Marker: `private fun prefs(context: Context) = Profiles.sp(context, PREFS)` in `app/src/main/java/com/ipvio/stream/TraktAuth.kt`
 - Test steps (**not device tested**, Fire TV and Android TV): 1. Two profiles, "ask at start" on. Profile A: watch a movie for a minute, add a title to My list and one to favorites. 2. Leave with Back (not force stop), open the app again, choose B: the app restarts, B shows none of A's titles. 3. In B add another title, leave with Back, open, choose A: only A's titles. 4. Force stop, open, choose the other profile: same result. 5. With a PIN on a profile: the PIN is asked once, not again after the restart. 6. Leave with Back, open, choose the same profile: no restart, its lists are there. 7. Give a second profile a sports favorite, a private category and a moved menu; delete it, add a new profile, open it: none of them is there. 8. With Trakt connected before the update: the main profile is still connected, the second is not; connecting and disconnecting in the second leaves the main one connected.
+
+### B-810 "Last modified" of series also sorts in the database mode (T-528, #479)
+
+- Expected: in Series, "Last modified" shows the series with the newest provider change first, also for large playlists (database mode) loaded through the provider's API.
+- Marker: `fun sortDate(mod: Long, added: Long)` in `app/src/main/java/com/ipvio/stream/SeriesModLogic.kt`
+- Marker: `SeriesModLogic.sortDate(SeriesMod.of(it), it.added).toDouble()` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Test steps: 1. Xtream login with a large list, reload the playlist. 2. Open all series, choose "Last modified". 3. Series with new episodes are at the top (compare with another player).
+- Status: not device tested.
+
+### B-811 Xtream: an HTTP 401 or 403 of the API falls back to get.php (T-529, #478)
+
+- Expected: a provider that answers `player_api.php` with HTTP 401 or 403 but delivers `get.php` loads as in 1.5.7, and later loads go to `get.php` at once. A login the provider itself reports as refused ends with the error message without a second request.
+- Marker: `fun isRefusal(message: String?, status: Int)` in `app/src/main/java/com/ipvio/stream/XtreamFirstLogic.kt`
+- Marker: `apiProblem = e.incomplete || XtreamFirstLogic.apiBlocked(e.status)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps: 1. Xtream login on a provider that blocks the API: the playlist loads. 2. Settings > Diagnostics > Log shows "the API did not deliver" and then the get.php load. 3. Wrong password: the error appears as before.
+- Status: not device tested (no such provider here).
