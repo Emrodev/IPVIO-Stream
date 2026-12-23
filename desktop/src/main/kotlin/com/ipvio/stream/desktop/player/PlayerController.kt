@@ -44,6 +44,7 @@ import com.ipvio.stream.PlayerUaLogic
 import com.ipvio.stream.SLEEP_MIN
 import com.ipvio.stream.SPEEDS
 import com.ipvio.stream.Seg
+import com.ipvio.stream.TrackLogic
 import com.ipvio.stream.TrackMemory
 import com.ipvio.stream.Variant
 import com.ipvio.stream.VariantPref
@@ -52,6 +53,7 @@ import com.ipvio.stream.ZapContext
 import com.ipvio.stream.dayLabel
 import com.ipvio.stream.hhmm
 import com.ipvio.stream.pickVariant
+import java.io.File
 import javax.swing.SwingUtilities
 
 /** IPVIO's backup servers of a playlist, for the live recovery. */
@@ -592,6 +594,16 @@ internal class PlayerController(
     fun chooseTrack(type: String, track: MpvTrack?) {
         playback.chooseTrack(type, track)
         sync()
+    }
+
+    /** A subtitle from the phone search: shown and remembered for this title, as PlayerScreen does. */
+    fun addSubtitle(file: File, language: String, label: String): Boolean {
+        if (!playback.addSubtitle(file.path, language, label)) return false
+        val remembered = TrackLogic.afterSubAttach(TrackMemory.get(ctx, cur.itemId), language, label)
+        TrackMemory.set(ctx, cur.itemId, remembered.first, remembered.second)
+        showNote(Lang.tr("Untertitel geladen") + ": " + label)
+        sync()
+        return true
     }
 
     /** Another source of the running title, picked in the quality menu. */

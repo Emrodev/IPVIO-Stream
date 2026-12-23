@@ -103,6 +103,7 @@ import com.ipvio.stream.PIcon
 import com.ipvio.stream.POverlays
 import com.ipvio.stream.PSeekBar
 import com.ipvio.stream.PSkipPill
+import com.ipvio.stream.PhoneRemoteLink
 import com.ipvio.stream.PT
 import com.ipvio.stream.PTimeRow
 import com.ipvio.stream.Panel
@@ -286,6 +287,9 @@ internal fun DesktopPlayerScreen(
         val wanted = RemoteNav.playerRequest ?: return@LaunchedEffect
         if (wanted.first != actionStart) c.remoteAction(wanted.second)
     }
+    // The phone remote and the volume keys reach this player
+    val forPhone = remember { PlayerForPhone(c) }
+    PhoneRemoteLink(forPhone, cur)
     KeepScreenOn("player", !c.paused && c.message?.final != true)
 
     // ---------------------------------------------------------------- Data around the title

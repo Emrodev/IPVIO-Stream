@@ -590,6 +590,21 @@ class DesktopPlayback(
 
     fun tracks(): List<MpvTrack> = MpvTracks.read(engine)
 
+    /** A subtitle file from outside the stream, shown at once. */
+    fun addSubtitle(path: String, language: String, label: String): Boolean = locked {
+        val added = engine.command("sub-add", path, "select", label, language)
+        if (added) {
+            manualTracks = true
+            tracksVersion++
+        }
+        added
+    }
+
+    /** mpv's own volume: the system volume of the PC stays as it is. */
+    fun volumeStep(direction: Int) = locked { engine.command("add", "volume", (direction * VOLUME_STEP).toString()) }
+
+    fun toggleMute() = locked { engine.command("cycle", "mute") }
+
     /** A choice in the track menu: applied and remembered for this title. [track] null = subtitles off. */
     fun chooseTrack(type: String, track: MpvTrack?) = locked { choose(type, track) }
 
@@ -668,6 +683,8 @@ class DesktopPlayback(
 
     companion object {
         const val TICK_MS = 500L
+
+        const val VOLUME_STEP = 5
 
         /** How long an error waits for the log line that names the HTTP status. */
         const val LOG_WAIT_MS = 300L
