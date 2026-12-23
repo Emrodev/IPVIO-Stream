@@ -35,8 +35,14 @@ jobs:
           distribution: temurin
           java-version: '21'
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      # Makes the test streams of RealPlaybackTest, which plays them with the real mpv
+      - name: Install ffmpeg
+        run: choco install ffmpeg --no-progress -y
       - name: Unit tests
         run: ./gradlew.bat --no-daemon -PdesktopOnly=true :desktop:test
+      - name: Real playback, tests that ran and that were skipped
+        if: ${{ !cancelled() }}
+        run: Get-Content desktop/build/test-results/test/TEST-*RealPlaybackTest.xml -TotalCount 2
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:

@@ -6,6 +6,8 @@ Punkt abhaken, wenn es wie beschrieben passiert. Sonst Gerät, Seite und letzte 
 
 **Vor dem Update:** Sicherung machen (Einstellungen > Sicherung) und die neue Version über die alte installieren. Der Testbau (`assembleBench`, optimiert, oder `assembleDebug`, langsamer) ist eine eigene App und fängt leer an; „Daten noch da“ prüfst du nur mit einem Bau mit deinem Schlüssel.
 
+**Stand 23.12.2026:** Am Emulator geprüft (eigener Bau aus `dev`). Alles in Ordnung, was hier nicht steht. Offen und in Arbeit (`FEEDBACK-3.md`): Downloads zu versteckt, Absturz im Sports Hub, Senderauswahl, Serien in der Kinoansicht, eigener Punkt für Updates.
+
 ## Runde 2: deine letzten Punkte (G1 bis G8, etwa 15 Minuten)
 
 1. [ ] **Discover.** Vier Fragen beantworten > Trailer starten > stoppen > immer weiter Zurück bis „Los geht's". Einmal mit dem Knopf stoppen, einmal mit Zurück. → Nichts liegt übereinander, kein Absturz. Stürzt es ab: Einstellungen > Diagnose > „Letzter Absturz" notieren.

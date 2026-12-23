@@ -1,5 +1,14 @@
 package com.ipvio.stream
 
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -230,6 +239,8 @@ object DS {
     val LiveRed = Color(0xFFFF3B5C)
     /** Line around glass buttons at rest (white 25 %). */
     val GlassLine = Color(0x40FFFFFF)
+    /** T-501: see-through fill of the header icon pill. Dark enough for white icons (3 : 1) on a white picture, light on a black one. */
+    val PillFill = Color(HeaderPillLogic.FILL)
     /** T-460: line of an input field and of a button that opens one, at rest; visible on every background ([FieldLogic]). */
     val FieldEdge = Color.White.copy(alpha = FieldLogic.EDGE_ALPHA / 255f)
     /** T-115: brand colour of the Rotten Tomatoes score icon. */
@@ -322,15 +333,16 @@ fun FocusButton(text: String, modifier: Modifier = Modifier, primary: Boolean = 
     var f by remember { mutableStateOf(false) }
     val s by animateFloatAsState(if (f) focusScale(1.07f) else 1f, focusTween(), label = "btn")
     val shape = RoundedCornerShape(DS.RadiusKey)
-    val c = keyButtonColors(f, primary)
+    val inGroup = keyInGroup()
+    val c = keyButtonColors(f, primary, keyStepsBack(f, primary))
     FocusInkScope(f) {
         Box(
             modifier
                 .focusZoom { s }
-                .focusRing(f && primary, DS.RadiusKey)
+                .keyRing(KeyGroupLogic.ring(f, primary, inGroup), DS.RadiusKey)
                 .clip(shape)
                 .background(c.bg)
-                .focusOutline(f && !primary, shape)
+                .focusOutline(KeyGroupLogic.outline(f, primary, inGroup), shape)
                 .keyEdge()
                 .border(DS.Line, c.line, shape)
                 .onFocusChanged { f = it.isFocused }
@@ -355,15 +367,16 @@ fun ListButton(
 ) {
     var f by remember { mutableStateOf(false) }
     val sc by animateFloatAsState(if (f) focusScale(1.04f) else 1f, focusTween(), label = "listBtn")
-    val c = keyButtonColors(f, primary)
+    val inGroup = keyInGroup()
+    val c = keyButtonColors(f, primary, keyStepsBack(f, primary))
     val shape = RoundedCornerShape(DS.RadiusKey)
     val fill = c.bg
     val ink = c.text
     FocusInkScope(f) {
         androidx.compose.foundation.layout.Row(
             modifier.focusZoom { sc }
-                .focusRing(f && primary, DS.RadiusKey)
-                .clip(shape).background(fill).focusOutline(f && !primary, shape).keyEdge()
+                .keyRing(KeyGroupLogic.ring(f, primary, inGroup), DS.RadiusKey)
+                .clip(shape).background(fill).focusOutline(KeyGroupLogic.outline(f, primary, inGroup), shape).keyEdge().border(DS.Line, c.line, shape)
                 .onFocusChanged { f = it.isFocused }
                 .clickable(onClick = onClick)
                 .heightIn(min = touchHeight(DS.ButtonHeight))   // T-224a: 48 real dp on touch
@@ -401,7 +414,12 @@ fun Field(
     leading: (@Composable () -> Unit)? = null,
     /** T-321f: text and hint size (default 20 sp as before) and inner start padding (default 20 dp as before). */
     textSize: TextUnit = TextUnit.Unspecified,
-    padStart: Dp = 20.dp
+    padStart: Dp = 20.dp,
+    /**
+     * T-502: what the phone keyboard may see of this field. The default keeps the content on the TV (addresses, logins,
+     * keys); search texts and names pass [PhoneKeyboardLogic.Mode.SHARED]. A [password] field is always private.
+     */
+    phone: PhoneKeyboardLogic.Mode = PhoneKeyboardLogic.Mode.PRIVATE
 ) {
     // T-440: settings pages use a lower field with smaller text; a given value always wins
     val m = settingsMetrics()
@@ -425,6 +443,22 @@ fun Field(
             runCatching { boxReq.requestFocus() }
         }
     }
+    // The cursor position stays with the field, so text from the phone leaves it at the end
+    var typed by remember { mutableStateOf(TextFieldValue(value)) }
+    val shown = typed.copy(text = value)
+    SideEffect { if (shown.selection != typed.selection || shown.composition != typed.composition) typed = shown }
+    var lastText by remember(value) { mutableStateOf(value) }
+    PhoneField(
+        phone, number, password, focused = f || editing, hint = hint, value = value,
+        write = { typed = TextFieldValue(it, TextRange(it.length)); onChange(it) },
+        done = {
+            onDone?.invoke()
+            if (editing) { kb?.hide(); returnToBox = true; editing = false }
+        }
+    )
+    var widthDp by remember { mutableStateOf(0f) }
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val phoneHint = PhoneKeyboardLogic.showHint(isTouch(), f, value.isEmpty(), trailing != null, widthDp, RemoteHub.phoneNear())
     // T-113 (docs/DESIGN.md 4.1): line only at rest; on focus a white ring with a small gap, drawn outside the field so
     // the layout does not move. Before: surface, 16 dp, frame in the highlight colour.
     // T-391, key look: sunken and darker than the page; in a window, which is almost black itself, a solid surface.
@@ -434,6 +468,7 @@ fun Field(
     Box(
         modifier
             .fillMaxWidth().height(h)
+            .onSizeChanged { widthDp = with(density) { it.width.toDp().value } }
             .focusRing(f, radius)
             .clip(shape).background(if (LocalInWindow.current) Surf else KeyWell)
             .border(DS.Line, if (f) Color.White else DS.FieldEdge, shape)
@@ -448,7 +483,10 @@ fun Field(
                 .clickable { editing = true }
         )
         BasicTextField(
-            value = value, onValueChange = onChange, singleLine = true, enabled = editing,
+            value = shown, onValueChange = { v ->
+                typed = v
+                if (lastText != v.text) { lastText = v.text; onChange(v.text) }
+            }, singleLine = true, enabled = editing,
             textStyle = TextStyle(color = Color.White, fontSize = size),
             cursorBrush = SolidColor(Accent2),
             visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
@@ -476,19 +514,51 @@ fun Field(
                 }
         )
         if (leading != null) Box(Modifier.align(Alignment.CenterStart)) { leading() }
-        if (value.isEmpty()) Text(hint, color = Muted, fontSize = size, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = if (leading != null) LEADING_SPACE else 0.dp, end = if (trailing != null) 48.dp else 0.dp))
+        if (value.isEmpty()) Text(hint, color = Muted, fontSize = size, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = if (leading != null) LEADING_SPACE else 0.dp, end = if (trailing != null) 48.dp else if (phoneHint) PHONE_HINT_SPACE else 0.dp))
+        // T-502: the phone can type here; only while no phone is connected
+        if (phoneHint) Row(Modifier.align(Alignment.CenterEnd).width(PHONE_HINT_SPACE).padding(start = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.End) {
+            AppIcon(AIcon.Phone, Muted, size = 15.dp)
+            Spacer(Modifier.width(6.dp))
+            Text("Mit dem Handy tippen: „Handy-Suche“", color = Muted, fontSize = DS.TextSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
         if (trailing != null) Box(Modifier.align(Alignment.CenterEnd)) { trailing() }
     }
+}
+
+/** T-502: room the phone hint takes at the right end of a field. */
+private val PHONE_HINT_SPACE = 270.dp
+
+/**
+ * T-502: offers a field to the phone keyboard while it has the cursor ([PhoneKeyboardLogic.Mode.SHARED_ON_SCREEN]:
+ * while it is on screen). Every new time it gets a new id, so late input cannot land in another field.
+ */
+@Composable
+private fun PhoneField(
+    mode: PhoneKeyboardLogic.Mode, number: Boolean, password: Boolean, focused: Boolean, hint: String, value: String,
+    write: (String) -> Unit, done: () -> Unit
+) {
+    if (!focused && mode != PhoneKeyboardLogic.Mode.SHARED_ON_SCREEN) return
+    val latestHint by rememberUpdatedState(hint)
+    val latestValue by rememberUpdatedState(value)
+    val latestWrite by rememberUpdatedState(write)
+    val latestDone by rememberUpdatedState(done)
+    val holder = remember { arrayOfNulls<PhoneKeyboardLogic.Entry>(1) }
+    DisposableEffect(mode, number, password) {
+        val e = RemoteHub.fields.add(mode, number, password, false, { Lang.tr(latestHint) }, { latestValue }, { latestWrite(it) }, { latestDone() })
+        holder[0] = e
+        onDispose { holder[0] = null; RemoteHub.fields.remove(e) }
+    }
+    SideEffect { holder[0]?.let { RemoteHub.fields.focus(it, focused) } }
 }
 
 /** T-321f: space the optional leading icon of [Field] takes (18 dp icon + 12 dp gap). */
 private val LEADING_SPACE = 30.dp
 
 /** White ring with a small gap, drawn outside the element so the layout does not move (DESIGN.md 3). */
-internal fun Modifier.focusRing(focused: Boolean, radius: Dp): Modifier = drawWithContent {
+internal fun Modifier.focusRing(focused: Boolean, radius: Dp, width: Dp = DS.FieldRing): Modifier = drawWithContent {
     drawContent()
     if (!focused) return@drawWithContent
-    val w = DS.FieldRing.toPx()
+    val w = width.toPx()
     val out = DS.FieldRingGap.toPx() + w / 2f
     drawRoundRect(
         Color.White, topLeft = androidx.compose.ui.geometry.Offset(-out, -out),

@@ -449,37 +449,39 @@ private fun DiscoverResults(
             else if (ses.busy || trailer.loading) LoadingCircle(dpx(26))
         }
         // Play is the one accent key, the other actions show their name below while they have the focus; wraps on a narrow screen
-        FlowRow(
-            Modifier.widthIn(max = dpx(1440)),
-            horizontalArrangement = Arrangement.spacedBy(dpx(14), Alignment.CenterHorizontally),
-            verticalArrangement = Arrangement.spacedBy(dpx(12))
-        ) {
-            HeroButton(S.PLAY, AIcon.Play, true, Modifier.focusRequester(ContentFocus.req), 50) { onPlay(card.item) }
-            HeroButton("Mehr Infos", AIcon.Info, false, Modifier, 50) { onOpen(card.item) }
-            // T-405: always there, muted without a trailer, so nothing moves when the title changes
-            val muted = V.dimmed(found, last)
-            HeroButton(F.TRAILER, AIcon.Film, false, Modifier.focusRequester(trailer.button).graphicsLayer { alpha = if (muted) 0.45f else 1f }, 50, title = true) {
-                val item = card.item
-                when (V.press(found)) {
-                    V.Press.PLAY -> found?.key?.let { key -> trailer.ask(PageTrailer.Ask(item.id, key, item.title, found.lang) { onPlay(item) }) }
-                    V.Press.TELL_NONE -> noTrailer = true
-                    V.Press.WAIT -> {}
+        KeyGroup { group ->
+            FlowRow(
+                group.widthIn(max = dpx(1440)),
+                horizontalArrangement = Arrangement.spacedBy(dpx(14), Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(dpx(12))
+            ) {
+                HeroButton(S.PLAY, AIcon.Play, true, Modifier.focusRequester(ContentFocus.req), 50) { onPlay(card.item) }
+                HeroButton("Mehr Infos", AIcon.Info, false, Modifier, 50) { onOpen(card.item) }
+                // T-405: always there, muted without a trailer, so nothing moves when the title changes
+                val muted = V.dimmed(found, last)
+                HeroButton(F.TRAILER, AIcon.Film, false, Modifier.focusRequester(trailer.button).graphicsLayer { alpha = if (muted) 0.45f else 1f }, 50, title = true) {
+                    val item = card.item
+                    when (V.press(found)) {
+                        V.Press.PLAY -> found?.key?.let { key -> trailer.ask(PageTrailer.Ask(item.id, key, item.title, found.lang) { onPlay(item) }) }
+                        V.Press.TELL_NONE -> noTrailer = true
+                        V.Press.WAIT -> {}
+                    }
                 }
+                HeroButton(S.MORE, AIcon.Sparkle, false, Modifier, 50) {
+                    DiscoverStore.like(ctx, on, signal(card))
+                    onMore(card.item)
+                }
+                HeroButton(S.NOT_INTERESTED, AIcon.EyeOff, false, Modifier, 50) {
+                    DiscoverStore.dislike(ctx, on, signal(card))
+                    replace(card)
+                }
+                val inList = Library.isWatch(card.item.id)
+                HeroButton(if (inList) S.IN_LIST else S.MY_LIST, if (inList) AIcon.Check else AIcon.Plus, false, Modifier, 50, title = true, on = inList) {
+                    Library.toggleWatch(ctx, card.item.id)
+                    if (!inList) DiscoverStore.like(ctx, on, signal(card))
+                }
+                HeroButton(S.NEXT, AIcon.Right, false, Modifier.focusRequester(nextFocus), 50) { replace(card) }
             }
-            HeroButton(S.MORE, AIcon.Sparkle, false, Modifier, 50) {
-                DiscoverStore.like(ctx, on, signal(card))
-                onMore(card.item)
-            }
-            HeroButton(S.NOT_INTERESTED, AIcon.EyeOff, false, Modifier, 50) {
-                DiscoverStore.dislike(ctx, on, signal(card))
-                replace(card)
-            }
-            val inList = Library.isWatch(card.item.id)
-            HeroButton(if (inList) S.IN_LIST else S.MY_LIST, if (inList) AIcon.Check else AIcon.Plus, false, Modifier, 50, title = true, on = inList) {
-                Library.toggleWatch(ctx, card.item.id)
-                if (!inList) DiscoverStore.like(ctx, on, signal(card))
-            }
-            HeroButton(S.NEXT, AIcon.Right, false, Modifier.focusRequester(nextFocus), 50) { replace(card) }
         }
         Spacer(Modifier.height(dpx(if (isTouch()) 20 else 14)))   // on TV the line for the names of the keys is part of the space
         // T-405: the other titles; with only one title left the row and its heading are gone

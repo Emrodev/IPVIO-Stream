@@ -159,20 +159,22 @@ internal fun HubPageFrame(
                 delay(60)
                 if (!focusSoon(400) { runCatching { first.requestFocus() }.getOrDefault(false) }) runCatching { backReq.requestFocus() }
             }
-            Column(
-                (if (pane != null) Modifier.fillMaxSize().padding(top = 6.dp, end = 20.dp, bottom = 12.dp).clip(RoundedCornerShape(DS.RadiusKey)).background(Tok.Card).padding(horizontal = 18.dp)
-                else Modifier.fillMaxSize().background(Bg).padding(horizontal = DS.PageX)).padding(top = if (isTouch()) 12.dp else DS.PageY),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (pane != null) HubIconKey(AIcon.Close, "Schließen", false, pane.close) else HubBack(backReq, onBack)
-                    if (heading) Column(Modifier.weight(1f)) {
-                        Text(title, color = Tok.TextHi, fontSize = 24.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, raw = rawTitle)
-                        if (sub.isNotBlank()) Text(raw = true, text = sub, color = Tok.TextLow, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            KeyGroup { group ->
+                Column(
+                    (if (pane != null) Modifier.fillMaxSize().padding(top = 6.dp, end = 20.dp, bottom = 12.dp).clip(RoundedCornerShape(DS.RadiusKey)).background(Tok.Card).padding(horizontal = 18.dp)
+                    else Modifier.fillMaxSize().background(Bg).padding(horizontal = DS.PageX)).padding(top = if (isTouch()) 12.dp else DS.PageY).then(group),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        if (pane != null) HubIconKey(AIcon.Close, "Schließen", false, pane.close) else HubBack(backReq, onBack)
+                        if (heading) Column(Modifier.weight(1f)) {
+                            Text(title, color = Tok.TextHi, fontSize = 24.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, raw = rawTitle)
+                            if (sub.isNotBlank()) Text(raw = true, text = sub, color = Tok.TextLow, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        end?.invoke(this)
                     }
-                    end?.invoke(this)
+                    content()
                 }
-                content()
             }
         }
     }
@@ -421,7 +423,8 @@ internal fun hubLarge(): Boolean = SportHubPrefs.density == SportHubLogic.Densit
 /** T-403: [list] in rows of [per] as items of a list, so a long list stays lazy. Every cell gets an equal share of the width. */
 internal fun <T> LazyListScope.hubCells(list: List<T>, per: Int, key: (T) -> String, modifier: Modifier = Modifier, cell: @Composable (T, Modifier) -> Unit) {
     val rows = SportFilterLogic.rows(list, per)
-    items(rows.size, key = { i -> "cells-" + key(rows[i].first()) }) { i ->
+    val keys = SportListLogic.rowKeys(rows, key)   // T-490: the service can send a game twice
+    items(rows.size, key = { i -> keys[i] }) { i ->
         Row(modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             rows[i].forEach { cell(it, Modifier.weight(1f)) }
             repeat(per - rows[i].size) { Spacer(Modifier.weight(1f)) }
@@ -548,8 +551,9 @@ internal fun HubAddTile(height: Dp, modifier: Modifier = Modifier, text: String 
  * highlight, favourites have a star. The group name shows only with several groups ([groupCount], for example conferences). [onTeam] opens the team, [wide] = the table has the whole width of a page.
  */
 internal fun LazyListScope.hubStandingsItems(grp: SportStandings.Group, groupCount: Int, onTeam: ((SportData.Team) -> Unit)?, mark: String? = null, wide: Boolean = false) {
-    if (SportFilterLogic.showGroupName(groupCount, grp.name)) item(key = "n" + grp.name) { HubGroupTitle(grp.name) }
-    item(key = "h" + grp.name + grp.cols.size) { HubStandingsHead(grp, wide) }
+    // T-490: no keys, two groups of one table can carry the same name
+    if (SportFilterLogic.showGroupName(groupCount, grp.name)) item { HubGroupTitle(grp.name) }
+    item { HubStandingsHead(grp, wide) }
     items(grp.rows.size) { i -> grp.rows[i].let { HubStandingsRow(it, i, grp.cols.size, !mark.isNullOrBlank() && it.team.id == mark, onTeam, wide) } }
 }
 
@@ -645,10 +649,12 @@ internal fun HubHero(g: SportData.Game, line: ChanLine, modifier: Modifier, onMa
     val long = !g.solo && SportFilterLogic.longScore(g.home.score, g.away.score) && !SportFilterLogic.hidesScore(SportHubPrefs.hideResults, g.state)
     val slim = hubNarrow() || Design.narrow
     val buttons: @Composable () -> Unit = {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            if (main != SportStateLogic.Main.NONE) HubMainButton(main, onClick = onMain)
-            // On touch the whole card opens the game
-            if (!isTouch()) HeroButton("Zum Spiel", AIcon.Info, main == SportStateLogic.Main.NONE, h = HUB_KEY) { onOpen() }
+        KeyGroup { group ->
+            Row(group, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                if (main != SportStateLogic.Main.NONE) HubMainButton(main, onClick = onMain)
+                // On touch the whole card opens the game
+                if (!isTouch()) HeroButton("Zum Spiel", AIcon.Info, main == SportStateLogic.Main.NONE, h = HUB_KEY) { onOpen() }
+            }
         }
     }
     Row(

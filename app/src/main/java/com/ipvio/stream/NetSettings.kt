@@ -1,5 +1,8 @@
 package com.ipvio.stream
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,21 +32,25 @@ internal fun DnsSection(ctx: Context) {
         if (it == 4) { custom = true; text = AppDns.text() }
         else { custom = false; AppDns.set(ctx, values[it]); current = AppDns.text(); result = null }
     }
-    if (custom) SettingBox {
-        Field(text, { text = it }, "IP-Adresse oder https://…/dns-query (bis zu 3, mit Leerzeichen getrennt)")
-        if (text.isNotBlank() && DnsLogic.parseServers(text).isEmpty()) Hint("Ungültig: eine IP-Adresse wie 1.1.1.1 oder eine https-Adresse eingeben.")
-        PillButton("DNS speichern", light = true) {
-            if (text.isBlank() || DnsLogic.parseServers(text).isNotEmpty()) { AppDns.set(ctx, text); current = AppDns.text(); result = null }
-        }
-    }
-    if (AppDns.servers.isNotEmpty()) {
-        PillButton("DNS testen") {
-            val s = AppDns.servers.first()
-            scope.launch {
-                val r = withContext(Dispatchers.IO) { AppDns.test(s, "example.com") }
-                result = if (r.isNullOrEmpty()) "Keine Antwort von $s" else "OK: example.com → " + r.first().hostAddress
+    KeyGroup { group ->
+        Column(group, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (custom) SettingBox {
+                Field(text, { text = it }, "IP-Adresse oder https://…/dns-query (bis zu 3, mit Leerzeichen getrennt)")
+                if (text.isNotBlank() && DnsLogic.parseServers(text).isEmpty()) Hint("Ungültig: eine IP-Adresse wie 1.1.1.1 oder eine https-Adresse eingeben.")
+                PillButton("DNS speichern", light = true) {
+                    if (text.isBlank() || DnsLogic.parseServers(text).isNotEmpty()) { AppDns.set(ctx, text); current = AppDns.text(); result = null }
+                }
+            }
+            if (AppDns.servers.isNotEmpty()) {
+                PillButton("DNS testen") {
+                    val s = AppDns.servers.first()
+                    scope.launch {
+                        val r = withContext(Dispatchers.IO) { AppDns.test(s, "example.com") }
+                        result = if (r.isNullOrEmpty()) "Keine Antwort von $s" else "OK: example.com → " + r.first().hostAddress
+                    }
+                }
+                StatusLine(result)
             }
         }
-        StatusLine(result)
     }
 }

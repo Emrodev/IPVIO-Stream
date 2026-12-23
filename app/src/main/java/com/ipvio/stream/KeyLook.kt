@@ -109,11 +109,39 @@ fun Modifier.solidKey(shape: Shape, focused: Boolean): Modifier = clip(shape).ba
 /** Fill of a sunken field (search): darker than the page. */
 val KeyWell: Color get() = lerp(Look.bg, Color.Black, 0.5f)
 
+/** True while the cursor is on an element of the surrounding [KeyGroup]; null outside one. */
+private val LocalKeyGroup = compositionLocalOf<State<Boolean>?> { null }
+
+/**
+ * T-491: buttons that stand together ([KeyGroupLogic]). Put the modifier passed to [content] on the container of the buttons. A group
+ * inside a group joins the outer one, so a page can group several rows.
+ */
+@Composable
+fun KeyGroup(content: @Composable (Modifier) -> Unit) {
+    if (LocalKeyGroup.current != null) return content(Modifier)
+    val cursor = remember { mutableStateOf(false) }
+    CompositionLocalProvider(LocalKeyGroup provides cursor) { content(Modifier.onFocusChanged { cursor.value = it.hasFocus }) }
+}
+
+/** This button stands in a [KeyGroup]. */
+@Composable
+fun keyInGroup(): Boolean = LocalKeyGroup.current != null
+
+/** The main button gives up its filled look ([KeyGroupLogic.stepsBack]). */
+@Composable
+fun keyStepsBack(focused: Boolean, main: Boolean): Boolean = KeyGroupLogic.stepsBack(main, focused, LocalKeyGroup.current?.value == true)
+
+/** White ring with a gap around the button with the cursor, thicker with "Only outline", where it is the whole focus look. */
+internal fun Modifier.keyRing(show: Boolean, radius: Dp): Modifier =
+    focusRing(show, radius, if (FocusLogic.ring(Look.focusStyle)) DS.FocusOutline else DS.FieldRing)
+
 /**
  * Colours of a button in the key look. On focus the main action turns white like every button; with the other two looks it keeps the
- * accent and gets a white ring.
+ * accent and gets a white ring. [back] = the main button while the cursor is on another button of its group: dark surface, text and
+ * fine edge in the accent.
  */
-fun keyButtonColors(focused: Boolean, primary: Boolean): ButtonColors = when {
+fun keyButtonColors(focused: Boolean, primary: Boolean, back: Boolean = false): ButtonColors = when {
+    primary && back -> ButtonColors(Surf2, AccentMark, AccentMark)
     primary && focused && FocusLogic.darkInk(Look.focusStyle) -> ButtonColors(Color.White, DS.FocusInk)
     primary -> ButtonColors(Accent1, OnAccent, if (focused) Color.White else Color.Transparent)
     focused -> focusColors()
@@ -205,21 +233,23 @@ fun KeyButton(
     val wide = main || showText || !DetailTouchLogic.iconOnly(touch)
     val height = touchHeight(dpx(h))
     val white = f && FocusLogic.darkInk(Look.focusStyle)
-    val ink = if (white) DS.FocusInk else if (main) OnAccent else Color.White
-    val rest = keyRest(role)
-    val fill = if (main) (if (white) Color.White else rest) else focusFill(f, rest)
+    val inGroup = keyInGroup()
+    val back = keyStepsBack(f, main)
+    val ink = if (white) DS.FocusInk else if (back) AccentMark else if (main) OnAccent else Color.White
+    val rest = if (back) Surf2 else keyRest(role)
+    val fill = if (main && !back) (if (white) Color.White else rest) else focusFill(f, rest)
     val restLine = if (on) AccentMark else if (role == KeyRole.TITLE) DS.KeyBlackLine else null
     val spoken = Lang.tr(label)
     val rowEnd = LocalKeyRowEnd.current
     var leftPx by remember { mutableStateOf(0f) }
     Box(Modifier.padding(bottom = if (touch) 0.dp else dpx(KEY_LABEL_LINE)).onGloballyPositioned { leftPx = it.positionInWindow().x }) {
         Row(
-            modifier.focusZoom { s * pulse.scale }.focusRing(f && main, DS.RadiusKey).height(height)
+            modifier.focusZoom { s * pulse.scale }.keyRing(KeyGroupLogic.ring(f, main, inGroup), DS.RadiusKey).height(height)
                 .then(if (wide) Modifier else Modifier.width(dpx(h * 1.25f)))
                 .keyClip(shape) { f }
                 .background(fill)
                 .keyEdge()
-                .then(if (main) Modifier else if (f) (if (Look.focusStyle == FocusLogic.ACCENT) Modifier.border(DS.Line, Accent2, shape) else Modifier.focusOutline(true, shape)) else if (restLine != null) Modifier.border(DS.Line, restLine, shape) else Modifier)
+                .then(if (back) Modifier.border(DS.Line, AccentMark, shape) else if (main) Modifier else if (f) (if (Look.focusStyle == FocusLogic.ACCENT) Modifier.border(DS.Line, Accent2, shape) else Modifier.focusOutline(KeyGroupLogic.outline(true, false, inGroup), shape)) else if (restLine != null) Modifier.border(DS.Line, restLine, shape) else Modifier)
                 .onFocusChanged { f = it.isFocused }
                 .trackFocus()
                 .semantics { if (!wide) contentDescription = spoken }
@@ -257,13 +287,15 @@ private val LocalKeyRowEnd = compositionLocalOf<State<Float>?> { null }
 fun KeyRow(modifier: Modifier, gap: Dp, content: @Composable () -> Unit) {
     val end = remember { mutableStateOf(Float.MAX_VALUE) }
     CompositionLocalProvider(LocalKeyRowEnd provides end) {
-        Row(
-            modifier.fillMaxWidth().onGloballyPositioned { end.value = it.positionInWindow().x + it.size.width }
-                .horizontalScroll(rememberScrollState())
-                // room for the zoom and the focus ring, which the scroll area would otherwise cut off
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.Top
-        ) { content() }
+        KeyGroup { group ->
+            Row(
+                modifier.then(group).fillMaxWidth().onGloballyPositioned { end.value = it.positionInWindow().x + it.size.width }
+                    .horizontalScroll(rememberScrollState())
+                    // room for the zoom and the focus ring, which the scroll area would otherwise cut off
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = Alignment.Top
+            ) { content() }
+        }
     }
 }
 

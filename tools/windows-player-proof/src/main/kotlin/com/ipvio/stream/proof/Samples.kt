@@ -16,6 +16,7 @@ object Samples {
         Sample("DASH", "dash/index.mpd"),
         Sample("1080i", "interlaced-1080i.ts", interlaced = true),
         Sample("DVB subtitles", "dvb-subtitles.ts", subtitles = true),
+        Sample("Teletext", "teletext.ts", subtitles = true),
         Sample("4K HEVC", "hevc-4k.ts"),
     )
 

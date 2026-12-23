@@ -9,15 +9,17 @@ import org.junit.Test
 /** T-376b: tabs of the Backup page, the Drive status line, "Back up now" and the password of a Drive restore. */
 class BackupFlowLogicTest {
     @Test
-    fun driveTabIsLeftOutWithoutGoogleClient() {
-        assertEquals(listOf(BackupFlowLogic.Way.PHONE, BackupFlowLogic.Way.FILE), BackupFlowLogic.ways(false))
-        assertEquals(listOf("Handy (WLAN)", "Datei"), BackupFlowLogic.tabNames(false))
+    fun driveTabIsAlwaysThereAndAWorkingTabIsSelectedFirst() {
+        assertEquals(listOf(BackupFlowLogic.Way.DRIVE, BackupFlowLogic.Way.PHONE, BackupFlowLogic.Way.FILE), BackupFlowLogic.WAYS)
+        assertEquals(listOf("Google Drive", "Handy (WLAN)", "Datei"), BackupFlowLogic.TAB_NAMES)
+        assertEquals(0, BackupFlowLogic.firstWay(BackupFlowLogic.WAYS, driveAvailable = true))
+        assertEquals(1, BackupFlowLogic.firstWay(BackupFlowLogic.WAYS, driveAvailable = false))
     }
 
     @Test
-    fun threeTabsWithGoogleClient() {
-        assertEquals(listOf(BackupFlowLogic.Way.DRIVE, BackupFlowLogic.Way.PHONE, BackupFlowLogic.Way.FILE), BackupFlowLogic.ways(true))
-        assertEquals(listOf("Google Drive", "Handy (WLAN)", "Datei"), BackupFlowLogic.tabNames(true))
+    fun missingDriveNamesOnlyTheWaysThatAreOffered() {
+        assertTrue(BackupFlowLogic.driveMissingText(true).contains("Datei"))
+        assertFalse(BackupFlowLogic.driveMissingText(false).contains("Datei"))
     }
 
     @Test
@@ -57,18 +59,14 @@ class BackupFlowLogicTest {
     }
 
     @Test
-    fun firstStartOffersDriveOnlyWithGoogleClientAndFileNotOnFireTv() {
+    fun firstStartAlwaysOffersDriveAndNoFileOnFireTv() {
         val d = BackupFlowLogic.Way.DRIVE; val p = BackupFlowLogic.Way.PHONE; val f = BackupFlowLogic.Way.FILE
-        assertEquals(listOf(d, p, f), BackupFlowLogic.firstStartWays(driveAvailable = true, fireTv = false))
-        assertEquals(listOf(p, f), BackupFlowLogic.firstStartWays(driveAvailable = false, fireTv = false))
-        assertEquals(listOf(d, p), BackupFlowLogic.firstStartWays(driveAvailable = true, fireTv = true))
-        assertEquals(listOf(p), BackupFlowLogic.firstStartWays(driveAvailable = false, fireTv = true))
+        assertEquals(listOf(d, p, f), BackupFlowLogic.firstStartWays(fireTv = false))
+        assertEquals(listOf(d, p), BackupFlowLogic.firstStartWays(fireTv = true))
     }
 
     @Test
-    fun fileAndDriveOptionRules() {
-        assertTrue(BackupFlowLogic.driveOptionShown(true))
-        assertFalse(BackupFlowLogic.driveOptionShown(false))
+    fun fileOptionRule() {
         assertTrue(BackupFlowLogic.fileOptionShown(false))
         assertFalse(BackupFlowLogic.fileOptionShown(true))
     }

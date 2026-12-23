@@ -39,6 +39,8 @@ subtitles() {
   # In one step with the picture ffmpeg gives every subtitle the time of the end
   "${ff[@]}" -i "$out/text.sup" -c:s dvbsub -f mpegts "$out/text.ts"
   "${ff[@]}" -i "$out/picture.ts" -i "$out/text.ts" -map 0 -map 1 -c copy -metadata:s:s:0 language=eng -f mpegts "$out/dvb-subtitles.ts"
+  python3 "$here/make_teletext.py" "$out/text.ts" "$seconds"
+  "${ff[@]}" -i "$out/picture.ts" -i "$out/text.ts" -map 0 -map 1 -c copy -metadata:s:s:0 language=eng -f mpegts "$out/teletext.ts"
   rm "$out/text.sup" "$out/text.ts" "$out/picture.ts"
 }
 uhd() {

@@ -19,7 +19,7 @@ Every task has its own short guide. Labels in **bold** are the English labels in
 | [Add a playlist](#add-a-playlist) | [Resume](#continue-where-you-stopped) | [TV guide](#use-the-tv-guide) | [My list](#save-titles-for-later) | [Look](#change-the-look) | [Backup](#make-a-backup) |
 | [First 5 minutes](#the-first-five-minutes) | [Sound and subtitles](#change-sound-and-subtitles) | [Archive](#watch-a-show-you-missed) | [Channel lists](#make-your-own-channel-lists) | [Home page](#build-your-own-home-page) | [New TV](#move-to-a-new-tv) |
 | [Update](#update-the-app) | [Downloads](#download-movies-and-episodes) | [Record](#record-a-show) | [Hide things](#hide-languages-and-categories) | [Profiles and PIN](#set-up-profiles-and-a-pin) | [Several TVs](#keep-several-tvs-in-sync) |
-| | [Discover](#let-discover-suggest-something) | [Two pictures](#watch-two-to-four-channels) | [Own lists online](#bring-lists-from-trakt-letterboxd-or-myanimelist) | [Boomer Mode](#set-up-boomer-mode) | [VPN and DNS](#use-a-vpn-or-another-dns-server) |
+| | [Discover](#let-discover-suggest-something) | [Two pictures](#watch-two-to-four-channels) | [Own lists online](#bring-lists-from-trakt-letterboxd-or-myanimelist) | [Simple Mode](#set-up-simple-mode) | [VPN and DNS](#use-a-vpn-or-another-dns-server) |
 
 ---
 
@@ -62,7 +62,7 @@ Just want to look around? Choose **Continue without playlist**. A demo opens. No
 
 ### Update the app
 1. When a new version exists, a window appears at the start and an entry in the bell at the top right.
-2. Choose **Update now**. Or open **Settings > About IPVIO Stream > Check for updates now**.
+2. Choose **Update now**. Or open **Settings > Updates > Check for updates now**.
 3. Android asks once before it installs. Playlists, favorites and settings stay.
 
 ---
@@ -140,7 +140,7 @@ In the player open **Settings > Open externally**, or choose **External** on the
 ### Download movies and episodes
 1. Open the title and choose **Download**. For a series you then choose **Pick episodes** or **Pick season**.
 2. Find the files in the menu under **Downloads**. They play without internet.
-3. Choose the place under **Settings > Memory > Downloads > Download location**.
+3. Choose the place under **Settings > Downloads > Download location**.
 
 Set **Delete automatically** there if old downloads should go after 14, 30 or 90 days. At least 2 GB must be free. Live channels cannot be downloaded, use [recording](#record-a-show). Only download what you are allowed to use.
 
@@ -289,7 +289,7 @@ Only titles that are in your playlist appear.
 ### Add posters and ratings
 1. Create a free account at themoviedb.org. Open Settings > API there and copy the key.
 2. Open **Settings > API keys**. **Enter on phone** saves you the typing.
-3. Paste it as **TMDB API key (v3)** and choose **Save and check**.
+3. Paste it as **TMDB API key (v3)** and choose **Save and check**. To delete a stored key later, choose the red X behind its field and confirm.
 4. Restart the app once.
 
 For IMDb and Rotten Tomatoes add an OMDb key, for more ratings an MDBList key. All are free. Steps with links: [README](../README.md#your-own-api-keys-optional).
@@ -327,19 +327,20 @@ Open **Settings > Menu**. It works like the home page. **Search**, the TV guide 
 
 Detection looks for words in names and is not a complete filter. For children also hide categories.
 
-### Set up Boomer Mode
+### Set up Simple Mode
 A very simple screen with large tiles, for parents and grandparents.
-1. Open **Settings > Boomer Mode**.
+1. Open **Settings > Simple Mode**.
 2. Pick channels, movies and series. Without a choice your favorites are shown.
 3. Optional: switch on **PIN when leaving**.
-4. Choose **Start Boomer Mode**.
+4. Choose **Start Simple Mode**.
 
-To leave: choose **Exit Boomer Mode** at the very bottom, or hold Back for 10 seconds. On a phone: touch and hold the title. PIN forgotten? Choose **Forgot the PIN?** and hold the button for 10 seconds.
+To leave: choose **Exit Simple Mode** at the very bottom, or hold Back for 10 seconds. On a phone: touch and hold the title. PIN forgotten? Choose **Forgot the PIN?** and hold the button for 10 seconds.
 
 ### Start the app with the TV
 1. Switch on **Settings > General > Open when the device starts**.
 2. Choose **Open setting** and allow **Display over other apps**.
-3. Go back and press **Check**.
+3. Go back: the app checks by itself.
+4. No settings page opens? **Instructions** shows the way by hand, including an `adb` command.
 
 Some Fire TV models block this. The app cannot change it.
 
@@ -373,6 +374,13 @@ Both are under **Settings > General**.
 3. Enter the code shown on the TV.
 
 Now you can steer the TV, search, start titles, add playlists and enter keys. No app needed. Details: [PHONE.md](PHONE.md).
+
+### Type on the TV with the phone keyboard
+1. Connect the phone once as above (**Phone search** in the menu).
+2. On the TV, move to any input field, for example the search, a playlist address or an API key.
+3. The phone page shows **Type with your phone** with the name of the field. Type, paste or dictate, then **Done**.
+
+Addresses, keys and passwords are never shown on the phone; what you type replaces them. A PIN is entered with the remote only.
 
 ### Make a backup
 Open **Settings > Backup** and choose a tab:

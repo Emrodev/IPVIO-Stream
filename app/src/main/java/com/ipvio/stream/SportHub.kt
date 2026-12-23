@@ -253,8 +253,8 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
     LaunchedEffect(live, Xmltv.channelCount, preview) {
         while (!preview) {
             val now = System.currentTimeMillis() / 1000
-            val all = withContext(Dispatchers.Default) { SportWatch.guideScan(live, now) }
-            SportWatch.setSlots(withContext(Dispatchers.Default) { SportLogic.current(all, now, 48 * 3600L) })
+            // T-490: the scan takes seconds with a large guide, so it runs below the screen's priority; the slots are sorted there too
+            withContext(BgWork.io) { SportWatch.setSlots(SportLogic.current(SportWatch.guideScan(live, now), now, 48 * 3600L)) }
             delay(60_000)
         }
     }

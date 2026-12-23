@@ -209,12 +209,14 @@ fun DetailPill(text: String, modifier: Modifier = Modifier, light: Boolean = fal
     // B-134: detail chips (names, jumps) are rectangles; only the light primary action stays a pill.
     // Key look: a filled key; [light] (the chosen one) has an accent outline and accent text
     val focus = focusColors()
+    val inGroup = keyInGroup()
     val shape = RoundedCornerShape(DS.RadiusKey)
     val ink = if (f) focus.text else if (light) Accent2 else Color.White
     FocusInkScope(f) {
         Row(
-            modifier.focusZoom { s * pulse.scale }.height(touchHeight(dpx(h))).clip(shape)   // T-224a
-                .background(focusFill(f, Surf2)).focusOutline(f, shape)
+            modifier.focusZoom { s * pulse.scale }.keyRing(KeyGroupLogic.ring(f, false, inGroup), DS.RadiusKey)
+                .height(touchHeight(dpx(h))).clip(shape)   // T-224a
+                .background(focusFill(f, Surf2)).focusOutline(KeyGroupLogic.outline(f, false, inGroup), shape)
                 .keyEdge()
                 .border(DS.Line, if (f) focus.line else if (light) AccentMark else Color.Transparent, shape)
                 .onFocusChanged { f = it.isFocused }
@@ -363,7 +365,7 @@ private fun QuickTileCard(t: QuickTile, modifier: Modifier) {
     val ks = RoundedCornerShape(DS.RadiusKey)
     FocusInkScope(f) {
         Row(
-            modifier.height(touchHeight(dpx(88))).focusZoom { s }.keyClip(ks) { f }.background(keySurface(f)).focusOutline(f, ks).keyEdge()
+            modifier.height(textRoom(touchHeight(dpx(88)))).focusZoom { s }.keyClip(ks) { f }.background(keySurface(f)).focusOutline(f, ks).keyEdge()
                 .onFocusChanged { f = it.isFocused }
                 .trackFocus()
                 .clickable(onClick = t.onClick)
@@ -394,7 +396,7 @@ fun ChannelNowCard(item: Item, modifier: Modifier, cardHeight: Dp = dpx(110), on
     val stacked = CardSizeLogic.stacksChannelName(LocalCardGrid.current.chan.value, Design.k)
     FocusInkScope(f) {
         Column(
-            modifier.height(if (isTouch()) maxOf(cardHeight, if (stacked) 92.dp else 84.dp) else cardHeight).focusZoom { s }   // T-394: three lines of the larger text on touch
+            modifier.height(textRoom(if (isTouch()) maxOf(cardHeight, if (stacked) 92.dp else 84.dp) else cardHeight)).focusZoom { s }   // T-394: three lines of the larger text on touch
                 .keyClip(shape) { f }.background(keySurface(f)).focusOutline(f, shape)
                 // T-104: marks the big preview like the title cards (channel info and a muted preview)
                 .billboardFocus(item) { f = it }
@@ -470,7 +472,7 @@ fun LiveRecentRow(title: String, list: List<Item>, onOpen: (Item) -> Unit, onAll
             horizontalArrangement = Arrangement.spacedBy(g.gap)
         ) {
             items(list.take(30), key = { it.id }) { ch ->
-                ChannelNowCard(ch, Modifier.width(g.chan * 1.15f), cardHeight = dpx(128)) { onOpen(ch) }
+                ChannelNowCard(ch, Modifier.width(textRoom(g.chan * 1.15f)), cardHeight = dpx(128)) { onOpen(ch) }
             }
         }
     }
@@ -625,7 +627,7 @@ fun CardRow(
                 }.onFocusChanged { st -> if (st.hasFocus) cur = i }
                 when {
                     // The same card size as the row "Zuletzt geschaut · Live TV" (LiveRecentRow): at the plain channel width the end time was cut off
-                    it.kind == Kind.LIVE -> ChannelNowCard(it, track.width(g.chan * 1.15f).then(fr), cardHeight = dpx(128)) { onOpen(it) }
+                    it.kind == Kind.LIVE -> ChannelNowCard(it, track.width(textRoom(g.chan * 1.15f)).then(fr), cardHeight = dpx(128)) { onOpen(it) }
                     // Home rows: menu key / long OK opens the quick menu (favorite, my list, seen)
                     style == CARD_LAND -> LandscapeCard(it, track.width(g.land).restoreFocus(it.id).then(fr), quick = true) { onOpen(it) }
                     // 17c: on the home screen no preview expands (the info is already shown large at the top), Top 10 without numbers
@@ -907,7 +909,7 @@ fun ChannelDetailCard(item: Item, modifier: Modifier, reorder: List<Item>? = nul
     val nowE = epg?.let { Epg.current(it) }
     FocusInkScope(f) {
         Column(
-            modifier.then(if (reorder != null) Modifier.followFav(item.id) else Modifier).height(dpx(172)).focusZoom { s }
+            modifier.then(if (reorder != null) Modifier.followFav(item.id) else Modifier).height(textRoom(dpx(172))).focusZoom { s }
                 .keyClip(shape) { f }.background(keySurface(f)).focusOutline(f, shape)
                 .onFocusChanged { f = it.isFocused }
                 .trackFocus()

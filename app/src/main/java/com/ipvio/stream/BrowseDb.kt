@@ -97,7 +97,9 @@ internal object BrowseDb {
      */
     suspend fun open(
         c: Context, db: BrowseDbReq?, sort: Int, want: BrowseDbLogic.Want, focus: Int, oldIds: () -> List<String>,
-        pass: (() -> Pass)? = null, lang: String? = null
+        pass: (() -> Pass)? = null, lang: String? = null,
+        /** T-507: the previews of the categories page open a list per selected category: no speed line for them. */
+        quiet: Boolean = false
     ): BrowsePaged? {
         if (db == null) return null
         val dbMode = PlaylistStore.dbKey != null
@@ -137,7 +139,7 @@ internal object BrowseDb {
             val t1 = SpeedLog.now()
             for (p in BrowseDbLogic.pagesFor(focus, ids.size).let { r -> if (r.isEmpty()) r else r.first..minOf(r.last, r.first + 1) }) paged.loadNow(p)
             val pageMs = SpeedLog.now() - t1
-            Diag.note(BrowseDbLogic.speedLine(SpeedLog.now() - t0, ids.size, idsMs, rowCount, pageMs,
+            if (!quiet) Diag.note(BrowseDbLogic.speedLine(SpeedLog.now() - t0, ids.size, idsMs, rowCount, pageMs,
                 if (grp != null) "category" else if (stored != null) "whole kind, stored order" else "whole kind"))
             if (dbMode) return paged
             // E9: the test build compares with the old path and keeps the old list when anything differs

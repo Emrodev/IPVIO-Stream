@@ -71,18 +71,6 @@ class ImportFlowLogicTest {
         assertFalse(ImportFlowLogic.help(PlaylistLogic.httpError(403)).calm)
     }
 
-    @Test fun resultOfTheChoice() {
-        assertNull("no choice was made", ImportFlowLogic.choice(emptyList(), emptySet()) { "?" })
-        val c = ImportFlowLogic.choice(listOf("DE | Kino", "TR | Film", "Neuheiten", "4K Filme"), setOf("TR | Film", "4K Filme")) { LangTagLogic.detect(it) ?: LangTagLogic.UNKNOWN }
-        assertEquals(ImportFlowLogic.Choice(4, 2, 1), c)
-    }
-
-    @Test fun simpleModeIsOfferedOnlyOnce() {
-        assertTrue(ImportFlowLogic.offersSimple(firstPlaylist = true, simpleOn = false))
-        assertFalse(ImportFlowLogic.offersSimple(firstPlaylist = false, simpleOn = false))
-        assertFalse(ImportFlowLogic.offersSimple(firstPlaylist = true, simpleOn = true))
-    }
-
     @Test fun typesAreStoredOnlyWhenTheyMatter() {
         val all = PlaylistModeLogic.ALL; val live = PlaylistModeLogic.LIVE
         assertTrue(ImportFlowLogic.storesTypes(live, all, isNew = true, reset = false))

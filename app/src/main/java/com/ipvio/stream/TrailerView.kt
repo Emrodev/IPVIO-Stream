@@ -1,5 +1,6 @@
 package com.ipvio.stream
 
+import androidx.compose.animation.core.animateFloatAsState
 import android.os.SystemClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -83,14 +84,17 @@ fun TrailerViewKey(text: String, icon: AIcon, selected: Boolean, main: Boolean, 
     val shape = RoundedCornerShape(DS.RadiusKey)
     val height = touchHeight(dpx(h))
     val white = selected && FocusLogic.darkInk(Look.focusStyle)
-    val fill = if (main) (if (white) focusFill(true, Accent1) else Accent1) else focusFill(selected, DS.KeyBlack)
-    val line = if (selected) focusColors().line else if (main) Accent1 else DS.KeyBlackLine
-    val ink = if (white) DS.FocusInk else if (main) OnAccent else DS.OnKeyBlack
+    // T-491: one of the two keys always has the cursor, so "Play" steps back while it is on "Stop trailer"
+    val back = KeyGroupLogic.stepsBack(main, selected, groupHasCursor = true)
+    val fill = if (back) Surf2 else if (main) (if (white) focusFill(true, Accent1) else Accent1) else focusFill(selected, DS.KeyBlack)
+    val line = if (back) AccentMark else if (selected) focusColors().line else if (main) Accent1 else DS.KeyBlackLine
+    val ink = if (white) DS.FocusInk else if (back) AccentMark else if (main) OnAccent else DS.OnKeyBlack
+    val zoom by animateFloatAsState(if (selected) focusScale(1.06f) else 1f, focusTween(), label = "trailerKey")
     FocusInkScope(selected) {
         Row(
-            modifier.focusRing(selected && main, DS.RadiusKey).height(height).clip(shape)
+            modifier.focusZoom { zoom }.keyRing(selected, DS.RadiusKey).height(height).clip(shape)
                 .background(fill).keyEdge()
-                .border(DS.Line, line, shape).focusOutline(selected && !main, shape)
+                .border(DS.Line, line, shape)
                 .padding(horizontal = dpx(h * 0.6f)),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(h * 0.28f))
         ) {
