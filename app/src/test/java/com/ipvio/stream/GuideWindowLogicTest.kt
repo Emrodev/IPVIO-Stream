@@ -95,4 +95,13 @@ class GuideWindowLogicTest {
             assertEquals("size $size idx $idx count $count", expected, GuideWindowLogic.nearestFirst(size, idx, count))
         }
     }
+
+    @Test fun preloadStepsKeepTheOrderAndLoadTheScreenFirstEightAtATime() {
+        val order = (0 until 80).toList()
+        val steps = GuideWindowLogic.preloadSteps(order, 7)
+        assertEquals(order, steps.flatten())
+        assertEquals(listOf(8, 6), steps.take(2).map { it.size })
+        assertEquals(3, steps[2].size)
+        assertEquals(listOf(listOf(1, 2)), GuideWindowLogic.preloadSteps(listOf(1, 2), 7))
+    }
 }

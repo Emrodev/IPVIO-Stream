@@ -41,9 +41,19 @@ object GuideWindowLogic {
      */
     fun leftGoesToChannel(showStart: Long, winStart: Long): Boolean = showStart <= winStart
 
-    /** T-512: rows preloaded beyond the ones on screen, and how many at a time. */
-    const val PRELOAD_EXTRA = 10
-    const val PRELOAD_PARALLEL = 3
+    /** T-512: rows whose program is loaded ahead; the first ones 8 at a time, the others 3 at a time. */
+    const val PRELOAD_TOTAL = 80
+    const val PRELOAD_FIRST_PARALLEL = 8
+    const val PRELOAD_REST_PARALLEL = 3
+
+    /**
+     * T-512: [order] (nearest first) in the portions of the preload: twice as many as [visible] rows, which covers every row on
+     * screen, in portions of [PRELOAD_FIRST_PARALLEL], then the rest in portions of [PRELOAD_REST_PARALLEL].
+     */
+    fun <T> preloadSteps(order: List<T>, visible: Int): List<List<T>> {
+        val first = minOf(order.size, maxOf(visible * 2, PRELOAD_FIRST_PARALLEL))
+        return order.subList(0, first).chunked(PRELOAD_FIRST_PARALLEL) + order.subList(first, order.size).chunked(PRELOAD_REST_PARALLEL)
+    }
 
     /**
      * T-512: the first [count] row numbers of a list of [size] rows, nearest to [idx] first; of two rows equally near the upper one.

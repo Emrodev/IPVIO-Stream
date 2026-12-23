@@ -11,16 +11,17 @@ asked for 80 channels, 8 at a time.
 ## Changes
 - `GuideWindowLogic.nearestFirst`: the same order with two pointers, no sorting.
 - The position of the running channel is remembered.
-- The categories are built in the background; until then the first one or two (current list, all channels) stand. They are the same
-  objects in the full list.
-- Preload: the rows on screen plus 10, 3 at a time.
+- The categories behind the first one or two are built in the background while the live player runs (`GuideCats`, per list object,
+  favorites, own lists and category order), so the guide has them in its first frame. `PlayerScreen.kt` has one added line.
+  Only if they are not ready yet do the first one or two stand alone for a moment.
+- Preload: the same 80 nearest channels as before; twice the rows on screen first, 8 at a time, the rest 3 at a time.
 
 ## Not changed
 Look, keys, category content and order, program loading of the visible rows.
 
 ## Risks
-- Rows far from the start position load their programme when they come on screen, not ahead of it.
-- While the categories are rebuilt (a favorite or list changes with the guide open), the old ones stand for a moment.
+- Opened within the first seconds of a new list, the categories can follow a moment after the guide.
+- Channels far from the start position are loaded ahead a little later than before (3 at a time instead of 8).
 
 ## Documentation
 `CHANGELOG.md`, B-794.

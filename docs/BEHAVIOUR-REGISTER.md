@@ -5251,9 +5251,10 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-794 TV guide in the player: opens on the playing channel, categories and program data arrive as before (T-512)
 
-- Expected: the guide opens with the cursor on the running channel. The categories on the left are complete after a moment (the first one or two stand at once) and their content and order are as before. Program data of the rows on screen and about ten channels around the current one is loaded ahead; other rows load when they come on screen.
-- Marker: `value = withContext(Dispatchers.Default) { guideCategories(list, all, favIds, ownLists)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
-- Marker: `GuideWindowLogic.nearestFirst(shown.size, idx, visible + GuideWindowLogic.PRELOAD_EXTRA)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Expected: the guide opens with the cursor on the running channel. The categories on the left are complete at once (built while the player runs; right after a start they can follow a moment later) and their content and order are as before. Program data of the rows on screen is loaded first, then that of the other channels near the current one (80 in all, as before).
+- Marker: `GuideCatsPrewarm(overlayLive.ifEmpty` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `value = GuideCats.peek(all, key) ?: withContext(Dispatchers.Default)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `GuideWindowLogic.preloadSteps(order, visible)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
 - Test steps (**not device tested**, Fire TV with a large playlist): 1. Play a channel far down in the list, open the TV guide: cursor on that channel, its programme appears. 2. Press Left: the categories are all there (current list, all channels, favorites, own lists, groups) in the Live TV order. 3. Go through some categories; OK on a channel plays it and switching stays within that category. 4. "Now" returns to the running channel. 5. Hold Down through the list: programme data appears as before.
 - Status: **not device tested**. JVM `GuideWindowLogicTest`.
 

@@ -1911,6 +1911,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         // T-375: the TV guide uses the same list (it listed every playlist)
         val overlaySrc = remember(AreaSource.version, PlaylistMode.version, PlaylistStore.sourceNames) { AreaSource.sources(ctx, SectionSourceLogic.SECTION_LIVE) }
         val overlayLive = remember(liveAll, overlaySrc) { PlayerOverlayFilterLogic.filter(liveAll, overlaySrc) { it.src } }
+        if (cur.live) GuideCatsPrewarm(overlayLive.ifEmpty { liveAll.ifEmpty { zapSrc } })   // T-512: the guide's categories, ready before it opens
         if (showChannels) {
             ChannelOverlay(
                 overlayLive, cur.itemId, curItem,

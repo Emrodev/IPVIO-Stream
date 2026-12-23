@@ -93,6 +93,7 @@ object ScreenCaches {
     fun clear() {
         LiveListCache.clear()
         ChannelIndexes.clear()
+        GuideCats.clear()
         CatFolderCache.v.clear()
         CatPreviewCache.v.clear()
         Sources.clearIndex()

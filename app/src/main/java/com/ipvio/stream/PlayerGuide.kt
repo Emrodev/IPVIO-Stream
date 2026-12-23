@@ -149,13 +149,13 @@ fun Guide(
     var showSearch by remember { mutableStateOf(false) }
     // Categories on the left (as in the design): current list, all channels, favorites, own lists, provider groups
     // #216 / T-165: provider groups in the category order of Live TV (CatOrder.version: recompute after a change there)
-    // T-512: with tens of thousands of channels the full list takes a while, so it is built in the background. Until then the
-    // first one or two categories stand (they are the same objects in the full list, so the shown channels and the cursor stay)
-    val cats by produceState(remember { guideHead(list, all) }, list, all, Library.favs.size, ChannelLists.lists.size, CatOrder.version) {
-        val favIds = Library.favs.toList()
-        val ownLists = ChannelLists.lists.toList().map { it.name to it.ids.toList() }
-        value = withContext(Dispatchers.Default) { guideCategories(list, all, favIds, ownLists) { CatOrder.sorted(CatOrder.LIVE, it) } }
+    // T-512: with tens of thousands of channels the categories take a while. They are built in the background while the player
+    // runs ([GuideCatsPrewarm]) and are here in the first frame; only if they are not ready yet do the first one or two stand alone
+    val key = guideCatsKey()
+    val tail by produceState(GuideCats.peek(all, key), IdentityKey(all), key) {
+        value = GuideCats.peek(all, key) ?: withContext(Dispatchers.Default) { GuideCats.build(all, key) }
     }
+    val cats = remember(IdentityKey(list), IdentityKey(all), tail) { guideHead(list, all) + tail.orEmpty() }
     var catIdx by remember { mutableIntStateOf(0) }
     val shown = cats.getOrNull(catIdx)?.items ?: list
     val catReq = remember { FocusRequester() }
@@ -166,12 +166,13 @@ fun Guide(
     val wrapStartReq = remember { FocusRequester() }
     val wrapEndReq = remember { FocusRequester() }
 
-    // Preload program data: first the channels around the current one. T-512: only the rows on screen and a few more, 3 at a time
+    // Preload program data: first the channels around the current one. T-512: the rows on screen first, 8 at a time, then the
+    // rest of the 80 nearest, 3 at a time
     LaunchedEffect(shown) {
         if (shown.isEmpty()) return@LaunchedEffect
         val visible = androidx.compose.runtime.snapshotFlow { ls.layoutInfo.visibleItemsInfo.size }.first { it > 0 }
-        val order = GuideWindowLogic.nearestFirst(shown.size, idx, visible + GuideWindowLogic.PRELOAD_EXTRA).map { shown[it] }
-        for (chunk in order.chunked(GuideWindowLogic.PRELOAD_PARALLEL)) {
+        val order = GuideWindowLogic.nearestFirst(shown.size, idx, GuideWindowLogic.PRELOAD_TOTAL).map { shown[it] }
+        for (chunk in GuideWindowLogic.preloadSteps(order, visible)) {
             // No preloading while Up/Down is held: network and parsing would compete with scrolling
             while (LiveHold.active()) delay(150)
             coroutineScope { chunk.map { async { EpgFull.get(it) } }.awaitAll() }
@@ -449,13 +450,46 @@ private fun guideHead(list: List<Item>, all: List<Item>): List<GuideCat> = build
     add(GuideCat("Alle Sender", all, AIcon.Grid))
 }
 
+/** What the categories behind the first one or two depend on, apart from the channel list. */
+internal data class GuideCatsKey(val favIds: List<String>, val ownLists: List<Pair<String, List<String>>>, val order: Int)
+
+@Composable
+private fun guideCatsKey(): GuideCatsKey =
+    GuideCatsKey(Library.favs.toList(), ChannelLists.lists.toList().map { it.name to it.ids.toList() }, CatOrder.version)
+
+/** T-512: favorites, own lists and groups of the last channel lists (by object identity), so the guide has them at once. */
+internal object GuideCats {
+    private val cache = LastResults<List<GuideCat>>(max = 2)
+    fun peek(all: List<Item>, key: GuideCatsKey): List<GuideCat>? = cache.peek(all, key)
+
+    /** Builds them unless they are kept. Off the main thread. */
+    fun build(all: List<Item>, key: GuideCatsKey): List<GuideCat> =
+        cache.get(all, key) { guideTail(all, key.favIds, key.ownLists) { CatOrder.sorted(CatOrder.LIVE, it) } }
+
+    fun clear() = cache.clear()
+}
+
+/** T-512: builds the guide categories of [all] in the background, again when favorites, own lists or the order change. */
+@Composable
+internal fun GuideCatsPrewarm(all: List<Item>) {
+    val ctx = LocalContext.current
+    remember { Library.init(ctx); ChannelLists.init(ctx); CatOrder.init(ctx); 0 }
+    val key = guideCatsKey()
+    LaunchedEffect(IdentityKey(all), key) { withContext(Dispatchers.Default) { GuideCats.build(all, key) } }
+}
+
 /** Categories for the TV guide: current list (if different from all), all channels, favorites, own lists ([ownLists], name to ids), groups. */
 fun guideCategories(
     list: List<Item>, all: List<Item>, favIds: List<String>, ownLists: List<Pair<String, List<String>>>,
     order: (List<String>) -> List<String> = { it }
+): List<GuideCat> = guideHead(list, all) + guideTail(all, favIds, ownLists, order)
+
+/** The categories behind the first one or two: favorites, own lists, groups. */
+private fun guideTail(
+    all: List<Item>, favIds: List<String>, ownLists: List<Pair<String, List<String>>>, order: (List<String>) -> List<String>
 ): List<GuideCat> {
-    val out = ArrayList(guideHead(list, all))
-    val byId = all.associateBy { it.id }
+    val out = ArrayList<GuideCat>()
+    val byId = ChannelIndexes.of(all).byId()
     val favs = favIds.mapNotNull { byId[it] }
     if (favs.isNotEmpty()) out.add(GuideCat("Favoriten", favs, AIcon.Star))
     for ((name, ids) in ownLists) {
