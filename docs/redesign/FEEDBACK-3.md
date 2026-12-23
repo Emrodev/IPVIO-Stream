@@ -47,7 +47,7 @@ Stand 23.12.2026. Grundlage: Test des Nutzers mit einem eigenen Bau aus `dev` au
 (H4: gebaut und im Bild geprüft, T-493. Nicht am Gerät.)
 
 ## H5 Playlist
-- [ ] Seite "Deine Playlist ist da" entfernen; nach dem Einlesen geht es direkt in die App.
+- [x] Seite "Deine Playlist ist da" entfernen; nach dem Einlesen geht es direkt in die App. (T-494, B-680; nicht am Gerät getestet)
 
 ## H6 Player
 - [x] Hinweistexte (OK halten usw.) nicht mehr unter den Knöpfen, sondern links in der Ecke. (Gebaut und im Bild geprüft, T-495. Nicht am Gerät.)
