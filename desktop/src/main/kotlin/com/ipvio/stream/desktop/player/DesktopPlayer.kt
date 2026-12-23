@@ -58,8 +58,17 @@ object DesktopPlayer {
     /** No preview until the result is closed: an extra picture is open. */
     fun holdPreview(): AutoCloseable = preview.hold()
 
+    /**
+     * T-508 for the recording and rewind buffer: the app's LiveTap repeats a refused request with the identifier the system
+     * names in "http.agent". Android sets that itself; Windows has none, so the player's is named there too.
+     */
+    fun nameDeviceIdentifier() {
+        if (System.getProperty("http.agent") == null) System.setProperty("http.agent", DesktopPlayback.ANDROID_UA)
+    }
+
     /** Call once at the start of the program, after the window package: its closing step stays. */
     fun install() {
+        nameDeviceIdentifier()
         PlayerSlot.screen = { req, zapList, liveAll, seriesItem, onBack ->
             val mpv = engine
             if (mpv != null) {
