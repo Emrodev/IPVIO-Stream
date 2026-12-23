@@ -22,7 +22,18 @@ class SportAlertPlanLogicTest {
         assertEquals(listOf("a"), p.next(all, "s", t0 + minutes(1)))
     }
 
-    @Test fun aLeagueIsAskedFromFifteenMinutesBeforeTheStart() {
+    @Test fun aLeagueWithALaterGameIsAskedEveryFiveMinutesAMovedGameShowsThen() {
+        val p = planner("b" to game(0, 5 * 3600), "c" to game(2, -3600))
+        assertEquals(emptyList<String>(), p.next(all, "s", t0 + minutes(4)))
+        assertEquals(listOf("b"), p.next(all, "s", t0 + minutes(5)))
+        assertEquals(emptyList<String>(), p.next(all, "s", t0 + minutes(9)))
+        assertEquals(listOf("b"), p.next(all, "s", t0 + minutes(10)))
+        // moved to now: from here on it is asked in every round
+        p.note("b", listOf(game(0, 11 * 60)), ok = true)
+        assertEquals(listOf("b"), p.next(all, "s", t0 + minutes(11)))
+    }
+
+    @Test fun aLeagueIsAskedInEveryRoundFromFifteenMinutesBeforeTheStart() {
         val p = planner("b" to game(0, 1200))
         assertEquals(emptyList<String>(), p.next(all, "s", t0 + minutes(4)))
         assertEquals(listOf("b"), p.next(all, "s", t0 + minutes(5)))

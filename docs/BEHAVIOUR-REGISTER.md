@@ -5259,7 +5259,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-795 Sports notifications arrive on time without asking every league every minute (T-513)
 
-- Expected: with a favorite team or a picked game the notifications "plays soon" (about ten minutes before), "plays now" and "score", the reminders and the small score window work as before. All leagues are asked every 30 minutes and within a minute after the favorites or picked games change or a new day starts; in between only the leagues with a game of yours that runs or starts within 15 minutes.
+- Expected: with a favorite team or a picked game the notifications "plays soon" (about ten minutes before), "plays now" and "score", the reminders and the small score window work as before. All leagues are asked every 30 minutes and within a minute after the favorites or picked games change or a new day starts; in between the leagues with a game of yours that runs or starts within 15 minutes every round, those with another unfinished game of yours every 5 minutes.
 - Marker: `plan.next(leagues, stamp, System.currentTimeMillis())` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
 - Test steps (**not device tested**): 1. Mark a team that plays today more than 20 minutes from now; keep watching a channel: "plays soon" about ten minutes before, then "plays now", then score notifications. 2. While a channel plays, mark a team whose game is running: within about a minute the score window shows it (window on). 3. Pick a running game in the Match Center: it appears in the window; after it ends it is removed. 4. A reminder ("Remind me") shows about ten minutes before the start.
 - Status: **not device tested**. JVM `SportAlertPlanLogicTest`.

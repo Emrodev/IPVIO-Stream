@@ -4,12 +4,15 @@ package com.ipvio.stream
  * T-513: which leagues the sports notifications ask for in one round. Pure logic, no Android imports, covered by JVM tests.
  *
  * A full round (every league that can hold one of your teams or a picked game) runs every [FULL_EVERY_MS], at once after the
- * favorites, the picked games or the day changed. The rounds between ask only for leagues with a game that runs or is about to
- * run, and again for leagues that did not answer.
+ * favorites, the picked games or the day changed. In between, a league with a game that runs or is about to run is asked in
+ * every round, a league with another unfinished game of yours every [WAITING_EVERY_MS] (it may be moved), and a league that did
+ * not answer in every round.
  */
 object SportAlertPlanLogic {
     /** Time between two full rounds. */
     const val FULL_EVERY_MS = 30 * 60_000L
+    /** Time between two questions for a league whose game of yours is not over and not near (a moved game shows within this time). */
+    const val WAITING_EVERY_MS = 5 * 60_000L
     /** A league is asked from this long before the start of a game (the "plays soon" notification comes 600 s before). */
     const val BEFORE_SEC = 900L
     /** A game still not started this long after its start time counts as moved; the next full round finds it again. */
@@ -27,6 +30,7 @@ object SportAlertPlanLogic {
         private var lastStamp: String? = null
         private val watched = HashMap<L, List<Watched>>()
         private val failed = HashSet<L>()
+        private val askedAt = HashMap<L, Long>()
 
         /** The leagues to ask now, out of [all]; [stamp] holds everything that forces a full round when it changes. */
         fun next(all: List<L>, stamp: String, nowMs: Long): List<L> {
@@ -35,10 +39,16 @@ object SportAlertPlanLogic {
                 lastFullMs = nowMs
                 watched.clear()
                 failed.clear()
+                askedAt.clear()
+                all.forEach { askedAt[it] = nowMs }
                 return all
             }
             val nowSec = nowMs / 1000
-            return all.filter { l -> l in failed || watched[l]?.any { isDue(it, nowSec) } == true }
+            return all.filter { l ->
+                val games = watched[l].orEmpty()
+                l in failed || games.any { isDue(it, nowSec) } ||
+                    (games.any { it.state != 2 } && nowMs - (askedAt[l] ?: 0L) >= WAITING_EVERY_MS)
+            }.onEach { askedAt[it] = nowMs }
         }
 
         /** The answer for [league]; [ok] = false keeps the league in the next round, an empty answer then keeps what was known. */
