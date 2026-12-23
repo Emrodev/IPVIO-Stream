@@ -10,3 +10,7 @@ Feedback round 3, H6.
 - Documentation: register B-690 (B-520 adjusted), CHANGELOG, DESIGN.md.
 - Test results: see the last section.
 - Status: done in code, not device tested.
+
+## Test results
+
+After merging `origin/redesign`: `testDebugUnitTest` 3644 tests, 0 failures, 2 skipped; `assembleDebug` passed. behaviour-check 1690 markers, 0 missing; ui-check, focus-check, untranslated-check without findings; protected-check against `origin/dev` shows no change from this task. Pictures (Roborazzi): film, series, archive keys, Live TV, text size 130 %, German, English, Ukrainian, Arabic, phone in landscape. Not device tested; a time-shift buffer and the wider chip under "Recently watched" were not drawn.
