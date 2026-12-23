@@ -11,7 +11,8 @@ Read first: `CLAUDE.md`, the plan `T-486-windows-app-PLAN.md`, ADR 0013. The pla
 | **W2** playback | `claude/t-486-w2-playback` | `desktop/src/main/kotlin/com/ipvio/stream/desktop/player/` except `engine/` |
 | **W3 + W4** window, keyboard, mouse, installer | `claude/t-486-w3-window` | `desktop/src/main/kotlin/com/ipvio/stream/desktop/window/`, `desktop/packaging/`, `.github/workflows/windows-installer.yml` |
 
-Tests lie under the same package path in `desktop/src/test/kotlin/`. W5 starts when W1 and W2 are merged and W0 is confirmed.
+Tests lie under the same package path in `desktop/src/test/kotlin/`. W5 (plan, section 7) starts when W1 and W2 are merged; the maintainer decided on 23 December 2026 that it does not wait for the PC test of W0,
+which follows on 24 December. Its owned paths are added here when it starts.
 
 ## Meeting point
 
