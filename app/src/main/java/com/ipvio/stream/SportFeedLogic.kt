@@ -9,14 +9,17 @@ object SportFeedLogic {
     const val COLLECT_MS = 200L
 
     /**
-     * Calls [publish] once [windowMs] after a signal, for all signals that came in until then. Signals arriving while
-     * [publish] runs start the next window. Ends when [signals] is closed. [signals] is a conflated channel.
+     * Calls [publish] at once for the first signal. Signals that follow within [windowMs] are collected and published together at
+     * the end of that time, and so on until a window stays quiet. Ends when [signals] is closed. [signals] is a conflated channel.
      */
     suspend fun publishCollected(signals: ReceiveChannel<Unit>, windowMs: Long = COLLECT_MS, publish: () -> Unit) {
         for (s in signals) {
-            delay(windowMs)
-            signals.tryReceive()
             publish()
+            while (true) {
+                delay(windowMs)
+                if (!signals.tryReceive().isSuccess) break
+                publish()
+            }
         }
     }
 }

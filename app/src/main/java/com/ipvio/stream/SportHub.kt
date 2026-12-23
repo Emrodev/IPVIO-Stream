@@ -229,7 +229,7 @@ fun SportHub(live: List<Item>, onSettings: () -> Unit, onPlay: (Item, List<Item>
         val cached = m.values.flatten()
         value = SportFeed.State(cached, if (cached.isEmpty()) 0 else m.size, ls.size)
         SportPerf.feedStart(m.size, ls.size, cached.size, SportWatch.readySportChannels(live) != null)   // T-322 step 0, test builds only
-        // T-517: the answers of many leagues arrive close together; the pages are built once for them, not once per league
+        // T-517: the answers of many leagues arrive close together; the first is shown at once, the following ones together
         val arrived = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
         coroutineScope {
             launch {

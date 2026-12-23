@@ -8,17 +8,22 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class SportFeedLogicTest {
-    @Test fun answersCloseTogetherArePublishedOnceAndALaterOneAgain() = runBlocking {
+    @Test fun theFirstAnswerIsShownAtOnceAndTheFollowingOnesTogether() = runBlocking {
         val signals = Channel<Unit>(Channel.CONFLATED)
         var data = 0
         val shown = ArrayList<Int>()
-        val job = launch { SportFeedLogic.publishCollected(signals, 100) { shown.add(data) } }
-        repeat(5) { data++; signals.trySend(Unit) }
-        delay(400)
-        assertEquals(listOf(5), shown)
+        val job = launch { SportFeedLogic.publishCollected(signals, 300) { shown.add(data) } }
         data++; signals.trySend(Unit)
-        delay(400)
-        assertEquals(listOf(5, 6), shown)
+        delay(50)
+        assertEquals(listOf(1), shown)
+        repeat(4) { data++; signals.trySend(Unit) }
+        delay(50)
+        assertEquals(listOf(1), shown)
+        delay(1_000)
+        assertEquals(listOf(1, 5), shown)
+        data++; signals.trySend(Unit)
+        delay(50)
+        assertEquals(listOf(1, 5, 6), shown)
         signals.close()
         job.join()
     }
