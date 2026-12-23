@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Search on a Stalker portal (T-488, B-636): while the title index is still being built, the empty search page now says how far it is and how long it still takes, with a bar. It also says that you can already search everything. Before, this was only shown in Settings > Playlists. Not device tested.
 - Reporting a problem (T-487): GitHub now has a form for bugs and one for ideas, and an automatic helper gives new issues a first answer. No change in the app.
 - Phone remote (T-382, B-635): the "Now playing" card shows the channel logo or poster, the running and the next show with progress, and a seek bar for movies and series. Audio and subtitle tracks can be picked on the phone. A new quick start bar with logos of the last watched and favorite channels starts a channel with one tap. A small button switches between the arrow pad and a touchpad (swipe to move, tap for OK).
 - Setup (T-276j, B-633, issue #466): with a TMDB key, the setup step of a new install now names the smart categories and where to switch them on. Not device tested.
