@@ -63,6 +63,7 @@ object DesktopWindow {
 
     /** Once, before `WindowHooks.beforeStart`. */
     fun install() {
+        PlayerCheck.runIfAsked()
         WindowHooks.beforeStart = {
             instance = SingleInstance.acquire(dataDir()) { SwingUtilities.invokeLater { AppLauncher.toFront(Intent()) } }
             instance != null
@@ -70,6 +71,7 @@ object DesktopWindow {
         WindowHooks.state = { windowState() }
         WindowHooks.frame = { content -> Frame(content) }
         WindowHooks.key = ::onKey
+        MediaKeys.start(::onMediaKey)
         WindowHooks.closing = {
             store.save(memory)
             instance?.close()
@@ -136,7 +138,11 @@ object DesktopWindow {
                 override fun windowDeiconified(e: WindowEvent) {
                     if (WindowRules.fullScreenAfterRestore(memory)) state?.placement = WindowPlacement.Fullscreen
                 }
+                override fun windowGainedFocus(e: WindowEvent) {
+                    MediaKeys.focused = true
+                }
                 override fun windowLostFocus(e: WindowEvent) {
+                    MediaKeys.focused = false
                     repeat.reset()
                     used.clear()
                 }
@@ -144,6 +150,7 @@ object DesktopWindow {
             window.addComponentListener(moved)
             window.addWindowListener(focus)
             window.addWindowFocusListener(focus)
+            MediaKeys.focused = window.isFocused
             onDispose {
                 window.removeComponentListener(moved)
                 window.removeWindowListener(focus)
@@ -172,6 +179,14 @@ object DesktopWindow {
         val a = activity ?: return
         val now = android.os.SystemClock.uptimeMillis()
         a.dispatchKeyEvent(Droid(now, now, if (down) Droid.ACTION_DOWN else Droid.ACTION_UP, key.code, repeatCount))
+    }
+
+    /** A media key, pressed and released at once. */
+    private fun onMediaKey(key: PcKey) {
+        val action = Shortcuts.action(key, Modifiers(), KeyContext(textField = false, player = playerOpen()))
+        if (action !is KeyAction.Remote) return
+        send(action.key, down = true)
+        send(action.key, down = false)
     }
 
     private fun pcKey(vk: Int): PcKey = when (vk) {
