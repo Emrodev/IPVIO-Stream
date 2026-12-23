@@ -23,4 +23,7 @@ internal object ApiKeyLogic {
      * so it gets no delete button.
      */
     fun withKey(own: Map<String, String>): Set<String> = own.filterValues { it.isNotBlank() }.keys
+
+    /** T-503: the field shows the stored key, so only a different, non-empty text is written (an empty field keeps the key). */
+    fun isNewKey(typed: String, stored: String): Boolean = typed.isNotEmpty() && typed != stored
 }

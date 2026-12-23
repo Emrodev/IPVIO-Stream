@@ -92,8 +92,10 @@ Stand 23.12.2026. Grundlage: Test des Nutzers mit einem eigenen Bau aus `dev` au
 - [ ] Ist am TV ein Eingabefeld offen, kann man auf der Handyseite (QR-Code) mit der Tastatur des Handys hineinschreiben.
 
 ## H14 Texte (Nutzer, 23.12.)
-- [ ] API-Schlüssel wieder als lesbaren Text zeigen, nicht als Punkte.
-- [ ] Sports Hub > Teams: "(Handy-Tastatur funktioniert)" im Suchfeld entfernen.
+- [x] API-Schlüssel wieder als lesbaren Text zeigen, nicht als Punkte.
+- [x] Sports Hub > Teams: "(Handy-Tastatur funktioniert)" im Suchfeld entfernen.
+
+(H14: T-503, B-770 und B-771. Gebaut und im Bild geprüft, nicht am Gerät.)
 
 ## H15 Sehr große Schrift
 - [ ] Kacheln und Senderzeilen werden bei "Sehr groß" abgeschnitten (Fund aus H8).
