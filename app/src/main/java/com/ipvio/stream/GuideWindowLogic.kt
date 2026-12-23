@@ -41,13 +41,13 @@ object GuideWindowLogic {
      */
     fun leftGoesToChannel(showStart: Long, winStart: Long): Boolean = showStart <= winStart
 
-    /** T-512: rows whose program is loaded ahead; the first ones 8 at a time, the others 3 at a time. */
+    /** T-525: rows whose program is loaded ahead; the first ones 8 at a time, the others 3 at a time. */
     const val PRELOAD_TOTAL = 80
     const val PRELOAD_FIRST_PARALLEL = 8
     const val PRELOAD_REST_PARALLEL = 3
 
     /**
-     * T-512: [order] (nearest first) in the portions of the preload: twice as many as [visible] rows, which covers every row on
+     * T-525: [order] (nearest first) in the portions of the preload: twice as many as [visible] rows, which covers every row on
      * screen, in portions of [PRELOAD_FIRST_PARALLEL], then the rest in portions of [PRELOAD_REST_PARALLEL].
      */
     fun <T> preloadSteps(order: List<T>, visible: Int): List<List<T>> {
@@ -56,7 +56,7 @@ object GuideWindowLogic {
     }
 
     /**
-     * T-512: the first [count] row numbers of a list of [size] rows, nearest to [idx] first; of two rows equally near the upper one.
+     * T-525: the first [count] row numbers of a list of [size] rows, nearest to [idx] first; of two rows equally near the upper one.
      * Same order as sorting all row numbers by their distance, without sorting them.
      */
     fun nearestFirst(size: Int, idx: Int, count: Int): List<Int> {

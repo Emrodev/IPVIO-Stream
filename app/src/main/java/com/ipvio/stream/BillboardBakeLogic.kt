@@ -101,14 +101,14 @@ object BillboardBakeLogic {
         cheap && !hole && hasPicture && !fading && !shadeLive   // T-320c: a picture plus a shade over it are two draws, so only a group buffer gives the same pixels
 
     /**
-     * T-511: true while the live pieces stand still (placeholder, channel still or logo, shades), so they are kept in one offscreen
+     * T-524: true while the live pieces stand still (placeholder, channel still or logo, shades), so they are kept in one offscreen
      * layer and only copied per frame: no baked picture and no fade between pictures, no trailer hole and no preview [videos].
      */
     fun stillLayer(hole: Boolean, hasPicture: Boolean, fading: Boolean, videos: Int): Boolean =
         !hole && !hasPicture && !fading && videos == 0
 
     /**
-     * T-511: true when the gradients may be drawn over the video box of a live channel only: a preview runs and everything else under
+     * T-524: true when the gradients may be drawn over the video box of a live channel only: a preview runs and everything else under
      * them is the theme background, on which gradients of the same colour change nothing.
      */
     fun shadeVideoBoxOnly(live: Boolean, hole: Boolean, hasPicture: Boolean, fading: Boolean, videos: Int): Boolean =
@@ -118,7 +118,7 @@ object BillboardBakeLogic {
     data class Box(val left: Int, val top: Int, val right: Int, val bottom: Int)
 
     /**
-     * T-511: the video box of `LiveBackdropBox` (72 % of the width, 16:9, at the top of the end side) in a window of [w] x [h] pixels,
+     * T-524: the video box of `LiveBackdropBox` (72 % of the width, 16:9, at the top of the end side) in a window of [w] x [h] pixels,
      * rounded outwards; null when it is higher than the window (then the layout sizes it differently and nothing is cut).
      */
     fun videoBox(w: Float, h: Float, rtl: Boolean): Box? {

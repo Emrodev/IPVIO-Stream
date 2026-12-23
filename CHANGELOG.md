@@ -2,15 +2,15 @@
 
 ## Unreleased
 
-- Large playlists: switching channels, going back from the player and opening the channel list should react quicker (T-519, B-798). Not measured on a device.
+- Large playlists: switching channels, going back from the player and opening the channel list should react quicker (T-519, B-800). Not measured on a device.
 - Search: typing should stay smoother with large playlists (T-518). Not device tested.
 - Sports Hub: should open with less stutter, answers of the score service are shown in groups (T-517). Not measured on a device.
 - Internal (T-516): the Live TV genres are found in one pass over the channels. Same result.
 - Programme guide: channels without programme data are no longer asked for again every time they are shown (T-515, B-797). Not device tested.
 - Detail page: scrolling should be smoother, the background is no longer shaded again for every frame (T-514, B-796). Looks the same. Not measured on a device.
 - Sports notifications: with favorite teams the app asks for scores far less often when none of your games is near (T-513, B-795). The notifications themselves are meant to arrive as before. Not device tested.
-- TV guide in the player: should open quicker with very large playlists (T-512, B-794). Not measured on a device yet.
-- Home: moving through the Live TV row and over titles without a picture should be smoother on the Fire TV, because the background is no longer shaded again for every frame (T-511, B-793). Looks the same. Not measured on a device yet.
+- TV guide in the player: should open quicker with very large playlists (T-525, B-794). Not measured on a device yet.
+- Home: moving through the Live TV row and over titles without a picture should be smoother on the Fire TV, because the background is no longer shaded again for every frame (T-524, B-799). Looks the same. Not measured on a device yet.
 - Movies and Series > Categories: the posters beside the category list now follow the title sort, in the same order as the opened category. It can be chosen right above the posters ("Titles: …"); the sort of the category names is labelled "Categories: …" (T-507).
 - Held arrows move faster in the channel lists and the TV guide (T-506, B-783). Not device tested.
 - Colour keys can run player actions, for example technical info, subtitles, audio track, picture format or the channel list (T-506, B-784). Not device tested.

@@ -149,7 +149,7 @@ fun Guide(
     var showSearch by remember { mutableStateOf(false) }
     // Categories on the left (as in the design): current list, all channels, favorites, own lists, provider groups
     // #216 / T-165: provider groups in the category order of Live TV (CatOrder.version: recompute after a change there)
-    // T-512: with tens of thousands of channels the categories take a while. They are built in the background while the player
+    // T-525: with tens of thousands of channels the categories take a while. They are built in the background while the player
     // runs ([GuideCatsPrewarm]) and are here in the first frame; only if they are not ready yet do the first one or two stand alone
     val key = guideCatsKey()
     val tail by produceState(GuideCats.peek(all, key), IdentityKey(all), key) {
@@ -166,7 +166,7 @@ fun Guide(
     val wrapStartReq = remember { FocusRequester() }
     val wrapEndReq = remember { FocusRequester() }
 
-    // Preload program data: first the channels around the current one. T-512: the rows on screen first, 8 at a time, then the
+    // Preload program data: first the channels around the current one. T-525: the rows on screen first, 8 at a time, then the
     // rest of the 80 nearest, 3 at a time
     LaunchedEffect(shown) {
         if (shown.isEmpty()) return@LaunchedEffect
@@ -457,7 +457,7 @@ internal data class GuideCatsKey(val favIds: List<String>, val ownLists: List<Pa
 private fun guideCatsKey(): GuideCatsKey =
     GuideCatsKey(Library.favs.toList(), ChannelLists.lists.toList().map { it.name to it.ids.toList() }, CatOrder.version)
 
-/** T-512: favorites, own lists and groups of the last channel lists (by object identity), so the guide has them at once. */
+/** T-525: favorites, own lists and groups of the last channel lists (by object identity), so the guide has them at once. */
 internal object GuideCats {
     private val cache = LastResults<List<GuideCat>>(max = 2)
     fun peek(all: List<Item>, key: GuideCatsKey): List<GuideCat>? = cache.peek(all, key)
@@ -477,11 +477,11 @@ internal object GuideCats {
     fun clear() = cache.clear()
 }
 
-/** T-512: time the channel has to play before the categories are prepared. */
+/** T-525: time the channel has to play before the categories are prepared. */
 private const val GUIDE_PREWARM_DELAY_MS = 3_000L
 
 /**
- * T-512: builds the guide categories of [all] in the background, again when favorites, own lists or the order change. It starts
+ * T-525: builds the guide categories of [all] in the background, again when favorites, own lists or the order change. It starts
  * once the channel [plays] and has done so for a moment without a key press, at background priority; every change of [channel]
  * starts the wait again, so fast zapping starts nothing.
  */

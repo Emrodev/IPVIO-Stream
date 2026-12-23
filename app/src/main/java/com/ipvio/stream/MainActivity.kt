@@ -253,7 +253,7 @@ class MainActivity : ComponentActivity() {
         if (frameListener != null) return
         val l = android.view.Window.OnFrameMetricsAvailableListener { _, m, _ ->
             val total = m.getMetric(android.view.FrameMetrics.TOTAL_DURATION)
-            BbPath.frame(total)   // T-511 (test builds): billboard way of this frame
+            BbPath.frame(total)   // T-524 (test builds): billboard way of this frame
             val w = frameStats.add(
                 total,
                 android.os.SystemClock.elapsedRealtime()

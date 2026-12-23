@@ -21,7 +21,7 @@ object PlayerOverlayFilterLogic {
 }
 
 /**
- * T-512: the player's filtered channel list is kept per list object and source selection, so it is the same object at every
+ * T-525: the player's filtered channel list is kept per list object and source selection, so it is the same object at every
  * opening of the player and what was built from it (channel index, guide categories) can be used again. Emptied by `ScreenCaches`.
  */
 object PlayerOverlayLists {

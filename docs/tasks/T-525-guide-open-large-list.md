@@ -1,4 +1,4 @@
-# T-512 – TV guide: open without heavy work on the main thread
+# T-525 – TV guide: open without heavy work on the main thread
 
 ## Goal
 The guide of the player opens faster with large playlists. Same content, same order, same start channel.
@@ -33,5 +33,9 @@ Look, keys, category content and order, program loading of the visible rows.
 - behaviour, ui, focus, protected, english and untranslated checks clean.
 - Not run: device; no time was measured.
 
+## Device measurement
+Source: `SUMMARY-short.txt` in `docs/quality/fire-tv-gpu-sweep-2026-12-23-2114` (one run, Fire TV AFTKM, Android 11, against `dev`). TV guide: frame p95 28 ms in both builds. Screenshots of the guide showed no difference in
+design. Zapping is not comparable (different frame counts).
+
 ## Status
-Done in code, not device tested.
+Done in code. Frame times measured once on a Fire TV stick (above); the steps of B-794 were not all gone through.

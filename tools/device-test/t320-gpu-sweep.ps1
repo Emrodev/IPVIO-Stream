@@ -26,7 +26,7 @@ param(
   # T-320b: a named mask list instead of the T-320a default: "Backdrop" = 0, 16384, each backdrop bit alone, own layer (16), all backdrop
   # candidates (12 masks, about 35 minutes). T-320c: "Bake" = 0, 16384, 2 (old live drawing), 64 (no hardware copy), each bake candidate of the
   # second mask bb_mask2 alone, all four, and 64 with all four (10 runs, about 30 minutes). T-342a: "Light" = 0, 16384 and the light
-  # backdrop (0:16, 3 runs, about 10 minutes). T-511: "Still" = 0, 16384 and 0:32 (live pieces drawn every frame). "-Masks" wins when both are given. Empty = the T-320a list (16 masks).
+  # backdrop (0:16, 3 runs, about 10 minutes). T-524: "Still" = 0, 16384 and 0:32 (live pieces drawn every frame). "-Masks" wins when both are given. Empty = the T-320a list (16 masks).
   [string]$Preset = "",
   [int]$KeySeconds = 30,
   [int]$WaitSeconds = 30,
@@ -101,7 +101,7 @@ $bit2Order = @(1, 2, 4, 8, 16, 32)
 $bakeList = @("0:0", "16384:0", "2:0", "64:0", "0:1", "0:2", "0:4", "0:8", "0:15", "64:15")
 # T-342a: the list of the preset "Light", the same as BillboardBakeMask.lightSweepPairs()
 $lightList = @("0:0", "16384:0", "0:16")
-# T-511: the list of the preset "Still", the same as BillboardBakeMask.stillSweepPairs()
+# T-524: the list of the preset "Still", the same as BillboardBakeMask.stillSweepPairs()
 $stillList = @("0:0", "16384:0", "0:32")
 # one entry per run: Mask, Mask2 and a Label for file names and tables ("64" or "64-b15"; an old mask keeps its old label)
 function NewEntry([int]$m, [int]$m2) {
@@ -256,7 +256,7 @@ function KeyPart([string]$mask, [string]$part) {
   Start-Sleep -Milliseconds 2000
   if ($part -eq "rows") { Key 20; Start-Sleep -Milliseconds 700; Key 20; Start-Sleep -Milliseconds 900 }
   AdbT 20 @("shell", "dumpsys", "gfxinfo", $Pkg, "reset") | Out-Null
-  AdbT 20 @("logcat", "-c") | Out-Null   # T-511: only the BBPATH lines of this part
+  AdbT 20 @("logcat", "-c") | Out-Null   # T-524: only the BBPATH lines of this part
   $pattern = if ($part -eq "top") { @(20, 19) } else { @(22, 22, 22, 22, 22, 22, 21, 21, 21, 21, 21, 21) }   # 19 up, 20 down, 21 left, 22 right
   $t0 = Get-Date; $n = 0; $lastHome = Get-Date; $lastDump = Get-Date
   $seen = @{}; $fr = New-Object System.Collections.ArrayList
@@ -271,7 +271,7 @@ function KeyPart([string]$mask, [string]$part) {
   ParseFrames (AdbT 20 @("shell", "dumpsys", "gfxinfo", $Pkg, "framestats")) $seen $fr
   $g = AdbT 30 @("shell", "dumpsys", "gfxinfo", $Pkg)
   $g | Out-File (Join-Path $out "gfxinfo-m$mask-$part.txt") -Encoding utf8
-  # T-511: frames and slow frames per billboard way (lines "BBPATH none=f/s baked=f/s still=f/s box=f/s full=f/s"), added up
+  # T-524: frames and slow frames per billboard way (lines "BBPATH none=f/s baked=f/s still=f/s box=f/s full=f/s"), added up
   $sums = [ordered]@{}
   foreach ($l in ((AdbT 30 @("logcat", "-d", "-s", "IPVIO-AUTO:I")) -split "`r?`n")) {
     if ($l -notmatch "BBPATH ") { continue }
@@ -344,7 +344,7 @@ foreach ($r in $rows) {
 }
 if ($pathRows.Count -gt 0) {
   Add-Content $summary ""
-  Add-Content $summary "billboard way per frame, frames/slow frames over 33 ms (T-511):"
+  Add-Content $summary "billboard way per frame, frames/slow frames over 33 ms (T-524):"
   foreach ($p in $pathRows) { Add-Content $summary $p }
 }
 Add-Content $summary ""

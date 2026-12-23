@@ -164,7 +164,7 @@ class BillboardPerfLogicTest {
         assertEquals(0, BillboardBakeMask.parse("x"))
         assertEquals(0, BillboardBakeMask.parse("-1"))
         assertEquals(5, BillboardBakeMask.parse(" 5 "))
-        // T-342a: bit 16 (LIGHT_BACKDROP); T-511: bit 32 (STILL_OLD); 64 and above are still cut
+        // T-342a: bit 16 (LIGHT_BACKDROP); T-524: bit 32 (STILL_OLD); 64 and above are still cut
         assertEquals(63, BillboardBakeMask.parse("255"))
         assertEquals(16, BillboardBakeMask.parse("16"))
         assertEquals(32, BillboardBakeMask.parse("32"))

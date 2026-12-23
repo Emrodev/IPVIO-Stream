@@ -5240,7 +5240,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Test steps: 1. Xtream or Stalker playlist: search a series; its card and the info line at the top show no "0 seasons". 2. Open it: seasons and episodes are listed and counted. 3. M3U playlist with episodes: the cards show the counts as before.
 - Status: step 1 emulator tested (Android TV, mock provider, 23 Dec 2026); steps 2 and 3 and a real device **not tested**.
 
-### B-793 Billboard: still pieces and live preview look as before (T-511)
+### B-799 Billboard: still pieces and live preview look as before (T-524)
 
 - Expected: the billboard background of a live channel (still or logo), of a title without any picture (placeholder) and of a live channel with the running muted preview looks exactly as before: same shades from the left and from the bottom, same darkening in the search. Only the way it is drawn changed (still pieces in one offscreen layer; with a running preview the two gradients cover the video box only).
 - Marker: `BillboardBakeLogic.stillLayer(holeNow.value, deck.cur != null, deck.prev != null, videos)` in `app/src/main/java/com/ipvio/stream/BillboardBackdropBaked.kt`
@@ -5250,7 +5250,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Before/after screenshots: take steps 1, 3, 4, 6, 7 and 9 once with the released app and once with this build (`adb exec-out screencap -p > name.png`) and compare them side by side.
 - Status: **not device tested**. JVM `BillboardBakeLogicTest`, `BillboardPathLogicTest`.
 
-### B-794 TV guide in the player: opens on the playing channel, categories and program data arrive as before (T-512)
+### B-794 TV guide in the player: opens on the playing channel, categories and program data arrive as before (T-525)
 
 - Expected: the guide opens with the cursor on the running channel. The categories on the left are complete at once (built a few seconds after a channel plays; right after a start or a switch of the list they can follow a moment later) and their content and order are as before. Program data of the rows on screen is loaded first, then that of the other channels near the current one (80 in all, as before).
 - Marker: `plays = !buffering)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
@@ -5283,7 +5283,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Test steps (**not device tested**, Xtream playlist): 1. TV guide: channels with and without programme; scroll away and back: programme stays, empty rows stay empty. 2. Settings: add or reload an XMLTV guide: a channel that was empty shows its programme. 3. Switch the network off, open the guide, switch it on: the programme loads when the rows are shown again.
 - Status: **not device tested**. JVM `EpgRequestLogicTest`.
 
-### B-798 Channel look-ups find the same channel as before (T-519)
+### B-800 Channel look-ups find the same channel as before (T-519)
 
 - Expected: switching channels, Back from the player, "Now"/TV guide, colour keys (last channel, one channel), reminders, the player's channel list, own channel lists, the simple mode and the multi view find the same channels as before.
 - Marker: `ChannelIndexes.of(liveOf(all)).warm()` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`

@@ -25,5 +25,8 @@ Loop timing (30 s with a running game, else 60 s), reminders, delay, notificatio
 ## Test results
 See the commit; Gradle unit tests and debug build. Not run: device, live score data.
 
+## Device test
+The sports notifications were not checked on a device.
+
 ## Status
 Done in code, not device tested.

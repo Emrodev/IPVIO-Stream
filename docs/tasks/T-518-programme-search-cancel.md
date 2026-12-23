@@ -23,5 +23,9 @@ None known.
 ## Test results
 Gradle unit tests and debug build (see the commit); the change is in a composable's coroutine, no new JVM test. Not run: device.
 
+## Device measurement
+Source: `SUMMARY-short.txt` in `docs/quality/fire-tv-gpu-sweep-2026-12-23-2114` (one run, Fire TV AFTKM, Android 11, against `dev`). Search: frame p50 27 ms in `dev`, 14 ms new; one run only. Screenshots of the search showed no
+difference in design.
+
 ## Status
-Done in code, not device tested.
+Done in code. Measured once on a Fire TV stick (above).

@@ -1,4 +1,4 @@
-# T-511 – Billboard: no full-window gradients per frame for stills, placeholders and the live preview
+# T-524 – Billboard: no full-window gradients per frame for stills, placeholders and the live preview
 
 ## Goal
 The slow frames on Home get cheaper without any visible change.
@@ -30,7 +30,7 @@ without a baked picture (live channels, titles without picture): two full-window
 Release behaviour apart from the drawing way above, `LegacyBackdrop`, `LightBackdrop`, the baked pictures, the live preview itself.
 
 ## Acceptance criteria
-1. The screen looks as before (register B-793).
+1. The screen looks as before (register B-799).
 2. On the Fire TV the GPU p95 of the default run gets close to the median on live rows. **Open: needs the device sweep.**
 
 ## Risks
@@ -40,12 +40,27 @@ Release behaviour apart from the drawing way above, `LegacyBackdrop`, `LightBack
 - Edge pixels of the cut may differ by one step of colour from dithering; not visible in theory, check on the device.
 
 ## Documentation
-`CHANGELOG.md`, B-793, test row in `docs/TESTING.md`.
+`CHANGELOG.md`, B-799, test row in `docs/TESTING.md`.
 
 ## Test results
 - Gradle `testDebugUnitTest assembleDebug` in the cloud session: 3,744 tests, 0 failed, 2 skipped; debug build ok.
 - behaviour-check, ui-check, focus-check, protected-check, english-check clean.
 - Not run: device, screenshot comparison, the PowerShell script (no Windows).
 
+## Device measurement
+Source: `SUMMARY-gpu.txt` in `docs/quality/fire-tv-gpu-sweep-2026-12-23-2114` (one run, Fire TV AFTKM, Android 11, against `dev`). "Old" is the same build drawing as before (`bb_mask2` 32).
+
+| Part "top" | Old | New |
+|---|---|---|
+| GPU median | 48.5 ms | 21.6 ms |
+| GPU p95 | 56.9 ms | 30.5 ms |
+| Frame p95 | 77 ms | 53 ms |
+| Janky frames (`gfxinfo`) | 90.86 % | 26.43 % |
+
+- Frames over 33 ms per draw way: old `full` 621 of 648; new `box` 111 of 285, `still` 26 of 42; `baked` (part "rows", old) 25 of 1190.
+- Part "rows", almost only baked pictures: no difference (GPU median 16.5 against 16.6 ms, p95 18.8 ms both).
+- Frames of 200 ms or more: 5 new, 4 old. Cause open.
+- Screenshots of Home showed no difference in design.
+
 ## Status
-Done in code, not device tested.
+Done in code. Measured once on a Fire TV stick (above). The cases of B-799 were not all gone through on the device.

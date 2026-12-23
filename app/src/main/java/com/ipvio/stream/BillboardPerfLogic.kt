@@ -199,7 +199,7 @@ object BillboardBakeMask {
      * the picture in the 72 % box at the top right with two fades, no bake, no cross-fade, no trailer. Not one of the bake candidates.
      */
     const val LIGHT_BACKDROP = 16
-    /** T-511 (diagnosis): the still live pieces and the preview's gradients are drawn over the whole window in every frame, as before. */
+    /** T-524 (diagnosis): the still live pieces and the preview's gradients are drawn over the whole window in every frame, as before. */
     const val STILL_OLD = 32
 
     /** The four bake candidates together (T-320c). */
@@ -252,7 +252,7 @@ object BillboardBakeMask {
     )
 
     /**
-     * T-511, `-Preset Still` of `t320-gpu-sweep.ps1` (same list there): the default (0), the whole backdrop off (16384, the floor) and the
+     * T-524, `-Preset Still` of `t320-gpu-sweep.ps1` (same list there): the default (0), the whole backdrop off (16384, the floor) and the
      * old every-frame drawing of the live pieces (mask2 32). 3 runs.
      */
     fun stillSweepPairs(): List<Pair<Int, Int>> = listOf(

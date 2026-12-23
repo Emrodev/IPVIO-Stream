@@ -74,7 +74,7 @@ object BbSwitch {
 }
 
 /**
- * T-511: counts in test builds which way the billboard was drawn per frame, and the slow ones ([BillboardPathLogic]). The line goes to
+ * T-524: counts in test builds which way the billboard was drawn per frame, and the slow ones ([BillboardPathLogic]). The line goes to
  * logcat with the tag of the device tests (`IPVIO-AUTO: BBPATH ...`). A release build does nothing here.
  */
 object BbPath {

@@ -43,7 +43,7 @@ import kotlin.math.roundToInt
  *  - a live channel (the 72 % box with the still and the preview stays as before) or a title without any picture (placeholder),
  *  - the first picture is still being made (the old one stays until the new one is ready).
  *
- * T-511: while these pieces stand still they are kept in one offscreen layer (one copy per frame instead of the gradients again);
+ * T-524: while these pieces stand still they are kept in one offscreen layer (one copy per frame instead of the gradients again);
  * while the preview of a live channel runs, the gradients are drawn over its video box only.
  */
 @Composable
@@ -57,7 +57,7 @@ internal fun BakedBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerO
     val ctx = LocalContext.current
     var win by remember { mutableStateOf(IntSize.Zero) }
     val deck = remember { BakedDeck() }
-    // T-511: number of preview videos on screen (two while the billboard fades from one channel to the next)
+    // T-524: number of preview videos on screen (two while the billboard fades from one channel to the next)
     var videos by remember { mutableIntStateOf(0) }
     val onVideo = remember { { on: Boolean -> videos += if (on) 1 else -1 } }
     val liveNow = rememberUpdatedState(item?.kind == Kind.LIVE)
@@ -129,7 +129,7 @@ internal fun BakedBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerO
             .onGloballyPositioned { bounds = Rect(it.positionInRoot(), androidx.compose.ui.geometry.Size(it.size.width.toFloat(), it.size.height.toFloat())) }
             .onSizeChanged { win = it }
             .graphicsLayer {
-                // T-511: the still live pieces are rendered once into a layer; a trailer, a preview or a fade draw them live again
+                // T-524: the still live pieces are rendered once into a layer; a trailer, a preview or a fade draw them live again
                 val still = !BbSwitch.on2(BillboardBakeMask.STILL_OLD) &&
                     BillboardBakeLogic.stillLayer(holeNow.value, deck.cur != null, deck.prev != null, videos)
                 compositingStrategy = if (still) CompositingStrategy.Offscreen else CompositingStrategy.Auto
@@ -141,7 +141,7 @@ internal fun BakedBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerO
                     own, deck.cur != null && BillboardSurface.shown === deck.cur, deck.prev != null, fadeNow.value?.invoke() ?: 1f,
                     BillboardBakeLogic.coversWindow(b.left, b.top, b.right, b.bottom, rootView.width, rootView.height)
                 )
-                val old = BbSwitch.on2(BillboardBakeMask.STILL_OLD)   // T-511 (test builds): the live drawing as before
+                val old = BbSwitch.on2(BillboardBakeMask.STILL_OLD)   // T-524 (test builds): the live drawing as before
                 val videoBox = if (!old && BillboardBakeLogic.shadeVideoBoxOnly(liveNow.value, holeNow.value, deck.cur != null, deck.prev != null, videos))
                     BillboardBakeLogic.videoBox(size.width, size.height, layoutDirection == LayoutDirection.Rtl) else null
                 BbPath.drawn(when {
@@ -150,7 +150,7 @@ internal fun BakedBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerO
                     videoBox != null -> BillboardPathLogic.BOX
                     else -> BillboardPathLogic.FULL
                 })
-                // T-511: in the layer the background colour is under the still pieces, so the shades blend onto it as they did onto the
+                // T-524: in the layer the background colour is under the still pieces, so the shades blend onto it as they did onto the
                 // background of the page, and not first with each other into an empty buffer (rounding would differ slightly)
                 if (!old && BillboardBakeLogic.stillLayer(holeNow.value, deck.cur != null, deck.prev != null, videos)) drawRect(bg)
                 drawBackdrop(deck, holeNow.value, cheap, layer, shades, calmFade, shadeLive, videoBox)

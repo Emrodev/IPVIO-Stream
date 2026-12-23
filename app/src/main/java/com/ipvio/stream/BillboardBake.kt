@@ -46,7 +46,7 @@ class BillboardShades(bg: Color, cinema: Boolean, readShade: Boolean, private va
     /** T-320c (bit SHADE_LIVE): only the reading shade, scaled by [k], drawn over a picture that was baked without it. */
     fun drawRead(scope: DrawScope, k: Float) { if (k > 0f) read?.let { scope.drawRect(it, alpha = k) } }
 
-    /** T-511: with [box] the two gradients are drawn only inside it (same coordinates as over the whole window); the darkening is not cut. */
+    /** T-524: with [box] the two gradients are drawn only inside it (same coordinates as over the whole window); the darkening is not cut. */
     fun draw(scope: DrawScope, k: Float, dimK: Float = 1f, box: BillboardBakeLogic.Box? = null) {
         if (k > 0f) {
             if (box == null) gradients(scope, k)

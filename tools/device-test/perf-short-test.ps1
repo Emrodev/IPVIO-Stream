@@ -1,5 +1,5 @@
 <#
- Short comparison on the Fire TV stick for the performance audit (T-511 to T-519): the new branch against dev.
+ Short comparison on the Fire TV stick for the performance audit (T-524, T-525 and T-513 to T-519): the new branch against dev.
  One step per call, so a person or Claude Code on the PC can go through them one after the other:
 
    -Step Check    tools, playlist address file, both CI runs, stick connected and awake. Changes nothing on the stick.

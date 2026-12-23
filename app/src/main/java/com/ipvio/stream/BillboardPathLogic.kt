@@ -1,7 +1,7 @@
 package com.ipvio.stream
 
 /**
- * T-511 (test builds only): which way the billboard background was drawn in a frame, and how many of these frames were slow.
+ * T-524 (test builds only): which way the billboard background was drawn in a frame, and how many of these frames were slow.
  * Pure logic, no Android imports, covered by JVM tests.
  *
  * The way is the one the billboard drew last: a frame without a new draw step still shows (and renders) that recording.

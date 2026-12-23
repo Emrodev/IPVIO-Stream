@@ -33,5 +33,8 @@ About 8 MB of graphics memory at 1080p while the page is open, also on weak devi
 ## Test results
 Gradle unit tests and debug build (see the commit). Not run: device, no time or frame was measured.
 
+## Device measurement
+None usable: in `docs/quality/fire-tv-gpu-sweep-2026-12-23-2114` (one run, Fire TV AFTKM, Android 11, against `dev`) the two builds showed different films. The look of the detail page was not checked on the device.
+
 ## Status
 Done in code, not device tested.

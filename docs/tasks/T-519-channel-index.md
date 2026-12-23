@@ -22,10 +22,13 @@ None: where the first channel of an id was taken before it still is, where a map
 The index holds two maps of the live channels in memory (also when the player's list was never opened). Emptied by `ScreenCaches`.
 
 ## Documentation
-`CHANGELOG.md`, B-798.
+`CHANGELOG.md`, B-800.
 
 ## Test results
 Gradle unit tests and debug build (see the commit). Not run: device, no time was measured.
+
+## Device measurement
+None usable: the zapping figures in `docs/quality/fire-tv-gpu-sweep-2026-12-23-2114` (one run, Fire TV AFTKM, Android 11, against `dev`) have different frame counts in the two builds.
 
 ## Status
 Done in code, not device tested.
