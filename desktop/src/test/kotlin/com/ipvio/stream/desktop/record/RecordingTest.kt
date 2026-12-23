@@ -15,6 +15,11 @@ import java.net.URL
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 import javax.swing.SwingUtilities
+import com.ipvio.stream.PlayReq
+import com.ipvio.stream.Profiles
+import com.ipvio.stream.desktop.player.FakeMpvEngine
+import com.ipvio.stream.desktop.player.PlayerController
+import com.ipvio.stream.desktop.player.ServerOrder
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -84,6 +89,52 @@ class RecordingTest {
             assertEquals(url, DownloadStore.playAddress(url))
         } finally {
             ui { Recorder.active.toList().forEach { Recorder.stop(ctx, it) } }
+            server.stop(0)
+            pool.shutdownNow()
+        }
+    }
+
+    @Test fun `the record button of the player starts, stops and tells about it after switching`() {
+        val pool = Executors.newCachedThreadPool()
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        server.executor = pool
+        server.createContext("/live/") { x ->
+            x.sendResponseHeaders(200, 0)
+            runCatching { while (true) { x.responseBody.write(ByteArray(8192) { 0x47 }); x.responseBody.flush(); Thread.sleep(10) } }
+            x.close()
+        }
+        server.start()
+        val ctx = android.content.DesktopContext
+        Profiles.init(ctx)
+        val channels = listOf(1, 2).map {
+            Item("rec-button-$it", Kind.LIVE, "Button $it", null, "http://127.0.0.1:${server.address.port}/live/$it.ts", null, "Live")
+        }
+        val engine = FakeMpvEngine()
+        val first = channels[0]
+        val player = ui {
+            PlayerController(
+                ctx, engine, PlayReq(first.title, first.url, first.id, true, 0L), channels, channels, null,
+                onLeave = {}, ui = { it() }, servers = ServerOrder.None,
+            ).also { it.open(first.url) }
+        }
+        try {
+            assertTrue(player.canRecord)
+            ui { player.toggleRecording(); player.open(player.cur.url) }
+            assertEquals("Aufnahme gestartet", player.flash?.text)
+            assertTrue(Recorder.isRecording(first.id))
+            assertTrue(engine.loads.last().first.startsWith("http://127.0.0.1:"))
+            assertNotEquals(first.url, engine.loads.last().first)
+
+            ui { player.switchTo(channels[1], channels); player.open(player.cur.url) }
+            assertEquals("Aufnahme läuft weiter – dafür braucht dein Anbieter 2 gleichzeitige Verbindungen", player.note)
+            ui { player.switchTo(first, channels); player.open(player.cur.url); player.toggleRecording(); player.open(player.cur.url) }
+            assertEquals("Aufnahme beendet", player.flash?.text)
+            assertFalse(Recorder.isRecording(first.id))
+            assertEquals(first.url, engine.loads.last().first)
+        } finally {
+            ui { player.close(); Recorder.active.toList().forEach { Recorder.stop(ctx, it) } }
+            await("recordings ended") { Recorder.active.isEmpty() }
+            Recorder.list(ctx).filter { it.channel.startsWith("Button ") }.forEach { f -> ui { RecordingFiles.delete(Recorder, ctx, f) } }
             server.stop(0)
             pool.shutdownNow()
         }

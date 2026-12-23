@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -101,6 +102,7 @@ import com.ipvio.stream.PFilmKeys
 import com.ipvio.stream.PKeyHints
 import com.ipvio.stream.PIcon
 import com.ipvio.stream.POverlays
+import com.ipvio.stream.PRecChip
 import com.ipvio.stream.PSeekBar
 import com.ipvio.stream.PSkipPill
 import com.ipvio.stream.PhoneRemoteLink
@@ -117,6 +119,7 @@ import com.ipvio.stream.PlayerLoading
 import com.ipvio.stream.PlayerMessage
 import com.ipvio.stream.PlayerSync
 import com.ipvio.stream.RecentChannelsRow
+import com.ipvio.stream.Recorder
 import com.ipvio.stream.RemoteNav
 import com.ipvio.stream.SPEEDS
 import com.ipvio.stream.STALKER_NO_ADDRESS
@@ -548,6 +551,7 @@ internal fun DesktopPlayerScreen(
                     Modifier.align(Alignment.TopEnd).padding(end = PT.MarginX, top = PT.MarginY),
                     horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
                 ) {
+                    if (cur.live && Recorder.isRecording(cur.itemId)) PRecChip()
                     if (cur.live) LiveChipSlot { c.behindSec }
                     else c.picture?.badges?.forEachIndexed { i, b -> PChip(b, filled = i == 0 && b == "4K", raw = true) }
                 }
@@ -673,7 +677,8 @@ private fun LiveKeys(c: PlayerController, focus: PlayerFocus, setLabel: (String)
                 PlayerButtonsLogic.BACKLIVE, PlayerButtonsLogic.FAV, PlayerButtonsLogic.TRACKS, PlayerButtonsLogic.ASPECT -> true
                 PlayerButtonsLogic.FROMSTART, PlayerButtonsLogic.ARCHIVE -> hasCatchup
                 PlayerButtonsLogic.QUALITY -> c.sourceChoices().size > 1
-                // Recording, score overlay, second picture and external player are not part of the Windows version yet
+                PlayerButtonsLogic.REC -> c.canRecord
+                // Score overlay, second picture and external player are not part of the Windows version yet
                 else -> false
             }
         }
@@ -694,6 +699,13 @@ private fun LiveKeys(c: PlayerController, focus: PlayerFocus, setLabel: (String)
                 c.controls = false
                 c.flashText("LIVE")
             }) { PlayerIcon(PIcon.Play, it) }
+            PlayerButtonsLogic.REC -> {
+                val recOn = Recorder.isRecording(cur.itemId)
+                val name = if (recOn) "Aufnahme beenden" else "Aufnehmen"
+                PDiscButton(firstMod(id), label = name, caption = name, on = recOn, onLabel = setLabel, onClick = c::toggleRecording) { tint ->
+                    Box(Modifier.size(20.dp).clip(CircleShape).background(if (recOn) DS.Error else tint))
+                }
+            }
             PlayerButtonsLogic.FROMSTART -> PDiscButton(label = "Von Anfang an", caption = "Von Anfang an", onLabel = setLabel, onClick = {
                 val show = Epg.current(c.epg)
                 if (item != null && show != null) c.playArchive(item, show) else c.flashText("Kein Programm bekannt")
