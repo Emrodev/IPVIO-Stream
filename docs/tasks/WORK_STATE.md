@@ -3,6 +3,10 @@
 - `.github/` and docs only, no app code: two issue forms, `issue-helper.yml` with two scripts. See `docs/tasks/T-487-issue-forms-and-helper.md`.
 - Ran: 18 script tests, actionlint, a local trial on two issues. Not run: the workflow on GitHub (it works only from `main`, so after the next release).
 - Open: maintainer adds the secret `CLAUDE_CODE_OAUTH_TOKEN`; dry run after the release. T-486 (Windows plan) waits on its own branch. Next free: T-488.
+## UPDATE 2026-12-23 - T-486 Windows app: approved, work packages started (branch claude/t-486-windows)
+
+- Maintainer approved the plan with D1 to D5 and wants the phases side by side. Division of work: `docs/tasks/T-486-windows-PARALLEL.md`. Decision: ADR 0013.
+- Each package reports in its own file `docs/tasks/T-486-W<n>.md`. Nothing goes into `dev` before W0 is confirmed on a real PC. Next free: T-488.
 
 ## UPDATE 2026-12-23 - T-382 phone remote: now card, tracks, quick start bar, touchpad (on `dev`)
 
