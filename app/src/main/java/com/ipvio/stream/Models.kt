@@ -130,7 +130,6 @@ class EpisodeTable private constructor(
     }
 }
 
-/** Number of seasons of a series – fast with the compact list (cards show this on every draw). */
 /**
  * T-510: whether the seasons and episodes of a series are known. Not for a placeholder (Xtream, Stalker: the episodes are loaded
  * on opening) and not for a series read from the database for a list, which comes without its episodes: a count would say
@@ -139,6 +138,7 @@ class EpisodeTable private constructor(
 fun episodesKnown(item: Item): Boolean =
     item.episodes.isNotEmpty() && !XtreamLogic.hasPlaceholder(item) && !StalkerLogic.isLazy(item)
 
+/** Number of seasons of a series – fast with the compact list (cards show this on every draw). */
 fun seasonCount(item: Item): Int = (item.episodes as? EpisodeTable)?.seasonCount ?: item.episodes.map { it.season }.distinct().size
 
 data class Item(

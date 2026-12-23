@@ -118,15 +118,16 @@ class LiveTap(
         val buf = ByteArray(64 * 1024)
         try {
             while (!closed) {
+                // Taken before the request: when the connection breaks during the repeat, the normal waiting time applies
+                val tried = trial
+                trial = null
                 try {
                     // T-379a: the address without the playlist's header suffix; those headers win over the app's User-Agent
-                    val rb = Request.Builder().url(reqUrl).header("User-Agent", trial ?: BrowserUa.get(host) ?: ua)
+                    val rb = Request.Builder().url(reqUrl).header("User-Agent", tried ?: BrowserUa.get(host) ?: ua)
                     for ((hn, hv) in reqHeaders) runCatching { rb.header(hn, hv) }   // OkHttp refuses non-ASCII values: skipped
                     val c = client.newCall(rb.build())
                     call = c
                     c.execute().use { r ->
-                        val tried = trial
-                        trial = null
                         if (tried != null && host != null) {
                             if (r.isSuccessful) DeviceUaLogic.worked(host, tried)
                             else if (r.code == 403) DeviceUaLogic.refused(host, System.currentTimeMillis())
