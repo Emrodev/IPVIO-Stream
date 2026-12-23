@@ -152,6 +152,7 @@ This session is the **coordinator**: Opus 5.6, effort high. It hands out work, c
    docs/redesign/tools/setup.sh; export ANDROID_HOME=/opt/android-sdk
    (yes || true) | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-37.1"
    mkdir -p ~/.gradle/init.d && cp .claude/skills/app-audit/maven-mirror.init.gradle.kts ~/.gradle/init.d/
+   echo ".kotlin/" >> "$(git rev-parse --git-path info/exclude)"   # compiler files, never commit them
    ./gradlew testDebugUnitTest assembleDebug --console=plain
    ```
    This works in a cloud session, although CLAUDE.md section 3 says that Gradle cannot run. Without the mirror, Maven Central
