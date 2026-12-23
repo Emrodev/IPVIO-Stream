@@ -4577,7 +4577,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-573 A crash inside a library still names a place in Diagnostics (T-470)
 
-- Expected: "Last crash" in Diagnostics shows file and line numbers; without a line of the app, the top lines of the library.
+- Expected: "Last crash" in Diagnostics shows class, method and line numbers; without a line of the app, the top lines of the library. In an optimized build the long mapping id stands once, shortened (T-490). No message texts.
 - Marker: `val frames = CrashFramesLogic.line(e.stackTrace)` in `app/src/main/java/com/ipvio/stream/Mem.kt`
 - Test steps: none by hand. JVM `CrashFramesLogicTest`.
 - Status: not device tested.
@@ -4910,6 +4910,19 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `loadT483Texts()` in `app/src/main/java/com/ipvio/stream/Lang.kt`
 - Marker: `Kind.SERIES -> "TV-Serie"` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
 - Test steps (**not device tested**): 1. App language English: open the search, a suggested series says "Series". 2. Sports Hub > a basketball league > table: the column says "Streak".
+
+### B-640 Data that arrives twice does not crash the Sports Hub (T-490)
+
+- Expected: the same headline stands once in the news row. A game, squad player, table group or guide entry that the service or the guide sends twice does not crash its list.
+- Marker: `SportListLogic.onceByHeadline(` in `app/src/main/java/com/ipvio/stream/SportLeague.kt`
+- Marker: `val keys = SportListLogic.rowKeys(rows, key)` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
+- Test steps: open the Sports Hub and its overview, Channels, a team page and a table. Status: **not device tested**. JVM `SportListLogicTest`.
+
+### B-641 The crash line of an optimized build names class and method (T-490)
+
+- Expected: see B-573. The line reads like "a.c:157 < … · r8 1a2b3c4d".
+- Marker: `it.className.substringAfterLast('.') + "." + it.methodName` in `app/src/main/java/com/ipvio/stream/CrashFramesLogic.kt`
+- Test steps: none by hand. JVM `CrashFramesLogicTest`. Status: **not device tested**.
 
 ### B-670 The simple mode is called "Simple Mode" (T-493)
 

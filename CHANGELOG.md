@@ -3,6 +3,8 @@
 ## Unreleased
 
 - Player: the key hints now stand in a quiet box in the bottom left corner (bottom right in Arabic and Hebrew) instead of under the keys. In films and series they show while the timeline is selected, in Live TV below the keys. A selected channel under "Recently watched" now shows its whole name. Not device tested.
+- Diagnostics (T-490, B-641): the line of the last crash names class, method and line, so optimized builds no longer show only the mapping id.
+- Sports Hub (T-490, B-640): fixed a crash when opening the hub while the results service delivered the same headline twice. The same headline now stands once, and games, squad players and guide entries that arrive twice no longer crash their lists. Reproduced in a test, not device tested.
 
 ### Simple Mode, autostart, Google Drive (T-493)
 
