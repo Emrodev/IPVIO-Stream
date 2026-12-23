@@ -187,6 +187,7 @@ One new look for the whole app on TV, phone and tablet. The layout of the pages 
 - **Preview while marking** (B-531): in the style list and in the value lists (display size, font size, font, focus and more), marking a value shows it in the preview at once; OK keeps it, Back drops it. The studio itself keeps its size until it is opened again.
 - **"While loading" removed** (B-532): the two settings for the grey placeholders are gone; the placeholders follow the grid. Old stored values and backups are ignored without errors.
 - **Design scale after a display size change**: the app recalculated it one step late.
+- Cinema view (T-496, B-700): a series now opens with the new series page (two columns with seasons and episodes) instead of the old one-column page. Arrow keys stay on the open page. Not device tested.
 
 ## 1.5.8 (versionCode 24)
 

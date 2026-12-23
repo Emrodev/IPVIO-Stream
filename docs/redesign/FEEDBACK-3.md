@@ -49,7 +49,9 @@ Stand 23.12.2026. Grundlage: Test des Nutzers mit einem eigenen Bau aus `dev` au
 - [ ] Hinweistexte (OK halten usw.) nicht mehr unter den Knöpfen, sondern links in der Ecke.
 
 ## H7 Kinoansicht
-- [ ] Serien zeigen dort noch die alte Serienansicht.
+- [x] Serien zeigen dort noch die alte Serienansicht.
+
+(H7: T-496, gebaut und im Bild geprüft, nicht am Gerät. Offen am Gerät: Trailer, echte Downloads, Bildschirmtastatur beim Folgen-Sprung, Serien mit nachgeladenen Folgen.)
 
 ## H8 Designs
 - [ ] Mehr fertige Designs.
