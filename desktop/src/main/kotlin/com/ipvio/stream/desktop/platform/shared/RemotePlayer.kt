@@ -1,9 +1,15 @@
 package com.ipvio.stream
 
-/**
- * The running player as the phone remote sees it (T-486: meeting point of the player and the phone remote).
- * Implemented by the Windows player screen. All calls arrive on the UI thread.
- */
+import android.media.AudioManager
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
+import java.io.File
+
+// T-486: meeting point of the Windows player and the phone remote (RemoteHub of the app, compiled unchanged).
+
+/** The running player as the phone remote sees it. Implemented by the Windows player screen; all calls arrive on the UI thread. */
 interface RemotePlayer {
     /** Length in milliseconds, 0 or less while it is unknown. */
     val duration: Long
@@ -21,33 +27,55 @@ interface RemotePlayer {
      */
     fun selectTrack(audio: Boolean, index: Int): Boolean
 
+    /** A subtitle file the phone searched and downloaded: show it. False when it could not be loaded. */
+    fun addSubtitle(file: File, language: String, label: String): Boolean
+
     /** One step louder (+1) or quieter (-1). */
     fun volumeStep(direction: Int)
     fun toggleMute()
 }
 
-/** Where the player screen reports itself. */
-object PlayerRemote {
-    /** The running player, null while no player screen is open. */
-    @Volatile var player: RemotePlayer? = null
-        private set
-    @Volatile var itemId: String = ""
-        private set
-    @Volatile var title: String = ""
-        private set
-    @Volatile var live: Boolean = false
-        private set
+/** What the player screen reports to the phone remote, as PlayerScreen does on Android. */
+object PhoneRemote {
+    fun attach(p: RemotePlayer) {
+        RemoteHub.player = p
+        AudioManager.mute = p::toggleMute
+        AudioManager.volume = p::volumeStep
+    }
 
-    /** The player screen opened. */
-    fun attach(p: RemotePlayer) { player = p }
+    /** An older screen that closes late does not remove a newer one. */
+    fun detach(p: RemotePlayer) {
+        if (RemoteHub.player !== p) return
+        RemoteHub.player = null
+        AudioManager.mute = null
+        AudioManager.volume = null
+    }
 
-    /** The player screen closed. An older screen that closes late does not remove a newer one. */
-    fun detach(p: RemotePlayer) { if (player === p) player = null }
+    fun nowPlaying(req: PlayReq) {
+        RemoteHub.nowTitle = req.title
+        RemoteHub.nowLive = req.live
+        RemoteHub.nowItem = req.itemId
+        RemoteHub.subQuery = if (req.live) null else SubSearchLogic.query(req.title, req.tmdbId, req.season, req.episode, AppSettings.subSearchLangs())
+        RemoteHub.subKey = if (req.live) "" else subKey(req)
+    }
 
-    /** The title changed: [itemId] is the id of the channel, film or series. */
-    fun nowPlaying(itemId: String, title: String, live: Boolean) {
-        this.itemId = itemId
-        this.title = title
-        this.live = live
+    /** The key under which subtitles of a film or episode are kept, as in PlayerScreen. */
+    fun subKey(req: PlayReq): String =
+        if (req.season > 0 && req.episode > 0) req.itemId + "#S" + req.season + "E" + req.episode else req.itemId
+}
+
+/**
+ * The one line the player screen needs: `PhoneRemoteLink(player, cur)`. [player] must be the same object for the life of
+ * the screen, [req] is the title that plays now.
+ */
+@Composable
+fun PhoneRemoteLink(player: RemotePlayer, req: PlayReq) {
+    DisposableEffect(player) { PhoneRemote.attach(player); onDispose { PhoneRemote.detach(player) } }
+    LaunchedEffect(req) { PhoneRemote.nowPlaying(req) }
+    val before = remember { RemoteHub.subPick?.tick }
+    LaunchedEffect(RemoteHub.subPick) {
+        val pick = RemoteHub.subPick ?: return@LaunchedEffect
+        if (pick.tick != before && !req.live && SubPickLogic.stillRunning(pick.key, PhoneRemote.subKey(req)))
+            player.addSubtitle(pick.sub.file, pick.sub.lang, pick.sub.label)
     }
 }

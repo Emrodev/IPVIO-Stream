@@ -14,11 +14,6 @@ import com.ipvio.stream.MenuLogic
 /** In place of [MenuLogic.visible]: without the downloads. */
 fun visible(logic: MenuLogic, order: List<Int>, hidden: List<Int>): List<Int> = logic.visible(order, hidden) - MenuLogic.DOWNLOADS
 
-/** In place of the "Phone search" entry (phone remote): nothing. Same parameters as in Sidebar.kt. */
-@Suppress("UNUSED_PARAMETER")
-@Composable
-fun PhoneSearchItem(expanded: Boolean, modifier: Modifier, horizontal: Boolean = false, itemH: Float = 56f) { }
-
 /** In place of the row "Automatic start" of Boomer Mode, which is about a permission of Android TV: nothing. */
 @Suppress("UNUSED_PARAMETER")
 @Composable

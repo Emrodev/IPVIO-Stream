@@ -38,8 +38,7 @@ DisplayRate.kt           # screen refresh rate through Android
 DownloadStore.kt         # downloads of films and series (Media3 download service)
 DownloadUi.kt
 VodDownloadService.kt
-RemoteHub.kt             # phone remote (controls the Media3 player)
-RemoteNow.kt
+RemoteNow.kt             # reads the tracks of the Media3 player; desktop version in desktop/remote
 TrailerPreview.kt        # trailers in a WebView
 AppVpn.kt                # WireGuard through Android's VPN service
 VpnSettings.kt

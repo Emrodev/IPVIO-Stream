@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -40,21 +39,6 @@ private const val NOT_YET = "Downloads are not part of the Windows version yet."
 
 @Composable
 private fun NotOnWindows() = Box(Modifier.fillMaxSize(), Alignment.Center) { Text(raw = true, text = NOT_YET, color = Muted, fontSize = 18.sp) }
-
-// ---- Phone remote. Adding a playlist by phone (PhoneImport) works on its own.
-
-object RemoteHub {
-    class Play(val id: String, val season: Int, val ep: Int)
-    var playReq by mutableStateOf<Play?>(null)
-    val closeTick by mutableIntStateOf(0)
-    val active: Boolean get() = false
-    val nowLive: Boolean get() = false
-    val player: Any? get() = null
-    /** The input fields register here; without the phone remote nobody types into them. */
-    val fields = PhoneKeyboardLogic.Registry(1)
-    fun phoneNear(): Boolean = true   // = no hint that offers the phone as a keyboard
-    @Suppress("UNUSED_PARAMETER") fun start(ctx: Context): PhoneImport? = null
-}
 
 // ---- VPN, voice search, home rows of Android TV
 
