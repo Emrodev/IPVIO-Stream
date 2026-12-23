@@ -91,8 +91,8 @@ object DesktopPlayer {
                 Box(Modifier.fillMaxSize().background(Color.Black), Alignment.Center) { PlayerMessage("Wiedergabe nicht möglich.", big = true) }
             }
         }
-        PlayerSlot.preview = { item, active, modifier, startDelayMs ->
-            DesktopPreview(preview, { engine }, item, active, modifier, startDelayMs)
+        PlayerSlot.preview = { item, active, modifier, startDelayMs, onVideo ->
+            DesktopPreview(preview, { engine }, item, active, modifier, startDelayMs, onVideo)
         }
         PlayerSlot.stopPreview = { preview.stopAll() }
         val before = WindowHooks.closing

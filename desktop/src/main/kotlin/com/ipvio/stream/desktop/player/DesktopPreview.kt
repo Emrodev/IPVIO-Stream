@@ -6,6 +6,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -107,6 +108,7 @@ internal class PreviewSession(private val engine: () -> MpvEngine?) {
 @Composable
 internal fun DesktopPreview(
     session: PreviewSession, engine: () -> MpvEngine?, item: Item, active: Boolean, modifier: Modifier, startDelayMs: Long,
+    onVideo: ((Boolean) -> Unit)? = null,
 ) {
     val ctx = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -129,6 +131,13 @@ internal fun DesktopPreview(
         if (address != null) session.start(token, MpvSetup.request(address, PlayerUaHttp.sources(ctx), BuildConfig.VERSION_NAME))
     }
     val mpv = if (session.owner === token) engine() else null
+    // T-524: the billboard is told while the picture is on screen: it then draws live instead of from a kept layer
+    val videoNow = rememberUpdatedState(onVideo)
+    val video = mpv != null
+    DisposableEffect(video) {
+        if (video) videoNow.value?.invoke(true)
+        onDispose { if (video) videoNow.value?.invoke(false) }
+    }
     // Almost invisible instead of absent until the first picture: mpv needs its surface to draw
     if (mpv != null) MpvPicture(mpv, modifier.graphicsLayer { alpha = if (session.showing) 1f else 0.01f })
 }

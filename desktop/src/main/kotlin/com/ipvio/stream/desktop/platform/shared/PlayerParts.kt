@@ -26,7 +26,7 @@ import coil.request.ImageRequest
 object PlayerSlot {
     var screen: (@Composable (req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesItem: Item?, onBack: () -> Unit) -> Unit)? by mutableStateOf(null)
     /** Muted live picture of the Home billboard and the guide; null = the still picture stays. */
-    var preview: (@Composable (item: Item, active: Boolean, modifier: Modifier, startDelayMs: Long) -> Unit)? by mutableStateOf(null)
+    var preview: (@Composable (item: Item, active: Boolean, modifier: Modifier, startDelayMs: Long, onVideo: ((Boolean) -> Unit)?) -> Unit)? by mutableStateOf(null)
     var stopPreview: () -> Unit = {}
     /** Last picture of a channel, for its card. */
     var still: (Context, Item) -> ImageRequest? = { _, _ -> null }
@@ -47,8 +47,11 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
 object LivePreviewHub { fun stopNow() = PlayerSlot.stopPreview() }
 
 @Composable
-fun LivePreview(item: Item, active: Boolean, modifier: Modifier = Modifier, startDelayMs: Long = BillboardLogic.LIVE_PREVIEW_DELAY_MS) {
-    PlayerSlot.preview?.invoke(item, active, modifier, startDelayMs)
+fun LivePreview(
+    item: Item, active: Boolean, modifier: Modifier = Modifier, startDelayMs: Long = BillboardLogic.LIVE_PREVIEW_DELAY_MS,
+    onVideo: ((Boolean) -> Unit)? = null,
+) {
+    PlayerSlot.preview?.invoke(item, active, modifier, startDelayMs, onVideo)
 }
 
 /** Trailers need a web page player; the desktop version has none, so [TrailerHole] stays closed and the picture stays. */

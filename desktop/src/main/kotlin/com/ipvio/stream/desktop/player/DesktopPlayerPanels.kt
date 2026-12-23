@@ -38,7 +38,7 @@ import com.ipvio.stream.PT
 import com.ipvio.stream.Panel
 import com.ipvio.stream.DualPrefs
 import com.ipvio.stream.PlayerMenuLogic
-import com.ipvio.stream.PlayerOverlayFilterLogic
+import com.ipvio.stream.PlayerOverlayLists
 import com.ipvio.stream.PlayerSync
 import com.ipvio.stream.PlaylistMode
 import com.ipvio.stream.PlaylistStore
@@ -60,7 +60,7 @@ import com.ipvio.stream.desktop.player.subsearch.SubSearchRules
 internal fun overlayChannels(liveAll: List<Item>): List<Item> {
     val ctx = LocalContext.current
     val sources = remember(AreaSource.version, PlaylistMode.version, PlaylistStore.sourceNames) { AreaSource.sources(ctx, SectionSourceLogic.SECTION_LIVE) }
-    return remember(liveAll, sources) { PlayerOverlayFilterLogic.filter(liveAll, sources) { it.src } }
+    return remember(liveAll, sources) { PlayerOverlayLists.get(liveAll, sources) }
 }
 
 /** The guide's settings key: Settings > Live TV opens when the player is left. */

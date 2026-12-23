@@ -90,6 +90,7 @@ import com.ipvio.stream.DevicePerf
 import com.ipvio.stream.Epg
 import com.ipvio.stream.EpgFull
 import com.ipvio.stream.Guide
+import com.ipvio.stream.GuideCatsPrewarm
 import com.ipvio.stream.GuideBack
 import com.ipvio.stream.HelpLinkLogic
 import com.ipvio.stream.IntroDb
@@ -621,6 +622,11 @@ internal fun DesktopPlayerScreen(
         }
 
         // ---------------------------------------------------------------- Channel list and TV guide
+        // T-525: the guide's categories, ready before it opens; only once the channel plays and nothing is pressed
+        if (cur.live) {
+            val all = overlayChannels(liveAll)
+            GuideCatsPrewarm(all.ifEmpty { liveAll.ifEmpty { c.zapSrc } }, channel = cur.url, plays = !c.loading)
+        }
         if (c.showChannels) {
             ChannelOverlay(
                 overlayChannels(liveAll), cur.itemId, item,
