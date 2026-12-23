@@ -99,6 +99,16 @@ object TapLogic {
         return null
     }
 
+    /**
+     * T-526b: which place takes the buffer. 0 = internal storage, also for a stored value the app does not know and
+     * for a stick or card that is missing or cannot be written ([writable]).
+     */
+    fun pickDir(stored: Int, count: Int, writable: (Int) -> Boolean): Int =
+        if (stored in 1 until count && writable(stored)) stored else 0
+
+    /** T-526b: a buffer folder that is not from this run of the app ([session]) is left over from a crash. */
+    fun isLeftover(name: String, session: Long): Boolean = !name.startsWith("t$session-")
+
     /** Text for the display "LIVE −1:05". */
     fun behindText(ms: Long): String {
         val s = (ms / 1000).coerceAtLeast(0)

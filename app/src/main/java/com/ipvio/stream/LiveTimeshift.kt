@@ -28,6 +28,9 @@ object LiveSettings {
     /** T-526a: rewind time in minutes ([TapLogic.REWIND_MIN]); 0 = the buffer is limited by size only. */
     var rewindMin by mutableIntStateOf(0)
         private set
+    /** T-526b: place of the live buffer: index into [LiveTaps.places], 0 = internal storage. */
+    var bufferDir by mutableIntStateOf(0)
+        private set
     /** Storage location of the recordings: index into [Recorder.dirs]. */
     var recDir by mutableIntStateOf(0)
         private set
@@ -52,17 +55,19 @@ object LiveSettings {
         timeshift = p.getBoolean("ts", false)
         bufferMb = p.getInt("mb", 512).takeIf { it in BUFFER_MB } ?: 512
         rewindMin = TapLogic.rewindMin(p.getInt("ts_min", 0))
+        bufferDir = p.getInt("ts_dir", 0).coerceAtLeast(0)
         recDir = p.getInt("dir", 0).coerceAtLeast(0)
         recPad = p.getInt("pad", 3).coerceIn(0, 30)
         upIsNext = p.getBoolean("up_next", false)
         genres = p.getBoolean("genres", true)
         guidePreview = p.getBoolean("guide_preview", false)
+        LiveTaps.clearLeftovers(c)
     }
 
     private fun save(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
         .putBoolean("ts", timeshift).putInt("mb", bufferMb).putInt("dir", recDir).putInt("pad", recPad)
         .putBoolean("up_next", upIsNext).putBoolean("genres", genres).putBoolean("guide_preview", guidePreview)
-        .putInt("ts_min", rewindMin).apply()
+        .putInt("ts_min", rewindMin).putInt("ts_dir", bufferDir).apply()
 
     fun setUpIsNext(c: Context, v: Boolean) { upIsNext = v; save(c) }
     fun setGenres(c: Context, v: Boolean) { genres = v; save(c) }
@@ -70,6 +75,7 @@ object LiveSettings {
     fun setTimeshift(c: Context, v: Boolean) { timeshift = v; save(c) }
     fun setBufferMb(c: Context, v: Int) { bufferMb = v; save(c) }
     fun setRewindMin(c: Context, v: Int) { rewindMin = v; save(c) }
+    fun setBufferDir(c: Context, v: Int) { bufferDir = v; save(c) }
     fun setRecDir(c: Context, v: Int) { recDir = v; save(c) }
     fun setRecPad(c: Context, v: Int) { recPad = v; save(c) }
 }

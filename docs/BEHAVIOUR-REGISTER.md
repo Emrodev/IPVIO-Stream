@@ -5328,3 +5328,13 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `p.getInt("ts_min", 0)` in `app/src/main/java/com/ipvio/stream/LiveTimeshift.kt`
 - Test steps (**not device tested**, Fire TV and Android TV): 1. No time chosen: rewind works as before the update. 2. Settings > Live TV > "Rewind time" 4 h: the "Buffer size" row is gone; watch for a long time: no stutter, you can rewind further and further, old content disappears. 3. Fill the storage while a channel plays: the buffer gets shorter, the picture goes on. 4. Change channels 20 times quickly, then check that the storage is free again. 5. Pause for 30 minutes, resume, go back to live. 6. Record a show that began an hour ago: the recording starts at its beginning. 7. "Reset" for Live TV sets "Rewind time" back to "By buffer size".
 - Status: **not device tested**. JVM `LiveRewindLogicTest`, `LiveTapBufferTest`, `DictT526aTest`.
+
+### B-802 Live buffer on a USB stick or SD card (T-526b)
+
+- Expected: the row "Storage for the buffer" shows only when there is a stick or card. Without a choice the internal storage is used, as before. A chosen place that is missing or not writable means internal storage. A stick pulled out while playing: the channel plays on without a buffer, no crash. Leftovers of a crash are removed in every place at the next app start, in the background.
+- Marker: `fun pickDir(stored: Int, count: Int, writable: (Int) -> Boolean): Int` in `app/src/main/java/com/ipvio/stream/TapLogic.kt`
+- Marker: `p.getInt("ts_dir", 0)` in `app/src/main/java/com/ipvio/stream/LiveTimeshift.kt`
+- Marker: `LiveTaps.clearLeftovers(c)` in `app/src/main/java/com/ipvio/stream/LiveTimeshift.kt`
+- Marker: `c.externalCacheDirs.drop(1)` in `app/src/main/java/com/ipvio/stream/LiveTap.kt`
+- Test steps (**not device tested**, Fire TV and Android TV): 1. Without a stick: no row "Storage for the buffer". 2. Insert a stick, open Settings > Live TV, choose it, play a channel and rewind. 3. Pull the stick while playing: the channel goes on (after a short stop at most), no crash. 4. Open a channel without the stick: rewind works from internal storage. 5. Force stop the app while a channel plays, start it again: the storage is free again.
+- Status: **not device tested**. JVM `LiveRewindLogicTest`, `LiveTapBufferTest`.

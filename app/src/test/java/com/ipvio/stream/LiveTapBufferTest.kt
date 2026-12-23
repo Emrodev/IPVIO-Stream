@@ -86,6 +86,17 @@ class LiveTapBufferTest {
         t.close()
     }
 
+    @Test fun whenThePlaceDisappearsTheBufferFailsWithoutACrash() {
+        val t = tap { 100 * c }
+        assertTrue(t.append(piece(0), c.toInt()))
+        // like a pulled stick: the folder is gone and cannot be made again
+        assertTrue(File(dir, "t").deleteRecursively())
+        assertTrue(File(dir, "t").createNewFile())
+        assertFalse(t.append(byteArrayOf(1), 1))
+        assertNotNull(t.failure)
+        t.close()
+    }
+
     @Test fun whenNothingCanBeDeletedTheBufferFails() {
         val t = tap { 100 * c }
         val left = intArrayOf(Int.MAX_VALUE)

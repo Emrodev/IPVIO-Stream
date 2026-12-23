@@ -53,6 +53,15 @@ internal fun LiveBufferSection(ctx: Context) {
             LiveSettings.setBufferMb(ctx, mbs[it])
         }
     }
+    // T-526b: only when there is a USB stick or SD card
+    val places = remember { LiveTaps.places(ctx) }
+    if (places.size > 1) {
+        val placeLabels = places.mapIndexed { i, f -> Recorder.dirLabel(ctx, i, f) }
+        val place = TapLogic.pickDir(LiveSettings.bufferDir, places.size) { true }
+        SelectRow("Speicherort für den Puffer", placeLabels[place], placeLabels, place, help = listOf("Ist der Stick oder die Karte nicht da, nutzt die App den internen Speicher.")) {
+            LiveSettings.setBufferDir(ctx, it)
+        }
+    }
     val dirs = remember { Recorder.dirs(ctx) }
     val labels = dirs.mapIndexed { i, f -> Recorder.dirLabel(ctx, i, f) }
     SelectRow("Speicherort für Aufnahmen", labels.getOrElse(LiveSettings.recDir) { labels.first() }, labels, LiveSettings.recDir.coerceIn(0, labels.lastIndex), help = listOf("Aufnehmen: im Player bei einem Sender auf den roten Knopf. Die laufende Sendung wird bis zu ihrem Ende laut TV-Guide aufgenommen, beginnt sie schon im Puffer, auch von ihrem Anfang an. Schaust du währenddessen einen anderen Sender, braucht das eine zweite Verbindung zu deinem Anbieter. Aufnahmen liegen im App-Ordner und werden beim Deinstallieren der App gelöscht.")) {

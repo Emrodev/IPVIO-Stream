@@ -300,6 +300,36 @@ object LiveTaps {
     private val taps = HashMap<Int, LiveTap>()
     private var next = 1
     private var leftoversCleared = false
+    /** Part of the folder names of this run, so the clean-up never meets a buffer in use. */
+    private val session = System.currentTimeMillis()
+
+    /** T-526b: places for the buffer: the internal cache first, then USB sticks and SD cards. */
+    fun places(c: android.content.Context): List<File> =
+        // The first external entry is the internal storage again
+        listOf(c.cacheDir) + runCatching { c.externalCacheDirs.drop(1).filterNotNull() }.getOrDefault(emptyList())
+
+    /** Folder of the buffers in the chosen place; internal storage when that place cannot be used. */
+    private fun root(c: android.content.Context): File {
+        val stored = LiveSettings.bufferDir
+        if (stored > 0) {
+            val all = places(c)
+            val i = TapLogic.pickDir(stored, all.size) { File(all[it], "livetap").run { mkdirs(); isDirectory && canWrite() } }
+            if (i > 0) return File(all[i], "livetap")
+        }
+        return File(c.cacheDir, "livetap").also { it.mkdirs() }
+    }
+
+    /** Leftovers after a crash, in every place: once per app start, in the background (T-054). */
+    @Synchronized fun clearLeftovers(c: android.content.Context) {
+        if (leftoversCleared) return
+        leftoversCleared = true
+        val app = c.applicationContext
+        Thread {
+            for (place in places(app)) runCatching {
+                File(place, "livetap").listFiles()?.filter { TapLogic.isLeftover(it.name, session) }?.forEach { it.deleteRecursively() }
+            }
+        }.apply { isDaemon = true }.start()
+    }
 
     @Synchronized fun get(id: Int): LiveTap? = taps[id]?.takeIf { !it.closed }
 
@@ -307,11 +337,9 @@ object LiveTaps {
     @Synchronized fun open(c: android.content.Context, url: String): LiveTap? {
         taps.values.firstOrNull { it.url == url && !it.closed && it.failure == null }?.let { return it.acquire() }
         taps.entries.removeAll { it.value.closed }
-        val root = File(c.cacheDir, "livetap")
-        // Leftovers after a crash: only once per app start. Deleting on every open (when no buffer was left) blocked the UI
-        // thread for large folders when zapping fast (T-054); closed buffers delete their own folder in the background.
-        if (!leftoversCleared) { leftoversCleared = true; runCatching { root.deleteRecursively() } }
-        root.mkdirs()
+        // Closed buffers delete their own folder in the background
+        clearLeftovers(c)
+        val root = root(c)
         val minutes = LiveSettings.rewindMin
         val mb = LiveSettings.bufferMb
         val budget = TapLogic.room(minutes, mb, 0L, root.usableSpace)
@@ -319,7 +347,7 @@ object LiveTaps {
         // T-235: the channel's playlist identifier (PlayerUaLogic), as the player sends it; UA was used for every channel
         val ua = PlayerUaLogic.forStream(url, PlayerUaHttp.sources(c), BuildConfig.VERSION_NAME)
         val app = c.applicationContext
-        val dir = File(root, "t" + System.currentTimeMillis())
+        val dir = File(root, "t$session-$next")
         val room = { held: Long -> TapLogic.room(minutes, mb, held, root.usableSpace) }
         val t = LiveTap(next++, url, dir, budget, ua, minutes, room) { PlayerUaHttp.sources(app) }
         taps[t.id] = t

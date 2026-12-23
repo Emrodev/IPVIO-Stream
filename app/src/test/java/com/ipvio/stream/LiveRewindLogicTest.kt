@@ -90,6 +90,22 @@ class LiveRewindLogicTest {
         assertFalse(TapLogic.writeRetrying({ throw IOException() }, { throw IOException() }, { true }))
     }
 
+    @Test fun aMissingOrUnknownPlaceMeansInternalStorage() {
+        assertEquals(1, TapLogic.pickDir(1, 2) { true })
+        assertEquals(0, TapLogic.pickDir(0, 2) { true })
+        assertEquals(0, TapLogic.pickDir(2, 2) { true })      // stick pulled out
+        assertEquals(0, TapLogic.pickDir(-1, 2) { true })
+        assertEquals(0, TapLogic.pickDir(99, 1) { true })
+        assertEquals(0, TapLogic.pickDir(1, 2) { false })     // cannot be written
+    }
+
+    @Test fun onlyFoldersOfEarlierRunsAreLeftovers() {
+        assertFalse(TapLogic.isLeftover("t1000-3", 1000))
+        assertTrue(TapLogic.isLeftover("t999-3", 1000))
+        assertTrue(TapLogic.isLeftover("t1700000000000", 1000))   // name of older app versions
+        assertTrue(TapLogic.isLeftover("t10001-1", 1000))
+    }
+
     @Test fun severalMissingPiecesInARowAreSkipped() {
         val there = setOf(5L, 6L)
         assertEquals(5 * c, TapLogic.nextPiece(c + 7, 6 * c + 100) { it in there })

@@ -17,5 +17,6 @@ class DictT526aTest {
         I18nCore.load(DictT526a)
         assertEquals("Rewind time", I18nCore.translate("Rückspulzeit", I18nCore.CODES.indexOf("en")))
         assertEquals("By buffer size", I18nCore.translate("Nach Puffergröße", I18nCore.CODES.indexOf("en")))
+        assertEquals("Storage for the buffer", I18nCore.translate("Speicherort für den Puffer", I18nCore.CODES.indexOf("en")))
     }
 }
