@@ -1,5 +1,6 @@
 package com.ipvio.stream.desktop.player
 
+import com.ipvio.stream.desktop.player.live.ArchiveRules
 import com.ipvio.stream.BrowserUa
 import com.ipvio.stream.DeadLinkLogic
 import com.ipvio.stream.HelpLinkLogic
@@ -277,6 +278,7 @@ class DesktopPlayback(
             if (audio.isNotEmpty()) put("alang", audio.joinToString(","))
             put("sid", if (plan.on) "auto" else "no")
             if (plan.on && plan.language.isNotBlank()) put("slang", plan.language)
+            putAll(ArchiveRules.options(now.archive, startMs))
         }
         MpvSetup.open(engine, request, startMs, options)
         cushion.start(MpvLiveCushion.wanted(liveNow, settings.bufferMode, settings.bufferLearned))
@@ -404,7 +406,7 @@ class DesktopPlayback(
         val code = if (status == 0) PlaybackErrorCodes.IO_NETWORK_CONNECTION_FAILED else 0
         val thirdParty = !providerHost(url)
         notice = PlayerNotice(
-            playbackErrorText(code, status, now.live, certificateProblem, thirdParty), final = true, httpStatus = status,
+            ArchiveRules.errorText(now.archive) ?: playbackErrorText(code, status, now.live, certificateProblem, thirdParty), final = true, httpStatus = status,
             helpCode = HelpLinkLogic.playerCode(code, status, certificateProblem, thirdParty),
         )
         loading = false
