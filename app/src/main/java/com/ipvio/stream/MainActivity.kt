@@ -252,8 +252,10 @@ class MainActivity : ComponentActivity() {
     private fun startFrameLog() {
         if (frameListener != null) return
         val l = android.view.Window.OnFrameMetricsAvailableListener { _, m, _ ->
+            val total = m.getMetric(android.view.FrameMetrics.TOTAL_DURATION)
+            BbPath.frame(total)   // T-511 (test builds): billboard way of this frame
             val w = frameStats.add(
-                m.getMetric(android.view.FrameMetrics.TOTAL_DURATION),
+                total,
                 android.os.SystemClock.elapsedRealtime()
             )
             if (w != null) {

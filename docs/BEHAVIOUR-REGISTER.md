@@ -443,7 +443,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 ### B-042 Home: Live TV in the big preview, muted channel preview (T-104)
 
 - Expected: a channel card of the home "Live TV" row shows LIVE, the channel name, the show running now with time and progress and the next show in the big preview. After 1.5 s of rest the channel plays without sound in the big picture. The preview ends when the focus leaves the channel, when a page opens over the home screen, when the app goes to the background and before the full player starts. No preview with "Weak device". T-342b (b3): with the handover switch on (release default) the preview is built like the main player (same sources and retry policy; a channel that did not preview before may now preview) and OK on the previewing channel keeps its picture running (B-394); the preview itself looks and sounds the same (no sound, 720p, small buffer).
-- Marker: `LivePreview(it0, liveOn, Modifier.fillMaxSize())` in `app/src/main/java/com/ipvio/stream/Billboard.kt`
+- Marker: `LivePreview(it0, liveOn, Modifier.fillMaxSize(), onVideo = onVideo)` in `app/src/main/java/com/ipvio/stream/Billboard.kt`
 - Marker: `LivePreviewHub.stopNow()` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Marker: `.setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)` in `app/src/main/java/com/ipvio/stream/LivePreview.kt`
 - Marker: `T-104: marks the big preview like the title cards` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
@@ -5239,3 +5239,12 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `val countSeasons = item.kind == Kind.SERIES && episodesKnown(item)` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
 - Test steps: 1. Xtream or Stalker playlist: search a series; its card and the info line at the top show no "0 seasons". 2. Open it: seasons and episodes are listed and counted. 3. M3U playlist with episodes: the cards show the counts as before.
 - Status: step 1 emulator tested (Android TV, mock provider, 23 Dec 2026); steps 2 and 3 and a real device **not tested**.
+
+### B-793 Billboard: still pieces and live preview look as before (T-511)
+
+- Expected: the billboard background of a live channel (still or logo), of a title without any picture (placeholder) and of a live channel with the running muted preview looks exactly as before: same shades from the left and from the bottom, same darkening in the search. Only the way it is drawn changed (still pieces in one offscreen layer; with a running preview the two gradients cover the video box only).
+- Marker: `BillboardBakeLogic.stillLayer(holeNow.value, deck.cur != null, deck.prev != null, videos)` in `app/src/main/java/com/ipvio/stream/BillboardBackdropBaked.kt`
+- Marker: `BillboardBakeLogic.shadeVideoBoxOnly(` in `app/src/main/java/com/ipvio/stream/BillboardBackdropBaked.kt`
+- Marker: `videoNow.value?.invoke(true)` in `app/src/main/java/com/ipvio/stream/LivePreview.kt`
+- Test steps (**not device tested**, Fire TV, then phone or tablet): 1. Home, focus a card of the "Live TV" row: still or logo and the shades as before; after 1.5 s the preview fades in, the shade over its left and lower edge as before. 2. Move along the row: the fade from channel to channel has no flash and no hard edge. 3. Move from a live card to a movie card and back. 4. A movie without any picture: placeholder with initials and icon as before. 5. Home trailer and the calm view (B-045): as before. 6. Search, a live result and a result without picture: darkened as before. 7. Arabic or Hebrew: the video box and the cut are on the left. 8. Cinema view and Classic start page.
+- Status: **not device tested**. JVM `BillboardBakeLogicTest`, `BillboardPathLogicTest`.
