@@ -61,4 +61,6 @@ Stand 23.12.2026. Grundlage: Test des Nutzers mit einem eigenen Bau aus `dev` au
 - [ ] Mehr fertige Designs.
 
 ## H9 Leistung (aus dem Diagnoseprotokoll)
-- [ ] Während die Smart Collections laden (rund 9 Minuten), werden Top-Listen und Sammlungen etwa alle 13 Sekunden neu berechnet, je 2 bis 3 Sekunden Arbeit.
+- [x] Während die Smart Collections laden (rund 9 Minuten), werden Top-Listen und Sammlungen etwa alle 13 Sekunden neu berechnet, je 2 bis 3 Sekunden Arbeit.
+
+(H9: T-498, gebaut, mit Tests und auf dem Baurechner gemessen, nicht am Gerät.)
