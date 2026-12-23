@@ -77,8 +77,12 @@ internal fun BoomerExit(step: BoomerExitLogic.Step, g: BoomerLogic.Grid, go: (Bo
                 BoomerExitLogic.Step.QUESTION -> {
                     BigTitle("Möchtest du den Einfachen Modus beenden?", g)
                     BigText("Danach erscheint wieder die normale App mit allen Menüs.", g)
-                    BoomerButton("Nein, hier bleiben", AIcon.Left, g, Modifier.focusRequester(first), main = true) { go(BoomerExitLogic.Step.CLOSED) }
-                    BoomerButton("Ja, beenden", AIcon.Close, g) { go(BoomerExitLogic.afterYes(Parental.pinSet, Boomer.lock)) }
+                    KeyGroup { group ->
+                        Column(group, verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                            BoomerButton("Nein, hier bleiben", AIcon.Left, g, Modifier.focusRequester(first), main = true) { go(BoomerExitLogic.Step.CLOSED) }
+                            BoomerButton("Ja, beenden", AIcon.Close, g) { go(BoomerExitLogic.afterYes(Parental.pinSet, Boomer.lock)) }
+                        }
+                    }
                 }
                 BoomerExitLogic.Step.PIN -> {
                     var err by remember { mutableStateOf<String?>(null) }

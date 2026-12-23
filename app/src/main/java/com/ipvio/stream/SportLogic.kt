@@ -40,6 +40,10 @@ object SportLogic {
         // [current] makes a new Slot for a changed live flag; the guide scan fills it in the background
         @Volatile private var folded: String? = null
         fun folded(): String = folded ?: SportMatchLogic.norm(prog.title + " " + prog.desc).also { folded = it }
+        /** T-490: [folded] computed once per guide entry: several channels (quality variants) carry the very same entries. */
+        internal fun fold(shared: java.util.IdentityHashMap<EpgEntry, String>) {
+            if (folded == null) folded = shared[prog] ?: folded().also { shared[prog] = it }
+        }
         internal fun copyFolded(from: Slot): Slot { folded = from.folded; return this }
     }
 
@@ -59,15 +63,18 @@ object SportLogic {
     fun collect(channels: List<Item>, progs: (Item) -> List<EpgEntry>, nowSec: Long): List<Slot> {
         val out = ArrayList<Slot>()
         val seen = HashSet<String>()
+        // T-490: the same title stands on many channels; the pattern runs once per title
+        val event = HashMap<String, Boolean>()
         for (ch in channels) {
             val list = progs(ch)
             if (list.isEmpty()) continue
             val sportCh = isSportChannel(ch)
+            val name = ch.title.lowercase()
             for (e in list) {
                 if (e.end <= nowSec) continue
-                if (!sportCh && !isSportEvent(e.title)) continue
+                if (!sportCh && !event.getOrPut(e.title) { isSportEvent(e.title) }) continue
                 // Same show on the same channel only once (duplicates from several sources)
-                if (!seen.add(ch.title.lowercase() + "|" + e.start + "|" + e.title)) continue
+                if (!seen.add(name + "|" + e.start + "|" + e.title)) continue
                 out.add(Slot(ch, e, e.start <= nowSec))
             }
         }
@@ -83,7 +90,9 @@ object SportLogic {
         val now = slots.filter { it.live }
         val soon = slots.filter { !it.live }
         // Now: ending-soon first is confusing – by channel name; Soon: by start
-        return now.sortedWith(compareBy({ !isSportEvent(it.prog.title) }, { it.ch.title.lowercase() })).take(limit) to
+        // T-490: both keys once per show, not in every comparison (this runs while the screen is composed)
+        val keyed = now.map { Triple(!isSportEvent(it.prog.title), it.ch.title.lowercase(), it) }
+        return keyed.sortedWith(compareBy({ it.first }, { it.second })).take(limit).map { it.third } to
             soon.sortedBy { it.prog.start }.take(limit)
     }
 

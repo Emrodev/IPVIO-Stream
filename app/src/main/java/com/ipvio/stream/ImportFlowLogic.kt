@@ -1,7 +1,7 @@
 package com.ipvio.stream
 
 /**
- * T-392: what the add screen says while a playlist loads, when it fails and when it is there. Pure, testable on the JVM.
+ * T-392: what the add screen says while a playlist loads and when it fails. Pure, testable on the JVM.
  * It only reads what the load already reports ([PlaylistStore.phase], [PlaylistStore.error]); the load itself is not changed.
  * All texts are German dictionary keys.
  */
@@ -79,19 +79,4 @@ object ImportFlowLogic {
      */
     fun storesTypes(types: Int, stored: Int, isNew: Boolean, reset: Boolean): Boolean =
         types != PlaylistModeLogic.ALL || ((isNew || reset) && stored != types)
-
-    // ---- When it is there ----
-
-    /** Categories of a finished choice: all seen, left out, and kept ones without a country. */
-    data class Choice(val seen: Int, val left: Int, val noCountry: Int)
-
-    /** [seen] = names at the time of the choice, [excluded] = left out. Null when there was no choice. */
-    fun choice(seen: Collection<String>, excluded: Set<String>, langOf: (String) -> String): Choice? {
-        if (seen.isEmpty()) return null
-        val kept = seen.filter { it !in excluded }
-        return Choice(seen.size, seen.size - kept.size, kept.count { CountryTagLogic.keyOf(it, langOf(it)) == CountryTagLogic.NONE })
-    }
-
-    /** The quiet way into the simple mode: only right after the very first playlist, never while the mode is on. */
-    fun offersSimple(firstPlaylist: Boolean, simpleOn: Boolean): Boolean = firstPlaylist && !simpleOn
 }

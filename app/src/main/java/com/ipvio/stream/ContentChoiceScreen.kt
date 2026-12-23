@@ -331,7 +331,7 @@ private fun ContentCategories(
                 color = if (keptCategories == 0) DS.Error else Accent2, fontSize = 15.sp
             )
         }
-        Field(query, { query = it }, "Kategorien suchen, z. B. EU | DE", height = touchHeight(46.dp))   // T-224c: 48 real dp on touch
+        Field(query, { query = it }, "Kategorien suchen, z. B. EU | DE", height = touchHeight(46.dp), phone = PhoneKeyboardLogic.Mode.SHARED)   // T-224c: 48 real dp on touch
         ChoiceButtonRow(10.dp) {
             for ((label, k) in listOf("Alle" to null, "Live TV" to Kind.LIVE, "Filme" to Kind.MOVIE, "Serien" to Kind.SERIES)) {
                 FocusButton(label, primary = kind == k, compact = true) { kind = k }
@@ -391,8 +391,10 @@ private fun ContentCategories(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ChoiceButtonRow(gap: androidx.compose.ui.unit.Dp, content: @Composable () -> Unit) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(8.dp),
-        itemVerticalAlignment = Alignment.CenterVertically
-    ) { content() }
+    KeyGroup { group ->
+        FlowRow(
+            group, horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically
+        ) { content() }
+    }
 }

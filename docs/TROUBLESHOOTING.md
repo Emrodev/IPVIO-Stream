@@ -25,7 +25,7 @@ Labels in **bold** are the English labels in the app. `A > B` means: open A, the
 5. **Is a VPN on?** Switch it off to test. If your provider needs one, switch it on.
 6. **Refresh the playlist:** **Settings > Playlists > Reload**.
 7. **Restart the TV:** unplug it for ten seconds.
-8. **Install the latest version:** **Settings > About IPVIO Stream > Check for updates now**.
+8. **Install the latest version:** **Settings > Updates > Check for updates now**.
 
 ---
 
@@ -43,8 +43,10 @@ Allow **Install unknown apps** for the app that opens the file (Downloader or a 
 
 **The app does not start with the TV**
 1. Open **Settings > General** and look below **Open when the device starts**.
-2. If the permission is missing, choose **Open setting**, allow it, then press **Check**.
-3. Some Fire TV models block autostart. The app cannot change that.
+2. If the permission is missing, choose **Open setting** and allow it. The app checks again when you come back.
+3. No settings page opens? Choose **Instructions**: it shows the menu path and an `adb` command for a computer.
+4. The app starts after a real start of the device, not when the TV only wakes from standby.
+5. Some Fire TV models block autostart. The app cannot change that.
 
 **The app crashes or closes**
 1. Open **Settings > General > Device performance** and choose **Weak device**.
@@ -209,11 +211,11 @@ Read the code again from the TV: it changes. After 5 wrong codes wait one minute
 **I forgot the PIN**
 The app cannot show or reset it. **Reset all** keeps it. The only way is to make a backup, delete the app data in the TV settings and restore. A restore does not bring the parental PIN back.
 
-**I forgot the PIN of Boomer Mode**
-Choose **Exit Boomer Mode**, then **Forgot the PIN?** and hold the button for 10 seconds.
+**I forgot the PIN of Simple Mode**
+Choose **Exit Simple Mode**, then **Forgot the PIN?** and hold the button for 10 seconds.
 
 **A download is gone**
-Is **Delete automatically** on under **Settings > Memory > Downloads**? It removes downloads that were not played for the chosen time.
+Is **Delete automatically** on under **Settings > Downloads**? It removes downloads that were not played for the chosen time.
 
 **I forgot the sync password**
 The playlists in Drive cannot be opened any more. Set a new password on a TV that still works and back up again.

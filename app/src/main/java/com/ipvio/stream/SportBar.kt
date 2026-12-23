@@ -241,14 +241,16 @@ internal fun HubSportChips(filter: HubFilter, modifier: Modifier = Modifier) {
 @Composable
 internal fun HubChip(
     name: String, count: String?, active: Boolean, modifier: Modifier = Modifier, aicon: AIcon? = null, icon: FIcon? = null,
-    translate: Boolean = false, caret: Boolean = false, height: Dp = 30.dp, onClick: () -> Unit
+    translate: Boolean = false, caret: Boolean = false, height: Dp = 30.dp,
+    /** T-490: most room for the name; wider where the row has space, so a large text size does not cut it. */
+    maxName: Dp = 150.dp, onClick: () -> Unit
 ) {
     HubKey(onClick, modifier.height(touchHeight(height)), fill = Surf2, line = if (active) AccentMark else Color.Transparent, edge = true) {
         val ink = if (LocalHubFocus.current) Color.White else if (active) Accent2 else Tok.TextHi
         Row(Modifier.padding(horizontal = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (icon != null) FilterIcon(icon, ink, 16.dp)
             if (aicon != null) AppIcon(aicon, ink, size = 14.dp)
-            Text(name, color = ink, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, raw = !translate, modifier = Modifier.widthIn(max = 150.dp))
+            Text(name, color = ink, fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, raw = !translate, modifier = Modifier.widthIn(max = maxName))
             if (count != null) HubNum(count, hubLow(), 12.5.sp, weight = FontWeight.Medium)
             if (caret) AppIcon(AIcon.Caret, ink, size = 12.dp)
         }

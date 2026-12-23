@@ -563,6 +563,68 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         if (RemoteHub.trackPick != phonePickStart) { manualTracks = true; delay(400); tracksVer++; rememberTracks() }
     }
 
+    // T-506: the subtitle search of the phone and the player actions of the colour keys
+    LaunchedEffect(cur) {
+        RemoteHub.subQuery = if (cur.live) null else SubSearchLogic.query(cur.title, cur.tmdbId, cur.season, cur.episode, AppSettings.subSearchLangs())
+        RemoteHub.subKey = if (cur.live) "" else subKey()
+    }
+    fun subtitleAttached(s: SubSearch.Sub) {
+        notice = Lang.tr("Untertitel geladen") + ": " + s.label
+        // Remember the choice like a subtitle picked by hand (on again next time).
+        // T-379: stored at once. Read back from the player 1.5 s later, the reloading stream often had no tracks yet
+        // (nothing stored) or the subtitle had been switched off by then (stored as "off").
+        manualTracks = true
+        val tm = TrackLogic.afterSubAttach(TrackMemory.get(ctx, cur.itemId), s.lang, s.label)
+        TrackMemory.set(ctx, cur.itemId, tm.first, tm.second)
+        tracksVer++
+    }
+    val subPickStart = remember { RemoteHub.subPick?.tick }
+    LaunchedEffect(RemoteHub.subPick) {
+        val pick = RemoteHub.subPick ?: return@LaunchedEffect
+        if (pick.tick != subPickStart && !cur.live && SubPickLogic.stillRunning(pick.key, subKey()) && SubSearch.attach(player, pick.sub)) subtitleAttached(pick.sub)
+    }
+    val actionStart = remember { RemoteNav.playerRequest?.first }
+    LaunchedEffect(RemoteNav.playerRequest) {
+        val req0 = RemoteNav.playerRequest ?: return@LaunchedEffect
+        if (req0.first == actionStart) return@LaunchedEffect
+        fun tracksChanged() { manualTracks = true; scope.launch { delay(400); tracksVer++; rememberTracks() } }
+        when (req0.second) {
+            ColourKeyLogic.Action.PLAYER_INFO -> {
+                val v = player.videoFormat
+                val a = player.audioFormat
+                notice = PlayerInfoLogic.line(v?.width ?: 0, v?.height ?: 0, v?.frameRate ?: 0f, v?.sampleMimeType, v?.bitrate ?: 0, a?.sampleMimeType, a?.channelCount ?: 0)
+            }
+            ColourKeyLogic.Action.PLAYER_END_TIME -> AppSettings.setPlayerExtra(ctx, AppSettings.autoNext, AppSettings.hideSec, !AppSettings.showEndTime, AppSettings.autoSkipIntro)
+            ColourKeyLogic.Action.PLAYER_SUBS -> {
+                val off = player.trackSelectionParameters.disabledTrackTypes.contains(C.TRACK_TYPE_TEXT)
+                player.trackSelectionParameters = player.trackSelectionParameters.buildUpon().setTrackTypeDisabled(C.TRACK_TYPE_TEXT, !off).build()
+                tracksChanged()
+            }
+            ColourKeyLogic.Action.PLAYER_AUDIO -> {
+                val tracks = collectTracks(player, C.TRACK_TYPE_AUDIO)
+                if (tracks.size > 1) {
+                    val next = (tracks.indexOfFirst { it.selected } + 1) % tracks.size
+                    if (RemoteNow.select(player, "a", next)) tracksChanged()
+                }
+            }
+            ColourKeyLogic.Action.PLAYER_SUB_SEARCH -> if (!cur.live) openPanel(Panel.SUBSEARCH)
+            ColourKeyLogic.Action.PLAYER_ASPECT -> { aspect = (aspect + 1) % ASPECTS.size; notice = Lang.tr(ASPECTS[aspect].substringBefore(" (")) }
+            ColourKeyLogic.Action.PLAYER_SLEEP -> {
+                sleepIdx = (sleepIdx + 1) % SLEEP_MIN.size
+                sleepAt = if (sleepIdx == 0) 0L else System.currentTimeMillis() + SLEEP_MIN[sleepIdx] * 60_000L
+                notice = Lang.tr("Sleep-Timer") + ": " + if (sleepIdx == 0) Lang.tr("Aus") else SLEEP_MIN[sleepIdx].toString() + " min"
+            }
+            ColourKeyLogic.Action.PLAYER_SCORE -> scoreDlg = true
+            ColourKeyLogic.Action.PLAYER_CHANNELS -> if (cur.live) { controls = false; openChannels() }
+            ColourKeyLogic.Action.PLAYER_GUIDE -> if (cur.live) { controls = false; showGuide = true }
+            ColourKeyLogic.Action.PLAYER_FAV -> if (cur.live) {
+                Library.toggleFav(ctx, cur.itemId)
+                notice = Lang.tr(if (Library.isFav(cur.itemId)) "Zu Favoriten hinzugefügt" else "Aus Favoriten entfernt")
+            }
+            else -> {}
+        }
+    }
+
     // T-222: what was saved last (stream, position, duration); the 5-second tick skips a save that would change nothing
     val savedUrl = remember { arrayOf("") }
     val savedAt = remember { longArrayOf(-1L, -1L) }
@@ -1587,14 +1649,15 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
 
                 // The live bar is only the keys and the recent channels: its dimming is smaller than the one of a film
                 val fade = if (cur.live) LIVE_FADE else BAR_FADE
-                Column(
+                // H11 (T-500): keys and timeline are one group, so Play / Pause is not filled while the cursor is elsewhere
+                KeyGroup { keys -> Column(
                     // The dimming belongs to the bar, so the text at its top is readable on a bright picture too
-                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().playerFoot(fade)
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().then(keys).playerFoot(fade)
                         .padding(start = PT.MarginX, end = PT.MarginX, top = fade, bottom = if (cur.live || touchUi) PT.MarginY else PT.FilmMarginY)
                 ) {
                     if (cur.live) {
                         // Recently watched channels (Up from the buttons): switch back with one press
-                        RecentChannelsRow(liveAll, cur.itemId, setLabel) { switchTo(it, zapSrc) }
+                        RecentChannelsRow(liveAll, cur.itemId) { switchTo(it, zapSrc) }
                         val fav = Library.isFav(cur.itemId)
                         val keyPad = if (touchUi) PT.CaptionExtra / 2 else 6.dp
                         Row(
@@ -1603,7 +1666,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                             Modifier.fillMaxWidth().offset(x = -keyPad).horizontalScroll(rememberScrollState()).onPreviewKeyEvent { e ->
                                 if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionDown) { controls = false; true } else false
                             }.padding(start = keyPad, end = keyPad, bottom = if (touchUi) PT.CaptionLine else PT.LabelLine),
-                            horizontalArrangement = Arrangement.spacedBy(if (touchUi) PT.BtnGapTouch else PT.BtnGap), verticalAlignment = Alignment.CenterVertically
+                            // T-504: with "Very large" the names below the keys need more room between them
+                            horizontalArrangement = Arrangement.spacedBy(if (!touchUi) PT.BtnGap else if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.2f) PT.BtnGapTouch + 8.dp else PT.BtnGapTouch), verticalAlignment = Alignment.CenterVertically
                         ) {
                             // T-062: rewind and fast-forward first (fixed, only where they can work), then the buttons chosen in
                             // Settings > Live TV, "Settings" last. The channel list and the TV guide are on Left and Right.
@@ -1663,7 +1727,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                                 // Recording of the running show (from the buffer, without a second connection)
                                 PlayerButtonsLogic.REC -> {
                                     val recOn = Recorder.isRecording(cur.itemId)
-                                    PDiscButton(firstMod(id), label = if (recOn) "Aufnahme beenden" else "Aufnehmen", caption = if (recOn) "Aufnahme beenden" else "Aufnehmen", onLabel = setLabel, onClick = {
+                                    PDiscButton(firstMod(id), label = if (recOn) "Aufnahme beenden" else "Aufnehmen", caption = if (recOn) "Aufnahme beenden" else "Aufnehmen", on = recOn, onLabel = setLabel, onClick = {
                                         val ch = curItem
                                         if (ch == null) flash = Flash(null, "Sender unbekannt")
                                         else if (recOn) { Recorder.stopFor(ctx, ch.id); flash = Flash(null, "Aufnahme beendet") }
@@ -1722,14 +1786,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                                 PlayerIcon(PIcon.Settings, it)
                             }
                         }
-                        Row(
-                            Modifier.fillMaxWidth().padding(top = 4.dp).height(20.dp),
-                            horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(ctrlLabel, color = Tok.TextHi, fontSize = DS.TextHint, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                            // Keys of a remote: not on touch, there the list and the guide have their own keys
-                            if (!touchUi) Text("Links: Senderliste  ·  Rechts: TV-Guide  ·  Hoch und Runter wechseln den Sender", color = PT.T2, fontSize = DS.TextSmall, maxLines = 1)
-                        }
+                        // T-495: the hints stand in the corner (below); this keeps the keys where they were
+                        Spacer(Modifier.height(24.dp))
                     } else {
                         val stepS = (step / 1000).toString()
                         // T-471: Down from the timeline goes back to the key the focus came from
@@ -1836,14 +1894,15 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                                 }
                             )
                         }
-                        if (!touchUi) Row(
-                            // The names of the keys hang into this line; it shows the help of the timeline while that has the focus
-                            Modifier.fillMaxWidth().height(PT.LabelLine), verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(ctrlLabel, color = PT.T2, fontSize = DS.TextHint, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                        }
+                        // The names of the keys hang into this line
+                        if (!touchUi) Spacer(Modifier.height(PT.LabelLine))
                     }
-                }
+                } }
+                // T-495 (H6): every key hint of the player, in the bottom start corner. Keys of a remote: not on touch
+                if (!touchUi) PKeyHints(
+                    if (cur.live) "Links: Senderliste  ·  Rechts: TV-Guide  ·  Hoch und Runter wechseln den Sender" else ctrlLabel,
+                    stacked = !cur.live, modifier = Modifier.align(Alignment.BottomStart)
+                )
             }
         }
 
@@ -1891,14 +1950,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     SubSearchLogic.query(cur.title, cur.tmdbId, cur.season, cur.episode, AppSettings.subSearchLangs()),   // T-238
                     subKey(), player, panelFocus, back, { closePanel() }
                 ) { s ->
-                    notice = Lang.tr("Untertitel geladen") + ": " + s.label
-                    // Remember the choice like a subtitle picked by hand (on again next time).
-                    // T-379: stored at once. Read back from the player 1.5 s later, the reloading stream often had no tracks yet
-                    // (nothing stored) or the subtitle had been switched off by then (stored as "off").
-                    manualTracks = true
-                    val tm = TrackLogic.afterSubAttach(TrackMemory.get(ctx, cur.itemId), s.lang, s.label)
-                    TrackMemory.set(ctx, cur.itemId, tm.first, tm.second)
-                    tracksVer++
+                    subtitleAttached(s)
                     panelParent = Panel.NONE; panel = Panel.NONE
                 }
 

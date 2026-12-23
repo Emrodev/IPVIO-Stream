@@ -111,7 +111,9 @@ fun DetailScreen(
     embedded: Boolean = false, autoFocus: Boolean = true, onTopUp: (() -> Unit)? = null,
     showActions: Boolean = true,
     // T-225: cinema view only. Coming back to a director chip asks the cinema view to open the detail (the chips exist only then)
-    onRestoreOpen: (() -> Unit)? = null
+    onRestoreOpen: (() -> Unit)? = null,
+    // T-496: cinema view only: the height the page really has there (it is lower than the screen)
+    viewHeight: Dp? = null
 ) {
     val ctx = LocalContext.current
     // T-286: U2, the detail page is drawn (once per app process); counted from the moment it was opened
@@ -136,7 +138,8 @@ fun DetailScreen(
         }
         BackHandler(enabled = !embedded, onBack = onBack)
         val retry = remember { FocusRequester() }
-        LaunchedEffect(failed) { if (failed && !embedded) { delay(120); runCatching { retry.requestFocus() } } }
+        // T-496: also in the open cinema view, where Down on the title could not reach the button
+        LaunchedEffect(failed, autoFocus) { if (failed && (!embedded || autoFocus)) { delay(120); runCatching { retry.requestFocus() } } }
         Box(Modifier.fillMaxSize().background(Bg), contentAlignment = Alignment.Center) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 if (!failed) {
@@ -150,8 +153,14 @@ fun DetailScreen(
                         Text(StalkerApi.lastSeriesDetail, color = Muted, fontSize = 15.sp, raw = true, maxLines = 6,
                             modifier = Modifier.widthIn(max = 760.dp))
                     }
-                    PillButton("Erneut versuchen", Modifier.focusRequester(retry)) { tryNo++ }
-                    if (!embedded) PillButton("Zurück", light = true) { onBack() }
+                    KeyGroup { group ->
+                        Column(group, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            PillButton("Erneut versuchen", Modifier.focusRequester(retry).onPreviewKeyEvent { ev ->
+                                if (onTopUp != null && ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionUp) { onTopUp(); true } else false
+                            }) { tryNo++ }
+                            if (!embedded) PillButton("Zurück", light = true) { onBack() }
+                        }
+                    }
                 }
             }
         }
@@ -159,7 +168,7 @@ fun DetailScreen(
     }
     DetailScreenFull(
         if (need) full ?: item else item, all, onPlay, onPerson, onOpenItem, onBack,
-        embedded, autoFocus, onTopUp, showActions, onRestoreOpen
+        embedded, autoFocus, onTopUp, showActions, onRestoreOpen, viewHeight
     )
 }
 
@@ -172,16 +181,23 @@ private fun DetailScreenFull(
     embedded: Boolean = false, autoFocus: Boolean = true, onTopUp: (() -> Unit)? = null,
     // false = info only (cinema preview): no buttons, no season bar
     showActions: Boolean = true,
-    onRestoreOpen: (() -> Unit)? = null
+    onRestoreOpen: (() -> Unit)? = null,
+    viewHeight: Dp? = null
 ) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val listState = rememberLazyListState()
     var heroFocused by remember { mutableStateOf(false) }
+    // T-380, T-496: series on TV: info, buttons, cast and similar titles on the left, seasons and episodes on the right
+    // (DetailTouchLogic). [wide] is the look of that page, also in the closed strip of the cinema view
+    val wide = DetailTouchLogic.wideSeries(item.kind == Kind.SERIES, isTouch())
+    val twoCol = DetailTouchLogic.twoColumn(item.kind == Kind.SERIES, showActions, isTouch())
     LaunchedEffect(heroFocused) {
-        // embedded (inside the category list): the list above scrolls; a second scroll here made the view jitter
-        if (heroFocused && !embedded) repeat(4) { delay(70); listState.scrollToItem(0) }
+        // embedded one-column page (cinema view): a second scroll here made the view jitter
+        if (heroFocused && (!embedded || twoCol)) repeat(4) { delay(70); listState.scrollToItem(0) }
     }
+    // T-496: the closed strip of the cinema view always shows the top of the page
+    LaunchedEffect(showActions) { if (wide && !showActions) listState.scrollToItem(0) }
     BackHandler(enabled = !embedded, onBack = onBack)
     var meta by remember(item.id) { mutableStateOf(MetaRepo.cached(item)) }
     var metaDone by remember(item.id) { mutableStateOf(!MetaRepo.usable(item) || item.kind == Kind.LIVE) }
@@ -211,7 +227,8 @@ private fun DetailScreenFull(
     val retVer = DetailReturn.version
     val retSE = remember(item.id, retVer) { DetailReturn.take(item.id)?.takeIf { it.first > 0 || it.second > 0 } }
     val startSE = retSE ?: resumeSE
-    var season by remember(item.id) { mutableIntStateOf(startSE?.first?.takeIf { it in seasons } ?: seasons.firstOrNull() ?: 1) }
+    // T-496: in the cinema view the closed strip has no episodes yet; they choose the season when they are there
+    var season by remember(item.id, seasons.isEmpty()) { mutableIntStateOf(startSE?.first?.takeIf { it in seasons } ?: seasons.firstOrNull() ?: 1) }
     val eps = remember(item, season) { item.episodes.filter { it.season == season } }
     // Counter: raised after marking by hand so that checkmarks and buttons redraw
     var progVer by remember(item.id) { mutableIntStateOf(0) }
@@ -283,7 +300,7 @@ private fun DetailScreenFull(
     // Season change with Right: start at episode 1 of the new season (not at the last watched)
     val startFirst = remember { booleanArrayOf(false) }
     // Position in the season where the list stands – the shown section follows from it
-    var anchor by remember(item.id, season) {
+    var anchor by remember(item.id, season, eps.isEmpty()) {
         mutableIntStateOf(
             when {
                 pendingNum[0] > 0 -> EpisodeLogic.indexOfNum(eps, pendingNum[0]).also { pendingNum[0] = -1 }
@@ -323,8 +340,6 @@ private fun DetailScreenFull(
     fun metaOf(ep: Episode): EpMeta? = XtreamEpisodeInfoLogic.fill(tmdbMetaOf(ep), ep.info, ep.num)
 
     val playFocus = remember { FocusRequester() }
-    // T-380: series on TV: info, buttons, cast and similar titles on the left, seasons and episodes on the right (DetailTouchLogic.twoColumn)
-    val twoCol = DetailTouchLogic.twoColumn(item.kind == Kind.SERIES, embedded, showActions, isTouch())
     // The episodes area is its own item below the header, or (twoCol) a part of the header item
     val epPaneIdx = if (twoCol) 0 else EP_PANE
     // Back from a person or a similar title: go back there, not to "Resume"
@@ -335,10 +350,14 @@ private fun DetailScreenFull(
     val restoreReq = remember { FocusRequester() }
     val castState = rememberLazyListState()
     val simState = rememberLazyListState()
-    LaunchedEffect(autoFocus) { if (autoFocus && memKey == null && retSE == null) runCatching { playFocus.requestFocus() } }
+    // T-496: tried until it works: opened from the cinema view at once, the button may not be placed yet, and the cursor
+    // would stay on the covered title
+    LaunchedEffect(autoFocus) { if (autoFocus && memKey == null && retSE == null) focusSoon(600) { runCatching { playFocus.requestFocus() }.getOrDefault(false) } }
     LaunchedEffect(memKey, similar, credits, showActions) {
         if (memKey == null || restored) return@LaunchedEffect
         val (target, id) = FocusReturnLogic.parseDetailKey(memKey) ?: return@LaunchedEffect
+        // T-496: the closed strip of a series opens first; the page is then laid out as the one that was left
+        if (wide && !showActions) { onRestoreOpen?.invoke(); return@LaunchedEffect }
         // T-225: back from the page of a director: the chip in the header gets the focus again (before: "Play", or the title
         // row in the cinema view). Only the first three directors have a chip (see below).
         if (target == FocusReturnLogic.DetailTarget.DIRECTOR) {
@@ -354,7 +373,7 @@ private fun DetailScreenFull(
         if (idx >= 0) {
             // twoCol: cast and similar titles are in the header item, which is the first item of the list
             // T-402: cast and similar titles are list items of their own below the header (series: after the episodes on touch)
-            val castAt = if (item.kind == Kind.SERIES && !twoCol) 2 else 1
+            val castAt = if (item.kind == Kind.SERIES && !wide) 2 else 1
             listState.scrollToItem(if (isSim && credits?.cast?.isNotEmpty() == true) castAt + 1 else castAt)
             repeat(3) { withFrameNanos { } }
             (if (isSim) simState else castState).scrollToItem(idx)
@@ -364,14 +383,16 @@ private fun DetailScreenFull(
         }
     }
     // If the target is not found (list changed), go to "Play" normally after a short time
+    // T-496: read when the time is up: the cinema view may have been opened in the meantime
+    val openNow by rememberUpdatedState(autoFocus)
     LaunchedEffect(memKey) {
         if (memKey == null) return@LaunchedEffect
         delay(5000)
-        if (!restored) { restored = true; if (autoFocus) runCatching { playFocus.requestFocus() } }
+        if (!restored) { restored = true; if (openNow) runCatching { playFocus.requestFocus() } }
     }
 
     // Description: 4 lines by default, expandable with "Read more". In the narrow left column (twoCol) only short texts are shown in full.
-    val fullChars = if (twoCol) TWO_COL_CHARS else FULL_TEXT_CHARS
+    val fullChars = if (wide) TWO_COL_CHARS else FULL_TEXT_CHARS
     var descExpanded by remember(item.id) { mutableStateOf(false) }
     var descOverflow by remember(item.id) { mutableStateOf(false) }
 
@@ -391,11 +412,16 @@ private fun DetailScreenFull(
     val epListState = rememberLazyListState()
     // The configuration is not scaled like the UI (LocalUiFactor): without the factor the two-column episode area ended above the
     // bottom edge at the default display size
-    val screenH = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp / (if (twoCol) LocalUiFactor.current else 1f)
-    val paneH = (screenH - 72).dp.coerceAtLeast(360.dp)
+    // T-496: in the cinema view the page is lower than the screen (the filter row stays above it) and has a smaller margin
+    val inView = embedded && wide && viewHeight != null
+    val pagePad = if (inView) 24.dp else 36.dp
+    val screenH = if (inView) viewHeight!!.value else androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp / (if (twoCol) LocalUiFactor.current else 1f)
+    val paneH = (screenH.dp - pagePad * 2).coerceAtLeast(if (inView) 300.dp else 360.dp)
     // T-402: two-column page: the first screen ends above cast and similar titles, whose heading already shows at the bottom edge
     val more = credits?.let { it.cast.isNotEmpty() } == true || similar.isNotEmpty() || (credits == null && (meta?.tmdbId ?: 0) > 0)
-    val headerH = if (more) (paneH - 36.dp - dpx(70)).coerceAtLeast(360.dp) else paneH
+    // Cinema view: the lower view needs its height for the episodes, only the heading below peeks in
+    val headerH = if (inView) paneH - (if (more) 16.dp else 0.dp)
+        else if (more) (paneH - pagePad - dpx(70)).coerceAtLeast(360.dp) else paneH
     var focusTick by remember { mutableIntStateOf(0) }
     var jumpOpen by remember(item.id) { mutableStateOf(false) }
     // Serien-Detail (B-135): playback options (source, quality, language) are folded away behind one button
@@ -482,8 +508,10 @@ private fun DetailScreenFull(
         val want = retSE?.first ?: return@LaunchedEffect
         if (want in seasons && want != season) season = want
     }
-    LaunchedEffect(retSE, season, eps.size) {
+    LaunchedEffect(retSE, season, eps.size, showActions) {
         val r = retSE ?: return@LaunchedEffect
+        // T-496: the closed strip of the cinema view has no episode list: the episode gets the cursor once it is opened
+        if (wide && !showActions) return@LaunchedEffect
         if (retDone || season != r.first) return@LaunchedEffect
         retDone = true
         delay(120)
@@ -741,7 +769,7 @@ private fun DetailScreenFull(
                                 if (jumpOpen) {
                                     Field(
                                         jumpText, { v -> jumpText = v.filter { it.isDigit() }.take(4) }, "Folgennummer",
-                                        Modifier.width(with(density) { maxOf(buttonSize.width.toDp(), w) }), number = true, onDone = { doJump() }, autoOpen = true,
+                                        Modifier.width(with(density) { maxOf(buttonSize.width.toDp(), w) }), number = true, onDone = { doJump() }, autoOpen = true, phone = PhoneKeyboardLogic.Mode.SHARED,
                                         height = with(density) { maxOf(buttonSize.height.toDp(), h) }, textSize = spx(17), padStart = dpx(12)
                                     )
                                 } else TextLinkButton(
@@ -856,13 +884,15 @@ private fun DetailScreenFull(
     // left, episodes on the right. Right in the episode list = next season, Left = to the season selection.
     val epPane: @Composable (Modifier) -> Unit = { paneMod ->
         val paneMark = paneMod
-            // embedded (inside the category list): no own scroll to the episodes area, it competed with the list above
-            .onFocusChanged { if (it.hasFocus && !embedded) scope.launch { listState.animateScrollToItem(epPaneIdx) } }
+            // embedded one-column page: no own scroll to the episodes area, it competed with the view around it
+            .onFocusChanged { if (it.hasFocus && (!embedded || twoCol)) scope.launch { listState.animateScrollToItem(epPaneIdx) } }
             // T-402: coming back up from cast or similar titles lands on the episode that had the cursor, otherwise on the season
             .focusProperties {
                 enterTo { dir ->
                     val row = epFocusIdx[0] - (group?.from ?: 0)
-                    if (dir == androidx.compose.ui.focus.FocusDirection.Up && focusedIdx == epFocusIdx[0] &&
+                    // T-496: the field of "Jump to episode" takes the cursor itself; in the cinema view it was sent to the season
+                    if (jumpOpen) FocusRequester.Default
+                    else if (dir == androidx.compose.ui.focus.FocusDirection.Up && focusedIdx == epFocusIdx[0] &&
                         epListState.layoutInfo.visibleItemsInfo.any { it.index == row }) epReq(epFocusIdx[0]) else seasonReq
                 }
             }
@@ -870,6 +900,11 @@ private fun DetailScreenFull(
         if (twoCol) {
             Column(paneMark) {
                 LazyRow(
+                    // T-496: cinema view: the season buttons are the top edge of this column, Up closes the view (not on a held key)
+                    modifier = if (onTopUp == null) Modifier else Modifier.onPreviewKeyEvent { ev ->
+                        if (ev.type != KeyEventType.KeyDown || ev.key != Key.DirectionUp) false
+                        else { if (ev.nativeKeyEvent.repeatCount == 0) onTopUp(); true }
+                    },
                     state = seasonRowState,
                     horizontalArrangement = Arrangement.spacedBy(dpx(10)),
                     contentPadding = PaddingValues(horizontal = dpx(6), vertical = dpx(8))
@@ -922,14 +957,22 @@ private fun DetailScreenFull(
     val similarBlock: @Composable () -> Unit = {
         if (similar.isNotEmpty()) SimilarRow("Ähnliche Titel in deiner Playlist", similar, simState, if (memKey?.startsWith("s:") == true) memKey.drop(2) else null, restoreReq) { i -> DetailFocus.last[item.id] = "s:" + i.id; onOpenItem(i) }
     }
-    Box(Modifier.fillMaxSize().holeBackground(Bg).trailerGuard(trailerKeys)) {
+    // T-496: open series page in the cinema view: the arrows stay on the page (Up is handled by hand, Left goes to the sidebar);
+    // the search would otherwise find the hidden title row or the filters
+    val keepInside = if (embedded && wide) Modifier.focusProperties {
+        exitTo { d ->
+            if (d == androidx.compose.ui.focus.FocusDirection.Up || d == androidx.compose.ui.focus.FocusDirection.Down || d == androidx.compose.ui.focus.FocusDirection.Right) FocusRequester.Cancel
+            else FocusRequester.Default
+        }
+    }.focusGroup() else Modifier
+    Box(Modifier.fillMaxSize().then(keepInside).holeBackground(Bg).trailerGuard(trailerKeys)) {
         // Round 15: layout like the big picture of the home screen (image on the right, faded into the background at the left and bottom)
         // 17c: calm background image (the constant zoom cost too much computing time on the Fire TV)
         // While the trailer plays under the page the picture steps aside (TrailerHole)
         // Weak device: the two-column page shows no picture at all (no full-screen bitmap, no gradients); the movie page loads the
         // picture at half the size
         val lean = DevicePerf.reduceVisuals
-        if (!(twoCol && lean)) meta?.backdrop?.let { AsyncImage(if (lean) remember(it) { leanImage(ctx, it) } else it, null, Modifier.fillMaxSize().graphicsLayer { alpha = if (TrailerHole.rect != null) 0f else 1f }, contentScale = ContentScale.Crop, alignment = Alignment.TopEnd) }
+        if (!(wide && lean)) meta?.backdrop?.let { AsyncImage(if (lean) remember(it) { leanImage(ctx, it) } else it, null, Modifier.fillMaxSize().graphicsLayer { alpha = if (TrailerHole.rect != null) 0f else 1f }, contentScale = ContentScale.Crop, alignment = Alignment.TopEnd) }
         // Trailer behind the header after 2 s, like Prime Video (only on the open detail page, while the header has focus)
         if (trailerAuto || trailerAsked) key(trailerRun) {
             // Remote (TV): while the header buttons have focus. Touch: while the header is on screen (previewActive)
@@ -943,14 +986,14 @@ private fun DetailScreenFull(
                 })
         }
         // T-080: no dark gradients while the trailer plays, so the picture is seen as it is
-        if (!trailerVisible && !(twoCol && lean)) {
+        if (!trailerVisible && !(wide && lean)) {
         // T-402: the framed copy at the top right is gone; the picture behind stays visible, a little darker under the episode list
-        if (twoCol) Box(Modifier.fillMaxSize().background(Bg.copy(alpha = .28f)))
+        if (wide) Box(Modifier.fillMaxSize().background(Bg.copy(alpha = .28f)))
         Box(Modifier.fillMaxSize().background(sideGradient(0f to Bg, 0.3f to Bg.copy(alpha = .92f), 0.55f to Bg.copy(alpha = .5f), 0.8f to Color.Transparent)))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Bg.copy(alpha = .5f), 0.2f to Color.Transparent, 0.55f to Bg.copy(alpha = .78f), 0.8f to Bg)))
         }
         // Under a running trailer the page stays composed (scroll and state) but is not seen
-        LazyColumn(Modifier.fillMaxSize().graphicsLayer { alpha = if (trailerVisible) 0f else 1f }, state = listState, contentPadding = PaddingValues(horizontal = 28.dp, vertical = 36.dp)) {
+        LazyColumn(Modifier.fillMaxSize().graphicsLayer { alpha = if (trailerVisible) 0f else 1f }, state = listState, contentPadding = PaddingValues(horizontal = 28.dp, vertical = pagePad)) {
             item {
                 Box(
                     Modifier.fillMaxWidth().heightIn(min = if (twoCol) headerH else dpx(if (embedded) 400 else 560))
@@ -960,7 +1003,7 @@ private fun DetailScreenFull(
                                     // Topmost control in the header ("Read more", otherwise the first button row): push the title row
                                     // down again. This is decided here itself, not via the focus search (which found
                                     // invisible targets in the shifted title row).
-                                    val moreShown = showActions && (descOverflow || descExpanded) && (descExpanded || (meta?.overview?.length ?: 0) > FULL_TEXT_CHARS)
+                                    val moreShown = showActions && (descOverflow || descExpanded) && (descExpanded || (meta?.overview?.length ?: 0) > fullChars)
                                     if (topMoreFocused || (!moreShown && topRowFocused)) { onTopUp(); return@onPreviewKeyEvent true }
                                     return@onPreviewKeyEvent false
                                 }
@@ -972,8 +1015,8 @@ private fun DetailScreenFull(
                         .then(if (twoCol) Modifier else Modifier.onFocusChanged { heroFocused = it.hasFocus })
                 ) {
                     Column(
-                        Modifier.align(if (twoCol || (embedded && !showActions)) Alignment.TopStart else Alignment.BottomStart)
-                            .then(if (twoCol) Modifier.fillMaxWidth(0.5f).padding(top = dpx(24)).onFocusChanged { heroFocused = it.hasFocus }
+                        Modifier.align(if (wide || (embedded && !showActions)) Alignment.TopStart else Alignment.BottomStart)
+                            .then(if (wide) Modifier.fillMaxWidth(0.5f).padding(top = dpx(24)).onFocusChanged { heroFocused = it.hasFocus }
                                   // T-402: a series on phone and tablet: the button row uses the whole width (the texts stay narrow)
                               else Modifier.then(if (item.kind == Kind.SERIES) Modifier.fillMaxWidth() else Modifier.widthIn(max = dpx(980))).padding(bottom = dpx(18))),
                         verticalArrangement = Arrangement.spacedBy(dpx(12))
@@ -982,17 +1025,17 @@ private fun DetailScreenFull(
                         Row(horizontalArrangement = Arrangement.spacedBy(dpx(14)), verticalAlignment = Alignment.CenterVertically) {
                             Kicker(kindLabel(item.kind), raw = false)
                             // T-380: on the two-column page quality and language are chips in the meta row (as in the design)
-                            if (!twoCol) qualityOf(item)?.let { PreviewQualityBadge(it) }
-                            if (!twoCol) foreignLang?.let { PreviewQualityBadge(it) }   // "FR", "HI": the language code like "4K"
+                            if (!wide) qualityOf(item)?.let { PreviewQualityBadge(it) }
+                            if (!wide) foreignLang?.let { PreviewQualityBadge(it) }   // "FR", "HI": the language code like "4K"
                         }
-                        Text(raw = true, text = item.title, color = Tok.TextHi, fontSize = spx(if (twoCol) 64 else 84), lineHeight = spx(if (twoCol) 70 else 84), fontWeight = FontWeight.ExtraBold,
+                        Text(raw = true, text = item.title, color = Tok.TextHi, fontSize = spx(if (wide) 64 else 84), lineHeight = spx(if (wide) 70 else 84), fontWeight = FontWeight.ExtraBold,
                             letterSpacing = (-1.5).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         // T-240 (issue #338): MDBList ratings join the IMDb and Rotten Tomatoes row (T-211 phase A, B-207)
                         val mdbChips = MdbListLogic.chips(rememberMdbRatings(meta, enabled = showActions && item.kind != Kind.LIVE))
                         // T-380: the two-column page reads the tracks once: quality, codec, HDR and channels go into the last chip, audio and
                         // subtitles into the line under the chips
                         val probe = rememberProbe(if (twoCol && item.kind != Kind.LIVE && !DemoMode.active) playUrl else null)
-                            if (twoCol) MetaChips(
+                            if (wide) MetaChips(
                                 item, meta, mdbChips,
                                 listOfNotNull(MediaProbeLogic.qualityChip(qualities.ifEmpty { listOfNotNull(qualityOf(item)) }, probe), foreignLang),
                                 Modifier.padding(top = dpx(6))
@@ -1003,7 +1046,7 @@ private fun DetailScreenFull(
                                 Text(raw = true, text = it, color = Muted, fontSize = spx(16), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
-                        if (!twoCol && showActions && item.kind != Kind.LIVE && !DemoMode.active) playUrl?.let { ProbeLine(it) }
+                        if (!wide && showActions && item.kind != Kind.LIVE && !DemoMode.active) playUrl?.let { ProbeLine(it) }
                         // Movie started: small progress bar with remaining time
                         if (item.kind != Kind.SERIES && resume != null && resume.dur > 0 && !ResumeLogic.finished(resume.pos, resume.dur)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(10))) {
@@ -1025,14 +1068,14 @@ private fun DetailScreenFull(
                             // polish P3: without a description and with a TMDB key, nothing is shown (no "not found" line)
                             raw = meta?.overview != null,
                             text = meta?.overview ?: if (MetaRepo.usable(item)) "Keine Beschreibung gefunden." else "Tipp: Unter Einstellungen > API-Schlüssel einen eigenen TMDB-Schlüssel eintragen, dann erscheinen hier Beschreibung, Cover und Bewertungen.",
-                            color = Tok.TextMid, fontSize = spx(if (twoCol) 18 else 17), lineHeight = spx(if (twoCol) 28 else 25),
+                            color = Tok.TextMid, fontSize = spx(if (wide) 18 else 17), lineHeight = spx(if (wide) 28 else 25),
                             // Short and medium descriptions (up to about 800 characters) are shown completely, without "Read more".
                             // In the cinema preview (without buttons) it is at most 6 lines.
                             maxLines = if (descExpanded || (showActions && (meta?.overview?.length ?: 0) <= fullChars)) Int.MAX_VALUE
-                                else if (!showActions) 8 else if (twoCol) 3 else 4,
+                                else if (wide) 3 else if (!showActions) 8 else 4,
                             overflow = TextOverflow.Ellipsis,
                             onTextLayout = { if (!descExpanded) descOverflow = it.hasVisualOverflow },
-                            modifier = if (twoCol) Modifier.padding(top = dpx(8)) else Modifier.widthIn(max = dpx(980))
+                            modifier = if (wide) Modifier.padding(top = dpx(8)) else Modifier.widthIn(max = dpx(980))
                         )
                         if (showActions && (descOverflow || descExpanded) && (descExpanded || (meta?.overview?.length ?: 0) > fullChars)) {
                             if (twoCol) TextLinkButton(if (descExpanded) "Weniger" else "Mehr lesen", if (descExpanded) AIcon.Up else AIcon.Plus, Modifier.onFocusChanged { topMoreFocused = it.isFocused }) { descExpanded = !descExpanded }
@@ -1041,29 +1084,31 @@ private fun DetailScreenFull(
                         if (showActions) {
                         Spacer(Modifier.height(4.dp))
                         // Buttons in the style of the big picture, smaller (round 15). Padding: the enlarged button would otherwise be cut off.
-                        Column(
-                            Modifier.offset(x = (-8).dp).padding(horizontal = 8.dp, vertical = 6.dp),
-                            verticalArrangement = Arrangement.spacedBy(dpx(12))
-                        ) {
-                            // T-402: a series has every button in one row that scrolls sideways when it does not fit; never a second row.
-                            // The movie page wraps as before (TV: icons only; phone and tablet: with text).
-                            // T-474: the order is fixed in [DetailButtonLogic]: the black title buttons together, right after "Play"
-                            val buttons: @Composable () -> Unit = {
-                                for (slot in DetailButtonLogic.ORDER) when (slot) {
-                                    DetailButtonLogic.Slot.PLAY -> { playBtns(); if (trailerAsked && !trailerVisible) LoadingCircle(dpx(bh)) }
-                                    DetailButtonLogic.Slot.LIST_FAVORITE -> listFavBtns()
-                                    DetailButtonLogic.Slot.WATCHED -> watchedBtn()
-                                    DetailButtonLogic.Slot.TRAILER -> trailerBtns()
-                                    DetailButtonLogic.Slot.FROM_START -> fromStartBtn()
-                                    DetailButtonLogic.Slot.EXTERN -> externBtn()
-                                    DetailButtonLogic.Slot.DOWNLOAD -> { pickDlBtns(); vodDlBtn() }
-                                    DetailButtonLogic.Slot.REMOVE_HISTORY -> historyBtn()
-                                    DetailButtonLogic.Slot.CATEGORIES -> marksBtn()
+                        KeyGroup { group ->
+                            Column(
+                                group.offset(x = (-8).dp).padding(horizontal = 8.dp, vertical = 6.dp),
+                                verticalArrangement = Arrangement.spacedBy(dpx(12))
+                            ) {
+                                // T-402: a series has every button in one row that scrolls sideways when it does not fit; never a second row.
+                                // The movie page wraps as before (TV: icons only; phone and tablet: with text).
+                                // T-474: the order is fixed in [DetailButtonLogic]: the black title buttons together, right after "Play"
+                                val buttons: @Composable () -> Unit = {
+                                    for (slot in DetailButtonLogic.ORDER) when (slot) {
+                                        DetailButtonLogic.Slot.PLAY -> { playBtns(); if (trailerAsked && !trailerVisible) LoadingCircle(dpx(bh)) }
+                                        DetailButtonLogic.Slot.LIST_FAVORITE -> listFavBtns()
+                                        DetailButtonLogic.Slot.WATCHED -> watchedBtn()
+                                        DetailButtonLogic.Slot.TRAILER -> trailerBtns()
+                                        DetailButtonLogic.Slot.FROM_START -> fromStartBtn()
+                                        DetailButtonLogic.Slot.EXTERN -> externBtn()
+                                        DetailButtonLogic.Slot.DOWNLOAD -> { pickDlBtns(); vodDlBtn() }
+                                        DetailButtonLogic.Slot.REMOVE_HISTORY -> historyBtn()
+                                        DetailButtonLogic.Slot.CATEGORIES -> marksBtn()
+                                    }
                                 }
+                                val rowFocus = Modifier.onFocusChanged { topRowFocused = it.hasFocus }
+                                if (item.kind == Kind.SERIES) KeyRow(rowFocus, dpx(if (twoCol) 8 else 12)) { buttons() }
+                                else ActionRow(rowFocus, dpx(12), wrap = true) { buttons() }
                             }
-                            val rowFocus = Modifier.onFocusChanged { topRowFocused = it.hasFocus }
-                            if (item.kind == Kind.SERIES) KeyRow(rowFocus, dpx(if (twoCol) 8 else 12)) { buttons() }
-                            else ActionRow(rowFocus, dpx(12), wrap = true) { buttons() }
                         }
                         // Serien-Detail (B-135): the playback options are one button, opened on demand
                         if ((item.kind == Kind.MOVIE && movieAlts.size > 1 || multi || seriesLangs.isNotEmpty()))
@@ -1144,7 +1189,7 @@ private fun DetailScreenFull(
                     }
                 }
             }
-            if (item.kind == Kind.SERIES && !twoCol) item(key = "eppane") {
+            if (item.kind == Kind.SERIES && !wide) item(key = "eppane") {
                 epPane(Modifier.fillMaxWidth().height(paneH).padding(top = dpx(12)))
             }
             if (credits?.cast?.isNotEmpty() == true) item(key = "cast") { castBlock() }
@@ -1195,11 +1240,11 @@ private fun WatchedChoiceDialog(seasonLabel: String, allLabel: String, onSeason:
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ActionRow(modifier: Modifier, gap: Dp, centered: Boolean = false, wrap: Boolean = false, content: @Composable () -> Unit) {
+private fun ActionRow(modifier: Modifier, gap: Dp, centered: Boolean = false, wrap: Boolean = false, content: @Composable () -> Unit) = KeyGroup { group ->
     if (wrap || DetailTouchLogic.wrapRows(isTouch())) {
-        FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(gap)) { content() }
+        FlowRow(modifier.then(group), horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(gap)) { content() }
     } else {
-        Row(modifier, horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = if (centered) Alignment.CenterVertically else Alignment.Top) { content() }
+        Row(modifier.then(group), horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = if (centered) Alignment.CenterVertically else Alignment.Top) { content() }
     }
 }
 

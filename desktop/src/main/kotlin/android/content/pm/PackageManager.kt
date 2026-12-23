@@ -35,14 +35,20 @@ object PackageManager {
     @Suppress("UNUSED_PARAMETER")
     fun getLaunchIntentForPackage(name: String): Intent? = Intent().apply { component = MainActivity::class.java }
 
+    /** There are no Android pages (system settings and so on) that could answer. */
+    @Suppress("UNUSED_PARAMETER")
+    fun resolveActivity(intent: Intent, flags: Int): ResolveInfo? = null
+
     /** The Windows app never installs APK files. */
     fun canRequestPackageInstalls(): Boolean = false
 }
 
-object ActivityInfo {
+class ResolveInfo(@JvmField val activityInfo: ActivityInfo?)
+
+class ActivityInfo(@JvmField val packageName: String, @JvmField val name: String) { companion object {
     const val SCREEN_ORIENTATION_UNSPECIFIED = -1
     const val SCREEN_ORIENTATION_SENSOR_LANDSCAPE = 6
-}
+} }
 
 object ServiceInfo {
     const val FOREGROUND_SERVICE_TYPE_DATA_SYNC = 1

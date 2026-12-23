@@ -9,7 +9,7 @@ All settings are on the **Settings** tab of the sidebar. They are grouped into t
 | General | Start screen, exit behaviour, autostart, landscape on phones, device performance (Automatic, Weak device, Strong device) |
 | Language & region | App language (16 languages), clock format, time zone |
 | View | Grid or cinema view, titles per row, default sorting, category view, with a live preview |
-| Design and color | Style (seven styles: corners, card size, header, menu, home screen and background in one step; the colour theme stays), colour theme, background, focus, fonts (Outfit, Inter, system), text and display size, animations |
+| Design and color | Style (seven styles: corners, card size, header, menu, home screen and background in one step; the colour theme stays), ready-made designs (complete looks and colour designs), colour theme, background, focus, fonts (Outfit, Inter, system), text and display size, animations |
 | Menu | Position (left, right, top), text, order and visibility of the entries |
 | Player | Seek steps, skip intro/credits, quality, 4K check, source fallback on broken links (and, optionally, another quality for stuttering live channels), buffer, automatic retries, live preview on the home screen, frame-rate matching, aspect ratio |
 | Audio & subtitles | Preferred audio and subtitle languages, sound levelling (louder quiet channels, clearer speech, night mode; off by default), subtitle style, remember per title |
@@ -17,18 +17,20 @@ All settings are on the **Settings** tab of the sidebar. They are grouped into t
 | Live TV & guide | TV guide source, channel lists, reminders, rewind live TV (on-device buffer), recordings and their storage |
 | Playlists | Add, edit, remove playlists, show several at the same time (playlist button per section), language filter, refresh interval or fixed time |
 | Profiles | Per-person history, favourites and parental controls |
-| API keys | Your own TMDB and OMDb keys, with a connection test |
+| API keys | Your own TMDB, OMDb, subtitle and MDBList keys, with a connection test; a red X behind a stored key deletes it after a question |
 | Parental controls | PIN, hide adult content |
-| Memory | Cache, history, resume points, download settings |
+| Memory | Cache, history, resume points; one row leads to Downloads |
+| Downloads | Download location, delete automatically, only on Wi-Fi, the list of downloads (also reached with **Settings** on the Downloads page of the menu) |
+| Updates | Installed version, check for updates now, download and install, automatic check, own update address |
 | Backup | Google Drive (backup, live sync), transfer to another device over Wi-Fi, backup file |
 | Discover | Suggestions by mood and time: switches, taste profile, history |
 | Import & Trakt | Trakt, Letterboxd, MyAnimeList |
 | Sports Hub | Sports, competitions, alerts, tabs |
-| Boomer Mode | Very simple screen with large tiles, optional PIN when leaving |
+| Simple Mode | Very simple screen with large tiles, optional PIN when leaving |
 | Customize home | Start page style, card size and pictures, rows and widgets, with a live preview |
 | Help | Small button on the overview: QR code and address of the help website with all guides (T-481) |
 | Diagnostics | Status and troubleshooting information |
-| About | Version, app updates from GitHub, sources, reset |
+| About | Version and sources; one row leads to Updates |
 
 ## API keys
 Step-by-step instructions for the free TMDB and OMDb keys are in the [README](../README.md#your-own-api-keys-optional). Enter them under *Settings > API keys* and press **Save and check**. Without keys the app uses the information of your Xtream provider.

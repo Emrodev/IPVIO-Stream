@@ -58,7 +58,7 @@ internal data class StudioValues(
         General.cardSize = cardSize; General.cardArt = cardArt; General.previewStyle = previewStyle
         General.perRow = perRow; General.kinoPerRow = kinoPerRow; BrowsePrefs.detail = cinema; CatPrefs.listView = catList
         SidebarPrefs.preview(menuPos, menuLabels)
-        Look.styleIdx = style; Look.bgIdx = bg; Look.motionChoice = motion; Look.uiScale = scale; Look.focusStyle = focus
+        Look.styleIdx = style; Look.accentIdx = accent; Look.bgIdx = bg; Look.motionChoice = motion; Look.uiScale = scale; Look.focusStyle = focus
         General.fontIdx = font; General.textScaleIdx = textScale
         SportHubPrefs.preview(hub)
     }

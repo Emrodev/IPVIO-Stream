@@ -98,7 +98,7 @@ fun GuideSearchDialog(channels: List<Item>, onPick: (Item) -> Unit, onClose: () 
                 firstKey = kbFirst, onFocusChange = {}, onRight = { false }
             )
             androidx.compose.foundation.layout.Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Field(q, { q = it.take(40) }, "Sender oder Sendung", inner = Modifier.focusRequester(fr), autoOpen = false)
+            Field(q, { q = it.take(40) }, "Sender oder Sendung", inner = Modifier.focusRequester(fr), autoOpen = false, phone = PhoneKeyboardLogic.Mode.SHARED)
             // The hits belong to [searched]: while a new text is still searched it says so instead of "No hits"
             if (q.isNotBlank() && searched != q) LoadingLine("Suche …")
             else if (q.isNotBlank() && hits.isEmpty()) HubEmpty(AIcon.Search, "Keine Treffer", "Prüfe die Schreibweise oder gib nur einen Teil des Namens ein. Gesucht wird in den Sendernamen und im geladenen TV-Guide.")

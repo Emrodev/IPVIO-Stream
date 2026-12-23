@@ -76,16 +76,18 @@ fun UpdateCardHost() {
                 Phase.OFFLINE -> Text("Keine Verbindung. Prüfe das Netzwerk und versuche es erneut.", color = Tok.TextMid, fontSize = 15.sp)
                 Phase.ERROR -> Text(state.message, color = Tok.TextMid, fontSize = 15.sp)
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.weight(1f)) {
-                    ToggleRow("Automatisch nach Updates suchen", null, auto) { auto = it; AppUpdate.setAuto(ctx, it) }
+            KeyGroup { group ->
+                Row(group.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) {
+                        ToggleRow("Automatisch nach Updates suchen", null, auto) { auto = it; AppUpdate.setAuto(ctx, it) }
+                    }
+                    when (UpdateCardLogic.primary(state.phase)) {
+                        Action.SHOW_UPDATE -> PillButton("Update anzeigen", light = true) { AppUpdate.promptDismissed = false }
+                        Action.RETRY -> PillButton("Erneut versuchen", light = true) { run++ }
+                        Action.NONE -> {}
+                    }
+                    PillButton("Schließen") { closed = true }
                 }
-                when (UpdateCardLogic.primary(state.phase)) {
-                    Action.SHOW_UPDATE -> PillButton("Update anzeigen", light = true) { AppUpdate.promptDismissed = false }
-                    Action.RETRY -> PillButton("Erneut versuchen", light = true) { run++ }
-                    Action.NONE -> {}
-                }
-                PillButton("Schließen") { closed = true }
             }
         }
     }

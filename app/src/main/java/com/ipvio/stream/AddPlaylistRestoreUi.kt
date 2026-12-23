@@ -34,13 +34,17 @@ internal fun AddWaysButtons(
     canCancel: Boolean, firstFocus: FocusRequester, onPhone: (() -> Unit)?,
     onAdd: () -> Unit, onRestore: () -> Unit, onCancel: () -> Unit, onDemo: () -> Unit
 ) {
-    if (onPhone != null) WayRow(AIcon.Phone, "Mit dem Handy eintragen", "Empfohlen: QR-Code scannen und am Handy tippen", Modifier.focusRequester(firstFocus), primary = true) { onPhone() }
-    WayRow(AIcon.Edit, "Hier eintragen", "Link, Xtream-Login, Stalker-Portal oder Datei", if (onPhone == null) Modifier.focusRequester(firstFocus) else Modifier, primary = onPhone == null) { onAdd() }
-    WayRow(AIcon.Restart, "Sicherung wiederherstellen", "Playlists, Favoriten und Verlauf von einem anderen Gerät") { onRestore() }
-    // Nothing to add yet (first start): demo mode with sample entries and neutral placeholders, so the UI can be explored.
-    // Settings then offer "Add playlist" to leave it.
-    if (canCancel) ListButton("Abbrechen", Modifier.fillMaxWidth(), center = true) { onCancel() }
-    else WayRow(AIcon.Eye, "Weiter ohne Playlist", "Die App mit Beispielen ansehen") { onDemo() }
+    KeyGroup { group ->
+        Column(group, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (onPhone != null) WayRow(AIcon.Phone, "Mit dem Handy eintragen", "Empfohlen: QR-Code scannen und am Handy tippen", Modifier.focusRequester(firstFocus), primary = true) { onPhone() }
+            WayRow(AIcon.Edit, "Hier eintragen", "Link, Xtream-Login, Stalker-Portal oder Datei", if (onPhone == null) Modifier.focusRequester(firstFocus) else Modifier, primary = onPhone == null) { onAdd() }
+            WayRow(AIcon.Restart, "Sicherung wiederherstellen", "Playlists, Favoriten und Verlauf von einem anderen Gerät") { onRestore() }
+            // Nothing to add yet (first start): demo mode with sample entries and neutral placeholders, so the UI can be explored.
+            // Settings then offer "Add playlist" to leave it.
+            if (canCancel) ListButton("Abbrechen", Modifier.fillMaxWidth(), center = true) { onCancel() }
+            else WayRow(AIcon.Eye, "Weiter ohne Playlist", "Die App mit Beispielen ansehen") { onDemo() }
+        }
+    }
 }
 
 /** `amazon.hardware.fire_tv`, the same check as [MobilePrefs.isMobile]: no document UI there (decision Q4). */
@@ -57,15 +61,16 @@ internal fun RestoreStep(
     onPickFile: () -> Unit, onBack: () -> Unit
 ) {
     val driveOk = remember { DriveSync.init(ctx); DriveSync.available() }
-    val ways = remember { BackupFlowLogic.firstStartWays(driveOk, isFireTv(ctx)) }
+    val ways = remember { BackupFlowLogic.firstStartWays(isFireTv(ctx)) }
+    val first = BackupFlowLogic.firstWay(ways, driveOk)
     var open by remember { mutableStateOf<BackupFlowLogic.Way?>(null) }
     Text(BackupFlowLogic.RESTORE_TITLE, color = Color.White, fontSize = DS.TextLead, fontWeight = FontWeight.SemiBold)
     ways.forEachIndexed { i, w ->
-        ListButton(BackupFlowLogic.wayLabel(w), Modifier.fillMaxWidth().then(if (i == 0) Modifier.focusRequester(firstFocus) else Modifier)) {
+        ListButton(BackupFlowLogic.wayLabel(w), Modifier.fillMaxWidth().then(if (i == first) Modifier.focusRequester(firstFocus) else Modifier)) {
             if (w == BackupFlowLogic.Way.FILE) onPickFile() else open = if (open == w) null else w
         }
         if (open == w) when (w) {
-            BackupFlowLogic.Way.DRIVE -> RestoreDrivePanel(ctx)
+            BackupFlowLogic.Way.DRIVE -> if (driveOk) RestoreDrivePanel(ctx) else Hint(BackupFlowLogic.driveMissingText(BackupFlowLogic.Way.FILE in ways))
             BackupFlowLogic.Way.PHONE -> RestorePhonePanel(phoneAddress, code)
             BackupFlowLogic.Way.FILE -> Unit
         }

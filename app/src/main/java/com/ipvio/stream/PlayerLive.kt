@@ -275,7 +275,7 @@ fun ChannelOverlay(
                     if (e.type == KeyEventType.KeyDown && (e.key == Key.DirectionDown || e.key == Key.DirectionUp) && e.nativeKeyEvent.repeatCount > 0) {
                         val now = android.os.SystemClock.uptimeMillis()
                         LiveHold.lastRepeat = now
-                        if (now - LiveHold.lastStep < 110) true else { LiveHold.lastStep = now; false }
+                        if (now - LiveHold.lastStep < HeldKeyLogic.LIST_STEP_MS) true else { LiveHold.lastStep = now; false }
                     } else false
                 }
             ) {
@@ -424,7 +424,7 @@ private val PLAYER_ROW = ChannelRowLogic.dims(ChannelRowLogic.DEFAULT_SIZE)
  * background, so opening the controls stays fast with very large playlists.
  */
 @Composable
-fun RecentChannelsRow(liveAll: List<Item>, curId: String, onLabel: (String) -> Unit, onPick: (Item) -> Unit) {
+fun RecentChannelsRow(liveAll: List<Item>, curId: String, onPick: (Item) -> Unit) {
     val recent by produceState(emptyList<Item>(), liveAll, curId, History.ids.size) {
         val want = History.ids.toList().filter { it != curId }.take(40)
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
@@ -439,21 +439,22 @@ fun RecentChannelsRow(liveAll: List<Item>, curId: String, onLabel: (String) -> U
     Column(Modifier.fillMaxWidth().padding(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("Zuletzt gesehen", color = PT.T2, fontSize = DS.TextHint)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(recent, key = { it.id }) { ch -> RecentChannelChip(ch, onLabel) { onPick(ch) } }
+            items(recent, key = { it.id }) { ch -> RecentChannelChip(ch) { onPick(ch) } }
         }
     }
 }
 
 @Composable
-private fun RecentChannelChip(item: Item, onLabel: (String) -> Unit, onClick: () -> Unit) {
+private fun RecentChannelChip(item: Item, onClick: () -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusKey)
     FocusInkScope(f) {
         Row(
-            Modifier.height(touchHeight(46.dp)).widthIn(max = 240.dp).clip(shape)
+            // T-495: with the cursor the chip is wide enough for the whole name (before: repeated in a line below the keys)
+            Modifier.height(touchHeight(46.dp)).widthIn(max = if (f) 420.dp else 240.dp).clip(shape)
                 .background(focusFill(f, Surf2)).focusOutline(f, shape)
-                .onFocusChanged { f = it.isFocused; if (it.isFocused) onLabel(item.title) }
+                .onFocusChanged { f = it.isFocused }
                 // W-009: long OK removes the channel from "Recently watched"
                 .favKeys { removeRecent(ctx, item) }
                 .tapOrHold(onLong = { removeRecent(ctx, item) }, onClick = onClick)   // T-224m (V8): long press on touch = long OK

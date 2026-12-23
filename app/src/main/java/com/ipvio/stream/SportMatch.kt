@@ -318,7 +318,7 @@ internal fun MatchCenterPage(g0: SportData.Game, hub: HubCtx) {
                 "Kommentar" -> timelineItems(det?.comments.orEmpty())
                 "Direktvergleich" -> h2hItems(det)
                 "Klassement" -> fieldItems(g)
-                "Kampfabend" -> items(card, key = { it.key }) { x -> HubGameRow(x, null, null, comp = false) { hub.nav.open(HubPage.Match(x)) } }
+                "Kampfabend" -> items(card.distinctBy { it.key }, key = { it.key }) { x -> HubGameRow(x, null, null, comp = false) { hub.nav.open(HubPage.Match(x)) } }
                 else -> overviewItems(g, det, done, kind)
             }
         }

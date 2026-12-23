@@ -127,7 +127,7 @@ fun Guide(
     val zooms = listOf(3.5f, 5f, 8f)
     val rowHeights = listOf(54, 66, 82)
     val dpm = zooms[GuidePrefs.zoom]
-    val rowH = rowHeights[GuidePrefs.rowSize]
+    val rowH = textRoom(rowHeights[GuidePrefs.rowSize].dp).value.toInt()
     val maxSpan = 2880L * 60
     var viewMin by remember { mutableIntStateOf(150) }
     var winStart by remember { mutableLongStateOf(base) }
@@ -373,7 +373,7 @@ fun Guide(
                             if (e.type == KeyEventType.KeyDown && (e.key == Key.DirectionDown || e.key == Key.DirectionUp) && e.nativeKeyEvent.repeatCount > 0) {
                                 val now = android.os.SystemClock.uptimeMillis()
                                 LiveHold.lastRepeat = now
-                                if (now - LiveHold.lastStep < 110) true else { LiveHold.lastStep = now; false }
+                                if (now - LiveHold.lastStep < HeldKeyLogic.LIST_STEP_MS) true else { LiveHold.lastStep = now; false }
                             } else false
                         }
                     ) {

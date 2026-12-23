@@ -160,7 +160,7 @@ tasks.processResources {
  * `Dialog` and `Popup` of Compose: they go to `KeyLayers.kt`, which knows the open dialogs and gives them the arrow keys and Back.
  *
  * `MenuLogic.visible` and `PhoneSearchItem` of Sidebar.kt: they go to `MenuEntries.kt`, which hides the entries for downloads and
- * the phone remote.
+ * the phone remote. `AutoStartRow` of BoomerSettings.kt goes there too.
  */
 class RedirectCalls(private val dir: Provider<Directory>) : Action<Task> {
     override fun execute(t: Task) {
@@ -184,7 +184,7 @@ class RedirectCalls(private val dir: Provider<Directory>) : Action<Task> {
                             } else if (owner == "com/ipvio/stream/MenuLogic" && name == "visible") {
                                 hit = true
                                 super.visitMethodInsn(Opcodes.INVOKESTATIC, "$own/MenuEntries", name, "(L$owner;" + desc.substring(1), false)
-                            } else if (owner == "com/ipvio/stream/SidebarKt" && name == "PhoneSearchItem") {
+                            } else if (owner == "com/ipvio/stream/SidebarKt" && name == "PhoneSearchItem" || owner == "com/ipvio/stream/BoomerSettingsKt" && name == "AutoStartRow") {
                                 hit = true
                                 super.visitMethodInsn(op, "$own/MenuEntries", name, desc, itf)
                             } else super.visitMethodInsn(op, owner, name, desc, itf)
@@ -219,6 +219,8 @@ dependencies {
     implementation("org.openani.mediamp:mediamp-mpv:0.6.0")
 
     testImplementation("junit:junit:4.13.2")
+    // The real mpv for RealPlaybackTest, tests only: published for Windows and Linux. The app gets its own build, see packaging
+    testRuntimeOnly("org.openani.mediamp:mediamp-mpv-runtime-" + (if (System.getProperty("os.name").startsWith("Windows")) "windows-x64" else "linux-x64") + ":0.6.0")
 }
 
 compose.desktop {
