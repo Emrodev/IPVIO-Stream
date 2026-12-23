@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Live TV with rewind switched on (T-526c, B-803, issue #495): the live controls show a bar with how far back you can go and where you are. Press Up to the bar and hold Left or Right to move through hours in a few seconds; the picture jumps once, when you press OK or stop for a moment. On a phone or tablet, tap or drag the bar. Not tested on a device yet.
 - Large playlists: switching channels, going back from the player and opening the channel list should react quicker (T-519, B-800). Not measured on a device.
 - Search: typing should stay smoother with large playlists (T-518). Not device tested.
 - Sports Hub: should open with less stutter, answers of the score service are shown in groups (T-517). Not measured on a device.
