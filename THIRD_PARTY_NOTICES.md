@@ -59,3 +59,11 @@ The VesperTV name, logo, icons and servers are not used.
 | TheIntroDB | intro, recap and credits times | Read access without a key. |
 
 IMDb, Rotten Tomatoes, TMDB, Android TV, Google TV and Fire TV are trademarks of their respective owners. IPVIO Stream is not affiliated with or endorsed by them.
+
+## Windows app: window, keyboard and mouse (T-486, W3)
+
+| Source | License | Used in |
+|---|---|---|
+| VesperTV (https://github.com/NoXqc/VesperTV), Copyright (C) 2026 VesperTV contributors | GNU GPL v3 | Window rules ported to Kotlin in `desktop/.../window/WindowRules.kt` |
+
+No VesperTV name, logo, icon or server is used.
