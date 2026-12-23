@@ -83,13 +83,12 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
-  # First proof with the libraries that MediaMP publishes. It does not wait for our own build.
-  proof-published:
-    name: Program with MediaMP's libraries
-    needs: samples
+  proof:
+    name: Program
+    needs: [ samples, natives ]
     runs-on: windows-latest
     timeout-minutes: 45
-    steps: &proof-steps
+    steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -101,42 +100,25 @@ jobs:
           name: samples
           path: samples-out
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: env.LIBRARIES == 'full'
         with:
           name: windows-native
           path: native-out
       - name: Build the program
         shell: bash
         run: |
-          own=()
-          if [ "$LIBRARIES" = full ]; then
-            cp native-out/SOURCES.txt native-out/licenses/
-            own=(-PnativeJar="$PWD/native-out/ipvio-mpv-runtime-windows-x64.jar" -PnoticesDir="$PWD/native-out/licenses")
-          fi
-          ./gradlew -p tools/windows-player-proof --no-daemon test createDistributable -PsamplesDir="$PWD/samples-out" "${own[@]}"
+          cp native-out/SOURCES.txt native-out/licenses/
+          ./gradlew -p tools/windows-player-proof --no-daemon test createDistributable -PsamplesDir="$PWD/samples-out" \
+            -PnativeJar="$PWD/native-out/ipvio-mpv-runtime-windows-x64.jar" -PnoticesDir="$PWD/native-out/licenses"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: ${{ env.PROGRAM_ARTIFACT }}
+          name: IPVIO-Player-Proof
           path: tools/windows-player-proof/build/compose/binaries/main/app
           if-no-files-found: error
       - name: Automatic check
         shell: pwsh
-        run: tools/windows-player-proof/check.ps1 -Program tools/windows-player-proof/build/compose/binaries/main/app/IPVIO-Player-Proof -Out check-out -Full:($env:LIBRARIES -eq 'full')
+        run: tools/windows-player-proof/check.ps1 -Program tools/windows-player-proof/build/compose/binaries/main/app/IPVIO-Player-Proof -Out check-out -Full
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: check-${{ env.LIBRARIES }}
+          name: check-result
           path: check-out
-    env:
-      LIBRARIES: published
-      PROGRAM_ARTIFACT: IPVIO-Player-Proof-first
-
-  proof:
-    name: Program with the full libraries
-    needs: [ samples, natives ]
-    runs-on: windows-latest
-    timeout-minutes: 45
-    steps: *proof-steps
-    env:
-      LIBRARIES: full
-      PROGRAM_ARTIFACT: IPVIO-Player-Proof

@@ -50,30 +50,36 @@ class SelfCheck(
     private suspend fun steps() {
         parts()
         val samples = Samples.available
-        check("samples are in the program", samples.size == 6, samples.joinToString { it.label })
+        check("samples are in the program", samples.size == 7, samples.joinToString { it.label })
         for (sample in samples) playOne(sample)
         controlsAbovePicture()
         fullScreen()
         val log = File(folder, "channel-changes.txt")
         val result = withContext(Dispatchers.Default) {
-            ChannelChanges(player) { log.appendText(it + "\n") }.run(state.changeList(), 50, 500) { true }
+            ChannelChanges(player) { log.appendText(it + "\n") }.run(state.changeList(), CHANGES, 500) { true }
         }
-        check("50 channel changes", result != null && result.failed == 0, "failed ${result?.failed}")
+        check("$CHANGES channel changes", result != null && result.failed == 0, "failed ${result?.failed}")
         // A runner draws and decodes in software, so the limit is wide; the figures are in channel-changes.txt
         check("memory at rest grows less than 80 MB", result != null && result.growthMb < 80, "%.0f MB".format(java.util.Locale.ROOT, result?.growthMb))
     }
 
-    /** Parts that need a stream nobody can make with ffmpeg: is the decoder there? */
+    /**
+     * Parts that need a stream nobody can make with ffmpeg. mpv lists only picture and sound decoders, so this looks for the names
+     * that FFmpeg registers, in the libraries of the program.
+     */
     private fun parts() {
-        val decoders = player.engine.property("decoder-list").orEmpty()
-        val demuxers = player.engine.property("demuxer-lavf-list").orEmpty()
         val full = System.getProperty("proof.full") == "true"
-        for ((name, found) in listOf(
-            "DVB subtitles" to ("dvbsub" in decoders),
-            "teletext" to ("libzvbi" in decoders),
-            "closed captions" to ("cc_dec" in decoders || "eia_608" in decoders),
-            "DASH" to ("dash" in demuxers),
+        val libraries = File(Samples.programFiles, "mpv").listFiles().orEmpty()
+        for ((name, library, registered) in listOf(
+            Triple("DVB subtitles", "avcodec", "dvbsub"),
+            Triple("teletext", "avcodec", "libzvbi_teletextdec"),
+            Triple("closed captions", "avcodec", "cc_dec"),
+            Triple("S/PDIF", "avformat", "spdif"),
+            Triple("the software deinterlacer", "avfilter", "bwdif"),
         )) {
+            // The byte before a name can belong to a table, so only a letter, a digit or "_" there means that it is another name
+            val pattern = Regex("(?<![A-Za-z0-9_])$registered\u0000")
+            val found = libraries.any { library in it.name && pattern.containsMatchIn(it.readBytes().toString(Charsets.ISO_8859_1)) }
             if (full) check("library has $name", found) else log("INFO  library has $name: $found")
         }
     }
@@ -90,9 +96,10 @@ class SelfCheck(
         state.panelVisible = true
         check("${sample.label}: opens", error == null, error.orEmpty())
         check("${sample.label}: position moves", (info.position?.toDoubleOrNull() ?: 0.0) > 0.5, "position ${info.position}")
-        check("${sample.label}: picture in the window", colours(picture) > 50, "${colours(picture)} colours")
+        // After a failed start the last picture of the stream before stays on the screen
+        check("${sample.label}: picture in the window", error == null && colours(picture) > 50, "${colours(picture)} colours")
         if (sample.interlaced) {
-            check("${sample.label}: seen as interlaced", info.interlaced == "yes", "${info.interlaced}")
+            check("${sample.label}: seen as interlaced", info.sourceInterlaced == "yes", "${info.sourceInterlaced}")
             check("${sample.label}: deinterlacer works", info.deinterlaceWorks, "${info.fps} pictures per second become ${info.measuredFps}")
         }
         if (sample.subtitles) {
@@ -135,14 +142,14 @@ class SelfCheck(
         return seen.size
     }
 
-    /** The text of the subtitle sample stands in a black box; the test picture has no black there. Result in percent. */
+    /** The text of both subtitle samples stands in a black box; the test picture has no black there. Result in percent. */
     private fun subtitleBox(image: BufferedImage): Int {
         val scale = minOf(image.width / 1280.0, image.height / 720.0)
         val left = (image.width - 1280 * scale) / 2
         val top = (image.height - 720 * scale) / 2
         var black = 0
         var all = 0
-        for (y in 612..654) for (x in 360..920) {
+        for (y in 636..652) for (x in 360..920) {
             val rgb = image.getRGB((left + x * scale).toInt().coerceIn(0, image.width - 1), (top + y * scale).toInt().coerceIn(0, image.height - 1))
             all++
             if ((rgb shr 16 and 0xFF) < 40 && (rgb shr 8 and 0xFF) < 40 && (rgb and 0xFF) < 40) black++
@@ -157,5 +164,10 @@ class SelfCheck(
             if (match(rgb shr 16 and 0xFF, rgb shr 8 and 0xFF, rgb and 0xFF)) found++
         }
         return found
+    }
+
+    private companion object {
+        /** More than the button in the program does: a slow leak shows only in a long run. */
+        const val CHANGES = 200
     }
 }
