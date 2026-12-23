@@ -80,6 +80,7 @@ object Lang {
         loadT387Texts(); loadT388Texts(); loadT389Texts(); loadT390Texts(); loadT391Texts(); loadT392Texts(); loadT393Texts(); loadT394Texts(); loadT396Texts(); loadT397Texts(); loadT400Texts(); loadT402Texts(); loadT430Texts(); loadT403Texts()  // T-387: shared quick settings panel
         loadT405Texts()
         loadT404Texts(); loadT473Texts(); loadT476Texts(); loadT477Texts()
+        loadT481Texts()  // T-481: help QR codes and Settings > Help
         loadT362Texts()  // T-362: "Always show playback options" switch
         loadT276Texts()  // T-276d: smart categories
         loadT479Texts()  // T-479: settings search words for what came from dev

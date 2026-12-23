@@ -110,10 +110,12 @@ internal fun ProblemBox(message: String, help: ImportFlowLogic.Help, first: Focu
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(message, color = Tok.TextHi, fontSize = DS.TextLead, lineHeight = 24.sp, fontWeight = FontWeight.SemiBold)
             help.next?.let { Text(it, color = Tok.TextMid, fontSize = DS.TextBody, lineHeight = 22.sp) }
-            if (help.acts.isNotEmpty()) FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            val guide = HelpLinkLogic.forPlaylist(message)   // T-481
+            if (help.acts.isNotEmpty() || guide != null) FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 help.acts.forEachIndexed { i, a ->
                     FocusButton(ImportFlowLogic.actText(a), if (i == 0 && first != null) Modifier.focusRequester(first) else Modifier, compact = true) { onAct(a) }
                 }
+                if (guide != null) HelpButton(guide)
             }
         }
     }
