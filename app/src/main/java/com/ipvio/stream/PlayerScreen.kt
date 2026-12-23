@@ -129,6 +129,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     LaunchedEffect(cur.itemId, cur.season, cur.episode) { PlayerSync.resetSub() }
     var zapSrc by remember { mutableStateOf(zapList) }
     var msg by remember { mutableStateOf<String?>(null) }
+    var failed by remember { mutableStateOf<Pair<String, String>?>(null) }   // T-481: final error text and its help code
     var buffering by remember { mutableStateOf(true) }
     var playing by remember { mutableStateOf(true) }
     // Live (round 14): open straight with the control bar showing channel and show instead of the short info box
@@ -806,7 +807,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     if (cur.archive == null && DeadLinkLogic.counts(status, decoder, DeviceCaps.online(ctx))) DeadLinks.fail(ctx, cur.url, DeadLinkLogic.permanent(status))
                     if (switchSource(if (decoder) "Format nicht abspielbar" else "Quelle gestört", sameFirst = !decoder)) { pError = false; msg = null }
                     else if (cur.archive != null) msg = "Diese Sendung ist im Archiv des Anbieters nicht abrufbar.  Zurück = Live-Sender."
-                    else { msg = Lang.tr(playbackErrorText(e.errorCode, status, cur.live, TlsFallback.isHostMismatch(e), thirdParty = !providerHost)) + "  " + Lang.tr("Zurück mit der Zurück-Taste."); if (Boomer.enabled) boomerFail = true }
+                    else { msg = Lang.tr(playbackErrorText(e.errorCode, status, cur.live, TlsFallback.isHostMismatch(e), thirdParty = !providerHost)) + "  " + Lang.tr("Zurück mit der Zurück-Taste."); failed = msg.orEmpty() to HelpLinkLogic.playerCode(e.errorCode, status, TlsFallback.isHostMismatch(e), thirdParty = !providerHost); if (Boomer.enabled) boomerFail = true }
                 }
             }
             override fun onPlaybackStateChanged(state: Int) {
@@ -1426,8 +1427,12 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         }
         // Hidden while the TV guide is open: the error box would sit on top of the guide (it comes back when the guide closes)
         msg?.takeIf { !Boomer.enabled && !showGuide }?.let { m ->
+            // T-481: a final error gets the QR code of the matching help page (TV) or a help button (touch); "retrying" gets neither
+            val help = HelpLinkLogic.forPlayer(m, failed)
             // Stalker portal: what the portal answered (masked), so the cause can be found
-            PlayerMessage(m, Modifier.align(midAlign), detail = if (m == STALKER_NO_ADDRESS) StalkerApi.lastDetail else "", big = true)
+            PlayerMessage(m, Modifier.align(midAlign), detail = if (m == STALKER_NO_ADDRESS) StalkerApi.lastDetail else "", big = true,
+                action = if (help != null && touchUi) ({ PillButton("Hilfe") { openHelp(ctx, help) } }) else null,
+                side = if (help != null && !touchUi) ({ HelpQr(help, 180.dp) }) else null)
         }
         flash?.let { fl -> PlayerFlash(fl.icon, fl.text, Modifier.align(Alignment.Center)) }
         if (!cur.live) {

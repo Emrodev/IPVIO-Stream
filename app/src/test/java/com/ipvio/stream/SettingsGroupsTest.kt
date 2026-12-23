@@ -4,12 +4,12 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The settings overview is one grid: one column per group (T-161), Reset all, Donate and About as small buttons (T-475). */
+/** The settings overview is one grid: one column per group (T-161), Help, Reset all, Donate and About as small buttons (T-475, T-481). */
 class SettingsGroupsTest {
     private val all = SettingsGroups.GROUPS.flatMap { it.second } + SettingsGroups.FOOTER
 
     @Test fun everyPageAppearsExactlyOnce() {
-        assertEquals((0..23).toList(), all.sorted())
+        assertEquals((0..24).toList(), all.sorted())
     }
 
     @Test fun groupsFitOneScreenGrid() {
@@ -41,8 +41,13 @@ class SettingsGroupsTest {
     }
 
     @Test fun resetDonateAndAboutAreSmallButtons() {
-        assertEquals(listOf(SettingsGroups.RESET, SettingsGroups.DONATE, 19), SettingsGroups.FOOTER)
+        assertEquals(listOf(SettingsNav.HELP, SettingsGroups.RESET, SettingsGroups.DONATE, 19), SettingsGroups.FOOTER)
         assertTrue(SettingsGroups.GROUPS.none { g -> g.second.any { it in SettingsGroups.FOOTER } })
+    }
+
+    // T-481: Help is the first small button, so the row does not start with "Reset all"
+    @Test fun helpIsFirstInTheFooter() {
+        assertEquals(SettingsNav.HELP, SettingsGroups.FOOTER.first())
     }
 
     @Test fun firstTileIsGeneral() {
