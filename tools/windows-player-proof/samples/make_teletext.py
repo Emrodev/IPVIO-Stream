@@ -27,7 +27,7 @@ def header(page, subcode, control):
 
 def pes(seconds, text):
     row = b"\x0d\x0b\x0b" + text.encode("ascii") + b"\x0a\x0a"  # double height, box on, text, box off
-    units = header(0x88, 0, (8, 8, 2, 1)) + unit(22, odd_parity(row.center(40)))  # erase, subtitle, update, serial
+    units = header(0x88, 0, (8, 8, 3, 1)) + unit(22, odd_parity(row.center(40)))  # erase, subtitle, no header + update, serial
     units += header(0xFF, 0x3F7F, (0, 0, 0, 1))  # the next header ends the page
     time = int(seconds * 90000)
     stamp = bytes((0x21 | time >> 29 & 14, time >> 22 & 255, 1 | time >> 14 & 254, time >> 7 & 255, 1 | time << 1 & 254))

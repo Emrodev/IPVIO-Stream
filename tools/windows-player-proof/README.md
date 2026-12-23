@@ -19,7 +19,7 @@ takes `desktop/src/main/kotlin/com/ipvio/stream/desktop/player/engine/` as it is
 Click on the picture: hide or show the controls. Double click or F11: full screen.
 
 **Automatic check:** `IPVIO-Player-Proof.exe --check <folder>` plays every sample, reads mpv's properties, takes screenshots, changes the
-channel 50 times and ends. The workflow runs it on a Windows runner through `check.ps1`. The runner has no graphics card, so it
+channel 200 times and ends. The workflow runs it on a Windows runner through `check.ps1`. The runner has no graphics card, so it
 shows nothing about hardware decoding or a smooth picture.
 
 **Build:** `./gradlew -p tools/windows-player-proof createDistributable -PsamplesDir=<folder> [-PnativeJar=<jar>]` on Windows;

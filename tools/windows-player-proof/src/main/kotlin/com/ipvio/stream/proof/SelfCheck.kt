@@ -50,15 +50,15 @@ class SelfCheck(
     private suspend fun steps() {
         parts()
         val samples = Samples.available
-        check("samples are in the program", samples.size == 6, samples.joinToString { it.label })
+        check("samples are in the program", samples.size == 7, samples.joinToString { it.label })
         for (sample in samples) playOne(sample)
         controlsAbovePicture()
         fullScreen()
         val log = File(folder, "channel-changes.txt")
         val result = withContext(Dispatchers.Default) {
-            ChannelChanges(player) { log.appendText(it + "\n") }.run(state.changeList(), 50, 500) { true }
+            ChannelChanges(player) { log.appendText(it + "\n") }.run(state.changeList(), CHANGES, 500) { true }
         }
-        check("50 channel changes", result != null && result.failed == 0, "failed ${result?.failed}")
+        check("$CHANGES channel changes", result != null && result.failed == 0, "failed ${result?.failed}")
         // A runner draws and decodes in software, so the limit is wide; the figures are in channel-changes.txt
         check("memory at rest grows less than 80 MB", result != null && result.growthMb < 80, "%.0f MB".format(java.util.Locale.ROOT, result?.growthMb))
     }
@@ -77,7 +77,9 @@ class SelfCheck(
             Triple("S/PDIF", "avformat", "spdif"),
             Triple("the software deinterlacer", "avfilter", "bwdif"),
         )) {
-            val found = libraries.any { library in it.name && "\u0000$registered\u0000" in it.readBytes().toString(Charsets.ISO_8859_1) }
+            // The byte before a name can belong to a table, so only a letter, a digit or "_" there means that it is another name
+            val pattern = Regex("(?<![A-Za-z0-9_])$registered\u0000")
+            val found = libraries.any { library in it.name && pattern.containsMatchIn(it.readBytes().toString(Charsets.ISO_8859_1)) }
             if (full) check("library has $name", found) else log("INFO  library has $name: $found")
         }
     }
@@ -162,5 +164,10 @@ class SelfCheck(
             if (match(rgb shr 16 and 0xFF, rgb shr 8 and 0xFF, rgb and 0xFF)) found++
         }
         return found
+    }
+
+    private companion object {
+        /** More than the button in the program does: a slow leak shows only in a long run. */
+        const val CHANGES = 200
     }
 }
