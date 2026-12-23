@@ -71,7 +71,7 @@ internal val CATS = listOf(
     Cat(AIcon.Live, "Einfacher Modus", "Ganz einfach: große Kacheln zum Auswählen"),
     Cat(AIcon.Sliders, "Startseite anpassen", "Reihen, Karten und Banner"),
     Cat(AIcon.Live, "Sports Hub", "Sportarten, Wettbewerbe, Hinweise, Bereiche"),
-    Cat(AIcon.Info, "Über IPVIO Stream", "Version, Quellen, Updates"),
+    Cat(AIcon.Info, "Über IPVIO Stream", "Version und Quellen"),
     // Resets every settings tab at once (each tab 0..8 has its own reset for just that tab)
     Cat(AIcon.Warning, "Alles zurücksetzen", "Alle Einstellungen auf Standard"),
     // Donate is the last tile of the overview (bottom right); pages added later get indices after it
@@ -81,7 +81,10 @@ internal val CATS = listOf(
     // T-376: Backup has its own tile in System (before: third tab of Memory)
     Cat(AIcon.History, "Sicherung", BackupFlowLogic.TILE_SUB),
     // T-481: guides on the help website (HelpUi.kt)
-    Cat(AIcon.Phone, "Hilfe", "Anleitungen und Lösungen am Handy")
+    Cat(AIcon.Phone, "Hilfe", "Anleitungen und Lösungen am Handy"),
+    // T-492: downloads (before: third tab of Memory) and updates (before: part of About) have their own tiles
+    Cat(AIcon.Download, "Downloads", "Speicherort, Löschen, WLAN"),
+    Cat(AIcon.Refresh, "Updates", "Version und neue Updates")
 )
 
 /** Settings search (B-140): one setting, the page it is on (index into [CATS]) and the words that find it. [row] = row of the studio to go to (T-388). */
@@ -163,7 +166,12 @@ internal val SETTING_HITS = listOf(
     SettingHit("Einfacher Modus", StudioLogic.BOOMER, "boomer senioren eltern großeltern große kacheln"),
     SettingHit("Sports Hub", 18, "sport liga"),
     SettingHit("Sports Hub anpassen", 18, "sport reiter abschnitte dichte reihenfolge übersicht start-reiter anpassen", SPORT_STUDIO_ROW),
-    SettingHit("Update-Prüfung", 19, "update version"),
+    SettingHit("Update-Prüfung", SettingsNav.UPDATES, "update version"),
+    SettingHit("Automatisch nach Updates suchen", SettingsNav.UPDATES, "update glocke"),
+    SettingHit("Eigene Update-Adresse", SettingsNav.UPDATES, "update adresse github"),
+    SettingHit("Speicherort der Downloads", SettingsNav.DOWNLOADS, "download sd karte usb speicher"),
+    SettingHit("Automatisch löschen", SettingsNav.DOWNLOADS, "download aufräumen tage"),
+    SettingHit("Nur im WLAN laden", SettingsNav.DOWNLOADS, "download wifi mobile daten"),
     SettingHit("Alles zurücksetzen", 20, "reset standard"),
     SettingHit("Discover", DiscoverSettingsLogic.PAGE, "empfehlung vorschlag stimmung mood picker")
 )
@@ -191,6 +199,9 @@ object SettingsNav {
     const val BACKUP = 23
     /** T-481: Settings > Help (QR code of the help website). */
     const val HELP = 24
+    /** T-492: Settings > Downloads and Settings > Updates (tiles of their own). */
+    const val DOWNLOADS = 25
+    const val UPDATES = 26
     var openPage by androidx.compose.runtime.mutableIntStateOf(-1)
     /** T-479: tab (German name) the next tab bar opens with; taken once. */
     var openTab: String? = null
@@ -199,15 +210,16 @@ object SettingsNav {
 
 /**
  * Groups of the settings overview (B-125). Each entry is the index into [CATS], which is also the page number,
- * so moving a tile between groups never changes a page. Every index 0..24 appears exactly once.
+ * so moving a tile between groups never changes a page. Every index 0..26 appears exactly once.
  */
 internal object SettingsGroups {
     /** Heading and tile indices, in display order. */
     val GROUPS: List<Pair<String, List<Int>>> = listOf(
         // T-376: System first, Appearance last (maintainer decision)
-        "System" to listOf(0, 1, 13, SettingsNav.BACKUP, 14), // General, Language & Region, Memory, Backup, Diagnostics (T-475)
-        "Konto" to listOf(10, 11, 12, 22),              // Profiles, API keys, Parental control, Discover (T-275d)
-        "Inhalte" to listOf(7, 9, 15, 18),              // Genres & categories, Playlists, Import & Trakt, Sports Hub
+        // T-492: Updates in System, Downloads beside Memory in Content; Import & Trakt moved to Account, so that the rows are even
+        "System" to listOf(0, 1, SettingsNav.BACKUP, SettingsNav.UPDATES, 14), // General, Language & Region, Backup, Updates, Diagnostics
+        "Konto" to listOf(10, 11, 12, 15, 22),          // Profiles, API keys, Parental control, Import & Trakt, Discover (T-275d)
+        "Inhalte" to listOf(7, 9, SettingsNav.DOWNLOADS, 13, 18), // Genres & categories, Playlists, Downloads, Memory, Sports Hub
         "Wiedergabe" to listOf(5, 6, 8, 16),            // Player, Audio & subtitles, Live TV & guide, Boomer Mode
         "Aussehen" to listOf(2, 3, 17, 4)               // View, Design and colour, Customize Home, Menu
     )
@@ -311,18 +323,18 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                 search(Modifier.width(320.dp))
             }
             // T-475 (B-598): every tile of a block is as high as the highest one (the rows share the intrinsic height of the column).
-            // null = an empty column; [extra] lies over the empty columns of the last row
-            val tileBlock: @Composable (List<List<Int?>>, (@Composable BoxScope.() -> Unit)?) -> Unit = { rows, extra ->
+            // null = an empty column
+            val tileBlock: @Composable (List<List<Int?>>) -> Unit = { rows ->
                 Column(Modifier.height(IntrinsicSize.Max), verticalArrangement = Arrangement.spacedBy(dpx(10))) {
-                    rows.forEachIndexed { r, row ->
+                    rows.forEach { row ->
                         Box(Modifier.weight(1f).fillMaxWidth()) {
                             Row(Modifier.fillMaxHeight(), horizontalArrangement = Arrangement.spacedBy(dpx(10))) {
                                 row.forEach { idx ->
                                     if (idx == null) Spacer(Modifier.weight(1f))
-                                    else SettingsCard(CATS[idx], idx, Modifier.weight(1f).fillMaxHeight().focusRequester(cardFocus[idx]), danger = idx == SettingsGroups.RESET) { openedHit = -1; last = idx; go(idx) }
+                                    else SettingsCard(CATS[idx], idx, Modifier.weight(1f).fillMaxHeight().focusRequester(cardFocus[idx]), danger = idx == SettingsGroups.RESET,
+                                        note = if (idx == SettingsNav.UPDATES) updateNote() else null) { openedHit = -1; last = idx; go(idx) }
                                 }
                             }
-                            if (r == rows.lastIndex) extra?.invoke(this)
                         }
                     }
                 }
@@ -361,10 +373,10 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                     ListButton(Lang.tr(h.label) + "  ·  " + Lang.tr(CATS[h.page].title), Modifier.fillMaxWidth().widthIn(max = 760.dp).focusRequester(hitFocus[i])) { openedHit = i; last = h.page; go(h.page, h.row) }
                 }
                 if (hits.isEmpty() && itemHits.isEmpty()) Text("Keine Treffer", color = Muted, fontSize = DS.TextHint)
-                if (hits.isNotEmpty()) tileBlock(hits.chunked(perRow).map { row -> row + List(perRow - row.size) { null } }, null)
+                if (hits.isNotEmpty()) tileBlock(hits.chunked(perRow).map { row -> row + List(perRow - row.size) { null } })
             } else {
-                // T-161: one screen, no scrolling. One column per group (heading on top, the tiles below), the small buttons at
-                // the bottom right. Left/Right moves between groups, Up/Down inside a group (focus search by position).
+                // T-161: one screen, no scrolling. One column per group (heading on top, the tiles below), the small buttons below
+                // at the right. Left/Right moves between groups, Up/Down inside a group (focus search by position).
                 // T-440: built row by row, so the tiles of a row are equally high and nothing is cut off
                 (if (Design.narrow) SettingsGroups.GROUPS.chunked(2) else listOf(SettingsGroups.GROUPS)).forEach { groups ->
                     val missing = if (Design.narrow) 2 - groups.size else 0
@@ -373,9 +385,11 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                         repeat(missing) { Spacer(Modifier.weight(1f)) }
                     }
                     val rows = SettingsDensityLogic.tileRows(groups.map { it.second }).map { it + List(missing) { null } }
-                    tileBlock(rows, if (Design.narrow) null else ({ footer(Modifier.align(Alignment.BottomEnd)) }))
+                    tileBlock(rows)
                 }
+                // T-492: a line of its own, at the right on wide screens (two columns are full down to the last row)
                 if (Design.narrow) footer(Modifier.fillMaxWidth())
+                else Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { footer(Modifier) }
             }
         } else {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(18))) {
@@ -413,12 +427,14 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                 10 -> ProfilesPage(ctx) { go(-1) }
                 SettingsNav.API_KEYS -> ApiKeysPage(ctx)
                 12 -> ParentalPage(ctx) { go(-1) }
-                13 -> StoragePage(ctx)
+                13 -> StoragePage(ctx) { go(SettingsNav.DOWNLOADS) }
                 14 -> DiagPage(ctx)
                 15 -> ListImportPage(ctx)
                 16 -> BoomerPage(ctx) { go(-1) }
                 SettingsNav.SPORT -> SportSettingsPage(ctx)
-                19 -> AboutPage(ctx)
+                19 -> AboutPage(ctx) { go(SettingsNav.UPDATES) }
+                SettingsNav.DOWNLOADS -> DownloadsSettings(ctx)
+                SettingsNav.UPDATES -> UpdatePage(ctx)
                 SettingsNav.RESET_ALL -> ResetAllPage(ctx)
                 SettingsNav.RESET_ALL + 1 -> DonateSection(ctx)
                 SettingsNav.DISCOVER -> DiscoverSettingsPage(ctx)
@@ -449,7 +465,7 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
  * Focus is the deep accent colour with light text, as on all other tiles (DESIGN.md 3).
  */
 @Composable
-private fun SettingsCard(cat: Cat, idx: Int, modifier: Modifier, danger: Boolean = false, onClick: () -> Unit) {
+private fun SettingsCard(cat: Cat, idx: Int, modifier: Modifier, danger: Boolean = false, note: String? = null, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val s by animateFloatAsState(if (f) focusScale(1.04f) else 1f, focusTween(), label = "sc")
     val shape = RoundedCornerShape(DS.RadiusKey)
@@ -474,7 +490,12 @@ private fun SettingsCard(cat: Cat, idx: Int, modifier: Modifier, danger: Boolean
                 AppIcon(cat.icon, if (f) ink else if (danger) DS.Error else AccentMark, size = dpx(24))
                 Text(cat.title, color = ink, fontSize = spx(18), fontWeight = FontWeight.Bold)
             }
-            Text(cat.sub, color = if (f) ink.copy(alpha = 0.85f) else Tok.TextMid, fontSize = spx(15))
+            // T-492: a note (a found update) replaces the description: a dot and text in the accent colour
+            if (note == null) Text(cat.sub, color = if (f) ink.copy(alpha = 0.85f) else Tok.TextMid, fontSize = spx(15))
+            else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(8))) {
+                Box(Modifier.size(dpx(9)).clip(CircleShape).background(if (f) ink else AccentMark))
+                Text(raw = true, text = note, color = if (f) ink else Accent2, fontSize = spx(15), fontWeight = FontWeight.Bold)
+            }
         }
     }
 }
@@ -828,14 +849,14 @@ private fun GeneralPage(ctx: Context) {
 }
 
 @Composable
-private fun StoragePage(ctx: Context) {
+private fun StoragePage(ctx: Context, openDownloads: () -> Unit) {
     val scope = rememberCoroutineScope()
     var tick by remember { mutableIntStateOf(0) }
     // Sizes and deleting run in the background: the metadata folder can contain tens of thousands of files
     var sizes by remember { mutableStateOf(List(General.AREAS.size) { 0L }) }
     LaunchedEffect(tick) { sizes = withContext(Dispatchers.IO) { General.AREAS.map { General.areaSize(ctx, it) } } }
     // T-376: the "Backup" tab moved to its own tile (Settings > System > Backup)
-    SettingsTabs(listOf("Zwischenspeicher", "Verlauf", "Downloads"), "storage") { tab ->
+    SettingsTabs(listOf("Zwischenspeicher", "Verlauf"), "storage") { tab ->
     if (tab == 0) {
     Hint("Geleerte Daten lädt die App bei Bedarf neu. Titel-Infos und Bilder erscheinen danach kurz später. Der Playlist-Zwischenspeicher macht den Start schnell; ohne ihn wartet die App auf den Download.")
     General.AREAS.forEachIndexed { i, a ->
@@ -862,8 +883,9 @@ private fun StoragePage(ctx: Context) {
         }
     }
     }
-    if (tab == 2) DownloadsSettings(ctx)
     }
+    // T-492: downloads have their own page; one row leads there
+    ListButton(Lang.tr("Downloads"), Modifier.fillMaxWidth().widthIn(max = settingsMetrics().rowMaxWidth.dp), onClick = openDownloads)
 }
 
 @Composable
@@ -1770,6 +1792,23 @@ private fun ApiKeysPage(ctx: Context) {
     MdbListApi.init(ctx)
     var mdbKey by remember { mutableStateOf("") }
     var mdbStatus by remember { mutableStateOf("") }
+    // T-492: which services have a stored key of their own (re-read after saving, deleting and keys from the phone)
+    var rev by remember { mutableIntStateOf(0) }
+    val stored = remember(rev) { ApiKeyLogic.withKey(mapOf(ApiKeyLogic.TMDB to Config.ownTmdb(ctx), ApiKeyLogic.OMDB to Config.ownOmdb(ctx), ApiKeyLogic.OS to Config.OS_KEY, ApiKeyLogic.SD to Config.SD_KEY)) }
+    var askDelete by remember { mutableStateOf<String?>(null) }
+    val fieldFocus = remember { ApiKeyLogic.SERVICES.associateWith { FocusRequester() } }
+    fun ask(service: String): (() -> Unit)? =
+        if (if (service == ApiKeyLogic.MDB) MdbListApi.hasKey else service in stored) ({ if (!busy) askDelete = service }) else null
+    fun delete(service: String) {
+        when (service) {
+            ApiKeyLogic.TMDB -> { Config.save(ctx, "", Config.ownOmdb(ctx)); tmdb = ""; tmdbStatus = "" }
+            ApiKeyLogic.OMDB -> { Config.save(ctx, Config.ownTmdb(ctx), ""); omdb = ""; omdbStatus = "" }
+            ApiKeyLogic.OS -> { Config.saveSubs(ctx, "", Config.SD_KEY); osKey = ""; osStatus = "" }
+            ApiKeyLogic.SD -> { Config.saveSubs(ctx, Config.OS_KEY, ""); sdKey = ""; sdStatus = "" }
+            ApiKeyLogic.MDB -> { MdbListApi.clearKey(ctx); mdbKey = ""; mdbStatus = "" }
+        }
+        rev++
+    }
     // Phone entry first: the button must be visible without scrolling (its QR block appears right below it)
     // T-475: it shares the first line with what the keys are for, so that all services stay on one screen
     ApiKeysPhoneEntry(ctx, "Die App enthält keine eigenen Schlüssel. Mit deinen eigenen, kostenlosen Schlüsseln zeigt sie Poster, Beschreibungen, Besetzung, Trailer, automatische Genres sowie IMDb- und Rotten-Tomatoes-Wertungen. Ohne Schlüssel übernimmt sie Beschreibung, Cover und Bewertung von deinem Anbieter (bei Xtream-Zugängen).") { got ->
@@ -1783,11 +1822,13 @@ private fun ApiKeysPage(ctx: Context) {
         Config.save(ctx, tmdb, omdb)
         Config.saveSubs(ctx, osKey, sdKey)
         tmdb = Config.ownTmdb(ctx); omdb = Config.ownOmdb(ctx); osKey = Config.OS_KEY; sdKey = Config.SD_KEY
+        rev++
     }
 
     KeyEntry(
         "TMDB (Film-Infos)",
-        { Field(tmdb, { tmdb = it; tmdbStatus = "" }, "TMDB API-Schlüssel (v3)", height = keyFieldHeight()) },
+        "TMDB", ask(ApiKeyLogic.TMDB),
+        { Field(tmdb, { tmdb = it; tmdbStatus = "" }, "TMDB API-Schlüssel (v3)", password = true, height = keyFieldHeight(), inner = Modifier.focusRequester(fieldFocus.getValue(ApiKeyLogic.TMDB))) },
         "Kostenlos unter themoviedb.org: Konto anlegen, anmelden, dann Einstellungen > API > API-Schlüssel anfordern und den 32-stelligen „API Key“ eintragen. Dieses Produkt verwendet die TMDB-API, wird aber nicht von TMDB unterstützt oder zertifiziert.",
     ) {
         // Polish: a failed check is shown in the warning colour, a valid key in the accent (was grey for both)
@@ -1795,31 +1836,33 @@ private fun ApiKeysPage(ctx: Context) {
     }
     KeyEntry(
         "OMDb (IMDb- und Rotten-Tomatoes-Wertung)",
-        { Field(omdb, { omdb = it; omdbStatus = "" }, "OMDb API-Schlüssel", height = keyFieldHeight()) },
+        "OMDb", ask(ApiKeyLogic.OMDB),
+        { Field(omdb, { omdb = it; omdbStatus = "" }, "OMDb API-Schlüssel", password = true, height = keyFieldHeight(), inner = Modifier.focusRequester(fieldFocus.getValue(ApiKeyLogic.OMDB))) },
         "Kostenlos unter omdbapi.com > API Key (FREE). Danach den Aktivierungslink in der E-Mail anklicken, sonst funktioniert der Schlüssel nicht. Geht auch ohne TMDB-Schlüssel.",
     ) { KeyStatus(omdbStatus) }
     // Two services, one box each (T-475): the name says which one
     KeyEntry(
         Lang.tr("Untertitel online suchen") + " · OpenSubtitles",
-        { Field(osKey, { osKey = it; osStatus = "" }, "OpenSubtitles API-Schlüssel", height = keyFieldHeight()) },
+        "OpenSubtitles", ask(ApiKeyLogic.OS),
+        { Field(osKey, { osKey = it; osStatus = "" }, "OpenSubtitles API-Schlüssel", password = true, height = keyFieldHeight(), inner = Modifier.focusRequester(fieldFocus.getValue(ApiKeyLogic.OS))) },
         "Kostenlos unter opensubtitles.com: Konto anlegen, dann unter „API consumers“ eine App anlegen und den API-Schlüssel eintragen. Ohne Anmeldung sind nur wenige Downloads pro Tag möglich.",
     ) { KeyStatus(osStatus) }
     KeyEntry(
         Lang.tr("Untertitel online suchen") + " · SubDL",
-        { Field(sdKey, { sdKey = it; sdStatus = "" }, "SubDL API-Schlüssel", height = keyFieldHeight()) },
+        "SubDL", ask(ApiKeyLogic.SD),
+        { Field(sdKey, { sdKey = it; sdStatus = "" }, "SubDL API-Schlüssel", password = true, height = keyFieldHeight(), inner = Modifier.focusRequester(fieldFocus.getValue(ApiKeyLogic.SD))) },
         "Kostenlos unter subdl.com > Konto > API. Im Player unter „Audio & Untertitel“ > „Untertitel online suchen“ werden beide Dienste gefragt.",
     ) { KeyStatus(sdStatus) }
 
     // T-211 (B-206): MDBList key; saving or removing it does not change the TMDB or OMDb keys
     KeyEntry(
         "MDBList (weitere Wertungen)",
-        { Field(mdbKey, { mdbKey = it; mdbStatus = "" }, "MDBList API-Schlüssel", password = true, height = keyFieldHeight()) },
+        "MDBList", ask(ApiKeyLogic.MDB),
+        { Field(mdbKey, { mdbKey = it; mdbStatus = "" }, "MDBList API-Schlüssel", password = true, height = keyFieldHeight(), inner = Modifier.focusRequester(fieldFocus.getValue(ApiKeyLogic.MDB))) },
         "Kostenlos unter mdblist.com: anmelden, dann unter Einstellungen > API einen Schlüssel erzeugen. Die Detailseite zeigt damit zusätzlich Wertungen von Metacritic, Letterboxd und Trakt. Der Schlüssel wird verschlüsselt nur auf diesem Gerät gespeichert und nicht gesichert.",
     ) {
         if (MdbListApi.hasKey && mdbStatus.isBlank()) Text("Ein MDBList-Schlüssel ist gespeichert.", color = Accent2, fontSize = 15.sp)
         KeyStatus(mdbStatus)
-        // T-354: the key is saved with "Speichern und prüfen" below (like the other keys); only removing has its own button
-        if (MdbListApi.hasKey) ConfirmPill("MDBList-Schlüssel entfernen") { MdbListApi.clearKey(ctx); mdbKey = ""; mdbStatus = "" }
     }
     // T-211 (B-208): MDBList lists as categories in Movies and Series (only with a key)
     if (MdbListApi.hasKey) MdbListListsSection(ctx)
@@ -1839,6 +1882,7 @@ private fun ApiKeysPage(ctx: Context) {
                 val mdbSaved = mdbTyped.isEmpty() || MdbListApi.saveKey(ctx, mdbTyped)
                 if (!mdbSaved) mdbStatus = "Dieses Gerät kann den Schlüssel nicht sicher speichern. Er wurde nicht gespeichert."
                 if (mdbTyped.isNotEmpty() && mdbSaved) mdbKey = ""   // emptied, so the key is not shown as plain text
+                rev++
                 scope.launch {
                     tmdbStatus = if (tmdb.isEmpty()) "" else KeyCheck.tmdb(tmdb) ?: "Schlüssel gültig"
                     omdbStatus = if (omdb.isEmpty()) "" else KeyCheck.omdb(omdb) ?: "Schlüssel gültig"
@@ -1853,6 +1897,7 @@ private fun ApiKeysPage(ctx: Context) {
                 osKey = ""; sdKey = ""; osStatus = ""; sdStatus = ""; Config.saveSubs(ctx, "", "")
                 // T-211: "remove keys" also removes the MDBList key
                 mdbKey = ""; mdbStatus = ""; MdbListApi.clearKey(ctx)
+                rev++
             }
         }
         }
@@ -1862,6 +1907,19 @@ private fun ApiKeysPage(ctx: Context) {
             buttons()
         }
     }
+
+    // T-492: one key is only deleted after this question; the cursor starts on "Cancel"
+    askDelete?.let { service ->
+        val name = ApiKeyLogic.name(service)
+        var text = Lang.tr("Der gespeicherte Schlüssel für {0} wird von diesem Gerät gelöscht.").replace("{0}", name)
+        if (service == ApiKeyLogic.MDB && MdbListLists.refs(ctx).isNotEmpty()) text += " " + Lang.tr("Deine MDBList-Listen werden dabei auch entfernt.")
+        AskDialog("Schlüssel löschen?", text, yes = "Löschen", onNo = { askDelete = null }, rawText = true) {
+            // The X leaves with the key, so the cursor goes to the field first
+            runCatching { fieldFocus.getValue(service).requestFocus() }
+            delete(service)
+            askDelete = null
+        }
+    }
 }
 
 /**
@@ -1869,10 +1927,13 @@ private fun ApiKeysPage(ctx: Context) {
  * right; on a phone held upright below each other. [status] stands under the field it belongs to.
  */
 @Composable
-private fun KeyEntry(title: String, field: @Composable () -> Unit, help: String, status: @Composable () -> Unit) {
+private fun KeyEntry(title: String, service: String, onDelete: (() -> Unit)?, field: @Composable () -> Unit, help: String, status: @Composable () -> Unit) {
     val input: @Composable () -> Unit = {
         Text(title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-        field()
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.weight(1f)) { field() }
+            if (onDelete != null) DeleteKeyButton(service, onDelete)
+        }
         status()
     }
     SettingBox(padV = KEY_BOX_PAD) {
@@ -1881,6 +1942,22 @@ private fun KeyEntry(title: String, field: @Composable () -> Unit, help: String,
             Column(Modifier.width(340.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) { input() }
             Box(Modifier.weight(1f)) { Hint(help) }
         }
+    }
+}
+
+/** The red X behind a stored key (T-492). Only there while a key of the user is stored; a built-in key has none. */
+@Composable
+private fun DeleteKeyButton(service: String, onClick: () -> Unit) {
+    var f by remember { mutableStateOf(false) }
+    val spoken = Lang.tr("Schlüssel löschen: {0}").replace("{0}", service)
+    val shape = RoundedCornerShape(DS.RadiusKey)
+    FocusInkScope(f) {
+        Box(
+            Modifier.size(keyFieldHeight()).clip(shape).background(focusFill(f, Surf2)).focusOutline(f, shape).keyEdge()
+                .border(DS.Line, if (f) focusColors().line else DS.Error, shape)
+                .onFocusChanged { f = it.isFocused }.semantics { contentDescription = spoken }.clickable(onClick = onClick),
+            contentAlignment = Alignment.Center
+        ) { AppIcon(AIcon.Close, DS.Error, size = 20.dp) }
     }
 }
 
@@ -1998,7 +2075,7 @@ private fun ApiKeysPhoneEntry(ctx: Context, intro: String, onKeys: (Map<String, 
 }
 
 @Composable
-private fun AboutPage(ctx: Context) {
+private fun AboutPage(ctx: Context, openUpdates: () -> Unit) {
     Text("IPVIO Stream · Version " + appVersion(ctx), color = Color.White, fontSize = 18.sp)
     SettingBox {
         Hint("IPVIO Stream ist ein Player und liefert selbst keine Inhalte. Nutze nur Quellen, für die du eine Berechtigung hast.")
@@ -2015,8 +2092,12 @@ private fun AboutPage(ctx: Context) {
             }
         }
     }
-    UpdateSection(ctx)
+    // T-492: updates have their own page; one row leads there and names a found update
+    ListButton(listOfNotNull(Lang.tr("Updates"), updateNote()).joinToString("  ·  "), Modifier.fillMaxWidth().widthIn(max = settingsMetrics().rowMaxWidth.dp), onClick = openUpdates)
 }
+
+/** "New: version X" when an update was found (T-492, tile and About page), else null. */
+private fun updateNote(): String? = AppUpdate.available?.let { Lang.tr("Neu: Version {0}").replace("{0}", it.name) }
 
 private fun settingsToast(ctx: Context, message: String) {
     AppToast.show(ctx, Lang.tr(message))
@@ -2044,41 +2125,49 @@ private fun ResetAllPage(ctx: Context) {
     }
 }
 
-/** App update from within the app: the default is the latest release on GitHub. */
+/** Settings > Updates (T-492): app update from within the app, the default source is the latest release on GitHub. */
 @Composable
-private fun UpdateSection(ctx: Context) {
-    SectionTitle("App-Aktualisierung")
+private fun UpdatePage(ctx: Context) {
     var status by remember { mutableStateOf("") }
+    var failed by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var auto by remember { mutableStateOf(AppUpdate.auto(ctx)) }
     val info = AppUpdate.available
     val scope = rememberCoroutineScope()
-    Hint("Updates kommen von der Projektseite auf GitHub. Deine Playlists, Favoriten, der Verlauf und die Einstellungen bleiben bei einem Update erhalten. Android fragt vor der Installation einmal nach.")
-    Text("Installiert: Version " + AppUpdate.currentName(ctx), color = Muted, fontSize = 16.sp)
-    ToggleRow("Automatisch nach Updates suchen", "Einmal am Tag. Ein neues Update erscheint in der Glocke oben rechts.", auto) { auto = it; AppUpdate.setAuto(ctx, it) }
-    // Buttons last: text below the last focusable element was cut off at the bottom of the page
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        PillButton(if (busy) "Bitte warten …" else "Jetzt nach Update suchen") {
-            if (busy) return@PillButton
-            busy = true; status = "Suche …"
-            scope.launch {
-                AppUpdate.check(ctx)
-                    .onSuccess { r -> status = if (r == null) "Du hast die neueste Version." else "Neu: Version ${r.name}" + (if (r.notes.isNotBlank()) " – " + r.notes else "") }
-                    .onFailure { status = it.message ?: "Fehler" }
-                busy = false
-            }
-        }
+    SettingBox {
+        Text("Installiert: Version " + AppUpdate.currentName(ctx), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
         info?.let { u ->
-            PillButton("Herunterladen und installieren") {
+            Text(raw = true, text = Lang.tr("Neu: Version {0}").replace("{0}", u.name), color = Accent2, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            if (u.notes.isNotBlank()) Text(raw = true, text = u.notes, color = Muted, fontSize = 15.sp)
+        }
+        PillRow {
+            PillButton(if (busy) "Bitte warten …" else "Jetzt nach Update suchen", icon = AIcon.Refresh) {
                 if (busy) return@PillButton
-                busy = true
-                scope.launch { AppUpdate.downloadAndInstall(ctx, u) { status = it }; busy = false }
+                busy = true; failed = false; status = "Suche …"
+                scope.launch {
+                    AppUpdate.check(ctx)
+                        .onSuccess { r -> status = if (r == null) "Du hast die neueste Version." else "" }
+                        .onFailure { failed = true; status = it.message ?: "Fehler" }
+                    busy = false
+                }
+            }
+            info?.let { u ->
+                PillButton("Herunterladen und installieren", light = true) {
+                    if (busy) return@PillButton
+                    busy = true; failed = false
+                    scope.launch { AppUpdate.downloadAndInstall(ctx, u) { status = it }; busy = false }
+                }
             }
         }
+        StatusLine(status, color = if (failed) DS.Warning else Accent2)
     }
-    StatusLine(status, color = Muted)
+    ToggleRow("Automatisch nach Updates suchen", "Einmal am Tag. Ein neues Update erscheint in der Glocke oben rechts.", auto) { auto = it; AppUpdate.setAuto(ctx, it) }
     var url by remember { mutableStateOf(AppUpdate.url(ctx).takeIf { it != AppUpdate.DEFAULT_URL }.orEmpty()) }
-    Field(url, { url = it; AppUpdate.setUrl(ctx, it) }, "Eigene Update-Adresse (leer = GitHub)")
+    SettingBox {
+        Field(url, { url = it; AppUpdate.setUrl(ctx, it) }, "Eigene Update-Adresse (leer = GitHub)")
+        // Text below the field, not below the last control of the page, so it is never cut off
+        Hint("Updates kommen von der Projektseite auf GitHub. Deine Playlists, Favoriten, der Verlauf und die Einstellungen bleiben bei einem Update erhalten. Android fragt vor der Installation einmal nach.")
+    }
 }
 
 

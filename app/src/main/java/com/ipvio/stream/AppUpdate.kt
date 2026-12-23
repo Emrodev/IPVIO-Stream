@@ -30,7 +30,7 @@ data class UpdateInfo(
  * "Update available" in the bell at the top right and installs on a button press. Android always asks once
  * (for apps outside the Play Store it does not work entirely without confirmation).
  *
- * A custom address (Settings > About) still works: either a GitHub API address
+ * A custom address (Settings > Updates) still works: either a GitHub API address
  * (https://api.github.com/repos/NAME/REPO/releases/latest) or a small JSON file
  * {"versionCode": 2, "versionName": "1.1", "apk": "ipvio.apk", "sha256": "(optional)", "notes": "What's new"}.
  *

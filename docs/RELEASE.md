@@ -130,7 +130,7 @@ Rules:
 ## 4. What users see
 
 - Within a day the bell shows a red dot and "Update available: version 1.2". One click downloads and opens the installer.
-- Settings > About > App update: check now, install, or turn off the automatic check.
+- Settings > Updates: check now, install, or turn off the automatic check.
 - The first time, Android asks to allow "Install unknown apps" for IPVIO Stream.
 
 Version 1.0 has no update check yet, so 1.0 users install 1.1 once by hand (Downloader code or link). From 1.1 on it works from inside the app.

@@ -33,9 +33,11 @@ Stand 23.12.2026. Grundlage: Test des Nutzers mit einem eigenen Bau aus `dev` au
 - [ ] Weiß (Cursor) und Grün (Hauptknopf) stehen nebeneinander, man weiß nicht, wo man ist. App-weit lösen.
 
 ## H3 Einstellungen
-- [ ] Eigener Punkt "Downloads" (bisher in Speicher versteckt).
-- [ ] Eigener Punkt "Updates" (bisher in Über IPVIO Stream versteckt).
-- [ ] API-Schlüssel: je Feld ein rotes X zum Löschen, mit Bestätigung.
+- [x] Eigener Punkt "Downloads" (bisher in Speicher versteckt).
+- [x] Eigener Punkt "Updates" (bisher in Über IPVIO Stream versteckt).
+- [x] API-Schlüssel: je Feld ein rotes X zum Löschen, mit Bestätigung.
+
+(H3: gebaut und im Bild geprüft, T-492. Nicht am Gerät.)
 
 ## H4 Simple Mode, Autostart, Google Drive
 - [x] "Boomer Mode" überall in "Simple Mode" umbenennen.
