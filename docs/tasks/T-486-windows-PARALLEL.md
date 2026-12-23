@@ -10,9 +10,13 @@ Read first: `CLAUDE.md`, the plan `T-486-windows-app-PLAN.md`, ADR 0013. The pla
 | **W1** module, compatibility layer, app start | `claude/t-486-w1-module` | `settings.gradle.kts`, `gradle/`, `desktop/build.gradle.kts`, `desktop/src/main/kotlin/android/`, `.../androidx/`, `.../coil/`, `desktop/src/main/kotlin/com/ipvio/stream/desktop/Main.kt`, `.../desktop/platform/`, `.github/workflows/windows-desktop.yml` |
 | **W2** playback | `claude/t-486-w2-playback` | `desktop/src/main/kotlin/com/ipvio/stream/desktop/player/` except `engine/` |
 | **W3 + W4** window, keyboard, mouse, installer | `claude/t-486-w3-window` | `desktop/src/main/kotlin/com/ipvio/stream/desktop/window/`, `desktop/packaging/`, `.github/workflows/windows-installer.yml` |
+| **W5a** phone remote, downloads, recording, sports alerts and reminders | `claude/t-486-w5a-extras` | `desktop/src/main/kotlin/com/ipvio/stream/desktop/remote/`, `.../desktop/download/`, `.../desktop/record/`, `.../desktop/alerts/`, and from W1 (finished) the entries of its files in `app-exclude.txt`, `app-extract.txt`, `platform/shared/`, `MenuEntries` |
+| **W5b** timeshift, catch-up, multi view, dual view, subtitle search | `claude/t-486-w5b-player` | set when it starts, after the first player screen of W2 |
+
+W0 and W1 are finished (23 December 2026).
 
 Tests lie under the same package path in `desktop/src/test/kotlin/`. W5 (plan, section 7) starts when W1 and W2 are merged; the maintainer decided on 23 December 2026 that it does not wait for the PC test of W0,
-which follows on 24 December. Its owned paths are added here when it starts.
+which follows on 24 December. It is split into W5a (needs no player screen) and W5b.
 
 ## Meeting point
 
