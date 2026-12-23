@@ -4,6 +4,14 @@ import com.ipvio.stream.PlayerUaLogic
 import com.ipvio.stream.desktop.player.engine.MediampEngine
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
+import com.sun.net.httpserver.HttpsConfigurator
+import com.sun.net.httpserver.HttpsServer
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.KeyStore
+import java.security.cert.X509Certificate
+import javax.net.ssl.KeyManagerFactory
+import javax.net.ssl.SSLContext
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -24,6 +32,9 @@ import java.util.concurrent.atomic.AtomicInteger
  */
 class RealPlaybackTest {
     companion object {
+        private const val CERTIFICATE_TEXT =
+            "Das Zertifikat des Anbieters passt nicht zur Server-Adresse. Beim Anbieter nach einer aktuellen Adresse fragen."
+
         /** Long enough that a cut leaves more than [VodRules.CUT_MARGIN_MS]. */
         private const val MOVIE_S = 180
         private const val LIVE_S = 300
@@ -247,6 +258,140 @@ class RealPlaybackTest {
 
     private fun movieTitle(startMs: Long = 0) = Title("m1", "${server.address}/movie/u/p/1.mp4", live = false, startMs = startMs)
     private fun channel() = Title("c1", "${server.address}/live/u/p/1.ts", live = true)
+
+    @Test
+    fun aServerWithACertificateNobodySignedIsRefusedWithTheCertificateMessage() {
+        val secure = SecureServer("ip:127.0.0.1")
+        try {
+            MpvSetup.caFile = caFile(TlsTrust.certificates())
+            playback.open(Title("t1", "${secure.address}/movie/u/p/1.mp4", live = false))
+            waitFor("certificate message", 20) { playback.notice?.final == true }
+            assertEquals(CERTIFICATE_TEXT, playback.notice?.text)
+            assertEquals(0, secure.requests.get())
+
+            // A channel ends the same way, without trying again for ever
+            playback.open(Title("t2", "${secure.address}/live/u/p/1.ts", live = true))
+            waitFor("certificate message for a channel", 20) { playback.notice?.final == true }
+            assertEquals(CERTIFICATE_TEXT, playback.notice?.text)
+            assertEquals(0, secure.requests.get())
+        } finally {
+            secure.stop()
+        }
+    }
+
+    @Test
+    fun aTrustedCertificateOpensAndTheWrongNameDoesNot() {
+        val right = SecureServer("ip:127.0.0.1")
+        val wrong = SecureServer("dns:other.example")
+        try {
+            MpvSetup.caFile = caFile(TlsTrust.certificates() + right.certificate + wrong.certificate)
+            playback.open(Title("t3", "${right.address}/movie/u/p/1.mp4", live = false))
+            waitFor("trusted server", 20) { !playback.loading && playback.position > 1000 }
+            playback.open(Title("t4", "${wrong.address}/movie/u/p/1.mp4", live = false))
+            waitFor("wrong name", 20) { playback.notice?.final == true }
+            assertEquals(0, wrong.requests.get())
+        } finally {
+            right.stop()
+            wrong.stop()
+        }
+    }
+
+    /** The check also holds for what a stream leads to: a redirect and the parts of an HLS playlist. */
+    @Test
+    fun redirectsAndPlaylistPartsAreCheckedToo() {
+        val secure = SecureServer("ip:127.0.0.1")
+        val plain = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+        val asked = CopyOnWriteArrayList<String>()
+        plain.createContext("/") { x ->
+            asked.add(x.requestURI.path)
+            if (x.requestURI.path.endsWith(".m3u8")) {
+                val body = ("#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:10\n#EXTINF:10,\n${secure.address}/live/part.ts\n#EXT-X-ENDLIST\n").toByteArray()
+                x.sendResponseHeaders(200, body.size.toLong())
+                x.responseBody.write(body)
+            } else {
+                x.responseHeaders.add("Location", "${secure.address}/movie/u/p/1.mp4")
+                x.sendResponseHeaders(302, -1)
+            }
+            x.close()
+        }
+        plain.start()
+        try {
+            MpvSetup.caFile = caFile(TlsTrust.certificates())
+            val base = "http://127.0.0.1:${plain.address.port}"
+            for (path in listOf("/moved.mp4", "/list.m3u8")) {
+                asked.clear()
+                MpvSetup.open(engine!!, StreamRequest(base + path, "test", null, emptyMap()))
+                val end = System.currentTimeMillis() + 6_000
+                while (System.currentTimeMillis() < end) Thread.sleep(200)
+                assertTrue("$path was not asked for", path in asked)
+                assertEquals("$path led to an unchecked server", 0, secure.requests.get())
+            }
+        } finally {
+            plain.stop(0)
+            secure.stop()
+        }
+    }
+
+    /** A public test stream with an ordinary certificate. Skipped where the address cannot be reached at all. */
+    @Test
+    fun aPublicHttpsAddressOpens() {
+        val address = "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"
+        val reachable = runCatching {
+            (URL(address).openConnection() as HttpURLConnection).run { connectTimeout = 8000; readTimeout = 8000; responseCode == 200 }
+        }.getOrDefault(false)
+        assumeTrue("$address cannot be reached", reachable)
+        MpvSetup.caFile = caFile(TlsTrust.certificates())
+        playback.open(Title("t5", address, live = false))
+        waitFor("public HTTPS", 40) { !playback.loading && playback.position > 0 }
+    }
+
+    private fun caFile(certificates: List<X509Certificate>): String {
+        val file = File.createTempFile("ipvio-ca", ".pem").apply { deleteOnExit() }
+        return TlsTrust.write(file, certificates)!!.path
+    }
+
+    /** An HTTPS server with a certificate made now for [name], signed by nobody. Serves the movie for every path. */
+    private class SecureServer(name: String) {
+        val requests = AtomicInteger()
+        val certificate: X509Certificate
+        private val http: HttpsServer
+        val address: String
+
+        init {
+            val store = File.createTempFile("ipvio-test", ".p12").apply { delete(); deleteOnExit() }
+            // A throwaway store for this run only
+            val word = "testtest"
+            val keytool = File(System.getProperty("java.home"), "bin/keytool").path
+            val made = ProcessBuilder(
+                keytool, "-genkeypair", "-keystore", store.path, "-storetype", "PKCS12", "-storepass", word, "-alias", "a",
+                "-keyalg", "RSA", "-keysize", "2048", "-dname", "CN=ipvio test", "-ext", "SAN=$name", "-validity", "2",
+            ).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start().waitFor(60, TimeUnit.SECONDS)
+            check(made && store.isFile) { "keytool failed" }
+            val keys = KeyStore.getInstance("PKCS12").apply { store.inputStream().use { load(it, word.toCharArray()) } }
+            certificate = keys.getCertificate("a") as X509Certificate
+            val managers = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm()).apply { init(keys, word.toCharArray()) }
+            val context = SSLContext.getInstance("TLS").apply { init(managers.keyManagers, null, null) }
+            http = HttpsServer.create(InetSocketAddress("127.0.0.1", 0), 0)
+            http.httpsConfigurator = HttpsConfigurator(context)
+            http.executor = Executors.newCachedThreadPool { Thread(it).apply { isDaemon = true } }
+            http.createContext("/") { x ->
+                requests.incrementAndGet()
+                val data = RealPlaybackTest.movie
+                val from = x.requestHeaders.getFirst("Range")?.removePrefix("bytes=")?.substringBefore('-')?.toIntOrNull() ?: 0
+                runCatching {
+                    x.responseHeaders.add("Accept-Ranges", "bytes")
+                    if (from > 0) x.responseHeaders.add("Content-Range", "bytes $from-${data.size - 1}/${data.size}")
+                    x.sendResponseHeaders(if (from > 0) 206 else 200, (data.size - from).toLong())
+                    x.responseBody.write(data, from, data.size - from)
+                }
+                x.close()
+            }
+            http.start()
+            address = "https://127.0.0.1:${http.address.port}"
+        }
+
+        fun stop() = http.stop(0)
+    }
 
     @Test
     fun aCookieGoesToTheStreamsOwnHostOnly() {

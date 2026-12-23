@@ -55,6 +55,12 @@ object MpvSetup {
     fun lavfOptions(url: String): String =
         if (url.substringBefore('?').endsWith(".ts", ignoreCase = true)) "$LAVF_OPTIONS,reconnect_at_eof=1" else LAVF_OPTIONS
 
+    /**
+     * PEM file of the trusted certificates ([TlsTrust]), set once before the first load. Without it mpv has only what its TLS
+     * library finds on its own, on Windows nothing: then no HTTPS server is accepted.
+     */
+    @Volatile var caFile: String? = null
+
     /** How long closing one player may take before the app goes on without it. */
     const val CLOSE_TIMEOUT_MS = 2_000L
 
@@ -138,6 +144,9 @@ object MpvSetup {
         engine.setProperty("pause", "no")
         engine.setProperty("sub-delay", "0")
         engine.setProperty("demuxer-lavf-o", lavfOptions(request.url))
+        // Certificates are checked, as on Android; mpv's own default is not to
+        engine.setProperty("tls-ca-file", caFile.orEmpty())
+        engine.setProperty("tls-verify", "yes")
         val options = LinkedHashMap<String, String>()
         options["user-agent"] = request.userAgent
         options["referrer"] = request.referrer.orEmpty()

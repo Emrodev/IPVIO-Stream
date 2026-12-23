@@ -1,5 +1,6 @@
 package com.ipvio.stream.desktop.player
 
+import android.content.DesktopContext
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -30,6 +31,8 @@ object DesktopPlayer {
         try {
             libraryFolder(System.getProperty("ipvio.mpv"), System.getProperty("compose.application.resources.dir"))
                 ?.let(MediampEngine::useLibraries)
+            MpvSetup.caFile = TlsTrust.write(File(DesktopContext.filesDir, "player-ca.pem"))?.path
+            if (MpvSetup.caFile == null) Diag.note("DesktopPlayer: no certificate list, HTTPS streams will be refused")
             MediampEngine()
         } catch (e: Throwable) {
             // A missing library is an Error, not an Exception

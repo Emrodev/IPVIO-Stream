@@ -243,6 +243,8 @@ compose.desktop {
             packageName = "IPVIO Stream"
             // Parts of Java the app needs beyond the minimum: SQLite, name lookup, TLS, JNA, coroutines
             modules("java.instrument", "java.management", "java.naming", "java.sql", "jdk.crypto.ec", "jdk.management", "jdk.unsupported")
+            // The Windows certificate store, for the player's certificate check (TlsTrust). The module exists on Windows only
+            if (System.getProperty("os.name").startsWith("Windows")) modules("jdk.crypto.mscapi")
         }
     }
 }

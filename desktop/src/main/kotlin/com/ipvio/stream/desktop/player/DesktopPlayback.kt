@@ -375,6 +375,13 @@ class DesktopPlayback(
     private fun onError(now: Title) {
         loading = false
         val status = httpStatus
+        // A certificate does not get better by trying again: another source, or the message
+        if (certificateProblem) {
+            if (switchCopy("Quelle gestört", sameFirst = true)) return
+            recovery.stop()
+            fail(now, status)
+            return
+        }
         if (liveNow) {
             recovery.failed(status)
             showLiveStatus()
