@@ -107,6 +107,24 @@ jobs:
             exit 1
           fi
 
+      - name: Require the Google client ID and secret
+        # Without both values the release has no Google Drive backup and no live sync (T-499). app/build.gradle.kts keeps only
+        # letters, digits and - . _ of a value, so a value without any letter or digit counts as missing too (also for Trakt).
+        # Only the names of the secrets are printed, never a value.
+        env:
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
+        run: |
+          FAILED=0
+          for NAME in GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET TRAKT_CLIENT_ID; do
+            if [[ ! "${!NAME}" =~ [A-Za-z0-9] ]]; then
+              echo "::error::Repository secret $NAME is missing or has no letter or digit (Settings > Secrets and variables > Actions)."
+              FAILED=1
+            fi
+          done
+          exit "$FAILED"
+
       - name: Build signed release APK
         # Google sign-in for Drive and live sync: without these the release hides the Drive section (see app/build.gradle.kts)
         env:

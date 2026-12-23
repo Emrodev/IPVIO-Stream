@@ -56,7 +56,7 @@ object SmartCatFetchLogic {
         Answer.Never -> Act.SkipList
     }
 
-    /** Pages between two steps of [SmartCatFetch.version], so the rows are not computed anew for every page. */
+    /** Fewest pages between two steps of [SmartCatFetch.version]; the time between them grows ([SmartCatRefreshLogic.Steps]). */
     const val PAGES_PER_STEP = 40
 
     /** Settings > Diagnostics (numbers only, never an address: it holds the key). */

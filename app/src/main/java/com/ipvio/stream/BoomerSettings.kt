@@ -16,7 +16,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -116,18 +115,12 @@ internal fun BoomerRail(st: StudioState) {
 /** Starts with the TV: ready, or the missing permission. OK checks again and opens the system page if it is still missing. */
 @Composable
 private fun AutoStartRow(ctx: Context) {
-    var granted by remember { mutableStateOf(canStartFromBoot(ctx)) }
-    // Back from the system page: look again
-    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    DisposableEffect(owner) {
-        val o = androidx.lifecycle.LifecycleEventObserver { _, e -> if (e == androidx.lifecycle.Lifecycle.Event.ON_RESUME) granted = canStartFromBoot(ctx) }
-        owner.lifecycle.addObserver(o)
-        onDispose { owner.lifecycle.removeObserver(o) }
-    }
+    var tick by remember { mutableIntStateOf(0) }
+    val granted = rememberBootPermission(ctx, tick)
     StudioCommand(
         if (granted) "Automatischer Start nach dem Einschalten: bereit" else "Automatischer Start: Berechtigung „Über anderen Apps einblenden“ fehlt", StudioLogic.TOP,
         listOf("Nach dem Einschalten des Fernsehers öffnet sich IPVIO Stream von selbst. Manche Geräte (z. B. einzelne Fire-TV-Modelle) blockieren das trotzdem.")
-    ) { granted = canStartFromBoot(ctx); reportOverlayState(ctx); if (!granted) openOverlaySettings(ctx) }
+    ) { tick++; reportOverlayState(ctx); if (!canStartFromBoot(ctx)) openOverlaySettings(ctx) }
 }
 
 /** A window over the studio in the density, direction and look of the app (a dialog starts with those of the system). */

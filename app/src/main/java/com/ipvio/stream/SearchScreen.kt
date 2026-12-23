@@ -541,12 +541,14 @@ fun SearchScreen(
                 SearchHeroInfo(preview, Modifier.fillMaxWidth().height(sk(337)).padding(start = sk(64), end = sk(64), top = sk(56)))
                 Spacer(Modifier.height(sk(20)))
                 // Detail page: a marked title is opened with OK (no own "Watch" button, maintainer decision 22 and 23 Nov 2026)
-                if (preview != null) Row(Modifier.padding(start = sk(64)), horizontalArrangement = Arrangement.spacedBy(sk(14)), verticalAlignment = Alignment.CenterVertically) {
-                    val watched = Library.isWatch(preview.id)
-                    KeyButton("Details", AIcon.Info, KeyRole.MAIN, Modifier.focusRequester(heroFirst), HERO_KEY, on = false, label = "Details", showText = true) { onOpen(preview) }
-                    val listText = if (watched) "Auf der Merkliste" else "Merkliste"
-                    KeyButton(listText, if (watched) AIcon.Check else AIcon.Plus, KeyRole.TITLE, Modifier, HERO_KEY, on = watched, label = listText, showText = false) { Library.toggleWatch(ctx, preview.id) }
-                } else Spacer(Modifier.height(dpx(HERO_KEY + HERO_LABEL)))
+                KeyGroup { group ->
+                    if (preview != null) Row(group.padding(start = sk(64)), horizontalArrangement = Arrangement.spacedBy(sk(14)), verticalAlignment = Alignment.CenterVertically) {
+                        val watched = Library.isWatch(preview.id)
+                        KeyButton("Details", AIcon.Info, KeyRole.MAIN, Modifier.focusRequester(heroFirst), HERO_KEY, on = false, label = "Details", showText = true) { onOpen(preview) }
+                        val listText = if (watched) "Auf der Merkliste" else "Merkliste"
+                        KeyButton(listText, if (watched) AIcon.Check else AIcon.Plus, KeyRole.TITLE, Modifier, HERO_KEY, on = watched, label = listText, showText = false) { Library.toggleWatch(ctx, preview.id) }
+                    } else Spacer(Modifier.height(dpx(HERO_KEY + HERO_LABEL)))
+                }
                 // Category tiles: the selected one filters the rows below; tiles with 0 hits are dimmed but still focusable
                 Row(
                     (if (Design.narrow) Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()) else Modifier.fillMaxWidth()).padding(start = sk(64), end = sk(64), top = sk(if (touch) 36 else 4)).onPreviewKeyEvent { e ->

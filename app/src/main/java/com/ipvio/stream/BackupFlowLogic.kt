@@ -15,14 +15,20 @@ object BackupFlowLogic {
     const val TAB_PHONE = "Handy (WLAN)"
     const val TAB_FILE = "Datei"
 
-    /** Ways that are offered: Google Drive only when the build has a Google client (otherwise the tab is left out). */
-    fun ways(driveAvailable: Boolean): List<Way> =
-        if (driveAvailable) listOf(Way.DRIVE, Way.PHONE, Way.FILE) else listOf(Way.PHONE, Way.FILE)
+    /** The tabs of the Backup page. Google Drive is always there (T-493); without a Google client it explains why. */
+    val WAYS = listOf(Way.DRIVE, Way.PHONE, Way.FILE)
 
-    /** Tab labels (German keys) for [ways]. */
-    fun tabNames(driveAvailable: Boolean): List<String> = ways(driveAvailable).map {
-        when (it) { Way.DRIVE -> TAB_DRIVE; Way.PHONE -> TAB_PHONE; Way.FILE -> TAB_FILE }
-    }
+    /** Tab labels (German keys) of [WAYS]. */
+    val TAB_NAMES = WAYS.map { when (it) { Way.DRIVE -> TAB_DRIVE; Way.PHONE -> TAB_PHONE; Way.FILE -> TAB_FILE } }
+
+    /** The way that is selected (or has the cursor) first: one that works in this build. */
+    fun firstWay(ways: List<Way>, driveAvailable: Boolean): Int = ways.indexOfFirst { it != Way.DRIVE || driveAvailable }.coerceAtLeast(0)
+
+    const val DRIVE_NOT_SET_UP = "Google Drive ist in diesem Build nicht eingerichtet. Nutze stattdessen „Handy (WLAN)“ oder „Datei“."
+    const val DRIVE_NOT_SET_UP_NO_FILE = "Google Drive ist in diesem Build nicht eingerichtet. Nutze stattdessen die Übertragung per WLAN."
+
+    /** The calm note on the Drive way of a build without a Google client. */
+    fun driveMissingText(fileOffered: Boolean): String = if (fileOffered) DRIVE_NOT_SET_UP else DRIVE_NOT_SET_UP_NO_FILE
 
     const val DRIVE_WITH_PLAYLISTS = "Playlists und Zugangsdaten: enthalten (verschlüsselt)."
     const val DRIVE_WITHOUT_PLAYLISTS = "Playlists und Zugangsdaten: nicht enthalten. Mit einem Sync-Passwort werden sie verschlüsselt mitgesichert."
@@ -49,15 +55,12 @@ object BackupFlowLogic {
 
     // ---- T-376c: restore chooser of the first start (Add playlist screen) ----
 
-    /** Google Drive is offered only in a build with a Google client (decision T-376: otherwise the option is left out). */
-    fun driveOptionShown(driveAvailable: Boolean): Boolean = driveAvailable
-
     /** Fire TV has no document UI, so "From a file on this device" is hidden there (decision Q4). */
     fun fileOptionShown(fireTv: Boolean): Boolean = !fireTv
 
-    /** The restore ways of the first start, in button order: Drive (if available), Wi-Fi (always), file (not on Fire TV). */
-    fun firstStartWays(driveAvailable: Boolean, fireTv: Boolean): List<Way> = buildList {
-        if (driveOptionShown(driveAvailable)) add(Way.DRIVE)
+    /** The restore ways of the first start, in button order: Drive (always, T-493), Wi-Fi (always), file (not on Fire TV). */
+    fun firstStartWays(fireTv: Boolean): List<Way> = buildList {
+        add(Way.DRIVE)
         add(Way.PHONE)
         if (fileOptionShown(fireTv)) add(Way.FILE)
     }

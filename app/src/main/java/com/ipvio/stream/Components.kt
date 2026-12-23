@@ -84,8 +84,8 @@ fun rememberMetaState(item: Item): MetaState {
 fun rememberMeta(item: Item): Meta? = rememberMetaState(item).meta
 
 /**
- * Pill button. [danger] = true marks a data-removing action: red outline and red text at rest (focus stays white like every
- * button). Ignored when [light] is set.
+ * Pill button. [light] = the main button of its place. [danger] = true marks a data-removing action: red outline and red text,
+ * also with the white focus; it is never drawn as the main button.
  */
 @Composable
 fun PillButton(text: String, modifier: Modifier = Modifier, light: Boolean = false, icon: AIcon? = null, trailing: AIcon? = null, raw: Boolean = false, danger: Boolean = false, onClick: () -> Unit) {
@@ -93,18 +93,20 @@ fun PillButton(text: String, modifier: Modifier = Modifier, light: Boolean = fal
     val pulse = rememberPulse()
     val s by animateFloatAsState(if (f) focusScale(1.07f) else 1f, focusTween(), label = "pill")
     val shape = RoundedCornerShape(DS.RadiusKey)
-    val c = keyButtonColors(f, primary = light)
-    val redAtRest = danger && !light && !f
-    val lineColor = if (redAtRest) DS.Danger else c.line
-    val textColor = if (redAtRest) DS.Danger else c.text
+    // T-491: a button that removes something is never the filled main one
+    val main = light && !danger
+    val inGroup = keyInGroup()
+    val c = keyButtonColors(f, main, keyStepsBack(f, main))
+    val lineColor = if (danger) DS.Danger else c.line
+    val textColor = if (KeyGroupLogic.redInk(danger, f, FocusLogic.darkInk(Look.focusStyle))) DS.Danger else c.text
     FocusInkScope(f) {
         Box(
             modifier.focusZoom { s * pulse.scale }
-                .focusRing(f && light, DS.RadiusKey)
+                .keyRing(KeyGroupLogic.ring(f, main, inGroup), DS.RadiusKey)
                 .clip(shape)
                 .background(c.bg)
                 .keyEdge()
-                .border(DS.Line, lineColor, shape).focusOutline(f && !light, shape)
+                .border(DS.Line, lineColor, shape).focusOutline(KeyGroupLogic.outline(f, main, inGroup), shape)
                 .onFocusChanged { f = it.isFocused }
                 .clickable(onClick = { pulse.pulse(); onClick() })
                 .touchTarget()   // T-224a: 48 real dp on touch, unchanged on TV
@@ -122,6 +124,7 @@ fun SmallPill(text: String, modifier: Modifier = Modifier, icon: AIcon? = null, 
     val pulse = rememberPulse()
     val s by animateFloatAsState(if (f) focusScale(1.07f) else 1f, focusTween(), label = "small")
     val shape = RoundedCornerShape(DS.RadiusKey)   // B-132: small buttons are rectangles, pills stay on PillButton
+    val inGroup = keyInGroup()
     val c = keyButtonColors(f, primary = false)
     // Decision (B-131): the default is a touch target of 48 dp with 15 sp text. compact = true keeps the old
     // 14 sp / about 34 dp look; the player guide and multi view use it so the protected player is not changed.
@@ -129,11 +132,12 @@ fun SmallPill(text: String, modifier: Modifier = Modifier, icon: AIcon? = null, 
     FocusInkScope(f) {
         Box(
             modifier.focusZoom { s * pulse.scale }
+                .keyRing(KeyGroupLogic.ring(f, false, inGroup), DS.RadiusKey)
                 .clip(shape)
                 .defaultMinSize(minHeight = touchHeight(if (compact) 0.dp else settingsMetrics().smallButtonHeight.dp))
                 .background(c.bg)
                 .keyEdge()
-                .border(DS.Line, c.line, shape).focusOutline(f, shape)
+                .border(DS.Line, c.line, shape).focusOutline(KeyGroupLogic.outline(f, false, inGroup), shape)
                 .onFocusChanged { f = it.isFocused }
                 .clickable(onClick = { pulse.pulse(); onClick() })
                 .padding(horizontal = 16.dp, vertical = if (compact) 7.dp else settingsMetrics().smallButtonPadV.dp),

@@ -84,7 +84,10 @@ def load_model():
     # Same for every other loader function (loadT151Texts() ... in DictT*.kt): inline its body at the call
     for call in sorted(set(re.findall(r'\b(load\w+Texts)\(\)', lang))):
         for df in SRC.glob("Dict*.kt"):
-            fm = re.search(r'fun ' + call + r'\(\) \{(.*?)\n\}', df.read_text(encoding="utf-8"), re.S)
+            src = df.read_text(encoding="utf-8")
+            # Block body "fun x() { ... }" or expression body "fun x() = I18nCore.load(...)"
+            fm = re.search(r'fun ' + call + r'\(\) \{(.*?)\n\}', src, re.S) \
+                or re.search(r'fun ' + call + r'\(\)\s*=\s*([^\n]+)', src)
             if fm:
                 lang = lang.replace(call + "()", fm.group(1))
                 break
@@ -477,6 +480,14 @@ def check_further(vn):
     for path, level, msg in rules:
         if path in changed:
             add(S, level, msg)
+    if "Require the Google client ID and secret" in read(".github/workflows/release.yml"):
+        add(S, "INFO", "release.yml stops before the build without the repository secrets GOOGLE_CLIENT_ID, "
+                       "GOOGLE_CLIENT_SECRET and TRAKT_CLIENT_ID; this script cannot see whether they are set "
+                       "(Settings > Secrets and variables > Actions)")
+    else:
+        add(S, "ERROR", "release.yml no longer has the step 'Require the Google client ID and secret': a release could "
+                        "go out without Google Drive (T-499)")
+
     ci = [f for f in changed if f.startswith(".github/workflows/")]
     if ci:
         add(S, "WARN", f"CI workflow changed ({', '.join(ci)}): needs maintainer approval (section 6 and 12)")

@@ -39,8 +39,8 @@ Behaviour register B-700; B-139 and B-473 updated.
 
 ## Test results
 
-- `testDebugUnitTest` (3632 tests, 0 failures, 2 skipped, before the merge) and `assembleDebug`: passed.
-- `behaviour-check`, `ui-check`, `focus-check`, `untranslated-check`, `protected-check` against `origin/dev`: see the merge commit.
+- After merging `origin/redesign`: `testDebugUnitTest` (3673 tests, 0 failures, 2 skipped) and `assembleDebug` passed.
+- `behaviour-check` 0 missing markers, `ui-check`, `focus-check`, `untranslated-check`: no findings. `protected-check` against `origin/dev`: the only lines are two manifest additions of another task.
 - Pictures (Roborazzi): closed, open, buttons, season, episode, jump, watched dialog, trailer menu, menu and back, person return, long title, 12 seasons, largest display size, weak device, movie for comparison.
 - Not drawn: running trailer, download of real files, lazy series loading, phone.
 - `impeccable` critique/audit: not run; only existing components are reused.

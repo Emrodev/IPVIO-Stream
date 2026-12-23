@@ -56,6 +56,18 @@ internal object DbMatch {
     }
 }
 
+/**
+ * T-498: what decides which titles may be shown at all. Rows computed under other values are never kept on screen, also not
+ * while they are out of sight.
+ */
+internal object ViewFilters {
+    fun now(noAdult: Boolean): List<Any?> = listOf(
+        Profiles.active, PlaylistStore.dbKey, noAdult, Parental.hideAdult, PrivateCats.version, IgnoredGroups.version, HubHide.version,
+        PlaylistStore.hiddenNow, LangVersions.pref(), DeadLinks.hide, DeadLinks.version,
+        System.identityHashCode(PlaylistStore.channels)   // another or refreshed playlist
+    )
+}
+
 /** T-108 (E19): the Top lists and the trending row of Home over the whole database (see [HomeDbLogic]). */
 internal object HomeDb {
     /** [genM] / [genS]: T-291c automatic genre groups of a list above 60,000 titles; null when not asked for (or not computed). */
@@ -114,10 +126,15 @@ internal object HomeDb {
         return RecentSortLogic.roundRobin(undated, NEW_ROW) { it.group }
     }
 
-    @Volatile private var last: Pair<Any, Lists>? = null
+    /** [filters]: see [ViewFilters]; [inputs]: everything [lists] reads. */
+    private class Entry(val data: Any, val filters: List<Any?>, val inputs: List<Any?>, val lists: Lists)
+    @Volatile private var last: Entry? = null
 
     /** The lists last computed for the Home data [key] (same object), so a recomposed Home shows them at once. */
-    fun cached(key: Any): Lists? = last?.takeIf { it.first === key }?.second
+    fun cached(key: Any): Lists? = last?.takeIf { it.data === key }?.lists
+
+    /** T-498: the lists computed last for this database, as long as nothing may be shown that could not be then. */
+    fun latest(noAdult: Boolean): Lists? = last?.takeIf { it.filters == ViewFilters.now(noAdult) }?.lists
 
     /**
      * The lists for the current state: [trend] = trending titles ([Trending.titles]), [noAdult] = no adult titles on Home,
@@ -126,6 +143,14 @@ internal object HomeDb {
     fun lists(key: Any, trend: Set<String>, noAdult: Boolean, genres: Boolean = false, top: (List<Item>) -> List<Item>): Lists? {
         if (PlaylistStore.dbKey == null) return null
         val cat = PlaylistStore.catalogNow() ?: return null
+        // T-498: the lists do not depend on the smart collections. A new Home data object with the same inputs keeps them.
+        val keys = MetaRepo.knownKeys()
+        val filters = ViewFilters.now(noAdult)
+        val inputs = listOf(cat, filters, trend, genres, keys.size, Classifier.version)
+        last?.takeIf { it.inputs == inputs }?.let {
+            last = Entry(key, filters, inputs, it.lists)
+            return it.lists
+        }
         val t0 = SpeedLog.now()
         val shown = PlaylistStore.shownFilter()
         val pref = LangVersions.pref()
@@ -133,7 +158,6 @@ internal object HomeDb {
         val adult: (Item) -> Boolean = { ParentalLogic.isAdult(it.group, it.title) }
         fun rows(l: List<Item>, kind: Kind) = HomeDbLogic.rows(l.filter { it.kind == kind }, kind == Kind.MOVIE, priv, pref, noAdult, adult)
         // Top lists: only titles with metadata can be in them; their whole groups are read
-        val keys = MetaRepo.knownKeys()
         val withMeta = cat.byMks(keys).filter(shown)
         // T-291c: the automatic genres of a list above 60,000 titles come from the same titles (one read for both)
         val genM = if (genres) genreGroups(withMeta, Kind.MOVIE, noAdult) else null
@@ -152,7 +176,7 @@ internal object HomeDb {
         // #219: "Recently added" rows read the database like the "Recently added" page
         val newM = newest(Kind.MOVIE, noAdult) ?: emptyList()
         val newS = newest(Kind.SERIES, noAdult) ?: emptyList()
-        return Lists(topM, topS, trendItems, newM, newS, genM, genS).also { last = key to it }
+        return Lists(topM, topS, trendItems, newM, newS, genM, genS).also { last = Entry(key, filters, inputs, it) }
     }
 
     /** T-291c: the genre groups of [kind] over the titles with metadata ([withMeta]), as the Home steps of the Top lists. */

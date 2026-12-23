@@ -391,8 +391,10 @@ private fun ContentCategories(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ChoiceButtonRow(gap: androidx.compose.ui.unit.Dp, content: @Composable () -> Unit) {
-    FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(8.dp),
-        itemVerticalAlignment = Alignment.CenterVertically
-    ) { content() }
+    KeyGroup { group ->
+        FlowRow(
+            group, horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(8.dp),
+            itemVerticalAlignment = Alignment.CenterVertically
+        ) { content() }
+    }
 }

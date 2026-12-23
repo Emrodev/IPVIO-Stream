@@ -87,13 +87,16 @@ internal fun DiscoverWelcome(on: Boolean, last: Choice?, onStart: () -> Unit, on
             modifier = Modifier.widthIn(max = dpx(820))
         )
         Spacer(Modifier.height(dpx(30)))
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(dpx(16), Alignment.CenterHorizontally),
-            verticalArrangement = Arrangement.spacedBy(dpx(12))
-        ) {
-            // DESIGN.md 4.1 / B-134: the one main action is the accent pill; the second is a glass button
-            HeroButton(F.START, AIcon.Right, true, Modifier.focusRequester(ContentFocus.req), 54) { onStart() }
-            if (last != null) HeroButton(F.LAST_AGAIN, AIcon.History, false, Modifier, 54, showText = true) { onLast(last) }
+        KeyGroup { group ->
+            FlowRow(
+                group,
+                horizontalArrangement = Arrangement.spacedBy(dpx(16), Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(dpx(12))
+            ) {
+                // DESIGN.md 4.1 / B-134: the one main action is the accent pill; the second is a glass button
+                HeroButton(F.START, AIcon.Right, true, Modifier.focusRequester(ContentFocus.req), 54) { onStart() }
+                if (last != null) HeroButton(F.LAST_AGAIN, AIcon.History, false, Modifier, 54, showText = true) { onLast(last) }
+            }
         }
         if (last != null) {
             Spacer(Modifier.height(dpx(12)))
