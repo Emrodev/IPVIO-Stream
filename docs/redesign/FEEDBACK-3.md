@@ -27,6 +27,7 @@ Stand 23.12.2026. Grundlage: Test des Nutzers mit einem eigenen Bau aus `dev` au
 | H13 | Handy als Tastatur für Eingabefelder am TV | T-502 | B-760 bis B-769 |
 | H14 | API-Schlüssel lesbar, Hinweis bei Teams weg | T-503 | B-770 bis B-779 |
 | H15 | Textgröße "Sehr groß" schneidet ab | T-504 | B-780 bis B-789 |
+| H16 | Kategorien: Titel-Sortierung auch in der Liste | T-507 | B-787 bis B-796 |
 
 ## H1 Sports Hub
 - [x] Absturz beim Öffnen (IllegalArgumentException). Wahrscheinliche Ursache: `HubNewsRow` nimmt Liga und Schlagzeile als Schlüssel, eine doppelte Schlagzeile stürzt ab.
@@ -105,3 +106,6 @@ Stand 23.12.2026. Grundlage: Test des Nutzers mit einem eigenen Bau aus `dev` au
 - [x] Kacheln und Senderzeilen werden bei "Sehr groß" abgeschnitten (Fund aus H8).
 
 (H15: T-504, B-780, gebaut und im Bild geprüft: Startseite, Senderliste, TV-Guide, Senderliste im Player. Nicht am Gerät. Favoritenkarten, Sports-Hub-Kanäle und Schnellkacheln wachsen mit, ohne eigenes Bild.)
+
+## H16 Kategorien (Nutzer, 23.12.)
+- [ ] Filme und Serien > Kategorien: Die Sortierung der Titel gilt heute erst, wenn man eine Kategorie öffnet. Sie soll auch die Poster rechts in der Listenansicht ordnen und dort wählbar sein.
