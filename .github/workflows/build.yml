@@ -6,7 +6,7 @@ on:
   pull_request:
   workflow_dispatch:
 
-# T-481: a newer commit of a pull request stops the older run; runs of pushes and manual runs are never stopped
+# T-484: a newer commit of a pull request stops the older run; runs of pushes and manual runs are never stopped
 concurrency:
   group: build-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
@@ -35,7 +35,7 @@ jobs:
           name: ipvio-stream-debug
           path: app/build/outputs/apk/debug/*.apk
       # T-318a: bench build (optimized like a release, debug key, test app ID) to measure the real start time
-      # T-481: only on dev and by hand; it took about 5 of 12 minutes of every pull request run
+      # T-484: only on dev and by hand; it took about 5 of 12 minutes of every pull request run
       - name: Build bench APK
         if: github.ref == 'refs/heads/dev' || github.event_name == 'workflow_dispatch'
         env:
