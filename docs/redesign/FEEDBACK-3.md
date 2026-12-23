@@ -1,4 +1,4 @@
-# Feedback-Runde 3 (H1 bis H9)
+# Feedback-Runde 3 (H1 bis H10)
 
 Stand 23.12.2026. Grundlage: Test des Nutzers mit einem eigenen Bau aus `dev` auf dem Emulator. Alles, was der Nutzer nicht kommentiert hat, gilt als geprüft und in Ordnung.
 
@@ -21,6 +21,7 @@ Stand 23.12.2026. Grundlage: Test des Nutzers mit einem eigenen Bau aus `dev` au
 | H7 | Kinoansicht: Serien im neuen Aufbau | T-496 | B-700 bis B-709 |
 | H8 | Mehr fertige Designs | T-497 | B-710 bis B-719 |
 | H9 | Startseite rechnet beim Laden der Smart Collections dauernd neu | T-498 | B-720 bis B-729 |
+| H10 | Kein Release ohne Google-Zugangsdaten | T-499 | B-730 bis B-739 |
 
 ## H1 Sports Hub
 - [ ] Absturz beim Öffnen (IllegalArgumentException). Wahrscheinliche Ursache: `HubNewsRow` nimmt Liga und Schlagzeile als Schlüssel, eine doppelte Schlagzeile stürzt ab.
@@ -64,3 +65,8 @@ Stand 23.12.2026. Grundlage: Test des Nutzers mit einem eigenen Bau aus `dev` au
 - [x] Während die Smart Collections laden (rund 9 Minuten), werden Top-Listen und Sammlungen etwa alle 13 Sekunden neu berechnet, je 2 bis 3 Sekunden Arbeit.
 
 (H9: T-498, gebaut, mit Tests und auf dem Baurechner gemessen, nicht am Gerät.)
+
+## H10 Release-Sperre für die Zugangsdaten
+- [x] Ein Release darf nie ohne die Google-Zugangsdaten erscheinen: `release.yml` bricht vor dem Bau ab, wenn `GOOGLE_CLIENT_ID` oder `GOOGLE_CLIENT_SECRET` fehlt oder unbrauchbar ist.
+
+(H10: T-499, B-730. Prüfschritt als Shell mit erfundenen Werten durchgespielt; in GitHub Actions nicht gelaufen.)

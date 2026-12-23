@@ -62,3 +62,6 @@ GOOGLE_CLIENT_SECRET=GOCSPX-...
 For this client type Google does not treat the client secret as a real secret (it is part of every APK), but keep it
 out of the repository anyway. Since 1.4.3 the release build gets the two values from the GitHub secrets
 `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, so the official release APK shows the Google Drive section. Your own builds need the values above.
+
+The two secrets are entered in the GitHub repository under Settings > Secrets and variables > Actions. `release.yml` stops before
+the build if one of them is missing or has no letter or digit (T-499), so no official release goes out without Google Drive.

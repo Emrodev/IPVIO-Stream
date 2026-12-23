@@ -5033,3 +5033,11 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `PlaylistStore.rechoose(ctx, pl.url)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps (**not device tested**): 1. Fresh install, add a playlist: after loading the start page appears, the remote works at once, Back does not show the loading again. 2. Add a second playlist from Settings > Playlists: after loading Settings is there again; in Playlists are the numbers of Live TV, movies and series for the new list, and "Choose content" opens the selection. 3. Send a login from the phone: as 1. 4. Wrong password: the add screen stays with the message. 5. Delete all playlists, add one: the start page.
 
+### B-730 No release without the Google and Trakt values (T-499)
+
+- Expected: the release job stops before the build when the secret `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` or `TRAKT_CLIENT_ID` is missing or has no letter or digit. The message names the secret and where to enter it; no value is printed. Nothing is published then.
+- Marker: `- name: Require the Google client ID and secret` in `.github/workflows/release.yml`
+- Marker: `for NAME in GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET TRAKT_CLIENT_ID; do` in `.github/workflows/release.yml`
+- Marker: `- name: Require the Trakt client ID` in `.github/workflows/release.yml`
+- Test steps: 1. Run the script of the step in a shell with invented values: all set passes; one empty, unset or only spaces ends with exit code 1 and names that secret. 2. At the next release, the step is green in the job log.
+- Status: played through in a local shell, not run in GitHub Actions.

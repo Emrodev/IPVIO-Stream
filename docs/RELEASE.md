@@ -42,6 +42,8 @@ Since 15 Nov 2026, `.github/workflows/release.yml` does steps 1 to 6 after a mer
 
 **Required before the first automatic release:** the GitHub secrets `ANDROID_KEYSTORE_BASE64` (base64 of the keystore file), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and `ANDROID_KEY_PASSWORD` must hold the **same key** that signed 1.4.2. A different key means that no user can install the update over the app. **Check this before every release**, see "Signature check before every release" below: the log of 1.5.1 shows the release job signed with the Android debug key, not with the secrets key.
 
+**Also required:** the secrets `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` (Google Drive, see `docs/GOOGLE_DRIVE.md`) and `TRAKT_CLIENT_ID` (Trakt sign-in). They are entered in the GitHub repository under Settings > Secrets and variables > Actions. If one is missing or has no letter or digit, the release job stops before the build and names the secret, never its value (T-499). The check cannot tell whether a value is correct.
+
 ### Pre-release check (run before every release)
 
 Run `/pre-release-check` in Claude Code, or `python3 .claude/scripts/pre-release-check.py` in a terminal, on the release branch. It checks versions, translations of the new texts, the signing digest, the documentation, the menu paths in the What's new notes and the behaviour register. Exit code 1 means an error must be fixed first. Details and the list of manual steps: `.claude/skills/pre-release-check/SKILL.md` (T-092).
