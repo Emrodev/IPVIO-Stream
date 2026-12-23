@@ -20,6 +20,12 @@ without a baked picture (live channels, titles without picture): two full-window
   there is only the theme background, on which gradients of the background colour change nothing. The darkening of the search is not cut.
 - Test builds only: `bb_mask2` bit 32 draws as before, sweep preset `Still` (default, backdrop off, old way).
 
+## Same picture, checked in the code (not on a device)
+- The layer is filled with the background colour first, so the shades blend onto the same colour in the same order as before.
+- Still to video: the layer goes off with the video view; outside the video box there is only the background colour.
+- Fades between channels, to and from titles without a picture, trailer start and end, the search's darkening, cinema view,
+  right-to-left and light designs use the same drawing code as before; a fade or a trailer hole switches the layer off.
+
 ## Not changed
 Release behaviour apart from the drawing way above, `LegacyBackdrop`, `LightBackdrop`, the baked pictures, the live preview itself.
 

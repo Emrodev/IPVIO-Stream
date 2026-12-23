@@ -5246,7 +5246,8 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `BillboardBakeLogic.stillLayer(holeNow.value, deck.cur != null, deck.prev != null, videos)` in `app/src/main/java/com/ipvio/stream/BillboardBackdropBaked.kt`
 - Marker: `BillboardBakeLogic.shadeVideoBoxOnly(` in `app/src/main/java/com/ipvio/stream/BillboardBackdropBaked.kt`
 - Marker: `videoNow.value?.invoke(true)` in `app/src/main/java/com/ipvio/stream/LivePreview.kt`
-- Test steps (**not device tested**, Fire TV, then phone or tablet): 1. Home, focus a card of the "Live TV" row: still or logo and the shades as before; after 1.5 s the preview fades in, the shade over its left and lower edge as before. 2. Move along the row: the fade from channel to channel has no flash and no hard edge. 3. Move from a live card to a movie card and back. 4. A movie without any picture: placeholder with initials and icon as before. 5. Home trailer and the calm view (B-045): as before. 6. Search, a live result and a result without picture: darkened as before. 7. Arabic or Hebrew: the video box and the cut are on the left. 8. Cinema view and Classic start page.
+- Test steps (**not device tested**, Fire TV, then phone or tablet): 1. Home, focus a card of the "Live TV" row: still or logo and the shades as before; after 1.5 s the preview fades in, the shade over its left and lower edge as before. 2. Move along the row: the fade from channel to channel has no flash and no hard edge. 3. Move from a live card to a movie card and back. 4. A movie without any picture: placeholder with initials and icon as before. 5. Home trailer and the calm view (B-045): as before. 6. Search, a live result and a result without picture: darkened as before. 7. Arabic or Hebrew: the video box and the cut are on the left. 8. Cinema view and Classic start page. 9. A light design.
+- Before/after screenshots: take steps 1, 3, 4, 6, 7 and 9 once with the released app and once with this build (`adb exec-out screencap -p > name.png`) and compare them side by side.
 - Status: **not device tested**. JVM `BillboardBakeLogicTest`, `BillboardPathLogicTest`.
 
 ### B-794 TV guide in the player: opens on the playing channel, categories and program data arrive as before (T-512)
@@ -5269,7 +5270,8 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 - Expected: the detail page of a movie or series shows the picture with its shades as before, also while the list scrolls over it. While the trailer plays it is seen without shades, and Back or "Stop trailer" brings picture and shades back.
 - Marker: `compositingStrategy = if (still && TrailerHole.rect == null) CompositingStrategy.Offscreen` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
-- Test steps (**not device tested**, Fire TV, then phone or tablet): 1. Open a movie with a picture: picture and shades as before; scroll down and up. 2. Same for a series, TV two-column page and cinema view. 3. Wait for the trailer: it shows without shades, not covered by the picture; "Stop trailer" and Back bring the page back. 4. "Weak device" profile: movie page with picture and shades, series page without.
+- Test steps (**not device tested**, Fire TV, then phone or tablet): 1. Open a movie with a picture: picture and shades as before; scroll down and up. 2. Same for a series, TV two-column page and cinema view. 3. Wait for the trailer: it shows without shades, not covered by the picture; "Stop trailer" and Back bring the page back. 4. "Weak device" profile: movie page with picture and shades, series page without. 5. A light design and Arabic or Hebrew.
+- Before/after screenshots: take steps 1, 2 and 5 once with the released app and once with this build (`adb exec-out screencap -p > name.png`) and compare them side by side.
 - Status: **not device tested**; no JVM test (drawing on the device only).
 
 ### B-797 Channels without program data are not asked again for a few minutes (T-515)

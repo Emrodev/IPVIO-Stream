@@ -150,6 +150,9 @@ internal fun BakedBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerO
                     videoBox != null -> BillboardPathLogic.BOX
                     else -> BillboardPathLogic.FULL
                 })
+                // T-511: in the layer the background colour is under the still pieces, so the shades blend onto it as they did onto the
+                // background of the page, and not first with each other into an empty buffer (rounding would differ slightly)
+                if (!old && BillboardBakeLogic.stillLayer(holeNow.value, deck.cur != null, deck.prev != null, videos)) drawRect(bg)
                 drawBackdrop(deck, holeNow.value, cheap, layer, shades, calmFade, shadeLive, videoBox)
             }
         }
