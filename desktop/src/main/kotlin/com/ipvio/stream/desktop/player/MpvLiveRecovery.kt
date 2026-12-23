@@ -36,6 +36,9 @@ enum class LiveTrouble {
     /** mpv gave up with an error. */
     ERROR,
 
+    /** A reconnect could not open the address. */
+    OPEN_FAILED,
+
     /** Waiting for data for [MpvLiveRecovery.STALL_MS]. */
     STALLED,
 
@@ -133,6 +136,9 @@ class MpvLiveRecovery(
     var recovering = false
         private set
 
+    /** A reconnect is scheduled and waits for its time. */
+    val retryPending: Boolean get() = retryAt > 0
+
     /** Counts every open of this channel; the freeze guard starts over on each. */
     var opens = 0
         private set
@@ -188,7 +194,7 @@ class MpvLiveRecovery(
     fun failed(httpStatus: Int) {
         if (channelUrl == null || retryAt > 0) return
         readySince = 0
-        trouble(LiveTrouble.ERROR, httpStatus)
+        trouble(if (recovering) LiveTrouble.OPEN_FAILED else LiveTrouble.ERROR, httpStatus)
     }
 
     fun trouble(reason: LiveTrouble, httpStatus: Int = 0) {
@@ -202,7 +208,8 @@ class MpvLiveRecovery(
         readySince = 0
 
         // A server that does not answer or answers 5xx is marked, a 4xx is alive (as HostFailover's player wrapper does)
-        if (reason == LiveTrouble.NO_DATA || (reason == LiveTrouble.ERROR && (httpStatus == 0 || httpStatus >= 500))) servers.markFailed(url)
+        val noAnswer = (reason == LiveTrouble.ERROR || reason == LiveTrouble.OPEN_FAILED) && (httpStatus == 0 || httpStatus >= 500)
+        if (reason == LiveTrouble.NO_DATA || noAnswer) servers.markFailed(url)
 
         if (httpStatus > 0 && host.browserRetry(url, httpStatus)) {
             attempt++
@@ -369,7 +376,7 @@ class MpvLiveRecovery(
         /** Seconds before try 1, 2, 3, ...; the last value repeats. */
         private val WAITS = intArrayOf(2, 4, 8, 15, 30)
 
-        /** After a try that brought nothing. */
+        /** After a try that brought nothing or could not open. */
         private val QUICK_WAITS = intArrayOf(2, 2, 4, 8, 15, 30)
 
         /** From this try on the other servers and copies are used. */
@@ -395,7 +402,7 @@ class MpvLiveRecovery(
 
         fun waitMs(reason: LiveTrouble, attempt: Int, server: Boolean): Long {
             if (server) return SERVER_WAIT_MS
-            val waits = if (reason == LiveTrouble.NO_DATA) QUICK_WAITS else WAITS
+            val waits = if (reason == LiveTrouble.NO_DATA || reason == LiveTrouble.OPEN_FAILED) QUICK_WAITS else WAITS
             return waits[(attempt - 1).coerceIn(0, waits.lastIndex)] * 1000L
         }
     }

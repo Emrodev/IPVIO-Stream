@@ -1,0 +1,100 @@
+name: Windows desktop
+
+# T-486 W1: compiles the Windows app, runs its tests, drives the real window against a made-up provider and uploads an app
+# image to try. Uploads artifacts only, publishes nothing, uses no secrets.
+on:
+  push:
+    branches: [ 'claude/t-486-windows', 'claude/t-486-w1-module' ]
+    paths:
+      - 'desktop/**'
+      - 'app/src/**'
+      - 'gradle/**'
+      - 'settings.gradle.kts'
+      - 'build.gradle.kts'
+      - '.github/workflows/windows-desktop.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    name: Compile and tests
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Unit tests
+        run: ./gradlew.bat --no-daemon -PdesktopOnly=true :desktop:test
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: windows-desktop-tests
+          path: desktop/build/reports/tests
+
+  app:
+    name: Start and app image
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+      - name: Build the app image
+        run: ./gradlew.bat --no-daemon -PdesktopOnly=true :desktop:createDistributable
+      - name: Start the app image, take a screenshot, close it
+        run: |
+          New-Item -ItemType Directory -Force shots | Out-Null
+          $exe = Get-ChildItem desktop/build/compose/binaries/main/app -Recurse -Filter 'IPVIO Stream.exe' | Select-Object -First 1
+          Start-Process $exe.FullName
+          # The packaged program starts itself a second time, so the window belongs to another process than the first one
+          function Find-App { Get-Process 'IPVIO Stream' -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 } | Select-Object -First 1 }
+          $end = (Get-Date).AddSeconds(60)
+          do { Start-Sleep 1; $p = Find-App } while (-not $p -and (Get-Date) -lt $end)
+          Start-Sleep 8
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $im = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($im).CopyFromScreen(0, 0, 0, 0, $im.Size)
+          $im.Save("$pwd/shots/app-image.png")
+          $all = @(Get-Process 'IPVIO Stream' -ErrorAction SilentlyContinue)
+          "Processes: $($all.Count)"
+          Get-ChildItem "$env:LOCALAPPDATA/IPVIO Stream" -Recurse -Filter log.txt -ErrorAction SilentlyContinue | ForEach-Object { Get-Content $_ -Tail 40; Copy-Item $_ shots }
+          $p = Find-App
+          if (-not $p) { $all | Stop-Process -Force; throw 'No window' }
+          "Window: $($p.MainWindowTitle)"
+          $p.CloseMainWindow() | Out-Null
+          if (-not $p.WaitForExit(20000)) { $all | Stop-Process -Force; throw 'The app did not close' }
+          "Closed"
+      - name: Playlists, restart, sections by keys
+        if: ${{ !cancelled() }}
+        run: ./gradlew.bat --no-daemon -PdesktopOnly=true :desktop:appCheck
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: windows-desktop-screenshots
+          path: |
+            shots
+            desktop/build/app-check/*.png
+            desktop/build/app-check/*.log
+            desktop/build/app-check/result.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-desktop-app
+          path: desktop/build/compose/binaries/main/app
