@@ -4910,3 +4910,10 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `loadT483Texts()` in `app/src/main/java/com/ipvio/stream/Lang.kt`
 - Marker: `Kind.SERIES -> "TV-Serie"` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
 - Test steps (**not device tested**): 1. App language English: open the search, a suggested series says "Series". 2. Sports Hub > a basketball league > table: the column says "Streak".
+
+### B-640 Data that arrives twice does not crash the Sports Hub (T-490)
+
+- Expected: the same headline stands once in the news row. A game, squad player, table group or guide entry that the service or the guide sends twice does not crash its list.
+- Marker: `SportListLogic.onceByHeadline(` in `app/src/main/java/com/ipvio/stream/SportLeague.kt`
+- Marker: `val keys = SportListLogic.rowKeys(rows, key)` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
+- Test steps: open the Sports Hub and its overview, Channels, a team page and a table. Status: **not device tested**. JVM `SportListLogicTest`.
