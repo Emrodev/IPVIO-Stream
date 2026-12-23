@@ -3097,7 +3097,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `ix != null -> ix.matching(matchKeysOf(g.home).all, matchKeysOf(g.away).all).map { live[it] }` in `app/src/main/java/com/ipvio/stream/SportData.kt`
 - Marker: `runCatching { SportData.prepareIndex(r) }` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
 - Marker: `object GuideScanLogic` in `app/src/main/java/com/ipvio/stream/SportWatchLogic.kt`
-- Marker: `val all = withContext(Dispatchers.Default) { SportWatch.guideScan(live, now) }` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
+- Marker: `SportLogic.current(SportWatch.guideScan(live, now), now, 48 * 3600L)` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
 - Test steps (Fire TV stick with the large playlist, **not device tested**): 1. Before updating, note for three running or upcoming games the play icon and the channels on "Watch live" and the Match Center ("Channels (n)"). 2. Install the new build; cold start; open the Sports Hub: the Overview with all games appears much sooner than before (`t322-sport-perf.cmd`: `full` column of the cold row far below 25 s; `chan-index` line in the test-build log). 3. The same three games show the same channels in the same order. 4. Leave the hub and open it again: no `guide-slots` line in that opening (scan reused), play icons stay. 5. Settings: reload the TV guide; open the hub: a new `guide-slots` line. 6. A game with a hand-assigned channel still shows that channel first. 7. Watch live on a game with an event channel ("DAZN 3: Arsenal – Spurs" style) starts it as before.
 - Status: **not device tested**. JVM tests `SportChannelIndexLogicTest` (6: equal to the full scan for every team pair and on a generated list of 3,000 names with more than 50 hits, list order, folding) and `SportWatchLogicTest` (10, 3 new) run with kotlinc 2.0.21 and JUnit 4.13.2; the app code compiled by CI only.
 
@@ -3108,7 +3108,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 - Expected: the same channels for every game as before, also from the TV guide (shows within ±3 hours, running shows, multi-day events, one strong team name at the same start time). The whole-word test of team names no longer builds new strings, and each show's "title and description" is folded once in the background when the guide is scanned, not again for every game. An Overview build of a hub that was left, or that a newer build replaced, stops between two games instead of running to the end (test builds log `build-stopped`). The Overview, its sections and focus are unchanged.
 - Marker: `if ((i == 0 || text[i - 1] == ' ') && (end == text.length || text[end] == ' ')) return true` in `app/src/main/java/com/ipvio/stream/SportMatchLogic.kt`
 - Marker: `fun folded(): String = folded ?: SportMatchLogic.norm(prog.title + " " + prog.desc).also { folded = it }` in `app/src/main/java/com/ipvio/stream/SportLogic.kt`
-- Marker: `r.forEach { it.folded() }` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
+- Marker: `r.forEach { it.fold(folds) }` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
 - Marker: `buildOverview(feed.games, hub, filter.sports, filter.favOnly, quick, if (quick) null else pin.get()) { job.ensureActive() }` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
 - Test steps (Fire TV stick with the large playlist, **not device tested**): 1. `tools\device-test\t322-sport-perf.cmd -Push` (with `-Run <id>` of an installed build to keep the playlist): cold `full` about 3 s as with A/B; warm 1 `maxChMs` far below the 13 to 18 s of the 18:06 run; `guide-slots` shows `fold=` (time to fold the show texts). 2. Leave the hub while games still load and open it again: `build-stopped` lines may appear, the Overview shows all games. 3. Three games with a channel only from the TV guide (no channel name with the teams): same channels and order on "Watch live" and the Match Center as before. 4. A Formula 1, golf and UFC event: still found by the race, golf and fight patterns.
 - Marker (T-322 step F): `guideIndex = GuideWordIndex(r.map { it.prog }, r.map { it.folded() })` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
@@ -5056,3 +5056,10 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `- name: Require the Trakt client ID` in `.github/workflows/release.yml`
 - Test steps: 1. Run the script of the step in a shell with invented values: all set passes; one empty, unset or only spaces ends with exit code 1 and names that secret. 2. At the next release, the step is green in the job log.
 - Status: played through in a local shell, not run in GitHub Actions.
+
+### B-644 The guide scan of the Sports Hub gives way to the screen (T-490)
+
+- Expected: the hub lists the same shows and channels as before; the scan runs at background priority and prepares each guide entry once.
+- Marker: `withContext(BgWork.io) { SportWatch.setSlots(` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
+- Marker: `r.forEach { it.fold(folds) }` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
+- Test steps (**not device tested**): 1. Large playlist with guide: open the Sports Hub, move at once; it reacts. 2. After a moment games name their channel as before. 3. Diagnostics / perf log: compare "guide-slots".

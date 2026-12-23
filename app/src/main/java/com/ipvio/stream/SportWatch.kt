@@ -207,7 +207,8 @@ object SportWatch {
             val ts = SportPerf.now()
             val r = SportLogic.collect(live, { Xmltv.forItem(it) }, nowSec)
             val tf = SportPerf.now()
-            r.forEach { it.folded() }   // T-322 step E: fold every show text here, in the background, once per scan
+            val folds = java.util.IdentityHashMap<EpgEntry, String>()
+            r.forEach { it.fold(folds) }   // T-322 step E: fold every show text here, in the background, once per scan
             val ti = SportPerf.now()
             guideIndex = GuideWordIndex(r.map { it.prog }, r.map { it.folded() })   // T-322 step F
             SportPerf.guideSlots(SportPerf.now() - ts, r.size, ti - tf, SportPerf.now() - ti)

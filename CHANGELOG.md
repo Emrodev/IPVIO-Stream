@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Sports Hub (T-490, B-644): reading the TV guide for sports shows takes less time and gives way to the screen, so opening the hub stutters less. Same results. Measured with made-up data only.
 - Sports Hub (T-490, B-642): a game can have several channels. A second one no longer replaces the first; on "Channels for this game" each chosen channel can be removed on its own, and "Assign automatically" removes all. Channels you already chose stay. Not device tested.
 - Sports Hub (T-490, B-643): the channel window has a search over every channel of the playlist, and each row shows logo, name, category, the current programme with time and progress and the next one. OK ticks a channel on or off and the window stays open. New texts in all 16 languages (assistant translations, not reviewed by native speakers). Not device tested.
 - Easier to see where you are (T-491, B-650): where buttons stand together, only the one with the cursor is filled, and it now has a white ring and is a little larger. The main button (for example "Agree and load" or "Play") turns dark with an accent edge while the cursor is on another one. Buttons that delete something stay red, also with the cursor on them. In all three focus looks; on phones and tablets nothing changes. Not device tested.
