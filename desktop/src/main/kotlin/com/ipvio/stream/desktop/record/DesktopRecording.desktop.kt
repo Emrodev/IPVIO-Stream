@@ -23,7 +23,7 @@ object DesktopRecording {
     /** The notice after switching to another channel while one records, null when nothing else records. */
     fun otherRunningNotice(channelId: String): String? =
         if (Recorder.active.any { it.running && it.channelId != channelId })
-            "Aufnahme läuft weiter – dafür braucht dein Anbieter 2 gleichzeitige Verbindungen." else null
+            "Aufnahme läuft weiter – dafür braucht dein Anbieter 2 gleichzeitige Verbindungen" else null
 
     /**
      * The record button: stops the recording of [channel] or starts one. [url] is the address the player plays now,
@@ -42,6 +42,12 @@ object DesktopRecording {
         if (started != null) keepAwake()
         return if (started != null) Outcome("Aufnahme gestartet", reload = true) else Outcome("Zu wenig freier Speicher", reload = false)
     }
+
+    /** A recording that broke off because the drive ran full. Android ends it silently; here the player says why. */
+    fun endedForSpace(r: Recorder.Rec): Boolean = !r.running && r.error != null && (r.file.parentFile?.usableSpace ?: 0L) < LOW_SPACE
+
+    /** The app starts a recording only with at least this much free. */
+    private const val LOW_SPACE = 300L * 1024 * 1024
 
     /** The buffer address when [url] is being recorded, so the player shares that connection. */
     fun relayFor(url: String): String? {
