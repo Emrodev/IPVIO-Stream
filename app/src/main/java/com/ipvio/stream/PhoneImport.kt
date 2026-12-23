@@ -691,9 +691,26 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
             }
             // T-160d: the remote page shows posters, which the phone loads straight from TMDB or the provider
             "GET /r" -> if (api != null) Reply(200, RemoteLogic.page(li).toByteArray(Charsets.UTF_8), img = IMG_REMOTE) else html(404, PhoneImportLogic.message(li, "bad"))
+            // T-502: text typed on the phone for a field on the TV. In the body, so it is not part of an address.
+            "POST /api/type" -> {
+                val a = api
+                val json = "application/json; charset=utf-8"
+                val body = if (a != null && h.len in 1..MAX_TYPE_BODY) readSmall(ins, h.len, MAX_TYPE_BODY) else null
+                val f = body?.let { runCatching { PhoneImportLogic.parseForm(it) }.getOrNull() }
+                if (a == null) html(404, PhoneImportLogic.message(li, "bad"))
+                else if (f == null) Reply(if (h.len > MAX_TYPE_BODY) 413 else 400, "{}".toByteArray(), json)
+                else {
+                    val c = codeOk(f["code"])
+                    if (c != 200) Reply(c, "{}".toByteArray(), json)
+                    else {
+                        val j = a("type", f - "code")
+                        if (j == null) Reply(400, "{}".toByteArray(), json) else Reply(200, j.toByteArray(Charsets.UTF_8), json)
+                    }
+                }
+            }
             else -> {
                 val a = api
-                if (h.method == "GET" && a != null && h.path.startsWith("/api/")) {
+                if (h.method == "GET" && a != null && h.path.startsWith("/api/") && h.path != "/api/type") {
                     val c = codeOk(h.query["code"])
                     if (c != 200) Reply(c, "{}".toByteArray(), "application/json; charset=utf-8")
                     else {
@@ -721,6 +738,9 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
         private const val IMG_DEFAULT = "data:"
         /** T-160d: the remote page also loads posters over the network (images only; scripts stay inline-only). */
         private const val IMG_REMOTE = "data: http: https:"
+
+        /** T-502: largest body of `POST /api/type` (500 characters, percent-encoded). */
+        const val MAX_TYPE_BODY = 8192L
 
         /** Largest uploadable playlist file. */
         const val MAX_UPLOAD = 400L * 1024 * 1024

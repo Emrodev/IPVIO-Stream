@@ -769,7 +769,7 @@ private fun DetailScreenFull(
                                 if (jumpOpen) {
                                     Field(
                                         jumpText, { v -> jumpText = v.filter { it.isDigit() }.take(4) }, "Folgennummer",
-                                        Modifier.width(with(density) { maxOf(buttonSize.width.toDp(), w) }), number = true, onDone = { doJump() }, autoOpen = true,
+                                        Modifier.width(with(density) { maxOf(buttonSize.width.toDp(), w) }), number = true, onDone = { doJump() }, autoOpen = true, phone = PhoneKeyboardLogic.Mode.SHARED,
                                         height = with(density) { maxOf(buttonSize.height.toDp(), h) }, textSize = spx(17), padStart = dpx(12)
                                     )
                                 } else TextLinkButton(

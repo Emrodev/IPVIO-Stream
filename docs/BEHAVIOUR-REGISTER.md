@@ -244,8 +244,8 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 
 ### B-405 API keys: MDBList key with the other keys, also from the phone (T-354)
 
-- Expected: Settings > API keys has no separate "Save MDBList key" button. The MDBList key field is saved by the bottom button "Save and check", together with the other keys; an empty field keeps the stored key. The phone key page (/keys) has an "MDBList" field next to the other keys; a key sent from the phone is stored at once (encrypted, in its own store, never in the other keys) and the TV field stays empty. "Remove keys" still removes the MDBList key.
-- Marker: `val mdbSaved = mdbTyped.isEmpty() || MdbListApi.saveKey(ctx, mdbTyped)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Expected: Settings > API keys has no separate "Save MDBList key" button. The MDBList key field is saved by the bottom button "Save and check", together with the other keys; an empty field keeps the stored key. The phone key page (/keys) has an "MDBList" field next to the other keys; a key sent from the phone is stored at once (encrypted, in its own store, never in the other keys) and the TV field shows it (T-503). "Remove keys" still removes the MDBList key.
+- Marker: `val mdbSaved = !ApiKeyLogic.isNewKey(mdbTyped, MdbListApi.currentKey(ctx)) || MdbListApi.saveKey(ctx, mdbTyped)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `"sd", "mdb")` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
 - Marker: `<h2>MDBList</h2><input name="mdb"` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
 - Test steps (**not device tested**): 1. TV: Settings > API keys: no "Save MDBList key" button; type an MDBList key and press "Save and check": the status shows "Key valid" and "An MDBList key is saved". 2. Phone: open the API keys page (code from the TV), the MDBList field is there; send a key: the TV shows "An MDBList key is saved" and the detail page of a title shows the extra ratings. 3. Remove keys: the MDBList key is gone.
@@ -1791,7 +1791,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 
 ### B-206 Settings: MDBList key on the API keys page (T-211 phase A)
 
-- Expected (T-354): see B-405. Section "MDBList (more ratings)" with a masked key field; the key is saved with "Save and check" at the bottom (not a separate button); "Remove MDBList key" appears when a key is stored. Storage, checks and removal as described in T-211.
+- Expected (T-354): see B-405. Section "MDBList (more ratings)" with a readable key field (T-503, B-770); the key is saved with "Save and check" at the bottom (not a separate button); "Remove MDBList key" appears when a key is stored. Storage, checks and removal as described in T-211.
 - Marker: `private const val PREFS = "ipvio_mdblist"` in `app/src/main/java/com/ipvio/stream/MdbListApi.kt`
 - Marker: `val enc = Secrets.encrypt(k) ?: return false` in `app/src/main/java/com/ipvio/stream/MdbListApi.kt`
 - Marker: `"MDBList (weitere Wertungen)",` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
@@ -4930,7 +4930,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-661 One API key can be deleted (T-492)
 
-- Expected: on Settings > API keys, a red X stands behind every field whose key you stored yourself; no X for an empty service and none for a key built into the app. OK asks "Delete key?" with the name of the service, the cursor on "Cancel". After "Delete" the key is removed from the device and from memory, the field is empty and has the cursor, the X is gone and the other keys stay. Deleting the MDBList key also removes the MDBList lists, and the question says so. The key fields show dots, never the key. The screen reader says "Delete key: service". "Remove keys" still removes all keys. The former button "Remove MDBList key" is replaced by the X.
+- Expected: on Settings > API keys, a red X stands behind every field whose key you stored yourself; no X for an empty service and none for a key built into the app. OK asks "Delete key?" with the name of the service, the cursor on "Cancel". After "Delete" the key is removed from the device and from memory, the field is empty and has the cursor, the X is gone and the other keys stay. Deleting the MDBList key also removes the MDBList lists, and the question says so. The key fields show the key as text (B-770). The screen reader says "Delete key: service". "Remove keys" still removes all keys. The former button "Remove MDBList key" is replaced by the X.
 - Marker: `private fun DeleteKeyButton` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `fun withKey(own: Map<String, String>)` in `app/src/main/java/com/ipvio/stream/ApiKeyLogic.kt`
 - Test steps (**not device tested**): 1. Store a TMDB and an OMDb key. 2. Right from the OMDb field to the X, OK, "Cancel": nothing changes. 3. OK, "Delete": the OMDb field is empty with the cursor, the TMDB key stays. 4. Restart the app: the OMDb key is still gone. 5. With an MDBList key and a list: delete it, the list category is gone.
@@ -5092,3 +5092,30 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `const val FILL = 0x85303030.toInt()` in `app/src/main/java/com/ipvio/stream/HeaderPillLogic.kt`
 - Test steps (**not device tested**, Fire TV, tablet, phone): 1. Home with a bright and a dark banner: pill and icons readable. 2. Cursor on each of the four keys: at once visible, round, inside the pill. 3. Repeat with Settings > Design and color > Focus "Accent colour" and "Outline only". 4. Movies, Series, Settings: same pill. 5. Arabic: mirrored, quick settings at the outer left end.
 - Status: **not device tested**. Seen in pictures only. JVM `HeaderPillLogicTest`.
+
+### B-760 The phone as keyboard for input fields on the TV (T-502)
+
+- Expected: with a phone connected to the phone page, a field that has the cursor on the TV (and the search field on screen, also while the app's keyboard is used) shows up on the phone as a card with its name, without covering the remote and without opening the phone keyboard by itself. Text appears on the TV while it is typed; "Done" runs the field's "Done" action and closes the editing. Search texts, names and numbers are shown on the phone; addresses, logins, keys and passwords never are and start empty; "Done" without typing keeps them. No typing while a PIN is entered. Text for an earlier field is refused. On the TV only, a hint in a wide empty field and under the search field while no phone is connected. Remote typing on the TV works as before.
+- Marker: `fun type(fields: Registry, q: Map<String, String>): Typed?` in `app/src/main/java/com/ipvio/stream/PhoneKeyboardLogic.kt`
+- Marker: `private fun PhoneField(` in `app/src/main/java/com/ipvio/stream/Ui.kt`
+- Marker: `phone: PhoneKeyboardLogic.Mode = PhoneKeyboardLogic.Mode.PRIVATE` in `app/src/main/java/com/ipvio/stream/Ui.kt`
+- Marker: `RemoteHub.fields.block()` in `app/src/main/java/com/ipvio/stream/KeyPad.kt`
+- Marker: `"POST /api/type" -> {` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Marker: `function kbPoll()` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Test steps (**not device tested**): `docs/tasks/T-502-phone-keyboard.md`, "Device test steps".
+- Status: **not device tested**. JVM `PhoneKeyboardLogicTest` (with the real local server); phone page driven in Chromium, TV hint seen in pictures.
+
+### B-770 API keys are shown as readable text (T-503)
+
+- Expected: on Settings > API keys, all five fields (TMDB, OMDb, OpenSubtitles, SubDL, MDBList) show the stored key as text, also the MDBList key after the page is opened again. A long key stays on one line inside its field and does not run over the red X. "Save and check" writes the MDBList key again only when its text was changed; an empty MDBList field keeps the stored key, which then stands in the field again. Red X, question and "Remove keys" as in B-661. Storage, backup and phone page are unchanged; keys are never written to logs or the diagnostics. Real password fields (playlist login, OpenSubtitles password, sync password, PIN) stay hidden.
+- Marker: `mutableStateOf(MdbListApi.currentKey(ctx))` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `fun isNewKey(typed: String, stored: String)` in `app/src/main/java/com/ipvio/stream/ApiKeyLogic.kt`
+- Test steps (**not device tested**, TV and phone): 1. Store all five keys, leave the page, open it again: every field shows its key. 2. Store a very long key: it is cut at the edge of the field, the red X stays free. 3. "Save and check" without changes: the MDBList key stays, its status appears. 4. Empty the MDBList field and "Save and check": the key is back in the field. 5. Delete one key with the red X: that field is empty.
+- Status: **not device tested**. Seen in pictures with invented keys (TV, largest text, phone in landscape). JVM `ApiKeyLogicTest`.
+
+### B-771 Teams search hint without a keyboard remark (T-503)
+
+- Expected: the empty search field on Sports Hub > Teams says "Search team …" (in all 16 languages without a remark about the phone keyboard). Search itself is unchanged.
+- Marker: `query, { query = it }, "Team suchen …",` in `app/src/main/java/com/ipvio/stream/SportMine.kt`
+- Test steps (**not device tested**): open Sports Hub > Teams: the hint is short; typing still filters the teams.
+- Status: **not device tested**. Seen in pictures. JVM `ApiKeyLogicTest.teamSearchHintHasNoRemark`.

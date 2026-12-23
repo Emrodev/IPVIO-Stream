@@ -413,7 +413,7 @@ fun SearchScreen(
                             Modifier.fillMaxWidth(),
                             inner = Modifier.focusRequester(ContentFocus.req).onFocusChanged { fieldFocused = it.isFocused || it.hasFocus },
                             onDone = { SearchState.query.trim().takeIf { it.length >= 2 }?.let { AppSettings.addSearch(ctx, it) } },
-                            height = fieldH, trailing = {}   // T-476: keeps the text clear of the X
+                            height = fieldH, trailing = {}, phone = PhoneKeyboardLogic.Mode.SHARED_ON_SCREEN   // T-476: keeps the text clear of the X
                         )
                     } else {
                         // Tappable: OK or a tap opens the device keyboard for typing (the app keyboard below stays available).
@@ -422,7 +422,7 @@ fun SearchScreen(
                             SearchState.query, { SearchState.query = it.take(60) }, "Filme, Serien oder Sender suchen…",
                             Modifier.fillMaxWidth(),
                             onDone = { SearchState.query.trim().takeIf { it.length >= 2 }?.let { AppSettings.addSearch(ctx, it) } },
-                            height = fieldH, trailing = {}
+                            height = fieldH, trailing = {}, phone = PhoneKeyboardLogic.Mode.SHARED_ON_SCREEN
                         )
                     }
                     // Clear button (X) at the right end of the field. T-476: it keeps its place when the text is gone, dimmed,
@@ -440,8 +440,11 @@ fun SearchScreen(
                 }
                 Spacer(Modifier.height(sk(12)))
                 val kinds = listOf(rm0.size, rs0.size, liveAll.size, sportAll.size).count { it > 0 }
+                // T-502: before anything is typed, the line says that the phone can type, until a phone is connected
+                val phoneHint = !touch && SearchState.query.isEmpty() && !RemoteHub.phoneNear()
                 PortalLine(
-                    Lang.tr(if (kinds <= 1) "Treffer: {0}" else "{0} Treffer in {1} Kategorien").replace("{0}", countAll.toString()).replace("{1}", kinds.toString()),
+                    if (phoneHint) Lang.tr(if (sysKb) "Mit dem Handy tippen: „Handy-Suche“" else "Mit dem Handy tippen: Taste „Handy“")
+                    else Lang.tr(if (kinds <= 1) "Treffer: {0}" else "{0} Treffer in {1} Kategorien").replace("{0}", countAll.toString()).replace("{1}", kinds.toString()),
                     portalProgress, portalWait, portalNote,
                 )
                 // Fixed area: the same height in both states, so the keyboard below never moves

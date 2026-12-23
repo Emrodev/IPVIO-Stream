@@ -289,7 +289,7 @@ fun CategoriesScreen(
                 Row(Modifier.then(if (isTouch()) Modifier.horizontalScroll(rememberScrollState()) else Modifier), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                     // Search (#225, T-336): the first pill is wide and reads "Categories" (translated); OK turns it into the input field in place
                     if (searching) {
-                        Field(query, { query = it.take(60) }, "Kategorien", Modifier.width(catSearchWidth()), autoOpen = true, height = catSearchHeight(),
+                        Field(query, { query = it.take(60) }, "Kategorien", Modifier.width(catSearchWidth()), autoOpen = true, height = catSearchHeight(), phone = PhoneKeyboardLogic.Mode.SHARED,
                             leading = { MenuIcon(MenuLogic.SEARCH, Tok.TextMid, Modifier.size(18.dp)) }, textSize = spx(16), padStart = CAT_SEARCH_PAD)
                     } else {
                         SearchIconPill { searching = true }

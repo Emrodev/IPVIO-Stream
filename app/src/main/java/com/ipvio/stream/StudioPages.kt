@@ -425,7 +425,7 @@ private fun CustomColours(st: StudioState) {
     }
     var hex by remember(slot, current) { mutableStateOf(ThemeMath.hexOf(current)) }
     val parsed = ThemeMath.parseHex(hex)
-    Field(hex, { hex = it.take(7) }, "#RRGGBB", Modifier.padding(top = 10.dp))
+    Field(hex, { hex = it.take(7) }, "#RRGGBB", Modifier.padding(top = 10.dp), phone = PhoneKeyboardLogic.Mode.SHARED)
     StudioCommand(if (parsed != null) "Übernehmen" else "Ungültig", top, what) { parsed?.let { pick(it) } }
     if (slot == 1 && Look.custom2 >= 0) StudioCommand("Automatisch", top, what) {
         st.change("custom:auto") { AppSettings.setLook(st.ctx, Look.CUSTOM, Look.custom, Look.bgIdx, Look.motionChoice, Look.uiScale, -1) }

@@ -302,6 +302,11 @@ padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
 #nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:58px;border:0;background:none;color:var(--mute);font-size:12.5px;font-weight:600}
 #nav .ib{display:grid;place-items:center;width:58px;height:30px;border-radius:999px;transition:background .2s var(--ease)}
 #nav button[aria-current=page]{color:var(--tx)}#nav button[aria-current=page] .ib{background:var(--s3)}
+#kbc{margin:12px 16px 4px;border-color:var(--acc)}
+#kbc label{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#kbc small{display:block;font-size:13px}
+#kbc .kbr{display:flex;gap:8px;margin-top:8px}#kbc input{flex:1;min-width:0;height:48px;margin:0}
+#kbd{flex:none;height:48px;padding:0 18px;border-radius:999px;border:0;background:var(--acc);color:var(--ink);font-weight:700}
 #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom));z-index:30;background:var(--tx);color:var(--bg);
 padding:10px 18px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center}
 #toast.on{opacity:1}
@@ -322,6 +327,7 @@ padding:10px 18px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;t
 .dh .ph{box-shadow:0 8px 24px rgba(11,15,25,.18)}
 }
 </style></head><body>
+<div id="kbc" class="card" hidden><small>${h(t("Mit dem Handy tippen", "Type with your phone"))}</small><label id="kbn" for="kbi"></label><div class="kbr"><input id="kbi" class="fld" type="text" maxlength="${PhoneKeyboardLogic.MAX_TEXT}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done"><button id="kbd">${h(t("Fertig", "Done"))}</button></div><small id="kbs"></small></div>
 <header id="hd"><div class="sf">${svg("search")}<input id="q" type="search" placeholder="${h(t("Filme, Serien, Sender suchen …", "Search movies, series, channels …"))}" autocomplete="off" autocapitalize="off" enterkeyhint="search" aria-label="${h(t("Suche", "Search"))}"></div>
 <div id="tabs"><button data-k="m" class="on">${h(t("Filme", "Movies"))}</button><button data-k="s">${h(t("Serien", "Series"))}</button><button data-k="l">Live TV</button><button data-k="sp">Sport</button><button data-k="p">${h(t("TV-Programm", "TV guide"))}</button></div></header>
 <main id="list"></main>
@@ -370,6 +376,7 @@ assign:'${js(t("Jetzt zuweisen", "Assign now"))}',press:'${js(t("Drücken", "Pre
 ckeys:'${js(t("Farbtasten", "Color keys"))}',chcat:'${js(t("Sender und Kategorien", "Channels and categories"))}',
 ckHint:'${js(t("Jede Taste kann beim Drücken und beim Halten etwas anderes tun. Gilt auch für Fernbedienungen mit Farbtasten.", "Each key can do one thing on press and another on hold. This also applies to remotes with color keys."))}',
 close:'${js(t("Schließen", "Close"))}',schCh:'${js(t("Sender suchen", "Search channels"))}',mov:'${js(t("Filme", "Movies"))}',ser:'${js(t("Serien", "Series"))}',
+kbNew:'${js(t("Was du hier tippst, ersetzt den Inhalt am Fernseher.", "What you type here replaces the content on the TV."))}',kbGone:'${js(t("Am Fernseher ist inzwischen ein anderes Feld markiert.", "Another field is selected on the TV now."))}',kbOk:'${js(t("Übernommen.", "Applied."))}',
 cRed:'${js(t("Rot", "Red"))}',cGreen:'${js(t("Grün", "Green"))}',cYellow:'${js(t("Gelb", "Yellow"))}',cBlue:'${js(t("Blau", "Blue"))}'};
 var P=$icons,ACT=$actions,SIMPLE=$simple;
 var code='';try{code=new URLSearchParams(location.search).get('code')||sessionStorage.getItem('ipvio_code')||''}catch(e){}
@@ -670,6 +677,35 @@ function poll(){if(pane!='r'||document.hidden||askP)return;api('state').then(fun
  document.getElementById('nowc').className='now'+(d.a&&d.pl?' on':'');document.getElementById('nowt').textContent=d.a?(d.t||L.ok):L.idle;
  document.getElementById('nows').textContent=d.a?(d.live?L.live:clock(d.pos)+(d.dur>0?' / '+clock(d.dur):''))+(d.pl?'':' · '+L.paused):'';
  var bar=document.getElementById('nowb');bar.hidden=!(d.a&&!d.live&&d.dur>0);if(!bar.hidden)document.getElementById('nowp').style.width=Math.min(100,d.pos*100/d.dur)+'%'}).catch(function(){})}
+/* T-502: the input field selected on the TV. Asked quietly every 2 s while the page is visible; never asks for the code by itself. */
+var KB={f:0},kbSeen=0,kbTm=null,kbAsk=false,kbBusy=false,kbDirty=false,kbFin=false,kbBad=null,kbHold=0;
+var kbc=document.getElementById('kbc'),kbi=document.getElementById('kbi'),kbs=document.getElementById('kbs');
+function kbShow(d){
+ if(!d||!d.f){KB={f:0};kbc.hidden=true;kbi.value='';kbDirty=kbFin=false;return}
+ /* On the remote tab the card waits for a second answer, so passing a field with the D-pad does not move the buttons */
+ if(kbc.hidden&&pane=='r'&&kbSeen!=d.f){kbSeen=d.f;return}
+ if(d.f!=KB.f){KB=d;kbDirty=kbFin=false;kbi.type=d.pw?'password':'text';kbi.inputMode=d.num?'numeric':'text';kbi.value=d.s?'':d.v;kbi.placeholder='';
+  document.getElementById('kbn').textContent=d.n;kbs.textContent=d.s?L.kbNew:'';
+  var top=window.scrollY;kbc.hidden=false;if(top>0)window.scrollBy(0,kbc.offsetHeight+16);return}
+ if(!d.s&&!kbDirty&&!kbBusy&&document.activeElement!==kbi)kbi.value=d.v}
+function kbPoll(){clearTimeout(kbTm);if(document.hidden)return;kbTm=setTimeout(kbPoll,2000);
+ if(kbAsk||askP||!code||code===kbBad||Date.now()<kbHold)return;kbAsk=true;
+ fetch('/api/input?code='+encodeURIComponent(code)).then(function(r){if(r.status==403){kbBad=code;throw 0}if(r.status==429){kbHold=Date.now()+60000;throw 0}if(!r.ok)throw 0;return r.json()})
+ .then(function(d){kbAsk=false;kbShow(d)}).catch(function(){kbAsk=false})}
+function kbSend(){if(kbBusy||!KB.f||(!kbDirty&&!kbFin))return;var id=KB.f,fin=kbFin,body='code='+encodeURIComponent(code)+'&f='+id;
+ if(kbDirty){try{body+='&v='+encodeURIComponent(kbi.value)}catch(e){return}}if(fin)body+='&done=1';
+ kbBusy=true;kbDirty=false;kbFin=false;
+ fetch('/api/type',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:body})
+ .then(function(r){if(r.status==429){kbHold=Date.now()+60000;toast(L.lock);throw 0}if(!r.ok)throw 1;return r.json()})
+ .then(function(d){if(KB.f!=id){kbBusy=false;kbSend();return}
+  if(d.rate){kbDirty=true;kbFin=kbFin||fin;setTimeout(function(){kbBusy=false;kbSend()},500);return}
+  if(d.gone){kbBusy=false;kbShow(null);toast(L.kbGone);kbPoll();return}
+  if(fin){toast(L.kbOk);kbi.blur()}setTimeout(function(){kbBusy=false;kbSend()},150)})
+ .catch(function(e){kbBusy=false;if(e!==0)toast(L.err)})}
+kbi.oninput=function(){kbDirty=true;kbSend()};
+kbi.onkeydown=function(e){if(e.key=='Enter'){e.preventDefault();kbFin=true;kbSend()}};
+document.getElementById('kbd').onclick=function(){kbFin=true;kbSend()};
+document.addEventListener('visibilitychange',kbPoll);
 function go(p){if(['r','s','u'].indexOf(p)<0)p='${DEFAULT_TAB}';pane=p;try{sessionStorage.setItem('ipvio_tab',p)}catch(e){}
  Array.prototype.forEach.call(document.querySelectorAll('#nav button'),function(b){if(b.getAttribute('data-p')==p)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
  hd.hidden=p!='s';list.hidden=p=='r';pr.hidden=p!='r';closeSheet();window.scrollTo(0,0);
@@ -680,6 +716,7 @@ setInterval(poll,3000);
 var p0='${DEFAULT_TAB}';try{p0=sessionStorage.getItem('ipvio_tab')||p0}catch(e){}
 go(p0);
 if(pane!='r')ckeys();
+kbPoll();
 </script></body></html>"""
     }
 

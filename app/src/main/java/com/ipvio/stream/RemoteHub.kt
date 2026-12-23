@@ -44,6 +44,15 @@ object RemoteHub {
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var appCtx: Context? = null
 
+    /** T-502: the input fields on screen the phone can type into (main thread only). */
+    val fields = PhoneKeyboardLogic.Registry(java.security.SecureRandom().nextInt(1_000_000) * 1000L + 1)
+
+    /** T-502: when the phone last asked for anything (0 = never); the TV then needs no hint about the QR code. */
+    var phoneSeen by mutableStateOf(0L)
+        private set
+
+    fun phoneNear(): Boolean = active && PhoneKeyboardLogic.phoneNear(phoneSeen, System.currentTimeMillis())
+
     fun start(ctx: Context): PhoneImport? {
         appCtx = ctx.applicationContext
         server?.let { if (active) return it }
@@ -63,8 +72,10 @@ object RemoteHub {
         s.traktFinish = { code, state -> appCtx?.let { TraktSignIn.finish(it, code, state) } ?: TraktAuth.Outcome.REJECTED }
         s.api = { name, q ->
             // The phone opened the page or used it: close the QR card on the TV (it would otherwise stay in front of the player).
-            // "state" is polled all the time and must not count.
-            if (name != "state") main.post { RemoteUi.show = false }
+            // "state" and "input" are polled all the time and must not count.
+            val now = System.currentTimeMillis()
+            main.post { if (now - phoneSeen > 10_000) phoneSeen = now }
+            if (name != "state" && name != "input") main.post { RemoteUi.show = false }
             runCatching { handle(name, q) }.getOrNull()
         }
         if (!s.start()) return null
@@ -214,6 +225,9 @@ object RemoteHub {
                 playReq = Play(id, q["s"]?.toIntOrNull() ?: 0, q["e"]?.toIntOrNull() ?: 0)
                 "{\"ok\":true}"
             }
+            // T-502: the input field the phone can type into, and what it typed
+            "input" -> onMain(PhoneKeyboardLogic.NONE) { if (RemoteNav.current() == null) PhoneKeyboardLogic.NONE else fields.json() }
+            "type" -> type(q)
             "ctl" -> control(q["c"].orEmpty(), q["v"].orEmpty())
             // T-160b: a key of the phone's remote tab (D-pad, Play/Pause, channel, mute, colour and area keys)
             "key" -> key(q)
@@ -269,6 +283,19 @@ object RemoteHub {
 
     private val keyLimit = RemoteKeyLogic.Limiter()
 
+    private val typeLimit = RemoteKeyLogic.Limiter()
+
+    /** T-502: `POST /api/type` ([PhoneKeyboardLogic.type]); limited like the keys. The text is not logged. */
+    private fun type(q: Map<String, String>): String? {
+        if (!typeLimit.allow()) return "{\"ok\":false,\"rate\":true}"
+        val r = onMain(PhoneKeyboardLogic.Typed(PhoneKeyboardLogic.GONE)) {
+            if (RemoteNav.current() == null) PhoneKeyboardLogic.Typed(PhoneKeyboardLogic.GONE) else PhoneKeyboardLogic.type(fields, q)
+        } ?: return null
+        // A moment later, so the screen has taken over the text before its "Done" action reads it
+        r.done?.let { id -> main.postDelayed({ fields.done(id) }, DONE_DELAY_MS) }
+        return r.json
+    }
+
     /**
      * T-160b: one key from the phone. Only known names; at most about 12 per second. Arrows, OK, Back, Play/Pause and the
      * channel keys go into the app window like the real remote; the other keys run an action ([RemoteNav.run]).
@@ -319,6 +346,7 @@ object RemoteHub {
         return "{\"ok\":true}"
     }
 
+    private const val DONE_DELAY_MS = 120L
     private const val LIMIT = 60
     private const val CHANNEL_LIMIT = 800
     private const val EPISODE_LIMIT = 5000
