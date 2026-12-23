@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Sports Hub: should open with less stutter, answers of the score service are shown in groups (T-517). Not measured on a device.
 - Internal (T-516): the Live TV genres are found in one pass over the channels. Same result.
 - Programme guide: channels without programme data are no longer asked for again every time they are shown (T-515, B-797). Not device tested.
 - Detail page: scrolling should be smoother, the background is no longer shaded again for every frame (T-514, B-796). Looks the same. Not measured on a device.
