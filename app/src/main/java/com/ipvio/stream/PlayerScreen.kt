@@ -1588,7 +1588,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 ) {
                     if (cur.live) {
                         // Recently watched channels (Up from the buttons): switch back with one press
-                        RecentChannelsRow(liveAll, cur.itemId, setLabel) { switchTo(it, zapSrc) }
+                        RecentChannelsRow(liveAll, cur.itemId) { switchTo(it, zapSrc) }
                         val fav = Library.isFav(cur.itemId)
                         val keyPad = if (touchUi) PT.CaptionExtra / 2 else 6.dp
                         Row(
@@ -1716,14 +1716,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                                 PlayerIcon(PIcon.Settings, it)
                             }
                         }
-                        Row(
-                            Modifier.fillMaxWidth().padding(top = 4.dp).height(20.dp),
-                            horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(ctrlLabel, color = Tok.TextHi, fontSize = DS.TextHint, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                            // Keys of a remote: not on touch, there the list and the guide have their own keys
-                            if (!touchUi) Text("Links: Senderliste  ·  Rechts: TV-Guide  ·  Hoch und Runter wechseln den Sender", color = PT.T2, fontSize = DS.TextSmall, maxLines = 1)
-                        }
+                        // T-495: the hints stand in the corner (below); this keeps the keys where they were
+                        Spacer(Modifier.height(24.dp))
                     } else {
                         val stepS = (step / 1000).toString()
                         // T-471: Down from the timeline goes back to the key the focus came from
@@ -1830,14 +1824,15 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                                 }
                             )
                         }
-                        if (!touchUi) Row(
-                            // The names of the keys hang into this line; it shows the help of the timeline while that has the focus
-                            Modifier.fillMaxWidth().height(PT.LabelLine), verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(ctrlLabel, color = PT.T2, fontSize = DS.TextHint, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                        }
+                        // The names of the keys hang into this line
+                        if (!touchUi) Spacer(Modifier.height(PT.LabelLine))
                     }
                 }
+                // T-495 (H6): every key hint of the player, in the bottom start corner. Keys of a remote: not on touch
+                if (!touchUi) PKeyHints(
+                    if (cur.live) "Links: Senderliste  ·  Rechts: TV-Guide  ·  Hoch und Runter wechseln den Sender" else ctrlLabel,
+                    stacked = !cur.live, modifier = Modifier.align(Alignment.BottomStart)
+                )
             }
         }
 

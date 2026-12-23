@@ -408,7 +408,7 @@ fun App(pick: Boolean = false) {
             // after the start: the playlist and the home screen come first (T-096: and a moment without keys)
             LaunchedEffect(Unit) { delay(StartupLogic.SPORT_ALERTS_DELAY_MS); StartQueue.runSettled(StartQueueLogic.RANK_SPORT) { runCatching { SportAlerts.run(c.applicationContext) } } }   // T-318c: the loop never ends: only its start is queued
             Box(Modifier.fillMaxSize()) {
-                AppContent(); if (BoomerLogic.allows(BoomerLogic.Notice.SPORT, Boomer.enabled)) SportAlertHost(); AppToastHost()
+                AppContent(); if (BoomerLogic.allows(BoomerLogic.Notice.SPORT, Boomer.enabled)) SportAlertHost(); AutoStartGuideHost(); AppToastHost()
                 // T-109c: "Choose content" of a playlist that is already loaded (above every screen)
                 PlaylistStore.rechooseAsk?.let { ContentPicker(it) }
             }
