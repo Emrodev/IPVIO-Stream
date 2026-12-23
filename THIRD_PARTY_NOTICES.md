@@ -78,3 +78,10 @@ IMDb, Rotten Tomatoes, TMDB, Android TV, Google TV and Fire TV are trademarks of
 | VesperTV (https://github.com/NoXqc/VesperTV), Copyright (C) 2026 VesperTV contributors | GNU GPL v3 | Window rules ported to Kotlin in `desktop/.../window/WindowRules.kt` |
 
 No VesperTV name, logo, icon or server is used.
+
+## Windows app: installer (T-486, W4)
+
+The installer takes the player libraries from `tools/windows-native/` (section "Windows app: player" above). Where no such build
+is at hand it takes MediaMP's published `org.openani.mediamp:mediamp-mpv-runtime-windows-x64` 0.6.0 instead (MediaMP: Apache
+License 2.0; it contains builds of libmpv and FFmpeg, whose licence terms were not checked here). The bundled Java runtime is
+under GPL 2.0 with the Classpath Exception.
