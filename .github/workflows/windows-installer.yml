@@ -63,7 +63,7 @@ jobs:
           SKIKO_RENDER_API: SOFTWARE
         run: |
           $ErrorActionPreference = 'Stop'
-          $app = Join-Path $env:LOCALAPPDATA 'Programs\IPVIO Stream'
+          $app = Join-Path $env:LOCALAPPDATA 'IPVIO Stream App'
           $exe = Join-Path $app 'IPVIO Stream.exe'
           $settings = Join-Path $env:APPDATA 'IPVIO Stream\installer-check.txt'
           $cache = Join-Path $env:LOCALAPPDATA 'IPVIO Stream\installer-check.txt'
