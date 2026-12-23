@@ -104,9 +104,28 @@ class RealPlaybackTest {
             createContext("/movie/") { movie(it) }
             createContext("/forbidden/") { status(it, 403) }
             createContext("/gone/") { status(it, 404) }
+            createContext("/hls/") { hls(it) }
             start()
         }
         val address = "http://127.0.0.1:${http.address.port}"
+
+        /** (host the request was for, path, cookie) of every HLS request. */
+        val hlsRequests = CopyOnWriteArrayList<Triple<String, String, String?>>()
+
+        /** A playlist on 127.0.0.1 whose second segment lies on another host name, which is this server too. */
+        private fun hls(x: HttpExchange) {
+            val path = x.requestURI.path
+            hlsRequests.add(Triple(x.requestHeaders.getFirst("Host").orEmpty(), path, x.requestHeaders.getFirst("Cookie")))
+            val body = if (path.endsWith(".m3u8")) ("#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:10\n" +
+                "#EXTINF:10,\n$address/hls/own.ts\n" +
+                "#EXTINF:10,\nhttp://localhost:${http.address.port}/hls/other.ts\n#EXT-X-ENDLIST\n").toByteArray()
+            else RealPlaybackTest.live.copyOf(188 * 2000)
+            runCatching {
+                x.sendResponseHeaders(200, body.size.toLong())
+                x.responseBody.write(body)
+            }
+            x.close()
+        }
 
         private fun status(x: HttpExchange, code: Int) {
             runCatching { x.sendResponseHeaders(code, -1) }
@@ -245,6 +264,26 @@ class RealPlaybackTest {
 
     private fun movieTitle(startMs: Long = 0) = Title("m1", "${server.address}/movie/u/p/1.mp4", live = false, startMs = startMs)
     private fun channel() = Title("c1", "${server.address}/live/u/p/1.ts", live = true)
+
+    @Test
+    fun aCookieGoesToTheStreamsOwnHostOnly() {
+        val request = StreamRequest("${server.address}/hls/index.m3u8", "test", null, mapOf("Cookie" to "mac=00:1A:79:00:00:01; stb_lang=en"))
+        MpvSetup.open(engine!!, request)
+        val end = System.currentTimeMillis() + 20_000
+        while (server.hlsRequests.none { it.second.endsWith("other.ts") } && System.currentTimeMillis() < end) Thread.sleep(100)
+        val own = server.hlsRequests.filter { it.first.startsWith("127.0.0.1") }
+        val other = server.hlsRequests.filter { it.first.startsWith("localhost") }
+        assertTrue("no request to the other host: ${server.hlsRequests.map { it.first to it.second }.distinct()}", other.isNotEmpty())
+        assertTrue("own host without the cookie: $own", own.isNotEmpty() && own.all { it.third?.contains("mac=00:1A:79:00:00:01") == true && it.third?.contains("stb_lang=en") == true })
+        assertTrue("another host got the cookie: $other", other.all { it.third == null })
+
+        // The next file has no cookie: nothing of this one stays
+        server.hlsRequests.clear()
+        MpvSetup.open(engine!!, StreamRequest("${server.address}/hls/index.m3u8", "test", null, emptyMap()))
+        val again = System.currentTimeMillis() + 20_000
+        while (server.hlsRequests.none { it.second.endsWith("own.ts") } && System.currentTimeMillis() < again) Thread.sleep(100)
+        assertTrue("the cookie stayed: ${server.hlsRequests}", server.hlsRequests.isNotEmpty() && server.hlsRequests.all { it.third == null })
+    }
 
     @Test
     fun aMovieOpensAtTheStoredPositionAndSavesIt() {
