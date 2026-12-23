@@ -50,6 +50,9 @@ import com.ipvio.stream.SettingsNav
 import com.ipvio.stream.SubDelayPanel
 import com.ipvio.stream.SubStylePanel
 import com.ipvio.stream.speedLabel
+import com.ipvio.stream.SubSearchLogic
+import com.ipvio.stream.desktop.player.subsearch.SubSearchMenu
+import com.ipvio.stream.desktop.player.subsearch.SubSearchRules
 
 /** The channel list and the guide follow the playlists chosen for Live TV. */
 @Composable
@@ -126,7 +129,12 @@ internal fun BoxScope.PlayerPanel(c: PlayerController, focus: PlayerFocus, liveA
             c.playEpisode(episode)
         }
         Panel.MENU -> key(c.panel) { SettingsMenu(c, focus, back, sub) }
-        Panel.NONE, Panel.SUBSEARCH, Panel.SECOND -> {}
+        Panel.SUBSEARCH -> SubSearchMenu(
+            SubSearchLogic.query(c.cur.title, c.cur.tmdbId, c.cur.season, c.cur.episode, AppSettings.subSearchLangs()),
+            SubSearchRules.key(c.cur.itemId, c.cur.season, c.cur.episode), focus.panel, back, close,
+            attach = { c.addSubtitle(it.file, it.lang, it.label) }, onAttached = { c.closeAllPanels() },
+        )
+        Panel.NONE, Panel.SECOND -> {}
     }
 }
 
@@ -154,6 +162,9 @@ private fun BoxScope.TracksMenu(c: PlayerController, focus: PlayerFocus, back: S
                 PPanelRow(
                     if (captions) "CC" else MpvTracks.label(track, i + 1), track.selected, raw = captions || track.title != null,
                 ) { c.chooseTrack(MpvTracks.SUB, track) }
+            }
+            if (!c.cur.live) {
+                PPanelRow("Untertitel online suchen", false, chevron = true) { c.openPanel(Panel.SUBSEARCH, Panel.TRACKS) }
             }
             PPanelRow("Untertitel-Stil", false, chevron = true) { c.openPanel(Panel.SUBSTYLE, Panel.TRACKS) }
         }

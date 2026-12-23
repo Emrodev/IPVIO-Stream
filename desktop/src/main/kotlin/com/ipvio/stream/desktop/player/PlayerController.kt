@@ -54,6 +54,7 @@ import com.ipvio.stream.ZapContext
 import com.ipvio.stream.dayLabel
 import com.ipvio.stream.hhmm
 import com.ipvio.stream.pickVariant
+import com.ipvio.stream.desktop.player.subsearch.keptSubtitle
 import java.io.File
 import javax.swing.SwingUtilities
 
@@ -681,7 +682,8 @@ internal class PlayerController(
                 Library.toggleFav(ctx, cur.itemId)
                 showNote(Lang.tr(if (Library.isFav(cur.itemId)) "Zu Favoriten hinzugefügt" else "Aus Favoriten entfernt"))
             }
-            // Score overlay and online subtitle search are not part of the Windows version yet
+            ColourKeyLogic.Action.PLAYER_SUB_SEARCH -> if (!cur.live) openPanel(Panel.SUBSEARCH)
+            // The score overlay is not part of the Windows version yet
             else -> {}
         }
     }
@@ -820,6 +822,8 @@ internal class PlayerController(
     override fun rememberedTracks(id: String): Pair<String?, String?>? = TrackMemory.get(ctx, id)
 
     override fun rememberTracks(id: String, audio: String?, subtitle: String?) = TrackMemory.set(ctx, id, audio, subtitle)
+
+    override fun savedSubtitle(title: Title) = keptSubtitle(ctx, title.id, title.season, title.episode)
 
     override fun saveProgress(title: Title, positionMs: Long, durationMs: Long) = ui { save(title, positionMs, durationMs) }
 

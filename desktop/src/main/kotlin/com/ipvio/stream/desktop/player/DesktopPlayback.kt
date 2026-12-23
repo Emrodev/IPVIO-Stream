@@ -15,6 +15,8 @@ import com.ipvio.stream.StreamHeaderLogic
 import com.ipvio.stream.TrackLogic
 import com.ipvio.stream.isPermanentHttp
 import com.ipvio.stream.playbackErrorText
+import com.ipvio.stream.desktop.player.subsearch.ExternalSubtitle
+import com.ipvio.stream.desktop.player.subsearch.SubSearchRules
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.locks.ReentrantLock
 
@@ -68,6 +70,9 @@ interface PlaybackHost {
 
     /** Remembered (audio, subtitle) languages of a title. */
     fun rememberedTracks(id: String): Pair<String?, String?>?
+
+    /** A subtitle kept for this title from an earlier search, added again every time the stream opens. */
+    fun savedSubtitle(title: Title): ExternalSubtitle? = null
     fun rememberTracks(id: String, audio: String?, subtitle: String?)
 
     fun saveProgress(title: Title, positionMs: Long, durationMs: Long)
@@ -301,6 +306,7 @@ class DesktopPlayback(
             MpvEvent.FileLoaded -> {
                 tracksKnown = true
                 applyTracks(now)
+                addSavedSubtitle(now)
                 tracksVersion++
             }
             MpvEvent.PlaybackRestart -> {
@@ -640,6 +646,14 @@ class DesktopPlayback(
         }
         val subtitle = if (on) MpvTracks.pickSubtitle(tracks, plan.language, settings.captions) else null
         MpvTracks.select(engine, MpvTracks.SUB, subtitle)
+    }
+
+    /** After [applyTracks]: the kept subtitle goes on top unless subtitles are off for this title. */
+    private fun addSavedSubtitle(now: Title) {
+        if (now.live) return
+        val sub = host.savedSubtitle(now) ?: return
+        val select = SubSearchRules.switchOn(host.rememberedTracks(now.id))
+        engine.command("sub-add", sub.path, if (select) "select" else "auto", sub.label, sub.language)
     }
 
     private fun saveNow() {
