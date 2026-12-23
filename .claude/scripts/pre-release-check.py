@@ -84,7 +84,10 @@ def load_model():
     # Same for every other loader function (loadT151Texts() ... in DictT*.kt): inline its body at the call
     for call in sorted(set(re.findall(r'\b(load\w+Texts)\(\)', lang))):
         for df in SRC.glob("Dict*.kt"):
-            fm = re.search(r'fun ' + call + r'\(\) \{(.*?)\n\}', df.read_text(encoding="utf-8"), re.S)
+            src = df.read_text(encoding="utf-8")
+            # Block body "fun x() { ... }" or expression body "fun x() = I18nCore.load(...)"
+            fm = re.search(r'fun ' + call + r'\(\) \{(.*?)\n\}', src, re.S) \
+                or re.search(r'fun ' + call + r'\(\)\s*=\s*([^\n]+)', src)
             if fm:
                 lang = lang.replace(call + "()", fm.group(1))
                 break

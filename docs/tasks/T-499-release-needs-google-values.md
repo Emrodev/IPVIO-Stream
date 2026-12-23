@@ -7,5 +7,5 @@
 - Acceptance criteria: missing or unusable value stops the release with the name of the secret; a dictionary that is loaded nowhere is still an ERROR.
 - Risks: a release stops while a secret is not entered (intended). Whether a value is correct is not checked. No app code, no stored data.
 - No JVM test: workflow and script only, no change in `app/src/main`.
-- Test results: see below.
+- Test results: workflow YAML loads; the step run as shell with invented values: all set exit 0; ID empty, secret empty, only spaces, only forbidden characters, Trakt only spaces, all empty exit 1 with the matching names. Pre-release check against `origin/main`: 93 errors before, 24 after (version not raised: 2; copies in translations: 22). Throwaway copy without the calls `loadT393Texts()` and `loadT405Texts()`: both reported as ERROR. `behaviour-check` 0 missing markers. No Gradle run (no app code).
 - Status: done; not run in GitHub Actions.
