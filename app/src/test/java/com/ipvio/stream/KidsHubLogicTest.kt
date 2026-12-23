@@ -21,6 +21,15 @@ class KidsHubLogicTest {
         assertEquals(listOf(new, old), due)
     }
 
+    @Test fun theBestKnownTitlesAreAskedFirstMoviesAndSeriesInTurn() {
+        fun m(id: Int) = KidsHubLogic.Ref(false, id)
+        fun s(id: Int) = KidsHubLogic.Ref(true, id)
+        val order = KidsHubLogic.bestKnownFirst(mapOf(m(1) to 10, m(2) to 20_000, s(1) to 5, s(2) to 900, m(3) to 3_000, m(4) to 0))
+        assertEquals(listOf(m(2), s(2), m(3), s(1), m(1), m(4)), order)
+        // the requests keep that order; a title asked before comes after all new ones
+        assertEquals(order - m(2) + m(2), KidsHubLogic.due(order, { tv -> if (tv) emptyMap() else mapOf(2 to age(0)) }, 200 * day))
+    }
+
     @Test fun moviesAndSeriesWithTheSameNumberAreDifferentTitles() {
         val due = KidsHubLogic.due(listOf(movie, series), { tv -> if (tv) emptyMap() else mapOf(1 to age(0)) }, 1 * day)
         assertEquals(listOf(series), due)

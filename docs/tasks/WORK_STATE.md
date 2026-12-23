@@ -2,7 +2,7 @@
 
 - `origin/dev` (fe846a60, redesign PR #480) merged. New register numbers, because the redesign uses B-454 to B-457: Kids hub B-630, marks B-631, hidden titles B-632, setup line B-633; TESTING T279 to T281.
 - Adapted to the new design: PIN and consent windows use `AppDialog` / `AskDialog`; hints sit in `SettingBox`; the button "Categories" is the last blue key of the title page (`DetailButtonLogic`); the studio page "Menu" lists "Kids" only while the hub is on; settings search finds "Kids hub"; quick settings of the Kids hub carry its own name.
-- Checks: Gradle `testDebugUnitTest assembleDebug` green: 3,609 tests, 0 failed, 2 skipped; ui, focus, untranslated, behaviour and protected checks clean. Not checked: device, screenshots, live TMDB.
+- Checks: Gradle `testDebugUnitTest assembleDebug` green: 3,610 tests, 0 failed, 2 skipped; ui, focus, untranslated, behaviour and protected checks clean. Not checked: device, screenshots, live TMDB.
 - Next: maintainer device test. Next free: B-634, TESTING T282.
 
 ## UPDATE 2026-12-22 - T-276g Kids hub done in code (branch claude/t276f-anime-hub)

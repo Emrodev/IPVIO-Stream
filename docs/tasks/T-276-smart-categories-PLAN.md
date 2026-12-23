@@ -317,7 +317,8 @@ free number when a subtask starts.
   no reverse lookup of movies with TMDB's certification filter; every suitable title gets one request for its ratings
   (`release_dates`, `content_ratings`). The filter could not be checked without a key, and a wrong filter would put
   unsuitable titles into the hub. It costs more requests; the dialog shows the counted number. Titles found by the genre
-  detection later are asked at the next start of the app. Build: 3,261+ unit tests, debug build. Not checked: live TMDB, device.
+  detection later are asked at the next start of the app. Decided on 23 Dec 2026: one request per title stays, best-known titles
+  first, movies and series in turn; TMDB's rated lists only if this is still too slow on a device. Build: 3,261+ unit tests, debug build. Not checked: live TMDB, device.
 - T-276h: `SmartCatMarks.kt` (button "Categories" on the title page: hubs and general collections; the hubs' own categories cannot
   be marked), marks applied in `SmartCatTitles`, `ipvio_smartcat` in `Backup.NAMES` without the consent keys, `SmartCatMarksTest`.
   Because a restore leaves no consent, nothing of the smart categories is shown until the user switches them on again.

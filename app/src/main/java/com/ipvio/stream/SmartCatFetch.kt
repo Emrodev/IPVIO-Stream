@@ -48,17 +48,17 @@ object SmartCatFetch {
 
     /**
      * T-276g: the titles the app knows that could be in the Kids hub ([SmartCatLogic.kidsCandidate]), from the genre
-     * detection. Only these are asked for an age rating. Background thread only.
+     * detection, best known first. Only these are asked for an age rating. Background thread only.
      */
     fun kidsCandidates(): List<KidsHubLogic.Ref> {
-        val out = LinkedHashSet<KidsHubLogic.Ref>()
+        val out = HashMap<KidsHubLogic.Ref, Int>()
         for (k in MetaRepo.knownKeys()) {
             val isTv = k.startsWith(Kind.SERIES.name + "|")
             if (!isTv && !k.startsWith(Kind.MOVIE.name + "|")) continue
             val m = MetaRepo.cachedKey(k) ?: continue
-            if (m.tmdbId > 0 && SmartCatLogic.kidsCandidate(m.genreIds)) out.add(KidsHubLogic.Ref(isTv, m.tmdbId))
+            if (m.tmdbId > 0 && SmartCatLogic.kidsCandidate(m.genreIds)) out[KidsHubLogic.Ref(isTv, m.tmdbId)] = m.votes
         }
-        return out.toList()
+        return KidsHubLogic.bestKnownFirst(out)
     }
 
     /**
