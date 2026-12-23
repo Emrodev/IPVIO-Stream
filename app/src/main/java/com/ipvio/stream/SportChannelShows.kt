@@ -166,7 +166,9 @@ internal fun CalendarCell(g: SportData.Game, hub: HubCtx, onPick: (SportData.Gam
 internal fun CalendarPick(g: SportData.Game, hub: HubCtx, onClose: () -> Unit) {
     val hits = SportWatch.hitsShown(g, hub.live).orEmpty()
     if (hits.isEmpty()) return
-    val ordered = SportShowGroupLogic.channelOrder(hits, { Library.isFav(it.ch.id) }, { History.ids.indexOf(it.ch.id) }, { QualityLogic.rank(qualityOf(it.ch)) })
+    // T-490: the channels chosen by hand stay first, in their order; the found ones are sorted as before
+    val (own, found) = hits.partition { it.why == 0 }
+    val ordered = own + SportShowGroupLogic.channelOrder(found, { Library.isFav(it.ch.id) }, { History.ids.indexOf(it.ch.id) }, { QualityLogic.rank(qualityOf(it.ch)) })
     val choices = ordered.map {
         ChannelChoice(it.ch, when (it.why) { 0 -> Lang.tr("Von dir zugeordnet"); 1 -> it.show; else -> Lang.tr("Sendername passt") })
     }

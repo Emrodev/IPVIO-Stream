@@ -4978,6 +4978,21 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Test steps (**not device tested**): 1. A build without the two values: Settings > Backup opens on "Phone (Wi-Fi)"; Left to "Google Drive" shows the note. 2. Fresh install, "Restore backup": the cursor is on the Wi-Fi way; "From Google Drive" shows the note. 3. A build with the values: as before, Drive first.
 - JVM `BackupFlowLogicTest`.
 
+### B-642 Several channels per game, chosen by hand (T-490)
+
+- Expected: "Channels for this game" lists the channels chosen by hand first, in the order chosen, then the ones found by the TV guide or the channel name. Each chosen one has a remove button; "Assign automatically" removes all. A second choice never replaces the first. Stored as before in `ipvio_sportfix` / `m`, one line per channel; entries of older versions read the same.
+- Marker: `fun toggle(c: Context, g: SportData.Game, chId: String)` in `app/src/main/java/com/ipvio/stream/SportData.kt`
+- Marker: `SportFixLogic.pick(fixed, live) { it.id }` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
+- Test steps (**not device tested**): 1. Open a game > channels, add two channels; both stand on top. 2. Remove one with its button. 3. Close and reopen the app: the choice is there. 4. "Assign automatically": only found channels remain. 5. Update over a version with one chosen channel: it is still chosen.
+- JVM `SportChannelPickLogicTest`.
+
+### B-643 Channel window: search and programme per channel (T-490)
+
+- Expected: the window starts on the search field; Down goes into the list, Up back. Back empties the search first, then closes. The search covers name and category of every channel, sports channels first. OK ticks a channel on or off, the window stays. A channel without programme says so. Chosen channels stand first when the window opens.
+- Marker: `internal fun ChannelPicker(g: SportData.Game, live: List<Item>, onClose: () -> Unit)` in `app/src/main/java/com/ipvio/stream/SportChannelPicker.kt`
+- Marker: `SportChannelPickLogic.search(p.ordered, h, q)` in `app/src/main/java/com/ipvio/stream/SportChannelPicker.kt`
+- Test steps (**not device tested**): 1. With a large playlist open the window: it appears at once. 2. Type part of a channel name that is not a sports channel: it is found. 3. Back: the search is empty, the window stays; Back again: closed, the cursor stands on the first channel. 4. Phone: the same by touch.
+
 ### B-690 Player: key hints in the bottom corner (T-495)
 
 - Expected: with a remote, every key hint of the player stands in one solid plate in the bottom corner at the start side (right in Arabic and Hebrew), no longer centred under the keys. Films, series and archived programmes: while the timeline has the cursor, three lines (timeline, Left/Right, hold) left of the transport keys. Live TV: one line (Left: channel list, Right: TV guide, Up and Down) below the keys and the name of the focused one. The keys keep their place and size; the name of a key stays below it. A focused channel under "Recently watched" grows to show its whole name; the name is not repeated elsewhere. On phone and tablet there are no hints. Playback, key actions and focus paths are unchanged.

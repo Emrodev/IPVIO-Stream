@@ -2,8 +2,6 @@ package com.ipvio.stream
 
 import android.os.Handler
 import android.os.Looper
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,26 +11,23 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -221,9 +216,9 @@ object SportWatch {
         }
     }
 
-    /** Signature of a stored result: the list (identity and size), the guide version and the hand-picked channel. */
-    private fun hitSig(g: SportData.Game, live: List<Item>, fixed: String?): Int =
-        ((System.identityHashCode(live) * 31 + live.size) * 31 + version) * 31 + (fixed?.hashCode() ?: 0)
+    /** Signature of a stored result: the list (identity and size), the guide version and the hand-picked channels. */
+    private fun hitSig(g: SportData.Game, live: List<Item>, fixed: List<String>): Int =
+        ((System.identityHashCode(live) * 31 + live.size) * 31 + version) * 31 + fixed.hashCode()
 
     /** Raised (on the UI thread) when a background [resolve] for [hitsShown] has stored its result. */
     var hitsReady by mutableIntStateOf(0)
@@ -238,7 +233,7 @@ object SportWatch {
      */
     fun hitsShown(g: SportData.Game, live: List<Item>): List<Hit>? {
         @Suppress("UNUSED_VARIABLE") val tick = hitsReady
-        val sig = hitSig(g, live, SportFix.map[SportFix.key(g)])
+        val sig = hitSig(g, live, SportFix.ids(g))
         synchronized(cache) { cache[g.key]?.let { if (it.first == sig) return it.second } }
         // T-337: while the sports channels or their word index are not ready, [resolve] would block a Default thread in the
         // filter and index locks (many rows at once held all four threads on a Fire TV stick). No job then: the filter is
@@ -255,11 +250,12 @@ object SportWatch {
     }
 
     fun resolve(g: SportData.Game, live: List<Item>): List<Hit> {
-        val fixed = SportFix.map[SportFix.key(g)]
+        val fixed = SportFix.ids(g)
         val sig = hitSig(g, live, fixed)
         synchronized(cache) { cache[g.key]?.let { if (it.first == sig) return it.second } }
         val out = ArrayList<Hit>()
-        if (fixed != null) live.firstOrNull { it.id == fixed }?.let { out.add(Hit(it, 0, "")) }
+        // Chosen by hand first, in the order they were chosen (T-490)
+        SportFixLogic.pick(fixed, live) { it.id }.forEach { out.add(Hit(it, 0, "")) }
         val multiDay = g.end > g.start
         // Only shows that can pass the time check below: ±3 h around the start, running ones for a running game, and for an
         // event over several days the shows inside it (same check as before, without scanning every show)
@@ -316,19 +312,26 @@ internal fun WatchPage(g0: SportData.Game, hub: HubCtx) {
     SportFix.init(ctx)
     val g = SportFeed.latest[g0.key] ?: g0
     // T-279 (ANR 02, 04, 06): resolve ran on every recomposition of this page; now once per game, list, guide version and
-    // hand-picked channel in the background (SportWatch.hitsShown). Until then the hub's loading text shows.
+    // hand-picked channels in the background (SportWatch.hitsShown). Until then the hub's loading text shows.
     val hitsOrNull = SportWatch.hitsShown(g, hub.live)
-    val hits = hitsOrNull.orEmpty()
+    val chosen = SportFix.ids(g)
+    // T-490: while a changed choice is computed again, the last rows stay (without the channels just removed), so the page does not flash
+    val last = remember { mutableStateOf<List<SportWatch.Hit>?>(null) }
+    if (hitsOrNull != null) last.value = hitsOrNull
+    // An empty stale list is not kept: its button would vanish under the cursor when the channels arrive, and the focus would not follow
+    val shown = hitsOrNull ?: last.value?.filter { it.why != 0 || it.ch.id in chosen }?.takeIf { it.isNotEmpty() }
+    val hits = shown.orEmpty()
     var pick by remember { mutableStateOf(false) }
+    var refocus by remember { mutableIntStateOf(0) }
     val first = remember { FocusRequester() }
     HubPageFrame("Sender für dieses Spiel", listOf(gameTitle(g), g.groupName).joinToString(" · "), { hub.nav.pop() }, first, rawTitle = false) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             MatchStatus(g)
             Spacer(Modifier.weight(1f))
-            if (SportFix.map.containsKey(SportFix.key(g))) HubChip("Automatisch zuordnen", null, false, aicon = AIcon.Refresh, translate = true, height = 44.dp) { SportFix.set(ctx, g, null) }
-            if (hits.isNotEmpty()) HubChip("Anderen Sender wählen", null, false, aicon = AIcon.Edit, translate = true, height = 44.dp) { pick = true }
+            if (chosen.isNotEmpty()) HubChip("Automatisch zuordnen", null, false, aicon = AIcon.Refresh, translate = true, height = 44.dp, maxName = 240.dp) { SportFix.clear(ctx, g); refocus++ }
+            if (hits.isNotEmpty()) HubChip("Sender hinzufügen", null, false, aicon = AIcon.Plus, translate = true, height = 44.dp, maxName = 240.dp) { pick = true }
         }
-        if (hitsOrNull == null) HubLoading("Sender wird gesucht")
+        if (shown == null) HubLoading("Sender wird gesucht")
         else if (hits.isEmpty()) {
             HubEmpty(
                 AIcon.Live, "Kein passender Sender in deiner Playlist",
@@ -337,61 +340,36 @@ internal fun WatchPage(g0: SportData.Game, hub: HubCtx) {
             HeroButton("Sender zuordnen", AIcon.Edit, true, Modifier.focusRequester(first), HUB_KEY) { pick = true }
         } else LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             itemsIndexed(hits, key = { _, h -> h.ch.id }) { i, h ->
-                FRow({ hub.play(h.ch, hits.map { it.ch }) }, req = if (i == 0) first else null, fill = Surf, minHeight = 58.dp) {
-                    LiveCrest(Xmltv.logoFor(h.ch), h.ch.title.take(2), 42.dp, disc = false)
-                    Column(Modifier.weight(1f)) {
-                        Text(raw = true, text = h.ch.title, color = hubHi(), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        val why = when (h.why) {
-                            0 -> Lang.tr("Von dir zugeordnet")
-                            1 -> Lang.tr("Laut TV-Guide") + ": " + h.show
-                            else -> Lang.tr("Sendername passt")
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FRow({ hub.play(h.ch, hits.map { it.ch }) }, modifier = Modifier.weight(1f), req = if (i == 0) first else null, fill = Surf, minHeight = 58.dp) {
+                        LiveCrest(Xmltv.logoFor(h.ch), h.ch.title.take(2), 42.dp, disc = false)
+                        Column(Modifier.weight(1f)) {
+                            Text(raw = true, text = h.ch.title, color = hubHi(), fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            val why = when (h.why) {
+                                0 -> Lang.tr("Von dir zugeordnet")
+                                1 -> Lang.tr("Laut TV-Guide") + ": " + h.show
+                                else -> Lang.tr("Sendername passt")
+                            }
+                            Text(raw = true, text = why, color = hubLow(), fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                        Text(raw = true, text = why, color = hubLow(), fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        val dead = DeadLinks.isDead(h.ch.url)
+                        AppIcon(if (dead) AIcon.Warning else AIcon.Check, if (LocalHubFocus.current) Color.White else if (dead) DS.Warning else DS.Success, size = 16.dp)
+                        Text(if (dead) "Gestört" else "Verfügbar", color = if (LocalHubFocus.current) Color.White else if (dead) DS.Warning else DS.Success, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
                     }
-                    val dead = DeadLinks.isDead(h.ch.url)
-                    AppIcon(if (dead) AIcon.Warning else AIcon.Check, if (LocalHubFocus.current) Color.White else if (dead) DS.Warning else DS.Success, size = 16.dp)
-                    Text(if (dead) "Gestört" else "Verfügbar", color = if (LocalHubFocus.current) Color.White else if (dead) DS.Warning else DS.Success, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold)
+                    // T-490: a channel chosen by hand is removed here, one at a time
+                    if (h.why == 0) {
+                        val spoken = Lang.tr("Zuordnung entfernen")
+                        HubKey({ SportFix.toggle(ctx, g, h.ch.id); refocus++ }, Modifier.size(touchHeight(44.dp)).semantics { contentDescription = spoken }, fill = Surf2) {
+                            AppIcon(AIcon.Close, hubHi(), size = 16.dp)
+                        }
+                    }
                 }
             }
         }
         // The first channel arrives after the page: the focus follows once
-        LaunchedEffect(hitsOrNull != null) { if (hitsOrNull != null) focusSoon(400) { runCatching { first.requestFocus() }.getOrDefault(false) } }
+        LaunchedEffect(shown != null) { if (shown != null) focusSoon(400) { runCatching { first.requestFocus() }.getOrDefault(false) } }
+        // After the window or a removal the row under the cursor may be gone
+        LaunchedEffect(refocus) { if (refocus > 0) focusSoon(600) { runCatching { first.requestFocus() }.getOrDefault(false) } }
     }
-    if (pick) ChannelPicker(g, hub.live, { pick = false }) { id -> SportFix.set(ctx, g, id); pick = false }
-}
-
-/** Choose a channel by hand (sports channels first, all channels if the playlist has none). */
-@Composable
-internal fun ChannelPicker(g: SportData.Game, live: List<Item>, onClose: () -> Unit, onPick: (String) -> Unit) {
-    // T-232: the sports channels already filtered in the background (same filter, same order).
-    // T-278 (ANR): if they are not ready, they are filtered in the background too, never while composing; until then the
-    // list is empty (null) and the focus goes to the first row as soon as it is there.
-    val poolFor by produceState<Pair<Any, List<Item>>?>(SportWatch.readySportChannels(live)?.let { live to it }, IdentityKey(live)) {
-        value = live to kotlinx.coroutines.withContext(Dispatchers.IO) { SportWatch.sportChannelsInBackground(live) }   // T-337: waits for the filter lock, so not on the Default pool
-    }
-    val pool: List<Item>? = (ListWorkLogic.forInput(poolFor, live) ?: SportWatch.readySportChannels(live))?.ifEmpty { live }
-    val first = remember { FocusRequester() }
-    LaunchedEffect(pool != null) { focusSoon(400) { runCatching { first.requestFocus() }.getOrDefault(false) } }
-    AppDialog(onClose) {
-        run {
-            val shape = RoundedCornerShape(DS.RadiusCapsule)
-            Column(
-                Modifier.padding(vertical = 24.dp).width(460.dp).clip(shape).background(KeyWell).border(DS.Line, DS.GlassLine, shape).padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Text("Sender zuordnen", color = Tok.TextHi, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 6.dp))
-                Text(raw = true, text = gameTitle(g), color = Tok.TextLow, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 6.dp))
-                if (pool == null) HubLoading("Lade …")
-                else if (pool.isEmpty()) Text("Keine Sender in der Playlist.", color = Tok.TextLow, fontSize = 13.sp, modifier = Modifier.padding(6.dp))
-                LazyColumn(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                    itemsIndexed(pool.orEmpty(), key = { i, c -> c.id + "#" + i }) { i, c ->
-                        FRow({ onPick(c.id) }, req = if (i == 0) first else null, minHeight = 44.dp) {
-                            if (!DevicePerf.reduceVisuals) LiveCrest(Xmltv.logoFor(c), c.title.take(2), 30.dp, disc = false)
-                            Text(raw = true, text = c.title, color = hubHi(), fontSize = 13.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                }
-            }
-        }
-    }
+    if (pick) ChannelPicker(g, hub.live) { pick = false; refocus++ }
 }
