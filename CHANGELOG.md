@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Large playlists: switching channels, going back from the player and opening the channel list should react quicker (T-519, B-798). Not measured on a device.
 - Search: typing should stay smoother with large playlists, and the provider is only asked for programme data after a longer pause (T-518). Not device tested.
 - Sports Hub: should open with less stutter, answers of the score service are shown in groups (T-517). Not measured on a device.
 - Internal (T-516): the Live TV genres are found in one pass over the channels. Same result.

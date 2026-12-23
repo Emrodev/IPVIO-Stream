@@ -130,6 +130,8 @@ object Boomer {
 private class BoomerData(all: List<Item>, private val hideAdult: Boolean) {
     val byId: Map<String, Item> = all.associateBy { it.id }
     val live: List<Item> = all.filter { it.kind == Kind.LIVE }
+    /** T-519: built with the rest off the main thread; the rows are put together on it. */
+    val liveById: Map<String, Item> = live.associateBy { it.id }
     private fun newest(all: List<Item>, k: Kind) =
         all.asReversed().asSequence().filter { it.kind == k && !(hideAdult && ParentalLogic.isAdult(it.group, it.title)) }.take(20).toList()
     val newMovies = newest(all, Kind.MOVIE)
@@ -148,7 +150,7 @@ private fun buildRows(
     val tiles = when (id) {
         BoomerLogic.TV -> {
             // Quality duplicates (HD/FHD/SD of the same channel) are merged unless the user picked tiles by hand
-            val all = BoomerLogic.tiles(d.live, favs, hist, Boomer.custom)
+            val all = BoomerLogic.tiles(d.live, favs, hist, Boomer.custom, byId = d.liveById)
             val ch = if (Boomer.custom.isEmpty() && General.bundleLive) LiveBundleLogic.bundle(all).list else all
             ch.mapIndexed { i, c -> BTile("c" + c.id, c.title, c.logo, i + 1) { onPlay(c, ch) } }
         }

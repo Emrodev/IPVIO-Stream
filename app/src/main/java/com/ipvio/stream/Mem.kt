@@ -92,7 +92,7 @@ object Mem {
 object ScreenCaches {
     fun clear() {
         LiveListCache.clear()
-        ChannelOverlayCache.clear()
+        ChannelIndexes.clear()
         CatFolderCache.v.clear()
         CatPreviewCache.v.clear()
         Sources.clearIndex()

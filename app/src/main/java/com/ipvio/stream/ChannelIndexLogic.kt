@@ -1,0 +1,42 @@
+package com.ipvio.stream
+
+/**
+ * T-519: channels by id and by category of one list object, built once and shared by the screens that look channels up.
+ * [warm] builds both off the main thread. Until then [find], [lookup] and [group] go over the list once instead, so a look-up
+ * on the main thread never costs more than one pass. Pure logic, no Android, covered by ChannelIndexLogicTest.
+ */
+class ChannelIndex(val list: List<Item>) {
+    @Volatile private var ids: Map<String, Item>? = null
+    @Volatile private var groups: Map<String, List<Item>>? = null
+
+    /** All channels by id (an id that occurs twice gives its last channel, as `associateBy`); builds the map when it is missing. */
+    fun byId(): Map<String, Item> = ids ?: synchronized(this) { ids ?: list.associateBy { it.id }.also { ids = it } }
+
+    /** Channels per category, categories in the order of their first channel; builds the map when it is missing. */
+    fun byGroup(): Map<String, List<Item>> = groups ?: synchronized(this) { groups ?: list.groupBy { it.group }.also { groups = it } }
+
+    /** Builds both maps. Off the main thread. */
+    fun warm() { byId(); byGroup() }
+
+    /** The channels of [wanted] that are in the list, by id (the map may hold more). */
+    fun lookup(wanted: Collection<String>): Map<String, Item> = ids ?: ScreenCacheLogic.byIds(wanted, list) { it.id }
+
+    /** The channel with [id], or null. */
+    fun find(id: String): Item? = lookup(listOf(id))[id]
+
+    /** The first of [wanted] (in their order) that is in the list, or null. */
+    fun firstKnown(wanted: List<String>): Item? {
+        val found = lookup(wanted)
+        return wanted.firstNotNullOfOrNull { found[it] }
+    }
+
+    /** The channels of [group] in list order. */
+    fun group(group: String): List<Item> = groups?.let { it[group].orEmpty() } ?: list.filter { it.group == group }
+}
+
+/** T-519: the indexes of the last used lists (by object identity); emptied with the other screen caches. */
+object ChannelIndexes {
+    private val cache = LastResults<ChannelIndex>(max = 3)
+    fun of(list: List<Item>): ChannelIndex = cache.get(list) { ChannelIndex(list) }
+    fun clear() = cache.clear()
+}

@@ -5278,3 +5278,11 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `!EpgNet.nothing.skip(url, nowMs)` in `app/src/main/java/com/ipvio/stream/EpgFull.kt`
 - Test steps (**not device tested**, Xtream playlist): 1. TV guide: channels with and without programme; scroll away and back: programme stays, empty rows stay empty. 2. Settings: add or reload an XMLTV guide: a channel that was empty shows its programme. 3. Switch the network off, open the guide, switch it on: after about 20 seconds the programme loads when the rows are shown again.
 - Status: **not device tested**. JVM `EpgRequestLogicTest`.
+
+### B-798 Channel look-ups find the same channel as before (T-519)
+
+- Expected: switching channels, Back from the player, "Now"/TV guide, colour keys (last channel, one channel), reminders, the player's channel list, own channel lists, the simple mode and the multi view find the same channels as before.
+- Marker: `ChannelIndexes.of(liveOf(all)).warm()` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `ChannelIndexes.of(liveAll).byGroup()` in `app/src/main/java/com/ipvio/stream/PlayerLive.kt`
+- Test steps (**not device tested**, large playlist): 1. Play a channel, switch with Up/Down: the channels of its category. 2. Back: Live TV with that channel focused. 3. Left in the player: the channel list with favorites, categories and own lists. 4. Colour key "last channel"; a reminder's "Switch"; TV guide from the sidebar. 5. Reload the playlist and repeat step 1.
+- Status: **not device tested**. JVM `ChannelIndexLogicTest`, `BoomerLogicTest`, `MultiViewLogicTest`.

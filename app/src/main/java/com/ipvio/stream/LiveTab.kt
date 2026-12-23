@@ -90,9 +90,7 @@ internal object LiveListCache {
     val live = LastResults<List<Item>>(max = 3)
     /** T-264: the provider groups of the home data as an index; it keeps the source-filtered group maps of that list ([GroupIndex.forSources]). */
     val groups = LastResults<GroupIndex<Item>>(max = 1)
-    /** Channels by id, only built when an own channel list needs it */
-    val byId = LastResults<Map<String, Item>>(max = 1)
-    fun clear() { live.clear(); groups.clear(); byId.clear() }
+    fun clear() { live.clear(); groups.clear() }
 }
 
 /** No genre rows (yet): one shared object, so identity keys further down stay stable (T-277). */
@@ -176,7 +174,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     val kbFirst = remember { FocusRequester() }
     val myLists = ChannelLists.lists.toList()
     // Only built when an own channel list needs it (thousands of channels, not needed for opening the tab)
-    val byIdLazy = remember(IdentityKey(live)) { lazy { LiveListCache.byId.get(live) { live.associateBy { it.id } } } }
+    val byIdLazy = remember(IdentityKey(live)) { lazy { ChannelIndexes.of(live).byId() } }
     // Order: favorites, own channel lists, "New channel list", all channels, categories
     // Recordings (round 20): own category as soon as there are any
     // Reading the recordings folder (also USB storage) is file I/O: done in the background, the last result shows meanwhile
@@ -425,7 +423,8 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                         // TV guide as in the design: starts the last watched (otherwise first) channel of the selection and opens the guide
                         CatRow("TV-Guide", -1, false, Modifier, onFocus = { catFocusIdx = i }, onRight = { enterChannels() }, onFav = {}, icon = AIcon.Grid) {
                             val src = list.ifEmpty { live }
-                            val ch = History.ids.firstNotNullOfOrNull { id -> src.firstOrNull { it.id == id && !ParentalLogic.isAdult(it.group, it.title) } } ?: src.firstOrNull()
+                            val known = ChannelIndexes.of(src).lookup(History.ids)
+                            val ch = History.ids.firstNotNullOfOrNull { id -> known[id]?.takeIf { !ParentalLogic.isAdult(it.group, it.title) } } ?: src.firstOrNull()
                             if (ch != null) { ZapContext.list = src; ZapContext.key = sel; AppNav.openGuide = true; onOpen(ch) }
                         }
                         return@itemsIndexed
