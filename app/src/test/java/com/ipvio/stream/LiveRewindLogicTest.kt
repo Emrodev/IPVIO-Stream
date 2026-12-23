@@ -106,6 +106,15 @@ class LiveRewindLogicTest {
         assertTrue(TapLogic.isLeftover("t10001-1", 1000))
     }
 
+    @Test fun aJumpInATooShortBufferGoesToLive() {
+        assertNull(TapLogic.seekTarget(0, -30_000, 0, 1000))             // first 1.5 s
+        assertNull(TapLogic.seekTarget(99_000, -30_000, 99_500, 100_000)) // little left after a full disk
+        assertNull(TapLogic.seekTarget(0, -30_000, 0, 2000))
+        assertEquals(70_000L, TapLogic.seekTarget(100_000, -30_000, 0, 100_000))
+        assertEquals(50_000L, TapLogic.seekTarget(60_000, -30_000, 50_000, 100_000))  // not before the buffer
+        assertNull(TapLogic.seekTarget(90_000, 30_000, 0, 100_000))                    // near the live picture
+    }
+
     @Test fun severalMissingPiecesInARowAreSkipped() {
         val there = setOf(5L, 6L)
         assertEquals(5 * c, TapLogic.nextPiece(c + 7, 6 * c + 100) { it in there })

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Live TV rewind (T-526a): pressing rewind right after opening a channel, when there is almost nothing to rewind yet, now stays on the live picture instead of possibly closing the app. Not device tested.
 - Live TV rewind (T-526a, B-801, issue #495, protected area): in Settings > Live TV you can choose how far back you can rewind: 30 minutes, 1, 2, 3 or 4 hours. Without a choice the buffer size decides, as before. The free storage is watched while the channel plays: when it gets short, the buffer gets shorter and the picture goes on. One hour needs about 2 to 7 GB, so many devices cannot hold 4 hours. Not device tested.
 - Live TV rewind (T-526b, B-802): with a USB stick or SD card you can put the buffer there (Settings > Live TV > "Storage for the buffer"). Without it, or when the stick is missing, the internal storage is used. Not device tested.
 - Large playlists: switching channels, going back from the player and opening the channel list should react quicker (T-519, B-800). Not measured on a device.
