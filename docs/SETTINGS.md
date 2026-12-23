@@ -26,7 +26,7 @@ All settings are on the **Settings** tab of the sidebar. They are grouped into t
 | Discover | Suggestions by mood and time: switches, taste profile, history |
 | Import & Trakt | Trakt, Letterboxd, MyAnimeList |
 | Sports Hub | Sports, competitions, alerts, tabs |
-| Boomer Mode | Very simple screen with large tiles, optional PIN when leaving |
+| Simple Mode | Very simple screen with large tiles, optional PIN when leaving |
 | Customize home | Start page style, card size and pictures, rows and widgets, with a live preview |
 | Help | Small button on the overview: QR code and address of the help website with all guides (T-481) |
 | Diagnostics | Status and troubleshooting information |

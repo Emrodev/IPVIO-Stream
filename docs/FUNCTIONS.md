@@ -184,7 +184,7 @@ Scores, schedules, tables, teams and players come from ESPN, an unofficial sourc
 | Profiles | **Settings > Profiles** | 1, question at the start | Up to 5, each with an optional PIN |
 | Parental controls | **Settings > Parental controls** | off | 4-digit PIN. 5 wrong tries lock for 60 s |
 | Never show adult content on the home pages | same page | on | – |
-| Boomer Mode | **Settings > Boomer Mode** | off | Leave with **Exit Boomer Mode** or Back for 10 s. PIN optional |
+| Simple Mode | **Settings > Simple Mode** | off | Leave with **Exit Simple Mode** or Back for 10 s. PIN optional |
 
 ## Lists and ratings from other services
 

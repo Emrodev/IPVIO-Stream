@@ -19,7 +19,7 @@ Every task has its own short guide. Labels in **bold** are the English labels in
 | [Add a playlist](#add-a-playlist) | [Resume](#continue-where-you-stopped) | [TV guide](#use-the-tv-guide) | [My list](#save-titles-for-later) | [Look](#change-the-look) | [Backup](#make-a-backup) |
 | [First 5 minutes](#the-first-five-minutes) | [Sound and subtitles](#change-sound-and-subtitles) | [Archive](#watch-a-show-you-missed) | [Channel lists](#make-your-own-channel-lists) | [Home page](#build-your-own-home-page) | [New TV](#move-to-a-new-tv) |
 | [Update](#update-the-app) | [Downloads](#download-movies-and-episodes) | [Record](#record-a-show) | [Hide things](#hide-languages-and-categories) | [Profiles and PIN](#set-up-profiles-and-a-pin) | [Several TVs](#keep-several-tvs-in-sync) |
-| | [Discover](#let-discover-suggest-something) | [Two pictures](#watch-two-to-four-channels) | [Own lists online](#bring-lists-from-trakt-letterboxd-or-myanimelist) | [Boomer Mode](#set-up-boomer-mode) | [VPN and DNS](#use-a-vpn-or-another-dns-server) |
+| | [Discover](#let-discover-suggest-something) | [Two pictures](#watch-two-to-four-channels) | [Own lists online](#bring-lists-from-trakt-letterboxd-or-myanimelist) | [Simple Mode](#set-up-simple-mode) | [VPN and DNS](#use-a-vpn-or-another-dns-server) |
 
 ---
 
@@ -327,19 +327,20 @@ Open **Settings > Menu**. It works like the home page. **Search**, the TV guide 
 
 Detection looks for words in names and is not a complete filter. For children also hide categories.
 
-### Set up Boomer Mode
+### Set up Simple Mode
 A very simple screen with large tiles, for parents and grandparents.
-1. Open **Settings > Boomer Mode**.
+1. Open **Settings > Simple Mode**.
 2. Pick channels, movies and series. Without a choice your favorites are shown.
 3. Optional: switch on **PIN when leaving**.
-4. Choose **Start Boomer Mode**.
+4. Choose **Start Simple Mode**.
 
-To leave: choose **Exit Boomer Mode** at the very bottom, or hold Back for 10 seconds. On a phone: touch and hold the title. PIN forgotten? Choose **Forgot the PIN?** and hold the button for 10 seconds.
+To leave: choose **Exit Simple Mode** at the very bottom, or hold Back for 10 seconds. On a phone: touch and hold the title. PIN forgotten? Choose **Forgot the PIN?** and hold the button for 10 seconds.
 
 ### Start the app with the TV
 1. Switch on **Settings > General > Open when the device starts**.
 2. Choose **Open setting** and allow **Display over other apps**.
-3. Go back and press **Check**.
+3. Go back: the app checks by itself.
+4. No settings page opens? **Instructions** shows the way by hand, including an `adb` command.
 
 Some Fire TV models block this. The app cannot change it.
 

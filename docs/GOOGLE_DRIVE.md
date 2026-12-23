@@ -34,7 +34,7 @@ its save button never included playlists. A restore card has its own password fi
 and no working password is known. A backup without playlists says so on the card before "Restore" (T-376d); after the restart a one-time note tells the result. The BuildConfig fields `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, the Drive scope and the
 backup keys are unchanged.
 
-Without the two values below the Google Drive section stays hidden. The transfer over Wi-Fi
+Without the two values below the Google Drive tab (and "From Google Drive" on the first start) shows only a note that Google Drive is not set up in this build. The transfer over Wi-Fi
 (Settings > Backup > Phone (Wi-Fi)) always works without any setup.
 
 ## Setup (once, free)

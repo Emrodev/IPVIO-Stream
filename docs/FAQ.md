@@ -258,10 +258,10 @@ Your device has little memory, so the app saves work. **Settings > General > Dev
 **Settings > Design and color > Adjust screen edge**.
 
 **Everything is too small.**
-**Settings > Design and color > Display size**. Or set up **Boomer Mode**: large tiles and nothing else.
+**Settings > Design and color > Display size**. Or set up **Simple Mode**: large tiles and nothing else.
 
-**How do I leave Boomer Mode?**
-Choose **Exit Boomer Mode** at the very bottom, or hold Back for 10 seconds. Forgot the PIN? Choose **Forgot the PIN?** and hold the button for 10 seconds.
+**How do I leave Simple Mode?**
+Choose **Exit Simple Mode** at the very bottom, or hold Back for 10 seconds. Forgot the PIN? Choose **Forgot the PIN?** and hold the button for 10 seconds.
 
 **How do I go back to the start settings?**
 **Reset this page** on a settings page, or **Settings > Reset all**. Playlists, favorites and history stay.
