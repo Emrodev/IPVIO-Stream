@@ -200,11 +200,11 @@ fun SectionHeader(title: String) {
 /** Subtitle of a series card, e.g. "5 Staffeln · 62 Folgen" (German key text). */
 fun seriesInfo(item: Item): String {
     // Series with a placeholder: seasons and episodes are not known yet (loaded on opening)
-    if (XtreamLogic.isLazy(item) || StalkerLogic.isLazy(item)) return ""
+    if (!episodesKnown(item)) return ""
     val sc = seasonCount(item)
     val ec = item.episodes.size
     val a = if (sc == 1) "1 Staffel" else "$sc Staffeln"
-    return if (ec <= 0) a else a + " · " + (if (ec == 1) "1 Folge" else "$ec Folgen")
+    return a + " · " + (if (ec == 1) "1 Folge" else "$ec Folgen")
 }
 
 /** For cards the smaller TMDB image size is enough (w342 instead of w500): less data, faster, less memory. T-070: w185 with "Weak device". */

@@ -4923,3 +4923,13 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `localStorage.setItem('ipvio_swipe'` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
 - Test steps (**not device tested**, TV plus phone): 1. Open the Remote tab: the bar shows logos; tap one: the channel starts. 2. Live channel with guide: card shows logo, current and next show, progress. 3. Movie: poster and seek bar; drag it: playback jumps. 4. Title with two audio tracks and subtitles: pick each on the phone, set subtitles "Off"; restart the title: the choice is kept; the TV track menu shows the same selection. 5. Touchpad button: swipe in all directions, tap, swipe and hold; reload the page: still the touchpad. 6. Arrow pad, colour keys, -30/+30 and Stop work as before. 7. Phone in light theme.
 - Status: not device tested.
+
+### B-792 No season count for a series whose episodes are not loaded yet (T-510)
+
+- Expected: a series with a placeholder (Xtream, Stalker) or read from the playlist database for a list shows no "0 seasons" and no "1 episode" on cards, in the search, on Home and on the detail page; the poster tile shows the year instead. The info line ("2016 | Adventure | ...") has no empty part. After the episodes are loaded, the count shows as before.
+- Marker: `fun episodesKnown(item: Item): Boolean =` in `app/src/main/java/com/ipvio/stream/Models.kt`
+- Marker: `if (!episodesKnown(item)) return ""` in `app/src/main/java/com/ipvio/stream/Components.kt`
+- Marker: `seriesCountText(item).takeIf { it.isNotEmpty() }?.let { parts.add(it to false) }` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
+- Marker: `val countSeasons = item.kind == Kind.SERIES && episodesKnown(item)` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
+- Test steps: 1. Xtream or Stalker playlist: search a series; its card and the info line at the top show no "0 seasons". 2. Open it: seasons and episodes are listed and counted. 3. M3U playlist with episodes: the cards show the counts as before.
+- Status: step 1 emulator tested (Android TV, mock provider, 23 Dec 2026); steps 2 and 3 and a real device **not tested**.

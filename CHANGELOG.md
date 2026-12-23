@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Series (T-510, B-792): series whose episodes are loaded only when you open them no longer show "0 seasons" or a wrong "1 episode", and the info line has no empty gap. The number shows once the episodes are known. Not tested on a real TV.
 - Reporting a problem (T-487): GitHub now has a form for bugs and one for ideas, and an automatic helper gives new issues a first answer. No change in the app.
 - Phone remote (T-382, B-635): the "Now playing" card shows the channel logo or poster, the running and the next show with progress, and a seek bar for movies and series. Audio and subtitle tracks can be picked on the phone. A new quick start bar with logos of the last watched and favorite channels starts a channel with one tap. A small button switches between the arrow pad and a touchpad (swipe to move, tap for OK).
 - Setup (T-276j, B-633, issue #466): with a TMDB key, the setup step of a new install now names the smart categories and where to switch them on. Not device tested.
