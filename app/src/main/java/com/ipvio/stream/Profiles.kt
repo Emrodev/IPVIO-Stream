@@ -55,7 +55,7 @@ object Profiles {
      */
     private val SCOPED = listOf(
         "ipvio_settings", "ipvio_general", "ipvio_lib", "ipvio_quality", "ipvio_hist", "ipvio_watch", "ipvio_eprog", "ipvio_resumelog",
-        "ipvio_catfavs", "ipvio_vodcatfavs", "ipvio_chlists", "ipvio_importedlists", "ipvio_newep",
+        "ipvio_catfavs", "ipvio_vodcatfavs", "ipvio_chlists", "ipvio_importedlists", "ipvio_newep", "ipvio_trakt",
         "ipvio_variants", "ipvio_tracks", "ipvio_guide", "ipvio_browse", "ipvio_browselang", "ipvio_cat", "ipvio_catorder",
         "ipvio_lang", "ipvio_hidecats", "ipvio_ignored", "ipvio_privatecats",
         "ipvio_side", "ipvio_homelayout", "ipvio_boomerlayout", "ipvio_boomer",

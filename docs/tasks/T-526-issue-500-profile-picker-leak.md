@@ -17,8 +17,13 @@ The start picker uses `Profiles.switchTo` (restart) for a profile other than the
 Second fix: deleting a profile cleared only 16 of its files. The next profile gets the same id and inherited the rest (imported
 lists, resume log, private categories, sports favorites, menu and layout). `SCOPED` now lists all of them.
 
+Third fix (approved by the maintainer in chat, 23 Dec 2026): Trakt sign-in, sync time and interval are per profile
+(`ipvio_trakt`, `_p<ID>`). Before, the automatic sync wrote one account's lists into whichever profile was active. Profile 0
+keeps the existing file. Trakt categories and watched marks already written into other profiles stay; connecting and
+disconnecting Trakt there removes the categories, not the marks. MDBList lists stay app-wide (T-211, by design).
+
 ## Affected files
-`MainActivity.kt`, `Profiles.kt`, `ProfileScopedFilesTest.kt`, `CHANGELOG.md`, `docs/BEHAVIOUR-REGISTER.md`, `docs/TESTING.md`.
+`MainActivity.kt`, `Profiles.kt`, `ProfileScopedFilesTest.kt`, `TraktAuth.kt`, `TraktSync.kt`, `CHANGELOG.md`, `docs/BEHAVIOUR-REGISTER.md`, `docs/TESTING.md`.
 
 ## Acceptance criteria
 Steps of B-801 pass.
@@ -31,7 +36,6 @@ Steps of B-801 pass.
 - Downloads of a deleted profile are not removed (not changed here).
 
 ## Open, needs a decision (not changed)
-- Trakt: one account for the app; the automatic sync writes its watchlist and watched marks into whichever profile is active.
 - Live sync matches profiles between devices by number, not by name.
 - General settings (`General.kt`) are read without the profile suffix, so they are shared; reminders are shared too.
 
