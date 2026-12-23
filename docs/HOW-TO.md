@@ -409,4 +409,4 @@ Want the playlists in Drive too? Set a sync password with at least 8 characters.
 
 ### Report a problem
 1. Open **Settings > Diagnostics > Open on phone** and copy the report. It contains no addresses, user names or passwords, but the name of your playlist.
-2. Post it on [GitHub](https://github.com/Emrodev/IPVIO-Stream/issues) or [Reddit](https://www.reddit.com/r/ipvio) with your device and what you did last.
+2. Post it on [GitHub](https://github.com/Emrodev/IPVIO-Stream/issues/new/choose) or [Reddit](https://www.reddit.com/r/ipvio) with your device and what you did last.

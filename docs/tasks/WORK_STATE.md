@@ -1,3 +1,9 @@
+## UPDATE 2026-12-23 - T-487 issue forms and issue helper (branch claude/t-487-issue-forms-helper)
+
+- `.github/` and docs only, no app code: two issue forms, `issue-helper.yml` with two scripts. See `docs/tasks/T-487-issue-forms-and-helper.md`.
+- Ran: 18 script tests, actionlint, a local trial on two issues. Not run: the workflow on GitHub (it works only from `main`, so after the next release).
+- Open: maintainer adds the secret `CLAUDE_CODE_OAUTH_TOKEN`; dry run after the release. T-486 (Windows plan) waits on its own branch. Next free: T-488.
+
 ## UPDATE 2026-12-23 - T-382 phone remote: now card, tracks, quick start bar, touchpad (on `dev`)
 
 - Done in code (B-635): files listed in `docs/tasks/T-382-*.md`. `PlayerScreen.kt` changed by a few lines (running id, remember a track picked on the phone).

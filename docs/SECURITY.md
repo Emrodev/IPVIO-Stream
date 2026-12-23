@@ -85,3 +85,9 @@ Task status is tracked in `docs/REFACTORING-PROGRESS.md` and `docs/tasks/WORK_ST
 - Address rules (`RemoteConfigLogic`): `https://` always; `http://` only for home-network addresses (private IPv4 ranges, loopback, `localhost`, `.local`, single-label names) and only after the user switched "Allow unencrypted in the home network" on; every other address and scheme is refused. A redirect from https to http is not followed. The file is limited to 4096 bytes; only the four fields are read.
 - Open: plain HTTP in the home network can be read or changed by someone on the same network; the file holds the login. This is why it needs the permission. The address is stored encrypted like the playlist list (key `rc_enc_<key>` in the `ipvio` preferences; plain text only on a device without a key store, as for the list). The values of the file are never written to logs or messages.
 - The setting is not part of the backup.
+
+## Issue helper on GitHub (T-487)
+- Anyone can open an issue, so its text is not trusted. Claude gets it in a job with a read-only token and three tools (Read, Grep, Glob): no commands, no web, no files outside the checkout, not `.git`.
+- Logins in playlist addresses and portal MAC addresses are removed before Claude sees the text (`prepare_issue.py`), and the reporter is warned.
+- A second job without Claude and without its secret posts the answer. `post_issue_reply.py` allows only labels from a fixed list and links to this project, removes HTML, pings nobody, and refuses an answer that looks like it holds a token.
+- Left over: a wrong or odd answer is possible. It is marked as automatic.

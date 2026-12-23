@@ -452,7 +452,7 @@ We do not sell channels and cannot help with subscriptions.
 
 1. Open **Settings > Diagnostics > Open on phone**. Scan the code and open the page with the last crash report.
 2. Copy the text. It contains no addresses, user names or passwords, but the name of your playlist. Change that line if you want.
-3. Open an issue on [GitHub](https://github.com/Emrodev/IPVIO-Stream/issues) or post on [Reddit](https://www.reddit.com/r/ipvio).
+3. Open an issue on [GitHub](https://github.com/Emrodev/IPVIO-Stream/issues/new/choose), where a form asks for everything we need, or post on [Reddit](https://www.reddit.com/r/ipvio).
 4. Add: device, app version, what you did, what happened, and whether it happens every time.
 
 Do not post your playlist address, login or a photo that shows them.

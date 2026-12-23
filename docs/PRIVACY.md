@@ -30,3 +30,5 @@ The help QR codes and buttons open the project's help website on GitHub Pages (`
 ## Contact
 
 Questions and bug reports: https://github.com/Emrodev/IPVIO-Stream/issues
+
+Issues on GitHub are public. An automatic helper (Claude by Anthropic) reads new issues and may answer them. Do not post playlist addresses or logins.
