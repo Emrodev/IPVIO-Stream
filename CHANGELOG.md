@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- TMDB data (T-511, B-798): posters, genres and ratings no longer expire after 30 days and get searched again all at once. They stay, and each day a twentieth of the list is brought up to date, oldest first. Titles that left your playlist more than half a year ago leave the index; their stored files stay. The daily refresh was tried on an Android TV 11 device; the removal of titles that left the playlist was not.
 - Movies and Series > Categories: the posters beside the category list now follow the title sort, in the same order as the opened category. It can be chosen right above the posters ("Titles: …"); the sort of the category names is labelled "Categories: …" (T-507).
 - Held arrows move faster in the channel lists and the TV guide (T-506, B-783). Not device tested.
 - Colour keys can run player actions, for example technical info, subtitles, audio track, picture format or the channel list (T-506, B-784). Not device tested.
