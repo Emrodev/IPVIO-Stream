@@ -13,7 +13,7 @@ Read first: `CLAUDE.md`, the plan `T-486-windows-app-PLAN.md`, ADR 0013. The pla
 | **W5a** phone remote, downloads, recording, sports alerts and reminders | `claude/t-486-w5a-extras` | `desktop/src/main/kotlin/com/ipvio/stream/desktop/remote/`, `.../desktop/download/`, `.../desktop/record/`, `.../desktop/alerts/`, and from W1 (finished) the entries of its files in `app-exclude.txt`, `app-extract.txt`, `platform/shared/`, `MenuEntries` |
 | **W5b** timeshift, catch-up, multi view, dual view, subtitle search | `claude/t-486-w5b-player` | `desktop/src/main/kotlin/com/ipvio/stream/desktop/player/live/` (timeshift, catch-up), `.../player/multi/` (multi view, dual view), `.../player/subsearch/`. In W2's files only short calls into these folders, agreed with W2 |
 
-W0 and W1 are finished (23 December 2026).
+All packages are finished (23 December 2026); the PC test of the maintainer is open.
 
 Tests lie under the same package path in `desktop/src/test/kotlin/`. W5 (plan, section 7) starts when W1 and W2 are merged; the maintainer decided on 23 December 2026 that it does not wait for the PC test of W0,
 which follows on 24 December. It is split into W5a (needs no player screen) and W5b.
