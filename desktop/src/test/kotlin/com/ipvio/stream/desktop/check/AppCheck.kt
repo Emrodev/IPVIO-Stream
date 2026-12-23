@@ -132,7 +132,7 @@ private fun app(out: File, f: Window.() -> Boolean): Boolean {
 @Volatile private var result = false
 
 /** Menu entries that are shown from the start, top to bottom, down to Settings. */
-private val MENU = listOf(MenuLogic.HOME, 3, 1, MenuLogic.SERIES, MenuLogic.SPORT, MenuLogic.FAVS, MenuLogic.MYLIST, MenuLogic.VERLAUF, MenuLogic.SETTINGS)
+private val MENU = listOf(MenuLogic.HOME, 3, 1, MenuLogic.SERIES, MenuLogic.SPORT, MenuLogic.FAVS, MenuLogic.MYLIST, MenuLogic.VERLAUF, MenuLogic.DOWNLOADS, MenuLogic.SETTINGS)
 
 private fun sections(w: Window): Boolean {
     var from = MenuLogic.HOME

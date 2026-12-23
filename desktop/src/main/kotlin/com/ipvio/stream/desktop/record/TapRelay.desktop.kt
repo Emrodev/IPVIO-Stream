@@ -47,6 +47,8 @@ object TapRelay {
 
     private fun send(tap: LiveTap, out: OutputStream) {
         val at = longArrayOf(if (tap.index.size() == 0) tap.start else tap.index.byteAt(tap.nowMs() - BEHIND_MS))
+        // The player holds the buffer too, as on Android: watching goes on when the recording ends
+        tap.acquire()
         val raf = arrayOfNulls<RandomAccessFile>(1)
         val index = longArrayOf(-1)
         val buf = ByteArray(64 * 1024)
@@ -58,6 +60,7 @@ object TapRelay {
             }
         } finally {
             runCatching { raf[0]?.close() }
+            tap.release()
         }
     }
 

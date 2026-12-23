@@ -17,12 +17,14 @@ import com.ipvio.stream.CatchupSeekLogic
 import com.ipvio.stream.ChannelLists
 import com.ipvio.stream.ColourKeyLogic
 import com.ipvio.stream.DeadLinks
+import com.ipvio.stream.DesktopRecording
 import com.ipvio.stream.DetailReturn
 import com.ipvio.stream.Diag
 import com.ipvio.stream.DownloadStore
 import com.ipvio.stream.Entry
 import com.ipvio.stream.EpProgress
 import com.ipvio.stream.Episode
+import com.ipvio.stream.Epg
 import com.ipvio.stream.EpgEntry
 import com.ipvio.stream.EpgFull
 import com.ipvio.stream.FAV_CAT
@@ -42,6 +44,7 @@ import com.ipvio.stream.PlaybackPrefs
 import com.ipvio.stream.PlaybackSummaryLogic
 import com.ipvio.stream.PlayerUaHttp
 import com.ipvio.stream.PlayerUaLogic
+import com.ipvio.stream.Recorder
 import com.ipvio.stream.SLEEP_MIN
 import com.ipvio.stream.SPEEDS
 import com.ipvio.stream.Seg
@@ -239,6 +242,10 @@ internal class PlayerController(
             )
         )
         playback.setAspect(aspect)
+        if (now.live && now.archive == null) DesktopRecording.otherRunningNotice(now.itemId)?.let {
+            note = it
+            noteUntil = clock() + NOTE_MS
+        }
         if (speedIndex != 2 && !now.live) playback.setSpeed(SPEEDS[speedIndex].toDouble())
         sync()
     }
@@ -269,6 +276,27 @@ internal class PlayerController(
         behindSec = 0
         scrub.cancel()
         syncSeek()
+    }
+
+    // ---------------------------------------------------------------- Live: recording (the record button, as on Android)
+
+    val canRecord: Boolean get() = cur.live && cur.archive == null && DesktopRecording.canRecord(playback.url.ifEmpty { cur.url })
+
+    /** Recordings seen running, to tell when one breaks off because the drive is full. */
+    private var runningRecordings = emptyList<Recorder.Rec>()
+
+    fun toggleRecording() {
+        val channel = currentItem ?: return flashText("Sender unbekannt")
+        val outcome = DesktopRecording.toggle(ctx, channel, playback.url.ifEmpty { cur.url }, Epg.current(epg))
+        runningRecordings = Recorder.active.filter { it.running }
+        // Opened anew: while recording, the player and the recording share one connection to the provider
+        if (outcome.reload) reload()
+        flashText(outcome.message)
+    }
+
+    private fun watchRecordings() {
+        if (runningRecordings.any(DesktopRecording::endedForSpace)) flashText("Zu wenig freier Speicher")
+        runningRecordings = Recorder.active.filter { it.running }
     }
 
     // ---------------------------------------------------------------- Live: channels
@@ -732,6 +760,7 @@ internal class PlayerController(
             // Without a live buffer of its own the Windows player is behind by the time it was paused
             if (isLiveNow && paused) behindSec++
             readPicture(now)
+            watchRecordings()
         }
     }
 
