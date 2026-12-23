@@ -1,3 +1,9 @@
+## UPDATE 2026-12-23 - T-526 issue #500 profiles share watch data (branch claude/adoring-edison-kbypbm, from dev)
+
+- Cause from the code: the start picker changed the profile without a restart while the stores could still hold the previous one. Fix: it restarts for another profile. Task file `T-526-issue-500-profile-picker-leak.md`, B-801, TESTING T408.
+- Not compiled, not device tested. No pull request yet.
+- Next free: T-527, B-802, TESTING T409.
+
 ## UPDATE 2026-12-23 - website rule (CLAUDE.md section 20)
 
 - New: `docs/WEBSITE.md` lists what the website (`gh-pages`) still needs; line in the pull request template; warning in the pre-release check. Docs and check script only, no app code.

@@ -38,7 +38,7 @@ object TraktSync {
     var status by mutableStateOf("")
         private set
 
-    private fun prefs(c: Context) = c.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun prefs(c: Context) = Profiles.sp(c, PREFS)
 
     fun lastSyncMs(c: Context): Long = prefs(c).getLong(LAST, 0L)
     fun lastSummary(c: Context): String = prefs(c).getString(SUMMARY, "") ?: ""
@@ -91,6 +91,7 @@ object TraktSync {
     }
 
     private suspend fun run(c: Context): Result {
+        val profile = Profiles.active   // T-526: a profile switch must not get this account's titles
         var tokens = TraktAuth.load(c) ?: return Result.NOT_CONNECTED
         val clientId = BuildConfig.TRAKT_CLIENT_ID.trim()
         if (!TraktLogic.hasClientId(clientId)) return Result.NOT_CONNECTED
@@ -142,11 +143,13 @@ object TraktSync {
             capacity = EpProgress.capacity(),
         )
         withContext(Dispatchers.Main) {
+            if (profile != Profiles.active) return@withContext
             ImportedLists.set(c, "Trakt", ListImportLogic.Status.WATCHED, plan.watchedIds)
             ImportedLists.set(c, "Trakt", ListImportLogic.Status.WATCHLIST, plan.watchlistIds)
             for ((id, keys) in plan.marks) EpProgress.addWatched(c, id, keys)
             PlaylistStore.syncRefs(c)   // T-108 (R3): database mode: the found titles join the in-memory window
         }
+        if (profile != Profiles.active) return Result.OK
         val summary = "${plan.watchedIds.size} gesehen · ${plan.watchlistIds.size} auf der Merkliste"
         prefs(c).edit().putLong(LAST, System.currentTimeMillis()).putString(SUMMARY, summary).apply()
         Diag.note("Trakt sync: ${plan.read} titles read, ${plan.watchedIds.size} watched and ${plan.watchlistIds.size} on the watchlist found in the playlist, ${plan.marks.size} titles got watched marks")
