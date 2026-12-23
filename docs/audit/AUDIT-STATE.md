@@ -40,6 +40,13 @@ Written by the coordinator session only. Other sessions read it.
 7. One commit, push only your branch, no pull request. Report to `@parent` with `send_message`: commit, cause, files, test numbers, what is
    not proven. Then stop.
 
+## Tools of the coordinator (scratchpad, not in the repository)
+
+`merge.sh T-NNN tNNN "title"`: fetch, merge `--no-ff`, paste the shared texts, tests, build and all checks at once, note in this file, push.
+`state.py`: one line of this file. Before a merge the diff of `app/src/main` is read.
+Order of the waiting fixes: T-570, T-565, T-566, T-554, T-557, T-556 (after T-543), T-541, T-542, T-550, T-551, T-552, T-546, T-560, T-569,
+T-555, T-549, T-559, T-561, T-553, T-568, T-567, T-571, T-572, T-573, T-544, T-562, T-563, T-545, at the end T-564 (plans).
+
 ## Decisions
 
 | Time | Decision | Reason |
@@ -52,7 +59,8 @@ Written by the coordinator session only. Other sessions read it.
 | 00:28 | S3-01 (daily backup and live sync share one switch) is a plan, not a fix | A new stored key, and only the maintainer can say what the old value means for existing users |
 | 00:28 | S3-02: clear the live sync log of a deleted profile now, id counter as a plan | Without the log nothing is deleted on the other device; the new profile may take over the old lists, which is known from T-526 |
 | 00:32 | Five child sessions again | The platform accepted the fifth start |
-| 00:46 | Four child sessions at a time, not five | Stage 9 never started while four others ran; a new session is created only when one has reported |
+| 00:47 | Up to five child sessions. "PENDING" in the session list is no proof that a session stands still: look at its context use or events before restarting it | Stage 9 had been reading all the time |
+| 00:47 | Usage limit: the platform reports "allowed_warning" for the five-hour window (reset 05:00). Crashes and lost data first, reading of stages 7 and 11 to 18 only while there is room | Fixes that are proven are worth more than further findings |
 
 ## Baseline
 
@@ -76,14 +84,14 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | Stage | Session | State |
 |---|---|---|
 | 1 | session_01TqbddnuNnqaKtMsVThjKbd | done 00:21: 2 high, 6 medium, 14 low |
-| 9 | (none) | session never got a machine, archived 00:46; start a new one as soon as a place is free |
+| 9 | session_01TqbddkE3NAcd2G2fNDVaJG | started 00:23, archived by mistake at 00:45 while working (status shown was stale), brought back 00:47 |
 | 2 | session_01TqbddkDi2A451E3xLQhHzy | done 00:20: 6 high, 12 medium, 8 low; high ones checked by the coordinator |
 | 4 | session_01TqbddnhebfnKFAy1Hyw6Xu | done 00:20: 5 high, 11 medium, 8 low; high ones checked by the coordinator |
 | 3 | session_01TqbddnzLSfftgFG5g41ss8 | done 00:26: 6 high, 13 medium, 11 low |
 | 6 | session_01TqbddoNmKPA6SfLJuxYcrq | done 00:23: 5 high, 5 medium, 9 low |
 | 10 | session_01TqbddmvnM8ri3sSGJSUYgp | done 00:20: 3 high, 10 medium, 6 low; high ones checked by the coordinator |
 | 8 | session_01TqbddoRbUAk8wpTRxLp293 | done 00:37: 3 high, 16 medium, 12 low; high ones checked. Corrects stage 1: the 402 slow frames of #504 belong to Home and the player with a failing stream, not to Live TV |
-| 5 | session_01TqbddogrF5hWMuLjFze3BB | started 00:37 |
+| 5 | session_01TqbddogrF5hWMuLjFze3BB | done 00:44: 2 high, 6 medium, 7 low |
 
 ## Ranked problems
 
@@ -121,3 +129,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-567 | S8-05, 12, 13, 16 guide search and picker: cancel, stale row, keys once | Opus / high | `GuideSearch.kt`, `ChannelSearch.kt`, `EpgFull.kt`, `EpgPicker.kt`, `EpgOverrideLogic.kt` | | waiting |
 | T-568 | S8-14, 15, 17, 19, 24, 25, 26 Live TV: stale programme, list comparisons, lost cursor | Opus / high | `LiveTab.kt`, `LiveNow.kt`, `LiveSettingsUi.kt`, `PlayerGuide.kt` | | waiting |
 | T-569 | S10-08, S8-07 lists of earlier playlists stay in memory | Opus / high | `Mem.kt`, `LangVersions.kt`, `LiveGenre.kt`, `LiveBundle.kt` | | waiting |
+| T-570 | S5-01, 12, S5-08 plan: search and database write share temporary files (before the next release) | Opus / xhigh | `Catalog.kt`, `CatalogWriter.kt`, `SearchKeysLogic.kt` | | next |
+| T-571 | S5-02 Home row "Recently added" reads every card | Opus / high | `HomeDb.kt` | | after stage 9 |
+| T-572 | S5-06, 07, 10, 14 portal title index after a failed write, byte order mark, small parser points | Opus / high | `CatalogIndex.kt`, `Models.kt` | | waiting |
+| T-573 | S5-05, S4-20 constant regular expressions per entry | Opus / high | `XtreamLogic.kt` | | waiting; then T-545 without `XtreamLogic.kt` |
