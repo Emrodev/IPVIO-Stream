@@ -69,7 +69,7 @@ Plan: `docs/tasks/T-276-smart-categories-PLAN.md`. Storage: [ADR 0012](adr/0012-
 | Anime hub: menu entry, switch All / Movies / Series, own categories | `AnimeHubLogic.kt`, `SmartCatTitles.kt` (`anime`), `HomeScreen.kt`, `Sidebar.kt` | yes (`AnimeHubLogicTest`) | no | T-276f, B-453. Off by default, asks again before it loads the anime lists |
 | Marks by hand on the title page; smart categories in the backup | `SmartCatMarks.kt`, `SyncLogic.kt`, `Backup.kt` | yes (`SmartCatMarksTest`) | no | T-276h, B-631. The consent never travels |
 | Hub titles hidden from Movies, Series, search and Home | `HubHide.kt`, `HomeScreen.kt`, `SearchScreen.kt`, `BrowseScreen.kt`, `HomeDb.kt` | partly (`HubHideSettingsTest`) | no | T-276i, B-632. Off by default |
-| Kids hub: menu entry, age setting, only rated titles | `KidsHubLogic.kt`, `SmartCatFetch.kt` (ages), `SmartCatTitles.kt` (`buildKids`), `SmartCatSettingsBlock.kt` | yes (`KidsHubLogicTest`) | no | T-276g, B-630. Off by default, own consent. Not a lock. Live TMDB not checked |
+| Kids hub: menu entry, age setting, only rated titles | `KidsHubLogic.kt`, `SmartCatFetch.kt` (ages), `SmartCatTitles.kt` (`buildKids`), `SmartCatSettingsBlock.kt` | yes (`KidsHubLogicTest`) | no | T-276g, B-634. Off by default, own consent. Not a lock. Live TMDB not checked |
 | Settings tab "Smart categories" | `SmartCatSettingsBlock.kt`, `SmartCatTexts.kt`, `DictT276.kt` | yes (`SmartCatTextsTest`) | no | 16 languages, not reviewed by native speakers |
 
 ## Discover

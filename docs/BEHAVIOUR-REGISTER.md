@@ -4785,7 +4785,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Test steps (**not device tested**): 1. Update with the smart categories on: the menu is as before; Diagnostics shows no new requests. 2. Settings > Genres & categories > "Smart categories" > "Anime hub": the dialog says at most 2800 requests; "Cancel": still off, no menu entry. 3. Switch on and agree: "Anime" stands after "Series"; open it. 4. The big picture and every row show only anime; the big picture of the hub is not covered by the preview at the top. 5. Switch "Movies", "Series", "All": the rows follow, the focus stays on the switch. 6. "Categories": only anime categories; open one, go back: the same category is selected. No "Source" pill. 7. "All Anime", "Top rated", "Recently added": only anime; Back returns to the tab. 8. In a lower row open a title and press Back: same card; Back again: tabs, then the menu. 9. A private anime category is nowhere in the hub. 10. Settings > Menu: "Anime" can be moved and hidden; with the hub off it is not listed. 11. Second profile: its own switch. 12. Large playlist (database mode): the hub shows anime that are not in the newest part of the playlist. 13. Switch the hub off: the entry is gone.
 - Status: **not device tested**. JVM `AnimeHubLogicTest`, `SmartCatPrefsLogicTest`, `SmartCatFetchLogicTest`, `SmartCatTextsTest`.
 
-### B-630 Kids hub with age setting (T-276g)
+### B-634 Kids hub with age setting (T-276g)
 
 - Expected: off by default, and then no menu entry, no extra request, nothing new in Settings > Menu. With the smart categories on, Settings > Genres & categories > "Smart categories" has the switch "Kids hub"; the first time the app counts the requests and asks, with the focus on "Cancel". The text says that the TMDB numbers of suitable titles are sent for the age rating. The best-known titles are asked first, movies and series in turn, and the hub fills while the rest is loading. When on: the menu entry "Kids" after "Anime" (per profile), a page like Movies with the switch "All", "Movies", "Series" and only Kids categories. A title is in it only with the genre Kids, Family or Animation and an age rating within "Highest age" (0, 6, 12, 16; default 6), never Horror, adult animation or adult titles, whatever the parental setting. A title without a rating is out unless "Show titles without an age rating" is on (off by default). With a profile PIN a higher age or unrated titles need the PIN, and "Reset this page" never raises the age. The settings page says that the hub is not a lock.
 - Marker: `return KidsHubLogic.bestKnownFirst(out)` in `app/src/main/java/com/ipvio/stream/SmartCatFetch.kt`
@@ -4885,6 +4885,14 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `straightCats = !hub` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Test steps (**not device tested**): open Anime, open the button, change the card size.
 
+### B-629 No backup contains the parental PIN (T-482)
+
+- Expected: a backup file, the transfer over Wi-Fi, the Google Drive backup and the internal copies for undo do not contain `parental_hash`, `parental_salt` or `parental_hide`, for no profile. A restore, also of an older backup that has them, keeps the PIN and the switch of the device.
+- Marker: `files.put(n, prefsToJson(SyncLogic.exportable(n, all)))` in `app/src/main/java/com/ipvio/stream/Backup.kt`
+- Marker: `fun exportable(file: String, all: Map<String, *>)` in `app/src/main/java/com/ipvio/stream/SyncLogic.kt`
+- Marker: `if (SyncLogic.deviceOnlyKey(n, k)) continue` in `app/src/main/java/com/ipvio/stream/Backup.kt`
+- Test steps (**not device tested**): 1. Set a PIN, save a backup file, open it on a computer: "parental_hash" is not in it. 2. Restore the file on the same device: the PIN still works. 3. Transfer to a second device without a PIN: favorites and settings arrive, no PIN is set. 4. Restore a backup from version 1.5.8: works, the PIN of the device stays.
+
 ### B-628 Help on the phone by QR code (T-481)
 
 - Expected: errors offer the matching page of the help website. **Home** (TV): when the playlist could not be loaded, a QR code with "Help on your phone" stands to the right of the error; on touch there is a "Help" button instead. **Add playlist**: the error box has a "Help" button next to its other buttons (first step, "Restore backup", manual entry); on TV it opens a window with a large QR code and the cursor on "Close" (Back closes it too), on touch the browser. A cancelled load has no button. **Player**: only the final error shows the QR code (touch: the "Help" button), never a "retrying" message, never in Boomer Mode, and not while the TV guide is open. The QR code in the player and on Home takes no focus, so all remote keys work as before. **Settings**: "Help" is the first of the small buttons at the bottom right of the overview and shows the QR code and the address of all guides; the settings search finds it. The link holds only topic, error code, language, app version and device model, never a playlist address, login or channel name. The website address, page names and codes must not change, because older versions keep using them.
@@ -4895,3 +4903,10 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `SettingsNav.HELP -> HelpPage(ctx)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps (**not device tested**): `docs/tasks/T-481-help-qr-codes.md`, "Device test steps".
 - Status: **not device tested**. Compiled by CI (#482). JVM `HelpLinkLogicTest`, `DictT481Test`, `SettingsGroupsTest`, `SettingsSearchIndexTest`.
+
+### B-630 Label of a series in the search (T-483)
+
+- Expected: a suggested series in the search is labelled "Series"; the streak column of the basketball and baseball tables still says "Streak".
+- Marker: `loadT483Texts()` in `app/src/main/java/com/ipvio/stream/Lang.kt`
+- Marker: `Kind.SERIES -> "TV-Serie"` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Test steps (**not device tested**): 1. App language English: open the search, a suggested series says "Series". 2. Sports Hub > a basketball league > table: the column says "Streak".

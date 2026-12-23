@@ -5,7 +5,16 @@
 - Setup (T-276j, B-633, issue #466): with a TMDB key, the setup step of a new install now names the smart categories and where to switch them on. Not device tested.
 - Anime and kids titles only in their hub (T-276i, B-632, issue #466): two new switches, "Show anime only in the Anime hub" and "Show kids titles only in the Kids hub". The titles are then missing from Movies, Series, search and Home; "Continue watching", "My List", "Recently watched" and favorites keep them. Off by default. Not device tested.
 - Smart categories by hand (T-276h, B-631, issue #466): the page of a movie or series has the button "Categories". You can add a title to the Anime hub, the Kids hub or a smart category, or remove it; your choice wins over the rule. Switches, age setting and these choices are now part of the backup. The permission to ask TMDB is not: after a restore on another device the app asks again. Not device tested.
-- Kids hub (T-276g, B-630, issue #466): a new menu entry "Kids", a page like Movies with only movies and series for children: genre Kids, Family or Animation and a suitable age rating. You set the highest age (0, 6, 12 or 16, default 6); titles without a rating stay out unless you switch them on. With a profile PIN a higher age needs the PIN. Switch it on in Settings > Genres & categories > "Smart categories" > "Kids hub". The app counts the requests and asks first: for the age rating it sends the TMDB numbers of suitable titles, one request per title. The best-known titles are asked first, so the hub fills early. It is not a lock: the rest of the app stays open, and ratings can be missing or wrong. Off by default, per profile. New texts in all 16 languages (assistant translations, not reviewed by native speakers). Not checked against live TMDB, not device tested.
+- Kids hub (T-276g, B-634, issue #466): a new menu entry "Kids", a page like Movies with only movies and series for children: genre Kids, Family or Animation and a suitable age rating. You set the highest age (0, 6, 12 or 16, default 6); titles without a rating stay out unless you switch them on. With a profile PIN a higher age needs the PIN. Switch it on in Settings > Genres & categories > "Smart categories" > "Kids hub". The app counts the requests and asks first: for the age rating it sends the TMDB numbers of suitable titles, one request per title. The best-known titles are asked first, so the hub fills early. It is not a lock: the rest of the app stays open, and ratings can be missing or wrong. Off by default, per profile. New texts in all 16 languages (assistant translations, not reviewed by native speakers). Not checked against live TMDB, not device tested.
+
+### Guides for every function and problem (T-483)
+
+- **New guides:** all functions with place, default and limits (`docs/FUNCTIONS.md`), step-by-step instructions (`docs/HOW-TO.md`), and a fix for every problem and error message (`docs/TROUBLESHOOTING.md`). The FAQ is longer and matches the redesign.
+- **Search:** a suggested series is labelled "Series" in every language; it said "Streak" (B-630).
+
+### Parental PIN no longer in backups (T-482)
+
+- A backup file and the transfer over Wi-Fi contained a check value of the parental control PIN, from which the four digits could be found. It is now left out, as in Google Drive backups. Old backups can still be restored. Delete old backup files you no longer need, and do not share them (B-629).
 
 ### Help on your phone (T-481)
 
@@ -109,6 +118,7 @@ One new look for the whole app on TV, phone and tablet. The layout of the pages 
 
 ### Other changes
 
+- Internal (T-484): pull request builds no longer build the bench APK, and a newer commit stops the older run.
 - Anime hub (T-276f, B-453, issue #466): a new menu entry "Anime" after "Series", a page like Movies with only the anime movies and series of your playlist. At the top you choose "All", "Movies" or "Series"; "Categories" holds only anime categories such as "Shonen", "Isekai", "Anime movies" or "Comedy". Switch it on in Settings > Genres & categories > "Smart categories" > "Anime hub". The app asks again first, because the anime lists raise the number of TMDB requests (at most 2,800 instead of 2,400). Off by default, per profile; without it nothing changes. New texts in all 16 languages (assistant translations, not reviewed by native speakers). Not device tested.
 - Smart categories (T-276d, B-452, issue #466): 53 new categories such as "Slashers", "Heists", "Time travel and time loops" or "Based on a true story", made from your playlist. Switch them on in Settings > Genres & categories > "Smart categories". They need your TMDB key. Before anything is loaded the app asks and shows the number of requests; your playlist is not sent. The categories then appear as rows on Movies and Series, as the block "Collections" on the home screen (up to 5, others every day) and in "Categories" with the source "Auto genres". Each one can be switched off. Off by default.
 - Internal (T-276a, issue #466): rules for the planned smart categories, Anime hub and Kids hub. Nothing is visible or requested yet.
