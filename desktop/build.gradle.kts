@@ -159,8 +159,7 @@ tasks.processResources {
  *
  * `Dialog` and `Popup` of Compose: they go to `KeyLayers.kt`, which knows the open dialogs and gives them the arrow keys and Back.
  *
- * `MenuLogic.visible`: goes to `MenuEntries.kt`, which hides the entry for downloads. `AutoStartRow` of BoomerSettings.kt goes
- * there too.
+ * `AutoStartRow` of BoomerSettings.kt goes to `MenuEntries.kt`, which leaves it out.
  *
  * `PhoneImport.localIp`: goes to `LanAddress`, which skips the virtual network cards of a PC.
  */
@@ -183,9 +182,6 @@ class RedirectCalls(private val dir: Provider<Directory>) : Action<Task> {
                             } else if (owner in windows && (name == "Dialog" || name == "Popup")) {
                                 hit = true
                                 super.visitMethodInsn(op, "$own/KeyLayersKt", name, desc, itf)
-                            } else if (owner == "com/ipvio/stream/MenuLogic" && name == "visible") {
-                                hit = true
-                                super.visitMethodInsn(Opcodes.INVOKESTATIC, "$own/MenuEntries", name, "(L$owner;" + desc.substring(1), false)
                             } else if (owner == "com/ipvio/stream/BoomerSettingsKt" && name == "AutoStartRow") {
                                 hit = true
                                 super.visitMethodInsn(op, "$own/MenuEntries", name, desc, itf)

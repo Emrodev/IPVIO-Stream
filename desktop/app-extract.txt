@@ -13,5 +13,5 @@ SubSearch.kt: SubSearch-config-item-attach
 TrailerPreview.kt: TrailerHole Modifier.holeBackground
 TsSpliceExtractor.kt: TsSpliceSwitch
 MediaProbe.kt: ProbeLine
-DownloadUi.kt: episodeDownloadItem
+DownloadUi.kt: VOD_PREFS noticeAccepted acceptNotice VodDownloadButton DownloadNotice SeriesDownloadButton SeasonPickDialog EpisodePickDialog DownloadList DownloadCard DownloadRow episodeDownloadItem startEpisodeDownload announceQueued DownloadsTab DownloadState DOWNLOAD_NOTICE
 RemoteNow.kt: RemoteNow-list-tracks-select
