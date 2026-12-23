@@ -31,7 +31,8 @@ compose {
                     perUserInstall = true
                     // Below %LOCALAPPDATA%. Not "IPVIO Stream" there: that folder holds the app's cache, and settings live
                     // in %APPDATA%\IPVIO Stream. Both stay out of the install folder and survive updates and uninstall.
-                    installationPath = 'Programs\\IPVIO Stream'
+                    // Doubled: the plugin hands jpackage an argument file, where a single backslash is lost
+                    installationPath = 'Programs\\\\IPVIO Stream'
                     // Never change this: Windows recognises a newer .msi as an update of the installed app by it
                     upgradeUuid = '9B1E6F0A-5C2D-4E5B-8A53-7D2C9F4A1B66'
                     menu = true
