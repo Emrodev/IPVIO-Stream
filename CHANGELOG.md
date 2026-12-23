@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Playlists: a power cut during or right after a refresh should no longer leave the app without its stored playlist. The new list is written completely before it takes the place of the old one. Storing a large list can take a little longer (T-547, B-827, possibly related to #367). Not tested with a real power cut.
+- Playlists: deleting a playlist now also removes its stored series dates and the leftovers of a stopped load. "Last modified" uses only the dates of the playlists that are shown (T-547, B-827). Not device tested.
 - Profiles: choosing another profile on "Who is watching?" at start now restarts the app, so Continue watching, My list, favorites and settings of one profile no longer show up in the other (#500, T-526, B-801). Titles that were already mixed stay and have to be removed by hand. Not device tested.
 - Profiles: deleting a profile now clears all its data. Before, a new profile could inherit imported lists, private categories, sports favorites, menu and layout from a deleted one (#500, T-526). Not device tested.
 - Trakt: each profile now has its own Trakt account. An existing connection stays with the main profile; other profiles connect separately (#500, T-526). Not device tested.
