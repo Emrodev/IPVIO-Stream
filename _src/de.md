@@ -54,7 +54,7 @@ Wähle [[Weiter ohne Playlist]]. Es öffnet sich eine Demo mit Beispielen, damit
 ## Tippen dauert zu lange?
 Scanne den QR-Code neben dem Formular und [tippe am Handy](phone-setup). Das ist der leichteste Weg.
 ## Nur laden, was du brauchst
-Bei großen Playlists fragt die App, welche Sprachen und Kategorien sie laden soll. Nimm nur deine: Die App startet schneller und braucht weniger Speicher. Ändern kannst du das später unter [[Einstellungen > Playlists > Inhalte wählen]].
+Bei großen Playlists fragt die App, welche Sprachen und Kategorien sie laden soll. Nimm nur deine: Die App startet schneller und braucht weniger Speicher. Ändern kannst du das später unter [[Einstellungen > Playlists > Inhalte wählen]]. Nach der ersten Playlist öffnet die App sofort die Startseite. Du musst nichts weiter anklicken.
 Lädt sie nicht? Weiter zu [Die Playlist lädt nicht](playlist-not-loading).
 
 === phone-setup | start | handy,qr-code,fernbedienung,tastatur,tippen,scannen,4-stelliger code,smartphone
@@ -67,8 +67,9 @@ QR-Code scannen, und dein Handy ist Tastatur und Fernbedienung. Ohne App auf dem
 4. Gib den **4-stelligen Code** vom Fernseher ein.
 {img:phone-remote|Die Fernbedienung am Handy}
 ## Das geht am Handy
-- **Fernbedienung:** Pfeile, OK, Lautstärke, Sender, Pause und Spulen.
-- **Suche:** Film, Serie oder Sender finden und am Fernseher starten.
+- **Fernbedienung:** Pfeile, OK, Lautstärke, Sender, Pause und Spulen. Eine Karte zeigt, was läuft, mit einem Balken. Dort wählst du Ton- und Untertitelspur. Eine Schnellstart-Zeile startet deine letzten und Lieblingssender mit einem Tipp. Eine Taste schaltet auf eine Wischfläche um.
+- **Suche:** Film, Serie oder Sender finden und am Fernseher starten. Bei einem laufenden Film oder einer Folge kannst du Untertitel online suchen.
+- **Tippen:** Steht der Cursor am Fernseher in einem Textfeld, zeigt das Handy dafür ein Feld. Was du tippst, erscheint sofort am Fernseher. Tippe am Handy auf *Fertig*. Adressen, Schlüssel und Passwörter werden nicht an das Handy geschickt. PINs gibst du nur mit der Fernbedienung ein.
 - **Einrichtung:** Playlists hinzufügen, Kategorien ordnen und ausblenden, API-Schlüssel eingeben, Sprache ändern.
 ! Die Verbindung bleibt in deinem Heimnetz und ist nicht verschlüsselt. Nutze sie nicht im öffentlichen WLAN.
 Die Seite öffnet sich nicht? Weiter zu [Die Handy-Seite öffnet sich nicht](phone-page).
@@ -87,13 +88,14 @@ Halte **OK** eine halbe Sekunde auf einem Sender, Film, einer Kategorie oder Lis
 | OK | Steuerung zeigen |
 | OK halten oder 0 | Zurück zum letzten Sender |
 | Zahlen | Direkt zu dieser Sendernummer |
-| Rot | Laufende Sendung aufnehmen |
 ## Während ein Film läuft
 | Taste | Was passiert |
 | Links / Rechts | Zurück oder vor spulen |
 | OK | Pause und weiter |
 | Hoch / Runter | Steuerung zeigen |
 | 0 bis 9 | Springt zu 0 % bis 90 % |
+
+Die rote, grüne, gelbe und blaue Taste tun zuerst nichts. Auf der Handy-Seite unter *Einrichtung > Farbtasten* gibst du jeder einen Kurz- und einen Langdruck, zum Beispiel die Senderliste, die Tonspur oder Untertitel. Zum Aufnehmen siehe [Live-TV anhalten, zurückspulen und aufnehmen](rewind-record).
 Hoch und Runter sind für dich verkehrt herum? Ändere es unter [[Einstellungen > Live-TV & Guide]].
 
 === favorites | watch | favorit,favoriten,herz,senderliste,eigene liste,sortieren,reihenfolge,verschieben
@@ -140,7 +142,7 @@ Live-TV stoppen, zurückspringen oder eine Sendung für später behalten.
 4. Mit [[Zurück zu Live]] bist du wieder in der Gegenwart.
 ! Das geht bei normalen Live-Streams, nicht bei HLS. Der Puffer wird beim Schließen des Players gelöscht.
 ## Aufnehmen
-1. Drücke die **rote Taste**, während ein Sender läuft. Keine rote Taste? Drücke OK und wähle [[Aufnehmen]].
+1. Drücke bei laufendem Sender **OK** und wähle [[Aufnehmen]]. Es ist der runde Knopf in der Steuerung.
 2. Die Sendung wird bis zu ihrem Ende laut TV-Guide aufgenommen.
 3. Du findest sie unter [[Live TV > Aufnahmen]].
 Einen USB-Stick wählst du dort in den Einstellungen unter [[Speicherort für Aufnahmen]].
@@ -165,11 +167,12 @@ Der Player kann im Internet nach Untertiteln suchen. Dafür brauchst du einmal e
 ## Einmal einrichten
 1. Leg auf **subdl.com** ein kostenloses Konto an und kopiere deinen **API-Schlüssel** von der Kontoseite.
 2. Öffne am Fernseher [[Einstellungen > API-Schlüssel]] und trag ihn bei *SubDL* ein. Er ist lang, [nimm also das Handy](phone-setup).
-3. Drücke [[Speichern und prüfen]]. Ein grünes *Schlüssel gültig* heißt: Es klappt.
+3. Drücke [[Speichern und prüfen]]. Ein grünes *Schlüssel gültig* heißt: Es klappt. Ein gespeicherter Schlüssel wird als Text angezeigt. Das rote X daneben löscht nur diesen Schlüssel.
 ## Suchen
 1. Öffne im laufenden Film [[Audio & Untertitel]].
 2. Wähle [[Untertitel online suchen]].
 3. Such dir ein Ergebnis aus. Beim nächsten Mal lädt die App es von selbst.
+Am Handy geht dieselbe Suche für den laufenden Film oder die laufende Folge.
 ## Wenn es nicht klappt
 | Meldung | Was tun |
 | Kein Schlüssel für die Untertitel-Suche | Schlüssel eintragen wie oben |
@@ -192,7 +195,7 @@ Mit einem Xtream-Login bekommt die App Bilder und Texte oft vom Anbieter. Bei ei
 1. Fordere auf [omdbapi.com](https://www.omdbapi.com/apikey.aspx) einen **FREE**-Schlüssel an.
 2. Klick auf den **Aktivierungslink** in der E-Mail. Ohne ihn geht der Schlüssel nicht.
 3. Trag ihn bei *OMDb* unter [[Einstellungen > API-Schlüssel]] ein.
-! Schlüssel mit der Fernbedienung tippen macht keinen Spaß. [Öffne die Seite am Handy](phone-setup) und füge sie ein. Die Schlüssel bleiben auf deinem Gerät.
+! Schlüssel mit der Fernbedienung tippen macht keinen Spaß. [Öffne die Seite am Handy](phone-setup) und füge sie ein. Die Schlüssel bleiben auf deinem Gerät. Ein gespeicherter Schlüssel wird als Text angezeigt. Das rote X daneben löscht nur diesen Schlüssel.
 
 === categories-languages | setup | ausblenden,kategorien,sprache,filter,gruppen,zu viele sender,ausländische,genres
 # Kategorien und Sprachen ausblenden
@@ -207,6 +210,9 @@ Bei vielen Kategorien geht es [am Handy](phone-setup) unter *Einrichtung* schnel
 {img:hide-categories|Kategorien ein- und ausblenden}
 ## Nach Genre sortieren
 [[Automatische Genres]] sortiert Filme und Serien nach Drama, Komödie, Anime und so weiter. Das braucht einen [TMDB-Schlüssel](posters-ratings) und dauert beim ersten Mal einige Minuten.
+Weitere fertige Kategorien wie *Raubüberfälle* oder *Slasher* kommen aus [[Smart-Kategorien]] unter [[Einstellungen > Genres & Kategorien]]. Die App fragt vorher und zeigt, wie viele Anfragen sie stellt. Auch das braucht den TMDB-Schlüssel.
+## Filme und Serien sortieren
+Über den Plakaten sortiert *Titel: …* die Plakate. Die Sortierung der Kategorienamen heißt *Kategorien: …*.
 
 === design-menu | setup | farbe,thema,textgröße,schrift,größer,seitenleiste,menü,reihenfolge,startseite,abgeschnitten,rand
 # Aussehen, Schriftgröße und Menü ändern
@@ -219,6 +225,10 @@ Größer, ruhiger oder einfach nach deinem Geschmack.
 | Menüpunkte ordnen oder ausblenden | [[Einstellungen > Menü]] |
 | Reihen der Startseite wählen | [[Einstellungen > Startseite anpassen]] |
 | Das Menü rechts oder oben haben | [[Einstellungen > Ansicht]] |
+| Ein fertiges Design nehmen | [[Einstellungen > Design und Farbe > Fertige Designs]] |
+## Fertige Designs
+Acht komplette Designs setzen Farben, Stil, Schrift, Textgröße und Fokus mit einem Schritt: **Klartext** (für schwache Augen gedacht), Neonnacht, Samtsaal, Flutlicht, Terminal, Salbei, Bonbon und Cockpit. Dazu fünf neue Hintergründe: Bordeaux, Aubergine, Königsblau, Moos und Stahl.
+Markierst du ein Design, siehst du es in der Vorschau. OK übernimmt es, Zurück verwirft es, und *Rückgängig* nimmt es zurück. Die älteren Designs stehen unter *Nur Farben*.
 {img:design|Design und Farbe}
 ## Etwas verstellt?
 Unten auf jeder Einstellungsseite gibt es [[Diese Seite zurücksetzen]]. Das betrifft nur diese Seite. Playlists und Favoriten bleiben.
@@ -235,27 +245,33 @@ Jedes Profil hat eigenen Verlauf, eigene Favoriten und eigenen Jugendschutz. Die
 2. Schalte [[Inhalte für Erwachsene ausblenden]] ein.
 3. Wähle [[PIN festlegen]], damit es niemand wieder ausschaltet.
 ! Der Filter sucht nach Wörtern wie *XXX*, *Adult* oder *18+* in den Namen. Alles kann er nicht finden. Prüf es selbst, bevor Kinder die App benutzen.
+## Kinder- und Anime-Bereich
+Schalte den [[Kinderbereich]] unter [[Einstellungen > Genres & Kategorien > Smart-Kategorien]] ein. Ein Menüpunkt *Kinder* zeigt dann nur Filme und Serien für Kinder. Du legst die höchste Altersfreigabe fest: 0, 6, 12 oder 16. Titel ohne Altersfreigabe bleiben draußen, außer du schaltest sie ein. Mit einer PIN des Profils braucht eine höhere Altersfreigabe die PIN.
+Der [[Anime-Bereich]] funktioniert genauso und fügt den Menüpunkt *Anime* hinzu.
 ## Andere Profile sperren
 Gib deinem eigenen Profil mit [[PIN hinzufügen]] eine PIN. Dann lässt es sich nur noch damit öffnen.
 
-=== boomer-mode | setup | einfach,eltern,großeltern,senioren,oma,opa,große kacheln,verlassen,beenden,komme nicht raus
-# Boomer Mode: ganz einfach für Eltern und Großeltern
-Große Kacheln, kein Menü, keine Suche. Du richtest ein, sie wählen nur noch aus.
+=== boomer-mode | setup | einfacher modus,boomer mode,boomer,einfach,eltern,großeltern,senioren,oma,opa,große kacheln,verlassen,beenden,komme nicht raus
+# Einfacher Modus: ganz einfach für Eltern und Großeltern
+Große Kacheln, kein Menü, keine Suche. Du richtest ein, sie wählen nur noch aus. Früher hieß er *Boomer Mode*.
 ## Einrichten
-1. Öffne [[Einstellungen > Boomer Mode]].
+1. Öffne [[Einstellungen > Einfacher Modus]].
 2. Wähle mit [[Sender auswählen …]] die Sender. Ohne Auswahl erscheinen deine Favoriten.
 3. Wähle Filme und Serien und die Größe der Kacheln.
-4. Starte mit [[Boomer Mode jetzt starten]].
-{img:boomer-mode|Der Boomer Mode}
+4. Starte mit [[Einfachen Modus starten]].
+{img:boomer-mode|Der einfache Modus}
 ## So kommst du wieder raus
-Halte die **Zurück-Taste 10 Sekunden** und gib deine PIN ein. Am Handy: die Überschrift oben lange berühren.
+1. Halte die **Zurück-Taste 10 Sekunden**. Es erscheint die Frage: *Möchtest du den Einfachen Modus beenden?*
+2. Wähle *Ja, beenden*. Ist eine PIN für den Jugendschutz gesetzt und *PIN beim Beenden* eingeschaltet, gib zuerst die PIN ein.
+3. PIN vergessen? Halte den Knopf unten auf dem Bildschirm 10 Sekunden. Der Einfache Modus endet dann ohne PIN.
+Du kannst auch ganz unten auf der Startseite *Einfachen Modus beenden* wählen. Am Handy: die Überschrift oben lange berühren.
 
 === autostart | setup | mit tv starten,automatisch öffnen,einschalten,berechtigung,letzter sender,startsender
 # App beim Einschalten öffnen
 Und auf Wunsch gleich deinen Sender.
 ## Mit dem Fernseher starten
 1. Öffne [[Einstellungen > Allgemein]] und schalte [[Beim Einschalten des Geräts öffnen]] ein.
-2. Fehlt eine Berechtigung, wähle [[Einstellung öffnen]] und erlaube IPVIO Stream *Über anderen Apps einblenden*.
+2. Fehlt eine Berechtigung, wähle [[Einstellung öffnen]] und erlaube IPVIO Stream *Über anderen Apps einblenden*. Öffnet sich keine Einstellungsseite, zeigt die App den Weg von Hand, mit einem adb-Befehl für einen Computer.
 ! Manche Geräte, zum Beispiel einzelne Fire-TV-Modelle, blockieren das trotzdem. Das kann die App nicht ändern.
 ## Mit einem Sender starten
 - **Der letzte Sender:** Schalte [[Letzten Sender beim Start abspielen]] unter [[Einstellungen > Allgemein]] ein.
@@ -265,7 +281,7 @@ Und auf Wunsch gleich deinen Sender.
 # Alles auf einen neuen Fernseher mitnehmen
 Playlists, Favoriten und Verlauf ziehen mit um. Ohne Konto.
 ## Am alten Fernseher
-1. Öffne [[Einstellungen > Speicher > Sicherung]].
+1. Öffne [[Einstellungen > Sicherung]].
 2. Wähle [[Übertragung im WLAN starten]] und scanne den QR-Code mit dem Handy.
 3. Lade die Sicherung auf dein Handy. Nimm die Playlists mit, wenn du die Zugangsdaten behalten willst.
 ## Am neuen Fernseher
@@ -279,7 +295,7 @@ Mehrere Fernseher sollen immer gleich bleiben? Nimm [Google Drive](google-drive)
 # Mehrere Fernseher mit Google Drive abgleichen
 Favoriten und Verlauf kommen mit von Zimmer zu Zimmer.
 ## Verbinden
-1. Öffne [[Einstellungen > Speicher > Sicherung]] und such *Google Drive*.
+1. Öffne [[Einstellungen > Sicherung]] und such *Google Drive*.
 2. Wähle [[Mit Google verbinden]]. Der Fernseher zeigt einen Code.
 3. Öffne am Handy **google.com/device**, gib den Code ein und bestätige.
 4. Schalte *Live sync* ein.
@@ -349,6 +365,7 @@ Der Stream bricht ab. Weiter zu [Das Bild ruckelt oder bleibt stehen](buffering)
 ## Welche Meldung zeigt der Fernseher?
 ? Wähle deine Meldung
 = Zugang abgelehnt (401 oder 403) {401 403}
+Seit Version 1.5.8 zeigen manche Anbieter bei jedem Sender 403, obwohl die Playlist lädt. Aktualisiere die App auf die neueste Version. Das hilft nicht bei jedem Anbieter.
 1. Prüfe dein Abo. Vielleicht ist es abgelaufen: [[Einstellungen > Playlists]] zeigt das Datum, wenn dein Anbieter es sendet.
 2. Prüfe Benutzername und Passwort. Hast du neue Zugangsdaten bekommen? Dann ändere sie in der Playlist.
 3. Schalte ein VPN zum Testen aus. Oder ein, falls dein Anbieter eines verlangt.
@@ -376,13 +393,15 @@ Frag deinen Anbieter nach der aktuellen Adresse. Prüfe auch, ob Datum und Uhrze
 3. Probiere einen anderen Sender. Geht nur dieser nicht, ist der Stream beim Anbieter kaputt.
 = Das Portal hat keine Abspiel-Adresse geliefert {portal}
 Warte ein paar Minuten und versuche es noch einmal. Bleibt es so, frag deinen Anbieter, ob deine MAC-Adresse noch aktiv ist.
+## Die App gibt auf
+Wenn die automatischen Versuche aufgebraucht sind, bietet der Bildschirm **Erneut versuchen**, **Andere Quelle** (falls es eine gibt) und **Zurück**. Bei einem Live-Sender gibt es auch **Vorheriger Sender**.
 ! Deine Meldung ist nicht dabei? Schau unter [Was die Fehlermeldungen bedeuten](error-messages).
 
 === error-messages | fix | fehler,code,401,403,404,410,429,458,509,512,500,503,zertifikat,format,fehlerhaft
 # Was die Fehlermeldungen bedeuten
 Such deine Nummer oder deinen Text. Die meisten Fehler kommen vom Anbieter, nicht von der App.
 | Meldung | Bedeutung | Was tun |
-| 401 / 403 Zugang abgelehnt | Login falsch oder Abo abgelaufen | Login prüfen, Anbieter fragen |
+| 401 / 403 Zugang abgelehnt | Login falsch oder Abo abgelaufen. Seit 1.5.8 zeigen manche Anbieter 403 bei jedem Sender | Login prüfen, Anbieter fragen, App aktualisieren |
 | 404 / 410 Nicht mehr vorhanden | Sender oder Titel wurde entfernt | Playlist [[Neu laden]] |
 | 429 / 458 / 509 Maximale Verbindungen | Zu viele Geräte gleichzeitig | Andere Geräte beenden, eine Minute warten |
 | 512 Verbindung abgelehnt | Server-Adresse alt oder gesperrt | Nach der aktuellen Adresse fragen |
@@ -394,7 +413,7 @@ Such deine Nummer oder deinen Text. Die meisten Fehler kommen vom Anbieter, nich
 | Zu wenig freier Speicherplatz | Der Fernseher ist voll | Unbenutzte Apps löschen |
 | Inhalte zu groß für den Speicher | Playlist zu groß | [Weniger Sprachen laden](categories-languages) |
 ## Wer kann es beheben?
-Die App zeigt nur, was dein Anbieter schickt. Bei 401, 403, 458, 512 und 5xx kann nur er helfen.
+Die App zeigt nur, was dein Anbieter schickt. Bei 401, 458, 512 und 5xx kann nur er helfen. Bei 403 siehe die Zeile oben: Ein Update hilft manchen Anbietern, nicht allen.
 
 === buffering | fix | ruckeln,stockt,puffer,hängt,langsames internet,ladekreis,4k,wlan,bleibt stehen
 # Das Bild ruckelt oder bleibt stehen
@@ -410,6 +429,8 @@ Meist liegt es an der Verbindung. Teste in dieser Reihenfolge.
 | Nach Abbruch länger versuchen | [[Einstellungen > Player > Netzwerk und Bildrate > Automatische Neuversuche]], dort *Mehr* |
 | Qualität begrenzen | [[Einstellungen > Player > Quelle & Qualität]] |
 | Schwachen Stick entlasten | [[Einstellungen > Allgemein > Geräteleistung > Schwaches Gerät]] |
+## Ladekreis hört nicht auf?
+Nach den automatischen Versuchen hört der Player auf und bietet **Erneut versuchen**, **Andere Quelle** (falls es eine gibt) und **Zurück**. Bei einem Live-Sender auch **Vorheriger Sender**.
 ## Nur am Abend?
 Dann ist der Anbieter oder deine Leitung überlastet. Ein größerer Puffer hilft etwas. Der Rest liegt beim Anbieter.
 ## Filme zucken, ohne zu laden?
@@ -461,7 +482,7 @@ Oft sind sie nur ausgefiltert.
 ## Fehlt immer noch etwas?
 Wähle [[Playlist komplett neu laden]] unter [[Einstellungen > Playlists]]. Favoriten und Zugangsdaten bleiben.
 ## Du nutzt ein Stalker-Portal
-Die App lädt zuerst nur einen Teil jeder Kategorie. Nimm die **Suche**: Sie findet auch Titel, die nur im Portal liegen.
+Die App lädt zuerst nur einen Teil jeder Kategorie. Die Suchseite zeigt, wie weit der Titel-Index ist. Du kannst schon alles suchen: Die **Suche** findet auch Titel, die nur im Portal liegen.
 ## Die Playlist ist nach einem Neustart weg
 Installiere die neueste Version und lade die Playlist noch einmal. Passiert es wieder, [melde es bitte](report-problem).
 
@@ -488,6 +509,8 @@ Meistens sind Handy und Fernseher nicht im selben Netz.
 | Falscher Code | Den 4-stelligen Code am Fernseher noch einmal ablesen |
 | Gesperrt | Zu viele falsche Codes. Eine Minute warten |
 | Das Gerät ist nicht mit einem WLAN verbunden | Zuerst den Fernseher mit dem Heimnetz verbinden |
+
+Tippst du am Handy, kommt das nur an, solange die Handy-Seite offen ist und am Fernseher ein Textfeld ausgewählt ist. Siehe [Mit dem Handy tippen](phone-setup).
 ## Immer noch nichts?
 Manche Router trennen Geräte voneinander. Such im Router nach *AP-Isolation* oder *Client-Isolation* und schalte sie aus.
 
@@ -495,7 +518,7 @@ Manche Router trennen Geräte voneinander. Such im Router nach *AP-Isolation* od
 # Update installieren, oder wenn es nicht klappt
 Playlists und Favoriten bleiben, wenn du über die alte Version installierst.
 ## Update machen
-1. Öffne [[Einstellungen > Über IPVIO Stream]].
+1. Öffne [[Einstellungen > Updates]].
 2. Wähle [[Jetzt nach Update suchen]], dann [[Herunterladen und installieren]].
 ## Wenn es nicht klappt
 ? Was sagt der Fernseher?

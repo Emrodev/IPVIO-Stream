@@ -54,7 +54,7 @@ Elige [[Continuar sin lista]]. Se abre una demo con canales de muestra para que 
 ## ¿Escribir es muy lento?
 Escanea el código QR junto al formulario y [escribe desde tu móvil](phone-setup). Es la forma más fácil.
 ## Elige solo lo que necesitas
-Las listas grandes preguntan qué idiomas y categorías cargar. Elige solo los tuyos: la app arranca más rápido y necesita menos memoria. Puedes cambiarlo más tarde en [[Ajustes > Listas > Elegir contenido]].
+Las listas grandes preguntan qué idiomas y categorías cargar. Elige solo los tuyos: la app arranca más rápido y necesita menos memoria. Puedes cambiarlo más tarde en [[Ajustes > Listas > Elegir contenido]]. Tras la primera lista, la app abre enseguida la pantalla de inicio. No hace falta nada más.
 ¿No carga? Ve a [La lista no se carga](playlist-not-loading).
 
 === phone-setup | start | móvil,teléfono,código qr,mando,teclado,escribir,escanear,código de 4 dígitos,smartphone,buscar
@@ -67,8 +67,9 @@ Escanea un código QR y tu móvil se convierte en teclado y mando. No necesitas 
 4. Introduce el **código de 4 dígitos** que aparece en la tele.
 {img:phone-remote|El mando en el móvil}
 ## Qué puedes hacer allí
-- **Mando:** flechas, OK, volumen, canales, pausa y saltos.
-- **Búsqueda:** encuentra una película, una serie o un canal y ponlo en la tele.
+- **Mando:** flechas, OK, volumen, canales, pausa y saltos. Una tarjeta muestra lo que se reproduce, con una barra. Ahí puedes elegir la pista de audio y de subtítulos. Una fila de inicio rápido arranca tus últimos canales y tus favoritos con un toque. Un botón cambia a un panel táctil.
+- **Búsqueda:** encuentra una película, una serie o un canal y ponlo en la tele. Para una película o un episodio en reproducción puedes buscar subtítulos en línea.
+- **Escribir:** cuando el cursor está en un campo de texto de la tele, el móvil muestra una caja para ello. Lo que escribes aparece enseguida en la tele. Elige *Listo* en el móvil para terminar. Las direcciones, claves y contraseñas no se envían al móvil. Los PIN solo se escriben con el mando.
 - **Configuración:** añade listas, ordena y oculta categorías, introduce claves de API y cambia el idioma.
 ! La conexión se queda dentro de tu red doméstica y no está cifrada. No la uses en una Wi-Fi pública.
 ¿No se abre la página? Ve a [La página del móvil no se abre](phone-page).
@@ -87,13 +88,14 @@ Mantén pulsado **OK** medio segundo sobre un canal, una película, una categor�
 | OK | Mostrar los controles |
 | Mantener OK o pulsar 0 | Volver al último canal |
 | Números | Ir a ese número de canal |
-| Rojo | Grabar el programa actual |
 ## Mientras ves una película
 | Botón | Qué pasa |
 | Izquierda / Derecha | Retroceder o avanzar |
 | OK | Pausa y seguir |
 | Arriba / Abajo | Mostrar los controles |
 | 0 a 9 | Saltar al 0 % al 90 % |
+
+Las teclas roja, verde, amarilla y azul no hacen nada al principio. En la página del móvil, en *Configuración > Teclas de colores*, das a cada una una pulsación corta y una larga, por ejemplo la lista de canales, la pista de audio o los subtítulos. Para grabar, mira [Pausar, rebobinar y grabar la TV en directo](rewind-record).
 ¿Arriba y abajo te van al revés? Cámbialo en [[Ajustes > TV en directo y guía]].
 
 === favorites | watch | favorito,favoritos,corazón,lista de canales,lista propia,ordenar,orden,mover
@@ -140,7 +142,7 @@ Para la TV en directo, vuelve atrás o guarda un programa para más tarde.
 4. [[Volver al directo]] te lleva de nuevo al presente.
 ! Esto funciona con flujos en directo normales, no con flujos HLS. El búfer se borra al cerrar el reproductor.
 ## Grabar
-1. Pulsa el **botón rojo** mientras se reproduce un canal. ¿No tienes botón rojo? Pulsa OK y elige [[Grabar]].
+1. Mientras se reproduce un canal, pulsa **OK** y elige [[Grabar]]. Es el botón redondo de los controles.
 2. El programa se graba hasta su final, según la guía de TV.
 3. Lo encontrarás en [[TV en directo > Grabaciones]].
 Elige una memoria USB en [[Ubicación de las grabaciones]], en los mismos ajustes.
@@ -164,11 +166,12 @@ El reproductor puede buscar subtítulos en internet. Necesitas una clave gratuit
 ## Configúralo una vez
 1. Crea una cuenta gratuita en **subdl.com** y copia tu **clave de API** desde la página de tu cuenta.
 2. En la tele abre [[Ajustes > Claves API]] e introdúcela en *SubDL*. La clave es larga, así que [usa tu móvil](phone-setup).
-3. Pulsa [[Guardar y comprobar]]. Un *Clave válida* en verde significa que funciona.
+3. Pulsa [[Guardar y comprobar]]. Un *Clave válida* en verde significa que funciona. Una clave guardada se muestra como texto. La X roja junto a ella borra solo esa clave.
 ## Buscar
 1. Mientras se reproduce la película, abre [[Audio y subtítulos]].
 2. Elige [[Buscar subtítulos en línea]].
 3. Elige un resultado. La app lo vuelve a cargar sola la próxima vez.
+Con el mando del móvil, la misma búsqueda funciona para la película o el episodio en reproducción.
 ## Si no funciona
 | Mensaje | Qué hacer |
 | No hay clave para la búsqueda de subtítulos | Introduce una clave como se explica arriba |
@@ -191,7 +194,7 @@ Con un acceso Xtream, la app suele obtener imágenes y descripciones de tu prove
 1. Solicita una clave **GRATUITA** en [omdbapi.com](https://www.omdbapi.com/apikey.aspx).
 2. Pulsa el **enlace de activación** del correo. Sin él, la clave no funciona.
 3. Introdúcela en *OMDb* en [[Ajustes > Claves API]].
-! Escribir claves con el mando no es agradable. [Abre la página en tu móvil](phone-setup) y pégalas. Las claves se quedan en tu dispositivo.
+! Escribir claves con el mando no es agradable. [Abre la página en tu móvil](phone-setup) y pégalas. Las claves se quedan en tu dispositivo. Una clave guardada se muestra como texto. La X roja junto a ella borra solo esa clave.
 
 === categories-languages | setup | ocultar,categorías,idioma,filtro,grupos,demasiados canales,extranjero,géneros
 # Oculta las categorías e idiomas que no necesitas
@@ -206,6 +209,9 @@ Con muchas categorías es más rápido [en tu móvil](phone-setup), en *Configur
 {img:hide-categories|Mostrar y ocultar categorías}
 ## Ordenar por género
 [[Géneros automáticos]] ordena películas y series en Drama, Comedia, Anime y demás. Necesita una [clave de TMDB](posters-ratings) y tarda unos minutos la primera vez.
+Más categorías ya hechas, como *Atracos* o *Slasher*, vienen de [[Categorías inteligentes]] en [[Ajustes > Géneros y categorías]]. La app pregunta antes y muestra cuántas peticiones enviará. También necesita la clave de TMDB.
+## Ordenar películas y series
+Sobre los pósteres, *Títulos: …* ordena los pósteres. El orden de los nombres de las categorías se llama *Categorías: …*.
 
 === design-menu | setup | color,tema,tamaño de texto,fuente,más grande,barra lateral,menú,orden,pantalla de inicio,recortado,overscan
 # Cambia el aspecto, el tamaño del texto y el menú
@@ -218,6 +224,10 @@ Hazlo más grande, más tranquilo o simplemente tuyo.
 | Ordenar u ocultar entradas del menú | [[Ajustes > Menú]] |
 | Elegir las filas de la pantalla de inicio | [[Ajustes > Customize home]] |
 | Mover el menú a la derecha o arriba | [[Ajustes > Vista]] |
+| Usar un diseño listo | [[Ajustes > Diseño y color > Diseños listos]] |
+## Diseños listos
+Ocho diseños completos ajustan colores, estilo, fuente, tamaño del texto y foco de una vez: **Vista clara** (pensado para la vista cansada), Noche de neón, Sala de terciopelo, Focos, Terminal, Salvia, Caramelo y Cockpit. Hay cinco fondos nuevos: Burdeos, Berenjena, Azul real, Musgo y Acero.
+Al marcar un diseño lo ves en la vista previa. OK lo aplica, Atrás lo descarta y *Deshacer* lo quita. Los diseños antiguos están en *Solo colores*.
 {img:design|Diseño y color}
 ## ¿Algo salió mal?
 Cada página de ajustes tiene [[Restablecer esta página]] al final. Solo restablece esa página. Tus listas y favoritos se quedan.
@@ -234,27 +244,33 @@ Cada perfil tiene su propio historial, favoritos y control parental. La lista es
 2. Activa [[Ocultar contenido para adultos]].
 3. Elige [[Establecer PIN]] para que nadie pueda desactivarlo después.
 ! El filtro busca palabras como *XXX*, *Adult* o *18+* en los nombres. No lo detecta todo. Compruébalo tú antes de que los niños usen la app.
+## Zona infantil y de anime
+Activa la [[Sección infantil]] en [[Ajustes > Géneros y categorías > Categorías inteligentes]]. Un menú *Infantil* muestra entonces solo películas y series para niños. Tú fijas la edad máxima: 0, 6, 12 o 16. Los títulos sin clasificación de edad quedan fuera, salvo que los actives. Con un PIN de perfil, una edad más alta necesita el PIN.
+La [[Sección de anime]] funciona igual y añade la entrada de menú *Anime*.
 ## Bloquear otros perfiles
 Pon a tu propio perfil un PIN con *Añadir PIN*. Así solo se puede abrir con ese PIN.
 
-=== boomer-mode | setup | sencillo,fácil,padres,abuelos,mayores,mosaicos grandes,salir,atascado
-# Boomer Mode: muy sencillo para padres y abuelos
-Mosaicos grandes, sin menú y sin búsqueda. Lo configuras tú y ellos solo eligen.
+=== boomer-mode | setup | modo sencillo,boomer mode,boomer,sencillo,fácil,padres,abuelos,mayores,mosaicos grandes,salir,atascado
+# Modo sencillo: muy fácil para padres y abuelos
+Mosaicos grandes, sin menú y sin búsqueda. Lo configuras tú y ellos solo eligen. Antes se llamaba *Boomer Mode*.
 ## Configurarlo
-1. Abre [[Ajustes > Boomer Mode]].
+1. Abre [[Ajustes > Modo sencillo]].
 2. Usa [[Choose channels …]] para elegir los canales. Sin elección, se muestran tus favoritos.
 3. Elige películas y series y el tamaño de los mosaicos.
-4. Empieza con [[Start Boomer Mode now]].
-{img:boomer-mode|Boomer Mode}
+4. Empieza con [[Iniciar el modo sencillo]].
+{img:boomer-mode|Modo sencillo}
 ## Cómo salir
-Mantén pulsado el **botón Atrás durante 10 segundos** e introduce tu PIN. En un móvil, mantén pulsado el título de arriba.
+1. Mantén pulsado el **botón Atrás durante 10 segundos**. Aparece la pregunta: *¿Quieres salir del modo sencillo?*
+2. Elige *Sí, salir*. Si hay un PIN de control parental y *PIN al salir* está activado, introduce antes el PIN.
+3. ¿Has olvidado el PIN? Mantén pulsado el botón de abajo de la pantalla durante 10 segundos. El modo sencillo termina entonces sin PIN.
+También puedes elegir *Salir del modo sencillo* al final de la pantalla de inicio. En un móvil, mantén pulsado el título de arriba.
 
 === autostart | setup | arrancar con la tele,inicio,abrir automáticamente,permiso,último canal,canal de inicio
 # Abrir la app al encender la tele
 Y ir directamente a tu canal si lo quieres.
 ## Arrancar con la tele
 1. Abre [[Ajustes > General]] y activa [[Abrir al encender el dispositivo]].
-2. Si falta un permiso, elige [[Abrir ajuste]] y permite *Mostrar sobre otras apps* para IPVIO Stream.
+2. Si falta un permiso, elige [[Abrir ajuste]] y permite *Mostrar sobre otras apps* para IPVIO Stream. Si no se abre ninguna página de ajustes, la app muestra el camino a mano, con un comando adb para un ordenador.
 ! Algunos dispositivos, por ejemplo ciertos modelos de Fire TV, lo siguen bloqueando. La app no puede cambiar eso.
 ## Arrancar con un canal
 - **El último canal:** activa *Reproducir el último canal al iniciar* en [[Ajustes > General]].
@@ -264,7 +280,7 @@ Y ir directamente a tu canal si lo quieres.
 # Pasar todo a una tele nueva
 Lleva listas, favoritos e historial contigo. No necesitas cuenta.
 ## En la tele antigua
-1. Abre [[Ajustes > Almacenamiento > Copia de seguridad]].
+1. Abre [[Ajustes > Copia de seguridad]].
 2. Elige [[Iniciar transferencia por Wi-Fi]] y escanea el código QR con tu móvil.
 3. Descarga la copia de seguridad en tu móvil. Incluye las listas si quieres conservar los accesos.
 ## En la tele nueva
@@ -278,7 +294,7 @@ Lleva listas, favoritos e historial contigo. No necesitas cuenta.
 # Mantén varias teles sincronizadas con Google Drive
 Los favoritos y el historial te siguen de habitación en habitación.
 ## Conectar
-1. Abre [[Ajustes > Almacenamiento > Copia de seguridad]] y busca *Google Drive*.
+1. Abre [[Ajustes > Copia de seguridad]] y busca *Google Drive*.
 2. Elige [[Conectar con Google]]. La tele muestra un código.
 3. En tu móvil abre **google.com/device**, introduce el código y confirma.
 4. Activa *Sincronización en vivo*.
@@ -348,6 +364,7 @@ El flujo se corta. Ve a [La imagen se entrecorta o se para](buffering).
 ## ¿Qué mensaje muestra la tele?
 ? Elige tu mensaje
 = Acceso denegado (401 o 403) {401 403}
+Desde la versión 1.5.8, algunos proveedores muestran 403 en todos los canales aunque la lista cargue. Actualiza la app a la última versión. No ayuda con todos los proveedores.
 1. Revisa tu suscripción. Puede haber caducado: [[Ajustes > Listas]] muestra la fecha si tu proveedor la envía.
 2. Revisa el nombre de usuario y la contraseña. ¿Tu proveedor te ha dado otros? Entonces cámbialos en la lista.
 3. Desactiva la VPN para probar, o actívala si tu proveedor la necesita.
@@ -375,13 +392,15 @@ Pide a tu proveedor la dirección actual. Comprueba también que la fecha y la h
 3. Prueba otro canal. Si solo falla este, el flujo está roto en el proveedor.
 = El portal no devolvió una dirección de reproducción {portal}
 Espera unos minutos y vuelve a intentarlo. Si sigue igual, pregunta a tu proveedor si tu dirección MAC sigue activa.
+## La app se rinde
+Cuando se agotan los reintentos automáticos, la pantalla ofrece **Intentar de nuevo**, **Otra fuente** (si hay una) y **Atrás**. En un canal en directo también aparece **Canal anterior**.
 ! ¿Tu mensaje no aparece aquí? Mira [Qué significan los mensajes de error](error-messages).
 
 === error-messages | fix | error,código,401,403,404,410,429,458,509,512,500,503,certificado,formato,dañado
 # Qué significan los mensajes de error
 Busca tu número o tu texto. La mayoría de los errores vienen del proveedor, no de la app.
 | Mensaje | Significado | Qué hacer |
-| 401 / 403 Acceso denegado | Acceso incorrecto o suscripción caducada | Revisa el acceso, pregunta al proveedor |
+| 401 / 403 Acceso denegado | Acceso incorrecto o suscripción caducada. Desde 1.5.8, algunos proveedores muestran 403 en todos los canales | Revisa el acceso, pregunta al proveedor, actualiza la app |
 | 404 / 410 Ya no existe | El canal o título se ha retirado | [Recarga](playlist-not-loading) la lista |
 | 429 / 458 / 509 Máximo de conexiones | Demasiados dispositivos a la vez | Cierra los otros dispositivos, espera un minuto |
 | 512 Conexión rechazada | Dirección del servidor antigua o bloqueada | Pide la dirección actual |
@@ -393,7 +412,7 @@ Busca tu número o tu texto. La mayoría de los errores vienen del proveedor, no
 | No hay suficiente espacio libre | La tele está llena | Borra las apps que no uses |
 | Contenido demasiado grande para la memoria | Lista demasiado grande | [Carga menos idiomas](categories-languages) |
 ## ¿Quién puede solucionarlo?
-La app solo muestra lo que envía tu proveedor. Con 401, 403, 458, 512 y 5xx solo puede ayudar el proveedor.
+La app solo muestra lo que envía tu proveedor. Con 401, 458, 512 y 5xx solo puede ayudar el proveedor. Con 403 mira la nota de la tabla: una actualización ayuda a algunos proveedores, no a todos.
 
 === buffering | fix | tirones,retraso,búfer,congelado,internet lento,círculo de carga,4k,temblor,wifi
 # La imagen se entrecorta o se para
@@ -409,6 +428,8 @@ Normalmente es la conexión. Pruébala en este orden.
 | Esperar más tiempo tras una pausa | [[Ajustes > Reproductor > Network and frame rate > Reintentos automáticos]], elige *Más* |
 | Limitar la calidad | [[Ajustes > Reproductor > Fuente y calidad]] |
 | Aliviar un stick débil | [[Ajustes > General > Rendimiento del dispositivo > Dispositivo poco potente]] |
+## ¿El círculo de carga no para?
+Tras los reintentos automáticos, el reproductor se detiene y ofrece **Intentar de nuevo**, **Otra fuente** (si hay una) y **Atrás**. En un canal en directo, también **Canal anterior**.
 ## ¿Solo por la noche?
 Entonces el proveedor o tu línea de internet están saturados. Un búfer más grande ayuda un poco. Lo demás depende del proveedor.
 ## ¿La imagen tiembla en las películas, sin cargar?
@@ -460,7 +481,7 @@ A menudo solo están filtrados.
 ## ¿Siguen faltando?
 Elige [[Recargar la lista desde cero]] en [[Ajustes > Listas]]. Tus favoritos y accesos se quedan.
 ## Usas un portal Stalker
-Al principio la app carga solo una parte de cada categoría. Usa la **búsqueda**: también encuentra títulos del portal.
+Al principio la app carga solo una parte de cada categoría. La página de búsqueda muestra cuánto falta del índice de títulos. Ya puedes buscar todo: la **búsqueda** también encuentra títulos del portal.
 ## Tu lista desaparece tras reiniciar
 Actualiza a la última versión y vuelve a cargar la lista. Si vuelve a pasar, por favor [infórmanos](report-problem).
 
@@ -487,6 +508,8 @@ En la mayoría de los casos, el móvil y la tele no están en la misma red.
 | Código incorrecto | Vuelve a leer el código de 4 dígitos de la tele |
 | Bloqueado | Demasiados códigos incorrectos. Espera un minuto |
 | El dispositivo no está conectado a una Wi-Fi | Conecta primero la tele a tu red doméstica |
+
+Escribir en el móvil solo llega a la tele mientras la página del móvil está abierta y hay un campo de texto seleccionado en la tele. Mira [Usa el móvil para escribir, buscar y controlar](phone-setup).
 ## ¿Sigue sin funcionar?
 Algunos routers separan los dispositivos entre sí. Busca *AP isolation* o *client isolation* en el router y desactívalo.
 
@@ -494,7 +517,7 @@ Algunos routers separan los dispositivos entre sí. Busca *AP isolation* o *clie
 # Instala una actualización, o arregla una que falla
 Tus listas y favoritos se quedan cuando instalas sobre la versión anterior.
 ## Actualizar
-1. Abre [[Ajustes > Acerca de IPVIO Stream]].
+1. Abre [[Ajustes > Actualizaciones]].
 2. Busca una actualización y elige [[Descargar e instalar]].
 ## Si falla
 ? ¿Qué dice la tele?

@@ -54,7 +54,7 @@ Kies [[Verder zonder afspeellijst]]. Er opent een demo met voorbeeldzenders, zod
 ## Typen duurt te lang?
 Scan de QR-code naast het formulier en [typ op je telefoon](phone-setup). Dat is de makkelijkste manier.
 ## Kies alleen wat je nodig hebt
-Grote playlists vragen welke talen en categorieën je wilt laden. Kies alleen je eigen: de app start sneller en heeft minder geheugen nodig. Je kunt dit later wijzigen onder [[Instellingen > Playlists > Inhoud kiezen]].
+Grote playlists vragen welke talen en categorieën je wilt laden. Kies alleen je eigen: de app start sneller en heeft minder geheugen nodig. Je kunt dit later wijzigen onder [[Instellingen > Playlists > Inhoud kiezen]]. Na de eerste playlist opent de app meteen het startscherm. Er hoeft niets anders aangeklikt te worden.
 Laadt hij niet? Ga naar [De playlist laadt niet](playlist-not-loading).
 
 === phone-setup | start | telefoon,qr-code,afstandsbediening,toetsenbord,typen,scannen,4-cijferige code,smartphone,zoeken
@@ -67,8 +67,9 @@ Scan een QR-code en je telefoon wordt toetsenbord en afstandsbediening. Er is ge
 4. Voer de **4-cijferige code** in die op de tv staat.
 {img:phone-remote|De afstandsbediening op de telefoon}
 ## Wat je daar kunt doen
-- **Afstandsbediening:** pijltjes, OK, volume, zenders, pauzeren en springen.
-- **Zoeken:** zoek een film, serie of zender en start die op de tv.
+- **Afstandsbediening:** pijltjes, OK, volume, zenders, pauzeren en springen. Een kaart toont wat er speelt, met een balk. Daar kies je het audio- en ondertitelspoor. Een snelstartrij opent met één tik je laatste en favoriete zenders. Een knop schakelt om naar een touchpad.
+- **Zoeken:** zoek een film, serie of zender en start die op de tv. Bij een film of aflevering die speelt, kun je ook online ondertitels zoeken.
+- **Typen:** staat de cursor op de tv in een tekstveld, dan toont de telefoon daarvoor een vak. Wat je typt, verschijnt meteen op de tv. Kies *Done* op de telefoon om af te ronden. Adressen, sleutels en wachtwoorden worden niet naar de telefoon gestuurd. PIN's typ je alleen met de afstandsbediening.
 - **Instellen:** playlists toevoegen, categorieën sorteren en verbergen, API-sleutels invoeren, de taal wijzigen.
 ! De verbinding blijft in je thuisnetwerk en is niet versleuteld. Gebruik hem niet op openbaar wifi.
 Opent de pagina niet? Ga naar [De telefoonpagina opent niet](phone-page).
@@ -87,13 +88,14 @@ Houd **OK** een halve seconde ingedrukt op een zender, film, categorie of lijst.
 | OK | Bedieningselementen tonen |
 | OK ingedrukt houden of 0 indrukken | Terug naar de laatste zender |
 | Cijfers | Naar dat zendernummer gaan |
-| Rood | Het huidige programma opnemen |
 ## Tijdens het afspelen van een film
 | Knop | Wat er gebeurt |
 | Links / Rechts | Terug- of vooruitspoelen |
 | OK | Pauzeren en verder |
 | Omhoog / Omlaag | Bedieningselementen tonen |
 | 0 tot 9 | Springen naar 0 % tot 90 % |
+
+De rode, groene, gele en blauwe knop doen eerst niets. Op de telefoonpagina, onder *Setup > Color keys*, geef je elke knop een korte en een lange druk, bijvoorbeeld de zenderlijst, het audiospoor of de ondertitels. Opnemen staat in [Live-tv pauzeren, terugspoelen en opnemen](rewind-record).
 Staan Omhoog en Omlaag voor jou omgekeerd? Wijzig dat onder [[Instellingen > Live-tv & gids]].
 
 === favorites | watch | favoriet,favorieten,hartje,zenderlijst,eigen lijst,sorteren,volgorde,verplaatsen
@@ -140,7 +142,7 @@ Stop live-tv, spoel terug of bewaar een programma voor later.
 4. [[Terug naar live]] brengt je terug naar het heden.
 ! Dit werkt met gewone live-streams, niet met HLS-streams. De buffer wordt gewist als je de speler sluit.
 ## Opnemen
-1. Druk op de **rode knop** terwijl een zender speelt. Geen rode knop? Druk op OK en kies [[Opnemen]].
+1. Druk op **OK** terwijl een zender speelt en kies [[Opnemen]]. Dat is de ronde knop in de bedieningselementen.
 2. Het programma wordt opgenomen tot het einde, volgens de TV-gids.
 3. Vind het onder [[Live-tv > Opnames]].
 Kies een usb-stick bij [[Opslaglocatie voor opnames]], in dezelfde instellingen.
@@ -164,11 +166,12 @@ De speler kan op internet naar ondertitels zoeken. Je hebt eenmalig een gratis s
 ## Eenmalig instellen
 1. Maak een gratis account aan op **subdl.com** en kopieer je **API-sleutel** van je accountpagina.
 2. Open op de tv [[Instellingen > API-sleutels]] en voer hem in onder *SubDL*. De sleutel is lang, dus [gebruik je telefoon](phone-setup).
-3. Druk op [[Opslaan en controleren]]. Een groene *Sleutel geldig* betekent dat het werkt.
+3. Druk op [[Opslaan en controleren]]. Een groene *Sleutel geldig* betekent dat het werkt. Een opgeslagen sleutel verschijnt als tekst. Het rode kruisje ernaast verwijdert alleen die sleutel.
 ## Zoeken
 1. Open [[Audio & ondertitels]] terwijl de film speelt.
 2. Kies [[Ondertitels online zoeken]].
 3. Kies een resultaat. De app laadt het de volgende keer zelf opnieuw.
+Met de afstandsbediening van de telefoon werkt dezelfde zoekactie voor de film of aflevering die speelt.
 ## Als het niet werkt
 | Melding | Wat te doen |
 | Geen sleutel voor de ondertitelzoeker | Voer een sleutel in zoals hierboven beschreven |
@@ -191,7 +194,7 @@ Met een Xtream-login haalt de app vaak afbeeldingen en beschrijvingen bij je aan
 1. Vraag een **GRATIS** sleutel aan op [omdbapi.com](https://www.omdbapi.com/apikey.aspx).
 2. Klik op de **activeringslink** in de e-mail. Zonder die link werkt de sleutel niet.
 3. Voer hem in onder *OMDb* in [[Instellingen > API-sleutels]].
-! Sleutels intypen met de afstandsbediening is geen pretje. [Open de pagina op je telefoon](phone-setup) en plak ze. De sleutels blijven op je apparaat.
+! Sleutels intypen met de afstandsbediening is geen pretje. [Open de pagina op je telefoon](phone-setup) en plak ze. De sleutels blijven op je apparaat. Een opgeslagen sleutel verschijnt als tekst. Het rode kruisje ernaast verwijdert alleen die sleutel.
 
 === categories-languages | setup | verbergen,categorieën,taal,filter,groepen,te veel zenders,buitenlands,genres
 # Categorieën en talen verbergen die je niet nodig hebt
@@ -205,7 +208,9 @@ Open [[Instellingen > Genres & categorieën > Categorieën tonen en verbergen]].
 Bij veel categorieën gaat het sneller [op je telefoon](phone-setup), onder *Instellen*.
 {img:hide-categories|Categorieën tonen en verbergen}
 ## Sorteren op genre
-[[Automatische genres]] sorteert films en series in Drama, Komedie, Anime en zo verder. Het heeft een [TMDB-sleutel](posters-ratings) nodig en duurt de eerste keer een paar minuten.
+[[Automatische genres]] sorteert films en series in Drama, Komedie, Anime en zo verder. Het heeft een [TMDB-sleutel](posters-ratings) nodig en duurt de eerste keer een paar minuten. Meer kant-en-klare categorieën, zoals *Overvallen* of *Slashers*, komen van [[Slimme categorieën]] onder [[Instellingen > Genres & categorieën]]. De app vraagt eerst en laat zien hoeveel verzoeken er komen. Ook dit heeft de TMDB-sleutel nodig.
+## Films en series sorteren
+Boven de posters sorteert *Titels: …* de posters. De sortering van de categorienamen heet *Categorieën: …*.
 
 === design-menu | setup | kleur,thema,tekstgrootte,lettertype,groter,zijbalk,menu,volgorde,startscherm,afgesneden,overscan
 # Het uiterlijk, de tekstgrootte en het menu aanpassen
@@ -218,6 +223,11 @@ Maak het groter, rustiger of gewoon van jou.
 | Menu-items sorteren of verbergen | [[Instellingen > Menu]] |
 | De rijen op het startscherm kiezen | [[Instellingen > Startscherm aanpassen]] |
 | Het menu naar rechts of boven zetten | [[Instellingen > Weergave]] |
+| Een kant-en-klaar ontwerp kiezen | [[Instellingen > Ontwerp & kleur > Ready-made designs]] |
+## Ready-made designs
+Acht complete ontwerpen zetten kleuren, stijl, lettertype, tekstgrootte en focus in één keer: **Helder zicht** (bedoeld voor slechtziende ogen), Neonnacht, Fluwelen zaal, Schijnwerpers, Terminal, Salie, Snoepje en Cockpit. Er zijn vijf nieuwe achtergronden: Burgundy, Aubergine, Koningsblauw, Mos en Staal.
+Als je een ontwerp markeert, zie je het in het voorbeeld. OK past het toe, Back laat het los en *Undo* haalt het terug. De oudere ontwerpen staan onder *Alleen kleuren*.
+
 {img:design|Ontwerp en kleur}
 ## Iets ging mis?
 Elke instellingenpagina heeft onderaan [[Deze pagina resetten]]. Dat reset alleen die pagina. Je playlists en favorieten blijven.
@@ -234,37 +244,44 @@ Elk profiel heeft een eigen geschiedenis, eigen favorieten en eigen ouderlijk to
 2. Zet [[Inhoud voor volwassenen verbergen]] aan.
 3. Kies [[Pincode instellen]] zodat niemand het weer kan uitzetten.
 ! Het filter zoekt in de namen naar woorden als *XXX*, *Adult* of *18+*. Het vangt niet alles. Controleer het zelf voordat kinderen de app gebruiken.
+## Kinder- en animezone
+Zet de [[Kinderhoek]] aan onder [[Instellingen > Genres & categorieën > Slimme categorieën]]. Een menu-item *Kids* toont dan alleen films en series voor kinderen. Je stelt de hoogste leeftijd in: 0, 6, 12 of 16. Titels zonder leeftijdsclassificatie blijven buiten beeld, tenzij je ze aanzet. Met een pincode van het profiel vraagt een hogere leeftijd om de pincode.
+De [[Animehoek]] werkt op dezelfde manier en voegt het menu-item *Anime* toe.
+
 ## Andere profielen vergrendelen
 Geef je eigen profiel een pincode met *PIN toevoegen*. Dan kan het alleen met die pincode worden geopend.
 
-=== boomer-mode | setup | eenvoudig,makkelijk,ouders,grootouders,senioren,grote tegels,weggaan,vastzitten
-# Boomer Mode: extra eenvoudig voor ouders en grootouders
-Grote tegels, geen menu, geen zoekfunctie. Jij stelt het in, zij kiezen alleen.
+=== boomer-mode | setup | simple mode,boomer mode,boomer,eenvoudig,makkelijk,ouders,grootouders,senioren,grote tegels,weggaan,vastzitten
+# Simple Mode: extra eenvoudig voor ouders en grootouders
+Grote tegels, geen menu, geen zoekfunctie. Jij stelt het in, zij kiezen alleen. Vroeger heette hij *Boomer Mode*.
 ## Instellen
-1. Open [[Instellingen > Boomer Mode]].
+1. Open [[Instellingen > Simple Mode]].
 2. Gebruik [[Zenders kiezen …]] om de zenders te kiezen. Zonder keuze worden je favorieten getoond.
 3. Kies films en series en de grootte van de tegels.
-4. Start met [[Boomer Mode nu starten]].
-{img:boomer-mode|Boomer Mode}
+4. Start met [[Start Simple Mode]].
+{img:boomer-mode|Simple Mode}
 ## Zo verlaat je hem
-Houd de **Terugknop 10 seconden ingedrukt** en voer daarna je pincode in. Op een telefoon houd je de kop bovenaan ingedrukt.
+1. Houd de **Terugknop 10 seconden ingedrukt**. Dan verschijnt de vraag: *Do you want to exit Simple Mode?*
+2. Kies *Yes, exit*. Staat er een pincode voor het ouderlijk toezicht en staat *PIN when leaving* aan, voer dan eerst de pincode in.
+3. Pincode vergeten? Houd de knop onderaan het scherm 10 seconden ingedrukt. Simple Mode eindigt dan zonder pincode.
+Je kunt ook *Exit Simple Mode* kiezen helemaal onderaan het startscherm. Op een telefoon houd je de kop bovenaan ingedrukt.
 
 === autostart | setup | starten met de tv,opstarten,automatisch openen,toestemming,laatste zender,startzender
 # De app openen als de tv aangaat
 En ga zo nodig meteen naar je zender.
 ## Starten met de tv
 1. Open [[Instellingen > Algemeen]] en zet [[Openen bij het inschakelen van het apparaat]] aan.
-2. Ontbreekt een toestemming, kies dan [[Instelling openen]] en sta *Weergeven over andere apps* toe voor IPVIO Stream.
+2. Ontbreekt een toestemming, kies dan [[Instelling openen]] en sta *Weergeven over andere apps* toe voor IPVIO Stream. Opent er geen instellingenpagina, dan toont de app de weg met de hand, met een adb-opdracht voor een computer.
 ! Sommige apparaten, bijvoorbeeld bepaalde Fire TV-modellen, blokkeren dit nog steeds. De app kan dat niet veranderen.
 ## Starten met een zender
-- **De laatste zender:** zet *Laatste zender afspelen bij het starten* aan in [[Instellingen > Algemeen]].
+- **De laatste zender:** zet *Play last channel on start* aan in [[Instellingen > Algemeen]].
 - **Altijd dezelfde zender:** houd **OK** ingedrukt op de zender en kies [[Als startzender instellen]].
 
 === backup-transfer | setup | back-up,herstellen,nieuwe tv,verplaatsen,tweede apparaat,overzetten,exporteren
 # Alles naar een nieuwe tv verplaatsen
 Neem je playlists, favorieten en geschiedenis mee. Je hebt geen account nodig.
 ## Op de oude tv
-1. Open [[Instellingen > Geheugen > Back-up]].
+1. Open [[Instellingen > Back-up]].
 2. Kies [[Overdracht via wifi starten]] en scan de QR-code met je telefoon.
 3. Download de back-up naar je telefoon. Neem de playlists mee als je de inloggegevens wilt houden.
 ## Op de nieuwe tv
@@ -278,7 +295,7 @@ Wil je dat meerdere tv's altijd gelijk blijven? Gebruik [Google Drive](google-dr
 # Meerdere tv's gelijk houden met Google Drive
 Favorieten en geschiedenis volgen je van kamer naar kamer.
 ## Verbinden
-1. Open [[Instellingen > Geheugen > Back-up]] en zoek *Google Drive*.
+1. Open [[Instellingen > Back-up]] en zoek *Google Drive*.
 2. Kies [[Met Google verbinden]]. De tv toont een code.
 3. Open op je telefoon **google.com/device**, voer de code in en bevestig.
 4. Zet *Live synchroniseren* aan.
@@ -348,6 +365,7 @@ De stream valt weg. Ga naar [Het beeld hapert of stopt](buffering).
 ## Welke melding toont de tv?
 ? Kies je melding
 = Toegang geweigerd (401 of 403) {401 403}
+Sinds versie 1.5.8 tonen sommige aanbieders 403 bij elke zender, ook al laadt de playlist. Werk de app bij naar de nieuwste versie. Dat helpt niet bij elke aanbieder.
 1. Controleer je abonnement. Het kan verlopen zijn: [[Instellingen > Playlists]] toont de datum als je aanbieder die stuurt.
 2. Controleer gebruikersnaam en wachtwoord. Heeft je aanbieder nieuwe gegeven? Verander ze dan in de playlist.
 3. Zet een VPN uit om te testen, of aan als je aanbieder die nodig heeft.
@@ -375,13 +393,16 @@ Vraag je aanbieder om het huidige adres. Controleer ook of de datum en tijd op d
 3. Probeer een andere zender. Faalt alleen deze, dan is de stream bij de aanbieder kapot.
 = Het portaal gaf geen afspeeladres terug {portal}
 Wacht een paar minuten en probeer het opnieuw. Blijft het zo, vraag je aanbieder dan of je MAC-adres nog actief is.
+## De app geeft op
+Als de automatische pogingen op zijn, toont het scherm **Try again**, **Andere bron** (als die er is) en **Back**. Bij een live-zender staat er ook **Previous channel**.
+
 ! Staat je melding er niet tussen? Lees [Wat de foutmeldingen betekenen](error-messages).
 
 === error-messages | fix | fout,code,401,403,404,410,429,458,509,512,500,503,certificaat,formaat,defect
 # Wat de foutmeldingen betekenen
 Zoek je nummer of tekst op. De meeste fouten komen van de aanbieder, niet van de app.
 | Melding | Betekenis | Wat te doen |
-| 401 / 403 Toegang geweigerd | Inlog fout of abonnement verlopen | Controleer de inlog, vraag de aanbieder |
+| 401 / 403 Toegang geweigerd | Inlog fout of abonnement verlopen. Sinds 1.5.8 tonen sommige aanbieders 403 bij elke zender | Controleer de inlog, vraag de aanbieder, werk de app bij |
 | 404 / 410 Bestaat niet meer | De zender of titel is verwijderd | [Laad](playlist-not-loading) de playlist opnieuw |
 | 429 / 458 / 509 Maximum aantal verbindingen | Te veel apparaten tegelijk | Stop andere apparaten, wacht een minuut |
 | 512 Verbinding geweigerd | Serveradres oud of geblokkeerd | Vraag het huidige adres |
@@ -393,7 +414,7 @@ Zoek je nummer of tekst op. De meeste fouten komen van de aanbieder, niet van de
 | Te weinig vrije opslag | De tv is vol | Verwijder ongebruikte apps |
 | Inhoud te groot voor het geheugen | Playlist te groot | [Laad minder talen](categories-languages) |
 ## Wie kan het oplossen?
-De app toont alleen wat je aanbieder stuurt. Bij 401, 403, 458, 512 en 5xx kan alleen de aanbieder helpen.
+De app toont alleen wat je aanbieder stuurt. Bij 401, 458, 512 en 5xx kan alleen de aanbieder helpen. Bij 403: zie de regel in de tabel. Een update helpt sommige aanbieders, niet allemaal.
 
 === buffering | fix | haperen,vertraging,buffer,vastlopen,traag internet,laadcirkel,4k,trillen,wifi
 # Het beeld hapert of stopt
@@ -409,6 +430,9 @@ Meestal ligt het aan de verbinding. Test in deze volgorde.
 | Langer proberen na een pauze | [[Instellingen > Speler > Network and frame rate > Automatische nieuwe pogingen]], kies *Meer* |
 | De kwaliteit beperken | [[Instellingen > Speler > Bron & kwaliteit]] |
 | Een zwakke stick ontlasten | [[Instellingen > Algemeen > Apparaatprestaties > Zwak apparaat]] |
+## Blijft de laadcirkel draaien?
+Na de automatische pogingen stopt de speler en toont **Try again**, **Andere bron** (als die er is) en **Back**. Bij een live-zender ook **Previous channel**.
+
 ## Alleen 's avonds?
 Dan is de aanbieder of je internetlijn overbelast. Een grotere buffer helpt een beetje. De rest ligt bij de aanbieder.
 ## Het beeld trilt bij films, zonder laden?
@@ -460,7 +484,7 @@ Vaak zijn ze gewoon uitgefilterd.
 ## Nog steeds weg?
 Kies [[Playlist helemaal opnieuw laden]] onder [[Instellingen > Playlists]]. Je favorieten en inloggegevens blijven.
 ## Je gebruikt een Stalker-portaal
-In het begin laadt de app alleen een deel van elke categorie. Gebruik de **zoekfunctie**: die vindt ook titels op het portaal.
+Aanvankelijk laadt de app maar een deel van elke categorie. De zoekpagina toont hoe ver de titelindex is. Je kunt nu al alles zoeken: de **zoekfunctie** vindt ook titels in het portaal.
 ## Je playlist is weg na een herstart
 Werk bij naar de nieuwste versie en laad de playlist opnieuw. Gebeurt het weer, [meld het dan](report-problem) alsjeblieft.
 
@@ -487,6 +511,8 @@ In de meeste gevallen zitten telefoon en tv niet op hetzelfde netwerk.
 | Verkeerde code | Lees de 4-cijferige code op de tv opnieuw af |
 | Vergrendeld | Te veel verkeerde codes. Wacht een minuut |
 | Het apparaat is niet met wifi verbonden | Verbind eerst de tv met je thuisnetwerk |
+Typen op de telefoon komt alleen op de tv terecht zolang de telefoonpagina open is en er een tekstveld op de tv is geselecteerd. Zie [Gebruik je telefoon om te typen, zoeken en bedienen](phone-setup).
+
 ## Nog steeds niets?
 Sommige routers scheiden apparaten van elkaar. Zoek in de router naar *AP isolation* of *client isolation* en zet dat uit.
 
@@ -494,7 +520,7 @@ Sommige routers scheiden apparaten van elkaar. Zoek in de router naar *AP isolat
 # Een update installeren, of een mislukte update repareren
 Je playlists en favorieten blijven behouden als je over de oude versie installeert.
 ## Bijwerken
-1. Open [[Instellingen > Over IPVIO Stream]].
+1. Open [[Instellingen > Updates]].
 2. Zoek naar een update en kies [[Downloaden en installeren]].
 ## Als het mislukt
 ? Wat zegt de tv?

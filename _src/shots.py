@@ -28,7 +28,7 @@ SHOTS = {
  "15": ("anime-hub", TV, "Anime hub", "Anime-Bereich"),
  "16": ("sports-overview", TV, "Sports Hub overview", "Sports Hub, Übersicht"),
  "17": ("sports-game", TV, "Sports Hub: leagues and table", "Sports Hub: Ligen und Tabelle"),
- "18": ("boomer-mode", TV, "Boomer Mode", "Boomer Mode"),
+ "18": ("boomer-mode", TV, "Simple Mode", "Einfacher Modus"),
  "19": ("downloads", TV, "Downloads", "Downloads"),
  "20": ("api-keys", TV, "API keys, empty fields", "API-Schlüssel, leere Felder"),
  "21": ("movie-player", TV, "Movie player with controls", "Film-Player mit Leiste"),

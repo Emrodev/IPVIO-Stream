@@ -54,7 +54,7 @@ IPVIO yalnızca bir oynatıcıdır. Kanallar senin kendi listenden gelir.
 ## Yazmak çok uzun sürüyor mu?
 Formun yanındaki QR kodu okut ve [telefondan yaz](phone-setup). En kolay yol budur.
 ## Yalnızca ihtiyacın olanı seç
-Büyük listeler hangi dilleri ve kategorileri yükleyeceğini sorar. Yalnızca kendininkileri seç: uygulama daha hızlı açılır ve daha az bellek kullanır. Bunu sonra [[Ayarlar > Listeler > İçerik seç]] yolundan değiştirebilirsin.
+Büyük listeler hangi dilleri ve kategorileri yükleyeceğini sorar. Yalnızca kendininkileri seç: uygulama daha hızlı açılır ve daha az bellek kullanır. Bunu sonra [[Ayarlar > Listeler > İçerik seç]] yolundan değiştirebilirsin. Liste bittikten sonra uygulama hemen ana sayfayı açar. Başka bir şeye tıklamana gerek yok.
 Yüklenmiyor mu? [Liste yüklenmiyor](playlist-not-loading) sayfasına git.
 
 === phone-setup | start | telefon,qr kodu,uzaktan kumanda,klavye,yazmak,okutmak,4 haneli kod,akıllı telefon,arama
@@ -67,8 +67,9 @@ Bir QR kodu okut, telefonun klavye ve uzaktan kumanda olsun. Telefona uygulama k
 4. Televizyonda görünen **4 haneli kodu** gir.
 {img:phone-remote|Telefonda uzaktan kumanda}
 ## Orada neler yapabilirsin
-- **Uzaktan kumanda:** ok tuşları, OK, ses, kanallar, duraklatma ve atlama.
-- **Arama:** bir film, dizi ya da kanal bul ve televizyonda başlat.
+- **Uzaktan kumanda:** ok tuşları, OK, ses, kanallar, duraklatma ve atlama. Bir kartta oynatılanın adı ve bir çubuk görünür. Orada ses ve altyazı parçasını seçebilirsin. Hızlı başlangıç satırı, son izlediğin ve favori kanalları tek dokunuşla açar. Bir düğme ok tuşları yerine dokunmatik paneli açar.
+- **Arama:** bir film, dizi ya da kanal bul ve televizyonda başlat. Oynayan bir film ya da bölüm için çevrimiçi altyazı da arayabilirsin.
+- **Yazma:** imleç televizyondaki bir metin alanındayken telefonda bunun için bir kutu görünür. Yazdığın şey hemen televizyonda belirir. Bitirmek için telefonda *Bitti* seç. Adresler, anahtarlar ve parolalar telefona gönderilmez. PIN'ler yalnızca uzaktan kumandayla yazılır.
 - **Kurulum:** liste ekle, kategorileri sırala ve gizle, API anahtarlarını gir, dili değiştir.
 ! Bağlantı ev ağında kalır ve şifreli değildir. Herkese açık bir Wi-Fi'de kullanma.
 Sayfa açılmıyor mu? [Telefon sayfası açılmıyor](phone-page) sayfasına git.
@@ -87,13 +88,14 @@ Bir kanalın, filmin, kategorinin ya da listenin üzerinde **OK**'yi yarım sani
 | OK | Kontrolleri göster |
 | OK'yi basılı tut ya da 0'a bas | Son kanala dön |
 | Numaralar | O kanal numarasına git |
-| Kırmızı | Şu anki programı kaydet |
 ## Film oynatılırken
 | Tuş | Ne olur |
 | Sol / Sağ | Geri ya da ileri atla |
 | OK | Duraklat ve devam et |
 | Yukarı / Aşağı | Kontrolleri göster |
 | 0 - 9 | %0 ile %90 arasına atla |
+
+Kırmızı, yeşil, sarı ve mavi tuşlar başta hiçbir şey yapmaz. Telefon sayfasında, *Kurulum > Renkli tuşlar* altında her birine kısa basış ve uzun basış için bir işlev verirsin, örneğin kanal listesi, ses parçası ya da altyazılar. Kaydetmek için [Canlı TV'yi duraklat, geri sar ve kaydet](rewind-record) sayfasına bak.
 Yukarı ve aşağı ters mi çalışıyor? [[Ayarlar > Canlı TV ve rehber]] altından değiştir.
 
 === favorites | watch | favori,favoriler,kalp,kanal listesi,kendi listem,sırala,sıra,taşı
@@ -140,7 +142,7 @@ Canlı TV'yi durdur, geri dön ya da bir programı sonra izlemek için sakla.
 4. [[Canlıya dön]] seni şimdiye geri getirir.
 ! Bu, normal canlı akışlarla çalışır, HLS akışlarıyla çalışmaz. Oynatıcıyı kapattığında arabellek silinir.
 ## Kaydet
-1. Bir kanal oynarken **kırmızı tuşa** bas. Kırmızı tuşun yok mu? OK'ye bas ve [[Kaydet]] seç.
+1. Bir kanal oynarken **OK**'ye bas ve [[Kaydet]] seç. Bu, kontrollerdeki yuvarlak düğmedir.
 2. Program, TV rehberindeki bitişine kadar kaydedilir.
 3. [[Canlı TV > Kayıtlar]] altında bul.
 Aynı ayarlarda [[Kayıtların konumu]] altından bir USB bellek seç.
@@ -164,11 +166,12 @@ Oynatıcı internette altyazı arayabilir. Bir kez ücretsiz bir anahtar gerekir
 ## Bir kez ayarla
 1. **subdl.com** adresinde ücretsiz bir hesap aç ve hesap sayfandaki **API anahtarını** kopyala.
 2. Televizyonda [[Ayarlar > API anahtarları]] bölümünü aç ve *SubDL* altına gir. Anahtar uzun olduğu için [telefonunu kullan](phone-setup).
-3. [[Kaydet ve kontrol et]] tuşuna bas. Yeşil bir *Anahtar geçerli* yazısı çalıştığını gösterir.
+3. [[Kaydet ve kontrol et]] tuşuna bas. Yeşil bir *Anahtar geçerli* yazısı çalıştığını gösterir. Kaydedilmiş bir anahtar metin olarak görünür. Yanındaki kırmızı X yalnızca o anahtarı siler.
 ## Ara
 1. Film oynarken [[Ses ve altyazı]] bölümünü aç.
 2. [[Altyazıyı çevrimiçi ara]] seç.
 3. Bir sonuç seç. Uygulama bir dahaki sefere onu kendisi yeniden yükler.
+Uzaktan kumandanın telefondaki aynı arama, oynayan film ya da bölüm için de çalışır.
 ## Çalışmıyorsa
 | Mesaj | Ne yapmalı |
 | Altyazı araması için anahtar yok | Yukarıda anlatıldığı gibi bir anahtar gir |
@@ -191,7 +194,7 @@ Xtream girişiyle uygulama çoğu zaman resim ve açıklamaları sağlayıcında
 1. [omdbapi.com](https://www.omdbapi.com/apikey.aspx) adresinde **ÜCRETSİZ** bir anahtar iste.
 2. E-postadaki **etkinleştirme bağlantısına** tıkla. Bu olmadan anahtar çalışmaz.
 3. *OMDb* altına [[Ayarlar > API anahtarları]] bölümünden gir.
-! Anahtarları uzaktan kumandayla yazmak keyifli değildir. [Sayfayı telefonunda aç](phone-setup) ve yapıştır. Anahtarlar cihazında kalır.
+! Anahtarları uzaktan kumandayla yazmak keyifli değildir. [Sayfayı telefonunda aç](phone-setup) ve yapıştır. Anahtarlar cihazında kalır. Kaydedilmiş bir anahtar metin olarak görünür. Yanındaki kırmızı X yalnızca o anahtarı siler.
 
 === categories-languages | setup | gizle,kategoriler,dil,filtre,gruplar,çok fazla kanal,yabancı,türler
 # İhtiyacın olmayan kategorileri ve dilleri gizle
@@ -205,7 +208,9 @@ Binlerce yabancı kanal mı var? Yalnızca kendininkileri tut.
 Çok kategori varsa [telefonunda](phone-setup) *Kurulum* altında daha hızlıdır.
 {img:hide-categories|Kategorileri göster ve gizle}
 ## Türe göre sırala
-[[Otomatik türler]] filmleri ve dizileri Drama, Komedi, Anime gibi türlere ayırır. Bir [TMDB anahtarı](posters-ratings) ister ve ilk seferde birkaç dakika sürer.
+[[Otomatik türler]] filmleri ve dizileri Drama, Komedi, Anime gibi türlere ayırır. Bir [TMDB anahtarı](posters-ratings) ister ve ilk seferde birkaç dakika sürer. Hazır kategoriler, örneğin *Soygunlar* ya da *Slasher*, [[Akıllı kategoriler]] bölümünden gelir: [[Ayarlar > Türler ve kategoriler]] altında açılır. Uygulama önce sorar ve kaç istek göndereceğini gösterir. Bu da TMDB anahtarı ister.
+## Film ve dizileri sırala
+Afişlerin üstündeki *Başlıklar: …* afişleri sıralar. Kategori adlarının sıralaması *Kategoriler: …* adıyla gösterilir.
 
 === design-menu | setup | renk,tema,yazı boyutu,yazı tipi,daha büyük,kenar çubuğu,menü,sıra,ana ekran,kesik,taşma
 # Görünümü, yazı boyutunu ve menüyü değiştir
@@ -218,6 +223,10 @@ Daha büyük, daha sakin ya da tamamen kendine göre yap.
 | Menü öğelerini sıralamak ya da gizlemek | [[Ayarlar > Menü]] |
 | Ana ekrandaki satırları seçmek | [[Ayarlar > Ana sayfayı özelleştir]] |
 | Menüyü sağa ya da üste taşımak | [[Ayarlar > Görünüm]] |
+| Hazır bir tasarım kullanmak | [[Ayarlar > Tasarım ve renk > Hazır temalar]] |
+## Hazır temalar
+Sekiz eksiksiz tasarım renkleri, stili, yazıtipini, yazı boyutunu ve odağı tek adımda ayarlar: **Net görünüm** (zayıf görme için tasarlandı), Neon gecesi, Kadife salon, Projektör ışığı, Terminal, Adaçayı, Şekerleme ve Cockpit. Beş yeni arka plan da var: Bordo, Patlıcan moru, Saks mavisi, Yosun ve Çelik. Bir tasarımı işaretlediğinde önizlemede görürsün. OK uygular, Geri vazgeçirir ve *Geri al* geri alır. Eski tasarımlar *Yalnızca renkler* altındadır.
+
 {img:design|Tasarım ve renk}
 ## Bir şey mi ters gitti?
 Her ayar sayfasının altında [[Bu sayfayı sıfırla]] vardır. Yalnızca o sayfayı sıfırlar. Listelerin ve favorilerin kalır.
@@ -234,27 +243,34 @@ Her profilin kendi geçmişi, favorileri ve ebeveyn denetimi vardır. Liste herk
 2. [[Yetişkin içeriklerini gizle]] seçeneğini aç.
 3. Kimsenin bunu tekrar kapatamaması için [[PIN belirle]] seç.
 ! Filtre, adlarda *XXX*, *Adult* ya da *18+* gibi kelimeleri arar. Her şeyi yakalayamaz. Çocuklar uygulamayı kullanmadan önce kendin kontrol et.
+## Çocuk ve anime bölümleri
+[[Ayarlar > Türler ve kategoriler > Akıllı kategoriler]] altında [[Çocuk bölümü]] seçeneğini aç. *Çocuk* menüsü o zaman yalnızca çocuklar için film ve dizileri gösterir. En yüksek yaşı sen belirlersin: 0, 6, 12 ya da 16. Yaş sınıflandırması olmayan başlıklar, sen açmadıkça dışarıda kalır. Profil PIN'i varsa daha yüksek bir yaş PIN ister.
+[[Anime bölümü]] aynı şekilde çalışır ve *Anime* menü girişini ekler.
+
 ## Diğer profilleri kilitle
 Kendi profiline *PIN ekle* ile bir PIN ver. Böylece yalnızca bu PIN ile açılabilir.
 
-=== boomer-mode | setup | basit,kolay,ebeveynler,büyükanne,yaşlılar,büyük kutucuklar,çıkmak,takılmak
-# Boomer Mode: ebeveynler ve büyükanne-büyükbaba için çok basit
-Büyük kutucuklar, menü yok, arama yok. Sen kurarsın, onlar sadece seçer.
+=== boomer-mode | setup | basit mod,boomer mode,boomer,basit,kolay,ebeveynler,büyükanne,yaşlılar,büyük kutucuklar,çıkmak,takılmak
+# Basit mod: ebeveynler ve büyükanne-büyükbaba için çok basit
+Büyük kutucuklar, menü yok, arama yok. Sen kurarsın, onlar sadece seçer. Daha önce *Boomer Mode* adı kullanılıyordu.
 ## Kurmak
-1. [[Ayarlar > Boomer Mode]] bölümünü aç.
+1. [[Ayarlar > Basit mod]] bölümünü aç.
 2. Kanalları seçmek için [[Choose channels …]] ile kanalları seç. Seçim yoksa favorilerin gösterilir.
 3. Film ve dizileri ve kutucukların boyutunu seç.
-4. [[Start Boomer Mode now]] ile başlat.
-{img:boomer-mode|Boomer Mode}
+4. [[Basit modu başlat]] ile başlat.
+{img:boomer-mode|Basit mod}
 ## Nasıl çıkılır
-**Geri tuşunu 10 saniye** basılı tut, sonra PIN'ini gir. Telefonda üstteki başlığa uzun dokun.
+1. **Geri tuşunu 10 saniye** basılı tut. Soru çıkar: *Basit moddan çıkmak istiyor musun?*
+2. *Evet, çık* seç. Ebeveyn denetimi için bir PIN ayarlıysa ve *Çıkarken PIN* açıksa önce PIN'ini gir.
+3. PIN'i mi unuttun? Ekranın altındaki düğmeyi 10 saniye basılı tut. Basit mod o zaman PIN olmadan biter.
+Ayrıca ana ekranın en altında *Basit moddan çık* seçebilirsin. Telefonda üstteki başlığa uzun dokun.
 
 === autostart | setup | televizyonla başlat,açılış,otomatik aç,izin,son kanal,başlangıç kanalı
 # Televizyon açıldığında uygulamayı aç
 İstersen doğrudan kanalına git.
 ## Televizyonla başlat
 1. [[Ayarlar > Genel]] bölümünü aç ve [[Cihaz açıldığında başlat]] seçeneğini etkinleştir.
-2. Bir izin eksikse [[Ayarı aç]] seç ve IPVIO Stream için *Diğer uygulamaların üzerinde göster* iznini ver.
+2. Bir izin eksikse [[Ayarı aç]] seç ve IPVIO Stream için *Diğer uygulamaların üzerinde göster* iznini ver. Hiçbir ayar sayfası açılmazsa uygulama yolu elle gösterir; bunun için bir bilgisayarda adb komutu verilir.
 ! Bazı cihazlar, örneğin bazı Fire TV modelleri, bunu hâlâ engeller. Uygulama bunu değiştiremez.
 ## Bir kanalla başlat
 - **Son kanal:** [[Ayarlar > Genel]] altında *Başlangıçta son kanalı oynat* seçeneğini aç.
@@ -264,7 +280,7 @@ Büyük kutucuklar, menü yok, arama yok. Sen kurarsın, onlar sadece seçer.
 # Her şeyi yeni bir televizyona taşı
 Listelerini, favorilerini ve geçmişini yanında götür. Hesap gerekmez.
 ## Eski televizyonda
-1. [[Ayarlar > Depolama > Yedekleme]] bölümünü aç.
+1. [[Ayarlar > Yedekleme]] bölümünü aç.
 2. [[Wi-Fi ile aktarımı başlat]] seç ve QR kodunu telefonunla okut.
 3. Yedeği telefonuna indir. Girişleri saklamak istiyorsan listeleri de ekle.
 ## Yeni televizyonda
@@ -278,7 +294,7 @@ Birkaç televizyonun her zaman senkron kalmasını mı istiyorsun? [Google Drive
 # Google Drive ile birden çok televizyonu senkron tut
 Favoriler ve geçmiş seninle odadan odaya gider.
 ## Bağlan
-1. [[Ayarlar > Depolama > Yedekleme]] bölümünü aç ve *Google Drive*'ı bul.
+1. [[Ayarlar > Yedekleme]] bölümünü aç ve *Google Drive*'ı bul.
 2. [[Google ile bağlan]] seç. Televizyon bir kod gösterir.
 3. Telefonunda **google.com/device** adresini aç, kodu gir ve onayla.
 4. *Canlı senkron*'u etkinleştir.
@@ -348,6 +364,7 @@ Akış kopuyor. [Görüntü takılıyor ya da duruyor](buffering) sayfasına git
 ## Televizyon hangi mesajı gösteriyor?
 ? Mesajını seç
 = Erişim reddedildi (401 ya da 403) {401 403}
+Sürüm 1.5.8'den beri bazı sağlayıcılar, liste yüklenmesine rağmen her kanalda 403 gösteriyor. Uygulamayı en yeni sürüme güncelle. Bu, her sağlayıcıda yardımcı olmaz.
 1. Aboneliğini kontrol et. Süresi dolmuş olabilir: sağlayıcın gönderiyorsa [[Ayarlar > Listeler]] tarihi gösterir.
 2. Kullanıcı adını ve parolayı kontrol et. Sağlayıcın yenilerini verdi mi? O zaman listede değiştir.
 3. Test etmek için VPN'i kapat ya da sağlayıcın istiyorsa aç.
@@ -375,13 +392,16 @@ Sağlayıcından güncel adresi iste. Televizyondaki tarih ve saatin doğru oldu
 3. Başka bir kanal dene. Yalnızca bu başarısız oluyorsa akış sağlayıcıda bozuktur.
 = Portal bir oynatma adresi döndürmedi {portal}
 Birkaç dakika bekle ve tekrar dene. Devam ederse MAC adresinin hâlâ aktif olup olmadığını sağlayıcına sor.
+## Uygulama pes eder
+Yeniden denemeler bittiğinde ekranda **Yeniden dene**, **Başka kaynak** (varsa) ve **Geri** seçenekleri çıkar. Canlı bir kanalda **Önceki kanal** de görünür.
+
 ! Mesajın burada yok mu? [Hata mesajları ne anlama gelir](error-messages) sayfasına bak.
 
 === error-messages | fix | hata,kod,401,403,404,410,429,458,509,512,500,503,sertifika,biçim,hatalı
 # Hata mesajları ne anlama gelir?
 Numaranı ya da metnini bul. Hataların çoğu uygulamadan değil, sağlayıcıdan kaynaklanır.
 | Mesaj | Anlamı | Ne yapmalı |
-| 401 / 403 Erişim reddedildi | Giriş yanlış ya da abonelik süresi dolmuş | Girişi kontrol et, sağlayıcıya sor |
+| 401 / 403 Erişim reddedildi | Giriş yanlış ya da abonelik süresi dolmuş. 1.5.8'den beri bazı sağlayıcılar her kanalda 403 gösteriyor | Girişi kontrol et, sağlayıcıya sor, uygulamayı güncelle |
 | 404 / 410 Artık yok | Kanal ya da başlık kaldırıldı | Listeyi [yeniden yükle](playlist-not-loading) |
 | 429 / 458 / 509 Maksimum bağlantı | Aynı anda çok fazla cihaz | Diğer cihazları durdur, bir dakika bekle |
 | 512 Bağlantı reddedildi | Sunucu adresi eski ya da engelli | Güncel adresi iste |
@@ -393,7 +413,7 @@ Numaranı ya da metnini bul. Hataların çoğu uygulamadan değil, sağlayıcıd
 | Boş depolama alanı yetersiz | Televizyon dolu | Kullanmadığın uygulamaları sil |
 | İçerik bellek için çok büyük | Liste çok büyük | [Daha az dil yükle](categories-languages) |
 ## Kim çözebilir?
-Uygulama yalnızca sağlayıcının gönderdiğini gösterir. 401, 403, 458, 512 ve 5xx için yalnızca sağlayıcı yardımcı olabilir.
+Uygulama yalnızca sağlayıcının gönderdiğini gösterir. 401, 458, 512 ve 5xx için yalnızca sağlayıcı yardımcı olabilir. 403 için tablodaki satıra bak: güncelleme bazı sağlayıcılara yardımcı olur, hepsine değil.
 
 === buffering | fix | takılma,gecikme,arabellek,donma,yavaş internet,yükleniyor dönen simge,4k,titreme,wifi
 # Görüntü takılıyor ya da duruyor
@@ -409,6 +429,9 @@ Genellikle bağlantıdır. Bunu şu sırayla dene.
 | Mola sonrası daha uzun bekleme | [[Ayarlar > Oynatıcı > Network and frame rate > Automatic retries]], *Daha fazla* seç |
 | Kaliteyi sınırla | [[Ayarlar > Oynatıcı > Kaynak ve kalite]] |
 | Zayıf bir çubuğu rahatlat | [[Ayarlar > Genel > Cihaz performansı > Zayıf cihaz]] |
+## Yükleme simgesi durmuyor mu?
+Otomatik denemelerden sonra oynatıcı durur ve **Yeniden dene**, **Başka kaynak** (varsa) ve **Geri** seçeneklerini sunar. Canlı bir kanalda **Önceki kanal** da.
+
 ## Yalnızca akşamları mı?
 O zaman sağlayıcı ya da internet hattın aşırı yüklüdür. Daha büyük bir arabellek biraz yardımcı olur. Gerisi sağlayıcıya bağlıdır.
 ## Filmlerde görüntü yükleme olmadan titriyor mu?
@@ -460,7 +483,7 @@ O zaman sorun televizyonda ya da kabloda. Televizyonun ayarlarından ses çıkı
 ## Hâlâ eksik mi?
 [[Ayarlar > Listeler]] altında [[Listeyi sıfırdan yeniden yükle]] seç. Favorilerin ve girişlerin kalır.
 ## Bir Stalker portalı kullanıyorsun
-Uygulama başta her kategorinin yalnızca bir kısmını yükler. **Aramayı** kullan: portaldaki başlıkları da bulur.
+Uygulama başta her kategorinin yalnızca bir kısmını yükler. Arama sayfası başlık dizininin ne kadar ilerlediğini gösterir. Şimdiden her şeyi arayabilirsin: **Arama** portaldaki başlıkları da bulur.
 ## Yeniden başlattıktan sonra listen kayboldu
 En son sürüme güncelle ve listeyi tekrar yükle. Tekrar olursa lütfen [bize bildir](report-problem).
 
@@ -487,6 +510,8 @@ Hâlâ çöküyor mu? [Raporu bize gönder](report-problem). Neyin olduğunu gö
 | Yanlış kod | Televizyondaki 4 haneli kodu yeniden oku |
 | Kilitli | Çok fazla yanlış kod girildi. Bir dakika bekle |
 | Cihaz bir Wi-Fi'ye bağlı değil | Önce televizyonu ev ağına bağla |
+Telefondan yazmak, sayfa açıkken ve televizyonda bir metin alanı seçiliyken televizyona ulaşır. Bkz. [Yazmak, aramak ve kontrol etmek için telefonunu kullan](phone-setup).
+
 ## Hâlâ bir şey yok mu?
 Bazı modemler cihazları birbirinden ayırır. Modemde *AP isolation* ya da *client isolation* ara ve kapat.
 
@@ -494,7 +519,7 @@ Bazı modemler cihazları birbirinden ayırır. Modemde *AP isolation* ya da *cl
 # Güncellemeyi kur ya da başarısız olanı düzelt
 Eski sürümün üzerine kurduğunda listelerin ve favorilerin kalır.
 ## Güncelleme
-1. [[Ayarlar > IPVIO Stream hakkında]] bölümünü aç.
+1. [[Ayarlar > Güncellemeler]] bölümünü aç.
 2. Güncelleme ara ve [[İndir ve yükle]] seç.
 ## Başarısız olursa
 ? Televizyon ne diyor?

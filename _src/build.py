@@ -56,7 +56,7 @@ FEATS = {
   ("profiles-parental", "Profiles for everyone", "Own favourites, own history, PIN for children."), ("boomer-mode", "Simple Mode", "Big tiles for people who just want to watch.")],
  "de": [("tv-guide", "Live-TV mit Programm", "Jetzt, danach, Erinnerungen und Verpasstes."), ("rewind-record", "Anhalten und aufnehmen", "Live-TV zurückspulen oder auf USB speichern."),
   ("phone-setup", "Handy als Fernbedienung", "Code scannen, dann am Handy tippen und suchen."), ("google-drive", "Alle Fernseher gleich", "Favoriten und Verlauf über dein eigenes Google Drive."),
-  ("profiles-parental", "Profile für alle", "Eigene Favoriten, eigener Verlauf, PIN für Kinder."), ("boomer-mode", "Boomer Mode", "Große Kacheln für alle, die nur schauen wollen.")]}
+  ("profiles-parental", "Profile für alle", "Eigene Favoriten, eigener Verlauf, PIN für Kinder."), ("boomer-mode", "Einfacher Modus", "Große Kacheln für alle, die nur schauen wollen.")]}
 # key: (live, movie, lists)
 KEYS = {
  "en": dict(up=("Previous channel", "Show the controls", "Move up"), down=("Next channel", "Show the controls", "Move down"),
@@ -66,7 +66,7 @@ KEYS = {
  "de": dict(up=("Voriger Sender", "Steuerung zeigen", "Nach oben"), down=("Nächster Sender", "Steuerung zeigen", "Nach unten"),
   left=("Senderliste öffnen", "Zurückspulen", "Nach links, am Rand ins Menü"), right=("TV-Guide öffnen", "Vorspulen", "Nach rechts"),
   ok=("Steuerung zeigen", "Pause und weiter", "Öffnen"), hold=("Zurück zum letzten Sender", "", "Menü öffnen: Favoriten, Ordnen, Ausblenden"),
-  back=("Sender schließen", "Film schließen", "Ein Schritt zurück"), red=("Laufende Sendung aufnehmen", "", ""), num=("Zu einer Sendernummer. 0 = letzter Sender", "Springt zu 0 % bis 90 %", ""))}
+  back=("Sender schließen", "Film schließen", "Ein Schritt zurück"), red=("Ohne Funktion am Anfang", "", ""), num=("Zu einer Sendernummer. 0 = letzter Sender", "Springt zu 0 % bis 90 %", ""))}
 KN = {"en": dict(up="Up", down="Down", left="Left", right="Right", ok="OK", hold="Hold OK", back="Back", red="Red", num="0-9", nothing="No function here"),
       "de": dict(up="Hoch", down="Runter", left="Links", right="Rechts", ok="OK", hold="OK halten", back="Zurück", red="Rot", num="0-9", nothing="Hier ohne Funktion")}
 for c, m in LG.MODS.items():
