@@ -13,20 +13,18 @@ object PlayerCheck {
 
     /** The installer puts the unpacked libraries next to the program. Call before the first engine. */
     fun useBundledLibraries() {
-        val resources = System.getProperty("compose.application.resources.dir") ?: return
-        val folder = File(resources, "mpv")
+        val folder = libraryFolder() ?: return
         if (!folder.list().isNullOrEmpty()) MediampEngine.useLibraries(folder)
     }
+
+    private fun libraryFolder(): File? = System.getProperty("compose.application.resources.dir")?.let { File(it, "mpv") }
 
     fun runIfAsked() {
         val report = System.getenv("IPVIO_CHECK_PLAYER")?.takeIf { it.isNotBlank() } ?: return
         var code = 1
         val lines = try {
             val engine = MediampEngine()
-            val found = found(
-                engine.property("mpv-version"), engine.property("decoder-list").orEmpty(),
-                engine.property("demuxer-lavf-list").orEmpty()
-            )
+            val found = found(engine.property("mpv-version"), engine.property("demuxer-lavf-list").orEmpty(), libraryFolder())
             engine.close()
             code = 0
             found
@@ -37,11 +35,19 @@ object PlayerCheck {
         exitProcess(code)
     }
 
-    /** The parts that only the own build of the libraries has (tools/windows-native), the same marks its proof uses. */
-    fun found(version: String?, decoders: String, demuxers: String): List<String> = listOf(
-        "mpv " + (version ?: "unknown"),
-        "dvb-subtitles " + ("dvbsub" in decoders),
-        "teletext " + ("libzvbi" in decoders),
-        "dash " + ("dash" in demuxers)
-    )
+    /**
+     * The parts that only the own build of the libraries has (tools/windows-native). mpv's `decoder-list` leaves out
+     * subtitle decoders, so those are looked up in FFmpeg's decoder library, as W0's proof program does it.
+     */
+    fun found(version: String?, demuxers: String, libraries: File?): List<String> {
+        val decoders = libraries?.listFiles().orEmpty().filter { "avcodec" in it.name }
+            .map { it.readBytes().toString(Charsets.ISO_8859_1) }
+        fun has(registered: String) = decoders.any { "\u0000$registered\u0000" in it }
+        return listOf(
+            "mpv " + (version ?: "unknown"),
+            "dvb-subtitles " + has("dvbsub"),
+            "teletext " + has("libzvbi_teletextdec"),
+            "dash " + ("dash" in demuxers)
+        )
+    }
 }
