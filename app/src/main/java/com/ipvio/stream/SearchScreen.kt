@@ -56,6 +56,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -121,16 +123,22 @@ private suspend fun progHits(all: List<Item>, q: String): ProgState {
         all.asSequence().filter { it.kind == Kind.LIVE && !Xmltv.hasItem(it) && Epg.supported(it) && Epg.peek(it) == null }
             .take(ProgSearchLogic.XTREAM_FETCH_PER_REQUEST).toList()
     }
-    if (xt.isNotEmpty()) withTimeoutOrNull(9_000) { coroutineScope { xt.map { async { Epg.now(it) } }.awaitAll() } }
+    // T-518: the provider is asked only after a longer pause; typing on cancels the wait, so no query starts for a half-typed word
+    if (xt.isNotEmpty()) {
+        delay(ProgSearchLogic.EPG_EXTRA_PAUSE_MS)
+        withTimeoutOrNull(9_000) { coroutineScope { xt.map { async { Epg.now(it) } }.awaitAll() } }
+    }
     return withContext(Dispatchers.Default) { progMatch(all, q) }
 }
 
-private fun progMatch(all: List<Item>, q: String): ProgState {
+private suspend fun progMatch(all: List<Item>, q: String): ProgState {
     val now = System.currentTimeMillis() / 1000
     val sportIds = HashSet<String>()
     val hits = ArrayList<ProgSearchLogic.Hit>()
+    var seen = 0
     for (c in all) {
         if (c.kind != Kind.LIVE) continue
+        if (++seen % ProgSearchLogic.CANCEL_CHECK_EVERY == 0) currentCoroutineContext().ensureActive()   // T-518: stops when typing goes on
         if (SearchSport.isSport(c)) sportIds.add(c.id)
         val list = if (Xmltv.hasItem(c)) Xmltv.forItem(c) else Epg.peek(c).orEmpty()
         for (e in list) if (ProgSearchLogic.matches(e.title, q)) hits.add(ProgSearchLogic.Hit(c.id, c.title, e.title, e.start, e.end))
