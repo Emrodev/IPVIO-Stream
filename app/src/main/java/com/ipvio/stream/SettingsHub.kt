@@ -1800,7 +1800,7 @@ private fun ApiKeysPage(ctx: Context) {
     var busy by remember { mutableStateOf(false) }
     // T-211: MDBList key, own file and own buttons (never part of "ipvio_keys", the phone page or the backup)
     MdbListApi.init(ctx)
-    var mdbKey by remember { mutableStateOf("") }
+    var mdbKey by remember { mutableStateOf(MdbListApi.currentKey(ctx)) }   // T-503: the stored key is shown like the others
     var mdbStatus by remember { mutableStateOf("") }
     // T-492: which services have a stored key of their own (re-read after saving, deleting and keys from the phone)
     var rev by remember { mutableIntStateOf(0) }
@@ -1827,8 +1827,8 @@ private fun ApiKeysPage(ctx: Context) {
         got["omdb"]?.let { omdb = Config.clean(it); omdbStatus = "" }
         got["os"]?.let { osKey = it; osStatus = "" }
         got["sd"]?.let { sdKey = it; sdStatus = "" }
-        // T-354: the MDBList key from the phone is stored at once (its own store); the field stays empty
-        got["mdb"]?.let { if (MdbListApi.saveKey(ctx, it)) { mdbKey = ""; mdbStatus = "" } }
+        // T-354: the MDBList key from the phone is stored at once (its own store)
+        got["mdb"]?.let { if (MdbListApi.saveKey(ctx, it)) { mdbKey = MdbListApi.currentKey(ctx); mdbStatus = "" } }
         Config.save(ctx, tmdb, omdb)
         Config.saveSubs(ctx, osKey, sdKey)
         tmdb = Config.ownTmdb(ctx); omdb = Config.ownOmdb(ctx); osKey = Config.OS_KEY; sdKey = Config.SD_KEY
@@ -1838,7 +1838,7 @@ private fun ApiKeysPage(ctx: Context) {
     KeyEntry(
         "TMDB (Film-Infos)",
         "TMDB", ask(ApiKeyLogic.TMDB),
-        { Field(tmdb, { tmdb = it; tmdbStatus = "" }, "TMDB API-Schlüssel (v3)", password = true, height = keyFieldHeight(), inner = Modifier.focusRequester(fieldFocus.getValue(ApiKeyLogic.TMDB))) },
+        { Field(tmdb, { tmdb = it; tmdbStatus = "" }, "TMDB API-Schlüssel (v3)", height = keyFieldHeight(), inner = Modifier.focusRequester(fieldFocus.getValue(ApiKeyLogic.TMDB))) },
         "Kostenlos unter themoviedb.org: Konto anlegen, anmelden, dann Einstellungen > API > API-Schlüssel anfordern und den 32-stelligen „API Key“ eintragen. Dieses Produkt verwendet die TMDB-API, wird aber nicht von TMDB unterstützt oder zertifiziert.",
     ) {
         // Polish: a failed check is shown in the warning colour, a valid key in the accent (was grey for both)
@@ -1847,20 +1847,20 @@ private fun ApiKeysPage(ctx: Context) {
     KeyEntry(
         "OMDb (IMDb- und Rotten-Tomatoes-Wertung)",
         "OMDb", ask(ApiKeyLogic.OMDB),
-        { Field(omdb, { omdb = it; omdbStatus = "" }, "OMDb API-Schlüssel", password = true, height = keyFieldHeight(), inner = Modifier.focusRequester(fieldFocus.getValue(ApiKeyLogic.OMDB))) },
+        { Field(omdb, { omdb = it; omdbStatus = "" }, "OMDb API-Schlüssel", height = keyFieldHeight(), inner = Modifier.focusRequester(fieldFocus.getValue(ApiKeyLogic.OMDB))) },
         "Kostenlos unter omdbapi.com > API Key (FREE). Danach den Aktivierungslink in der E-Mail anklicken, sonst funktioniert der Schlüssel nicht. Geht auch ohne TMDB-Schlüssel.",
     ) { KeyStatus(omdbStatus) }
     // Two services, one box each (T-475): the name says which one
     KeyEntry(
         Lang.tr("Untertitel online suchen") + " · OpenSubtitles",
         "OpenSubtitles", ask(ApiKeyLogic.OS),
-        { Field(osKey, { osKey = it; osStatus = "" }, "OpenSubtitles API-Schlüssel", password = true, height = keyFieldHeight(), inner = Modifier.focusRequester(fieldFocus.getValue(ApiKeyLogic.OS))) },
+        { Field(osKey, { osKey = it; osStatus = "" }, "OpenSubtitles API-Schlüssel", height = keyFieldHeight(), inner = Modifier.focusRequester(fieldFocus.getValue(ApiKeyLogic.OS))) },
         "Kostenlos unter opensubtitles.com: Konto anlegen, dann unter „API consumers“ eine App anlegen und den API-Schlüssel eintragen. Ohne Anmeldung sind nur wenige Downloads pro Tag möglich.",
     ) { KeyStatus(osStatus) }
     KeyEntry(
         Lang.tr("Untertitel online suchen") + " · SubDL",
         "SubDL", ask(ApiKeyLogic.SD),
-        { Field(sdKey, { sdKey = it; sdStatus = "" }, "SubDL API-Schlüssel", password = true, height = keyFieldHeight(), inner = Modifier.focusRequester(fieldFocus.getValue(ApiKeyLogic.SD))) },
+        { Field(sdKey, { sdKey = it; sdStatus = "" }, "SubDL API-Schlüssel", height = keyFieldHeight(), inner = Modifier.focusRequester(fieldFocus.getValue(ApiKeyLogic.SD))) },
         "Kostenlos unter subdl.com > Konto > API. Im Player unter „Audio & Untertitel“ > „Untertitel online suchen“ werden beide Dienste gefragt.",
     ) { KeyStatus(sdStatus) }
 
@@ -1868,7 +1868,7 @@ private fun ApiKeysPage(ctx: Context) {
     KeyEntry(
         "MDBList (weitere Wertungen)",
         "MDBList", ask(ApiKeyLogic.MDB),
-        { Field(mdbKey, { mdbKey = it; mdbStatus = "" }, "MDBList API-Schlüssel", password = true, height = keyFieldHeight(), inner = Modifier.focusRequester(fieldFocus.getValue(ApiKeyLogic.MDB))) },
+        { Field(mdbKey, { mdbKey = it; mdbStatus = "" }, "MDBList API-Schlüssel", height = keyFieldHeight(), inner = Modifier.focusRequester(fieldFocus.getValue(ApiKeyLogic.MDB))) },
         "Kostenlos unter mdblist.com: anmelden, dann unter Einstellungen > API einen Schlüssel erzeugen. Die Detailseite zeigt damit zusätzlich Wertungen von Metacritic, Letterboxd und Trakt. Der Schlüssel wird verschlüsselt nur auf diesem Gerät gespeichert und nicht gesichert.",
     ) {
         if (MdbListApi.hasKey && mdbStatus.isBlank()) Text("Ein MDBList-Schlüssel ist gespeichert.", color = Accent2, fontSize = 15.sp)
@@ -1889,9 +1889,10 @@ private fun ApiKeysPage(ctx: Context) {
                 tmdb = Config.ownTmdb(ctx); omdb = Config.ownOmdb(ctx); osKey = Config.OS_KEY; sdKey = Config.SD_KEY
                 // T-354: a typed MDBList key is saved here too; an empty field keeps the stored key
                 val mdbTyped = MdbListLogic.cleanKey(mdbKey)
-                val mdbSaved = mdbTyped.isEmpty() || MdbListApi.saveKey(ctx, mdbTyped)
+                // T-503: the field holds the stored key, which is only written again when it was changed
+                val mdbSaved = !ApiKeyLogic.isNewKey(mdbTyped, MdbListApi.currentKey(ctx)) || MdbListApi.saveKey(ctx, mdbTyped)
                 if (!mdbSaved) mdbStatus = "Dieses Gerät kann den Schlüssel nicht sicher speichern. Er wurde nicht gespeichert."
-                if (mdbTyped.isNotEmpty() && mdbSaved) mdbKey = ""   // emptied, so the key is not shown as plain text
+                if (mdbSaved) mdbKey = MdbListApi.currentKey(ctx)
                 rev++
                 scope.launch {
                     tmdbStatus = if (tmdb.isEmpty()) "" else KeyCheck.tmdb(tmdb) ?: "Schlüssel gültig"

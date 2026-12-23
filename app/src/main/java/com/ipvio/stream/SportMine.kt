@@ -306,7 +306,7 @@ internal fun HubTeams(hub: HubCtx, filter: HubFilter, onSettings: () -> Unit) {
         Row(Modifier.fillMaxWidth().padding(horizontal = DS.PageX, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             if (cur != null) Box(Modifier.weight(1f)) {
                 Field(
-                    query, { query = it }, "Team suchen … (Handy-Tastatur funktioniert)", modifier = Modifier.fillMaxWidth(), height = touchHeight(32.dp), textSize = 13.sp, padStart = 10.dp,
+                    query, { query = it }, "Team suchen …", modifier = Modifier.fillMaxWidth(), height = touchHeight(32.dp), textSize = 13.sp, padStart = 10.dp,
                     leading = { AppIcon(AIcon.Search, Tok.TextLow, size = 15.dp) }, phone = PhoneKeyboardLogic.Mode.SHARED
                 )
             }

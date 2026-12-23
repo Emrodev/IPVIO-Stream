@@ -8,7 +8,7 @@ Feedback round 3, H3 (approved by the maintainer): own settings entries for down
 
 ## Changes
 - New pages 25 (Downloads) and 26 (Updates), appended to `CATS`. Import & Trakt moved to "Account" and Memory to "Content", so the groups have 5, 5, 5, 4, 4 tiles. The small buttons moved below the grid.
-- API keys: red X per stored key, question, cursor to the field. Key fields are masked. "Remove MDBList key" is replaced by the X; "Remove keys" stays.
+- API keys: red X per stored key, question, cursor to the field. Key fields are masked (undone by T-503). "Remove MDBList key" is replaced by the X; "Remove keys" stays.
 - No stored name, key or file changed.
 
 ## Acceptance criteria
