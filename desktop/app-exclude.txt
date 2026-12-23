@@ -35,8 +35,8 @@ LiveStills.kt            # takes pictures from Android's player surfaces
 DisplayRate.kt           # screen refresh rate through Android
 
 # Left out of the first Windows version
-DownloadStore.kt         # downloads of films and series (Media3 download service)
-DownloadUi.kt
+DownloadStore.kt         # downloads of films and series (Media3 download service); desktop version in desktop/download
+DownloadUi.kt            # the screens are taken over (app-extract.txt), except the settings page
 VodDownloadService.kt
 RemoteNow.kt             # reads the tracks of the Media3 player; desktop version in desktop/remote
 TrailerPreview.kt        # trailers in a WebView
