@@ -45,7 +45,10 @@ jobs:
           New-Item -ItemType Directory -Force out | Out-Null
           foreach ($pair in @(@('old', $version), @('new', $newer))) {
             ./gradlew.bat --no-daemon -PdesktopOnly=true "-PinstallerVersion=$($pair[1])" :desktop:packageMsi
-            if ($LASTEXITCODE -ne 0) { throw "Build of $($pair[1]) failed" }
+            if ($LASTEXITCODE -ne 0) {
+              Get-Content desktop/build/compose/logs/packageMsi/*.txt, desktop/build/compose/tmp/packageMsi.args.txt -ErrorAction SilentlyContinue
+              throw "Build of $($pair[1]) failed"
+            }
             $msi = Get-ChildItem desktop/build/compose/binaries/main/msi/*.msi | Where-Object Name -like "*$($pair[1]).msi"
             if (-not $msi) { throw "No .msi for $($pair[1])" }
             Copy-Item $msi.FullName "out/$($pair[0]).msi"
