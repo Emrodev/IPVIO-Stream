@@ -38,6 +38,17 @@ class SearchIndex(val all: List<Item>) {
         const val FUZZY_BELOW = 3
         const val FUZZY_MAX = 40
 
+        /**
+         * T-509: titles that contain [q] before the typo matches, each group in its order. Needed where hits of several searches
+         * are put together: each of them has its typo matches at its end, so they would stand before the next one's exact titles.
+         */
+        fun exactFirst(items: List<Item>, q: String): List<Item> {
+            val n = norm(q)
+            if (n.isEmpty()) return items
+            val (exact, typo) = items.partition { norm(it.title).contains(n) }
+            return if (typo.isEmpty()) items else exact + typo
+        }
+
         /** Allowed typos per search length: 4–5 characters = 1, from 6 = 2. */
         fun maxErrors(len: Int): Int = if (len >= 6) 2 else 1
 

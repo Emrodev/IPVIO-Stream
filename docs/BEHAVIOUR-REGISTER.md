@@ -4923,3 +4923,12 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `localStorage.setItem('ipvio_swipe'` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
 - Test steps (**not device tested**, TV plus phone): 1. Open the Remote tab: the bar shows logos; tap one: the channel starts. 2. Live channel with guide: card shows logo, current and next show, progress. 3. Movie: poster and seek bar; drag it: playback jumps. 4. Title with two audio tracks and subtitles: pick each on the phone, set subtitles "Off"; restart the title: the choice is kept; the TV track menu shows the same selection. 5. Touchpad button: swipe in all directions, tap, swipe and hold; reload the page: still the touchpad. 6. Arrow pad, colour keys, -30/+30 and Stop work as before. 7. Phone in light theme.
 - Status: not device tested.
+
+### B-791 Search: exact titles before similar ones, also when the portal finds them later (T-509)
+
+- Expected: movies and series whose title contains the typed text come before the typo matches ("matrix" finds "Matrox"), also when the exact title was found later on the Stalker portal or by scrolling a category and the typo matches come from the playlist database. Inside both groups the order stays.
+- Marker: `fun exactFirst(items: List<Item>, q: String): List<Item>` in `app/src/main/java/com/ipvio/stream/SearchLogic.kt`
+- Marker: `val m = SearchIndex.exactFirst(` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Marker: `val s = SearchIndex.exactFirst(` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Test steps (Stalker portal with a big list): 1. Search a title that is not in the loaded list: similar titles show first; when the portal has answered, the exact title is the first movie. 2. Search a common word: the order is as before.
+- Status: step 1 emulator tested (Android TV, mock portal, 23 Dec 2026), also covered by `SearchExactFirstTest`; **not tested on a real device**.
