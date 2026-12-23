@@ -8,62 +8,62 @@ class PlayerKeysTest {
     private val live = KeyState(live = true)
     private val movie = KeyState(live = false, hasDuration = true)
 
-    private fun act(key: PcKey, state: KeyState, repeat: Boolean = false, digit: Int = -1) = PlayerKeys.action(key, state, repeat, digit)
+    private fun act(key: PlayerKey, state: KeyState, repeat: Boolean = false, digit: Int = -1) = PlayerKeys.action(key, state, repeat, digit)
 
     @Test
     fun arrowsOnLiveOpenTheListsAndZap() {
-        assertEquals(KeyAction.OpenChannels, act(PcKey.LEFT, live))
-        assertEquals(KeyAction.OpenGuide, act(PcKey.RIGHT, live))
-        assertEquals(KeyAction.Zap(-1), act(PcKey.UP, live))
-        assertEquals(KeyAction.Zap(1), act(PcKey.DOWN, live))
-        assertEquals(KeyAction.Zap(1), act(PcKey.UP, live.copy(upIsNext = true)))
-        assertEquals(KeyAction.Zap(1), act(PcKey.CHANNEL_UP, live.copy(controls = true)))
+        assertEquals(PlayerAction.OpenChannels, act(PlayerKey.LEFT, live))
+        assertEquals(PlayerAction.OpenGuide, act(PlayerKey.RIGHT, live))
+        assertEquals(PlayerAction.Zap(-1), act(PlayerKey.UP, live))
+        assertEquals(PlayerAction.Zap(1), act(PlayerKey.DOWN, live))
+        assertEquals(PlayerAction.Zap(1), act(PlayerKey.UP, live.copy(upIsNext = true)))
+        assertEquals(PlayerAction.Zap(1), act(PlayerKey.CHANNEL_UP, live.copy(controls = true)))
     }
 
     @Test
     fun arrowsInAMovieSeekAndShowTheControls() {
-        assertEquals(KeyAction.Seek(-1), act(PcKey.LEFT, movie))
-        assertEquals(KeyAction.SeekHeld(1), act(PcKey.RIGHT, movie, repeat = true))
-        assertEquals(KeyAction.ShowControls(true), act(PcKey.UP, movie))
-        assertEquals(KeyAction.ShowControls(false), act(PcKey.DOWN, movie))
+        assertEquals(PlayerAction.Seek(-1), act(PlayerKey.LEFT, movie))
+        assertEquals(PlayerAction.SeekHeld(1), act(PlayerKey.RIGHT, movie, repeat = true))
+        assertEquals(PlayerAction.ShowControls(true), act(PlayerKey.UP, movie))
+        assertEquals(PlayerAction.ShowControls(false), act(PlayerKey.DOWN, movie))
     }
 
     @Test
     fun anOpenMenuKeepsItsKeys() {
         for (state in listOf(movie.copy(controls = true), movie.copy(panel = true), live.copy(guide = true), live.copy(channelList = true))) {
-            assertEquals(KeyAction.Pass, act(PcKey.LEFT, state))
-            assertEquals(KeyAction.Pass, act(PcKey.OK, state))
-            assertEquals(KeyAction.TogglePlay, act(PcKey.PLAY_PAUSE, state))
+            assertEquals(PlayerAction.Pass, act(PlayerKey.LEFT, state))
+            assertEquals(PlayerAction.Pass, act(PlayerKey.OK, state))
+            assertEquals(PlayerAction.TogglePlay, act(PlayerKey.PLAY_PAUSE, state))
         }
-        assertEquals(KeyAction.Ignore, act(PcKey.LEFT, movie.copy(controls = true), repeat = true))
+        assertEquals(PlayerAction.Ignore, act(PlayerKey.LEFT, movie.copy(controls = true), repeat = true))
     }
 
     @Test
     fun digitsAreAChannelNumberOnLiveAndAJumpInAMovie() {
-        assertEquals(KeyAction.LastChannel, act(PcKey.DIGIT, live, digit = 0))
-        assertEquals(KeyAction.TypeDigit(1), act(PcKey.DIGIT, live, digit = 1))
-        assertEquals(KeyAction.TypeDigit(0), act(PcKey.DIGIT, live.copy(digitsTyped = true), digit = 0))
-        assertEquals(KeyAction.CommitDigits, act(PcKey.OK, live.copy(digitsTyped = true)))
-        assertEquals(KeyAction.JumpPercent(5), act(PcKey.DIGIT, movie, digit = 5))
-        assertEquals(KeyAction.Pass, act(PcKey.DIGIT, movie.copy(controls = true), digit = 5))
-        assertEquals(KeyAction.Pass, act(PcKey.DIGIT, movie.copy(hasDuration = false), digit = 5))
+        assertEquals(PlayerAction.LastChannel, act(PlayerKey.DIGIT, live, digit = 0))
+        assertEquals(PlayerAction.TypeDigit(1), act(PlayerKey.DIGIT, live, digit = 1))
+        assertEquals(PlayerAction.TypeDigit(0), act(PlayerKey.DIGIT, live.copy(digitsTyped = true), digit = 0))
+        assertEquals(PlayerAction.CommitDigits, act(PlayerKey.OK, live.copy(digitsTyped = true)))
+        assertEquals(PlayerAction.JumpPercent(5), act(PlayerKey.DIGIT, movie, digit = 5))
+        assertEquals(PlayerAction.Pass, act(PlayerKey.DIGIT, movie.copy(controls = true), digit = 5))
+        assertEquals(PlayerAction.Pass, act(PlayerKey.DIGIT, movie.copy(hasDuration = false), digit = 5))
     }
 
     @Test
     fun okConfirmsASeekAndTakesTheNextCard() {
-        assertEquals(KeyAction.OkPlayPause, act(PcKey.OK, movie))
-        assertEquals(KeyAction.ConfirmSeek, act(PcKey.OK, movie.copy(seeking = true)))
-        assertEquals(KeyAction.Play, act(PcKey.OK, movie.copy(seekedRecently = true)))
-        assertEquals(KeyAction.NextEpisode, act(PcKey.OK, movie.copy(nextCard = true, seeking = true)))
-        assertEquals(KeyAction.ShowControls(false), act(PcKey.OK, live))
+        assertEquals(PlayerAction.OkPlayPause, act(PlayerKey.OK, movie))
+        assertEquals(PlayerAction.ConfirmSeek, act(PlayerKey.OK, movie.copy(seeking = true)))
+        assertEquals(PlayerAction.Play, act(PlayerKey.OK, movie.copy(seekedRecently = true)))
+        assertEquals(PlayerAction.NextEpisode, act(PlayerKey.OK, movie.copy(nextCard = true, seeking = true)))
+        assertEquals(PlayerAction.ShowControls(false), act(PlayerKey.OK, live))
     }
 
     @Test
     fun mediaKeysChangeTheEpisodeAndTheArchiveShow() {
-        assertEquals(KeyAction.NextEpisode, act(PcKey.NEXT, movie.copy(hasNext = true)))
-        assertEquals(KeyAction.Pass, act(PcKey.NEXT, movie.copy(controls = true)))
-        assertEquals(KeyAction.NextShow, act(PcKey.NEXT, movie.copy(archive = true)))
-        assertEquals(KeyAction.PreviousShow, act(PcKey.PREVIOUS, movie.copy(archive = true)))
+        assertEquals(PlayerAction.NextEpisode, act(PlayerKey.NEXT, movie.copy(hasNext = true)))
+        assertEquals(PlayerAction.Pass, act(PlayerKey.NEXT, movie.copy(controls = true)))
+        assertEquals(PlayerAction.NextShow, act(PlayerKey.NEXT, movie.copy(archive = true)))
+        assertEquals(PlayerAction.PreviousShow, act(PlayerKey.PREVIOUS, movie.copy(archive = true)))
     }
 
     @Test

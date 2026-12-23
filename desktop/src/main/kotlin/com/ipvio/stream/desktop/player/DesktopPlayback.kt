@@ -13,6 +13,8 @@ import com.ipvio.stream.StreamHeaderLogic
 import com.ipvio.stream.TrackLogic
 import com.ipvio.stream.isPermanentHttp
 import com.ipvio.stream.playbackErrorText
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.locks.ReentrantLock
 
 /** What is played. */
 data class Title(
@@ -109,6 +111,9 @@ class DesktopPlayback(
         private set
 
     private var httpStatus = 0
+
+    /** When an error without a status yet is decided, 0 = none waits. */
+    private var errorDueAt = 0L
     private var certificateProblem = false
     private var manualTracks = false
     private var tracksKnown = false
@@ -147,23 +152,63 @@ class DesktopPlayback(
         log = { host.log(it) },
     )
     private val events: AutoCloseable
+    private val lock = ReentrantLock()
+    private val pending = ConcurrentLinkedQueue<MpvEvent>()
+    private var draining = false
 
     init {
         MpvSetup.configure(engine).forEach { host.log("mpv refused the option $it") }
-        events = engine.events(::onEvent)
+        events = engine.events(::received)
     }
 
     private val liveNow: Boolean get() = title?.let { it.live && !it.archive } == true
 
-    val position: Long get() = synchronized(this) { lastPosition }
-    val duration: Long get() = synchronized(this) { lastDuration }
+    val position: Long get() = locked { lastPosition }
+    val duration: Long get() = locked { lastDuration }
     val paused: Boolean get() = engine.property("pause") == "yes"
 
-    val liveStatus: LiveStatus get() = synchronized(this) { recovery.status }
+    val liveStatus: LiveStatus get() = locked { recovery.status }
+
+    private inline fun <T> locked(action: () -> T): T {
+        lock.lock()
+        try {
+            drain()
+            return action()
+        } finally {
+            drain()
+            lock.unlock()
+        }
+    }
+
+    /**
+     * mpv's thread must never wait here: the engine holds a lock of its own while it calls, and a call into the engine
+     * from [tick] may need that lock. An event that finds the playback busy is handled by the thread that has it.
+     */
+    private fun received(event: MpvEvent) {
+        pending.add(event)
+        if (lock.isHeldByCurrentThread || !lock.tryLock()) return
+        try {
+            drain()
+        } finally {
+            lock.unlock()
+        }
+    }
+
+    private fun drain() {
+        // Not inside another call of this thread: an event that a load sends at once waits until the load is done
+        if (lock.holdCount > 1 || draining) return
+        draining = true
+        try {
+            while (true) onEvent(pending.poll() ?: break)
+        } finally {
+            draining = false
+        }
+    }
 
     /** Opens another title. The one before is saved first. */
-    @Synchronized
-    fun open(next: Title) {
+    fun open(next: Title) = locked { openTitle(next) }
+
+    private fun openTitle(next: Title) {
         saveNow()
         title = next
         notice = null
@@ -190,6 +235,7 @@ class DesktopPlayback(
         val settings = host.settings()
         url = address
         httpStatus = 0
+        errorDueAt = 0
         certificateProblem = false
         tracksKnown = false
         restarted = false
@@ -217,7 +263,6 @@ class DesktopPlayback(
         return TrackLogic.audioPrefs(settings.audioLanguage, settings.audioLanguage2, host.rememberedTracks(now.id)?.first)
     }
 
-    @Synchronized
     private fun onEvent(event: MpvEvent) {
         val now = title ?: return
         when (event) {
@@ -246,7 +291,11 @@ class DesktopPlayback(
             }
             is MpvEvent.EndFile -> when (event.reason) {
                 EndReason.EOF -> onEnd(now)
-                EndReason.ERROR -> onError(now)
+                // mpv's log lines come on a thread of their own: the one with the HTTP status may still be on the way
+                EndReason.ERROR -> if (httpStatus > 0) onError(now) else {
+                    loading = true
+                    errorDueAt = clock() + LOG_WAIT_MS
+                }
                 else -> {}
             }
         }
@@ -354,13 +403,19 @@ class DesktopPlayback(
     }
 
     /** The screen calls this every [TICK_MS]. */
-    @Synchronized
-    fun tick() {
+    fun tick() = locked { step() }
+
+    private fun step() {
         val now = title ?: return
         val time = clock()
         if (unpauseAt > 0 && time >= unpauseAt) {
             unpauseAt = 0
             engine.setProperty("pause", "no")
+        }
+        if (errorDueAt > 0) {
+            if (time < errorDueAt) return
+            errorDueAt = 0
+            onError(now)
         }
         val secondsPosition = engine.property("time-pos")?.toDoubleOrNull()
         // While a new try loads mpv has no position: the old one stays for the resume
@@ -467,8 +522,9 @@ class DesktopPlayback(
 
     // ---------------------------------------------------------------- Controls
 
-    @Synchronized
-    fun togglePlay() {
+    fun togglePlay() = locked { flipPause() }
+
+    private fun flipPause() {
         unpauseAt = 0
         val pause = !paused
         engine.setProperty("pause", if (pause) "yes" else "no")
@@ -476,8 +532,9 @@ class DesktopPlayback(
     }
 
     /** Jumps to [positionMs] in a movie, an episode or an archive show. */
-    @Synchronized
-    fun seekTo(positionMs: Long) {
+    fun seekTo(positionMs: Long) = locked { jumpTo(positionMs) }
+
+    private fun jumpTo(positionMs: Long) {
         if (liveNow) return
         var target = positionMs.coerceAtLeast(0)
         if (lastDuration > 0) target = target.coerceAtMost((lastDuration - 1_000).coerceAtLeast(0))
@@ -487,21 +544,22 @@ class DesktopPlayback(
         engine.command("seek", MpvSetup.secondsText(target), "absolute+exact")
     }
 
-    @Synchronized
-    fun setSpeed(value: Double) {
+    fun setSpeed(value: Double) = locked { changeSpeed(value) }
+
+    private fun changeSpeed(value: Double) {
         if (liveNow) return
         speed = value
         engine.setProperty("speed", value.toString())
     }
 
-    @Synchronized
-    fun setAspect(mode: Int) = AspectOptions.apply(engine, mode)
+    fun setAspect(mode: Int) = locked { AspectOptions.apply(engine, mode) }
 
     fun tracks(): List<MpvTrack> = MpvTracks.read(engine)
 
     /** A choice in the track menu: applied and remembered for this title. [track] null = subtitles off. */
-    @Synchronized
-    fun chooseTrack(type: String, track: MpvTrack?) {
+    fun chooseTrack(type: String, track: MpvTrack?) = locked { choose(type, track) }
+
+    private fun choose(type: String, track: MpvTrack?) {
         val now = title ?: return
         MpvTracks.select(engine, type, track)
         manualTracks = true
@@ -535,8 +593,9 @@ class DesktopPlayback(
     }
 
     /** Saves and leaves the engine open (the owner of the engine closes it). */
-    @Synchronized
-    override fun close() {
+    override fun close() = locked { shutDown() }
+
+    private fun shutDown() {
         if (title == null) return
         saveNow()
         title = null
@@ -575,6 +634,9 @@ class DesktopPlayback(
 
     companion object {
         const val TICK_MS = 500L
+
+        /** How long an error waits for the log line that names the HTTP status. */
+        const val LOG_WAIT_MS = 300L
 
         /** How long the pause of the freeze guard's pause and play lasts. */
         const val NUDGE_MS = 200L

@@ -3,10 +3,10 @@ package com.ipvio.stream.desktop.player
 import com.ipvio.stream.LiveKeyLogic
 
 /**
- * The keys of the player. On a PC: Space and the media keys, the arrows, Enter, the menu key, the digits, and Page Up /
- * Page Down for the remote's P+ / P-.
+ * The keys the player understands: the remote keys that the window package (`RemoteKey`, `Shortcuts`) makes out of the
+ * keyboard and the mouse, plus the digits.
  */
-enum class PcKey { PLAY_PAUSE, PLAY, PAUSE, LEFT, RIGHT, UP, DOWN, OK, MENU, NEXT, PREVIOUS, CHANNEL_UP, CHANNEL_DOWN, FORWARD, REWIND, DIGIT, OTHER }
+enum class PlayerKey { PLAY_PAUSE, PLAY, PAUSE, LEFT, RIGHT, UP, DOWN, OK, MENU, NEXT, PREVIOUS, CHANNEL_UP, CHANNEL_DOWN, FORWARD, REWIND, DIGIT, OTHER }
 
 /** What is on screen when a key is pressed. */
 data class KeyState(
@@ -34,91 +34,91 @@ data class KeyState(
     val open: Boolean get() = controls || panel || channelList || guide
 }
 
-sealed interface KeyAction {
+sealed interface PlayerAction {
     /** Not for the player: the focused control gets the key. */
-    data object Pass : KeyAction
+    data object Pass : PlayerAction
 
     /** Used up without doing anything. */
-    data object Ignore : KeyAction
+    data object Ignore : PlayerAction
 
-    data object TogglePlay : KeyAction
-    data object Play : KeyAction
-    data object Pause : KeyAction
+    data object TogglePlay : PlayerAction
+    data object Play : PlayerAction
+    data object Pause : PlayerAction
 
     /** One jump of the viewer's jump size. */
-    data class Seek(val direction: Int) : KeyAction
+    data class Seek(val direction: Int) : PlayerAction
 
     /** The arrow is held. */
-    data class SeekHeld(val direction: Int) : KeyAction
+    data class SeekHeld(val direction: Int) : PlayerAction
 
     /** OK during a seek: jump now and keep playing. */
-    data object ConfirmSeek : KeyAction
+    data object ConfirmSeek : PlayerAction
 
-    data class Zap(val step: Int) : KeyAction
-    data object LastChannel : KeyAction
-    data class TypeDigit(val digit: Int) : KeyAction
-    data object CommitDigits : KeyAction
+    data class Zap(val step: Int) : PlayerAction
+    data object LastChannel : PlayerAction
+    data class TypeDigit(val digit: Int) : PlayerAction
+    data object CommitDigits : PlayerAction
 
     /** A digit in a movie: 0 to 90 %. */
-    data class JumpPercent(val tenth: Int) : KeyAction
+    data class JumpPercent(val tenth: Int) : PlayerAction
 
-    data object OpenChannels : KeyAction
-    data object OpenGuide : KeyAction
-    data class ShowControls(val focusSeekBar: Boolean) : KeyAction
+    data object OpenChannels : PlayerAction
+    data object OpenGuide : PlayerAction
+    data class ShowControls(val focusSeekBar: Boolean) : PlayerAction
 
-    data object NextEpisode : KeyAction
-    data object PreviousEpisode : KeyAction
-    data object NextShow : KeyAction
-    data object PreviousShow : KeyAction
+    data object NextEpisode : PlayerAction
+    data object PreviousEpisode : PlayerAction
+    data object NextShow : PlayerAction
+    data object PreviousShow : PlayerAction
 
     /** OK on a movie that plays: pause and show the controls, or play again. */
-    data object OkPlayPause : KeyAction
+    data object OkPlayPause : PlayerAction
 }
 
 /** The same order of rules as the key handling of PlayerScreen (Back is [BackKeyRule]). */
 object PlayerKeys {
-    /** [repeat] = the key is held and this is not its first press; [digit] only with [PcKey.DIGIT]. */
-    fun action(key: PcKey, state: KeyState, repeat: Boolean = false, digit: Int = -1): KeyAction {
-        val arrow = key == PcKey.LEFT || key == PcKey.RIGHT
+    /** [repeat] = the key is held and this is not its first press; [digit] only with [PlayerKey.DIGIT]. */
+    fun action(key: PlayerKey, state: KeyState, repeat: Boolean = false, digit: Int = -1): PlayerAction {
+        val arrow = key == PlayerKey.LEFT || key == PlayerKey.RIGHT
         if (repeat) {
             // A held arrow seeks faster; in an open menu the focus still moves with the first press only
-            if (!arrow) return KeyAction.Pass
-            return if (!state.live && !state.open) KeyAction.SeekHeld(if (key == PcKey.RIGHT) 1 else -1) else KeyAction.Ignore
+            if (!arrow) return PlayerAction.Pass
+            return if (!state.live && !state.open) PlayerAction.SeekHeld(if (key == PlayerKey.RIGHT) 1 else -1) else PlayerAction.Ignore
         }
         val live = state.live
-        val number = !state.panel && !state.channelList && !state.guide && digit in 0..9 && key == PcKey.DIGIT
+        val number = !state.panel && !state.channelList && !state.guide && digit in 0..9 && key == PlayerKey.DIGIT
         return when {
-            key == PcKey.PLAY_PAUSE -> KeyAction.TogglePlay
-            key == PcKey.PLAY -> KeyAction.Play
-            key == PcKey.PAUSE -> KeyAction.Pause
-            key == PcKey.FORWARD && !live -> KeyAction.Seek(1)
-            key == PcKey.REWIND && !live -> KeyAction.Seek(-1)
-            key == PcKey.NEXT && live -> KeyAction.Zap(1)
-            key == PcKey.PREVIOUS && live -> KeyAction.Zap(-1)
-            key == PcKey.CHANNEL_UP && live -> KeyAction.Zap(1)
-            key == PcKey.CHANNEL_DOWN && live -> KeyAction.Zap(-1)
-            key == PcKey.NEXT && state.archive -> KeyAction.NextShow
-            key == PcKey.PREVIOUS && state.archive -> KeyAction.PreviousShow
-            key == PcKey.NEXT && !live && state.hasNext -> KeyAction.NextEpisode
-            key == PcKey.PREVIOUS && !live && state.hasPrevious -> KeyAction.PreviousEpisode
-            number && live -> if (!state.digitsTyped && digit == 0) KeyAction.LastChannel else KeyAction.TypeDigit(digit)
-            number && !state.controls && state.hasDuration -> KeyAction.JumpPercent(digit)
-            live && state.digitsTyped && key == PcKey.OK -> KeyAction.CommitDigits
-            state.open -> KeyAction.Pass
-            key == PcKey.LEFT -> if (live) KeyAction.OpenChannels else KeyAction.Seek(-1)
-            key == PcKey.RIGHT -> if (live) KeyAction.OpenGuide else KeyAction.Seek(1)
-            key == PcKey.OK -> when {
-                state.nextCard -> KeyAction.NextEpisode
-                live -> KeyAction.ShowControls(focusSeekBar = false)
-                state.seeking -> KeyAction.ConfirmSeek
+            key == PlayerKey.PLAY_PAUSE -> PlayerAction.TogglePlay
+            key == PlayerKey.PLAY -> PlayerAction.Play
+            key == PlayerKey.PAUSE -> PlayerAction.Pause
+            key == PlayerKey.FORWARD && !live -> PlayerAction.Seek(1)
+            key == PlayerKey.REWIND && !live -> PlayerAction.Seek(-1)
+            key == PlayerKey.NEXT && live -> PlayerAction.Zap(1)
+            key == PlayerKey.PREVIOUS && live -> PlayerAction.Zap(-1)
+            key == PlayerKey.CHANNEL_UP && live -> PlayerAction.Zap(1)
+            key == PlayerKey.CHANNEL_DOWN && live -> PlayerAction.Zap(-1)
+            key == PlayerKey.NEXT && state.archive -> PlayerAction.NextShow
+            key == PlayerKey.PREVIOUS && state.archive -> PlayerAction.PreviousShow
+            key == PlayerKey.NEXT && !live && state.hasNext -> PlayerAction.NextEpisode
+            key == PlayerKey.PREVIOUS && !live && state.hasPrevious -> PlayerAction.PreviousEpisode
+            number && live -> if (!state.digitsTyped && digit == 0) PlayerAction.LastChannel else PlayerAction.TypeDigit(digit)
+            number && !state.controls && state.hasDuration -> PlayerAction.JumpPercent(digit)
+            live && state.digitsTyped && key == PlayerKey.OK -> PlayerAction.CommitDigits
+            state.open -> PlayerAction.Pass
+            key == PlayerKey.LEFT -> if (live) PlayerAction.OpenChannels else PlayerAction.Seek(-1)
+            key == PlayerKey.RIGHT -> if (live) PlayerAction.OpenGuide else PlayerAction.Seek(1)
+            key == PlayerKey.OK -> when {
+                state.nextCard -> PlayerAction.NextEpisode
+                live -> PlayerAction.ShowControls(focusSeekBar = false)
+                state.seeking -> PlayerAction.ConfirmSeek
                 // Shortly after a seek OK confirms it and keeps playing instead of pausing
-                state.seekedRecently -> KeyAction.Play
-                else -> KeyAction.OkPlayPause
+                state.seekedRecently -> PlayerAction.Play
+                else -> PlayerAction.OkPlayPause
             }
-            key == PcKey.UP -> if (live) KeyAction.Zap(LiveKeyLogic.zapStep(up = true, upIsNext = state.upIsNext)) else KeyAction.ShowControls(focusSeekBar = true)
-            key == PcKey.DOWN -> if (live) KeyAction.Zap(LiveKeyLogic.zapStep(up = false, upIsNext = state.upIsNext)) else KeyAction.ShowControls(focusSeekBar = false)
-            key == PcKey.MENU -> KeyAction.ShowControls(focusSeekBar = false)
-            else -> KeyAction.Pass
+            key == PlayerKey.UP -> if (live) PlayerAction.Zap(LiveKeyLogic.zapStep(up = true, upIsNext = state.upIsNext)) else PlayerAction.ShowControls(focusSeekBar = true)
+            key == PlayerKey.DOWN -> if (live) PlayerAction.Zap(LiveKeyLogic.zapStep(up = false, upIsNext = state.upIsNext)) else PlayerAction.ShowControls(focusSeekBar = false)
+            key == PlayerKey.MENU -> PlayerAction.ShowControls(focusSeekBar = false)
+            else -> PlayerAction.Pass
         }
     }
 }

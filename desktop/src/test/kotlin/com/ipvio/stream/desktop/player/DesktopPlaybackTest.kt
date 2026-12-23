@@ -119,6 +119,18 @@ class DesktopPlaybackTest {
     }
 
     @Test
+    fun theStatusMayComeAfterTheError() {
+        playback.open(movie)
+        engine.properties.remove("time-pos")
+        engine.emit(MpvEvent.EndFile(EndReason.ERROR, "loading failed"))
+        engine.emit(MpvEvent.Log("warn", "ffmpeg", "http: HTTP error 404 Not Found"))
+        assertNull(playback.notice)
+        run(1.0)
+        assertEquals("Dieser Titel ist beim Anbieter nicht mehr vorhanden.", playback.notice?.text)
+        assertEquals(1, engine.loads.size)
+    }
+
+    @Test
     fun aMovieErrorIsRetriedAsOftenAsTheSettingSays() {
         playback.open(movie)
         starts(600.0, duration = 3600.0)
