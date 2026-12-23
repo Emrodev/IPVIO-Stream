@@ -5,23 +5,31 @@
    -Step Check    tools, playlist address file, both CI runs, stick connected and awake. Changes nothing on the stick.
    -Step Home     adds the playlist with the debug APK of the new run, then measures Home with the new and the old drawing
                   (t320-gpu-sweep.ps1 -Preset Still, never pushes). About 15 minutes; do not use the remote.
-   -Step Page     one page by hand: starts the frame counter, waits -Seconds while the person does the action with the remote,
+   -Step Press    presses -Keys in the test app and saves a screenshot (look.png), to find the way to a page. Without -Keys only the
+                  screenshot.
+   -Step Page     one page: starts the frame counter, presses -Keys (without -Keys: waits -Seconds while a person uses the remote),
                   then saves the frame times and a screenshot. -Label new or dev, -Name detail, guide, search, zap, ...
+                  The same -Keys for new and dev are required: the first call of a page stores them, the other build must match.
    -Step Dev      puts the dev build on the stick: playlist with its debug APK, then its bench APK. About 7 minutes.
    -Step Report   writes SUMMARY-short.txt: the last Home sweep and every page, new next to dev.
 
  Everything runs in the test app com.ipvio.stream.test; the normal app is not touched. Nothing is committed or pushed.
  Needs: adb, gh logged in, %USERPROFILE%\.ipvio-autotest-url (one line with the playlist address, never printed here).
  Results: folder perf-short-test in the repository folder (screenshots show the playlist: look at them before sharing).
+ -Keys: key codes with a comma between, "x" = how often, "w" = wait in ms, e.g. "22,w3000,20x6,w500,19x6".
+   19 up, 20 down, 21 left, 22 right, 23 OK, 4 back; -Text types letters and digits after -Keys (search).
  PowerShell 5.1 syntax, no modules. The page numbers depend on what the person does; the Home sweep is the real measurement.
 #>
 param(
-  [Parameter(Mandatory = $true)][ValidateSet("Check", "Home", "Page", "Dev", "Report")][string]$Step,
+  [Parameter(Mandatory = $true)][ValidateSet("Check", "Home", "Press", "Page", "Dev", "Report")][string]$Step,
   [string]$Run = "51416735524",      # CI run of claude/perf-audit-implementation
   [string]$DevRun = "51402354771",   # CI run of dev at 9efa7d29, the commit the branch starts from
   [ValidateSet("new", "dev")][string]$Label = "new",
   [ValidatePattern("^[a-z0-9-]*$")][string]$Name = "",
   [ValidateRange(3, 120)][int]$Seconds = 20,
+  [ValidatePattern("^(((4|19|20|21|22|23)(x[1-9][0-9]?)?|w[0-9]{1,5})(,((4|19|20|21|22|23)(x[1-9][0-9]?)?|w[0-9]{1,5}))*)?$")][string]$Keys = "",
+  [ValidatePattern("^[A-Za-z0-9]*$")][string]$Text = "",
+  [ValidateRange(100, 3000)][int]$KeyGapMs = 400,
   [string]$StickIp = "",             # remembered for the next steps (on this PC only)
   [string]$Repo = "Emrodev/IPVIO-Stream"
 )
@@ -61,6 +69,21 @@ function CheckRun([string]$id, [string]$what) {
   $names = @(& gh api "repos/$Repo/actions/runs/$id/artifacts" --jq ".artifacts[].name" 2>$null)
   foreach ($a in @("ipvio-stream-debug", "ipvio-stream-bench")) { if ($names -notcontains $a) { Die "$what build (run $id): $a is missing (state: $c)" } }
   Log "$what build ready (run $id)"
+}
+function InFront { ((& adb shell dumpsys window 2>$null) -join "`n") -match ("mCurrentFocus=.*" + [regex]::Escape($Pkg) + "/") }
+function PressKeys {
+  foreach ($k in @($Keys.Split(",") | Where-Object { $_ })) {
+    if ($k.StartsWith("w")) { Start-Sleep -Milliseconds ([int]$k.Substring(1)); continue }
+    $p = $k.Split("x")
+    $times = if ($p.Count -gt 1) { [int]$p[1] } else { 1 }
+    for ($i = 0; $i -lt $times; $i++) { & adb shell input keyevent $p[0] 2>&1 | Out-Null; Start-Sleep -Milliseconds $KeyGapMs }
+  }
+  if ($Text) { & adb shell input text $Text 2>&1 | Out-Null }
+}
+function Shot([string]$file) {
+  & adb shell screencap -p /sdcard/ipvio-short.png 2>&1 | Out-Null
+  & adb pull /sdcard/ipvio-short.png (Join-Path $out $file) 2>&1 | Out-Null
+  & adb shell rm /sdcard/ipvio-short.png 2>&1 | Out-Null
 }
 function Installed { ((& adb shell pm path $Pkg 2>$null) -join "") -match "package:" }
 function Num([string]$g, [string]$re) { $m = [regex]::Match($g, $re); if ($m.Success) { $m.Groups[1].Value } else { "?" } }
@@ -117,20 +140,39 @@ switch ($Step) {
     Set-Content $buildFile "dev"
     Log "OK: the dev build is on the stick and running"
   }
+  "Press" {
+    CheckStick
+    if (-not (InFront)) { Die "the test app is not in front: adb shell am start -n $Pkg/$Act (nothing was pressed)" }
+    PressKeys
+    Start-Sleep 1
+    Shot "look.png"
+    Log "pressed: $Keys $Text; screenshot look.png"
+  }
   "Page" {
     if (-not $Name) { Die "-Name is missing (detail, guide, search, zap, ...)" }
     CheckStick
     if (-not (Installed)) { Die "the test app is not installed: run -Step Home first" }
     $on = OnStick
     if ($on -ne $Label) { Die "the build on the stick is '$on', not '$Label' (Home installs new, Dev installs dev)" }
+    if (-not (InFront)) { Die "the test app is not in front: open it first (nothing was pressed)" }
+    if ($Keys -or $Text) {
+      # both builds get the same keys: the other build's call of this page is the reference
+      $used = "keys=$Keys text=$Text gap=$KeyGapMs"
+      $otherLabel = if ($Label -eq "new") { "dev" } else { "new" }
+      $otherFile = Join-Path $out "$otherLabel-$Name.keys"
+      if (Test-Path $otherFile) {
+        $before = ((Get-Content $otherFile -TotalCount 1) -join "").Trim()
+        if ($before -ne $used) { Die "other keys than for '$otherLabel' ($before): the two builds need the same ones" }
+      }
+      Set-Content (Join-Path $out "$Label-$Name.keys") $used
+    }
     & adb shell dumpsys gfxinfo $Pkg reset 2>&1 | Out-Null
-    Log "$Label / ${Name}: counting for $Seconds s, do the action NOW"
-    Start-Sleep $Seconds
+    if ($Keys -or $Text) { Log "$Label / ${Name}: pressing $Keys $Text"; PressKeys; Start-Sleep 2 }
+    else { Log "$Label / ${Name}: counting for $Seconds s, do the action NOW"; Start-Sleep $Seconds }
     $g = (& adb shell dumpsys gfxinfo $Pkg 2>$null) -join "`n"
     $g | Out-File (Join-Path $out "$Label-$Name.txt") -Encoding utf8
-    & adb shell screencap -p /sdcard/ipvio-short.png 2>&1 | Out-Null
-    & adb pull /sdcard/ipvio-short.png (Join-Path $out "$Label-$Name.png") 2>&1 | Out-Null
-    & adb shell rm /sdcard/ipvio-short.png 2>&1 | Out-Null
+    if (-not (InFront)) { Die "the test app went to the background while the keys were pressed: this page does not count" }
+    Shot "$Label-$Name.png"
     Log ("OK: frames {0}, p50 {1} ms, p95 {2} ms, p99 {3} ms; screenshot $Label-$Name.png" -f (Num $g "Total frames rendered:\s+(\d+)"), (Num $g "50th percentile:\s+(\d+)ms"), (Num $g "95th percentile:\s+(\d+)ms"), (Num $g "99th percentile:\s+(\d+)ms"))
   }
   "Report" {
@@ -144,7 +186,7 @@ switch ($Step) {
       foreach ($l in (Get-Content $sf)) { [void]$r.Add($l) }
     } else { [void]$r.Add("HOME: no sweep found") }
     [void]$r.Add("")
-    [void]$r.Add("PAGES by hand (frame times in ms; they depend on what was pressed):")
+    [void]$r.Add("PAGES (frame times in ms; comparable only when both builds got the same keys):")
     $fmt = "{0,-14} {1,-5} {2,7} {3,6} {4,6} {5,6} {6,9}"
     [void]$r.Add(($fmt -f "page", "build", "frames", "p50", "p95", "p99", ">=200 ms"))
     foreach ($f in (Get-ChildItem $out -File | Where-Object { $_.Name -match "^(new|dev)-(.+)\.txt$" } | Sort-Object { $_.BaseName.Substring(4) }, { $_.BaseName })) {
