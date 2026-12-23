@@ -152,12 +152,15 @@ tasks.processResources {
 // ---- Calls that behave differently here than on Android
 
 /**
- * Changes the target of three calls in the compiled shared code, so app/ stays as it is.
+ * Changes the target of a few calls in the compiled shared code, so app/ stays as it is.
  *
  * `File.renameTo`: Android replaces an existing file, Windows refuses. About twenty places of the app write "new file, then
  * rename over the old one". They go to `FileMoves`.
  *
  * `Dialog` and `Popup` of Compose: they go to `KeyLayers.kt`, which knows the open dialogs and gives them the arrow keys and Back.
+ *
+ * `MenuLogic.visible` and `PhoneSearchItem` of Sidebar.kt: they go to `MenuEntries.kt`, which hides the entries for downloads and
+ * the phone remote.
  */
 class RedirectCalls(private val dir: Provider<Directory>) : Action<Task> {
     override fun execute(t: Task) {
@@ -178,6 +181,12 @@ class RedirectCalls(private val dir: Provider<Directory>) : Action<Task> {
                             } else if (owner in windows && (name == "Dialog" || name == "Popup")) {
                                 hit = true
                                 super.visitMethodInsn(op, "$own/KeyLayersKt", name, desc, itf)
+                            } else if (owner == "com/ipvio/stream/MenuLogic" && name == "visible") {
+                                hit = true
+                                super.visitMethodInsn(Opcodes.INVOKESTATIC, "$own/MenuEntries", name, "(L$owner;" + desc.substring(1), false)
+                            } else if (owner == "com/ipvio/stream/SidebarKt" && name == "PhoneSearchItem") {
+                                hit = true
+                                super.visitMethodInsn(op, "$own/MenuEntries", name, desc, itf)
                             } else super.visitMethodInsn(op, owner, name, desc, itf)
                         }
                     }
@@ -219,6 +228,8 @@ compose.desktop {
         mainClass = "com.ipvio.stream.desktop.MainKt"
         nativeDistributions {
             packageName = "IPVIO Stream"
+            // Parts of Java the app needs beyond the minimum: SQLite, name lookup, TLS, JNA, coroutines
+            modules("java.instrument", "java.management", "java.naming", "java.sql", "jdk.crypto.ec", "jdk.management", "jdk.unsupported")
         }
     }
 }
@@ -227,6 +238,15 @@ tasks.test {
     // Some tests of the app read its sources, with paths that start in app/
     workingDir = rootProject.file("app")
     systemProperty("ipvio.home", layout.buildDirectory.dir("test-home").get().asFile.path)
+}
+
+/** The whole app in a real window against a made-up provider, see AppCheck.kt. Needs a screen. */
+tasks.register<JavaExec>("appCheck") {
+    group = "verification"
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "com.ipvio.stream.desktop.check.AppCheckKt"
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+    systemProperty("check.out", layout.buildDirectory.dir("app-check").get().asFile.path)
 }
 
 // The Windows installer (T-486 W4, owned by W3/W4)

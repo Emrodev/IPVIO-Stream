@@ -37,6 +37,7 @@ import kotlin.system.exitProcess
 fun main(args: Array<String>) {
     val list = args.toList()
     AppLauncher.waitForOld(list)
+    com.ipvio.stream.desktop.window.DesktopWindow.install()   // T-486 W3: window, keyboard, mouse
     if (!WindowHooks.beforeStart(list)) return
     Thread.setDefaultUncaughtExceptionHandler { t, e -> AppLog.line('E', "Crash", t.name + "\n" + e.stackTraceToString()) }
 
