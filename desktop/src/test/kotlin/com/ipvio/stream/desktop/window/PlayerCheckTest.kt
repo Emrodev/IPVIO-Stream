@@ -1,5 +1,7 @@
 package com.ipvio.stream.desktop.window
 
+import com.ipvio.stream.desktop.player.EndReason
+import com.ipvio.stream.desktop.player.MpvEvent
 import java.io.File
 import java.nio.file.Files
 import org.junit.Assert.assertEquals
@@ -28,5 +30,13 @@ class PlayerCheckTest {
             PlayerCheck.found(null, """["hls"]""", folder("x\u0000dvbsubtitle\u0000ff_dvbsub\u0000y"))
         )
         assertEquals("teletext false", PlayerCheck.found(null, "", null)[2])
+    }
+
+    @Test
+    fun onlyALoadedFileOrAnErrorIsAnAnswer() {
+        assertEquals("loaded", PlayerCheck.result(MpvEvent.FileLoaded))
+        assertEquals("refused", PlayerCheck.result(MpvEvent.EndFile(EndReason.ERROR)))
+        assertEquals(null, PlayerCheck.result(MpvEvent.EndFile(EndReason.STOP)))
+        assertEquals(null, PlayerCheck.result(MpvEvent.PlaybackRestart))
     }
 }

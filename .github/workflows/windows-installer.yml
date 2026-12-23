@@ -118,17 +118,38 @@ jobs:
             if ($e.Count -ne 1) { throw "Expected one entry in Apps, found $($e.Count)" }
             if ($e[0].DisplayVersion -ne $version) { throw "Version $($e[0].DisplayVersion) instead of $version" }
           }
+          # Two HTTPS servers on this machine: one with a certificate of an authority that Windows trusts from here on, one
+          # self-signed. The installed app must open the first and refuse the second.
+          $tls = New-Item -ItemType Directory -Force (Join-Path $env:RUNNER_TEMP 'tls')
+          Set-Content "$tls/leaf.ext" "subjectAltName=DNS:localhost`nbasicConstraints=CA:FALSE`nextendedKeyUsage=serverAuth"
+          function Ssl { & openssl @args 2>$null; if ($LASTEXITCODE -ne 0) { throw "openssl $args failed" } }
+          Ssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj '/CN=IPVIO check authority' -addext 'keyUsage=critical,keyCertSign' -keyout "$tls/ca.key" -out "$tls/ca.pem"
+          Ssl req -newkey rsa:2048 -nodes -subj '/CN=localhost' -keyout "$tls/leaf.key" -out "$tls/leaf.csr"
+          Ssl x509 -req -in "$tls/leaf.csr" -CA "$tls/ca.pem" -CAkey "$tls/ca.key" -CAcreateserial -days 2 -extfile "$tls/leaf.ext" -out "$tls/leaf.pem"
+          Ssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj '/CN=localhost' -addext 'subjectAltName=DNS:localhost' -keyout "$tls/self.key" -out "$tls/self.pem"
+          Import-Certificate -FilePath "$tls/ca.pem" -CertStoreLocation Cert:\LocalMachine\Root | Out-Null
+          $server = Start-Process python -ArgumentList "desktop/packaging/tls-check-server.py `"$tls`"" -PassThru
+          Start-Sleep -Seconds 3
+          foreach ($port in 8443, 8444) {
+            curl.exe -ksf -o NUL "https://localhost:$port/check.mp3"
+            if ($LASTEXITCODE -ne 0) { throw "The check server on port $port does not answer" }
+          }
+
           # The installed app loads its player libraries and says which parts they have
           function CheckPlayer {
             $report = Join-Path (Resolve-Path out) 'player-check.log'
             $env:IPVIO_CHECK_PLAYER = $report
+            $env:IPVIO_CHECK_TLS = 'https://localhost:8443/check.mp3 https://localhost:8444/check.mp3'
             $p = Start-Process $exe -PassThru
-            $done = $p.WaitForExit(120000)
+            $done = $p.WaitForExit(180000)
             $env:IPVIO_CHECK_PLAYER = $null
+            $env:IPVIO_CHECK_TLS = $null
             if (Test-Path $report) { Get-Content $report }
             if (-not $done) { $p | Stop-Process -Force; throw 'The player check did not end' }
             if ($p.ExitCode -ne 0 -or -not (Test-Path $report)) { throw "The installed app cannot start the player (exit $($p.ExitCode))" }
             $text = Get-Content $report -Raw
+            if ($text -notmatch 'tls-trusted loaded') { throw 'HTTPS with a trusted certificate does not play' }
+            if ($text -notmatch 'tls-untrusted refused') { throw 'An untrusted certificate was not refused' }
             if ($env:NATIVE_RUN -and ($text -match '(dvb-subtitles|teletext|dash) false')) { throw 'These are not the own libraries' }
           }
           function StartAndStop {
@@ -149,6 +170,7 @@ jobs:
           Msi '/i' 'out/old.msi'
           CheckInstalled $env:VERSION
           CheckPlayer
+          Stop-Process -Id $server.Id -Force
           foreach ($f in $settings, $cache) {
             New-Item -ItemType Directory -Force (Split-Path $f) | Out-Null
             Set-Content $f 'keep me'
