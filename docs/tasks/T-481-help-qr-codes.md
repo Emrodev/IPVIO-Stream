@@ -59,7 +59,7 @@ Playback, playlist loading, stored data and keys, manifest, phone-remote routes,
 `BEHAVIOUR-REGISTER.md` B-628 (B-425 updated), `TESTING.md` T279, `PRIVACY.md`, `SETTINGS.md`, `DESIGN.md` section 7, `CHANGELOG.md`.
 
 ## Test results
-See `docs/tasks/WORK_STATE.md`. Before the merge: Gradle unit tests 3134, 0 failed, 2 skipped, debug APK built. After the merge: no Gradle, no compile, no device.
+Before the merge: Gradle unit tests 3134, 0 failed, 2 skipped, debug APK built. After the merge (CI on pull request #482, commit `e7d51c11`): the app compiles; 3610 unit tests, 1 failed, 2 skipped. The failure was `SettingsSearchIndexTest.everyWordListIsTranslated`: the search words of the Help setting had no dictionary row. The row is added in `DictT481.kt` (16 languages). Outside Gradle, `SettingsSearchIndexTest` and `DictT481Test` pass 12/12 with it. The CI result for the fix is on the pull request. Device: not run.
 
 ## Status
-Implemented; waiting for the compile by CI (pull request) or the maintainer, and for the device test.
+Implemented; pull request #482 into `dev` is open. Waiting for the device test.

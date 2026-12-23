@@ -4854,4 +4854,4 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `if (guide != null) HelpButton(guide)` in `app/src/main/java/com/ipvio/stream/AddPlaylistParts.kt`
 - Marker: `SettingsNav.HELP -> HelpPage(ctx)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps (**not device tested**): `docs/tasks/T-481-help-qr-codes.md`, "Device test steps".
-- Status: **not device tested**, not compiled since the merge of the redesign. JVM `HelpLinkLogicTest`, `DictT481Test`, `SettingsGroupsTest`.
+- Status: **not device tested**. Compiled by CI (#482). JVM `HelpLinkLogicTest`, `DictT481Test`, `SettingsGroupsTest`, `SettingsSearchIndexTest`.
