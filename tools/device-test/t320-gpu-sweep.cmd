@@ -8,6 +8,7 @@ rem   t320-gpu-sweep.cmd -Run 123456789
 rem   t320-gpu-sweep.cmd -Run 123456789 -StickIp <stick-ip>
 rem   t320-gpu-sweep.cmd -Run 123456789 -SkipAdd -Masks "0,32768,4161536"
 rem   t320-gpu-sweep.cmd -Run 123456789 -SkipAdd -Preset Backdrop   (T-320b: the 12 backdrop masks)
+rem   t320-gpu-sweep.cmd -Run 123456789 -SkipAdd -RowsDown 3     (part "rows" one row further down)
 rem   t320-gpu-sweep.cmd -Run 123456789 -NoPush
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0t320-gpu-sweep.ps1" %*
 set RC=%ERRORLEVEL%

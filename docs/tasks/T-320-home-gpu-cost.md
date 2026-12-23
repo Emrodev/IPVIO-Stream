@@ -77,6 +77,9 @@ Unverified: whether Compose re-records the list's display list on every scroll f
 - JVM (kotlinc 2.0.21 + JUnit 4.13.2, not Gradle): `BillboardPerfLogicTest` + `HeroSlideLogicTest` 21/21.
 - See `WORK_STATE.md` (41) for the CI run and the script checks.
 
+### `-RowsDown` (23 Dec 2026)
+The part "rows" pressed Down twice. With a watch history on Home this reaches "Recently watched" of Live TV (run of 23 Dec 2026, CI run 51280885713, screenshot), while the run of 17 Dec 2026 13:38 measured a movie row. The "rows" numbers of the two days are therefore **not comparable**. `-RowsDown <n>` (1 to 10, default 2) chooses the row; `SUMMARY-gpu.txt` names it. Check `shot-m0-rows.png` before comparing runs.
+
 ## T-320b - split of the billboard backdrop (test builds only, the app for users does not change)
 
 ### Result of the T-320a sweep (stick, bench, CI run 50005316174)

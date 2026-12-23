@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Device test script (T-320): `t320-gpu-sweep` has `-RowsDown <n>` to choose the row of the key part "rows"; the result file names the value. Default 2, as before. The app is unchanged. The script was not run.
 - Phone remote (T-382, B-635): the "Now playing" card shows the channel logo or poster, the running and the next show with progress, and a seek bar for movies and series. Audio and subtitle tracks can be picked on the phone. A new quick start bar with logos of the last watched and favorite channels starts a channel with one tap. A small button switches between the arrow pad and a touchpad (swipe to move, tap for OK).
 - Setup (T-276j, B-633, issue #466): with a TMDB key, the setup step of a new install now names the smart categories and where to switch them on. Not device tested.
 - Anime and kids titles only in their hub (T-276i, B-632, issue #466): two new switches, "Show anime only in the Anime hub" and "Show kids titles only in the Kids hub". The titles are then missing from Movies, Series, search and Home; "Continue watching", "My List", "Recently watched" and favorites keep them. Off by default. Not device tested.

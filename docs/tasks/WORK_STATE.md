@@ -1,3 +1,10 @@
+## UPDATE 2026-12-23 - T-320 sweep: row of the key part "rows" selectable (branch claude/t320-rows-down)
+
+- Stick run of CI run 51280885713 (dev at 5f83b5b): billboard picture off gives frame p95 20 ms (top) and 13 ms (rows) against 69 and 105 ms with it.
+- The "rows" part of that run measured a Live TV row, the run of 17 Dec 2026 13:38 a movie row: not comparable. No regression is shown.
+- Done: `-RowsDown <n>` in `t320-gpu-sweep.ps1` (default 2). The script was not run on Windows. No pull request.
+- Open: run `-Masks "0,16384,0:16"` with `-RowsDown 2` (live) and `-RowsDown 3` (movies, check the screenshot); then decide on T-342a2.
+
 ## UPDATE 2026-12-23 - T-382 phone remote: now card, tracks, quick start bar, touchpad (on `dev`)
 
 - Done in code (B-635): files listed in `docs/tasks/T-382-*.md`. `PlayerScreen.kt` changed by a few lines (running id, remember a track picked on the phone).

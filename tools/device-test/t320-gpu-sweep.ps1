@@ -30,6 +30,9 @@ param(
   [string]$Preset = "",
   [int]$KeySeconds = 30,
   [int]$WaitSeconds = 30,
+  # part "rows": how often Down is pressed from the top of Home to reach the measured row. Which row that is depends on the content of
+  # Home (with a watch history, 2 can be the live row); compare only runs that measured the same kind of row (see shot-m0-rows.png).
+  [ValidateRange(1, 10)][int]$RowsDown = 2,
   # the playlist is already in the test app of this run
   [switch]$SkipAdd,
   # address of the stick on the local network; "adb connect <ip>:5555" is run first. Not written to any file.
@@ -207,7 +210,7 @@ function Over200([string]$g) {
 
 Add-Content $summary "T-320a GPU sweep, CI run $Run, $(Get-Date -Format 'yyyy-MM-dd HH:mm')"
 Add-Content $summary ("device: " + ((& adb shell getprop ro.product.model 2>$null) -join "").Trim() + ", Android " + ((& adb shell getprop ro.build.version.release 2>$null) -join "").Trim())
-Add-Content $summary "key part top: Down and Up between the Hero and the first row; key part rows: Right and Left inside the rows; $KeySeconds s each, one key every 400 ms, wait $WaitSeconds s after the start"
+Add-Content $summary "key part top: Down and Up between the Hero and the first row; key part rows: Right and Left inside the row reached with $RowsDown x Down; $KeySeconds s each, one key every 400 ms, wait $WaitSeconds s after the start"
 Log "masks: $(($maskList | ForEach-Object { $_.Label }) -join ', '), CI run $Run. Keep the TV on and showing the stick; do not use the remote."
 
 # ---- 1. playlist with the debug APK of the run
@@ -250,7 +253,9 @@ function KeyPart([string]$mask, [string]$part) {
   Wake
   GoHome
   Start-Sleep -Milliseconds 2000
-  if ($part -eq "rows") { Key 20; Start-Sleep -Milliseconds 700; Key 20; Start-Sleep -Milliseconds 900 }
+  if ($part -eq "rows") {
+    for ($d = 1; $d -le $RowsDown; $d++) { Key 20; Start-Sleep -Milliseconds $(if ($d -lt $RowsDown) { 700 } else { 900 }) }
+  }
   AdbT 20 @("shell", "dumpsys", "gfxinfo", $Pkg, "reset") | Out-Null
   $pattern = if ($part -eq "top") { @(20, 19) } else { @(22, 22, 22, 22, 22, 22, 21, 21, 21, 21, 21, 21) }   # 19 up, 20 down, 21 left, 22 right
   $t0 = Get-Date; $n = 0; $lastHome = Get-Date; $lastDump = Get-Date
