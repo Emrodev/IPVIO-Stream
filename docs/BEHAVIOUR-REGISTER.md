@@ -4280,7 +4280,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-520 Live TV player: round black keys at the left, the programme at the top left (T-420)
 
-- Expected: the controls of a live channel show at the top left the logo, number, channel name, below it time, show, progress and "Next"; LIVE (and REC) stay at the top right. At the bottom only "Recently watched", the keys and the hint line, over a dimming that is smaller than before. The keys are round, black with a fine edge, aligned left (right in Arabic and Hebrew); the focused one follows the "Focus" setting (white by default) and shows its name below. Which keys and their order are chosen in Settings > Live TV > "Player buttons (Live TV)", found by the settings search; "Score overlay" is off until it is added there, also for an earlier choice. Films and series use the same round keys, smaller (B-550, B-575). Switching channels, channel list, TV guide, time shift, recording, second picture and Back are as before.
+- Expected: the controls of a live channel show at the top left the logo, number, channel name, below it time, show, progress and "Next"; LIVE (and REC) stay at the top right. At the bottom only "Recently watched" and the keys, with the key hints in the corner below them (B-690), over a dimming that is smaller than before. The keys are round, black with a fine edge, aligned left (right in Arabic and Hebrew); the focused one follows the "Focus" setting (white by default) and shows its name below. Which keys and their order are chosen in Settings > Live TV > "Player buttons (Live TV)", found by the settings search; "Score overlay" is off until it is added there, also for an earlier choice. Films and series use the same round keys, smaller (B-550, B-575). Switching channels, channel list, TV guide, time shift, recording, second picture and Back are as before.
 - Marker: `fun PDiscButton(` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
 - Marker: `) { LiveInfoBlock(curItem, cur.title, if (curIdx >= 0) curIdx + 1 else 0, epg) }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `fun resolve(stored: String?, former: String?): List<String>` in `app/src/main/java/com/ipvio/stream/PlayerButtonsLogic.kt`
@@ -4910,3 +4910,13 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `loadT483Texts()` in `app/src/main/java/com/ipvio/stream/Lang.kt`
 - Marker: `Kind.SERIES -> "TV-Serie"` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
 - Test steps (**not device tested**): 1. App language English: open the search, a suggested series says "Series". 2. Sports Hub > a basketball league > table: the column says "Streak".
+
+### B-690 Player: key hints in the bottom corner (T-495)
+
+- Expected: with a remote, every key hint of the player stands in one solid plate in the bottom corner at the start side (right in Arabic and Hebrew), no longer centred under the keys. Films, series and archived programmes: while the timeline has the cursor, three lines (timeline, Left/Right, hold) left of the transport keys. Live TV: one line (Left: channel list, Right: TV guide, Up and Down) below the keys and the name of the focused one. The keys keep their place and size; the name of a key stays below it. A focused channel under "Recently watched" grows to show its whole name; the name is not repeated elsewhere. On phone and tablet there are no hints. Playback, key actions and focus paths are unchanged.
+- Marker: `fun PKeyHints(` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
+- Marker: `if (!touchUi) PKeyHints(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `fun hintWidth(screen: Int, transport: Int, margin: Int, gap: Int): Int` in `app/src/main/java/com/ipvio/stream/PlayerMenuLogic.kt`
+- Marker: `.widthIn(max = if (f) 420.dp else 240.dp)` in `app/src/main/java/com/ipvio/stream/PlayerLive.kt`
+- Test steps (**not device tested**, Fire TV, phone): 1. A movie: open the bar, Up to the timeline: the three hints are at the bottom left; go to a key: they are gone, the key shows its name. 2. A series and an archived programme: the same. 3. A live channel, OK: the hints are at the bottom left below the keys, nothing overlaps; also with time shift or an archive. 4. Up to "Recently watched", a long channel name: the whole name is readable on its chip. 5. Text size 130 %, German, Ukrainian, Arabic. 6. Phone in landscape: no remote hints.
+- Status: not device tested. Checked as pictures; JVM `PlayerFilmKeysTest`.

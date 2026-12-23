@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Player: the key hints now stand in a quiet box in the bottom left corner (bottom right in Arabic and Hebrew) instead of under the keys. In films and series they show while the timeline is selected, in Live TV below the keys. A selected channel under "Recently watched" now shows its whole name. Not device tested.
 - Setup (T-276j, B-633, issue #466): with a TMDB key, the setup step of a new install now names the smart categories and where to switch them on. Not device tested.
 - Anime and kids titles only in their hub (T-276i, B-632, issue #466): two new switches, "Show anime only in the Anime hub" and "Show kids titles only in the Kids hub". The titles are then missing from Movies, Series, search and Home; "Continue watching", "My List", "Recently watched" and favorites keep them. Off by default. Not device tested.
 - Smart categories by hand (T-276h, B-631, issue #466): the page of a movie or series has the button "Categories". You can add a title to the Anime hub, the Kids hub or a smart category, or remove it; your choice wins over the rule. Switches, age setting and these choices are now part of the backup. The permission to ask TMDB is not: after a restore on another device the app asks again. Not device tested.

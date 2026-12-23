@@ -47,6 +47,10 @@ object PT {
     val FilmMarginY = 24.dp
     /** Line under the buttons that is always kept free for the name of the focused one. */
     val LabelLine = 28.dp
+    /** T-495: distance of the hint plate from the bottom edge. */
+    val HintBottom = 16.dp
+    /** T-495: width of the centred transport group of a film (four keys, Play / Pause, four gaps). */
+    val FilmTransport = FilmBtn * 4 + FilmBtnPrimary + FilmBtnGap * 4
     /** Touch: gap between the keys, room of the short name (two lines) and how much wider than the key it may be. */
     val BtnGapTouch = 32.dp
     val CaptionLine = 38.dp
