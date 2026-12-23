@@ -26,6 +26,13 @@ With text size "Very large" channel cards and channel rows no longer cut their t
 - behaviour-check 0 markers missing; ui-check 0 over baseline; focus-check and untranslated-check without findings.
 - Pictures (Roborazzi, demo data): home, channel list, TV guide, player channel list with "Very large".
 
+## Follow-up: header and remaining pages
+
+- `Header.kt`: the two clock lines get more height with "Very large" (B-781).
+- Pictures with "Very large", German: home, movies, search, film player, live player, live player controls, TV guide, simple mode, a question window, phone in landscape (home, Live TV, settings, simple mode, player).
+- Seen and left open: phone player, the label "Einstellungen" breaks inside the word; phone Live TV, the side list cuts "Mehrfachansicht" and "Neue Senderliste" with dots; search keyboard, the key "Alles" is not centred (not compared with "Normal").
+- Not drawn here: Ukrainian.
+
 ## Device test steps
 
 See behaviour register B-780.

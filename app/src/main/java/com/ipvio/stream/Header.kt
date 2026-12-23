@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -350,12 +351,16 @@ private fun ClockPill() {
     dfmt.timeZone = General.zone()
     // No container: plain text; the shade keeps it readable on a bright banner picture
     val shade = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(DS.TextShade, androidx.compose.ui.geometry.Offset(0f, 2f), 8f))
+    // T-504: with "Very large" the two lines ran into each other; smaller text sizes keep their place
+    val roomy = LocalDensity.current.fontScale > 1.2f
+    val timeH = if (roomy) textRoom(dpx(21)) else dpx(21)
+    val dateH = if (roomy) textRoom(dpx(17)) else dpx(17)
     Column(
         Modifier.height(maxOf(dpx(52), touchMin() + dpx(4))),
         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.End
     ) {
-        Text(fmt.format(java.util.Date(now)), color = Color.White, fontSize = spx(18), lineHeight = spx(21), fontWeight = FontWeight.SemiBold, maxLines = 1, style = shade, raw = true, modifier = Modifier.height(dpx(21)).wrapContentHeight(unbounded = true))
-        Text(dfmt.format(java.util.Date(now)), color = Color.White, fontSize = spx(14), lineHeight = spx(17), maxLines = 1, style = shade, raw = true, modifier = Modifier.height(dpx(17)).wrapContentHeight(unbounded = true))
+        Text(fmt.format(java.util.Date(now)), color = Color.White, fontSize = spx(18), lineHeight = spx(21), fontWeight = FontWeight.SemiBold, maxLines = 1, style = shade, raw = true, modifier = Modifier.height(timeH).wrapContentHeight(unbounded = true))
+        Text(dfmt.format(java.util.Date(now)), color = Color.White, fontSize = spx(14), lineHeight = spx(17), maxLines = 1, style = shade, raw = true, modifier = Modifier.height(dateH).wrapContentHeight(unbounded = true))
     }
 }
 

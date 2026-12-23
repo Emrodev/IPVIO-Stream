@@ -5128,6 +5128,13 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Test steps (**not device tested**, TV and phone): 1. Settings > Design and color > text size "Very large". 2. Home, row "Live TV": name, show and both times are complete. 3. Live TV > "All channels" and the TV guide: no cut lines. 4. Back to "Normal": as before.
 - Status: **not device tested**. Seen in pictures (home, channel list, guide, player channel list). JVM `TextGrowLogicTest`.
 
+### B-781 Header clock with "Very large" text (T-504)
+
+- Expected: with text size "Very large" the time and the date in the header stand one below the other without touching. With "Small", "Normal" and "Large" they stand as before.
+- Marker: `val timeH = if (roomy) textRoom(dpx(21)) else dpx(21)` in `app/src/main/java/com/ipvio/stream/Header.kt`
+- Test steps (**not device tested**, TV and phone): 1. Settings > Design and color > text size "Very large". 2. Home: time and date top right do not overlap. 3. Back to "Normal": as before.
+- Status: **not device tested**. Seen in pictures (TV and phone in landscape).
+
 ### B-635 Phone remote: now playing card, tracks on the phone, quick start bar, touchpad (T-382)
 
 - Expected: the Remote tab shows a quick start bar (up to 6 last watched live channels, then favorites, at most 24; no private categories); a tap starts the channel on the TV. The "Now playing" card shows logo or poster; on live TV the running and the next show with progress, on movies and series a seek bar. Its track button opens audio and subtitle tracks; a pick applies at once and is remembered like a pick in the player menu. A small button at the arrow pad switches to a touchpad and back (swipe = arrows, tap = OK, holding still after a swipe repeats); the phone remembers the choice. Routes `/r` and `/api/` and existing parameters are unchanged; new api names `quick`, `tracks`, `track`, and `ctl` with `c=seek`. All need the access code.
