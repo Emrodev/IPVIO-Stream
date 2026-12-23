@@ -399,6 +399,7 @@ All files are in `app/src/main/java/com/ipvio/stream/`.
 | Setting: switch, selection, chip | `ToggleRow`, `SelectRow`, `ChoiceChip` | `SettingsHub.kt` |
 | Box for a control with its text; group surface | `SettingBox`, `Modifier.settingsPanel` | `SettingBox.kt`, `SettingsTabs.kt` |
 | Setting that changes the look (studio page) | `StudioChoice`, `StudioSwitch`, `StudioLink` | `StudioRows.kt`, `StudioPages.kt`, `AppearanceStudio.kt` |
+| Live rewind bar (player, T-526c) | `TimeshiftSection`: the film timeline `PSeekTrack` with a preview, one jump on OK or after a pause | `TimeshiftBar.kt` |
 | Loading | `LoadingCircle`, `LoadingLine`; list reload `ReloadLine`; `KeyLoader` only when adding a playlist | `LoadKeys.kt`, `LoadingOverlay.kt` |
 | Empty page | `EmptyState`; in the Sports Hub `HubEmpty` | `Visuals.kt`, `SportUi.kt` |
 | Problem with a next step | `ProblemBox` (setup), `HubNotice` (Sports Hub) | `AddPlaylistParts.kt`, `SportUi.kt` |

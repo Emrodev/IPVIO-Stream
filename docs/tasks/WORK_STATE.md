@@ -1,7 +1,8 @@
-## UPDATE 2026-12-23 - T-526 Live TV rewind up to 4 hours (issue #495), plan
+## UPDATE 2026-12-23 - T-526 Live TV rewind up to 4 hours (issue #495), implemented
 
-- Plan approved: `docs/tasks/T-526-issue-495-live-rewind-4h-PLAN.md`. Two coding sessions: a and b on `claude/t526a-live-rewind-engine`, c on `claude/t526c-live-rewind-bar`. No code yet.
-- Next: merge both branches, connect `limitMs` and `spaceLimited`, checks, device tests.
+- Plan approved: `docs/tasks/T-526-issue-495-live-rewind-4h-PLAN.md`. Two coding sessions: a and b on `claude/t526a-live-rewind-engine`, c on `claude/t526c-live-rewind-bar`. Both are done and merged here; the bar shows the chosen time and the storage hint (read again every half second).
+- Checks on the merged state: behaviour, ui, focus, untranslated and protected clean; english check lists 3 translation keys only. Gradle on the merged state: result pending. **Not device tested.**
+- Next: device tests (list in the plan), then a pull request into `dev` when the maintainer asks.
 - Reserved: T-526, B-801 to B-803, TESTING T408 to T410. Next free: T-527, B-804, TESTING T411.
 
 ## UPDATE 2026-12-23 - website rule (CLAUDE.md section 20)

@@ -93,4 +93,4 @@ listed; neither edits the other's files. Then: merge both, pass `limitMs()` and 
 7. USB: buffer there, pull the stick while playing.
 
 ## Status
-Planned and approved; a, b and c in progress. Nothing tested yet.
+a, b and c implemented and merged on the plan branch, bar connected to the chosen time. **Not device tested.** Check results: `WORK_STATE.md`.

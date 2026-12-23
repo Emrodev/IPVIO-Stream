@@ -142,6 +142,15 @@ same bytes again; when nothing is left to delete the buffer fails and the channe
 skipped. `LiveTimeshift.limitMs()` and `spaceLimited` tell the player how far back it may reach and whether space cuts it.
 Several qualities of the same channel are found by base name (`LiveBundleLogic`) 0.8 s after a zap.
 
+**Rewind bar (T-526c, B-803).** With an active buffer the live controls show `TimeshiftSection` (`TimeshiftBar.kt`,
+calculations in `TimeshiftBarLogic.kt`) above the recent channels. A chosen position is kept in buffer time, so it
+stays put while the span moves; one `LiveTimeshift.seekBy` (or `goLive` at the right end) follows on OK, on release or
+900 ms after the last step, because every seek reopens the stream. It is dropped when the controls close, the channel
+changes, the focus leaves the bar or another key is pressed. The bar takes the focus only from the recent channels row
+(or when that row is empty). `limitMs` and `spaceLimited` are `0L` and `false` until the time setting (T-526a) is
+connected. Programme marks come from guide data that is already loaded (`Epg.now` of the player, `Xmltv.forItem`,
+`EpgFull.peek`); the bar makes no request of its own, so earlier shows can be unmarked.
+
 ## Sound checks (T-379c)
 
 `PlayerScreen.silentAudioCheck` runs from `onTracksChanged` (live and on demand). The rule is `AudioCheckLogic.check`: audio tracks exist, none is

@@ -40,6 +40,7 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 | T-382, T-506 | `phone-setup`, `find-subtitles` | Phone remote: "Now playing" card, audio and subtitle tracks, quick start, online subtitle search |
 | T-507 | `categories-languages` | "Titles: …" sorts the posters, "Categories: …" sorts the names |
 | T-526 | `rewind-record` | New setting "Rewind time" (30 minutes to 4 hours); how much storage an hour needs; buffer on a USB stick or SD card |
+| T-526c | `rewind-record` | Live TV: the rewind bar in the player (Up to the bar, hold Left or Right, OK); tap or drag on a phone |
 | T-508 | `channel-not-playing`, `error-messages` | 403 on every channel since 1.5.8 although the playlist loads: update the app (not proven for every provider, issue #478) |
 | T-489 | `channel-not-playing`, `buffering` | New buttons "Try again", "Other source", "Back" and "Previous channel" in the final error message |
 | T-488 | `titles-missing` | Stalker portals: the search page shows how far the title index is; everything can be searched already |
