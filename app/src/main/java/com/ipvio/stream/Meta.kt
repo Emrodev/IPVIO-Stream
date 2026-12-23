@@ -83,8 +83,11 @@ object MetaRepo {
 
     private fun slimOf(m: Meta) = m.copy(overview = null, trailerKey = null, imdbId = null)
     private fun memGet(k: String): Meta? = synchronized(mem) { mem[k] }
-    private fun memPut(k: String, m: Meta) { synchronized(mem) { mem[k] = m }; slim[k] = slimOf(m); slimTs[k] = System.currentTimeMillis(); dirty = true }
-    /** Time at which the slim entry came from TMDB (for the 30-day refresh) */
+    /** [fetched] = false: read back from the stored file, the time of the fetch stays. */
+    private fun memPut(k: String, m: Meta, fetched: Boolean = true) {
+        synchronized(mem) { mem[k] = m }; slim[k] = slimOf(m); if (fetched) slimTs[k] = System.currentTimeMillis(); dirty = true
+    }
+    /** Time at which the slim entry came from TMDB (T-511: decides when it is due, never whether it is shown) */
     private val slimTs = ConcurrentHashMap<String, Long>()
     /** T-307a: number of slim entries in memory (Diagnostics line "Memory after Home"). */
     fun slimCount(): Int = slim.size
@@ -110,7 +113,6 @@ object MetaRepo {
         try {
             val f = File(dir(c), "_slim.idx")
             if (!f.exists()) return
-            val now = System.currentTimeMillis()
             val interner = SlimIndexLogic.Interner()
             f.bufferedReader().useLines { lines ->
                 for (line in lines) {
@@ -121,7 +123,6 @@ object MetaRepo {
                         // T-307b: own flat reader and shared strings instead of one JSONObject per title (same file, same writer)
                         val r = SlimIndexLogic.parse(line, t + 1, interner) ?: continue
                         val ts = r.ts
-                        if (now - ts > TTL) continue
                         val id = r.tmdbId ?: continue
                         if (id == -1) {
                             if (r.version >= MATCH_V) { misses.add(k); missTs[k] = ts }
@@ -197,7 +198,6 @@ object MetaRepo {
     private val seasons = HashMap<String, List<EpMeta>>()
     private val gate = Semaphore(6)
     private const val IMG = "https://image.tmdb.org/t/p/"
-    private const val TTL = 30L * 24 * 3600 * 1000
     /** State of the match search. "Not found" from older states is retried with the better search. */
     private const val MATCH_V = 2
 
@@ -290,7 +290,10 @@ object MetaRepo {
     /** T-381: the last TMDB answer refused the key. */
     @Volatile var keyRejected = false
 
-    private fun httpGet(url: String): String? {
+    private fun httpGet(url: String): String? = request(url).second
+
+    /** HTTP status (0 = no answer) and body of a successful answer. */
+    private fun request(url: String): Pair<Int, String?> {
         val tmdb = url.startsWith("https://api.themoviedb.org/")
         if (tmdb) tmdbRequests.incrementAndGet()
         return try {
@@ -299,13 +302,13 @@ object MetaRepo {
                     if (ClassifierLogic.transientStatus(r.code)) transientFailures.incrementAndGet()
                     keyRejected = ClassifierLogic.keyRejected(r.code)
                 }
-                if (r.isSuccessful) r.body?.string() else null
+                r.code to (if (r.isSuccessful) r.body?.string() else null)
             }
         } catch (e: java.io.IOException) {
             if (tmdb) transientFailures.incrementAndGet()
-            null
+            0 to null
         } catch (e: Exception) {
-            null
+            0 to null
         }
     }
 
@@ -393,9 +396,11 @@ object MetaRepo {
             val f = File(dir(c), k.hashCode().toString())
             if (!f.exists()) return@withContext null
             val j = JSONObject(f.readText())
-            if (System.currentTimeMillis() - j.optLong("ts") > TTL) return@withContext null
             // Not found earlier (often because of "DE - " before the title): try again with the improved search
             if (j.getInt("tmdbId") == -1 && j.optInt("v") < MATCH_V) return@withContext null
+            // T-511: the time of the fetch comes back with the entry
+            val ts = j.optLong("ts")
+            if (j.getInt("tmdbId") == -1) missTs[k] = ts else slimTs[k] = ts
             Meta(
                 j.getInt("tmdbId"), j.getBoolean("isTv"), j.str("poster"), j.str("backdrop"), j.str("overview"),
                 j.dbl("rating"), j.str("year"),
@@ -414,14 +419,19 @@ object MetaRepo {
         }
     }
 
-    suspend fun basic(ctx: Context, i: Item): Meta? {
+    suspend fun basic(ctx: Context, i: Item): Meta? = basic(ctx, i, again = false)
+
+    /** [again] = T-511: a due "not found" title is searched although it is stored; without an answer it stays as it is. */
+    private suspend fun basic(ctx: Context, i: Item, again: Boolean): Meta? {
         if (!enabled() || i.kind == Kind.LIVE) return null
         val k = key(i)
-        memGet(k)?.let { return it }
-        if (k in misses) return null
-        load(ctx, k)?.let {
-            if (it.tmdbId == -1) { misses.add(k); missTs[k] = System.currentTimeMillis(); dirty = true; return null }
-            memPut(k, it); return it
+        if (!again) {
+            memGet(k)?.let { return it }
+            if (k in misses) return null
+            load(ctx, k)?.let {
+                if (it.tmdbId == -1) { misses.add(k); dirty = true; return null }
+                memPut(k, it, fetched = false); return it
+            }
         }
         val tv = i.kind == Kind.SERIES
         var results = search(i, tv) ?: return null
@@ -449,6 +459,7 @@ object MetaRepo {
                 return null
             }
             val m = metaOf(results.getJSONObject(cands.indexOf(best)), tv)
+            misses.remove(k); missTs.remove(k)
             memPut(k, m)
             save(ctx, k, m)
             return m
@@ -514,6 +525,74 @@ object MetaRepo {
             m
         } catch (e: Exception) {
             null
+        }
+    }
+
+    /** T-511: drops titles that left the playlist from the index ([MetaRefreshLogic.gone]); their files stay. Returns how many. */
+    suspend fun dropGone(present: Set<String>, now: Long): Int = withContext(Dispatchers.IO) {
+        val stamps = HashMap<String, Long>(slimTs)
+        stamps.putAll(missTs)
+        val gone = MetaRefreshLogic.gone(stamps, present, now)
+        if (gone.isEmpty()) return@withContext 0
+        for (k in gone) {
+            slim.remove(k); slimTs.remove(k); misses.remove(k); missTs.remove(k)
+            synchronized(mem) { mem.remove(k) }
+        }
+        dirty = true
+        gone.size
+    }
+
+    /** T-511: when this title last came from TMDB, null = never. */
+    fun stamp(i: Item): Long? = key(i).let { if (it in misses) missTs[it] else slimTs[it] }
+
+    /**
+     * T-511: fetches a due title again. A found title takes one details request and keeps what a search cannot give
+     * back (description, trailer, IMDb and Rotten Tomatoes ratings, age rating, a corrected match). A "not found" title
+     * is searched again. True when something a list shows changed.
+     */
+    suspend fun refresh(ctx: Context, i: Item): Boolean {
+        if (!enabled() || i.kind == Kind.LIVE) return false
+        val k = key(i)
+        if (k in misses) return basic(ctx, i, again = true) != null
+        val old = memGet(k) ?: load(ctx, k) ?: slim[k]?.copy(extended = false) ?: return false
+        if (old.tmdbId <= 0) return false
+        val type = if (old.isTv) "tv" else "movie"
+        val (code, body) = withContext(Dispatchers.IO) {
+            gate.withPermit { request("https://api.themoviedb.org/3/$type/${old.tmdbId}?api_key=${Config.TMDB_KEY}&language=${Lang.tmdb()}") }
+        }
+        if (code == 404) {   // gone at TMDB: forget it, the next pass searches it as new
+            synchronized(mem) { mem.remove(k) }; slim.remove(k); slimTs.remove(k); dirty = true
+            withContext(Dispatchers.IO) { File(dir(ctx), k.hashCode().toString()).delete() }
+            return true
+        }
+        if (body == null) return false
+        // the title may have been opened while the request ran: merge into the newest entry, and not into another match
+        val cur = memGet(k) ?: load(ctx, k) ?: old
+        if (cur.tmdbId != old.tmdbId) return false
+        return try {
+            val o = JSONObject(body)
+            val ids = ArrayList<Int>()
+            val names = ArrayList<String>()
+            o.optJSONArray("genres")?.let { g ->
+                for (x in 0 until g.length()) g.getJSONObject(x).let { ids.add(it.getInt("id")); names.add(it.getString("name")) }
+            }
+            val countries = ArrayList<String>()
+            if (cur.isTv) o.optJSONArray("origin_country")?.let { a -> for (x in 0 until a.length()) countries.add(a.getString(x)) }
+            else o.optJSONArray("production_countries")?.let { a -> for (x in 0 until a.length()) countries.add(a.getJSONObject(x).getString("iso_3166_1")) }
+            val m = cur.copy(
+                rating = o.dbl("vote_average")?.takeIf { it > 0 } ?: cur.rating,
+                votes = o.optInt("vote_count", cur.votes),
+                genreIds = ids.ifEmpty { cur.genreIds },
+                genres = if (cur.uiLang == Lang.code() && names.isNotEmpty() && cur.genres.isNotEmpty()) names else cur.genres,
+                countries = countries.ifEmpty { cur.countries.ifEmpty { listOf("--") } },
+                poster = cur.poster ?: o.str("poster_path")?.let { IMG + "w500" + it },
+                backdrop = cur.backdrop ?: o.str("backdrop_path")?.let { IMG + "w1280" + it },
+            )
+            memPut(k, m)
+            save(ctx, k, m)
+            m.genreIds != cur.genreIds || m.countries != cur.countries || (m.votes >= 300) != (cur.votes >= 300)
+        } catch (e: Exception) {
+            false
         }
     }
 

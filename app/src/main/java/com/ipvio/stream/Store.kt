@@ -931,7 +931,7 @@ object Classifier {
                 { it.id }, { it.added }, { if (it.kind == Kind.SERIES) 0 else 1 })
             if (ClassifierLogic.bounded(dbTotal, MAX_TITLES) && dbTotal != null)
                 note(ClassifierLogic.targetLine(dbTotal, items.size, MetaRepo.tmdbRequests.get()))
-            run(app, items)
+            run(app, items, vod, dbTotal)
         }
     }
 
@@ -946,7 +946,8 @@ object Classifier {
         runCatching { android.util.Log.i("IPVIO-META", line) }
     }
 
-    private suspend fun run(ctx: Context, items: List<Item>) {
+    /** [items] = what the detection works on; [library] = every movie and series of the list in hand. */
+    private suspend fun run(ctx: Context, items: List<Item>, library: List<Item>, dbTotal: Int?) {
         if (!MetaRepo.enabled() || !supported(items.size)) return
         running = true
         try {
@@ -972,41 +973,64 @@ object Classifier {
             var lastSave = System.currentTimeMillis()
             var waitNoted = false
             MetaRepo.keyRejected = false
-            for (chunk in todo.chunked(batch)) {
-                if (lowMemory()) { MetaRepo.trim(); if (lowMemory()) { version++; return } }
-                // T-381: a title counts when TMDB answered; without an answer the pass waits and tries it again
-                var open = chunk
-                var attempt = 1
-                while (true) {
-                    val failures = MetaRepo.transientFailures.get()
-                    coroutineScope { open.map { async { MetaRepo.basic(ctx, it); MetaRepo.fillCountry(ctx, it) } }.awaitAll() }
-                    if (MetaRepo.keyRejected) { note("Genre detection stopped: TMDB refused the key"); return }
-                    val step = ClassifierLogic.settle(open, MetaRepo.transientFailures.get() != failures) { ClassifierLogic.needsWork(stateOf(it)) }
-                    progress += step.finished
-                    sinceSave += step.finished
-                    if (step.retry.isEmpty() || attempt >= ClassifierLogic.MAX_ATTEMPTS) break
-                    if (!waitNoted) { waitNoted = true; note("Genre detection waits: no answer from TMDB") }
-                    open = step.retry
-                    kotlinx.coroutines.delay(ClassifierLogic.retryDelayMs(attempt))
-                    attempt++
+            // false = stop the pass (memory or key)
+            suspend fun batches(titles: List<Item>, work: suspend (Item) -> Unit, stillOpen: (Item) -> Boolean, finished: (Int) -> Unit): Boolean {
+                for (chunk in titles.chunked(batch)) {
+                    if (lowMemory()) { MetaRepo.trim(); if (lowMemory()) { version++; return false } }
+                    // T-381: a title counts when TMDB answered; without an answer the pass waits and tries it again
+                    var open = chunk
+                    var attempt = 1
+                    while (true) {
+                        val failures = MetaRepo.transientFailures.get()
+                        coroutineScope { open.map { async { work(it) } }.awaitAll() }
+                        if (MetaRepo.keyRejected) { note("Genre detection stopped: TMDB refused the key"); return false }
+                        val step = ClassifierLogic.settle(open, MetaRepo.transientFailures.get() != failures, stillOpen)
+                        finished(step.finished)
+                        sinceSave += step.finished
+                        if (step.retry.isEmpty() || attempt >= ClassifierLogic.MAX_ATTEMPTS) break
+                        if (!waitNoted) { waitNoted = true; note("Genre detection waits: no answer from TMDB") }
+                        open = step.retry
+                        kotlinx.coroutines.delay(ClassifierLogic.retryDelayMs(attempt))
+                        attempt++
+                        while (AppNav.playing) kotlinx.coroutines.delay(2000)
+                    }
+                    n++
+                    if (n % step == 0) version++
+                    // Gentle on weak boxes: short pause between batches, and none at all while something plays
+                    kotlinx.coroutines.delay(CalmLogic.genrePauseMs(light))
                     while (AppNav.playing) kotlinx.coroutines.delay(2000)
+                    // T-096: no requests while the viewer presses keys (at most 30 s per batch)
+                    Calm.await(CalmLogic.QUIET_MS, CalmLogic.PAUSE_MAX_MS)
+                    if (ClassifierLogic.saveDue(sinceSave, System.currentTimeMillis() - lastSave)) {
+                        MetaRepo.saveIndex(ctx)
+                        sinceSave = 0
+                        lastSave = System.currentTimeMillis()
+                    }
                 }
-                n++
-                if (n % step == 0) version++
-                // Gentle on weak boxes: short pause between batches, and none at all while something plays
-                kotlinx.coroutines.delay(CalmLogic.genrePauseMs(light))
-                while (AppNav.playing) kotlinx.coroutines.delay(2000)
-                // T-096: no requests while the viewer presses keys (at most 30 s per batch)
-                Calm.await(CalmLogic.QUIET_MS, CalmLogic.PAUSE_MAX_MS)
-                if (ClassifierLogic.saveDue(sinceSave, System.currentTimeMillis() - lastSave)) {
-                    MetaRepo.saveIndex(ctx)
-                    sinceSave = 0
-                    lastSave = System.currentTimeMillis()
-                }
+                return true
             }
+            if (!batches(todo, { MetaRepo.basic(ctx, it); MetaRepo.fillCountry(ctx, it) },
+                    { ClassifierLogic.needsWork(stateOf(it)) }, { progress += it })) return
             if (todo.isNotEmpty()) { version++; MetaRepo.saveIndex(ctx) }
             note(ClassifierLogic.line("end", ClassifierLogic.counts(items.map { stateOf(it) }),
                 MetaRepo.tmdbRequests.get() - req0, System.currentTimeMillis() - t0))
+            // T-511: then today's slice of the old entries, without the badge
+            running = false
+            // first forget what left the playlist, so it is not fetched again
+            if (MetaRefreshLogic.wholeList(library.size, dbTotal)) {
+                val dropped = MetaRepo.dropGone(library.mapTo(HashSet(library.size)) { it.mk }, System.currentTimeMillis())
+                if (dropped > 0) { MetaRepo.saveIndex(ctx); note("Metadata cleanup: $dropped titles left the playlist") }
+            }
+            val titles = items.distinctBy { it.mk }
+            val due = MetaRefreshLogic.plan(titles, System.currentTimeMillis(), MetaRepo::stamp, MetaRepo::missed)
+            if (due.isEmpty()) return
+            val roundStart = System.currentTimeMillis()
+            var changed = false
+            var fetched = 0
+            batches(due, { if (MetaRepo.refresh(ctx, it)) changed = true }, { MetaRepo.stamp(it)?.let { s -> s < roundStart } == true }, { fetched += it })
+            if (changed) version++
+            MetaRepo.saveIndex(ctx)
+            note("Metadata refresh: ${due.size} due today, $fetched done, ${titles.size} titles")
         } finally {
             running = false
             kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { MetaRepo.saveIndex(ctx) }

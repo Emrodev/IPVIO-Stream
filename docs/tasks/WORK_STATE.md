@@ -1,3 +1,10 @@
+## UPDATE 2026-12-23 - T-511 Rolling refresh of the TMDB data (branch feat/T-511-metadata-rolling-refresh, from dev)
+
+- Plan of T-226 approved by the maintainer on issue #477. `docs/tasks/T-511-metadata-rolling-refresh.md`, B-798, TESTING T406.
+- Done in code, unit tested; the daily refresh tried against TMDB on an Android TV 11 device. Not tried: 404, the drop of titles that left the list, database mode, Stalker.
+- IDs above those of the open pull requests #489 to #493 to avoid a clash.
+- Next free: T-512, B-799, TESTING T407.
+
 ## UPDATE 2026-12-23 - pull requests #489, #491, #492, #493 merged into redesign for dev
 
 - T-488, T-508, T-509, T-510 by an outside contributor, conflicts only in CHANGELOG and the behaviour register, both sides kept.

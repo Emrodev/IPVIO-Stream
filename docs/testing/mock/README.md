@@ -46,6 +46,9 @@ Playback faults (T-236), for the player's recovery and its identifier:
 |---|---|---|
 | `{"vod_stall_after_kb": 2048}` | the first request for a movie or episode URL goes silent after 2 MB and keeps the connection open; the next request for the same URL is served normally | a hard stall: the player's read timeout (15 s) must reconnect at the same position |
 | `{"vod_stall_after_kb": 2048, "vod_trickle": true}` | after 2 MB the first request sends 1 KB every 5 s instead (a throttled link: no read timeout, endless buffering) | the stall watchdog ("Connection stalled – trying again (1/2)") must really reconnect |
+| `{"vod_dead_after_kb": 3000}` | a movie or episode never sends more than a trickle beyond this place, on every request | a stall that no reconnect repairs (T-489) |
+| `{"vod_long": true}` | movies and episodes are a 10 minute video (made at the first use) | "Continue watching": the normal 60 s videos count as watched to the end before a place is kept |
+| `{"stalker_link_fail": "/ch/1005_"}` | `create_link` gives no address when the title's command contains the text | a portal that has no address for a channel (channels with an odd id have a `localhost` placeholder, as on real portals) |
 | `{"refuse_ua": "VLC/"}` | the same requests answer 403 when the User-Agent contains the text (playlist and API still answer) | a provider that refuses the VLC identifier for streams (#478) |
 | `{"require_ua": "VLC/"}` | live, movie, series and timeshift requests answer 403 unless the User-Agent contains the text | a provider that only accepts the identifier the playlist was loaded with |
 

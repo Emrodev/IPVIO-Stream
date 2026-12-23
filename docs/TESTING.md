@@ -259,6 +259,36 @@ guide, favorite from the database, reload, cancelled reload, restart) and writes
 `~/.ipvio-autotest-url`. Unattended: `tools/device-test/t108-watch.sh` tests every new commit and pushes the reports to the branch `device-reports`. Details: `docs/tasks/T-110-device-autotest.md`. Checks: `AutoTestLogic.kt` (`AutoTestLogicTest`).
 
 `tools/device-test/weak1-autotest.cmd` (PowerShell script `weak1-autotest.ps1`, Windows) wraps the same in-app autotest for the weak-device chain (T-300 to T-307): starts the AVD (default `weak1`), installs the newest green CI debug APK, runs phase 1, restart, phase 2, samples memory every 30 s, collects logcat and exit info and writes the folder `weak1-report-<date>` with `SUMMARY.txt` (PASS/FAIL per rule). `weak1-quick.cmd` (or `-Quick`) runs only the important part: in-app phase `a` adds the playlist and waits for the TV guide, phase `b` checks the restart from the stored list, then the idle check; no database steps and no reloads. Both runs measure the cold start to the first frame (`am start -W`) and responsiveness: for `-KeySeconds` (default 60) the script presses only arrow keys on Home right after the restart (`early`) and again once everything is loaded (`settled`), and reads frame count, janky share and frame-time percentiles from `dumpsys gfxinfo` (`gfxinfo-keys-*.txt`, SUMMARY section "Start and responsiveness"). `-Restarts` (default 2) measures that many restarts one after the other (`autotest-b-restart<N>.txt`). adb calls that can hang have a time limit, and the script wakes the screen before each start. `start-test.cmd` (`-StartOnly`) skips the add and keeps the test app's stored playlist: only the restarts with start time and key test. With `-NoEmulatorStart -KeepAvdConfig` it runs on a real device connected with adb (the test APK installs next to the normal app). **Not run yet** (written without Windows or an Android SDK); the first run may need small fixes.
+## End-to-end test on a TV or emulator (T-512)
+
+`tools/device-test/tv_e2e.py` installs a debug build, adds the mock provider through the phone page, drives the app with the
+remote's keys and checks the screen, the sound output and the provider's log. Needs python3, adb and ffmpeg.
+
+```sh
+python3 tools/device-test/tv_e2e.py --device emulator-5556 --apk app/build/outputs/apk/debug/app-debug.apk
+python3 tools/device-test/tv_e2e.py --list                      # the scenarios
+python3 tools/device-test/tv_e2e.py --device emulator-5556 --only P2,P3
+```
+
+A run **clears the data of the test build** (`com.ipvio.stream.test`), on a real device only with `--wipe-test-app`. The normal app
+is stopped, not changed. The volume is 0 during the run. Result: a table, `results.json` and a screenshot per scenario in
+`build/tv-e2e`; exit code 1 when a scenario fails. A full run takes about 30 minutes.
+
+| Id | Provider | Checks |
+|---|---|---|
+| P1 | Xtream | a movie is in "Continue watching" after a restart |
+| P2 | Xtream | a movie that stalls for good offers "Try again" (T-489) |
+| P3 | Xtream | a dead channel offers "Try again", Back leaves (T-489) |
+| P4 | Xtream | a provider that refuses the VLC identifier plays (T-508, #478) |
+| P5 | Xtream | a provider that accepts only the VLC identifier plays, and gets no other one |
+| F1 | Xtream | no "0 seasons" (T-510) |
+| S1 | Stalker | a channel without an address does not keep the channel before running (T-489) |
+| F2 | big portal | exact titles first in the search (T-509) |
+| F3 | big portal | a title found by the portal search is in "Continue watching" after a restart (T-511) |
+
+F2 and F3 need the git-ignored `portal_snapshot.json` (see `docs/testing/mock/README.md`) and are left out without it. New
+scenarios go into `tv_e2e_scenarios.py`. A scenario must not depend on another one: use a movie of its own.
+
 ## Language versions on a Stalker portal (T-356, T-357 set L)
 
 `tools/device-test/eval-language-versions.sh` adds the replica of a real portal (mock profile `replica`, see
@@ -368,3 +398,6 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T279 | Help QR codes (T-481): `HelpLinkLogicTest` (link format, unknown codes and private text are left out, length fits the QR code, code for every playlist error text, player codes, final error only), `DictT481Test` (16 languages), `SettingsGroupsTest` (page 24, Help first in the footer). `SettingsSearchIndexTest` covers the search words of the Help setting. CI (#482, `e7d51c11`): 3610 tests, 1 failed (missing dictionary row for those words, fixed in the next commit). Device: B-628 | exists; not device tested |
 | T281 | Series label of the search (T-483): `DictT483Test` (16 languages, "Series" and the sports "Streak" have separate keys). Device steps: B-630 | exists; not device tested |
 | T285 | Phone remote now card, quick start bar, tracks (T-382): `RemoteNowLogicTest` (7: order and limit of the quick bar, current and next show, state text unchanged without extras, seek limits, track text). Page checked in Chromium against a mock TV. Device steps: B-635 | `RemoteNowLogicTest` and `RemoteLogicTest` 28/28 run with kotlinc 2.0.21 and JUnit 4.13.2 (not Gradle); Android files not compiled locally; not device tested |
+| T406 | Rolling refresh of the TMDB data (T-511): `MetaRefreshLogicTest` (due after 30 and 90 days, oldest first, daily slice, what was fetched today, what is dropped, empty or windowed list). The requests, the merge and the drop from the index are Android code: device only, B-798 | JVM tests in `testDebugUnitTest`; refresh tried on a real Android TV 11 device, the drop and the 404 case not |
+| T286 | Ways out when the player is stuck (T-489): `PlayerRecoveryLogicTest` (next step of a stall, buttons, start position, keys at the ends of the row). Device steps: B-637 | exists; steps 1 to 3 run on an emulator, not on a device |
+| T287 | Titles found later on a portal (T-511): `KeptTitlesTest` (4: used title goes to the front once, limit, only titles of the active profile, stored and read back). Device steps: B-793 | exists; step 1 run on an emulator, not on a device |
