@@ -90,6 +90,15 @@ interface PlaybackHost {
 
     /** What mpv opens for [address]: the file of a finished download, otherwise [address] itself. */
     fun playAddress(address: String): String = address
+
+    /**
+     * Asked for every load: the address of the live buffer (timeshift) mpv reads instead, null = none. [live] false gives a
+     * buffer up.
+     */
+    fun bufferAddress(address: String, live: Boolean): String? = null
+
+    /** The live channel gets no data any more and is opened again. */
+    fun bufferLost() {}
 }
 
 /**
@@ -274,7 +283,8 @@ class DesktopPlayback(
         wasWaiting = false
         waitingSince = 0
         unpauseAt = 0
-        val request = MpvSetup.request(host.playAddress(address), host.sources(), settings.appVersion)
+        val open = host.bufferAddress(address, liveNow) ?: host.playAddress(address)
+        val request = MpvSetup.request(open, host.sources(), settings.appVersion)
         MpvSetup.setStartReserve(engine, if (liveNow) MpvSetup.startReserveMs(settings.bufferMode, settings.bufferLearned) else 0)
         keeper.open(address, resumable = !now.live && !now.archive)
         val plan = MpvTracks.subtitlePlan(host.rememberedTracks(now.id), settings.subtitleMode, settings.subtitleLanguage)
@@ -581,6 +591,17 @@ class DesktopPlayback(
         engine.command("seek", MpvSetup.secondsText(target), "absolute+exact")
     }
 
+    /** Live TV with a buffer: opens the running channel again, at the place of the buffer the host chose. */
+    fun reopenBuffered() = locked {
+        if (liveNow && url.isNotEmpty()) {
+            notice = null
+            lastPosition = 0
+            lastSeek = clock()
+            load(url, 0L)
+            recovery.watch(url)
+        }
+    }
+
     fun setSpeed(value: Double) = locked { changeSpeed(value) }
 
     private fun changeSpeed(value: Double) {
@@ -674,7 +695,10 @@ class DesktopPlayback(
     }
 
     private inner class RecoveryHost : MpvLiveRecovery.Host {
-        override fun reopen(url: String) = load(url, 0L)
+        override fun reopen(url: String) {
+            host.bufferLost()
+            load(url, 0L)
+        }
 
         override fun cachedBytes(): Long? = MpvFreezeGuard.cacheForwardBytes(engine.property("demuxer-cache-state"))
 

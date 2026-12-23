@@ -670,7 +670,7 @@ private fun LiveKeys(c: PlayerController, focus: PlayerFocus, setLabel: (String)
         horizontalArrangement = Arrangement.spacedBy(PT.BtnGap), verticalAlignment = Alignment.CenterVertically
     ) {
         val hasCatchup = Catchup.has(item)
-        val rewindable = hasCatchup && cur.archive == null
+        val rewindable = c.shiftable || (hasCatchup && cur.archive == null)
         val stepS = (c.seekStepMs / 1000).toString()
         val shown = PlayerButtonPrefs.live.filter { id ->
             when (id) {
@@ -686,7 +686,12 @@ private fun LiveKeys(c: PlayerController, focus: PlayerFocus, setLabel: (String)
         fun firstMod(id: String): Modifier = if (id == first) Modifier.focusRequester(focus.liveFirst) else Modifier
 
         if (rewindable) {
-            PDiscButton(firstMod("seekback"), label = "$stepS Sekunden zurück", onLabel = setLabel, onClick = rewind) { PlayerIcon(PIcon.Replay, it) }
+            PDiscButton(firstMod("seekback"), label = "$stepS Sekunden zurück", onLabel = setLabel, onClick = {
+                if (c.shiftable) c.shift(-1) else rewind()
+            }) { PlayerIcon(PIcon.Replay, it) }
+        }
+        if (c.shiftable) {
+            PDiscButton(label = "$stepS Sekunden vor", onLabel = setLabel, onClick = { c.shift(1) }) { PlayerIcon(PIcon.Forward, it) }
         }
         // By mouse: the channel list and the TV guide are on Left and Right of the keyboard
         PDiscButton(firstMod("list"), label = "Senderliste", caption = "Senderliste", onLabel = setLabel, onClick = { c.controls = false; c.openChannels() }) {
@@ -695,7 +700,8 @@ private fun LiveKeys(c: PlayerController, focus: PlayerFocus, setLabel: (String)
         PDiscButton(label = "TV-Guide", caption = "TV-Guide", onLabel = setLabel, onClick = { c.openGuide() }) { AppIcon(AIcon.Grid, it, size = 26.dp) }
         for (id in shown) when (id) {
             PlayerButtonsLogic.BACKLIVE -> PDiscButton(label = "Zurück zu Live", caption = "Zurück zu Live", onLabel = setLabel, onClick = {
-                c.reload()
+                c.goLive()
+                c.setPlaying(true)
                 c.controls = false
                 c.flashText("LIVE")
             }) { PlayerIcon(PIcon.Play, it) }

@@ -4,11 +4,11 @@ import com.ipvio.stream.PlayerUaLogic
 import com.ipvio.stream.desktop.player.DesktopPlayback
 import com.ipvio.stream.desktop.player.PlaybackHost
 import com.ipvio.stream.desktop.player.PlaybackSettings
+import com.ipvio.stream.desktop.player.RealMpv
 import com.ipvio.stream.desktop.player.StreamCopy
 import com.ipvio.stream.desktop.player.Title
 import com.ipvio.stream.desktop.player.engine.MediampEngine
 import org.junit.After
-import org.junit.AfterClass
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -30,19 +30,11 @@ class RealCatchupTest {
         @JvmStatic
         @BeforeClass
         fun begin() {
-            val made = runCatching { MediampEngine(mapOf("ao" to "null", "vo" to "null")) }
-            assumeTrue("mpv cannot be loaded here", made.isSuccess)
-            engine = made.getOrThrow()
+            assumeTrue("mpv cannot be loaded here", RealMpv.engine.isSuccess)
+            engine = RealMpv.engine.getOrThrow()
             show = testTs(SHOW_S)
         }
 
-        /** Closed completely, so that the next mpv of this test run gets ffmpeg's log lines again. */
-        @JvmStatic
-        @AfterClass
-        fun end() {
-            engine?.close()
-            engine?.awaitClosed(10_000)
-        }
     }
 
     private class Host(private val address: String) : PlaybackHost {

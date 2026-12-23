@@ -185,7 +185,7 @@ private fun BoxScope.SettingsMenu(c: PlayerController, focus: PlayerFocus, back:
     val sources = c.sourceChoices().size
     PSimplePanel(440.dp, "Einstellungen", back, { c.closePanel() }, leftBack = sub) {
         val ids = (if (!c.cur.live) PlayerMenuLogic.film(c.episodes.size > 1) else PlayerMenuLogic.live(
-            subtitles, quality = sources > 1, lastChannel = c.lastChannelId != null, seekable = Catchup.has(c.currentItem),
+            subtitles, quality = sources > 1, lastChannel = c.lastChannelId != null, seekable = c.shiftable || Catchup.has(c.currentItem),
             speed = false,
         )).filter { it in DESKTOP_MENU && (it != PlayerMenuLogic.QUALITY || sources > 1) }
         fun toggle(id: Int, label: String, on: Boolean) = MenuEntry(id, label, if (on) "An" else "Aus", false, on)

@@ -58,6 +58,7 @@ import com.ipvio.stream.dayLabel
 import com.ipvio.stream.hhmm
 import com.ipvio.stream.pickVariant
 import com.ipvio.stream.desktop.player.subsearch.keptSubtitle
+import com.ipvio.stream.desktop.player.live.Timeshift
 import java.io.File
 import javax.swing.SwingUtilities
 
@@ -210,6 +211,13 @@ internal class PlayerController(
     val episodes: List<Episode> =
         if (seriesItem != null && seriesItem.kind == Kind.SERIES) seriesItem.episodes.sortedWith(compareBy({ it.season }, { it.num })) else emptyList()
 
+    // Pause and rewind of live TV; a running recording shares its buffer
+    private val timeshift = Timeshift(ctx) { DesktopRecording.relayFor(it) != null }
+
+    /** The live picture runs through the buffer: the keys to wind it are shown. */
+    var shiftable by mutableStateOf(false)
+        private set
+
     // Declared after everything the host methods read: the playback calls them from its constructor on
     val playback = DesktopPlayback(engine, this, servers, clock)
 
@@ -290,14 +298,34 @@ internal class PlayerController(
         val channel = currentItem ?: return flashText("Sender unbekannt")
         val outcome = DesktopRecording.toggle(ctx, channel, playback.url.ifEmpty { cur.url }, Epg.current(epg))
         runningRecordings = Recorder.active.filter { it.running }
-        // Opened anew: while recording, the player and the recording share one connection to the provider
-        if (outcome.reload) reload()
+        // Opened anew: while recording, the player and the recording share one connection to the provider. A picture that
+        // already runs through the buffer shares it as it is
+        if (outcome.reload && !(timeshift.active && LiveSettings.timeshift)) reload()
         flashText(outcome.message)
     }
 
     private fun watchRecordings() {
         if (runningRecordings.any(DesktopRecording::endedForSpace)) flashText("Zu wenig freier Speicher")
         runningRecordings = Recorder.active.filter { it.running }
+    }
+
+    // ---------------------------------------------------------------- Live: pause and rewind (timeshift)
+
+    /** A jump by the seek step inside the buffer, as PlayerScreen's keys of the live bar. */
+    fun shift(direction: Int) {
+        if (!timeshift.seekBy(direction * seekStepMs)) return
+        playback.reopenBuffered()
+        sync()
+        showFlash(if (direction < 0) PIcon.Replay else PIcon.Forward, (if (direction < 0) "−" else "+") + seekStepMs / 1000 + " s")
+    }
+
+    /** "Back to live": from the buffer, or by opening the channel again. */
+    fun goLive() {
+        if (timeshift.goLive()) {
+            playback.reopenBuffered()
+            behindSec = 0
+            sync()
+        } else reload()
     }
 
     // ---------------------------------------------------------------- Live: channels
@@ -549,6 +577,11 @@ internal class PlayerController(
 
     /** A key over the player. True = used; false = the focused control gets it. */
     fun key(key: PlayerKey, repeat: Boolean = false, digit: Int = -1): Boolean {
+        // The winding keys of a remote work in live TV only with the buffer, as on Android
+        if (shiftable && isLiveNow && (key == PlayerKey.REWIND || key == PlayerKey.FORWARD)) {
+            shift(if (key == PlayerKey.REWIND) -1 else 1)
+            return true
+        }
         val segment = activeSegment
         if (key == PlayerKey.OK && !repeat && segShown && segment != null && !keyState().open && !showNextCard) {
             skipSegment(segment)
@@ -759,8 +792,8 @@ internal class PlayerController(
         }
         if (now >= nextSecond) {
             nextSecond = now + 1_000
-            // Without a live buffer of its own the Windows player is behind by the time it was paused
-            if (isLiveNow && paused) behindSec++
+            // Without a live buffer the player is behind by the time it was paused
+            if (isLiveNow && paused && !timeshift.active) behindSec++
             readPicture(now)
             watchRecordings()
         }
@@ -789,6 +822,12 @@ internal class PlayerController(
             buffered = playback.buffered
         }
         tracksVersion = playback.tracksVersion
+        shiftable = timeshift.active && isLiveNow
+        if (shiftable) {
+            if (!loading) timeshift.sample(playback.position)
+            behindSec = timeshift.behindMs() / 1000
+        }
+        if (timeshift.takeNoSpace()) showNote(Lang.tr("Zu wenig freier Speicher für den Live-Puffer"))
     }
 
     private fun readPicture(now: Long) {
@@ -824,6 +863,7 @@ internal class PlayerController(
     override fun close() {
         if (!cur.live && cur.archive == null) DetailReturn.set(cur.itemId, cur.season, cur.episode)
         playback.close()
+        timeshift.close()
         AppNav.playing = false
     }
 
@@ -886,6 +926,10 @@ internal class PlayerController(
     override fun linkWorks(url: String) = DeadLinks.ok(ctx, url)
 
     override fun playAddress(address: String): String = DownloadStore.playAddress(address)
+
+    override fun bufferAddress(address: String, live: Boolean): String? = timeshift.address(address, live)
+
+    override fun bufferLost() = timeshift.kick()
 
     override fun log(line: String) = Diag.note(line)
 

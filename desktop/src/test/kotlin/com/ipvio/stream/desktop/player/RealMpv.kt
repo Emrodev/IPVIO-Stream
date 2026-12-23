@@ -1,0 +1,18 @@
+package com.ipvio.stream.desktop.player
+
+import com.ipvio.stream.desktop.player.engine.MediampEngine
+
+/**
+ * The one mpv of all tests on a real mpv, as the app has one: ffmpeg's log lines, the only source of the HTTP status,
+ * reach only one mpv instance of a process, and a later one does not reliably get them. Closed when the test run ends.
+ */
+internal object RealMpv {
+    val engine: Result<MediampEngine> by lazy {
+        runCatching { MediampEngine(mapOf("ao" to "null", "vo" to "null")) }.onSuccess { made ->
+            Runtime.getRuntime().addShutdownHook(Thread {
+                made.close()
+                made.awaitClosed(10_000)
+            })
+        }
+    }
+}

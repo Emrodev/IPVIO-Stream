@@ -5,13 +5,13 @@ import com.ipvio.stream.desktop.player.DesktopPlayback
 import com.ipvio.stream.desktop.player.MpvTracks
 import com.ipvio.stream.desktop.player.PlaybackHost
 import com.ipvio.stream.desktop.player.PlaybackSettings
+import com.ipvio.stream.desktop.player.RealMpv
 import com.ipvio.stream.desktop.player.StreamCopy
 import com.ipvio.stream.desktop.player.Title
 import com.ipvio.stream.desktop.player.engine.MediampEngine
 import com.ipvio.stream.desktop.player.live.ArchiveServer
 import com.ipvio.stream.desktop.player.live.testTs
 import org.junit.After
-import org.junit.AfterClass
 import org.junit.Assert.assertEquals
 import org.junit.Assume.assumeTrue
 import org.junit.BeforeClass
@@ -27,18 +27,11 @@ class RealSubtitleTest {
         @JvmStatic
         @BeforeClass
         fun begin() {
-            val made = runCatching { MediampEngine(mapOf("ao" to "null", "vo" to "null")) }
-            assumeTrue("mpv cannot be loaded here", made.isSuccess)
-            engine = made.getOrThrow()
+            assumeTrue("mpv cannot be loaded here", RealMpv.engine.isSuccess)
+            engine = RealMpv.engine.getOrThrow()
             show = testTs(120)
         }
 
-        @JvmStatic
-        @AfterClass
-        fun end() {
-            engine?.close()
-            engine?.awaitClosed(10_000)
-        }
     }
 
     private class Host(var remembered: Pair<String?, String?>?, private val sub: ExternalSubtitle) : PlaybackHost {

@@ -5,7 +5,6 @@ import com.ipvio.stream.desktop.player.engine.MediampEngine
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
 import org.junit.After
-import org.junit.AfterClass
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
@@ -31,26 +30,10 @@ class RealPlaybackTest {
         private var movie = ByteArray(0)
         private var live = ByteArray(0)
 
-        /**
-         * One engine for all tests, as the app has one: ffmpeg's log lines, which carry the HTTP status, reach only one
-         * mpv instance of a process, and a later one does not reliably get them.
-         */
-        private val shared = lazy { runCatching { MediampEngine(mapOf("ao" to "null", "vo" to "null")) } }
-
-        @JvmStatic
-        @AfterClass
-        fun closeEngine() {
-            if (!shared.isInitialized()) return
-            shared.value.onSuccess {
-                it.close()
-                it.awaitClosed(10_000)
-            }
-        }
-
         @JvmStatic
         @BeforeClass
         fun makeStreams() {
-            val made = shared.value
+            val made = RealMpv.engine
             assumeTrue("mpv cannot be loaded here: ${made.exceptionOrNull()?.javaClass?.simpleName}", made.isSuccess)
             val folder = File(System.getProperty("java.io.tmpdir"), "ipvio-real-playback").apply { mkdirs() }
             movie = make(File(folder, "movie-$MOVIE_S.mp4"), MOVIE_S, "-movflags", "+faststart")
@@ -216,7 +199,7 @@ class RealPlaybackTest {
 
     @Before
     fun start() {
-        engine = shared.value.getOrThrow()
+        engine = RealMpv.engine.getOrThrow()
         server = Server()
         host = Host(server.address)
         playback = DesktopPlayback(engine!!, host)
