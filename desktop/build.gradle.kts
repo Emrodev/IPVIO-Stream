@@ -33,6 +33,9 @@ dependencies {
     // Android's own org.json (Android brings it with the system)
     implementation("com.vaadin.external.google:android-json:0.0.20131108.vaadin1")
 
+    // The player (libmpv) for player/engine. The native Windows library is separate: tools/windows-native
+    implementation("org.openani.mediamp:mediamp-mpv:0.6.0")
+
     testImplementation("junit:junit:4.13.2")
 }
 

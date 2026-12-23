@@ -1,0 +1,67 @@
+diff --git a/buildSrc/src/main/kotlin/ffmpeg/FfmpegTargets.kt b/buildSrc/src/main/kotlin/ffmpeg/FfmpegTargets.kt
+index 69e31bd..a556874 100644
+--- a/buildSrc/src/main/kotlin/ffmpeg/FfmpegTargets.kt
++++ b/buildSrc/src/main/kotlin/ffmpeg/FfmpegTargets.kt
+@@ -316,6 +316,26 @@ private val dav1dFlags: List<String> = listOf(
+     "--enable-decoder=libdav1d",
+ )
+ 
++// IPVIO: everything FFmpeg can read by itself, plus the parts IPTV needs from outside: libxml2 for DASH,
++// zvbi for teletext, zlib for compressed answers. zvbi has GPL parts, so the result is GPL-3.0-or-later.
++// These flags follow --disable-everything and switch the reading side back on.
++private val ipvioFullFlags: List<String> = listOf(
++    "--enable-gpl",
++    "--enable-version3",
++    "--enable-zlib",
++    "--enable-libxml2",
++    "--enable-libzvbi",
++    "--enable-decoders",
++    "--enable-demuxers",
++    "--enable-parsers",
++    "--enable-bsfs",
++    "--enable-protocols",
++    "--enable-filters",
++    "--enable-muxer=spdif",
++    "--enable-encoder=ac3",
++    "--enable-encoder=png",
++)
++
+ // ---------------------------------------------------------------------------------------
+ // Windows
+ // ---------------------------------------------------------------------------------------
+@@ -334,6 +354,11 @@ private fun FfmpegBuildContext.windowsX64Target(): FfmpegBuildTarget {
+         "mingw-w64-ucrt-x86_64-gcc",
+         "mingw-w64-ucrt-x86_64-nasm",
+         "mingw-w64-ucrt-x86_64-openssl",
++        // IPVIO: libraries of the added parts; pkgconf finds them below /ucrt64
++        "mingw-w64-ucrt-x86_64-pkgconf",
++        "mingw-w64-ucrt-x86_64-libxml2",
++        "mingw-w64-ucrt-x86_64-zlib",
++        "mingw-w64-ucrt-x86_64-zvbi",
+     )
+     return FfmpegBuildTarget(
+         name = "WindowsX64",
+@@ -342,8 +367,11 @@ private fun FfmpegBuildContext.windowsX64Target(): FfmpegBuildTarget {
+             "--target-os=mingw32",
+             "--cc=${msys2Dir.resolve("ucrt64/bin/gcc.exe").absolutePath.toMsysPath()}",
+             "--cxx=${msys2Dir.resolve("ucrt64/bin/g++.exe").absolutePath.toMsysPath()}",
+-        ) + opensslHttpTlsFlags + windowsD3d11vaFlags + dav1dFlags,
+-        env = mapOf("MSYSTEM" to "UCRT64"),
++        ) + opensslHttpTlsFlags + windowsD3d11vaFlags + dav1dFlags + ipvioFullFlags,
++        env = mapOf(
++            "MSYSTEM" to "UCRT64",
++            "PKG_CONFIG_PATH" to "/ucrt64/lib/pkgconfig:/ucrt64/share/pkgconfig",
++        ),
+         shell = msys2Dir.resolve("usr/bin/bash.exe").absolutePath,
+         libExtension = "dll",
+         libPrefix = "",
+@@ -352,7 +380,8 @@ private fun FfmpegBuildContext.windowsX64Target(): FfmpegBuildTarget {
+             listOf(msys2Dir.resolve("usr/bin/pacman.exe").absolutePath, "-Q") + msys2Packages,
+         ),
+         jniWrapperName = "ffmpegkitjni.dll",
+-        jniWrapperExtraLibs = listOf("-lstdc++"),
++        // IPVIO: with zlib the ffmpeg tool unpacks its own resources
++        jniWrapperExtraLibs = listOf("-lstdc++", "-lz"),
+         msysSubsystem = "ucrt64",
+         collectWindowsRuntime = true,
+         dav1dEnabled = true,
