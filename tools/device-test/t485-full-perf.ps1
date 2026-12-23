@@ -18,7 +18,8 @@ param(
   [int]$PlayMinutes = 15,
   [int]$KeySeconds = 25,
   [string]$Avd = "weak1",
-  [switch]$SkipWeakMode         # stick: leave out the second pass with "Weak device"
+  [switch]$SkipWeakMode,        # stick: leave out the second pass with "Weak device"
+  [switch]$PagesOnly            # stick: only the pages of the side menu, with the test app as it is installed (nothing is installed or cleared)
 )
 $ErrorActionPreference = "Continue"
 $Pkg = "com.ipvio.stream.test"
@@ -69,8 +70,14 @@ function Connected { (AdbT 15 @("get-state")).Trim() -eq "device" }
 function EnsureDevice {
   $t = Get-Date
   while (-not (Connected)) {
+    if (-not $isStick -and ((Get-Date) - $t).TotalMinutes -gt 3) {
+      # says which of the two failed: the emulator program itself or only its connection
+      $q = @(Get-Process -Name "qemu-system*" -ErrorAction SilentlyContinue).Count
+      Log "  adb devices: $(((AdbT 20 @('devices')) -split "`r?`n" | Where-Object { $_ -match '^emulator-' }) -join ', ')"
+      Die $(if ($q -gt 0) { "the emulator still runs on the PC, but Android in it does not answer any more (the Android system hangs or restarts)" } else { "the emulator program on the PC has ended by itself" })
+    }
     if (((Get-Date) - $t).TotalMinutes -gt 5) { Die "the device is not reachable (TV and stick on? ADB debugging on? For the first connection confirm the question on the TV)" }
-    if ($isStick) { AdbT 20 @("connect", $env:ANDROID_SERIAL) | Out-Null }
+    if ($isStick) { AdbT 20 @("connect", $env:ANDROID_SERIAL) | Out-Null } else { AdbT 20 @("reconnect", "offline") | Out-Null }
     Start-Sleep 5
   }
 }
@@ -119,7 +126,8 @@ function KeyTest([string]$pass, [string]$name, [int[]]$pattern, [int]$limit, [in
   $durs = @(PerfLines | ForEach-Object { if ($_ -match "^stall at=\d+ dur=(\d+)") { [int]$Matches[1] } })
   $worst = ($durs | Measure-Object -Maximum).Maximum; if (-not $worst) { $worst = 0 }
   $d = "95% of frames within $($f.P95) ms (target $limit), median $($f.P50) ms, frames of 200 ms or more: $($f.Over200), longest stall $worst ms, $($f.Frames) frames, $n keys"
-  if ($f.Frames -lt $MinFrames -or $f.P95 -lt 0) { Result $pass $name "NOT MEASURED" "only $($f.Frames) frames were drawn ($n keys)" }
+  if ($f.Frames -lt 0) { Result $pass $name "NOT MEASURED" "the device gave no frame times (app closed or device gone, $n keys)" }
+  elseif ($f.Frames -lt $MinFrames -or $f.P95 -lt 0) { Result $pass $name "NOT MEASURED" "only $($f.Frames) frames were drawn ($n keys)" }
   elseif ($script:frameInfo) { Result $pass $name "INFO" $d }
   elseif ($f.P95 -le $limit -and $f.Over200 -eq 0) { Result $pass $name "PASS" $d }
   else { Result $pass $name "FAIL" $d }
@@ -242,44 +250,60 @@ function StartTest([string]$pass, [int]$runs) {
     }
   }
 }
-# Open entry $i of the side menu with the arrow keys (0 = Home) and return the tab the app reports
-function OpenEntry([int]$i) {
-  GoHome
-  Key "20"; Start-Sleep -Milliseconds 600
-  Key "21 21 21 21 21 21 21"; Start-Sleep 1      # to the left until the menu has the focus
-  for ($k = 0; $k -lt $i; $k++) { Key "20" }
-  Start-Sleep -Milliseconds 500
-  Key "23"; Start-Sleep 4
-  TabNow
+# ---- side menu with the arrow keys. Place of each page in the default menu (MenuLogic.DEFAULT_ORDER without the hidden entries);
+# the hubs Anime (14) and Kids (15) are between Series and Sports Hub when they are switched on.
+$tabNames = @{ 0 = "Home"; 1 = "Movies"; 2 = "Series"; 3 = "Live TV"; 4 = "Search"; 5 = "Settings"; 6 = "TV guide"; 7 = "Favorites"; 8 = "My List"; 9 = "History"; 10 = "Sports Hub"; 11 = "Downloads"; 12 = "Archive"; 13 = "Discover"; 14 = "Anime"; 15 = "Kids" }
+$place = @{ 3 = 1; 1 = 2; 2 = 3; 14 = 3.4; 15 = 3.7; 10 = 4; 7 = 5; 8 = 6; 9 = 7; 5 = 9 }
+function TabName($t) { if ($null -eq $t) { "no answer" } elseif ($tabNames.ContainsKey([int]$t)) { $tabNames[[int]$t] } else { "Tab $t" } }
+function Steps([int]$n) { $code = if ($n -lt 0) { "19" } else { "20" }; for ($k = 0; $k -lt [Math]::Abs($n); $k++) { Key $code } }
+# Opens page $want and says whether the app reports it. After "back to Home" the focus can stay in the menu on the entry of the
+# page before, so counting from there opens a wrong page. The second call puts the focus into the content (Home is already
+# open then), and from the content the menu is always entered at the open page. A wrong page is corrected from that page.
+function GoTab([string]$pass, [int]$want) {
+  $name = TabName $want; $from = $null
+  for ($try = 1; $try -le 6; $try++) {
+    EnsureDevice
+    if ($null -eq $from) {
+      GoHome; GoHome
+      Key "22"; Start-Sleep -Milliseconds 600     # out of the menu, if the focus is still there
+      # a retry goes all the way up first: that ends at the first menu entry or in the header, and both lead to "Home" in the menu
+      Key $(if ($try -eq 1) { "20" } else { "19 19 19 19 19 19 19 19 19 19 19 19" }); Start-Sleep -Milliseconds 600
+      # Settings is the last entry; how many are shown above it differs (Discover, hubs)
+      $n = if ($want -eq 5) { @(9, 10, 9, 10, 11, 12)[$try - 1] } else { $place[$want] }
+      $start = "Home"
+    } else {
+      $d = $place[$want] - $place[$from]
+      $n = [int]$(if ($d -gt 0) { [Math]::Ceiling($d) } else { [Math]::Floor($d) }); $start = TabName $from
+    }
+    Key "21 21 21 21 21 21 21 21"; Start-Sleep 1  # to the left into the menu
+    Steps $n
+    Start-Sleep -Milliseconds 500
+    if ($try -gt 1) { Shot "$pass-menu-$($name -replace ' ', '')-try$try" }
+    Key "23"; Start-Sleep 4
+    $tab = TabNow
+    Log "  menu: $name, try ${try}: $n down from $start -> $(TabName $tab)"
+    if ($tab -eq $want) { return $true }
+    if ($null -ne $tab -and $tab -ne $from -and $tab -gt 0 -and $place.ContainsKey([int]$tab)) { $from = [int]$tab; continue }
+    # nothing opened, or a page that does not report itself (Downloads, Discover, phone search): close it, start at Home again.
+    Key "4"; Start-Sleep 2
+    $from = $null
+  }
+  Shot "$pass-menu-$($name -replace ' ', '')-failed"
+  return $false
 }
-$tabNames = @{ 1 = "Movies"; 2 = "Series"; 3 = "Live TV"; 4 = "Search"; 5 = "Settings"; 6 = "TV guide"; 7 = "Favorites"; 8 = "My List"; 9 = "History"; 10 = "Sports Hub"; 11 = "Downloads"; 12 = "Archive"; 13 = "Discover"; 14 = "Anime"; 15 = "Kids" }
 function PagesTest([string]$pass) {
-  EnsureDevice; Wake; GoHome
+  EnsureDevice; Wake; GoHome; GoHome
   KeyTest $pass "Home top" @(20, 19) $LimCalm
   GoHome; Key "20"; Start-Sleep 1; Key "20"; Start-Sleep 1
   KeyTest $pass "Home rows" @(22, 22, 22, 22, 22, 22, 21, 21, 21, 21, 21, 21) $LimCalm
-  $at = @{}
-  for ($i = 1; $i -le 16; $i++) {
-    EnsureDevice
-    $tab = OpenEntry $i
-    if ($null -eq $tab -or $tab -le 0) {
-      # nothing opened, or a page that does not report its tab: no number is given for it
-      Shot "$pass-entry$i"
-      Log "  menu entry ${i}: page not recognised (see the picture $pass-entry$i.png)"
-      Key "4"; Start-Sleep 2
-      continue
-    }
-    if (-not $at.ContainsKey($tab)) {
-      $at[$tab] = $i
-      $n = if ($tabNames.ContainsKey($tab)) { $tabNames[$tab] } else { "Tab $tab" }
+  foreach ($t in 1, 2, 3, 10, 7, 8, 9, 5) {
+    if (@(GoTab $pass $t)[-1]) {
       # no OK and few Left keys: nothing is started or changed. Settings: only up and down
-      $keys = if ($tab -eq 5) { @(20, 20, 20, 20, 19, 19) } else { @(20, 20, 22, 22, 22, 20, 22, 22, 20, 22, 19, 22) }
-      KeyTest $pass $n $keys $LimCalm
-    }
-    if ($tab -eq 5) { break }                    # Settings is always the last entry
+      $keys = if ($t -eq 5) { @(20, 20, 20, 20, 19, 19) } else { @(20, 20, 22, 22, 22, 20, 22, 22, 20, 22, 19, 22) }
+      KeyTest $pass $tabNames[$t] $keys $LimCalm
+    } else { Result $pass $tabNames[$t] "NOT MEASURED" "the page was not reached with the arrow keys, see the lines 'menu:' in run.log and the pictures $pass-menu-*.png" }
   }
-  foreach ($t in 1, 2, 3, 5, 10) { if (-not $at.ContainsKey($t)) { Result $pass $tabNames[$t] "NOT MEASURED" "the page was not reached with the arrow keys" } }
-  if ($at.ContainsKey(1) -and (OpenEntry $at[1]) -eq 1) {
+  if (@(GoTab $pass 1)[-1]) {
     Key "20"; Start-Sleep 1; Key "20"; Start-Sleep 1; Key "23"; Start-Sleep 5
     KeyTest $pass "Detail page" @(20, 20, 19, 22, 22, 21, 19) $LimCalm
     Key "4"; Start-Sleep 2
@@ -365,6 +389,28 @@ function CrashResult([string]$pass, [string]$pid0, [string]$p1) {
   elseif ($pid0 -ne $p1) { Result $pass "No crash" "FAIL" "the app was closed by the system or restarted during the test (often too little memory)" }
   else { Result $pass "No crash" "PASS" "the same app process from the last start to the end" }
 }
+# The detail page counts only when the app's log says that it was open
+function DetailCheck([string]$pass, [string]$diag) {
+  $dp = $script:results | Where-Object { $_.Pass -eq $pass -and $_.Name -eq "Detail page" -and $_.Verdict -ne "NOT MEASURED" } | Select-Object -First 1
+  if ($dp -and $diag -notmatch "Opened Detail") { $dp.Verdict = "NOT MEASURED"; $dp.Detail = "the app's log does not show an opened detail page" }
+}
+# -PagesOnly: the pages alone, in the test app as it is on the stick
+function PagesPass {
+  $pass = "pages"
+  try {
+    Sh 10 "setprop log.tag.StartPerf D" | Out-Null
+    Sh 15 "logcat -b crash -c" | Out-Null
+    Wake; Sh 20 "am force-stop $Pkg" | Out-Null; Start-Sleep 3
+    Sh 90 "am start -W -n $Pkg/$Act" | Out-Null
+    Log "waiting 60 s for the background work after the start"
+    Start-Sleep 60
+    $pid0 = AppPid
+    PagesTest $pass
+    $p1 = AppPid
+    DetailCheck $pass "$(@(DiagDump $pass)[-1])"
+    CrashResult $pass $pid0 $p1
+  } catch { Log "$_"; Result $pass "Whole pass" "NOT MEASURED" "stopped early: $_" }
+}
 function OnePass([string]$pass, [int]$starts, [bool]$player, [bool]$long) {
   Log "=== $pass"
   try {
@@ -382,9 +428,7 @@ function OnePass([string]$pass, [int]$starts, [bool]$player, [bool]$long) {
     $p1 = AppPid
     $diag = @(DiagDump $pass)[-1]
     if ($played) { PlaybackResults $pass "$diag" $longOk }
-    # the detail page counts only when the app's log says that it was open
-    $dp = $script:results | Where-Object { $_.Pass -eq $pass -and $_.Name -eq "Detail page" -and $_.Verdict -ne "NOT MEASURED" } | Select-Object -First 1
-    if ($dp -and $diag -notmatch "Opened Detail") { $dp.Verdict = "NOT MEASURED"; $dp.Detail = "the app's log does not show an opened detail page" }
+    DetailCheck $pass "$diag"
     CrashResult $pass $pid0 $p1
   } catch { Log "$_"; Result $pass "Whole pass" "NOT MEASURED" "stopped early: $_" }
 }
@@ -395,12 +439,15 @@ try {
   State "running since $(Get-Date -Format 'HH:mm')"
   # Windows must not go to sleep while the test runs (ends with this window)
   try { Add-Type -Namespace T485 -Name Power -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint f);'; [T485.Power]::SetThreadExecutionState([uint32]2147483649) | Out-Null } catch { Log "note: switch off the sleep mode of this PC by hand" }
-  foreach ($c in "adb", "gh") { if (-not (Get-Command $c -ErrorAction SilentlyContinue)) { Die "$c was not found on this PC" } }
-  $uf = Join-Path $env:USERPROFILE ".ipvio-autotest-url"
-  if (-not (Test-Path $uf) -or (Get-Item $uf -Force).Length -eq 0) { Die "the file .ipvio-autotest-url with the playlist address is missing in the user folder" }
-  $script:runId = @(FindRun)[-1]
-  $sha = ((& gh api "repos/$Repo/actions/runs/$($script:runId)" --jq ".head_sha") -join "").Trim()
-  Log "part $Part, CI run $($script:runId), commit $sha"
+  if ($PagesOnly -and -not $isStick) { Die "-PagesOnly is only for the part stick" }
+  foreach ($c in $(if ($PagesOnly) { , "adb" } else { "adb", "gh" })) { if (-not (Get-Command $c -ErrorAction SilentlyContinue)) { Die "$c was not found on this PC" } }
+  if (-not $PagesOnly) {
+    $uf = Join-Path $env:USERPROFILE ".ipvio-autotest-url"
+    if (-not (Test-Path $uf) -or (Get-Item $uf -Force).Length -eq 0) { Die "the file .ipvio-autotest-url with the playlist address is missing in the user folder" }
+    $script:runId = @(FindRun)[-1]
+    $sha = ((& gh api "repos/$Repo/actions/runs/$($script:runId)" --jq ".head_sha") -join "").Trim()
+    Log "part $Part, CI run $($script:runId), commit $sha"
+  }
 
   if ($isStick) {
     $ipFile = Join-Path $env:USERPROFILE ".ipvio-stick-ip"
@@ -434,17 +481,23 @@ try {
     $script:startedEmu = $true
   }
 
-  $script:debug = GetApk "debug"
-  $script:bench = GetApk "bench"
-  AddPlaylist $(if ($isStick) { @("-NoEmulatorStart", "-KeepAvdConfig") } else { @("-Avd", $Avd) })
-  EnsureDevice
+  if ($PagesOnly) {
+    $info = Sh 30 "dumpsys package $Pkg"
+    if ($info -notmatch "versionName=") { Die "the test app is not installed on the stick: run the whole test once, without -PagesOnly" }
+    if ($info -match "DEBUGGABLE") { Die "the installed test app is the slow debug build: install ipvio-stream-bench, or run the whole test" }
+  } else {
+    $script:debug = GetApk "debug"
+    $script:bench = GetApk "bench"
+    AddPlaylist $(if ($isStick) { @("-NoEmulatorStart", "-KeepAvdConfig") } else { @("-Avd", $Avd) })
+    EnsureDevice
+  }
   $ram = [regex]::Match((Sh 15 "cat /proc/meminfo"), "MemTotal:\s+(\d+)").Groups[1].Value
   $device = "$(Prop 'ro.product.model'), Android $(Prop 'ro.build.version.release'), $([int]([double]('0' + $ram) / 1024)) MB RAM, app memory limit $(Prop 'dalvik.vm.heapsize')"
   Log "device: $device"
-  Log "installing the optimised build (bench)"
-  InstallBench
+  if (-not $PagesOnly) { Log "installing the optimised build (bench)"; InstallBench }
 
-  if ($isStick) {
+  if ($PagesOnly) { PagesPass }
+  elseif ($isStick) {
     OnePass "normal" 3 $true $true
     if (-not $SkipWeakMode) {
       $set = $false
@@ -466,6 +519,7 @@ finally {
   $t = @("T-485 full performance test, part $Part, $($begin.ToString('yyyy-MM-dd HH:mm')), $([int]((Get-Date) - $begin).TotalMinutes) minutes")
   if ($device) { $t += "device: $device" }
   if ($sha) { $t += "build: CI run $($script:runId), commit $sha, bench (optimised like the release)" }
+  elseif ($PagesOnly) { $t += "build: the test app as it was installed (only the pages, -PagesOnly)" }
   if ($stop) { $t += "THE TEST STOPPED EARLY: $stop" }
   $t += "result: $($c['PASS']) PASS, $($c['FAIL']) FAIL, $($c['NOT MEASURED']) NOT MEASURED, $($c['INFO']) INFO"
   foreach ($p in ($script:results | ForEach-Object { $_.Pass } | Select-Object -Unique)) {

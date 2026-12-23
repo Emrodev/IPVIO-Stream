@@ -1,9 +1,10 @@
 ## UPDATE 2026-12-22 - T-485 full performance test (branch claude/fervent-fermat-1ziy9e, from dev)
 
 - Done: `tools/device-test/t485-full-perf.ps1` with two starters, guide `docs/quality/full-perf-howto.md`. No app code changed.
-- Run only against a simulated device (PowerShell 7.5.5). Not run: Windows, real stick, real emulator.
+- First real run on 23 Dec 2026: Home top and the keys right after the start stutter with "Automatic"; Movies, Series and the detail page were not reached; the emulator stopped answering. Numbers in the task file.
+- Script repaired (menu, log, `-PagesOnly`), run only against a simulated device.
 - Tested state: `dev` 5f83b5b7 (redesign, #482 to #487), CI run 51280885713.
-- Next: run both parts, then decide the fixes listed in the task file.
+- Next: `t485-stick.cmd -PagesOnly` on the stick, then decide the fixes listed in the task file.
 
 ## UPDATE 2026-12-23 - T-276g to j: dev with #484 and #485 merged (branch claude/t276f-anime-hub)
 

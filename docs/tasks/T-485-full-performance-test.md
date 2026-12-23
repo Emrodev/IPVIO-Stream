@@ -33,7 +33,9 @@ Order (the redesign is merged): run this test, fix what fails without visible ch
 
 ## Test results
 - Run on Linux with PowerShell 7.5.5 against a simulated adb, gh and emulator (22 Dec 2026): good, slow, no channel, interrupted playback, crash, device offline, failed CI, emulator already running. Each gave the expected verdict.
-- Not run: Windows PowerShell 5.1, a real stick, a real emulator, creating the AVD.
+- First run on the maintainer's PC (23 Dec 2026, `dev` 5f83b5b7, Windows): stick 19 PASS, 6 FAIL, 10 NOT MEASURED; the emulator stopped answering after about 15 minutes, cause unknown. Failed on the stick with "Automatic": keys right after the start (95 % within 81 ms, target 50) and Home top (77 ms, target 33).
+- Movies, Series and the detail page were not reached. Probable cause (from the code, reproduced in the simulation with the same missing pages, not confirmed on the stick): after the test extra "back to Home" the focus stays in the menu on the entry of the page before, and the script counted from there. Now the script puts the focus into the content first, corrects a wrong page from the page that opened, and logs every try. New: `-PagesOnly`.
+- The changed script ran only against the simulated device: all pages reached, also with Discover or Anime in the menu and with a focus that never leaves the menu.
 
 ## Status
-In review: waits for the first run on the maintainer's PC.
+In review: waits for a run of the changed script on the stick (`-PagesOnly`).
