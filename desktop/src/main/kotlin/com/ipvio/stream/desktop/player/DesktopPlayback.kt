@@ -2,6 +2,7 @@ package com.ipvio.stream.desktop.player
 
 import com.ipvio.stream.BrowserUa
 import com.ipvio.stream.DeadLinkLogic
+import com.ipvio.stream.HelpLinkLogic
 import com.ipvio.stream.LiveRecoverLogic
 import com.ipvio.stream.PlaybackErrorCodes
 import com.ipvio.stream.PlaybackTuningLogic
@@ -27,6 +28,12 @@ data class Title(
     val startMs: Long = 0L,
     /** A tag for the log, never a name or address. */
     val logTag: String = "",
+    /** The shown name, for "Continue watching". */
+    val name: String = "",
+    /** The address to remember; differs from [url] where the play address is made on the fly (Stalker portals). */
+    val sourceUrl: String = url,
+    val season: Int = 0,
+    val episode: Int = 0,
 )
 
 /** The viewer's settings the playback reads; the same ones PlayerScreen reads on Android. */
@@ -76,8 +83,11 @@ interface PlaybackHost {
     fun log(line: String)
 }
 
-/** A short message over the picture. [text] is one of IPVIO's UI strings, translated where it is shown. */
-data class PlayerNotice(val text: String, val final: Boolean = false, val httpStatus: Int = 0)
+/**
+ * A short message over the picture. [text] is one of IPVIO's UI strings, translated where it is shown. A final error
+ * carries the code of its help page.
+ */
+data class PlayerNotice(val text: String, val final: Boolean = false, val httpStatus: Int = 0, val helpCode: String? = null)
 
 /**
  * One player: opens titles on [engine] and keeps them playing, with IPVIO's rules and the ported ones.
@@ -144,7 +154,10 @@ class DesktopPlayback(
 
     private val recovery = MpvLiveRecovery(clock, servers, RecoveryHost())
     private val cushion = MpvLiveCushion(engine) { host.log(it) }
-    private val keeper = ProgressKeeper { position, duration -> title?.let { host.saveProgress(it, position, duration) } }
+    private val keeper = ProgressKeeper { position, duration ->
+        // After a switch to another source that one is remembered, as PlayerScreen does
+        title?.let { host.saveProgress(if (url == it.url) it else it.copy(sourceUrl = url), position, duration) }
+    }
     private val freeze = MpvFreezeGuard(
         target = ::freezeTarget,
         read = engine::property,
@@ -171,6 +184,12 @@ class DesktopPlayback(
     val paused: Boolean get() = engine.property("pause") == "yes"
 
     val liveStatus: LiveStatus get() = locked { recovery.status }
+
+    /** How far the stream is read ahead, in ms from the start of the title. */
+    val buffered: Long get() = engine.property("demuxer-cache-time")?.toDoubleOrNull()?.let { (it * 1000).toLong() } ?: 0L
+
+    /** Size, codecs and quality of the running picture, null before there is one. */
+    fun picture(): PictureInfo.Info? = PictureInfo.read(engine)
 
     private inline fun <T> locked(action: () -> T): T {
         lock.lock()
@@ -380,7 +399,11 @@ class DesktopPlayback(
         if (status == 403 && browserTried == url) BrowserUa.clear(PlayerUaLogic.hostOf(StreamHeaderLogic.clean(url)))
         if (!now.archive && DeadLinkLogic.counts(status, decoderProblem = false, online = true)) host.deadLink(url, DeadLinkLogic.permanent(status))
         val code = if (status == 0) PlaybackErrorCodes.IO_NETWORK_CONNECTION_FAILED else 0
-        notice = PlayerNotice(playbackErrorText(code, status, now.live, certificateProblem, thirdParty = !providerHost(url)), final = true, httpStatus = status)
+        val thirdParty = !providerHost(url)
+        notice = PlayerNotice(
+            playbackErrorText(code, status, now.live, certificateProblem, thirdParty), final = true, httpStatus = status,
+            helpCode = HelpLinkLogic.playerCode(code, status, certificateProblem, thirdParty),
+        )
         loading = false
     }
 
@@ -556,6 +579,14 @@ class DesktopPlayback(
     }
 
     fun setAspect(mode: Int) = locked { AspectOptions.apply(engine, mode) }
+
+    /** IPVIO's sync offsets in ms: positive = subtitles later, or the sound later than the picture. mpv counts the same way. */
+    fun setDelays(subtitleMs: Int, audioMs: Int) = locked {
+        engine.setProperty("sub-delay", (subtitleMs / 1000.0).toString())
+        engine.setProperty("audio-delay", (audioMs / 1000.0).toString())
+    }
+
+    fun setSubtitleStyle(style: SubtitleStyle) = locked { style.properties().forEach { engine.setProperty(it.first, it.second) } }
 
     fun tracks(): List<MpvTrack> = MpvTracks.read(engine)
 
