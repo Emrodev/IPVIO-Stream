@@ -8,13 +8,29 @@ This branch holds only the website (GitHub Pages). The app is on `main` and `dev
 | Home page look | `_src/static/home.css` |
 | Screenshots: list, numbers and import | `_src/shots.py` |
 | Click-through app preview: tabs, order and click areas | `_src/screens.py`, `_src/static/app.js` |
-| Guides | `_src/en.md` and `_src/de.md` (same pages in both) |
-| Guide pictures | `_src/static/img/<name>.webp`, `.png` or `.jpg`; add `-de` or `-en` for one language |
+| Guides (one file per language) | `_src/en.md`, `_src/de.md`, `_src/es.md`, `_src/fr.md`, `_src/it.md`, `_src/pt.md`, `_src/tr.md`, `_src/pl.md`, `_src/nl.md`, `_src/ar.md` (same pages in all ten) |
+| Texts of one language (page, home page, labels) | `_src/build.py` (English and German), `_src/home.py` (their home page), `_src/lang/<code>.py` (the other eight) |
+| Guide pictures | `_src/static/img/<name>.webp`, `.png` or `.jpg`; add `-de` or `-en` for one language (new languages use the English one) |
 | Design and behaviour | `_src/static/style.css`, `_src/static/site.js` |
 
-The pages `privacy` and `verify-apk` summarise `docs/PRIVACY.md`, `docs/SECURITY.md` and the README of `main`: update them when those change.
+The pages `privacy` and `verify-apk` summarise `docs/PRIVACY.md`, `docs/SECURITY.md` and the README of `main`: update them when those change. **A changed text must be changed in all ten languages.** The build stops with an error when one language misses a page, an option line, an error code or a key that English has.
 
-Then run `python3 _src/build.py` (only Python 3 needed) and commit everything. The run lists the pictures that are still missing; a missing picture is simply left out of the page. Do not edit the files in `help/` and `de/` by hand, they are overwritten. The build never deletes anything: remove the folder of a deleted guide yourself.
+Then run `python3 _src/build.py` (only Python 3 needed) and commit everything. The run lists the pictures that are still missing; a missing picture is simply left out of the page. Do not edit the files in `help/`, `de/` and the other language folders by hand, they are overwritten. The build never deletes anything: remove the folder of a deleted guide yourself.
+
+## Languages
+
+Ten languages: English (the root of the site, `/`), German `/de/`, Spanish `/es/`, French `/fr/`, Italian `/it/`, Brazilian Portuguese `/pt/` (`lang="pt-BR"`), Turkish `/tr/`, Polish `/pl/`, Dutch `/nl/` and Arabic `/ar/` (right to left). The page names, anchors and error codes in braces are the same in every language: the app links to them. The language menu in the header lists the ten names, each in its own language; it leads to the same page in the other language and remembers the choice in `localStorage` (`ipvio-lang`).
+
+The app labels inside the guides (`[[Settings > Live TV & guide]]`) and in the home page are taken from the app's own dictionaries (branch `dev`, `app/src/main/java/com/ipvio/stream/Dict*.kt`, column per language). A label without a translation there is written in English. The screenshots show the app in English, and the pages say so.
+
+**To add a language** (for example `sv`):
+1. Create `_src/lang/sv.py` with the same names as `_src/lang/es.py`: `T` (page texts, including `tag`, `name`, `locale`, `hint`, `lang_label`), `H` (home page texts), `FEATS`, `KEYS`, `KN`, `SHOTS` (picture labels). Copy `es.py` and translate it; the build loads every file in `_src/lang/` by itself.
+2. Write `_src/sv.md`: the same pages in the same order, with the same option lines, error codes in braces, `{img:…}` and `{remote}` / `{report}` lines. Copy `en.md` and translate it.
+3. Add `"sv"` to `ORDER` in `_src/build.py` (the order of the menu). `pt` is the folder of Brazilian Portuguese; its `tag` is `pt-BR`.
+4. Run the build. It stops with a list of what is missing. For a right-to-left language, add `dir="rtl"` to its `T` (as `ar.py` does).
+5. Check the fonts: `fonts/` holds Outfit, which covers the Latin letters of all ten languages. A script that Outfit does not cover falls back to the system fonts (see `:lang(ar)` in `style.css`). Nothing may be loaded from another server.
+
+Right-to-left languages use logical CSS properties (`inset-inline-start`, `padding-inline-start`, …). The app preview and the phone remote are kept left to right (`dir="ltr"`), so the click areas of the screenshots stay where they are.
 
 ## Screenshots of the home page
 
@@ -38,6 +54,8 @@ Address: https://emrodev.github.io/IPVIO-Stream/
 ## Links from the app (QR code)
 
 `https://emrodev.github.io/IPVIO-Stream/go/?t=<page>&e=<error code>&l=<language>&v=<app version>&d=<device>`
+
+`l` is the language: a folder code (`en`, `de`, `es`, `fr`, `it`, `pt`, `tr`, `pl`, `nl`, `ar`) or a browser tag such as `pt-BR` or `ar-EG`. Without `l` the browser language decides; an unknown language opens English.
 
 `t` is the page name, for example `channel-not-playing`. An unknown page opens the help overview. `e` opens the matching answer on that page: an option line in the guides carries its codes in braces, for example `= Access denied (401 or 403) {401 403}`. The app sends the codes of `HelpLinkLogic.kt`. Do not rename pages or codes: older app versions keep using them. `v` and `d` are only used to prefill a problem report. Never put playlist addresses or logins into the link.
 
