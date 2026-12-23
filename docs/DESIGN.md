@@ -164,6 +164,14 @@ Parts of the key look (all in `KeyLook.kt` unless named). A new page gets it by 
 
 A switched-on button (in My list, favorite, watched, reminder set) keeps its colour and gets an accent icon and edge. Focus is the chosen focus look for all roles.
 
+**Buttons that stand together (T-491, maintainer decision, December 2026).** Only one button at a time looks filled and strong: the one with the cursor.
+
+- A group is made with `KeyGroup` (`KeyLook.kt`). `WindowCard` and `WindowButtons` (every window), `KeyRow`, `PillRow`, `SettingBox` and the Sports Hub pages (`HubPageFrame`) are groups already; put buttons that stand together anywhere else into one `KeyGroup`. A group inside a group joins the outer one.
+- While the cursor is in the group but not on the main button, the main button steps back: surface `Surf2`, text and 1 dp edge in `AccentMark` (`keyButtonColors(…, back = true)`, `keyStepsBack`). With no cursor (touch) it stays filled.
+- The button with the cursor is also told apart by shape and size: a white ring with a gap (`Modifier.keyRing`; 2 dp, 3 dp with "Outline only", where it replaces the outline) and the usual small scale-up. The ring is drawn outside, so nothing moves; leave it room inside scroll areas.
+- A button that removes something is never drawn as the main button and keeps red text and edge, also on the white focus.
+- A button of your own takes these from `keyInGroup`, `keyStepsBack` and `KeyGroupLogic`.
+
 **Trailer view (T-401).** While a trailer is on the screen only two buttons are left, at the bottom start: "Play" (main) and "Stop trailer" (title): `TrailerControls` (`TrailerView.kt`), keys in `TrailerViewLogic`. Trailers are played by `TrailerPreview` under the page only; a WebView inside Compose or in a window stays black on TV devices.
 
 **The three focus looks (T-397, `look_focus`, `FocusLogic`).** White is the default; "Accent colour" is the deep accent fill with light text; "Outline only" keeps the surface and draws a 3 dp white ring. A new focusable element needs three things:
@@ -181,6 +189,7 @@ These rules apply to every focusable element.
 | Focus on pictures | 4 dp white frame |
 | Focus on input fields | white ring with a small gap (`focusRing`) |
 | Scale | at most 1.04 (`focusScale` caps it) |
+| Cursor among several buttons | filled only where the cursor is; ring with a gap and scale; the main button steps back (`KeyGroup`, see above) |
 | Zoom and the focus node | draw the zoom inside the focus node with `Modifier.focusZoom { s }`, never a `graphicsLayer` scale before `clickable` / `focusable` (`focus-check.py`) |
 | Duration | 160 ms, ease out, no overshoot (`focusTween()`) |
 | Shadow / glow | no glow; only the lift of a focused key |
@@ -193,7 +202,7 @@ These rules apply to every focusable element.
 
 | Component | Rest | Focus |
 |---|---|---|
-| Main action (e.g. "Play") | solid key in the accent colour, icon and text | the focus look; with "Accent colour" or "Outline only" it keeps the accent and gets a white ring |
+| Main action (e.g. "Play") | solid key in the accent colour, icon and text; dark with accent text and edge while the cursor is on another button of its group | the focus look with a white ring; with "Accent colour" or "Outline only" it keeps the accent |
 | Title buttons ("My list", "Favorite", "Trailer", "Watched") | black key, icon only on TV | the focus look, name below |
 | Other buttons | solid key `Surf2` | the focus look |
 | Tabs in the header | text and icon, each a solid key | the focus look |
@@ -391,6 +400,7 @@ All files are in `app/src/main/java/com/ipvio/stream/`.
 2. Only if none fits: build **one shared component** (not a copy inside a screen) from the tokens and focus parts, and add it to section 7 (and to section 3 or 4 if it has rules) in the same change.
 3. Check every item:
    - [ ] Focus in all three looks: "White", "Accent colour", "Outline only".
+   - [ ] Buttons that stand together are a `KeyGroup`: only the one with the cursor is filled, and it has the ring (section 3). Check with the cursor on each.
    - [ ] All seven styles (2.6), also the flat "Weak device" style with 0 dp corners.
    - [ ] A weak device (`DevicePerf.reduceVisuals`): no motion, no lift, plain surfaces.
    - [ ] Phone in landscape (and upright, `Design.narrow`); touch targets (4.8).

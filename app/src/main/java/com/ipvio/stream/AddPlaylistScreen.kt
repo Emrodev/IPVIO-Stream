@@ -346,11 +346,15 @@ fun AddPlaylistScreen(onDone: (openSimpleMode: Boolean) -> Unit) {
                                 }
                             }
                             // The main action stands alone and in the accent colour; the others sit below it, side by side
-                            ListButton("Hinzufügen", Modifier.fillMaxWidth(), primary = true, center = true) { startLoad(false) }
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                // The button says what a press does: open the expert fields, or go back to the simple ones
-                                ListButton(if (advanced) "Einfach" else "Erweitert", Modifier.weight(1f), center = true) { advanced = !advanced }
-                                ListButton("Zurück", Modifier.weight(1f), center = true) { park.park(); PlaylistStore.error = null; step = AddStep.WAYS }
+                            KeyGroup { group ->
+                                Column(group, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    ListButton("Hinzufügen", Modifier.fillMaxWidth(), primary = true, center = true) { startLoad(false) }
+                                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        // The button says what a press does: open the expert fields, or go back to the simple ones
+                                        ListButton(if (advanced) "Einfach" else "Erweitert", Modifier.weight(1f), center = true) { advanced = !advanced }
+                                        ListButton("Zurück", Modifier.weight(1f), center = true) { park.park(); PlaylistStore.error = null; step = AddStep.WAYS }
+                                    }
+                                }
                             }
                         }
                     }

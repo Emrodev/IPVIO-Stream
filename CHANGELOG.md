@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Easier to see where you are (T-491, B-650): where buttons stand together, only the one with the cursor is filled, and it now has a white ring and is a little larger. The main button (for example "Agree and load" or "Play") turns dark with an accent edge while the cursor is on another one. Buttons that delete something stay red, also with the cursor on them. In all three focus looks; on phones and tablets nothing changes. Not device tested.
 - Setup (T-276j, B-633, issue #466): with a TMDB key, the setup step of a new install now names the smart categories and where to switch them on. Not device tested.
 - Anime and kids titles only in their hub (T-276i, B-632, issue #466): two new switches, "Show anime only in the Anime hub" and "Show kids titles only in the Kids hub". The titles are then missing from Movies, Series, search and Home; "Continue watching", "My List", "Recently watched" and favorites keep them. Off by default. Not device tested.
 - Smart categories by hand (T-276h, B-631, issue #466): the page of a movie or series has the button "Categories". You can add a title to the Anime hub, the Kids hub or a smart category, or remove it; your choice wins over the rule. Switches, age setting and these choices are now part of the backup. The permission to ask TMDB is not: after a restore on another device the app asks again. Not device tested.

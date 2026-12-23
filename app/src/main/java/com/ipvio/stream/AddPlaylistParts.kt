@@ -1,5 +1,6 @@
 package com.ipvio.stream
 
+import androidx.compose.foundation.border
 import android.app.Activity
 import android.view.WindowManager
 import androidx.compose.foundation.background
@@ -75,11 +76,14 @@ internal fun Modifier.aboveKeyboard(): Modifier {
 @Composable
 internal fun WayRow(icon: AIcon, title: String, sub: String, modifier: Modifier = Modifier, primary: Boolean = false, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val c = keyButtonColors(f, primary)
+    val inGroup = keyInGroup()
+    val back = keyStepsBack(f, primary)
+    val c = keyButtonColors(f, primary, back)
     val shape = RoundedCornerShape(DS.RadiusKey)
     FocusInkScope(f) {
         Row(
-            modifier.fillMaxWidth().focusRing(f && primary, DS.RadiusKey).keyClip(shape) { f }.background(c.bg).keyEdge().focusOutline(f && !primary, shape)
+            modifier.fillMaxWidth().keyRing(KeyGroupLogic.ring(f, primary, inGroup), DS.RadiusKey).keyClip(shape) { f }.background(c.bg).keyEdge()
+                .border(DS.Line, c.line, shape).focusOutline(KeyGroupLogic.outline(f, primary, inGroup), shape)
                 .onFocusChanged { f = it.isFocused }.clickable(role = Role.Button, onClick = onClick)
                 .heightIn(min = touchHeight(64.dp)).padding(horizontal = 18.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -87,7 +91,7 @@ internal fun WayRow(icon: AIcon, title: String, sub: String, modifier: Modifier 
             AppIcon(icon, c.text, size = 26.dp)
             Column(Modifier.weight(1f)) {
                 Text(title, color = c.text, fontSize = DS.TextLead, fontWeight = FontWeight.Bold)
-                Text(sub, color = if (primary || f) c.text else Tok.TextMid, fontSize = DS.TextHint, lineHeight = 20.sp)
+                Text(sub, color = if ((primary && !back) || f) c.text else Tok.TextMid, fontSize = DS.TextHint, lineHeight = 20.sp)
             }
             AppIcon(AIcon.Right, c.text, size = 18.dp)
         }
@@ -156,9 +160,11 @@ internal fun ImportResult(firstPlaylist: Boolean, first: FocusRequester, onDone:
         Text(nf.format(choice.seen - choice.left) + " von " + nf.format(choice.seen) + " Kategorien gewählt", color = Tok.TextMid, fontSize = DS.TextBody)
         if (choice.noCountry > 0) Text(Lang.tr("Davon ohne erkennbares Land: {0}").replace("{0}", nf.format(choice.noCountry)), color = Tok.TextMid, fontSize = DS.TextBody, raw = true)
     }
-    FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        FocusButton("Los geht’s", Modifier.focusRequester(first), primary = true) { onDone() }
-        if (url != null) FocusButton("Auswahl ändern") { if (!busy) scope.launch { note = PlaylistStore.rechoose(ctx, url) } }
+    KeyGroup { group ->
+        FlowRow(group.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            FocusButton("Los geht’s", Modifier.focusRequester(first), primary = true) { onDone() }
+            if (url != null) FocusButton("Auswahl ändern") { if (!busy) scope.launch { note = PlaylistStore.rechoose(ctx, url) } }
+        }
     }
     if (busy && PlaylistStore.rechooseAsk == null) LoadingLine("Kategorien werden gelesen …", keys = true)
     note?.let { Text(it, color = Tok.TextMid, fontSize = DS.TextBody, lineHeight = 22.sp) }

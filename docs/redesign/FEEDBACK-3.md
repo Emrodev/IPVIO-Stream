@@ -30,7 +30,9 @@ Stand 23.12.2026. Grundlage: Test des Nutzers mit einem eigenen Bau aus `dev` au
 - [ ] Öffnen dauert länger als sonst: prüfen.
 
 ## H2 Fokus bei zwei Knöpfen
-- [ ] Weiß (Cursor) und Grün (Hauptknopf) stehen nebeneinander, man weiß nicht, wo man ist. App-weit lösen.
+- [x] Weiß (Cursor) und Grün (Hauptknopf) stehen nebeneinander, man weiß nicht, wo man ist. App-weit lösen.
+
+(H2: gebaut und im Bild geprüft, T-491, B-650. Nicht am Gerät. Der Player ist als geschützter Bereich unverändert.)
 
 ## H3 Einstellungen
 - [ ] Eigener Punkt "Downloads" (bisher in Speicher versteckt).

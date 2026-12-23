@@ -526,10 +526,12 @@ private fun SettingsBack(modifier: Modifier, onClick: () -> Unit) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PillRow(verticalAlignment: Alignment.Vertical = Alignment.Top, content: @Composable () -> Unit) {
-    if (SettingsTouchLogic.wrapPillRows(isTouch())) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
-    } else {
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = verticalAlignment) { content() }
+    KeyGroup { group ->
+        if (SettingsTouchLogic.wrapPillRows(isTouch())) {
+            FlowRow(group, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) { content() }
+        } else {
+            Row(group, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = verticalAlignment) { content() }
+        }
     }
 }
 
@@ -743,10 +745,12 @@ private fun ParentalPage(ctx: Context, onExit: () -> Unit) {
             SettingBox {
                 Text(if (Parental.pinSet) "PIN ist gesetzt" else "Keine PIN gesetzt", color = if (Parental.pinSet) Accent2 else Muted, fontSize = 16.sp)
                 Hint("Mit einer PIN lässt sich der Schutz nur nach Eingabe der PIN ändern. Die Erkennung arbeitet mit Stichwörtern in Kategorie- und Titelnamen und ist kein vollständiger Filter. Beim Zurücksetzen aller Einstellungen bleibt die PIN erhalten.")
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    // #82: changing an existing PIN asks for the current PIN first (step 5), like removing it
-                    PillButton(if (Parental.pinSet) "PIN ändern" else "PIN festlegen", light = !Parental.pinSet) { err = null; step = if (Parental.pinSet) 5 else 2 }
-                    if (Parental.pinSet) PillButton("PIN entfernen") { err = null; step = 4 }
+                KeyGroup { group ->
+                    Row(group, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        // #82: changing an existing PIN asks for the current PIN first (step 5), like removing it
+                        PillButton(if (Parental.pinSet) "PIN ändern" else "PIN festlegen", light = !Parental.pinSet) { err = null; step = if (Parental.pinSet) 5 else 2 }
+                        if (Parental.pinSet) PillButton("PIN entfernen") { err = null; step = 4 }
+                    }
                 }
             }
         }
@@ -1278,10 +1282,12 @@ private class IgnoreDraft(
 @Composable
 private fun IgnoreDraftBar(d: IgnoreDraft) {
     if (!d.pending) return
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        PillButton("Übernehmen", light = true, icon = AIcon.Check) { d.onApply() }
-        PillButton("Verwerfen") { d.onDiscard() }
-        Text(Lang.tr("Ignoriert") + ": " + d.keys.size, color = Muted, fontSize = 15.sp, raw = true)
+    KeyGroup { group ->
+        Row(group, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            PillButton("Übernehmen", light = true, icon = AIcon.Check) { d.onApply() }
+            PillButton("Verwerfen") { d.onDiscard() }
+            Text(Lang.tr("Ignoriert") + ": " + d.keys.size, color = Muted, fontSize = 15.sp, raw = true)
+        }
     }
 }
 
@@ -1456,11 +1462,13 @@ private fun LanguageFilterSection(ctx: Context) {
     @Composable
     fun ApplyRow() {
         if (warn) Text("Mindestens eine Sprache muss sichtbar bleiben.", color = DS.Error, fontSize = 15.sp)
-        if (changed) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PillButton("Übernehmen und laden", light = true, icon = AIcon.Check) { apply() }
-            PillButton("Verwerfen") { edit(hidden) }
-            val n = list.count { it.first !in draft }
-            Text("$n von ${list.size} Sprachen gewählt", color = Muted, fontSize = 15.sp)
+        KeyGroup { group ->
+            if (changed) Row(group, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                PillButton("Übernehmen und laden", light = true, icon = AIcon.Check) { apply() }
+                PillButton("Verwerfen") { edit(hidden) }
+                val n = list.count { it.first !in draft }
+                Text("$n von ${list.size} Sprachen gewählt", color = Muted, fontSize = 15.sp)
+            }
         }
     }
     ApplyRow()
@@ -1501,13 +1509,15 @@ private fun LivePage(ctx: Context) {
         Hint("Die App sucht die Programmdaten automatisch (Xtream-Schnittstelle oder XMLTV-Adresse aus der Playlist). Wenn dein Anbieter eine eigene XMLTV-Adresse nennt, trage sie hier ein.")
         Field(url, { url = it }, "https://…/xmltv.php?username=…&password=…")
         Hint("Mehrere eigene XMLTV-Adressen: mit Leerzeichen trennen.")
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PillButton("Speichern & laden", light = true) {
-                Xmltv.setCustom(ctx, url)
-                Xmltv.start(ctx, PlaylistStore.epgUrls, PlaylistStore.channels, force = true)
+        KeyGroup { group ->
+            Row(group, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                PillButton("Speichern & laden", light = true) {
+                    Xmltv.setCustom(ctx, url)
+                    Xmltv.start(ctx, PlaylistStore.epgUrls, PlaylistStore.channels, force = true)
+                }
+                // T-093: a reload by hand always downloads the guide again (the stored copy is skipped)
+                PillButton("Neu laden") { Xmltv.start(ctx, PlaylistStore.epgUrls, PlaylistStore.channels, force = true) }
             }
-            // T-093: a reload by hand always downloads the guide again (the stored copy is skipped)
-            PillButton("Neu laden") { Xmltv.start(ctx, PlaylistStore.epgUrls, PlaylistStore.channels, force = true) }
         }
     }
     // T-153: own guide as fallback or first, guide logos, own choice per channel

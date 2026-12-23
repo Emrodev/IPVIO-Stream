@@ -1174,11 +1174,13 @@ fun HomeScreen(
                             Text(err, color = Muted, fontSize = 16.sp)
                             Text("Prüfe die Internetverbindung, die Adresse und die Zugangsdaten.", color = Muted, fontSize = 16.sp)
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            if (allHidden) PillButton("Alle Sprachen zeigen", light = true) { LangFilter.setAndApply(ctx, emptySet()) }
-                            if (err != null) PillButton("Erneut versuchen", light = true) { reload() }
-                            PillButton("Playlist hinzufügen", light = err == null && !allHidden) { onAdd() }
-                            if (help != null && isTouch()) PillButton("Hilfe") { openHelp(ctx, help) }
+                        KeyGroup { group ->
+                            Row(group, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                if (allHidden) PillButton("Alle Sprachen zeigen", light = true) { LangFilter.setAndApply(ctx, emptySet()) }
+                                if (err != null) PillButton("Erneut versuchen", light = true) { reload() }
+                                PillButton("Playlist hinzufügen", light = err == null && !allHidden) { onAdd() }
+                                if (help != null && isTouch()) PillButton("Hilfe") { openHelp(ctx, help) }
+                            }
                         }
                     }
                     if (help != null && !isTouch()) HelpQr(help)
@@ -1707,15 +1709,17 @@ private fun Hero(
                     }
                 }
             }
-            Row(
-                Modifier.padding(top = dpx(if (home) 12 else 8)).onFocusChanged { if (it.hasFocus) onFocusTop() },
-                horizontalArrangement = Arrangement.spacedBy(dpx(16))
-            ) {
-                // Polish: 48 dp minimum touch height on the other screens (was 46 dp)
-                val h = if (home) 52 else 48
-                HeroButton("Jetzt ansehen", AIcon.Play, true, Modifier.focusRequester(ContentFocus.req), h) { onPlay(item) }
-                // Start page, Movies and Series: the same second button ("My list" is on the detail page)
-                HeroButton("Mehr Infos", AIcon.Info, false, Modifier.focusRequester(HeroFocus.second), h = h) { onOpen(item) }
+            KeyGroup { group ->
+                Row(
+                    group.padding(top = dpx(if (home) 12 else 8)).onFocusChanged { if (it.hasFocus) onFocusTop() },
+                    horizontalArrangement = Arrangement.spacedBy(dpx(16))
+                ) {
+                    // Polish: 48 dp minimum touch height on the other screens (was 46 dp)
+                    val h = if (home) 52 else 48
+                    HeroButton("Jetzt ansehen", AIcon.Play, true, Modifier.focusRequester(ContentFocus.req), h) { onPlay(item) }
+                    // Start page, Movies and Series: the same second button ("My list" is on the detail page)
+                    HeroButton("Mehr Infos", AIcon.Info, false, Modifier.focusRequester(HeroFocus.second), h = h) { onOpen(item) }
+                }
             }
         }
         if (featured.size > 1) Row(

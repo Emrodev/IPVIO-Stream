@@ -150,8 +150,12 @@ fun DetailScreen(
                         Text(StalkerApi.lastSeriesDetail, color = Muted, fontSize = 15.sp, raw = true, maxLines = 6,
                             modifier = Modifier.widthIn(max = 760.dp))
                     }
-                    PillButton("Erneut versuchen", Modifier.focusRequester(retry)) { tryNo++ }
-                    if (!embedded) PillButton("Zurück", light = true) { onBack() }
+                    KeyGroup { group ->
+                        Column(group, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            PillButton("Erneut versuchen", Modifier.focusRequester(retry)) { tryNo++ }
+                            if (!embedded) PillButton("Zurück", light = true) { onBack() }
+                        }
+                    }
                 }
             }
         }
@@ -1041,29 +1045,31 @@ private fun DetailScreenFull(
                         if (showActions) {
                         Spacer(Modifier.height(4.dp))
                         // Buttons in the style of the big picture, smaller (round 15). Padding: the enlarged button would otherwise be cut off.
-                        Column(
-                            Modifier.offset(x = (-8).dp).padding(horizontal = 8.dp, vertical = 6.dp),
-                            verticalArrangement = Arrangement.spacedBy(dpx(12))
-                        ) {
-                            // T-402: a series has every button in one row that scrolls sideways when it does not fit; never a second row.
-                            // The movie page wraps as before (TV: icons only; phone and tablet: with text).
-                            // T-474: the order is fixed in [DetailButtonLogic]: the black title buttons together, right after "Play"
-                            val buttons: @Composable () -> Unit = {
-                                for (slot in DetailButtonLogic.ORDER) when (slot) {
-                                    DetailButtonLogic.Slot.PLAY -> { playBtns(); if (trailerAsked && !trailerVisible) LoadingCircle(dpx(bh)) }
-                                    DetailButtonLogic.Slot.LIST_FAVORITE -> listFavBtns()
-                                    DetailButtonLogic.Slot.WATCHED -> watchedBtn()
-                                    DetailButtonLogic.Slot.TRAILER -> trailerBtns()
-                                    DetailButtonLogic.Slot.FROM_START -> fromStartBtn()
-                                    DetailButtonLogic.Slot.EXTERN -> externBtn()
-                                    DetailButtonLogic.Slot.DOWNLOAD -> { pickDlBtns(); vodDlBtn() }
-                                    DetailButtonLogic.Slot.REMOVE_HISTORY -> historyBtn()
-                                    DetailButtonLogic.Slot.CATEGORIES -> marksBtn()
+                        KeyGroup { group ->
+                            Column(
+                                group.offset(x = (-8).dp).padding(horizontal = 8.dp, vertical = 6.dp),
+                                verticalArrangement = Arrangement.spacedBy(dpx(12))
+                            ) {
+                                // T-402: a series has every button in one row that scrolls sideways when it does not fit; never a second row.
+                                // The movie page wraps as before (TV: icons only; phone and tablet: with text).
+                                // T-474: the order is fixed in [DetailButtonLogic]: the black title buttons together, right after "Play"
+                                val buttons: @Composable () -> Unit = {
+                                    for (slot in DetailButtonLogic.ORDER) when (slot) {
+                                        DetailButtonLogic.Slot.PLAY -> { playBtns(); if (trailerAsked && !trailerVisible) LoadingCircle(dpx(bh)) }
+                                        DetailButtonLogic.Slot.LIST_FAVORITE -> listFavBtns()
+                                        DetailButtonLogic.Slot.WATCHED -> watchedBtn()
+                                        DetailButtonLogic.Slot.TRAILER -> trailerBtns()
+                                        DetailButtonLogic.Slot.FROM_START -> fromStartBtn()
+                                        DetailButtonLogic.Slot.EXTERN -> externBtn()
+                                        DetailButtonLogic.Slot.DOWNLOAD -> { pickDlBtns(); vodDlBtn() }
+                                        DetailButtonLogic.Slot.REMOVE_HISTORY -> historyBtn()
+                                        DetailButtonLogic.Slot.CATEGORIES -> marksBtn()
+                                    }
                                 }
+                                val rowFocus = Modifier.onFocusChanged { topRowFocused = it.hasFocus }
+                                if (item.kind == Kind.SERIES) KeyRow(rowFocus, dpx(if (twoCol) 8 else 12)) { buttons() }
+                                else ActionRow(rowFocus, dpx(12), wrap = true) { buttons() }
                             }
-                            val rowFocus = Modifier.onFocusChanged { topRowFocused = it.hasFocus }
-                            if (item.kind == Kind.SERIES) KeyRow(rowFocus, dpx(if (twoCol) 8 else 12)) { buttons() }
-                            else ActionRow(rowFocus, dpx(12), wrap = true) { buttons() }
                         }
                         // Serien-Detail (B-135): the playback options are one button, opened on demand
                         if ((item.kind == Kind.MOVIE && movieAlts.size > 1 || multi || seriesLangs.isNotEmpty()))
@@ -1195,11 +1201,11 @@ private fun WatchedChoiceDialog(seasonLabel: String, allLabel: String, onSeason:
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ActionRow(modifier: Modifier, gap: Dp, centered: Boolean = false, wrap: Boolean = false, content: @Composable () -> Unit) {
+private fun ActionRow(modifier: Modifier, gap: Dp, centered: Boolean = false, wrap: Boolean = false, content: @Composable () -> Unit) = KeyGroup { group ->
     if (wrap || DetailTouchLogic.wrapRows(isTouch())) {
-        FlowRow(modifier, horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(gap)) { content() }
+        FlowRow(modifier.then(group), horizontalArrangement = Arrangement.spacedBy(gap), verticalArrangement = Arrangement.spacedBy(gap)) { content() }
     } else {
-        Row(modifier, horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = if (centered) Alignment.CenterVertically else Alignment.Top) { content() }
+        Row(modifier.then(group), horizontalArrangement = Arrangement.spacedBy(gap), verticalAlignment = if (centered) Alignment.CenterVertically else Alignment.Top) { content() }
     }
 }
 

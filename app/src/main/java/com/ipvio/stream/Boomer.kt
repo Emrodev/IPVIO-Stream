@@ -274,51 +274,53 @@ internal fun BoomerHome(
                     Lang.tr("Zum Beenden weiter halten …") + " " + (BoomerExitLogic.HOLD_SEC - secs), color = Color.White, fontSize = g.text.sp, fontWeight = FontWeight.Bold, raw = true
                 )
             }
-            LazyColumn(
-                Modifier.fillMaxWidth().weight(1f), state = list, verticalArrangement = Arrangement.spacedBy(24.dp),
-                contentPadding = PaddingValues(bottom = 40.dp)
-            ) {
-                rows.forEachIndexed { ri, row ->
-                    val here = start?.takeIf { it.row == ri }?.tile ?: -1
-                    val tile = @Composable { i: Int, t: BTile ->
-                        BoomerTile(t.title, t.logo, t.num, g, if (i == here && !preview) Modifier.focusRequester(startReq) else Modifier, shown = preview && i == here) {
-                            if (!preview) { Boomer.lastTile = t.key; t.onClick() }
+            KeyGroup { group ->
+                LazyColumn(
+                    group.fillMaxWidth().weight(1f), state = list, verticalArrangement = Arrangement.spacedBy(24.dp),
+                    contentPadding = PaddingValues(bottom = 40.dp)
+                ) {
+                    rows.forEachIndexed { ri, row ->
+                        val here = start?.takeIf { it.row == ri }?.tile ?: -1
+                        val tile = @Composable { i: Int, t: BTile ->
+                            BoomerTile(t.title, t.logo, t.num, g, if (i == here && !preview) Modifier.focusRequester(startReq) else Modifier, shown = preview && i == here) {
+                                if (!preview) { Boomer.lastTile = t.key; t.onClick() }
+                            }
+                        }
+                        val label = @Composable {
+                            Text(
+                                row.label, color = Color.White, fontSize = g.label.sp, lineHeight = (g.label * 1.2f).sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = g.pad.dp)
+                            )
+                        }
+                        if (g.wrap) {
+                            item(key = row.id) { label() }
+                            items(row.tiles.withIndex().chunked(g.columns), key = { line -> row.id + line.first().value.key }) { line ->
+                                Row(Modifier.padding(horizontal = g.pad.dp), horizontalArrangement = Arrangement.spacedBy(g.gap.dp)) { line.forEach { (i, t) -> tile(i, t) } }
+                            }
+                        } else item(key = row.id) {
+                            val marked = preview && spot.mark && row.id in spot.keys
+                            Column(Modifier.studioMark(marked).padding(vertical = if (preview) 8.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                label()
+                                LazyRow(
+                                    state = rowStates.getOrPut(row.id) { LazyListState(here.coerceAtLeast(0)) }, contentPadding = PaddingValues(horizontal = g.pad.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(g.gap.dp)
+                                ) { itemsIndexed(row.tiles, key = { _, t -> t.key }) { i, t -> tile(i, t) } }
+                            }
                         }
                     }
-                    val label = @Composable {
-                        Text(
-                            row.label, color = Color.White, fontSize = g.label.sp, lineHeight = (g.label * 1.2f).sp, fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = g.pad.dp)
-                        )
-                    }
-                    if (g.wrap) {
-                        item(key = row.id) { label() }
-                        items(row.tiles.withIndex().chunked(g.columns), key = { line -> row.id + line.first().value.key }) { line ->
-                            Row(Modifier.padding(horizontal = g.pad.dp), horizontalArrangement = Arrangement.spacedBy(g.gap.dp)) { line.forEach { (i, t) -> tile(i, t) } }
-                        }
-                    } else item(key = row.id) {
-                        val marked = preview && spot.mark && row.id in spot.keys
-                        Column(Modifier.studioMark(marked).padding(vertical = if (preview) 8.dp else 0.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            label()
-                            LazyRow(
-                                state = rowStates.getOrPut(row.id) { LazyListState(here.coerceAtLeast(0)) }, contentPadding = PaddingValues(horizontal = g.pad.dp),
-                                horizontalArrangement = Arrangement.spacedBy(g.gap.dp)
-                            ) { itemsIndexed(row.tiles, key = { _, t -> t.key }) { i, t -> tile(i, t) } }
+                    if (rows.isEmpty()) item(key = "empty") {
+                        Column(Modifier.padding(horizontal = g.pad.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                            Text(
+                                if (busy) "Die Inhalte werden geladen …" else "Die Sender konnten nicht geladen werden",
+                                color = Color.White, fontSize = g.label.sp, lineHeight = (g.label * 1.25f).sp, fontWeight = FontWeight.Bold
+                            )
+                            if (!busy) BoomerButton("Noch einmal versuchen", AIcon.Refresh, g, Modifier.focusRequester(startReq), main = true, onClick = { if (!preview) onRetry() })
                         }
                     }
-                }
-                if (rows.isEmpty()) item(key = "empty") {
-                    Column(Modifier.padding(horizontal = g.pad.dp, vertical = 24.dp), verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                        Text(
-                            if (busy) "Die Inhalte werden geladen …" else "Die Sender konnten nicht geladen werden",
-                            color = Color.White, fontSize = g.label.sp, lineHeight = (g.label * 1.25f).sp, fontWeight = FontWeight.Bold
-                        )
-                        if (!busy) BoomerButton("Noch einmal versuchen", AIcon.Refresh, g, Modifier.focusRequester(startReq), main = true, onClick = { if (!preview) onRetry() })
-                    }
-                }
-                item(key = "exit") {
-                    Box(Modifier.padding(horizontal = g.pad.dp, vertical = 16.dp)) {
-                        BoomerButton("Einfachen Modus beenden", AIcon.Close, g, Modifier.focusRequester(exitReq).onFocusChanged { onExitKey = it.isFocused }, onClick = { if (!preview) { toExit = true; step = BoomerExitLogic.Step.QUESTION } })
+                    item(key = "exit") {
+                        Box(Modifier.padding(horizontal = g.pad.dp, vertical = 16.dp)) {
+                            BoomerButton("Einfachen Modus beenden", AIcon.Close, g, Modifier.focusRequester(exitReq).onFocusChanged { onExitKey = it.isFocused }, onClick = { if (!preview) { toExit = true; step = BoomerExitLogic.Step.QUESTION } })
+                        }
                     }
                 }
             }
@@ -375,11 +377,12 @@ internal fun BoomerButton(
     val press = remember { MutableInteractionSource() }
     val pressed by press.collectIsPressedAsState()
     val hot = f || pressed
-    val c = keyButtonColors(hot, main)
+    val back = keyStepsBack(hot, main)
+    val c = keyButtonColors(hot, main, back)
     val shape = RoundedCornerShape(DS.RadiusS)
     FocusInkScope(hot) {
         Row(
-            modifier.clip(shape).background(c.bg).border(BoomerRing, if (hot) Color.White else Color.Transparent, shape)
+            modifier.clip(shape).background(c.bg).border(if (back) DS.Border else BoomerRing, if (hot) Color.White else if (back) c.line else Color.Transparent, shape)
                 .onFocusChanged { f = it.isFocused }.clickable(press, null, role = Role.Button, onClick = onClick)
                 .heightIn(min = touchHeight(minHeight)).padding(horizontal = 24.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -426,29 +429,31 @@ internal fun BoomerSeries(item: Item, onPlay: (title: String, url: String, pos: 
         val g = BoomerLogic.grid(maxWidth.value, maxHeight.value, Boomer.size)
         val list = rememberLazyListState()
         LaunchedEffect(eps, next) { if (next != null) list.scrollToItem(next) }
-        Column(Modifier.fillMaxSize().padding(start = g.pad.dp, end = g.pad.dp, top = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                BoomerButton("Zurück", AIcon.Left, g, onClick = onBack)
-                Text(item.title, raw = true, color = Color.White, fontSize = g.title.sp, lineHeight = (g.title * 1.15f).sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            }
-            val r = result
-            if (r == null) Text("Folgen werden geladen …", color = Color.White, fontSize = g.label.sp, fontWeight = FontWeight.Bold)
-            else if (!r.second) {
-                Text("Die Folgen konnten nicht geladen werden", color = Color.White, fontSize = g.label.sp, lineHeight = (g.label * 1.25f).sp, fontWeight = FontWeight.Bold)
-                BoomerButton("Noch einmal versuchen", AIcon.Refresh, g, Modifier.focusRequester(first), main = true) { tries++ }
-            } else {
-                next?.let { i ->
-                    val e = eps[i]
-                    BoomerButton(if (started) "Weiter ansehen" else "Ansehen", AIcon.Play, g, Modifier.focusRequester(first), main = true, sub = "Staffel " + e.season + " · Folge " + e.num) { play(e) }
+        KeyGroup { group ->
+            Column(group.fillMaxSize().padding(start = g.pad.dp, end = g.pad.dp, top = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                    BoomerButton("Zurück", AIcon.Left, g, onClick = onBack)
+                    Text(item.title, raw = true, color = Color.White, fontSize = g.title.sp, lineHeight = (g.title * 1.15f).sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 }
-                val many = eps.first().season != eps.last().season
-                LazyColumn(Modifier.fillMaxWidth().weight(1f), state = list, verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 40.dp)) {
-                    itemsIndexed(eps, key = { i, _ -> i }) { i, e ->
-                        // The season stands above its first episode, inside the same list item, so scrolling to an episode shows it
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            if (many && (i == 0 || eps[i - 1].season != e.season))
-                                Text("Staffel " + e.season, color = Color.White, fontSize = g.label.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
-                            BoomerEpisode(e, item.title, done(e.season, e.num), g) { play(e) }
+                val r = result
+                if (r == null) Text("Folgen werden geladen …", color = Color.White, fontSize = g.label.sp, fontWeight = FontWeight.Bold)
+                else if (!r.second) {
+                    Text("Die Folgen konnten nicht geladen werden", color = Color.White, fontSize = g.label.sp, lineHeight = (g.label * 1.25f).sp, fontWeight = FontWeight.Bold)
+                    BoomerButton("Noch einmal versuchen", AIcon.Refresh, g, Modifier.focusRequester(first), main = true) { tries++ }
+                } else {
+                    next?.let { i ->
+                        val e = eps[i]
+                        BoomerButton(if (started) "Weiter ansehen" else "Ansehen", AIcon.Play, g, Modifier.focusRequester(first), main = true, sub = "Staffel " + e.season + " · Folge " + e.num) { play(e) }
+                    }
+                    val many = eps.first().season != eps.last().season
+                    LazyColumn(Modifier.fillMaxWidth().weight(1f), state = list, verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(bottom = 40.dp)) {
+                        itemsIndexed(eps, key = { i, _ -> i }) { i, e ->
+                            // The season stands above its first episode, inside the same list item, so scrolling to an episode shows it
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                if (many && (i == 0 || eps[i - 1].season != e.season))
+                                    Text("Staffel " + e.season, color = Color.White, fontSize = g.label.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+                                BoomerEpisode(e, item.title, done(e.season, e.num), g) { play(e) }
+                            }
                         }
                     }
                 }

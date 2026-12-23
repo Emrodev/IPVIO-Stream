@@ -940,7 +940,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 - Expected: list buttons (`ListButton`, e.g. the Add playlist buttons) are full pills; the mode tabs of the Add playlist screen are pills too. A focused button turns white with dark text (unchanged). A data-removing action (`ConfirmPill`, default) shows a red outline and red text at rest; the first press asks "Wirklich? OK zum Bestätigen" (the question expires after 4 s), the second press runs it. "Verschieben und neu starten" (download folder) keeps the normal outline. The load-error screen of the home screen shows a warning icon in an outline circle above the text instead of the brand mark. No radius 8 dp is left in the app.
 - Marker: `fun ListButton(` in `app/src/main/java/com/ipvio/stream/Ui.kt`
-- Marker: `val redAtRest = danger && !light && !f` in `app/src/main/java/com/ipvio/stream/Components.kt`
+- Marker: `val textColor = if (KeyGroupLogic.redInk(` in `app/src/main/java/com/ipvio/stream/Components.kt`
 - Marker: `fun ConfirmPill(label: String, danger: Boolean = true` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `"Verschieben und neu starten", danger = false` in `app/src/main/java/com/ipvio/stream/DownloadUi.kt`
 - Marker: `Modifier.size(72.dp).clip(RoundedCornerShape(DS.RadiusPillPercent))` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
@@ -4910,3 +4910,13 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `loadT483Texts()` in `app/src/main/java/com/ipvio/stream/Lang.kt`
 - Marker: `Kind.SERIES -> "TV-Serie"` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
 - Test steps (**not device tested**): 1. App language English: open the search, a suggested series says "Series". 2. Sports Hub > a basketball league > table: the column says "Streak".
+
+### B-650 The cursor among several buttons (T-491)
+
+- Expected: where buttons stand together (a window, a confirmation, the big picture, a title page, the trailer view, search, Discover, the Sports Hub pages, setup pages, settings boxes, Simple mode), only the button with the cursor looks filled and strong, and it has a white ring with a gap and is a little larger (no motion in Simple mode, on a weak device or with motion off). While the cursor is on another button or control of the same group, the main button turns dark with accent text and a fine accent edge. Without a cursor (touch) the main button stays filled. A button that removes something is never the filled main one and keeps its red text and edge, also with the white focus. In the focus look "Outline only" the ring is the thick white line.
+- Marker: `fun stepsBack(main: Boolean, focused: Boolean, groupHasCursor: Boolean)` in `app/src/main/java/com/ipvio/stream/KeyGroupLogic.kt`
+- Marker: `fun KeyGroup(content: @Composable (Modifier) -> Unit)` in `app/src/main/java/com/ipvio/stream/KeyLook.kt`
+- Marker: `) = KeyGroup { group ->   // T-491` in `app/src/main/java/com/ipvio/stream/AppWindow.kt`
+- Marker: `val back = keyStepsBack(f, main)` in `app/src/main/java/com/ipvio/stream/KeyLook.kt`
+- Test steps (**not device tested**): `docs/tasks/T-491-focus-two-buttons.md`, "Device test steps".
+- Status: **not device tested**. Seen in pictures only. JVM `KeyGroupLogicTest`.
