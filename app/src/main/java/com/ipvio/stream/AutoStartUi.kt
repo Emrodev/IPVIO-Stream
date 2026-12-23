@@ -123,7 +123,7 @@ internal fun AutoStartGuideCard(ctx: Context, onClose: () -> Unit) {
     }
     WindowCard(720.dp, scroll = true, gap = 10.dp) {
         WindowTitle("Berechtigung selbst erteilen")
-        WindowText("Dieses Gerät öffnet die Seite dafür nicht von selbst. So erlaubst du den Autostart:")
+        WindowText("Öffnet sich die Seite dafür nicht von selbst, erlaubst du den Autostart so:")
         WindowText("1. Öffne die Einstellungen des Geräts.\n2. Apps > Besonderer App-Zugriff > Über anderen Apps einblenden\n3. IPVIO Stream erlauben.")
         WindowText("Gibt es den Punkt nicht (oft bei Fire TV und TV-Boxen), geht es von einem Computer aus mit diesem adb-Befehl:")
         WindowText(AutoStartLogic.adbCommand(ctx.packageName), raw = true)

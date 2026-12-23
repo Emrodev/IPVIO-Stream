@@ -18,7 +18,7 @@ fun loadT493Texts() {
 val DictT493 = """
 Anleitung¦Instructions¦Yönergeler¦Upute¦Upute¦Uputstvo¦Instrucciones¦Mode d’emploi¦Istruzioni
 Berechtigung selbst erteilen¦Grant the permission yourself¦İzni kendin ver¦Sam dodijeli dozvolu¦Sam dodijeli dopuštenje¦Sam dodeli dozvolu¦Conceder el permiso a mano¦Accorder l’autorisation soi-même¦Concedi l’autorizzazione a mano
-Dieses Gerät öffnet die Seite dafür nicht von selbst. So erlaubst du den Autostart:¦This device does not open the page for it by itself. This is how you allow autostart:¦Bu cihaz ilgili sayfayı kendiliğinden açmıyor. Otomatik başlatmaya şöyle izin verirsin:¦Ovaj uređaj sam ne otvara stranicu za to. Ovako dozvoljavaš automatsko pokretanje:¦Ovaj uređaj sam ne otvara stranicu za to. Ovako dopuštaš automatsko pokretanje:¦Ovaj uređaj sam ne otvara stranicu za to. Ovako dozvoljavaš automatsko pokretanje:¦Este dispositivo no abre por sí solo la página. Así permites el inicio automático:¦Cet appareil n’ouvre pas lui-même la page. Voici comment autoriser le lancement automatique :¦Questo dispositivo non apre da solo la pagina. Così consenti l’avvio automatico:
+Öffnet sich die Seite dafür nicht von selbst, erlaubst du den Autostart so:¦If the page for it does not open by itself, this is how you allow autostart:¦İlgili sayfa kendiliğinden açılmıyorsa otomatik başlatmaya şöyle izin verirsin:¦Ako se stranica za to sama ne otvori, automatsko pokretanje dozvoljavaš ovako:¦Ako se stranica za to sama ne otvori, automatsko pokretanje dopuštaš ovako:¦Ako se stranica za to sama ne otvori, automatsko pokretanje dozvoljavaš ovako:¦Si la página no se abre sola, permite así el inicio automático:¦Si la page ne s’ouvre pas d’elle-même, voici comment autoriser le lancement automatique :¦Se la pagina non si apre da sola, consenti così l’avvio automatico:
 1. Öffne die Einstellungen des Geräts.\n2. Apps > Besonderer App-Zugriff > Über anderen Apps einblenden\n3. IPVIO Stream erlauben.¦1. Open the device settings.\n2. Apps > Special app access > Display over other apps\n3. Allow IPVIO Stream.¦1. Cihazın ayarlarını aç.\n2. Uygulamalar > Özel uygulama erişimi > Diğer uygulamaların üzerinde göster\n3. IPVIO Stream’e izin ver.¦1. Otvori postavke uređaja.\n2. Aplikacije > Poseban pristup aplikacija > Prikaz preko drugih aplikacija\n3. Dozvoli IPVIO Stream.¦1. Otvori postavke uređaja.\n2. Aplikacije > Poseban pristup aplikacija > Prikaz preko drugih aplikacija\n3. Dopusti IPVIO Stream.¦1. Otvori podešavanja uređaja.\n2. Aplikacije > Poseban pristup aplikacija > Prikaz preko drugih aplikacija\n3. Dozvoli IPVIO Stream.¦1. Abre los ajustes del dispositivo.\n2. Aplicaciones > Acceso especial de aplicaciones > Mostrar sobre otras aplicaciones\n3. Permite IPVIO Stream.¦1. Ouvre les paramètres de l’appareil.\n2. Applications > Accès spéciaux des applications > Superposition aux autres applis\n3. Autorise IPVIO Stream.¦1. Apri le impostazioni del dispositivo.\n2. App > Accesso speciale app > Mostra sopra altre app\n3. Consenti IPVIO Stream.
 Gibt es den Punkt nicht (oft bei Fire TV und TV-Boxen), geht es von einem Computer aus mit diesem adb-Befehl:¦If there is no such entry (often on Fire TV and TV boxes), use this adb command from a computer:¦Bu seçenek yoksa (Fire TV ve TV kutularında sık görülür), bir bilgisayardan şu adb komutunu kullan:¦Ako te stavke nema (često na Fire TV i TV boxovima), iskoristi s računara ovu adb komandu:¦Ako te stavke nema (često na Fire TV i TV boxovima), upotrijebi s računala ovu adb naredbu:¦Ako te stavke nema (često na Fire TV i TV boxovima), iskoristi sa računara ovu adb komandu:¦Si no existe esa opción (frecuente en Fire TV y TV box), usa este comando adb desde un ordenador:¦Si cette entrée n’existe pas (souvent sur Fire TV et les box), utilise cette commande adb depuis un ordinateur :¦Se la voce non c’è (spesso su Fire TV e TV box), usa questo comando adb da un computer:
 Sobald du zurück bist, prüft die App die Berechtigung selbst.¦As soon as you are back, the app checks the permission by itself.¦Geri döndüğünde uygulama izni kendisi denetler.¦Čim se vratiš, aplikacija sama provjeri dozvolu.¦Čim se vratiš, aplikacija sama provjeri dopuštenje.¦Čim se vratiš, aplikacija sama proverava dozvolu.¦Al volver, la app comprueba el permiso por sí sola.¦À ton retour, l’appli vérifie elle-même l’autorisation.¦Al tuo ritorno l’app controlla da sola l’autorizzazione.
@@ -30,7 +30,7 @@ Google Drive ist in diesem Build nicht eingerichtet. Nutze stattdessen die Über
 val DictT493Nl = """
 Anleitung¦Uitleg
 Berechtigung selbst erteilen¦Toestemming zelf geven
-Dieses Gerät öffnet die Seite dafür nicht von selbst. So erlaubst du den Autostart:¦Dit apparaat opent de pagina hiervoor niet zelf. Zo sta je automatisch starten toe:
+Öffnet sich die Seite dafür nicht von selbst, erlaubst du den Autostart so:¦Opent de pagina hiervoor niet vanzelf, dan sta je automatisch starten zo toe:
 1. Öffne die Einstellungen des Geräts.\n2. Apps > Besonderer App-Zugriff > Über anderen Apps einblenden\n3. IPVIO Stream erlauben.¦1. Open de instellingen van het apparaat.\n2. Apps > Speciale app-toegang > Weergeven vóór andere apps\n3. Sta IPVIO Stream toe.
 Gibt es den Punkt nicht (oft bei Fire TV und TV-Boxen), geht es von einem Computer aus mit diesem adb-Befehl:¦Ontbreekt die optie (vaak bij Fire TV en tv-boxen), gebruik dan vanaf een computer deze adb-opdracht:
 Sobald du zurück bist, prüft die App die Berechtigung selbst.¦Zodra je terug bent, controleert de app de toestemming zelf.
@@ -42,7 +42,7 @@ Google Drive ist in diesem Build nicht eingerichtet. Nutze stattdessen die Über
 val DictT493Ar = """
 Anleitung¦الإرشادات
 Berechtigung selbst erteilen¦امنح الإذن بنفسك
-Dieses Gerät öffnet die Seite dafür nicht von selbst. So erlaubst du den Autostart:¦لا يفتح هذا الجهاز الصفحة المطلوبة من تلقاء نفسه. هكذا تسمح بالتشغيل التلقائي:
+Öffnet sich die Seite dafür nicht von selbst, erlaubst du den Autostart so:¦إذا لم تُفتح الصفحة المطلوبة من تلقاء نفسها، فاسمح بالتشغيل التلقائي هكذا:
 1. Öffne die Einstellungen des Geräts.\n2. Apps > Besonderer App-Zugriff > Über anderen Apps einblenden\n3. IPVIO Stream erlauben.¦1. افتح إعدادات الجهاز.\n2. التطبيقات > أذونات الوصول الخاصة > الظهور فوق التطبيقات الأخرى\n3. اسمح لتطبيق IPVIO Stream.
 Gibt es den Punkt nicht (oft bei Fire TV und TV-Boxen), geht es von einem Computer aus mit diesem adb-Befehl:¦إذا لم يوجد هذا الخيار (كثيرًا في Fire TV وأجهزة التلفاز)، فاستخدم أمر adb هذا من حاسوب:
 Sobald du zurück bist, prüft die App die Berechtigung selbst.¦عند عودتك يتحقق التطبيق من الإذن بنفسه.
@@ -54,7 +54,7 @@ Google Drive ist in diesem Build nicht eingerichtet. Nutze stattdessen die Über
 val DictT493Pl = """
 Anleitung¦Instrukcja
 Berechtigung selbst erteilen¦Przyznaj uprawnienie samodzielnie
-Dieses Gerät öffnet die Seite dafür nicht von selbst. So erlaubst du den Autostart:¦To urządzenie samo nie otwiera tej strony. Tak zezwolisz na autostart:
+Öffnet sich die Seite dafür nicht von selbst, erlaubst du den Autostart so:¦Jeśli ta strona nie otworzy się sama, zezwól na autostart tak:
 1. Öffne die Einstellungen des Geräts.\n2. Apps > Besonderer App-Zugriff > Über anderen Apps einblenden\n3. IPVIO Stream erlauben.¦1. Otwórz ustawienia urządzenia.\n2. Aplikacje > Specjalny dostęp aplikacji > Wyświetlanie nad innymi aplikacjami\n3. Zezwól IPVIO Stream.
 Gibt es den Punkt nicht (oft bei Fire TV und TV-Boxen), geht es von einem Computer aus mit diesem adb-Befehl:¦Jeśli tej pozycji nie ma (częste w Fire TV i przystawkach), użyj z komputera tego polecenia adb:
 Sobald du zurück bist, prüft die App die Berechtigung selbst.¦Po powrocie aplikacja sama sprawdzi uprawnienie.
@@ -66,7 +66,7 @@ Google Drive ist in diesem Build nicht eingerichtet. Nutze stattdessen die Über
 val DictT493Zh = """
 Anleitung¦操作说明
 Berechtigung selbst erteilen¦手动授予权限
-Dieses Gerät öffnet die Seite dafür nicht von selbst. So erlaubst du den Autostart:¦此设备无法自行打开相应页面。按以下步骤允许自动启动：
+Öffnet sich die Seite dafür nicht von selbst, erlaubst du den Autostart so:¦如果相应页面没有自动打开，请按以下步骤允许自动启动：
 1. Öffne die Einstellungen des Geräts.\n2. Apps > Besonderer App-Zugriff > Über anderen Apps einblenden\n3. IPVIO Stream erlauben.¦1. 打开设备的设置。\n2. 应用 > 特殊应用权限 > 显示在其他应用的上层\n3. 允许 IPVIO Stream。
 Gibt es den Punkt nicht (oft bei Fire TV und TV-Boxen), geht es von einem Computer aus mit diesem adb-Befehl:¦如果没有这一项（Fire TV 和电视盒子上常见），请在电脑上使用以下 adb 命令：
 Sobald du zurück bist, prüft die App die Berechtigung selbst.¦返回后，应用会自动检查权限。
@@ -78,7 +78,7 @@ Google Drive ist in diesem Build nicht eingerichtet. Nutze stattdessen die Über
 val DictT493Pt = """
 Anleitung¦Instruções
 Berechtigung selbst erteilen¦Conceder a permissão manualmente
-Dieses Gerät öffnet die Seite dafür nicht von selbst. So erlaubst du den Autostart:¦Este aparelho não abre a página sozinho. Veja como permitir o início automático:
+Öffnet sich die Seite dafür nicht von selbst, erlaubst du den Autostart so:¦Se a página não abrir sozinha, permita o início automático assim:
 1. Öffne die Einstellungen des Geräts.\n2. Apps > Besonderer App-Zugriff > Über anderen Apps einblenden\n3. IPVIO Stream erlauben.¦1. Abra as configurações do aparelho.\n2. Apps > Acesso especial a apps > Sobrepor a outros apps\n3. Permita o IPVIO Stream.
 Gibt es den Punkt nicht (oft bei Fire TV und TV-Boxen), geht es von einem Computer aus mit diesem adb-Befehl:¦Se não houver essa opção (comum no Fire TV e em TV boxes), use este comando adb em um computador:
 Sobald du zurück bist, prüft die App die Berechtigung selbst.¦Quando você voltar, o app verifica a permissão sozinho.
@@ -90,7 +90,7 @@ Google Drive ist in diesem Build nicht eingerichtet. Nutze stattdessen die Über
 val DictT493He = """
 Anleitung¦הוראות
 Berechtigung selbst erteilen¦מתן ההרשאה ידנית
-Dieses Gerät öffnet die Seite dafür nicht von selbst. So erlaubst du den Autostart:¦המכשיר הזה לא פותח את הדף בעצמו. כך מאשרים הפעלה אוטומטית:
+Öffnet sich die Seite dafür nicht von selbst, erlaubst du den Autostart so:¦אם הדף לא נפתח מעצמו, כך מאשרים הפעלה אוטומטית:
 1. Öffne die Einstellungen des Geräts.\n2. Apps > Besonderer App-Zugriff > Über anderen Apps einblenden\n3. IPVIO Stream erlauben.¦1. פותחים את הגדרות המכשיר.\n2. אפליקציות > גישה מיוחדת לאפליקציות > הצגה מעל אפליקציות אחרות\n3. מאשרים את IPVIO Stream.
 Gibt es den Punkt nicht (oft bei Fire TV und TV-Boxen), geht es von einem Computer aus mit diesem adb-Befehl:¦אם האפשרות לא קיימת (נפוץ ב-Fire TV ובסטרימרים), משתמשים במחשב בפקודת ה-adb הזו:
 Sobald du zurück bist, prüft die App die Berechtigung selbst.¦כשחוזרים, האפליקציה בודקת את ההרשאה בעצמה.
@@ -102,7 +102,7 @@ Google Drive ist in diesem Build nicht eingerichtet. Nutze stattdessen die Über
 val DictT493Uk = """
 Anleitung¦Інструкція
 Berechtigung selbst erteilen¦Надайте дозвіл самостійно
-Dieses Gerät öffnet die Seite dafür nicht von selbst. So erlaubst du den Autostart:¦Цей пристрій сам не відкриває потрібну сторінку. Ось як дозволити автозапуск:
+Öffnet sich die Seite dafür nicht von selbst, erlaubst du den Autostart so:¦Якщо потрібна сторінка не відкривається сама, дозвольте автозапуск так:
 1. Öffne die Einstellungen des Geräts.\n2. Apps > Besonderer App-Zugriff > Über anderen Apps einblenden\n3. IPVIO Stream erlauben.¦1. Відкрийте налаштування пристрою.\n2. Додатки > Спеціальний доступ > Показ поверх інших додатків\n3. Дозвольте IPVIO Stream.
 Gibt es den Punkt nicht (oft bei Fire TV und TV-Boxen), geht es von einem Computer aus mit diesem adb-Befehl:¦Якщо такого пункту немає (часто на Fire TV і TV-приставках), виконайте з комп’ютера цю команду adb:
 Sobald du zurück bist, prüft die App die Berechtigung selbst.¦Щойно ви повернетеся, додаток сам перевірить дозвіл.
