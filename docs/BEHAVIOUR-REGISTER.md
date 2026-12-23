@@ -996,12 +996,12 @@ _T-403: the Sports Hub uses smaller sizes of its own (B-482), so its marker was 
 - Test steps (**not device tested**, Fire TV, tablet, phone): 1. Settings: all hints and labels are 15 sp; check that no line is cut off. 2. Sport hub and sport table: text fits in the cards. 3. Add playlist and loading screen: text fits. 4. Player: unchanged.
 - Status: not device tested. Code only; no build here. Tight layouts may need a second look on the device.
 
-### B-109 Bell and profile share one glass group in the header (UI loop, queue A6)
+### B-109 The header icons stand in one group (UI loop, queue A6; look since T-501: B-750)
 
-- Expected: the bell and the profile circle in the top-right header sit in one glass capsule (`DS.Overlay1`, hairline `DS.GlassLine`). Each icon keeps its own white focus circle; the focus order and the profile focus request are unchanged. The View button, the playlist button and the clock stay outside the group.
-- Marker: `// A6: reload, bell, profile and (T-387, always last) quick settings share one solid container` in `app/src/main/java/com/ipvio/stream/Header.kt`
-- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Home screen: the bell and profile look like one capsule at rest. 2. Move focus with the remote: bell, then profile; each shows the white circle, and the capsule does not move. 3. Open the bell list and the profile: both still open. 4. With several playlists and the clock on: the header row still fits on one line.
-- Status: not device tested. Code only; no build here.
+- Expected: reload, bell, profile and quick settings (last) sit in one container in the top-right header; the focus order and the profile focus request are unchanged. The playlist button and the clock stay outside. Its look is described in B-750.
+- Marker: `// A6: reload, bell, profile and (T-387, always last) quick settings share one round pill` in `app/src/main/java/com/ipvio/stream/Header.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Home screen: move with the remote over all four keys; open the bell list, the profile and the quick settings. 2. With several playlists and the clock on: the header row still fits on one line.
+- Status: not device tested.
 
 ### B-110 Home rows show an arrow at the right edge while more titles follow (UI loop, queue C24)
 
@@ -5083,3 +5083,12 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `KeyGroup { keys -> Column(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps (**not device tested**): `docs/tasks/T-500-player-key-focus.md`, "Device test steps".
 - Status: **not device tested**. Seen in pictures only. JVM `KeyGroupLogicTest`.
+
+### B-750 The header icons stand in a round, see-through pill (T-501)
+
+- Expected: on every page with the header (Home, Movies, Series, the hubs that use it, Settings) reload, notifications, profile and quick settings stand in one round pill with a fine light edge; the picture behind shows through, and the white icons stay readable on a very bright and a very dark banner. The key with the cursor is a round fill in the chosen focus look (white, accent colour, or a white ring with "Outline only"). Order, functions, focus paths, the dot on the bell, the name below the quick settings button and the spoken names are unchanged. The clock stands beside the pill without a box. The same on a weak device; no blur. The only translucent surface of the app.
+- Marker: `Box(Modifier.matchParentSize().clip(pill).background(DS.PillFill).border(DS.Line, DS.GlassLine, pill))` in `app/src/main/java/com/ipvio/stream/Header.kt`
+- Marker: `// T-501: round in the header pill` in `app/src/main/java/com/ipvio/stream/QuickPanel.kt`
+- Marker: `const val FILL = 0x80303030.toInt()` in `app/src/main/java/com/ipvio/stream/HeaderPillLogic.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Home with a bright and a dark banner: pill and icons readable. 2. Cursor on each of the four keys: at once visible, round, inside the pill. 3. Repeat with Settings > Design and color > Focus "Accent colour" and "Outline only". 4. Movies, Series, Settings: same pill. 5. Arabic: mirrored, quick settings at the outer left end.
+- Status: **not device tested**. Seen in pictures only. JVM `HeaderPillLogicTest`.

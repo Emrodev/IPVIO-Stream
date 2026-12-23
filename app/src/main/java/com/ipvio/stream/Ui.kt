@@ -230,6 +230,8 @@ object DS {
     val LiveRed = Color(0xFFFF3B5C)
     /** Line around glass buttons at rest (white 25 %). */
     val GlassLine = Color(0x40FFFFFF)
+    /** T-501: see-through fill of the header icon pill. Dark enough for white icons (3 : 1) on a white picture, light on a black one. */
+    val PillFill = Color(HeaderPillLogic.FILL)
     /** T-460: line of an input field and of a button that opens one, at rest; visible on every background ([FieldLogic]). */
     val FieldEdge = Color.White.copy(alpha = FieldLogic.EDGE_ALPHA / 255f)
     /** T-115: brand colour of the Rotten Tomatoes score icon. */

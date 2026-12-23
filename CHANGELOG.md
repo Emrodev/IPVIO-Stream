@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Header (T-501, B-750): reload, notifications, profile and quick settings stand in a round, see-through pill with a fine light edge again, with white icons and a round cursor. All four buttons and what they do are unchanged. Not device tested.
 - Sports Hub (T-490, B-644): reading the TV guide for sports shows takes less time and gives way to the screen, so opening the hub stutters less. Same results. Measured with made-up data only.
 - Player, easier to see where you are (T-500, B-740): only the key with the cursor is filled, with a white ring and a little larger. "Play" / "Pause" turns dark with an accent icon and edge while the cursor is on another key or on the timeline. A running recording and the extra picture stay marked as switched on. On phones and tablets nothing changes. Not device tested.
 - Sports Hub (T-490, B-642): a game can have several channels. A second one no longer replaces the first; on "Channels for this game" each chosen channel can be removed on its own, and "Assign automatically" removes all. Channels you already chose stay. Not device tested.

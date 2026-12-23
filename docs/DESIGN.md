@@ -13,8 +13,8 @@ Quick links: [which component for what](#7-which-component-for-what) · [adding 
 IPVIO looks like a calm cinema remote, not a generic app template:
 
 - Content first. Posters and pictures carry the colour; the chrome stays dark and quiet.
-- Solid surfaces: **no glass** anywhere, no blur.
-- Buttons are **keys**: solid, with small corners (9 dp in the IPVIO style) and a darker lower edge. Not pills.
+- Solid surfaces: **no glass** anywhere, no blur. One exception: the round pill of the header icons (T-501, section 3).
+- Buttons are **keys**: solid, with small corners (9 dp in the IPVIO style) and a darker lower edge. Not pills (the header icons stand in one, T-501).
 - Focus is **white with dark text** unless the user picks another look (accent colour, outline only); pictures get a white frame (section 3).
 - **Compact:** more content at a glance matters more than large surfaces (exception: Simple mode).
 - Fast and plain motion: a small scale-up, no bounce. An animation that does not run smoothly is left out.
@@ -61,7 +61,7 @@ The corners follow the chosen style (2.6); the values are those of the IPVIO sty
 | `DS.RadiusCapsule` | 14 dp | windows, panels, player surfaces |
 | `DS.RadiusBadge` | 6 dp | badges |
 | `DS.RadiusSign` | 4 dp | small light labels on pictures (`KeySign`) |
-| `DS.RadiusPillPercent` | round | progress bars and round play marks, **not buttons** |
+| `DS.RadiusPillPercent` | round | progress bars and round play marks, **not buttons**. Exception (maintainer, 23.12.2026, T-501: the earlier shape looked better): the pill of the header icons and the four round keys in it |
 
 `RadiusXs` to `RadiusXl` are the old scale: do not use them in new code.
 
@@ -129,8 +129,8 @@ Parts of the key look (all in `KeyLook.kt` unless named). A new page gets it by 
 |---|---|---|
 | Buttons, chips, filters | solid `Surf2` with the darker edge (title buttons black, see "Button colours" below); chosen = accent line and accent text; main action = accent | `keyButtonColors`, `FilterPill`, `FilterTile`, `PillButton`, `SmallPill`, `FocusButton` |
 | Tiles and rows that are a surface | solid `Surf`, no line, focus fills the whole surface | `keySurface`, `Modifier.keyClip`, `Modifier.focusOutline` |
-| No glass (T-398) | every surface is opaque; no translucent capsule or pill anywhere | |
-| Header icons | one solid container (`Surf2`, 9 dp, lower edge) with reload, notifications, profile and, last, quick settings | `HeaderBar`, `QuickSettings(grouped = true)` |
+| No glass (T-398) | every surface is opaque; no translucent capsule or pill anywhere. **Exception (maintainer, 23.12.2026, T-501):** the pill of the header icons is see-through, because the shape and look from before the redesign were preferred. Nothing else, and never a blur | |
+| Header icons (T-501, maintainer, 23.12.2026) | one round pill: see-through (`DS.PillFill`, 3 : 1 for white icons even on a white picture) with a fine light edge (`DS.GlassLine`), no lower key edge, no blur, the same on a weak device. In it reload, notifications, profile and, last, quick settings: white icons, round, filled by the focus look only with the cursor | `HeaderBar`, `QuickSettings(grouped = true)`, `HeaderPillLogic.kt` |
 | Title lists (T-474) | the quick settings button is the last element of the filter row. Detail pages: "Play", then the black title buttons together, then the blue ones | `BrowseScreen.kt`, `DetailButtonLogic` |
 | Tabs in the header, "Show all" | each a solid key of its own; "Show all" small and calm | `Modifier.solidKey` |
 | Clock | plain text without a container, with a shade behind the letters (`DS.TextShade`) | `ClockPill` |
@@ -226,7 +226,7 @@ These rules apply to every focusable element.
 | Title buttons ("My list", "Favorite", "Trailer", "Watched") | black key, icon only on TV | the focus look, name below |
 | Other buttons | solid key `Surf2` | the focus look |
 | Tabs in the header | text and icon, each a solid key | the focus look |
-| Header icons | icons in one solid container | the focus look |
+| Header icons | white icons in one see-through round pill (T-501) | the focus look, a round fill |
 | Setting rows (switch, selection) | solid `Surf`, value in the accent colour | the focus look |
 | Input field | sunken (`KeyWell`) on a page, `Surf` in a window, fine line | white ring |
 | Dangerous action (delete, reset) | red | the focus look |

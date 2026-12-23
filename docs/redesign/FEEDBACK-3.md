@@ -86,7 +86,9 @@ Stand 23.12.2026. Grundlage: Test des Nutzers mit einem eigenen Bau aus `dev` au
 (H11: T-500, B-740, gebaut und im Bild geprüft. Nicht am Gerät.)
 
 ## H12 Kopfzeile (Nutzer, 23.12.)
-- [ ] Die Symbole oben rechts stehen wieder in einer runden Pille wie vor dem Redesign: halb durchsichtig mit feinem hellem Rand. Nur die Form ändert sich: Alle vier Knöpfe bleiben (Neu laden, Glocke, Profil, Schnelleinstellungen). Vom Nutzer entschiedene Ausnahme von "Kein Glas", nur für diese Pille.
+- [x] Die Symbole oben rechts stehen wieder in einer runden Pille wie vor dem Redesign: halb durchsichtig mit feinem hellem Rand. Nur die Form ändert sich: Alle vier Knöpfe bleiben (Neu laden, Glocke, Profil, Schnelleinstellungen). Vom Nutzer entschiedene Ausnahme von "Kein Glas", nur für diese Pille.
+
+(H12: T-501, B-750, gebaut und im Bild geprüft. Nicht am Gerät. Live TV, Kategorien, TV-Guide und Sports Hub haben nur einzelne Kopfzeilen-Knöpfe, nicht diese Leiste; dort unverändert.)
 
 ## H13 Handy als Tastatur (Nutzer, 23.12.)
 - [ ] Ist am TV ein Eingabefeld offen, kann man auf der Handyseite (QR-Code) mit der Tastatur des Handys hineinschreiben.

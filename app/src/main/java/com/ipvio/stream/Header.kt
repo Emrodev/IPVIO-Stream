@@ -146,10 +146,12 @@ fun HeaderBar(
             ClockPill()
             Spacer(Modifier.width(dpx(14)))
         }
-        // A6: reload, bell, profile and (T-387, always last) quick settings share one solid container. Height 52 dp = header height.
+        // A6: reload, bell, profile and (T-387, always last) quick settings share one round pill. Height 52 dp = header height.
+        // T-501: see-through with a fine light edge, the one exception to "no glass" (docs/DESIGN.md 3); a plain colour, no blur
         Box {
             // The surface lies behind the buttons and is not their parent: the name of the quick settings button hangs below it, unclipped
-            Box(Modifier.matchParentSize().clip(RoundedCornerShape(DS.RadiusKey)).background(Surf2).keyEdge())
+            val pill = RoundedCornerShape(DS.RadiusPillPercent)
+            Box(Modifier.matchParentSize().clip(pill).background(DS.PillFill).border(DS.Line, DS.GlassLine, pill))
             Row(Modifier.padding(dpx(2)), horizontalArrangement = Arrangement.spacedBy(dpx(2)), verticalAlignment = Alignment.CenterVertically) {
                 ReloadButton()   // T-171 (#232)
                 BellButton(onReminder, onNewEpisode)
@@ -243,16 +245,16 @@ private fun RoundHeaderButton(icon: AIcon, name: String, modifier: Modifier = Mo
     val spoken = Lang.tr(name)
     FocusInkScope(f) {
         Box(
-            modifier.size(touchHeight(dpx(48))).clip(RoundedCornerShape(DS.RadiusBadge))   // T-224a: 48 real dp on touch
-                // Icon only at rest (the container behind is the surface), filled on focus
-                .background(focusFill(f, Color.Transparent)).focusOutline(f, RoundedCornerShape(DS.RadiusBadge))
+            modifier.size(touchHeight(dpx(48))).clip(CircleShape)   // T-224a: 48 real dp on touch
+                // White icon only at rest (the pill behind is the surface), a filled circle on focus
+                .background(focusFill(f, Color.Transparent)).focusOutline(f, CircleShape)
                 .onFocusChanged { f = it.isFocused }
                 .trackFocus()
                 .semantics { contentDescription = spoken }
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center
         ) {
-            AppIcon(icon, if (f) focus.text else Accent2, size = touchIcon(dpx(22)))
+            AppIcon(icon, if (f) focus.text else Color.White, size = touchIcon(dpx(22)))
             extra()
         }
     }
