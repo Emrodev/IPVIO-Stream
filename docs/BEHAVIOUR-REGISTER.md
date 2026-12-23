@@ -5229,3 +5229,13 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `val s = SearchIndex.exactFirst(` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
 - Test steps (Stalker portal with a big list): 1. Search a title that is not in the loaded list: similar titles show first; when the portal has answered, the exact title is the first movie. 2. Search a common word: the order is as before.
 - Status: step 1 emulator tested (Android TV, mock portal, 23 Dec 2026), also covered by `SearchExactFirstTest`; **not tested on a real device**.
+
+### B-792 No season count for a series whose episodes are not loaded yet (T-510)
+
+- Expected: a series with a placeholder (Xtream, Stalker) or read from the playlist database for a list shows no "0 seasons" and no "1 episode" on cards, in the search, on Home and on the detail page; the poster tile shows the year instead. The info line ("2016 | Adventure | ...") has no empty part. After the episodes are loaded, the count shows as before.
+- Marker: `fun episodesKnown(item: Item): Boolean =` in `app/src/main/java/com/ipvio/stream/Models.kt`
+- Marker: `if (!episodesKnown(item)) return ""` in `app/src/main/java/com/ipvio/stream/Components.kt`
+- Marker: `seriesCountText(item).takeIf { it.isNotEmpty() }?.let { parts.add(it to false) }` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
+- Marker: `val countSeasons = item.kind == Kind.SERIES && episodesKnown(item)` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
+- Test steps: 1. Xtream or Stalker playlist: search a series; its card and the info line at the top show no "0 seasons". 2. Open it: seasons and episodes are listed and counted. 3. M3U playlist with episodes: the cards show the counts as before.
+- Status: step 1 emulator tested (Android TV, mock provider, 23 Dec 2026); steps 2 and 3 and a real device **not tested**.
