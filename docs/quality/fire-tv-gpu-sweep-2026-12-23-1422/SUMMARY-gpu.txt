@@ -1,0 +1,16 @@
+T-320a GPU sweep, CI run 51280885713, 2026-12-23 14:15
+device: AFTKM, Android 11
+key part top: Down and Up between the Hero and the first row; key part rows: Right and Left inside the row reached with 3 x Down; 30 s each, one key every 400 ms, wait 30 s after the start
+playlist step skipped (-SkipAdd)
+build: CI run 51280885713, commit 5f83b5b72229d0581a4525efebbd667716fa73a1, bench (optimized, not debuggable)
+
+mask       name                       part   keys frames   p50   p95   p99 >=200ms mainP95 renderP95  gpuMed  gpuP95
+0          all on (default)           top      20    648    31    69    81      0     3,6       18      54    60,6
+0          all on (default)           rows     21   1266     9    15    20      0       3      7,3    16,3    18,5
+16384      billboard picture off      top      21    302    10    19    30      0     6,3      9,4     4,2    10,9
+16384      billboard picture off      rows     21    986     8    12    15      0     2,9      6,9    15,8    17,4
+0-b16      light backdrop             top      21    519    10    48    57      0     7,6       21    20,4    32,1
+0-b16      light backdrop             rows     21    710    40    53    53      0       5     17,2    34,7    42,4
+
+times in ms; p50/p95/p99 from gfxinfo of the whole part, main/render/GPU from framestats (the last 120 frames read every 8 s); GPU is empty before Android 8
+screenshots: shot-m<mask>-<part>.png (a switch that removes a drawing step may look wrong on purpose)

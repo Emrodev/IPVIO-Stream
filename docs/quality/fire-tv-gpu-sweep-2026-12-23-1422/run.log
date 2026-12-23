@@ -1,0 +1,18 @@
+14:15:26  masks: 0, 16384, 0-b16, CI run 51280885713. Keep the TV on and showing the stick; do not use the remote.
+14:15:26  step 1 skipped (-SkipAdd)
+14:15:26  step 2: bench APK of run 51280885713
+14:15:44    installed; first start, then compile (cmd package compile -m speed-profile -f)
+14:16:24    compile: Success
+14:16:24  mask 1 of 3: 0 (all on (default))
+14:16:30    cold start to the first frame: 608 ms; waiting 30 s
+14:17:37    top: 20 keys, 648 frames, p50 31 / p95 69 / p99 81 ms, >=200 ms: 0, main p95 3,6, render p95 18, GPU median 54 / p95 60,6
+14:18:22    rows: 21 keys, 1266 frames, p50 9 / p95 15 / p99 20 ms, >=200 ms: 0, main p95 3, render p95 7,3, GPU median 16,3 / p95 18,5
+14:18:22  mask 2 of 3: 16384 (billboard picture off)
+14:18:28    cold start to the first frame: 1012 ms; waiting 30 s
+14:19:37    top: 21 keys, 302 frames, p50 10 / p95 19 / p99 30 ms, >=200 ms: 0, main p95 6,3, render p95 9,4, GPU median 4,2 / p95 10,9
+14:20:19    rows: 21 keys, 986 frames, p50 8 / p95 12 / p99 15 ms, >=200 ms: 0, main p95 2,9, render p95 6,9, GPU median 15,8 / p95 17,4
+14:20:19  mask 3 of 3: 0-b16 (light backdrop)
+14:20:24    cold start to the first frame: 708 ms; waiting 30 s
+14:21:31    top: 21 keys, 519 frames, p50 10 / p95 48 / p99 57 ms, >=200 ms: 0, main p95 7,6, render p95 21, GPU median 20,4 / p95 32,1
+14:22:14    rows: 21 keys, 710 frames, p50 40 / p95 53 / p99 53 ms, >=200 ms: 0, main p95 5, render p95 17,2, GPU median 34,7 / p95 42,4
+14:22:14  summary: <repo>\t320-gpu-sweep-20261223-1415\SUMMARY-gpu.txt
