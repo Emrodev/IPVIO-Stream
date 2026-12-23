@@ -2,7 +2,8 @@
 
 - Done in code, one commit each: billboard stills and preview shades (T-511, B-793), TV guide open (T-512, B-794), sports alert rounds (T-513, B-795), detail page layer (T-514, B-796), guide empty answers (T-515, B-797), Live TV genres in one pass (T-516), sports feed collected (T-517), programme search (T-518), channel index (T-519, B-798).
 - Plans only, waiting for approval: T-520 (list identity), T-521 (Home parts), T-522 (import, needs T-342d first), T-523 (metadata in SQLite).
-- Gradle `testDebugUnitTest assembleDebug` in the cloud session: 3,760 tests, 0 failed, 2 skipped. **Not device tested**, nothing measured.
+- Follow-up after the maintainer's rule "no change to notice except much faster": T-511, T-512, T-513, T-514, T-515, T-517, T-518, T-519 corrected, see the task files. T-511 and T-514 need before/after screenshots (B-793, B-796).
+- Gradle `testDebugUnitTest assembleDebug` in the cloud session: 3,762 tests, 0 failed, 2 skipped. **Not device tested**, nothing measured.
 - No pull request (maintainer asks for it). CI does not build this branch by itself: for a bench APK run "Build APK" by hand (workflow_dispatch).
 - Open: GPU sweep with `-Preset Still` for T-511. Next free: T-524, B-799, TESTING T287.
 
