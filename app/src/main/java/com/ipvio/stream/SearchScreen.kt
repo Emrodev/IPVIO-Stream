@@ -123,11 +123,7 @@ private suspend fun progHits(all: List<Item>, q: String): ProgState {
         all.asSequence().filter { it.kind == Kind.LIVE && !Xmltv.hasItem(it) && Epg.supported(it) && Epg.peek(it) == null }
             .take(ProgSearchLogic.XTREAM_FETCH_PER_REQUEST).toList()
     }
-    // T-518: the provider is asked only after a longer pause; typing on cancels the wait, so no query starts for a half-typed word
-    if (xt.isNotEmpty()) {
-        delay(ProgSearchLogic.EPG_EXTRA_PAUSE_MS)
-        withTimeoutOrNull(9_000) { coroutineScope { xt.map { async { Epg.now(it) } }.awaitAll() } }
-    }
+    if (xt.isNotEmpty()) withTimeoutOrNull(9_000) { coroutineScope { xt.map { async { Epg.now(it) } }.awaitAll() } }
     return withContext(Dispatchers.Default) { progMatch(all, q) }
 }
 

@@ -1,21 +1,21 @@
-# T-518 – Programme search: stop with the typing, ask the provider later
+# T-518 – Programme search: stop with the typing
 
 ## Goal
-Typing in the search stays smooth; no guide queries for half-typed words.
+Typing in the search stays smooth.
 
 ## Cause (performance audit, checked on `dev`)
 `SearchScreen.progMatch` went over all live channels without a cancellation point, and up to 40 short guides were asked 250 ms
 after a key.
 
 ## Changes
-The loop checks for cancellation every 256 channels. The short guides are asked after 550 ms more (800 ms after the last key).
-Without channels that need a query nothing is delayed.
+The loop checks for cancellation every 256 channels. A longer wait before the short guides are asked was tried and taken out
+again: the maintainer wants no hit to appear later than before.
 
 ## Not changed
 Matching, result order, limits.
 
 ## Risks
-When short guides are missing, the programme hits appear about half a second later.
+None known.
 
 ## Documentation
 `CHANGELOG.md` (no register entry).
