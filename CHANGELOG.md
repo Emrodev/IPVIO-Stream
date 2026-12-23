@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Less work while the smart collections load (T-498, B-720 to B-722): Home no longer computes the collections and the Top lists again about every 15 seconds. The rows are refreshed a few times during the loading and once at the end, only while Home, Movies, Series or a hub is on screen, and the Top lists only when something they use has changed. Not device tested.
 - Setup (T-276j, B-633, issue #466): with a TMDB key, the setup step of a new install now names the smart categories and where to switch them on. Not device tested.
 - Anime and kids titles only in their hub (T-276i, B-632, issue #466): two new switches, "Show anime only in the Anime hub" and "Show kids titles only in the Kids hub". The titles are then missing from Movies, Series, search and Home; "Continue watching", "My List", "Recently watched" and favorites keep them. Off by default. Not device tested.
 - Smart categories by hand (T-276h, B-631, issue #466): the page of a movie or series has the button "Categories". You can add a title to the Anime hub, the Kids hub or a smart category, or remove it; your choice wins over the rule. Switches, age setting and these choices are now part of the backup. The permission to ask TMDB is not: after a restore on another device the app asks again. Not device tested.

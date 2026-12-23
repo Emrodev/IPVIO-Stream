@@ -89,6 +89,8 @@ private object HomeLookCache {
 private object HomeVer {
     var value = -1
     var trend: Set<String> = emptySet()
+    /** T-498: the step of the smart collections the Home screen took over last. */
+    var colls = -1
 }
 
 private const val SORT_NEW = 0
@@ -423,9 +425,20 @@ fun HomeScreen(
     }
     val wantIpvio = AppSettings.ipvioFilter
     val noAdult = Parental.adultOffHome
+    // T-498 (H9): while the smart collections load, their steps are taken over only while Home, Movies, Series or a hub can be
+    // seen and nothing plays, and after 8 s without a key, so the rows do not change under the cursor (T-276d). A change of the
+    // settings counts at once
+    val collsShown = SmartCatRefreshLogic.shows(tab, hidden)
+    var collVer by remember { mutableIntStateOf(if (collsShown || HomeVer.colls < 0) SmartCatFetch.version else HomeVer.colls) }
+    SideEffect { HomeVer.colls = collVer }
+    LaunchedEffect(SmartCatFetch.version, collsShown) {
+        if (!collsShown || collVer == SmartCatFetch.version) return@LaunchedEffect
+        while (AppNav.playing || !Calm.isCalm(CalmLogic.HOME_QUIET_MS)) delay(2_000)
+        collVer = SmartCatFetch.version
+    }
     // Private categories (T-028) change the rows too: their version is part of the cache key
     // T-276i: so do the hidden hub titles
-    LaunchedEffect(SmartCatSettings.version, SmartCatFetch.version, SmartCatFetch.ageVersion, Profiles.active, MetaRepo.indexReady) { HubHide.refresh(ctx) }
+    LaunchedEffect(SmartCatSettings.version, collVer, SmartCatFetch.ageVersion, Profiles.active, MetaRepo.indexReady) { HubHide.refresh(ctx) }
     val verP = ver * 1000 + PrivateCats.version + HubHide.version * 1_000_000
     val cached = HomeCache.get(all, order, wantIpvio, verP, trend, noAdult)
     // When inputs change, the previous state stays visible until the new result (produceState keeps the value)
@@ -481,9 +494,11 @@ fun HomeScreen(
     // has a genre yet, the provider rows of the window as before); defined after dbLists
     // T-108 (E19): database mode: Top lists and trending row over the whole database (read in the background; until then,
     // and outside the database mode, the lists of the in-memory data)
-    val dbLists by produceState(HomeDb.cached(data), data) {
+    val dbLists by produceState(HomeDb.cached(data) ?: HomeDb.latest(noAdult), data, collsShown) {
         if (PlaylistStore.dbKey == null || data.byId.isEmpty() || data.partial) { value = null; return@produceState }
-        if (HomeDb.cached(data) != null) { CatCounts.homeDone(); return@produceState }
+        HomeDb.cached(data)?.let { value = it; CatCounts.homeDone(); return@produceState }
+        // T-498: out of sight the lists computed last are kept
+        if (!SmartCatRefreshLogic.mayBuild(collsShown, HomeDb.latest(noAdult) != null)) { CatCounts.homeDone(); return@produceState }
         // T-286: the category counts start after the lists below finished or failed
         try {
             value = withContext(BgWork.io) { runCatching { HomeDb.lists(data, trend, noAdult, genres = data.genresDb && wantIpvio) { topRated(it) } }.getOrNull() } ?: value
@@ -497,15 +512,13 @@ fun HomeScreen(
     val seriesG = remember(genS, data.seriesP, catVer, ignVer) { orderedGroups(genS, data.seriesP, CatOrder.SERIES, Kind.SERIES) }
     val topM = dbLists?.topM ?: data.topM
     val topS = dbLists?.topS ?: data.topS
-    // T-276d: smart collections. A newly loaded part of the lists is taken over only after 8 s without a key (as the genre progress above),
-    // so the rows do not change under the cursor; a change of the settings counts at once
-    var collVer by remember { mutableIntStateOf(SmartCatFetch.version) }
-    LaunchedEffect(SmartCatFetch.version) {
-        while (!Calm.isCalm(CalmLogic.HOME_QUIET_MS)) delay(2_000)
-        collVer = SmartCatFetch.version
-    }
-    val colls by produceState(SmartCatTitles.cached(data, collVer, noAdult) ?: SmartCatTitles.EMPTY, data, collVer, SmartCatSettings.version, noAdult) {
+    // T-276d: smart collections
+    val colls by produceState(
+        SmartCatTitles.cached(data, collVer, noAdult) ?: SmartCatTitles.latest(noAdult) ?: SmartCatTitles.EMPTY,
+        data, collVer, SmartCatSettings.version, noAdult, collsShown
+    ) {
         if (data.partial || data.byId.isEmpty()) return@produceState
+        if (!SmartCatRefreshLogic.mayBuild(collsShown, SmartCatTitles.latest(noAdult) != null)) return@produceState
         val hit = SmartCatTitles.cached(data, collVer, noAdult)
         if (hit == null) delay(300)   // several switches in a row
         value = hit ?: SmartCatTitles.get(ctx, data, data.rowMovies, data.rowSeries, noAdult, collVer)
@@ -517,8 +530,9 @@ fun HomeScreen(
     val kidsTab = tab == MenuLogic.KIDS
     val hub = tab == MenuLogic.ANIME || kidsTab
     val hubAge = if (kidsTab) SmartCatFetch.ageVersion else 0
-    val hubBuilt by produceState<Pair<Int, SmartCatTitles.Hub?>?>(null, data, collVer, SmartCatSettings.version, noAdult, tab, MetaRepo.indexReady, hubAge) {
+    val hubBuilt by produceState<Pair<Int, SmartCatTitles.Hub?>?>(null, data, collVer, SmartCatSettings.version, noAdult, tab, MetaRepo.indexReady, hubAge, collsShown) {
         if (!hub || data.partial || data.byId.isEmpty()) return@produceState
+        if (!SmartCatRefreshLogic.mayBuild(collsShown, value?.first == tab && SmartCatTitles.hubCurrent(tab, noAdult))) return@produceState
         value = tab to SmartCatTitles.hub(ctx, tab, data, data.hubMovies, data.hubSeries, noAdult, collVer)
     }
     // The stored state belongs to one hub; it is never shown on the other one

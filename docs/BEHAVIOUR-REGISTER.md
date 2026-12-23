@@ -573,7 +573,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 ### B-055 Database mode: Top lists, trending, similar titles, person pages, Trakt and the phone remote see the whole playlist (T-108, E19/E20)
 
 - Expected: in the database mode "Top rated · Movies/Series" and "Top 10 today" are built from the whole playlist (in the background, a few seconds after Home appears), the row of similar titles after watching something, the similar titles on the detail page and the person pages find titles of the whole playlist, the Trakt sync and list imports match the whole playlist, and the phone remote searches, lists categories and starts titles of the whole playlist. Automatic genres of a list up to 60,000 movies and series come from the in-memory list; above that the detection runs for a bounded target (B-297) and the genres are built from the database (B-298). "Newly added", the first provider category rows and the big preview stay on the titles in memory. In the memory mode nothing changes.
-- Marker: `val dbLists by produceState(HomeDb.cached(data), data) {` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `val dbLists by produceState(HomeDb.cached(data) ?: HomeDb.latest(noAdult), data, collsShown) {` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `homeSafe((DbMatch.matches(c.similar, 40) ?: LibMatch.matches(PlaylistStore.channels, c.similar, 40)).filter` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `val find: (Ref) -> Item? = DbMatch.finder() ?: LibMatch.indexFor(all).let { idx -> { r: Ref -> idx.find(r) } }` in `app/src/main/java/com/ipvio/stream/CastUi.kt`
 - Marker: `val hits = DbMatch.hits(c) ?: { rows: List<ListImportLogic.Row> -> ListImportLogic.hitsChunks(rows, sequenceOf(items)) }` in `app/src/main/java/com/ipvio/stream/TraktSync.kt`
@@ -2654,7 +2654,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-294 Start timing lines U1 to U4; the category counts start after Home (T-286)
 
 - Expected: Settings > Diagnostics > Log gets one line each, once per app process, numbers only: "Speed U1: home rows shown (since app start) …" when the first Home rows (snapshot or whole list) are drawn, "Speed U2: detail page shown (since screen opened) …", "Speed U3: live channels shown (since screen opened) …", "Speed U4: search hits ready (since screen opened) …". The card counts of the categories page start only after Home's database lists finished or failed (at most 20 s after their 8 s delay): the log shows "Home (database): Top lists …" before "Category counts (database): started after Home" and the "categories … counted" lines. The categories page, opened earlier, starts the counts at once and shows entry counts until they are there, as before. The numbers shown on the categories page once counted do not change. While a long background read of the database runs (card counts, stored order), a read of a screen that takes more than 200 ms writes "Speed D1: database read during a background read … ms, … rows" (at most 20 lines per process).
-- Marker: `if (HomeDb.cached(data) != null) { CatCounts.homeDone(); return@produceState }` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `HomeDb.cached(data)?.let { value = it; CatCounts.homeDone(); return@produceState }` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `if (cards == null) CatCounts.prefetch(c, 0L, afterHome = false)` in `app/src/main/java/com/ipvio/stream/HomeDb.kt`
 - Marker: `val settled = kotlinx.coroutines.withTimeoutOrNull(HOME_WAIT_MS) { homeSettled.await() } != null` in `app/src/main/java/com/ipvio/stream/BrowseDb.kt`
 - Marker: `SpeedLog.milestone("U1", data.byId.size` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
@@ -4910,3 +4910,28 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `loadT483Texts()` in `app/src/main/java/com/ipvio/stream/Lang.kt`
 - Marker: `Kind.SERIES -> "TV-Serie"` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
 - Test steps (**not device tested**): 1. App language English: open the search, a suggested series says "Series". 2. Sports Hub > a basketball league > table: the column says "Streak".
+
+### B-720 The loading of the smart collections takes the rows over only a few times (T-498)
+
+- Expected: while the lists of the smart collections load, the first rows appear after the first 40 pages as before. Later steps come at least 30 s, 60 s, 2 min and then 4 min apart, and once more when the loading ends, with the same rows in the same order as before. The age ratings of the Kids hub step the same way. A change of the settings still counts at once; the rows still change only after 8 s without a key.
+- Marker: `if (steps.item(System.currentTimeMillis())) version++` in `app/src/main/java/com/ipvio/stream/SmartCatFetch.kt`
+- Marker: `if (steps.item(System.currentTimeMillis())) ageVersion++` in `app/src/main/java/com/ipvio/stream/SmartCatFetch.kt`
+- Test steps: 1. Database-mode playlist with a TMDB key: switch the smart categories on and stay on Home. 2. Rows of collections appear within about the first minute. 3. After the loading, Settings > Diagnostics > Log shows only a few "Smart categories: … matched" lines, not one every 15 seconds. 4. Movies > Categories lists the collections.
+- Status: **not device tested**. JVM `SmartCatRefreshLogicTest`.
+
+### B-721 Nothing is computed for rows nobody sees (T-498)
+
+- Expected: while Live TV, the Sports Hub, settings or a detail page is on screen, or something plays, the loading does not make Home compute collections or database Top lists again. Home, Movies, Series, the Anime hub and the Kids hub catch up when they are on screen. The first result after a start is always computed, and so is one after a change of private categories, parental control or the playlist, so hidden titles never stay on screen.
+- Marker: `if (!collsShown || collVer == SmartCatFetch.version) return@LaunchedEffect` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `if (!SmartCatRefreshLogic.mayBuild(collsShown, SmartCatTitles.latest(noAdult) != null)) return@produceState` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Test steps: 1. While the collections load, stay in the Sports Hub for two minutes: the log gets no "Home (database)" or "Smart categories: … matched" lines. 2. Go back to Home: after a moment without keys the rows are up to date; the cursor does not move. 3. Make a category private on Live TV and go to Home: its titles are gone at once.
+- Status: **not device tested**. JVM `SmartCatRefreshLogicTest`.
+
+### B-722 Unchanged inputs are not computed again (T-498)
+
+- Expected: the database Top lists, trending and "Recently added" rows do not depend on the smart collections and are kept while the playlist, the filters and the known metadata are the same. Collections and hubs are matched again only when the titles, the filters or the ids of their lists changed; titles read once from the database are not read again. No diagnostics line is written for a skipped run.
+- Marker: `last?.takeIf { it.inputs == inputs }?.let {` in `app/src/main/java/com/ipvio/stream/HomeDb.kt`
+- Marker: `built?.takeIf { it.inputs == inputs }?.let { return it.lists }` in `app/src/main/java/com/ipvio/stream/SmartCatTitles.kt`
+- Marker: `if (sig == signature) return` in `app/src/main/java/com/ipvio/stream/HubHide.kt`
+- Test steps: 1. Database-mode playlist: open Home, then Live TV and back several times: "Home (database): Top lists …" appears once, not each time. 2. With "Show anime only in the Anime hub" on, the titles are still missing from Movies, Home and search.
+- Status: **not device tested**.
