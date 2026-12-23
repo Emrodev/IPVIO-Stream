@@ -18,7 +18,7 @@ Then run `python3 _src/build.py` (only Python 3 needed) and commit everything. T
 
 ## Screenshots of the home page
 
-TV screenshots are 1920 x 1080 PNG with the app in English. Each has a number (`SHOTS` in `_src/shots.py`: `01` to `28` for TV and phone remote, `m01` to `m06` for the app on phone and tablet).
+TV screenshots are 1920 x 1080 PNG with the app in English. Each has a number (`SHOTS` in `_src/shots.py`: `01` to `29` for TV and phone remote, `m01` to `m06` for the app on phone and tablet).
 
 1. Put the files in one folder; each name starts with its number, for example `01.png`, `25a.png`, `m03 player.png`.
 2. Run `python3 _src/shots.py <folder>` (needs Pillow). It writes the web files to `_src/static/img/shots/`, notes their sizes in `_src/shots.json` and builds the pages.

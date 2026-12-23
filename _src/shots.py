@@ -41,6 +41,7 @@ SHOTS = {
  "26": ("profiles", TV, "Profile choice", "Profilauswahl"),
  "27": ("phone-remote", PHONE, "Remote control on the phone", "Fernbedienung am Handy"),
  "28": ("phone-search", PHONE, "Search on the phone", "Suche am Handy"),
+ "29": ("phone-setup", PHONE, "Setup on the phone: playlists, categories, API keys", "Einrichtung am Handy: Playlists, Kategorien, API-Schlüssel"),
  "m01": ("app-phone-home", PHONE_WIDE, "Phone, landscape: home", "Handy quer: Startseite"),
  "m02": ("app-phone-movie", PHONE_WIDE, "Phone, landscape: movie page", "Handy quer: Filmseite"),
  "m03": ("app-phone-player", PHONE_WIDE, "Phone, landscape: player with controls", "Handy quer: Player mit Leiste"),
