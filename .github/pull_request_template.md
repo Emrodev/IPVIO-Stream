@@ -24,6 +24,7 @@
 
 - [ ] `CHANGELOG.md` updated, if the change is visible to users
 - [ ] Docs under `docs/` match the code (ADR added if a decision was made)
+- [ ] Website: a row in `docs/WEBSITE.md` for new functions, changed operation, error messages and solutions, **or** no page is affected
 
 ## Checks
 

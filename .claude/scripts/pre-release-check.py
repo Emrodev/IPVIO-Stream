@@ -355,6 +355,16 @@ def check_docs(vn, vc):
                 add(S, "WARN", f"no task file for {i} in docs/tasks/")
     add(S, "INFO", f"{len(log)} commits since {BASE}; read the CHANGELOG section for the users' view")
 
+    # Open rows of the table under "## Open" (CLAUDE.md section 20); the first two lines are the header
+    site = read("docs/WEBSITE.md").split("## Open", 1)
+    rows = [r for r in site[1].splitlines() if r.startswith("|")][2:] if len(site) == 2 else None
+    if rows is None:
+        add(S, "WARN", "docs/WEBSITE.md has no section 'Open'; the website changes cannot be checked (CLAUDE.md section 20)")
+    elif rows:
+        add(S, "WARN", f"{len(rows)} open website changes in docs/WEBSITE.md; update the guides and solutions with this release (CLAUDE.md section 20)")
+    else:
+        add(S, "PASS", "no open website changes in docs/WEBSITE.md")
+
     changed = set(git("diff", "--name-only", BASE).stdout.splitlines())
     reg = read("docs/BEHAVIOUR-REGISTER.md")
     entries = re.split(r"(?m)^### ", reg)[1:]
