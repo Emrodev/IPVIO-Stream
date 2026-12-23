@@ -463,7 +463,7 @@ private fun LazyListScope.gameList(games: List<SportData.Game>?, hub: HubCtx, up
 }
 
 private fun LazyListScope.leaderItems(c: SportLeaders.Category, l: SportData.League, hub: HubCtx, max: Int) {
-    item(key = "c" + c.name) { HubGroupTitle(c.title) }
+    item { HubGroupTitle(c.title) }   // T-490: no key, the service can send a category name twice
     val list = c.leaders.take(max)
     items(list.size) { i ->
         val x = list[i]
@@ -517,13 +517,17 @@ internal fun TeamCenterPage(l: SportData.League, t: SportData.Team, hub: HubCtx)
         LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             when (cur) {
                 "Tabelle" -> myGroup?.let { hubStandingsItems(it, standings.orEmpty().size, { x -> if (x.id != t.id) hub.nav.open(HubPage.Team(l, x)) }, t.id, wide = true) }
-                "Spielplan" -> items(det?.next.orEmpty(), key = { "n" + it.key }) { g -> GameCell(g, hub, Modifier.fillMaxWidth().padding(bottom = 4.dp), day = dayNumLabel(g.start)) }
-                "Ergebnisse" -> items(det?.last.orEmpty(), key = { "r" + it.key }) { g -> TeamResultRow(g, t.id, hub) }
+                "Spielplan" -> items(det?.next.orEmpty().distinctBy { it.key }, key = { "n" + it.key }) { g -> GameCell(g, hub, Modifier.fillMaxWidth().padding(bottom = 4.dp), day = dayNumLabel(g.start)) }
+                "Ergebnisse" -> items(det?.last.orEmpty().distinctBy { it.key }, key = { "r" + it.key }) { g -> TeamResultRow(g, t.id, hub) }
                 "Kader" -> {
                     if (det != null && det.coach.isNotBlank()) item(key = "coach") {
                         FRow { Text("Trainer", color = hubLow(), fontSize = 13.sp, modifier = Modifier.width(92.dp)); Text(raw = true, text = det.coach, color = hubHi(), fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold) }
                     }
-                    items(det?.roster.orEmpty(), key = { "p" + it.id + it.name }) { p ->
+                    // T-490: a player listed twice stands once; players that only share id and name get different keys
+                    val roster = det?.roster.orEmpty().distinctBy { listOf(it.id, it.name, it.jersey, it.pos) }
+                    val rosterKeys = LazyKeysLogic.uniqueBy(roster) { "p" + it.id + it.name }
+                    items(roster.size, key = { rosterKeys[it] }) { i ->
+                        val p = roster[i]
                         FRow(if (p.id.isNotBlank()) ({ hub.nav.open(HubPage.Player(l, p.id, p.name)) }) else null) {
                             HubNum(p.jersey, hubMark(), 13.5.sp, Modifier.width(36.dp), align = TextAlign.End)
                             // The photos of a whole squad are the most pictures on one page: left out on a weak device
@@ -556,11 +560,11 @@ internal fun TeamCenterPage(l: SportData.League, t: SportData.Team, hub: HubCtx)
                         }
                         if (det.last.isNotEmpty()) {
                             item(key = "lt") { HubSectionTitle("Neueste Ergebnisse", action = "Alle anzeigen") { tab = "Ergebnisse" } }
-                            items(det.last.take(5), key = { "ol" + it.key }) { g -> TeamResultRow(g, t.id, hub) }
+                            items(det.last.distinctBy { it.key }.take(5), key = { "ol" + it.key }) { g -> TeamResultRow(g, t.id, hub) }
                         }
                         if (det.next.isNotEmpty()) {
                             item(key = "nt") { HubSectionTitle("Nächste Spiele", action = "Alle anzeigen") { tab = "Spielplan" } }
-                            items(det.next.take(3), key = { "on" + it.key }) { g -> GameCell(g, hub, Modifier.fillMaxWidth().padding(bottom = 4.dp), day = dayNumLabel(g.start)) }
+                            items(det.next.distinctBy { it.key }.take(3), key = { "on" + it.key }) { g -> GameCell(g, hub, Modifier.fillMaxWidth().padding(bottom = 4.dp), day = dayNumLabel(g.start)) }
                         }
                     }
                 }
@@ -618,14 +622,14 @@ internal fun SportPlayerPage(l: SportData.League, id: String, name: String, hub:
 internal fun HubNewsRow(leagues: List<SportData.League>, pad: Modifier) {
     val ls = remember(leagues.map { it.path }) { leagues.filter { it.kind != SportData.KIND_CRICKET }.take(3) }
     val news by produceState<List<SportNews.Article>>(emptyList(), ls) {
-        value = coroutineScope { ls.map { l -> async { SportNews.fetch(l).take(4) } }.awaitAll() }.flatten()
+        value = SportListLogic.onceByHeadline(coroutineScope { ls.map { l -> async { SportNews.fetch(l).take(4) } }.awaitAll() }.flatten()) { it.headline }
     }
     var open by remember { mutableStateOf<SportNews.Article?>(null) }
     if (news.isEmpty()) return
     Column {
         HubHead("Nachrichten", pad)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(9.dp), contentPadding = PaddingValues(horizontal = DS.PageX, vertical = 3.dp)) {
-            items(news, key = { it.league + it.headline }) { a ->
+            items(news, key = { it.headline.trim().lowercase() }) { a ->
                 HubCardFrame(Modifier.width(200.dp), 62.dp, { open = a }) {
                     if (a.image != null && !DevicePerf.reduceVisuals) AsyncImage(a.image, null, Modifier.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(DS.RadiusBadge)), contentScale = ContentScale.Crop)
                     Text(raw = true, text = a.league, color = hubMark(), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)

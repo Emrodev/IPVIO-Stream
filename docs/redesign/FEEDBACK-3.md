@@ -46,7 +46,7 @@ Stand 23.12.2026. Grundlage: Test des Nutzers mit einem eigenen Bau aus `dev` au
 - [ ] Seite "Deine Playlist ist da" entfernen; nach dem Einlesen geht es direkt in die App.
 
 ## H6 Player
-- [ ] Hinweistexte (OK halten usw.) nicht mehr unter den Knöpfen, sondern links in der Ecke.
+- [x] Hinweistexte (OK halten usw.) nicht mehr unter den Knöpfen, sondern links in der Ecke. (Gebaut und im Bild geprüft, T-495. Nicht am Gerät.)
 
 ## H7 Kinoansicht
 - [ ] Serien zeigen dort noch die alte Serienansicht.
