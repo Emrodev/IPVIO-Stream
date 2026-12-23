@@ -1,3 +1,9 @@
+## UPDATE 2026-12-23 - T-486 Windows app: plan written, waiting for approval
+
+- Plan only, no app code changed: `docs/tasks/T-486-windows-app-PLAN.md` (new module `:desktop`, MediaMP/mpv player, rules ported from VesperTV).
+- Ran: a compile test outside the repository (section 3 of the plan). Not run: anything on Windows, Gradle of this repository, device tests.
+- Next: maintainer decides D1 to D5, then ADR 0013 and phase W0. Next free: T-487.
+
 ## UPDATE 2026-12-23 - T-382 phone remote: now card, tracks, quick start bar, touchpad (on `dev`)
 
 - Done in code (B-635): files listed in `docs/tasks/T-382-*.md`. `PlayerScreen.kt` changed by a few lines (running id, remember a track picked on the phone).
