@@ -159,8 +159,10 @@ tasks.processResources {
  *
  * `Dialog` and `Popup` of Compose: they go to `KeyLayers.kt`, which knows the open dialogs and gives them the arrow keys and Back.
  *
- * `MenuLogic.visible` and `PhoneSearchItem` of Sidebar.kt: they go to `MenuEntries.kt`, which hides the entries for downloads and
- * the phone remote. `AutoStartRow` of BoomerSettings.kt goes there too.
+ * `MenuLogic.visible`: goes to `MenuEntries.kt`, which hides the entry for downloads. `AutoStartRow` of BoomerSettings.kt goes
+ * there too.
+ *
+ * `PhoneImport.localIp`: goes to `LanAddress`, which skips the virtual network cards of a PC.
  */
 class RedirectCalls(private val dir: Provider<Directory>) : Action<Task> {
     override fun execute(t: Task) {
@@ -184,9 +186,12 @@ class RedirectCalls(private val dir: Provider<Directory>) : Action<Task> {
                             } else if (owner == "com/ipvio/stream/MenuLogic" && name == "visible") {
                                 hit = true
                                 super.visitMethodInsn(Opcodes.INVOKESTATIC, "$own/MenuEntries", name, "(L$owner;" + desc.substring(1), false)
-                            } else if (owner == "com/ipvio/stream/SidebarKt" && name == "PhoneSearchItem" || owner == "com/ipvio/stream/BoomerSettingsKt" && name == "AutoStartRow") {
+                            } else if (owner == "com/ipvio/stream/BoomerSettingsKt" && name == "AutoStartRow") {
                                 hit = true
                                 super.visitMethodInsn(op, "$own/MenuEntries", name, desc, itf)
+                            } else if (owner == "com/ipvio/stream/PhoneImport\$Companion" && name == "localIp") {
+                                hit = true
+                                super.visitMethodInsn(Opcodes.INVOKESTATIC, "com/ipvio/stream/desktop/remote/LanAddress", name, "(L$owner;" + desc.substring(1), false)
                             } else super.visitMethodInsn(op, owner, name, desc, itf)
                         }
                     }
