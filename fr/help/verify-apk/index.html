@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="fr" data-root="../../../">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vérifier l&#x27;APK · IPVIO</title>
+<meta name="description" content="Vérifiez que votre IPVIO-Stream.apk est signé par le projet.">
+<link rel="canonical" href="https://emrodev.github.io/IPVIO-Stream/fr/help/verify-apk/">
+<link rel="alternate" hreflang="en" href="https://emrodev.github.io/IPVIO-Stream/help/verify-apk/">
+<link rel="alternate" hreflang="de" href="https://emrodev.github.io/IPVIO-Stream/de/help/verify-apk/">
+<link rel="alternate" hreflang="es" href="https://emrodev.github.io/IPVIO-Stream/es/help/verify-apk/">
+<link rel="alternate" hreflang="fr" href="https://emrodev.github.io/IPVIO-Stream/fr/help/verify-apk/">
+<link rel="alternate" hreflang="x-default" href="https://emrodev.github.io/IPVIO-Stream/help/verify-apk/">
+<meta property="og:title" content="Vérifier l&#x27;APK · IPVIO"><meta property="og:description" content="Vérifiez que votre IPVIO-Stream.apk est signé par le projet."><meta property="og:type" content="website"><meta property="og:site_name" content="IPVIO"><meta property="og:url" content="https://emrodev.github.io/IPVIO-Stream/fr/help/verify-apk/"><meta property="og:locale" content="fr_FR">
+<meta property="og:image" content="https://emrodev.github.io/IPVIO-Stream/img/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#070b14">
+<link rel="icon" href="../../../icon.png" type="image/png" sizes="192x192"><link rel="apple-touch-icon" href="../../../icon.png">
+<link rel="preload" href="../../../fonts/outfit-regular.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../style.css">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "IPVIO", "item": "https://emrodev.github.io/IPVIO-Stream/fr/"}, {"@type": "ListItem", "position": 2, "name": "Aide", "item": "https://emrodev.github.io/IPVIO-Stream/fr/help/"}, {"@type": "ListItem", "position": 3, "name": "Vérifier l'APK", "item": "https://emrodev.github.io/IPVIO-Stream/fr/help/verify-apk/"}]}</script>
+</head>
+<body class="art">
+<a class="skip" href="#main">Aller au contenu</a>
+<header><a class="logo" href="../../../fr/"><img src="../../../img/mark.webp" alt="" width="34" height="36"><img src="../../../img/wordmark.webp" alt="IPVIO" width="83" height="16"></a>
+<nav><a href="../../../fr/help/">Aide</a><a href="../../../fr/help/install/">Télécharger</a><details class="lang"><summary><span class="sr">Langue: </span>Français</summary><ul><li><a href="../../../help/verify-apk/" lang="en" hreflang="en" data-lang="en" data-hint="Read this page in English">English</a></li><li><a href="../../../de/help/verify-apk/" lang="de" hreflang="de" data-lang="de" data-hint="Diese Seite auf Deutsch lesen">Deutsch</a></li><li><a href="../../../es/help/verify-apk/" lang="es" hreflang="es" data-lang="es" data-hint="Leer esta página en español">Español</a></li><li><a href="../../../fr/help/verify-apk/" lang="fr" hreflang="fr" data-lang="fr" data-hint="Lire cette page en français" aria-current="page">Français</a></li></ul></details></nav>
+</header>
+<main id="main">
+<article data-slug="verify-apk"><p class="crumb"><a href="../">Tous les guides</a> <i>›</i> À propos d'IPVIO</p><h1>Vérifier l&#x27;APK</h1><p class="lead">Vérifiez que votre IPVIO-Stream.apk est signé par le projet.</p>
+<p>Il vous faut un ordinateur et le fichier téléchargé. Le fichier officiel se trouve sur la <a href="https://github.com/Emrodev/IPVIO-Stream/releases/latest" rel="noopener">page des versions</a>.</p>
+<h2>Vérifier le certificat</h2>
+<p>Chaque APK publié est signé avec le certificat du projet. L'empreinte SHA-256 de ce certificat est :</p>
+<pre><code>e447a64b67fa17ad8caf0372e93e8b52fc9809b9e4c17c75e8477538ebe8b560</code></pre>
+<p>Pour vérifier un fichier téléchargé :</p>
+<pre><code>apksigner verify --print-certs IPVIO-Stream.apk</code></pre>
+<p>La ligne <em>certificate SHA-256 digest</em> doit afficher l'empreinte ci-dessus. <em>apksigner</em> fait partie des build-tools du SDK Android.</p>
+<p class="note">Si l'empreinte est différente, n'installez pas le fichier.</p>
+<h2>Vérifier la compilation (facultatif)</h2>
+<p>Les versions compilées par GitHub Actions portent aussi une attestation de provenance, qui montre que le fichier a été compilé à partir de ce dépôt par son workflow de publication. Vérifiez-la avec la <a href="https://cli.github.com/" rel="noopener">CLI GitHub</a> :</p>
+<pre><code>gh attestation verify IPVIO-Stream.apk --repo Emrodev/IPVIO-Stream</code></pre>
+<p>Les versions publiées avant l'ajout de l'étape d'attestation n'ont pas d'attestation.</p>
+<p>Étape suivante : <a href="../install/">installez l'app</a>.</p>
+</article>
+<aside><h2>Plus sur ce sujet</h2><ul><li><a href="../privacy/">Confidentialité et sécurité</a></li></ul></aside>
+</main>
+<footer><p>IPVIO est seulement un lecteur. Il ne contient ni chaînes, ni films, ni séries. Vous ajoutez votre propre playlist légale.</p><p><a href="https://github.com/Emrodev/IPVIO-Stream">Code source</a><a href="https://www.reddit.com/r/ipvio">Reddit</a><a href="../../../fr/help/report-problem/">Signaler le problème</a><a href="../../../fr/help/privacy/">Confidentialité</a><a href="../../../fr/help/verify-apk/">Vérifier l'APK</a></p><p>Sans cookies et sans traçage.</p></footer>
+<script src="../../../site.js" defer></script>
+</body>
+</html>
