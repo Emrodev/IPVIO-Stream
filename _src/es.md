@@ -35,15 +35,15 @@ IPVIO es solo un reproductor. Los canales vienen de tu propia lista.
 ## ¿Qué te dio tu proveedor?
 ? Elige lo que tienes
 = Una dirección web (M3U)
-1. Elige [[Enter manually]] y luego [[Enlace M3U]].
+1. Elige [[Introducir manualmente]] y luego [[Enlace M3U]].
 2. Escribe la dirección completa, con *http://* o *https://*.
 3. Elige [[Añadir]].
 = Servidor, nombre de usuario y contraseña (Xtream)
-1. Elige [[Enter manually]] y luego [[Xtream-Login]].
+1. Elige [[Introducir manualmente]] y luego [[Xtream-Login]].
 2. Introduce el servidor, el nombre de usuario y la contraseña. Las mayúsculas importan.
 3. Elige [[Añadir]].
 = Dirección del portal y dirección MAC (Stalker)
-1. Elige [[Enter manually]] y luego [[Portal Stalker]].
+1. Elige [[Introducir manualmente]] y luego [[Portal Stalker]].
 2. Introduce la dirección del portal y la dirección MAC, por ejemplo *00:1A:79:12:34:56*.
 3. Elige [[Añadir]].
 = Un archivo
@@ -136,7 +136,7 @@ Mientras se reproduce un canal, pulsa **Derecha**.
 # Pausar, rebobinar y grabar la TV en directo
 Para la TV en directo, vuelve atrás o guarda un programa para más tarde.
 ## Pausar y rebobinar
-1. Abre [[Ajustes > TV en directo y guía]] y ve a *Pausar y grabar*.
+1. Abre [[Ajustes > TV en directo y guía]] y ve a *Retroceder y grabar*.
 2. Activa [[Retroceder la TV en directo]] y elige un [[Tamaño del búfer]]. 512 MB bastan para unos 10 o 20 minutos en HD.
 3. Ahora puedes pausar un canal en directo y volver atrás con las teclas de rebobinado.
 4. [[Volver al directo]] te lleva de nuevo al presente.
@@ -209,7 +209,7 @@ Con muchas categorías es más rápido [en tu móvil](phone-setup), en *Configur
 {img:hide-categories|Mostrar y ocultar categorías}
 ## Ordenar por género
 [[Géneros automáticos]] ordena películas y series en Drama, Comedia, Anime y demás. Necesita una [clave de TMDB](posters-ratings) y tarda unos minutos la primera vez.
-Más categorías ya hechas, como *Atracos* o *Slasher*, vienen de [[Categorías inteligentes]] en [[Ajustes > Géneros y categorías]]. La app pregunta antes y muestra cuántas peticiones enviará. También necesita la clave de TMDB.
+Más categorías ya hechas, como *Grandes robos* o *Slashers*, vienen de [[Categorías inteligentes]] en [[Ajustes > Géneros y categorías]]. La app pregunta antes y muestra cuántas peticiones enviará. También necesita la clave de TMDB.
 ## Ordenar películas y series
 Sobre los pósteres, *Títulos: …* ordena los pósteres. El orden de los nombres de las categorías se llama *Categorías: …*.
 
@@ -222,7 +222,7 @@ Hazlo más grande, más tranquilo o simplemente tuyo.
 | Elegir un estilo más tranquilo | [[Ajustes > Diseño y color > Estilo]] |
 | Corregir una imagen recortada en el borde | [[Ajustes > Diseño y color > Ajustar pantalla]] |
 | Ordenar u ocultar entradas del menú | [[Ajustes > Menú]] |
-| Elegir las filas de la pantalla de inicio | [[Ajustes > Customize home]] |
+| Elegir las filas de la pantalla de inicio | [[Ajustes > Personalizar inicio]] |
 | Mover el menú a la derecha o arriba | [[Ajustes > Vista]] |
 | Usar un diseño listo | [[Ajustes > Diseño y color > Diseños listos]] |
 ## Diseños listos
@@ -245,7 +245,7 @@ Cada perfil tiene su propio historial, favoritos y control parental. La lista es
 3. Elige [[Establecer PIN]] para que nadie pueda desactivarlo después.
 ! El filtro busca palabras como *XXX*, *Adult* o *18+* en los nombres. No lo detecta todo. Compruébalo tú antes de que los niños usen la app.
 ## Zona infantil y de anime
-Activa la [[Sección infantil]] en [[Ajustes > Géneros y categorías > Categorías inteligentes]]. Un menú *Infantil* muestra entonces solo películas y series para niños. Tú fijas la edad máxima: 0, 6, 12 o 16. Los títulos sin clasificación de edad quedan fuera, salvo que los actives. Con un PIN de perfil, una edad más alta necesita el PIN.
+Activa la [[Sección infantil]] en [[Ajustes > Géneros y categorías > Categorías inteligentes]]. Un menú *Niños* muestra entonces solo películas y series para niños. Tú fijas la edad máxima: 0, 6, 12 o 16. Los títulos sin clasificación de edad quedan fuera, salvo que los actives. Con un PIN de perfil, una edad más alta necesita el PIN.
 La [[Sección de anime]] funciona igual y añade la entrada de menú *Anime*.
 ## Bloquear otros perfiles
 Pon a tu propio perfil un PIN con *Añadir PIN*. Así solo se puede abrir con ese PIN.
@@ -255,7 +255,7 @@ Pon a tu propio perfil un PIN con *Añadir PIN*. Así solo se puede abrir con es
 Mosaicos grandes, sin menú y sin búsqueda. Lo configuras tú y ellos solo eligen. Antes se llamaba *Boomer Mode*.
 ## Configurarlo
 1. Abre [[Ajustes > Modo sencillo]].
-2. Usa [[Choose channels …]] para elegir los canales. Sin elección, se muestran tus favoritos.
+2. Usa [[Elegir canales …]] para elegir los canales. Sin elección, se muestran tus favoritos.
 3. Elige películas y series y el tamaño de los mosaicos.
 4. Empieza con [[Iniciar el modo sencillo]].
 {img:boomer-mode|Modo sencillo}
@@ -356,7 +356,7 @@ Probablemente el proveedor lo ha caído.
 3. Comprueba si tu suscripción ha caducado: [[Ajustes > Listas]] muestra la fecha si tu proveedor la envía.
 4. ¿Tienes una VPN activada? Desactívala para probar, o actívala si tu proveedor la necesita.
 = Las películas funcionan, la TV en directo no
-A menudo se usan todas las conexiones. Desactiva [[Vista previa en directo en la pantalla de inicio]] en [[Ajustes > Reproductor > Network and frame rate]]. Usa una segunda conexión.
+A menudo se usan todas las conexiones. Desactiva [[Vista previa en directo en la pantalla de inicio]] en [[Ajustes > Reproductor > Red y tasa de imágenes]]. Usa una segunda conexión.
 = Hay sonido pero la pantalla está negra
 Tu dispositivo puede no admitir este formato de vídeo. Prueba una [[Calidad]] más baja. Si activaste *Tunneled playback*, desactívalo.
 = Dice una y otra vez "Connection lost, retrying"
@@ -375,7 +375,7 @@ Tu proveedor lo ha quitado o lo ha cambiado de sitio. Elige [[Recargar]] en [[Aj
 = Máximo de conexiones alcanzado (429, 458, 509) {429 458 509}
 1. Cierra IPVIO y otros reproductores en todos tus dispositivos.
 2. Espera un minuto y vuelve a intentarlo.
-3. ¿Pasa a menudo? Desactiva [[Vista previa en directo en la pantalla de inicio]] en [[Ajustes > Reproductor > Network and frame rate]]. Usa una segunda conexión.
+3. ¿Pasa a menudo? Desactiva [[Vista previa en directo en la pantalla de inicio]] en [[Ajustes > Reproductor > Red y tasa de imágenes]]. Usa una segunda conexión.
 = El servidor rechaza la conexión (512) {512}
 La dirección del servidor suele ser antigua o estar bloqueada. Pide a tu proveedor la dirección actual.
 = El proveedor tiene un problema (500 a 599) {5xx}
@@ -424,8 +424,8 @@ Normalmente es la conexión. Pruébala en este orden.
 4. Reinicia el router y la tele.
 ## Ajustes que ayudan
 | Ajuste | Dónde |
-| Búfer más grande | [[Ajustes > Reproductor > Network and frame rate > Búfer (para internet lento)]] |
-| Esperar más tiempo tras una pausa | [[Ajustes > Reproductor > Network and frame rate > Reintentos automáticos]], elige *Más* |
+| Búfer más grande | [[Ajustes > Reproductor > Red y tasa de imágenes > Búfer (para internet lento)]] |
+| Esperar más tiempo tras una pausa | [[Ajustes > Reproductor > Red y tasa de imágenes > Reintentos automáticos]], elige *Más* |
 | Limitar la calidad | [[Ajustes > Reproductor > Fuente y calidad]] |
 | Aliviar un stick débil | [[Ajustes > General > Rendimiento del dispositivo > Dispositivo poco potente]] |
 ## ¿El círculo de carga no para?
@@ -452,7 +452,7 @@ Abre [[Audio y subtítulos]] en el reproductor y elige **otra pista de audio**.
 = También en otras apps
 Entonces el problema es la tele o el cable. Revisa la salida de sonido en los ajustes de la tele.
 ## Muy bajo, o las voces se entienden mal
-Abre [[Ajustes > Audio y subtítulos > Nivelación de sonido]] y elige *Clear speech*. *Night mode* hace más suaves las escenas ruidosas.
+Abre [[Ajustes > Audio y subtítulos > Nivelación de sonido]] y elige *Voz clara*. *Modo nocturno* hace más suaves las escenas ruidosas.
 
 === guide-empty | fix | sin epg,guía vacía,programa equivocado,hora equivocada,xmltv,sin información,zona horaria
 # La guía de TV está vacía o es incorrecta
@@ -491,7 +491,7 @@ Los sticks pequeños tienen poca memoria. Estos pasos ayudan más.
 1. Abre [[Ajustes > General > Rendimiento del dispositivo]] y elige [[Dispositivo poco potente]]. Así se desactivan las animaciones y las vistas previas.
 2. Carga [menos idiomas y categorías](categories-languages). Con listas grandes, esto ayuda más que nada.
 3. Reinicia la tele: desenchúfala durante diez segundos.
-4. Libera espacio. Borra las apps que no uses y vacía la caché en [[Ajustes > Almacenamiento > Caché]].
+4. Libera espacio. Borra las apps que no uses y vacía la caché en [[Ajustes > Memoria > Caché]].
 5. [Instala la última versión](update-fails).
 ! Después de una actualización, la app ordena tu lista una vez en segundo plano. Déjala abierta unos minutos.
 ¿Sigue cerrándose? [Envíanos el informe](report-problem). Muestra qué ha pasado.
@@ -559,14 +559,14 @@ IPVIO Stream es gratuita y de código abierto (GPL-3.0). No tiene cuentas propia
 - **MDBList** (opcional): con una clave, la app envía IDs de títulos y direcciones de listas a api.mdblist.com para obtener valoraciones y elementos de listas. Sin clave no se envía nada. La clave se cifra en el dispositivo y no forma parte de las copias de seguridad.
 - **Los servidores de copia de seguridad de Xtream** reciben el acceso de su lista. Añade solo direcciones en las que confíes.
 ## Trakt (opcional)
-IPVIO Stream usa Trakt, pero Trakt no la respalda ni la certifica. Está desactivado hasta que lo conectes en [[Ajustes > Import & Trakt]].
+IPVIO Stream usa Trakt, pero Trakt no la respalda ni la certifica. Está desactivado hasta que lo conectes en [[Ajustes > Importar y Trakt]].
 - La app lee tus películas y episodios vistos y tu lista de pendientes. **Solo lee** y nunca cambia tu cuenta de Trakt.
 - Los títulos se comparan con tu lista en el dispositivo. No se envía nada a ningún sitio excepto a Trakt.
 - Inicias sesión en trakt.tv en tu móvil. Trakt entonces envía el móvil a una [página de este sitio web](https://emrodev.github.io/IPVIO-Stream/trakt-callback/) que solo muestra un código de un solo uso y no guarda ni envía nada.
 - El token de acceso y el de actualización se cifran con el almacén de claves de Android. Sin almacén de claves no se guarda nada y el inicio de sesión se rechaza. Los tokens no forman parte del archivo de copia de seguridad.
 - [[Desconectar]] en la misma página revoca el token en Trakt y lo borra del dispositivo.
 ## Lo que debes saber
-- Las páginas del **mando desde el móvil** usan HTTP sin cifrar en tu red local y solo están protegidas por un código de 4 dígitos. Úsalas solo en tu Wi-Fi propia y de confianza. Quien tenga el código puede, por ejemplo, ver y cambiar direcciones de listas, que pueden contener contraseñas.
+- Las páginas del **Mando en el móvil** usan HTTP sin cifrar en tu red local y solo están protegidas por un código de 4 dígitos. Úsalas solo en tu Wi-Fi propia y de confianza. Quien tenga el código puede, por ejemplo, ver y cambiar direcciones de listas, que pueden contener contraseñas.
 - Las **conexiones sin cifrar** están permitidas en la app, porque muchos proveedores de IPTV sirven sus flujos por HTTP sin cifrar.
 - **Problemas de certificado:** si un certificado no coincide con el nombre del servidor, la app puede pasar de HTTPS a HTTP sin avisar. Esto se usa para el acceso de Stalker, así que los datos de acceso pueden enviarse sin cifrar.
 - **VPN:** todavía no hay kill switch. Si el túnel se cae, el tráfico sigue sin VPN.

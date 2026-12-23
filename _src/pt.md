@@ -35,21 +35,21 @@ O IPVIO é apenas um player. Os canais vêm da sua própria lista.
 ## O que o seu provedor lhe deu?
 ? Escolha o que você tem
 = Um endereço da web (M3U)
-1. Escolha [[Enter manually]] e depois [[Link M3U]].
+1. Escolha [[Digitar manualmente]] e depois [[Link M3U]].
 2. Digite o endereço completo, com *http://* ou *https://*.
 3. Escolha [[Adicionar]].
 = Servidor, nome de usuário e senha (Xtream)
-1. Escolha [[Enter manually]] e depois [[Xtream-Login]].
+1. Escolha [[Digitar manualmente]] e depois [[Xtream-Login]].
 2. Digite o servidor, o nome de usuário e a senha. Letras maiúsculas fazem diferença.
 3. Escolha [[Adicionar]].
 = Endereço do portal e endereço MAC (Stalker)
-1. Escolha [[Enter manually]] e depois [[Portal Stalker]].
+1. Escolha [[Digitar manualmente]] e depois [[Portal Stalker]].
 2. Digite o endereço do portal e o endereço MAC, por exemplo *00:1A:79:12:34:56*.
 3. Escolha [[Adicionar]].
 = Um arquivo
 Escolha [[Arquivo do aparelho]]. Se a sua TV não tiver seletor de arquivos, [envie o arquivo pelo celular](phone-setup).
 = Ainda nada
-Escolha [[Continue without playlist]]. Abre-se uma demonstração com canais de exemplo, para você dar uma olhada antes. Nada é salvo.
+Escolha [[Continuar sin lista]]. Abre-se uma demonstração com canais de exemplo, para você dar uma olhada antes. Nada é salvo.
 {img:add-playlist|A tela Adicionar lista}
 ## Digitar demora demais?
 Leia o código QR ao lado do formulário e [digite pelo celular](phone-setup). É o jeito mais fácil.
@@ -69,7 +69,7 @@ Leia um código QR e o seu celular vira teclado e controle remoto. Não é preci
 ## O que você pode fazer lá
 - **Controle:** setas, OK, volume, canais, pausa e saltos. Um cartão mostra o que está passando, com uma barra. Ali você escolhe a faixa de áudio e de legendas. Uma linha de início rápido abre com um toque os últimos canais e os favoritos. Um botão troca para um touchpad.
 - **Busca:** encontre um filme, uma série ou um canal e inicie-o na TV. Para um filme ou episódio em exibição, você pode buscar legendas online.
-- **Digitar:** quando o cursor está em um campo de texto na TV, o celular mostra uma caixa para ele. O que você digita aparece na TV na hora. Escolha *Done* no celular para terminar. Endereços, chaves e senhas não são enviados ao celular. PINs são digitados só com o controle remoto.
+- **Digitar:** quando o cursor está em um campo de texto na TV, o celular mostra uma caixa para ele. O que você digita aparece na TV na hora. Escolha *Concluído* no celular para terminar. Endereços, chaves e senhas não são enviados ao celular. PINs são digitados só com o controle remoto.
 - **Configuração:** adicione listas, ordene e oculte categorias, digite chaves de API e mude o idioma.
 ! A conexão fica dentro da sua rede doméstica e não é criptografada. Não use em um Wi-Fi público.
 A página não abre? Vá para [A página do celular não abre](phone-page).
@@ -95,14 +95,14 @@ Mantenha **OK** pressionado por meio segundo sobre um canal, um filme, uma categ
 | Cima / Baixo | Mostrar os controles |
 | 0 a 9 | Ir de 0 % a 90 % |
 
-As teclas vermelha, verde, amarela e azul não fazem nada no início. Na página do celular, em *Setup > Color keys*, você dá a cada uma um toque curto e um toque longo, por exemplo a lista de canais, a faixa de áudio ou as legendas. Para gravar, veja [Pausar, voltar e gravar a TV ao vivo](rewind-record).
+As teclas vermelha, verde, amarela e azul não fazem nada no início. Na página do celular, em *Configuração > Teclas coloridas*, você dá a cada uma um toque curto e um toque longo, por exemplo a lista de canais, a faixa de áudio ou as legendas. Para gravar, veja [Pausar, voltar e gravar a TV ao vivo](rewind-record).
 Cima e baixo estão invertidos para você? Mude isso em [[Configurações > TV ao vivo e guia]].
 
 === favorites | watch | favorito,favoritos,coração,lista de canais,lista própria,ordenar,ordem,mover
 # Salve favoritos e crie suas próprias listas de canais
 Mantenha OK pressionado sobre um canal. Tudo começa aí.
 ## Adicionar um canal aos favoritos
-1. Vá até o canal em **TV ao vivo**.
+1. Vá até o canal em **TV ao Vivo**.
 2. Mantenha **OK** pressionado.
 3. Escolha [[Adicionar aos favoritos]].
 Para um filme ou uma série, abra-o e escolha [[Adicionar aos favoritos]] na página dele.
@@ -111,7 +111,7 @@ Para um filme ou uma série, abra-o e escolha [[Adicionar aos favoritos]] na pá
 Mantenha **OK** pressionado sobre um favorito e escolha [[Mover para cima]] ou [[Mover para baixo]]. Cima e baixo do controle seguem essa ordem.
 ## Criar a sua lista
 1. Mantenha **OK** pressionado sobre um canal e escolha [[Nova lista de canais …]].
-2. Dê um nome à lista, por exemplo *Crianças* ou *Notícias*.
+2. Dê um nome à lista, por exemplo *Infantil* ou *Notícias*.
 3. Em outros canais, mantenha **OK** pressionado de novo e adicione-os à lista.
 ## Favoritos ou Minha lista?
 Os **favoritos** (coração) são o que você gosta, inclusive canais. **Minha lista** (marcador) serve para filmes e séries que você quer assistir depois.
@@ -136,7 +136,7 @@ O guia está vazio ou errado? Vá para [O guia de TV está vazio ou errado](guid
 # Pausar, voltar e gravar a TV ao vivo
 Pare a TV ao vivo, volte um pouco ou guarde um programa para depois.
 ## Pausar e voltar
-1. Abra [[Configurações > TV ao vivo e guia]] e vá para *Voltar e gravar*.
+1. Abra [[Configurações > TV ao vivo e guia]] e vá para *Retroceder e gravar*.
 2. Ative [[Retroceder TV ao vivo]] e escolha um [[Tamanho do buffer]]. 512 MB bastam para uns 10 a 20 minutos em HD.
 3. Agora você pode pausar um canal ao vivo e voltar com as teclas de retroceder.
 4. [[Voltar ao vivo]] leva você de volta ao presente.
@@ -144,7 +144,7 @@ Pare a TV ao vivo, volte um pouco ou guarde um programa para depois.
 ## Gravar
 1. Enquanto um canal está passando, aperte **OK** e escolha [[Gravar]]. É o botão redondo dos controles.
 2. O programa é gravado até o fim, conforme o guia de TV.
-3. Você o encontra em [[TV ao vivo > Gravações]].
+3. Você o encontra em [[TV ao Vivo > Gravações]].
 Escolha um pendrive USB em [[Local de salvamento das gravações]], nas mesmas configurações.
 ! Gravar um canal enquanto você assiste a outro precisa de uma segunda conexão do seu provedor. As gravações na pasta do app são apagadas quando você desinstala o app.
 
@@ -165,7 +165,7 @@ O fluxo só oferece o que o seu provedor colocou nele. Se não houver legendas, 
 O player pode buscar legendas na internet. Você precisa de uma chave gratuita, uma única vez.
 ## Configure uma vez
 1. Crie uma conta gratuita no **subdl.com** e copie a sua **chave de API** na página da conta.
-2. Na TV, abra [[Configurações > Chaves API]] e digite-a em *SubDL*. A chave é longa, então [use o celular](phone-setup).
+2. Na TV, abra [[Configurações > Chaves de API]] e digite-a em *SubDL*. A chave é longa, então [use o celular](phone-setup).
 3. Aperte [[Salvar e testar]]. Um *Chave válida* em verde quer dizer que funciona. Uma chave salva aparece como texto. O X vermelho ao lado apaga só essa chave.
 ## Buscar
 1. Enquanto o filme passa, abra [[Áudio e legendas]].
@@ -188,12 +188,12 @@ Com um login Xtream, o app costuma receber imagens e descrições do seu provedo
 1. Crie uma conta gratuita em [themoviedb.org](https://www.themoviedb.org/signup) e entre.
 2. Abra sua foto de perfil, depois **Settings > API**, e solicite uma chave para uso pessoal.
 3. Copie a **API Key** de 32 caracteres. Não o *Read Access Token*, que é longo.
-4. Na TV, abra [[Configurações > Chaves API]], digite-a em *TMDB* e aperte [[Salvar e testar]].
+4. Na TV, abra [[Configurações > Chaves de API]], digite-a em *TMDB* e aperte [[Salvar e testar]].
 5. Reinicie o app uma vez.
 ## OMDb: notas do IMDb e do Rotten Tomatoes
 1. Solicite uma chave **GRATUITA** em [omdbapi.com](https://www.omdbapi.com/apikey.aspx).
 2. Clique no **link de ativação** do e-mail. Sem ele, a chave não funciona.
-3. Digite-a em *OMDb* em [[Configurações > Chaves API]].
+3. Digite-a em *OMDb* em [[Configurações > Chaves de API]].
 ! Digitar chaves com o controle remoto não é agradável. [Abra a página no celular](phone-setup) e cole. As chaves ficam no seu aparelho. Uma chave salva aparece como texto. O X vermelho ao lado apaga só essa chave.
 
 === categories-languages | setup | ocultar,categorias,idioma,filtro,grupos,muitos canais,estrangeiro,gêneros
@@ -204,11 +204,11 @@ Milhares de canais estrangeiros? Deixe só os seus.
 2. Desligue os idiomas que você não precisa, ou escolha [[Apenas meu idioma]].
 3. A lista é carregada de novo. Agora ela é menor e mais rápida.
 ## Ocultar categorias separadas
-Abra [[Configurações > Gêneros e categorias > Show and hide categories]]. Procure um nome, por exemplo *Esporte*, e desligue ou ligue todos os resultados de uma vez. Funciona na hora.
-Com muitas categorias é mais rápido [no celular](phone-setup), em *Setup*.
+Abra [[Configurações > Gêneros e categorias > Mostrar y ocultar categorías]]. Procure um nome, por exemplo *Esporte*, e desligue ou ligue todos os resultados de uma vez. Funciona na hora.
+Com muitas categorias é mais rápido [no celular](phone-setup), em *Configuração*.
 {img:hide-categories|Show and hide categories}
 ## Ordenar por gênero
-[[Gêneros automáticos]] organiza filmes e séries em Drama, Comédia, Anime e assim por diante. Precisa de uma [chave do TMDB](posters-ratings) e leva alguns minutos na primeira vez. Mais categorias prontas, como *Assaltos* ou *Slashers*, vêm de [[Categorias inteligentes]] em [[Configurações > Gêneros e categorias]]. O app pergunta antes e mostra quantos pedidos vai enviar. Também precisa da chave do TMDB.
+[[Gêneros automáticos]] organiza filmes e séries em Drama, Comédia, Anime e assim por diante. Precisa de uma [chave do TMDB](posters-ratings) e leva alguns minutos na primeira vez. Mais categorias prontas, como *Grandes assaltos* ou *Slashers*, vêm de [[Categorias inteligentes]] em [[Configurações > Gêneros e categorias]]. O app pergunta antes e mostra quantos pedidos vai enviar. Também precisa da chave do TMDB.
 ## Ordenar filmes e séries
 Sobre os pôsteres, *Títulos: …* ordena os pôsteres. A ordem dos nomes das categorias se chama *Categorias: …*.
 
@@ -218,19 +218,19 @@ Deixe maior, mais calmo ou simplesmente do seu jeito.
 | Você quer | Vá para |
 | Deixar tudo maior ou menor | [[Configurações > Aparência e cores > Tamanho da interface]] |
 | Mudar as cores | [[Configurações > Aparência e cores > Tema de cores]] |
-| Escolher um estilo mais calmo | [[Configurações > Aparência e cores > Style]] |
+| Escolher um estilo mais calmo | [[Configurações > Aparência e cores > Estilo]] |
 | Corrigir uma imagem cortada na borda | [[Configurações > Aparência e cores > Ajustar bordas da tela]] |
 | Ordenar ou ocultar itens do menu | [[Configurações > Menu]] |
-| Escolher as fileiras da tela inicial | [[Configurações > Customize home]] |
+| Escolher as fileiras da tela inicial | [[Configurações > Personalizar início]] |
 | Mover o menu para a direita ou para o alto | [[Configurações > Visualização]] |
-| Usar um design pronto | [[Configurações > Aparência e cores > Ready-made designs]] |
+| Usar um design pronto | [[Configurações > Aparência e cores > Temas prontos]] |
 ## Ready-made designs
 Oito designs completos definem cores, estilo, fonte, tamanho do texto e foco de uma vez: **Visão clara** (pensado para quem enxerga mal), Noite néon, Sala de veludo, Holofotes, Terminal, Sálvia, Rebuçado e Cockpit. Há cinco fundos novos: Bordô, Beringela, Azul real, Musgo e Aço.
-Ao marcar um design, você o vê na prévia. OK aplica, Back descarta e *Undo* desfaz. Os designs antigos ficam em *Só cores*.
+Ao marcar um design, você o vê na prévia. OK aplica, Back descarta e *Desfazer* desfaz. Os designs antigos ficam em *Só cores*.
 
 {img:design|Aparência e cores}
 ## Algo deu errado?
-Toda página de configurações tem [[Reset this page]] no fim. Ela redefine só aquela página. Suas listas e favoritos ficam.
+Toda página de configurações tem [[Restablecer esta página]] no fim. Ela redefine só aquela página. Suas listas e favoritos ficam.
 
 === profiles-parental | setup | crianças,filhos,pin,adultos,18,perfil,quem está assistindo,bloqueio
 # Perfis e controle parental
@@ -245,25 +245,25 @@ Cada perfil tem o próprio histórico, favoritos e controle parental. A lista é
 3. Escolha [[Definir PIN]] para que ninguém consiga desligar de novo.
 ! O filtro procura palavras como *XXX*, *Adult* ou *18+* nos nomes. Ele não pega tudo. Confira você mesmo antes de as crianças usarem o app.
 ## Zona infantil e anime
-Ative a [[Área infantil]] em [[Configurações > Gêneros e categorias > Categorias inteligentes]]. Um menu *Kids* mostra então só filmes e séries para crianças. Você define a idade máxima: 0, 6, 12 ou 16. Títulos sem classificação etária ficam de fora, a menos que você os ative. Com um PIN do perfil, uma idade maior exige o PIN.
+Ative a [[Área infantil]] em [[Configurações > Gêneros e categorias > Categorias inteligentes]]. Um menu *Infantil* mostra então só filmes e séries para crianças. Você define a idade máxima: 0, 6, 12 ou 16. Títulos sem classificação etária ficam de fora, a menos que você os ative. Com um PIN do perfil, uma idade maior exige o PIN.
 A [[Área de anime]] funciona do mesmo jeito e acrescenta a entrada de menu *Anime*.
 ## Bloquear os outros perfis
-Dê ao seu próprio perfil um PIN com *Add PIN*. Assim ele só pode ser aberto com esse PIN.
+Dê ao seu próprio perfil um PIN com *Adicionar PIN*. Assim ele só pode ser aberto com esse PIN.
 
 === boomer-mode | setup | simple mode,boomer mode,boomer,simples,fácil,pais,avós,idosos,blocos grandes,sair,preso
-# Simple Mode: super simples para pais e avós
+# Modo simples: super simples para pais e avós
 Blocos grandes, sem menu, sem busca. Você configura, eles só escolhem. Antes se chamava *Boomer Mode*.
 ## Configurar
-1. Abra [[Configurações > Simple Mode]].
-2. Use [[Choose channels …]] para escolher os canais. Sem escolha, mostram-se os seus favoritos.
+1. Abra [[Configurações > Modo simples]].
+2. Use [[Escolher canais …]] para escolher os canais. Sem escolha, mostram-se os seus favoritos.
 3. Escolha filmes e séries e o tamanho dos blocos.
-4. Comece com [[Start Simple Mode]].
-{img:boomer-mode|Simple Mode}
+4. Comece com [[Iniciar o modo simples]].
+{img:boomer-mode|Modo simples}
 ## Como sair
-1. Mantenha a **tecla Voltar pressionada por 10 segundos**. Aparece a pergunta: *Do you want to exit Simple Mode?*
-2. Escolha *Yes, exit*. Se houver um PIN do controle parental e *PIN when leaving* estiver ligado, digite o PIN antes.
-3. Esqueceu o PIN? Mantenha o botão de baixo da tela pressionado por 10 segundos. O Simple Mode termina então sem PIN.
-Você também pode escolher *Exit Simple Mode* no fim da tela inicial. No celular, mantenha o dedo no título do alto.
+1. Mantenha a **tecla Voltar pressionada por 10 segundos**. Aparece a pergunta: *Quer sair do modo simples?*
+2. Escolha *Sim, sair*. Se houver um PIN do controle parental e *PIN ao sair* estiver ligado, digite o PIN antes.
+3. Esqueceu o PIN? Mantenha o botão de baixo da tela pressionado por 10 segundos. O modo simples termina então sem PIN.
+Você também pode escolher *Sair do modo simples* no fim da tela inicial. No celular, mantenha o dedo no título do alto.
 
 === autostart | setup | iniciar com a TV,ligar,abrir automaticamente,permissão,último canal,canal inicial
 # Abra o app quando a TV ligar
@@ -273,8 +273,8 @@ E vá direto para o seu canal, se quiser.
 2. Se faltar uma permissão, escolha [[Abrir configurações]] e permita *Exibir sobre outros apps* para o IPVIO Stream. Se nenhuma página de configurações abrir, o app mostra o caminho à mão, com um comando adb para um computador.
 ! Alguns aparelhos, por exemplo alguns modelos da Fire TV, ainda bloqueiam isso. O app não consegue mudar isso.
 ## Iniciar com um canal
-- **O último canal:** ligue *Play last channel on start* em [[Configurações > Geral]].
-- **Sempre o mesmo canal:** mantenha **OK** pressionado sobre o canal e escolha [[Set as start channel]].
+- **O último canal:** ligue *Reproduzir último canal ao iniciar* em [[Configurações > Geral]].
+- **Sempre o mesmo canal:** mantenha **OK** pressionado sobre o canal e escolha [[Definir como canal de início]].
 
 === backup-transfer | setup | backup,restaurar,TV nova,mover,segundo aparelho,transferir,exportar
 # Leve tudo para uma TV nova
@@ -356,7 +356,7 @@ Provavelmente ele caiu no provedor.
 3. Confira se a sua assinatura venceu: [[Configurações > Listas]] mostra a data se o seu provedor a enviar.
 4. Há uma VPN ligada? Desligue para testar, ou ligue se o seu provedor precisar.
 = Os filmes funcionam, a TV ao vivo não
-Muitas vezes todas as conexões estão em uso. Desligue a [[Live preview on the home screen]] em [[Configurações > Player > Network and frame rate]]. Ela usa uma segunda conexão.
+Muitas vezes todas as conexões estão em uso. Desligue a [[Prévia ao vivo na tela inicial]] em [[Configurações > Player > Rede e taxa de quadros]]. Ela usa uma segunda conexão.
 = Tem som, mas a tela fica preta
 Seu aparelho pode não suportar este formato de vídeo. Tente uma [[Qualidade]] mais baixa. Se você ligou *Tunneled playback*, desligue de novo.
 = Fica dizendo "Connection lost, retrying"
@@ -375,7 +375,7 @@ O provedor o removeu ou mudou de lugar. Escolha [[Recarregar]] em [[Configuraç�
 = Máximo de conexões atingido (429, 458, 509) {429 458 509}
 1. Feche o IPVIO e os outros players em todos os seus aparelhos.
 2. Espere um minuto e tente de novo.
-3. Acontece com frequência? Desligue a [[Live preview on the home screen]] em [[Configurações > Player > Network and frame rate]]. Ela usa uma segunda conexão.
+3. Acontece com frequência? Desligue a [[Prévia ao vivo na tela inicial]] em [[Configurações > Player > Rede e taxa de quadros]]. Ela usa uma segunda conexão.
 = O servidor recusa a conexão (512) {512}
 O endereço do servidor costuma estar antigo ou bloqueado. Peça ao seu provedor o endereço atual.
 = O provedor tem um problema (500 a 599) {5xx}
@@ -393,7 +393,7 @@ Peça ao seu provedor o endereço atual. Confira também se a data e a hora da T
 = O portal não devolveu um endereço de reprodução {portal}
 Espere alguns minutos e tente de novo. Se continuar, pergunte ao seu provedor se o seu endereço MAC ainda está ativo.
 ## O app desiste
-Quando as novas tentativas automáticas acabam, a tela oferece **Try again**, **Outra fonte** (se houver) e **Back**. Em um canal ao vivo também aparece **Previous channel**.
+Quando as novas tentativas automáticas acabam, a tela oferece **Tentar novamente**, **Outra fonte** (se houver) e **Voltar**. Em um canal ao vivo também aparece **Canal anterior**.
 
 ! Sua mensagem não está aqui? Veja [O que significam as mensagens de erro](error-messages).
 
@@ -425,12 +425,12 @@ Normalmente é a conexão. Teste nesta ordem.
 4. Reinicie o roteador e a TV.
 ## Configurações que ajudam
 | Configuração | Onde |
-| Buffer maior | [[Configurações > Player > Network and frame rate > Buffer (para conexões lentas)]] |
-| Tentar por mais tempo depois de uma pausa | [[Configurações > Player > Network and frame rate > Automatic retries]], escolha *Mais* |
+| Buffer maior | [[Configurações > Player > Rede e taxa de quadros > Buffer (para conexões lentas)]] |
+| Tentar por mais tempo depois de uma pausa | [[Configurações > Player > Rede e taxa de quadros > Novas tentativas automáticas]], escolha *Mais* |
 | Limitar a qualidade | [[Configurações > Player > Fonte e qualidade]] |
-| Aliviar um stick fraco | [[Configurações > Geral > Device performance > Weak device]] |
+| Aliviar um stick fraco | [[Configurações > Geral > Desempenho do aparelho > Aparelho fraco]] |
 ## O carregamento não para?
-Depois das novas tentativas automáticas, o player para e oferece **Try again**, **Outra fonte** (se houver) e **Back**. Em um canal ao vivo, também **Previous channel**.
+Depois das novas tentativas automáticas, o player para e oferece **Tentar novamente**, **Outra fonte** (se houver) e **Voltar**. Em um canal ao vivo, também **Canal anterior**.
 
 ## Só à noite?
 Então o provedor ou a sua linha de internet estão sobrecarregados. Um buffer maior ajuda um pouco. O resto depende do provedor.
@@ -449,12 +449,12 @@ Abra [[Áudio e legendas]] no player e escolha **outra faixa de áudio**.
 = Em todo o app
 1. Confira o volume e o mudo na TV **e** na soundbar.
 2. Apertou mudo no controle do celular? Aperte de novo.
-3. Coloque [[Configurações > Áudio e legendas > Sound levelling]] em *Desligado* para testar.
+3. Coloque [[Configurações > Áudio e legendas > Equalizar o volume]] em *Desligado* para testar.
 4. Reinicie a TV.
 = Também em outros apps
 Então o problema é a TV ou o cabo. Confira a saída de som nas configurações da TV.
 ## Muito baixo, ou as vozes são difíceis de entender
-Abra [[Configurações > Áudio e legendas > Sound levelling]] e escolha *Clear speech*. *Night mode* deixa as cenas barulhentas mais suaves.
+Abra [[Configurações > Áudio e legendas > Equalizar o volume]] e escolha *Voz clara*. *Modo noturno* deixa as cenas barulhentas mais suaves.
 
 === guide-empty | fix | sem epg,guia vazio,programa errado,horário errado,xmltv,sem informação,fuso horário
 # O guia de TV está vazio ou errado
@@ -462,7 +462,7 @@ Três causas diferentes, três soluções rápidas.
 ? O que está errado?
 = O guia está vazio para todos os canais
 1. Espere alguns minutos depois de carregar a lista.
-2. Abra [[Configurações > TV ao vivo e guia]] e escolha [[Recarregar]] em *Programação de TV (EPG)*.
+2. Abra [[Configurações > TV ao vivo e guia]] e escolha [[Recarregar]] em *Guia de TV (EPG)*.
 3. Continua vazio? Seu provedor pode não enviar guia. Se ele tiver um **endereço XMLTV**, digite-o ali e escolha [[Salvar e carregar]].
 = Só alguns canais estão vazios ou mostram outro programa
 1. Mantenha **OK** pressionado sobre o canal.
@@ -476,12 +476,12 @@ Confira o [[Fuso horário]] em [[Configurações > Idioma e região]].
 Muitas vezes eles só estão filtrados.
 ## Confira nesta ordem
 1. **Idiomas:** abra [[Configurações > Gêneros e categorias > Idiomas do conteúdo]]. O idioma está ligado?
-2. **Categorias:** a categoria está oculta em [[Show and hide categories]]?
+2. **Categorias:** a categoria está oculta em [[Mostrar y ocultar categorías]]?
 3. **Controle parental:** [[Ocultar conteúdo adulto]] também pode esconder títulos por engano.
 4. **Escolha ao adicionar:** abra [[Configurações > Listas > Escolher conteúdo]]. Você deixou algo de fora?
 5. **Atualizar:** escolha [[Recarregar]] em [[Configurações > Listas]].
 ## Ainda faltam?
-Escolha [[Recarregar a lista do zero]] em [[Configurações > Listas]]. Seus favoritos e logins ficam.
+Escolha [[Recarregar a lista completa]] em [[Configurações > Listas]]. Seus favoritos e logins ficam.
 ## Você usa um portal Stalker
 No início o app carrega só parte de cada categoria. A página de busca mostra até onde está o índice de títulos. Você já pode buscar tudo: a **busca** também encontra títulos do portal.
 ## Sua lista sumiu depois de reiniciar
@@ -490,7 +490,7 @@ Atualize para a versão mais recente e carregue a lista de novo. Se acontecer de
 === app-slow | fix | lento,travando,lentidão,trava,memória,fire tv stick,congela,armazenamento,cache
 # O app está lento ou trava
 Sticks pequenos têm pouca memória. Estes passos ajudam mais.
-1. Abra [[Configurações > Geral > Device performance]] e escolha [[Weak device]]. Isso desliga animações e prévias.
+1. Abra [[Configurações > Geral > Desempenho do aparelho]] e escolha [[Aparelho fraco]]. Isso desliga animações e prévias.
 2. Carregue [menos idiomas e categorias](categories-languages). Com listas grandes, isso ajuda mais do que qualquer outra coisa.
 3. Reinicie a TV: tire da tomada por dez segundos.
 4. Libere espaço. Apague os apps que você não usa e esvazie o cache em [[Configurações > Armazenamento > Cache]].
@@ -561,14 +561,14 @@ O IPVIO Stream é gratuito e de código aberto (GPL-3.0). Ele não tem contas pr
 - **MDBList** (opcional): com uma chave, o app envia IDs de títulos e endereços de listas para api.mdblist.com para obter notas e itens de listas. Sem chave, nada é enviado. A chave é criptografada no aparelho e não faz parte dos backups.
 - **Os servidores de backup Xtream** recebem o login da lista deles. Adicione só endereços em que você confia.
 ## Trakt (opcional)
-O IPVIO Stream usa o Trakt, mas não é endossado nem certificado pelo Trakt. Ele fica desligado até você conectá-lo em [[Configurações > Import & Trakt]].
+O IPVIO Stream usa o Trakt, mas não é endossado nem certificado pelo Trakt. Ele fica desligado até você conectá-lo em [[Configurações > Importar e Trakt]].
 - O app lê os filmes e episódios que você assistiu e a sua lista para assistir. Ele **só lê** e nunca altera a sua conta do Trakt.
 - Os títulos são comparados com a sua lista no aparelho. Nada é enviado a outro lugar além do Trakt.
 - Você entra em trakt.tv pelo celular. O Trakt então envia o celular para uma [página deste site](https://emrodev.github.io/IPVIO-Stream/trakt-callback/) que só mostra um código de uso único e não guarda nem envia nada.
 - O token de acesso e o de atualização são criptografados com o keystore do Android. Sem keystore, nada é guardado e o login é recusado. Os tokens não fazem parte do arquivo de backup.
 - [[Desconectar]] na mesma página revoga o token no Trakt e o apaga do aparelho.
 ## O que você deve saber
-- As páginas do **controle remoto pelo celular** usam HTTP sem criptografia na sua rede local e são protegidas só por um código de 4 dígitos. Use-as apenas no seu Wi-Fi, de confiança. Quem tem o código pode, por exemplo, ver e trocar endereços de listas, que podem conter senhas.
+- As páginas do **Celular como controle** usam HTTP sem criptografia na sua rede local e são protegidas só por um código de 4 dígitos. Use-as apenas no seu Wi-Fi, de confiança. Quem tem o código pode, por exemplo, ver e trocar endereços de listas, que podem conter senhas.
 - As **conexões sem criptografia** são permitidas no app, porque muitos provedores de IPTV entregam seus fluxos por HTTP simples.
 - **Problemas de certificado:** se um certificado não corresponde ao nome do servidor, o app pode passar de HTTPS para HTTP sem aviso. Isso é usado no login Stalker, então os dados de login podem ser enviados sem criptografia.
 - **VPN:** ainda não há kill switch. Se o túnel cair, o tráfego continua sem a VPN.

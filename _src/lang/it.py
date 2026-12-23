@@ -44,7 +44,7 @@ H = dict(
  big="Apri l'immagine grande",
  ah="Prova l'app con i clic", ap="Prova l'app con i clic: scegli un'area, poi clicca sullo schermo o su «Avanti». Tastiera: frecce e Invio.",
  ap_en="Gli screenshot mostrano l'app in inglese.", bk="Indietro", nx="Avanti", fs="Schermo intero", fc="Chiudi",
- tab=dict(home="Home", live="TV in diretta", guide="Guida TV", player="Player", movies="Film", series="Serie", search="Cerca", discover="Discover", smart="Smart categories", sports="Sports Hub", boomer="Modalità semplice", downloads="Downloads", settings="Impostazioni"),
+ tab=dict(home="Home", live="TV in diretta", guide="Guida TV", player="Player", movies="Film", series="Serie", search="Cerca", discover="Discover", smart="Categorie intelligenti", sports="Sports Hub", boomer="Modalità semplice", downloads="Downloads", settings="Impostazioni"),
  tags=dict(off="Disattivato per impostazione predefinita", key="Serve una tua chiave gratuita", prov="Dipende dal tuo fornitore"),
  also="E inoltre", hh2="Cosa rende speciale l'app", more="Guida",
  hi=[
@@ -57,7 +57,7 @@ H = dict(
   ("keys", ["20"], "Le tue chiavi API", "Aggiungi chiavi gratuite per TMDB (locandine, descrizioni, cast, trailer), OMDb (IMDb e Rotten Tomatoes), MDBList (Metacritic, Letterboxd, Trakt) e SubDL o OpenSubtitles. «Salva e verifica» le controlla. Restano sul tuo dispositivo. Senza chiavi, l'app mostra ciò che invia il tuo fornitore.", ["key"], "posters-ratings"),
   ("player", ["21", "22"], "Player con ricerca online dei sottotitoli", "Scegli audio e sottotitoli; vengono ricordati per ogni titolo. Mancano i sottotitoli? «Cerca sottotitoli online» cerca su SubDL e OpenSubtitles e allega il file al film in corso. Inoltre: salta intro, episodio successivo, scelta della qualità.", ["key"], "audio-subtitles"),
   ("multiview", ["23"], "Multi view", "Guarda fino a quattro canali in diretta insieme; uno con l'audio. Oppure mostra un secondo canale in picture-in-picture o affiancato. Molti fornitori permettono solo una o due connessioni contemporanee.", ["prov"], ""),
-  ("styles", ["24", "25a", "25b", "25c"], "Stili e colori", "Sette stili, da IPVIO fino a Cinema e «Weak device», otto design pronti come «Vista chiara» e «Notte al neon», cinque nuovi sfondi, oltre a tema colore, caratteri, dimensione del testo e aspetto del focus. L'app vera è accanto alle impostazioni, così vedi ogni cambiamento subito. Righe e menu si possono riordinare.", [], "design-menu"),
+  ("styles", ["24", "25a", "25b", "25c"], "Stili e colori", "Sette stili, da IPVIO fino a Cinema e «Dispositivo poco potente», otto design pronti come «Vista chiara» e «Notte al neon», cinque nuovi sfondi, oltre a tema colore, caratteri, dimensione del testo e aspetto del focus. L'app vera è accanto alle impostazioni, così vedi ogni cambiamento subito. Righe e menu si possono riordinare.", [], "design-menu"),
   ("profiles", ["26"], "Profili", "Fino a cinque profili, ognuno con preferiti, cronologia e download propri. Un PIN a 4 cifre protegge il controllo parentale.", [], "profiles-parental"),
   ("remote", ["27", "28", "29"], "Il telefono come telecomando", "Scansiona il codice QR sulla TV. Nel browser del telefono hai telecomando, ricerca e configurazione: scrivi accessi e chiavi API sul telefono, scegli le categorie, importa liste. Nessuna seconda app; telefono e TV devono essere sulla stessa Wi-Fi.", [], "phone-setup"),
  ],

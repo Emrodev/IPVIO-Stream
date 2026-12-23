@@ -35,15 +35,15 @@ IPVIO to tylko odtwarzacz. Kanały pochodzą z twojej własnej playlisty.
 ## Co dał ci dostawca?
 ? Wybierz, co masz
 = Adres internetowy (M3U)
-1. Wybierz [[Enter manually]], a potem [[Link M3U]].
+1. Wybierz [[Wprowadź ręcznie]], a potem [[Link M3U]].
 2. Wpisz pełny adres, z *http://* albo *https://*.
 3. Wybierz [[Dodaj]].
 = Serwer, nazwa użytkownika i hasło (Xtream)
-1. Wybierz [[Enter manually]], a potem [[Xtream-Login]].
+1. Wybierz [[Wprowadź ręcznie]], a potem [[Xtream-Login]].
 2. Wpisz serwer, nazwę użytkownika i hasło. Wielkie litery mają znaczenie.
 3. Wybierz [[Dodaj]].
 = Adres portalu i adres MAC (Stalker)
-1. Wybierz [[Enter manually]], a potem [[Portal Stalker]].
+1. Wybierz [[Wprowadź ręcznie]], a potem [[Portal Stalker]].
 2. Wpisz adres portalu i adres MAC, na przykład *00:1A:79:12:34:56*.
 3. Wybierz [[Dodaj]].
 = Plik
@@ -54,7 +54,7 @@ Wybierz [[Kontynuuj bez playlisty]]. Otworzy się demo z przykładowymi kanałam
 ## Wpisywanie trwa za długo?
 Zeskanuj kod QR obok formularza i [wpisz na telefonie](phone-setup). To najprostszy sposób.
 ## Wybierz tylko to, czego potrzebujesz
-Duże playlisty pytają, jakie języki i kategorie wczytać. Wybierz tylko swoje: aplikacja szybciej się uruchamia i zużywa mniej pamięci. Możesz to zmienić później w [[Ustawienia > Playlisty > Wybierz treści]]. Po pierwszej playliście aplikacja od razu otwiera ekran startowy. Nic więcej nie trzeba klikać.
+Duże playlisty pytają, jakie języki i kategorie wczytać. Wybierz tylko swoje: aplikacja szybciej się uruchamia i zużywa mniej pamięci. Możesz to zmienić później w [[Ustawienia > Playlisty > Wybierz zawartość]]. Po pierwszej playliście aplikacja od razu otwiera ekran startowy. Nic więcej nie trzeba klikać.
 Nie wczytuje się? Przejdź do [Playlista się nie wczytuje](playlist-not-loading).
 
 === phone-setup | start | telefon,kod qr,pilot,klawiatura,pisanie,skanowanie,kod 4-cyfrowy,smartfon,wyszukiwanie
@@ -69,7 +69,7 @@ Zeskanuj kod QR, a telefon stanie się klawiaturą i pilotem. Na telefonie nie t
 ## Co możesz tam zrobić
 - **Pilot:** strzałki, OK, głośność, kanały, pauza i przeskoki. Karta pokazuje, co leci, z paskiem. Tam wybierzesz ścieżkę dźwięku i napisów. Pasek szybkiego startu uruchamia jednym dotknięciem ostatnie i ulubione kanały. Przycisk przełącza na gładzik.
 - **Wyszukiwanie:** znajdź film, serial albo kanał i uruchom go na telewizorze. Dla włączonego filmu lub odcinka można szukać napisów online.
-- **Pisanie:** gdy kursor stoi w polu tekstowym na telewizorze, telefon pokazuje dla niego okno. To, co wpiszesz, od razu pojawia się na telewizorze. Wybierz *Done* na telefonie, aby zakończyć. Adresy, klucze i hasła nie są wysyłane na telefon. PIN-y wpisujesz tylko pilotem.
+- **Pisanie:** gdy kursor stoi w polu tekstowym na telewizorze, telefon pokazuje dla niego okno. To, co wpiszesz, od razu pojawia się na telewizorze. Wybierz *Gotowe* na telefonie, aby zakończyć. Adresy, klucze i hasła nie są wysyłane na telefon. PIN-y wpisujesz tylko pilotem.
 - **Konfiguracja:** dodawaj playlisty, sortuj i ukrywaj kategorie, wpisuj klucze API, zmieniaj język.
 ! Połączenie zostaje w twojej sieci domowej i nie jest szyfrowane. Nie używaj go w publicznym Wi-Fi.
 Strona się nie otwiera? Przejdź do [Strona telefonu się nie otwiera](phone-page).
@@ -95,8 +95,8 @@ Przytrzymaj **OK** przez pół sekundy na kanale, filmie, kategorii lub liście.
 | W górę / W dół | Pokaż sterowanie |
 | 0 do 9 | Przeskocz do 0 % do 90 % |
 
-Czerwony, zielony, żółty i niebieski przycisk na początku nic nie robią. Na stronie telefonu, w *Setup > Color keys*, każdemu nadajesz krótkie i długie naciśnięcie, na przykład listę kanałów, ścieżkę dźwięku albo napisy. Nagrywanie opisano w [Wstrzymaj, cofnij i nagraj TV na żywo](rewind-record).
-Góra i dół działają u ciebie odwrotnie? Zmień to w [[Ustawienia > TV na żywo i przewodnik]].
+Czerwony, zielony, żółty i niebieski przycisk na początku nic nie robią. Na stronie telefonu, w *Konfiguracja > Kolorowe przyciski*, każdemu nadajesz krótkie i długie naciśnięcie, na przykład listę kanałów, ścieżkę dźwięku albo napisy. Nagrywanie opisano w [Wstrzymaj, cofnij i nagraj TV na żywo](rewind-record).
+Góra i dół działają u ciebie odwrotnie? Zmień to w [[Ustawienia > TV na żywo i program TV]].
 
 === favorites | watch | ulubione,serce,lista kanałów,własna lista,sortuj,kolejność,przesuń
 # Zapisuj ulubione i twórz własne listy kanałów
@@ -111,7 +111,7 @@ Przy filmie albo serialu otwórz go i wybierz [[Dodaj do ulubionych]] na jego st
 Przytrzymaj **OK** na ulubionym i wybierz [[Przesuń w górę]] albo [[Przesuń w dół]]. Przyciski góra i dół na pilocie idą według tej kolejności.
 ## Stwórz własną listę
 1. Przytrzymaj **OK** na kanale i wybierz [[Nowa lista kanałów …]].
-2. Nadaj liście nazwę, na przykład *Dzieci* albo *Wiadomości*.
+2. Nadaj liście nazwę, na przykład *Dla dzieci* albo *Wiadomości*.
 3. Na innych kanałach znów przytrzymaj **OK** i dodaj je do listy.
 ## Ulubione czy Moja lista?
 **Ulubione** (serce) to to, co lubisz, także kanały. **Moja lista** (zakładka) jest na filmy i seriale, które chcesz obejrzeć później.
@@ -120,7 +120,7 @@ Przytrzymaj **OK** na ulubionym i wybierz [[Przesuń w górę]] albo [[Przesuń 
 # Otwórz i używaj programu TV
 Zobacz, co jest teraz i później, ustaw przypomnienia i oglądaj programy z przeszłości.
 ## Otwórz przewodnik
-Gdy kanał jest odtwarzany, naciśnij **W prawo**.
+Gdy kanał jest odtwarzany, naciśnij **Prawo**.
 Nie widzisz go w menu? Na początku jest ukryty. Pokaż go w [[Ustawienia > Menu]].
 {img:tv-guide|Program TV}
 ## W przewodniku
@@ -136,7 +136,7 @@ Przewodnik jest pusty albo błędny? Przejdź do [Program TV jest pusty lub bł�
 # Wstrzymaj, cofnij i nagraj TV na żywo
 Zatrzymaj TV na żywo, cofnij się albo zachowaj program na później.
 ## Pauza i cofanie
-1. Otwórz [[Ustawienia > TV na żywo i przewodnik]] i przejdź do *Cofanie i nagrywanie*.
+1. Otwórz [[Ustawienia > TV na żywo i program TV]] i przejdź do *Cofanie i nagrywanie*.
 2. Włącz [[Cofanie TV na żywo]] i wybierz [[Rozmiar bufora]]. 512 MB wystarczy na około 10 do 20 minut w HD.
 3. Teraz możesz zatrzymać kanał na żywo i cofnąć się klawiszami cofania.
 4. [[Wróć na żywo]] przenosi cię z powrotem do teraźniejszości.
@@ -166,7 +166,7 @@ Odtwarzacz może szukać napisów w internecie. Potrzebujesz darmowego klucza, t
 ## Skonfiguruj raz
 1. Załóż darmowe konto na **subdl.com** i skopiuj swój **klucz API** ze strony konta.
 2. Na telewizorze otwórz [[Ustawienia > Klucze API]] i wpisz go pod *SubDL*. Klucz jest długi, więc [użyj telefonu](phone-setup).
-3. Naciśnij [[Zapisz i sprawdź]]. Zielone *Klucz poprawny* znaczy, że działa. Zapisany klucz pojawia się jako tekst. Czerwony X obok usuwa tylko ten klucz.
+3. Naciśnij [[Zapisz i sprawdź]]. Zielone *Klucz prawidłowy* znaczy, że działa. Zapisany klucz pojawia się jako tekst. Czerwony X obok usuwa tylko ten klucz.
 ## Szukanie
 1. Gdy film jest odtwarzany, otwórz [[Audio i napisy]].
 2. Wybierz [[Szukaj napisów online]].
@@ -208,7 +208,7 @@ Otwórz [[Ustawienia > Gatunki i kategorie > Pokaż i ukryj kategorie]]. Wyszuka
 Przy wielu kategoriach szybciej jest [w telefonie](phone-setup), w *Konfiguracja*.
 {img:hide-categories|Pokaż i ukryj kategorie}
 ## Sortuj według gatunku
-[[Automatyczne gatunki]] układa filmy i seriale w Dramat, Komedia, Anime i tak dalej. Potrzebuje [klucza TMDB](posters-ratings) i za pierwszym razem trwa kilka minut. Więcej gotowych kategorii, np. *Napady* albo *Slashery*, pochodzi z [[Inteligentne kategorie]] w [[Ustawienia > Gatunki i kategorie]]. Aplikacja najpierw pyta i pokazuje, ile zapytań wyśle. Potrzebny jest też klucz TMDB.
+[[Automatyczne gatunki]] układa filmy i seriale w Dramat, Komedia, Anime i tak dalej. Potrzebuje [klucza TMDB](posters-ratings) i za pierwszym razem trwa kilka minut. Więcej gotowych kategorii, np. *Wielkie skoki* albo *Slashery*, pochodzi z [[Inteligentne kategorie]] w [[Ustawienia > Gatunki i kategorie]]. Aplikacja najpierw pyta i pokazuje, ile zapytań wyśle. Potrzebny jest też klucz TMDB.
 ## Sortuj filmy i seriale
 Nad plakatami *Tytuły: …* sortuje plakaty. Sortowanie nazw kategorii nazywa się *Kategorie: …*.
 
@@ -218,15 +218,15 @@ Zrób większe, spokojniejsze albo po prostu po swojemu.
 | Chcesz | Przejdź do |
 | Powiększyć albo zmniejszyć wszystko | [[Ustawienia > Wygląd i kolor > Rozmiar wyświetlania]] |
 | Zmienić kolory | [[Ustawienia > Wygląd i kolor > Motyw kolorystyczny]] |
-| Wybrać spokojniejszy styl | [[Ustawienia > Wygląd i kolor > Style]] |
+| Wybrać spokojniejszy styl | [[Ustawienia > Wygląd i kolor > Styl]] |
 | Naprawić obraz ucięty na brzegu | [[Ustawienia > Wygląd i kolor > Dopasuj ekran]] |
 | Sortować albo ukryć pozycje menu | [[Ustawienia > Menu]] |
 | Wybrać rzędy na ekranie startowym | [[Ustawienia > Dostosuj ekran główny]] |
 | Przenieść menu w prawo albo na górę | [[Ustawienia > Widok]] |
-| Użyć gotowego projektu | [[Ustawienia > Wygląd i kolor > Ready-made designs]] |
+| Użyć gotowego projektu | [[Ustawienia > Wygląd i kolor > Gotowe motywy]] |
 ## Ready-made designs
-Osiem kompletnych projektów ustawia kolory, styl, czcionkę, rozmiar tekstu i fokus za jednym razem: **Czysty widok** (dla słabego wzroku), Neon night, Velvet hall, Floodlight, Terminal, Sage, Candy i Cockpit. Są też pięć nowych teł: Burgundy, Aubergine, Royal blue, Moss i Steel.
-Gdy zaznaczysz projekt, zobaczysz go w podglądzie. OK stosuje, Back porzuca, a *Undo* cofa. Starsze projekty są pod *Tylko kolory*.
+Osiem kompletnych projektów ustawia kolory, styl, czcionkę, rozmiar tekstu i fokus za jednym razem: **Czysty widok** (dla słabego wzroku), Neonowa noc, Aksamitna sala, Reflektory, Terminal, Szałwia, Cukierek i Kokpit. Są też pięć nowych teł: Bordo, Bakłażan, Błękit królewski, Mech i Stal.
+Gdy zaznaczysz projekt, zobaczysz go w podglądzie. OK stosuje, Back porzuca, a *Cofnij* cofa. Starsze projekty są pod *Tylko kolory*.
 
 {img:design|Wygląd i kolor}
 ## Coś poszło nie tak?
@@ -245,26 +245,26 @@ Każdy profil ma własną historię, ulubione i kontrolę rodzicielską. Playlis
 3. Wybierz [[Ustaw PIN]], żeby nikt nie mógł tego ponownie wyłączyć.
 ! Filtr szuka w nazwach słów takich jak *XXX*, *Adult* albo *18+*. Nie wyłapie wszystkiego. Sprawdź sam, zanim dzieci zaczną korzystać z aplikacji.
 ## Strefa dziecięca i anime
-Włącz [[Strefa dziecięca]] w [[Ustawienia > Gatunki i kategorie > Inteligentne kategorie]]. Menu *Kids* pokazuje wtedy tylko filmy i seriale dla dzieci. Ustawiasz najwyższy wiek: 0, 6, 12 albo 16. Tytuły bez oceny wiekowej zostają pominięte, chyba że je włączysz. Przy PIN-ie profilu wyższy wiek wymaga PIN-u.
+Włącz [[Strefa dziecięca]] w [[Ustawienia > Gatunki i kategorie > Inteligentne kategorie]]. Menu *Dla dzieci* pokazuje wtedy tylko filmy i seriale dla dzieci. Ustawiasz najwyższy wiek: 0, 6, 12 albo 16. Tytuły bez oceny wiekowej zostają pominięte, chyba że je włączysz. Przy PIN-ie profilu wyższy wiek wymaga PIN-u.
 [[Strefa anime]] działa tak samo i dodaje pozycję menu *Anime*.
 
 ## Zablokuj inne profile
-Daj swojemu profilowi PIN za pomocą *Add PIN*. Wtedy można go otworzyć tylko tym PIN-em.
+Daj swojemu profilowi PIN za pomocą *Dodaj PIN*. Wtedy można go otworzyć tylko tym PIN-em.
 
 === boomer-mode | setup | simple mode,boomer mode,boomer,prosty,łatwy,rodzice,dziadkowie,seniorzy,duże kafelki,wyjść,utknąć
-# Simple Mode: bardzo prosty dla rodziców i dziadków
+# Tryb prosty: bardzo prosty dla rodziców i dziadków
 Duże kafelki, bez menu, bez wyszukiwania. Ty ustawiasz, oni tylko wybierają. Wcześniej nazywał się *Boomer Mode*.
 ## Ustawienie
-1. Otwórz [[Ustawienia > Simple Mode]].
+1. Otwórz [[Ustawienia > Tryb prosty]].
 2. Użyj [[Wybierz kanały …]], żeby wybrać kanały. Bez wyboru pokażą się twoje ulubione.
 3. Wybierz filmy i seriale oraz rozmiar kafelków.
-4. Zacznij od [[Start Simple Mode]].
-{img:boomer-mode|Simple Mode}
+4. Zacznij od [[Uruchom tryb prosty]].
+{img:boomer-mode|Tryb prosty}
 ## Jak z tego wyjść
-1. Przytrzymaj **przycisk Wstecz przez 10 sekund**. Pojawia się pytanie: *Do you want to exit Simple Mode?*
-2. Wybierz *Yes, exit*. Jeśli ustawiony jest PIN kontroli rodzicielskiej i włączone *PIN when leaving*, najpierw wpisz PIN.
-3. Zapomniałeś PIN-u? Przytrzymaj przycisk na dole ekranu przez 10 sekund. Simple Mode kończy się wtedy bez PIN-u.
-Możesz też wybrać *Exit Simple Mode* na samym dole ekranu startowego. Na telefonie przytrzymaj nagłówek u góry.
+1. Przytrzymaj **przycisk Wstecz przez 10 sekund**. Pojawia się pytanie: *Czy chcesz zakończyć tryb prosty?*
+2. Wybierz *Tak, zakończ*. Jeśli ustawiony jest PIN kontroli rodzicielskiej i włączone *PIN przy wyjściu*, najpierw wpisz PIN.
+3. Zapomniałeś PIN-u? Przytrzymaj przycisk na dole ekranu przez 10 sekund. Tryb prosty kończy się wtedy bez PIN-u.
+Możesz też wybrać *Zakończ tryb prosty* na samym dole ekranu startowego. Na telefonie przytrzymaj nagłówek u góry.
 
 === autostart | setup | start z telewizorem,włączenie,otwórz automatycznie,zgoda,ostatni kanał,kanał startowy
 # Otwórz aplikację po włączeniu telewizora
@@ -274,8 +274,8 @@ A jeśli chcesz, przejdź od razu do swojego kanału.
 2. Jeśli brakuje zgody, wybierz [[Otwórz ustawienie]] i zezwól na *Wyświetlanie nad innymi aplikacjami* dla IPVIO Stream. Jeśli żadna strona ustawień się nie otworzy, aplikacja pokaże drogę ręcznie, z poleceniem adb dla komputera.
 ! Niektóre urządzenia, na przykład niektóre modele Fire TV, nadal to blokują. Aplikacja nie może tego zmienić.
 ## Start z kanałem
-- **Ostatni kanał:** włącz *Play last channel on start* w [[Ustawienia > Ogólne]].
-- **Zawsze ten sam kanał:** przytrzymaj **OK** na kanale i wybierz [[Set as start channel]].
+- **Ostatni kanał:** włącz *Odtwarzaj ostatni kanał przy starcie* w [[Ustawienia > Ogólne]].
+- **Zawsze ten sam kanał:** przytrzymaj **OK** na kanale i wybierz [[Ustaw jako kanał startowy]].
 
 === backup-transfer | setup | kopia zapasowa,przywracanie,nowy telewizor,przenieść,drugie urządzenie,transfer,eksport
 # Przenieś wszystko na nowy telewizor
@@ -357,7 +357,7 @@ Prawdopodobnie u dostawcy jest awaria.
 3. Sprawdź, czy subskrypcja nie wygasła: [[Ustawienia > Playlisty]] pokazuje datę, jeśli dostawca ją przesyła.
 4. Czy VPN jest włączony? Wyłącz go do testu albo włącz, jeśli dostawca tego wymaga.
 = Filmy działają, TV na żywo nie
-Często wszystkie połączenia są zajęte. Wyłącz [[Podgląd na żywo na ekranie startowym]] w [[Ustawienia > Odtwarzacz > Network and frame rate]]. Używa drugiego połączenia.
+Często wszystkie połączenia są zajęte. Wyłącz [[Podgląd na żywo na ekranie głównym]] w [[Ustawienia > Odtwarzacz > Sieć i liczba klatek]]. Używa drugiego połączenia.
 = Jest dźwięk, ale ekran jest czarny
 Twoje urządzenie może nie obsługiwać tego formatu wideo. Spróbuj niższej [[Jakość]]. Jeśli włączyłeś *Tunneled playback*, wyłącz go ponownie.
 = Ciągle pokazuje „Connection lost, retrying”
@@ -376,7 +376,7 @@ Dostawca go usunął albo przeniósł. Wybierz [[Wczytaj ponownie]] w [[Ustawien
 = Osiągnięto maksymalną liczbę połączeń (429, 458, 509) {429 458 509}
 1. Zamknij IPVIO i inne odtwarzacze na wszystkich swoich urządzeniach.
 2. Poczekaj minutę i spróbuj ponownie.
-3. Zdarza się często? Wyłącz [[Podgląd na żywo na ekranie startowym]] w [[Ustawienia > Odtwarzacz > Network and frame rate]]. Używa drugiego połączenia.
+3. Zdarza się często? Wyłącz [[Podgląd na żywo na ekranie głównym]] w [[Ustawienia > Odtwarzacz > Sieć i liczba klatek]]. Używa drugiego połączenia.
 = Serwer odrzuca połączenie (512) {512}
 Adres serwera jest zwykle stary albo zablokowany. Zapytaj dostawcy o aktualny adres.
 = Dostawca ma problem (500 do 599) {5xx}
@@ -394,7 +394,7 @@ Zapytaj dostawcy o aktualny adres. Sprawdź też, czy data i godzina w telewizor
 = Portal nie zwrócił adresu odtwarzania {portal}
 Poczekaj kilka minut i spróbuj ponownie. Jeśli nadal, zapytaj dostawcy, czy twój adres MAC jest jeszcze aktywny.
 ## Aplikacja się poddaje
-Kiedy automatyczne ponowienia się skończą, ekran pokazuje **Try again**, **Inne źródło** (jeśli jest) i **Back**. Na kanale na żywo jest też **Previous channel**.
+Kiedy automatyczne ponowienia się skończą, ekran pokazuje **Spróbuj ponownie**, **Inne źródło** (jeśli jest) i **Wstecz**. Na kanale na żywo jest też **Poprzedni kanał**.
 
 ! Twojego komunikatu tu nie ma? Zobacz [Co oznaczają komunikaty o błędach](error-messages).
 
@@ -426,12 +426,12 @@ Zwykle to połączenie. Sprawdź w tej kolejności.
 4. Zrestartuj router i telewizor.
 ## Ustawienia, które pomagają
 | Ustawienie | Gdzie |
-| Większy bufor | [[Ustawienia > Odtwarzacz > Network and frame rate > Bufor (przy wolnym internecie)]] |
-| Próbuj dłużej po przerwie | [[Ustawienia > Odtwarzacz > Network and frame rate > Automatic retries]], wybierz *Więcej* |
+| Większy bufor | [[Ustawienia > Odtwarzacz > Sieć i liczba klatek > Bufor (przy wolnym internecie)]] |
+| Próbuj dłużej po przerwie | [[Ustawienia > Odtwarzacz > Sieć i liczba klatek > Automatyczne ponowne próby]], wybierz *Więcej* |
 | Ogranicz jakość | [[Ustawienia > Odtwarzacz > Źródło i jakość]] |
-| Odciąż słaby stick | [[Ustawienia > Ogólne > Device performance > Weak device]] |
+| Odciąż słaby stick | [[Ustawienia > Ogólne > Wydajność urządzenia > Słabe urządzenie]] |
 ## Kółko ładowania się nie kończy?
-Po automatycznych ponowieniach odtwarzacz się zatrzymuje i pokazuje **Try again**, **Inne źródło** (jeśli jest) i **Back**. Na kanale na żywo także **Previous channel**.
+Po automatycznych ponowieniach odtwarzacz się zatrzymuje i pokazuje **Spróbuj ponownie**, **Inne źródło** (jeśli jest) i **Wstecz**. Na kanale na żywo także **Poprzedni kanał**.
 
 ## Tylko wieczorem?
 Wtedy dostawca albo twoje łącze internetowe jest przeciążone. Większy bufor trochę pomaga. Reszta zależy od dostawcy.
@@ -450,12 +450,12 @@ Otwórz [[Audio i napisy]] w odtwarzaczu i wybierz **inną ścieżkę dźwiękow
 = W całej aplikacji
 1. Sprawdź głośność i wyciszenie w telewizorze **i** w soundbarze.
 2. Czy wyciszyłeś pilotem z telefonu? Naciśnij jeszcze raz.
-3. Ustaw [[Ustawienia > Audio i napisy > Sound levelling]] na *Wyłączone*, żeby sprawdzić.
+3. Ustaw [[Ustawienia > Audio i napisy > Wyrównywanie dźwięku]] na *Wył.*, żeby sprawdzić.
 4. Zrestartuj telewizor.
 = Także w innych aplikacjach
 Wtedy problem jest w telewizorze albo kablu. Sprawdź wyjście dźwięku w ustawieniach telewizora.
 ## Za cicho albo głosy są trudne do zrozumienia
-Otwórz [[Ustawienia > Audio i napisy > Sound levelling]] i wybierz *Clear speech*. *Night mode* łagodzi głośne sceny.
+Otwórz [[Ustawienia > Audio i napisy > Wyrównywanie dźwięku]] i wybierz *Wyraźna mowa*. *Tryb nocny* łagodzi głośne sceny.
 
 === guide-empty | fix | brak epg,pusty przewodnik,zły program,zła godzina,xmltv,brak informacji,strefa czasowa
 # Przewodnik TV jest pusty albo błędny
@@ -463,14 +463,14 @@ Trzy różne przyczyny, trzy szybkie rozwiązania.
 ? Co jest nie tak?
 = Przewodnik jest pusty dla wszystkich kanałów
 1. Poczekaj kilka minut po wczytaniu playlisty.
-2. Otwórz [[Ustawienia > TV na żywo i przewodnik]] i wybierz [[Wczytaj ponownie]] pod *Program TV (EPG)*.
+2. Otwórz [[Ustawienia > TV na żywo i program TV]] i wybierz [[Wczytaj ponownie]] pod *Program TV (EPG)*.
 3. Nadal pusty? Twój dostawca może nie wysyłać przewodnika. Jeśli ma **adres XMLTV**, wpisz go tam i wybierz [[Zapisz i wczytaj]].
 = Tylko niektóre kanały są puste albo pokazują inny program
 1. Przytrzymaj **OK** na kanale.
 2. Wybierz [[Wybierz program TV …]].
 3. Wybierz pasujący kanał, nawet jeśli nazwa jest trochę inna.
 = Wszystkie godziny są przesunięte o kilka godzin
-Sprawdź [[Strefę czasową]] w [[Ustawienia > Język i region]].
+Sprawdź [[Strefa czasowa]] w [[Ustawienia > Język i region]].
 
 === titles-missing | fix | brakuje,nie znaleziono,szukanie,zniknęły kanały,seriale,odcinki,brak kategorii,zniknęło
 # Brakuje kanałów, filmów albo seriali
@@ -479,10 +479,10 @@ Często są po prostu odfiltrowane.
 1. **Języki:** otwórz [[Ustawienia > Gatunki i kategorie > Języki treści]]. Czy język jest włączony?
 2. **Kategorie:** czy kategoria jest ukryta w [[Pokaż i ukryj kategorie]]?
 3. **Kontrola rodzicielska:** [[Ukryj treści dla dorosłych]] może też przez pomyłkę ukryć tytuły.
-4. **Wybór przy dodawaniu:** otwórz [[Ustawienia > Playlisty > Wybierz treści]]. Czy coś pominąłeś?
+4. **Wybór przy dodawaniu:** otwórz [[Ustawienia > Playlisty > Wybierz zawartość]]. Czy coś pominąłeś?
 5. **Odśwież:** wybierz [[Wczytaj ponownie]] w [[Ustawienia > Playlisty]].
 ## Nadal brakuje?
-Wybierz [[Wczytaj playlistę od nowa]] w [[Ustawienia > Playlisty]]. Twoje ulubione i logowania zostaną.
+Wybierz [[Załaduj playlistę od nowa]] w [[Ustawienia > Playlisty]]. Twoje ulubione i logowania zostaną.
 ## Używasz portalu Stalker
 Na początku aplikacja wczytuje tylko część każdej kategorii. Strona wyszukiwania pokazuje, jak daleko jest indeks tytułów. Już teraz można szukać wszystkiego: **wyszukiwanie** znajduje też tytuły z portalu.
 ## Playlista zniknęła po restarcie
@@ -491,7 +491,7 @@ Zaktualizuj do najnowszej wersji i wczytaj playlistę ponownie. Jeśli się powt
 === app-slow | fix | wolna,lag,ociężała,awaria,pamięć,fire tv stick,zawiesza,pamięć masowa,pamięć podręczna
 # Aplikacja jest wolna albo się zawiesza
 Małe sticki mają mało pamięci. Te kroki pomagają najbardziej.
-1. Otwórz [[Ustawienia > Ogólne > Device performance]] i wybierz [[Weak device]]. To wyłącza animacje i podglądy.
+1. Otwórz [[Ustawienia > Ogólne > Wydajność urządzenia]] i wybierz [[Słabe urządzenie]]. To wyłącza animacje i podglądy.
 2. Wczytaj [mniej języków i kategorii](categories-languages). Przy dużych playlistach to pomaga bardziej niż cokolwiek innego.
 3. Zrestartuj telewizor: odłącz go na dziesięć sekund.
 4. Zwolnij miejsce. Usuń nieużywane aplikacje i wyczyść pamięć podręczną w [[Ustawienia > Pamięć > Pamięć podręczna]].
@@ -569,7 +569,7 @@ IPVIO Stream korzysta z Trakt, ale nie jest przez Trakt zatwierdzona ani certyfi
 - Tokeny dostępu i odświeżania są szyfrowane magazynem kluczy Androida. Bez magazynu kluczy nic nie jest zapisywane i logowanie jest odrzucane. Tokeny nie wchodzą do pliku kopii zapasowej.
 - [[Rozłącz]] na tej samej stronie unieważnia token w Trakt i usuwa go z urządzenia.
 ## Co warto wiedzieć
-- Strony **pilota w telefonie** używają zwykłego HTTP w twojej sieci lokalnej i są chronione tylko 4-cyfrowym kodem. Używaj ich tylko we własnej, zaufanej sieci Wi-Fi. Kto ma kod, może na przykład zobaczyć i zmienić adresy playlist, które mogą zawierać hasła.
+- Strony **Telefon jako pilot** używają zwykłego HTTP w twojej sieci lokalnej i są chronione tylko 4-cyfrowym kodem. Używaj ich tylko we własnej, zaufanej sieci Wi-Fi. Kto ma kod, może na przykład zobaczyć i zmienić adresy playlist, które mogą zawierać hasła.
 - **Połączenia bez szyfrowania** są dozwolone w aplikacji, bo wielu dostawców IPTV przesyła strumienie przez zwykłe HTTP.
 - **Problemy z certyfikatem:** jeśli certyfikat nie pasuje do nazwy serwera, aplikacja może przejść z HTTPS na HTTP bez ostrzeżenia. Jest to używane przy logowaniu Stalker, więc dane logowania mogą być wysłane bez szyfrowania.
 - **VPN:** nie ma jeszcze kill switcha. Jeśli tunel się rozłączy, ruch idzie dalej bez VPN.

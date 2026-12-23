@@ -35,15 +35,15 @@ IPVIO est seulement un lecteur. Les chaînes viennent de votre propre playlist.
 ## Que vous a donné votre fournisseur ?
 ? Choisissez ce que vous avez
 = Une adresse web (M3U)
-1. Choisissez [[Enter manually]], puis [[Lien M3U]].
+1. Choisissez [[Saisir manuellement]], puis [[Lien M3U]].
 2. Saisissez l'adresse complète, avec *http://* ou *https://*.
 3. Choisissez [[Ajouter]].
 = Serveur, nom d'utilisateur et mot de passe (Xtream)
-1. Choisissez [[Enter manually]], puis [[Xtream-Login]].
+1. Choisissez [[Saisir manuellement]], puis [[Xtream-Login]].
 2. Saisissez le serveur, le nom d'utilisateur et le mot de passe. Les majuscules comptent.
 3. Choisissez [[Ajouter]].
 = Adresse du portail et adresse MAC (Stalker)
-1. Choisissez [[Enter manually]], puis [[Portail Stalker]].
+1. Choisissez [[Saisir manuellement]], puis [[Portail Stalker]].
 2. Saisissez l'adresse du portail et l'adresse MAC, par exemple *00:1A:79:12:34:56*.
 3. Choisissez [[Ajouter]].
 = Un fichier
@@ -69,6 +69,7 @@ Scannez un code QR, et votre téléphone devient clavier et télécommande. Aucu
 ## Ce que vous pouvez faire
 - **Télécommande :** flèches, OK, volume, chaînes, pause et sauts. Une carte montre ce qui passe, avec une barre. Vous y choisissez la piste audio et les sous-titres. Une ligne de démarrage rapide lance vos dernières chaînes et vos favoris en un geste. Un bouton passe au pavé tactile.
 - **Recherche :** trouvez un film, une série ou une chaîne et lancez-la sur la télé. Pour un film ou un épisode en cours, vous pouvez chercher des sous-titres en ligne.
+- **Saisie :** quand le curseur est dans un champ de texte sur la télé, le téléphone affiche une zone pour ce champ. Ce que vous tapez apparaît aussitôt sur la télé. Choisissez *Terminé* sur le téléphone pour terminer. Les adresses, les clés et les mots de passe ne sont pas envoyés au téléphone. Les codes PIN se saisissent uniquement avec la télécommande.
 - **Réglages :** ajoutez des playlists, triez et masquez des catégories, saisissez des clés API, changez la langue.
 ! La connexion reste dans votre réseau domestique et n'est pas chiffrée. Ne l'utilisez pas sur un Wi-Fi public.
 La page ne s'ouvre pas ? Allez à [La page du téléphone ne s'ouvre pas](phone-page).
@@ -110,7 +111,7 @@ Pour un film ou une série, ouvrez-le et choisissez [[Ajouter aux favoris]] sur 
 Maintenez **OK** sur un favori et choisissez [[Monter]] ou [[Descendre]]. Les touches Haut et Bas de la télécommande suivent cet ordre.
 ## Créer votre propre liste
 1. Maintenez **OK** sur une chaîne et choisissez [[Nouvelle liste de chaînes …]].
-2. Donnez un nom à la liste, par exemple *Enfants* ou *Infos*.
+2. Donnez un nom à la liste, par exemple *Enfants* ou *Actualités*.
 3. Sur d'autres chaînes, maintenez de nouveau **OK** et ajoutez-les à la liste.
 ## Favoris ou Ma liste ?
 Les **favoris** (cœur) sont ce que vous aimez, y compris des chaînes. **Ma liste** (marque-page) sert aux films et séries à regarder plus tard.
@@ -135,7 +136,7 @@ Le guide est vide ou faux ? Allez à [Le guide TV est vide ou faux](guide-empty)
 # Mettre en pause, revenir en arrière et enregistrer la TV en direct
 Arrêtez la TV en direct, revenez en arrière, ou gardez une émission pour plus tard.
 ## Pause et retour en arrière
-1. Ouvrez [[Réglages > TV en direct et guide]] et allez à *Retour en arrière et enregistrement*.
+1. Ouvrez [[Réglages > TV en direct et guide]] et allez à *Retour arrière et enregistrement*.
 2. Activez [[Revenir en arrière en direct]] et choisissez une [[Taille de la mémoire tampon]]. 512 Mo suffisent pour environ 10 à 20 minutes en HD.
 3. Vous pouvez maintenant mettre une chaîne en direct en pause et revenir en arrière avec les touches de retour.
 4. [[Retour au direct]] vous ramène au présent.
@@ -204,7 +205,7 @@ Des milliers de chaînes étrangères ? Ne gardez que les vôtres.
 3. La playlist se recharge. Elle est maintenant plus petite et plus rapide.
 ## Masquer des catégories une par une
 Ouvrez [[Réglages > Genres et catégories > Afficher et masquer les catégories]]. Cherchez un nom, par exemple *Sport*, et désactivez ou activez tous les résultats d'un coup. Cela fonctionne immédiatement.
-Avec beaucoup de catégories, c'est plus rapide [sur votre téléphone](phone-setup), sous *Setup*.
+Avec beaucoup de catégories, c'est plus rapide [sur votre téléphone](phone-setup), sous *Configuration*.
 {img:hide-categories|Afficher et masquer les catégories}
 ## Trier par genre
 [[Genres automatiques]] classe les films et séries en Drame, Comédie, Anime et ainsi de suite. Il faut une [clé TMDB](posters-ratings) et cela prend quelques minutes la première fois.
@@ -221,7 +222,7 @@ Rendez-la plus grande, plus calme ou tout simplement à vous.
 | Choisir un style plus calme | [[Réglages > Design et couleur > Style]] |
 | Corriger une image coupée sur le bord | [[Réglages > Design et couleur > Ajuster l'écran]] |
 | Trier ou masquer les entrées du menu | [[Réglages > Menu]] |
-| Choisir les rangées de l'écran d'accueil | [[Réglages > Customize home]] |
+| Choisir les rangées de l'écran d'accueil | [[Réglages > Personnaliser l’accueil]] |
 | Déplacer le menu à droite ou en haut | [[Réglages > Affichage]] |
 | Utiliser un thème prêt à l'emploi | [[Réglages > Design et couleur > Thèmes prêts à l'emploi]] |
 ## Thèmes prêts à l'emploi
@@ -255,7 +256,7 @@ Donnez à votre propre profil un code PIN avec *Ajouter un PIN*. Il ne peut alor
 De grandes vignettes, pas de menu, pas de recherche. Vous le réglez, ils choisissent seulement. Il s'appelait avant *Boomer Mode*.
 ## Le régler
 1. Ouvrez [[Réglages > Mode simple]].
-2. Utilisez [[Choose channels …]] pour choisir les chaînes. Sans choix, vos favoris s'affichent.
+2. Utilisez [[Choisir des chaînes …]] pour choisir les chaînes. Sans choix, vos favoris s'affichent.
 3. Choisissez les films et séries et la taille des vignettes.
 4. Commencez avec [[Démarrer le mode simple]].
 {img:boomer-mode|Mode simple}
@@ -356,7 +357,7 @@ Il est probablement en panne chez le fournisseur.
 3. Vérifiez si votre abonnement a expiré : [[Réglages > Playlists]] affiche la date si votre fournisseur l'envoie.
 4. Un VPN est-il activé ? Coupez-le pour tester, ou activez-le si votre fournisseur en a besoin.
 = Les films marchent, la TV en direct non
-Souvent, toutes les connexions sont utilisées. Désactivez [[Aperçu en direct sur l'écran d'accueil]] sous [[Réglages > Lecteur > Network and frame rate]]. Cela utilise une deuxième connexion.
+Souvent, toutes les connexions sont utilisées. Désactivez [[Aperçu en direct sur l'écran d'accueil]] sous [[Réglages > Lecteur > Réseau et fréquence d’images]]. Cela utilise une deuxième connexion.
 = Il y a du son mais l'écran est noir
 Votre appareil ne prend peut-être pas en charge ce format vidéo. Essayez une [[Qualité]] plus basse. Si vous avez activé *Tunneled playback*, désactivez-le.
 = Le message « Connection lost, retrying » revient
@@ -375,7 +376,7 @@ Votre fournisseur l'a retirée ou déplacée. Choisissez [[Recharger]] sous [[R�
 = Nombre maximal de connexions atteint (429, 458, 509) {429 458 509}
 1. Arrêtez IPVIO et les autres lecteurs sur tous vos appareils.
 2. Attendez une minute et réessayez.
-3. Cela arrive souvent ? Désactivez [[Aperçu en direct sur l'écran d'accueil]] sous [[Réglages > Lecteur > Network and frame rate]]. Cela utilise une deuxième connexion.
+3. Cela arrive souvent ? Désactivez [[Aperçu en direct sur l'écran d'accueil]] sous [[Réglages > Lecteur > Réseau et fréquence d’images]]. Cela utilise une deuxième connexion.
 = Le serveur refuse la connexion (512) {512}
 L'adresse du serveur est en général ancienne ou bloquée. Demandez l'adresse actuelle à votre fournisseur.
 = Le fournisseur a un problème (500 à 599) {5xx}
@@ -424,8 +425,8 @@ En général, c'est la connexion. Testez dans cet ordre.
 4. Redémarrez la box et la télé.
 ## Réglages qui aident
 | Réglage | Où |
-| Mémoire tampon plus grande | [[Réglages > Lecteur > Network and frame rate > Tampon (internet lent)]] |
-| Attendre plus longtemps après une pause | [[Réglages > Lecteur > Network and frame rate > Nouvelles tentatives automatiques]], choisissez *Plus* |
+| Mémoire tampon plus grande | [[Réglages > Lecteur > Réseau et fréquence d’images > Tampon (internet lent)]] |
+| Attendre plus longtemps après une pause | [[Réglages > Lecteur > Réseau et fréquence d’images > Nouvelles tentatives automatiques]], choisissez *Plus* |
 | Limiter la qualité | [[Réglages > Lecteur > Source et qualité]] |
 | Soulager une clé faible | [[Réglages > Général > Performances de l'appareil > Appareil peu puissant]] |
 ## Le cercle de chargement ne s'arrête pas ?
@@ -452,7 +453,7 @@ Ouvrez [[Audio et sous-titres]] dans le lecteur et choisissez **une autre piste 
 = Aussi dans les autres apps
 Alors c'est la télé ou le câble. Vérifiez la sortie son dans les réglages de la télé.
 ## Trop faible, ou les voix sont difficiles à comprendre
-Ouvrez [[Réglages > Audio et sous-titres > Égalisation du son]] et choisissez *Clear speech*. *Night mode* adoucit les scènes bruyantes.
+Ouvrez [[Réglages > Audio et sous-titres > Égalisation du son]] et choisissez *Voix claire*. *Mode nuit* adoucit les scènes bruyantes.
 
 === guide-empty | fix | pas d'epg,guide vide,mauvaise émission,mauvaise heure,xmltv,pas d'information,fuseau horaire
 # Le guide TV est vide ou faux
@@ -491,7 +492,7 @@ Les petites clés ont peu de mémoire. Ces étapes aident le plus.
 1. Ouvrez [[Réglages > Général > Performances de l'appareil]] et choisissez [[Appareil peu puissant]]. Cela désactive les animations et les aperçus.
 2. Chargez [moins de langues et de catégories](categories-languages). Avec de grandes playlists, c'est le plus efficace.
 3. Redémarrez la télé : débranchez-la dix secondes.
-4. Libérez de l'espace. Supprimez les apps inutilisées et videz le cache sous [[Réglages > Stockage > Cache]].
+4. Libérez de l'espace. Supprimez les apps inutilisées et videz le cache sous [[Réglages > Mémoire > Cache]].
 5. [Installez la dernière version](update-fails).
 ! Après une mise à jour, l'app trie votre playlist une fois en arrière-plan. Laissez-la ouverte quelques minutes.
 Elle plante encore ? [Envoyez-nous le rapport](report-problem). Il montre ce qui s'est passé.
@@ -501,7 +502,7 @@ Elle plante encore ? [Envoyez-nous le rapport](report-problem). Il montre ce qui
 Dans la plupart des cas, le téléphone et la télé ne sont pas sur le même réseau.
 ## Vérifiez cela
 1. Le téléphone et la télé utilisent le **même Wi-Fi**. Pas un réseau invité, pas les données mobiles.
-2. **VPN désactivé** sur le téléphone.
+2. **VPN désactivée** sur le téléphone.
 3. L'app est **ouverte** sur la télé.
 4. Saisissez à la main l'adresse sous le code QR, exactement comme affichée et avec *http://*.
 | Message | Que faire |
@@ -559,14 +560,14 @@ IPVIO Stream est gratuite et open source (GPL-3.0). Elle n'a pas de comptes prop
 - **MDBList** (facultatif) : avec une clé, l'app envoie des identifiants de titres et des adresses de listes à api.mdblist.com pour obtenir des notes et des éléments de liste. Sans clé, rien n'est envoyé. La clé est chiffrée sur l'appareil et ne fait pas partie des sauvegardes.
 - **Les serveurs de sauvegarde Xtream** reçoivent l'identifiant de leur playlist. N'ajoutez que des adresses de confiance.
 ## Trakt (facultatif)
-IPVIO Stream utilise Trakt, mais n'est ni approuvée ni certifiée par Trakt. Elle est désactivée tant que vous ne la connectez pas sous [[Réglages > Import & Trakt]].
+IPVIO Stream utilise Trakt, mais n'est ni approuvée ni certifiée par Trakt. Elle est désactivée tant que vous ne la connectez pas sous [[Réglages > Import et Trakt]].
 - L'app lit les films et épisodes que vous avez regardés et votre liste à voir. Elle **ne fait que lire** et ne modifie jamais votre compte Trakt.
 - Les titres sont comparés à votre playlist sur l'appareil. Rien n'est envoyé ailleurs qu'à Trakt.
 - Vous vous connectez sur trakt.tv depuis votre téléphone. Trakt renvoie alors le téléphone vers une [page de ce site web](https://emrodev.github.io/IPVIO-Stream/trakt-callback/) qui n'affiche qu'un code à usage unique et ne stocke ni n'envoie rien.
 - Le jeton d'accès et le jeton de renouvellement sont chiffrés avec le trousseau Android. Sans trousseau, rien n'est stocké et la connexion est refusée. Les jetons ne font pas partie du fichier de sauvegarde.
 - [[Déconnecter]] sur la même page révoque le jeton chez Trakt et le supprime de l'appareil.
 ## Ce qu'il faut savoir
-- Les pages de **télécommande par téléphone** utilisent HTTP sans chiffrement sur votre réseau local et sont protégées seulement par un code à 4 chiffres. Utilisez-les uniquement sur votre propre Wi-Fi, de confiance. Quiconque a le code peut, par exemple, voir et modifier les adresses de playlists, qui peuvent contenir des mots de passe.
+- Les pages de **Télécommande sur le téléphone** utilisent HTTP sans chiffrement sur votre réseau local et sont protégées seulement par un code à 4 chiffres. Utilisez-les uniquement sur votre propre Wi-Fi, de confiance. Quiconque a le code peut, par exemple, voir et modifier les adresses de playlists, qui peuvent contenir des mots de passe.
 - Les **connexions non chiffrées** sont autorisées dans l'app, car beaucoup de fournisseurs IPTV diffusent leurs flux en HTTP simple.
 - **Problèmes de certificat :** si un certificat ne correspond pas au nom du serveur, l'app peut passer de HTTPS à HTTP sans avertissement. C'est utilisé pour la connexion Stalker, donc les identifiants peuvent être envoyés sans chiffrement.
 - **VPN :** il n'y a pas encore de kill switch. Si le tunnel tombe, le trafic continue sans VPN.

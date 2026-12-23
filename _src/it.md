@@ -35,15 +35,15 @@ IPVIO è solo un player. I canali vengono dalla tua playlist.
 ## Che cosa ti ha dato il fornitore?
 ? Scegli cosa hai
 = Un indirizzo web (M3U)
-1. Scegli [[Enter manually]], poi [[Link M3U]].
+1. Scegli [[Inserisci manualmente]], poi [[Link M3U]].
 2. Digita l'indirizzo completo, con *http://* o *https://*.
 3. Scegli [[Aggiungi]].
 = Server, nome utente e password (Xtream)
-1. Scegli [[Enter manually]], poi [[Xtream-Login]].
+1. Scegli [[Inserisci manualmente]], poi [[Xtream-Login]].
 2. Inserisci server, nome utente e password. Le maiuscole contano.
 3. Scegli [[Aggiungi]].
 = Indirizzo del portale e indirizzo MAC (Stalker)
-1. Scegli [[Enter manually]], poi [[Portale Stalker]].
+1. Scegli [[Inserisci manualmente]], poi [[Portale Stalker]].
 2. Inserisci l'indirizzo del portale e l'indirizzo MAC, per esempio *00:1A:79:12:34:56*.
 3. Scegli [[Aggiungi]].
 = Un file
@@ -110,7 +110,7 @@ Per un film o una serie, aprilo e scegli [[Aggiungi ai preferiti]] nella sua pag
 ## Ordinare i preferiti
 Tieni premuto **OK** su un preferito e scegli [[Sposta su]] o [[Sposta giù]]. I tasti su e giù del telecomando seguono questo ordine.
 ## Creare una lista tua
-1. Tieni premuto **OK** su un canale e scegli [[Nuova lista di canali …]].
+1. Tieni premuto **OK** su un canale e scegli [[Nuova lista canali …]].
 2. Dai un nome alla lista, per esempio *Bambini* o *Notizie*.
 3. Sugli altri canali, tieni di nuovo premuto **OK** e aggiungili alla lista.
 ## Preferiti o La mia lista?
@@ -209,7 +209,7 @@ Con molte categorie è più rapido [sul telefono](phone-setup), sotto *Configura
 {img:hide-categories|Mostra e nascondi categorie}
 ## Ordina per genere
 [[Generi automatici]] ordina film e serie in Drammatico, Commedia, Anime e così via. Serve una [chiave TMDB](posters-ratings) e la prima volta richiede qualche minuto.
-Altre categorie pronte, come *Rapine* o *Slasher*, arrivano da [[Categorie intelligenti]] in [[Impostazioni > Generi e categorie]]. L'app chiede prima e mostra quante richieste invierà. Serve anche la chiave TMDB.
+Altre categorie pronte, come *Grandi rapine* o *Slasher*, arrivano da [[Categorie intelligenti]] in [[Impostazioni > Generi e categorie]]. L'app chiede prima e mostra quante richieste invierà. Serve anche la chiave TMDB.
 ## Ordinare film e serie
 Sopra le locandine, *Titoli: …* ordina le locandine. L'ordine dei nomi delle categorie si chiama *Categorie: …*.
 
@@ -222,7 +222,7 @@ Rendilo più grande, più calmo o semplicemente tuo.
 | Scegliere uno stile più calmo | [[Impostazioni > Design e colore > Stile]] |
 | Sistemare un'immagine tagliata ai bordi | [[Impostazioni > Design e colore > Adatta schermo]] |
 | Ordinare o nascondere voci del menu | [[Impostazioni > Menu]] |
-| Scegliere le righe della schermata iniziale | [[Impostazioni > Personalizza home]] |
+| Scegliere le righe della schermata iniziale | [[Impostazioni > Personalizza la home]] |
 | Spostare il menu a destra o in alto | [[Impostazioni > Vista]] |
 | Usare un design pronto | [[Impostazioni > Design e colore > Temi pronti]] |
 ## Temi pronti
@@ -255,7 +255,7 @@ Dai al tuo profilo un PIN con *Aggiungi PIN*. Si potrà aprire solo con quel PIN
 Riquadri grandi, niente menu, niente ricerca. Lo configuri tu, loro scelgono solo. Prima si chiamava *Boomer Mode*.
 ## Configurarlo
 1. Apri [[Impostazioni > Modalità semplice]].
-2. Usa [[Choose channels …]] per scegliere i canali. Senza scelta si mostrano i tuoi preferiti.
+2. Usa [[Scegli i canali …]] per scegliere i canali. Senza scelta si mostrano i tuoi preferiti.
 3. Scegli film e serie e la dimensione dei riquadri.
 4. Parti con [[Avvia la modalità semplice]].
 {img:boomer-mode|Modalità semplice}
@@ -330,7 +330,7 @@ Il server ti rifiuta. Di solito l'indirizzo è vecchio o bloccato. Chiedi al tuo
 = Il certificato non corrisponde, o la connessione sicura è fallita {tls}
 Chiedi al tuo fornitore l'indirizzo attuale. Controlla anche che data e ora della TV siano corrette.
 = Troppo grande per la memoria di questo dispositivo {memory}
-Carica meno lingue. L'app lo propone direttamente con *Scegli lingue*. Altro in [Nascondi categorie e lingue](categories-languages).
+Carica meno lingue. L'app lo propone direttamente con *Scegli le lingue*. Altro in [Nascondi categorie e lingue](categories-languages).
 = Poco spazio libero {storage}
 Elimina le app inutilizzate sulla TV e riprova.
 = Il portale non ha restituito canali {portal empty}
@@ -356,7 +356,7 @@ Probabilmente il fornitore è offline.
 3. Controlla se il tuo abbonamento è scaduto: [[Impostazioni > Playlist]] mostra la data se il tuo fornitore la invia.
 4. È attiva una VPN? Spegnila per provare, oppure accendila se il tuo fornitore la richiede.
 = I film funzionano, la TV in diretta no
-Spesso sono occupate tutte le connessioni. Disattiva [[Anteprima in diretta nella schermata iniziale]] in [[Impostazioni > Player > Network and frame rate]]. Usa una seconda connessione.
+Spesso sono occupate tutte le connessioni. Disattiva [[Anteprima in diretta nella schermata iniziale]] in [[Impostazioni > Player > Rete e frequenza dei fotogrammi]]. Usa una seconda connessione.
 = C'è audio ma lo schermo è nero
 Il tuo dispositivo potrebbe non supportare questo formato video. Prova una [[Qualità]] più bassa. Se hai attivato *Tunneled playback*, disattivalo.
 = Continua a dire "Connection lost, retrying"
@@ -375,7 +375,7 @@ Il fornitore lo ha rimosso o spostato. Scegli [[Ricarica]] in [[Impostazioni > P
 = Numero massimo di connessioni raggiunto (429, 458, 509) {429 458 509}
 1. Chiudi IPVIO e gli altri player su tutti i tuoi dispositivi.
 2. Aspetta un minuto e riprova.
-3. Succede spesso? Disattiva [[Anteprima in diretta nella schermata iniziale]] in [[Impostazioni > Player > Network and frame rate]]. Usa una seconda connessione.
+3. Succede spesso? Disattiva [[Anteprima in diretta nella schermata iniziale]] in [[Impostazioni > Player > Rete e frequenza dei fotogrammi]]. Usa una seconda connessione.
 = Il server rifiuta la connessione (512) {512}
 L'indirizzo del server di solito è vecchio o bloccato. Chiedi al tuo fornitore l'indirizzo attuale.
 = Il fornitore ha un problema (da 500 a 599) {5xx}
@@ -424,8 +424,8 @@ Di solito è la connessione. Provala in quest'ordine.
 4. Riavvia router e TV.
 ## Impostazioni che aiutano
 | Impostazione | Dove |
-| Buffer più grande | [[Impostazioni > Player > Network and frame rate > Buffer (per internet lento)]] |
-| Attendere di più dopo una pausa | [[Impostazioni > Player > Network and frame rate > Nuovi tentativi automatici]], scegli *Di più* |
+| Buffer più grande | [[Impostazioni > Player > Rete e frequenza dei fotogrammi > Buffer (per internet lento)]] |
+| Attendere di più dopo una pausa | [[Impostazioni > Player > Rete e frequenza dei fotogrammi > Tentativi automatici]], scegli *Di più* |
 | Limitare la qualità | [[Impostazioni > Player > Sorgente e qualità]] |
 | Alleggerire una chiavetta debole | [[Impostazioni > Generale > Prestazioni del dispositivo > Dispositivo poco potente]] |
 ## Il cerchio di caricamento non si ferma?
@@ -452,7 +452,7 @@ Apri [[Audio e sottotitoli]] nel player e scegli **un'altra traccia audio**.
 = Anche nelle altre app
 Allora il problema è la TV o il cavo. Controlla l'uscita audio nelle impostazioni della TV.
 ## Troppo basso, o le voci si capiscono male
-Apri [[Impostazioni > Audio e sottotitoli > Livellamento audio]] e scegli *Clear speech*. *Night mode* rende più tranquille le scene forti.
+Apri [[Impostazioni > Audio e sottotitoli > Livellamento audio]] e scegli *Voce chiara*. *Modalità notte* rende più tranquille le scene forti.
 
 === guide-empty | fix | niente epg,guida vuota,programma sbagliato,orario sbagliato,xmltv,nessuna informazione,fuso orario
 # La guida TV è vuota o sbagliata
@@ -460,7 +460,7 @@ Tre cause diverse, tre rimedi rapidi.
 ? Cosa non va?
 = La guida è vuota per tutti i canali
 1. Aspetta qualche minuto dopo aver caricato la playlist.
-2. Apri [[Impostazioni > TV in diretta e guida]] e scegli [[Ricarica]] sotto *Programmazione TV (EPG)*.
+2. Apri [[Impostazioni > TV in diretta e guida]] e scegli [[Ricarica]] sotto *Programmi TV (EPG)*.
 3. Ancora vuota? Il tuo fornitore potrebbe non inviare una guida. Se ha un **indirizzo XMLTV**, inseriscilo lì e scegli [[Salva e carica]].
 = Solo alcuni canali sono vuoti o mostrano un altro programma
 1. Tieni premuto **OK** sul canale.
@@ -491,7 +491,7 @@ Le chiavette piccole hanno poca memoria. Questi passi aiutano di più.
 1. Apri [[Impostazioni > Generale > Prestazioni del dispositivo]] e scegli [[Dispositivo poco potente]]. Così si disattivano animazioni e anteprime.
 2. Carica [meno lingue e categorie](categories-languages). Con playlist grandi è più utile di tutto il resto.
 3. Riavvia la TV: staccala per dieci secondi.
-4. Libera spazio. Elimina le app inutilizzate e svuota la cache in [[Impostazioni > Archiviazione > Cache]].
+4. Libera spazio. Elimina le app inutilizzate e svuota la cache in [[Impostazioni > Memoria > Cache]].
 5. [Installa l'ultima versione](update-fails).
 ! Dopo un aggiornamento l'app ordina la playlist una volta in background. Lasciala aperta per qualche minuto.
 Si chiude ancora? [Mandaci il report](report-problem). Mostra cosa è successo.
@@ -501,7 +501,7 @@ Si chiude ancora? [Mandaci il report](report-problem). Mostra cosa è successo.
 Nella maggior parte dei casi, telefono e TV non sono sulla stessa rete.
 ## Controlla questo
 1. Telefono e TV usano la **stessa Wi-Fi**. Non una rete ospiti, né i dati mobili.
-2. **VPN spenta** sul telefono.
+2. **VPN disattivata** sul telefono.
 3. L'app è **aperta** sulla TV.
 4. Digita a mano l'indirizzo sotto il codice QR, esattamente come mostrato e con *http://*.
 | Messaggio | Cosa fare |
@@ -559,14 +559,14 @@ IPVIO Stream è gratuita e open source (GPL-3.0). Non ha account propri né serv
 - **MDBList** (facoltativo): con una chiave, l'app invia ID dei titoli e indirizzi delle liste a api.mdblist.com per ottenere valutazioni ed elementi delle liste. Senza chiave non viene inviato nulla. La chiave è cifrata sul dispositivo e non fa parte dei backup.
 - **I server di backup Xtream** ricevono l'accesso della loro playlist. Aggiungi solo indirizzi di cui ti fidi.
 ## Trakt (facoltativo)
-IPVIO Stream usa Trakt, ma non è approvata né certificata da Trakt. È disattivata finché non la colleghi in [[Impostazioni > Import & Trakt]].
+IPVIO Stream usa Trakt, ma non è approvata né certificata da Trakt. È disattivata finché non la colleghi in [[Impostazioni > Importa e Trakt]].
 - L'app legge i film e gli episodi che hai guardato e la tua lista da guardare. **Legge soltanto** e non modifica mai il tuo account Trakt.
 - I titoli vengono confrontati con la tua playlist sul dispositivo. Non si invia nulla a nessuno tranne che a Trakt.
 - Accedi su trakt.tv dal telefono. Trakt rimanda poi il telefono a una [pagina di questo sito](https://emrodev.github.io/IPVIO-Stream/trakt-callback/) che mostra solo un codice monouso e non salva né invia nulla.
 - Il token di accesso e quello di aggiornamento sono cifrati con il keystore di Android. Senza keystore non viene salvato nulla e l'accesso viene rifiutato. I token non fanno parte del file di backup.
 - [[Disconnetti]] nella stessa pagina revoca il token su Trakt e lo cancella dal dispositivo.
 ## Cosa devi sapere
-- Le pagine del **telecomando dal telefono** usano HTTP semplice nella tua rete locale e sono protette solo da un codice a 4 cifre. Usale solo sulla tua Wi-Fi, di fiducia. Chi ha il codice può, per esempio, vedere e cambiare gli indirizzi delle playlist, che possono contenere password.
+- Le pagine del **Telecomando sul telefono** usano HTTP semplice nella tua rete locale e sono protette solo da un codice a 4 cifre. Usale solo sulla tua Wi-Fi, di fiducia. Chi ha il codice può, per esempio, vedere e cambiare gli indirizzi delle playlist, che possono contenere password.
 - Le **connessioni non cifrate** sono consentite nell'app, perché molti fornitori IPTV trasmettono i flussi via HTTP semplice.
 - **Problemi di certificato:** se un certificato non corrisponde al nome del server, l'app può passare da HTTPS a HTTP senza avvisare. Questo serve per l'accesso Stalker, quindi i dati di accesso possono essere inviati senza cifratura.
 - **VPN:** non c'è ancora un kill switch. Se il tunnel cade, il traffico continua senza VPN.

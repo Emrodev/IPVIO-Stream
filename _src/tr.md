@@ -35,15 +35,15 @@ IPVIO yalnızca bir oynatıcıdır. Kanallar senin kendi listenden gelir.
 ## Sağlayıcın sana ne verdi?
 ? Sahip olduklarını seç
 = Bir web adresi (M3U)
-1. [[Enter manually]] seç, sonra [[M3U bağlantısı]].
+1. [[Elle gir]] seç, sonra [[M3U bağlantısı]].
 2. Tam adresi yaz, *http://* ya da *https://* ile birlikte.
 3. [[Ekle]] seç.
 = Sunucu, kullanıcı adı ve parola (Xtream)
-1. [[Enter manually]] seç, sonra [[Xtream-Login]].
+1. [[Elle gir]] seç, sonra [[Xtream-Login]].
 2. Sunucuyu, kullanıcı adını ve parolayı gir. Büyük harfler önemlidir.
 3. [[Ekle]] seç.
 = Portal adresi ve MAC adresi (Stalker)
-1. [[Enter manually]] seç, sonra [[Stalker portalı]].
+1. [[Elle gir]] seç, sonra [[Stalker portalı]].
 2. Portal adresini ve MAC adresini gir, örneğin *00:1A:79:12:34:56*.
 3. [[Ekle]] seç.
 = Bir dosya
@@ -54,7 +54,7 @@ IPVIO yalnızca bir oynatıcıdır. Kanallar senin kendi listenden gelir.
 ## Yazmak çok uzun sürüyor mu?
 Formun yanındaki QR kodu okut ve [telefondan yaz](phone-setup). En kolay yol budur.
 ## Yalnızca ihtiyacın olanı seç
-Büyük listeler hangi dilleri ve kategorileri yükleyeceğini sorar. Yalnızca kendininkileri seç: uygulama daha hızlı açılır ve daha az bellek kullanır. Bunu sonra [[Ayarlar > Listeler > İçerik seç]] yolundan değiştirebilirsin. Liste bittikten sonra uygulama hemen ana sayfayı açar. Başka bir şeye tıklamana gerek yok.
+Büyük listeler hangi dilleri ve kategorileri yükleyeceğini sorar. Yalnızca kendininkileri seç: uygulama daha hızlı açılır ve daha az bellek kullanır. Bunu sonra [[Ayarlar > Playlistler > İçerik seç]] yolundan değiştirebilirsin. Liste bittikten sonra uygulama hemen ana sayfayı açar. Başka bir şeye tıklamana gerek yok.
 Yüklenmiyor mu? [Liste yüklenmiyor](playlist-not-loading) sayfasına git.
 
 === phone-setup | start | telefon,qr kodu,uzaktan kumanda,klavye,yazmak,okutmak,4 haneli kod,akıllı telefon,arama
@@ -62,7 +62,7 @@ Yüklenmiyor mu? [Liste yüklenmiyor](playlist-not-loading) sayfasına git.
 Bir QR kodu okut, telefonun klavye ve uzaktan kumanda olsun. Telefona uygulama kurmana gerek yok.
 ## Bağlan
 1. Telefonun ve televizyonun **aynı Wi-Fi'de** olduğundan emin ol.
-2. Televizyonda menünün altındaki [[Telefonla ara]] seçeneğini aç. Yeni bir televizyonda *Liste ekle* ekranındaki QR kodunu kullan.
+2. Televizyonda menünün altındaki [[Telefonla ara]] seçeneğini aç. Yeni bir televizyonda *Playlist ekle* ekranındaki QR kodunu kullan.
 3. QR kodu telefonunun kamerasıyla okut.
 4. Televizyonda görünen **4 haneli kodu** gir.
 {img:phone-remote|Telefonda uzaktan kumanda}
@@ -111,7 +111,7 @@ Bir film ya da dizi için, onu aç ve sayfasında [[Favorilere ekle]] seç.
 Bir favorinin üzerinde **OK**'yi basılı tut ve [[Yukarı taşı]] ya da [[Aşağı taşı]] seç. Uzaktan kumandanın yukarı ve aşağı tuşları bu sırayı izler.
 ## Kendi listeni oluştur
 1. Bir kanalda **OK**'yi basılı tut ve [[Yeni kanal listesi …]] seç.
-2. Listeye bir ad ver, örneğin *Çocuklar* ya da *Haberler*.
+2. Listeye bir ad ver, örneğin *Çocuk* ya da *Haberler*.
 3. Diğer kanallarda **OK**'yi yeniden basılı tut ve onları listeye ekle.
 ## Favoriler mi, Listem mi?
 **Favoriler** (kalp), kanallar dahil beğendiklerindir. **Listem** (yer imi), sonra izlemek istediğin filmler ve diziler içindir.
@@ -136,7 +136,7 @@ Rehber boş ya da yanlış mı? [Rehber boş ya da yanlış](guide-empty) sayfas
 # Canlı TV'yi duraklat, geri sar ve kaydet
 Canlı TV'yi durdur, geri dön ya da bir programı sonra izlemek için sakla.
 ## Duraklat ve geri sar
-1. [[Ayarlar > Canlı TV ve rehber]] yolunu aç ve *Geri sar ve kaydet* bölümüne git.
+1. [[Ayarlar > Canlı TV ve rehber]] yolunu aç ve *Geri sarma ve kayıt* bölümüne git.
 2. [[Canlı TV'yi geri sar]] seçeneğini aç ve bir [[Arabellek boyutu]] seç. HD'de yaklaşık 10 ila 20 dakika için 512 MB yeter.
 3. Artık canlı bir kanalı duraklatabilir ve geri sarma tuşlarıyla geri dönebilirsin.
 4. [[Canlıya dön]] seni şimdiye geri getirir.
@@ -169,7 +169,7 @@ Oynatıcı internette altyazı arayabilir. Bir kez ücretsiz bir anahtar gerekir
 3. [[Kaydet ve kontrol et]] tuşuna bas. Yeşil bir *Anahtar geçerli* yazısı çalıştığını gösterir. Kaydedilmiş bir anahtar metin olarak görünür. Yanındaki kırmızı X yalnızca o anahtarı siler.
 ## Ara
 1. Film oynarken [[Ses ve altyazı]] bölümünü aç.
-2. [[Altyazıyı çevrimiçi ara]] seç.
+2. [[Altyazıları çevrimiçi ara]] seç.
 3. Bir sonuç seç. Uygulama bir dahaki sefere onu kendisi yeniden yükler.
 Uzaktan kumandanın telefondaki aynı arama, oynayan film ya da bölüm için de çalışır.
 ## Çalışmıyorsa
@@ -255,7 +255,7 @@ Kendi profiline *PIN ekle* ile bir PIN ver. Böylece yalnızca bu PIN ile açıl
 Büyük kutucuklar, menü yok, arama yok. Sen kurarsın, onlar sadece seçer. Daha önce *Boomer Mode* adı kullanılıyordu.
 ## Kurmak
 1. [[Ayarlar > Basit mod]] bölümünü aç.
-2. Kanalları seçmek için [[Choose channels …]] ile kanalları seç. Seçim yoksa favorilerin gösterilir.
+2. Kanalları seçmek için [[Kanal seç …]] ile kanalları seç. Seçim yoksa favorilerin gösterilir.
 3. Film ve dizileri ve kutucukların boyutunu seç.
 4. [[Basit modu başlat]] ile başlat.
 {img:boomer-mode|Basit mod}
@@ -284,7 +284,7 @@ Listelerini, favorilerini ve geçmişini yanında götür. Hesap gerekmez.
 2. [[Wi-Fi ile aktarımı başlat]] seç ve QR kodunu telefonunla okut.
 3. Yedeği telefonuna indir. Girişleri saklamak istiyorsan listeleri de ekle.
 ## Yeni televizyonda
-1. Uygulamayı kur. *Liste ekle* ekranında [[Başka cihazdan yedeği yükle]] seç.
+1. Uygulamayı kur. *Playlist ekle* ekranında [[Başka cihazdan yedeği yükle]] seç.
 2. Dosyayı telefonundan yükle. Uygulama yeniden başlar ve her şey orada olur.
 {img:backup|Yedekleme sayfası}
 ! **Listeleri içeren** bir yedek parolalarını içerir. Kimseye gönderme.
@@ -349,14 +349,14 @@ Girişi başka bir cihazda dene. Orada da başarısız olursa yalnızca sağlay�
 Muhtemelen sağlayıcıda kesinti var.
 1. Birkaç dakika bekle ve tekrar dene.
 2. Kanalda **OK**'yi basılı tut ve varsa başka bir [[Kalite]] seç.
-3. [[Ayarlar > Listeler]] altında [[Yeniden yükle]] seç. Sağlayıcı adresi değiştirmiş olabilir.
+3. [[Ayarlar > Playlistler]] altında [[Yeniden yükle]] seç. Sağlayıcı adresi değiştirmiş olabilir.
 = Tüm kanallar
 1. İnterneti başka bir uygulamayla kontrol et.
 2. Başka bir cihazda mı izliyorsun? Birçok abonelik yalnızca **bir bağlantıya** izin verir. Orada durdur ve bir dakika bekle.
-3. Aboneliğinin süresinin dolup dolmadığını kontrol et: sağlayıcın gönderiyorsa [[Ayarlar > Listeler]] tarihi gösterir.
+3. Aboneliğinin süresinin dolup dolmadığını kontrol et: sağlayıcın gönderiyorsa [[Ayarlar > Playlistler]] tarihi gösterir.
 4. VPN açık mı? Test etmek için kapat ya da sağlayıcın istiyorsa aç.
 = Filmler çalışıyor, canlı TV çalışmıyor
-Çoğu zaman tüm bağlantılar kullanımdadır. [[Ayarlar > Oynatıcı > Network and frame rate]] altında [[Ana ekranda canlı önizleme]] seçeneğini kapat. Bu ikinci bir bağlantı kullanır.
+Çoğu zaman tüm bağlantılar kullanımdadır. [[Ayarlar > Oynatıcı > Ağ ve kare hızı]] altında [[Ana ekranda canlı önizleme]] seçeneğini kapat. Bu ikinci bir bağlantı kullanır.
 = Ses var ama ekran siyah
 Cihazın bu video biçimini desteklemiyor olabilir. Daha düşük bir [[Kalite]] dene. *Tunneled playback*'i açtıysan tekrar kapat.
 = Sürekli "Connection lost, retrying" yazıyor
@@ -365,17 +365,17 @@ Akış kopuyor. [Görüntü takılıyor ya da duruyor](buffering) sayfasına git
 ? Mesajını seç
 = Erişim reddedildi (401 ya da 403) {401 403}
 Sürüm 1.5.8'den beri bazı sağlayıcılar, liste yüklenmesine rağmen her kanalda 403 gösteriyor. Uygulamayı en yeni sürüme güncelle. Bu, her sağlayıcıda yardımcı olmaz.
-1. Aboneliğini kontrol et. Süresi dolmuş olabilir: sağlayıcın gönderiyorsa [[Ayarlar > Listeler]] tarihi gösterir.
+1. Aboneliğini kontrol et. Süresi dolmuş olabilir: sağlayıcın gönderiyorsa [[Ayarlar > Playlistler]] tarihi gösterir.
 2. Kullanıcı adını ve parolayı kontrol et. Sağlayıcın yenilerini verdi mi? O zaman listede değiştir.
 3. Test etmek için VPN'i kapat ya da sağlayıcın istiyorsa aç.
 = Bu kanal ya da başlık erişimi reddediyor (403) {geo}
 Girişin doğru. Bu genellikle yalnızca bazı ülkelerde ya da yalnızca yayıncının web sitesinde kullanılabilir. Başka bir kanal dene. Bu da başarısız olursa *Erişim reddedildi* bölümüne bak.
 = Artık yok (404 ya da 410) {404 410}
-Sağlayıcın kaldırdı ya da taşıdı. [[Ayarlar > Listeler]] altında [[Yeniden yükle]] seç ve tekrar dene.
+Sağlayıcın kaldırdı ya da taşıdı. [[Ayarlar > Playlistler]] altında [[Yeniden yükle]] seç ve tekrar dene.
 = Maksimum bağlantıya ulaşıldı (429, 458, 509) {429 458 509}
 1. Tüm cihazlarında IPVIO'yu ve diğer oynatıcıları durdur.
 2. Bir dakika bekle ve tekrar dene.
-3. Sık oluyor mu? [[Ayarlar > Oynatıcı > Network and frame rate]] altında [[Ana ekranda canlı önizleme]] seçeneğini kapat. Bu ikinci bir bağlantı kullanır.
+3. Sık oluyor mu? [[Ayarlar > Oynatıcı > Ağ ve kare hızı]] altında [[Ana ekranda canlı önizleme]] seçeneğini kapat. Bu ikinci bir bağlantı kullanır.
 = Sunucu bağlantıyı reddediyor (512) {512}
 Sunucu adresi genellikle eski ya da engellenmiştir. Sağlayıcından güncel adresi iste.
 = Sağlayıcının bir sorunu var (500 ile 599 arası) {5xx}
@@ -425,8 +425,8 @@ Genellikle bağlantıdır. Bunu şu sırayla dene.
 4. Modemi ve televizyonu yeniden başlat.
 ## Yardımcı olan ayarlar
 | Ayar | Nerede |
-| Daha büyük arabellek | [[Ayarlar > Oynatıcı > Network and frame rate > Buffer (for slow internet)]] |
-| Mola sonrası daha uzun bekleme | [[Ayarlar > Oynatıcı > Network and frame rate > Automatic retries]], *Daha fazla* seç |
+| Daha büyük arabellek | [[Ayarlar > Oynatıcı > Ağ ve kare hızı > Arabellek (yavaş internet için)]] |
+| Mola sonrası daha uzun bekleme | [[Ayarlar > Oynatıcı > Ağ ve kare hızı > Otomatik yeniden denemeler]], *Daha fazla* seç |
 | Kaliteyi sınırla | [[Ayarlar > Oynatıcı > Kaynak ve kalite]] |
 | Zayıf bir çubuğu rahatlat | [[Ayarlar > Genel > Cihaz performansı > Zayıf cihaz]] |
 ## Yükleme simgesi durmuyor mu?
@@ -454,7 +454,7 @@ Oynatıcıda [[Ses ve altyazı]] bölümünü aç ve **başka bir ses kanalı** 
 = Diğer uygulamalarda da
 O zaman sorun televizyonda ya da kabloda. Televizyonun ayarlarından ses çıkışını kontrol et.
 ## Çok kısık ya da sesler anlaşılmıyor
-[[Ayarlar > Ses ve altyazı > Ses dengeleme]] bölümünü aç ve *Clear speech* seç. *Night mode* gürültülü sahneleri yumuşatır.
+[[Ayarlar > Ses ve altyazı > Ses dengeleme]] bölümünü aç ve *Net konuşma* seç. *Gece modu* gürültülü sahneleri yumuşatır.
 
 === guide-empty | fix | epg yok,boş rehber,yanlış program,yanlış saat,xmltv,bilgi yok,saat dilimi
 # TV rehberi boş ya da yanlış
@@ -478,10 +478,10 @@ O zaman sorun televizyonda ya da kabloda. Televizyonun ayarlarından ses çıkı
 1. **Diller:** [[Ayarlar > Türler ve kategoriler > İçerik dilleri]] bölümünü aç. Dil açık mı?
 2. **Kategoriler:** kategori [[Kategorileri göster ve gizle]] altında gizli mi?
 3. **Ebeveyn denetimi:** [[Yetişkin içeriklerini gizle]] başlıkları yanlışlıkla da gizleyebilir.
-4. **Eklerken seçim:** [[Ayarlar > Listeler > İçerik seç]] bölümünü aç. Bir şeyi atladın mı?
-5. **Yenile:** [[Ayarlar > Listeler]] altında [[Yeniden yükle]] seç.
+4. **Eklerken seçim:** [[Ayarlar > Playlistler > İçerik seç]] bölümünü aç. Bir şeyi atladın mı?
+5. **Yenile:** [[Ayarlar > Playlistler]] altında [[Yeniden yükle]] seç.
 ## Hâlâ eksik mi?
-[[Ayarlar > Listeler]] altında [[Listeyi sıfırdan yeniden yükle]] seç. Favorilerin ve girişlerin kalır.
+[[Ayarlar > Playlistler]] altında [[Oynatma listesini sıfırdan yükle]] seç. Favorilerin ve girişlerin kalır.
 ## Bir Stalker portalı kullanıyorsun
 Uygulama başta her kategorinin yalnızca bir kısmını yükler. Arama sayfası başlık dizininin ne kadar ilerlediğini gösterir. Şimdiden her şeyi arayabilirsin: **Arama** portaldaki başlıkları da bulur.
 ## Yeniden başlattıktan sonra listen kayboldu
@@ -493,7 +493,7 @@ Küçük çubuklarda bellek azdır. Bu adımlar en çok yardımcı olur.
 1. [[Ayarlar > Genel > Cihaz performansı]] bölümünü aç ve [[Zayıf cihaz]] seç. Bu, animasyonları ve önizlemeleri kapatır.
 2. [daha az dil ve kategori yükle](categories-languages). Büyük listelerde bu her şeyden çok yardımcı olur.
 3. Televizyonu yeniden başlat: on saniye fişini çek.
-4. Depolama alanı aç. Kullanmadığın uygulamaları sil ve [[Ayarlar > Depolama > Önbellek]] altında önbelleği boşalt.
+4. Depolama alanı aç. Kullanmadığın uygulamaları sil ve [[Ayarlar > Bellek > Önbellek]] altında önbelleği boşalt.
 5. [En son sürümü kur](update-fails).
 ! Bir güncellemeden sonra uygulama listeni arka planda bir kez sıralar. Birkaç dakika açık bırak.
 Hâlâ çöküyor mu? [Raporu bize gönder](report-problem). Neyin olduğunu gösterir.
@@ -561,14 +561,14 @@ IPVIO Stream ücretsiz ve açık kaynaklıdır (GPL-3.0). Kendi hesapları ve ke
 - **MDBList** (isteğe bağlı): bir anahtarla uygulama, puanlar ve liste öğeleri almak için başlık kimliklerini ve liste adreslerini api.mdblist.com'a gönderir. Anahtar yoksa hiçbir şey gönderilmez. Anahtar cihazda şifrelenir ve yedeklere dahil edilmez.
 - **Xtream yedek sunucuları** kendi listelerinin girişini alır. Yalnızca güvendiğin adresleri ekle.
 ## Trakt (isteğe bağlı)
-IPVIO Stream Trakt kullanır ama Trakt tarafından onaylanmamış ya da sertifikalandırılmamıştır. [[Ayarlar > Import & Trakt]] altında bağlayana kadar kapalıdır.
+IPVIO Stream Trakt kullanır ama Trakt tarafından onaylanmamış ya da sertifikalandırılmamıştır. [[Ayarlar > İçe aktar ve Trakt]] altında bağlayana kadar kapalıdır.
 - Uygulama izlediğin film ve bölümleri ile izleme listeni okur. **Yalnızca okur**, Trakt hesabını asla değiştirmez.
 - Başlıklar cihazındaki listenle eşleştirilir. Trakt dışında hiçbir yere bir şey gönderilmez.
 - trakt.tv'ye telefonundan giriş yaparsın. Trakt sonra telefonu bu sitenin [bir sayfasına](https://emrodev.github.io/IPVIO-Stream/trakt-callback/) yönlendirir; bu sayfa yalnızca tek kullanımlık bir kod gösterir ve hiçbir şey saklamaz ya da göndermez.
 - Erişim ve yenileme belirteçleri Android keystore ile şifrelenir. Keystore yoksa hiçbir şey saklanmaz ve giriş reddedilir. Belirteçler yedek dosyasına dahil edilmez.
 - Aynı sayfadaki [[Bağlantıyı kes]] belirteci Trakt'ta iptal eder ve cihazdan siler.
 ## Bilmen gerekenler
-- **Telefonla uzaktan kumanda** sayfaları yerel ağında düz HTTP kullanır ve yalnızca 4 haneli bir kodla korunur. Yalnızca kendi güvendiğin Wi-Fi'nde kullan. Kodu bilen, örneğin parola içerebilen liste adreslerini görebilir ve değiştirebilir.
+- **Telefon kumandası** sayfaları yerel ağında düz HTTP kullanır ve yalnızca 4 haneli bir kodla korunur. Yalnızca kendi güvendiğin Wi-Fi'nde kullan. Kodu bilen, örneğin parola içerebilen liste adreslerini görebilir ve değiştirebilir.
 - **Şifresiz bağlantılara** uygulamada izin verilir, çünkü birçok IPTV sağlayıcısı akışlarını düz HTTP ile sunar.
 - **Sertifika sorunları:** bir sertifika sunucu adıyla eşleşmezse uygulama uyarı vermeden HTTPS'ten HTTP'ye geçebilir. Bu, Stalker girişi için kullanılır; bu yüzden giriş bilgileri şifresiz gönderilebilir.
 - **VPN:** henüz kill switch yok. Tünel koparsa trafik VPN olmadan devam eder.

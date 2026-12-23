@@ -44,7 +44,7 @@ H = dict(
  big="Abrir la imagen grande",
  ah="Haz clic en la app", ap="Haz clic en la app: elige una zona y pulsa la pantalla o «Siguiente». Teclado: flechas y Intro.",
  ap_en="Las capturas muestran la app en inglés.", bk="Atrás", nx="Siguiente", fs="Pantalla completa", fc="Cerrar",
- tab=dict(home="Inicio", live="TV en directo", guide="Guía de TV", player="Reproductor", movies="Películas", series="Series", search="Buscar", discover="Discover", smart="Smart categories", sports="Sports Hub", boomer="Modo sencillo", downloads="Downloads", settings="Ajustes"),
+ tab=dict(home="Inicio", live="TV en directo", guide="Guía de TV", player="Reproductor", movies="Películas", series="Series", search="Buscar", discover="Discover", smart="Categorías inteligentes", sports="Sports Hub", boomer="Modo sencillo", downloads="Downloads", settings="Ajustes"),
  tags=dict(off="Desactivado de forma predeterminada", key="Necesita tu propia clave gratuita", prov="Depende de tu proveedor"),
  also="Y además", hh2="Lo que hace especial a la app", more="Guía",
  hi=[
@@ -57,7 +57,7 @@ H = dict(
   ("keys", ["20"], "Tus propias claves de API", "Añade claves gratuitas para TMDB (pósteres, descripciones, reparto, tráileres), OMDb (IMDb y Rotten Tomatoes), MDBList (Metacritic, Letterboxd, Trakt) y SubDL u OpenSubtitles. «Guardar y comprobar» las prueba. Se quedan en tu dispositivo. Sin claves, la app muestra lo que envía tu proveedor.", ["key"], "posters-ratings"),
   ("player", ["21", "22"], "Reproductor con búsqueda de subtítulos en línea", "Elige audio y subtítulos; se recuerdan por título. ¿Faltan subtítulos? «Buscar subtítulos en línea» mira en SubDL y OpenSubtitles y añade el archivo a la película en marcha. Además: saltar la intro, siguiente episodio y elegir la calidad.", ["key"], "audio-subtitles"),
   ("multiview", ["23"], "Multi view", "Mira hasta cuatro canales en directo a la vez; uno de ellos con sonido. O muestra un segundo canal como imagen en imagen o uno al lado del otro. Muchos proveedores solo permiten una o dos conexiones al mismo tiempo.", ["prov"], ""),
-  ("styles", ["24", "25a", "25b", "25c"], "Estilos y colores", "Siete estilos, desde IPVIO hasta Cinema y «Weak device», ocho diseños listos como «Vista clara» y «Noche de neón», cinco fondos nuevos, además del tema de color, las fuentes, el tamaño del texto y el aspecto del foco. La app real está junto a los ajustes, así que ves cada cambio al momento. Las filas y el menú se pueden reordenar.", [], "design-menu"),
+  ("styles", ["24", "25a", "25b", "25c"], "Estilos y colores", "Siete estilos, desde IPVIO hasta Cinema y «Dispositivo poco potente», ocho diseños listos como «Vista clara» y «Noche de neón», cinco fondos nuevos, además del tema de color, las fuentes, el tamaño del texto y el aspecto del foco. La app real está junto a los ajustes, así que ves cada cambio al momento. Las filas y el menú se pueden reordenar.", [], "design-menu"),
   ("profiles", ["26"], "Perfiles", "Hasta cinco perfiles, cada uno con sus propios favoritos, historial y descargas. Un PIN de 4 dígitos protege el control parental.", [], "profiles-parental"),
   ("remote", ["27", "28", "29"], "Tu móvil como mando a distancia", "Escanea el código QR de la tele. En el navegador del móvil tienes mando, búsqueda y configuración: escribe los inicios de sesión y las claves de API en el móvil, elige categorías e importa listas. Sin segunda app; el móvil y la tele deben estar en la misma Wi-Fi.", [], "phone-setup"),
  ],

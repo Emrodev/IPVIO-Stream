@@ -23,7 +23,7 @@ FEATS = [("tv-guide", "Rehberli canlı TV", "Şimdi, sonra, hatırlatmalar ve ge
 KEYS = dict(up=("Önceki kanal", "Kontrolleri göster", "Yukarı"), down=("Sonraki kanal", "Kontrolleri göster", "Aşağı"),
  left=("Kanal listesini aç", "Geri sar", "Sola; kenarda menüye"), right=("TV rehberini aç", "İleri sar", "Sağa"),
  ok=("Kontrolleri göster", "Duraklat ve devam et", "Aç"), hold=("Son kanala dön", "", "Menüyü aç: favoriler, sırala, gizle"),
- back=("Kanalı kapat", "Filmi kapat", "Bir adım geri"), red=("No function at first", "", ""),
+ back=("Kanalı kapat", "Filmi kapat", "Bir adım geri"), red=("Başlangıçta işlevi yok", "", ""),
  num=("Bir kanal numarasına git. 0 = son kanal", "%0 ile %90 arasına atla", ""))
 KN = dict(up="Yukarı", down="Aşağı", left="Sol", right="Sağ", ok="OK", hold="OK basılı tut", back="Geri", red="Kırmızı", num="0-9", nothing="Burada işlevi yok")
 SHOTS = {"01": "Ana sayfa, en üst", "02": "Ana sayfa, aşağı kaydırılmış", "03": "Canlı TV kanal listesi", "04": "TV rehberi", "05": "Kontrollü canlı oynatıcı",
@@ -44,7 +44,7 @@ H = dict(
  big="Büyük resmi aç",
  ah="Uygulamayı tıklayarak gez", ap="Uygulamayı tıklayarak gez: bir alan seç, sonra ekrana ya da «İleri»ye tıkla. Klavye: ok tuşları ve Enter.",
  ap_en="Ekran görüntüleri uygulamayı İngilizce gösterir.", bk="Geri", nx="İleri", fs="Tam ekran", fc="Kapat",
- tab=dict(home="Ana sayfa", live="Canlı TV", guide="TV rehberi", player="Oynatıcı", movies="Filmler", series="Diziler", search="Ara", discover="Discover", smart="Smart categories", sports="Sports Hub", boomer="Basit mod", downloads="Downloads", settings="Ayarlar"),
+ tab=dict(home="Ana sayfa", live="Canlı TV", guide="TV rehberi", player="Oynatıcı", movies="Filmler", series="Diziler", search="Ara", discover="Discover", smart="Akıllı kategoriler", sports="Sports Hub", boomer="Basit mod", downloads="Downloads", settings="Ayarlar"),
  tags=dict(off="Varsayılan olarak kapalı", key="Kendi ücretsiz anahtarın gerekir", prov="Sağlayıcına bağlı"),
  also="Ve daha fazlası", hh2="Uygulamayı iyi yapan şeyler", more="Kılavuz",
  hi=[
@@ -57,7 +57,7 @@ H = dict(
   ("keys", ["20"], "Kendi API anahtarların", "TMDB (afişler, açıklamalar, oyuncu kadrosu, fragmanlar), OMDb (IMDb ve Rotten Tomatoes), MDBList (Metacritic, Letterboxd, Trakt) ve SubDL ya da OpenSubtitles için ücretsiz anahtarlar ekle. «Kaydet ve kontrol et» onları test eder. Anahtarlar cihazında kalır. Anahtar olmadan uygulama, sağlayıcının gönderdiklerini gösterir.", ["key"], "posters-ratings"),
   ("player", ["21", "22"], "Çevrimiçi altyazı aramalı oynatıcı", "Ses ve altyazıyı seç; başlık başına hatırlanır. Altyazı mı yok? «Altyazıyı çevrimiçi ara» SubDL ve OpenSubtitles'ta arar ve dosyayı oynayan filme ekler. Ayrıca: girişi atla, sonraki bölüm, kalite seçimi.", ["key"], "audio-subtitles"),
   ("multiview", ["23"], "Multi view", "Aynı anda dört canlı kanala kadar izle; birinin sesi açılır. Ya da ikinci bir kanalı resim içinde resim ya da yan yana göster. Birçok sağlayıcı aynı anda yalnızca bir ya da iki bağlantıya izin verir.", ["prov"], ""),
-  ("styles", ["24", "25a", "25b", "25c"], "Stiller ve renkler", "IPVIO'dan Cinema'ya ve «Weak device»a kadar yedi stil; ayrıca renk teması, arka plan, yazı tipleri, yazı boyutu ve odak görünümü. Gerçek uygulama ayarların yanında durur, böylece her değişikliği hemen görürsün. Satırlar ve menü yeniden sıralanabilir. Sekiz hazır tasarım, örneğin «Net görünüm» ve «Neon gecesi», beş yeni arka plan.", [], "design-menu"),
+  ("styles", ["24", "25a", "25b", "25c"], "Stiller ve renkler", "IPVIO'dan Cinema'ya ve «Zayıf cihaz»a kadar yedi stil; ayrıca renk teması, arka plan, yazı tipleri, yazı boyutu ve odak görünümü. Gerçek uygulama ayarların yanında durur, böylece her değişikliği hemen görürsün. Satırlar ve menü yeniden sıralanabilir. Sekiz hazır tasarım, örneğin «Net görünüm» ve «Neon gecesi», beş yeni arka plan.", [], "design-menu"),
   ("profiles", ["26"], "Profiller", "Her biri kendi favorileri, geçmişi ve indirmeleriyle en fazla beş profil. Dört haneli bir PIN ebeveyn denetimini korur.", [], "profiles-parental"),
   ("remote", ["27", "28", "29"], "Telefonun uzaktan kumanda olsun", "TV'deki QR kodu okut. Telefonun tarayıcısında uzaktan kumanda, arama ve kurulum var: giriş bilgilerini ve API anahtarlarını telefonda yaz, kategorileri seç, listeleri içe aktar. İkinci bir uygulama yok; telefon ve TV aynı Wi-Fi'de olmalı.", [], "phone-setup"),
  ],
