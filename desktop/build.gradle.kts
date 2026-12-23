@@ -228,3 +228,6 @@ tasks.test {
     workingDir = rootProject.file("app")
     systemProperty("ipvio.home", layout.buildDirectory.dir("test-home").get().asFile.path)
 }
+
+// The Windows installer (T-486 W4, owned by W3/W4)
+apply(from = "packaging/windows.gradle")
