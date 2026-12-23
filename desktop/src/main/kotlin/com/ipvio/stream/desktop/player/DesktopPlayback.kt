@@ -82,6 +82,9 @@ data class PlayerNotice(val text: String, val final: Boolean = false, val httpSt
 /**
  * One player: opens titles on [engine] and keeps them playing, with IPVIO's rules and the ported ones.
  * The screen calls [tick] every [TICK_MS] and reads the state. All methods may be called from any thread.
+ *
+ * The app keeps one engine for its whole run and gives it to every playback: ffmpeg's log lines, the only source of the
+ * HTTP status, reach only one mpv instance of a process. Without a status an error is retried like a lost connection.
  */
 class DesktopPlayback(
     private val engine: MpvEngine,
