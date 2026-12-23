@@ -19,6 +19,11 @@ Faults are read from <state>/config.json on every request (edit it while the app
   {"vod_stall_after_kb": 2048}   a movie or episode stops sending after this many KB and keeps the connection open
                                  (a provider that stalls mid-film). Only the first request per URL stalls; a new request
                                  for the same URL (a reconnect) is served normally. Restart the server to arm it again.
+  {"vod_long": true}             movies and episodes are a 10 minute video: with the normal 60 s ones a title counts as watched to the
+                                 end before a place is kept ("Continue watching")
+  {"vod_dead_after_kb": 2048}    a movie or episode never sends more than a trickle beyond this place of the file, on every
+                                 request: a stall that no reconnect repairs
+  {"stalker_link_fail": "text"}  create_link gives no address when the title's command contains the text ("" = off)
   {"vod_trickle": true}          with vod_stall_after_kb: instead of going silent, send 1 KB every 5 s (a throttled link;
                                  the player's read timeout never fires, it just keeps buffering)
   {"refuse_ua": "VLC/"}          the same requests answer 403 when the User-Agent contains it (#478)
@@ -54,6 +59,7 @@ FFMPEG = "ffmpeg"
 PER = 14   # Stalker page size
 
 # Video files used for movies and episodes: name -> (width, height). "uhd_crop" is a cinema-wide 4K film (3828x1596).
+LONG_LOCK = threading.Lock()
 VIDEOS = {"hd": (1280, 720), "fhd": (1920, 1080), "wide": (1916, 800), "uhd_crop": (3828, 1596)}
 LIVE_SIZE = {"HD": (1280, 720), "FHD": (1920, 1080), "4K": (3840, 2160), None: (1280, 720)}
 
@@ -127,6 +133,22 @@ def ensure_lang_videos():
                         "-f", "lavfi", "-i", "sine=frequency=%d:duration=60" % hz, "-af", "volume=%s" % TONE_VOLUME, "-c:v", "libx264", "-preset", "veryfast",
                         "-pix_fmt", "yuv420p", "-b:v", "1500k", "-c:a", "aac", "-shortest"]
                        + (["-metadata:s:a:0", "language=" + tag] if tag else []) + ["-movflags", "+faststart", p], check=True)
+
+
+def long_video(path, c):
+    """[path], or with "vod_long" a 10 minute video (made at the first use)."""
+    if not c.get("vod_long"):
+        return path
+    p = os.path.join(STATE, "media", "long.mp4")
+    with LONG_LOCK:
+        if not os.path.exists(p):
+            tmp = p + ".part"
+            subprocess.run([FFMPEG, "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=1280x720:rate=25:duration=600",
+                            "-f", "lavfi", "-i", "sine=frequency=440:duration=600", "-af", "volume=%s" % TONE_VOLUME, "-c:v", "libx264",
+                            "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-b:v", "500k", "-c:a", "aac", "-shortest", "-movflags",
+                            "+faststart", "-f", "mp4", tmp], check=True)
+            os.replace(tmp, p)
+    return p
 
 
 def ensure_videos():
@@ -354,9 +376,14 @@ def s_page(items, p, per):
             "data": items[(p - 1) * per: p * per]}
 
 
+def channel_cmd(base, cid):
+    """Every second channel has a placeholder as on many real portals: only create_link knows its address."""
+    return "ffrt http://localhost/ch/%d_" % cid if cid % 2 else "ffrt %s/live/stalker/mock/%d.ts" % (base, cid)
+
+
 def s_live_rows(base, cat):
     gid = cat["idx"]["ch"][0]
-    return [{"id": str(x.id), "name": x.name, "number": str(i + 1), "cmd": "ffrt %s/live/stalker/mock/%d.ts" % (base, x.id),
+    return [{"id": str(x.id), "name": x.name, "number": str(i + 1), "cmd": channel_cmd(base, x.id),
              "tv_genre_id": gid[x.group], "xmltv_id": x.epg or "", "logo": "%s/img/logo/%d.png" % (base, x.id) if x.logo else "",
              "tv_archive": "1" if x.archive else "0", "tv_archive_duration": str(x.archive * 24)} for i, x in enumerate(cat["ch"])]
 
@@ -406,6 +433,12 @@ def stalker(base, q, mac="", auth_header=""):
             return ans
     if a == "create_link":
         cmd = q.get("cmd", [""])[0]
+        if c.get("stalker_link_fail") and c["stalker_link_fail"] in cmd:
+            print("    LINK REFUSED: %s" % cmd, flush=True)
+            return {"id": "1", "cmd": ""}
+        ph = re.search(r"//localhost/ch/(\d+)_", cmd)
+        if ph:
+            return {"id": "1", "cmd": "ffrt %s/live/stalker/mock/%s.ts" % (base, ph.group(1))}
         m = re.search(r"(https?://\S+)", cmd)
         return {"id": "1", "cmd": "ffrt " + m.group(1) if m else cmd}
     if t == "itv":
@@ -556,8 +589,8 @@ class H(BaseHTTPRequestHandler):
             print("    UA:", self.headers.get("User-Agent") or "(none)", "| Range:", self.headers.get("Range") or "-", flush=True)
             if m.group(1) == "live":
                 return self.live(int(m.group(3)) % 1000, body, replica=True)
-            return self.file(os.path.join(STATE, "media", "lang_%s.mp4" % m.group(2)), body,
-                             c.get("vod_stall_after_kb"), bool(c.get("vod_trickle")))
+            return self.file(long_video(os.path.join(STATE, "media", "lang_%s.mp4" % m.group(2)), c), body,
+                             c.get("vod_stall_after_kb"), bool(c.get("vod_trickle")), c.get("vod_dead_after_kb"))
         m = re.match(r"^/(live|movie|series|timeshift)/(.+)/(\d+)\.(\w+)$", path)
         if m:
             kind, ident = m.group(1), int(m.group(3))
@@ -571,8 +604,8 @@ class H(BaseHTTPRequestHandler):
             if kind in ("live", "timeshift"):
                 return self.live(ident, body)
             name, ext = media_for(kind, ident)
-            return self.file(os.path.join(STATE, "media", "%s.%s" % (name, "mkv" if m.group(4) == "mkv" else ext)), body,
-                             c.get("vod_stall_after_kb"), bool(c.get("vod_trickle")))
+            return self.file(long_video(os.path.join(STATE, "media", "%s.%s" % (name, "mkv" if m.group(4) == "mkv" else ext)), c), body,
+                             c.get("vod_stall_after_kb"), bool(c.get("vod_trickle")), c.get("vod_dead_after_kb"))
         self.send(404, b"not found", "text/plain", body)
 
     def json(self, obj, body):
@@ -624,7 +657,7 @@ class H(BaseHTTPRequestHandler):
         finally:
             proc.kill()
 
-    def file(self, p, body, stall_kb=None, trickle=False):
+    def file(self, p, body, stall_kb=None, trickle=False, dead_kb=None):
         size = os.path.getsize(p)
         start, end = 0, size - 1
         m = re.match(r"bytes=(\d*)-(\d*)", self.headers.get("Range") or "")
@@ -649,6 +682,8 @@ class H(BaseHTTPRequestHandler):
                 if self.path not in STALLED:   # per requested URL: the test files are shared by many titles
                     STALLED.add(self.path)
                     stall_at = int(stall_kb) * 1024
+        if dead_kb:
+            stall_at, trickle = max(0, int(dead_kb) * 1024 - start), True
         with open(p, "rb") as f:
             f.seek(start)
             left = end - start + 1
@@ -669,7 +704,7 @@ class H(BaseHTTPRequestHandler):
                             left -= len(b)
                             time.sleep(5)
                         return
-                    b = f.read(min(65536, left))
+                    b = f.read(min(65536, left) if stall_at is None else min(65536, left, max(1, stall_at - sent)))
                     if not b:
                         break
                     self.wfile.write(b)

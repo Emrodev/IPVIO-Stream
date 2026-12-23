@@ -12,6 +12,7 @@ No stream address, token or image of the real portal is used. Switches in config
   {"replica_name_order": "none"}       the portal ignores sortby=name (pages come in a shuffled order)
   {"replica_search": true}             the portal honours search= (most do not)
   {"replica_plant": ["Dirty Harry"]}   load tests: every third category gets these titles deep inside (page 20 or later)
+  {"replica_front": ["Dirty Hairy"]}   search tests: every third category gets these titles on page 1, which the app loads at start
   {"replica_max_total": 70}            index tests: every category has at most this many titles (a full read takes minutes)
 """
 import json, os, random, re, threading, time
@@ -119,6 +120,7 @@ def _category_items(st, cid):
     items += _filler(cat, max(0, total - len(items)), oldest, int(cid) if cid.isdigit() else hash(cid) % 1000)
     _plant(st, cid, items)
     items.sort(key=lambda x: _ts(x.get("added")), reverse=True)
+    items = _front(st, cid, items)
     st["cats"][cid] = items
     for x in items:
         st["movie"][x["id"]] = (x, cat)
@@ -137,6 +139,15 @@ def _plant(st, cid, items):
         at = base + i * 7
         if items[at].get("filler"):
             items[at]["name"] = items[at]["o_name"] = "%s (%s)" % (n, cid)
+
+
+def _front(st, cid, items):
+    """Search tests: titles on page 1 of every third category get the names in config "replica_front" (the app loads them at start)."""
+    names = st.get("front") or []
+    seed = int(cid) if cid.isdigit() else hash(cid) % 1000
+    if not names or seed % 3 != 1 or len(items) < 2 * len(names):
+        return items
+    return [dict(x, name=names[i], o_name=names[i]) if i < len(names) else x for i, x in enumerate(items)]
 
 
 def _by_name(st, cid, shuffled):
@@ -260,6 +271,7 @@ def answer(state_dir, base, q, cfg):
                     cid = snap["vod"][0]["id"]
                 search = q.get("search", [""])[0]
                 st["plant"] = cfg.get("replica_plant") or []
+                st["front"] = cfg.get("replica_front") or []
                 if st.get("cap") != cfg.get("replica_max_total"):
                     st["cap"] = cfg.get("replica_max_total")
                     st["cats"] = {}
