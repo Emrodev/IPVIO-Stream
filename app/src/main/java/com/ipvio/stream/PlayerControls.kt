@@ -72,6 +72,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.scale
 import androidx.compose.foundation.Indication
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -81,7 +82,9 @@ import androidx.compose.ui.unit.sp
 
 /**
  * The player button of the live and the film bar (T-420, T-450): a round black key with a fine edge, the name below while it
- * has the focus (on touch always). [main] stays the accent key, [on] marks a thing that is switched on.
+ * has the focus (on touch always). [main] is the accent key, [on] marks a thing that is switched on.
+ * H11 (T-500): only the key with the cursor is filled and has the ring with a gap; on a remote the [main] key steps back to a
+ * dark key with accent icon and edge while the cursor is anywhere else, the timeline too ([KeyGroupLogic.playerStepsBack]).
  * T-471: a [compact] key (film bar) is drawn smaller; its content is scaled with it and on touch the target stays at least
  * 48 real dp.
  */
@@ -112,7 +115,8 @@ fun PDiscButton(
     val hit = if (compact) maxOf(h, touchMin()) else h
     val radius = h / 2
     val shape = RoundedCornerShape(radius)
-    val c = if (main) keyButtonColors(hot && enabled, true) else discColors(hot && enabled, on)
+    val back = KeyGroupLogic.playerStepsBack(main, hot && enabled, touch, keyStepsBack(hot && enabled, main))
+    val c = if (main) keyButtonColors(hot && enabled, true, back) else discColors(hot && enabled, on)
     val spoken = Lang.tr(label)
     Box {
         FocusInkScope(hot && enabled) {
@@ -121,12 +125,11 @@ fun PDiscButton(
                 // T-231 (focus audit B5): zoom drawn inside the focus node, so the focus search sees the real size (see FocusZoom.kt)
                 .focusZoom { sc }
             val look = Modifier
-                .focusRing(f && main, radius)
+                .keyRing(f, radius)
                 .size(h)
                 .keyClip(shape) { f }
                 .background(if (enabled) c.bg else Bg.copy(alpha = 0.6f))
-                .focusOutline(f && !main, shape)
-                .border(DS.Line, if (main) Color.Transparent else c.line, shape)
+                .border(DS.Line, if (main && !back) Color.Transparent else c.line, shape)
             fun Modifier.press(indication: Indication?) = this
                 .onFocusChanged { f = it.isFocused; if (it.isFocused) onLabel("") }   // the line of the bar is free for the name of this key
                 .semantics { contentDescription = spoken }
@@ -173,6 +176,30 @@ fun PFilmKeys(modifier: Modifier, gap: Dp, sideGap: Dp, transport: @Composable (
     }
 }
 
+/**
+ * T-495 (H6): the key hints of the player, a fixed quiet plate in the bottom start corner (mirrored in right-to-left
+ * languages). [stacked] (films): one line per part, never wider than the room left of the centred transport keys.
+ */
+@Composable
+fun PKeyHints(text: String, stacked: Boolean, modifier: Modifier = Modifier) {
+    if (text.isBlank()) return
+    val shown = Lang.tr(text)
+    Column(
+        modifier.padding(bottom = PT.HintBottom)
+            .layout { m, c ->
+                val margin = PT.MarginX.roundToPx()
+                val max = if (!stacked) c.maxWidth - 2 * margin
+                    else PlayerBarLogic.hintWidth(c.maxWidth, PT.FilmTransport.roundToPx(), margin, PT.FilmBtnGap.roundToPx() * 2)
+                val p = m.measure(Constraints(maxWidth = (max + margin).coerceAtLeast(0)))
+                layout(p.width, p.height) { p.placeRelative(0, 0) }
+            }
+            .padding(start = PT.MarginX).playerSurface(DS.RadiusKey).padding(horizontal = 12.dp, vertical = 6.dp)
+    ) {
+        for (line in if (stacked) PlayerBarLogic.hintLines(shown) else listOf(shown))
+            Text(line, color = PT.T2, fontSize = DS.TextSmall, maxLines = 2, overflow = TextOverflow.Ellipsis, raw = true)
+    }
+}
+
 /** T-420: colours of a round key: black with a fine edge at rest, the chosen focus look with the cursor. */
 private fun discColors(focused: Boolean, on: Boolean): ButtonColors = ButtonColors(
     focusFill(focused, DS.KeyBlack),
@@ -204,13 +231,18 @@ private fun BoxScope.KeyName(label: String, h: Dp) = Text(
 
 /** Short name below a key on touch: always there, at most two lines, centred. */
 @Composable
-private fun BoxScope.KeyCaption(text: String, h: Dp) = Text(
+private fun BoxScope.KeyCaption(text: String, h: Dp) {
+    // T-504: with "Very large" a long word gets the width it needs, so it does not break in the middle
+    val roomy = LocalDensity.current.fontScale > 1.2f
+    Text(
     text, color = Tok.TextHi, fontSize = DS.TextSmall, lineHeight = 16.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
     modifier = Modifier.align(Alignment.TopStart).clearAndSetSemantics { }.layout { m, _ ->
-        val p = m.measure(Constraints.fixedWidth((h + PT.CaptionExtra).roundToPx()))
+        val usual = (h + PT.CaptionExtra).roundToPx()
+        val p = m.measure(Constraints.fixedWidth(if (roomy) maxOf(usual, m.minIntrinsicWidth(Constraints.Infinity)) else usual))
         layout(0, 0) { p.placeRelative((h.roundToPx() - p.width) / 2, (h + 4.dp).roundToPx()) }
     }
-)
+    )
+}
 
 /** Small mark in the bar, e.g. "HEVC", "Staffel 2"; [filled] = the light label for the best quality. */
 @Composable

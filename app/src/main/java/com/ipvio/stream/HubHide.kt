@@ -15,7 +15,7 @@ import kotlinx.coroutines.withContext
  */
 internal object HubHide {
     @Volatile private var rule: ((Item) -> Boolean)? = null
-    private var signature = ""
+    private var signature: List<Any?> = emptyList()
 
     /** Steps when the rule changes, so the lists are built again. */
     var version by mutableIntStateOf(0)
@@ -37,28 +37,33 @@ internal object HubHide {
         val anime = s.hidesAnime(works)
         val kids = s.hidesKids(works)
         val country = if (kids) SmartCatFetch.country() else ""
-        val sig = if (!anime && !kids) "" else listOf(
-            Profiles.active, SmartCatSettings.version, SmartCatFetch.version, SmartCatFetch.ageVersion, MetaRepo.indexReady, country
-        ).joinToString("|")
+        // T-498: everything the rule reads; the version only steps when one of these really changed, not with every loaded page
+        val inputs = if (!anime && !kids) null else Inputs(ctx, s, anime, kids, country)
+        val sig = if (inputs == null) emptyList() else listOf(
+            Profiles.active, SmartCatSettings.version, MetaRepo.indexReady, anime, kids, country,
+            inputs.animeIds, inputs.adultIds, inputs.ages, inputs.loaded, inputs.animeIn, inputs.animeOut, inputs.kidsIn, inputs.kidsOut
+        )
         if (sig == signature) return
-        rule = if (sig.isEmpty()) null else make(ctx, s, anime, kids, country)
+        rule = inputs?.let { make(s, anime, kids, it) }
         signature = sig
         version++
     }
 
-    private fun make(ctx: Context, s: L.Settings, anime: Boolean, kids: Boolean, country: String): (Item) -> Boolean {
-        val store = SmartCatStore.get(ctx)
-        val marks = SmartCatSettings.marks(ctx)
-        fun list(name: String) = listOf(false, true).associateWith { store.ids(name, it).toHashSet() }
+    private class Inputs(ctx: Context, s: L.Settings, anime: Boolean, kids: Boolean, country: String) {
+        private val store = SmartCatStore.get(ctx)
+        private val marks = SmartCatSettings.marks(ctx)
+        private fun list(name: String) = listOf(false, true).associateWith { store.ids(name, it).toHashSet() }
         val animeIds = list(CollectionRules.ANIME_LIST)
-        val adultIds = if (kids) list(CollectionRules.ADULT_ANIMATION_LIST) else emptyMap()
+        val adultIds: Map<Boolean, Set<Int>> = if (kids) list(CollectionRules.ADULT_ANIMATION_LIST) else emptyMap()
         val ages = if (kids) listOf(false, true).associateWith { store.ages(it, country) } else emptyMap()
         val loaded = store.states().filter { it.key == CollectionRules.ADULT_ANIMATION_LIST && it.pagesDone > 0 }.map { it.isTv }.toSet()
         val animeIn = L.marked(marks, L.T_ANIME, Mark.IN)
         val animeOut = L.marked(marks, L.T_ANIME, Mark.OUT)
         val kidsIn = L.marked(marks, L.T_KIDS, Mark.IN)
         val kidsOut = L.marked(marks, L.T_KIDS, Mark.OUT)
+    }
 
+    private fun make(s: L.Settings, anime: Boolean, kids: Boolean, inputs: Inputs): (Item) -> Boolean = with(inputs) {
         fun isAnime(i: Item, m: Meta?, isTv: Boolean): Boolean {
             if (i.mk in animeOut) return false
             if (i.mk in animeIn) return true
@@ -72,7 +77,7 @@ internal object HubHide {
             val blocked = m.tmdbId in adultIds.getValue(isTv) || i.tmdb in adultIds.getValue(isTv)
             return KidsHubLogic.allows(m.genreIds, ages.getValue(isTv)[m.tmdbId], s.kidsAge, s.kidsUnrated, blocked, isTv in loaded)
         }
-        return { i ->
+        { i ->
             if (i.kind == Kind.LIVE) false else {
                 val m = MetaRepo.cached(i)
                 val isTv = i.kind == Kind.SERIES

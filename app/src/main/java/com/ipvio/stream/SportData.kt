@@ -657,9 +657,9 @@ object SportFavs {
     }
 }
 
-/** Channel chosen by hand per game ("Correct channel", per profile). Key = game ID|league, value = channel ID. */
+/** Channels chosen by hand per game ("Assign channel", per profile), in the order chosen (T-490). Key = game ID|league. */
 object SportFix {
-    val map = androidx.compose.runtime.mutableStateMapOf<String, String>()
+    val map = androidx.compose.runtime.mutableStateMapOf<String, List<String>>()
     private var inited = false
     private fun prefs(c: Context) = Profiles.sp(c, "ipvio_sportfix")
     fun key(g: SportData.Game) = g.id + "|" + g.league
@@ -667,16 +667,26 @@ object SportFix {
     fun init(c: Context) {
         if (inited) return
         inited = true
-        (prefs(c).getString("m", "") ?: "").split("\n").forEach { l ->
-            val i = l.indexOf('\t')
-            if (i > 0) map[l.substring(0, i)] = l.substring(i + 1)
-        }
+        map.putAll(SportFixLogic.parse(prefs(c).getString("m", "") ?: ""))
     }
 
-    fun set(c: Context, g: SportData.Game, chId: String?) {
+    fun ids(g: SportData.Game): List<String> = map[key(g)].orEmpty()
+
+    /** Adds the channel to the game, or removes it when it is chosen already. */
+    fun toggle(c: Context, g: SportData.Game, chId: String) {
         init(c)
-        if (chId == null) map.remove(key(g)) else map[key(g)] = chId
-        prefs(c).edit().putString("m", map.entries.joinToString("\n") { it.key + "\t" + it.value }).apply()
+        store(c, g, SportFixLogic.toggle(ids(g), chId))
+    }
+
+    /** Back to the automatic match: all chosen channels of the game go. */
+    fun clear(c: Context, g: SportData.Game) {
+        init(c)
+        store(c, g, emptyList())
+    }
+
+    private fun store(c: Context, g: SportData.Game, ids: List<String>) {
+        if (ids.isEmpty()) map.remove(key(g)) else map[key(g)] = ids
+        prefs(c).edit().putString("m", SportFixLogic.encode(map)).apply()
     }
 }
 

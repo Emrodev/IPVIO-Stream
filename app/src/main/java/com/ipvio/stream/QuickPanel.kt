@@ -87,7 +87,7 @@ private fun QuickButton(modifier: Modifier, req: FocusRequester, showText: Boole
 
 /**
  * Icon key at the end of a header: the name hangs below while it has the focus, on touch it stands next to the icon ([showText]). [name] is a German key.
- * [grouped] = it sits in the container of the other header icons and has no surface of its own at rest.
+ * [grouped] = it sits in the round pill of the other header icons, is round itself and has no surface of its own at rest.
  */
 @Composable
 internal fun HeaderKey(name: String, icon: AIcon, showText: Boolean, modifier: Modifier = Modifier, req: FocusRequester? = null, grouped: Boolean = false, onClick: () -> Unit) {
@@ -96,7 +96,7 @@ internal fun HeaderKey(name: String, icon: AIcon, showText: Boolean, modifier: M
     val pressed by press.collectIsPressedAsState()
     val hot = f || pressed
     val colors = keyButtonColors(hot, primary = false)
-    val shape = RoundedCornerShape(if (grouped) DS.RadiusBadge else DS.RadiusKey)
+    val shape = RoundedCornerShape(if (grouped) androidx.compose.foundation.shape.CornerSize(DS.RadiusPillPercent) else androidx.compose.foundation.shape.CornerSize(DS.RadiusKey))   // T-501: round in the header pill
     val h = touchHeight(dpx(48))
     val spoken = Lang.tr(name)
     Box(modifier) {
@@ -110,7 +110,7 @@ internal fun HeaderKey(name: String, icon: AIcon, showText: Boolean, modifier: M
                     .heightIn(min = h).padding(horizontal = if (showText) dpx(16) else 0.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(9), Alignment.CenterHorizontally)
             ) {
-                AppIcon(icon, if (grouped && !hot) Accent2 else colors.text, size = touchIcon(dpx(22)))
+                AppIcon(icon, colors.text, size = touchIcon(dpx(22)))
                 if (showText) Text(name, color = colors.text, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         }

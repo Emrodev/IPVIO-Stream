@@ -37,11 +37,16 @@ object DetailTouchLogic {
     fun profileScrolls(touch: Boolean): Boolean = touch
 
     /**
-     * T-380: the series page has two columns (info and buttons left, seasons and episodes right) on TV only. Phone and tablet
-     * keep the one-column page; the embedded category preview and the info-only cinema preview have no episodes area of their own.
+     * T-380, T-496: a series on TV has the look of the two-column page: the narrow left column with the chips, on the full page
+     * and in the cinema view, already in its closed strip (so nothing jumps when it opens). Phone and tablet keep one column.
      */
-    fun twoColumn(isSeries: Boolean, embedded: Boolean, showActions: Boolean, touch: Boolean): Boolean =
-        isSeries && !embedded && showActions && !touch
+    fun wideSeries(isSeries: Boolean, touch: Boolean): Boolean = isSeries && !touch
+
+    /**
+     * T-380: the two columns (info and buttons left, seasons and episodes right). Not while the page shows information only
+     * (cinema view still closed, [showActions] false): there the episodes are neither shown nor loaded.
+     */
+    fun twoColumn(isSeries: Boolean, showActions: Boolean, touch: Boolean): Boolean = wideSeries(isSeries, touch) && showActions
 
     /** The one difference of the key look between TV and touch: a name that appears only on focus needs a cursor, so touch keeps the text. */
     fun iconOnly(touch: Boolean): Boolean = !touch

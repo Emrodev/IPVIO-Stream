@@ -100,6 +100,12 @@ object PlayerBarLogic {
      */
     fun sideFits(width: Int, mainW: Int, sideW: Int, gap: Int): Boolean = (width - mainW) / 2 >= sideW + gap
 
+    /** T-495: the parts of a hint ("A · B · C"), one line each. */
+    fun hintLines(text: String): List<String> = text.split('·').map { it.trim() }.filter { it.isNotEmpty() }
+
+    /** T-495: room of the hint plate between the [margin] and the centred transport group, keeping [gap] to it. */
+    fun hintWidth(screen: Int, transport: Int, margin: Int, gap: Int): Int = ((screen - transport) / 2 - margin - gap).coerceAtLeast(0)
+
     /**
      * T-471: how much the content of a small key is scaled: with the key ([size] of [full]), a tenth more so the icons stay
      * readable from the sofa, never above its own size.

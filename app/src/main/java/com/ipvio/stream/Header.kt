@@ -23,6 +23,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -146,10 +147,12 @@ fun HeaderBar(
             ClockPill()
             Spacer(Modifier.width(dpx(14)))
         }
-        // A6: reload, bell, profile and (T-387, always last) quick settings share one solid container. Height 52 dp = header height.
+        // A6: reload, bell, profile and (T-387, always last) quick settings share one round pill. Height 52 dp = header height.
+        // T-501: see-through with a fine light edge, the one exception to "no glass" (docs/DESIGN.md 3); a plain colour, no blur
         Box {
             // The surface lies behind the buttons and is not their parent: the name of the quick settings button hangs below it, unclipped
-            Box(Modifier.matchParentSize().clip(RoundedCornerShape(DS.RadiusKey)).background(Surf2).keyEdge())
+            val pill = RoundedCornerShape(DS.RadiusPillPercent)
+            Box(Modifier.matchParentSize().clip(pill).background(DS.PillFill).border(DS.Line, DS.GlassLine, pill))
             Row(Modifier.padding(dpx(2)), horizontalArrangement = Arrangement.spacedBy(dpx(2)), verticalAlignment = Alignment.CenterVertically) {
                 ReloadButton()   // T-171 (#232)
                 BellButton(onReminder, onNewEpisode)
@@ -243,16 +246,16 @@ private fun RoundHeaderButton(icon: AIcon, name: String, modifier: Modifier = Mo
     val spoken = Lang.tr(name)
     FocusInkScope(f) {
         Box(
-            modifier.size(touchHeight(dpx(48))).clip(RoundedCornerShape(DS.RadiusBadge))   // T-224a: 48 real dp on touch
-                // Icon only at rest (the container behind is the surface), filled on focus
-                .background(focusFill(f, Color.Transparent)).focusOutline(f, RoundedCornerShape(DS.RadiusBadge))
+            modifier.size(touchHeight(dpx(48))).clip(CircleShape)   // T-224a: 48 real dp on touch
+                // White icon only at rest (the pill behind is the surface), a filled circle on focus
+                .background(focusFill(f, Color.Transparent)).focusOutline(f, CircleShape)
                 .onFocusChanged { f = it.isFocused }
                 .trackFocus()
                 .semantics { contentDescription = spoken }
                 .clickable(onClick = onClick),
             contentAlignment = Alignment.Center
         ) {
-            AppIcon(icon, if (f) focus.text else Accent2, size = touchIcon(dpx(22)))
+            AppIcon(icon, if (f) focus.text else Color.White, size = touchIcon(dpx(22)))
             extra()
         }
     }
@@ -348,12 +351,16 @@ private fun ClockPill() {
     dfmt.timeZone = General.zone()
     // No container: plain text; the shade keeps it readable on a bright banner picture
     val shade = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(DS.TextShade, androidx.compose.ui.geometry.Offset(0f, 2f), 8f))
+    // T-504: with "Very large" the two lines ran into each other; smaller text sizes keep their place
+    val roomy = LocalDensity.current.fontScale > 1.2f
+    val timeH = if (roomy) textRoom(dpx(21)) else dpx(21)
+    val dateH = if (roomy) textRoom(dpx(17)) else dpx(17)
     Column(
         Modifier.height(maxOf(dpx(52), touchMin() + dpx(4))),
         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.End
     ) {
-        Text(fmt.format(java.util.Date(now)), color = Color.White, fontSize = spx(18), lineHeight = spx(21), fontWeight = FontWeight.SemiBold, maxLines = 1, style = shade, raw = true, modifier = Modifier.height(dpx(21)).wrapContentHeight(unbounded = true))
-        Text(dfmt.format(java.util.Date(now)), color = Color.White, fontSize = spx(14), lineHeight = spx(17), maxLines = 1, style = shade, raw = true, modifier = Modifier.height(dpx(17)).wrapContentHeight(unbounded = true))
+        Text(fmt.format(java.util.Date(now)), color = Color.White, fontSize = spx(18), lineHeight = spx(21), fontWeight = FontWeight.SemiBold, maxLines = 1, style = shade, raw = true, modifier = Modifier.height(timeH).wrapContentHeight(unbounded = true))
+        Text(dfmt.format(java.util.Date(now)), color = Color.White, fontSize = spx(14), lineHeight = spx(17), maxLines = 1, style = shade, raw = true, modifier = Modifier.height(dateH).wrapContentHeight(unbounded = true))
     }
 }
 

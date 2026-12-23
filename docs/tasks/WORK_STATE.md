@@ -1,3 +1,19 @@
+## UPDATE 2026-12-23 - feedback round 3 (H1 to H16) goes into dev
+
+- T-490 to T-507 are on `redesign` with the state of `dev` merged in. The maintainer asked for the merge into `dev`.
+- Open: device tests (steps in the behaviour register, B-640 to B-788). Next free: T-508, B-797.
+
+## UPDATE 2026-12-23 - T-505 phone remote area buttons (branch redesign)
+
+- Done: the five area buttons of the phone remote wrap into two rows (`.qn` in `RemoteLogic.kt`); no cut name in the 16 languages at 320 and 390 px (Chromium, mock TV). Task `docs/tasks/T-505-phone-area-buttons.md`.
+- 3710 tests, 0 failures, debug build ok. Not run: device. Next free: T-506, B-790.
+
+## UPDATE 2026-12-23 - T-504 large text (branch redesign, feedback H15)
+
+- Done: cards and rows with a fixed height grow with the text size (B-780). Task `docs/tasks/T-504-large-text-rows.md`.
+- 3703 tests, 0 failures, debug build ok. Not run: device.
+- Feedback round 3 is done in code; open are the maintainer's device tests. Next free: T-505, B-790.
+
 ## UPDATE 2026-12-23 - T-487 issue forms and issue helper (branch claude/t-487-issue-forms-helper)
 
 - `.github/` and docs only, no app code: two issue forms, `issue-helper.yml` with two scripts. See `docs/tasks/T-487-issue-forms-and-helper.md`.

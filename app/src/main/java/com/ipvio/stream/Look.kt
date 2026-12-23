@@ -70,11 +70,23 @@ object Look {
         BgPreset("Eisfach", 0x2E3440, 0x3B4252, 0x4C566A),
         BgPreset("Tiefsee", 0x06161F, 0x0D2530, 0x143546),
         BgPreset("Waldboden", 0x0C1510, 0x16241B, 0x203428),
-        BgPreset("Glut", 0x1A110C, 0x2A1B13, 0x3A2619)
+        BgPreset("Glut", 0x1A110C, 0x2A1B13, 0x3A2619),
+        // T-497: backgrounds of the complete designs, appended so saved numbers stay the same.
+        BgPreset("Bordeaux", 0x1C080F, 0x2D0F19, 0x431826),
+        BgPreset("Aubergine", 0x150A26, 0x23123D, 0x341C58),
+        BgPreset("Königsblau", 0x07123F, 0x0E1D5E, 0x172C80),
+        BgPreset("Moos", 0x1A211C, 0x273029, 0x333E36),
+        BgPreset("Stahl", 0x1B1F25, 0x272C34, 0x353B45)
     )
 
-    /** A ready-made design: name, color theme (index into [ACCENTS]) and background (index into [BGS]). */
-    class ReadyDesign(val name: String, val accent: Int, val bg: Int)
+    /**
+     * A ready-made design: name, color theme (index into [ACCENTS]) and background (index into [BGS]). With [full] (T-497) it
+     * also sets style, font, text size and focus; without it only the two colours, as before.
+     */
+    class ReadyDesign(val name: String, val accent: Int, val bg: Int, val full: ReadyDesignLogic.Full? = null)
+
+    private fun full(name: String, accent: Int, style: Int, values: StyleLogic.Values, font: Int, textScale: Int, focus: Int, line: String) =
+        ReadyDesign(name, accent, values.bg, ReadyDesignLogic.Full(style, values, font, textScale, focus, line))
 
     val DESIGNS = listOf(
         ReadyDesign("Nachteule", 0, 0),
@@ -83,7 +95,51 @@ object Look {
         ReadyDesign("Tiefsee", 2, 7),
         ReadyDesign("Waldschrat", 3, 8),
         ReadyDesign("Mitternachtssnack", 6, 2),
-        ReadyDesign("Sonnenbrand", 4, 9)
+        ReadyDesign("Sonnenbrand", 4, 9),
+        // T-497: complete looks
+        full(
+            "Klartext", 8, StyleLogic.MINIMAL,
+            ReadyDesignLogic.base(StyleLogic.MINIMAL, 2).copy(cardSize = CardSizeLogic.LARGE),
+            ReadyDesignLogic.INTER, ReadyDesignLogic.TEXT_LARGE, FocusLogic.WHITE,
+            "Für schlechte Augen: große Schrift, starker Kontrast auf Schwarz, große Karten, nichts bewegt sich von selbst."
+        ),
+        full(
+            "Neonnacht", 10, StyleLogic.MODERN_DARK,
+            ReadyDesignLogic.base(StyleLogic.MODERN_DARK, 2), ReadyDesignLogic.OUTFIT, ReadyDesignLogic.TEXT_NORMAL, FocusLogic.ACCENT,
+            "Pink und Violett auf Schwarz, Menü oben, Szenenbilder, Cursor in Farbe."
+        ),
+        full(
+            "Samtsaal", 6, StyleLogic.CINEMA,
+            ReadyDesignLogic.base(StyleLogic.CINEMA, 10), ReadyDesignLogic.SERIF, ReadyDesignLogic.TEXT_NORMAL, FocusLogic.OUTLINE,
+            "Weinrot und Gold wie im alten Kinosaal: Serifenschrift, große Szenenbilder, Cursor als Rahmen."
+        ),
+        full(
+            "Flutlicht", 7, StyleLogic.IPVIO,
+            ReadyDesignLogic.base(StyleLogic.IPVIO, 12).copy(cardArt = 1), ReadyDesignLogic.CONDENSED, ReadyDesignLogic.TEXT_LARGE, FocusLogic.WHITE,
+            "Orange auf kräftigem Blau, schmale große Schrift, Szenenbilder."
+        ),
+        full(
+            "Terminal", 3, StyleLogic.MINIMAL,
+            ReadyDesignLogic.base(StyleLogic.MINIMAL, 2).copy(menuPos = StyleLogic.MENU_TOP, cardSize = CardSizeLogic.SMALL),
+            ReadyDesignLogic.MONO, ReadyDesignLogic.TEXT_SMALL, FocusLogic.OUTLINE,
+            "Grün auf Schwarz wie am alten Rechner: feste Zeichenbreite, eckig, Menü oben, kleine Karten."
+        ),
+        full(
+            "Salbei", 9, StyleLogic.MINIMAL,
+            ReadyDesignLogic.base(StyleLogic.MINIMAL, 13), ReadyDesignLogic.LIGHT, ReadyDesignLogic.TEXT_NORMAL, FocusLogic.ACCENT,
+            "Leise Farben: Moosgrün und Graugrün, dünne Schrift, ruhige Startseite ohne Trailer."
+        ),
+        full(
+            "Bonbon", 5, StyleLogic.SOFT,
+            ReadyDesignLogic.base(StyleLogic.SOFT, 11).copy(cardSize = CardSizeLogic.LARGE), ReadyDesignLogic.OUTFIT,
+            ReadyDesignLogic.TEXT_NORMAL, FocusLogic.WHITE,
+            "Pink auf Violett, alles rund, große Karten, Menü mit Text."
+        ),
+        full(
+            "Cockpit", 2, StyleLogic.COMPACT,
+            ReadyDesignLogic.base(StyleLogic.COMPACT, 14), ReadyDesignLogic.INTER, ReadyDesignLogic.TEXT_SMALL, FocusLogic.ACCENT,
+            "Viel auf einmal in Stahlgrau und Blau: kleine Schrift und Karten, Menü oben, klassische Startseite."
+        )
     )
 
     /** Default: 85 % (index 1) – shows more content, elements stay easy to read. */

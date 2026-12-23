@@ -45,12 +45,16 @@ class DetailTouchLogicTest {
         assertTrue(DetailTouchLogic.profileScrolls(true)); assertFalse(DetailTouchLogic.profileScrolls(false))
     }
 
-    @Test
-    fun twoColumnOnlyForASeriesPageOnTv() {
-        assertTrue(DetailTouchLogic.twoColumn(isSeries = true, embedded = false, showActions = true, touch = false))
-        assertFalse(DetailTouchLogic.twoColumn(isSeries = false, embedded = false, showActions = true, touch = false))
-        assertFalse(DetailTouchLogic.twoColumn(isSeries = true, embedded = true, showActions = true, touch = false))
-        assertFalse(DetailTouchLogic.twoColumn(isSeries = true, embedded = false, showActions = false, touch = false))
-        assertFalse(DetailTouchLogic.twoColumn(isSeries = true, embedded = false, showActions = true, touch = true))
+    @Test fun seriesOnTvHasTwoColumnsFullPageAndOpenCinemaView() {
+        assertTrue(DetailTouchLogic.twoColumn(isSeries = true, showActions = true, touch = false))
+        assertFalse(DetailTouchLogic.twoColumn(isSeries = false, showActions = true, touch = false))
+        assertFalse(DetailTouchLogic.twoColumn(isSeries = true, showActions = false, touch = false))
+        assertFalse(DetailTouchLogic.twoColumn(isSeries = true, showActions = true, touch = true))
+    }
+
+    @Test fun closedCinemaStripAlreadyLooksLikeTheSeriesPage() {
+        assertTrue(DetailTouchLogic.wideSeries(isSeries = true, touch = false))
+        assertFalse(DetailTouchLogic.wideSeries(isSeries = false, touch = false))
+        assertFalse(DetailTouchLogic.wideSeries(isSeries = true, touch = true))
     }
 }

@@ -1,5 +1,6 @@
 package com.ipvio.stream
 
+import androidx.compose.foundation.border
 import android.app.Activity
 import android.view.WindowManager
 import androidx.compose.foundation.background
@@ -16,14 +17,12 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,8 +43,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import java.text.NumberFormat
-import kotlinx.coroutines.launch
 
 /** T-392: parts of the setup pages (Add playlist, loading, content choice, Discover step): the same on TV and touch. */
 
@@ -75,11 +72,14 @@ internal fun Modifier.aboveKeyboard(): Modifier {
 @Composable
 internal fun WayRow(icon: AIcon, title: String, sub: String, modifier: Modifier = Modifier, primary: Boolean = false, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
-    val c = keyButtonColors(f, primary)
+    val inGroup = keyInGroup()
+    val back = keyStepsBack(f, primary)
+    val c = keyButtonColors(f, primary, back)
     val shape = RoundedCornerShape(DS.RadiusKey)
     FocusInkScope(f) {
         Row(
-            modifier.fillMaxWidth().focusRing(f && primary, DS.RadiusKey).keyClip(shape) { f }.background(c.bg).keyEdge().focusOutline(f && !primary, shape)
+            modifier.fillMaxWidth().keyRing(KeyGroupLogic.ring(f, primary, inGroup), DS.RadiusKey).keyClip(shape) { f }.background(c.bg).keyEdge()
+                .border(DS.Line, c.line, shape).focusOutline(KeyGroupLogic.outline(f, primary, inGroup), shape)
                 .onFocusChanged { f = it.isFocused }.clickable(role = Role.Button, onClick = onClick)
                 .heightIn(min = touchHeight(64.dp)).padding(horizontal = 18.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -87,7 +87,7 @@ internal fun WayRow(icon: AIcon, title: String, sub: String, modifier: Modifier 
             AppIcon(icon, c.text, size = 26.dp)
             Column(Modifier.weight(1f)) {
                 Text(title, color = c.text, fontSize = DS.TextLead, fontWeight = FontWeight.Bold)
-                Text(sub, color = if (primary || f) c.text else Tok.TextMid, fontSize = DS.TextHint, lineHeight = 20.sp)
+                Text(sub, color = if ((primary && !back) || f) c.text else Tok.TextMid, fontSize = DS.TextHint, lineHeight = 20.sp)
             }
             AppIcon(AIcon.Right, c.text, size = 18.dp)
         }
@@ -117,55 +117,6 @@ internal fun ProblemBox(message: String, help: ImportFlowLogic.Help, first: Focu
                 }
                 if (guide != null) HelpButton(guide)
             }
-        }
-    }
-}
-
-/**
- * The playlist is there: what was loaded per type, what the choice left out, and the way on. [firstPlaylist] adds the quiet line to the simple
- * mode ([onSimple] opens its settings with the preview; nothing is switched on here).
- */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-internal fun ImportResult(firstPlaylist: Boolean, first: FocusRequester, onDone: () -> Unit, onSimple: () -> Unit) {
-    val ctx = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val nf = remember { NumberFormat.getIntegerInstance(Lang.locale()) }
-    val url = remember { PlaylistStore.savedUrl(ctx) }
-    val busy = PlaylistStore.rechooseAsk != null || PlaylistStore.rechooseReading
-    val left = remember(busy) { url?.let { ContentChoiceStore.get(ctx, it) }.orEmpty() }
-    // The numbers were counted with this choice. A later change that is only applied to the stored list does not count again: then no numbers
-    val counted = remember { left }
-    val counts = remember(busy) { url?.let { PlaylistStore.typeCounts(ctx, it) } }?.takeIf { left == counted || ContentChoiceStore.onlyChosen(ctx, url.orEmpty()) }
-    val mask = remember { url?.let { PlaylistMode.types(ctx, it) } ?: PlaylistModeLogic.ALL }
-    val choice = remember(left) { url?.let { ImportFlowLogic.choice(ContentChoiceStore.seen(ctx, it), left) { n -> LangTagLogic.detect(n) ?: LangTagLogic.UNKNOWN } } }
-    var note by remember { mutableStateOf<String?>(null) }
-
-    Text("Deine Playlist ist da", color = Tok.TextHi, fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold)
-    if (counts != null) Row(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(36.dp)) {
-        listOf(Triple(PlaylistModeLogic.LIVE, "Live TV", counts.live), Triple(PlaylistModeLogic.MOVIES, "Filme", counts.movies), Triple(PlaylistModeLogic.SERIES, "Serien", counts.series)).forEach { (bit, label, n) ->
-            val on = mask and bit != 0
-            Column {
-                if (on) Text(nf.format(n), color = Tok.TextHi, fontSize = 34.sp, lineHeight = 40.sp, fontWeight = FontWeight.Bold, style = TNUM, maxLines = 1, raw = true)
-                else Text("Abgewählt", color = Tok.TextLow, fontSize = DS.TextLead, lineHeight = 40.sp)
-                Text(label, color = Tok.TextMid, fontSize = DS.TextBody)
-            }
-        }
-    }
-    if (choice != null && (choice.left > 0 || choice.noCountry > 0)) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(nf.format(choice.seen - choice.left) + " von " + nf.format(choice.seen) + " Kategorien gewählt", color = Tok.TextMid, fontSize = DS.TextBody)
-        if (choice.noCountry > 0) Text(Lang.tr("Davon ohne erkennbares Land: {0}").replace("{0}", nf.format(choice.noCountry)), color = Tok.TextMid, fontSize = DS.TextBody, raw = true)
-    }
-    FlowRow(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        FocusButton("Los geht’s", Modifier.focusRequester(first), primary = true) { onDone() }
-        if (url != null) FocusButton("Auswahl ändern") { if (!busy) scope.launch { note = PlaylistStore.rechoose(ctx, url) } }
-    }
-    if (busy && PlaylistStore.rechooseAsk == null) LoadingLine("Kategorien werden gelesen …", keys = true)
-    note?.let { Text(it, color = Tok.TextMid, fontSize = DS.TextBody, lineHeight = 22.sp) }
-    if (ImportFlowLogic.offersSimple(firstPlaylist, Boomer.enabled)) {
-        Column(Modifier.padding(top = 26.dp).widthIn(max = 620.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Richtest du die App für jemanden ein, der es einfach haben möchte? Dann gibt es eine Ansicht mit wenigen großen Kacheln und ohne Menü.", color = Tok.TextMid, fontSize = DS.TextBody, lineHeight = 23.sp)
-            FocusButton("Einfachen Modus ansehen", compact = true) { onSimple() }
         }
     }
 }

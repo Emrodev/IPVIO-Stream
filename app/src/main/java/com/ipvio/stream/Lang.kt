@@ -73,6 +73,7 @@ object Lang {
         loadT361Texts()  // T-361: Watch Next switch
         loadT343Texts()  // T-343: Choose content texts (last, wins over the English-only rows of DictPhone)
         loadT382Texts()  // T-382: phone remote texts
+        loadT506Texts()  // T-506: colour key player actions
         loadT371Texts()  // T-371: content type switch texts
         loadT375Texts()  // T-375: quick menu hints of the Categories screen
         loadT376Texts()  // T-376: backup and restore flow texts
@@ -83,6 +84,11 @@ object Lang {
         loadT404Texts(); loadT473Texts(); loadT476Texts(); loadT477Texts()
         loadT481Texts()  // T-481: help QR codes and Settings > Help
         loadT483Texts()  // T-483: series label of the search
+        loadT492Texts()  // T-492: settings pages Downloads and Updates, deleting one API key
+        loadT493Texts()  // T-493: autostart guide, Google Drive note
+        loadT490Texts()  // T-490: channel window of the Sports Hub
+        loadT497Texts()  // T-497: complete ready-made designs
+        loadT502Texts()  // T-502: phone as keyboard for input fields on the TV
         loadT362Texts()  // T-362: "Always show playback options" switch
         loadT276Texts()  // T-276d: smart categories
         loadT479Texts()  // T-479: settings search words for what came from dev
