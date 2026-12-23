@@ -35,4 +35,11 @@ See B-670 to B-672.
 Register B-425 to B-427 updated, B-670 to B-672 new; CHANGELOG; `GOOGLE_DRIVE.md`, `HOW-TO.md`, `TROUBLESHOOTING.md`.
 
 ## Test results
-(filled in below)
+- `testDebugUnitTest`: 3647 tests, 0 failures, 2 skipped (after merging T-490 and T-495). `assembleDebug`: ok.
+- `behaviour-check` 0 missing of 1693 markers; `ui-check`, `focus-check`, `untranslated-check` clean.
+- `protected-check` against `origin/dev`: only the two new `<queries>` actions in the manifest.
+- Robolectric (throwaway copy, not committed): the chain ends in the instructions window when nothing opens (API 34), stops when
+  the app leaves the front, and `BootReceiver` starts `MainActivity`.
+- Pictures looked at: Simple Mode settings (German, English), General without the permission, instructions (normal, largest text,
+  phone), Backup without and with a Google client, the restore step without one.
+- **Not device tested**: emulator, Fire TV, phone, a real boot.
