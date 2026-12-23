@@ -64,9 +64,9 @@ You can add free keys yourself: TMDB and OMDb for posters, descriptions, cast an
 
 *Audio & subtitles > Search subtitles online* searches SubDL and OpenSubtitles, lets you pick a file and attaches it to the running stream. A subtitle you chose once is attached automatically the next time.
 
-### Boomer mode
+### Simple mode
 
-A very simple interface for people who should not need the whole app: channels, continue watching, movies and series as big tiles, no menu and no search. Set it up under **Settings > Boomer Mode**. In the player the arrow keys change the channel. "Exit Boomer Mode" is at the very end of the page; the PIN for it is optional.
+A very simple interface for people who should not need the whole app: channels, continue watching, movies and series as big tiles, no menu and no search. Set it up under **Settings > Simple Mode**. In the player the arrow keys change the channel. "Exit Simple Mode" is at the very end of the page; the PIN for it is optional.
 
 ### Your phone as the remote
 

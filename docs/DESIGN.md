@@ -16,7 +16,7 @@ IPVIO looks like a calm cinema remote, not a generic app template:
 - Solid surfaces: **no glass** anywhere, no blur.
 - Buttons are **keys**: solid, with small corners (9 dp in the IPVIO style) and a darker lower edge. Not pills.
 - Focus is **white with dark text** unless the user picks another look (accent colour, outline only); pictures get a white frame (section 3).
-- **Compact:** more content at a glance matters more than large surfaces (exception: Boomer mode).
+- **Compact:** more content at a glance matters more than large surfaces (exception: Simple mode).
 - Fast and plain motion: a small scale-up, no bounce. An animation that does not run smoothly is left out.
 - Lines rather than filled boxes for secondary things (icons, marks).
 
@@ -142,7 +142,7 @@ Parts of the key look (all in `KeyLook.kt` unless named). A new page gets it by 
 | TV guide (T-391) | solid fields without a line; running = tinted, past = darker, focus = accent fill with a line; colours from one `GuideInk` per guide | `PlayerGuide.kt` |
 | Icon key in a header (T-391) | `HeaderKey`: icon, name below on focus, next to the icon on touch | `QuickPanel.kt` |
 | Setup pages (T-392) | same layout and look on TV and touch: `Modifier.setupPage` (plain colour on a weak device), `aboveKeyboard` on touch. A way to go on is a `WayRow`: icon, name, one line that says who needs it; exactly one is the main action. An error is a `ProblemBox` above the form: message, next step, buttons that do it (cursor on the first). A choice of many things uses `CheckTile`: check box (all, some, none), chosen = accent line, no animation | `AddPlaylistParts.kt`, `LoadingOverlay.kt`, `ImportFlowLogic.kt` |
-| Player (T-393, T-420) | All player keys are round, black with a fine edge, icon only, the name below on focus (`PDiscButton`), on touch a short name below. Live TV: at the left, channel and programme at the top left. Films and series (T-450, T-471): smaller keys (34 dp, Play / Pause 42 dp, `compact`), transport keys centred, the rest at the right of the same line (`PFilmKeys`), one menu level. Play / Pause = the one accent key; on = icon in the accent colour. Text on the picture only on the dimming that belongs to it (`playerHead`, `playerFoot`), everything else on `playerSurface` (solid, hairline). Menu row `PPanelRow`: setting = solid row with the value in the accent colour or a switch, entry of a list = no surface. No blur, no glow | `PlayerControls.kt`, `PlayerOverlays.kt`, `PlayerTheme.kt`, `PlayerMenuLogic.kt` |
+| Player (T-393, T-420) | All player keys are round, black with a fine edge, icon only, the name below on focus (`PDiscButton`), on touch a short name below. Live TV: at the left, channel and programme at the top left. Films and series (T-450, T-471): smaller keys (34 dp, Play / Pause 42 dp, `compact`), transport keys centred, the rest at the right of the same line (`PFilmKeys`), one menu level. Key hints (T-495, remote only): `PKeyHints`, one solid plate in the bottom start corner, never centred under the keys; films: one line per part, left of the transport keys; Live TV: one line below the keys. Play / Pause = the one accent key; on = icon in the accent colour. Text on the picture only on the dimming that belongs to it (`playerHead`, `playerFoot`), everything else on `playerSurface` (solid, hairline). Menu row `PPanelRow`: setting = solid row with the value in the accent colour or a switch, entry of a list = no surface. No blur, no glow | `PlayerControls.kt`, `PlayerOverlays.kt`, `PlayerTheme.kt`, `PlayerMenuLogic.kt` |
 | Input field | sunken (`KeyWell`) on a page, `Surf` in a window; a fine line at rest (`DS.FieldEdge`, T-460: on "OLED black" the fill alone is invisible), also on a button that opens a field; white ring on focus | `Field` (`Ui.kt`), `FieldLogic.kt` |
 | Short message | light label with dark ink at the bottom | `AppToast.kt` |
 | Phone and tablet (T-394) | the same parts; the only question left is text or icon: `DetailTouchLogic.iconOnly` (a name on focus needs a cursor, so touch keeps the text). Pressed look = `KeyPress`, given to every `clickable` by `App()` | `KeyPress.kt`, `DetailTouchLogic.kt` |
@@ -266,7 +266,7 @@ A button that exists for touch or TV only is an exception, not the rule: same pa
 | Search | keyboard at the start, the focused hit beside it |
 | Phone pairing | QR code on the left, steps on the right |
 | Sports Hub | dense; see section 3 |
-| Boomer mode | its own larger scale; every button shows icon and text |
+| Simple mode | its own larger scale; every button shows icon and text |
 | Phone pages (in the browser) | follow the phone's light or dark setting |
 
 ### 4.7 Player
@@ -380,7 +380,7 @@ All files are in `app/src/main/java/com/ipvio/stream/`.
 | Trailer | `TrailerPreview` under the page with `TrailerControls`; pages without automatic trailer `PageTrailer`, `PageTrailerPlayer`, `PageTrailerControls`. Never a WebView in a window | `TrailerPreview.kt`, `TrailerView.kt`, `PageTrailer.kt` |
 | Person page | `PersonScreen`, `PersonCard` | `CastUi.kt` |
 | Sports Hub element | `HubKey`, `HubGameCell`, `HubNum` | `SportBar.kt`, `SportUi.kt` |
-| Boomer mode button | `BoomerButton` | `Boomer.kt` |
+| Simple mode button | `BoomerButton` | `Boomer.kt` |
 | Help on the phone (T-481): QR code beside an error; "Help" button in an error box | `HelpQr`, `HelpButton`, `openHelp` | `HelpUi.kt` |
 | Number pad, keys | `PinPad`, `NumberKeys`, `InputKey` | `KeyPad.kt` |
 | Setup page | `Modifier.setupPage`, `aboveKeyboard`, `WayRow`, `CheckTile` | `AddPlaylistParts.kt`, `LoadingOverlay.kt` |

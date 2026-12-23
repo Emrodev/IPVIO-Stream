@@ -765,16 +765,17 @@ private fun GeneralPage(ctx: Context) {
         General.setAutoStart(ctx, on)
         if (on && !canStartFromBoot(ctx)) openOverlaySettings(ctx)
     }
-    val granted = remember(tick, General.autoStart) { canStartFromBoot(ctx) }
+    val granted = rememberBootPermission(ctx, tick to General.autoStart)
     if (General.autoStart) {
         SettingBox {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                IconLabel(
-                    if (granted) AIcon.Check else AIcon.Warning,
-                    if (granted) "Berechtigung erteilt" else "Berechtigung „Über anderen Apps einblenden“ fehlt",
-                    if (granted) DS.Success else DS.Warning, 15.sp, iconSize = 16.dp, maxLines = 2
-                )
+            IconLabel(
+                if (granted) AIcon.Check else AIcon.Warning,
+                if (granted) "Berechtigung erteilt" else "Berechtigung „Über anderen Apps einblenden“ fehlt",
+                if (granted) DS.Success else DS.Warning, 15.sp, iconSize = 16.dp, maxLines = 2
+            )
+            PillRow {
                 if (!granted) SmallPill("Einstellung öffnen") { openOverlaySettings(ctx) }
+                if (!granted) SmallPill("Anleitung") { AutoStartGuide.open = true }
                 SmallPill("Prüfen") { tick++; reportOverlayState(ctx) }
             }
             Hint("Ab Android 10 erlaubt das System den Autostart nur mit dieser Berechtigung. Manche Geräte (z. B. einzelne Fire-TV-Modelle) blockieren den Autostart trotzdem; das kann die App nicht ändern.")
@@ -824,34 +825,6 @@ private fun GeneralPage(ctx: Context) {
     }
     DnsSection(ctx)
     VpnSection(ctx)
-}
-
-internal fun canStartFromBoot(ctx: Context): Boolean =
-    android.os.Build.VERSION.SDK_INT < 29 || android.provider.Settings.canDrawOverlays(ctx)
-
-/** Opens the overlay permission screen; falls back to the app details and the general settings (Fire TV has no overlay screen). */
-internal fun openOverlaySettings(ctx: Context) {
-    val pkg = android.net.Uri.parse("package:" + ctx.packageName)
-    val intents = listOf(
-        android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pkg),
-        android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION),
-        android.content.Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pkg),
-        android.content.Intent(android.provider.Settings.ACTION_SETTINGS)
-    )
-    for (i in intents) {
-        try {
-            ctx.startActivity(i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
-            return
-        } catch (e: Exception) { /* try the next fallback */ }
-    }
-    AppToast.show(ctx, Lang.tr("Dieses Gerät bietet die Einstellung nicht an. Autostart funktioniert evtl. trotzdem."), true)
-}
-
-/** Shows the result of the permission check so the "Prüfen" button gives visible feedback. */
-internal fun reportOverlayState(ctx: Context) {
-    val msg = if (canStartFromBoot(ctx)) "Berechtigung erteilt. Der Autostart ist bereit."
-    else "Berechtigung fehlt noch. Bitte „Einstellung öffnen“ wählen und IPVIO Stream erlauben."
-    AppToast.show(ctx, Lang.tr(msg), true)
 }
 
 @Composable

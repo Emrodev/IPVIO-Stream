@@ -38,15 +38,17 @@ Stand 23.12.2026. Grundlage: Test des Nutzers mit einem eigenen Bau aus `dev` au
 - [ ] API-Schlüssel: je Feld ein rotes X zum Löschen, mit Bestätigung.
 
 ## H4 Simple Mode, Autostart, Google Drive
-- [ ] "Boomer Mode" überall in "Simple Mode" umbenennen.
-- [ ] Autostart: Der Knopf für die Berechtigung tut auf dem Emulator nichts.
-- [ ] Sicherung: Google Drive fehlt in Bauten ohne Zugangsdaten ohne jede Erklärung.
+- [x] "Boomer Mode" überall in "Simple Mode" umbenennen.
+- [ ] Autostart: Der Knopf für die Berechtigung tut auf dem Emulator nichts. (Gebaut, T-493: nächster Weg oder Anleitung mit adb-Befehl; in Robolectric geprüft. Am Emulator ungeprüft, deshalb offen.)
+- [x] Sicherung: Google Drive fehlt in Bauten ohne Zugangsdaten ohne jede Erklärung.
+
+(H4: gebaut und im Bild geprüft, T-493. Nicht am Gerät.)
 
 ## H5 Playlist
 - [ ] Seite "Deine Playlist ist da" entfernen; nach dem Einlesen geht es direkt in die App.
 
 ## H6 Player
-- [ ] Hinweistexte (OK halten usw.) nicht mehr unter den Knöpfen, sondern links in der Ecke.
+- [x] Hinweistexte (OK halten usw.) nicht mehr unter den Knöpfen, sondern links in der Ecke. (Gebaut und im Bild geprüft, T-495. Nicht am Gerät.)
 
 ## H7 Kinoansicht
 - [ ] Serien zeigen dort noch die alte Serienansicht.
