@@ -93,12 +93,12 @@ class SelfCheck(
         check("${sample.label}: picture in the window", colours(picture) > 50, "${colours(picture)} colours")
         if (sample.interlaced) {
             check("${sample.label}: seen as interlaced", info.interlaced == "yes", "${info.interlaced}")
-            check("${sample.label}: deinterlacer works", info.deinterlacing == "yes", "${info.deinterlacing}")
+            check("${sample.label}: deinterlacer works", info.deinterlaceWorks, "${info.fps} pictures per second become ${info.measuredFps}")
         }
         if (sample.subtitles) {
             val selected = player.tracks.value.any { it.type == "sub" && it.selected }
             check("${sample.label}: track chosen", selected, player.tracks.value.joinToString { it.label })
-            check("${sample.label}: drawn into the picture", subtitleBox(picture) > 30, "${subtitleBox(picture)} % black in the place of the text box")
+            check("${sample.label}: drawn into the picture", colours(picture) > 50 && subtitleBox(picture) > 30, "${subtitleBox(picture)} % black in the place of the text box")
         }
     }
 

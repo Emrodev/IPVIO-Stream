@@ -40,8 +40,24 @@ data class PlaybackInfo(
     /** `hwdec-current` is "no" for software decoding and has no value before the decoder runs. */
     val hardwareText get() = when (hardware) { null -> "?"; "no" -> "no (software)"; else -> hardware }
 
+    /**
+     * mpv's `deinterlace-active` also says "yes" when the filter could not be made. The proof is the picture rate:
+     * a working deinterlacer makes one picture from each half picture, so 25 pictures become 50.
+     */
+    val deinterlaceWorks: Boolean get() {
+        val source = fps?.toDoubleOrNull() ?: return false
+        val shown = measuredFps?.toDoubleOrNull() ?: return false
+        return deinterlacing == "yes" && shown > source * 1.5
+    }
+    private val deinterlaceText get() = when {
+        deinterlacing == null -> "?"
+        deinterlacing != "yes" -> deinterlacing
+        deinterlaceWorks -> "yes"
+        else -> "asked for, but the picture rate is not doubled"
+    }
+
     fun line() = "decoder ${videoCodec ?: "-"} | hardware $hardwareText | ${width ?: "?"}x${height ?: "?"} ${pixels ?: ""} | " +
-        "${short(fps)} fps (measured ${short(measuredFps)}) | interlaced ${interlaced ?: "?"}, deinterlacing ${deinterlacing ?: "?"} | " +
+        "${short(fps)} fps (measured ${short(measuredFps)}) | interlaced ${interlaced ?: "?"}, deinterlacing $deinterlaceText | " +
         "dropped ${droppedByOutput ?: "0"} output, ${droppedByDecoder ?: "0"} decoder | audio ${audioCodec ?: "-"} | " +
         "A/V ${short(avSync)} s | buffer ${short(cacheSeconds)} s"
 
