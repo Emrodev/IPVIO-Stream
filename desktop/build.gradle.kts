@@ -219,6 +219,8 @@ compose.desktop {
         mainClass = "com.ipvio.stream.desktop.MainKt"
         nativeDistributions {
             packageName = "IPVIO Stream"
+            // Parts of Java the app needs beyond the minimum: SQLite, name lookup, TLS, JNA, coroutines
+            modules("java.instrument", "java.management", "java.naming", "java.sql", "jdk.crypto.ec", "jdk.management", "jdk.unsupported")
         }
     }
 }
@@ -227,4 +229,13 @@ tasks.test {
     // Some tests of the app read its sources, with paths that start in app/
     workingDir = rootProject.file("app")
     systemProperty("ipvio.home", layout.buildDirectory.dir("test-home").get().asFile.path)
+}
+
+/** The whole app in a real window against a made-up provider, see AppCheck.kt. Needs a screen. */
+tasks.register<JavaExec>("appCheck") {
+    group = "verification"
+    classpath = sourceSets.test.get().runtimeClasspath
+    mainClass = "com.ipvio.stream.desktop.check.AppCheckKt"
+    javaLauncher = javaToolchains.launcherFor(java.toolchain)
+    systemProperty("check.out", layout.buildDirectory.dir("app-check").get().asFile.path)
 }
