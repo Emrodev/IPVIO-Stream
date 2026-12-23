@@ -52,7 +52,7 @@
 ## UPDATE 2026-12-23 - T-486 Windows app: W0 to W5 built, PC test next (branch claude/t-486-windows)
 
 - Maintainer approved the plan with D1 to D5. All packages are built and merged into the shared branch; `app/` is unchanged. Division of work: `docs/tasks/T-486-windows-PARALLEL.md`, decision: ADR 0013, reports with test steps: `docs/tasks/T-486-W0.md` to `T-486-W5b.md`.
-- State: `dev` up to 63da334b (T-508) is in. Installer for the test: run 51438714187 (a2ab865), artifact `IPVIO-Stream-msi`. On GitHub's Windows runner: install, update, uninstall, HTTPS check in the installed app; moving picture for live, film, rewind, multi view and second picture (77a34c1).
+- State: `dev` up to 232e44e1 (#503) is in, with T-489 rebuilt for the Windows player. Installer for the test: run 51462809815 (901530f7), artifact `IPVIO-Stream-msi`; "Windows desktop" run 51462809813 green on the same commit. On GitHub's Windows runner: install, update, uninstall, HTTPS check in the installed app; moving picture for live, film, rewind, multi view and second picture. Fallback without the later `dev` changes: run 51438714187 (a2ab865).
 - Not run: a real PC (sound, hardware decoding, smooth picture), a real provider, sign-ins, online subtitle search with a key.
 - Open: go or no go of W0 on the PC; later `dev` commits; `RecordingTest` failed once (ConcurrentModificationException in `Recorder.isRecording`, shared code); a lasting place for the native libraries (artifact ends 2027-03-23); Windows update check and signing (W4 report). Nothing goes into `dev` before the PC test.
 
