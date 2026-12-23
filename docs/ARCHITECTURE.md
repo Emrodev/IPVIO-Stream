@@ -133,7 +133,7 @@ TODO: playback start, playlist refresh by the user, phone import.
 ## 7. Deployment view
 
 - Distribution: APK in GitHub Releases. In-app update checks GitHub Releases once a day (`AppUpdate.kt:20-34`). Signing: see [RELEASE.md](RELEASE.md).
-- CI: `build.yml` runs unit tests and a debug build on push to `main` and `dev` and on pull requests. `release.yml` runs on push to `main`: tests, lint report (not blocking yet), signed release APK, then the GitHub release `v<versionName>` with `IPVIO-Stream.apk` and `update.json`. `pr-checks.yml` warns when app code changes without test changes. `build.yml` uses `@v4` tags; `release.yml` pins commit SHAs.
+- CI: `build.yml` runs unit tests and a debug build on push to `main` and `dev` and on pull requests; the bench build only on `dev` and on manual runs. `release.yml` runs on push to `main`: tests, lint report (not blocking yet), signed release APK, then the GitHub release `v<versionName>` with `IPVIO-Stream.apk` and `update.json`. `pr-checks.yml` warns when app code changes without test changes. `build.yml` and `release.yml` pin commit SHAs.
 - Branches and release rules: [CLAUDE.md](../CLAUDE.md) section 16 and [ADR 0006](adr/0006-branch-model-and-release-pipeline.md).
 - Network ports: the phone server uses ports 8765-8775 (`PhoneImport.kt:195`).
 
