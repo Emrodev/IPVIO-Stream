@@ -81,6 +81,9 @@ interface PlaybackHost {
     fun linkWorks(url: String)
 
     fun log(line: String)
+
+    /** What mpv opens for [address]: the file of a finished download, otherwise [address] itself. */
+    fun playAddress(address: String): String = address
 }
 
 /**
@@ -265,7 +268,7 @@ class DesktopPlayback(
         wasWaiting = false
         waitingSince = 0
         unpauseAt = 0
-        val request = MpvSetup.request(address, host.sources(), settings.appVersion)
+        val request = MpvSetup.request(host.playAddress(address), host.sources(), settings.appVersion)
         MpvSetup.setStartReserve(engine, if (liveNow) MpvSetup.startReserveMs(settings.bufferMode, settings.bufferLearned) else 0)
         keeper.open(address, resumable = !now.live && !now.archive)
         val plan = MpvTracks.subtitlePlan(host.rememberedTracks(now.id), settings.subtitleMode, settings.subtitleLanguage)

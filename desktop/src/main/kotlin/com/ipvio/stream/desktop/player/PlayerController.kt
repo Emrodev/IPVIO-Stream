@@ -19,6 +19,7 @@ import com.ipvio.stream.ColourKeyLogic
 import com.ipvio.stream.DeadLinks
 import com.ipvio.stream.DetailReturn
 import com.ipvio.stream.Diag
+import com.ipvio.stream.DownloadStore
 import com.ipvio.stream.Entry
 import com.ipvio.stream.EpProgress
 import com.ipvio.stream.Episode
@@ -850,6 +851,8 @@ internal class PlayerController(
     override fun deadLink(url: String, permanent: Boolean) = DeadLinks.fail(ctx, url, permanent)
 
     override fun linkWorks(url: String) = DeadLinks.ok(ctx, url)
+
+    override fun playAddress(address: String): String = DownloadStore.playAddress(address)
 
     override fun log(line: String) = Diag.note(line)
 
