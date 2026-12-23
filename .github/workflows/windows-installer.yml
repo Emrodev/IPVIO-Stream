@@ -9,13 +9,16 @@ on:
       - 'desktop/packaging/**'
       - 'desktop/build.gradle.kts'
       - 'desktop/src/main/**'
+      - 'tools/windows-native/**'
       - 'gradle/libs.versions.toml'
       - 'settings.gradle.kts'
       - '.github/workflows/windows-installer.yml'
   workflow_dispatch:
 
+# actions: read only to download the player libraries that the player proof workflow has built
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: windows-installer-${{ github.ref }}
@@ -33,6 +36,31 @@ jobs:
           java-version: '21'
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
+      # W0's own build of libmpv and FFmpeg (tools/windows-native), as an artifact of its latest run. Only artifacts that
+      # this repository's own branch made count. Without one the installer takes MediaMP's published libraries.
+      - name: Get the player libraries
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $filter = '.artifacts[] | select(.expired|not) | select(.workflow_run.head_branch=="claude/t-486-w0-player") | ' +
+            'select(.workflow_run.head_repository_id==.workflow_run.repository_id) | .workflow_run.id'
+          $run = gh api "repos/$env:GITHUB_REPOSITORY/actions/artifacts?name=windows-native&per_page=30" --jq $filter |
+            Select-Object -First 1
+          if (-not $run) {
+            Write-Host '::warning::No own build of the player libraries found: using the published MediaMP libraries'
+            return
+          }
+          gh run download $run -R $env:GITHUB_REPOSITORY -n windows-native -D native
+          if ($LASTEXITCODE -ne 0) { throw "Download of the libraries of run $run failed" }
+          $jar = 'native/ipvio-mpv-runtime-windows-x64.jar'
+          if (-not (Test-Path $jar)) { throw "No $jar in the artifact of run $run" }
+          New-Item -ItemType Directory -Force notices/common/player-licences | Out-Null
+          Get-ChildItem native | Where-Object Name -ne 'ipvio-mpv-runtime-windows-x64.jar' |
+            Copy-Item -Destination notices/common/player-licences -Recurse
+          "NATIVE_RUN=$run" >> $env:GITHUB_ENV
+
       # Two installers: the app's version, and one patch level higher to test the update
       - name: Build both installers
         shell: pwsh
@@ -43,8 +71,10 @@ jobs:
           $version = "$($Matches[1]).$($Matches[2]).$([int]$Matches[3])"
           $newer = "$($Matches[1]).$($Matches[2]).$([int]$Matches[3] + 1)"
           New-Item -ItemType Directory -Force out | Out-Null
+          $libs = @()
+          if ($env:NATIVE_RUN) { $libs = @('-PnativeJar=native/ipvio-mpv-runtime-windows-x64.jar', '-PnoticesDir=notices') }
           foreach ($pair in @(@('old', $version), @('new', $newer))) {
-            ./gradlew.bat --no-daemon -PdesktopOnly=true "-PinstallerVersion=$($pair[1])" :desktop:packageMsi
+            ./gradlew.bat --no-daemon -PdesktopOnly=true "-PinstallerVersion=$($pair[1])" @libs :desktop:packageMsi
             if ($LASTEXITCODE -ne 0) {
               Get-Content desktop/build/compose/logs/packageMsi/*.txt, desktop/build/compose/tmp/packageMsi.args.txt -ErrorAction SilentlyContinue
               throw "Build of $($pair[1]) failed"
@@ -88,6 +118,19 @@ jobs:
             if ($e.Count -ne 1) { throw "Expected one entry in Apps, found $($e.Count)" }
             if ($e[0].DisplayVersion -ne $version) { throw "Version $($e[0].DisplayVersion) instead of $version" }
           }
+          # The installed app loads its player libraries and says which parts they have
+          function CheckPlayer {
+            $report = Join-Path (Resolve-Path out) 'player-check.log'
+            $env:IPVIO_CHECK_PLAYER = $report
+            $p = Start-Process $exe -PassThru
+            $done = $p.WaitForExit(120000)
+            $env:IPVIO_CHECK_PLAYER = $null
+            if (Test-Path $report) { Get-Content $report }
+            if (-not $done) { $p | Stop-Process -Force; throw 'The player check did not end' }
+            if ($p.ExitCode -ne 0 -or -not (Test-Path $report)) { throw "The installed app cannot start the player (exit $($p.ExitCode))" }
+            $text = Get-Content $report -Raw
+            if ($env:NATIVE_RUN -and ($text -match '(dvb-subtitles|teletext|dash) false')) { throw 'These are not the own libraries' }
+          }
           function StartAndStop {
             Start-Process $exe
             Start-Sleep -Seconds 30
@@ -105,6 +148,7 @@ jobs:
 
           Msi '/i' 'out/old.msi'
           CheckInstalled $env:VERSION
+          CheckPlayer
           foreach ($f in $settings, $cache) {
             New-Item -ItemType Directory -Force (Split-Path $f) | Out-Null
             Set-Content $f 'keep me'
