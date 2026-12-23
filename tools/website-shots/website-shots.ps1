@@ -122,6 +122,7 @@ $All = @{
   phone = @(
     @("27", "Phone browser: remote control page of the TV", $null),
     @("28", "Phone browser: search page with results", $null),
+    @("29", "Phone browser: Setup page", $null),
     @("m01", "App on the phone, landscape: Home", $null),
     @("m02", "App on the phone, landscape: page of one movie", $null),
     @("m03", "App on the phone, landscape: player with controls", $null),
