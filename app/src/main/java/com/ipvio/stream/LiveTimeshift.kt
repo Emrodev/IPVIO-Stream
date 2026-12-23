@@ -254,10 +254,8 @@ object LiveTimeshift {
     /** Jump by [deltaMs] (negative = back). Not beyond the live picture, not before the buffer. */
     fun seekBy(player: ExoPlayer, deltaMs: Long) {
         val t = tap ?: return
-        val now = t.nowMs()
-        val oldest = t.oldestMs()
-        val target = (posMs(player) + deltaMs).coerceIn(oldest, maxOf(oldest, now - 1500))
-        if (now - target < 3000) { goLive(player); return }
+        val target = TapLogic.seekTarget(posMs(player), deltaMs, t.oldestMs(), t.nowMs())
+        if (target == null) { goLive(player); return }
         val wasPlaying = player.playWhenReady
         openAt(player, t, t.index.byteAt(target))
         player.playWhenReady = wasPlaying || deltaMs != 0L

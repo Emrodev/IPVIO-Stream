@@ -109,6 +109,17 @@ object TapLogic {
     /** T-526b: a buffer folder that is not from this run of the app ([session]) is left over from a crash. */
     fun isLeftover(name: String, session: Long): Boolean = !name.startsWith("t$session-")
 
+    /**
+     * Where a jump from [pos] by [delta] lands in a buffer that reaches from [oldest] to [now] (ms).
+     * null = go to the live picture: near it, or the buffer is still too short to jump in.
+     */
+    fun seekTarget(pos: Long, delta: Long, oldest: Long, now: Long): Long? {
+        val last = now - 1500
+        if (oldest > last) return null
+        val target = (pos + delta).coerceIn(oldest, last)
+        return if (now - target < 3000) null else target
+    }
+
     /** Text for the display "LIVE −1:05". */
     fun behindText(ms: Long): String {
         val s = (ms / 1000).coerceAtLeast(0)
