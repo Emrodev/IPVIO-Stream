@@ -116,7 +116,7 @@ internal fun SecondStream(item: Item, split: Boolean, audioOn: Boolean, modifier
     }
     LaunchedEffect(audioOn) { runCatching { p?.volume = if (audioOn) 1f else 0f } }
     val shape = RoundedCornerShape(if (split) 0.dp else DS.RadiusCard)
-    Box(modifier.clip(shape).background(Color.Black).border(if (split) 0.dp else 2.dp, if (audioOn) Accent2 else Color.White.copy(alpha = 0.4f), shape)) {
+    Box(modifier.clip(shape).background(Color.Black).border(if (split) 0.dp else 2.dp, if (audioOn) Accent2 else DS.GlassLine, shape)) {
         AndroidView(
             factory = { c ->
                 PlayerView(c).apply {
@@ -128,10 +128,11 @@ internal fun SecondStream(item: Item, split: Boolean, audioOn: Boolean, modifier
             modifier = Modifier.fillMaxSize()
         )
         Row(
-            Modifier.align(Alignment.TopStart).padding(8.dp).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Tok.GlassStrong).padding(horizontal = 10.dp, vertical = 3.dp),
-            verticalAlignment = Alignment.CenterVertically
+            Modifier.align(Alignment.TopStart).padding(8.dp).clip(RoundedCornerShape(DS.RadiusSign)).background(KeyWell).padding(horizontal = 8.dp, vertical = 3.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)
         ) {
-            Text(raw = true, text = (if (audioOn) "♪ " else "") + item.title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (audioOn) AppIcon(AIcon.Music, Accent2, size = 14.dp)
+            Text(raw = true, text = item.title, color = Color.White, fontSize = DS.TextSmall, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (failed) Box(Modifier.fillMaxSize().background(DS.Scrim), contentAlignment = Alignment.Center) {
             Column(Modifier.padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {

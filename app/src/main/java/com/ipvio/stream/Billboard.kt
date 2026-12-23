@@ -112,10 +112,11 @@ class PivotSpec(private val pivot: Float, private val list: () -> androidx.compo
  * one opaque bitmap per title ([BakedBackdrop]); the bit NO_BAKE of the measurement mask (T-292) brings back the old drawing way.
  */
 @Composable
-fun BillboardBackdrop(item: Item?, modifier: Modifier = Modifier, dim: Float = 0f, trailerOn: Boolean = false, liveOn: Boolean = false, calmFade: () -> Float = { 0f }, cinema: Boolean = false, readShade: Boolean = false, fade: (() -> Float)? = null) {
+fun BillboardBackdrop(item: Item?, modifier: Modifier = Modifier, dim: Float = 0f, trailerOn: Boolean = false, liveOn: Boolean = false, calmFade: () -> Float = { 0f }, cinema: Boolean = false, readShade: Boolean = false, fade: (() -> Float)? = null, onScreen: Boolean = true) {
+    // T-470: [onScreen] = false while the page stays composed but is not drawn; the root must not count on its picture then
     // T-295: [fade] is the fade-in and fade-out of the whole billboard (before: a graphicsLayer alpha in the caller's modifier)
     if (BbSwitch.off(BillboardPerfLogic.NO_BAKE)) LegacyBackdrop(item, if (fade == null) modifier else modifier.graphicsLayer { alpha = fade() }, dim, trailerOn, liveOn, calmFade, cinema, readShade)
-    else BakedBackdrop(item, modifier, dim, trailerOn, liveOn, calmFade, cinema, readShade, fade)
+    else BakedBackdrop(item, modifier, dim, trailerOn, liveOn, calmFade, cinema, readShade, fade, onScreen)
 }
 
 /**
@@ -173,7 +174,7 @@ private fun LegacyBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerO
         // T-220 (DESIGN.md 4.6): reading shade from the left in the theme background, behind title, meta line and description;
         // it fades out with the calm trailer like the text does
         if (readShade && !BbSwitch.off(BillboardPerfLogic.NO_READ_SHADE)) Box(Modifier.fillMaxSize().graphicsLayer { alpha = 1f - calmFade() }
-            .background(Brush.horizontalGradient(*BillboardLogic.READ_SHADE.map { (x, a) -> x to Bg.copy(alpha = a) }.toTypedArray())))
+            .background(sideGradient(*BillboardLogic.READ_SHADE.map { (x, a) -> x to Bg.copy(alpha = a) }.toTypedArray())))
         // T-115 (DESIGN.md 4.6): the picture is free above; one fade from the bottom only, into the background (rows)
         // T-107: the calm trailer fades the gradient out too, so the video is seen as it is
         // Cinema view: the cover fills the screen; only a soft shade at the bottom (stops: BillboardLogic.verticalFade)

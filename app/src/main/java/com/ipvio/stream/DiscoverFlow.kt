@@ -38,6 +38,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -46,10 +47,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.ipvio.stream.DiscoverScreenLogic.Choice
-import kotlinx.coroutines.withContext
 import com.ipvio.stream.DiscoverFlowLogic as F
 import com.ipvio.stream.DiscoverScreenLogic as S
+import com.ipvio.stream.DiscoverScreenLogic.Choice
+import kotlinx.coroutines.withContext
 
 /*
  * T-377: the guided Discover flow. A short welcome screen, then one question per screen (genre, mood, time, type) under a
@@ -92,7 +93,7 @@ internal fun DiscoverWelcome(on: Boolean, last: Choice?, onStart: () -> Unit, on
         ) {
             // DESIGN.md 4.1 / B-134: the one main action is the accent pill; the second is a glass button
             HeroButton(F.START, AIcon.Right, true, Modifier.focusRequester(ContentFocus.req), 54) { onStart() }
-            if (last != null) HeroButton(F.LAST_AGAIN, AIcon.History, false, Modifier, 54) { onLast(last) }
+            if (last != null) HeroButton(F.LAST_AGAIN, AIcon.History, false, Modifier, 54, showText = true) { onLast(last) }
         }
         if (last != null) {
             Spacer(Modifier.height(dpx(12)))
@@ -220,9 +221,9 @@ internal fun DiscoverQuestion(choice: Choice, step: Int, forward: Boolean, busy:
             }
         }
         Spacer(Modifier.height(dpx(40)))
-        // DESIGN.md 4.5: loading = spinner only, in accent; the room is kept so nothing jumps when it shows
+        // The room is kept so nothing jumps when it shows
         Box(Modifier.height(dpx(40)), contentAlignment = Alignment.Center) {
-            if (busy) Spinner(Accent2, Modifier.size(dpx(34)))
+            if (busy) LoadingCircle(dpx(34))
         }
         coverage?.takeIf { S.lowCoverage(it) }?.let {
             Spacer(Modifier.height(dpx(10)))
@@ -261,7 +262,7 @@ private fun StepRail(current: Int, choice: Choice) {
                             .background(if (st == F.RailState.DONE) AccentMark else Bg)
                             .border(if (st == F.RailState.CURRENT) 2.dp else DS.Line, when (st) {
                                 F.RailState.DONE -> AccentMark
-                                F.RailState.CURRENT -> DS.FocusFill
+                                F.RailState.CURRENT -> Color.White
                                 F.RailState.NEXT -> DS.GlassLine
                             }, CircleShape),
                         contentAlignment = Alignment.Center
@@ -291,24 +292,26 @@ private fun StepRail(current: Int, choice: Choice) {
 private val CHIP_MIN_WIDTH get() = dpx(230)
 
 /**
- * One answer of a question. DESIGN.md 4.1 (white fill on focus, dark ink) and 2.1 (accent marks: selected borders). The chosen
- * answer has an accent line and a dot in the left padding, so the label stays centred and nothing moves when the choice
+ * One answer of a question: a solid key, the focus fills it with the deep accent colour. The chosen
+ * answer has an accent line, accent text and a dot in the left padding, so the label stays centred and nothing moves when the choice
  * changes (B-429). Larger than before: one question fills the screen, so the chips are read from the sofa.
  */
 @Composable
 private fun ChoiceChip(text: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val sc by animateFloatAsState(if (f) focusScale(1.04f) else 1f, focusTween(), label = "choiceChip")
-    val shape = RoundedCornerShape(DS.RadiusField)
-    Box(
-        modifier.widthIn(min = CHIP_MIN_WIDTH).focusZoom { sc }
-            .clip(shape).background(if (f) DS.FocusFill else DS.Overlay1)
-            .border(if (selected && !f) 2.dp else DS.Line, if (f) DS.FocusFill else if (selected) AccentMark else DS.Overlay3, shape)
-            .onFocusChanged { f = it.isFocused }.clickable(onClick = onClick)
-            .touchTarget().heightIn(min = dpx(76)).padding(horizontal = dpx(30)),
-        contentAlignment = Alignment.Center
-    ) {
-        if (selected) Box(Modifier.align(Alignment.CenterStart).offset(x = -dpx(16)).size(dpx(9)).clip(CircleShape).background(if (f) DS.FocusInk else AccentMark))
-        Text(text, color = if (f) DS.FocusInk else Tok.TextHi, fontSize = spx(23), fontWeight = FontWeight.SemiBold, maxLines = 1)
+    val shape = RoundedCornerShape(DS.RadiusKey)
+    FocusInkScope(f) {
+        Box(
+            modifier.widthIn(min = CHIP_MIN_WIDTH).focusZoom { sc }
+                .clip(shape).background(focusFill(f, Surf2)).focusOutline(f, shape).keyEdge()
+                .border(if (selected && !f) 2.dp else DS.Line, if (f) Accent2 else if (selected) AccentMark else Color.Transparent, shape)
+                .onFocusChanged { f = it.isFocused }.clickable(onClick = onClick)
+                .touchTarget().heightIn(min = dpx(76)).padding(horizontal = dpx(30)),
+            contentAlignment = Alignment.Center
+        ) {
+            if (selected) Box(Modifier.align(Alignment.CenterStart).offset(x = -dpx(16)).size(dpx(9)).clip(CircleShape).background(if (f) focusInk() else AccentMark))
+        Text(text, color = if (selected && !f) Accent2 else Tok.TextHi, fontSize = spx(23), fontWeight = FontWeight.SemiBold, maxLines = 1)
+        }
     }
 }

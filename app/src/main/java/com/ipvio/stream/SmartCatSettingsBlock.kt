@@ -1,31 +1,16 @@
 package com.ipvio.stream
 
 import android.content.Context
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.ipvio.stream.SmartCatTexts as T
 import kotlinx.coroutines.withContext
 
@@ -47,7 +32,7 @@ internal fun SmartCatSettingsBlock(ctx: Context) {
         if (v && !s.consent) ask = true
         else { SmartCatSettings.setFlag(ctx, SmartCatPrefsLogic.K_ON, v); SmartCatFetch.restart(ctx) }
     }
-    if (!keyWorks) Hint(T.NO_KEY)
+    if (!keyWorks) SettingBox { Hint(T.NO_KEY) }
     if (on) {
         // T-276f: the Anime hub asks again, because its lists raise the number of requests
         ToggleRow(T.ANIME_HUB, T.ANIME_HUB_DESC, s.animeHub(keyWorks)) { v ->
@@ -58,15 +43,20 @@ internal fun SmartCatSettingsBlock(ctx: Context) {
         val progress by produceState<Pair<Int, Int>?>(null, s, SmartCatFetch.running, SmartCatFetch.pages / 5) {
             if (s.consent) value = withContext(BgWork.io) { runCatching { SmartCatLogic.progress(SmartCatStore.get(ctx).states(), lists) }.getOrNull() } ?: value
         }
-        progress?.let { (ready, all) -> Hint(if (SmartCatFetch.running) T.loading(ready, all) else T.loaded(ready, all)) }
-        SmartCatTitles.coverage?.let { (withId, all) -> Hint(T.coverage(withId, all)) }
-        PillRow { PillButton(T.UPDATE) { SmartCatFetch.restart(ctx, refresh = true) } }
-        Hint(T.minHint(SmartCatLogic.MIN_TITLES))
+        // T-479: state and collections each in one box, as on the other settings pages (B-595)
+        SettingBox {
+            progress?.let { (ready, all) -> Hint(if (SmartCatFetch.running) T.loading(ready, all) else T.loaded(ready, all)) }
+            SmartCatTitles.coverage?.let { (withId, all) -> Hint(T.coverage(withId, all)) }
+            PillRow { PillButton(T.UPDATE) { SmartCatFetch.restart(ctx, refresh = true) } }
+            Hint(T.minHint(SmartCatLogic.MIN_TITLES))
+        }
         T.GROUPS.forEach { (heading, colls) ->
             SectionTitle(heading)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                colls.forEach { (key, name) ->
-                    ChoiceChip(name, s.collOn(key)) { SmartCatSettings.setCollection(ctx, key, !s.collOn(key)); SmartCatFetch.restart(ctx) }
+            SettingBox {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    colls.forEach { (key, name) ->
+                        ChoiceChip(name, s.collOn(key)) { SmartCatSettings.setCollection(ctx, key, !s.collOn(key)); SmartCatFetch.restart(ctx) }
+                    }
                 }
             }
         }
@@ -83,25 +73,7 @@ internal fun SmartCatSettingsBlock(ctx: Context) {
     }
 }
 
-/** The question before the first request. Focus starts on "Cancel", so a stray OK press agrees to nothing. */
+/** The question before the first request. The shared question window puts the focus on "Cancel", so a stray OK agrees to nothing. */
 @Composable
-private fun ConsentDialog(requests: Int, onCancel: () -> Unit, onAgree: () -> Unit) {
-    val cancelFocus = remember { FocusRequester() }
-    LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(100)) { runCatching { cancelFocus.requestFocus() }.getOrDefault(false) } }
-    androidx.compose.ui.window.Dialog(
-        onDismissRequest = onCancel, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)
-    ) {
-        val shape = RoundedCornerShape(DS.RadiusPanel)
-        Column(
-            Modifier.width(560.dp).clip(shape).background(Surf).border(DS.Line, DS.Hairline, shape).padding(24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            Text(T.ASK_TITLE, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            Text(T.askText(requests), color = Muted, fontSize = DS.TextHint, lineHeight = 22.sp)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PillButton(T.CANCEL, Modifier.focusRequester(cancelFocus), light = true) { onCancel() }
-                PillButton(T.AGREE) { onAgree() }
-            }
-        }
-    }
-}
+private fun ConsentDialog(requests: Int, onCancel: () -> Unit, onAgree: () -> Unit) =
+    AskDialog(T.ASK_TITLE, T.askText(requests), yes = T.AGREE, onNo = onCancel, no = T.CANCEL, danger = false, onYes = onAgree)

@@ -66,7 +66,7 @@ You can add free keys yourself: TMDB and OMDb for posters, descriptions, cast an
 
 ### Boomer mode
 
-A very simple interface for people who should not need the whole app: big channel tiles, no menu and no search. Set it up under **Settings > Boomer Mode**. In the player, only left and right change the channel.
+A very simple interface for people who should not need the whole app: channels, continue watching, movies and series as big tiles, no menu and no search. Set it up under **Settings > Boomer Mode**. In the player the arrow keys change the channel. "Exit Boomer Mode" is at the very end of the page; the PIN for it is optional.
 
 ### Your phone as the remote
 
@@ -299,6 +299,8 @@ Releases published before the attestation step was added have no attestation.
 | [GOOGLE_DRIVE](docs/GOOGLE_DRIVE.md) | Live sync and backup over Google Drive |
 | [FEATURES](docs/FEATURES.md) | Feature list with the code locations |
 | [ARCHITECTURE](docs/ARCHITECTURE.md) | How the app is structured |
+| [CONTRIBUTING](CONTRIBUTING.md) | Branches, tests and the design standard for contributors |
+| [DESIGN](docs/DESIGN.md) | The binding design system for everything on screen |
 | [RELEASE](docs/RELEASE.md) | Signing, releases and in-app updates |
 | [SECURITY](docs/SECURITY.md) | Security notes and known open items |
 | [CHANGELOG](CHANGELOG.md) | What changed in each version |

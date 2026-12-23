@@ -95,34 +95,6 @@ object ContentChoiceLogic {
     /** A category of a scanned list: its name as the parser reads it, the main kind, the entries and the detected language. */
     data class Category(val name: String, val kind: Kind, val count: Int, val lang: String)
 
-    /** Languages found in the scan with their number of categories and entries, largest first; "no language" last. */
-    class LangRow(val code: String, val categories: Int, val entries: Int)
-
-    fun languageRows(cats: List<Category>): List<LangRow> =
-        cats.groupBy { it.lang }
-            .map { (l, c) -> LangRow(l, c.size, c.sumOf { it.count }) }
-            .sortedWith(compareBy<LangRow>({ it.code == LangTagLogic.UNKNOWN }, { -it.entries }, { it.code }))
-
-    /**
-     * Languages that start selected: the app language and English when the list has them; if it has neither, every language
-     * (nothing may disappear without the user choosing it).
-     */
-    fun preselectLanguages(cats: List<Category>, appLang: String): Set<String> {
-        val found = cats.map { it.lang }.filter { it != LangTagLogic.UNKNOWN }.toSet()
-        val pre = found.filterTo(HashSet()) { it == appLang || it == "en" }
-        return if (pre.isEmpty()) found else pre
-    }
-
-    /**
-     * The categories to leave out: every category whose detected language is not chosen. Categories without a language
-     * ([LangTagLogic.UNKNOWN]) are never dropped here (step 2 decides on them); [dropped] are the ones the user unchecked there.
-     */
-    fun excludedFor(cats: List<Category>, chosenLangs: Set<String>, dropped: Set<String>): Set<String> {
-        val out = HashSet<String>(dropped)
-        for (c in cats) if (c.lang != LangTagLogic.UNKNOWN && c.lang !in chosenLangs) out.add(c.name)
-        return out
-    }
-
     /** One line for the summary: kept categories and entries after the choice. */
     fun keptSummary(cats: List<Category>, excluded: Set<String>): Pair<Int, Int> {
         val k = cats.filter { it.name !in excluded }
@@ -144,16 +116,6 @@ object ContentChoiceLogic {
     fun visible(cats: List<Category>, keys: Map<String, String>, kind: Kind?, query: String): List<String> {
         val words = searchKey(query).split(' ').filter { it.isNotEmpty() }
         return cats.filter { c -> (kind == null || c.kind == kind) && words.all { w -> keys[c.name]?.contains(w) == true } }.map { it.name }
-    }
-
-    /** Is at least one category of [lang] kept? (The state of a language tile.) */
-    fun languageKept(cats: List<Category>, excluded: Set<String>, lang: String): Boolean =
-        cats.any { it.lang == lang && it.name !in excluded }
-
-    /** Language tile pressed: a language with kept categories is dropped completely, otherwise all its categories are kept. */
-    fun toggleLanguage(cats: List<Category>, excluded: Set<String>, lang: String): Set<String> {
-        val names = cats.filter { it.lang == lang }.map { it.name }
-        return if (languageKept(cats, excluded, lang)) excluded + names else excluded - names.toSet()
     }
 
     /** Keep ([keep] = true) or drop the categories [names]. Select all / none act on what the search shows. */

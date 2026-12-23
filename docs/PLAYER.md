@@ -206,13 +206,20 @@ package `com.ipvio.stream`; the moved declarations are `internal`.
 | `PlayerScreen.kt` | about 1,960 | `PlayReq`; the `PlayerScreen` composable (player construction, about 90 states, local functions, the listener and tick effect, lifecycle and network effects, the key handler, video, messages, control bar, channel list and guide, the menu host with the MENU, TRACKS, SUBSEARCH, QUALITY, ARCHIVE, EPISODES, SPEED, SLEEP and ASPECT panels); `ScrubCard` |
 | `PlayerScreenTypes.kt` | 25 | `Panel` (menu ids), `Flash`, `MenuEntry`, `digitOf`, `STALKER_NO_ADDRESS`, `SLEEP_MIN`, `SPEEDS`, `ASPECTS`, `STEP_OPTIONS` |
 | `PlayerViewSetup.kt` | 26 | `applyStyle` (subtitle style on the `PlayerView`), `findActivity` |
-| `PlayerOverlays.kt` | 50 | `LiveChipSlot`, `MiniSeekDock`, `NextPill` |
+| `PlayerOverlays.kt` | 105 | `LiveChipSlot`, `PlayerLoading`, `PlayerMessage`, `PlayerFlash`, `MiniSeekDock`, `NextPill` |
+| `PlayerMenuLogic.kt` | 105 | which row stands on which level of the menu (T-393), place of the name below a key; no Android |
 | `PlayerStream.kt` | 20 | `openStream` (also used by `LivePreview.kt`, `DualView.kt`, `LiveTimeshift.kt`) |
 | `PlayerSettingsPanels.kt` | 132 | Menu panels without player state: `SubStylePanel`, `ClockPanel`, `EndTimePanel`, `SubDelayPanel`, `AvDelayPanel`, `SeekStepPanel` |
 
 The other player menus and parts are in `PlayerPanels.kt` (`PChoiceList`, `TracksPanel`, `EpisodesPanel`, `SyncRows`),
 `PlayerControls.kt` (`PSimplePanel`, `PPanelRow`, control bar parts) and `SubSearchUi.kt`. What stayed in
 `PlayerScreen.kt` and why is listed in the task file (phase 3).
+
+## Menu levels (T-393)
+
+`Panel.MENU` (first level), `Panel.MORE` and `Panel.SECOND` (running second picture) are drawn by one branch in `PlayerScreen.kt`; the rows come from
+`PlayerMenuLogic`. `openPanel(p, parent)` remembers the parent and the parent of the parent (`panelParent`, `panelGrand`), `closePanel` goes back one level.
+Each level keeps its last row (`menuSel`, `moreSel`, `secondSel`), so the cursor returns to it.
 
 ## Touch (phone and tablet, T-224h)
 

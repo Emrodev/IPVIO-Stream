@@ -1,10 +1,8 @@
 package com.ipvio.stream
 
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -20,6 +18,7 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -34,9 +33,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 
@@ -114,7 +111,7 @@ private fun FocusedBackdrop(focused: State<Item?>, modifier: Modifier) { LiveBac
 private fun FocusedNowPanel(focused: State<Item?>, fallback: Item?, compact: Boolean = false) { LiveNowPanel(focused.value ?: fallback, compact = compact) }
 
 @Composable
-fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: List<Item>, onOpen: (Item) -> Unit, onPlayNow: (Item) -> Unit = onOpen) {
+fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: List<Item>, onOpen: (Item) -> Unit, onPlayNow: (Item) -> Unit = onOpen, onSettings: () -> Unit = {}) {
     val ctx = LocalContext.current
     // T-286: U3, the first channels are drawn (once per app process); counted from the moment the tab was opened
     val openedAt = remember { SpeedLog.now() }
@@ -379,6 +376,9 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
         // T-069d: the info follows after 200 ms of rest (before 300 ms)
         snapshotFlow { focusTarget }.collectLatest { t -> if (focusedState.value != null) kotlinx.coroutines.delay(200); focusedState.value = t }
     }
+    // T-387: list of the "Start" page of Live TV; the quick settings button leaves with its first row, like the header of the start page
+    val homeState = remember { LazyListState() }
+    val quickOnTop by remember { derivedStateOf { homeState.firstVisibleItemIndex == 0 && homeState.firstVisibleItemScrollOffset < 24 } }
     Box(Modifier.fillMaxSize()) {
         FocusedBackdrop(focusedState, Modifier.fillMaxSize())
         Row(Modifier.fillMaxSize().padding(top = 20.dp)) {
@@ -399,7 +399,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                 }
             }
             LazyColumn(
-                Modifier.width(270.dp).fillMaxHeight().padding(start = 24.dp, end = 8.dp).onPreviewKeyEvent { e ->
+                Modifier.width(if (Design.narrow) 190.dp else if (isTouch()) 204.dp else 228.dp).fillMaxHeight().padding(start = 8.dp, end = 8.dp).onPreviewKeyEvent { e ->
                     // T-265: a held Up/Down is throttled (not while a category is being moved)
                     val code = e.nativeKeyEvent.keyCode
                     if (e.type == KeyEventType.KeyUp && HeldKeyLogic.isDpad(code)) { liveCatHeld.release(code, android.os.SystemClock.uptimeMillis()); false }
@@ -438,7 +438,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                             if (hot == "SEARCH") Modifier.focusRequester(ContentFocus.req) else Modifier,
                             onFocus = { hot = "SEARCH"; sel = "SEARCH"; catFocusIdx = i },
                             onRight = { runCatching { kbFirst.requestFocus() } },
-                            onFav = {}, icon = AIcon.Edit, raw = true
+                            onFav = {}, icon = AIcon.Search, raw = true
                         ) { hot = "SEARCH"; sel = "SEARCH"; runCatching { kbFirst.requestFocus() } }   // touch: no focus change on tap
                         return@itemsIndexed
                     }
@@ -504,13 +504,14 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                     val count = when {
                         n == FAV_CAT -> favs.size
                         n == "ALL" -> live.size
-                        n == "HOME" -> 0
+                        n == "HOME" -> -1   // T-396: a page, not a list: no number
                         n == "REC" -> recs.size
                         LiveGenre.isGenreKey(n) -> genres[n]?.size ?: 0
                         ml != null -> ChannelListLogic.resolve(ml, byIdLazy.value).size
                         else -> groups[n]?.size ?: 0
                     }
                     var listMenu by remember { mutableStateOf(false) }
+                    var deleteId by remember { mutableStateOf<Int?>(null) }
                     var catMenu by remember { mutableStateOf(false) }
                     var genMenu by remember { mutableStateOf(false) }
                     val plainCat = ml == null && n != FAV_CAT && n != "ALL" && n != "REC" && n != "HOME" && !LiveGenre.isGenreKey(n) && groups.containsKey(n)
@@ -591,16 +592,22 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                         if (listMenu && ml != null) OptionPopup(listOf("Umbenennen", "Liste löschen"), -1, { listMenu = false }) { i ->
                             listMenu = false
                             if (i == 0) ask = NameAsk("Liste umbenennen", ml.name) { ChannelLists.rename(ctx, ml.id, it) }
-                            else { ChannelLists.delete(ctx, ml.id); sel = "ALL" }
+                            else deleteId = ml.id   // T-391: asks first, like the button above the channels
                         }
+                        deleteId?.let { id -> AskDialog("Liste löschen?", ChannelLists.lists.firstOrNull { it.id == id }?.name, yes = "Löschen", rawText = true, onNo = { deleteId = null }) {
+                            deleteId = null; ChannelLists.delete(ctx, id); sel = "ALL"
+                        } }
                     }
                 }
             }
             // With no live channels at all the plain list shows the hint instead of an empty home
             if (sel == "HOME" && live.isNotEmpty()) Box(Modifier.weight(2f).fillMaxHeight().padding(end = 24.dp)) {
-                LiveHome(live, genres.filterKeys { it !in HiddenCats.list }, favs, firstChan, onOpen = { ch, l -> ZapContext.list = l; ZapContext.key = "ALL"; onOpen(ch) })
+                LiveHome(live, genres.filterKeys { it !in HiddenCats.list }, favs, firstChan, homeState, onOpen = { ch, l -> ZapContext.list = l; ZapContext.key = "ALL"; onOpen(ch) })
             } else {
-            Column(Modifier.weight(0.9f).fillMaxHeight().padding(end = 24.dp)) {
+            // T-399: the list takes room from the panel on the right; the search keeps half for its keyboard
+            val listShare = if (sel == "SEARCH") 1f else 1.3f
+            val panelShare = if (sel == "SEARCH") 1f else if (isTouch()) 0.75f else 0.85f
+            Column(Modifier.weight(listShare).fillMaxHeight().padding(end = 16.dp)) {
                 // Own list: rename and delete clearly visible above the channels (before only via long OK on the list)
                 if (curList != null) {
                     // T-224e (L4): the three buttons are shared by the TV row and the touch layout
@@ -609,9 +616,10 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                         PillButton("Umbenennen", icon = AIcon.Edit) { ask = NameAsk("Liste umbenennen", curList.name) { ChannelLists.rename(ctx, curList.id, it) } }
                         Box {
                             PillButton("Liste löschen", icon = AIcon.Close) { askDelete = true }
-                            if (askDelete) OptionPopup(listOf("Löschen", "Abbrechen"), -1, { askDelete = false }, listOf(AIcon.Close, AIcon.Left)) { i ->
+                            // T-391: a question with the cursor on "Cancel" (before: a menu with the cursor on "Delete")
+                            if (askDelete) AskDialog("Liste löschen?", curList.name, yes = "Löschen", rawText = true, onNo = { askDelete = false }) {
                                 askDelete = false
-                                if (i == 0) { ChannelLists.delete(ctx, curList.id); sel = "ALL"; LiveMemory.setSel(ctx, "ALL") }
+                                ChannelLists.delete(ctx, curList.id); sel = "ALL"; LiveMemory.setSel(ctx, "ALL")
                             }
                         }
                     }
@@ -642,11 +650,14 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                         color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     PillButton("Fertig", light = true) { finishAdd() }
                 }
+                if (Design.narrow && sel == "SEARCH") Field(
+                    query, { query = it.take(40) }, "Sender suchen", Modifier.fillMaxWidth().padding(bottom = 12.dp), inner = Modifier.focusRequester(kbFirst)
+                )
                 if (list.isEmpty()) EmptyState(
                     if (sel == FAV_CAT) AIcon.Heart else AIcon.Live,
                     if (sel == FAV_CAT) "Noch keine Favoriten" else if (sel == "SEARCH") (if (query.isBlank()) "Sender suchen" else "Keine Treffer") else if (curList != null) "Diese Liste ist noch leer" else "Keine Sender",
                     when {
-                        sel == "SEARCH" -> "Tippe rechts mit der Tastatur. Gesucht wird im Sendernamen und in der Kategorie."
+                        sel == "SEARCH" -> if (isTouch()) "Gesucht wird im Sendernamen und in der Kategorie." else "Tippe rechts mit der Tastatur. Gesucht wird im Sendernamen und in der Kategorie."
                         // T-224e (L1): touch wording ("touch and hold" instead of "hold OK")
                         sel == FAV_CAT -> if (isTouch()) "Einen Sender lange berühren und „Zu Favoriten“ wählen." else "Auf einem Sender OK gedrückt halten und „Zu Favoriten“ wählen."
                         curList != null -> if (isTouch()) "In „Alle Sender“ oder einer Kategorie einen Sender lange berühren und „Zu …“ wählen." else "In „Alle Sender“ oder einer Kategorie auf einem Sender OK gedrückt halten und „Zu …“ wählen."
@@ -700,7 +711,8 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                 }
             }
             // Right: what is on the selected channel
-            Box(Modifier.weight(1.1f).fillMaxHeight().padding(start = dpx(30), end = dpx(60), top = dpx(if (sel == "SEARCH") 70 else 150))) {
+            // T-394: held upright there is no room for it; the search then has its field above the list
+            if (!Design.narrow) Box(Modifier.weight(panelShare).fillMaxHeight().padding(start = dpx(20), end = dpx(40), top = dpx(if (sel == "SEARCH") 70 else 150))) {
                 if (sel == "SEARCH") Column(Modifier.fillMaxSize()) {
                     // Compact info on top, then the input field directly above the keyboard (the field has room, the info is smaller)
                     Box(Modifier.weight(1f).fillMaxWidth()) { FocusedNowPanel(focusedState, list.firstOrNull(), compact = true) }
@@ -729,6 +741,26 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
             }
                     }
 }
+        // T-387: Live TV has no header, so the quick settings button stands alone where a header ends (free space above the info panel).
+        // Right from a channel leads to it, Left or Down goes back into the page. Not in the touch search: its input field is there.
+        if (LiveTouchLogic.quickButton(isTouch(), home = sel == "HOME" && live.isNotEmpty(), atTop = quickOnTop, search = sel == "SEARCH")) {
+            val badge = Classifier.running && Classifier.total > 0
+            QuickSettings(
+                Modifier.align(Alignment.TopEnd).padding(top = dpx(16), end = dpx(36))
+                    .padding(end = if (badge) HeaderRoomLogic.reserveDp(MetaBadgeWidth.value, MetaBadgeEnd.value, dpx(36).value).dp else 0.dp)
+                    .onPreviewKeyEvent { e ->
+                        if (e.type != KeyEventType.KeyDown || (e.key != Key.DirectionLeft && e.key != Key.DirectionDown)) false
+                        else if (sel == "HOME") focusOk(firstChan)
+                        else if (sel == "SEARCH" && e.key == Key.DirectionDown) focusOk(kbFirst)
+                        else if (list.isEmpty()) backToCategory()
+                        else { enterChannels(); true }
+                    },
+                text = !Design.narrow
+            ) { close, leave ->
+                // The chosen category may not exist in the new selection of playlists: then "All channels" (the start page always exists)
+                LiveQuickSettings(onPlaylist = { if (sel != "HOME") sel = "ALL" }, onClose = close, onAll = { leave(); onSettings() })
+            }
+        }
         ask?.let { a -> NameDialog(a.title, a.initial, onDismiss = { ask = null }) { a.onSave(it); ask = null } }
     }
 }
@@ -757,19 +789,19 @@ private fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, on
     androidx.activity.compose.BackHandler { onDismiss() }
     // Focus on "Save", not in the text field: otherwise the on-screen keyboard opens immediately and "Back" first closes it, only then the window
     LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(100)) { runCatching { fr.requestFocus() }.getOrDefault(false) } }   // T-230 (C2)
-    Box(Modifier.fillMaxSize().background(DS.Scrim).touchScrim(onDismiss), contentAlignment = Alignment.Center) {
+    CompositionLocalProvider(LocalInWindow provides true) { Box(Modifier.fillMaxSize().background(DS.Scrim).touchScrim(onDismiss), contentAlignment = Alignment.Center) {
         Column(
-            Modifier.width(520.dp).touchCard().clip(RoundedCornerShape(DS.RadiusPanel)).background(Surf).border(DS.Line, DS.Hairline, RoundedCornerShape(DS.RadiusPanel)).padding(24.dp),
+            Modifier.width(520.dp).touchCard().windowSurface().padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            Text(title, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            WindowTitle(title)
             Field(text, { text = it.take(ChannelListLogic.MAX_NAME) }, "Name", onDone = { onSave(text) })
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 PillButton("Speichern", Modifier.focusRequester(fr), light = true) { onSave(text) }
                 PillButton("Abbrechen") { onDismiss() }
             }
         }
-    }
+    } }
 }
 
 @Composable
@@ -778,44 +810,39 @@ private fun CatRow(
     onFocus: () -> Unit, onRight: () -> Unit, onFav: () -> Unit, icon: AIcon? = null, raw: Boolean = false, floating: Boolean = false, onClick: () -> Unit
 ) {
     var f by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(DS.RadiusField)
-    // T-114 (DESIGN.md 3): focus = white fill with dark ink, colours follow with the shared focus timing
+    val focus = focusColors()
+    val shape = RoundedCornerShape(DS.RadiusKey)
+    // T-114 (DESIGN.md 3): focus = deep accent fill with light text, colours follow with the shared focus timing
     val bgC by animateColorAsState(
-        if (floating) Accent2.copy(alpha = 0.30f) else if (f) DS.FocusFill else if (selected) AccentMark.copy(alpha = 0.16f) else Color.Transparent, focusTween(), label = "catBg")
-    val ink by animateColorAsState(if (f && !floating) DS.FocusInk else Color.White, focusTween(), label = "catInk")
-    val inkMuted by animateColorAsState(if (f && !floating) DS.FocusInk.copy(alpha = 0.7f) else Muted, focusTween(), label = "catMuted")
-    Row(
-        modifier.fillMaxWidth().clip(shape)
-            .focusZoom { if (floating) ThemeMath.FOCUS_SCALE_MAX else 1f }
-            .background(bgC)
-            .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
-            .onPreviewKeyEvent { e ->
-                if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight && e.nativeKeyEvent.repeatCount == 0) { onRight(); true } else false
+        if (floating) Accent2.copy(alpha = 0.30f) else focusFill(f), focusTween(), label = "catBg")
+    val ink by animateColorAsState(if (!floating) keyCategoryInk(f, selected) else Color.White, focusTween(), label = "catInk")
+    val inkMuted by animateColorAsState(if (!floating && (f || selected)) keyCategoryInk(f, selected) else Muted, focusTween(), label = "catMuted")
+    FocusInkScope(f && !floating) {
+        Row(
+            modifier.fillMaxWidth().clip(shape)
+                .focusZoom { if (floating) ThemeMath.FOCUS_SCALE_MAX else 1f }
+                .background(bgC)
+                .focusOutline(f && !floating, shape)
+                .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
+                .onPreviewKeyEvent { e ->
+                    if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight && e.nativeKeyEvent.repeatCount == 0) { onRight(); true } else false
+                }
+                .favKeys { onFav() }
+                .tapOrHold(onLong = { onFav() }, onClick = onClick)   // T-224e (L2): long press on touch opens the category menu
+                .touchTarget()
+                .padding(horizontal = 10.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (icon != null) AppIcon(icon, if (icon == AIcon.Star && !f) DS.Gold else ink, size = 17.dp)
+                Text(label, color = ink, fontSize = 16.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, raw = raw)
             }
-            .favKeys { onFav() }
-            .tapOrHold(onLong = { onFav() }, onClick = onClick)   // T-224e (L2): long press on touch opens the category menu
-            .touchTarget()
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically
-    ) {
-        Row(Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (icon != null) AppIcon(icon, if (icon == AIcon.Star && !f) DS.Gold else ink, size = 17.dp)
-            Text(label, color = ink, fontSize = 16.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, raw = raw)
+            if (floating) AppIcon(AIcon.Sliders, Accent2, size = 16.dp)
+            else if (count >= 0) Text("$count", color = inkMuted, fontSize = 15.sp)
         }
-        if (floating) AppIcon(AIcon.Sliders, Accent2, size = 16.dp)
-        else if (count >= 0) Text("$count", color = inkMuted, fontSize = 15.sp)
     }
 }
-
-/** Dimensions of a channel row for the three sizes of the setting "Senderzeilen" (normal = the former fixed layout). */
-private class RowDims(val height: Dp, val pad: Dp, val logo: Dp, val title: TextUnit, val epg: TextUnit, val badge: TextUnit, val gap: Dp, val bar: Dp, val icon: Dp)
-
-private val ROW_DIMS = arrayOf(
-    RowDims(72.dp, 8.dp, 40.dp, 16.sp, 11.sp, 10.sp, 1.dp, 2.dp, 16.dp),    // small
-    RowDims(100.dp, 12.dp, 56.dp, 19.sp, 13.sp, 11.sp, 3.dp, 3.dp, 20.dp),  // normal
-    RowDims(116.dp, 12.dp, 64.dp, 21.sp, 14.sp, 12.sp, 4.dp, 3.dp, 22.dp)   // large
-)
 
 @Composable
 private fun ChannelLine(item: Item, modifier: Modifier, inList: ChList?, onNewList: () -> Unit, onFocus: () -> Unit = {}, variants: List<Item> = emptyList(), onVariant: (Item) -> Unit = {}, favShown: List<Item>? = null, onClick: () -> Unit) {
@@ -823,7 +850,7 @@ private fun ChannelLine(item: Item, modifier: Modifier, inList: ChList?, onNewLi
     var menu by remember { mutableStateOf(false) }
     Box {
     if (menu) ChannelMenu(item, inList, onNewList, variants, onVariant, favShown) { menu = false }
-    val shape = RoundedCornerShape(DS.RadiusPanel)
+    val shape = RoundedCornerShape(DS.RadiusKey)
     // Wait briefly before loading the guide data: rows that only fly past while scrolling are cancelled and cost nothing
     // While Up/Down is held no guide data is loaded: the row would grow by two lines and the list would re-measure while it scrolls
     // Start with the cached guide data: a row that comes into view is composed once with its program, not first empty
@@ -836,78 +863,105 @@ private fun ChannelLine(item: Item, modifier: Modifier, inList: ChList?, onNewLi
         while (LiveHold.active()) kotlinx.coroutines.delay(120)
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Epg.now(item) }   // off the main thread: the guide lookup must not block scrolling
     }
-    // T-114 (DESIGN.md 3): the focused channel row is white with dark ink, no shadow; the colours follow with the shared focus timing
+    // T-114 (DESIGN.md 3): the focused channel row has the deep accent fill and light text; the colours follow with the shared focus timing
+    val nowE = Epg.current(epg)
     val sc by androidx.compose.animation.core.animateFloatAsState(if (f) focusScale(1.03f) else 1f, focusTween(), label = "chl")
-    val bgC by animateColorAsState(if (f) DS.FocusFill else DS.Overlay1, focusTween(), label = "chlBg")
-    val ink = RowInk(
-        hi = animateColorAsState(if (f) DS.FocusInk else Tok.TextHi, focusTween(), label = "chlHi").value,
-        mid = animateColorAsState(if (f) DS.FocusInk.copy(alpha = 0.7f) else Muted, focusTween(), label = "chlMid").value,
-        acc = animateColorAsState(if (f) DS.FocusInk else Accent2, focusTween(), label = "chlAcc").value,
-        gold = animateColorAsState(if (f) DS.FocusInk else DS.Gold, focusTween(), label = "chlGold").value
-    )
-    val dims = ROW_DIMS[General.channelRowSize.coerceIn(0, 2)]
-    Row(
-        modifier.fillMaxWidth().height(dims.height)   // fixed height: rows no longer grow when guide data arrives, so the list never re-measures while scrolling
-            .focusZoom(pivotX = 0f) { sc }
-            .clip(shape)
-            .background(bgC)
-            .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
-            .menuKeys(onMenu = { menu = true }, onLong = { menu = true })
-            .tapOrHold(onLong = { menu = true }, onClick = onClick)   // T-224e (L1): long press on touch = Menu key / long OK
-            .padding(dims.pad),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        ChannelLineContent(item, epg, variants.size, dims, ink)
+    val kd = ChannelRowLogic.dims(General.channelRowSize)
+    // T-472: read while drawing only; read in composition it composed the whole content of two rows again on every frame of the fade
+    val fill = animateColorAsState(keySurface(f), focusTween(), label = "chlKey")
+    FocusInkScope(f) {
+        Row(
+            modifier.fillMaxWidth().height(kd.height.dp)   // fixed height: rows do not grow when guide data arrives, so the list never measures again while it scrolls
+                .focusZoom(pivotX = 0f) { sc }
+                .keyClip(shape) { f }
+                .drawBehind { drawRect(fill.value) }
+                .edgeProgress(nowE?.let { channelProgress(it) }, f)
+                .focusOutline(f, shape)
+                .onFocusChanged { f = it.isFocused; if (it.isFocused) onFocus() }
+                .menuKeys(onMenu = { menu = true }, onLong = { menu = true })
+                .tapOrHold(onLong = { menu = true }, onClick = onClick)
+                .padding(end = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) { KeyChannelContent(item, epg, nowE, variants.size, kd, f) }
     }
     }
 }
 
-/** T-114: text and icon colours of a channel row; they change with the focus (white row, dark ink). */
-private class RowInk(val hi: Color, val mid: Color, val acc: Color, val gold: Color)
+/** Content of a channel row in the key look: the logo up to the edge and the text lines ([ChannelRowLines]). */
+@Composable
+private fun RowScope.KeyChannelContent(item: Item, epg: List<EpgEntry>, nowE: EpgEntry?, variantCount: Int, d: ChannelRowLogic.Dims, f: Boolean) {
+    val soft = if (f) Color.White else Muted
+    KeyChannelLogo(Xmltv.logoFor(item), item.title, d.logo.dp)
+    // the space at the bottom belongs to the progress line
+    ChannelRowLines(item, epg, nowE, d, Color.White, soft, Modifier.weight(1f).padding(bottom = DS.EdgeProgress)) {
+        val lq = remember(item.id) { LiveQuality.get(item.id) ?: item.quality }
+        if (lq != null) KeyMark(if (d.nextLine) lq else ChannelRowLogic.shortQuality(lq), soft)
+        if (variantCount > 1) KeyMark("+" + (variantCount - 1), soft)
+        if (Catchup.version >= 0 && Catchup.has(item)) AppIcon(AIcon.Catchup, if (f) Color.White else Accent2, size = d.icon.dp)
+        if (DeadLinks.count >= 0 && DeadLinks.isDead(item.url)) AppIcon(AIcon.Warning, if (f) Color.White else DS.Warning, size = d.icon.dp)
+        if (Library.isFav(item.id)) AppIcon(AIcon.Star, if (f) Color.White else DS.Gold, size = d.icon.dp)
+    }
+}
+
+/** Share of the running show that is over. */
+internal fun channelProgress(e: EpgEntry): Float =
+    ((System.currentTimeMillis() / 1000 - e.start).toFloat() / (e.end - e.start).coerceAtLeast(1)).coerceIn(0f, 1f)
 
 /**
- * Content of a channel row (logo, title, badges, guide lines, status icons). Own composable that does not read the
- * focus state itself. T-114: the focus colours arrive as [ink], so only the row that gains or loses the focus
- * recomposes this part (for the length of the colour animation); every other row still skips it.
+ * T-399: the lines of a channel row, also used by the channel list of the player. The channel name has the first line to itself;
+ * the running show stands below with its time; [marks] (quality, versions, archive, favorite) sit at the end of the last line.
  */
 @Composable
-private fun RowScope.ChannelLineContent(item: Item, epg: List<EpgEntry>, variantCount: Int, dims: RowDims, ink: RowInk) {
-    val nowE = Epg.current(epg)
-    val nextE = epg.firstOrNull { nowE != null && it.start >= nowE.end }
-    ChannelLogo(Xmltv.logoFor(item), item.title, dims.logo)
-    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dims.gap)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(raw = true, text = item.title, color = ink.hi, fontSize = dims.title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-            val lq = remember(item.id) { LiveQuality.get(item.id) ?: item.quality }
-            if (lq != null) Box(Modifier.clip(RoundedCornerShape(DS.RadiusBadge)).border(DS.Line, ink.acc.copy(alpha = 0.6f), RoundedCornerShape(DS.RadiusBadge)).padding(horizontal = 6.dp, vertical = 1.dp)) {
-                Text(raw = true, text = lq, color = ink.acc, fontSize = dims.badge, fontWeight = FontWeight.Bold, maxLines = 1)
-            }
-            // Bundled channel: show how many quality variants are behind this row
-            if (variantCount > 1) Box(Modifier.clip(RoundedCornerShape(DS.RadiusBadge)).border(DS.Line, ink.mid.copy(alpha = 0.6f), RoundedCornerShape(DS.RadiusBadge)).padding(horizontal = 6.dp, vertical = 1.dp)) {
-                Text(raw = true, text = "+" + (variantCount - 1), color = ink.mid, fontSize = dims.badge, fontWeight = FontWeight.Bold, maxLines = 1)
-            }
+internal fun ChannelRowLines(
+    item: Item, epg: List<EpgEntry>, nowE: EpgEntry?, d: ChannelRowLogic.Dims, titleInk: Color, soft: Color, modifier: Modifier,
+    weight: FontWeight = FontWeight.Bold, marks: @Composable RowScope.() -> Unit
+) {
+    val nextE = if (nowE != null && d.nextLine) epg.firstOrNull { it.start >= nowE.end } else null
+    val three = nowE != null && d.nextLine
+    // T-472: formatting a clock time is not repeated each time the row gains or loses the focus
+    val time = remember(nowE, General.timeFmt, General.sys24, General.tzId) { nowE?.let { ChannelRowLogic.time(hhmm(it.start), hhmm(it.end)) }.orEmpty() }
+    val next = remember(nextE, General.timeFmt, General.sys24, General.tzId) { nextE?.let { "${hhmm(it.start)}  ${it.title}" }.orEmpty() }
+    Column(modifier) {
+        Text(raw = true, text = item.title, color = titleInk, fontSize = d.title.sp, fontWeight = weight, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                raw = true, text = nowE?.title ?: item.group, color = if (nowE != null) titleInk else soft, fontSize = d.epg.sp,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
+            )
+            if (nowE != null) Text(raw = true, text = time, color = soft, fontSize = 12.sp, style = TNUM, maxLines = 1)
+            if (!three) marks()
         }
-        if (nowE != null) {
-            val frac = ((System.currentTimeMillis() / 1000 - nowE.start).toFloat() / (nowE.end - nowE.start)).coerceIn(0f, 1f)
-            Text(raw = true, text = "${hhmm(nowE.start)}–${hhmm(nowE.end)}  ${nowE.title}", color = ink.acc, fontSize = dims.epg, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            // T-114 (DESIGN.md 4.2): 3 dp line without a track
-            Box(Modifier.fillMaxWidth().height(DS.ProgressHeight)) {
-                Box(Modifier.fillMaxWidth(frac).fillMaxHeight().background(ink.acc))
-            }
-            if (nextE != null) Text(raw = true, text = "${hhmm(nextE.start)}  ${nextE.title}", color = ink.mid, fontSize = dims.epg, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        } else Text(raw = true, text = item.group, color = ink.mid, fontSize = dims.epg, maxLines = 1)
+        if (three) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(
+                raw = true, text = next, color = soft, fontSize = 12.sp,
+                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
+            )
+            marks()
+        }
     }
-    if (Catchup.version >= 0 && Catchup.has(item)) AppIcon(AIcon.Catchup, ink.acc, size = dims.icon)
-    // DeadLinks.count is read as a change signal (same pattern as Catchup.version): isDead itself is a plain map lookup
-    if (DeadLinks.count >= 0 && DeadLinks.isDead(item.url)) AppIcon(AIcon.Warning, ink.gold, size = dims.icon)
-    if (Library.isFav(item.id)) AppIcon(AIcon.Star, ink.gold, size = dims.icon)
+}
+
+/** Outline mark in a channel row (quality, number of variants). */
+@Composable
+private fun KeyMark(text: String, ink: Color) = Text(
+    raw = true, text = text, color = ink, fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+    modifier = Modifier.border(DS.Line, ink.copy(alpha = 0.6f), RoundedCornerShape(DS.RadiusSign)).padding(horizontal = 4.dp)
+)
+
+/** Logo field of a channel row in the key look: full height at the left edge. Plain parameters, so a focus change skips it. */
+@Composable
+private fun KeyChannelLogo(logo: String?, title: String, width: Dp) {
+    LogoPlate(Modifier.width(width).fillMaxHeight(), DS.Overlay1) {
+        if (logo != null) AsyncImage(logo, null, Modifier.fillMaxSize().padding(6.dp), contentScale = ContentScale.Fit)
+        else Text(raw = true, text = title.take(2).uppercase(), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+    }
 }
 
 /** Logo of a channel row. Own composable with plain String parameters, so a focus change of the row skips it (no new image request). */
 @Composable
 internal fun ChannelLogo(logo: String?, title: String, size: Dp) {
-    Box(Modifier.size(size).clip(RoundedCornerShape(DS.RadiusCard)).background(DS.Overlay2), contentAlignment = Alignment.Center) {
+    LogoPlate(Modifier.size(size).clip(RoundedCornerShape(DS.RadiusCard)), DS.Overlay2) {
         if (logo != null) AsyncImage(logo, null, Modifier.fillMaxSize().padding(6.dp), contentScale = ContentScale.Fit)
         else Text(raw = true, text = title.take(2).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
     }
@@ -961,10 +1015,9 @@ fun ReminderCard(r: Reminder, modifier: Modifier, onClose: () -> Unit, onSwitch:
         repeat(4) { kotlinx.coroutines.delay(15_000); nowSec = System.currentTimeMillis() / 1000 }
         onClose()
     }
-    // T-114 (DESIGN.md 4.4): glass panel with a hairline instead of an accent frame
-    val shape = RoundedCornerShape(DS.RadiusPanel)
+    // T-114 (DESIGN.md 4.4): window surface with a hairline instead of an accent frame
     Row(
-        modifier.widthIn(max = 760.dp).clip(shape).background(Tok.GlassStrong).border(DS.Line, DS.GlassLine, shape).padding(horizontal = 20.dp, vertical = 14.dp),
+        modifier.widthIn(max = 760.dp).windowSurface().padding(horizontal = 20.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -982,7 +1035,7 @@ fun ReminderCard(r: Reminder, modifier: Modifier, onClose: () -> Unit, onSwitch:
 
 /** Start in the Live TV area: last watched, favorites and a row of channels per genre. */
 @Composable
-private fun LiveHome(live: List<Item>, genres: Map<String, List<Item>>, favs: List<Item>, firstReq: FocusRequester, onOpen: (Item, List<Item>) -> Unit) {
+private fun LiveHome(live: List<Item>, genres: Map<String, List<Item>>, favs: List<Item>, firstReq: FocusRequester, state: LazyListState, onOpen: (Item, List<Item>) -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     // T-069: one pass that keeps only the watched channels, instead of a map of every channel on each visit
     val recent = remember(live, History.ids.size) { Parental.filter(ScreenCacheLogic.inOrder(History.ids.toList(), live) { it.id }).take(24) }
@@ -993,7 +1046,7 @@ private fun LiveHome(live: List<Item>, genres: Map<String, List<Item>>, favs: Li
     if (rows.isEmpty()) rows.add("Alle Sender" to live.take(40))
     // T-266: row titles can repeat (a genre label equal to "Favoriten"): unique keys, a duplicate key would crash the list
     val rowKeys = LazyKeysLogic.unique(rows.map { it.first })
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 48.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = PaddingValues(bottom = 48.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         itemsIndexed(rows, key = { i, _ -> rowKeys[i] }, contentType = { _, _ -> "row" }) { ri, r ->
             Column {
                 Text(r.first, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp, top = 12.dp))

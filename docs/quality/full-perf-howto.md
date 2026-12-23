@@ -1,11 +1,11 @@
-# Full performance test (T-479)
+# Full performance test (T-485)
 
 Two parts, started from the Windows PC. Nobody has to press a key. They can run at the same time.
 
 | Part | Start | What it answers | Time (estimate, not measured) |
 |---|---|---|---|
-| Stick | `tools\device-test\t479-stick.cmd -StickIp <stick-ip>` | Does the app stutter on the Fire TV stick, with "Automatic" and with "Weak device"? | 75 to 90 min |
-| Weak emulator | `tools\device-test\t479-emulator.cmd` | Does the app crash or run out of memory on a device with 1 GB RAM? | 35 to 50 min |
+| Stick | `tools\device-test\t485-stick.cmd -StickIp <stick-ip>` | Does the app stutter on the Fire TV stick, with "Automatic" and with "Weak device"? | 75 to 90 min |
+| Weak emulator | `tools\device-test\t485-emulator.cmd` | Does the app crash or run out of memory on a device with 1 GB RAM? | 35 to 50 min |
 
 The stick address is needed only the first time (kept in `%USERPROFILE%\.ipvio-stick-ip`, not in the repository).
 
