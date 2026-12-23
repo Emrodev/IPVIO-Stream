@@ -34,4 +34,4 @@ In German the search label is now a slightly longer word. Translations are not c
 Gradle, on `dev` with the redesign and pull request #482: `:app:testDebugUnitTest` 3612 tests, 0 failed, 2 skipped; `:app:assembleDebug` built. `behaviour-check.sh`, `ui-check.sh`, `focus-check.py`, `untranslated-check.py`: clean. 135 links in the documents checked, 0 broken. Device: not run.
 
 ## Status
-Implemented, waiting for review. Merge after pull request #482.
+Implemented, waiting for review. Merge after pull request #484.
