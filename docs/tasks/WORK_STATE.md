@@ -1,7 +1,7 @@
 ## UPDATE 2026-12-23 - T-527 Live TV rewind up to 4 hours (issue #495), implemented
 
 - Plan approved: `docs/tasks/T-527-issue-495-live-rewind-4h-PLAN.md`. Two coding sessions: a and b on `claude/t526a-live-rewind-engine`, c on `claude/t526c-live-rewind-bar`. Both are done and merged here; the bar shows the chosen time and the storage hint (read again every half second).
-- Checks on the merged state: behaviour, ui, focus, untranslated and protected clean; english check lists 3 translation keys only. Gradle `testDebugUnitTest assembleDebug` before the last merge of `dev`: 3,815 tests, 0 failed, 2 skipped; after it: result pending. **Not device tested.**
+- Checks on the merged state: behaviour, ui, focus, untranslated and protected clean; english check lists 3 translation keys only. Gradle `testDebugUnitTest assembleDebug` with `dev` merged (3fc3b38d), tests, failures, errors, skipped: [3816, 0, 0, 2]. **Not device tested.**
 - Next: device tests (list in the plan), then a pull request into `dev` when the maintainer asks.
 - Reserved: T-527, B-802 to B-804, TESTING T409 to T411. Next free: T-528, B-805, TESTING T412.
 - Renumbered because `dev` had taken the numbers: T-526 -> T-527, B-801 to B-803 -> B-802 to B-804, TESTING T408 to T410 -> T409 to T411. Older commit messages and the two session branches keep the old numbers.
