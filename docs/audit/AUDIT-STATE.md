@@ -59,8 +59,15 @@ untranslated-check 0; english-check 0. Unit tests and debug build: see below.
 
 ## Reading
 
-| Stage | Session | Branch | State |
-|---|---|---|---|
+Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8, then 7, 11, 12, 13, 15, 16, 14, 17, 18.
+
+| Stage | Session | State |
+|---|---|---|
+| 1 | session_01TqbddnuNnqaKtMsVThjKbd | started 00:13 |
+| 2 | session_01TqbddkDi2A451E3xLQhHzy | started 00:13 |
+| 4 | session_01TqbddnhebfnKFAy1Hyw6Xu | started 00:13 |
+| 6 | session_01TqbddoNmKPA6SfLJuxYcrq | started 00:13 |
+| 10 | session_01TqbddmvnM8ri3sSGJSUYgp | started 00:13 |
 
 ## Ranked problems
 
