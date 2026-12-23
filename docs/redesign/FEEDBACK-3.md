@@ -23,6 +23,10 @@ Stand 23.12.2026. Grundlage: Test des Nutzers mit einem eigenen Bau aus `dev` au
 | H9 | Startseite rechnet beim Laden der Smart Collections dauernd neu | T-498 | B-720 bis B-729 |
 | H10 | Kein Release ohne Google-Zugangsdaten | T-499 | B-730 bis B-739 |
 | H11 | Fokus der runden Tasten im Player (Nachtrag zu H2) | T-500 | B-740 bis B-749 |
+| H12 | Kopfzeile: runde Pille | T-501 | B-750 bis B-759 |
+| H13 | Handy als Tastatur für Eingabefelder am TV | T-502 | B-760 bis B-769 |
+| H14 | API-Schlüssel lesbar, Hinweis bei Teams weg | T-503 | B-770 bis B-779 |
+| H15 | Textgröße "Sehr groß" schneidet ab | T-504 | B-780 bis B-789 |
 
 ## H1 Sports Hub
 - [x] Absturz beim Öffnen (IllegalArgumentException). Wahrscheinliche Ursache: `HubNewsRow` nimmt Liga und Schlagzeile als Schlüssel, eine doppelte Schlagzeile stürzt ab.
@@ -47,7 +51,7 @@ Stand 23.12.2026. Grundlage: Test des Nutzers mit einem eigenen Bau aus `dev` au
 
 ## H4 Simple Mode, Autostart, Google Drive
 - [x] "Boomer Mode" überall in "Simple Mode" umbenennen.
-- [ ] Autostart: Der Knopf für die Berechtigung tut auf dem Emulator nichts. (Gebaut, T-493: nächster Weg oder Anleitung mit adb-Befehl; in Robolectric geprüft. Am Emulator ungeprüft, deshalb offen.)
+- [x] Autostart: Der Knopf für die Berechtigung tut auf dem Emulator nichts. (T-493. Vom Nutzer bestätigt, 23.12.: Die Einstellung öffnet sich.)
 - [x] Sicherung: Google Drive fehlt in Bauten ohne Zugangsdaten ohne jede Erklärung.
 
 (H4: gebaut und im Bild geprüft, T-493. Nicht am Gerät.)
@@ -80,3 +84,16 @@ Stand 23.12.2026. Grundlage: Test des Nutzers mit einem eigenen Bau aus `dev` au
 - [x] Play/Pause blieb in der Akzentfarbe gefüllt, während der Cursor auf einer anderen Taste stand. Jetzt gilt die Regel aus H2 auch für die runden Tasten im Film-, Serien- und Live-Player.
 
 (H11: T-500, B-740, gebaut und im Bild geprüft. Nicht am Gerät.)
+
+## H12 Kopfzeile (Nutzer, 23.12.)
+- [ ] Die Symbole oben rechts stehen wieder in einer runden Pille wie vor dem Redesign: halb durchsichtig mit feinem hellem Rand. Nur die Form ändert sich: Alle vier Knöpfe bleiben (Neu laden, Glocke, Profil, Schnelleinstellungen). Vom Nutzer entschiedene Ausnahme von "Kein Glas", nur für diese Pille.
+
+## H13 Handy als Tastatur (Nutzer, 23.12.)
+- [ ] Ist am TV ein Eingabefeld offen, kann man auf der Handyseite (QR-Code) mit der Tastatur des Handys hineinschreiben.
+
+## H14 Texte (Nutzer, 23.12.)
+- [ ] API-Schlüssel wieder als lesbaren Text zeigen, nicht als Punkte.
+- [ ] Sports Hub > Teams: "(Handy-Tastatur funktioniert)" im Suchfeld entfernen.
+
+## H15 Sehr große Schrift
+- [ ] Kacheln und Senderzeilen werden bei "Sehr groß" abgeschnitten (Fund aus H8).
