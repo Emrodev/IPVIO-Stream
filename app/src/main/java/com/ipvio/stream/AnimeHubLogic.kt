@@ -30,18 +30,20 @@ object AnimeHubLogic {
     }
 
     /**
-     * The hub's categories at [view], in the order of [CollectionRules.ANIME]. A category appears with at least
+     * The hub's categories at [view], in the order of [colls] (the Kids hub passes [CollectionRules.KIDS], T-276g). A category appears with at least
      * [SmartCatLogic.MIN_TITLES] titles in what is shown.
      */
-    fun <T> categories(view: Int, movies: Map<String, List<T>>, series: Map<String, List<T>>): Map<String, List<T>> {
+    fun <T> categories(
+        view: Int, movies: Map<String, List<T>>, series: Map<String, List<T>>, colls: List<CollectionRules.Coll> = CollectionRules.ANIME
+    ): Map<String, List<T>> {
         val out = LinkedHashMap<String, List<T>>()
-        for (c in CollectionRules.ANIME) {
+        for (c in colls) {
             val l = pick(view, movies[c.key].orEmpty(), series[c.key].orEmpty())
             if (SmartCatLogic.shown(l.size)) out[c.key] = l
         }
         return out
     }
 
-    /** The visible menu ids without the Anime entry while the hub is not switched on. */
-    fun gate(visible: List<Int>, shown: Boolean): List<Int> = if (shown) visible else visible.filter { it != MenuLogic.ANIME }
+    /** The visible menu ids without the entry of a hub while that hub is not switched on. */
+    fun gate(visible: List<Int>, shown: Boolean, id: Int = MenuLogic.ANIME): List<Int> = if (shown) visible else visible.filter { it != id }
 }

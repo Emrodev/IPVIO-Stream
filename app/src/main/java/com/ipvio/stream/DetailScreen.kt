@@ -634,6 +634,10 @@ private fun DetailScreenFull(
                                     if (i == 0 && TrailerLogic.validKey(meta?.trailerKey)) askTrailer() else openTrailer(ctx, meta?.trailerKey, item.title)
                                 }
     }
+    // T-276h: add the title to a hub or a smart category by hand, or remove it
+    val marksBtn: @Composable () -> Unit = {
+        SmartCatMarks(ctx, item) { label, onClick -> HeroButton(label, AIcon.Categories, false, Modifier, bh) { onClick() } }
+    }
     val externBtn: @Composable () -> Unit = {
                                 HeroButton("Extern", AIcon.External, false, Modifier, bh) { playUrl?.let { openExternal(ctx, it, item.title) } }
     }
@@ -1054,6 +1058,7 @@ private fun DetailScreenFull(
                                     DetailButtonLogic.Slot.EXTERN -> externBtn()
                                     DetailButtonLogic.Slot.DOWNLOAD -> { pickDlBtns(); vodDlBtn() }
                                     DetailButtonLogic.Slot.REMOVE_HISTORY -> historyBtn()
+                                    DetailButtonLogic.Slot.CATEGORIES -> marksBtn()
                                 }
                             }
                             val rowFocus = Modifier.onFocusChanged { topRowFocused = it.hasFocus }

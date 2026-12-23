@@ -18,7 +18,12 @@ class SmartCatPrefsLogicTest {
         val s = Settings()
         assertFalse(s.active(true) || s.animeHub(true) || s.kidsHub(true) || s.mayLoad(true))
         val on = s.copy(on = true)
-        assertTrue(on.kidsHub(true) && on.collOn("slasher"))
+        assertTrue(on.collOn("slasher"))
+        // T-276g: the Kids hub needs both consents, like the Anime hub
+        assertFalse(on.kidsHub(true) || on.copy(consent = true).kidsHub(true) || on.copy(consentKids = true).kidsHub(true))
+        val kids = on.copy(consent = true, consentKids = true)
+        assertTrue(kids.kidsHub(true))
+        assertFalse(kids.kidsHub(false) || kids.copy(on = false).kidsHub(true) || kids.copy(kids = false).kidsHub(true))
         // T-276f: the Anime hub needs both consents; who agreed before it existed does not get it
         assertFalse(on.animeHub(true) || on.copy(consent = true).animeHub(true) || on.copy(consentAnime = true).animeHub(true))
         val hub = on.copy(consent = true, consentAnime = true)

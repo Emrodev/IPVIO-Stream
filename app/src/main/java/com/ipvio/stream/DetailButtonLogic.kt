@@ -17,6 +17,8 @@ object DetailButtonLogic {
         EXTERN(false),
         DOWNLOAD(false),
         REMOVE_HISTORY(false),
+        /** T-276h: "Categories" (smart categories by hand); drawn only while they are on. */
+        CATEGORIES(false),
     }
 
     val ORDER: List<Slot> = Slot.entries

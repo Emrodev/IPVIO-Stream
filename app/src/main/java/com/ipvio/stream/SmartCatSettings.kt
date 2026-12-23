@@ -9,13 +9,16 @@ import com.ipvio.stream.SmartCatPrefsLogic as L
 
 /**
  * T-276b: settings and marks of the smart categories, stored per profile in `ipvio_smartcat` through [Profiles.sp] (ADR 0012).
- * Keys and formats are in [SmartCatPrefsLogic]. Settings page: `SmartCatSettingsBlock.kt`. The marks come
- * with T-276h, which also adds the file to `Backup.NAMES`.
+ * Keys and formats are in [SmartCatPrefsLogic]. Settings page: `SmartCatSettingsBlock.kt`, marks on the title page:
+ * `SmartCatMarks.kt`. The file is in `Backup.NAMES`, without the consent keys (T-276h).
  */
 object SmartCatSettings {
     /** Steps with every change, so screens and the sidebar read the settings again. */
     var version by mutableIntStateOf(0)
         private set
+
+    /** T-276h: a restore wrote the file: screens read it again. */
+    fun restored() { version++ }
 
     private fun sp(c: Context): SharedPreferences = Profiles.sp(c, L.FILE)
 
@@ -32,7 +35,8 @@ object SmartCatSettings {
             kidsUnrated = p.getBoolean(L.K_KIDS_UNRATED, d.kidsUnrated),
             kidsAge = L.age(p.getInt(L.K_KIDS_AGE, d.kidsAge)),
             off = L.decodeOff(p.getString(L.K_OFF, null)),
-            consentAnime = p.getBoolean(L.K_CONSENT_ANIME, d.consentAnime)
+            consentAnime = p.getBoolean(L.K_CONSENT_ANIME, d.consentAnime),
+            consentKids = p.getBoolean(L.K_CONSENT_KIDS, d.consentKids)
         )
     }
 
@@ -67,9 +71,20 @@ object SmartCatSettings {
         version++
     }
 
+    /** T-276g: the user agreed to the lists and age ratings of the Kids hub: switches the hub on. */
+    fun agreeKids(c: Context) {
+        sp(c).edit().putBoolean(L.K_CONSENT_KIDS, true).putBoolean(L.K_KIDS, true).apply()
+        version++
+    }
+
     /** "Reset this page": every switch back to its default (off, no consent). The marks by hand are user data and stay. */
     fun reset(c: Context) {
-        sp(c).edit().apply { (L.FLAGS + L.K_KIDS_AGE + L.K_OFF).forEach { remove(it) } }.apply()
+        // T-276g: with a profile PIN the reset must not raise the age of the Kids hub
+        val age = L.ageAfterReset(settings(c).kidsAge, Parental.hasPinFor(c, Profiles.active))
+        sp(c).edit().apply {
+            (L.FLAGS + L.K_KIDS_AGE + L.K_OFF).forEach { remove(it) }
+            if (age != SmartCatLogic.AGE_DEFAULT) putInt(L.K_KIDS_AGE, age)
+        }.apply()
         version++
     }
 

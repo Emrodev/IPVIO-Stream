@@ -173,9 +173,11 @@ private fun MenuRail(st: StudioState) {
         listOf("Aus: nur Symbole, die Texte erscheinen beim Hineingehen. An: Symbole und Texte sind immer zu sehen (braucht mehr Platz).")
     ) { SidebarPrefs.set(ctx, labels = it) }
     StudioHeading("Reihenfolge und Einträge")
-    // T-276f: the Anime entry is listed only while its hub is switched on
+    // T-276f/g: the Anime and Kids entries are listed only while their hub is switched on
     val absent = remember(SmartCatSettings.version, Profiles.active) {
-        if (SmartCatSettings.settings(ctx).animeHub(MetaRepo.enabled())) emptySet() else setOf(MenuLogic.ANIME)
+        val s = SmartCatSettings.settings(ctx)
+        val works = MetaRepo.enabled()
+        setOfNotNull(MenuLogic.ANIME.takeIf { !s.animeHub(works) }, MenuLogic.KIDS.takeIf { !s.kidsHub(works) })
     }
     AppSettings.menuOrder.filter { it !in absent }.forEachIndexed { i, id ->
         key(id) {

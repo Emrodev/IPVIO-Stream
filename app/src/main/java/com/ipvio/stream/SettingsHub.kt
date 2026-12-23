@@ -136,6 +136,7 @@ internal val SETTING_HITS = listOf(
     SettingHit("Automatische Genres", 7, "genre kategorien"),
     SettingHit(SmartCatTexts.TAB, 7, "smart categories slasher sammlung netflix anime", SmartCatTexts.TAB),
     SettingHit(SmartCatTexts.ANIME_HUB, 7, "anime bereich menü", SmartCatTexts.TAB),   // T-479
+    SettingHit(SmartCatTexts.KIDS_HUB, 7, "kids kinder fsk alter menü", SmartCatTexts.TAB),   // T-276g
     SettingHit("TV-Programm (EPG)", 8, "live guide programm epg"),
     SettingHit("Genre-Kategorien in Live TV", 8, "live tv kategorie"),
     SettingHit("Senderzeilen", 8, "live sender zeilen"),

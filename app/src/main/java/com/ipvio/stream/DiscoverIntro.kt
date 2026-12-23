@@ -72,6 +72,14 @@ fun DiscoverSetupStep(onDone: (I.Answer) -> Unit) {
     LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(150)) { runCatching { first.requestFocus() }.getOrDefault(false) } }
     // T-392: key look, "Turn on" is the main action; the page scrolls on a low phone screen
     Box(Modifier.fillMaxSize().setupPage().padding(horizontal = DS.PageX, vertical = if (isTouch()) dpx(8) else DS.PageY), contentAlignment = Alignment.Center) {
-        Box(Modifier.verticalScroll(rememberScrollState()).padding(dpx(12))) { DiscoverIntro(Modifier.focusRequester(first), answer) }
+        Column(
+            Modifier.verticalScroll(rememberScrollState()).padding(dpx(12)),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(dpx(28))
+        ) {
+            DiscoverIntro(Modifier.focusRequester(first), answer)
+            // T-276j (decision D5): the step exists only with a TMDB key; a hint, nothing to press or to switch on here
+            Text(SmartCatTexts.SETUP_HINT, color = Tok.TextLow, fontSize = spx(17), lineHeight = spx(24), textAlign = TextAlign.Center,
+                modifier = Modifier.widthIn(max = dpx(900)))
+        }
     }
 }

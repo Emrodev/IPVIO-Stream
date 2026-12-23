@@ -3,7 +3,7 @@
 GitHub issue: #466.
 
 Status: **version 3 approved** (maintainer, 22 Dec 2026, with the recommendations D13 to D15). T-276a to T-276e are done in code (section 14),
-T-276d is the first visible part. T-276f (Anime hub) is done in code. Next: T-276g (Kids hub).
+T-276d is the first visible part. T-276f (Anime hub) and T-276g (Kids hub) are done in code. Next: T-276h.
 Version 1 (approved 14 Dec 2026, decisions D1 to D10) is on branch `claude/serene-lamport-jxs5wk`; section 10 lists what
 of it still holds.
 
@@ -235,10 +235,10 @@ The playlist database, the TMDB cache format, the player, playlist sources and E
 | T-276d (done in code) | Collections in Categories, on Movies and Series, on Home; settings page | c | **yes** |
 | T-276e (done in code) | Split of the Movies branch in `HomeScreen.kt`, no visible change | - | no |
 | T-276f (done in code) | **Anime hub** | d, e | **yes** |
-| T-276g | **Kids hub** with age setting | f | **yes** |
-| T-276h | Marks on the title page, backup of the marks | d | yes |
-| T-276i | Hide hub titles from Movies, Series, search and Home (switch per hub, off by default) | f, g | yes |
-| T-276j | Measurement on a large playlist, setup row | all | partly |
+| T-276g (done in code) | **Kids hub** with age setting | f | **yes** |
+| T-276h (done in code) | Marks on the title page, backup of the marks | d | yes |
+| T-276i (done in code) | Hide hub titles from Movies, Series, search and Home (switch per hub, off by default) | f, g | yes |
+| T-276j (setup line done; device measurement open) | Measurement on a large playlist, setup row | all | partly |
 
 Each subtask: own branch from `dev`, own pull request, register and TESTING entries, CHANGELOG, device test steps.
 T-276c waits for PR #468, which changes the same places in `Classifier.run` and `Meta.kt`.
@@ -313,3 +313,23 @@ free number when a subtask starts.
   categories are a fixed list on the categories page: no provider source, no database paging and no Stalker loading by name.
   Gradle: 3,197 tests, 0 failed, 2 skipped; debug build. Not checked: any live TMDB request, device.
 - Not run: Gradle, full Android compile, device. Not done: any request to the TMDB API, any check of series rules.
+- T-276g: `KidsHubLogic.kt`, ratings loaded by `SmartCatFetch`, `SmartCatTitles.buildKids`, the hub's `VodPage`. **Deviation from 6.2:**
+  no reverse lookup of movies with TMDB's certification filter; every suitable title gets one request for its ratings
+  (`release_dates`, `content_ratings`). The filter could not be checked without a key, and a wrong filter would put
+  unsuitable titles into the hub. It costs more requests; the dialog shows the counted number. Titles found by the genre
+  detection later are asked at the next start of the app. Decided on 23 Dec 2026: one request per title stays, best-known titles
+  first, movies and series in turn; TMDB's rated lists only if this is still too slow on a device. Build: 3,261+ unit tests, debug build. Not checked: live TMDB, device.
+- T-276h: `SmartCatMarks.kt` (button "Categories" on the title page: hubs and general collections; the hubs' own categories cannot
+  be marked), marks applied in `SmartCatTitles`, `ipvio_smartcat` in `Backup.NAMES` without the consent keys, `SmartCatMarksTest`.
+  Because a restore leaves no consent, nothing of the smart categories is shown until the user switches them on again.
+- T-276i: `HubHide.kt`. The viewer's own rows (continue watching, My List, recently watched, favorites) are not filtered, and nothing
+  is hidden while the hub is off. Known gaps: previews and counts of provider categories in very large playlists can still
+  include the titles; TV home screen recommendations, Discover and Boomer Mode are not filtered. Right after the start the
+  titles can show for a moment until the rule is built.
+- T-276j: setup line (a hint, not a switch, D5) in the Discover setup step. Measurement of the pure logic only, 100,000 synthetic
+  titles on the build machine's JVM (best of 5): 56 lists of 500 ids matched 11 ms, one local list 5 ms, anime rule 2 ms, kids rule
+  3 ms, order of the age requests 8 ms, 5,000 marks read 2 ms. A TV is many times slower, and the database reads, `MetaRepo`
+  lookups and Compose are not included. Requests: at most 2,950 for all lists, plus one per title with the genre Kids, Family or
+  Animation for the Kids hub (at 150 to 400 ms pause plus the request, 10,000 titles take about an hour or more; estimate).
+  **Open:** measurement on a device with a large playlist.
+

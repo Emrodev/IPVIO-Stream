@@ -18,6 +18,20 @@ object SmartCatFetchLogic {
         object Never : Answer
     }
 
+    /** T-276g: the answer to the question for the age ratings of one title. */
+    sealed interface AgeAnswer {
+        /** Ratings per country; empty = TMDB has none for this title (or does not know it). */
+        data class Ratings(val byCountry: Map<String, String>) : AgeAnswer
+        object Retry : AgeAnswer
+        object KeyRejected : AgeAnswer
+    }
+
+    fun ageFailure(code: Int): AgeAnswer = when (failure(code)) {
+        Answer.Retry -> AgeAnswer.Retry
+        Answer.KeyRejected -> AgeAnswer.KeyRejected
+        else -> AgeAnswer.Ratings(emptyMap())
+    }
+
     fun failure(code: Int): Answer = when {
         ClassifierLogic.keyRejected(code) -> Answer.KeyRejected
         ClassifierLogic.transientStatus(code) || code in 200..299 -> Answer.Retry

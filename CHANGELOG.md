@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Setup (T-276j, B-633, issue #466): with a TMDB key, the setup step of a new install now names the smart categories and where to switch them on. Not device tested.
+- Anime and kids titles only in their hub (T-276i, B-632, issue #466): two new switches, "Show anime only in the Anime hub" and "Show kids titles only in the Kids hub". The titles are then missing from Movies, Series, search and Home; "Continue watching", "My List", "Recently watched" and favorites keep them. Off by default. Not device tested.
+- Smart categories by hand (T-276h, B-631, issue #466): the page of a movie or series has the button "Categories". You can add a title to the Anime hub, the Kids hub or a smart category, or remove it; your choice wins over the rule. Switches, age setting and these choices are now part of the backup. The permission to ask TMDB is not: after a restore on another device the app asks again. Not device tested.
+- Kids hub (T-276g, B-634, issue #466): a new menu entry "Kids", a page like Movies with only movies and series for children: genre Kids, Family or Animation and a suitable age rating. You set the highest age (0, 6, 12 or 16, default 6); titles without a rating stay out unless you switch them on. With a profile PIN a higher age needs the PIN. Switch it on in Settings > Genres & categories > "Smart categories" > "Kids hub". The app counts the requests and asks first: for the age rating it sends the TMDB numbers of suitable titles, one request per title. The best-known titles are asked first, so the hub fills early. It is not a lock: the rest of the app stays open, and ratings can be missing or wrong. Off by default, per profile. New texts in all 16 languages (assistant translations, not reviewed by native speakers). Not checked against live TMDB, not device tested.
+
 ### Guides for every function and problem (T-483)
 
 - **New guides:** all functions with place, default and limits (`docs/FUNCTIONS.md`), step-by-step instructions (`docs/HOW-TO.md`), and a fix for every problem and error message (`docs/TROUBLESHOOTING.md`). The FAQ is longer and matches the redesign.

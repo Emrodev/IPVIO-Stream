@@ -53,7 +53,7 @@ class AnimeHubLogicTest {
     fun theEntryStandsAfterSeriesAlsoInAStoredOrder() {
         assertEquals(MenuLogic.ANIME, MenuLogic.DEFAULT_ORDER[MenuLogic.DEFAULT_ORDER.indexOf(MenuLogic.SERIES) + 1])
         val old = MenuLogic.parseOrder("0,2,1,3,5")
-        assertEquals(listOf(0, 2, MenuLogic.ANIME, 1, 3), old.take(5))
+        assertEquals(listOf(0, 2, MenuLogic.ANIME, MenuLogic.KIDS, 1), old.take(5))
         assertEquals(MenuLogic.COUNT, old.toSet().size)
     }
 
