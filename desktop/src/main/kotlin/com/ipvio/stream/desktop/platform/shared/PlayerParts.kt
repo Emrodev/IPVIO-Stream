@@ -44,13 +44,6 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     }
 }
 
-/** One tile of the multi view and the second picture of the dual view (later package). */
-@Suppress("UNUSED_PARAMETER")
-@Composable
-internal fun SecondStream(item: Item, split: Boolean, audioOn: Boolean, modifier: Modifier, small: Boolean = false, grid: Boolean = false, startDelayMs: Long = 0L) {
-    Box(modifier.background(Color.Black), Alignment.Center) { Text(raw = true, text = "Not part of the Windows version yet.", color = Color.White, fontSize = 14.sp) }
-}
-
 object LivePreviewHub { fun stopNow() = PlayerSlot.stopPreview() }
 
 @Composable

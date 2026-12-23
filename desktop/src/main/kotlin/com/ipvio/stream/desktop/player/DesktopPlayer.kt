@@ -12,6 +12,7 @@ import com.ipvio.stream.Diag
 import com.ipvio.stream.PlayerMessage
 import com.ipvio.stream.desktop.platform.WindowHooks
 import com.ipvio.stream.PlayerSlot
+import com.ipvio.stream.desktop.player.multi.TilePlayers
 import com.ipvio.stream.desktop.player.engine.MediampEngine
 import java.io.File
 
@@ -38,6 +39,24 @@ object DesktopPlayer {
     }
     private val engine: MediampEngine? get() = lazyEngine.value
     private val preview = PreviewSession { engine }
+    private val pictures = TilePlayers {
+        try {
+            MediampEngine()
+        } catch (e: Throwable) {
+            Diag.note("DesktopPlayer: mpv could not be started (" + e.javaClass.simpleName + ")")
+            null
+        }
+    }
+
+    /** An mpv for one extra picture. The main one is made first, so that it keeps the HTTP status lines. */
+    fun openPicture(max: Int, small: Boolean): MpvEngine? = if (engine == null) null else pictures.open(max, small)
+
+    fun closePicture(mpv: MpvEngine) = pictures.close(mpv)
+
+    val pictureCount: Int get() = pictures.count
+
+    /** No preview until the result is closed: an extra picture is open. */
+    fun holdPreview(): AutoCloseable = preview.hold()
 
     /** Call once at the start of the program, after the window package: its closing step stays. */
     fun install() {
@@ -61,6 +80,7 @@ object DesktopPlayer {
         val before = WindowHooks.closing
         WindowHooks.closing = {
             before()
+            pictures.closeAll()
             if (lazyEngine.isInitialized()) engine?.close()
         }
     }

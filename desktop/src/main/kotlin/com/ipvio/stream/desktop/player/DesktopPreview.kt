@@ -40,9 +40,31 @@ internal class PreviewSession(private val engine: () -> MpvEngine?) {
         private set
     private var events: AutoCloseable? = null
 
+    private var screen = false
+    private var holds = 0
+
     fun block(value: Boolean) {
-        blocked = value
-        if (value) stopAll()
+        screen = value
+        update()
+    }
+
+    /** Blocks the preview until the result is closed: an extra picture (dual or multi view) is open. */
+    fun hold(): AutoCloseable {
+        holds++
+        update()
+        var held = true
+        return AutoCloseable {
+            if (held) {
+                held = false
+                holds--
+                update()
+            }
+        }
+    }
+
+    private fun update() {
+        blocked = screen || holds > 0
+        if (blocked) stopAll()
     }
 
     fun start(token: Any, request: StreamRequest) {
