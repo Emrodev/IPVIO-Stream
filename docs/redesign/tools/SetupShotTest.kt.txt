@@ -41,7 +41,6 @@ class SetupTv2Test : SetupShotBase() {
         Part("land1", listOf(D, D, D, R)) { ContentPicker(ask) },
         Part("cats", listOf(R, OK) + wait + listOf(D, D, D, D)) { ContentPicker(ask) },
         Part("steps") { loading(-1, 18_400_000); set(PlaylistStore, "phase", "Filme werden geladen …"); PlaylistLoadingOverlay() },
-        Part("done") { set(PlaylistStore, "loading", false); demo("http://server.example.invalid/liste.m3u"); androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(androidx.compose.ui.unit.Dp(12f))) { ImportResult(true, rememberStartFocus(), {}, {}) } },
         Part("disc") { DiscoverSetupStep {} })
 }
 

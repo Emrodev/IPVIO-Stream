@@ -1178,9 +1178,10 @@ private fun AppContent() {
                     if (it != MenuLogic.EPG) cats = null; goTab(it)
                 }
             ) }
-            adding -> Box(Modifier.fillMaxSize().screenEnter()) { AddPlaylistScreen { simpleMode ->
+            adding -> Box(Modifier.fillMaxSize().screenEnter()) { AddPlaylistScreen { firstLoaded ->
                 adding = false
-                if (simpleMode) ViewLive.open(StudioLogic.BOOMER, MenuLogic.HOME)   // T-392: the settings of the simple mode with its preview; nothing is on yet
+                // T-494: after the first playlist the start page, also when the add screen was opened elsewhere (all lists deleted, demo)
+                if (firstLoaded) tab = SettingsLogic.resolveStartTab(General.startTab, AppSettings.menuOrder.toList(), AppSettings.menuHidden.toList())
             } }
             // T-275g: setup step of Discover (new users only, see above); "Customize" opens Settings > Discover
             discoverSetup -> Box(Modifier.fillMaxSize().screenEnter()) { DiscoverSetupStep { a ->

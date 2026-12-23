@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- No page after loading a playlist (T-494, B-680): the page "Your playlist is ready" is removed. The app goes straight on: to the start page after the first playlist, back to where you were after a further one. A failed or empty playlist still stays on the add screen. The numbers per playlist and "Choose content" are in Settings > Playlists; Boomer Mode is reached through its tile in Settings (the hint on the removed page is gone, as is the number of chosen categories and of those without a clear country). Behaviour register B-455 changed. Not device tested.
 - Setup (T-276j, B-633, issue #466): with a TMDB key, the setup step of a new install now names the smart categories and where to switch them on. Not device tested.
 - Anime and kids titles only in their hub (T-276i, B-632, issue #466): two new switches, "Show anime only in the Anime hub" and "Show kids titles only in the Kids hub". The titles are then missing from Movies, Series, search and Home; "Continue watching", "My List", "Recently watched" and favorites keep them. Off by default. Not device tested.
 - Smart categories by hand (T-276h, B-631, issue #466): the page of a movie or series has the button "Categories". You can add a title to the Anime hub, the Kids hub or a smart category, or remove it; your choice wins over the rule. Switches, age setting and these choices are now part of the backup. The permission to ask TMDB is not: after a restore on another device the app asks again. Not device tested.

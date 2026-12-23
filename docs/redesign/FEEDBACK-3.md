@@ -43,7 +43,7 @@ Stand 23.12.2026. Grundlage: Test des Nutzers mit einem eigenen Bau aus `dev` au
 - [ ] Sicherung: Google Drive fehlt in Bauten ohne Zugangsdaten ohne jede Erklärung.
 
 ## H5 Playlist
-- [ ] Seite "Deine Playlist ist da" entfernen; nach dem Einlesen geht es direkt in die App.
+- [x] Seite "Deine Playlist ist da" entfernen; nach dem Einlesen geht es direkt in die App. (T-494, B-680; nicht am Gerät getestet)
 
 ## H6 Player
 - [ ] Hinweistexte (OK halten usw.) nicht mehr unter den Knöpfen, sondern links in der Ecke.
