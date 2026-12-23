@@ -1,3 +1,9 @@
+## UPDATE 2026-12-23 - T-482 No parental PIN in backups (branch claude/t482-backup-pin, from dev)
+
+- Done: `Backup.exportText` leaves out the parental PIN check value (`SyncLogic.exportable`), for the file, the Wi-Fi transfer and the undo copies. Format unchanged, old backups restore as before.
+- Tests: Gradle 3593, 0 failed, 2 skipped; debug build ok. **Not device tested** (B-629).
+- T-481, B-628 and T279 belong to pull request #482. Next free: T-484, B-631, TESTING T282 (T-483 are the user guides).
+
 ## UPDATE 2026-12-22 (10) - T-479 `dev` merged into `redesign`
 
 - Done in code: merge of `origin/dev` (`bf14d3a4`). Task `docs/tasks/T-479-merge-dev-into-redesign.md`, B-615 to B-617, TESTING T278, CHANGELOG.

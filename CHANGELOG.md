@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Parental PIN no longer in backups (T-482)
+
+- A backup file and the transfer over Wi-Fi contained a check value of the parental control PIN, from which the four digits could be found. It is now left out, as in Google Drive backups. Old backups can still be restored. Delete old backup files you no longer need, and do not share them (B-629).
+
 ### Redesign and the newest changes together (T-479)
 
 - Smart categories, the Anime hub and the Android TV recommendations listed further down have the look of the redesign. The settings search finds them, and the Anime hub has the quick settings button (B-615 to B-617).
