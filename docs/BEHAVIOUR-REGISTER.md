@@ -5273,10 +5273,10 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-797 Channels without program data are not asked again for a few minutes (T-515)
 
-- Expected: programme data shows as before. A channel for which the provider answered without any show is asked again after five minutes at the earliest, after a failed query after 20 seconds. Newly loaded XMLTV data shows at once; a playlist change or a manual guide assignment asks again at once.
+- Expected: programme data shows as before. A channel for which the provider answered without any show is asked again after two minutes at the earliest; a failed query is repeated as before. Newly loaded XMLTV data shows at once; a playlist change or a manual guide assignment asks again at once.
 - Marker: `!EpgNet.nothing.skip(url, nowMs)` in `app/src/main/java/com/ipvio/stream/Epg.kt`
 - Marker: `!EpgNet.nothing.skip(url, nowMs)` in `app/src/main/java/com/ipvio/stream/EpgFull.kt`
-- Test steps (**not device tested**, Xtream playlist): 1. TV guide: channels with and without programme; scroll away and back: programme stays, empty rows stay empty. 2. Settings: add or reload an XMLTV guide: a channel that was empty shows its programme. 3. Switch the network off, open the guide, switch it on: after about 20 seconds the programme loads when the rows are shown again.
+- Test steps (**not device tested**, Xtream playlist): 1. TV guide: channels with and without programme; scroll away and back: programme stays, empty rows stay empty. 2. Settings: add or reload an XMLTV guide: a channel that was empty shows its programme. 3. Switch the network off, open the guide, switch it on: the programme loads when the rows are shown again.
 - Status: **not device tested**. JVM `EpgRequestLogicTest`.
 
 ### B-798 Channel look-ups find the same channel as before (T-519)

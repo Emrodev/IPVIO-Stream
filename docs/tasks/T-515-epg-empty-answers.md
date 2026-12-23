@@ -7,7 +7,7 @@ Channels without programme data no longer cause a new query each time they are s
 `Epg.nowFresh` and `EpgFull.getFresh` cached only answers with shows.
 
 ## Changes
-`EpgRequestLogic`: an answer without shows is remembered for 5 minutes, a failed query for 20 s, per address; queries for the same
+`EpgRequestLogic`: an answer without shows is remembered for 2 minutes per address (a failed query is not remembered); queries for the same
 address that run at the same time are one. The loaded XMLTV is still read before every query, so new data shows at once. `trim()`
 (playlist change, manual assignment, memory) forgets the empty answers.
 
@@ -15,7 +15,7 @@ address that run at the same time are one. The loaded XMLTV is still read before
 Positive caching, parsing, XMLTV loading, the limit of 6 queries at a time.
 
 ## Risks
-A provider that fills an empty guide shows it up to 5 minutes later.
+A provider that fills an empty guide shows it up to 2 minutes later.
 
 ## Documentation
 `CHANGELOG.md`, B-797.

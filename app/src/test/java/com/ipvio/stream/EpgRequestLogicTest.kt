@@ -15,15 +15,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class EpgRequestLogicTest {
-    @Test fun emptyAnswersAreHeldFiveMinutesAndFailuresOnlyBriefly() {
+    @Test fun anEmptyAnswerIsHeldForTwoMinutes() {
         val m = EmptyAnswers<String>()
         m.empty("a", 1_000)
-        m.failed("b", 1_000)
         assertTrue(m.skip("a", 1_000 + EmptyAnswers.EMPTY_MS - 1))
         assertFalse(m.skip("a", 1_000 + EmptyAnswers.EMPTY_MS))
-        assertTrue(m.skip("b", 1_000 + EmptyAnswers.FAILED_MS - 1))
-        assertFalse(m.skip("b", 1_000 + EmptyAnswers.FAILED_MS))
         assertFalse(m.skip("never asked", 0))
+        assertEquals(120_000L, EmptyAnswers.EMPTY_MS)
     }
 
     @Test fun clearForgetsAndAClockThatJumpsBackDoesNotHoldForLonger() {

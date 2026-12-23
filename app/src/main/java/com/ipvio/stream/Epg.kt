@@ -70,7 +70,7 @@ object EpgNet {
     val client = Net.withTimeouts(8, 12)
     val gate = Semaphore(6)
 
-    /** T-515: queries that gave nothing a moment ago (empty guide or failure). */
+    /** T-515: queries that answered without any show a moment ago. */
     val nothing = EmptyAnswers<String>()
     private val shared = SharedCalls<String, String?>(CoroutineScope(SupervisorJob() + Dispatchers.IO))
 
@@ -590,7 +590,7 @@ object Epg {
                 val out = parseListings(body)
                 if (out.isNotEmpty()) { cache[item.id] = nowMs to out; return out }
                 EpgNet.nothing.empty(url, System.currentTimeMillis())
-            } else EpgNet.nothing.failed(url, System.currentTimeMillis())
+            }
         }
         return local.take(8)
     }

@@ -40,7 +40,7 @@ object EpgFull {
                 val out = Epg.parseListings(body) { _, e -> e > from }
                 if (out.isNotEmpty()) { cache[item.id] = nowMs to out; return out }
                 EpgNet.nothing.empty(url, System.currentTimeMillis())
-            } else EpgNet.nothing.failed(url, System.currentTimeMillis())
+            }
         }
         if (local.isNotEmpty()) return local
         return Epg.now(item)

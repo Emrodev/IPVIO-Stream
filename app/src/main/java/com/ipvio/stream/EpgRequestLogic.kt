@@ -10,8 +10,8 @@ import kotlinx.coroutines.async
  */
 
 /**
- * Which queries gave nothing a moment ago, so a channel without program is not asked again every time it comes on screen.
- * An answer without shows is kept for [EMPTY_MS], a query that failed only for [FAILED_MS]. Holds at most [max] entries.
+ * Which queries answered without any show a moment ago, so a channel without program is not asked again every time it comes on
+ * screen. Kept for [EMPTY_MS]. A query that failed is not remembered. Holds at most [max] entries.
  */
 class EmptyAnswers<K : Any>(private val max: Int = 4_000) {
     private val until = object : LinkedHashMap<K, Long>(64, 0.75f, true) {
@@ -19,7 +19,6 @@ class EmptyAnswers<K : Any>(private val max: Int = 4_000) {
     }
 
     @Synchronized fun empty(key: K, nowMs: Long) { until[key] = nowMs + EMPTY_MS }
-    @Synchronized fun failed(key: K, nowMs: Long) { until[key] = nowMs + FAILED_MS }
     @Synchronized fun clear() = until.clear()
 
     /** True while [key] is not to be asked again. */
@@ -32,8 +31,7 @@ class EmptyAnswers<K : Any>(private val max: Int = 4_000) {
     }
 
     companion object {
-        const val EMPTY_MS = 5 * 60_000L
-        const val FAILED_MS = 20_000L
+        const val EMPTY_MS = 2 * 60_000L
     }
 }
 
