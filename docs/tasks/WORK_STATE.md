@@ -1,3 +1,9 @@
+## UPDATE 2026-12-23 - T-526 Live TV rewind up to 4 hours (issue #495), plan
+
+- Plan approved: `docs/tasks/T-526-issue-495-live-rewind-4h-PLAN.md`. Two coding sessions: a and b on `claude/t526a-live-rewind-engine`, c on `claude/t526c-live-rewind-bar`. No code yet.
+- Next: merge both branches, connect `limitMs` and `spaceLimited`, checks, device tests.
+- Reserved: T-526, B-801 to B-803, TESTING T408 to T410. Next free: T-527, B-804, TESTING T411.
+
 ## UPDATE 2026-12-23 - website rule (CLAUDE.md section 20)
 
 - New: `docs/WEBSITE.md` lists what the website (`gh-pages`) still needs; line in the pull request template; warning in the pre-release check. Docs and check script only, no app code.
