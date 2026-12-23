@@ -1,8 +1,8 @@
 ## UPDATE 2026-12-23 - T-382 phone remote: now card, tracks, quick start bar, touchpad (on `dev`)
 
 - Done in code (B-635): files listed in `docs/tasks/T-382-*.md`. `PlayerScreen.kt` changed by a few lines (running id, remember a track picked on the phone).
-- Tests: 28/28 (`RemoteNowLogicTest`, `RemoteLogicTest`) with kotlinc; phone page checked in Chromium against a mock TV. Not run: Gradle, Android compile, device.
-- Open: CI result of the push, device test B-635. Ideas not taken up: phone keyboard for TV text fields, sleep timer; the area buttons "TV guide" and "Sports Hub" are cut off on narrow phones.
+- Tests: 28/28 (`RemoteNowLogicTest`, `RemoteLogicTest`) with kotlinc; phone page checked in Chromium against a mock TV. CI "Build APK" green on 08458bb (unit tests and debug build). Not run: device.
+- Open: device test B-635. Ideas not taken up: phone keyboard for TV text fields, sleep timer; the area buttons "TV guide" and "Sports Hub" are cut off on narrow phones.
 
 ## UPDATE 2026-12-23 - T-276g to j: dev with #484 and #485 merged (branch claude/t276f-anime-hub)
 
