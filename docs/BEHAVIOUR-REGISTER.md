@@ -3768,7 +3768,7 @@ _Look superseded by B-621 (T-387: shared panel, key look, 35 percent dim); rows,
 ### B-423 Live player: the channel list (Left) shows only the playlists chosen for Live TV (T-374, issue #390)
 
 - Expected: with two playlists and only one ticked for Live TV (Live TV > "Playlist" row), Left in a running live stream opens the channel list with the categories, "All channels" and channels of the ticked playlist only. With every playlist ticked or none chosen, the list is unchanged.
-- Marker: `val overlayLive = remember(liveAll, overlaySrc) { PlayerOverlayFilterLogic.filter(liveAll, overlaySrc) { it.src } }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `val overlayLive = remember(liveAll, overlaySrc) { PlayerOverlayLists.get(liveAll, overlaySrc) }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `if (sources.isEmpty()) all else all.filter { sourceOf(it) in sources }` in `app/src/main/java/com/ipvio/stream/PlayerOverlayFilterLogic.kt`
 - Test steps (Android TV or Fire TV): 1. Two playlists active; in Live TV tick only playlist 1. 2. Start a channel of playlist 1. 3. Press Left: only the categories and channels of playlist 1 show. 4. Back to Live TV, tick both: Left in a stream shows both. 5. Zapping with Up/Down still works.
 - Status: **not device tested**. JVM test `PlayerOverlayFilterLogicTest`. Not run: Gradle.
@@ -5252,7 +5252,8 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-794 TV guide in the player: opens on the playing channel, categories and program data arrive as before (T-512)
 
-- Expected: the guide opens with the cursor on the running channel. The categories on the left are complete at once (built while the player runs; right after a start they can follow a moment later) and their content and order are as before. Program data of the rows on screen is loaded first, then that of the other channels near the current one (80 in all, as before).
+- Expected: the guide opens with the cursor on the running channel. The categories on the left are complete at once (built a few seconds after a channel plays; right after a start or a switch of the list they can follow a moment later) and their content and order are as before. Program data of the rows on screen is loaded first, then that of the other channels near the current one (80 in all, as before).
+- Marker: `plays = !buffering)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `GuideCatsPrewarm(overlayLive.ifEmpty` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `value = GuideCats.peek(all, key) ?: withContext(Dispatchers.Default)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
 - Marker: `GuideWindowLogic.preloadSteps(order, visible)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`

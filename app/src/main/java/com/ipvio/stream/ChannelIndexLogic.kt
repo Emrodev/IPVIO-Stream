@@ -12,19 +12,21 @@ class ChannelIndex(val list: List<Item>) {
     private var firstOfTwice: Map<String, Item> = emptyMap()
 
     /** All channels by id (an id that occurs twice gives its last channel, as `associateBy`); builds the map when it is missing. */
-    fun byId(): Map<String, Item> = ids ?: synchronized(this) {
-        ids ?: list.associateBy { it.id }.also { map ->
-            if (map.size != list.size) {
-                val first = HashMap<String, Item>()
-                for (i in list) if (map[i.id] !== i) first.putIfAbsent(i.id, i)
-                firstOfTwice = first
-            }
-            ids = map
-        }
+    fun byId(): Map<String, Item> {
+        ids?.let { return it }
+        // Built outside the lock: the main thread must never wait for the build of a background thread
+        val map = list.associateBy { it.id }
+        val first = HashMap<String, Item>()
+        if (map.size != list.size) for (i in list) if (map[i.id] !== i) first.putIfAbsent(i.id, i)
+        return synchronized(this) { ids ?: map.also { firstOfTwice = first; ids = it } }
     }
 
     /** Channels per category, categories in the order of their first channel; builds the map when it is missing. */
-    fun byGroup(): Map<String, List<Item>> = groups ?: synchronized(this) { groups ?: list.groupBy { it.group }.also { groups = it } }
+    fun byGroup(): Map<String, List<Item>> {
+        groups?.let { return it }
+        val map = list.groupBy { it.group }
+        return synchronized(this) { groups ?: map.also { groups = it } }
+    }
 
     /** Builds both maps. Off the main thread. */
     fun warm() { byId(); byGroup() }

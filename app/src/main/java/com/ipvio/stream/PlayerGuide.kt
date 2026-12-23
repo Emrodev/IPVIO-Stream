@@ -466,16 +466,36 @@ internal object GuideCats {
     fun build(all: List<Item>, key: GuideCatsKey): List<GuideCat> =
         cache.get(all, key) { guideTail(all, key.favIds, key.ownLists) { CatOrder.sorted(CatOrder.LIVE, it) } }
 
+    private val prewarmLock = Any()
+
+    /**
+     * The same for the preparation in the background: one at a time. An opening guide does not wait here, it builds at its own
+     * (normal) priority.
+     */
+    fun prepare(all: List<Item>, key: GuideCatsKey) { synchronized(prewarmLock) { build(all, key) } }
+
     fun clear() = cache.clear()
 }
 
-/** T-512: builds the guide categories of [all] in the background, again when favorites, own lists or the order change. */
+/** T-512: time the channel has to play before the categories are prepared. */
+private const val GUIDE_PREWARM_DELAY_MS = 3_000L
+
+/**
+ * T-512: builds the guide categories of [all] in the background, again when favorites, own lists or the order change. It starts
+ * once the channel [plays] and has done so for a moment without a key press, at background priority; every change of [channel]
+ * starts the wait again, so fast zapping starts nothing.
+ */
 @Composable
-internal fun GuideCatsPrewarm(all: List<Item>) {
+internal fun GuideCatsPrewarm(all: List<Item>, channel: String, plays: Boolean) {
     val ctx = LocalContext.current
     remember { Library.init(ctx); ChannelLists.init(ctx); CatOrder.init(ctx); 0 }
     val key = guideCatsKey()
-    LaunchedEffect(IdentityKey(all), key) { withContext(Dispatchers.Default) { GuideCats.build(all, key) } }
+    LaunchedEffect(IdentityKey(all), key, channel, plays) {
+        if (!plays || GuideCats.peek(all, key) != null) return@LaunchedEffect
+        delay(GUIDE_PREWARM_DELAY_MS)
+        Calm.await()
+        withContext(BgWork.io) { GuideCats.prepare(all, key) }
+    }
 }
 
 /** Categories for the TV guide: current list (if different from all), all channels, favorites, own lists ([ownLists], name to ids), groups. */

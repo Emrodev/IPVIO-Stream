@@ -684,7 +684,7 @@ private fun AppContent() {
     // the list when they run, and screens that need it as a parameter read it in their own scope (WithChannels).
     LaunchedOnList { all -> SportAlerts.liveChannels = liveOf(all) }
     // T-519: the channel index of a new list, built in the background once no load runs
-    LaunchedOnList { all -> awaitListIdle(); withContext(Dispatchers.Default) { ChannelIndexes.of(liveOf(all)).warm() } }
+    LaunchedOnList { all -> awaitListIdle(); withContext(BgWork.io) { ChannelIndexes.of(liveOf(all)).warm() } }
     // Do not fall into the screensaver while downloading and parsing the playlist
     PlaylistKeepAwake()
     // Genre detection in the background; restarts cleanly with every new list (reload, language filter, parental control)

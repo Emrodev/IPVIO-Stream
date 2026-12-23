@@ -1910,8 +1910,9 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         // T-368: the channel list follows the playlists chosen for Live TV (before: every playlist, also unticked ones).
         // T-375: the TV guide uses the same list (it listed every playlist)
         val overlaySrc = remember(AreaSource.version, PlaylistMode.version, PlaylistStore.sourceNames) { AreaSource.sources(ctx, SectionSourceLogic.SECTION_LIVE) }
-        val overlayLive = remember(liveAll, overlaySrc) { PlayerOverlayFilterLogic.filter(liveAll, overlaySrc) { it.src } }
-        if (cur.live) GuideCatsPrewarm(overlayLive.ifEmpty { liveAll.ifEmpty { zapSrc } })   // T-512: the guide's categories, ready before it opens
+        val overlayLive = remember(liveAll, overlaySrc) { PlayerOverlayLists.get(liveAll, overlaySrc) }
+        // T-512: the guide's categories, ready before it opens; only once the channel plays and nothing is pressed
+        if (cur.live) GuideCatsPrewarm(overlayLive.ifEmpty { liveAll.ifEmpty { zapSrc } }, channel = cur.url, plays = !buffering)
         if (showChannels) {
             ChannelOverlay(
                 overlayLive, cur.itemId, curItem,

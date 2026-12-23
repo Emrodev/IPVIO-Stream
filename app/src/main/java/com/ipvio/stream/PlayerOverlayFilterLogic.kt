@@ -19,3 +19,16 @@ object PlayerOverlayFilterLogic {
         else -> catNames.indexOf(chanCat).let { if (it < 0) 0 else 2 + listKeys.size + it }
     }
 }
+
+/**
+ * T-512: the player's filtered channel list is kept per list object and source selection, so it is the same object at every
+ * opening of the player and what was built from it (channel index, guide categories) can be used again. Emptied by `ScreenCaches`.
+ */
+object PlayerOverlayLists {
+    private val cache = LastResults<List<Item>>(max = 2)
+
+    fun get(all: List<Item>, sources: Set<Int>): List<Item> =
+        if (sources.isEmpty()) all else cache.get(all, sources) { PlayerOverlayFilterLogic.filter(all, sources) { it.src } }
+
+    fun clear() = cache.clear()
+}
