@@ -52,6 +52,7 @@ Written by the coordinator session only. Other sessions read it.
 | 00:28 | S3-01 (daily backup and live sync share one switch) is a plan, not a fix | A new stored key, and only the maintainer can say what the old value means for existing users |
 | 00:28 | S3-02: clear the live sync log of a deleted profile now, id counter as a plan | Without the log nothing is deleted on the other device; the new profile may take over the old lists, which is known from T-526 |
 | 00:32 | Five child sessions again | The platform accepted the fifth start |
+| 00:46 | Four child sessions at a time, not five | Stage 9 never started while four others ran; a new session is created only when one has reported |
 
 ## Baseline
 
@@ -75,7 +76,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | Stage | Session | State |
 |---|---|---|
 | 1 | session_01TqbddnuNnqaKtMsVThjKbd | done 00:21: 2 high, 6 medium, 14 low |
-| 9 | session_01TqbddkE3NAcd2G2fNDVaJG | started 00:23 |
+| 9 | (none) | session never got a machine, archived 00:46; start a new one as soon as a place is free |
 | 2 | session_01TqbddkDi2A451E3xLQhHzy | done 00:20: 6 high, 12 medium, 8 low; high ones checked by the coordinator |
 | 4 | session_01TqbddnhebfnKFAy1Hyw6Xu | done 00:20: 5 high, 11 medium, 8 low; high ones checked by the coordinator |
 | 3 | session_01TqbddnzLSfftgFG5g41ss8 | done 00:26: 6 high, 13 medium, 11 low |
