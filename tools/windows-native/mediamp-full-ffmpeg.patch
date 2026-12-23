@@ -1,5 +1,5 @@
 diff --git a/buildSrc/src/main/kotlin/ffmpeg/FfmpegTargets.kt b/buildSrc/src/main/kotlin/ffmpeg/FfmpegTargets.kt
-index 69e31bd..78c8c25 100644
+index 69e31bd..a556874 100644
 --- a/buildSrc/src/main/kotlin/ffmpeg/FfmpegTargets.kt
 +++ b/buildSrc/src/main/kotlin/ffmpeg/FfmpegTargets.kt
 @@ -316,6 +316,26 @@ private val dav1dFlags: List<String> = listOf(
@@ -55,3 +55,13 @@ index 69e31bd..78c8c25 100644
          shell = msys2Dir.resolve("usr/bin/bash.exe").absolutePath,
          libExtension = "dll",
          libPrefix = "",
+@@ -352,7 +380,8 @@ private fun FfmpegBuildContext.windowsX64Target(): FfmpegBuildTarget {
+             listOf(msys2Dir.resolve("usr/bin/pacman.exe").absolutePath, "-Q") + msys2Packages,
+         ),
+         jniWrapperName = "ffmpegkitjni.dll",
+-        jniWrapperExtraLibs = listOf("-lstdc++"),
++        // IPVIO: with zlib the ffmpeg tool unpacks its own resources
++        jniWrapperExtraLibs = listOf("-lstdc++", "-lz"),
+         msysSubsystem = "ucrt64",
+         collectWindowsRuntime = true,
+         dav1dEnabled = true,

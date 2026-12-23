@@ -140,6 +140,10 @@ fun ProofScreen(state: ProofState, window: ComposeWindow, onFullScreen: () -> Un
                         state.deinterlace = !state.deinterlace
                         player.engine.setProperty("deinterlace", if (state.deinterlace) "auto" else "no")
                     }
+                    Action("Sound", active = state.sound) {
+                        state.sound = !state.sound
+                        player.engine.setProperty("mute", if (state.sound) "no" else "yes")
+                    }
                     Action("Load channel list (M3U)", enabled = !state.changing) {
                         pickFile("Open a channel list")?.let { state.channels = readChannelList(it) }
                     }

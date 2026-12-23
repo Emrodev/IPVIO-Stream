@@ -14,6 +14,7 @@ class ProofState(val player: ProofPlayer) {
     var channels by mutableStateOf<List<String>>(emptyList())
     var hardware by mutableStateOf(true)
     var deinterlace by mutableStateOf(true)
+    var sound by mutableStateOf(true)
     val memoryLog = mutableStateListOf<String>()
 
     /** How even Compose draws: frames per second and the longest gap in the last second. */

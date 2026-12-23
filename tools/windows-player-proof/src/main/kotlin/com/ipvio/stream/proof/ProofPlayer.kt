@@ -132,6 +132,8 @@ class ProofPlayer {
         engine.load(address, buildMap {
             if (loop) put("loop-file", "inf")
             put("sid", if (subtitles) "auto" else "no")
+            // mpv lists closed captions as a second track of nearly every stream; the language picks the real one
+            if (subtitles) put("slang", "eng")
         })
         return result
     }
