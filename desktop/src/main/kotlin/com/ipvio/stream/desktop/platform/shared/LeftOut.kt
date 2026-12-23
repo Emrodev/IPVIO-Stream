@@ -50,6 +50,9 @@ object RemoteHub {
     val active: Boolean get() = false
     val nowLive: Boolean get() = false
     val player: Any? get() = null
+    /** The input fields register here; without the phone remote nobody types into them. */
+    val fields = PhoneKeyboardLogic.Registry(1)
+    fun phoneNear(): Boolean = true   // = no hint that offers the phone as a keyboard
     @Suppress("UNUSED_PARAMETER") fun start(ctx: Context): PhoneImport? = null
 }
 
