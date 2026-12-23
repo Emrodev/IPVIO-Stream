@@ -25,19 +25,22 @@ import androidx.compose.ui.unit.sp
  * "Restore backup" (Google Drive, Wi-Fi, file). Texts are German source texts, translated through DictT376.
  */
 
-/** Step 1: "Add playlist" (main action), "Restore backup", and "Cancel" or "Continue without playlist". */
+/**
+ * Step 1. T-392: the phone comes first and has the cursor where a phone can help ([onPhone], TV and tablet in a network), because typing an address
+ * with the remote is slow. Then "Enter here", "Restore backup", and "Cancel" or "Continue without playlist". Every way says who needs it.
+ */
 @Composable
 internal fun AddWaysButtons(
-    canCancel: Boolean, firstFocus: FocusRequester,
+    canCancel: Boolean, firstFocus: FocusRequester, onPhone: (() -> Unit)?,
     onAdd: () -> Unit, onRestore: () -> Unit, onCancel: () -> Unit, onDemo: () -> Unit
 ) {
-    ListButton("Playlist hinzufügen", Modifier.fillMaxWidth().focusRequester(firstFocus), primary = true) { onAdd() }
-    ListButton("Sicherung wiederherstellen", Modifier.fillMaxWidth()) { onRestore() }
+    if (onPhone != null) WayRow(AIcon.Phone, "Mit dem Handy eintragen", "Empfohlen: QR-Code scannen und am Handy tippen", Modifier.focusRequester(firstFocus), primary = true) { onPhone() }
+    WayRow(AIcon.Edit, "Hier eintragen", "Link, Xtream-Login, Stalker-Portal oder Datei", if (onPhone == null) Modifier.focusRequester(firstFocus) else Modifier, primary = onPhone == null) { onAdd() }
+    WayRow(AIcon.Restart, "Sicherung wiederherstellen", "Playlists, Favoriten und Verlauf von einem anderen Gerät") { onRestore() }
     // Nothing to add yet (first start): demo mode with sample entries and neutral placeholders, so the UI can be explored.
     // Settings then offer "Add playlist" to leave it.
-    if (canCancel) ListButton("Abbrechen", Modifier.fillMaxWidth()) { onCancel() }
-    else ListButton("Weiter ohne Playlist", Modifier.fillMaxWidth()) { onDemo() }
-    PlaylistStore.error?.let { Text(it, color = DS.Error, fontSize = DS.TextLead, lineHeight = 24.sp) }
+    if (canCancel) ListButton("Abbrechen", Modifier.fillMaxWidth(), center = true) { onCancel() }
+    else WayRow(AIcon.Eye, "Weiter ohne Playlist", "Die App mit Beispielen ansehen") { onDemo() }
 }
 
 /** `amazon.hardware.fire_tv`, the same check as [MobilePrefs.isMobile]: no document UI there (decision Q4). */
@@ -67,7 +70,6 @@ internal fun RestoreStep(
             BackupFlowLogic.Way.FILE -> Unit
         }
     }
-    PlaylistStore.error?.let { Text(it, color = DS.Error, fontSize = DS.TextLead, lineHeight = 24.sp) }
     ListButton("Zurück", Modifier.fillMaxWidth(), chevron = false, center = true) { onBack() }
 }
 

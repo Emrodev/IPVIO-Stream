@@ -95,10 +95,9 @@ internal fun TransferSection(ctx: Context) {
 
 /** QR code (black on white, with a border – so phone cameras also read it on a dark screen). */
 @Composable
-internal fun QrImage(text: String, size: Dp = 160.dp) {
+internal fun QrImage(text: String, size: Dp = 160.dp, quiet: Int = 2) {
     val m = remember(text) { QrCode.encode(text) } ?: return
     Canvas(Modifier.size(size).clip(RoundedCornerShape(DS.RadiusCard)).background(Color.White)) {
-        val quiet = 2
         val cell = this.size.minDimension / (m.size + quiet * 2)
         for (y in m.indices) for (x in m[y].indices) if (m[y][x])
             drawRect(Color.Black, Offset((x + quiet) * cell, (y + quiet) * cell), Size(cell * 1.02f, cell * 1.02f))

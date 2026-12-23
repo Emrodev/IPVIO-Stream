@@ -38,7 +38,7 @@ import kotlin.math.roundToInt
  */
 class BillboardShades(bg: Color, cinema: Boolean, readShade: Boolean, private val dim: Float) {
     /** T-220: reading shade from the left, behind title, meta line and description. */
-    private val read: Brush? = if (readShade) Brush.horizontalGradient(*BillboardLogic.READ_SHADE.map { (x, a) -> x to bg.copy(alpha = a) }.toTypedArray()) else null
+    private val read: Brush? = if (readShade) sideGradient(*BillboardLogic.READ_SHADE.map { (x, a) -> x to bg.copy(alpha = a) }.toTypedArray()) else null
     private val fade: Brush = verticalBrush(bg, cinema)
 
     /** [k] scales the two gradients (1 - calm fade; 0 = none), [dimK] the darkening of the search. */
@@ -62,7 +62,7 @@ class BillboardShades(bg: Color, cinema: Boolean, readShade: Boolean, private va
 
 /** T-318e: the two gradients of the Hero at the top of Home (stops as before; the radial vignette is gone). Drawn into the baked bitmap, or live while there is none. */
 class HeroShades(bg: Color) {
-    private val left = Brush.horizontalGradient(0f to bg, 0.28f to bg.copy(alpha = .9f), 0.5f to bg.copy(alpha = .45f), 0.72f to Color.Transparent)
+    private val left = sideGradient(0f to bg, 0.28f to bg.copy(alpha = .9f), 0.5f to bg.copy(alpha = .45f), 0.72f to Color.Transparent)
     private val vert = Brush.verticalGradient(0f to bg.copy(alpha = .55f), 0.22f to Color.Transparent, 0.62f to Color.Transparent, 0.88f to bg.copy(alpha = .85f), 1f to bg)
     fun draw(scope: DrawScope) { scope.drawRect(left); scope.drawRect(vert) }
 }
@@ -85,9 +85,13 @@ object BillboardBake {
         if (cache.maxSize() != n) cache.resize(n)
     }
 
-    fun peek(key: String): ImageBitmap? = cache.get(key)
+    /** Side of the text of the pictures in the caches: a change of the language makes them again (T-396). */
+    private var rtl: Boolean? = null
+    private fun checkSide() { val r = SidebarWidthLogic.isRtl(Lang.code()); if (rtl != r) { if (rtl != null) clear(); rtl = r } }
 
-    fun peekHero(key: String): ImageBitmap? = heroCache.get(key)
+    fun peek(key: String): ImageBitmap? { checkSide(); return cache.get(key) }
+
+    fun peekHero(key: String): ImageBitmap? { checkSide(); return heroCache.get(key) }
 
     fun clear() { cache.evictAll(); heroCache.evictAll() }
 
@@ -130,7 +134,7 @@ object BillboardBake {
         val out = withContext(Dispatchers.Default) {
             bbTrace("bb.bakeHero") {
                 val size = BillboardBakeLogic.bakeSize(w, h, src.width, small)
-                val crop = BillboardBakeLogic.cropRect(src.width, src.height, size.w, size.h, 1f, 0f)
+                val crop = BillboardBakeLogic.cropRect(src.width, src.height, size.w, size.h, if (SidebarWidthLogic.isRtl(Lang.code())) 0f else 1f, 0f)
                 val img = ImageBitmap(size.w, size.h, ImageBitmapConfig.Argb8888, hasAlpha = false)
                 CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(img), Size(size.w.toFloat(), size.h.toFloat())) {
                     drawRect(bg)
@@ -161,7 +165,7 @@ object BillboardBake {
 
     private fun render(src: Bitmap, windowW: Int, windowH: Int, cinema: Boolean, readShade: Boolean, dim: Float, bg: Color, small: Boolean, half: Boolean = false): ImageBitmap {
         val size = BillboardBakeLogic.bakeSize(windowW, windowH, src.width, small, half)
-        val crop = BillboardBakeLogic.cropRect(src.width, src.height, size.w, size.h, if (cinema) 0.5f else 1f, if (cinema) 0.5f else 0f)
+        val crop = BillboardBakeLogic.cropRect(src.width, src.height, size.w, size.h, if (cinema) 0.5f else if (SidebarWidthLogic.isRtl(Lang.code())) 0f else 1f, if (cinema) 0.5f else 0f)
         val out = ImageBitmap(size.w, size.h, ImageBitmapConfig.Argb8888, hasAlpha = false)
         CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(out), Size(size.w.toFloat(), size.h.toFloat())) {
             drawRect(bg)
@@ -205,7 +209,11 @@ class BakedDeck {
 /**
  * T-296: lets the root background know that the billboard paints a rect opaque. [BakedBackdrop] sets [covers] while it is composed; the root
  * background asks it in its draw step. The answer reads Compose states (fade, hole, pictures), so it is right for the frame being drawn.
+ *
+ * T-470: [covers] itself is a Compose state too. The root keeps what it last drew until a state it read changes, and the window has no
+ * background of its own: with a plain field, a billboard that left a page inside its own layer (`screenEnter`) never made the root
+ * fill again, so old pages stayed on the screen under the next ones.
  */
 object BillboardCover {
-    @Volatile var covers: ((androidx.compose.ui.geometry.Rect) -> Boolean)? = null
+    var covers by mutableStateOf<((androidx.compose.ui.geometry.Rect) -> Boolean)?>(null)
 }

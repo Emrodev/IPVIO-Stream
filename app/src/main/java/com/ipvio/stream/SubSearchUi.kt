@@ -54,13 +54,13 @@ fun BoxScope.SubSearchPanel(
         val what = if (q.tmdbId > 0) q.title.ifBlank { "TMDB " + q.tmdbId } else q.title
         Text(
             what + (if (q.isEpisode) " · S${q.season}E${q.episode}" else q.year?.let { " ($it)" } ?: ""),
-            color = PT.T2, fontSize = 15.sp, maxLines = 1, raw = true, modifier = Modifier.padding(start = 16.dp, bottom = 8.dp)
+            color = PT.T2, fontSize = DS.TextHint, maxLines = 1, raw = true, modifier = Modifier.padding(start = 14.dp, bottom = 8.dp)
         )
         val r = result
         when {
-            r == null -> Text("Suche …", color = Muted, fontSize = 16.sp, modifier = Modifier.focusRequester(focus).focusable().padding(16.dp))
+            r == null -> LoadingLine("Suche …", Modifier.focusRequester(focus).focusable().padding(16.dp))
             r.hits.isEmpty() -> Text(
-                r.error ?: "Keine Untertitel gefunden", color = Muted, fontSize = 16.sp,
+                r.error ?: "Keine Untertitel gefunden", color = Tok.TextMid, fontSize = 16.sp,
                 modifier = Modifier.focusRequester(focus).focusable().padding(16.dp)
             )
             else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(PT.RowGap)) {

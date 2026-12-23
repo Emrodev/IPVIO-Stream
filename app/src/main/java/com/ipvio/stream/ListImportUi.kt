@@ -33,16 +33,19 @@ import androidx.compose.ui.unit.sp
 internal fun ListImportPage(ctx: Context) {
     Hint("Hole deine Listen von Letterboxd, MyAnimeList in die App. Die Titel werden mit deiner Playlist abgeglichen: Merkliste und Gesehen werden übernommen.")
     Hint("Letterboxd: ZIP oder CSV · MyAnimeList: XML")
+    var problem by remember { mutableStateOf<String?>(null) }
     val pick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         val name = uri.lastPathSegment ?: "list"
         val bytes = runCatching { ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
-        if (bytes != null && bytes.size <= 16 * 1024 * 1024) ListImportApply.run(ctx, name, bytes)
+        if (bytes != null && bytes.size <= 16 * 1024 * 1024) { problem = null; ListImportApply.run(ctx, name, bytes) }
+        else problem = "Diese Datei lässt sich nicht lesen oder ist größer als 16 MB. Wähle die Exportdatei noch einmal aus."
     }
     var noPicker by remember { mutableStateOf(false) }
     PillButton("Datei vom Gerät wählen", light = true, icon = AIcon.Download) {
         try { pick.launch(arrayOf("*/*")) } catch (e: Exception) { noPicker = true }
     }
+    StatusLine(problem, color = DS.Error)
     if (noPicker) Text("Auf diesem Gerät gibt es keine Dateiauswahl. Nutze den Import im WLAN.", color = DS.Warning, fontSize = 15.sp)
 
     var serving by remember { mutableStateOf(false) }
@@ -68,7 +71,7 @@ internal fun ListImportPage(ctx: Context) {
         else TraktSyncPanel(ctx) { traktVer++ }
     } else {
         Column(
-            Modifier.clip(RoundedCornerShape(DS.RadiusCard)).background(DS.Overlay1).padding(16.dp),
+            Modifier.settingsPanel().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             if (ip == null) Text("Das Gerät ist nicht mit einem WLAN verbunden.", color = DS.Warning, fontSize = 16.sp)
@@ -89,7 +92,7 @@ internal fun ListImportPage(ctx: Context) {
                     Text(server.code, color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.ExtraBold, raw = true)
                 }
                 if (!traktMode) Text("Am Handy „Liste importieren“ wählen, den Code eingeben und die Exportdatei hochladen.", color = Muted, fontSize = 15.sp)
-                else Text(if (traktConnected) "Connected to Trakt." else "Not connected to Trakt.", color = Muted, fontSize = 15.sp)
+                else Text(if (traktConnected) "Mit Trakt verbunden" else "Nicht mit Trakt verbunden", color = Muted, fontSize = 15.sp)
             }
             PillButton("Import beenden") { server.stop(); serving = false }
         }
@@ -109,7 +112,7 @@ private fun TraktSyncPanel(ctx: android.content.Context, onDisconnected: () -> U
     val last = remember(running) { TraktSync.lastSyncMs(ctx) }
     val summary = remember(running) { TraktSync.lastSummary(ctx) }
     Column(
-        Modifier.clip(RoundedCornerShape(DS.RadiusCard)).background(DS.Overlay1).padding(16.dp),
+        Modifier.settingsPanel().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Text("Mit Trakt verbunden", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)

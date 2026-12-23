@@ -29,4 +29,11 @@ class HeaderCompactLogicTest {
     @Test fun noPlaylistPillNeedsLessRoom() {
         assertTrue(HeaderCompactLogic.need(0, tabs, true, false, true, false) < HeaderCompactLogic.need(0, tabs, true, true, true, false))
     }
+
+    @Test
+    fun tabsKeepTheirNameOnTouch() {
+        for (l in 0..3) org.junit.Assert.assertFalse(HeaderCompactLogic.tabIcons(l, touch = true))
+        org.junit.Assert.assertTrue(HeaderCompactLogic.tabIcons(3, touch = false))
+        org.junit.Assert.assertFalse(HeaderCompactLogic.tabIcons(2, touch = false))
+    }
 }

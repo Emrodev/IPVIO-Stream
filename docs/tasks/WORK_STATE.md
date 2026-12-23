@@ -1,3 +1,60 @@
+## UPDATE 2026-12-22 (10) - T-479 `dev` merged into `redesign`
+
+- Done in code: merge of `origin/dev` (`bf14d3a4`). Task `docs/tasks/T-479-merge-dev-into-redesign.md`, B-615 to B-617, TESTING T278, CHANGELOG.
+- The redesign's B-442, B-444, B-446, B-448, B-450 to B-453 are now B-620 to B-627 (`dev` had published those numbers). The entries below that come from `dev` keep theirs.
+- Not run: device. Next: check of the main session, then the merge into `dev`. Next free: T-480, B-628, TESTING T279.
+
+## UPDATE 2026-12-22 (9) - T-399 Live TV channel rows (branch redesign, feedback F3)
+
+- Done in code. Task `docs/tasks/T-399-live-channel-rows.md`, B-467, CHANGELOG. 3278 tests, 0 failures. State of the feedback round: `docs/redesign/FEEDBACK-1.md`.
+- Not run: device. Next: F4. Next free: T-400, B-468.
+
+## UPDATE 2026-12-22 (8) - T-396 final check of the redesign (branch redesign, package 9b, the last one)
+
+- Done in code. Task `docs/tasks/T-396-redesign-final-check.md`, B-461 to B-463, TESTING T259, CHANGELOG ordered. 3258 tests, 0 failures. State of the redesign: `docs/redesign/STATUS.md`.
+- Not run: device. Next: the maintainer goes through `docs/redesign/TESTLISTE.md` and answers the open decisions at its end. No merge before that. Next free: T-397, B-464, TESTING T260.
+
+## UPDATE 2026-12-22 (7) - T-395 clean-up and review of the redesign (branch redesign, package 9a)
+
+- Done in code. Task `docs/tasks/T-395-redesign-cleanup-review.md`, TESTING T258, CHANGELOG. 3250 tests, 0 failures. State of the redesign: `docs/redesign/STATUS.md`.
+- Not run: device. Next: package 9b (look at all pages together, test list `docs/redesign/TESTLISTE.md`). Next free: T-396, B-461, TESTING T259.
+
+## UPDATE 2026-12-22 (6) - T-394 phone and tablet (branch redesign, package 8b)
+
+- Done in code. Task `docs/tasks/T-394-phone-tablet-look.md`, B-459, B-460, TESTING T257, CHANGELOG. State of the redesign: `docs/redesign/STATUS.md`.
+- Not run: device. Next: package 9 (final check, remove `LocalKeyLook`, test list). Next free: T-395, B-461, TESTING T258.
+
+## UPDATE 2026-12-22 (5) - T-393 player bar, menus and overlays (branch redesign, package 8)
+
+- Done in code, drawing and menu levels only. Task `docs/tasks/T-393-player-look.md`, B-457, B-458, TESTING T256, CHANGELOG. State of the redesign: `docs/redesign/STATUS.md`.
+- Not run: device. Next: package 8b (phone and tablet). Next free: T-394, B-459, TESTING T257.
+
+## UPDATE 2026-12-22 (4) - T-392 first setup and playlist import (branch redesign, package 7b)
+
+- Done in code, load and stored data untouched; open parts are listed in the task. Task `docs/tasks/T-392-first-setup-import.md`, B-454 to B-456, TESTING T255, CHANGELOG. State of the redesign: `docs/redesign/STATUS.md`.
+- Not run: device. Next: package 8 (player bar). Next free: T-393, B-457, TESTING T256.
+
+## UPDATE 2026-12-22 (3) - T-391 search, TV guide, windows, loading, PIN pad (branch redesign, package 7a)
+
+- Done in code. Task `docs/tasks/T-391-search-guide-windows.md`, B-624 to B-627, TESTING T254, CHANGELOG. State of the redesign: `docs/redesign/STATUS.md`.
+- Not run: device. Next: package 7b (first start, playlist import). Next free: T-392, B-454, TESTING T255.
+
+## UPDATE 2026-12-22 (2) - T-390 Sports Hub (branch redesign, package 6)
+
+- Done in code: four areas, one filter, one game row, states, new look on every page of the hub. Task `docs/tasks/T-390-sports-hub.md`, B-447 to B-449, TESTING T277, CHANGELOG. State of the redesign: `docs/redesign/STATUS.md`.
+- Not run: device. Next: package 7. Next free: T-391, B-450, TESTING T254.
+
+## UPDATE 2026-12-22 - T-389 Boomer Mode (branch redesign, package 5)
+
+- Done in code: T-384 merged; simple mode reworked, settings in the studio. Task `docs/tasks/T-389-boomer-mode.md`, B-622, TESTING T276, CHANGELOG. State of the redesign: `docs/redesign/STATUS.md`.
+- Not run: device. Next: package 6 (Sports Hub). Next free: T-390, B-447, TESTING T253.
+
+## UPDATE 2026-12-21 (22) - T-384 Boomer Mode can be left without a PIN (branch fix/boomer-restore-lockout, from dev)
+
+- Done in code: new `BoomerExitLogic.kt` (pure), used by both exit gestures in `BoomerHome`. Task `docs/tasks/T-384-boomer-exit-without-pin.md`, B-441, TESTING T251, CHANGELOG.
+- Checks: Gradle `testDebugUnitTest` green (all tests, `BoomerExitLogicTest` 2/2), so the app compiles; ui-check and english-check clean; behaviour-check 3 missing markers, all from earlier commits (`Mem.kt`, `LiveRecoverLogic.kt`, `PlayerScreen.kt`). Not run: device.
+- Next: maintainer device test B-441, then a pull request into dev. Next free: T-385, B-442, TESTING T252.
+
 ## UPDATE 2026-12-22 - T-276f Anime hub (branch claude/t276f-anime-hub, on top of T-276d)
 
 - Done in code: menu entry 14 "Anime" after Series, shown only while the hub is on; page like Movies with All / Movies / Series; own categories; settings switch that asks again (consent key `consentAnime`, at most 2,800 requests). `HUBS_READY` is gone; Kids lists are still not requested.
