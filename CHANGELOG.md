@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Sports Hub (T-490, B-644): reading the TV guide for sports shows takes less time and gives way to the screen, so opening the hub stutters less. Same results. Measured with made-up data only.
+- Player, easier to see where you are (T-500, B-740): only the key with the cursor is filled, with a white ring and a little larger. "Play" / "Pause" turns dark with an accent icon and edge while the cursor is on another key or on the timeline. A running recording and the extra picture stay marked as switched on. On phones and tablets nothing changes. Not device tested.
 - Sports Hub (T-490, B-642): a game can have several channels. A second one no longer replaces the first; on "Channels for this game" each chosen channel can be removed on its own, and "Assign automatically" removes all. Channels you already chose stay. Not device tested.
 - Sports Hub (T-490, B-643): the channel window has a search over every channel of the playlist, and each row shows logo, name, category, the current programme with time and progress and the next one. OK ticks a channel on or off and the window stays open. New texts in all 16 languages (assistant translations, not reviewed by native speakers). Not device tested.
 - Easier to see where you are (T-491, B-650): where buttons stand together, only the one with the cursor is filled, and it now has a white ring and is a little larger. The main button (for example "Agree and load" or "Play") turns dark with an accent edge while the cursor is on another one. Buttons that delete something stay red, also with the cursor on them. In all three focus looks; on phones and tablets nothing changes. Not device tested.
@@ -207,6 +208,7 @@ One new look for the whole app on TV, phone and tablet. The layout of the pages 
 - **Preview while marking** (B-531): in the style list and in the value lists (display size, font size, font, focus and more), marking a value shows it in the preview at once; OK keeps it, Back drops it. The studio itself keeps its size until it is opened again.
 - **"While loading" removed** (B-532): the two settings for the grey placeholders are gone; the placeholders follow the grid. Old stored values and backups are ignored without errors.
 - **Design scale after a display size change**: the app recalculated it one step late.
+- Cinema view (T-496, B-700): a series now opens with the new series page (two columns with seasons and episodes) instead of the old one-column page. Arrow keys stay on the open page. Not device tested.
 
 ## 1.5.8 (versionCode 24)
 

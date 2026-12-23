@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
@@ -679,6 +680,7 @@ private fun CinemaView(
         val aspect = 1.5f
         val rowH = posterH + dpx(56)
         val peekY = rowH - dpx(24)                       // the detail screen reaches this far under the row
+        val viewH = maxHeight
         var cur by remember(jumpTick) { mutableIntStateOf(state.focused.coerceIn(0, maxOf(list.lastIndex, 0))) }
         var open by remember { mutableStateOf(false) }
         val t by animateFloatAsState(
@@ -705,7 +707,8 @@ private fun CinemaView(
         shown?.let { it0 ->
             key(it0.id) {
                 Box(Modifier.fillMaxSize().offset { androidx.compose.ui.unit.IntOffset(0, (peekY.toPx() * (1f - t)).toInt()) }
-                    .onFocusChanged { if (it.hasFocus && !open) open = true }) {
+                    .onFocusChanged { if (it.hasFocus && !open) open = true }
+                    .then(if (it0.kind == Kind.SERIES && !isTouch()) Modifier.returnLevel().focusGroup() else Modifier)) {
                     // T-356: the version shown (a series may switch to its version in a preferred language) is played
                     val shownV = rememberShownVersion(it0)
                     // the page keeps its state per id, which the language versions of a series share: rebuild it per language
@@ -715,7 +718,9 @@ private fun CinemaView(
                         embedded = true, autoFocus = open, showActions = open,
                         onTopUp = close,
                         // T-225: back from a director's page: open the detail, so its chip can take the focus again
-                        onRestoreOpen = { open = true }
+                        onRestoreOpen = { open = true },
+                        // T-496: the series page fits itself to the height under the filter row
+                        viewHeight = viewH
                     ) }
                 }
             }

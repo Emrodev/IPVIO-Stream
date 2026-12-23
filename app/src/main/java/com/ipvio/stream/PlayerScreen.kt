@@ -1581,9 +1581,10 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
 
                 // The live bar is only the keys and the recent channels: its dimming is smaller than the one of a film
                 val fade = if (cur.live) LIVE_FADE else BAR_FADE
-                Column(
+                // H11 (T-500): keys and timeline are one group, so Play / Pause is not filled while the cursor is elsewhere
+                KeyGroup { keys -> Column(
                     // The dimming belongs to the bar, so the text at its top is readable on a bright picture too
-                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().playerFoot(fade)
+                    Modifier.align(Alignment.BottomCenter).fillMaxWidth().then(keys).playerFoot(fade)
                         .padding(start = PT.MarginX, end = PT.MarginX, top = fade, bottom = if (cur.live || touchUi) PT.MarginY else PT.FilmMarginY)
                 ) {
                     if (cur.live) {
@@ -1657,7 +1658,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                                 // Recording of the running show (from the buffer, without a second connection)
                                 PlayerButtonsLogic.REC -> {
                                     val recOn = Recorder.isRecording(cur.itemId)
-                                    PDiscButton(firstMod(id), label = if (recOn) "Aufnahme beenden" else "Aufnehmen", caption = if (recOn) "Aufnahme beenden" else "Aufnehmen", onLabel = setLabel, onClick = {
+                                    PDiscButton(firstMod(id), label = if (recOn) "Aufnahme beenden" else "Aufnehmen", caption = if (recOn) "Aufnahme beenden" else "Aufnehmen", on = recOn, onLabel = setLabel, onClick = {
                                         val ch = curItem
                                         if (ch == null) flash = Flash(null, "Sender unbekannt")
                                         else if (recOn) { Recorder.stopFor(ctx, ch.id); flash = Flash(null, "Aufnahme beendet") }
@@ -1827,7 +1828,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                         // The names of the keys hang into this line
                         if (!touchUi) Spacer(Modifier.height(PT.LabelLine))
                     }
-                }
+                } }
                 // T-495 (H6): every key hint of the player, in the bottom start corner. Keys of a remote: not on touch
                 if (!touchUi) PKeyHints(
                     if (cur.live) "Links: Senderliste  ·  Rechts: TV-Guide  ·  Hoch und Runter wechseln den Sender" else ctrlLabel,

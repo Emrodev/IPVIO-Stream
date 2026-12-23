@@ -31,7 +31,9 @@ emulator were not reproduced; the effect there is **unverified**. Channel search
 Older app versions read only one line per game (the last one), which is still a valid choice.
 
 ## Test results
-See the final report of the session: `testDebugUnitTest`, `assembleDebug`, behaviour, ui, focus and translation checks.
+On the merged branch: `testDebugUnitTest` 3681 tests passed, `assembleDebug` passed; `behaviour-check` 0 missing, `ui-check`, `focus-check`,
+`untranslated-check` without findings. `protected-check` against `origin/dev` lists no change of this task. Pictures (Roborazzi):
+channel page and window on TV, large text, phone landscape.
 
 ## Device test steps
 Register B-640 to B-644.

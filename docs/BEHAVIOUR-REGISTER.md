@@ -841,7 +841,7 @@ _Look superseded by B-624 to B-627 (T-391: key look); what happens on a key pres
 ### B-091 Player focus, live red and corners use the design tokens (T-138, look replaced by T-393)
 
 - Expected: the focused control button, archive row, guide row and guide block in the player are filled with the deep accent colour and keep light text; the play button keeps the accent and gets a white ring. The LIVE mark uses the red of the LIVE label. Buttons are keys with small corners (before T-393: white focus, round shapes). Playback, guide content and keys are unchanged.
-- Marker: `val c = if (main) keyButtonColors(hot && enabled, true) else discColors(hot && enabled, on)` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
+- Marker: `val c = if (main) keyButtonColors(hot && enabled, true, back) else discColors(hot && enabled, on)` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
 - Marker: `val Live = DS.SignLive` in `app/src/main/java/com/ipvio/stream/PlayerTheme.kt`
 - Test steps (not device tested): see `docs/tasks/T-138-player-look.md`.
 
@@ -1236,9 +1236,9 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 
 ### B-139 Detail page inside the category list: no own scroll on focus (jitter fix)
 
-- Expected: a series or movie opened from a category list (embedded detail) no longer jitters when focus moves through the page. The detail page does not scroll itself to the top when the header gets focus, and does not scroll itself to the episodes area when the episodes area gets focus; the list above does the scrolling. The normal series and movie screens are unchanged.
-- Marker: `if (heroFocused && !embedded) repeat(4)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
-- Marker: `if (it.hasFocus && !embedded) scope.launch { listState.animateScrollToItem(epPaneIdx) }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Expected: a series or movie opened from a category list (embedded detail) no longer jitters when focus moves through the page. The detail page does not scroll itself to the top when the header gets focus, and does not scroll itself to the episodes area when the episodes area gets focus; the list above does the scrolling. The normal series and movie screens are unchanged. Since T-496 (B-700) the open series page of the cinema view on TV behaves like the normal series page here; movies and the one-column page on phone and tablet are as described.
+- Marker: `if (heroFocused && (!embedded || twoCol)) repeat(4)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `if (it.hasFocus && (!embedded || twoCol)) scope.launch { listState.animateScrollToItem(epPaneIdx) }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `FocusScrollMode.off = true` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt` (T-161: also for the embedded detail, so the list above is not re-centred on every focus step; the normal series and movie screens were already like this)
 - Test steps (**not device tested**, Fire TV): 1. Categories > Series > open a series with several seasons. Move Up and Down through the header, season list and episodes: no jitter and no jump of the list above. 2. Categories > Movies > open a film: no jump. 3. Series tab > open the same series: unchanged. 4. Leave the detail with Back: the category list scrolls normally again, rows are centred as before.
 - Status: not device tested. Code only (T-161, issue #241). The first fix (the detail page's own scrolls) did not stop the jitter after 1.5.6; the centring rule of the list was the remaining cause (read in the code, unverified on a device).
@@ -3907,13 +3907,13 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-473 Series page on TV: two columns, one button row, key hint (T-380, T-402)
 
 - Expected: on a TV or Fire TV the left column shows kind, title, meta chips, tracks, description, **one** button row and the director; the right side shows the season buttons, the "Watch now" card, "Jump to episode" and the episode list. The series picture is only the background (no framed copy). The first screen ends so that the heading "Cast" and part of its tiles show at the bottom edge; cast and similar titles use the whole width below. Button row (order: B-592): "Play" or "Resume", "My list", "Favorite", "Watched", "Stop trailer"/"Resume trailer", "Trailer", "From start", "External", one "Download" and, when it applies, "Remove from Recently watched"; never a second line and no "Show more"; when it does not fit (large display size) it scrolls sideways and the name of the last button is not cut off. "Download" opens "Pick episodes" (episodes of the shown season) and "Pick season" (list of the seasons, one press downloads one). Top right: "Hold OK: watched · Right: next season" ("next section" for a long season, nothing about Right for one season); hidden while the trailer plays. The "Watch now" card has no button of its own; OK on it plays that episode from the stored position. Season buttons are black with a fine edge, the shown one with an accent line.
-- Marker: `val twoCol = DetailTouchLogic.twoColumn(item.kind == Kind.SERIES, embedded, showActions, isTouch())` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `val twoCol = DetailTouchLogic.twoColumn(item.kind == Kind.SERIES, showActions, isTouch())` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `if (item.kind == Kind.SERIES) KeyRow(rowFocus, dpx(if (twoCol) 8 else 12)) { buttons() }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `fun SeriesDownloadButton(item: Item, eps: List<Episode>, urlOf: (Episode) -> String, h: Int)` in `app/src/main/java/com/ipvio/stream/DownloadUi.kt`
 - Marker: `KeyHint(EpisodeNavLogic.rightHint(groups.size, seasons.size)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `private fun NextUpCard(ep: Episode, em: EpMeta?, modifier: Modifier, onClick: () -> Unit) {` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `fun qualityChip(listQualities: List<String>, info: Info?): String?` in `app/src/main/java/com/ipvio/stream/MediaProbeLogic.kt`
-- Marker: `fun twoColumn(isSeries: Boolean, embedded: Boolean, showActions: Boolean, touch: Boolean): Boolean` in `app/src/main/java/com/ipvio/stream/DetailTouchLogic.kt`
+- Marker: `fun twoColumn(isSeries: Boolean, showActions: Boolean, touch: Boolean): Boolean` in `app/src/main/java/com/ipvio/stream/DetailTouchLogic.kt`
 - Test steps (**not device tested**, Fire TV, a series with several seasons and a TMDB key): 1. Open it: one button row, no framed picture, hint top right, "Cast" at the bottom edge. 2. Walk the row: every button shows its name. 3. "Download": both choices work, the toast appears, Back returns to the button. 4. OK on "Watch now": the episode starts at the stored position. 5. Phone: the button row scrolls sideways; long press on an episode as before; no hint top right.
 - Status: not device tested. Pictures on Robolectric only. JVM `KeyRowLogicTest`, `EpisodeNavLogicTest`.
 
@@ -4138,7 +4138,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-457 Player: control bar in the key look, readable on every picture (T-393)
 
-- Expected: every key is solid (round and black since T-450, B-550) and shows only its icon; the name stands below the key with the focus, never past the edge of the screen. Play / Pause is the only key in the accent colour, with a white ring on focus. A thing that is on (favorite, extra picture, score overlay, a changed picture format) has its icon in the accent colour. The dimming belongs to the title and to the bar, so the text on it is readable on a white picture; on a weak device it is one plain surface, and the bar appears without a fade. Messages, loading, the seek display and the clock-like values stand on solid plates. Loading shows the small turning circle (T-397, B-465) and gives way to the short confirmation. On phone and tablet a short name always stands below the keys, and every key is at least 48 real dp. **All keys of the remote, the gestures, the times after which things close and the order of the buttons are as before.** The end time stands next to the remaining time.
+- Expected: every key is solid (round and black since T-450, B-550) and shows only its icon; the name stands below the key with the focus, never past the edge of the screen. Play / Pause is the only key in the accent colour at rest (with the cursor elsewhere it is dark with accent icon and edge, B-740). A thing that is on (favorite, extra picture, score overlay, a changed picture format) has its icon in the accent colour. The dimming belongs to the title and to the bar, so the text on it is readable on a white picture; on a weak device it is one plain surface, and the bar appears without a fade. Messages, loading, the seek display and the clock-like values stand on solid plates. Loading shows the small turning circle (T-397, B-465) and gives way to the short confirmation. On phone and tablet a short name always stands below the keys, and every key is at least 48 real dp. **All keys of the remote, the gestures, the times after which things close and the order of the buttons are as before.** The end time stands next to the remaining time.
 - Marker: `internal fun Modifier.playerFoot(fade: Dp): Modifier =` in `app/src/main/java/com/ipvio/stream/PlayerTheme.kt`
 - Marker: `PlayerBarLogic.labelX(key, h.roundToPx(), p.width` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
 - Marker: `PlayerLoading(Modifier.align(midAlign)) { flash == null && scrubTarget < 0 }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
@@ -4296,7 +4296,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-550 Player of films and series: round black keys (T-450; place and size since T-471: B-575)
 
-- Expected: the keys below the timeline are round and black with a fine edge, Play / Pause is the one accent key and a little larger. The focused key follows the "Focus" setting and shows its name below; on touch a short name always stands below the right group. Waiting shows only the turning circle. Seeking, "Skip intro", "Next episode" and the extra picture are unchanged.
+- Expected: the keys below the timeline are round and black with a fine edge, Play / Pause is the one accent key and a little larger (filled only with the cursor, B-740). The focused key follows the "Focus" setting and shows its name below; on touch a short name always stands below the right group. Waiting shows only the turning circle. Seeking, "Skip intro", "Next episode" and the extra picture are unchanged.
 - Marker: `fun PDiscButton(` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
 - Test steps: see B-575.
 - Status: not device tested. Checked as pictures.
@@ -5063,3 +5063,23 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `withContext(BgWork.io) { SportWatch.setSlots(` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
 - Marker: `r.forEach { it.fold(folds) }` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
 - Test steps (**not device tested**): 1. Large playlist with guide: open the Sports Hub, move at once; it reacts. 2. After a moment games name their channel as before. 3. Diagnostics / perf log: compare "guide-slots".
+
+### B-700 Cinema view: a series has the two-column series page (T-496)
+
+- Expected: TV and Fire TV, a series list in the cinema view. The closed strip under the titles already looks like the left column of the series page (title, meta chips, short description) and loads no episodes. Down or OK on a title opens the page of B-473 under the filter row: two columns, the black buttons together, seasons and episodes on the right, the focused episode big at once, key hint top right; the cursor is on "Play" or "Resume", also when Down is pressed at once. Up at the top (buttons, "Read more", season buttons) and Back close it, the cursor is on the title again and the strip shows the top of the page. Up, Right and Down never leave the open page for the hidden titles or the filters; Left goes to the menu as before and Right comes back to the same element. "Jump to episode" puts the cursor into its field. Back from a person page opened there reopens the page on that person. Movies, phone and tablet are unchanged.
+- Marker: `fun wideSeries(isSeries: Boolean, touch: Boolean): Boolean` in `app/src/main/java/com/ipvio/stream/DetailTouchLogic.kt`
+- Marker: `val keepInside = if (embedded && wide)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `if (jumpOpen) FocusRequester.Default` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `viewHeight = viewH` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Test steps (**not device tested**, Fire TV, strong and weak device): 1. "All series" in the cinema view: page through titles (no slower than before), Down on one: the two-column page, cursor on "Play". 2. Press Down quickly right after paging: the same. 3. Walk every direction: buttons, season buttons, episodes, cast, similar titles; the cursor never disappears. 4. Up on the season buttons and on the button row, and Back: title row, cursor on the title. 5. Left to the menu, Right: back where it was. 6. "Jump to episode": type a number. 7. OK on a director or cast member, Back. 8. Trailer (automatic, "Play in app", "Stop trailer"), download of an episode and of a season. 9. A series whose episodes are loaded on opening (Xtream or Stalker). 10. A movie list in the cinema view: as before.
+- Status: **not device tested**. Pictures on Robolectric only. JVM `DetailTouchLogicTest`.
+
+### B-740 The cursor among the round keys of the player (T-500)
+
+- Expected: in the players for films, series and Live TV only the key with the cursor is filled (in the look "Outline only" it has the thick white ring instead, and Play / Pause keeps its accent fill there), with a white ring with a gap and a little larger (no motion with motion off). With a remote, Play / Pause without the cursor is dark with an accent icon and edge, also while the cursor is on the timeline, and stays the larger middle key. A switched-on key (recording, extra picture, favorite) keeps its accent icon or edge and the red dot of a running recording; it has no ring and no fill. On touch without a cursor Play / Pause stays filled. Place and size of the keys, the hint plate (B-690), playback, keys of the remote and focus paths are unchanged.
+- Marker: `fun playerStepsBack(main: Boolean, focused: Boolean, touch: Boolean, groupStepsBack: Boolean): Boolean` in `app/src/main/java/com/ipvio/stream/KeyGroupLogic.kt`
+- Marker: `val back = KeyGroupLogic.playerStepsBack(main, hot && enabled, touch, keyStepsBack(hot && enabled, main))` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
+- Marker: `.keyRing(f, radius)` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
+- Marker: `KeyGroup { keys -> Column(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps (**not device tested**): `docs/tasks/T-500-player-key-focus.md`, "Device test steps".
+- Status: **not device tested**. Seen in pictures only. JVM `KeyGroupLogicTest`.
