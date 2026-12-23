@@ -25,8 +25,10 @@ dependencies {
         add('ipvioNativeLibraries', 'org.openani.mediamp:mediamp-mpv-runtime-windows-x64:0.6.0')
     }
 }
+// A service in a local variable: the configuration cache cannot keep a closure that calls back into this script
+def archives = services.get(org.gradle.api.file.ArchiveOperations)
 def programFiles = tasks.register('programFiles', Sync) {
-    from(nativeLibraries.elements.map { jars -> jars.collect { zipTree(it.asFile) } }) {
+    from(nativeLibraries.elements.map { jars -> jars.collect { archives.zipTree(it.asFile) } }) {
         exclude 'META-INF/**'
         into 'common/mpv'
     }
