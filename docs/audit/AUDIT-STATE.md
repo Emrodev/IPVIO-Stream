@@ -45,6 +45,7 @@ Written by the coordinator session only. Other sessions read it.
 | 00:18 | Init script of the build container: `google()` before the plugin portal, tests in three processes | The portal redirects Google's artifacts to Maven Central, which answers 429. No project file changed |
 | 00:22 | Four child sessions at a time instead of five | The platform refused the start of the fifth while other sessions of the maintainer run |
 | 00:22 | T-548: "Delete" on the TV must not silently do nothing while a load runs | `removeAsync` returns when the lock is held; the button must keep its effect |
+| 00:24 | S6-04 (live buffer in the background) and S6-16 (learned 4K limit) become plans | Both change what the user has today; S6-04 needs a choice between rewind after Home and wear of the storage |
 
 ## Baseline
 
@@ -68,11 +69,11 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | Stage | Session | State |
 |---|---|---|
 | 1 | session_01TqbddnuNnqaKtMsVThjKbd | done 00:21: 2 high, 6 medium, 14 low |
-| 9 | session_01TqbddkE3NAcd2G2fNDVaJG | created 00:22, start refused (limit): send it one message when a place is free |
+| 9 | session_01TqbddkE3NAcd2G2fNDVaJG | started 00:23 |
 | 2 | session_01TqbddkDi2A451E3xLQhHzy | done 00:20: 6 high, 12 medium, 8 low; high ones checked by the coordinator |
 | 4 | session_01TqbddnhebfnKFAy1Hyw6Xu | done 00:20: 5 high, 11 medium, 8 low; high ones checked by the coordinator |
 | 3 | session_01TqbddnzLSfftgFG5g41ss8 | started 00:20 |
-| 6 | session_01TqbddoNmKPA6SfLJuxYcrq | started 00:13 |
+| 6 | session_01TqbddoNmKPA6SfLJuxYcrq | done 00:23: 5 high, 5 medium, 9 low |
 | 10 | session_01TqbddmvnM8ri3sSGJSUYgp | done 00:20: 3 high, 10 medium, 6 low; high ones checked by the coordinator |
 
 ## Ranked problems
@@ -84,10 +85,10 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-540 | S4-01 backup server never asked, crash in the live buffer | Opus / high | `HostFailover.kt` | session_01TqbddixTE48BtnAbSQHtdM | running 00:22 |
 | T-541 | S4-04 failed portal request shortens the stored list | Opus / xhigh | `StalkerApi.kt`, `PlaylistStore.kt` (`downloadStalker`) | | waiting |
 | T-542 | S4-05, 07, 08, 15, 18, 19 portal link: time limit, reasons, one log line | Opus / xhigh | `StalkerApi.kt`, `StalkerLink.kt` | | after T-541 |
-| T-543 | S4-02, 03 portal stream: new link on retry, own provider | Opus / xhigh | `PlayerScreen.kt` | | waiting |
+| T-543 | S4-02, 03, S6-02, 03, 06, 07, 11 retry path: new portal link, message and buttons in time (#504) | Opus / xhigh | `PlayerScreen.kt`, `LiveTimeshift.kt`, `LiveRecoverLogic.kt`, `PlayerRecoveryLogic.kt` | | next |
 | T-544 | S4-12 own DNS: keep the A answer | Opus / high | `AppDns.kt`, `DnsLogic.kt` | | waiting |
 | T-545 | S4-16, 20 series file index, file type in the log | Sonnet / high | `ProviderInfo.kt`, `XtreamLogic.kt` | | waiting |
-| T-546 | S4-09, 10, 14 portal cookie and sharing in the live buffer | Opus / xhigh | `LiveTap.kt`, `StalkerStreamLogic.kt`, `PlayerUaHttp.kt` | | after stage 6 |
+| T-546 | S4-09, 10, 14, S6-09, 14 live buffer: portal cookie, sharing, first 401/403, pauses | Opus / xhigh | `LiveTap.kt`, `StalkerStreamLogic.kt`, `PlayerUaHttp.kt` | | waiting |
 | T-547 | S2-02, 05, 16, 25, S10-05 stored lists survive a power cut; files of a deleted playlist | Opus / xhigh | `PlaylistStore.kt`, `Catchup.kt`, `ProviderInfo.kt`, `SeriesMod.kt` | session_01TqbddjyC9FTfjTGNPUuVL7 | running 00:22 |
 | T-548 | S2-01, 03, 04, 06, 07, 08, 09 start load, waits and the load lock (#367) | Opus / xhigh | `PlaylistStore.kt`, `Updater.kt`, `MainActivity.kt`, `PlaylistEditDialog.kt`, `RefreshCalmLogic.kt` | | after T-547 |
 | T-549 | S2-10, 11, 12, 13, 14, 21 list published once and off the main thread | Opus / xhigh | `PlaylistStore.kt` | | after T-548, T-541 |
@@ -97,3 +98,5 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-553 | S10-07, 08, 09, 10 browse list: language index, memory, recomposition | Opus / high | `BrowseScreen.kt`, `LangVersions.kt`, `Mem.kt` | | after T-551 |
 | T-554 | S1-01, 08 live sync logs of a deleted profile; writes during a profile change | Opus / xhigh | `Profiles.kt`, `LiveSync.kt`, `LiveSyncLogic.kt` | | after stage 3 |
 | T-555 | S1-02, 05, 06, 07, 12, 03, 09 root effects, indexes after Home press, stale open requests | Opus / xhigh | `MainActivity.kt`, `Mem.kt` | | after T-548 |
+| T-556 | S6-05, 12, 13, 15, 17, 19 crash on rewind after a zap and small player faults | Opus / high | `LiveTimeshift.kt`, `PlayerScreen.kt`, `PlayerLogic.kt` | | after T-543 |
+| T-557 | S6-01, 08 multi view and second picture after Home, after a stream end | Opus / xhigh | `DualView.kt`, `MultiView.kt` | | waiting |
