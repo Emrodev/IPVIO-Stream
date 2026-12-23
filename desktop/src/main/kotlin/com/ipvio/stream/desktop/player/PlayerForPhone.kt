@@ -5,7 +5,7 @@ import com.ipvio.stream.RemotePlayer
 import java.io.File
 
 /** The running player as the phone remote and the volume keys see it. */
-internal class PlayerForPhone(private val c: PlayerController) : RemotePlayer {
+internal class PlayerForPhone(val c: PlayerController) : RemotePlayer {
     override val duration: Long get() = c.playback.duration
     override val currentPosition: Long get() = c.playback.position
     override var playWhenReady: Boolean
