@@ -46,3 +46,6 @@ compose.desktop {
         }
     }
 }
+
+// The Windows installer (T-486 W4, owned by W3/W4)
+apply(from = "packaging/windows.gradle")
