@@ -25,6 +25,14 @@ The libraries are downloaded by Gradle at build time and are not stored in this 
 
 The font files in `app/src/main/res/font/` are subsets/copies of the original fonts and remain under the OFL.
 
+## Code ported from other projects (Windows app, playback)
+
+| Source | Copyright and licence | Used in |
+|---|---|---|
+| VesperTV (https://github.com/NoXqc/VesperTV), at commit `595c8634` | Copyright (C) 2026 VesperTV contributors, GNU GPL v3 only | Playback rules and their test cases under `desktop/src/*/kotlin/com/ipvio/stream/desktop/player/`, ported from Dart to Kotlin and changed. Each file names its source file. |
+
+The VesperTV name, logo, icons and servers are not used.
+
 ## Online services (optional, user-supplied keys)
 
 | Service | Purpose | Notes |
