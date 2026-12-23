@@ -30,6 +30,7 @@ import androidx.compose.ui.zIndex
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
@@ -976,7 +977,12 @@ private fun DetailScreenFull(
         // T-514: picture and shades lie in one layer while no trailer plays under the page: the list scrolling above then only copies it
         // each frame instead of filling the whole screen with every shade again. With a trailer hole the drawing is as before
         val still = !(wide && lean)
-        Box(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = if (still && TrailerHole.rect == null) CompositingStrategy.Offscreen else CompositingStrategy.Auto }) {
+        val pageBg = Bg
+        Box(
+            Modifier.fillMaxSize().graphicsLayer { compositingStrategy = if (still && TrailerHole.rect == null) CompositingStrategy.Offscreen else CompositingStrategy.Auto }
+                // the page colour under picture and shades inside the layer, so they blend as they did on the page itself
+                .drawBehind { if (still && TrailerHole.rect == null) drawRect(pageBg) }
+        ) {
             if (!(wide && lean)) meta?.backdrop?.let { AsyncImage(if (lean) remember(it) { leanImage(ctx, it) } else it, null, Modifier.fillMaxSize().graphicsLayer { alpha = if (TrailerHole.rect != null) 0f else 1f }, contentScale = ContentScale.Crop, alignment = Alignment.TopEnd) }
             // T-080: no dark gradients while the trailer plays, so the picture is seen as it is
             if (!trailerVisible && !(wide && lean)) {

@@ -11,6 +11,13 @@ layer of their own.
 Picture and shades are one box with an offscreen layer while no trailer hole exists (the way `LiveBackdrop` does it). The trailer
 placeholder, which draws nothing itself, stands after this box instead of between picture and shades.
 
+The trailer placeholder draws nothing (it only reserves and measures the place of the web view under the app, and takes no
+touch or focus), so its new place in the order shows in no state. The page colour is filled first inside the layer, so picture and
+shades blend as before.
+
+While a new screen fades in (`screenEnter`), picture and shades now fade as one group; before, each was faded on its own. This
+lasts a fraction of a second and was not seen or compared on a device.
+
 ## Not changed
 Picture, shades, trailer behaviour.
 
