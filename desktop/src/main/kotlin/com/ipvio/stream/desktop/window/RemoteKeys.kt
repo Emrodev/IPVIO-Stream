@@ -1,24 +1,23 @@
 package com.ipvio.stream.desktop.window
 
 /**
- * The remote keys the app already understands. Mouse and keyboard are turned into these; the glue code hands them to the
- * app as the Compose keys named in [composeName].
+ * The remote keys the app already understands. Mouse and keyboard are turned into these; [code] is Android's key code, the
+ * way the app gets every key (`MainActivity.dispatchKeyEvent`).
  */
-enum class RemoteKey(val composeName: String) {
-    UP("DirectionUp"),
-    DOWN("DirectionDown"),
-    LEFT("DirectionLeft"),
-    RIGHT("DirectionRight"),
-    OK("DirectionCenter"),
-    BACK("Back"),
-    MENU("Menu"),
-    PLAY_PAUSE("MediaPlayPause"),
-    NEXT("MediaNext"),
-    PREVIOUS("MediaPrevious"),
-    CHANNEL_UP("ChannelUp"),
-    CHANNEL_DOWN("ChannelDown"),
+enum class RemoteKey(val code: Int) {
+    UP(19),
+    DOWN(20),
+    LEFT(21),
+    RIGHT(22),
+    OK(23),
+    BACK(4),
+    MENU(82),
+    PLAY_PAUSE(85),
+    NEXT(87),
+    PREVIOUS(88),
+    CHANNEL_UP(166),
+    CHANNEL_DOWN(167),
 }
-
 /** One synthetic key event: wait [delayMs], then send [key] down or up with the Android-like [repeatCount]. */
 data class RemoteKeyStep(val delayMs: Long, val key: RemoteKey, val down: Boolean, val repeatCount: Int = 0)
 

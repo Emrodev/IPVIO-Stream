@@ -51,4 +51,11 @@ class MouseRulesTest {
         assertEquals(MouseAction.Ignore, wheel.scroll(PointerArea.PICTURE_LIVE, 0.4f, 0f, 2010))
         assertEquals(down, wheel.scroll(PointerArea.PICTURE_LIVE, 0.4f, 0f, 2020))
     }
+
+    @Test fun onAPageOfRowsTheWheelScrollsThePage() {
+        assertEquals(PointerArea.ROW, MouseRules.areaOf(null, overSidewaysRow = true, pageScrollsUpDown = false))
+        assertEquals(PointerArea.LIST, MouseRules.areaOf(null, overSidewaysRow = true, pageScrollsUpDown = true))
+        assertEquals(PointerArea.LIST, MouseRules.areaOf(null, overSidewaysRow = false, pageScrollsUpDown = false))
+        assertEquals(PointerArea.PICTURE_LIVE, MouseRules.areaOf(PointerArea.PICTURE_LIVE, overSidewaysRow = true, pageScrollsUpDown = true))
+    }
 }

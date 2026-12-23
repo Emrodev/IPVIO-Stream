@@ -1,0 +1,3 @@
+# Tests of app/src/test/java that do not run against :desktop, with the reason. One name per line.
+DownloadLoadLogicTest.kt   # downloads are left out
+Media3ContractTest.kt       # constants of Media3

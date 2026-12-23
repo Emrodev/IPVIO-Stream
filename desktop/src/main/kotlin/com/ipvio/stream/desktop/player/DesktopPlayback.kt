@@ -1,0 +1,650 @@
+package com.ipvio.stream.desktop.player
+
+import com.ipvio.stream.BrowserUa
+import com.ipvio.stream.DeadLinkLogic
+import com.ipvio.stream.LiveRecoverLogic
+import com.ipvio.stream.PlaybackErrorCodes
+import com.ipvio.stream.PlaybackTuningLogic
+import com.ipvio.stream.PlayerUaLogic
+import com.ipvio.stream.QualityLogic
+import com.ipvio.stream.StallLogic
+import com.ipvio.stream.StreamAccessLogic
+import com.ipvio.stream.StreamHeaderLogic
+import com.ipvio.stream.TrackLogic
+import com.ipvio.stream.isPermanentHttp
+import com.ipvio.stream.playbackErrorText
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.locks.ReentrantLock
+
+/** What is played. */
+data class Title(
+    /** Stable id of the channel, movie or series (IPVIO's item id). */
+    val id: String,
+    val url: String,
+    val live: Boolean,
+    /** A show from a channel's archive. */
+    val archive: Boolean = false,
+    val startMs: Long = 0L,
+    /** A tag for the log, never a name or address. */
+    val logTag: String = "",
+)
+
+/** The viewer's settings the playback reads; the same ones PlayerScreen reads on Android. */
+data class PlaybackSettings(
+    val appVersion: String = "",
+    val bufferMode: Int = 0,
+    val bufferLearned: Int = 0,
+    /** "Automatic retries". */
+    val retryLevel: Int = PlaybackTuningLogic.NORMAL,
+    /** "Switch source on trouble". */
+    val autoFallback: Boolean = true,
+    /** "Live TV: other quality on stutter". */
+    val liveFallback: Boolean = false,
+    val autoNext: Boolean = true,
+    val audioLanguage: String = "",
+    val audioLanguage2: String = "",
+    val subtitleLanguage: String = "",
+    val subtitleMode: Int = TrackLogic.SUB_OFF,
+    val captions: Boolean = false,
+)
+
+/** What the playback needs from the app around it (stores, settings, navigation). */
+interface PlaybackHost {
+    fun settings(): PlaybackSettings
+
+    /** The shown playlists with their identifier choice and backup servers (PlayerUaHttp.sources on Android). */
+    fun sources(): List<PlayerUaLogic.Source>
+
+    /** Other sources of [title]: qualities of a live channel, or of a movie or episode. */
+    fun copies(title: Title): List<StreamCopy>
+
+    /** Remembered (audio, subtitle) languages of a title. */
+    fun rememberedTracks(id: String): Pair<String?, String?>?
+    fun rememberTracks(id: String, audio: String?, subtitle: String?)
+
+    fun saveProgress(title: Title, positionMs: Long, durationMs: Long)
+
+    /** The title played to its end. */
+    fun ended(title: Title)
+
+    /** The address did not work; [permanent] as in IPVIO's dead link rule. */
+    fun deadLink(url: String, permanent: Boolean)
+
+    /** The address plays. */
+    fun linkWorks(url: String)
+
+    fun log(line: String)
+}
+
+/** A short message over the picture. [text] is one of IPVIO's UI strings, translated where it is shown. */
+data class PlayerNotice(val text: String, val final: Boolean = false, val httpStatus: Int = 0)
+
+/**
+ * One player: opens titles on [engine] and keeps them playing, with IPVIO's rules and the ported ones.
+ * The screen calls [tick] every [TICK_MS] and reads the state. All methods may be called from any thread.
+ *
+ * The app keeps one engine for its whole run and gives it to every playback: ffmpeg's log lines, the only source of the
+ * HTTP status, reach only one mpv instance of a process. Without a status an error is retried like a lost connection.
+ */
+class DesktopPlayback(
+    private val engine: MpvEngine,
+    private val host: PlaybackHost,
+    servers: ServerOrder = ServerOrder.None,
+    private val clock: () -> Long = System::currentTimeMillis,
+) : AutoCloseable {
+    var title: Title? = null
+        private set
+
+    /** The address playing now (a backup server or another quality after a switch). */
+    var url: String = ""
+        private set
+
+    var notice: PlayerNotice? = null
+        private set
+
+    /** Waiting for the first picture or for data. */
+    var loading = false
+        private set
+
+    /** Counts up when the tracks of the open file are known or changed. */
+    var tracksVersion = 0
+        private set
+
+    var speed = 1.0
+        private set
+
+    private var httpStatus = 0
+
+    /** When an error without a status yet is decided, 0 = none waits. */
+    private var errorDueAt = 0L
+    private var certificateProblem = false
+    private var manualTracks = false
+    private var tracksKnown = false
+    private var readyOnce = false
+
+    /** The picture of the last open is there. */
+    private var restarted = false
+    private var retries = 0
+    private var cutRetries = 0
+    private var retryAt = 0L
+    private var retryFrom = 0L
+    private var lastPosition = 0L
+    private var lastDuration = 0L
+    private var ended = false
+    private var browserTried = ""
+    private var stalls = emptyList<Long>()
+    private var wasWaiting = false
+    private var waitingSince = 0L
+    private var watchdogTries = 0
+    private var lastSeek = 0L
+    private var nextSecond = 0L
+    private var nextSave = 0L
+    private var unpauseAt = 0L
+    private val triedCopies = HashSet<String>()
+
+    private val recovery = MpvLiveRecovery(clock, servers, RecoveryHost())
+    private val cushion = MpvLiveCushion(engine) { host.log(it) }
+    private val keeper = ProgressKeeper { position, duration -> title?.let { host.saveProgress(it, position, duration) } }
+    private val freeze = MpvFreezeGuard(
+        target = ::freezeTarget,
+        read = engine::property,
+        nudge = ::nudge,
+        reload = { recovery.trouble(LiveTrouble.FROZEN) },
+        noData = { recovery.trouble(LiveTrouble.NO_DATA) },
+        clock = clock,
+        log = { host.log(it) },
+    )
+    private val events: AutoCloseable
+    private val lock = ReentrantLock()
+    private val pending = ConcurrentLinkedQueue<MpvEvent>()
+    private var draining = false
+
+    init {
+        MpvSetup.configure(engine).forEach { host.log("mpv refused the option $it") }
+        events = engine.events(::received)
+    }
+
+    private val liveNow: Boolean get() = title?.let { it.live && !it.archive } == true
+
+    val position: Long get() = locked { lastPosition }
+    val duration: Long get() = locked { lastDuration }
+    val paused: Boolean get() = engine.property("pause") == "yes"
+
+    val liveStatus: LiveStatus get() = locked { recovery.status }
+
+    private inline fun <T> locked(action: () -> T): T {
+        lock.lock()
+        try {
+            drain()
+            return action()
+        } finally {
+            drain()
+            lock.unlock()
+        }
+    }
+
+    /**
+     * mpv's thread must never wait here: the engine holds a lock of its own while it calls, and a call into the engine
+     * from [tick] may need that lock. An event that finds the playback busy is handled by the thread that has it.
+     */
+    private fun received(event: MpvEvent) {
+        pending.add(event)
+        if (lock.isHeldByCurrentThread || !lock.tryLock()) return
+        try {
+            drain()
+        } finally {
+            lock.unlock()
+        }
+    }
+
+    private fun drain() {
+        // Not inside another call of this thread: an event that a load sends at once waits until the load is done
+        if (lock.holdCount > 1 || draining) return
+        draining = true
+        try {
+            while (true) onEvent(pending.poll() ?: break)
+        } finally {
+            draining = false
+        }
+    }
+
+    /** Opens another title. The one before is saved first. */
+    fun open(next: Title) = locked { openTitle(next) }
+
+    private fun openTitle(next: Title) {
+        saveNow()
+        title = next
+        notice = null
+        retries = 0
+        cutRetries = 0
+        retryAt = 0
+        ended = false
+        browserTried = ""
+        stalls = emptyList()
+        readyOnce = false
+        manualTracks = host.rememberedTracks(next.id) != null
+        watchdogTries = 0
+        triedCopies.clear()
+        speed = 1.0
+        lastPosition = next.startMs
+        lastDuration = 0
+        freeze.stop()
+        load(next.url, next.startMs)
+        if (liveNow) recovery.watch(next.url) else recovery.stop()
+    }
+
+    private fun load(address: String, startMs: Long) {
+        val now = title ?: return
+        val settings = host.settings()
+        url = address
+        httpStatus = 0
+        errorDueAt = 0
+        certificateProblem = false
+        tracksKnown = false
+        restarted = false
+        loading = true
+        wasWaiting = false
+        waitingSince = 0
+        unpauseAt = 0
+        val request = MpvSetup.request(address, host.sources(), settings.appVersion)
+        MpvSetup.setStartReserve(engine, if (liveNow) MpvSetup.startReserveMs(settings.bufferMode, settings.bufferLearned) else 0)
+        keeper.open(address, resumable = !now.live && !now.archive)
+        val plan = MpvTracks.subtitlePlan(host.rememberedTracks(now.id), settings.subtitleMode, settings.subtitleLanguage)
+        val audio = audioPreferences(now)
+        val options = buildMap {
+            if (audio.isNotEmpty()) put("alang", audio.joinToString(","))
+            put("sid", if (plan.on) "auto" else "no")
+            if (plan.on && plan.language.isNotBlank()) put("slang", plan.language)
+        }
+        MpvSetup.open(engine, request, startMs, options)
+        cushion.start(MpvLiveCushion.wanted(liveNow, settings.bufferMode, settings.bufferLearned))
+        if (speed != 1.0 && !now.live) engine.setProperty("speed", speed.toString())
+    }
+
+    private fun audioPreferences(now: Title): List<String> {
+        val settings = host.settings()
+        return TrackLogic.audioPrefs(settings.audioLanguage, settings.audioLanguage2, host.rememberedTracks(now.id)?.first)
+    }
+
+    private fun onEvent(event: MpvEvent) {
+        val now = title ?: return
+        when (event) {
+            is MpvEvent.Log -> {
+                val status = MpvErrorLogic.httpStatus(event)
+                if (status > 0) httpStatus = status
+                if (MpvErrorLogic.isCertificateProblem(event)) certificateProblem = true
+            }
+            MpvEvent.FileLoaded -> {
+                tracksKnown = true
+                applyTracks(now)
+                tracksVersion++
+            }
+            MpvEvent.PlaybackRestart -> {
+                loading = false
+                restarted = true
+                if (!readyOnce) {
+                    readyOnce = true
+                    host.linkWorks(url)
+                }
+                keeper.started()
+                if (!liveNow) {
+                    notice = null
+                    retries = 0
+                }
+            }
+            is MpvEvent.EndFile -> when (event.reason) {
+                EndReason.EOF -> onEnd(now)
+                // mpv's log lines come on a thread of their own: the one with the HTTP status may still be on the way
+                EndReason.ERROR -> if (httpStatus > 0) onError(now) else {
+                    loading = true
+                    errorDueAt = clock() + LOG_WAIT_MS
+                }
+                else -> {}
+            }
+        }
+    }
+
+    private fun onEnd(now: Title) {
+        loading = false
+        if (liveNow) {
+            recovery.ended()
+            showLiveStatus()
+            return
+        }
+        if (!now.live && VodRules.wasCut(lastPosition, lastDuration, cutRetries)) {
+            cutRetries++
+            retryFrom = lastPosition
+            retryAt = clock() + VodRules.CUT_WAIT_MS
+            loading = true
+            host.log("DesktopPlayer: stream cut at ${lastPosition / 1000} s of ${lastDuration / 1000} s, resuming (try $cutRetries)")
+            return
+        }
+        finish(now)
+    }
+
+    private fun finish(now: Title) {
+        if (ended) return
+        ended = true
+        keeper.update(if (lastDuration > 0) lastDuration else lastPosition, lastDuration)
+        host.ended(now)
+    }
+
+    private fun onError(now: Title) {
+        loading = false
+        val status = httpStatus
+        if (liveNow) {
+            recovery.failed(status)
+            showLiveStatus()
+            return
+        }
+        val settings = host.settings()
+        if (tryBrowserAgent(url, status)) {
+            retryFrom = lastPosition
+            retryAt = clock() + MpvLiveRecovery.BROWSER_WAIT_MS
+            loading = true
+            return
+        }
+        val maxTries = PlaybackTuningLogic.errorRetries(settings.retryLevel, false)
+        if (retries < maxTries && !isPermanentHttp(status) && !certificateProblem) {
+            retries++
+            notice = PlayerNotice(
+                if (status > 0) "Serverfehler ($status) – neuer Versuch ($retries)"
+                else "Verbindung unterbrochen – neuer Versuch ($retries/$maxTries)",
+                httpStatus = status,
+            )
+            retryFrom = lastPosition
+            retryAt = clock() + LiveRecoverLogic.retryDelayMs(false, retries, 0)
+            loading = true
+            return
+        }
+        if (switchCopy("Quelle gestört", sameFirst = true)) return
+        fail(now, status)
+    }
+
+    /** IPVIO's rule for a 403 of a host that is not the provider's: one try with a browser User-Agent. */
+    private fun tryBrowserAgent(address: String, status: Int): Boolean {
+        val (clean, headers) = StreamHeaderLogic.split(address)
+        val streamHost = PlayerUaLogic.hostOf(clean) ?: return false
+        val provider = StreamAccessLogic.isProviderHost(clean, host.sources())
+        if (!StreamAccessLogic.shouldBrowserRetry(status, provider, headers.containsKey("User-Agent"), streamHost, browserTried == address)) return false
+        browserTried = address
+        BrowserUa.set(streamHost, StreamAccessLogic.BROWSER_UA)
+        host.log("HTTP 403 on a third-party host: one retry with a browser User-Agent")
+        return true
+    }
+
+    private fun providerHost(address: String): Boolean = StreamAccessLogic.isProviderHost(StreamHeaderLogic.split(address).first, host.sources())
+
+    /** The final error text of IPVIO, and the dead link rule. */
+    private fun fail(now: Title, status: Int) {
+        if (status == 403 && browserTried == url) BrowserUa.clear(PlayerUaLogic.hostOf(StreamHeaderLogic.clean(url)))
+        if (!now.archive && DeadLinkLogic.counts(status, decoderProblem = false, online = true)) host.deadLink(url, DeadLinkLogic.permanent(status))
+        val code = if (status == 0) PlaybackErrorCodes.IO_NETWORK_CONNECTION_FAILED else 0
+        notice = PlayerNotice(playbackErrorText(code, status, now.live, certificateProblem, thirdParty = !providerHost(url)), final = true, httpStatus = status)
+        loading = false
+    }
+
+    /** IPVIO's "other source": on an error one of the same quality first, on stutter the next smaller one. */
+    private fun switchCopy(reason: String, sameFirst: Boolean): Boolean {
+        val now = title ?: return false
+        val settings = host.settings()
+        if (!PlaybackTuningLogic.mayFallback(settings.autoFallback, settings.liveFallback, now.live, now.archive)) return false
+        val copies = host.copies(now)
+        if (copies.size < 2) return false
+        triedCopies.add(url)
+        val current = copies.indexOfFirst { it.url == url }.coerceAtLeast(0)
+        val tried = copies.indices.filter { copies[it].url in triedCopies }.toSet()
+        val next = QualityLogic.fallback(copies.map { it.quality }, current, tried, sameFirst) ?: return false
+        stalls = emptyList()
+        retries = 0
+        retryAt = 0
+        notice = PlayerNotice(reason + " – wechsle auf " + (copies[next].quality ?: "andere Quelle"))
+        val from = if (liveNow) 0L else lastPosition
+        load(copies[next].url, from)
+        if (liveNow) recovery.watch(copies[next].url)
+        return true
+    }
+
+    /** The screen calls this every [TICK_MS]. */
+    fun tick() = locked { step() }
+
+    private fun step() {
+        val now = title ?: return
+        val time = clock()
+        if (unpauseAt > 0 && time >= unpauseAt) {
+            unpauseAt = 0
+            engine.setProperty("pause", "no")
+        }
+        if (errorDueAt > 0) {
+            if (time < errorDueAt) return
+            errorDueAt = 0
+            onError(now)
+        }
+        val secondsPosition = engine.property("time-pos")?.toDoubleOrNull()
+        // While a new try loads mpv has no position: the old one stays for the resume
+        if (secondsPosition != null && retryAt == 0L) lastPosition = (secondsPosition * 1000).toLong()
+        engine.property("duration")?.toDoubleOrNull()?.let { lastDuration = (it * 1000).toLong() }
+
+        if (liveNow) {
+            recovery.tick()
+            showLiveStatus()
+        } else if (retryAt > 0) {
+            if (time >= retryAt) {
+                retryAt = 0
+                load(url, retryFrom)
+            }
+            return
+        } else {
+            checkVodStall(time)
+        }
+        val waiting = engine.property("paused-for-cache") == "yes"
+        checkStutter(time, waiting)
+
+        if (time >= nextSecond) {
+            nextSecond = time + 1_000
+            if (liveNow) freeze.tick()
+            cushion.tick()
+        }
+        if (time >= nextSave) {
+            nextSave = time + ProgressKeeper.TICK_MS
+            keeper.update(lastPosition, lastDuration, fromTick = true)
+        }
+        if (!now.live && !now.archive && readyOnce && VodRules.nearEnd(lastPosition, lastDuration, !paused)) finish(now)
+    }
+
+    /** A movie that waits for data for 30 s is opened again, as often as "Automatic retries" allows. */
+    private fun checkVodStall(time: Long) {
+        if (paused || (!loading && engine.property("paused-for-cache") != "yes")) {
+            waitingSince = 0
+            return
+        }
+        if (waitingSince == 0L) {
+            waitingSince = time
+            return
+        }
+        if (notice?.final == true || time - waitingSince <= LiveRecoverLogic.stallMs(false)) return
+        val max = PlaybackTuningLogic.watchdogTries(host.settings().retryLevel)
+        if (watchdogTries >= max) return
+        watchdogTries++
+        notice = PlayerNotice("Verbindung hängt – neuer Versuch ($watchdogTries/$max)")
+        load(url, lastPosition)
+    }
+
+    /** Three waits within two minutes: IPVIO changes to another source. */
+    private fun checkStutter(time: Long, waiting: Boolean) {
+        val started = waiting && !wasWaiting
+        wasWaiting = waiting
+        if (!started || !readyOnce || paused || time - lastSeek <= SEEK_QUIET_MS) return
+        stalls = StallLogic.add(stalls, time)
+        if (StallLogic.tooMany(stalls, time) && !switchCopy("Ruckelt", sameFirst = false)) stalls = emptyList()
+    }
+
+    private fun showLiveStatus() {
+        val now = title ?: return
+        val status = recovery.status
+        // A new try has its picture: the message goes, although the recovery still waits to see it move
+        if (restarted && !recovery.retryPending && status !is LiveStatus.Failed) {
+            if (notice?.final != true) notice = null
+            loading = false
+            return
+        }
+        when (status) {
+            LiveStatus.Fine -> if (notice?.final != true && !loading) notice = null
+            is LiveStatus.Reconnecting -> {
+                loading = true
+                notice = if (!status.showMessage) null else PlayerNotice(
+                    when {
+                        status.httpStatus > 0 -> "Serverfehler (${status.httpStatus}) – neuer Versuch (${status.attempt})"
+                        status.trouble == LiveTrouble.ENDED -> "Stream beendet – verbinde neu …"
+                        status.trouble == LiveTrouble.STALLED -> "Verbindung hängt – neuer Versuch (${status.attempt})"
+                        else -> "Verbindung unterbrochen – neuer Versuch (${status.attempt})"
+                    },
+                    httpStatus = status.httpStatus,
+                )
+            }
+            is LiveStatus.BackupServer, is LiveStatus.OtherCopy -> loading = true
+            is LiveStatus.Failed -> if (notice?.final != true) fail(now, status.httpStatus)
+        }
+    }
+
+    private fun freezeTarget(): FreezeTarget? {
+        val now = title ?: return null
+        if (!liveNow || recovery.recovering || recovery.status is LiveStatus.Failed) return null
+        return FreezeTarget(
+            key = "${recovery.opens}",
+            label = now.logTag,
+            playing = !paused,
+            waiting = engine.property("paused-for-cache") == "yes",
+        )
+    }
+
+    private fun nudge() {
+        engine.setProperty("pause", "yes")
+        unpauseAt = clock() + NUDGE_MS
+    }
+
+    // ---------------------------------------------------------------- Controls
+
+    fun togglePlay() = locked { flipPause() }
+
+    private fun flipPause() {
+        unpauseAt = 0
+        val pause = !paused
+        engine.setProperty("pause", if (pause) "yes" else "no")
+        if (pause) saveNow()
+    }
+
+    /** Jumps to [positionMs] in a movie, an episode or an archive show. */
+    fun seekTo(positionMs: Long) = locked { jumpTo(positionMs) }
+
+    private fun jumpTo(positionMs: Long) {
+        if (liveNow) return
+        var target = positionMs.coerceAtLeast(0)
+        if (lastDuration > 0) target = target.coerceAtMost((lastDuration - 1_000).coerceAtLeast(0))
+        lastSeek = clock()
+        lastPosition = target
+        ended = false
+        engine.command("seek", MpvSetup.secondsText(target), "absolute+exact")
+    }
+
+    fun setSpeed(value: Double) = locked { changeSpeed(value) }
+
+    private fun changeSpeed(value: Double) {
+        if (liveNow) return
+        speed = value
+        engine.setProperty("speed", value.toString())
+    }
+
+    fun setAspect(mode: Int) = locked { AspectOptions.apply(engine, mode) }
+
+    fun tracks(): List<MpvTrack> = MpvTracks.read(engine)
+
+    /** A choice in the track menu: applied and remembered for this title. [track] null = subtitles off. */
+    fun chooseTrack(type: String, track: MpvTrack?) = locked { choose(type, track) }
+
+    private fun choose(type: String, track: MpvTrack?) {
+        val now = title ?: return
+        MpvTracks.select(engine, type, track)
+        manualTracks = true
+        // Built from the choice itself: mpv reports the new selection a moment later
+        val playing = MpvTracks.read(engine)
+        val audio = if (type == MpvTracks.AUDIO) track?.language else MpvTracks.selectedAudioLanguage(playing)
+        val sub = if (type == MpvTracks.SUB) track?.language else playing.firstOrNull { it.type == MpvTracks.SUB && it.selected }?.language
+        host.rememberTracks(now.id, audio, sub)
+        tracksVersion++
+    }
+
+    private fun applyTracks(now: Title) {
+        val settings = host.settings()
+        val tracks = MpvTracks.read(engine)
+        val audio = MpvTracks.pickAudio(tracks, audioPreferences(now))
+        if (audio != null && !audio.selected) MpvTracks.select(engine, MpvTracks.AUDIO, audio)
+
+        val remembered = host.rememberedTracks(now.id)
+        val plan = MpvTracks.subtitlePlan(remembered, settings.subtitleMode, settings.subtitleLanguage)
+        var on = plan.on
+        if (TrackLogic.autoSubsMayDecide(settings.subtitleMode, manualTracks, now.live, tracksKnown)) {
+            val language = audio?.language ?: MpvTracks.selectedAudioLanguage(tracks)
+            on = TrackLogic.subsWanted(settings.subtitleMode, language, settings.subtitleLanguage, settings.audioLanguage)
+        }
+        val subtitle = if (on) MpvTracks.pickSubtitle(tracks, plan.language, settings.captions) else null
+        MpvTracks.select(engine, MpvTracks.SUB, subtitle)
+    }
+
+    private fun saveNow() {
+        keeper.update(lastPosition, lastDuration)
+    }
+
+    /** Saves and leaves the engine open (the owner of the engine closes it). */
+    override fun close() = locked { shutDown() }
+
+    private fun shutDown() {
+        if (title == null) return
+        saveNow()
+        title = null
+        recovery.stop()
+        freeze.stop()
+        events.close()
+        engine.command("stop")
+    }
+
+    private inner class RecoveryHost : MpvLiveRecovery.Host {
+        override fun reopen(url: String) = load(url, 0L)
+
+        override fun cachedBytes(): Long? = MpvFreezeGuard.cacheForwardBytes(engine.property("demuxer-cache-state"))
+
+        override fun position(): Double? = engine.property("time-pos")?.toDoubleOrNull()
+
+        override fun waiting(): Boolean = engine.property("paused-for-cache") == "yes"
+
+        override fun paused(): Boolean = this@DesktopPlayback.paused
+
+        override fun maxTries(): Int = PlaybackTuningLogic.errorRetries(host.settings().retryLevel, true)
+
+        override fun copies(): List<StreamCopy> {
+            val now = title ?: return emptyList()
+            val settings = host.settings()
+            if (!PlaybackTuningLogic.mayFallback(settings.autoFallback, settings.liveFallback, live = true, archive = false)) return emptyList()
+            return host.copies(now)
+        }
+
+        override fun providerHost(url: String): Boolean = this@DesktopPlayback.providerHost(url)
+
+        override fun browserRetry(url: String, status: Int): Boolean = tryBrowserAgent(url, status)
+
+        override fun log(line: String) = host.log(line)
+    }
+
+    companion object {
+        const val TICK_MS = 500L
+
+        /** How long an error waits for the log line that names the HTTP status. */
+        const val LOG_WAIT_MS = 300L
+
+        /** How long the pause of the freeze guard's pause and play lasts. */
+        const val NUDGE_MS = 200L
+
+        /** Waiting for data right after a jump is not stutter. */
+        const val SEEK_QUIET_MS = 4_000L
+    }
+}
