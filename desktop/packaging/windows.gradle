@@ -24,7 +24,7 @@ compose {
                 licenseFile.set(rootProject.file('LICENSE'))
                 // Parts of the bundled Java beyond the minimum: SQLite (java.sql), DNS and TLS helpers, DPAPI bridge
                 // (jdk.unsupported for JNA), zip files, the app's own logging
-                modules('java.instrument', 'java.management', 'java.naming', 'java.sql', 'jdk.crypto.ec', 'jdk.unsupported', 'jdk.zipfs')
+                modules('java.instrument', 'java.management', 'java.naming', 'java.sql', 'jdk.crypto.ec', 'jdk.management', 'jdk.unsupported', 'jdk.zipfs')
                 windows {
                     iconFile.set(project.file('packaging/ipvio.ico'))
                     // For the signed-in user only, no administrator rights
