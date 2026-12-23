@@ -31,7 +31,10 @@ Written by the coordinator session only. Other sessions read it.
 3. Change only the files the prompt lists, plus new test files, new `*Logic.kt` files and your task file. Need another file: ask `@parent`
    and wait for the answer.
 4. Never touch the shared files (`CHANGELOG.md`, `docs/BEHAVIOUR-REGISTER.md`, `docs/TESTING.md`, `docs/WEBSITE.md`,
-   `docs/tasks/WORK_STATE.md`, this file). Put the text for them, ready to paste, at the end of `docs/tasks/T-NNN-<name>.md`.
+   `docs/tasks/WORK_STATE.md`, this file). Put the text for them, ready to paste, at the end of `docs/tasks/T-NNN-<name>.md`
+   under `## Texts for the shared files`, with one heading per file (`### CHANGELOG.md`, `### docs/BEHAVIOUR-REGISTER.md`, `### docs/TESTING.md`,
+   `### docs/WEBSITE.md`, `### docs/tasks/WORK_STATE.md`): CHANGELOG as `- ` lines, the register entry starting with `### B-NNN`, TESTING and
+   WEBSITE as table rows. A changed marker of an older register entry: say it in the report. Example: `T-547-stored-lists-power-cut.md`.
 5. Check first that the finding is right. If it is not, or if the fix would break a limit, change nothing and report that.
 6. Test first, smallest change, then all tests, debug build and the check scripts. Steps and stop rules are in "Night run" 5.
 7. One commit, push only your branch, no pull request. Report to `@parent` with `send_message`: commit, cause, files, test numbers, what is
@@ -77,6 +80,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | 3 | session_01TqbddnzLSfftgFG5g41ss8 | done 00:26: 6 high, 13 medium, 11 low |
 | 6 | session_01TqbddoNmKPA6SfLJuxYcrq | done 00:23: 5 high, 5 medium, 9 low |
 | 10 | session_01TqbddmvnM8ri3sSGJSUYgp | done 00:20: 3 high, 10 medium, 6 low; high ones checked by the coordinator |
+| 8 | session_01TqbddoRbUAk8wpTRxLp293 | started 00:29 |
 
 ## Ranked problems
 
@@ -91,7 +95,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-544 | S4-12 own DNS: keep the A answer | Opus / high | `AppDns.kt`, `DnsLogic.kt` | | waiting |
 | T-545 | S4-16, 20 series file index, file type in the log | Sonnet / high | `ProviderInfo.kt`, `XtreamLogic.kt` | | waiting |
 | T-546 | S4-09, 10, 14, S6-09, 14 live buffer: portal cookie, sharing, first 401/403, pauses | Opus / xhigh | `LiveTap.kt`, `StalkerStreamLogic.kt`, `PlayerUaHttp.kt` | | waiting |
-| T-547 | S2-02, 05, 16, 25, S10-05 stored lists survive a power cut; files of a deleted playlist | Opus / xhigh | `PlaylistStore.kt`, `Catchup.kt`, `ProviderInfo.kt`, `SeriesMod.kt` | session_01TqbddjyC9FTfjTGNPUuVL7 | running 00:22 |
+| T-547 | S2-02, 05, 16, 25, S10-05 stored lists survive a power cut; files of a deleted playlist | Opus / xhigh | `PlaylistStore.kt`, `Catchup.kt`, `ProviderInfo.kt`, `SeriesMod.kt` | session_01TqbddjyC9FTfjTGNPUuVL7 | merged 00:33, 3,792 tests, 0 failed |
 | T-548 | S2-01, 03, 04, 06, 07, 08, 09 start load, waits and the load lock (#367) | Opus / xhigh | `PlaylistStore.kt`, `Updater.kt`, `MainActivity.kt`, `PlaylistEditDialog.kt`, `RefreshCalmLogic.kt` | | after T-547 |
 | T-549 | S2-10, 11, 12, 13, 14, 21 list published once and off the main thread | Opus / xhigh | `PlaylistStore.kt` | | after T-548, T-541 |
 | T-550 | S10-01 cursor after a change of category | Opus / high | `BrowseScreen.kt` | | waiting |
