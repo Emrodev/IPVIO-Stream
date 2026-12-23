@@ -271,8 +271,9 @@ fun SearchScreen(
                 // (the in-memory index holds only live channels then, so the later titles are matched on their own)
                 val later = if (db == null) emptySet() else LangVersions.foundIds() + StalkerMore.addedIds()
                 val (lm, ls, _) = StalkerFindLogic.laterHits(all, later, q)
-                val m = StalkerFindLogic.withLater(db?.first, if (db == null) m0 else lm, later) { it.id }
-                val s = StalkerFindLogic.withLater(db?.second, if (db == null) s0 else ls, later) { it.id }
+                // T-509: the exact titles of both before the typo matches of the database
+                val m = SearchIndex.exactFirst(StalkerFindLogic.withLater(db?.first, if (db == null) m0 else lm, later) { it.id }, q)
+                val s = SearchIndex.exactFirst(StalkerFindLogic.withLater(db?.second, if (db == null) s0 else ls, later) { it.id }, q)
                 // T-276i: hidden hub titles are not found here
                 Triple(LangVersions.merge(PlaylistLogic.firstPerKey(HubHide.filter(m)) { it.mk + "|" + it.lang }), LangVersions.merge(HubHide.filter(s)), l)
             }
@@ -501,6 +502,7 @@ fun SearchScreen(
                             }
                             if (allRecent.size > 3) MiniChip("Alle anzeigen", false) { showAllHistory = true }
                         }
+                        CatalogIndexSearchNote(skf(19), Modifier.padding(top = sk(10)))   // T-488: how far the title index is
                         if (showAllHistory) AppDialog({ showAllHistory = false }) {
                             val first = rememberStartFocus()
                             WindowCard(620.dp, if (touch) Modifier.fillMaxHeight(0.92f) else Modifier.heightIn(max = 640.dp)) {

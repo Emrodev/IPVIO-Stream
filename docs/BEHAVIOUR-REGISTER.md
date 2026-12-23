@@ -5203,3 +5203,39 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `if (!titleAbove || top || !runCatching { titleFocus.requestFocus() }.getOrDefault(false)) runCatching { pillFocus.requestFocus() }` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
 - Test steps (**not device tested**): 1. Walk the path above with the remote. 2. Open a poster, Back: same poster. 3. Choose a sort in the open menu of "Titles: …": the menu closes and the cursor stays on the pill. 4. Phone on its side: the quick settings button is fully visible.
 - Status: cursor path checked in pictures (test build), the menu of the pill not driven there; not device tested.
+
+### B-636 The search page says how far the title index is (T-488)
+
+- Expected: on a Stalker playlist whose title index (B-444) is not complete, the search page with an empty text field shows below the last searches "Building the title index: n % · time left", a thin bar, and a line that everything can be searched already and that the index grows while the app is open. With a text in the field the suggestions stand there instead. Nothing is shown once the index is complete, for Xtream and M3U playlists, and in the demo. The keyboard does not move.
+- Marker: `fun searchNote(read: Int, all: Int, leftMs: Long?, complete: Boolean, tr: (String) -> String): String?` in `app/src/main/java/com/ipvio/stream/CatalogIndexLogic.kt`
+- Marker: `CatalogIndexSearchNote(skf(19)` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Test steps: 1. Replica mock with `"replica_max_total": 1500`, load the list, open Search: the note and the bar show, the percentage grows. 2. Type a text: the note gives way to the suggestions; clear it: the note is back. 3. Do a few searches: the chips and the note fit above the keyboard. 4. When Settings > Playlists says "complete": no note. 5. Switch to an Xtream or M3U playlist: no note.
+- Status: steps 1 and 2 emulator tested 2026-12-23; steps 3 to 5 not run (the rule for "complete" has a unit test). **Not device tested.**
+
+### B-790 A provider that refuses the VLC identifier for streams still plays (T-508)
+
+- Expected: a stream of a shown playlist's own server (or of its backup server, or a part of such a stream on another server) that answers HTTP 403 is requested once more at once with Android's own identifier ("Dalvik/..."), as versions up to 1.5.7 sent it. When that is answered, every stream request to this server carries it until the app is closed (memory only, nothing stored): player, preview, picture in picture, live rewind, recordings, format line, downloads. When it is refused as well, the first answer counts and the quiet retries of B-396 go on with the playlist's identifier; the server is not asked twice again for 30 s. No repeat for a Stalker portal, a channel with an identifier in the playlist, a third-party server (B-434) or any other status. A provider that accepts the VLC identifier never sees another one (B-254).
+- Marker: `object DeviceUaLogic` in `app/src/main/java/com/ipvio/stream/DeviceUaLogic.kt`
+- Marker: `DeviceUaDataSource(named.createDataSource(), holder, sources)` in `app/src/main/java/com/ipvio/stream/PlayerUaHttp.kt`
+- Marker: `DeviceUaLogic.shouldTry(r.code, host, host, own, sources(), System.currentTimeMillis())` in `app/src/main/java/com/ipvio/stream/LiveTap.kt`
+- Test steps (mock provider, `docs/testing/mock/README.md`): 1. `{"refuse_ua": "VLC/"}`: a channel and a movie play; the log shows one request with `VLC/` and then only `Dalvik/`. 2. The same with "Rewind live TV" on, and a download. 3. `{"require_ua": "VLC/"}`: channel and movie play, the log shows no `Dalvik/`. 4. Xtream login whose connection limit is reached: the quiet tries and the login text as before.
+- Status: steps 1 and 3 emulator tested (Android TV, mock provider, 23 Dec 2026); steps 2 and 4 and a real provider **not device tested**.
+
+### B-791 Search: exact titles before similar ones, also when the portal finds them later (T-509)
+
+- Expected: movies and series whose title contains the typed text come before the typo matches ("matrix" finds "Matrox"), also when the exact title was found later on the Stalker portal or by scrolling a category and the typo matches come from the playlist database. Inside both groups the order stays.
+- Marker: `fun exactFirst(items: List<Item>, q: String): List<Item>` in `app/src/main/java/com/ipvio/stream/SearchLogic.kt`
+- Marker: `val m = SearchIndex.exactFirst(` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Marker: `val s = SearchIndex.exactFirst(` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Test steps (Stalker portal with a big list): 1. Search a title that is not in the loaded list: similar titles show first; when the portal has answered, the exact title is the first movie. 2. Search a common word: the order is as before.
+- Status: step 1 emulator tested (Android TV, mock portal, 23 Dec 2026), also covered by `SearchExactFirstTest`; **not tested on a real device**.
+
+### B-792 No season count for a series whose episodes are not loaded yet (T-510)
+
+- Expected: a series with a placeholder (Xtream, Stalker) or read from the playlist database for a list shows no "0 seasons" and no "1 episode" on cards, in the search, on Home and on the detail page; the poster tile shows the year instead. The info line ("2016 | Adventure | ...") has no empty part. After the episodes are loaded, the count shows as before.
+- Marker: `fun episodesKnown(item: Item): Boolean =` in `app/src/main/java/com/ipvio/stream/Models.kt`
+- Marker: `if (!episodesKnown(item)) return ""` in `app/src/main/java/com/ipvio/stream/Components.kt`
+- Marker: `seriesCountText(item).takeIf { it.isNotEmpty() }?.let { parts.add(it to false) }` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
+- Marker: `val countSeasons = item.kind == Kind.SERIES && episodesKnown(item)` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
+- Test steps: 1. Xtream or Stalker playlist: search a series; its card and the info line at the top show no "0 seasons". 2. Open it: seasons and episodes are listed and counted. 3. M3U playlist with episodes: the cards show the counts as before.
+- Status: step 1 emulator tested (Android TV, mock provider, 23 Dec 2026); steps 2 and 3 and a real device **not tested**.

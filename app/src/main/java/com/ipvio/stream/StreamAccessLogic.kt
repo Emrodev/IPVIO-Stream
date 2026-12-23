@@ -27,10 +27,10 @@ object StreamAccessLogic {
     fun shouldBrowserRetry(status: Int, providerHost: Boolean, listHasUserAgent: Boolean, host: String?, alreadyTried: Boolean): Boolean =
         status == 403 && !providerHost && !listHasUserAgent && host != null && !alreadyTried && BrowserUa.get(host) == null
 
-    /** Where the User-Agent of a request came from, for the report: "list", "browser retry", "playlist" (provider host) or "default". */
+    /** Where the User-Agent of a request came from, for the report: "list", "browser retry", "playlist" (provider host) "device default" (T-508) or "default". */
     fun uaSource(listHasUserAgent: Boolean, host: String?, providerHost: Boolean): String = when {
         listHasUserAgent -> "list"
-        host != null && BrowserUa.get(host) != null -> "browser retry"
+        host != null && BrowserUa.get(host) != null -> if (providerHost) "device default" else "browser retry"
         providerHost -> "playlist"
         else -> "default"
     }
