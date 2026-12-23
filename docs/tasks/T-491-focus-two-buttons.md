@@ -32,7 +32,7 @@ Shared buttons that follow: `KeyButton` / `HeroButton`, `DetailPill`, `PillButto
 
 ## Checks (23 Dec 2026)
 
-- `testDebugUnitTest`: 3637 tests, 0 failed, 2 skipped. `assembleDebug`: ok.
+- `testDebugUnitTest`: 3653 tests after merging the other round-3 tasks, 0 failed. `assembleDebug`: ok.
 - `behaviour-check`: 0 missing after the B-102 marker was moved. `ui-check`, `focus-check`, `untranslated-check`: no findings. `protected-check`: see the report.
 - Pictures (Roborazzi, throwaway test): TMDB window and delete window with the cursor on each button, big picture and title page, all in the three focus looks; yellow accent with the weak device; largest display size; phone in landscape.
 - No new texts.

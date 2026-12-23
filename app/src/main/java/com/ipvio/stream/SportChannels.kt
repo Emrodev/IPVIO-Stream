@@ -174,7 +174,10 @@ internal fun HubChannels(hub: HubCtx, filter: HubFilter) {
             }
             if (soon.isNotEmpty()) {
                 item(key = "ut") { HubHead("Kommende Sendungen", pad, action = if (soon.size <= SOON) null else if (allSoon) "Weniger" else "Alle anzeigen") { allSoon = !allSoon } }
-                items(soon.take(if (allSoon) 60 else SOON), key = { "u" + it.id }) { e ->   // T-263: unique LazyColumn keys
+                val later = soon.take(if (allSoon) 60 else SOON)
+                val laterKeys = LazyKeysLogic.uniqueBy(later) { "u" + it.id }   // T-263, T-490: unique LazyColumn keys
+                items(later.size, key = { laterKeys[it] }) { i ->
+                    val e = later[i]
                     Box(pad.padding(bottom = 4.dp)) { EntryRow(e, nowSec, zone, { remind(e) }) { open(e) } }
                 }
                 if (!touch) item(key = "hint") { Text("Menü: Erinnern", color = Tok.TextLow, fontSize = 12.sp, modifier = pad.padding(top = 2.dp)) }
@@ -260,7 +263,8 @@ private fun LazyListScope.searchItems(
     }
     if (games.isNotEmpty()) {
         item(key = "sgh") { HubHead("Spiele und Sendungen", pad, count = games.size, top = 4.dp) }
-        items(games, key = { "g" + it.id }) { e -> Box(pad.padding(bottom = 4.dp)) { EntryRow(e, nowSec, zone, { onRemind(e) }) { onOpen(e) } } }
+        val gameKeys = LazyKeysLogic.uniqueBy(games) { "g" + it.id }
+        items(games.size, key = { gameKeys[it] }) { i -> val e = games[i]; Box(pad.padding(bottom = 4.dp)) { EntryRow(e, nowSec, zone, { onRemind(e) }) { onOpen(e) } } }
     }
     if (names.isNotEmpty()) {
         item(key = "sch") { HubHead("Sender", pad, count = names.size) }

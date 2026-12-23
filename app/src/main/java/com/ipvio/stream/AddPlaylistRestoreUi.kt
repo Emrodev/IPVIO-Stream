@@ -61,15 +61,16 @@ internal fun RestoreStep(
     onPickFile: () -> Unit, onBack: () -> Unit
 ) {
     val driveOk = remember { DriveSync.init(ctx); DriveSync.available() }
-    val ways = remember { BackupFlowLogic.firstStartWays(driveOk, isFireTv(ctx)) }
+    val ways = remember { BackupFlowLogic.firstStartWays(isFireTv(ctx)) }
+    val first = BackupFlowLogic.firstWay(ways, driveOk)
     var open by remember { mutableStateOf<BackupFlowLogic.Way?>(null) }
     Text(BackupFlowLogic.RESTORE_TITLE, color = Color.White, fontSize = DS.TextLead, fontWeight = FontWeight.SemiBold)
     ways.forEachIndexed { i, w ->
-        ListButton(BackupFlowLogic.wayLabel(w), Modifier.fillMaxWidth().then(if (i == 0) Modifier.focusRequester(firstFocus) else Modifier)) {
+        ListButton(BackupFlowLogic.wayLabel(w), Modifier.fillMaxWidth().then(if (i == first) Modifier.focusRequester(firstFocus) else Modifier)) {
             if (w == BackupFlowLogic.Way.FILE) onPickFile() else open = if (open == w) null else w
         }
         if (open == w) when (w) {
-            BackupFlowLogic.Way.DRIVE -> RestoreDrivePanel(ctx)
+            BackupFlowLogic.Way.DRIVE -> if (driveOk) RestoreDrivePanel(ctx) else Hint(BackupFlowLogic.driveMissingText(BackupFlowLogic.Way.FILE in ways))
             BackupFlowLogic.Way.PHONE -> RestorePhonePanel(phoneAddress, code)
             BackupFlowLogic.Way.FILE -> Unit
         }

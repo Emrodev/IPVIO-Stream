@@ -423,7 +423,8 @@ internal fun hubLarge(): Boolean = SportHubPrefs.density == SportHubLogic.Densit
 /** T-403: [list] in rows of [per] as items of a list, so a long list stays lazy. Every cell gets an equal share of the width. */
 internal fun <T> LazyListScope.hubCells(list: List<T>, per: Int, key: (T) -> String, modifier: Modifier = Modifier, cell: @Composable (T, Modifier) -> Unit) {
     val rows = SportFilterLogic.rows(list, per)
-    items(rows.size, key = { i -> "cells-" + key(rows[i].first()) }) { i ->
+    val keys = SportListLogic.rowKeys(rows, key)   // T-490: the service can send a game twice
+    items(rows.size, key = { i -> keys[i] }) { i ->
         Row(modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             rows[i].forEach { cell(it, Modifier.weight(1f)) }
             repeat(per - rows[i].size) { Spacer(Modifier.weight(1f)) }
@@ -550,8 +551,9 @@ internal fun HubAddTile(height: Dp, modifier: Modifier = Modifier, text: String 
  * highlight, favourites have a star. The group name shows only with several groups ([groupCount], for example conferences). [onTeam] opens the team, [wide] = the table has the whole width of a page.
  */
 internal fun LazyListScope.hubStandingsItems(grp: SportStandings.Group, groupCount: Int, onTeam: ((SportData.Team) -> Unit)?, mark: String? = null, wide: Boolean = false) {
-    if (SportFilterLogic.showGroupName(groupCount, grp.name)) item(key = "n" + grp.name) { HubGroupTitle(grp.name) }
-    item(key = "h" + grp.name + grp.cols.size) { HubStandingsHead(grp, wide) }
+    // T-490: no keys, two groups of one table can carry the same name
+    if (SportFilterLogic.showGroupName(groupCount, grp.name)) item { HubGroupTitle(grp.name) }
+    item { HubStandingsHead(grp, wide) }
     items(grp.rows.size) { i -> grp.rows[i].let { HubStandingsRow(it, i, grp.cols.size, !mark.isNullOrBlank() && it.team.id == mark, onTeam, wide) } }
 }
 
