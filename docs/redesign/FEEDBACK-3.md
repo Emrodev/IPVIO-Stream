@@ -1,0 +1,58 @@
+# Feedback-Runde 3 (H1 bis H9)
+
+Stand 23.12.2026. Grundlage: Test des Nutzers mit einem eigenen Bau aus `dev` auf dem Emulator. Alles, was der Nutzer nicht kommentiert hat, gilt als geprüft und in Ordnung.
+
+## Regeln
+- Es gelten die Grundregeln und der "Ablauf je Aufgabe" aus `FEEDBACK-1.md`, dazu `docs/DESIGN.md` (bindend, Skill `/ui-system`) und CLAUDE.md. Jede Aufgabe läuft in einer eigenen Session, alle gleichzeitig, jede für sich.
+- **Parallelbetrieb:** eigener Klon, kleine Commits, vor jedem Push `git fetch origin redesign` und mergen (kein Rebase, kein Force-Push). Konflikte in Register, CHANGELOG und Wörterbüchern: beide Seiten behalten. Danach die Prüfungen noch einmal.
+- **Feste Nummern**, damit nichts doppelt vergeben wird: Aufgabendatei `docs/tasks/T-49x-…`, Registernummern aus dem eigenen Zehnerblock, eigene Wörterbuchdatei `DictT49x.kt` für neue Texte.
+- Gespeicherte Daten bleiben lesbar: Namen, Schlüssel und Dateien nicht umbenennen, alte Werte weiter lesen.
+- Push nur nach `redesign`. Nichts nach `dev` oder `main`, kein Pull Request.
+- Das Repo ist öffentlich: keine Adressen, Namen oder Zugangsdaten aus einer echten Playlist.
+
+| Aufgabe | Thema | Task | Register |
+|---|---|---|---|
+| H1 | Sports Hub: Absturz, mehrere Sender je Spiel, Senderauswahl | T-490 | B-640 bis B-649 |
+| H2 | Fokus bei zwei Knöpfen | T-491 | B-650 bis B-659 |
+| H3 | Einstellungen: Downloads, Updates, API-Schlüssel löschen | T-492 | B-660 bis B-669 |
+| H4 | Simple Mode, Autostart, Google Drive | T-493 | B-670 bis B-679 |
+| H5 | Seite "Deine Playlist ist da" entfernen | T-494 | B-680 bis B-689 |
+| H6 | Hinweistexte im Player | T-495 | B-690 bis B-699 |
+| H7 | Kinoansicht: Serien im neuen Aufbau | T-496 | B-700 bis B-709 |
+| H8 | Mehr fertige Designs | T-497 | B-710 bis B-719 |
+| H9 | Startseite rechnet beim Laden der Smart Collections dauernd neu | T-498 | B-720 bis B-729 |
+
+## H1 Sports Hub
+- [ ] Absturz beim Öffnen (IllegalArgumentException). Wahrscheinliche Ursache: `HubNewsRow` nimmt Liga und Schlagzeile als Schlüssel, eine doppelte Schlagzeile stürzt ab.
+- [ ] Der Absturzbericht nennt bei optimierten Bauten nur "r8-map-id…": Klasse und Methode mit aufnehmen.
+- [ ] Mehrere Sender je Spiel zuordnen; ein zweiter ersetzt den ersten nicht mehr.
+- [ ] Senderauswahl: Suche und mehr Angaben je Sender (laufende Sendung, Zeit, Kategorie).
+- [ ] Öffnen dauert länger als sonst: prüfen.
+
+## H2 Fokus bei zwei Knöpfen
+- [ ] Weiß (Cursor) und Grün (Hauptknopf) stehen nebeneinander, man weiß nicht, wo man ist. App-weit lösen.
+
+## H3 Einstellungen
+- [ ] Eigener Punkt "Downloads" (bisher in Speicher versteckt).
+- [ ] Eigener Punkt "Updates" (bisher in Über IPVIO Stream versteckt).
+- [ ] API-Schlüssel: je Feld ein rotes X zum Löschen, mit Bestätigung.
+
+## H4 Simple Mode, Autostart, Google Drive
+- [ ] "Boomer Mode" überall in "Simple Mode" umbenennen.
+- [ ] Autostart: Der Knopf für die Berechtigung tut auf dem Emulator nichts.
+- [ ] Sicherung: Google Drive fehlt in Bauten ohne Zugangsdaten ohne jede Erklärung.
+
+## H5 Playlist
+- [ ] Seite "Deine Playlist ist da" entfernen; nach dem Einlesen geht es direkt in die App.
+
+## H6 Player
+- [ ] Hinweistexte (OK halten usw.) nicht mehr unter den Knöpfen, sondern links in der Ecke.
+
+## H7 Kinoansicht
+- [ ] Serien zeigen dort noch die alte Serienansicht.
+
+## H8 Designs
+- [ ] Mehr fertige Designs.
+
+## H9 Leistung (aus dem Diagnoseprotokoll)
+- [ ] Während die Smart Collections laden (rund 9 Minuten), werden Top-Listen und Sammlungen etwa alle 13 Sekunden neu berechnet, je 2 bis 3 Sekunden Arbeit.
