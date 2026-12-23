@@ -398,8 +398,10 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                     }
                 }
             }
+            // T-504: with "Very large" the category column is wider, so a long word does not break in the middle
+            val catGrow = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.2f) 1.2f else 1f
             LazyColumn(
-                Modifier.width(if (Design.narrow) 190.dp else if (isTouch()) 204.dp else 228.dp).fillMaxHeight().padding(start = 8.dp, end = 8.dp).onPreviewKeyEvent { e ->
+                Modifier.width((if (Design.narrow) 190.dp else if (isTouch()) 204.dp else 228.dp) * catGrow).fillMaxHeight().padding(start = 8.dp, end = 8.dp).onPreviewKeyEvent { e ->
                     // T-265: a held Up/Down is throttled (not while a category is being moved)
                     val code = e.nativeKeyEvent.keyCode
                     if (e.type == KeyEventType.KeyUp && HeldKeyLogic.isDpad(code)) { liveCatHeld.release(code, android.os.SystemClock.uptimeMillis()); false }
@@ -839,7 +841,8 @@ private fun CatRow(
             Row(Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (icon != null) AppIcon(icon, if (icon == AIcon.Star && !f) DS.Gold else ink, size = 17.dp)
                 Text(label, color = ink, fontSize = 16.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-                    maxLines = 1, overflow = TextOverflow.Ellipsis, raw = raw)
+                    // T-504: with "Very large" a long name takes a second line instead of being cut
+                    maxLines = if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.2f) 2 else 1, overflow = TextOverflow.Ellipsis, raw = raw)
             }
             if (floating) AppIcon(AIcon.Sliders, Accent2, size = 16.dp)
             else if (count >= 0) Text("$count", color = inkMuted, fontSize = 15.sp)

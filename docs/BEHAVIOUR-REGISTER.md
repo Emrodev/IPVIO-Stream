@@ -5135,6 +5135,14 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Test steps (**not device tested**, TV and phone): 1. Settings > Design and color > text size "Very large". 2. Home: time and date top right do not overlap. 3. Back to "Normal": as before.
 - Status: **not device tested**. Seen in pictures (TV and phone in landscape).
 
+### B-782 Phone: player key names and Live TV categories with "Very large" text (T-504)
+
+- Expected: with text size "Very large" no name under a player key breaks inside a word, the names of the live keys keep room between them, and in Live TV the category column is wider (a long name may take a second line). With "Small", "Normal" and "Large" nothing changes.
+- Marker: `if (roomy) maxOf(usual, m.minIntrinsicWidth(Constraints.Infinity)) else usual` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
+- Marker: `val catGrow =` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Test steps (**not device tested**, phone): 1. Text size "Very large". 2. Film player: "Einstellungen" under its key is one word. 3. Live player: the names do not touch. 4. Live TV: "Mehrfachansicht" and "Neue Senderliste" are complete. 5. Back to "Normal": as before.
+- Status: **not device tested**. Seen in pictures (phone in landscape).
+
 ### B-635 Phone remote: now playing card, tracks on the phone, quick start bar, touchpad (T-382)
 
 - Expected: the Remote tab shows a quick start bar (up to 6 last watched live channels, then favorites, at most 24; no private categories); a tap starts the channel on the TV. The "Now playing" card shows logo or poster; on live TV the running and the next show with progress, on movies and series a seek bar. Its track button opens audio and subtitle tracks; a pick applies at once and is remembered like a pick in the player menu. A small button at the arrow pad switches to a touchpad and back (swipe = arrows, tap = OK, holding still after a swipe repeats); the phone remembers the choice. Routes `/r` and `/api/` and existing parameters are unchanged; new api names `quick`, `tracks`, `track`, and `ctl` with `c=seek`. All need the access code.

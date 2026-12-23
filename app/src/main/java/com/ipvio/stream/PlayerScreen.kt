@@ -1604,7 +1604,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                             Modifier.fillMaxWidth().offset(x = -keyPad).horizontalScroll(rememberScrollState()).onPreviewKeyEvent { e ->
                                 if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionDown) { controls = false; true } else false
                             }.padding(start = keyPad, end = keyPad, bottom = if (touchUi) PT.CaptionLine else PT.LabelLine),
-                            horizontalArrangement = Arrangement.spacedBy(if (touchUi) PT.BtnGapTouch else PT.BtnGap), verticalAlignment = Alignment.CenterVertically
+                            // T-504: with "Very large" the names below the keys need more room between them
+                            horizontalArrangement = Arrangement.spacedBy(if (!touchUi) PT.BtnGap else if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.2f) PT.BtnGapTouch + 8.dp else PT.BtnGapTouch), verticalAlignment = Alignment.CenterVertically
                         ) {
                             // T-062: rewind and fast-forward first (fixed, only where they can work), then the buttons chosen in
                             // Settings > Live TV, "Settings" last. The channel list and the TV guide are on Left and Right.

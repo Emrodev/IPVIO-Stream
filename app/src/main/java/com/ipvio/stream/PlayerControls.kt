@@ -72,6 +72,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.scale
 import androidx.compose.foundation.Indication
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -230,13 +231,18 @@ private fun BoxScope.KeyName(label: String, h: Dp) = Text(
 
 /** Short name below a key on touch: always there, at most two lines, centred. */
 @Composable
-private fun BoxScope.KeyCaption(text: String, h: Dp) = Text(
+private fun BoxScope.KeyCaption(text: String, h: Dp) {
+    // T-504: with "Very large" a long word gets the width it needs, so it does not break in the middle
+    val roomy = LocalDensity.current.fontScale > 1.2f
+    Text(
     text, color = Tok.TextHi, fontSize = DS.TextSmall, lineHeight = 16.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
     modifier = Modifier.align(Alignment.TopStart).clearAndSetSemantics { }.layout { m, _ ->
-        val p = m.measure(Constraints.fixedWidth((h + PT.CaptionExtra).roundToPx()))
+        val usual = (h + PT.CaptionExtra).roundToPx()
+        val p = m.measure(Constraints.fixedWidth(if (roomy) maxOf(usual, m.minIntrinsicWidth(Constraints.Infinity)) else usual))
         layout(0, 0) { p.placeRelative((h.roundToPx() - p.width) / 2, (h + 4.dp).roundToPx()) }
     }
-)
+    )
+}
 
 /** Small mark in the bar, e.g. "HEVC", "Staffel 2"; [filled] = the light label for the best quality. */
 @Composable

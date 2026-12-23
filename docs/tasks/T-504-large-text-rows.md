@@ -30,7 +30,8 @@ With text size "Very large" channel cards and channel rows no longer cut their t
 
 - `Header.kt`: the two clock lines get more height with "Very large" (B-781).
 - Pictures with "Very large", German: home, movies, search, film player, live player, live player controls, TV guide, simple mode, a question window, phone in landscape (home, Live TV, settings, simple mode, player).
-- Seen and left open: phone player, the label "Einstellungen" breaks inside the word; phone Live TV, the side list cuts "Mehrfachansicht" and "Neue Senderliste" with dots; search keyboard, the key "Alles" is not centred (not compared with "Normal").
+- Fixed afterwards (B-782): phone player key names, phone Live TV category column.
+- Seen and left open: search keyboard, the key "Alles" is not centred (not compared with "Normal").
 - Not drawn here: Ukrainian.
 
 ## Device test steps
