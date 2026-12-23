@@ -4,7 +4,8 @@
 - The "rows" part of that run measured a Live TV row, the run of 17 Dec 2026 13:38 a movie row: not comparable. No regression is shown.
 - Done: `-RowsDown <n>` in `t320-gpu-sweep.ps1` (default 2). The script was not run on Windows. No pull request.
 - Both runs done on the stick (23 Dec 2026), table in the T-320 task file: movie rows are fine with the normal backdrop (p95 15 ms), the light backdrop is slower there (53 ms); Live TV rows 105 ms (light: 48), top 69 ms (light: 48).
-- Open: maintainer decides (a) whether to try the light backdrop for Live TV items only (visible change, not measured) and (b) what happens to the screenshots of run 1422 on this branch (public repository, they show channel names).
+- Open: maintainer decides (a) whether to try the light backdrop for Live TV items only (visible change, not measured).
+- The screenshots of run 1422 were removed from the branch history on the maintainer's decision (public repository, channel names); the text results stay.
 
 ## UPDATE 2026-12-23 - T-382 phone remote: now card, tracks, quick start bar, touchpad (on `dev`)
 
