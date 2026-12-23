@@ -2309,7 +2309,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-253 Genre detection finishes: genres and countries in one step, no endless retries (T-233)
 
-- Expected: with a TMDB key, the automatic genre detection works on the titles that are new or still without a country. Each title gets its genres (search) and its countries (details) in the same step; there is no separate countries pass any more. A title whose search returns results but no match is stored as "not found" and is not searched again until its miss expires. A title whose stored file is missing gets its country from the cached TMDB id, and its description still loads when it is opened. Opening a movie stores its countries. A list with no new titles sends no TMDB request. Each pass writes a line to Settings > Diagnostics and to the log (tag `IPVIO-META`): titles, done, without genres, without country, not found, and at the end the TMDB requests and the time. Without a TMDB key nothing runs (unchanged).
+- Expected: with a TMDB key, the automatic genre detection works on the titles that are new or still without a country. Each title gets its genres (search) and its countries (details) in the same step; there is no separate countries pass any more. A title whose search returns results but no match is stored as "not found" and is not searched again before the retry of B-798 (90 days). A title whose stored file is missing gets its country from the cached TMDB id, and its description still loads when it is opened. Opening a movie stores its countries. A list with no new titles sends no TMDB request. Each pass writes a line to Settings > Diagnostics and to the log (tag `IPVIO-META`): titles, done, without genres, without country, not found, and at the end the TMDB requests and the time. Without a TMDB key nothing runs (unchanged).
 - Marker: `ClassifierLogic.needsWork(states[x])` in `app/src/main/java/com/ipvio/stream/Store.kt`
 - Marker: `MetaRepo.basic(ctx, it); MetaRepo.fillCountry(ctx, it)` in `app/src/main/java/com/ipvio/stream/Store.kt`
 - Marker: `val best = MatchLogic.pick(i.title, if (tv) null else i.year, cands) ?: run {` in `app/src/main/java/com/ipvio/stream/Meta.kt`
@@ -4737,7 +4737,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-440 Genre detection counts answered titles only and keeps them (T-381)
 
 - Expected: while TMDB does not answer (no connection, 429, server error) the counter of "Detecting genres" does not move; the batch is tried again after 5, 10, 20, 40 and 80 seconds, then its open titles wait for the next pass. A refused key (401) ends the pass. The stored index is written every 500 finished titles, at most once a minute, and when the app is left. It is not written before it was read.
-- Marker: `val step = ClassifierLogic.settle(open, MetaRepo.transientFailures.get() != failures)` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Marker: `val step = ClassifierLogic.settle(open, MetaRepo.transientFailures.get() != failures, stillOpen)` in `app/src/main/java/com/ipvio/stream/Store.kt`
 - Marker: `ClassifierLogic.saveDue(sinceSave, System.currentTimeMillis() - lastSave)` in `app/src/main/java/com/ipvio/stream/Store.kt`
 - Marker: `if (!dirty || !indexReady || indexIncomplete) return` in `app/src/main/java/com/ipvio/stream/Meta.kt`
 - Marker: `MetaRepo.saveInBackground(this)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
@@ -5239,3 +5239,14 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `val countSeasons = item.kind == Kind.SERIES && episodesKnown(item)` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
 - Test steps: 1. Xtream or Stalker playlist: search a series; its card and the info line at the top show no "0 seasons". 2. Open it: seasons and episodes are listed and counted. 3. M3U playlist with episodes: the cards show the counts as before.
 - Status: step 1 emulator tested (Android TV, mock provider, 23 Dec 2026); steps 2 and 3 and a real device **not tested**.
+
+### B-798 Stored TMDB data is refreshed a slice a day and never expires (T-511)
+
+- Expected: nothing drops out of genre rows, filters or posters because it is old. A title is due 30 days after it came from TMDB ("not found": 90 days). After the new titles, one pass fetches the oldest due ones, at most a twentieth of the list in 24 hours, without the "Detecting genres" badge. A found title takes one details request and keeps description, trailer, IMDb and Rotten Tomatoes ratings, age rating and a corrected match. A title removed at TMDB (404) is searched again as new. Before a refresh, titles that are not in the list and were not fetched for 180 days leave the index, never with an empty or a windowed list; their files stay, so a title that comes back is read from its file without a search.
+- Marker: `MetaRefreshLogic.plan(titles, System.currentTimeMillis(), MetaRepo::stamp, MetaRepo::missed)` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Marker: `if (fetched) slimTs[k] = System.currentTimeMillis()` in `app/src/main/java/com/ipvio/stream/Meta.kt`
+- Marker: `if (cur.tmdbId != old.tmdbId) return false` in `app/src/main/java/com/ipvio/stream/Meta.kt`
+- Marker: `const val DAYS = 20` in `app/src/main/java/com/ipvio/stream/MetaRefreshLogic.kt`
+- Marker: `if (MetaRefreshLogic.wholeList(library.size, dbTotal))` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Test steps: 1. With a finished list, move the stored times back by more than 30 days: posters and genre rows stay. 2. Start the app: Settings > Diagnostics shows "Metadata refresh" with at most a twentieth of the list. 3. Start it again the same day: no second slice. 4. Open a refreshed title: description and ratings are still there.
+- Status: steps 1 to 3 checked through the log and the stored data on an Android TV 11 device 2026-12-23 (see T-511), step 4 in the stored data; genre rows, the Diagnostics screen and a title page were **not looked at**. **Not tried**: a title removed at TMDB (404), the drop of titles that left the list, database mode, Stalker.
