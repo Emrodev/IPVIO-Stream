@@ -1,4 +1,4 @@
-# Feedback-Runde 3 (H1 bis H10)
+# Feedback-Runde 3 (H1 bis H11)
 
 Stand 23.12.2026. Grundlage: Test des Nutzers mit einem eigenen Bau aus `dev` auf dem Emulator. Alles, was der Nutzer nicht kommentiert hat, gilt als geprüft und in Ordnung.
 
@@ -22,6 +22,7 @@ Stand 23.12.2026. Grundlage: Test des Nutzers mit einem eigenen Bau aus `dev` au
 | H8 | Mehr fertige Designs | T-497 | B-710 bis B-719 |
 | H9 | Startseite rechnet beim Laden der Smart Collections dauernd neu | T-498 | B-720 bis B-729 |
 | H10 | Kein Release ohne Google-Zugangsdaten | T-499 | B-730 bis B-739 |
+| H11 | Fokus der runden Tasten im Player (Nachtrag zu H2) | T-500 | B-740 bis B-749 |
 
 ## H1 Sports Hub
 - [ ] Absturz beim Öffnen (IllegalArgumentException). Wahrscheinliche Ursache: `HubNewsRow` nimmt Liga und Schlagzeile als Schlüssel, eine doppelte Schlagzeile stürzt ab.
@@ -72,3 +73,8 @@ Stand 23.12.2026. Grundlage: Test des Nutzers mit einem eigenen Bau aus `dev` au
 - [x] Ein Release darf nie ohne die Google-Zugangsdaten erscheinen: `release.yml` bricht vor dem Bau ab, wenn `GOOGLE_CLIENT_ID` oder `GOOGLE_CLIENT_SECRET` fehlt oder unbrauchbar ist.
 
 (H10: T-499, B-730. Prüfschritt als Shell mit erfundenen Werten durchgespielt; in GitHub Actions nicht gelaufen.)
+
+## H11 Fokus im Player
+- [x] Play/Pause blieb in der Akzentfarbe gefüllt, während der Cursor auf einer anderen Taste stand. Jetzt gilt die Regel aus H2 auch für die runden Tasten im Film-, Serien- und Live-Player.
+
+(H11: T-500, B-740, gebaut und im Bild geprüft. Nicht am Gerät.)

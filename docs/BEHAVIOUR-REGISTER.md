@@ -841,7 +841,7 @@ _Look superseded by B-624 to B-627 (T-391: key look); what happens on a key pres
 ### B-091 Player focus, live red and corners use the design tokens (T-138, look replaced by T-393)
 
 - Expected: the focused control button, archive row, guide row and guide block in the player are filled with the deep accent colour and keep light text; the play button keeps the accent and gets a white ring. The LIVE mark uses the red of the LIVE label. Buttons are keys with small corners (before T-393: white focus, round shapes). Playback, guide content and keys are unchanged.
-- Marker: `val c = if (main) keyButtonColors(hot && enabled, true) else discColors(hot && enabled, on)` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
+- Marker: `val c = if (main) keyButtonColors(hot && enabled, true, back) else discColors(hot && enabled, on)` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
 - Marker: `val Live = DS.SignLive` in `app/src/main/java/com/ipvio/stream/PlayerTheme.kt`
 - Test steps (not device tested): see `docs/tasks/T-138-player-look.md`.
 
@@ -4138,7 +4138,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-457 Player: control bar in the key look, readable on every picture (T-393)
 
-- Expected: every key is solid (round and black since T-450, B-550) and shows only its icon; the name stands below the key with the focus, never past the edge of the screen. Play / Pause is the only key in the accent colour, with a white ring on focus. A thing that is on (favorite, extra picture, score overlay, a changed picture format) has its icon in the accent colour. The dimming belongs to the title and to the bar, so the text on it is readable on a white picture; on a weak device it is one plain surface, and the bar appears without a fade. Messages, loading, the seek display and the clock-like values stand on solid plates. Loading shows the small turning circle (T-397, B-465) and gives way to the short confirmation. On phone and tablet a short name always stands below the keys, and every key is at least 48 real dp. **All keys of the remote, the gestures, the times after which things close and the order of the buttons are as before.** The end time stands next to the remaining time.
+- Expected: every key is solid (round and black since T-450, B-550) and shows only its icon; the name stands below the key with the focus, never past the edge of the screen. Play / Pause is the only key in the accent colour at rest (with the cursor elsewhere it is dark with accent icon and edge, B-740). A thing that is on (favorite, extra picture, score overlay, a changed picture format) has its icon in the accent colour. The dimming belongs to the title and to the bar, so the text on it is readable on a white picture; on a weak device it is one plain surface, and the bar appears without a fade. Messages, loading, the seek display and the clock-like values stand on solid plates. Loading shows the small turning circle (T-397, B-465) and gives way to the short confirmation. On phone and tablet a short name always stands below the keys, and every key is at least 48 real dp. **All keys of the remote, the gestures, the times after which things close and the order of the buttons are as before.** The end time stands next to the remaining time.
 - Marker: `internal fun Modifier.playerFoot(fade: Dp): Modifier =` in `app/src/main/java/com/ipvio/stream/PlayerTheme.kt`
 - Marker: `PlayerBarLogic.labelX(key, h.roundToPx(), p.width` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
 - Marker: `PlayerLoading(Modifier.align(midAlign)) { flash == null && scrubTarget < 0 }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
@@ -4296,7 +4296,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-550 Player of films and series: round black keys (T-450; place and size since T-471: B-575)
 
-- Expected: the keys below the timeline are round and black with a fine edge, Play / Pause is the one accent key and a little larger. The focused key follows the "Focus" setting and shows its name below; on touch a short name always stands below the right group. Waiting shows only the turning circle. Seeking, "Skip intro", "Next episode" and the extra picture are unchanged.
+- Expected: the keys below the timeline are round and black with a fine edge, Play / Pause is the one accent key and a little larger (filled only with the cursor, B-740). The focused key follows the "Focus" setting and shows its name below; on touch a short name always stands below the right group. Waiting shows only the turning circle. Seeking, "Skip intro", "Next episode" and the extra picture are unchanged.
 - Marker: `fun PDiscButton(` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
 - Test steps: see B-575.
 - Status: not device tested. Checked as pictures.
@@ -5066,3 +5066,13 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `viewHeight = viewH` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Test steps (**not device tested**, Fire TV, strong and weak device): 1. "All series" in the cinema view: page through titles (no slower than before), Down on one: the two-column page, cursor on "Play". 2. Press Down quickly right after paging: the same. 3. Walk every direction: buttons, season buttons, episodes, cast, similar titles; the cursor never disappears. 4. Up on the season buttons and on the button row, and Back: title row, cursor on the title. 5. Left to the menu, Right: back where it was. 6. "Jump to episode": type a number. 7. OK on a director or cast member, Back. 8. Trailer (automatic, "Play in app", "Stop trailer"), download of an episode and of a season. 9. A series whose episodes are loaded on opening (Xtream or Stalker). 10. A movie list in the cinema view: as before.
 - Status: **not device tested**. Pictures on Robolectric only. JVM `DetailTouchLogicTest`.
+
+### B-740 The cursor among the round keys of the player (T-500)
+
+- Expected: in the players for films, series and Live TV only the key with the cursor is filled (in the look "Outline only" it has the thick white ring instead, and Play / Pause keeps its accent fill there), with a white ring with a gap and a little larger (no motion with motion off). With a remote, Play / Pause without the cursor is dark with an accent icon and edge, also while the cursor is on the timeline, and stays the larger middle key. A switched-on key (recording, extra picture, favorite) keeps its accent icon or edge and the red dot of a running recording; it has no ring and no fill. On touch without a cursor Play / Pause stays filled. Place and size of the keys, the hint plate (B-690), playback, keys of the remote and focus paths are unchanged.
+- Marker: `fun playerStepsBack(main: Boolean, focused: Boolean, touch: Boolean, groupStepsBack: Boolean): Boolean` in `app/src/main/java/com/ipvio/stream/KeyGroupLogic.kt`
+- Marker: `val back = KeyGroupLogic.playerStepsBack(main, hot && enabled, touch, keyStepsBack(hot && enabled, main))` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
+- Marker: `.keyRing(f, radius)` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
+- Marker: `KeyGroup { keys -> Column(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps (**not device tested**): `docs/tasks/T-500-player-key-focus.md`, "Device test steps".
+- Status: **not device tested**. Seen in pictures only. JVM `KeyGroupLogicTest`.
