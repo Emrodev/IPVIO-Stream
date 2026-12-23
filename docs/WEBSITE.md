@@ -1,0 +1,51 @@
+# Website: open changes
+
+The website (https://emrodev.github.io/IPVIO-Stream/) holds the home page, the guides and the solutions for problems and error messages. The QR codes in the app open these pages, so an outdated page sends users the wrong way. It lives on the branch `gh-pages`; how to edit and build it is in the README there.
+
+This file lists what the website still needs. Rule: `CLAUDE.md` section 20.
+
+## When to add a row
+
+Add a row in the same pull request when a change
+
+- adds, removes or renames a function, a setting, a button or a menu path,
+- changes how something is used (keys, phone page, setup),
+- adds or changes an error message or an error code, or gives a problem a new solution,
+- changes what is stored or sent (page `privacy`) or how the app is installed and updated.
+
+A bug fix needs a row only when a page describes the old behaviour or a workaround. Internal changes need none.
+
+## How a row is closed
+
+1. The website shows the released version. Write the pages while the release is prepared, publish them together with the release.
+2. Change the text in all ten languages (`_src/*.md`, home page in `_src/home.py` and `_src/lang/`), then run `python3 _src/build.py` there.
+3. Never rename page names or error codes (`boomer-mode`, `403`): older app versions link to them.
+4. A new error code in `HelpLinkLogic.kt` needs its answer on the website before the release.
+5. Delete the row here when the change is online.
+
+`.claude/scripts/pre-release-check.py` reports open rows as a warning.
+
+## Open
+
+| Task | Page | What to change |
+|---|---|---|
+| T-493 | `boomer-mode`, home page | The name on screen is now "Simple Mode". Keep the page name in the address |
+| T-493 | `autostart` | What to do when "Open setting" opens nothing: the app shows the way by hand, with the adb command |
+| T-483, T-492 | `google-drive`, `backup-transfer`, `app-slow` | Check the paths that start with "Settings > Memory": backup and Google Drive have moved |
+| T-492 | `update-fails`, home page | "Updates" and "Downloads" have their own tiles in Settings |
+| T-492, T-503 | `posters-ratings`, `find-subtitles` | "API keys": keys are shown as text, a red X deletes one key |
+| T-483 | `remote-keys`, `rewind-record` | The red key of a remote does not record; the round "Record" button does |
+| T-506 | `remote-keys` | Colour keys can run player actions; they are assigned on the phone page |
+| T-502 | `phone-setup`, `phone-page` | Type into input fields on the TV with the phone keyboard |
+| T-382, T-506 | `phone-setup`, `find-subtitles` | Phone remote: "Now playing" card, audio and subtitle tracks, quick start, online subtitle search |
+| T-507 | `categories-languages` | "Titles: …" sorts the posters, "Categories: …" sorts the names |
+| T-508 | `channel-not-playing`, `error-messages` | 403 on every channel since 1.5.8 although the playlist loads: update the app (not proven for every provider, issue #478) |
+| T-489 | `channel-not-playing`, `buffering` | New buttons "Try again", "Other source", "Back" and "Previous channel" in the final error message |
+| T-488 | `titles-missing` | Stalker portals: the search page shows how far the title index is; everything can be searched already |
+| T-494 | `add-playlist` | The page "Your playlist is ready" is gone; "Choose content" is in Settings |
+| T-497 | `design-menu`, home page | Eight new ready-made designs, five new backgrounds |
+| T-490 | home page | Sports Hub: several channels per game, channel search |
+| T-276 | `profiles-parental`, `categories-languages`, home page | Kids hub, Anime hub and smart categories: check what is described |
+| Redesign | home page, all guides with pictures | New screenshots in the new look |
+
+The list was started on 2026-12-23 from the CHANGELOG since 1.5.8. The page texts were searched for these topics, not read line by line. Only the English source was searched.

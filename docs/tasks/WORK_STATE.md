@@ -1,3 +1,8 @@
+## UPDATE 2026-12-23 - website rule (CLAUDE.md section 20)
+
+- New: `docs/WEBSITE.md` lists what the website (`gh-pages`) still needs; line in the pull request template; warning in the pre-release check. Docs and check script only, no app code.
+- Open: the rows in `docs/WEBSITE.md`, to be written and published with the next release.
+
 ## UPDATE 2026-12-23 - performance audit (T-524, T-525, T-513 to T-519), ready for dev (branch claude/perf-audit-implementation)
 
 - Done, one commit each: billboard stills and preview shades (T-524, B-799), TV guide (T-525, B-794), sports alert rounds (T-513, B-795), detail page layer (T-514, B-796), guide empty answers (T-515, B-797), Live TV genres in one pass (T-516), sports feed collected (T-517), programme search (T-518), channel index (T-519, B-800). Then corrected for the maintainer's rule "no change to notice except much faster".
