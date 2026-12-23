@@ -423,7 +423,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                         // TV guide as in the design: starts the last watched (otherwise first) channel of the selection and opens the guide
                         CatRow("TV-Guide", -1, false, Modifier, onFocus = { catFocusIdx = i }, onRight = { enterChannels() }, onFav = {}, icon = AIcon.Grid) {
                             val src = list.ifEmpty { live }
-                            val known = ScreenCacheLogic.byIds(History.ids, src) { it.id }   // a category list: no entry in the index cache
+                            val known = ScreenCacheLogic.byIds(History.ids, src.asReversed()) { it.id }   // the first channel of an id; no index cache entry for a category list
                             val ch = History.ids.firstNotNullOfOrNull { id -> known[id]?.takeIf { !ParentalLogic.isAdult(it.group, it.title) } } ?: src.firstOrNull()
                             if (ch != null) { ZapContext.list = src; ZapContext.key = sel; AppNav.openGuide = true; onOpen(ch) }
                         }

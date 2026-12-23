@@ -8,9 +8,20 @@ package com.ipvio.stream
 class ChannelIndex(val list: List<Item>) {
     @Volatile private var ids: Map<String, Item>? = null
     @Volatile private var groups: Map<String, List<Item>>? = null
+    /** The first channel of every id that occurs twice (mostly empty); set before [ids] is. */
+    private var firstOfTwice: Map<String, Item> = emptyMap()
 
     /** All channels by id (an id that occurs twice gives its last channel, as `associateBy`); builds the map when it is missing. */
-    fun byId(): Map<String, Item> = ids ?: synchronized(this) { ids ?: list.associateBy { it.id }.also { ids = it } }
+    fun byId(): Map<String, Item> = ids ?: synchronized(this) {
+        ids ?: list.associateBy { it.id }.also { map ->
+            if (map.size != list.size) {
+                val first = HashMap<String, Item>()
+                for (i in list) if (map[i.id] !== i) first.putIfAbsent(i.id, i)
+                firstOfTwice = first
+            }
+            ids = map
+        }
+    }
 
     /** Channels per category, categories in the order of their first channel; builds the map when it is missing. */
     fun byGroup(): Map<String, List<Item>> = groups ?: synchronized(this) { groups ?: list.groupBy { it.group }.also { groups = it } }
@@ -21,12 +32,16 @@ class ChannelIndex(val list: List<Item>) {
     /** The channels of [wanted] that are in the list, by id (the map may hold more). */
     fun lookup(wanted: Collection<String>): Map<String, Item> = ids ?: ScreenCacheLogic.byIds(wanted, list) { it.id }
 
-    /** The channel with [id], or null. */
-    fun find(id: String): Item? = lookup(listOf(id))[id]
+    /** The first channel with [id] in the list, or null. */
+    fun find(id: String): Item? {
+        val map = ids ?: return list.firstOrNull { it.id == id }
+        return firstOfTwice[id] ?: map[id]
+    }
 
-    /** The first of [wanted] (in their order) that is in the list, or null. */
+    /** The first of [wanted] (in their order) that is in the list, or null; its first channel, as [find]. */
     fun firstKnown(wanted: List<String>): Item? {
-        val found = lookup(wanted)
+        ids?.let { map -> return wanted.firstNotNullOfOrNull { firstOfTwice[it] ?: map[it] } }
+        val found = ScreenCacheLogic.byIds(wanted, list.asReversed()) { it.id }
         return wanted.firstNotNullOfOrNull { found[it] }
     }
 

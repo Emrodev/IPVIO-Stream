@@ -16,7 +16,7 @@ after a new list once no load runs. Until it is there a look-up goes over the li
 What is found. One-time passes at the start (`MainActivity`, last channel) and single passes over all titles stay.
 
 ## Differences
-When two channels have the same id, the look-ups that took the first one now take the last one, as the maps did before.
+None: where the first channel of an id was taken before it still is, where a map took the last one it still does.
 
 ## Risks
 The index holds two maps of the live channels in memory (also when the player's list was never opened). Emptied by `ScreenCaches`.
