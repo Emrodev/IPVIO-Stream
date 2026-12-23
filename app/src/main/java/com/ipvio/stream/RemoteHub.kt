@@ -50,10 +50,14 @@ object RemoteHub {
     @Volatile var subQuery: SubSearchLogic.Query? = null
     @Volatile var subKey: String = ""
     /** T-506: a subtitle the phone downloaded; PlayerScreen attaches it. The number makes two equal picks two requests. */
-    var subPick by mutableStateOf<Pair<Int, SubSearch.Sub>?>(null)
+    var subPick by mutableStateOf<SubPick?>(null)
         private set
     private var subTick = 0
-    @Volatile private var subHits: List<SubSearchLogic.Hit> = emptyList()
+    /** [key] of the title the subtitle was searched for. */
+    class SubPick(val tick: Int, val key: String, val sub: SubSearch.Sub)
+    private class SubFound(val key: String, val query: SubSearchLogic.Query, val hits: List<SubSearchLogic.Hit>)
+    @Volatile private var subFound: SubFound? = null
+    private val subGetLimit = RemoteKeyLogic.Limiter(perSecond = 0.2, burst = 2.0)
     private val subLimit = RemoteKeyLogic.Limiter(perSecond = 0.5, burst = 3.0)
 
     private val main = Handler(Looper.getMainLooper())
@@ -306,20 +310,28 @@ object RemoteHub {
             // T-506: online subtitle search for the running film or episode; the keys stay on the TV
             "subs" -> {
                 val query = subQuery ?: return "{\"idle\":true}"
+                val key = subKey
                 if (!subLimit.allow()) return "{\"rate\":true}"
                 val r = runBlocking { SubSearch.search(query) }
-                subHits = r.hits.take(SUB_LIMIT)
-                "{\"err\":" + RemoteLogic.q(r.error.orEmpty()) + ",\"hits\":" + RemoteLogic.arr(subHits.map {
+                val hits = r.hits.take(SUB_LIMIT)
+                subFound = SubFound(key, query, hits)
+                "{\"err\":" + RemoteLogic.q(r.error.orEmpty()) + ",\"hits\":" + RemoteLogic.arr(hits.map {
                     "{\"l\":" + RemoteLogic.q(SubSearchLogic.label(it)) + ",\"m\":" + RemoteLogic.q((if (it.hi) "CC · " else "") + it.provider) + "}"
                 }) + "}"
             }
             "subget" -> {
                 val c = appCtx ?: return null
-                val query = subQuery ?: return "{\"idle\":true}"
-                val hit = subHits.getOrNull(q["i"]?.toIntOrNull() ?: -1) ?: return null
-                val (sub, err) = runBlocking { SubSearch.download(c, subKey, hit, query.season, query.episode) }
-                if (sub == null) "{\"err\":" + RemoteLogic.q(err.orEmpty()) + "}"
-                else { main.post { subPick = ++subTick to sub }; "{\"ok\":true}" }
+                val found = subFound ?: return "{\"idle\":true}"
+                // The next episode may have started since the search: its hits must not be stored for another title
+                if (!SubPickLogic.stillRunning(found.key, subKey)) return "{\"changed\":true}"
+                val hit = found.hits.getOrNull(q["i"]?.toIntOrNull() ?: -1) ?: return null
+                if (!subGetLimit.allow()) return "{\"rate\":true}"
+                val (sub, err) = runBlocking { SubSearch.download(c, found.key, hit, found.query.season, found.query.episode) }
+                when {
+                    sub == null -> "{\"err\":" + RemoteLogic.q(err.orEmpty()) + "}"
+                    !SubPickLogic.stillRunning(found.key, subKey) -> "{\"changed\":true}"
+                    else -> { main.post { subPick = SubPick(++subTick, found.key, sub) }; "{\"ok\":true}" }
+                }
             }
             else -> null
         }

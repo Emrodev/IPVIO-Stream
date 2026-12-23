@@ -578,10 +578,10 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         TrackMemory.set(ctx, cur.itemId, tm.first, tm.second)
         tracksVer++
     }
-    val subPickStart = remember { RemoteHub.subPick?.first }
+    val subPickStart = remember { RemoteHub.subPick?.tick }
     LaunchedEffect(RemoteHub.subPick) {
         val pick = RemoteHub.subPick ?: return@LaunchedEffect
-        if (pick.first != subPickStart && !cur.live && SubSearch.attach(player, pick.second)) subtitleAttached(pick.second)
+        if (pick.tick != subPickStart && !cur.live && SubPickLogic.stillRunning(pick.key, subKey()) && SubSearch.attach(player, pick.sub)) subtitleAttached(pick.sub)
     }
     val actionStart = remember { RemoteNav.playerRequest?.first }
     LaunchedEffect(RemoteNav.playerRequest) {

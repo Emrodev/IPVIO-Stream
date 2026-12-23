@@ -5161,11 +5161,12 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-785 Phone: search subtitles online (T-506)
 
-- Expected: while a film or episode runs, the phone's "Audio & Subtitles" sheet has "Search subtitles online". It lists the hits of OpenSubtitles and SubDL (keys stay on the TV); a tap downloads one and the TV switches it on and remembers it.
+- Expected: while a film or episode runs, the phone's "Audio & Subtitles" sheet has "Search subtitles online". It lists the hits of OpenSubtitles and SubDL (keys stay on the TV); a tap downloads one and the TV switches it on and remembers it. If another episode or title has started since the search, nothing is stored or attached and the phone says so. Downloads are limited like searches.
+- Marker: `fun stillRunning(searchKey: String, currentKey: String): Boolean` in `app/src/main/java/com/ipvio/stream/SubPickLogic.kt`
 - Marker: `"subget" ->` in `app/src/main/java/com/ipvio/stream/RemoteHub.kt`
 - Marker: `LaunchedEffect(RemoteHub.subPick)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps (**not device tested**, needs an API key): start a film, open the sheet on the phone, search, pick a hit; restart the film: the subtitle is on again. During Live TV the entry is not there.
-- Status: **not device tested**.
+- Status: **not device tested**. JVM `SubPickLogicTest`.
 
 ### B-786 Phone: the remote tab fits on one screen (T-506)
 
