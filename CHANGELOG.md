@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Phone remote (T-382, B-451): the "Now playing" card shows the channel logo or poster, the running and the next show with progress, and a seek bar for movies and series. Audio and subtitle tracks can be picked on the phone. A new quick start bar with logos of the last watched and favorite channels starts a channel with one tap. A small button switches between the arrow pad and a touchpad (swipe to move, tap for OK).
 - Internal (T-276a, issue #466): rules for the planned smart categories, Anime hub and Kids hub. Nothing is visible or requested yet.
 - Internal (T-276b): storage for them, a small cache database and settings per profile. Not used yet.
 - Internal (T-276c, first part): category rules checked against live TMDB data, four removed keywords replaced, three anime categories added.

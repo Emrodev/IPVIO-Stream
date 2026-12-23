@@ -549,6 +549,12 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         player.trackSelectionParameters = p.build()
     }
 
+    // T-382: a track picked on the phone is remembered like one picked in the track menu
+    val phonePickStart = remember { RemoteHub.trackPick }
+    LaunchedEffect(RemoteHub.trackPick) {
+        if (RemoteHub.trackPick != phonePickStart) { manualTracks = true; delay(400); tracksVer++; rememberTracks() }
+    }
+
     // T-222: what was saved last (stream, position, duration); the 5-second tick skips a save that would change nothing
     val savedUrl = remember { arrayOf("") }
     val savedAt = remember { longArrayOf(-1L, -1L) }
@@ -685,7 +691,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     BackHandler { handleBack() }
 
     // Phone search shows what is playing now (also after switching / next episode)
-    LaunchedEffect(cur) { RemoteHub.nowTitle = cur.title; RemoteHub.nowLive = cur.live }
+    LaunchedEffect(cur) { RemoteHub.nowTitle = cur.title; RemoteHub.nowLive = cur.live; RemoteHub.nowItem = cur.itemId }
     DisposableEffect(Unit) {
         // If the player hangs in buffering for a long time (dead connection without an error): reconnect up to twice
         var bufSince = 0L

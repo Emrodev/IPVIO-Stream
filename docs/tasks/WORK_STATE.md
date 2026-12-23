@@ -1,3 +1,9 @@
+## UPDATE 2026-12-23 - T-382 phone remote: now card, tracks, quick start bar, touchpad (on `dev`)
+
+- Done in code (B-451): files listed in `docs/tasks/T-382-*.md`. `PlayerScreen.kt` changed by a few lines (running id, remember a track picked on the phone).
+- Tests: 28/28 (`RemoteNowLogicTest`, `RemoteLogicTest`) with kotlinc; phone page checked in Chromium against a mock TV. Not run: Gradle, Android compile, device.
+- Open: CI result of the push, device test B-451. Ideas not taken up: phone keyboard for TV text fields, sleep timer; the area buttons "TV guide" and "Sports Hub" are cut off on narrow phones.
+
 ## UPDATE 2026-12-22 - T-276c, first part: quality gate on live TMDB data (branch claude/t276e-vod-page, PR #474)
 
 - Done: page 1 of all lists checked; four keywords TMDB removed are replaced; Shoujo, Slice of life and School added; "Mind-bending" tested again and still left out (7 of 25).
