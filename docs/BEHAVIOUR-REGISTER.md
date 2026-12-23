@@ -5203,3 +5203,11 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `if (!titleAbove || top || !runCatching { titleFocus.requestFocus() }.getOrDefault(false)) runCatching { pillFocus.requestFocus() }` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
 - Test steps (**not device tested**): 1. Walk the path above with the remote. 2. Open a poster, Back: same poster. 3. Choose a sort in the open menu of "Titles: …": the menu closes and the cursor stays on the pill. 4. Phone on its side: the quick settings button is fully visible.
 - Status: cursor path checked in pictures (test build), the menu of the pill not driven there; not device tested.
+
+### B-636 The search page says how far the title index is (T-488)
+
+- Expected: on a Stalker playlist whose title index (B-444) is not complete, the search page with an empty text field shows below the last searches "Building the title index: n % · time left", a thin bar, and a line that everything can be searched already and that the index grows while the app is open. With a text in the field the suggestions stand there instead. Nothing is shown once the index is complete, for Xtream and M3U playlists, and in the demo. The keyboard does not move.
+- Marker: `fun searchNote(read: Int, all: Int, leftMs: Long?, complete: Boolean, tr: (String) -> String): String?` in `app/src/main/java/com/ipvio/stream/CatalogIndexLogic.kt`
+- Marker: `CatalogIndexSearchNote(skf(19)` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Test steps: 1. Replica mock with `"replica_max_total": 1500`, load the list, open Search: the note and the bar show, the percentage grows. 2. Type a text: the note gives way to the suggestions; clear it: the note is back. 3. Do a few searches: the chips and the note fit above the keyboard. 4. When Settings > Playlists says "complete": no note. 5. Switch to an Xtream or M3U playlist: no note.
+- Status: steps 1 and 2 emulator tested 2026-12-23; steps 3 to 5 not run (the rule for "complete" has a unit test). **Not device tested.**

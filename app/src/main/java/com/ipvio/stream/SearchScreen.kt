@@ -501,6 +501,7 @@ fun SearchScreen(
                             }
                             if (allRecent.size > 3) MiniChip("Alle anzeigen", false) { showAllHistory = true }
                         }
+                        CatalogIndexSearchNote(skf(19), Modifier.padding(top = sk(10)))   // T-488: how far the title index is
                         if (showAllHistory) AppDialog({ showAllHistory = false }) {
                             val first = rememberStartFocus()
                             WindowCard(620.dp, if (touch) Modifier.fillMaxHeight(0.92f) else Modifier.heightIn(max = 640.dp)) {

@@ -145,9 +145,22 @@ class CatalogIndexLogicTest {
         assertEquals("Titelindex: 198000 Titel, vollständig", L.line(10, 10, 198_000, null, false, true, tr))
     }
 
+    @Test fun `search page says how far the index is, until it is complete`() {
+        val tr = { k: String -> k }
+        assertEquals("Titelindex wird aufgebaut: 4 % · noch 3:46 h", L.searchNote(649, 14_238, L.leftMs(13_589, 0), false, tr))
+        // Never "100 %" before the last page, and "…" while the time is not known
+        assertEquals("Titelindex wird aufgebaut: 99 % · noch 0:01", L.searchNote(9_999, 10_000, 1_000, false, tr))
+        assertEquals("Titelindex wird aufgebaut: 0 % · noch …", L.searchNote(1, 14_238, null, false, tr))
+        // Nothing to say: every page read, complete, or no category to read
+        assertNull(L.searchNote(10, 10, null, false, tr))
+        assertNull(L.searchNote(5, 10, 5_000, true, tr))
+        assertNull(L.searchNote(0, 0, null, false, tr))
+    }
+
     @Test fun `texts are translated in every language with their placeholders`() {
         loadT385Texts()
-        mapOf(L.PROGRESS_NOTE to listOf("{0}", "{1}", "{2}"), L.DONE_NOTE to listOf("{0}"), L.PAUSED_NOTE to emptyList(), "Titelindex" to emptyList())
+        mapOf(L.PROGRESS_NOTE to listOf("{0}", "{1}", "{2}"), L.DONE_NOTE to listOf("{0}"), L.PAUSED_NOTE to emptyList(), "Titelindex" to emptyList(),
+            L.SEARCH_NOTE to listOf("{0}", "{1}"), L.SEARCH_HINT to emptyList())
             .forEach { (key, marks) ->
                 val row = DictT385.lines().first { it.startsWith("$key¦") }.split("¦")
                 assertEquals(16, row.size)
