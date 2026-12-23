@@ -6,8 +6,10 @@ import com.ipvio.stream.DeadLinkLogic
 import com.ipvio.stream.DeviceUaLogic
 import com.ipvio.stream.HelpLinkLogic
 import com.ipvio.stream.LiveRecoverLogic
+import com.ipvio.stream.PLAYER_STALLED
 import com.ipvio.stream.PlaybackErrorCodes
 import com.ipvio.stream.PlaybackTuningLogic
+import com.ipvio.stream.PlayerRecoveryLogic
 import com.ipvio.stream.PlayerUaLogic
 import com.ipvio.stream.QualityLogic
 import com.ipvio.stream.StallLogic
@@ -535,17 +537,33 @@ class DesktopPlayback(
 
     /** A movie that waits for data for 30 s is opened again, as often as "Automatic retries" allows. */
     private fun checkVodStall(time: Long) {
-        if (paused || (!loading && engine.property("paused-for-cache") != "yes")) {
+        if (paused) {
             waitingSince = 0
+            return
+        }
+        if (!loading && engine.property("paused-for-cache") != "yes") {
+            waitingSince = 0
+            // Data after all (or a reconnect that worked): the picture goes on and the count starts again, as on Android
+            watchdogTries = 0
+            if (notice?.text == PLAYER_STALLED) notice = null
             return
         }
         if (waitingSince == 0L) {
             waitingSince = time
             return
         }
-        if (notice?.final == true || time - waitingSince <= LiveRecoverLogic.stallMs(false)) return
+        if (notice?.final == true) return
         val max = PlaybackTuningLogic.watchdogTries(host.settings().retryLevel)
-        if (watchdogTries >= max) return
+        when (PlayerRecoveryLogic.onStall(false, time - waitingSince, watchdogTries, max)) {
+            PlayerRecoveryLogic.Stall.WAIT -> return
+            // T-489: nothing more happens by itself: the message stays and the screen offers its buttons
+            PlayerRecoveryLogic.Stall.GIVE_UP -> {
+                host.log("DesktopPlayer: stalled, no data after $watchdogTries reconnects")
+                notice = PlayerNotice(PLAYER_STALLED, final = true)
+                return
+            }
+            PlayerRecoveryLogic.Stall.RECONNECT -> {}
+        }
         watchdogTries++
         notice = PlayerNotice("Verbindung hängt – neuer Versuch ($watchdogTries/$max)")
         load(url, lastPosition)
@@ -720,6 +738,18 @@ class DesktopPlayback(
 
     /** Saves and leaves the engine open (the owner of the engine closes it). */
     override fun close() = locked { shutDown() }
+
+    /** Stops what plays, for a title with nothing to open: the stream before must not go on under its name (T-489). */
+    fun halt() = locked {
+        if (title == null) return@locked
+        saveNow()
+        title = null
+        recovery.stop()
+        freeze.stop()
+        notice = null
+        loading = false
+        engine.command("stop")
+    }
 
     private fun shutDown() {
         if (title == null) return

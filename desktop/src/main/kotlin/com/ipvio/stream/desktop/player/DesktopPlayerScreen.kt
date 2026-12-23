@@ -1,5 +1,8 @@
 package com.ipvio.stream.desktop.player
 
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.focus.FocusDirection
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -122,8 +125,10 @@ import com.ipvio.stream.PlayerFlash
 import com.ipvio.stream.PlayerIcon
 import com.ipvio.stream.PlayerLoading
 import com.ipvio.stream.PlayerMessage
+import com.ipvio.stream.PlayerRecoveryLogic
 import com.ipvio.stream.PlayerSync
 import com.ipvio.stream.RecentChannelsRow
+import com.ipvio.stream.RecoveryButtons
 import com.ipvio.stream.Recorder
 import com.ipvio.stream.RemoteNav
 import com.ipvio.stream.SPEEDS
@@ -190,6 +195,7 @@ internal class PlayerFocus {
     val seek = FocusRequester()
     val play = FocusRequester()
     val liveFirst = FocusRequester()
+    val stuck = FocusRequester()
     val buttons = Panel.entries.associateWith { FocusRequester() }
 }
 
@@ -245,6 +251,8 @@ internal fun DesktopPlayerScreen(
         DesktopWindow.picture = {
             when {
                 c.controls || c.panel != Panel.NONE || c.showChannels || c.showGuide -> null
+                // With the buttons of a stuck title, a click is for the button under the pointer, not an OK on the picture
+                c.stuck -> if (c.cur.live) PointerArea.PICTURE_LIVE_BUTTONS else null
                 c.cur.live -> PointerArea.PICTURE_LIVE
                 else -> PointerArea.PICTURE_VOD
             }
@@ -353,7 +361,7 @@ internal fun DesktopPlayerScreen(
 
     // ---------------------------------------------------------------- Focus
 
-    LaunchedEffect(c.controls, c.panel, c.showChannels, c.showCats, c.showGuide) {
+    LaunchedEffect(c.controls, c.panel, c.showChannels, c.showCats, c.showGuide, c.stuck) {
         delay(40)
         repeat(12) {
             val ok = runCatching {
@@ -367,6 +375,7 @@ internal fun DesktopPlayerScreen(
                         else if (c.focusSeek && !c.cur.live) focus.seek
                         else if (c.cur.live) focus.liveFirst else focus.play
                         ).requestFocus()
+                    c.stuck && !Boomer.enabled -> focus.stuck.requestFocus()
                     else -> focus.root.requestFocus()
                 }
             }.isSuccess
@@ -389,6 +398,9 @@ internal fun DesktopPlayerScreen(
 
     // Long OK in live TV with nothing open = last channel (LongOkLogic, as PlayerScreen)
     val ok = remember { BooleanArray(2) }   // [0] armed, [1] long
+    // T-489: which of the buttons of a stuck title has the focus
+    var stuckIndex by remember { mutableIntStateOf(0) }
+    val focusManager = LocalFocusManager.current
 
     Box(
         Modifier.fillMaxSize().background(Color.Black)
@@ -449,6 +461,14 @@ internal fun DesktopPlayerScreen(
                 if (e.type != KeyEventType.KeyDown) return@onKeyEvent false
                 val kind = playerKey(e.key)
                 if (kind == PlayerKey.OTHER) return@onKeyEvent false
+                // T-489: Left and Right move between the buttons; at their ends the keys keep their meaning
+                if (c.stuck && !c.controls && c.panel == Panel.NONE && !c.showChannels && !c.showGuide &&
+                    (kind == PlayerKey.LEFT || kind == PlayerKey.RIGHT) &&
+                    PlayerRecoveryLogic.movesFocus(kind == PlayerKey.RIGHT, stuckIndex, c.stuckChoices().size)
+                ) {
+                    focusManager.moveFocus(if (kind == PlayerKey.RIGHT) FocusDirection.Right else FocusDirection.Left)
+                    return@onKeyEvent true
+                }
                 c.key(kind, repeat = e.nativeKeyEvent.repeatCount > 0, digit = digitOf(e.key))
             }
             .focusable()
@@ -496,7 +516,12 @@ internal fun DesktopPlayerScreen(
             val help = HelpLinkLogic.forPlayer(text, c.message?.helpCode?.let { text to it })
             PlayerMessage(
                 text, Modifier.align(Alignment.Center), detail = if (c.noAddress) StalkerApi.lastDetail else "", big = true,
-                action = help?.let { target -> { PillButton("Hilfe") { openHelp(ctx, target) } } },
+                action = if (!c.stuck && help == null) null else ({
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        if (c.stuck) RecoveryButtons(c.stuckChoices(), focus.stuck, { stuckIndex = it }, c::choose)
+                        help?.let { target -> PillButton("Hilfe") { openHelp(ctx, target) } }
+                    }
+                }),
             )
         }
         c.flash?.let { PlayerFlash(it.icon, it.text, Modifier.align(Alignment.Center)) }

@@ -40,6 +40,7 @@ import com.ipvio.stream.LiveSettings
 import com.ipvio.stream.PIcon
 import com.ipvio.stream.Panel
 import com.ipvio.stream.PlayReq
+import com.ipvio.stream.PlayerRecoveryLogic
 import com.ipvio.stream.PlaybackPrefs
 import com.ipvio.stream.PlaybackSummaryLogic
 import com.ipvio.stream.PlayerUaHttp
@@ -264,8 +265,36 @@ internal class PlayerController(
     }
 
     fun portalGaveNoAddress() {
+        playback.halt()
+        timeshift.stop()
         noAddress = true
         loading = false
+    }
+
+    // ---------------------------------------------------------------- Stuck for good (T-489, PlayerRecoveryLogic)
+
+    /** Nothing more happens by itself: a final message, or no address at all. */
+    val stuck: Boolean get() = noAddress || message?.final == true
+
+    fun stuckChoices(): List<PlayerRecoveryLogic.Choice> =
+        PlayerRecoveryLogic.choices(cur.live, sourceChoices().size, zapSrc.any { it.id == lastChannelId })
+
+    fun choose(choice: PlayerRecoveryLogic.Choice) {
+        when (choice) {
+            PlayerRecoveryLogic.Choice.RETRY -> tryAgain()
+            PlayerRecoveryLogic.Choice.SOURCE -> openPanel(Panel.QUALITY)
+            PlayerRecoveryLogic.Choice.PREVIOUS_CHANNEL -> lastChannel()
+            PlayerRecoveryLogic.Choice.BACK -> back()
+        }
+    }
+
+    /** "Try again": opens the title anew at the same place (a portal address is fetched again). */
+    fun tryAgain() {
+        val at = PlayerRecoveryLogic.retryAt(cur.live, playback.position, cur.startMs)
+        playback.halt()
+        // A buffer that got nothing is built anew, as on Android
+        timeshift.stop()
+        play(cur.copy(startMs = at, note = null))
     }
 
     private fun play(next: PlayReq) {

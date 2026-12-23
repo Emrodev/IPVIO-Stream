@@ -6,6 +6,7 @@ import com.ipvio.stream.Item
 import com.ipvio.stream.Kind
 import com.ipvio.stream.Panel
 import com.ipvio.stream.PlayReq
+import com.ipvio.stream.PlayerRecoveryLogic
 import com.ipvio.stream.Profiles
 import com.ipvio.stream.Variant
 import com.ipvio.stream.WatchStore
@@ -55,6 +56,51 @@ class PlayerControllerTest {
         c.lastChannel()
         assertEquals(channels[2].url, c.cur.url)
         assertEquals(1 + 2, c.request)
+    }
+
+    private fun PlayerController.fails(status: Int) {
+        engine.emit(MpvEvent.Log("warn", "ffmpeg", "http: HTTP error $status Nope"))
+        engine.emit(MpvEvent.EndFile(EndReason.ERROR, "loading failed"))
+        run(1.0)
+    }
+
+    @Test
+    fun aMovieThatCannotGoOnOffersButtonsAndTriesAgainAtTheSamePlace() {
+        val url = "http://host.example/movie/u/p/1.mkv"
+        val c = controller(PlayReq("Film", url, "ctl-film", false, 600_000L))
+        assertFalse(c.stuck)
+        c.fails(404)
+        assertTrue(c.stuck)
+        assertEquals(listOf(PlayerRecoveryLogic.Choice.RETRY, PlayerRecoveryLogic.Choice.BACK), c.stuckChoices())
+        val request = c.request
+        c.choose(PlayerRecoveryLogic.Choice.RETRY)
+        assertEquals(request + 1, c.request)
+        assertEquals(600_000L, c.cur.startMs)
+        assertFalse(c.stuck)
+        // What the screen does for every new request
+        c.open(url)
+        assertEquals("600.000", engine.loads.last().second["start"])
+        c.fails(404)
+        c.controls = false
+        c.choose(PlayerRecoveryLogic.Choice.BACK)
+        assertEquals(1, left)
+    }
+
+    @Test
+    fun aChannelWithoutAnAddressIsSilentAndLeadsBackToTheOneBefore() {
+        val c = live(1)
+        c.zap(1)
+        c.open(channels[1].url)
+        c.portalGaveNoAddress()
+        assertEquals(listOf("stop"), engine.commands.last())
+        assertTrue(c.stuck)
+        assertEquals(
+            listOf(PlayerRecoveryLogic.Choice.RETRY, PlayerRecoveryLogic.Choice.PREVIOUS_CHANNEL, PlayerRecoveryLogic.Choice.BACK),
+            c.stuckChoices(),
+        )
+        c.choose(PlayerRecoveryLogic.Choice.PREVIOUS_CHANNEL)
+        assertEquals(channels[0].url, c.cur.url)
+        assertFalse(c.stuck)
     }
 
     @Test

@@ -9,6 +9,9 @@ enum class PointerArea {
     PICTURE_LIVE,
     PICTURE_VOD,
 
+    /** A live channel that is stuck: its picture has buttons to click (T-489); the wheel still changes the channel. */
+    PICTURE_LIVE_BUTTONS,
+
     /** A row that scrolls sideways (posters, chips). */
     ROW,
 
@@ -76,7 +79,7 @@ class WheelRules {
         PointerArea.LIST, PointerArea.PICTURE_VOD -> MouseAction.Default
         PointerArea.ROW ->
             if (horizontal != 0f || vertical == 0f) MouseAction.Default else MouseAction.ScrollRow(vertical)
-        PointerArea.PICTURE_LIVE -> zap(vertical, nowMs)
+        PointerArea.PICTURE_LIVE, PointerArea.PICTURE_LIVE_BUTTONS -> zap(vertical, nowMs)
     }
 
     private fun zap(vertical: Float, nowMs: Long): MouseAction {

@@ -1,5 +1,6 @@
 package com.ipvio.stream.desktop.player
 
+import com.ipvio.stream.PLAYER_STALLED
 import com.ipvio.stream.BrowserUa
 import com.ipvio.stream.DeviceUaLogic
 import com.ipvio.stream.PlayerUaLogic
@@ -90,6 +91,38 @@ class DesktopPlaybackTest {
         starts(600.0, duration = 3600.0)
         run(10.0, plays = true)
         assertEquals("m1", host.saved.last().first)
+    }
+
+    @Test
+    fun aMovieThatStallsForGoodSaysSoStopsReconnectingAndGoesOnWhenDataComes() {
+        playback.open(movie)
+        starts(600.0, duration = 3600.0)
+        run(5.0, plays = true)
+        engine.properties["paused-for-cache"] = "yes"
+        run(120.0)
+        assertEquals(PLAYER_STALLED, playback.notice?.text)
+        assertEquals(true, playback.notice?.final)
+        // The first load and the two reconnects of "Automatic retries"
+        assertEquals(3, engine.loads.size)
+        run(120.0)
+        assertEquals(3, engine.loads.size)
+        engine.properties["paused-for-cache"] = "no"
+        starts(605.0)
+        run(1.0, plays = true)
+        assertNull(playback.notice)
+    }
+
+    @Test
+    fun haltStopsThePictureAndKeepsTheResumePoint() {
+        playback.open(movie)
+        starts(600.0, duration = 3600.0)
+        run(5.0, plays = true)
+        playback.halt()
+        assertEquals(listOf("stop"), engine.commands.last())
+        assertTrue(host.saved.last().second >= 600_000)
+        val loads = engine.loads.size
+        run(60.0)
+        assertEquals(loads, engine.loads.size)
     }
 
     @Test

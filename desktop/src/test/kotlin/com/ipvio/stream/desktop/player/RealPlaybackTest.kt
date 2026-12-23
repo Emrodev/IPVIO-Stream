@@ -1,5 +1,6 @@
 package com.ipvio.stream.desktop.player
 
+import com.ipvio.stream.PLAYER_STALLED
 import com.ipvio.stream.PlayerUaLogic
 import com.ipvio.stream.desktop.player.engine.MediampEngine
 import com.sun.net.httpserver.HttpExchange
@@ -79,6 +80,9 @@ class RealPlaybackTest {
 
         /** The first live connection goes silent for good after this many seconds. */
         @Volatile var firstDiesAfterS = 0
+
+        /** A movie request sends up to this part of the file, then nothing more while the connection stays open. */
+        @Volatile var stallMovieAt = 1.0
 
         /** The first movie request ends after this part of the file. */
         @Volatile var cutMovieAt = 1.0
@@ -162,9 +166,15 @@ class RealPlaybackTest {
                 x.responseHeaders.add("Accept-Ranges", "bytes")
                 if (from > 0) x.responseHeaders.add("Content-Range", "bytes $from-${data.size - 1}/${data.size}")
                 x.sendResponseHeaders(if (from > 0) 206 else 200, (data.size - from).toLong())
-                val end = if (number == 1) (data.size * cutMovieAt).toInt() else data.size
+                var end = if (number == 1) (data.size * cutMovieAt).toInt() else data.size
+                if (stallMovieAt < 1.0) end = (data.size * stallMovieAt).toInt()
                 if (end > from) x.responseBody.write(data, from, end - from)
                 x.responseBody.flush()
+                if (stallMovieAt < 1.0) {
+                    while (!down && stallMovieAt < 1.0) Thread.sleep(100)
+                    val rest = end.coerceAtLeast(from)
+                    if (!down) x.responseBody.write(data, rest, data.size - rest)
+                }
             }
             if (number == 1) cutTime = System.currentTimeMillis()
             // Closing with bytes left to send drops the connection, as a server that gives up does
@@ -258,6 +268,21 @@ class RealPlaybackTest {
 
     private fun movieTitle(startMs: Long = 0) = Title("m1", "${server.address}/movie/u/p/1.mp4", live = false, startMs = startMs)
     private fun channel() = Title("c1", "${server.address}/live/u/p/1.ts", live = true)
+
+    /** T-489. The player's clock runs six times as fast: the 30 seconds before each reconnect are five here. */
+    @Test
+    fun aFilmThatStallsForGoodSaysSoAndGoesOnWhenDataComesAfterAll() {
+        val born = System.currentTimeMillis()
+        playback = DesktopPlayback(engine!!, host, clock = { born + (System.currentTimeMillis() - born) * 6 })
+        // About nine of the 180 seconds
+        server.stallMovieAt = 0.05
+        playback.open(movieTitle())
+        waitFor("the message of a stalled film", 60) { playback.notice?.text == PLAYER_STALLED }
+        assertEquals(true, playback.notice?.final)
+        val reached = playback.position
+        server.stallMovieAt = 1.0
+        waitFor("data after all", 30) { playback.notice == null && playback.position > reached + 2000 }
+    }
 
     @Test
     fun aServerWithACertificateNobodySignedIsRefusedWithTheCertificateMessage() {

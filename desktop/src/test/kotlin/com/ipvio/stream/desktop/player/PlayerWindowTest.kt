@@ -8,7 +8,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * A picture really arrives in the app's window: live channel and film, with the app, mpv and a window. Windows only (the
- * picture needs Direct3D), with ffmpeg; elsewhere skipped. Takes about a minute. Screenshots and the app's log stay in
+ * picture needs Direct3D), with ffmpeg; elsewhere skipped. Takes about a minute and a half. Screenshots and the app's log stay in
  * the folder ipvio-player-window of the temporary files.
  */
 class PlayerWindowTest {
@@ -40,6 +40,10 @@ class PlayerWindowTest {
         assertTrue("no picture after the channel change: $seen\n$tail", (seen["zapped"] ?: 0) >= 20 && (seen["zapped-moves"] ?: 0) >= 1)
         assertTrue("film picture stands still: $seen\n$tail", (seen["movie-moves"] ?: 0) >= 1)
         assertTrue("still a picture after leaving the player: $seen", (seen["left"] ?: 100) < 20)
+        assertTrue("a film that is not there offers no button: $seen\n$tail", seen["button"] == 1)
+        assertTrue("the mouse did not press Try again: $seen\n$tail", seen["mouse-retry"] == 1)
+        assertTrue("OK did not press the focused button: $seen\n$tail", seen["ok-retry"] == 1)
+        assertTrue("Back button did not leave the player: $seen\n$tail", seen["back-left"] == 1)
     }
 
     private fun make(file: File, seconds: Int, vararg container: String) {
