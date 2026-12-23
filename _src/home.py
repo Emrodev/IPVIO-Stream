@@ -10,7 +10,7 @@ T = {
  title="IPVIO: free IPTV player for Fire TV, Google TV and Android TV",
  desc="IPVIO is a free, open-source IPTV player for Fire TV, Google TV and Android TV. TV guide, recording, phone remote, 16 languages. No ads, no account.",
  h1="The free IPTV player for your TV", lead="IPVIO turns your own playlist into real television. For Fire TV, Google TV and Android TV. Free, open source and without ads.",
- get="Download IPVIO", dev="Which device do you have? Check before you download", code="Downloader code", sample="Made-up titles. The app contains no channels or films.",
+ get="Download IPVIO", code="Downloader code", sample="Made-up titles. The app contains no channels or films.",
  tryb="Click through the app", ah="Click through the app", ap="These are real screens of the app. Click a tile, a channel or the menu on the left, or use your arrow keys.", aalt="Home screen of the IPVIO app on a television", bk="Back", fs="Full screen", fc="Close",
  tab=dict(home="Home", live="Live TV", guide="TV guide", play_ctl="Player", movies="Movies", series="Series", search="Search", fav="Favorites", settings="Settings", phone="Phone"),
  cap=dict(home="The home screen: suggestions, live channels and what is new.", live="Your channels, sorted by category.", guide="What is on now and what comes next, for every channel.", play_ctl="Live TV: pause, rewind, record or go back to the start.", movies="Your films in rows, with description and rating.", series="Series with seasons and episodes.", search="One search for channels, films and series.", fav="Everything you saved, in one place.", settings="Everything can be changed, and it has a search.", phone="Scan the code and your phone becomes keyboard and remote."),
@@ -26,7 +26,7 @@ T = {
  title="IPVIO: kostenloser IPTV-Player für Fire TV, Google TV und Android TV",
  desc="IPVIO ist ein kostenloser Open-Source-IPTV-Player für Fire TV, Google TV und Android TV. TV-Guide, Aufnahme, Handy als Fernbedienung. Ohne Werbung und Konto.",
  h1="Der kostenlose IPTV-Player für deinen Fernseher", lead="IPVIO macht aus deiner eigenen Playlist richtiges Fernsehen. Für Fire TV, Google TV und Android TV. Kostenlos, Open Source und ohne Werbung.",
- get="IPVIO herunterladen", dev="Welches Gerät hast du? Vor dem Download prüfen", code="Downloader-Code", sample="Erfundene Titel. Die App enthält keine Sender oder Filme.",
+ get="IPVIO herunterladen", code="Downloader-Code", sample="Erfundene Titel. Die App enthält keine Sender oder Filme.",
  tryb="App ausprobieren", ah="Klick dich durch die App", ap="Das sind echte Screens der App, hier auf Englisch. Klick auf eine Kachel, einen Sender oder das Menü links, oder nimm die Pfeiltasten.", aalt="Startbildschirm der App IPVIO auf einem Fernseher", bk="Zurück", fs="Vollbild", fc="Schließen",
  tab=dict(home="Start", live="Live-TV", guide="TV-Guide", play_ctl="Player", movies="Filme", series="Serien", search="Suche", fav="Favoriten", settings="Einstellungen", phone="Handy"),
  cap=dict(home="Die Startseite: Vorschläge, Live-Sender und Neues.", live="Deine Sender, nach Kategorien sortiert.", guide="Was jetzt läuft und was danach kommt, für jeden Sender.", play_ctl="Live-TV: anhalten, zurückspulen, aufnehmen oder von vorn starten.", movies="Deine Filme in Reihen, mit Beschreibung und Bewertung.", series="Serien mit Staffeln und Folgen.", search="Eine Suche für Sender, Filme und Serien.", fav="Alles, was du gespeichert hast, an einem Ort.", settings="Alles ist einstellbar, und eine Suche gibt es auch.", phone="Code scannen, und dein Handy wird Tastatur und Fernbedienung."),
@@ -58,16 +58,15 @@ def home(lang, root, arts, search, repo):
 <div class="scene"><picture><source media="(max-width:899px)" srcset="{root}img/room-m.webp"><img class="room" src="{root}img/room.webp" alt="{e(t["room"])}" width="2200" height="1375" fetchpriority="high"></picture>
 <a class="tvbox" href="#try" aria-label="{t["tryb"]}">{"".join(f'<img src="{root}img/app/{n}.webp" alt="" width="1920" height="1080"{"" if i == 0 else " loading=lazy"}>' for i, n in enumerate(("home", "guide", "low", "play_ctl")))}</a></div>
 <div class="intro"><h1>{t["h1"]}</h1><p class="lead">{t["lead"]}</p>
-<p class="acts"><a class="btn" href="{APPS}">{t["get"]}</a><a class="btn ghost" href="#try">{t["tryb"]}</a></p><p class="dl">{t["code"]} <b>4200542</b></p><p class="dev"><a href="help/install/">{t["dev"]}</a></p></div>
+<p class="acts"><a class="btn" href="help/install/">{t["get"]}</a><a class="btn ghost" href="#try">{t["tryb"]}</a></p><p class="dl">{t["code"]} <b>4200542</b></p></div>
 </section>
 {preview(lang, root)}
 <section class="phone"><div class="txt"><h2>{t["ph"]}</h2><p>{t["pp"]}</p><p><a href="help/phone-setup/">{t["plink"]}</a></p></div>
 <div class="pic"><img src="{root}img/phone.webp" alt="{e(t["palt"])}" width="1400" height="1050" loading="lazy"></div></section>
 <section class="what"><h2>{t["wh"]}</h2><p class="lead">{t["wp"]}</p><div class="duo"><img src="{root}img/app/guide.webp" alt="{e(t["tab"]["guide"])}" width="1920" height="1080" loading="lazy"><img src="{root}img/app/movies.webp" alt="{e(t["tab"]["movies"])}" width="1920" height="1080" loading="lazy"></div><ul>{"".join(f'<li><a href="help/{s}/"><b>{a}</b><span>{b}</span></a></li>' for s, a, b in t["feats"])}</ul></section>
 <section class="inst" id="install"><h2>{t["ih"]}</h2><ol>{"".join(f"<li><h3>{a}</h3><p>{b.replace('4200542', '<strong>4200542</strong>')}</p></li>" for a, b in t["steps"])}</ol>
-<p class="dev"><a href="help/install/">{t["dev"]}</a></p>
 <p class="acts"><a class="btn" href="help/install/">{t["ilink"]}</a><a class="dl" href="{APPS}">{t["idl"]}</a><span class="req">{t["ireq"]}</span></p></section>
 <section class="ask"><h2>{t["hh"]}</h2><p>{t["hp"]}</p>{search(lang, "")}<ul class="top6">{"".join(li(s) for s in t["top"])}</ul><p><a class="btn" href="help/">{t["hall"]}</a></p></section>
 <section class="faq"><h2>{t["fh"]}</h2><div>{"".join(f"<details><summary>{q}</summary><div><p>{a}</p></div></details>" for q, a in t["faq"])}</div></section>
-<section class="end"><div class="wall" aria-hidden="true">{wall}</div><div class="fin"><h2>{t["eh"]}</h2><p class="acts"><a class="btn" href="{APPS}">{t["get"]}</a><a class="dl" href="#install">{t["code"]} <b>4200542</b></a></p><p class="dev"><a href="help/install/">{t["dev"]}</a></p></div></section>
+<section class="end"><div class="wall" aria-hidden="true">{wall}</div><div class="fin"><h2>{t["eh"]}</h2><p class="acts"><a class="btn" href="help/install/">{t["get"]}</a><a class="dl" href="#install">{t["code"]} <b>4200542</b></a></p></div></section>
 <script type="application/ld+json">{json.dumps(ld, ensure_ascii=False).replace("<", chr(92)+"u003c")}</script>'''
