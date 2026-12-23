@@ -56,7 +56,7 @@ Stand 23.12.2026. Grundlage: Test des Nutzers mit einem eigenen Bau aus `dev` au
 - [ ] Serien zeigen dort noch die alte Serienansicht.
 
 ## H8 Designs
-- [ ] Mehr fertige Designs.
+- [x] Mehr fertige Designs. (T-497, B-710: acht komplette Looks und fünf Hintergründe; im Bild geprüft, nicht am Gerät.)
 
 ## H9 Leistung (aus dem Diagnoseprotokoll)
 - [ ] Während die Smart Collections laden (rund 9 Minuten), werden Top-Listen und Sammlungen etwa alle 13 Sekunden neu berechnet, je 2 bis 3 Sekunden Arbeit.
