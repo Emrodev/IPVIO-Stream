@@ -90,7 +90,8 @@ class SelfCheck(
         state.panelVisible = true
         check("${sample.label}: opens", error == null, error.orEmpty())
         check("${sample.label}: position moves", (info.position?.toDoubleOrNull() ?: 0.0) > 0.5, "position ${info.position}")
-        check("${sample.label}: picture in the window", colours(picture) > 50, "${colours(picture)} colours")
+        // After a failed start the last picture of the stream before stays on the screen
+        check("${sample.label}: picture in the window", error == null && colours(picture) > 50, "${colours(picture)} colours")
         if (sample.interlaced) {
             check("${sample.label}: seen as interlaced", info.interlaced == "yes", "${info.interlaced}")
             check("${sample.label}: deinterlacer works", info.deinterlaceWorks, "${info.fps} pictures per second become ${info.measuredFps}")
