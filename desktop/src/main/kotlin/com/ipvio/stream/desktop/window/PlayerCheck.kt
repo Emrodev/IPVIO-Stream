@@ -1,5 +1,6 @@
 package com.ipvio.stream.desktop.window
 
+import com.ipvio.stream.desktop.player.DesktopPlayer
 import com.ipvio.stream.desktop.player.engine.MediampEngine
 import java.io.File
 import kotlin.system.exitProcess
@@ -11,18 +12,15 @@ import kotlin.system.exitProcess
  */
 object PlayerCheck {
 
-    /** The installer puts the unpacked libraries next to the program. Call before the first engine. */
-    fun useBundledLibraries() {
-        val folder = libraryFolder() ?: return
-        if (!folder.list().isNullOrEmpty()) MediampEngine.useLibraries(folder)
-    }
-
-    private fun libraryFolder(): File? = System.getProperty("compose.application.resources.dir")?.let { File(it, "mpv") }
+    /** Where the installer puts the unpacked libraries; the player looks in the same place ([DesktopPlayer]). */
+    private fun libraryFolder(): File? =
+        DesktopPlayer.libraryFolder(null, System.getProperty("compose.application.resources.dir"))
 
     fun runIfAsked() {
         val report = System.getenv("IPVIO_CHECK_PLAYER")?.takeIf { it.isNotBlank() } ?: return
         var code = 1
         val lines = try {
+            libraryFolder()?.let(MediampEngine::useLibraries)
             val engine = MediampEngine()
             val found = found(engine.property("mpv-version"), engine.property("demuxer-lavf-list").orEmpty(), libraryFolder())
             engine.close()
