@@ -1,3 +1,8 @@
+## UPDATE 2026-12-23 - T-505 phone remote area buttons (branch redesign)
+
+- Done: the five area buttons of the phone remote wrap into two rows (`.qn` in `RemoteLogic.kt`); no cut name in the 16 languages at 320 and 390 px (Chromium, mock TV). Task `docs/tasks/T-505-phone-area-buttons.md`.
+- 3710 tests, 0 failures, debug build ok. Not run: device. Next free: T-506, B-790.
+
 ## UPDATE 2026-12-23 - T-504 large text (branch redesign, feedback H15)
 
 - Done: cards and rows with a fixed height grow with the text size (B-780). Task `docs/tasks/T-504-large-text-rows.md`.

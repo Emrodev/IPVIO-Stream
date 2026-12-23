@@ -270,8 +270,8 @@ border-radius:var(--rp) var(--rp) 0 0;padding-bottom:calc(16px + env(safe-area-i
 .now .dot{width:8px;height:8px;border-radius:50%;background:var(--mute);flex:none}.now.on .dot{background:var(--acc)}
 .now .m{flex:1;min-width:0}.now b{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .now small{color:var(--soft);font-size:14px;font-variant-numeric:tabular-nums}
-.qn{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:14px 0 4px}
-.qn button{min-width:0;height:40px;padding:0 4px;border-radius:999px;border:1px solid var(--line);background:transparent;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qn{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 4px}
+.qn button{flex:1 0 30%;height:40px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:transparent;font-size:14px;font-weight:600;white-space:nowrap}
 .pad{display:grid;grid-template-columns:52px 1fr 52px;align-items:center;gap:10px;margin:18px 0 10px}
 .col{display:flex;flex-direction:column;align-items:center;border:1px solid var(--line);background:var(--s1);border-radius:999px;padding:4px 0}
 .col button{width:48px;height:58px;border:0;background:none;border-radius:999px;display:grid;place-items:center}
