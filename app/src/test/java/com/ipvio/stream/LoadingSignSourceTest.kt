@@ -14,8 +14,6 @@ class LoadingSignSourceTest {
         assertTrue(sources.isNotEmpty())
         val direct = sources.filter { f -> f.name != "LoadKeys.kt" && f.readText().contains("KeyLoader(h") }.map { it.name }
         assertEquals(listOf("LoadingOverlay.kt"), direct)
-        val lines = sources.filter { f -> f.name != "LoadKeys.kt" && f.readText().contains("keys = true") }.map { it.name }
-        assertEquals(listOf("AddPlaylistParts.kt"), lines)
     }
 
     @Test

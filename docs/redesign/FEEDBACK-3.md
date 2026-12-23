@@ -49,7 +49,7 @@ Stand 23.12.2026. Grundlage: Test des Nutzers mit einem eigenen Bau aus `dev` au
 (H4: gebaut und im Bild geprüft, T-493. Nicht am Gerät.)
 
 ## H5 Playlist
-- [ ] Seite "Deine Playlist ist da" entfernen; nach dem Einlesen geht es direkt in die App.
+- [x] Seite "Deine Playlist ist da" entfernen; nach dem Einlesen geht es direkt in die App. (T-494, B-680; nicht am Gerät getestet)
 
 ## H6 Player
 - [x] Hinweistexte (OK halten usw.) nicht mehr unter den Knöpfen, sondern links in der Ecke. (Gebaut und im Bild geprüft, T-495. Nicht am Gerät.)
@@ -58,7 +58,7 @@ Stand 23.12.2026. Grundlage: Test des Nutzers mit einem eigenen Bau aus `dev` au
 - [ ] Serien zeigen dort noch die alte Serienansicht.
 
 ## H8 Designs
-- [ ] Mehr fertige Designs.
+- [x] Mehr fertige Designs. (T-497, B-710: acht komplette Looks und fünf Hintergründe; im Bild geprüft, nicht am Gerät.)
 
 ## H9 Leistung (aus dem Diagnoseprotokoll)
 - [x] Während die Smart Collections laden (rund 9 Minuten), werden Top-Listen und Sammlungen etwa alle 13 Sekunden neu berechnet, je 2 bis 3 Sekunden Arbeit.

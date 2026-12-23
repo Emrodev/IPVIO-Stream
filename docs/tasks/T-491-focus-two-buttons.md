@@ -23,7 +23,7 @@ Also changed on the way:
 | Title page: buttons and option rows; "episodes could not be loaded" | `DetailScreen.kt` |
 | Trailer view ("Play", "Stop trailer") | `TrailerView.kt` |
 | Search, Discover (title, welcome, intro) | `SearchScreen.kt`, `DiscoverScreen.kt`, `DiscoverFlow.kt`, `DiscoverIntro.kt` |
-| Playlist: add (ways, manual entry), result, countries and languages, slow-load hint, errors | `AddPlaylist*.kt`, `ContentChoiceScreen.kt`, `LoadingOverlay.kt`, `HomeScreen.kt` |
+| Playlist: add (ways, manual entry), countries and languages, slow-load hint, errors | `AddPlaylist*.kt`, `ContentChoiceScreen.kt`, `LoadingOverlay.kt`, `HomeScreen.kt` |
 | Sports Hub: game page, channel page, featured game | `HubPageFrame`, `SportUi.kt` |
 | Settings: boxes, button rows, apply bars, PIN, VPN, DNS, update card | `SettingBox`, `PillRow`, `SettingsHub.kt`, `VpnSettings.kt`, `NetSettings.kt`, `UpdateCard.kt` |
 | Simple mode: start page, series page, leaving | `Boomer.kt`, `BoomerExit.kt` |

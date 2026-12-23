@@ -259,15 +259,32 @@ object AppSettings {
      */
     fun applyStyle(c: Context, style: Int) {
         val s = StyleLogic.of(style)
-        val v = s.values
-        setLook(c, Look.accentIdx, Look.custom, v.bg, Look.motionChoice, Look.uiScale, Look.custom2)
+        applyValues(c, Look.accentIdx, s.values)
+        setStyle(c, s.id)
+    }
+
+    /**
+     * T-497: applies a ready-made design. A colour design changes colour theme and background only; a complete one also style,
+     * font, text size and focus, all through the usual setters. Custom colours, animations and display size stay.
+     */
+    fun applyDesign(c: Context, d: Look.ReadyDesign) {
+        val f = d.full ?: return setLook(c, d.accent, Look.custom, d.bg, Look.motionChoice, Look.uiScale, Look.custom2)
+        applyValues(c, d.accent, f.values)
+        setStyle(c, f.style)
+        General.setFont(c, f.font)
+        General.setTextScale(c, f.textScale)
+        setFocusStyle(c, f.focus)
+    }
+
+    /** The settings of a style or design, with colour theme [accent]. */
+    private fun applyValues(c: Context, accent: Int, v: StyleLogic.Values) {
+        setLook(c, accent, Look.custom, v.bg, Look.motionChoice, Look.uiScale, Look.custom2)
         SidebarPrefs.set(c, pos = v.menuPos, labels = v.menuLabels)
         General.setHomeClassic(c, v.homeClassic)
         General.setHeroSec(c, v.heroSec)
         General.setTrailerHome(c, v.trailerHome)
         General.setCardView(c, v.cardSize, v.cardArt)
         General.setPreviewStyle(c, v.previewStyle)
-        setStyle(c, s.id)
     }
 
     /** Saves color theme, background, animation level and display size. */

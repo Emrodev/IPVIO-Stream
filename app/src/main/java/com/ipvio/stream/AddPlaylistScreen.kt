@@ -36,10 +36,10 @@ import com.ipvio.stream.AddPlaylistStepLogic.Step as AddStep
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
-fun AddPlaylistScreen(onDone: (openSimpleMode: Boolean) -> Unit) {
+fun AddPlaylistScreen(onDone: (firstPlaylistLoaded: Boolean) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
-    // T-392: the first playlist of this device: the result page then has the quiet line to the simple mode
+    // T-494: the first playlist of this device goes to the start page once it is loaded
     val firstPlaylist = remember { PlaylistStore.lists.isEmpty() }
     // Last entered playlist that has not finished loading (crash, power loss, abort): prefill
     val pend = remember { PlaylistStore.pending(ctx) }
@@ -70,8 +70,15 @@ fun AddPlaylistScreen(onDone: (openSimpleMode: Boolean) -> Unit) {
     var phoneHelp by remember { mutableStateOf<PhoneHelp?>(null) }
     // T-395: a load that starts (the login came from the phone) ends the big QR window; it lay over the result or the error afterwards
     LaunchedEffect(PlaylistStore.loading) { if (PlaylistStore.loading) phoneHelp = null }
-    // T-392: a finished load shows what came in; the automatic device test goes on at once, as before
-    fun loaded() { PlaylistStore.error = null; if (AutoTest.running) onDone(false) else step = AddStep.DONE }
+    // T-494: a finished load goes on into the app, without a page in between. Only when [url] is the saved main playlist now:
+    // a load that could not start (another one holds the store) answers true with the old list, then the form stays and says so
+    fun loaded(url: String) {
+        if (!AddPlaylistStepLogic.goesOn(PlaylistStore.savedUrl(ctx), PlaylistLogic.normalizeUrl(url))) { PlaylistStore.error = "Es läuft gerade ein Ladevorgang."; return }
+        PlaylistStore.error = null
+        // A playlist that was stored before stays, only its update failed: say so instead of going on silently
+        PlaylistStore.refreshError?.let { AppToast.show(ctx, Lang.tr("Aktualisierung fehlgeschlagen: {0}").replace("{0}", Lang.tr(it)), true) }
+        onDone(firstPlaylist)
+    }
     // Backup servers (optional): after an interrupted entry, restore the ones already saved
     val backups = remember { backupList(pend?.url?.let { PlaylistStore.backups(ctx, it) } ?: emptyList()) }
     // Send from the phone: local mini server as long as this screen is open
@@ -86,7 +93,7 @@ fun AddPlaylistScreen(onDone: (openSimpleMode: Boolean) -> Unit) {
                 if (inp.isXtream) { xtream = true; host = inp.host; user = inp.user; pass = inp.pass } else { xtream = false; url = inp.url }
                 if (u == null) PlaylistStore.error = "Angaben unvollständig: Server, Benutzername und Passwort nötig."
                 else {
-                    scope.launch { if (PlaylistStore.load(ctx, u, true)) loaded() }
+                    scope.launch { if (PlaylistStore.load(ctx, u, true)) loaded(u) }
                 }
             }
         }
@@ -123,7 +130,7 @@ fun AddPlaylistScreen(onDone: (openSimpleMode: Boolean) -> Unit) {
             if (u == null) PlaylistStore.error = "Das ist keine gültige M3U-Datei."
             else {
                 xtream = false; stalker = false; url = u   // "Try again" and "Add" then use this file
-                if (PlaylistStore.load(ctx, u, true)) loaded()
+                if (PlaylistStore.load(ctx, u, true)) loaded(u)
             }
         }
     }
@@ -164,7 +171,7 @@ fun AddPlaylistScreen(onDone: (openSimpleMode: Boolean) -> Unit) {
     LaunchedEffect(Unit) {
         val p = pend ?: return@LaunchedEffect
         when {
-            p.autoResume && !PlaylistStore.loading -> { if (PlaylistStore.load(ctx, p.url, true, resumed = true)) loaded() }
+            p.autoResume && !PlaylistStore.loading -> { if (PlaylistStore.load(ctx, p.url, true, resumed = true)) loaded(p.url) }
             p.interrupted -> PlaylistStore.error = "Das Laden wurde mehrmals unterbrochen. Deine Angaben sind gespeichert – drücke „Hinzufügen“, um es erneut zu versuchen."
             p.msg != null -> PlaylistStore.error = p.msg
         }
@@ -198,7 +205,7 @@ fun AddPlaylistScreen(onDone: (openSimpleMode: Boolean) -> Unit) {
             // except after "Change selection" ([reset])
             if (ImportFlowLogic.storesTypes(types, PlaylistMode.types(ctx, finalUrl), isNew(finalUrl), reset)) PlaylistMode.setTypes(ctx, finalUrl, types)
             if (chooseLanguages) PlaylistStore.requestLanguageChoice()
-            scope.launch { if (PlaylistStore.load(ctx, finalUrl, true)) loaded() }
+            scope.launch { if (PlaylistStore.load(ctx, finalUrl, true)) loaded(finalUrl) }
         }
     }
     // T-392: "Change selection" after a choice that left nothing: everything on again, and the question for the content comes once more.
@@ -218,14 +225,13 @@ fun AddPlaylistScreen(onDone: (openSimpleMode: Boolean) -> Unit) {
     // Phone: one column without the phone card (it is the phone); TV and tablet: the card stands on the right
     val cfg = androidx.compose.ui.platform.LocalConfiguration.current
     val compact = !tv && (cfg.screenWidthDp < 900 || cfg.screenHeightDp > cfg.screenWidthDp)
-    val card = !compact && step != AddStep.DONE
+    val card = !compact
 
     // Where the cursor starts: the first way in step 1, the first mode in step 2 (not a field: that would open the keyboard at once), the first way of
     // "Restore backup". T-392: after a failed load the first button of the problem, so the way out needs no search
     val hubFocus = remember { FocusRequester() }
     val manualFocus = remember { FocusRequester() }
     val restoreFocus = remember { FocusRequester() }
-    val doneFocus = remember { FocusRequester() }
     val problemFocus = remember { FocusRequester() }
     val fieldFocus = remember { FocusRequester() }
     val error = PlaylistStore.error
@@ -237,7 +243,7 @@ fun AddPlaylistScreen(onDone: (openSimpleMode: Boolean) -> Unit) {
         landed = step
         // T-230: as soon as the target is laid out (before: after a fixed 120 ms)
         park.land(FocusSwapLogic.waitMs(120)) {
-            (when (step) { AddStep.WAYS -> hubFocus; AddStep.RESTORE -> restoreFocus; AddStep.DONE -> doneFocus; AddStep.MANUAL -> if (toProblem) problemFocus else manualFocus }).requestFocus()
+            (when (step) { AddStep.WAYS -> hubFocus; AddStep.RESTORE -> restoreFocus; AddStep.MANUAL -> if (toProblem) problemFocus else manualFocus }).requestFocus()
         }
     }
 
@@ -254,7 +260,7 @@ fun AddPlaylistScreen(onDone: (openSimpleMode: Boolean) -> Unit) {
                 Column(
                     // Padding in the scroll area: the focused button is enlarged and must not be cut off
                     Modifier.weight(1.3f).fillMaxHeight().verticalScroll(rememberScrollState()).padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp, if (step == AddStep.DONE) Alignment.CenterVertically else Alignment.Top)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     when (step) {
                         AddStep.WAYS -> {
@@ -278,7 +284,6 @@ fun AddPlaylistScreen(onDone: (openSimpleMode: Boolean) -> Unit) {
                             RestoreStep(ctx, phoneAddress, receiver.code, restoreFocus, onPickFile = { launchBackupPicker() },
                                 onBack = { park.park(); PlaylistStore.error = null; step = AddStep.WAYS })
                         }
-                        AddStep.DONE -> ImportResult(firstPlaylist, doneFocus, onDone = { onDone(false) }, onSimple = { onDone(true) })
                         // Step 2: manual entry. One column of fields for the chosen mode; the rarely needed ones sit behind "Advanced"
                         AddStep.MANUAL -> {
                             SetupTitle("Was hast du von deinem Anbieter bekommen?")
