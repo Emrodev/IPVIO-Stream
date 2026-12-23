@@ -47,11 +47,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
-import androidx.compose.ui.input.key.nativeKeyEvent
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.pointer.PointerButton
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
@@ -135,6 +133,8 @@ import com.ipvio.stream.playerHead
 import com.ipvio.stream.playerSurface
 import com.ipvio.stream.repeatCount
 import com.ipvio.stream.desktop.player.engine.MpvPicture
+import com.ipvio.stream.desktop.window.DesktopWindow
+import com.ipvio.stream.desktop.window.PointerArea
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.awt.Point
@@ -205,7 +205,6 @@ internal fun DesktopPlayerScreen(
     val focus = remember { PlayerFocus() }
     val scope = rememberCoroutineScope()
     val pointer = remember { PointerHide(System::currentTimeMillis) }
-    val wheel = remember { com.ipvio.stream.desktop.window.WheelRules() }
     var pointerHidden by remember { mutableStateOf(false) }
     var epName by remember { mutableStateOf<String?>(null) }
     var epBanner by remember { mutableStateOf(false) }
@@ -221,7 +220,20 @@ internal fun DesktopPlayerScreen(
             AppNav.openGuide = false
             if (req.live) c.openGuide()
         }
-        onDispose { c.close() }
+        // What the mouse and the keyboard of the window package need to know
+        DesktopWindow.playerOpen = { true }
+        DesktopWindow.picture = {
+            when {
+                c.controls || c.panel != Panel.NONE || c.showChannels || c.showGuide -> null
+                c.cur.live -> PointerArea.PICTURE_LIVE
+                else -> PointerArea.PICTURE_VOD
+            }
+        }
+        onDispose {
+            DesktopWindow.playerOpen = { false }
+            DesktopWindow.picture = { null }
+            c.close()
+        }
     }
     LaunchedEffect(Unit) {
         while (true) {
@@ -358,7 +370,8 @@ internal fun DesktopPlayerScreen(
                     while (true) {
                         val event = awaitPointerEvent()
                         if (event.type == PointerEventType.Move || event.type == PointerEventType.Press) pointer.moved()
-                        if (event.type == PointerEventType.Press) c.interacted()
+                        // The wheel and clicks keep an open bar or list on the screen
+                        if (event.type == PointerEventType.Press || event.type == PointerEventType.Scroll) c.interacted()
                     }
                 }
             }
@@ -418,43 +431,23 @@ internal fun DesktopPlayerScreen(
                 .clip(RoundedCornerShape(DS.RadiusM))
             else Modifier.fillMaxSize(),
         )
-        // The mouse on the picture: a click is OK, the right button the last channel, the side button Back, the wheel zaps
+        // The mouse (W3): on the bare picture a click is OK, the right button long OK, the wheel changes the live channel.
+        // Here only the click on the picture beside an open bar, menu or list, which closes it
         Box(
-            Modifier.fillMaxSize()
-                .pointerInput(Unit) {
-                    awaitPointerEventScope {
-                        while (true) {
-                            val event = awaitPointerEvent()
-                            if (event.type == PointerEventType.Scroll) {
-                                val delta = event.changes.firstOrNull()?.scrollDelta ?: continue
-                                if (c.cur.live && c.panel == Panel.NONE && !c.showChannels && !c.showGuide) {
-                                    val action = wheel.scroll(com.ipvio.stream.desktop.window.PointerArea.PICTURE_LIVE, delta.y, delta.x, System.currentTimeMillis())
-                                    if (action is com.ipvio.stream.desktop.window.MouseAction.Keys) {
-                                        c.controls = false
-                                        c.key(if (delta.y < 0) PlayerKey.UP else PlayerKey.DOWN)
-                                    }
-                                }
-                            } else if (event.type == PointerEventType.Press) {
-                                if (event.button == PointerButton.Secondary && c.cur.live) c.lastChannel()
-                                else if (event.button == PointerButton.Back) back()
-                            }
+            Modifier.fillMaxSize().pointerInput(Unit) {
+                detectTapGestures(onTap = {
+                    when {
+                        c.panel != Panel.NONE -> c.closeAllPanels()
+                        c.showChannels -> {
+                            c.showCats = false
+                            c.showChannels = false
                         }
+                        c.showGuide -> {}
+                        c.controls -> c.controls = false
+                        else -> c.key(PlayerKey.OK)
                     }
-                }
-                .pointerInput(Unit) {
-                    detectTapGestures(onTap = {
-                        when {
-                            c.panel != Panel.NONE -> c.closeAllPanels()
-                            c.showChannels -> {
-                                c.showCats = false
-                                c.showChannels = false
-                            }
-                            c.showGuide -> {}
-                            c.controls -> c.controls = false
-                            else -> c.key(PlayerKey.OK)
-                        }
-                    })
-                }
+                })
+            }
         )
 
         // ---------------------------------------------------------------- Messages
