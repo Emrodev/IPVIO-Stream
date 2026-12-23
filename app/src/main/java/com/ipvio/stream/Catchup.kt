@@ -92,16 +92,15 @@ object Catchup {
 
     private fun write(c: Context, url: String, s: Saved) {
         try {
-            val f = file(c, url)
-            val t = File(f.path + ".tmp")
-            t.bufferedWriter().use { w ->
+            StoredFileLogic.write(file(c, url)) { out ->   // T-547
+                val w = out.bufferedWriter()
                 w.write("#cu1\n")
                 if (s.tz != null) w.write("#tz\t" + s.tz + "\n")
                 w.write("#xt\t" + s.xtAt + "\n")
                 w.write("[m]\n"); w.write(CatchupLogic.encode(s.m3u))
                 w.write("[x]\n"); for ((k, v) in s.xt) w.write("$k\t$v\n")
+                w.flush()
             }
-            f.delete(); t.renameTo(f)
         } catch (e: Exception) {
         }
     }

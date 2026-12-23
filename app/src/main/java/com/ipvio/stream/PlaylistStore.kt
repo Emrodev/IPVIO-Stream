@@ -763,9 +763,7 @@ object PlaylistStore {
     private fun cleanupStale(c: Context) {
         runCatching {
             val now = System.currentTimeMillis()
-            c.filesDir.listFiles { f ->
-                f.name.startsWith("pl_") && (f.name.endsWith(".m3u") || f.name.endsWith(".part") || f.name.endsWith(".info") || f.name.endsWith(".tmp"))
-            }?.filter { now - it.lastModified() > 2 * 86_400_000L }?.forEach { it.delete() }
+            c.filesDir.listFiles { f -> StoredFileLogic.isLeftover(f.name) }?.filter { now - it.lastModified() > 2 * 86_400_000L }?.forEach { it.delete() }
         }
     }
 
@@ -1062,6 +1060,8 @@ object PlaylistStore {
     private fun rawFile(c: Context, url: String) = File(c.filesDir, "pl_" + key(url) + ".m3u")
     /** Stalker portal: categories of which only the newest titles were fetched while loading (see [StalkerMore]). */
     fun stalkerMoreFile(c: Context, url: String) = File(c.filesDir, "stalker_more_" + key(url) + ".tsv")
+    /** The get.php list kept aside while the API is asked ([vodViaApi]). */
+    private fun liveOnlyFile(c: Context, url: String) = File(rawFile(c, url).path + StoredFileLogic.LIVE_ONLY)
     private fun partFile(c: Context, url: String) = File(c.filesDir, "pl_" + key(url) + ".part")
     private fun infoFile(c: Context, url: String) = File(c.filesDir, "pl_" + key(url) + ".info")
     private fun tmp(f: File) = File(f.path + ".tmp")
@@ -1087,9 +1087,10 @@ object PlaylistStore {
             CatalogDb.filesOf(db) + Catalog.keysFile(c, key(url))
         // T-108 (F52): also what a load stopped by the system left: the temporary episode storage and the key writer's parts
         val left = CatalogDb.filesOf(EpisodeSpillDb.file(c, key(url))) + CatalogDb.filesOf(CatalogDb.tmpFile(c, key(url))) +
-            SearchKeysLogic.Writer.partsOf(tmp(Catalog.keysFile(c, key(url))))
+            SearchKeysLogic.Writer.partsOf(tmp(Catalog.keysFile(c, key(url)))) + liveOnlyFile(c, url)
         (main + main.map { tmp(it) } + left + homeFiles(c, url)).forEach { runCatching { it.delete() } }
         homeSnap = null; homeSig = 0L   // T-285c
+        SeriesMod.delete(c, key(url))   // T-547: the series dates go with the playlist
         CatalogIndex.delete(c, url)   // T-385: the title index of a Stalker portal goes with the playlist
     }
 
@@ -1112,8 +1113,8 @@ object PlaylistStore {
             val t = tmp(f)
             BufferedOutputStream(FileOutputStream(t), 1 shl 16).use { PlaylistCacheIO.write(it, u, list, emptyList(), catOrder, hidden = shownHidden) }
             if (profile != Profiles.active) { t.delete(); return }
-            f.delete()
-            t.renameTo(f)
+            // T-547: no sync, the snapshot is written often and only an extra: an unreadable one is dropped at the start
+            if (!StoredFileLogic.replace(t, f, sync = false)) return
             homeSig = s
             SpeedLog.since("S7", "home snapshot written", t0, list.size)
         } catch (e: Exception) {
@@ -1155,16 +1156,13 @@ object PlaylistStore {
         bumpGen(url)
         try {
             val t0 = SpeedLog.now()
-            val f = cacheFile(c, url)
-            val t = tmp(f)
             val prof = LoadProfile.start("stored list")   // T-135: test builds only
-            try {
-                BufferedOutputStream(FileOutputStream(t), 1 shl 16).use { PlaylistCacheIO.write(it, url, list, epg, order, counts, bytes, hidden) }
+            val ok = try {
+                StoredFileLogic.write(cacheFile(c, url)) { PlaylistCacheIO.write(it, url, list, epg, order, counts, bytes, hidden) }   // T-547
             } finally {
                 prof?.finish(6)
             }
-            f.delete()
-            t.renameTo(f)
+            if (!ok) throw IOException("not replaced")
             SpeedLog.since("S7", "stored list written", t0, list.size)   // T-108b
         } catch (e: Exception) {
             // T-241 (#217): a list that cannot be stored is read again at every start; say so in the log (no address in it)
@@ -1654,7 +1652,7 @@ object PlaylistStore {
             PlaylistDiag.log("vod", "get.php has no movies or series, the provider lists them: API")
         }
         // downloadApi writes the same raw file: keep the get.php list aside until the API list is complete
-        val keep = File(got.first.path + ".liveonly")
+        val keep = liveOnlyFile(c, u)
         keep.delete()
         if (!got.first.renameTo(keep)) return got
         infoFile(c, u).delete()
@@ -1766,7 +1764,7 @@ object PlaylistStore {
             throw e
         }
         info.writeText(LoadLogic.PartInfo(key(u), null, null, "UTF-8").encode())
-        if (!part.renameTo(raw)) throw IOException("Datei konnte nicht umbenannt werden")
+        if (!StoredFileLogic.replace(part, raw)) throw IOException("Datei konnte nicht umbenannt werden")
         SeriesMod.save(c, key(u), acct.base, api.seriesMod)
         return raw to Charsets.UTF_8
     }
@@ -1791,7 +1789,7 @@ object PlaylistStore {
             throw e
         }
         info.writeText(LoadLogic.PartInfo(key(u), null, null, "UTF-8").encode())
-        if (!part.renameTo(raw)) throw IOException("Datei konnte nicht umbenannt werden")
+        if (!StoredFileLogic.replace(part, raw)) throw IOException("Datei konnte nicht umbenannt werden")
         // Only after a successful load: which categories are loaded further on opening
         runCatching { stalkerMoreFile(c, u).writeText(StalkerLogic.encodeCats(more)) }
         StalkerMore.reset(); StalkerFind.reset(); CatalogIndex.stop()   // T-385: the index starts again with the new categories
@@ -1887,8 +1885,8 @@ object PlaylistStore {
             part.delete(); info.delete()   // start from the beginning on the next attempt
             throw IncompleteDownload()
         }
-        raw.delete()
-        if (!part.renameTo(raw)) throw IOException("Datei konnte nicht umbenannt werden")
+        // T-547: written through first; after a power cut a finished raw list is trusted by its age ([rawReusable])
+        if (!StoredFileLogic.replace(part, raw)) throw IOException("Datei konnte nicht umbenannt werden")
         return raw to charsetOf(LoadLogic.PartInfo.decode(runCatching { info.readText() }.getOrNull())?.charset)
     }
 
@@ -2461,11 +2459,13 @@ object PlaylistStore {
         return urls.distinct()
     }
 
-    /** The compressed copy is done: adopt it and delete the large raw file. */
+    /**
+     * The compressed copy is done: adopt it and delete the large raw file. T-547: only when the copy is safely in place, until
+     * then the raw file is the only whole copy of this list (the next load reads it again, [cleanupStale] removes it later).
+     */
     private fun commitGz(c: Context, u: String, gzTmp: File) {
-        val gz = gzFile(c, u)
-        if (gzTmp.exists() && gzTmp.length() > 0) { gz.delete(); gzTmp.renameTo(gz) }
-        rawFile(c, u).delete(); infoFile(c, u).delete()
+        if (gzTmp.length() > 0 && StoredFileLogic.replace(gzTmp, gzFile(c, u))) { rawFile(c, u).delete(); infoFile(c, u).delete() }
+        else Diag.note("The whole list could not be stored compressed, the downloaded file is kept")
     }
 
     private fun show(

@@ -68,7 +68,8 @@ object ProviderInfo {
                 if (!r.isSuccessful || b == null) false
                 else { tmp.outputStream().use { o -> b.byteStream().copyTo(o) }; true }
             } ?: false
-            if (ok) { file.delete(); tmp.renameTo(file) } else { tmp.delete(); if (!file.exists()) return null }
+            if (ok) StoredFileLogic.replace(tmp, file) else tmp.delete()   // T-547
+            if (!file.exists()) return null
         }
         val info = findSeries(file, i.title) ?: return null
         return if (info.isEmpty()) null else toMeta(info, true, i.year)
