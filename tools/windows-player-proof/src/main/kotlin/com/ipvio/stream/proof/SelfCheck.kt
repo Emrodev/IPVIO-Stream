@@ -63,17 +63,21 @@ class SelfCheck(
         check("memory at rest grows less than 80 MB", result != null && result.growthMb < 80, "%.0f MB".format(java.util.Locale.ROOT, result?.growthMb))
     }
 
-    /** Parts that need a stream nobody can make with ffmpeg: is the decoder there? */
+    /**
+     * Parts that need a stream nobody can make with ffmpeg. mpv lists only picture and sound decoders, so this looks for the names
+     * that FFmpeg registers, in the libraries of the program.
+     */
     private fun parts() {
-        val decoders = player.engine.property("decoder-list").orEmpty()
-        val demuxers = player.engine.property("demuxer-lavf-list").orEmpty()
         val full = System.getProperty("proof.full") == "true"
-        for ((name, found) in listOf(
-            "DVB subtitles" to ("dvbsub" in decoders),
-            "teletext" to ("libzvbi" in decoders),
-            "closed captions" to ("cc_dec" in decoders || "eia_608" in decoders),
-            "DASH" to ("dash" in demuxers),
+        val libraries = File(Samples.programFiles, "mpv").listFiles().orEmpty()
+        for ((name, library, registered) in listOf(
+            Triple("DVB subtitles", "avcodec", "dvbsub"),
+            Triple("teletext", "avcodec", "libzvbi_teletextdec"),
+            Triple("closed captions", "avcodec", "cc_dec"),
+            Triple("S/PDIF", "avformat", "spdif"),
+            Triple("the software deinterlacer", "avfilter", "bwdif"),
         )) {
+            val found = libraries.any { library in it.name && "\u0000$registered\u0000" in it.readBytes().toString(Charsets.ISO_8859_1) }
             if (full) check("library has $name", found) else log("INFO  library has $name: $found")
         }
     }
@@ -93,7 +97,7 @@ class SelfCheck(
         // After a failed start the last picture of the stream before stays on the screen
         check("${sample.label}: picture in the window", error == null && colours(picture) > 50, "${colours(picture)} colours")
         if (sample.interlaced) {
-            check("${sample.label}: seen as interlaced", info.interlaced == "yes", "${info.interlaced}")
+            check("${sample.label}: seen as interlaced", info.sourceInterlaced == "yes", "${info.sourceInterlaced}")
             check("${sample.label}: deinterlacer works", info.deinterlaceWorks, "${info.fps} pictures per second become ${info.measuredFps}")
         }
         if (sample.subtitles) {
@@ -136,14 +140,14 @@ class SelfCheck(
         return seen.size
     }
 
-    /** The text of the subtitle sample stands in a black box; the test picture has no black there. Result in percent. */
+    /** The text of both subtitle samples stands in a black box; the test picture has no black there. Result in percent. */
     private fun subtitleBox(image: BufferedImage): Int {
         val scale = minOf(image.width / 1280.0, image.height / 720.0)
         val left = (image.width - 1280 * scale) / 2
         val top = (image.height - 720 * scale) / 2
         var black = 0
         var all = 0
-        for (y in 612..654) for (x in 360..920) {
+        for (y in 636..652) for (x in 360..920) {
             val rgb = image.getRGB((left + x * scale).toInt().coerceIn(0, image.width - 1), (top + y * scale).toInt().coerceIn(0, image.height - 1))
             all++
             if ((rgb shr 16 and 0xFF) < 40 && (rgb shr 8 and 0xFF) < 40 && (rgb and 0xFF) < 40) black++
