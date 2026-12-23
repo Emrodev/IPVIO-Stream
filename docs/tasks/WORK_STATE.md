@@ -3,7 +3,8 @@
 - Stick run of CI run 51280885713 (dev at 5f83b5b): billboard picture off gives frame p95 20 ms (top) and 13 ms (rows) against 69 and 105 ms with it.
 - The "rows" part of that run measured a Live TV row, the run of 17 Dec 2026 13:38 a movie row: not comparable. No regression is shown.
 - Done: `-RowsDown <n>` in `t320-gpu-sweep.ps1` (default 2). The script was not run on Windows. No pull request.
-- Open: run `-Masks "0,16384,0:16"` with `-RowsDown 2` (live) and `-RowsDown 3` (movies, check the screenshot); then decide on T-342a2.
+- Both runs done on the stick (23 Dec 2026), table in the T-320 task file: movie rows are fine with the normal backdrop (p95 15 ms), the light backdrop is slower there (53 ms); Live TV rows 105 ms (light: 48), top 69 ms (light: 48).
+- Open: maintainer decides (a) whether to try the light backdrop for Live TV items only (visible change, not measured) and (b) what happens to the screenshots of run 1422 on this branch (public repository, they show channel names).
 
 ## UPDATE 2026-12-23 - T-382 phone remote: now card, tracks, quick start bar, touchpad (on `dev`)
 

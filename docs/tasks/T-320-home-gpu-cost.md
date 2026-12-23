@@ -80,6 +80,18 @@ Unverified: whether Compose re-records the list's display list on every scroll f
 ### `-RowsDown` (23 Dec 2026)
 The part "rows" pressed Down twice. With a watch history on Home this reaches "Recently watched" of Live TV (run of 23 Dec 2026, CI run 51280885713, screenshot), while the run of 17 Dec 2026 13:38 measured a movie row. The "rows" numbers of the two days are therefore **not comparable**. `-RowsDown <n>` (1 to 10, default 2) chooses the row; `SUMMARY-gpu.txt` names it. Check `shot-m0-rows.png` before comparing runs.
 
+### Light background on the stick (23 Dec 2026, CI run 51280885713, one run each)
+Frame time p95 in ms. Folders `docs/quality/fire-tv-gpu-sweep-2026-12-23-1410` (rows = Live TV) and `-1422` (rows = movies, `-RowsDown 3`).
+
+| Part | default | light backdrop (0:16) | backdrop off (16384) |
+|---|---|---|---|
+| top (Hero and the Live TV row), run 1422 | 69 | 48 | 19 |
+| rows, Live TV | 105 | 48 | 13 |
+| rows, movies | 15 | 53 | 12 |
+
+- Movie rows already meet the target (33 ms) with the normal backdrop; the light backdrop makes them slower. It is **not** a candidate for the default as it is.
+- The misses are at the top and in Live TV rows. Likely the live billboard (no baked picture, so the root fill is not skipped): from the code, **not proven**.
+
 ## T-320b - split of the billboard backdrop (test builds only, the app for users does not change)
 
 ### Result of the T-320a sweep (stick, bench, CI run 50005316174)
