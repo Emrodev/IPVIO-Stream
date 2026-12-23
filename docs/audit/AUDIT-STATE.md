@@ -66,7 +66,8 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 |---|---|---|
 | 1 | session_01TqbddnuNnqaKtMsVThjKbd | started 00:13 |
 | 2 | session_01TqbddkDi2A451E3xLQhHzy | started 00:13 |
-| 4 | session_01TqbddnhebfnKFAy1Hyw6Xu | started 00:13 |
+| 4 | session_01TqbddnhebfnKFAy1Hyw6Xu | done 00:20: 5 high, 11 medium, 8 low; high ones checked by the coordinator |
+| 3 | session_01TqbddnzLSfftgFG5g41ss8 | started 00:20 |
 | 6 | session_01TqbddoNmKPA6SfLJuxYcrq | started 00:13 |
 | 10 | session_01TqbddmvnM8ri3sSGJSUYgp | started 00:13 |
 
@@ -76,3 +77,10 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 
 | Task | Problem | Model / effort | Files owned | Session | State |
 |---|---|---|---|---|---|
+| T-540 | S4-01 backup server never asked, crash in the live buffer | Opus / high | `HostFailover.kt` | | waiting |
+| T-541 | S4-04 failed portal request shortens the stored list | Opus / xhigh | `StalkerApi.kt`, `PlaylistStore.kt` (`downloadStalker`) | | waiting |
+| T-542 | S4-05, 07, 08, 15, 18, 19 portal link: time limit, reasons, one log line | Opus / xhigh | `StalkerApi.kt`, `StalkerLink.kt` | | after T-541 |
+| T-543 | S4-02, 03 portal stream: new link on retry, own provider | Opus / xhigh | `PlayerScreen.kt` | | waiting |
+| T-544 | S4-12 own DNS: keep the A answer | Opus / high | `AppDns.kt`, `DnsLogic.kt` | | waiting |
+| T-545 | S4-16, 20 series file index, file type in the log | Sonnet / high | `ProviderInfo.kt`, `XtreamLogic.kt` | | waiting |
+| T-546 | S4-09, 10, 14 portal cookie and sharing in the live buffer | Opus / xhigh | `LiveTap.kt`, `StalkerStreamLogic.kt`, `PlayerUaHttp.kt` | | after stage 6 |
