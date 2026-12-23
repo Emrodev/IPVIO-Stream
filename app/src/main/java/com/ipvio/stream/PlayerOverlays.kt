@@ -13,6 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 
@@ -57,6 +60,20 @@ internal fun PlayerMessage(
         if (action != null) Box(Modifier.padding(top = 6.dp)) { action() }
     }
     side?.invoke()
+}
+
+/** T-489: the ways out in the message box of a title that is stuck for good; [focus] sits on the first one. */
+@Composable
+internal fun RecoveryButtons(choices: List<PlayerRecoveryLogic.Choice>, focus: FocusRequester, onFocus: (Int) -> Unit, onChoose: (PlayerRecoveryLogic.Choice) -> Unit) {
+    choices.forEachIndexed { i, c ->
+        val label = when (c) {
+            PlayerRecoveryLogic.Choice.RETRY -> "Erneut versuchen"
+            PlayerRecoveryLogic.Choice.SOURCE -> PLAYER_OTHER_SOURCE
+            PlayerRecoveryLogic.Choice.PREVIOUS_CHANNEL -> "Vorheriger Sender"
+            PlayerRecoveryLogic.Choice.BACK -> "Zurück"
+        }
+        PillButton(label, (if (i == 0) Modifier.focusRequester(focus) else Modifier).onFocusChanged { if (it.isFocused) onFocus(i) }) { onChoose(c) }
+    }
 }
 
 /** Short confirmation in the middle of the picture (pause, jump, a value): icon, text or both on one plate. */

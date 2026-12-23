@@ -1963,7 +1963,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 
 - Expected: Settings > Player > "Network and frame rate" has "Automatic retries" below the buffer, with "Fewer – give up sooner", "Normal" (default) and "More – keep trying longer". "Normal" keeps the old limits: after an error a movie or episode retries 3 times ("Connection lost – retrying (n/3)"), a live channel 50 times; a movie stuck in buffering reconnects twice ("(n/2)"). "Fewer": 1 and 20, watchdog 1. "More": 6 and 100, watchdog 4; the messages show the chosen limit ("(n/6)", "(n/4)") in every language. Live reconnects after a stall stay without limit. The value is stored device-wide (`ipvio_playback`, key `retry_level`) and "Reset settings" for the player sets it back to "Normal".
 - Marker: `val maxTries = PlaybackTuningLogic.errorRetries(PlaybackPrefs.retryLevel, liveNow)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
-- Marker: `wdTries < PlaybackTuningLogic.watchdogTries(PlaybackPrefs.retryLevel)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `val wdMax = PlaybackTuningLogic.watchdogTries(PlaybackPrefs.retryLevel)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `retryLevel = PlaybackTuningLogic.clamp(p.getInt("retry_level", PlaybackTuningLogic.NORMAL))` in `app/src/main/java/com/ipvio/stream/Playback.kt`
 - Marker: `SelectRow("Automatische Neuversuche", retryNames[PlaybackPrefs.retryLevel], retryNames, PlaybackPrefs.retryLevel, help = listOf(` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps (**not device tested**, TV and Fire TV): 1. After the update the row shows "Normal". 2. Movie, pull the network cable: "(1/3)" … "(3/3)", then the source switch or the error text, as before. 3. Choose "More", repeat: the text counts to 6. 4. Choose "Fewer": one retry. 5. App language English and Arabic: the message is translated with the right numbers. 6. Settings > About > reset the player settings: back to "Normal".
@@ -2309,7 +2309,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-253 Genre detection finishes: genres and countries in one step, no endless retries (T-233)
 
-- Expected: with a TMDB key, the automatic genre detection works on the titles that are new or still without a country. Each title gets its genres (search) and its countries (details) in the same step; there is no separate countries pass any more. A title whose search returns results but no match is stored as "not found" and is not searched again until its miss expires. A title whose stored file is missing gets its country from the cached TMDB id, and its description still loads when it is opened. Opening a movie stores its countries. A list with no new titles sends no TMDB request. Each pass writes a line to Settings > Diagnostics and to the log (tag `IPVIO-META`): titles, done, without genres, without country, not found, and at the end the TMDB requests and the time. Without a TMDB key nothing runs (unchanged).
+- Expected: with a TMDB key, the automatic genre detection works on the titles that are new or still without a country. Each title gets its genres (search) and its countries (details) in the same step; there is no separate countries pass any more. A title whose search returns results but no match is stored as "not found" and is not searched again before the retry of B-798 (90 days). A title whose stored file is missing gets its country from the cached TMDB id, and its description still loads when it is opened. Opening a movie stores its countries. A list with no new titles sends no TMDB request. Each pass writes a line to Settings > Diagnostics and to the log (tag `IPVIO-META`): titles, done, without genres, without country, not found, and at the end the TMDB requests and the time. Without a TMDB key nothing runs (unchanged).
 - Marker: `ClassifierLogic.needsWork(states[x])` in `app/src/main/java/com/ipvio/stream/Store.kt`
 - Marker: `MetaRepo.basic(ctx, it); MetaRepo.fillCountry(ctx, it)` in `app/src/main/java/com/ipvio/stream/Store.kt`
 - Marker: `val best = MatchLogic.pick(i.title, if (tv) null else i.year, cands) ?: run {` in `app/src/main/java/com/ipvio/stream/Meta.kt`
@@ -4737,7 +4737,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-440 Genre detection counts answered titles only and keeps them (T-381)
 
 - Expected: while TMDB does not answer (no connection, 429, server error) the counter of "Detecting genres" does not move; the batch is tried again after 5, 10, 20, 40 and 80 seconds, then its open titles wait for the next pass. A refused key (401) ends the pass. The stored index is written every 500 finished titles, at most once a minute, and when the app is left. It is not written before it was read.
-- Marker: `val step = ClassifierLogic.settle(open, MetaRepo.transientFailures.get() != failures)` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Marker: `val step = ClassifierLogic.settle(open, MetaRepo.transientFailures.get() != failures, stillOpen)` in `app/src/main/java/com/ipvio/stream/Store.kt`
 - Marker: `ClassifierLogic.saveDue(sinceSave, System.currentTimeMillis() - lastSave)` in `app/src/main/java/com/ipvio/stream/Store.kt`
 - Marker: `if (!dirty || !indexReady || indexIncomplete) return` in `app/src/main/java/com/ipvio/stream/Meta.kt`
 - Marker: `MetaRepo.saveInBackground(this)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
@@ -5290,3 +5290,30 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `ChannelIndexes.of(liveAll).byGroup()` in `app/src/main/java/com/ipvio/stream/PlayerLive.kt`
 - Test steps (**not device tested**, large playlist): 1. Play a channel, switch with Up/Down: the channels of its category. 2. Back: Live TV with that channel focused. 3. Left in the player: the channel list with favorites, categories and own lists. 4. Colour key "last channel"; a reminder's "Switch"; TV guide from the sidebar. 5. Reload the playlist and repeat step 1.
 - Status: **not device tested**. JVM `ChannelIndexLogicTest`, `BoomerLogicTest`, `MultiViewLogicTest`.
+
+### B-798 Stored TMDB data is refreshed a slice a day and never expires (T-511)
+
+- Expected: nothing drops out of genre rows, filters or posters because it is old. A title is due 30 days after it came from TMDB ("not found": 90 days). After the new titles, one pass fetches the oldest due ones, at most a twentieth of the list in 24 hours, without the "Detecting genres" badge. A found title takes one details request and keeps description, trailer, IMDb and Rotten Tomatoes ratings, age rating and a corrected match. A title removed at TMDB (404) is searched again as new. Before a refresh, titles that are not in the list and were not fetched for 180 days leave the index, never with an empty or a windowed list; their files stay, so a title that comes back is read from its file without a search.
+- Marker: `MetaRefreshLogic.plan(titles, System.currentTimeMillis(), MetaRepo::stamp, MetaRepo::missed)` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Marker: `if (fetched) slimTs[k] = System.currentTimeMillis()` in `app/src/main/java/com/ipvio/stream/Meta.kt`
+- Marker: `if (cur.tmdbId != old.tmdbId) return false` in `app/src/main/java/com/ipvio/stream/Meta.kt`
+- Marker: `const val DAYS = 20` in `app/src/main/java/com/ipvio/stream/MetaRefreshLogic.kt`
+- Marker: `if (MetaRefreshLogic.wholeList(library.size, dbTotal))` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Test steps: 1. With a finished list, move the stored times back by more than 30 days: posters and genre rows stay. 2. Start the app: Settings > Diagnostics shows "Metadata refresh" with at most a twentieth of the list. 3. Start it again the same day: no second slice. 4. Open a refreshed title: description and ratings are still there.
+- Status: steps 1 to 3 checked through the log and the stored data on an Android TV 11 device 2026-12-23 (see T-511), step 4 in the stored data; genre rows, the Diagnostics screen and a title page were **not looked at**. **Not tried**: a title removed at TMDB (404), the drop of titles that left the list, database mode, Stalker.
+### B-637 Ways out when the player is stuck for good (T-489)
+
+- Expected: a movie or episode that buffers on after the last automatic reconnect shows "The provider has stopped sending data." with "Try again", "Other source" (only with more than one source) and "Back". Final playback errors, an unavailable archive show and a portal that gives no address show the same buttons; live channels also "Previous channel" when there is one. The focus is on "Try again"; it opens the title anew at the place reached (live: the live picture). Left and Right move between the buttons; at the two ends, and with Up and Down, the keys keep their meaning in the player. When data arrives after all, the message disappears by itself. Live channels go on reconnecting without limit. When a Stalker portal gives no address for a channel, the channel before stops. In Boomer mode there are no buttons.
+- Marker: `PlayerRecoveryLogic.Stall.GIVE_UP -> if (!stuck) {` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `stuck && !Boomer.enabled -> stuckFocus.requestFocus()` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `fun choices(live: Boolean, sources: Int, previousChannel: Boolean): List<Choice>` in `app/src/main/java/com/ipvio/stream/PlayerRecoveryLogic.kt`
+- Test steps: 1. Movie, then cut the provider for good: after the retries the message with the buttons appears. Restore the provider, OK: the movie goes on where it was. 2. Channel that no longer exists: message with buttons, nothing plays, Back leaves. 3. Stalker portal, zap to a channel for which the portal gives no address: message, the channel before is silent. 4. Left at "Try again" on a live channel: channel list; Right at the last button: TV guide.
+- Status: steps 1 to 3 emulator tested (Android TV, mock provider, 23 Dec 2026); step 4, "Other source", "Previous channel" and a real device **not tested**.
+### B-793 Titles found later on a portal stay in the viewer's lists (T-511)
+
+- Expected: on a Stalker portal, a title that is not in the loaded list but was found by the search, by the look-up of other languages or by scrolling a category, and was then played, marked as a favorite or put on My list, is still in "Continue watching", History, Favorites and My list after a restart. At most 500 titles per playlist are kept, the ones used last. Only titles the active profile refers to join the list. The file goes when the playlist is removed.
+- Marker: `keepFound(c, id)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `restoreFound(c, u)   // T-511` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `fun wanted(kept: List<Item>, refs: Set<String>): List<Item>` in `app/src/main/java/com/ipvio/stream/KeptTitles.kt`
+- Test steps: 1. Stalker portal: search a title that only the portal search finds, play it for a minute, close the app, start it: the title is in "Continue watching" and plays. 2. The same with a favorite and My list. 3. A second profile does not see the title in its lists. 4. Remove the playlist: `stalker_kept_*.bin` is gone.
+- Status: step 1 emulator tested up to the card in "Continue watching" (Android TV, mock portal, 23 Dec 2026); the rest and a real device **not tested**.

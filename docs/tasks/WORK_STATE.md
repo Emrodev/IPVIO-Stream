@@ -1,11 +1,20 @@
-## UPDATE 2026-12-23 - T-524, T-525 and T-513 to T-519 performance audit, part A (branch claude/perf-audit-implementation, from dev)
+## UPDATE 2026-12-23 - performance audit (T-524, T-525, T-513 to T-519), ready for dev (branch claude/perf-audit-implementation)
 
-- Done in code, one commit each: billboard stills and preview shades (T-524, B-799), TV guide open (T-525, B-794), sports alert rounds (T-513, B-795), detail page layer (T-514, B-796), guide empty answers (T-515, B-797), Live TV genres in one pass (T-516), sports feed collected (T-517), programme search (T-518), channel index (T-519, B-800).
+- Done, one commit each: billboard stills and preview shades (T-524, B-799), TV guide (T-525, B-794), sports alert rounds (T-513, B-795), detail page layer (T-514, B-796), guide empty answers (T-515, B-797), Live TV genres in one pass (T-516), sports feed collected (T-517), programme search (T-518), channel index (T-519, B-800). Then corrected for the maintainer's rule "no change to notice except much faster".
+- Renumbered because `dev` had taken the numbers: T-511 -> T-524, T-512 -> T-525, B-793 -> B-799, B-798 -> B-800, TESTING T286 -> T407. Older commit messages and the raw files under `docs/quality/` keep the old numbers.
+- `dev` (e05f7cd) and the device test branch `claude/vibrant-thompson-13itkw` are merged in.
+- Device (one run, Fire TV AFTKM, `docs/quality/fire-tv-gpu-sweep-2026-12-23-2114`): Home with the Live TV row clearly cheaper, see T-524; other findings in the task files. Detail page look and sports notifications not checked on the device.
 - Plans only, waiting for approval: T-520 (list identity), T-521 (Home parts), T-522 (import, needs T-342d first), T-523 (metadata in SQLite).
-- Follow-up after the maintainer's rule "no change to notice except much faster": T-524, T-525, T-513, T-514, T-515, T-517, T-518, T-519 corrected, see the task files. T-524 and T-514 need before/after screenshots (B-799, B-796).
-- Gradle `testDebugUnitTest assembleDebug` in the cloud session: 3,763 tests, 0 failed, 2 skipped. **Not device tested**, nothing measured.
-- No pull request (maintainer asks for it). CI does not build this branch by itself: for a bench APK run "Build APK" by hand (workflow_dispatch).
-- Open: GPU sweep with `-Preset Still` for T-524. Next free: T-524, B-799, TESTING T287.
+- With `dev` merged: Gradle `testDebugUnitTest assembleDebug` in the cloud session 3,780 tests, 0 failed, 2 skipped; behaviour, ui, focus, untranslated, protected and english checks clean.
+- No pull request from this session; the maintainer's other session opens it.
+- Next free: T-526, B-801, TESTING T408.
+
+## UPDATE 2026-12-23 - T-511 Rolling refresh of the TMDB data (branch feat/T-511-metadata-rolling-refresh, from dev)
+
+- Plan of T-226 approved by the maintainer on issue #477. `docs/tasks/T-511-metadata-rolling-refresh.md`, B-798, TESTING T406.
+- Done in code, unit tested; the daily refresh tried against TMDB on an Android TV 11 device. Not tried: 404, the drop of titles that left the list, database mode, Stalker.
+- IDs above those of the open pull requests #489 to #493 to avoid a clash.
+- Next free: T-512, B-799, TESTING T407.
 
 ## UPDATE 2026-12-23 - pull requests #489, #491, #492, #493 merged into redesign for dev
 
