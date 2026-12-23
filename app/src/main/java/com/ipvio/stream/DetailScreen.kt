@@ -34,6 +34,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
@@ -972,7 +973,19 @@ private fun DetailScreenFull(
         // Weak device: the two-column page shows no picture at all (no full-screen bitmap, no gradients); the movie page loads the
         // picture at half the size
         val lean = DevicePerf.reduceVisuals
-        if (!(wide && lean)) meta?.backdrop?.let { AsyncImage(if (lean) remember(it) { leanImage(ctx, it) } else it, null, Modifier.fillMaxSize().graphicsLayer { alpha = if (TrailerHole.rect != null) 0f else 1f }, contentScale = ContentScale.Crop, alignment = Alignment.TopEnd) }
+        // T-514: picture and shades lie in one layer while no trailer plays under the page: the list scrolling above then only copies it
+        // each frame instead of filling the whole screen with every shade again. With a trailer hole the drawing is as before
+        val still = !(wide && lean)
+        Box(Modifier.fillMaxSize().graphicsLayer { compositingStrategy = if (still && TrailerHole.rect == null) CompositingStrategy.Offscreen else CompositingStrategy.Auto }) {
+            if (!(wide && lean)) meta?.backdrop?.let { AsyncImage(if (lean) remember(it) { leanImage(ctx, it) } else it, null, Modifier.fillMaxSize().graphicsLayer { alpha = if (TrailerHole.rect != null) 0f else 1f }, contentScale = ContentScale.Crop, alignment = Alignment.TopEnd) }
+            // T-080: no dark gradients while the trailer plays, so the picture is seen as it is
+            if (!trailerVisible && !(wide && lean)) {
+            // T-402: the framed copy at the top right is gone; the picture behind stays visible, a little darker under the episode list
+            if (wide) Box(Modifier.fillMaxSize().background(Bg.copy(alpha = .28f)))
+            Box(Modifier.fillMaxSize().background(sideGradient(0f to Bg, 0.3f to Bg.copy(alpha = .92f), 0.55f to Bg.copy(alpha = .5f), 0.8f to Color.Transparent)))
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Bg.copy(alpha = .5f), 0.2f to Color.Transparent, 0.55f to Bg.copy(alpha = .78f), 0.8f to Bg)))
+            }
+        }
         // Trailer behind the header after 2 s, like Prime Video (only on the open detail page, while the header has focus)
         if (trailerAuto || trailerAsked) key(trailerRun) {
             // Remote (TV): while the header buttons have focus. Touch: while the header is on screen (previewActive)
@@ -984,13 +997,6 @@ private fun DetailScreenFull(
                     if (trailerAsked && failed) openTrailer(ctx, meta?.trailerKey, item.title)
                     trailerAsked = false
                 })
-        }
-        // T-080: no dark gradients while the trailer plays, so the picture is seen as it is
-        if (!trailerVisible && !(wide && lean)) {
-        // T-402: the framed copy at the top right is gone; the picture behind stays visible, a little darker under the episode list
-        if (wide) Box(Modifier.fillMaxSize().background(Bg.copy(alpha = .28f)))
-        Box(Modifier.fillMaxSize().background(sideGradient(0f to Bg, 0.3f to Bg.copy(alpha = .92f), 0.55f to Bg.copy(alpha = .5f), 0.8f to Color.Transparent)))
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Bg.copy(alpha = .5f), 0.2f to Color.Transparent, 0.55f to Bg.copy(alpha = .78f), 0.8f to Bg)))
         }
         // Under a running trailer the page stays composed (scroll and state) but is not seen
         LazyColumn(Modifier.fillMaxSize().graphicsLayer { alpha = if (trailerVisible) 0f else 1f }, state = listState, contentPadding = PaddingValues(horizontal = 28.dp, vertical = pagePad)) {

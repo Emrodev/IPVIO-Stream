@@ -5263,3 +5263,10 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `plan.next(leagues, stamp, System.currentTimeMillis())` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
 - Test steps (**not device tested**): 1. Mark a team that plays today more than 20 minutes from now; keep watching a channel: "plays soon" about ten minutes before, then "plays now", then score notifications. 2. While a channel plays, mark a team whose game is running: within about a minute the score window shows it (window on). 3. Pick a running game in the Match Center: it appears in the window; after it ends it is removed. 4. A reminder ("Remind me") shows about ten minutes before the start.
 - Status: **not device tested**. JVM `SportAlertPlanLogicTest`.
+
+### B-796 Detail page: picture and shades look as before (T-514)
+
+- Expected: the detail page of a movie or series shows the picture with its shades as before, also while the list scrolls over it. While the trailer plays it is seen without shades, and Back or "Stop trailer" brings picture and shades back.
+- Marker: `compositingStrategy = if (still && TrailerHole.rect == null) CompositingStrategy.Offscreen` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Test steps (**not device tested**, Fire TV, then phone or tablet): 1. Open a movie with a picture: picture and shades as before; scroll down and up. 2. Same for a series, TV two-column page and cinema view. 3. Wait for the trailer: it shows without shades, not covered by the picture; "Stop trailer" and Back bring the page back. 4. "Weak device" profile: movie page with picture and shades, series page without.
+- Status: **not device tested**; no JVM test (drawing on the device only).
