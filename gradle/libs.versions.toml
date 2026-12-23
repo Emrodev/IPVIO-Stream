@@ -2,7 +2,10 @@
 [versions]
 agp = "9.4.1"
 kotlin = "2.5.0"
+# :desktop only (T-486); same Compose generation as the BOM in app/build.gradle.kts
+compose-multiplatform = "1.13.0"
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose-multiplatform" }

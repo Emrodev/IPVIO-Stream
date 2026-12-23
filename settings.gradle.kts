@@ -23,4 +23,7 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "IPVIO Stream"
-include(":app")
+// T-486: the Windows app does not need the Android SDK. `-PdesktopOnly=true` leaves the Android module out, for machines
+// without the SDK. The normal build always holds both modules.
+if (providers.gradleProperty("desktopOnly").orNull != "true") include(":app")
+include(":desktop")
