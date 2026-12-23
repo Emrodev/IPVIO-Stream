@@ -1,3 +1,10 @@
+## UPDATE 2026-12-23 (24) - T-383 No parental PIN in backups (branch claude/t383-backup-pin, from claude/t382-howto-faq-troubleshooting)
+
+- Done: `Backup.exportText` leaves out the parental PIN check value (`SyncLogic.exportable`), for the file, the Wi-Fi transfer and the undo copies. Format unchanged, old backups restore as before.
+- Tests: Gradle `:app:testDebugUnitTest` 3138, 0 failed, 2 skipped; `:app:assembleDebug` built. Not run: device (steps in B-442).
+- Open: the other findings in `docs/tasks/T-382-functions-howto-faq.md`.
+- Next free: T-384, B-443, TESTING T253.
+
 ## UPDATE 2026-12-22 (23) - T-382 Functions, how-to, FAQ, troubleshooting (branch claude/t382-howto-faq-troubleshooting, from claude/t381-help-qr)
 
 - Done: `docs/FUNCTIONS.md`, `docs/HOW-TO.md`, `docs/TROUBLESHOOTING.md` (new), `docs/FAQ.md` (extended); old paths corrected in SETTINGS, GOOGLE_DRIVE, SUBTITLES and README. App: "Series" in the search, "Always shown" translated (`DictT382.kt`).

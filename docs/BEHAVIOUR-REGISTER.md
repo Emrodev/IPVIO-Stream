@@ -3929,3 +3929,12 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `fun loadT382Texts` in `app/src/main/java/com/ipvio/stream/DictT382.kt`
 - Test steps (**not device tested**): 1. App language English: open the search, look at the suggestions, a series says "Series". 2. Settings > Menu: Home and Settings say "Always shown". 3. Sports Hub > a basketball league > table: the column says "Streak".
 - Status: **not device tested**. JVM `DictT382Test`.
+
+### B-442 No backup contains the parental PIN (T-383)
+
+- Expected: a backup file, the transfer over Wi-Fi, the Google Drive backup and the internal copies for undo do not contain `parental_hash`, `parental_salt` or `parental_hide`, for no profile. A restore, also of an older backup that has them, keeps the PIN and the switch of the device.
+- Marker: `files.put(n, prefsToJson(SyncLogic.exportable(n, all)))` in `app/src/main/java/com/ipvio/stream/Backup.kt`
+- Marker: `fun exportable(file: String, all: Map<String, *>)` in `app/src/main/java/com/ipvio/stream/SyncLogic.kt`
+- Marker: `if (SyncLogic.deviceOnlyKey(n, k)) continue` in `app/src/main/java/com/ipvio/stream/Backup.kt`
+- Test steps (**not device tested**): 1. Set a PIN, save a backup file, open it on a computer: "parental_hash" is not in it. 2. Restore the file on the same device: the PIN still works. 3. Transfer to a second device without a PIN: favorites and settings arrive, no PIN is set. 4. Restore a backup from version 1.5.8: works, the PIN of the device stays.
+- Status: **not device tested**. JVM `SyncLogicTest`.

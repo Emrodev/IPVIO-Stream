@@ -238,7 +238,7 @@ Everything is optional. Without keys the app shows what your provider sends.
 | Playlists and keys encrypted in Drive | same page | Sync password, 8 characters or more |
 | Undo last restore | same page | Restores from Drive |
 
-A restore never changes the parental PIN of a device. A backup in Google Drive does not contain it. A file or Wi-Fi backup contains a check value of it, so never share the file.
+The parental PIN never leaves the device: no backup contains it, and a restore does not change it. Backup files made with version 1.5.8 or older contain a check value from which the PIN can be found, so do not share them.
 
 ## What the app does not do
 

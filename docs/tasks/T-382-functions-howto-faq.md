@@ -17,7 +17,7 @@ Every screen text of the app was read with its English translation, in the load 
 1. Color keys: only the phone page can assign them. The app text says so, but there is no page in Settings.
 2. Settings > Live TV says "press the red button": it means the round Record button. The red key of a remote does not record.
 3. The storage tile is called "Memory" in English, which reads like RAM. "Storage" would be clearer (a key with two translations, `DictC.kt` and `DictE.kt`).
-4. Security: a backup file and the Wi-Fi backup contain the check value of the parental PIN (`Backup.exportText`), although a restore ignores it. Four digits can be found from it quickly. Google Drive backups leave it out.
+4. Security: a backup file and the Wi-Fi backup contain the check value of the parental PIN (`Backup.exportText`), although a restore ignores it. Four digits can be found from it quickly. Google Drive backups leave it out. **Fixed in T-383.**
 5. Website: the guides "remote-keys" and "rewind-record" say that the red key records, and "google-drive" names the old place (now Settings > Backup).
 6. `docs/FEATURES.md`: the rows were not re-checked one by one.
 

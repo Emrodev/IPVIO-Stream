@@ -43,6 +43,9 @@ object SyncLogic {
     /** True if this key keeps its local value on restore and is left out of a sync export. */
     fun deviceOnlyKey(file: String, key: String): Boolean = DEVICE_ONLY_KEYS[baseName(file)]?.contains(key) == true
 
+    /** T-383: the entries of a preference file that may leave the device, for every kind of backup (file, Wi-Fi, Drive). */
+    fun exportable(file: String, all: Map<String, *>): Map<String, *> = all.filterKeys { !deviceOnlyKey(file, it) }
+
     /** Should this file be written when restoring the chosen categories? */
     fun shouldRestore(file: String, chosen: Set<Category>): Boolean = travels(file) && categoryOf(file) in chosen
 
