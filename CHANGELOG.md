@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Playback (T-508, B-790, issue #478, protected area): channels and movies of some Xtream providers showed "Access denied (403)" since 1.5.8, although the playlist loaded. Such a provider refuses the VLC identifier for streams, which the app sends since 1.5.8. The app now repeats a refused stream once with Android's own identifier, as 1.5.7 sent it, and keeps using it for that server until the app is closed. Providers that need the VLC identifier see no change. Tested on the emulator with a test provider, not with the reporter's provider.
 - Reporting a problem (T-487): GitHub now has a form for bugs and one for ideas, and an automatic helper gives new issues a first answer. No change in the app.
 - Phone remote (T-382, B-635): the "Now playing" card shows the channel logo or poster, the running and the next show with progress, and a seek bar for movies and series. Audio and subtitle tracks can be picked on the phone. A new quick start bar with logos of the last watched and favorite channels starts a channel with one tap. A small button switches between the arrow pad and a touchpad (swipe to move, tap for OK).
 - Setup (T-276j, B-633, issue #466): with a TMDB key, the setup step of a new install now names the smart categories and where to switch them on. Not device tested.

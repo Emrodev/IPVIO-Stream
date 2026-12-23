@@ -2,6 +2,8 @@ package com.ipvio.stream
 
 import android.content.Context
 import androidx.media3.datasource.DataSource
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.ResolvingDataSource
 
 /**
@@ -24,7 +26,12 @@ object PlayerUaHttp {
      * They go with EVERY request of that player (playlist, segments, keys, also on other hosts), as VLC does, and win over the
      * app's User-Agent and the Stalker cookie. A header Media3 set itself is kept.
      */
-    fun wrap(http: DataSource.Factory, holder: StreamHeaderHolder? = null, sources: () -> List<PlayerUaLogic.Source>): DataSource.Factory =
+    fun wrap(http: DataSource.Factory, holder: StreamHeaderHolder? = null, sources: () -> List<PlayerUaLogic.Source>): DataSource.Factory {
+        val named = withHeaders(http, holder, sources)
+        return DataSource.Factory { DeviceUaDataSource(named.createDataSource(), holder, sources) }   // T-508
+    }
+
+    private fun withHeaders(http: DataSource.Factory, holder: StreamHeaderHolder?, sources: () -> List<PlayerUaLogic.Source>): DataSource.Factory =
         ResolvingDataSource.Factory(http) { spec ->
             val headers = HashMap<String, String>()
             // A playlist Cookie goes only to the stream's own host, never to other hosts the player asks (CDN, subtitles)
@@ -48,6 +55,37 @@ object PlayerUaHttp {
     fun wrap(ctx: Context, http: DataSource.Factory, holder: StreamHeaderHolder? = null): DataSource.Factory {
         val snapshot = sources(ctx)
         return wrap(http, holder) { snapshot }
+    }
+}
+
+/** T-508 (#478): repeats a request the provider refuses with 403 once with Android's own identifier, see [DeviceUaLogic]. */
+private class DeviceUaDataSource(
+    private val inner: DataSource, private val holder: StreamHeaderHolder?, private val sources: () -> List<PlayerUaLogic.Source>
+) : DataSource by inner {
+    // A default method of the Java interface: "by" does not pass it on
+    override fun getResponseHeaders(): Map<String, List<String>> = inner.responseHeaders
+
+    override fun open(dataSpec: DataSpec): Long = try {
+        inner.open(dataSpec)
+    } catch (e: HttpDataSource.InvalidResponseCodeException) {
+        val host = PlayerUaLogic.hostOf(dataSpec.uri.toString())
+        val ownUa = (dataSpec.httpRequestHeaders.keys + holder?.headers?.keys.orEmpty()).any { it.equals("User-Agent", true) }
+        val ua = DeviceUaLogic.value(System.getProperty("http.agent"))
+        if (ua == null || host == null || !DeviceUaLogic.shouldTry(e.responseCode, host, holder?.host, ownUa, sources(), System.currentTimeMillis())) throw e
+        again(dataSpec, host, ua, e)
+    }
+
+    private fun again(spec: DataSpec, host: String, ua: String, first: HttpDataSource.InvalidResponseCodeException): Long {
+        runCatching { inner.close() }
+        val n = try {
+            inner.open(spec.withAdditionalHeaders(mapOf("User-Agent" to ua)))
+        } catch (e: HttpDataSource.InvalidResponseCodeException) {
+            DeviceUaLogic.refused(host, System.currentTimeMillis())
+            throw first
+        }
+        DeviceUaLogic.worked(host, ua)
+        Diag.note("HTTP 403: the provider refuses the VLC identifier for streams, Android's own identifier works (" + StreamAccessLogic.hostTag(host) + ")")
+        return n
     }
 }
 

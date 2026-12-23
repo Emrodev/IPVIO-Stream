@@ -46,6 +46,7 @@ Playback faults (T-236), for the player's recovery and its identifier:
 |---|---|---|
 | `{"vod_stall_after_kb": 2048}` | the first request for a movie or episode URL goes silent after 2 MB and keeps the connection open; the next request for the same URL is served normally | a hard stall: the player's read timeout (15 s) must reconnect at the same position |
 | `{"vod_stall_after_kb": 2048, "vod_trickle": true}` | after 2 MB the first request sends 1 KB every 5 s instead (a throttled link: no read timeout, endless buffering) | the stall watchdog ("Connection stalled – trying again (1/2)") must really reconnect |
+| `{"refuse_ua": "VLC/"}` | the same requests answer 403 when the User-Agent contains the text (playlist and API still answer) | a provider that refuses the VLC identifier for streams (#478) |
 | `{"require_ua": "VLC/"}` | live, movie, series and timeshift requests answer 403 unless the User-Agent contains the text | a provider that only accepts the identifier the playlist was loaded with |
 
 Every video request is logged in `.state/server.log` with its User-Agent and Range, so a reconnect is visible as a
