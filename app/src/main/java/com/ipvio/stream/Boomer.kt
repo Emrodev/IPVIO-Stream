@@ -64,7 +64,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
- * Simple mode ("Boomer Mode"): a very simple UI for older or untrained people. Channels, continue watching, movies and series as big tiles,
+ * Simple mode: a very simple UI for older or untrained people. Channels, continue watching, movies and series as big tiles,
  * no menu, no search. Everything behind it is simple too: own series page ([BoomerSeries]), own player help ([BoomerPlayerOverlay]).
  * Out of it: the button at the end of the page, or Back held for 10 seconds ([BoomerExit]). Rules: [BoomerLogic], [BoomerExitLogic].
  */

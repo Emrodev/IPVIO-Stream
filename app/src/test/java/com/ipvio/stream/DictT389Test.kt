@@ -48,7 +48,7 @@ class DictT389Test {
         I18nCore.loadColumn(I18nCore.CODES.indexOf("nl"), DictT389Nl)
         val en = I18nCore.CODES.indexOf("en")
         val nl = I18nCore.CODES.indexOf("nl")
-        assertEquals("Exit Boomer Mode", I18nCore.translate("Einfachen Modus beenden", en))
+        assertEquals("Exit Simple Mode", I18nCore.translate("Einfachen Modus beenden", en))
         assertEquals("Eenvoudige modus afsluiten", I18nCore.translate("Einfachen Modus beenden", nl))
         assertEquals("Einfachen Modus beenden", I18nCore.translate("Einfachen Modus beenden", 0))
     }
