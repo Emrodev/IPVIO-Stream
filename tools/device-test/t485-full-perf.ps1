@@ -252,14 +252,14 @@ function OpenEntry([int]$i) {
   Key "23"; Start-Sleep 4
   TabNow
 }
-$tabNames = @{ 1 = "Movies"; 2 = "Series"; 3 = "Live TV"; 4 = "Search"; 5 = "Settings"; 6 = "TV guide"; 7 = "Favorites"; 8 = "My List"; 9 = "History"; 10 = "Sports Hub"; 11 = "Downloads"; 12 = "Archive"; 13 = "Discover"; 14 = "Anime" }
+$tabNames = @{ 1 = "Movies"; 2 = "Series"; 3 = "Live TV"; 4 = "Search"; 5 = "Settings"; 6 = "TV guide"; 7 = "Favorites"; 8 = "My List"; 9 = "History"; 10 = "Sports Hub"; 11 = "Downloads"; 12 = "Archive"; 13 = "Discover"; 14 = "Anime"; 15 = "Kids" }
 function PagesTest([string]$pass) {
   EnsureDevice; Wake; GoHome
   KeyTest $pass "Home top" @(20, 19) $LimCalm
   GoHome; Key "20"; Start-Sleep 1; Key "20"; Start-Sleep 1
   KeyTest $pass "Home rows" @(22, 22, 22, 22, 22, 22, 21, 21, 21, 21, 21, 21) $LimCalm
   $at = @{}
-  for ($i = 1; $i -le 14; $i++) {
+  for ($i = 1; $i -le 16; $i++) {
     EnsureDevice
     $tab = OpenEntry $i
     if ($null -eq $tab -or $tab -le 0) {

@@ -14,7 +14,7 @@ class DetailButtonLogicTest {
     }
 
     @Test fun theBlueButtonsFollowStartingWithFromStart() {
-        assertEquals(listOf(Slot.FROM_START, Slot.EXTERN, Slot.DOWNLOAD, Slot.REMOVE_HISTORY), DetailButtonLogic.ORDER.drop(4))
+        assertEquals(listOf(Slot.FROM_START, Slot.EXTERN, Slot.DOWNLOAD, Slot.REMOVE_HISTORY, Slot.CATEGORIES), DetailButtonLogic.ORDER.drop(4))
     }
 
     @Test fun everySlotIsDrawnOnce() {

@@ -74,6 +74,13 @@ object SmartCatLogic {
     /** A mark by hand always wins over the rule. */
     fun effective(auto: Boolean, mark: Mark): Boolean = when (mark) { Mark.AUTO -> auto; Mark.IN -> true; Mark.OUT -> false }
 
+    /** T-276h: the titles of a rule with the marks by hand: without [removed], with [added] at the end. Each title key once. */
+    fun <T> marked(auto: List<T>, added: List<T>, removed: Set<String>, keyOf: (T) -> String): List<T> {
+        if (added.isEmpty() && removed.isEmpty()) return auto
+        val seen = HashSet<String>(removed)
+        return (auto + added).filter { seen.add(keyOf(it)) }
+    }
+
     // ---- Titles of a collection ----
 
     /** A collection with fewer titles in the playlist is not shown. */

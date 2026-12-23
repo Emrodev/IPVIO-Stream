@@ -1,7 +1,7 @@
 # Google Drive device sync (optional)
 
 Since 1.4.2 IPVIO Stream can sync its data between devices over the user's Google Drive
-(Settings > Storage > Google Drive). Every device uploads only its own file, so no device overwrites another one.
+(Settings > Backup > Google Drive). Every device uploads only its own file, so no device overwrites another one.
 Restoring is always a manual step: pick a backup, see what it contains, choose the areas, confirm.
 
 What travels:
@@ -57,7 +57,7 @@ GOOGLE_CLIENT_ID=1234567890-abc.apps.googleusercontent.com
 GOOGLE_CLIENT_SECRET=GOCSPX-...
 ```
 
-6. Build the app again. Settings > Storage now shows **Google Drive > Connect with Google**.
+6. Build the app again. Settings > Backup now shows **Google Drive > Connect with Google**.
 
 For this client type Google does not treat the client secret as a real secret (it is part of every APK), but keep it
 out of the repository anyway. Since 1.4.3 the release build gets the two values from the GitHub secrets

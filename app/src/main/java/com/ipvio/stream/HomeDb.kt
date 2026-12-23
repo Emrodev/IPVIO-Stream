@@ -88,7 +88,7 @@ internal object HomeDb {
         val shown = PlaylistStore.shownFilter()
         val priv = PrivateCats.active
         val keep: (Item) -> Boolean = { i ->
-            shown(i) && !(noAdult && ParentalLogic.isAdult(i.group, i.title)) && !(priv && PrivateCats.filter(listOf(i)).isEmpty())
+            shown(i) && !HubHide.hides(i) && !(noAdult && ParentalLogic.isAdult(i.group, i.title)) && !(priv && PrivateCats.filter(listOf(i)).isEmpty())
         }
         // Display order: dated titles first. The first kept title tells which case this list is.
         val out = ArrayList<Item>(NEW_ROW)
@@ -129,7 +129,7 @@ internal object HomeDb {
         val t0 = SpeedLog.now()
         val shown = PlaylistStore.shownFilter()
         val pref = LangVersions.pref()
-        val priv: (List<Item>) -> List<Item> = { PrivateCats.filter(it) }
+        val priv: (List<Item>) -> List<Item> = { HubHide.filter(PrivateCats.filter(it)) }   // T-276i
         val adult: (Item) -> Boolean = { ParentalLogic.isAdult(it.group, it.title) }
         fun rows(l: List<Item>, kind: Kind) = HomeDbLogic.rows(l.filter { it.kind == kind }, kind == Kind.MOVIE, priv, pref, noAdult, adult)
         // Top lists: only titles with metadata can be in them; their whole groups are read
@@ -158,7 +158,7 @@ internal object HomeDb {
     /** T-291c: the genre groups of [kind] over the titles with metadata ([withMeta]), as the Home steps of the Top lists. */
     private fun genreGroups(withMeta: List<Item>, kind: Kind, noAdult: Boolean): Map<String, List<Item>> =
         HomeDbLogic.genreGroups(
-            withMeta, kind, { PrivateCats.filter(it) }, LangVersions.pref(), noAdult, { ParentalLogic.isAdult(it.group, it.title) }
+            withMeta, kind, { HubHide.filter(PrivateCats.filter(it)) }, LangVersions.pref(), noAdult, { ParentalLogic.isAdult(it.group, it.title) }
         ) { item -> MetaRepo.cached(item)?.let { Genres.categoriesOf(it) } ?: emptyList() }
 
     /**

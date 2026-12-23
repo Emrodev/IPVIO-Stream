@@ -2,8 +2,58 @@
 
 - Done: `tools/device-test/t485-full-perf.ps1` with two starters, guide `docs/quality/full-perf-howto.md`. No app code changed.
 - Run only against a simulated device (PowerShell 7.5.5). Not run: Windows, real stick, real emulator.
-- `redesign` is in `dev` (fe846a60, CI run 51255704261 green, both test APKs there).
+- Tested state: `dev` 5f83b5b7 (redesign, #482 to #487), CI run 51280885713.
 - Next: run both parts, then decide the fixes listed in the task file.
+
+## UPDATE 2026-12-23 - T-276g to j: dev with #484 and #485 merged (branch claude/t276f-anime-hub)
+
+- `origin/dev` (b905d4ff) merged. `Backup.kt` uses `SyncLogic.exportable` (T-482) in place of the own filter of T-276h: it leaves out the parental PIN and the consent keys of the smart categories.
+- New numbers, because `dev` had published the old ones: Kids hub B-634 (was B-630), TESTING T283 (was T280) and T284 (was T281).
+- Not checked: device. Next free: T-486, B-635, TESTING T286 (T-485 and T285 are the full performance test).
+
+## UPDATE 2026-12-23 - T-276g to j: dev with the redesign merged (branch claude/t276f-anime-hub)
+
+- `origin/dev` (fe846a60, redesign PR #480) merged. New register numbers, because the redesign uses B-454 to B-457: Kids hub B-634, marks B-631, hidden titles B-632, setup line B-633; TESTING T282 to T284 (T279 is the help QR code, T-481).
+- Adapted to the new design: PIN and consent windows use `AppDialog` / `AskDialog`; hints sit in `SettingBox`; the button "Categories" is the last blue key of the title page (`DetailButtonLogic`); the studio page "Menu" lists "Kids" only while the hub is on; settings search finds "Kids hub"; quick settings of the Kids hub carry its own name.
+- Checks: Gradle `testDebugUnitTest assembleDebug` green: 3,610 tests, 0 failed, 2 skipped; ui, focus, untranslated, behaviour and protected checks clean. Not checked: device, screenshots, live TMDB.
+- Next: maintainer device test.
+
+## UPDATE 2026-12-22 - T-276g Kids hub done in code (branch claude/t276f-anime-hub)
+
+- `origin/dev` (bf14d3a) merged, no conflict. Kids hub with age setting, own consent, B-634, TESTING T282.
+- Deviation: no TMDB certification filter for movies; one rating request per suitable title (see the plan, section 14).
+- Checks: `testDebugUnitTest assembleDebug` green; behaviour, ui, protected checks clean; focus check only the old finding; english check lists the German translation keys. Not checked: live TMDB, device.
+- T-276h done in code as well (B-631, TESTING T283). T-276i done in code (B-632, TESTING T284). T-276j: setup line done (B-633); pure logic measured; **open:** device measurement, live TMDB check, device tests B-453 to B-633, translation review.
+
+## UPDATE 2026-12-22 - T-276 rest of the plan, scheduled (branch claude/t276f-anime-hub)
+
+- Maintainer: finish T-276g, h, i and j without further questions, on this branch; push only, no pull request, no merge.
+- Maintainer: the backup carries the smart category switches and marks, but never the consent to TMDB requests; after a restore the app asks again.
+- Start: 23 Dec 2026, 01:00 Europe/Berlin (scheduled task in the session). Nothing of T-276g is changed yet.
+- Before T-276g: merge `origin/dev` into the branch (no force push); keep both sides in this file. T-276f is in `dev` (PR #476, bf14d3a4) without commit 5ca8722. Five more pull requests (#467, #469 to #472) touch MainActivity, SettingsHub, Sidebar and SearchScreen among others.
+- Already used in `dev`: B-442, B-444, B-446, B-448, B-450 to B-453 and TESTING rows T252, T253, T270 to T275. Check for free numbers first. `dev` as tested by the other session: 3,251 unit tests, 0 failed, 2 skipped; not device tested.
+## UPDATE 2026-12-23 - T-483 Functions, how-to, FAQ, troubleshooting (branch claude/t483-user-guides, from claude/t381-help-qr)
+
+- Done: `docs/FUNCTIONS.md`, `docs/HOW-TO.md`, `docs/TROUBLESHOOTING.md` (new), `docs/FAQ.md` (extended), checked against the redesign. App: series label of the search (`DictT483.kt`).
+- Tests: Gradle 3612, 0 failed, 2 skipped; debug build ok. **Not device tested** (B-630).
+- Merge order: #484 (parental PIN, T-482) first, then this branch, which contains it. #482 is merged.
+- Open: findings in `docs/tasks/T-483-functions-howto-faq.md` (color keys, "Memory", three website guides).
+
+## UPDATE 2026-12-23 - T-482 No parental PIN in backups (branch claude/t482-backup-pin, from dev)
+
+- Done: `Backup.exportText` leaves out the parental PIN check value (`SyncLogic.exportable`), for the file, the Wi-Fi transfer and the undo copies. Format unchanged, old backups restore as before.
+- Tests: Gradle 3593, 0 failed, 2 skipped; debug build ok. **Not device tested** (B-629).
+- T-481, B-628 and T279 belong to pull request #482.
+
+## UPDATE 2026-12-23 - T-481 Help on the phone by QR code (branch claude/t381-help-qr; dev merged in)
+
+- Renumbered from T-381 / B-440 / T250 (taken by genre detection on `dev`) to T-481 / B-628 / T279. The branch keeps its name.
+- `origin/dev` with the redesign (T-479) merged; the QR code and the buttons fitted to the redesigned screens. Details, checks and device steps: `docs/tasks/T-481-help-qr-codes.md`.
+- Checks after the merge: `HelpLinkLogicTest`, `DictT481Test` 17/17 and `AppWindowSourceTest` with kotlinc 2.0.21 outside Gradle (player, backup and portal constants stubbed); behaviour-check 0 missing, ui-check 0 over baseline, focus-check 0, untranslated-check 0, protected-check clean. english-check lists only German translation keys used as test inputs or matched texts.
+- CI on pull request #482 (`e7d51c11`): the app compiles; 3610 tests, 1 failed (`SettingsSearchIndexTest.everyWordListIsTranslated`, search words of the Help setting without a dictionary row). Fixed in `DictT481.kt`; 12/12 of that test and `DictT481Test` outside Gradle. CI result of the fix: see the pull request.
+- **Not device tested.**
+- Open: the maintainer turns on GitHub Pages before the release; pull request #482 into `dev` is open, not merged.
+- Next free: T-482, B-629, TESTING T280.
 
 ## UPDATE 2026-12-22 (10) - T-479 `dev` merged into `redesign`
 

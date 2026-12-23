@@ -29,7 +29,7 @@ Order (the redesign is merged): run this test, fix what fails without visible ch
 - The app's diagnostics log is read through an unknown `autotest` phase; when that path changes, the playback results become NOT MEASURED.
 
 ## Documentation
-`docs/quality/full-perf-howto.md`, `docs/TESTING.md` (T282), `CHANGELOG.md`.
+`docs/quality/full-perf-howto.md`, `docs/TESTING.md` (T285), `CHANGELOG.md`.
 
 ## Test results
 - Run on Linux with PowerShell 7.5.5 against a simulated adb, gh and emulator (22 Dec 2026): good, slow, no channel, interrupted playback, crash, device offline, failed CI, emulator already running. Each gave the expected verdict.

@@ -250,7 +250,8 @@ fun SearchScreen(
     val q = SearchState.query.trim()
     val none = Triple(emptyList<Item>(), emptyList<Item>(), emptyList<Item>())
     // A result always belongs to exactly one input: while still searching it says "Searching …" instead of "No hits"
-    val found by produceState("" to none, q, index) {
+    LaunchedEffect(SmartCatSettings.version, Profiles.active) { HubHide.refresh(ctx) }
+    val found by produceState("" to none, q, index, HubHide.version) {
         val idx = index
         // T-290: in the database mode movies and series do not wait for the in-memory index of the live channels
         if (!SearchStartLogic.canSearch(idx != null, PlaylistStore.dbKey != null)) return@produceState
@@ -272,7 +273,8 @@ fun SearchScreen(
                 val (lm, ls, _) = StalkerFindLogic.laterHits(all, later, q)
                 val m = StalkerFindLogic.withLater(db?.first, if (db == null) m0 else lm, later) { it.id }
                 val s = StalkerFindLogic.withLater(db?.second, if (db == null) s0 else ls, later) { it.id }
-                Triple(LangVersions.merge(PlaylistLogic.firstPerKey(m) { it.mk + "|" + it.lang }), LangVersions.merge(s), l)
+                // T-276i: hidden hub titles are not found here
+                Triple(LangVersions.merge(PlaylistLogic.firstPerKey(HubHide.filter(m)) { it.mk + "|" + it.lang }), LangVersions.merge(HubHide.filter(s)), l)
             }
                 .also { SpeedLog.since("S4", "search", t0, it.first.size + it.second.size + it.third.size, "hits") }   // T-108b, no search text
                 .also { if (it.first.isNotEmpty() || it.second.isNotEmpty() || it.third.isNotEmpty()) SpeedLog.milestone("U4", it.first.size + it.second.size + it.third.size, "hits", openedAt) }
@@ -668,7 +670,7 @@ private fun skf(px: Number): androidx.compose.ui.unit.TextUnit = spx(px.toFloat(
 /** Category label of a suggested title (sketch: "Serie", "Live TV", "Sport", "Film"). */
 private fun suggestLabel(i: Item): String = when (i.kind) {
     Kind.MOVIE -> "Film"
-    Kind.SERIES -> "Serie"
+    Kind.SERIES -> "TV-Serie"   // T-483: own key; "Serie" is the winning or losing streak of the sports tables
     Kind.LIVE -> if (SearchSport.isSport(i)) "Sport" else "Live TV"
 }
 

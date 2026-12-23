@@ -79,7 +79,9 @@ internal val CATS = listOf(
     // T-275d: IPVIO Discover (DiscoverSettingsPage.kt); "Discover" is a name and is not translated
     Cat(AIcon.Sparkle, "Discover", DiscoverSettingsLogic.TILE_SUB),
     // T-376: Backup has its own tile in System (before: third tab of Memory)
-    Cat(AIcon.History, "Sicherung", BackupFlowLogic.TILE_SUB)
+    Cat(AIcon.History, "Sicherung", BackupFlowLogic.TILE_SUB),
+    // T-481: guides on the help website (HelpUi.kt)
+    Cat(AIcon.Phone, "Hilfe", "Anleitungen und Lösungen am Handy")
 )
 
 /** Settings search (B-140): one setting, the page it is on (index into [CATS]) and the words that find it. [row] = row of the studio to go to (T-388). */
@@ -134,6 +136,7 @@ internal val SETTING_HITS = listOf(
     SettingHit("Automatische Genres", 7, "genre kategorien"),
     SettingHit(SmartCatTexts.TAB, 7, "smart categories slasher sammlung netflix anime", SmartCatTexts.TAB),
     SettingHit(SmartCatTexts.ANIME_HUB, 7, "anime bereich menü", SmartCatTexts.TAB),   // T-479
+    SettingHit(SmartCatTexts.KIDS_HUB, 7, "kids kinder fsk alter menü", SmartCatTexts.TAB),   // T-276g
     SettingHit("TV-Programm (EPG)", 8, "live guide programm epg"),
     SettingHit("Genre-Kategorien in Live TV", 8, "live tv kategorie"),
     SettingHit("Senderzeilen", 8, "live sender zeilen"),
@@ -153,6 +156,7 @@ internal val SETTING_HITS = listOf(
     SettingHit("Sicherung wiederherstellen", SettingsNav.BACKUP, "backup restore einspielen"),
     SettingHit("Google Drive", SettingsNav.BACKUP, "drive cloud google sync"),
     SettingHit("Auf ein anderes Gerät übertragen", SettingsNav.BACKUP, "transfer handy wlan wifi"),
+    SettingHit("Hilfe am Handy", SettingsNav.HELP, "faq anleitung problem qr support"),
     SettingHit("Diagnose und Bericht", 14, "log bericht fehler status"),
     SettingHit("Import von Letterboxd, Trakt, MyAnimeList", 15, "import trakt letterboxd"),
     SettingHit("Startseite anpassen (Reihen und Widgets)", 17, "home startseite reihen"),
@@ -185,6 +189,8 @@ object SettingsNav {
     const val DISCOVER = DiscoverSettingsLogic.PAGE
     /** T-376: Settings > Backup (own tile in System). */
     const val BACKUP = 23
+    /** T-481: Settings > Help (QR code of the help website). */
+    const val HELP = 24
     var openPage by androidx.compose.runtime.mutableIntStateOf(-1)
     /** T-479: tab (German name) the next tab bar opens with; taken once. */
     var openTab: String? = null
@@ -193,7 +199,7 @@ object SettingsNav {
 
 /**
  * Groups of the settings overview (B-125). Each entry is the index into [CATS], which is also the page number,
- * so moving a tile between groups never changes a page. Every index 0..23 appears exactly once.
+ * so moving a tile between groups never changes a page. Every index 0..24 appears exactly once.
  */
 internal object SettingsGroups {
     /** Heading and tile indices, in display order. */
@@ -205,8 +211,8 @@ internal object SettingsGroups {
         "Wiedergabe" to listOf(5, 6, 8, 16),            // Player, Audio & subtitles, Live TV & guide, Boomer Mode
         "Aussehen" to listOf(2, 3, 17, 4)               // View, Design and colour, Customize Home, Menu
     )
-    /** Small buttons at the bottom right of the overview, no tiles of the grid (T-475): Reset all, Donate, About. */
-    val FOOTER: List<Int> get() = listOf(RESET, DONATE, 19)
+    /** Small buttons at the bottom right of the overview, no tiles of the grid (T-475): Help (T-481), Reset all, Donate, About. */
+    val FOOTER: List<Int> get() = listOf(SettingsNav.HELP, RESET, DONATE, 19)
     /** Donate: always visible in the overview (T-161). */
     const val DONATE = 21
     /** "Reset all": the only button with the danger outline at rest. */
@@ -417,6 +423,7 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
                 SettingsNav.RESET_ALL + 1 -> DonateSection(ctx)
                 SettingsNav.DISCOVER -> DiscoverSettingsPage(ctx)
                 SettingsNav.BACKUP -> BackupPage(ctx)
+                SettingsNav.HELP -> HelpPage(ctx)
             }
             // Every settings tab ends with a way back to the defaults. It resets only the settings of the tab that is open.
             if (SettingsResetLogic.hasReset(page)) {
@@ -626,7 +633,7 @@ internal fun ConfirmPill(label: String, danger: Boolean = true, modifier: Modifi
     }
 }
 
-private fun appVersion(ctx: Context): String =
+internal fun appVersion(ctx: Context): String =
     runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull() ?: "?"
 
 /** Selection row in the same style as ToggleRow: title left, current value right, explanation below in the same box; OK opens the list. */
