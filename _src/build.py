@@ -53,7 +53,7 @@ T = {
 FEATS = {
  "en": [("tv-guide", "Live TV with a guide", "Now, next, reminders and past shows."), ("rewind-record", "Pause and record", "Rewind live TV or save a show to USB."),
   ("phone-setup", "Phone as the remote", "Scan a code, then type and search on your phone."), ("google-drive", "Every TV in sync", "Favourites and history through your own Google Drive."),
-  ("profiles-parental", "Profiles for everyone", "Own favourites, own history, PIN for children."), ("boomer-mode", "Boomer Mode", "Big tiles for people who just want to watch.")],
+  ("profiles-parental", "Profiles for everyone", "Own favourites, own history, PIN for children."), ("boomer-mode", "Simple Mode", "Big tiles for people who just want to watch.")],
  "de": [("tv-guide", "Live-TV mit Programm", "Jetzt, danach, Erinnerungen und Verpasstes."), ("rewind-record", "Anhalten und aufnehmen", "Live-TV zurückspulen oder auf USB speichern."),
   ("phone-setup", "Handy als Fernbedienung", "Code scannen, dann am Handy tippen und suchen."), ("google-drive", "Alle Fernseher gleich", "Favoriten und Verlauf über dein eigenes Google Drive."),
   ("profiles-parental", "Profile für alle", "Eigene Favoriten, eigener Verlauf, PIN für Kinder."), ("boomer-mode", "Boomer Mode", "Große Kacheln für alle, die nur schauen wollen.")]}
@@ -62,7 +62,7 @@ KEYS = {
  "en": dict(up=("Previous channel", "Show the controls", "Move up"), down=("Next channel", "Show the controls", "Move down"),
   left=("Open the channel list", "Skip back", "Move left, at the edge to the menu"), right=("Open the TV guide", "Skip forward", "Move right"),
   ok=("Show the controls", "Pause and continue", "Open"), hold=("Back to the last channel", "", "Open the menu: favourites, sort, hide"),
-  back=("Close the channel", "Close the movie", "One step back"), red=("Record the current show", "", ""), num=("Go to a channel number. 0 = last channel", "Jump to 0 % to 90 %", "")),
+  back=("Close the channel", "Close the movie", "One step back"), red=("No function at first", "", ""), num=("Go to a channel number. 0 = last channel", "Jump to 0 % to 90 %", "")),
  "de": dict(up=("Voriger Sender", "Steuerung zeigen", "Nach oben"), down=("Nächster Sender", "Steuerung zeigen", "Nach unten"),
   left=("Senderliste öffnen", "Zurückspulen", "Nach links, am Rand ins Menü"), right=("TV-Guide öffnen", "Vorspulen", "Nach rechts"),
   ok=("Steuerung zeigen", "Pause und weiter", "Öffnen"), hold=("Zurück zum letzten Sender", "", "Menü öffnen: Favoriten, Ordnen, Ausblenden"),

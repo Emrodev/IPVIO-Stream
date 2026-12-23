@@ -55,6 +55,7 @@ Choose [[Continue without playlist]]. A demo with sample channels opens, so you 
 Scan the QR code next to the form and [type on your phone](phone-setup). This is the easiest way.
 ## Choose only what you need
 Large playlists ask which languages and categories to load. Pick only yours: the app starts faster and needs less memory. You can change it later under [[Settings > Playlists > Choose content]].
+After the first playlist the app opens the start page at once. Nothing else needs a click.
 Does it not load? Go to [The playlist does not load](playlist-not-loading).
 
 === phone-setup | start | phone,qr code,remote,keyboard,typing,scan,4-digit code,smartphone
@@ -67,8 +68,9 @@ Scan a QR code, and your phone becomes keyboard and remote. No app needed on the
 4. Enter the **4-digit code** shown on the TV.
 {img:phone-remote|The remote on the phone}
 ## What you can do there
-- **Remote:** arrows, OK, volume, channels, pause and skipping.
-- **Search:** find a movie, series or channel and start it on the TV.
+- **Remote:** arrows, OK, volume, channels, pause and skipping. A card shows what is playing, with a bar. Audio and subtitle tracks can be chosen there. A quick start row starts your last and favourite channels with one tap. A button switches to a touchpad.
+- **Search:** find a movie, series or channel and start it on the TV. For a running film or episode you can search for subtitles online.
+- **Typing:** when the cursor is in a text field on the TV, the phone shows a box for it. What you type appears on the TV at once. Choose *Done* on the phone to finish. Addresses, keys and passwords are not sent to the phone. PINs are typed with the remote only.
 - **Setup:** add playlists, sort and hide categories, enter API keys, change the language.
 ! The connection stays inside your home network and is not encrypted. Do not use it on public Wi-Fi.
 Does the page not open? Go to [The phone page does not open](phone-page).
@@ -87,13 +89,14 @@ Hold **OK** for half a second on a channel, movie, category or list. A menu open
 | OK | Show the controls |
 | Hold OK or press 0 | Back to the last channel |
 | Numbers | Go to that channel number |
-| Red | Record the current show |
 ## While a movie is playing
 | Button | What happens |
 | Left / Right | Skip back or forward |
 | OK | Pause and continue |
 | Up / Down | Show the controls |
 | 0 to 9 | Jump to 0 % to 90 % |
+
+The red, green, yellow and blue keys do nothing at first. On the phone page, under *Setup > Color keys*, you give each one a short press and a long press action, for example the channel list, the audio track or subtitles. To record, see [Pause, rewind and record](rewind-record).
 Are Up and Down the wrong way round for you? Change it under [[Settings > Live TV & guide]].
 
 === favorites | watch | favourite,favorite,heart,channel list,own list,sort,order,move
@@ -140,7 +143,7 @@ Stop live TV, jump back, or keep a show for later.
 4. [[Back to live]] brings you back to the present.
 ! This works with normal live streams, not with HLS streams. The buffer is deleted when you close the player.
 ## Record
-1. Press the **red button** while a channel is playing. No red button? Press OK and choose [[Record]].
+1. While a channel is playing, press **OK** and choose [[Record]]. It is the round button in the controls.
 2. The show is recorded until its end in the TV guide.
 3. Find it under [[Live TV > Recordings]].
 Choose a USB stick under [[Storage for recordings]] in the same settings.
@@ -165,11 +168,12 @@ The player can search the internet for subtitles. You need a free key once.
 ## Set it up once
 1. Create a free account on **subdl.com** and copy your **API key** from your account page.
 2. On the TV open [[Settings > API keys]] and enter it under *SubDL*. The key is long, so [use your phone](phone-setup).
-3. Press [[Save and check]]. A green *Key valid* means it works.
+3. Press [[Save and check]]. A green *Key valid* means it works. A saved key is shown as text. The red X next to it deletes just that key.
 ## Search
 1. While the movie is playing, open [[Audio & subtitles]].
 2. Choose [[Search subtitles online]].
 3. Pick a result. The app loads it again by itself next time.
+On the phone remote the same search works for the running film or episode.
 ## If it does not work
 | Message | What to do |
 | No key for the subtitle search | Enter a key as described above |
@@ -192,7 +196,7 @@ With an Xtream login the app often gets pictures and descriptions from your prov
 1. Request a **FREE** key on [omdbapi.com](https://www.omdbapi.com/apikey.aspx).
 2. Click the **activation link** in the e-mail. Without it the key does not work.
 3. Enter it under *OMDb* in [[Settings > API keys]].
-! Typing keys with the remote is no fun. [Open the page on your phone](phone-setup) and paste them. The keys stay on your device.
+! Typing keys with the remote is no fun. [Open the page on your phone](phone-setup) and paste them. The keys stay on your device. A saved key is shown as text. The red X next to it deletes just that key.
 
 === categories-languages | setup | hide,categories,language,filter,groups,too many channels,foreign,genres
 # Hide categories and languages you do not need
@@ -207,6 +211,9 @@ With many categories this is quicker [on your phone](phone-setup) under *Setup*.
 {img:hide-categories|Show and hide categories}
 ## Sort by genre
 [[Automatic genres]] sorts movies and series into Drama, Comedy, Anime and so on. It needs a [TMDB key](posters-ratings) and takes a few minutes the first time.
+More ready-made categories, such as *Heists* or *Slashers*, come from [[Smart categories]] under [[Settings > Genres & categories]]. The app asks first and shows how many requests it will send. Also needs the TMDB key.
+## Sort movies and series
+Above the posters, *Titles: …* sorts the posters. The sort of the category names is *Categories: …*.
 
 === design-menu | setup | color,theme,text size,font,bigger,sidebar,menu,order,home screen,cut off,overscan
 # Change the look, text size and menu
@@ -219,6 +226,10 @@ Make it bigger, calmer or simply yours.
 | Sort or hide menu entries | [[Settings > Menu]] |
 | Choose the rows on the home screen | [[Settings > Customize home]] |
 | Move the menu to the right or top | [[Settings > View]] |
+| Use a ready-made design | [[Settings > Design and color > Ready-made designs]] |
+## Ready-made designs
+Eight complete designs set colours, style, font, text size and focus in one step: **Clear view** (meant for weak eyes), Neon night, Velvet hall, Floodlight, Terminal, Sage, Candy and Cockpit. There are five new backgrounds: Burgundy, Aubergine, Royal blue, Moss and Steel.
+Mark a design to see it in the preview. OK applies it, Back drops it, and *Undo* takes it back. The older designs are listed under *Colours only*.
 {img:design|Design and color}
 ## Something went wrong?
 Every settings page has [[Reset this page]] at the bottom. It resets only that page. Your playlists and favourites stay.
@@ -235,37 +246,43 @@ Each profile has its own history, favourites and parental controls. The playlist
 2. Switch on [[Hide adult content]].
 3. Choose [[Set PIN]] so that nobody can switch it off again.
 ! The filter looks for words such as *XXX*, *Adult* or *18+* in the names. It cannot catch everything. Check it yourself before children use the app.
+## Kids and Anime hubs
+Switch on the [[Kids hub]] under [[Settings > Genres & categories > Smart categories]]. A menu entry *Kids* then shows only movies and series for children. You set the highest age: 0, 6, 12 or 16. Titles without an age rating stay out unless you switch them on. With a profile PIN, a higher age needs the PIN.
+The [[Anime hub]] works the same way and adds the menu entry *Anime*.
 ## Lock other profiles
 Give your own profile a PIN with *Add PIN*. It can then only be opened with that PIN.
 
-=== boomer-mode | setup | simple,easy,parents,grandparents,seniors,big tiles,leave,exit,stuck
-# Boomer Mode: extra simple for parents and grandparents
-Big tiles, no menu, no search. You set it up, they just choose.
+=== boomer-mode | setup | simple,simple mode,boomer mode,boomer,easy,parents,grandparents,seniors,big tiles,leave,exit,stuck
+# Simple Mode: extra simple for parents and grandparents
+Big tiles, no menu, no search. You set it up, they just choose. It was called *Boomer Mode* before.
 ## Set it up
-1. Open [[Settings > Boomer Mode]].
+1. Open [[Settings > Simple Mode]].
 2. Use [[Choose channels …]] to pick the channels. Without a choice, your favourites are shown.
 3. Choose movies and series and the size of the tiles.
-4. Start with [[Start Boomer Mode now]].
-{img:boomer-mode|Boomer Mode}
+4. Start with [[Start Simple Mode]].
+{img:boomer-mode|Simple Mode}
 ## How to leave it
-Hold the **Back button for 10 seconds**, then enter your PIN. On a phone, touch and hold the heading at the top.
+1. Hold the **Back button for 10 seconds**. A question appears: *Do you want to exit Simple Mode?*
+2. Choose *Yes, exit*. If a PIN is set for the parental controls and *PIN when leaving* is on, enter the PIN first.
+3. Forgot the PIN? Hold the button shown at the bottom of the screen for 10 seconds. Simple Mode then ends without the PIN.
+You can also choose *Exit Simple Mode* at the very bottom of the home screen. On a phone, touch and hold the heading at the top.
 
 === autostart | setup | start with tv,boot,open automatically,permission,last channel,start channel
 # Open the app when the TV turns on
 And go straight to your channel if you like.
 ## Start with the TV
 1. Open [[Settings > General]] and switch on [[Open when the device starts]].
-2. If a permission is missing, choose [[Open setting]] and allow *Display over other apps* for IPVIO Stream.
+2. If a permission is missing, choose [[Open setting]] and allow *Display over other apps* for IPVIO Stream. If no settings page opens, the app shows the way by hand, with an adb command for a computer.
 ! Some devices, for example certain Fire TV models, still block this. The app cannot change that.
 ## Start with a channel
-- **The last channel:** switch on *Play last channel at start* in [[Settings > General]].
+- **The last channel:** switch on *Play last channel on start* in [[Settings > General]].
 - **Always the same channel:** hold **OK** on the channel and choose [[Set as start channel]].
 
 === backup-transfer | setup | backup,restore,new tv,move,second device,transfer,export
 # Move everything to a new TV
 Take playlists, favourites and history with you. No account needed.
 ## On the old TV
-1. Open [[Settings > Memory > Backup]].
+1. Open [[Settings > Backup]].
 2. Choose [[Start transfer over Wi-Fi]] and scan the QR code with your phone.
 3. Download the backup to your phone. Include the playlists if you want to keep the logins.
 ## On the new TV
@@ -279,7 +296,7 @@ Do you want several TVs to stay in step all the time? Use [Google Drive](google-
 # Keep several TVs in sync with Google Drive
 Favourites and history follow you from room to room.
 ## Connect
-1. Open [[Settings > Memory > Backup]] and find *Google Drive*.
+1. Open [[Settings > Backup]] and find *Google Drive*.
 2. Choose [[Connect with Google]]. The TV shows a code.
 3. On your phone open **google.com/device**, enter the code and confirm.
 4. Switch on *Live sync*.
@@ -349,6 +366,7 @@ The stream breaks off. Go to [The picture stutters or stops](buffering).
 ## Which message does the TV show?
 ? Choose your message
 = Access denied (401 or 403) {401 403}
+Since version 1.5.8, some providers show 403 on every channel although the playlist loads. Update the app to the newest version. This does not help with every provider.
 1. Check your subscription. It may have expired: [[Settings > Playlists]] shows the date if your provider sends it.
 2. Check user name and password. Has your provider given you new ones? Then change them in the playlist.
 3. Switch a VPN off to test, or on if your provider needs one.
@@ -376,13 +394,15 @@ Ask your provider for the current address. Also check that date and time on the 
 3. Try another channel. If only this one fails, the stream is broken at the provider.
 = The portal returned no playback address {portal}
 Wait a few minutes and try again. If it stays, ask your provider whether your MAC address is still active.
+## The app gave up
+When the automatic retries are used up, the screen offers **Try again**, **Other source** (if there is one) and **Back**. On a live channel there is also **Previous channel**.
 ! Your message is not here? See [What the error messages mean](error-messages).
 
 === error-messages | fix | error,code,401,403,404,410,429,458,509,512,500,503,certificate,format,faulty
 # What the error messages mean
 Find your number or text. Most errors come from the provider, not from the app.
 | Message | Meaning | What to do |
-| 401 / 403 Access denied | Login wrong or subscription expired | Check the login, ask the provider |
+| 401 / 403 Access denied | Login wrong or subscription expired. Since 1.5.8 some providers show 403 on every channel | Check the login, ask the provider, update the app |
 | 404 / 410 No longer exists | The channel or title was removed | [[Reload]] the playlist |
 | 429 / 458 / 509 Maximum connections | Too many devices at the same time | Stop other devices, wait a minute |
 | 512 Connection refused | Server address old or blocked | Ask for the current address |
@@ -394,7 +414,7 @@ Find your number or text. Most errors come from the provider, not from the app.
 | Not enough free storage | The TV is full | Delete unused apps |
 | Content too large for the memory | Playlist too big | [Load fewer languages](categories-languages) |
 ## Who can fix it?
-The app only shows what your provider sends. With 401, 403, 458, 512 and 5xx only the provider can help.
+The app only shows what your provider sends. With 401, 458, 512 and 5xx only the provider can help. For 403 see the note in the table: an update helps some providers, not all.
 
 === buffering | fix | stutter,lag,buffer,freeze,slow internet,loading circle,4k,judder,wifi
 # The picture stutters or stops
@@ -410,6 +430,8 @@ Usually it is the connection. Test it in this order.
 | Try longer after a break | [[Settings > Player > Network and frame rate > Automatic retries]], choose *More* |
 | Limit the quality | [[Settings > Player > Source & quality]] |
 | Relieve a weak stick | [[Settings > General > Device performance > Weak device]] |
+## Loading circle that never ends?
+After the automatic retries the player stops and offers **Try again**, **Other source** (if there is one) and **Back**. On a live channel also **Previous channel**.
 ## Only in the evening?
 Then the provider or your internet line is overloaded. A larger buffer helps a little. The rest is up to the provider.
 ## The picture judders in movies, without loading?
@@ -461,7 +483,7 @@ They are often just filtered out.
 ## Still missing?
 Choose [[Reload playlist from scratch]] under [[Settings > Playlists]]. Your favourites and logins stay.
 ## You use a Stalker portal
-At first the app loads only part of each category. Use the **search**: it also finds titles on the portal.
+At first the app loads only part of each category. The search page shows how far the title index has got. You can already search everything: the **search** also finds titles on the portal.
 ## Your playlist is gone after a restart
 Update to the latest version, then load the playlist again. If it happens again, please [report it](report-problem).
 
@@ -488,6 +510,8 @@ In most cases, phone and TV are not in the same network.
 | Wrong code | Read the 4-digit code on the TV again |
 | Locked | Too many wrong codes. Wait one minute |
 | The device is not connected to a Wi-Fi | Connect the TV to your home network first |
+
+Typing on the phone only reaches the TV while the phone page is open and a text field on the TV is selected. See [Use your phone to type](phone-setup).
 ## Still nothing?
 Some routers separate devices from each other. Look for *AP isolation* or *client isolation* in the router and switch it off.
 
@@ -495,7 +519,7 @@ Some routers separate devices from each other. Look for *AP isolation* or *clien
 # Install an update, or fix one that fails
 Your playlists and favourites stay when you install over the old version.
 ## Update
-1. Open [[Settings > About IPVIO Stream]].
+1. Open [[Settings > Updates]].
 2. Check for an update and choose [[Download and install]].
 ## If it fails
 ? What does the TV say?
