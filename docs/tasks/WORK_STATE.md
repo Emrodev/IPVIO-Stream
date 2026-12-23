@@ -1,3 +1,11 @@
+## UPDATE 2026-12-23 - T-483 Functions, how-to, FAQ, troubleshooting (branch claude/t483-user-guides, from claude/t381-help-qr)
+
+- Done: `docs/FUNCTIONS.md`, `docs/HOW-TO.md`, `docs/TROUBLESHOOTING.md` (new), `docs/FAQ.md` (extended), checked against the redesign. App: series label of the search (`DictT483.kt`).
+- Tests: Gradle 3612, 0 failed, 2 skipped; debug build ok. **Not device tested** (B-630).
+- Merge order: #484 (parental PIN, T-482) first, then this branch, which contains it. #482 is merged.
+- Open: findings in `docs/tasks/T-483-functions-howto-faq.md` (color keys, "Memory", three website guides).
+- Next free: T-484, B-631, TESTING T282.
+
 ## UPDATE 2026-12-23 - T-482 No parental PIN in backups (branch claude/t482-backup-pin, from dev)
 
 - Done: `Backup.exportText` leaves out the parental PIN check value (`SyncLogic.exportable`), for the file, the Wi-Fi transfer and the undo copies. Format unchanged, old backups restore as before.

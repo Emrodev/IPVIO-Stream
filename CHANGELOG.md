@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Guides for every function and problem (T-483)
+
+- **New guides:** all functions with place, default and limits (`docs/FUNCTIONS.md`), step-by-step instructions (`docs/HOW-TO.md`), and a fix for every problem and error message (`docs/TROUBLESHOOTING.md`). The FAQ is longer and matches the redesign.
+- **Search:** a suggested series is labelled "Series" in every language; it said "Streak" (B-630).
+
 ### Parental PIN no longer in backups (T-482)
 
 - A backup file and the transfer over Wi-Fi contained a check value of the parental control PIN, from which the four digits could be found. It is now left out, as in Google Drive backups. Old backups can still be restored. Delete old backup files you no longer need, and do not share them (B-629).

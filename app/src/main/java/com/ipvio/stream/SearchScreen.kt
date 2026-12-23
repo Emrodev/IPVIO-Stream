@@ -668,7 +668,7 @@ private fun skf(px: Number): androidx.compose.ui.unit.TextUnit = spx(px.toFloat(
 /** Category label of a suggested title (sketch: "Serie", "Live TV", "Sport", "Film"). */
 private fun suggestLabel(i: Item): String = when (i.kind) {
     Kind.MOVIE -> "Film"
-    Kind.SERIES -> "Serie"
+    Kind.SERIES -> "TV-Serie"   // T-483: own key; "Serie" is the winning or losing streak of the sports tables
     Kind.LIVE -> if (SearchSport.isSport(i)) "Sport" else "Live TV"
 }
 
