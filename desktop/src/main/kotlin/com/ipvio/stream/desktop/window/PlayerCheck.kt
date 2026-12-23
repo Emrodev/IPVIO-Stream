@@ -5,11 +5,18 @@ import java.io.File
 import kotlin.system.exitProcess
 
 /**
- * Self-check of the installed app, used by the installer workflow (T-486, W4). With the environment variable
+ * The player libraries of the installed app (T-486, W4), and its self-check for the installer workflow. With the environment variable
  * `IPVIO_CHECK_PLAYER=<file>` the app starts no window: it loads the native player libraries, writes what it found into
  * the file and ends. Exit code 0 = the player library could be started.
  */
 object PlayerCheck {
+
+    /** The installer puts the unpacked libraries next to the program. Call before the first engine. */
+    fun useBundledLibraries() {
+        val resources = System.getProperty("compose.application.resources.dir") ?: return
+        val folder = File(resources, "mpv")
+        if (!folder.list().isNullOrEmpty()) MediampEngine.useLibraries(folder)
+    }
 
     fun runIfAsked() {
         val report = System.getenv("IPVIO_CHECK_PLAYER")?.takeIf { it.isNotBlank() } ?: return

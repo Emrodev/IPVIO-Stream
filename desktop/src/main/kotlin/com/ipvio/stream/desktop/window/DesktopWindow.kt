@@ -63,6 +63,7 @@ object DesktopWindow {
 
     /** Once, before `WindowHooks.beforeStart`. */
     fun install() {
+        PlayerCheck.useBundledLibraries()
         PlayerCheck.runIfAsked()
         WindowHooks.beforeStart = {
             instance = SingleInstance.acquire(dataDir()) { SwingUtilities.invokeLater { AppLauncher.toFront(Intent()) } }
