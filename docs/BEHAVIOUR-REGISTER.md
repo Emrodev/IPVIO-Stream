@@ -306,13 +306,13 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 
 ### B-024 Downloads: storage place can be chosen (internal storage or SD card / USB stick); moving them restarts the app (T-084)
 
-- Expected: Settings > Storage shows "Download location" with the places and their free space. Choosing another place shows the
+- Expected: Settings > Downloads shows "Download location" with the places and their free space. Choosing another place shows the
   move button. Moving copies all downloads of the profile, then the app restarts and the downloads play from the new place.
   Refused while a video plays or a download runs ("Stop playback before moving the downloads." / "Pause or wait for the running downloads…").
   If the copy fails, the downloads stay at the old place.
 - Marker: `suspend fun moveTo(c: Context, base: File): String?` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
 - Marker: `if (chosen != current) SettingBox {` in `app/src/main/java/com/ipvio/stream/DownloadUi.kt`
-- Test steps: Settings > Storage: with a finished download, choose the SD card, press "Move and restart": the app restarts; the download is still listed and plays. Choose the internal storage again: same result. With a download running, the move is refused with the message. Check the free space on the SD card: the downloads are there in the app folder of the SD card.
+- Test steps: Settings > Downloads: with a finished download, choose the SD card, press "Move and restart": the app restarts; the download is still listed and plays. Choose the internal storage again: same result. With a download running, the move is refused with the message. Check the free space on the SD card: the downloads are there in the app folder of the SD card.
 - Status: not device tested.
 
 ### B-025 Downloads page: one row per series (episodes below), play from the list; pause and resume keep the focus (T-085)
@@ -333,7 +333,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 
 ### B-027 Downloads: finished downloads stay in the list after a restart; they play and can be deleted (T-086)
 
-- Expected: every finished download is listed in the Downloads tab and in Settings > Storage, also after the app restarts. "Abspielen" plays it from its file; "Löschen" removes it from the list and its file. A download whose file is gone shows "Datei fehlt" and cannot be played.
+- Expected: every finished download is listed in the Downloads tab and in Settings > Downloads, also after the app restarts. "Abspielen" plays it from its file; "Löschen" removes it from the list and its file. A download whose file is gone shows "Datei fehlt" and cannot be played.
 - Marker: `val fromList = DoneListLogic.missingFrom(` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
 - Marker: `if (d.state == Download.STATE_COMPLETED) recordDone(d)` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
 - Test steps: finish a download, restart the app: it is still listed. Play it from the Downloads tab. Delete it: it disappears, and after a restart it is still gone. An entry whose file was removed by hand shows "Datei fehlt".
@@ -1513,11 +1513,11 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 
 ### B-167 Updates are optional: no update window during playback, no required updates (T-175, issue #255)
 
-- Expected: the start dialog "Update available" does not open while a channel, movie or episode is open in the player; it appears after the player is closed (unless "Later" was chosen). "Later" is always offered: the `mandatory` and `minSupportedCode` fields of update.json are still read but not honoured (`UpdateLogic.HONOUR_REQUIRED = false`), so no update is required. The bell entry, "Check for updates now" in Settings > About, SHA-256 and signer checks are unchanged.
+- Expected: the start dialog "Update available" does not open while a channel, movie or episode is open in the player; it appears after the player is closed (unless "Later" was chosen). "Later" is always offered: the `mandatory` and `minSupportedCode` fields of update.json are still read but not honoured (`UpdateLogic.HONOUR_REQUIRED = false`), so no update is required. The bell entry, "Check for updates now" in Settings > Updates, SHA-256 and signer checks are unchanged.
 - Marker: `UpdateLogic.promptVisible(true, AppUpdate.promptDismissed, AppUpdate.playbackActive)` in `app/src/main/java/com/ipvio/stream/UpdatePrompt.kt`
 - Marker: `AppUpdate.playbackActive = playing != null` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Marker: `const val HONOUR_REQUIRED = false` in `app/src/main/java/com/ipvio/stream/Round17Logic.kt`
-- Test steps (**not device tested**): 1. Start the app on an older version with a newer release available, open a channel within 15 seconds: no window appears while it plays. 2. Close the player: the window appears with "Later". 3. "Later": the window stays away until the next start. 4. An update.json with `mandatory: true`: the window still has "Later". 5. Settings > About > check for updates > download and install works as before.
+- Test steps (**not device tested**): 1. Start the app on an older version with a newer release available, open a channel within 15 seconds: no window appears while it plays. 2. Close the player: the window appears with "Later". 3. "Later": the window stays away until the next start. 4. An update.json with `mandatory: true`: the window still has "Later". 5. Settings > Updates > check for updates > download and install works as before.
 ### B-168 Search keyboard: Arabic letters when the app language is Arabic (T-176, issue #243)
 
 - Expected: with the app language Arabic, the app's own search keyboard starts with an Arabic letter layer (three rows of 11, mirrored by the right-to-left layout so the first letter of a row is at the right). The layer key (bottom row) steps Arabic > Latin > special letters > Arabic and shows the name of the next layer: "ع", "abc" or "äöü". With every other app language the keyboard is as before: QWERTY first, the layer key switches between letters and special letters. Digits, symbols, space, phone input, voice and "Clear all" are unchanged. The TV guide and channel searches use the same keyboard and get the layer too. Hamza forms of alef (أ إ آ) are not on the keyboard because the search folds them to alef.
@@ -1612,7 +1612,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 
 ### B-185 Update install: the status text says what happened (T-180, issue #204)
 
-- Expected: after the download, the status line of the update (start dialog, bell, Settings > About) shows "Installation started" only when the system installer was opened; "Allow the app "Install apps" once, then try again." when the permission is missing (the unknown-sources settings page opens); "The installer could not be opened. Install the update by hand (see the FAQ on GitHub)." when neither the installer nor the settings page could be opened. The log (tag IPVIO-UPD) records `canRequestPackageInstalls`, the API level and the result. Download, SHA-256, signer checks and the installer intent are unchanged.
+- Expected: after the download, the status line of the update (start dialog, bell, Settings > Updates) shows "Installation started" only when the system installer was opened; "Allow the app "Install apps" once, then try again." when the permission is missing (the unknown-sources settings page opens); "The installer could not be opened. Install the update by hand (see the FAQ on GitHub)." when neither the installer nor the settings page could be opened. The log (tag IPVIO-UPD) records `canRequestPackageInstalls`, the API level and the result. Download, SHA-256, signer checks and the installer intent are unchanged.
 - Marker: `fun installResult(canInstall: Boolean, launched: Boolean, settingsOpened: Boolean)` in `app/src/main/java/com/ipvio/stream/Round17Logic.kt`
 - Marker: `else status(UpdateLogic.installStatus(install(c, f)))` in `app/src/main/java/com/ipvio/stream/AppUpdate.kt`
 - Test steps (**not device tested**): 1. "Install unknown apps" off for IPVIO Stream, start an update: the settings page opens and the status asks to allow "Install apps". 2. Switch it on, start again: the installer opens and the update installs; playlists stay. 3. Press Back on the installer: the app returns to the screen it started from. 4. On a Mi Box (issue #204): note which of the three texts appears and read the IPVIO-UPD log lines.
@@ -3132,8 +3132,8 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 - Marker: `const val PAGE = 22` in `app/src/main/java/com/ipvio/stream/DiscoverSettingsLogic.kt`
 - Marker: `if (L.stopsPool(on, v)) DiscoverPool.off()` in `app/src/main/java/com/ipvio/stream/DiscoverSettingsPage.kt`
 - Marker: `SettingsNav.DISCOVER -> DiscoverSettingsPage(ctx)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
-- Marker: `"Konto" to listOf(10, 11, 12, 22),` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
-- Test steps (Fire TV, **not device tested**): 1. Settings: the group "Account" has four tiles, the last is "Discover"; the overview still fits one screen and Left/Right/Up/Down move as before. 2. Open "Discover": eight switch rows and two red pills; focus is white as on the other pages; Down at the last control goes to the Back arrow. 3. Toggle each switch, leave the page, open it again: the values stayed. Restart the app: still the same. 4. Switch profile: the other profile has its own values. 5. "Reset recommendation profile": first OK shows "Really? OK to confirm", second OK shows "Recommendation profile reset."; the same for "Clear recommendation history". 6. Settings > API keys: remove the TMDB key (or use a build without one): the hint line under "Use Discover" appears. 7. English and one other language (e.g. Ukrainian): no German text on the page. 8. Settings search "Discover": the hit opens the page.
+- Marker: `"Konto" to listOf(10, 11, 12, 15, 22),` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps (Fire TV, **not device tested**): 1. Settings: the group "Account" has five tiles, the last is "Discover"; the overview still fits one screen and Left/Right/Up/Down move as before. 2. Open "Discover": eight switch rows and two red pills; focus is white as on the other pages; Down at the last control goes to the Back arrow. 3. Toggle each switch, leave the page, open it again: the values stayed. Restart the app: still the same. 4. Switch profile: the other profile has its own values. 5. "Reset recommendation profile": first OK shows "Really? OK to confirm", second OK shows "Recommendation profile reset."; the same for "Clear recommendation history". 6. Settings > API keys: remove the TMDB key (or use a build without one): the hint line under "Use Discover" appears. 7. English and one other language (e.g. Ukrainian): no German text on the page. 8. Settings search "Discover": the hit opens the page.
 - Status: **not device tested**. JVM tests in `DiscoverSettingsLogicTest`, `SettingsGroupsTest`.
 
 ### B-364 Menu entry "Discover" and the Discover screen shell (T-275e)
@@ -3785,8 +3785,8 @@ _Look superseded by B-621 (T-387: shared panel, key look, 35 percent dim); rows,
 
 ### B-425 Settings overview: System first, Backup tile, Diagnostics in the footer (T-376a)
 
-- Expected: the Settings overview shows the groups left to right in this order: "System" (General, Language & region, Memory, Backup), "Account" (Profiles, API keys, Parental controls, Discover), "Content" (Genres & categories, Playlists, Import & Trakt, Sports Hub), "Playback" (Player, Audio & subtitles, Live TV & guide, Simple Mode), "Appearance" (View, Design and color, Customize home, Menu). The footer below holds About IPVIO Stream, Diagnostics and Reset all on the left and Donate alone at the bottom right. Everything fits on one screen without scrolling. The focus starts on "General". The Backup tile has the subtitle "Google Drive, phone, file" and opens the backup page (the same content as before, now its own page). Memory has the tabs Cache, History and Downloads (no Backup tab). The settings search finds "Backup", "Restore backup" and "Google Drive" on the Backup page. Page numbers 0..22 are unchanged, Backup is page 23. Since T-475 "Diagnostics" is a tile of "System" and the small buttons at the bottom right are Reset all, Donate and About; since T-481 (B-628) "Help" (page 24) stands before them.
-- Marker: `"System" to listOf(0, 1, 13, SettingsNav.BACKUP, 14)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Expected: the Settings overview shows the groups left to right in this order: "System" (General, Language & region, Memory, Backup), "Account" (Profiles, API keys, Parental controls, Discover), "Content" (Genres & categories, Playlists, Import & Trakt, Sports Hub), "Playback" (Player, Audio & subtitles, Live TV & guide, Simple Mode), "Appearance" (View, Design and color, Customize home, Menu). The footer below holds About IPVIO Stream, Diagnostics and Reset all on the left and Donate alone at the bottom right. Everything fits on one screen without scrolling. The focus starts on "General". The Backup tile has the subtitle "Google Drive, phone, file" and opens the backup page (the same content as before, now its own page). Memory has the tabs Cache and History (no Backup tab). The settings search finds "Backup", "Restore backup" and "Google Drive" on the Backup page. Since T-492 (B-660) the groups and tiles differ, see there. Page numbers 0..22 are unchanged, Backup is page 23. Since T-475 "Diagnostics" is a tile of "System" and the small buttons at the bottom right are Reset all, Donate and About; since T-481 (B-628) "Help" (page 24) stands before them.
+- Marker: `"System" to listOf(0, 1, SettingsNav.BACKUP, SettingsNav.UPDATES, 14)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `val FOOTER: List<Int> get() = listOf(SettingsNav.HELP, RESET, DONATE, 19)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `const val FIRST = 0` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `SettingsNav.BACKUP -> BackupPage(ctx)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
@@ -4705,7 +4705,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Expected: with "Delete automatically" at 14, 30 or 90 days, a finished download not used for more than that time is removed after the app starts or after the choice (not while browsing the choices): file, entry and storage total together, and the open page updates. "Used" is the last play; never played counts from the first check; nothing counts from before the download finished. Diagnostics says how many were removed, without titles or addresses.
 - Marker: `val index = readIndex(m)` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
 - Marker: `bg.launch { cleanup(c) }` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
-- Test steps (**not device tested**): 1. Download two movies and let them finish. 2. Settings > Storage, "Delete automatically": 14 days. Both stay. 3. Set the date of the device 20 days ahead, play one, restart the app: the other one is gone, the played one stays, the total is smaller. 4. Set the date back.
+- Test steps (**not device tested**): 1. Download two movies and let them finish. 2. Settings > Downloads, "Delete automatically": 14 days. Both stay. 3. Set the date of the device 20 days ahead, play one, restart the app: the other one is gone, the played one stays, the total is smaller. 4. Set the date back.
 - Status: JVM `DownloadAutoDeleteLogicTest`; real engine `docs/redesign/tools/DownloadCleanupTest.kt.txt` on the build machine.
 
 ### B-611 Automatic deletion never removes anything else (T-478)
@@ -4920,6 +4920,23 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `val back = keyStepsBack(f, main)` in `app/src/main/java/com/ipvio/stream/KeyLook.kt`
 - Test steps (**not device tested**): `docs/tasks/T-491-focus-two-buttons.md`, "Device test steps".
 - Status: **not device tested**. Seen in pictures only. JVM `KeyGroupLogicTest`.
+
+### B-660 Downloads and Updates have their own settings tiles (T-492)
+
+- Expected: the Settings overview has the tiles "Downloads" and "Updates". Groups: "System" (General, Language & region, Backup, Updates, Diagnostics), "Account" (Profiles, API keys, Parental controls, Import & Trakt, Discover), "Content" (Genres & categories, Playlists, Downloads, Memory, Sports Hub), "Playback" and "Appearance" with four tiles each; the small buttons Help, Reset all, Donate and About stand in a line of their own below the grid, at the right. "Downloads" holds download location, delete automatically, only on Wi-Fi and the list. "Updates" holds the installed version, check now, download and install, the automatic check and the own address; a failed check is shown in the warning colour. A found update replaces the text of the "Updates" tile with "New: version X" and a dot. Memory has no Downloads tab and About no update block; each has one row that leads to the new page. The Downloads page of the menu has a "Settings" button that opens Settings > Downloads. The settings search finds the download and update settings on their pages. The page numbers 0..24 are unchanged; Downloads is 25, Updates is 26.
+- Marker: `const val DOWNLOADS = 25` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `SettingsNav.UPDATES -> UpdatePage(ctx)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `SettingsNav.openPage = SettingsNav.DOWNLOADS; onTab(MenuLogic.SETTINGS)` in `app/src/main/java/com/ipvio/stream/DownloadUi.kt`
+- Test steps (**not device tested**, TV and phone): 1. Open Settings: both tiles are there, all tiles have one size, the small buttons are below the grid. 2. Downloads: change "Delete automatically", press Back: the cursor is on the Downloads tile. 3. Menu > Downloads > "Settings": the same page opens. 4. Settings > Memory and Settings > About: the row leads to the new page, Back goes to the overview. 5. Updates > "Check for updates now": current version, a newer one (tile shows "New: version X") and without network.
+- Status: **not device tested**. Checked in pictures of the real code; JVM `SettingsGroupsTest`, `SettingsSearchIndexTest`, `DictT492Test`.
+
+### B-661 One API key can be deleted (T-492)
+
+- Expected: on Settings > API keys, a red X stands behind every field whose key you stored yourself; no X for an empty service and none for a key built into the app. OK asks "Delete key?" with the name of the service, the cursor on "Cancel". After "Delete" the key is removed from the device and from memory, the field is empty and has the cursor, the X is gone and the other keys stay. Deleting the MDBList key also removes the MDBList lists, and the question says so. The key fields show dots, never the key. The screen reader says "Delete key: service". "Remove keys" still removes all keys. The former button "Remove MDBList key" is replaced by the X.
+- Marker: `private fun DeleteKeyButton` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `fun withKey(own: Map<String, String>)` in `app/src/main/java/com/ipvio/stream/ApiKeyLogic.kt`
+- Test steps (**not device tested**): 1. Store a TMDB and an OMDb key. 2. Right from the OMDb field to the X, OK, "Cancel": nothing changes. 3. OK, "Delete": the OMDb field is empty with the cursor, the TMDB key stays. 4. Restart the app: the OMDb key is still gone. 5. With an MDBList key and a list: delete it, the list category is gone.
+- Status: **not device tested**. JVM `ApiKeyLogicTest`; the key steps were run in the picture test.
 
 ### B-640 Data that arrives twice does not crash the Sports Hub (T-490)
 
