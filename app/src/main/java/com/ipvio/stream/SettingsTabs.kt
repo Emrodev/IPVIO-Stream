@@ -34,11 +34,11 @@ import androidx.compose.ui.unit.sp
 /**
  * Tabs at the top of a long settings page: one tab per section, only the chosen section is shown below.
  * [names] are the tab labels (German dictionary keys, translated like every other text). [key] keeps the chosen tab
- * per page while the page is open. The content is placed in the parent column of the page, below the tab bar.
+ * per page while the page is open, [first] is the tab a page opens on. The content is placed in the parent column of the page, below the tab bar.
  */
 @Composable
-internal fun SettingsTabs(names: List<String>, key: String, content: @Composable (Int) -> Unit) {
-    var tab by remember(key) { mutableIntStateOf(names.indexOf(SettingsNav.takeTab()).coerceAtLeast(0)) }
+internal fun SettingsTabs(names: List<String>, key: String, first: Int = 0, content: @Composable (Int) -> Unit) {
+    var tab by remember(key) { mutableIntStateOf(names.indexOf(SettingsNav.takeTab()).let { if (it >= 0) it else first }) }
     val shown = tab.coerceIn(0, names.lastIndex)
     SettingsTabBar(names, shown) { tab = it }
     content(shown)
