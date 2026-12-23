@@ -2,7 +2,8 @@
  * Window rules of the Windows app (T-486, W3).
  *
  * Ported from VesperTV (https://github.com/NoXqc/VesperTV), `lib/services/desktop_window.dart`,
- * Copyright (C) the VesperTV authors, licensed under GPL-3.0. Ported to Kotlin and extended for IPVIO Stream (GPL-3.0):
+ * Copyright (C) 2026 VesperTV contributors. SPDX-License-Identifier: GPL-3.0-only.
+ * Ported to Kotlin and extended for IPVIO Stream (GPL-3.0):
  * full screen is the default, window bounds are remembered, a minimized full-screen window comes back full screen.
  * Added here: a saved window on a monitor that is gone is moved back to a screen that exists.
  */

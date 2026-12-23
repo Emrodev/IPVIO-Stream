@@ -1,9 +1,3 @@
-/*
- * Pointer rules of the Windows app (T-486, W3).
- *
- * The auto-hiding pointer follows VesperTV (https://github.com/NoXqc/VesperTV), `lib/services/desktop_controls_auto_hide.dart`,
- * Copyright (C) the VesperTV authors, GPL-3.0; written anew for IPVIO Stream (GPL-3.0).
- */
 package com.ipvio.stream.desktop.window
 
 import kotlin.math.abs
@@ -36,12 +30,4 @@ class HoverRules(private val slopPx: Float = 4f) {
         keyboardOwnsFocus = false
         return true
     }
-}
-
-/** The pointer disappears over the picture after [HIDE_AFTER_MS] without a movement and comes back with the next one. */
-object CursorRules {
-    const val HIDE_AFTER_MS = 3000L
-
-    fun hidden(overPicture: Boolean, lastMoveMs: Long, nowMs: Long): Boolean =
-        overPicture && nowMs - lastMoveMs >= HIDE_AFTER_MS
 }

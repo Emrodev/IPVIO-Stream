@@ -47,6 +47,6 @@ IMDb, Rotten Tomatoes, TMDB, Android TV, Google TV and Fire TV are trademarks of
 
 | Source | License | Used in |
 |---|---|---|
-| VesperTV (https://github.com/NoXqc/VesperTV), Copyright (C) the VesperTV authors | GNU GPL v3 | Window rules ported to Kotlin in `desktop/.../window/WindowRules.kt`; the hiding pointer in `HoverRules.kt` follows its idea |
+| VesperTV (https://github.com/NoXqc/VesperTV), Copyright (C) 2026 VesperTV contributors | GNU GPL v3 | Window rules ported to Kotlin in `desktop/.../window/WindowRules.kt` |
 
 No VesperTV name, logo, icon or server is used.

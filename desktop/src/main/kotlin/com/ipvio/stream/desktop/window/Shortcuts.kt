@@ -1,5 +1,7 @@
 package com.ipvio.stream.desktop.window
 
+import com.ipvio.stream.desktop.player.BackKeyRule
+
 /** Keys of a PC keyboard that matter here; the glue code maps the platform's key events onto them. */
 enum class PcKey {
     SPACE, ENTER, ESCAPE, BACKSPACE, LEFT, RIGHT, UP, DOWN, PAGE_UP, PAGE_DOWN, CONTEXT_MENU,
@@ -44,8 +46,8 @@ object Shortcuts {
 
         val typing = ctx.textField
         return when (key) {
-            PcKey.ESCAPE -> KeyAction.Remote(RemoteKey.BACK)
-            PcKey.BACKSPACE -> if (typing) KeyAction.Pass else KeyAction.Remote(RemoteKey.BACK)
+            PcKey.ESCAPE, PcKey.BACKSPACE ->
+                if (BackKeyRule.isBack(key == PcKey.ESCAPE, key == PcKey.BACKSPACE, typing)) KeyAction.Remote(RemoteKey.BACK) else KeyAction.Pass
             // The app's long-OK handling only knows the remote's OK key, so Enter is that key outside text fields
             PcKey.ENTER -> if (typing) KeyAction.Pass else KeyAction.Remote(RemoteKey.OK)
             // In the player space pauses even when a button has the focus

@@ -13,10 +13,4 @@ class HoverRulesTest {
         assertFalse(hover.pointerAt(121f, 101f))
         assertTrue(hover.pointerAt(130f, 101f))
     }
-
-    @Test fun theCursorHidesOverThePictureOnly() {
-        assertFalse(CursorRules.hidden(overPicture = true, lastMoveMs = 0, nowMs = 2999))
-        assertTrue(CursorRules.hidden(overPicture = true, lastMoveMs = 0, nowMs = 3000))
-        assertFalse(CursorRules.hidden(overPicture = false, lastMoveMs = 0, nowMs = 9000))
-    }
 }
