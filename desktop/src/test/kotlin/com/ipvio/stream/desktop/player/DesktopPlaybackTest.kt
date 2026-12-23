@@ -1,6 +1,7 @@
 package com.ipvio.stream.desktop.player
 
 import com.ipvio.stream.BrowserUa
+import com.ipvio.stream.DeviceUaLogic
 import com.ipvio.stream.PlayerUaLogic
 import com.ipvio.stream.TrackLogic
 import org.junit.After
@@ -46,7 +47,10 @@ class DesktopPlaybackTest {
     private val playback = DesktopPlayback(engine, host, clock = clock)
 
     @After
-    fun forget() = BrowserUa.clearAll()
+    fun forget() {
+        BrowserUa.clearAll()
+        DeviceUaLogic.clear()
+    }
 
     private val movie = Title("m1", "http://panel.example/movie/u/p/1.mkv", live = false, startMs = 600_000)
     private val channel = Title("c1", "http://panel.example/live/u/p/1.ts", live = true)
@@ -198,6 +202,25 @@ class DesktopPlaybackTest {
         assertEquals("no", engine.properties["pause"])
         run(8.0)
         assertEquals(2, engine.loads.size)
+    }
+
+    @Test
+    fun aProviderThatRefusesVlcIsAskedOnceMoreAsAndroid() {
+        playback.open(channel)
+        failsWith(403)
+        run(1.0)
+        assertEquals(DesktopPlayback.ANDROID_UA, engine.loads.last().second["user-agent"])
+        starts()
+        assertEquals(DesktopPlayback.ANDROID_UA, BrowserUa.get("panel.example"))
+    }
+
+    @Test
+    fun whenAndroidsIdentifierIsRefusedTooItIsForgotten() {
+        playback.open(channel)
+        failsWith(403)
+        run(1.0)
+        failsWith(403)
+        assertNull(BrowserUa.get("panel.example"))
     }
 
     @Test

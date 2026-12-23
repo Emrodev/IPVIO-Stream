@@ -3,6 +3,7 @@ package com.ipvio.stream.desktop.player
 import com.ipvio.stream.desktop.player.live.ArchiveRules
 import com.ipvio.stream.BrowserUa
 import com.ipvio.stream.DeadLinkLogic
+import com.ipvio.stream.DeviceUaLogic
 import com.ipvio.stream.HelpLinkLogic
 import com.ipvio.stream.LiveRecoverLogic
 import com.ipvio.stream.PlaybackErrorCodes
@@ -151,6 +152,7 @@ class DesktopPlayback(
     private var lastDuration = 0L
     private var ended = false
     private var browserTried = ""
+    private var deviceTried = ""
     private var stalls = emptyList<Long>()
     private var wasWaiting = false
     private var waitingSince = 0L
@@ -248,6 +250,7 @@ class DesktopPlayback(
         retryAt = 0
         ended = false
         browserTried = ""
+        deviceTried = ""
         stalls = emptyList()
         readyOnce = false
         manualTracks = host.rememberedTracks(next.id) != null
@@ -368,7 +371,7 @@ class DesktopPlayback(
             return
         }
         val settings = host.settings()
-        if (tryBrowserAgent(url, status)) {
+        if (tryOtherAgent(url, status)) {
             retryFrom = lastPosition
             retryAt = clock() + MpvLiveRecovery.BROWSER_WAIT_MS
             loading = true
@@ -389,6 +392,33 @@ class DesktopPlayback(
         }
         if (switchCopy("Quelle gestört", sameFirst = true)) return
         fail(now, status)
+    }
+
+    /** A 403 gets one more request with another identifier; true when that try was set up now. */
+    private fun tryOtherAgent(address: String, status: Int): Boolean = tryBrowserAgent(address, status) || tryDeviceAgent(address, status)
+
+    /**
+     * T-508: some providers refuse the VLC identifier for streams and accept Android's own. The Android app repeats a refused
+     * request on the provider's host with the device's identifier; there is none on Windows, so one of the same form is sent.
+     * When the repeat works, [BrowserUa] keeps it for the host until the app ends.
+     */
+    private fun tryDeviceAgent(address: String, status: Int): Boolean {
+        val (clean, headers) = StreamHeaderLogic.split(address)
+        val streamHost = PlayerUaLogic.hostOf(clean) ?: return false
+        if (deviceTried == address) {
+            // Refused with both: the identifier is not the reason
+            if (status == 403 && BrowserUa.get(streamHost) == ANDROID_UA) {
+                BrowserUa.clear(streamHost)
+                DeviceUaLogic.refused(streamHost, clock())
+            }
+            return false
+        }
+        val own = headers.containsKey("User-Agent")
+        if (!DeviceUaLogic.shouldTry(status, streamHost, streamHost, own, host.sources(), clock())) return false
+        deviceTried = address
+        BrowserUa.set(streamHost, ANDROID_UA)
+        host.log("HTTP 403 on the provider's host: one retry with Android's identifier")
+        return true
     }
 
     /** IPVIO's rule for a 403 of a host that is not the provider's: one try with a browser User-Agent. */
@@ -695,7 +725,7 @@ class DesktopPlayback(
 
         override fun providerHost(url: String): Boolean = this@DesktopPlayback.providerHost(url)
 
-        override fun browserRetry(url: String, status: Int): Boolean = tryBrowserAgent(url, status)
+        override fun browserRetry(url: String, status: Int): Boolean = tryOtherAgent(url, status)
 
         override fun log(line: String) = host.log(line)
     }
@@ -704,6 +734,9 @@ class DesktopPlayback(
         const val TICK_MS = 500L
 
         const val VOLUME_STEP = 5
+
+        /** What Android sends on its own, in the general form of it. Not tried against a provider that refuses VLC. */
+        const val ANDROID_UA = "Dalvik/2.1.0 (Linux; U; Android 14)"
 
         /** How long an error waits for the log line that names the HTTP status. */
         const val LOG_WAIT_MS = 300L

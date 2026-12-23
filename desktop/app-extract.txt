@@ -8,7 +8,7 @@ Mem.kt: Mem-loadControl ScreenCaches CrashLog
 PlayerPanels.kt: PChoiceList EpRow BoxScope.EpisodesPanel SyncRows
 PlayerScreen.kt: PlayReq BAR_FADE LIVE_FADE ScrubCard
 PlayerSync.kt: AvSyncLogic PlayerSync-wrap-ShiftedText-ShiftedVideo
-PlayerUaHttp.kt: PlayerUaHttp-wrap StreamHeaderHolder StreamHeaders
+PlayerUaHttp.kt: PlayerUaHttp-wrap-withHeaders StreamHeaderHolder StreamHeaders
 SubSearch.kt: SubSearch-config-item-attach
 TrailerPreview.kt: TrailerHole Modifier.holeBackground
 TsSpliceExtractor.kt: TsSpliceSwitch
