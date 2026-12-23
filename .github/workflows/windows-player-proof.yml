@@ -3,7 +3,8 @@ name: Windows player proof
 # T-486 W0: builds the native player libraries and the test program for Windows. Uploads artifacts only, publishes nothing.
 on:
   push:
-    branches: [ 'claude/t-486-*' ]
+    # Only here: the other packages' branches get these files by merging, and each would build the libraries again
+    branches: [ 'claude/t-486-w0-player' ]
     paths:
       - 'tools/windows-player-proof/**'
       - 'tools/windows-native/**'
