@@ -5335,3 +5335,11 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `SeriesMod.delete(c, key(url))` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Marker: `val keys = url?.let { PlaylistStore.key(it) }?.let { (also - it) + it }` in `app/src/main/java/com/ipvio/stream/SeriesMod.kt`
 - Test steps (**not device tested**): 1. Large playlist: reload it, pull the plug while "Saving playlist" is shown or right after the list appears; start without network: the list is there. Repeat a few times. 2. Reload a large playlist on a Fire TV before and after the update and compare the time until the list appears. 3. Two Xtream playlists, both shown: Series > sort "Last modified" is right for the series of both. 4. Hide the second one: the order of the first stays right. 5. Delete a playlist (debug build, `run-as`): no `pl_<key>*` and no `smod_<key>.tsv` is left in `files`.
+
+### B-820 A refusal with an error page moves on to the backup server (T-540)
+
+- Expected: an Xtream playlist with backup servers: when a server answers 401, 403, 404 or 5xx, with or without an error page, the next server entered for this playlist is asked. This holds for the list, the guide, the archive, live rewind and recordings. The server that answers is asked first until the app is closed. When every server refuses, the message shows the code of the last server that refused. A cancelled load asks no further server.
+- Marker: `refusal = closedCopy(resp)` in `app/src/main/java/com/ipvio/stream/HostFailover.kt`
+- Marker: `timeout.deadline(REFUSAL_SECONDS, TimeUnit.SECONDS)` in `app/src/main/java/com/ipvio/stream/HostFailover.kt`
+- Test steps: 1. Xtream playlist whose main server answers 403 with an error page, a working server as backup: reload the playlist, it loads. 2. Live rewind on, start a channel of it: it plays and can be rewound. 3. Record a channel of it: the recording has content, the app stays open. 4. Backup server switched off as well: the reload ends with the message for 403.
+- Status: JVM tests against local servers (`HostFailoverInterceptorTest`); **not device tested**.
