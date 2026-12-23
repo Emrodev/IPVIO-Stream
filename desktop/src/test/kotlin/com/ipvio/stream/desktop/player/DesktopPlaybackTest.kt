@@ -35,6 +35,9 @@ class DesktopPlaybackTest {
         }
         override fun linkWorks(url: String) {}
         override fun log(line: String) {}
+
+        val downloaded = HashMap<String, String>()
+        override fun playAddress(address: String) = downloaded[address] ?: address
     }
 
     private val engine = FakeMpvEngine()
@@ -73,6 +76,16 @@ class DesktopPlaybackTest {
         engine.properties.remove("time-pos")
         if (status > 0) engine.emit(MpvEvent.Log("warn", "ffmpeg", "http: HTTP error $status Nope"))
         engine.emit(MpvEvent.EndFile(EndReason.ERROR, "loading failed"))
+    }
+
+    @Test
+    fun aFinishedDownloadPlaysFromItsFileUnderItsAddress() {
+        host.downloaded[movie.url] = "C:\\Downloads\\film.mkv"
+        playback.open(movie)
+        assertEquals("C:\\Downloads\\film.mkv", engine.loads.last().first)
+        starts(600.0, duration = 3600.0)
+        run(10.0, plays = true)
+        assertEquals("m1", host.saved.last().first)
     }
 
     @Test

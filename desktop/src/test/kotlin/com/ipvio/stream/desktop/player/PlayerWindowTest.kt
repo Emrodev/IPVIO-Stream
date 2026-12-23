@@ -35,13 +35,17 @@ class PlayerWindowTest {
         val tail = log.takeIf { it.isFile }?.readLines().orEmpty().takeLast(40).joinToString("\n")
         assertTrue("live picture missing: $seen\n$tail", (seen["live"] ?: 0) >= 20)
         assertTrue("film picture missing: $seen\n$tail", (seen["movie"] ?: 0) >= 20)
+        assertTrue("live picture stands still: $seen\n$tail", (seen["live-moves"] ?: 0) >= 1)
+        assertTrue("Page up did not change the channel: $seen\n$tail", seen["second-channel"] == 1)
+        assertTrue("no picture after the channel change: $seen\n$tail", (seen["zapped"] ?: 0) >= 20 && (seen["zapped-moves"] ?: 0) >= 1)
+        assertTrue("film picture stands still: $seen\n$tail", (seen["movie-moves"] ?: 0) >= 1)
         assertTrue("still a picture after leaving the player: $seen", (seen["left"] ?: 100) < 20)
     }
 
     private fun make(file: File, seconds: Int, vararg container: String) {
         val command = listOf(
             "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
-            "-f", "lavfi", "-i", "testsrc=size=640x360:rate=25:duration=$seconds",
+            "-f", "lavfi", "-i", "testsrc2=size=640x360:rate=25:duration=$seconds",
             "-f", "lavfi", "-i", "sine=frequency=440:duration=$seconds",
             "-c:v", "libx264", "-preset", "ultrafast", "-g", "25", "-pix_fmt", "yuv420p", "-c:a", "aac",
         ) + container + file.path
