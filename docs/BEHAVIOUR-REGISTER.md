@@ -4855,3 +4855,10 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `SettingsNav.HELP -> HelpPage(ctx)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps (**not device tested**): `docs/tasks/T-481-help-qr-codes.md`, "Device test steps".
 - Status: **not device tested**. Compiled by CI (#482). JVM `HelpLinkLogicTest`, `DictT481Test`, `SettingsGroupsTest`, `SettingsSearchIndexTest`.
+
+### B-630 Label of a series in the search (T-483)
+
+- Expected: a suggested series in the search is labelled "Series"; the streak column of the basketball and baseball tables still says "Streak".
+- Marker: `loadT483Texts()` in `app/src/main/java/com/ipvio/stream/Lang.kt`
+- Marker: `Kind.SERIES -> "TV-Serie"` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Test steps (**not device tested**): 1. App language English: open the search, a suggested series says "Series". 2. Sports Hub > a basketball league > table: the column says "Streak".

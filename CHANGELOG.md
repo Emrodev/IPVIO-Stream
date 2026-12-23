@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+### Guides for every function and problem (T-483)
+
+- **New guides:** all functions with place, default and limits (`docs/FUNCTIONS.md`), step-by-step instructions (`docs/HOW-TO.md`), and a fix for every problem and error message (`docs/TROUBLESHOOTING.md`). The FAQ is longer and matches the redesign.
+- **Search:** a suggested series is labelled "Series" in every language; it said "Streak" (B-630).
+
 ### Help on your phone (T-481)
 
 - **QR code at errors** (B-628): when a playlist does not load or a channel fails for good, the TV shows a QR code that opens the matching solution on your phone, with the right answer already open. The error box of "Add playlist" has a "Help" button, and Settings has a new small "Help" button with all guides. On phones and tablets a button opens the browser. The code holds only the topic, error code, language, app version and device model, never a playlist address, login or channel name. The guides are in German and English. New texts in all 16 languages (own translations, not yet checked by native speakers). Not device tested.
