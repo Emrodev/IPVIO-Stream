@@ -26,7 +26,10 @@ object SportLogic {
         RegexOption.IGNORE_CASE
     )
 
-    fun isSportChannel(i: Item): Boolean = i.kind == Kind.LIVE && (CHANNEL.containsMatchIn(i.group) || CHANNEL.containsMatchIn(i.title))
+    /** The sports pattern on one category or channel name. */
+    fun isSportName(name: String): Boolean = CHANNEL.containsMatchIn(name)
+
+    fun isSportChannel(i: Item): Boolean = i.kind == Kind.LIVE && (isSportName(i.group) || isSportName(i.title))
 
     /** T-336: the sports channels of [list], same result and order as `list.filter { isSportChannel(it) }`, the group regex once per group. */
     fun sportChannels(list: List<Item>): List<Item> =

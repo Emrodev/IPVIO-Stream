@@ -50,12 +50,26 @@ object LiveGenre {
     private val computeLock = Any()
     private val last = ArrayList<Pair<List<Item>, LinkedHashMap<String, List<Item>>>>()
 
+    /** [matches] on a category or channel name alone ([g] without a pattern is the sports genre). */
+    private fun matchesName(g: Genre, name: String): Boolean = g.re?.containsMatchIn(name) ?: SportLogic.isSportName(name)
+
+    /**
+     * T-516: one pass over the channels for all genres; the category is matched once per category, the title only for the
+     * genres the category does not already give. Same genres and order as [matches] per genre.
+     */
     private fun compute(live: List<Item>): LinkedHashMap<String, List<Item>> {
-        val out = LinkedHashMap<String, List<Item>>()
-        for (g in ALL) {
-            val l = live.filter { matches(g, it) }
-            if (l.isNotEmpty()) out[g.key] = l
+        val found = List(ALL.size) { ArrayList<Item>() }
+        val byGroup = HashMap<String, BooleanArray>()
+        for (i in live) {
+            val group = byGroup.getOrPut(i.group) { BooleanArray(ALL.size) { matchesName(ALL[it], i.group) } }
+            for (n in ALL.indices) {
+                val g = ALL[n]
+                if (g.re == null && i.kind != Kind.LIVE) continue   // sport: channels only
+                if (group[n] || matchesName(g, i.title)) found[n].add(i)
+            }
         }
+        val out = LinkedHashMap<String, List<Item>>()
+        for (n in ALL.indices) if (found[n].isNotEmpty()) out[ALL[n].key] = found[n]
         return out
     }
 }
