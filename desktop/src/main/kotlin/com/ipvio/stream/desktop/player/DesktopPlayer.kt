@@ -4,6 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -24,7 +25,7 @@ object DesktopPlayer {
      * One engine for the whole run: ffmpeg's log lines, the only source of the HTTP status, reach only one mpv instance of a
      * process. Null when mpv cannot be loaded.
      */
-    private val engine: MediampEngine? by lazy {
+    private val lazyEngine = lazy {
         try {
             libraryFolder(System.getProperty("ipvio.mpv"), System.getProperty("compose.application.resources.dir"))
                 ?.let(MediampEngine::useLibraries)
@@ -35,25 +36,32 @@ object DesktopPlayer {
             null
         }
     }
-
-    private var started = false
+    private val engine: MediampEngine? get() = lazyEngine.value
+    private val preview = PreviewSession { engine }
 
     /** Call once at the start of the program, after the window package: its closing step stays. */
     fun install() {
         PlayerSlot.screen = { req, zapList, liveAll, seriesItem, onBack ->
             val mpv = engine
             if (mpv != null) {
-                started = true
+                DisposableEffect(Unit) {
+                    preview.block(true)
+                    onDispose { preview.block(false) }
+                }
                 DesktopPlayerScreen(req, zapList, liveAll, seriesItem, onBack, mpv)
             } else {
                 BackHandler(onBack = onBack)
                 Box(Modifier.fillMaxSize().background(Color.Black), Alignment.Center) { PlayerMessage("Wiedergabe nicht möglich.", big = true) }
             }
         }
+        PlayerSlot.preview = { item, active, modifier, startDelayMs ->
+            DesktopPreview(preview, { engine }, item, active, modifier, startDelayMs)
+        }
+        PlayerSlot.stopPreview = { preview.stopAll() }
         val before = WindowHooks.closing
         WindowHooks.closing = {
             before()
-            if (started) engine?.close()
+            if (lazyEngine.isInitialized()) engine?.close()
         }
     }
 }
