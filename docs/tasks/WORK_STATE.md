@@ -1,3 +1,8 @@
+## UPDATE 2026-12-23 - feedback round 3 (H1 to H16) goes into dev
+
+- T-490 to T-507 are on `redesign` with the state of `dev` merged in. The maintainer asked for the merge into `dev`.
+- Open: device tests (steps in the behaviour register, B-640 to B-788). Next free: T-508, B-797.
+
 ## UPDATE 2026-12-23 - T-505 phone remote area buttons (branch redesign)
 
 - Done: the five area buttons of the phone remote wrap into two rows (`.qn` in `RemoteLogic.kt`); no cut name in the 16 languages at 320 and 390 px (Chromium, mock TV). Task `docs/tasks/T-505-phone-area-buttons.md`.
@@ -9,11 +14,17 @@
 - 3703 tests, 0 failures, debug build ok. Not run: device.
 - Feedback round 3 is done in code; open are the maintainer's device tests. Next free: T-505, B-790.
 
+## UPDATE 2026-12-23 - T-487 issue forms and issue helper (branch claude/t-487-issue-forms-helper)
+
+- `.github/` and docs only, no app code: two issue forms, `issue-helper.yml` with two scripts. See `docs/tasks/T-487-issue-forms-and-helper.md`.
+- Ran: 18 script tests, actionlint, a local trial on two issues. Not run: the workflow on GitHub (it works only from `main`, so after the next release).
+- Open: maintainer adds the secret `CLAUDE_CODE_OAUTH_TOKEN`; dry run after the release. T-486 (Windows plan) waits on its own branch. Next free: T-488.
+
 ## UPDATE 2026-12-23 - T-382 phone remote: now card, tracks, quick start bar, touchpad (on `dev`)
 
 - Done in code (B-635): files listed in `docs/tasks/T-382-*.md`. `PlayerScreen.kt` changed by a few lines (running id, remember a track picked on the phone).
-- Tests: 28/28 (`RemoteNowLogicTest`, `RemoteLogicTest`) with kotlinc; phone page checked in Chromium against a mock TV. Not run: Gradle, Android compile, device.
-- Open: CI result of the push, device test B-635. Ideas not taken up: phone keyboard for TV text fields, sleep timer; the area buttons "TV guide" and "Sports Hub" are cut off on narrow phones.
+- Tests: 28/28 (`RemoteNowLogicTest`, `RemoteLogicTest`) with kotlinc; phone page checked in Chromium against a mock TV. CI "Build APK" green on 08458bb (unit tests and debug build). Not run: device.
+- Open: device test B-635. Ideas not taken up: phone keyboard for TV text fields, sleep timer; the area buttons "TV guide" and "Sports Hub" are cut off on narrow phones.
 
 ## UPDATE 2026-12-23 - T-276g to j: dev with #484 and #485 merged (branch claude/t276f-anime-hub)
 

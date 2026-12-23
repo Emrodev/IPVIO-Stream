@@ -1,6 +1,6 @@
 # T-382 Phone remote: now playing card, tracks, quick start bar, touchpad
 
-Status: implemented on `dev`, not compiled, not device tested. Requested by the maintainer (items chosen from a proposal in chat).
+Status: implemented on `dev`, CI build green (08458bb), not device tested. Requested by the maintainer (items chosen from a proposal in chat).
 
 ## Goal
 1. "Now playing" card with logo or poster, current and next show with progress, seek bar for movies and series.
@@ -23,4 +23,4 @@ See B-635 in the behaviour register.
 CHANGELOG, behaviour register B-635, FEATURES.md row, TESTING.md.
 
 ## Test results
-`RemoteNowLogicTest` added; see WORK_STATE for what ran.
+`RemoteNowLogicTest` added. CI "Build APK" passed on 08458bb. Not device tested.
