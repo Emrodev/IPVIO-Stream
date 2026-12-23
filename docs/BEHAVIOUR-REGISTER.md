@@ -443,7 +443,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 ### B-042 Home: Live TV in the big preview, muted channel preview (T-104)
 
 - Expected: a channel card of the home "Live TV" row shows LIVE, the channel name, the show running now with time and progress and the next show in the big preview. After 1.5 s of rest the channel plays without sound in the big picture. The preview ends when the focus leaves the channel, when a page opens over the home screen, when the app goes to the background and before the full player starts. No preview with "Weak device". T-342b (b3): with the handover switch on (release default) the preview is built like the main player (same sources and retry policy; a channel that did not preview before may now preview) and OK on the previewing channel keeps its picture running (B-394); the preview itself looks and sounds the same (no sound, 720p, small buffer).
-- Marker: `LivePreview(it0, liveOn, Modifier.fillMaxSize())` in `app/src/main/java/com/ipvio/stream/Billboard.kt`
+- Marker: `LivePreview(it0, liveOn, Modifier.fillMaxSize(), onVideo = onVideo)` in `app/src/main/java/com/ipvio/stream/Billboard.kt`
 - Marker: `LivePreviewHub.stopNow()` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Marker: `.setTrackTypeDisabled(C.TRACK_TYPE_AUDIO, true)` in `app/src/main/java/com/ipvio/stream/LivePreview.kt`
 - Marker: `T-104: marks the big preview like the title cards` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
@@ -3768,7 +3768,7 @@ _Look superseded by B-621 (T-387: shared panel, key look, 35 percent dim); rows,
 ### B-423 Live player: the channel list (Left) shows only the playlists chosen for Live TV (T-374, issue #390)
 
 - Expected: with two playlists and only one ticked for Live TV (Live TV > "Playlist" row), Left in a running live stream opens the channel list with the categories, "All channels" and channels of the ticked playlist only. With every playlist ticked or none chosen, the list is unchanged.
-- Marker: `val overlayLive = remember(liveAll, overlaySrc) { PlayerOverlayFilterLogic.filter(liveAll, overlaySrc) { it.src } }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `val overlayLive = remember(liveAll, overlaySrc) { PlayerOverlayLists.get(liveAll, overlaySrc) }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `if (sources.isEmpty()) all else all.filter { sourceOf(it) in sources }` in `app/src/main/java/com/ipvio/stream/PlayerOverlayFilterLogic.kt`
 - Test steps (Android TV or Fire TV): 1. Two playlists active; in Live TV tick only playlist 1. 2. Start a channel of playlist 1. 3. Press Left: only the categories and channels of playlist 1 show. 4. Back to Live TV, tick both: Left in a stream shows both. 5. Zapping with Up/Down still works.
 - Status: **not device tested**. JVM test `PlayerOverlayFilterLogicTest`. Not run: Gradle.
@@ -5239,6 +5239,57 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `val countSeasons = item.kind == Kind.SERIES && episodesKnown(item)` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
 - Test steps: 1. Xtream or Stalker playlist: search a series; its card and the info line at the top show no "0 seasons". 2. Open it: seasons and episodes are listed and counted. 3. M3U playlist with episodes: the cards show the counts as before.
 - Status: step 1 emulator tested (Android TV, mock provider, 23 Dec 2026); steps 2 and 3 and a real device **not tested**.
+
+### B-799 Billboard: still pieces and live preview look as before (T-524)
+
+- Expected: the billboard background of a live channel (still or logo), of a title without any picture (placeholder) and of a live channel with the running muted preview looks exactly as before: same shades from the left and from the bottom, same darkening in the search. Only the way it is drawn changed (still pieces in one offscreen layer; with a running preview the two gradients cover the video box only).
+- Marker: `BillboardBakeLogic.stillLayer(holeNow.value, deck.cur != null, deck.prev != null, videos)` in `app/src/main/java/com/ipvio/stream/BillboardBackdropBaked.kt`
+- Marker: `BillboardBakeLogic.shadeVideoBoxOnly(` in `app/src/main/java/com/ipvio/stream/BillboardBackdropBaked.kt`
+- Marker: `videoNow.value?.invoke(true)` in `app/src/main/java/com/ipvio/stream/LivePreview.kt`
+- Test steps (**not device tested**, Fire TV, then phone or tablet): 1. Home, focus a card of the "Live TV" row: still or logo and the shades as before; after 1.5 s the preview fades in, the shade over its left and lower edge as before. 2. Move along the row: the fade from channel to channel has no flash and no hard edge. 3. Move from a live card to a movie card and back. 4. A movie without any picture: placeholder with initials and icon as before. 5. Home trailer and the calm view (B-045): as before. 6. Search, a live result and a result without picture: darkened as before. 7. Arabic or Hebrew: the video box and the cut are on the left. 8. Cinema view and Classic start page. 9. A light design.
+- Before/after screenshots: take steps 1, 3, 4, 6, 7 and 9 once with the released app and once with this build (`adb exec-out screencap -p > name.png`) and compare them side by side.
+- Status: **not device tested**. JVM `BillboardBakeLogicTest`, `BillboardPathLogicTest`.
+
+### B-794 TV guide in the player: opens on the playing channel, categories and program data arrive as before (T-525)
+
+- Expected: the guide opens with the cursor on the running channel. The categories on the left are complete at once (built a few seconds after a channel plays; right after a start or a switch of the list they can follow a moment later) and their content and order are as before. Program data of the rows on screen is loaded first, then that of the other channels near the current one (80 in all, as before).
+- Marker: `plays = !buffering)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `GuideCatsPrewarm(overlayLive.ifEmpty` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `value = GuideCats.peek(all, key) ?: withContext(Dispatchers.Default)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `GuideWindowLogic.preloadSteps(order, visible)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Test steps (**not device tested**, Fire TV with a large playlist): 1. Play a channel far down in the list, open the TV guide: cursor on that channel, its programme appears. 2. Press Left: the categories are all there (current list, all channels, favorites, own lists, groups) in the Live TV order. 3. Go through some categories; OK on a channel plays it and switching stays within that category. 4. "Now" returns to the running channel. 5. Hold Down through the list: programme data appears as before.
+- Status: **not device tested**. JVM `GuideWindowLogicTest`.
+
+### B-795 Sports notifications arrive on time without asking every league every minute (T-513)
+
+- Expected: with a favorite team or a picked game the notifications "plays soon" (about ten minutes before), "plays now" and "score", the reminders and the small score window work as before. All leagues are asked every 30 minutes and within a minute after the favorites or picked games change or a new day starts; in between the leagues with a game of yours that runs or starts within 15 minutes every round, those with another unfinished game of yours every 5 minutes.
+- Marker: `plan.next(leagues, stamp, System.currentTimeMillis())` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
+- Test steps (**not device tested**): 1. Mark a team that plays today more than 20 minutes from now; keep watching a channel: "plays soon" about ten minutes before, then "plays now", then score notifications. 2. While a channel plays, mark a team whose game is running: within about a minute the score window shows it (window on). 3. Pick a running game in the Match Center: it appears in the window; after it ends it is removed. 4. A reminder ("Remind me") shows about ten minutes before the start.
+- Status: **not device tested**. JVM `SportAlertPlanLogicTest`.
+
+### B-796 Detail page: picture and shades look as before (T-514)
+
+- Expected: the detail page of a movie or series shows the picture with its shades as before, also while the list scrolls over it. While the trailer plays it is seen without shades, and Back or "Stop trailer" brings picture and shades back.
+- Marker: `compositingStrategy = if (still && TrailerHole.rect == null) CompositingStrategy.Offscreen` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Test steps (**not device tested**, Fire TV, then phone or tablet): 1. Open a movie with a picture: picture and shades as before; scroll down and up. 2. Same for a series, TV two-column page and cinema view. 3. Wait for the trailer: it shows without shades, not covered by the picture; "Stop trailer" and Back bring the page back. 4. "Weak device" profile: movie page with picture and shades, series page without. 5. A light design and Arabic or Hebrew.
+- Before/after screenshots: take steps 1, 2 and 5 once with the released app and once with this build (`adb exec-out screencap -p > name.png`) and compare them side by side.
+- Status: **not device tested**; no JVM test (drawing on the device only).
+
+### B-797 Channels without program data are not asked again for a few minutes (T-515)
+
+- Expected: programme data shows as before. A channel for which the provider answered without any show is asked again after two minutes at the earliest; a failed query is repeated as before. Newly loaded XMLTV data shows at once; a playlist change or a manual guide assignment asks again at once.
+- Marker: `!EpgNet.nothing.skip(url, nowMs)` in `app/src/main/java/com/ipvio/stream/Epg.kt`
+- Marker: `!EpgNet.nothing.skip(url, nowMs)` in `app/src/main/java/com/ipvio/stream/EpgFull.kt`
+- Test steps (**not device tested**, Xtream playlist): 1. TV guide: channels with and without programme; scroll away and back: programme stays, empty rows stay empty. 2. Settings: add or reload an XMLTV guide: a channel that was empty shows its programme. 3. Switch the network off, open the guide, switch it on: the programme loads when the rows are shown again.
+- Status: **not device tested**. JVM `EpgRequestLogicTest`.
+
+### B-800 Channel look-ups find the same channel as before (T-519)
+
+- Expected: switching channels, Back from the player, "Now"/TV guide, colour keys (last channel, one channel), reminders, the player's channel list, own channel lists, the simple mode and the multi view find the same channels as before.
+- Marker: `ChannelIndexes.of(liveOf(all)).warm()` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `ChannelIndexes.of(liveAll).byGroup()` in `app/src/main/java/com/ipvio/stream/PlayerLive.kt`
+- Test steps (**not device tested**, large playlist): 1. Play a channel, switch with Up/Down: the channels of its category. 2. Back: Live TV with that channel focused. 3. Left in the player: the channel list with favorites, categories and own lists. 4. Colour key "last channel"; a reminder's "Switch"; TV guide from the sidebar. 5. Reload the playlist and repeat step 1.
+- Status: **not device tested**. JVM `ChannelIndexLogicTest`, `BoomerLogicTest`, `MultiViewLogicTest`.
 
 ### B-798 Stored TMDB data is refreshed a slice a day and never expires (T-511)
 

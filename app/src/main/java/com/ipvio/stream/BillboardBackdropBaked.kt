@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -29,6 +30,7 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import kotlin.math.roundToInt
@@ -40,6 +42,9 @@ import kotlin.math.roundToInt
  *  - a trailer plays under the page (hole in the background, no picture) or the calm mode fades the shades out,
  *  - a live channel (the 72 % box with the still and the preview stays as before) or a title without any picture (placeholder),
  *  - the first picture is still being made (the old one stays until the new one is ready).
+ *
+ * T-524: while these pieces stand still they are kept in one offscreen layer (one copy per frame instead of the gradients again);
+ * while the preview of a live channel runs, the gradients are drawn over its video box only.
  */
 @Composable
 internal fun BakedBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerOn: Boolean, liveOn: Boolean, calmFade: () -> Float, cinema: Boolean, readShade0: Boolean, fade: (() -> Float)?, onScreen: Boolean = true) {
@@ -52,6 +57,10 @@ internal fun BakedBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerO
     val ctx = LocalContext.current
     var win by remember { mutableStateOf(IntSize.Zero) }
     val deck = remember { BakedDeck() }
+    // T-524: number of preview videos on screen (two while the billboard fades from one channel to the next)
+    var videos by remember { mutableIntStateOf(0) }
+    val onVideo = remember { { on: Boolean -> videos += if (on) 1 else -1 } }
+    val liveNow = rememberUpdatedState(item?.kind == Kind.LIVE)
     // T-320c (test builds, mask2): bake at half size, draw the reading shade live (not with the own layer: its picture is the baked one alone), wait for key rest
     val half = BbSwitch.on2(BillboardBakeMask.BAKE_HALF)
     val shadeLive = BbSwitch.on2(BillboardBakeMask.SHADE_LIVE) && !BbSwitch.off(BillboardPerfLogic.OWN_LAYER)
@@ -108,21 +117,43 @@ internal fun BakedBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerO
             )
         }
         BillboardCover.covers = check
-        onDispose { if (BillboardCover.covers === check) BillboardCover.covers = null }
+        onDispose {
+            if (BillboardCover.covers === check) BillboardCover.covers = null
+            BbPath.drawn(BillboardPathLogic.NONE)
+        }
     }
     // The fill behind the picture is only needed while there is no baked picture; with it the picture is opaque (the root background is the
     // same colour). The hole stays: without the baked picture the old fill with its hole is drawn (bit DRAW_HIDDEN: always, as before T-296)
     Box(
         modifier.then(fadeMod).then(if (BbSwitch.off(BillboardPerfLogic.DRAW_HIDDEN)) Modifier.holeBackground(bg) else Modifier)
             .onGloballyPositioned { bounds = Rect(it.positionInRoot(), androidx.compose.ui.geometry.Size(it.size.width.toFloat(), it.size.height.toFloat())) }
-            .onSizeChanged { win = it }.drawWithContent {
+            .onSizeChanged { win = it }
+            .graphicsLayer {
+                // T-524: the still live pieces are rendered once into a layer; a trailer, a preview or a fade draw them live again
+                val still = !BbSwitch.on2(BillboardBakeMask.STILL_OLD) &&
+                    BillboardBakeLogic.stillLayer(holeNow.value, deck.cur != null, deck.prev != null, videos)
+                compositingStrategy = if (still) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+            }
+            .drawWithContent {
             bbTrace("bb.draw") {
                 val b = bounds
                 val layer = own && b != null && BillboardBakeLogic.layerShowing(
                     own, deck.cur != null && BillboardSurface.shown === deck.cur, deck.prev != null, fadeNow.value?.invoke() ?: 1f,
                     BillboardBakeLogic.coversWindow(b.left, b.top, b.right, b.bottom, rootView.width, rootView.height)
                 )
-                drawBackdrop(deck, holeNow.value, cheap, layer, shades, calmFade, shadeLive)
+                val old = BbSwitch.on2(BillboardBakeMask.STILL_OLD)   // T-524 (test builds): the live drawing as before
+                val videoBox = if (!old && BillboardBakeLogic.shadeVideoBoxOnly(liveNow.value, holeNow.value, deck.cur != null, deck.prev != null, videos))
+                    BillboardBakeLogic.videoBox(size.width, size.height, layoutDirection == LayoutDirection.Rtl) else null
+                BbPath.drawn(when {
+                    !holeNow.value && deck.cur != null && (deck.prev == null || cheap) -> BillboardPathLogic.BAKED
+                    !old && BillboardBakeLogic.stillLayer(holeNow.value, deck.cur != null, deck.prev != null, videos) -> BillboardPathLogic.STILL
+                    videoBox != null -> BillboardPathLogic.BOX
+                    else -> BillboardPathLogic.FULL
+                })
+                // T-524: in the layer the background colour is under the still pieces, so the shades blend onto it as they did onto the
+                // background of the page, and not first with each other into an empty buffer (rounding would differ slightly)
+                if (!old && BillboardBakeLogic.stillLayer(holeNow.value, deck.cur != null, deck.prev != null, videos)) drawRect(bg)
+                drawBackdrop(deck, holeNow.value, cheap, layer, shades, calmFade, shadeLive, videoBox)
             }
         }
     ) {
@@ -135,7 +166,7 @@ internal fun BakedBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerO
         // Live channel and title without a picture: as before (the shades are drawn over them by the draw step above)
         val childItem = item?.takeIf { it.kind == Kind.LIVE || (ready && url == null) }
         Crossfade(childItem, animationSpec = tween(fadeMs), label = "bbc") { c ->
-            if (c != null && c.kind == Kind.LIVE) LiveBackdropBox(c, liveOn)
+            if (c != null && c.kind == Kind.LIVE) LiveBackdropBox(c, liveOn, onVideo)
             else if (c != null) ArtPlaceholder(c, Modifier.fillMaxSize(), showTitle = false)
         }
         // Home screen option: the selected title's trailer after 2 s behind the picture (not for live channels)
@@ -160,7 +191,7 @@ private suspend fun awaitKeyRest() {
 }
 
 /** The draw step of [BakedBackdrop]: the baked picture alone, or the live pieces (see there). */
-private fun ContentDrawScope.drawBackdrop(deck: BakedDeck, hole: Boolean, cheap: Boolean, layer: Boolean, shades: BillboardShades, calmFade: () -> Float, shadeLive: Boolean) {
+private fun ContentDrawScope.drawBackdrop(deck: BakedDeck, hole: Boolean, cheap: Boolean, layer: Boolean, shades: BillboardShades, calmFade: () -> Float, shadeLive: Boolean, videoBox: BillboardBakeLogic.Box?) {
     val pic = deck.cur
     val prev = deck.prev
     val fading = prev != null
@@ -184,7 +215,7 @@ private fun ContentDrawScope.drawBackdrop(deck: BakedDeck, hole: Boolean, cheap:
     // live shades: not while a fade between two baked pictures runs (they carry their own shades); while a baked picture
     // fades out to a title without one, the live shades fade in
     val s = BillboardBakeLogic.liveShadeScale(hole, pic != null, fading, deck.t.value)
-    if (s > 0f) shades.draw(this, (1f - calmFade()) * s, s)
+    if (s > 0f) shades.draw(this, (1f - calmFade()) * s, s, videoBox)
 }
 
 private fun DrawScope.drawBaked(img: ImageBitmap, alpha: Float) {

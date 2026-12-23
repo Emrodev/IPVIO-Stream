@@ -43,8 +43,10 @@ object BoomerLogic {
      * Live favorites in stored order. Without favorites: the most recently watched channels, otherwise the first [max] channels,
      * so the screen is never empty. Channels picked by hand come before all of this.
      */
-    fun tiles(live: List<Item>, favs: List<String>, hist: List<String>, custom: List<String> = emptyList(), max: Int = 12): List<Item> {
-        val byId = live.associateBy { it.id }
+    fun tiles(
+        live: List<Item>, favs: List<String>, hist: List<String>, custom: List<String> = emptyList(), max: Int = 12,
+        byId: Map<String, Item> = live.associateBy { it.id }
+    ): List<Item> {
         val c = custom.mapNotNull { byId[it] }.distinct()
         if (c.isNotEmpty()) return c
         val f = favs.mapNotNull { byId[it] }.distinct()

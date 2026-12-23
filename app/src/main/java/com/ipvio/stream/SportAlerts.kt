@@ -181,6 +181,7 @@ object SportAlerts {
         SportFavs.init(c)
         val last = HashMap<String, Snap>()
         val soonDone = HashSet<String>()
+        val plan = SportAlertPlanLogic.Planner<SportData.League>()   // T-513
         coroutineScope {
             while (true) {
                 // T-262f: reminders of single games and broadcasts, independent of the team alerts below
@@ -198,8 +199,14 @@ object SportAlerts {
                     // Leagues of your teams plus the leagues of the games picked by hand
                     val leagues = ((if (favOn) SportData.LEAGUES.filter { it.kind == SportData.KIND_TEAM } else emptyList()) +
                         pinned.mapNotNull { SportData.league(it.substringBefore('|')) }).distinct()
-                    val games = leagues.flatMap { l -> SportData.fetch(l, ymd) }.distinctBy { it.key }
-                        .filter { (favOn && SportFavs.isFavGame(it)) || it.key in pinned }
+                    // T-513: not every league in every round, see SportAlertPlanLogic
+                    val stamp = ymd + "|" + SportFavs.keys.joinToString("|") + "|" + pinned.joinToString("|")
+                    val games = plan.next(leagues, stamp, System.currentTimeMillis()).flatMap { l ->
+                        val mine = SportData.fetch(l, ymd).filter { (favOn && SportFavs.isFavGame(it)) || it.key in pinned }
+                        val st = SportData.state(l)
+                        plan.note(l, mine.map { SportAlertPlanLogic.Watched(it.state, it.start) }, ok = st.okAt >= st.failedAt)
+                        mine
+                    }.distinctBy { it.key }
                     val now = System.currentTimeMillis() / 1000
                     // Picked games first in the window; a finished picked game is removed again
                     live = games.filter { it.state == 1 }.sortedBy { if (it.key in pinned) 0 else 1 }
@@ -223,7 +230,7 @@ object SportAlerts {
                             launch { post(Alert(Lang.tr("Punkte!"), line, g), delaySec) }
                         }
                     }
-                } else { last.clear(); live = emptyList() }
+                } else { last.clear(); live = emptyList(); plan.reset() }
                 delay(if (live.isNotEmpty()) 30_000L else 60_000L)
             }
         }

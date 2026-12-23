@@ -252,8 +252,10 @@ class MainActivity : ComponentActivity() {
     private fun startFrameLog() {
         if (frameListener != null) return
         val l = android.view.Window.OnFrameMetricsAvailableListener { _, m, _ ->
+            val total = m.getMetric(android.view.FrameMetrics.TOTAL_DURATION)
+            BbPath.frame(total)   // T-524 (test builds): billboard way of this frame
             val w = frameStats.add(
-                m.getMetric(android.view.FrameMetrics.TOTAL_DURATION),
+                total,
                 android.os.SystemClock.elapsedRealtime()
             )
             if (w != null) {
@@ -681,6 +683,8 @@ private fun AppContent() {
     // T-263: no root-level read of the channel list. Effects below follow list changes (LaunchedOnList), click handlers read
     // the list when they run, and screens that need it as a parameter read it in their own scope (WithChannels).
     LaunchedOnList { all -> SportAlerts.liveChannels = liveOf(all) }
+    // T-519: the channel index of a new list, built in the background once no load runs
+    LaunchedOnList { all -> awaitListIdle(); withContext(BgWork.io) { ChannelIndexes.of(liveOf(all)).warm() } }
     // Do not fall into the screensaver while downloading and parsing the playlist
     PlaylistKeepAwake()
     // Genre detection in the background; restarts cleanly with every new list (reload, language filter, parental control)
@@ -781,7 +785,7 @@ private fun AppContent() {
     /** EPG (sidebar/tile): start the last watched channel (otherwise the first) and show the TV guide right away. */
     fun openEpg() {
         val liveAll = liveNow()
-        val ch = History.ids.firstNotNullOfOrNull { id -> liveAll.firstOrNull { it.id == id } } ?: liveAll.firstOrNull() ?: return
+        val ch = ChannelIndexes.of(liveAll).firstKnown(History.ids) ?: liveAll.firstOrNull() ?: return
         AppNav.focusTab = -1
         ZapContext.list = liveAll; ZapContext.key = "ALL"
         AppNav.openGuide = true
@@ -859,7 +863,7 @@ private fun AppContent() {
     // Reminder notification tapped: open the channel as soon as the list is loaded
     LaunchedOnList(AppNav.openChannel) { all ->
         val id = AppNav.openChannel ?: return@LaunchedOnList
-        val ch = liveOf(all).firstOrNull { it.id == id } ?: return@LaunchedOnList
+        val ch = ChannelIndexes.of(liveOf(all)).find(id) ?: return@LaunchedOnList
         AppNav.openChannel = null
         General.startupHandled = true
         top = null; browse = null; cats = null; adding = false
@@ -905,12 +909,12 @@ private fun AppContent() {
             ColourKeyLogic.Action.LAST_CHANNEL -> {
                 // Outside the player (or on a movie): the last watched live channel; the one playing now is skipped
                 val now = playing?.itemId
-                val ch = History.ids.asSequence().filter { it != now }.firstNotNullOfOrNull { id -> liveAll.firstOrNull { it.id == id } }
+                val ch = ChannelIndexes.of(liveAll).firstKnown(History.ids.filter { it != now })
                 if (ch != null) { leave(); ZapContext.list = emptyList(); ZapContext.key = null; start(ch, ch.title, ch.url) }
             }
             ColourKeyLogic.Action.CONTINUE -> {
                 // Newest entry of Continue watching, started like a title sent from the phone (same resume position)
-                val byId = all.associateBy { it.id }
+                val byId = ScreenCacheLogic.byIds(WatchStore.entries.map { it.itemId }, all) { it.id }
                 val e = WatchStore.entries.firstOrNull { byId[it.itemId]?.let { i -> i.kind != Kind.LIVE } == true }
                 if (e != null) {
                     var s = e.season; var n = e.ep
@@ -925,7 +929,7 @@ private fun AppContent() {
             }
             // Quick key for one channel
             ColourKeyLogic.Action.CHANNEL -> {
-                val ch = liveAll.firstOrNull { it.id == b.arg }
+                val ch = b.arg?.let { ChannelIndexes.of(liveAll).find(it) }
                 if (ch != null) { leave(); ZapContext.list = emptyList(); ZapContext.key = null; start(ch, ch.title, ch.url) }
             }
             // Categories page of movies or series (the area opens it as soon as its data is ready, as with W-002)
@@ -1099,8 +1103,8 @@ private fun AppContent() {
                     if (p.live || p.archive != null) {
                         if (ctxList.any { it.id == p.itemId }) ctxList
                         else {
-                            val g = liveAll.firstOrNull { it.id == p.itemId }?.group
-                            liveAll.filter { it.group == g }
+                            val index = ChannelIndexes.of(liveAll)
+                            index.find(p.itemId)?.group?.let { index.group(it) } ?: emptyList()
                         }
                     } else emptyList()
                 }
@@ -1129,7 +1133,7 @@ private fun AppContent() {
                         val toSettings = AppNav.settingsAfterPlayer
                         AppNav.settingsAfterPlayer = false
                         if (!toSettings && (p.live || p.archive != null) && tab != MenuLogic.SPORT) {
-                            LastFocus.pending = History.ids.firstOrNull { id -> liveAll.any { it.id == id } }
+                            LastFocus.pending = ChannelIndexes.of(liveAll).firstKnown(History.ids)?.id
                             tab = 3
                         }
                         playing = null
@@ -1239,7 +1243,7 @@ private fun AppContent() {
         remindNow?.let { r ->
             ReminderCard(r, Modifier.align(Alignment.TopCenter).padding(top = 24.dp), onClose = { remindNow = null }) {
                 remindNow = null
-                val ch = liveNow().firstOrNull { it.id == r.chId }
+                val ch = ChannelIndexes.of(liveNow()).find(r.chId)
                 if (ch != null) { top = null; browse = null; cats = null; start(ch, ch.title, ch.url) }
             }
         }

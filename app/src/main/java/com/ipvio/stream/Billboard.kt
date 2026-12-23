@@ -133,16 +133,16 @@ internal fun backdropUrl(item: Item, m: Meta?, cinema: Boolean): String? {
 
 /** T-104: a live channel in the background: its logo where the video will be, the muted preview on top once it plays. */
 @Composable
-internal fun LiveBackdropBox(it0: Item, liveOn: Boolean) {
+internal fun LiveBackdropBox(it0: Item, liveOn: Boolean, onVideo: ((Boolean) -> Unit)? = null) {
     Box(Modifier.fillMaxSize()) {
-        Box(Modifier.align(Alignment.TopEnd).fillMaxWidth(0.72f).aspectRatio(16f / 9f).background(Bg)) {
+        Box(Modifier.align(Alignment.TopEnd).fillMaxWidth(BillboardBakeLogic.VIDEO_W).aspectRatio(16f / 9f).background(Bg)) {
             // T-105: the last picture seen of the channel until the preview plays; without one the logo
             val ctx = androidx.compose.ui.platform.LocalContext.current
             val still = remember(it0.id, LiveStills.version) { LiveStills.model(ctx, it0) }
             if (BbSwitch.off(BillboardPerfLogic.NO_BB_PIC)) { /* T-320b: no still, no logo */ }
             else if (still != null) AsyncImage(still, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else it0.logo?.let { l -> AsyncImage(l, null, Modifier.align(Alignment.Center).fillMaxWidth(0.34f).aspectRatio(16f / 9f), contentScale = ContentScale.Fit) }
-            if (!BbSwitch.off(BillboardPerfLogic.NO_LIVE_PREVIEW)) LivePreview(it0, liveOn, Modifier.fillMaxSize())
+            if (!BbSwitch.off(BillboardPerfLogic.NO_LIVE_PREVIEW)) LivePreview(it0, liveOn, Modifier.fillMaxSize(), onVideo = onVideo)
         }
     }
 }
