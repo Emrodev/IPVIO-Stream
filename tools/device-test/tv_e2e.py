@@ -14,8 +14,10 @@ stops unless --wipe-test-app is given. The normal app is never touched, only sto
 Media volume is set to 0 for the run and put back afterwards.
 
 Result: a table, <out>/results.json, and a screenshot per scenario. Exit code 0 = nothing failed.
+
+The unattended comparison of two builds on a Fire TV stick (T-611) is full/full_test.py; it uses the classes of this file.
 """
-import argparse, json, os, re, signal, socket, subprocess, sys, time, urllib.parse, urllib.request
+import argparse, json, os, re, shutil, signal, socket, subprocess, sys, time, urllib.parse, urllib.request
 import xml.etree.ElementTree as ET
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -36,6 +38,20 @@ class Skip(Exception):
     pass
 
 
+class Missing(Exception):
+    """A page or button that this build does not have: "not available", not a failure, on the old build."""
+
+
+class DeviceGone(Exception):
+    """adb lost the device and could not get it back; not a test result."""
+
+
+ADB = os.environ.get("IPVIO_ADB") or "adb"
+# Lines of adb's own errors that mean the connection is gone, not that the command failed on the device
+LOST = re.compile(rb"device offline|device '[^']*' not found|no devices/emulators|error: closed|connection reset|protocol fault|device still authorizing|cannot connect")
+HOME_LABELS = r"^Recently added|^Continue watching|^Live now|^Watch now$"
+
+
 def scenario(ident, title, source="xtream"):
     def add(f):
         SCENARIOS.append((ident, title, source, f))
@@ -51,19 +67,17 @@ def check(ok, why):
 class Mock:
     """The mock provider in its own state folder, so a mock you run by hand keeps its settings."""
 
-    def __init__(self, state, port):
+    def __init__(self, state, port, media=None):
         self.port, self.state = port, os.path.join(state, "e2e")
         self.log = os.path.join(self.state, "server.log")
         self.proc = None
-        media = os.path.join(state, "media")
-        os.makedirs(media, exist_ok=True)
+        # no links: Windows needs extra rights for them (T-611)
+        self.media = media or os.path.join(state, "media")
+        os.makedirs(self.media, exist_ok=True)
         os.makedirs(self.state, exist_ok=True)
-        link = os.path.join(self.state, "media")
-        if not os.path.exists(link):
-            os.symlink(media, link)
         snap, own = os.path.join(state, "portal_snapshot.json"), os.path.join(self.state, "portal_snapshot.json")
         if os.path.exists(snap) and not os.path.exists(own):
-            os.symlink(snap, own)
+            shutil.copyfile(snap, own)
         self.base = {}
         self.fault()
 
@@ -75,21 +89,30 @@ class Mock:
         """Sets the provider's faults on top of [base]; no argument = everything works."""
         cfg = {**self.base, **cfg}
         tmp = os.path.join(self.state, "config.json.tmp")
-        with open(tmp, "w") as f:
+        with open(tmp, "w", encoding="utf-8") as f:
             json.dump(cfg, f)
-        os.replace(tmp, os.path.join(self.state, "config.json"))
+        for attempt in range(50):
+            try:
+                os.replace(tmp, os.path.join(self.state, "config.json"))
+                return
+            except PermissionError:   # Windows: the mock is reading the old file right now
+                if attempt == 49:
+                    raise
+                time.sleep(0.1)
 
     def start(self):
         with socket.socket() as s:
             if s.connect_ex(("127.0.0.1", self.port)) == 0:
                 sys.exit("port %d is in use; choose another with --port" % self.port)
-        out = open(self.log, "w")
+        self.out = open(self.log, "a", encoding="utf-8")
+        start = os.path.getsize(self.log)
+        env = dict(os.environ, PYTHONIOENCODING="utf-8:replace", PYTHONUTF8="1")
         self.proc = subprocess.Popen([sys.executable, "-u", os.path.join(MOCK, "mock_iptv.py"), "--port", str(self.port),
-                                      "--state", self.state], stdout=out, stderr=subprocess.STDOUT)
-        for _ in range(300):
+                                      "--state", self.state, "--media", self.media], stdout=self.out, stderr=subprocess.STDOUT, env=env)
+        for _ in range(900):
             if self.proc.poll() is not None:
                 sys.exit("the mock provider did not start, see " + self.log)
-            if "mock IPTV on port" in open(self.log).read():
+            if "mock IPTV on port" in self.since(start):
                 return
             time.sleep(1)
         sys.exit("the mock provider did not start within 5 minutes, see " + self.log)
@@ -97,14 +120,20 @@ class Mock:
     def stop(self):
         if self.proc:
             self.proc.terminate()
+            try:
+                self.proc.wait(10)
+            except subprocess.TimeoutExpired:
+                self.proc.kill()
+            self.proc = None
+            self.out.close()
 
     def mark(self):
         return os.path.getsize(self.log)
 
     def since(self, mark):
-        with open(self.log, errors="replace") as f:
+        with open(self.log, "rb") as f:
             f.seek(mark)
-            return f.read()
+            return f.read().decode("utf-8", "replace")
 
 
 class Node:
@@ -127,23 +156,75 @@ class Node:
 class Tv:
     def __init__(self, serial, out, host):
         self.serial, self.out, self.host = serial, out, host
+        self.deadline = None      # no adb call starts after this time (time limit of a step)
+        self.on_lost = None       # reconnects; raises DeviceGone when it cannot
+        self.system_dialogs = []  # "app isn't responding" and the like that were closed
 
-    def adb(self, *args, timeout=60, binary=False):
-        r = subprocess.run(["adb", "-s", self.serial, *args], capture_output=True, timeout=timeout)
+    def adb(self, *args, timeout=60, binary=False, retry=True):
+        if self.deadline and time.time() > self.deadline:
+            raise Fail("time limit of this step reached")
+        hung = False
+        try:
+            r = subprocess.run([ADB, "-s", self.serial, *args], capture_output=True, timeout=timeout, stdin=subprocess.DEVNULL)
+            lost = r.returncode != 0 and bool(LOST.search(r.stderr))
+        except subprocess.TimeoutExpired:
+            hung, lost = True, not self.alive()
+        if lost and retry and self.on_lost:
+            self.on_lost()
+            return self.adb(*args, timeout=timeout, binary=binary, retry=False)
+        if lost:
+            raise DeviceGone("adb lost the device")
+        if hung:
+            raise Fail("adb did not answer in %d s: %s" % (timeout, " ".join(args)[:80]))
         return r.stdout if binary else r.stdout.decode("utf-8", "replace")
+
+    def alive(self):
+        try:
+            r = subprocess.run([ADB, "-s", self.serial, "shell", "echo alive"], capture_output=True, timeout=20, stdin=subprocess.DEVNULL)
+            return b"alive" in r.stdout
+        except subprocess.TimeoutExpired:
+            return False
 
     def sh(self, cmd, timeout=60):
         return self.adb("shell", cmd, timeout=timeout)
 
     # -- screen
+    def dump(self):
+        """The screen as XML, or "". Some Fire OS versions cannot write to the terminal: then through a file."""
+        raw = self.adb("exec-out", "uiautomator", "dump", "/dev/tty", timeout=45)
+        if "</hierarchy>" not in raw:
+            f = "/data/local/tmp/ipvio_ui.xml"
+            raw = self.adb("exec-out", "rm -f %s; uiautomator dump %s >/dev/null 2>&1; cat %s 2>/dev/null" % (f, f, f), timeout=45)
+        return raw
+
     def nodes(self):
-        for _ in range(4):
-            raw = self.adb("exec-out", "uiautomator", "dump", "/dev/tty")
+        for _ in range(6):
+            raw = self.dump()
             i, j = raw.find("<?xml"), raw.rfind("</hierarchy>")
             if i >= 0 and j > 0:
-                return [Node(e) for e in ET.fromstring(raw[i:j + 12]).iter("node")]
-            time.sleep(0.5)
+                try:
+                    nodes = [Node(e) for e in ET.fromstring(raw[i:j + 12].encode("utf-8")).iter("node")]
+                except ET.ParseError:
+                    nodes = None
+                if nodes is not None:
+                    if not self.close_system_dialog(nodes):
+                        return nodes
+            time.sleep(0.8)
         raise Fail("the screen could not be read")
+
+    def close_system_dialog(self, nodes):
+        """"App isn't responding" or "keeps stopping": noted and closed, so the run goes on."""
+        title = next((n.text for n in nodes if re.search(r"isn't responding|keeps stopping|has stopped|reagiert nicht|wurde beendet|wird wiederholt beendet", n.text)), None)
+        if not title:
+            return False
+        self.system_dialogs.append(title)
+        button = next((n for n in nodes if re.search(r"^(Close app|Close|OK|App schließen|Schließen)$", n.text)), None)
+        if button:
+            self.sh("input tap %d %d" % button.center)
+        else:
+            self.key("BACK")
+        time.sleep(1)
+        return True
 
     def labels(self):
         return [n.label for n in self.nodes() if n.label]
@@ -193,6 +274,38 @@ class Tv:
             f.write(self.adb("exec-out", "screencap", "-p", binary=True))
         return p
 
+    def select(self, pattern, presses=40, ok=True, seconds=15):
+        """Moves the focus to the element with [pattern] with the remote's keys and presses OK. A tap is the fall-back."""
+        rx = re.compile(pattern)
+        self.wait(pattern, seconds)
+        last, turn = None, False
+        for _ in range(presses):
+            nodes = self.nodes()
+            t = self.find(rx.pattern, nodes)
+            focused = [n for n in nodes if n.focused]
+            f = min(focused, key=lambda n: (n.box[2] - n.box[0]) * (n.box[3] - n.box[1])) if focused else None
+            if not t:
+                self.key("DPAD_DOWN")
+                continue
+            x, y = t.center
+            if f and f.box[0] <= x <= f.box[2] and f.box[1] <= y <= f.box[3] and (f.box[3] - f.box[1]) < 500:
+                if ok:
+                    self.key("DPAD_CENTER", pause=1.2)
+                return t
+            if not f:
+                self.key("DPAD_DOWN")
+                continue
+            vertical = "DPAD_DOWN" if y > f.box[3] else "DPAD_UP" if y < f.box[1] else None
+            horizontal = "DPAD_RIGHT" if x > f.box[2] else "DPAD_LEFT" if x < f.box[0] else None
+            turn = not turn if f.box == last else False
+            last = f.box
+            key = (horizontal or vertical) if turn else (vertical or horizontal)
+            self.key(key or "DPAD_RIGHT", pause=0.7)
+        if ok:
+            self.tap(pattern)
+            return None
+        raise Fail("the focus does not reach " + pattern)
+
     # -- input
     def key(self, *names, pause=0.6):
         for n in names:
@@ -214,11 +327,33 @@ class Tv:
     def launch(self):
         self.sh("am start -n " + ACTIVITY)
 
+    def front(self):
+        """Package of the app in front."""
+        out = self.sh("dumpsys window windows 2>/dev/null | grep -E 'mCurrentFocus|mFocusedApp'")
+        if "/" not in out:
+            out = self.sh("dumpsys activity activities | grep -E 'mResumedActivity|mFocusedActivity|topResumedActivity'")
+        m = re.search(r"([a-zA-Z0-9_]+(?:\.[a-zA-Z0-9_]+)+)/", out)
+        return m.group(1) if m else ""
+
+    def ready(self, seconds=90):
+        """Waits for Home; answers "Who's watching?" with the main profile and closes the notice about a new version."""
+        end = time.time() + seconds
+        while True:
+            nodes = self.nodes()
+            if self.find(r"^Who's watching\?$", nodes):
+                self.select(r"^Main profile$")
+            elif self.find(r"^Later$", nodes):
+                self.sh("input tap %d %d" % self.find(r"^Later$", nodes).center)
+            elif self.find(HOME_LABELS, nodes):
+                return
+            check(time.time() < end, "no Home page after %d s (screen: %s)" % (seconds, " | ".join(n.label for n in nodes if n.label)[:200]))
+            time.sleep(1)
+
     def home(self):
         """Fresh app process on the Home page, remote mode (the first key after a touch only ends the touch mode)."""
         self.stop()
         self.launch()
-        self.wait(r"^Recently added|^Continue watching|^Live now|^Watch now$", 60)
+        self.ready()
         time.sleep(3)
 
     def sounding(self):
@@ -287,17 +422,21 @@ class Tv:
 class Run:
     def __init__(self, tv, mock):
         self.tv, self.mock, self.source = tv, mock, None
+        self.after_clear = None      # called between "pm clear" and the first start (T-611: the app language)
+        self.app_port = mock.port    # port of the mock as the device sees it
 
     def setup(self, source):
         """Clean app with the mock playlist of [source], added through the phone page."""
-        tv, base = self.tv, "http://%s:%d" % (self.tv.host, self.mock.port)
+        tv, base = self.tv, "http://%s:%d" % (self.tv.host, self.app_port)
         self.mock.base = PROFILES.get(source, {})
         self.mock.fault()
         tv.stop()
         tv.sh("pm clear " + PKG)
         time.sleep(1)
+        if self.after_clear:
+            self.after_clear()
         tv.launch()
-        code = tv.wait(r"^\d{4}$", 60).text   # pairing code beside the QR code
+        code = tv.wait(r"^\d{4}$", 90).text   # pairing code beside the QR code
         port = 18900 + self.mock.port % 100
         tv.adb("forward", "tcp:%d" % port, "tcp:8765")
         form = {"xtream": {"url": base + "/get.php?username=demo&password=demo&type=m3u_plus"},
@@ -307,9 +446,9 @@ class Run:
         data = urllib.parse.urlencode({"code": code, **form}).encode()
         with urllib.request.urlopen("http://127.0.0.1:%d/send" % port, data, timeout=20) as r:
             check(r.status == 200, "the phone page did not accept the playlist")
-        end, on_home = time.time() + 180, r"^Recently added|^Live now|^Watch now$"
+        end, on_home = time.time() + 300, HOME_LABELS
         while not tv.find(on_home):
-            check(time.time() < end, "no Home page 3 minutes after adding the playlist")
+            check(time.time() < end, "no Home page 5 minutes after adding the playlist")
             # A tap, not OK: an OK too many would press "Load" on the next page, which keeps only some countries
             for b in (r"^Choose on the TV$", r"^Load everything", r"^Start watching"):
                 n = tv.find(b)
