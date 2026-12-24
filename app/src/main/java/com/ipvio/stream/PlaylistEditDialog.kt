@@ -145,12 +145,8 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
                 }
                 ConfirmPill("Löschen") {
                     onClose()
-                    PlaylistStore.remove(ctx, index)
-                    if (PlaylistStore.lists.isEmpty()) onAdd()
-                    else if (isActive) {
-                        val u = PlaylistStore.lists[PlaylistStore.active].url
-                        scope.launch { PlaylistStore.load(ctx, u, false) }
-                    }
+                    // T-548 (S2-06): the safe way, like the phone page. A load of this playlist is stopped, the next one follows by itself
+                    PlaylistStore.removeAsync(ctx, index) { if (PlaylistStore.lists.isEmpty()) onAdd() }
                 }
             }
             }

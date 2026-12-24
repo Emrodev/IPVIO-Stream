@@ -16,6 +16,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.gestures.BringIntoViewSpec
@@ -191,6 +192,12 @@ class MainActivity : ComponentActivity() {
             return true
         }
         return super.dispatchKeyEvent(event)
+    }
+
+    /** T-548: a key, touch or mouse event: a playlist list that comes back late does not close a page the viewer works in. */
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        StartGate.used = true
     }
 
     /** Reminder tapped while the app is already running: open the channel. */
@@ -544,6 +551,7 @@ private fun AppContent() {
     // Interrupted in the middle of adding last time (crash, power loss): the add screen automatically continues loading
     val resumeAdd = remember { PlaylistStore.pending(ctx)?.autoResume == true }
     var adding by remember { mutableStateOf(PlaylistStore.savedUrl(ctx) == null || resumeAdd) }
+    var wasAdding by remember { mutableStateOf(adding) }   // for the step after the add screen closed (below)
     // T-285a: true from the first frame until the start-up load returns (cleared on every way out of the effect below)
     var startupPending by remember { mutableStateOf(StartupLogic.startupPending(PlaylistStore.savedUrl(ctx) != null, resumeAdd)) }
     // Top detail page (Item or PersonRef) plus back stack, so Back retraces Movie → Person → Movie
@@ -626,11 +634,24 @@ private fun AppContent() {
     }
 
     LaunchedEffect(Unit) {
+        val emptyAtStart = adding   // T-548: read before the first wait (with resumeAdd the effect ends below)
         // T-285a: every way out (no saved playlist, resumed add, early return of load, error, cancel) ends the pending start
         try { withContext(Dispatchers.IO) { General.cleanupLegacy(ctx) } } catch (e: Throwable) { startupPending = false; throw e }
         if (resumeAdd) { startupPending = false; return@LaunchedEffect }
-        val saved = PlaylistStore.savedUrl(ctx)
+        var saved = PlaylistStore.savedUrl(ctx)
         if (saved == null) startupPending = false
+        // T-548 (S2-04, #367): no playlist in the first frame, but a stored list that could not be read (keystore late after a power
+        // off): go on with the start once it was read. Before, nothing was loaded and "Add playlist" stayed open.
+        if (emptyAtStart) {
+            startupPending = false
+            if (!PlaylistStore.hasUnreadable(ctx) && PlaylistStore.recovered == 0) return@LaunchedEffect
+            snapshotFlow { PlaylistStore.recovered }.first { it > 0 }
+            if (!StartupLogic.startAfterRecovery(adding, StartGate.used, PlaylistStore.loading, PlaylistStore.channels.isNotEmpty())) return@LaunchedEffect
+            saved = PlaylistStore.savedUrl(ctx) ?: return@LaunchedEffect
+            startupPending = true
+            wasAdding = false   // nothing was added: no second load and no setup step when the page closes
+            adding = false
+        }
         saved?.let { u ->
             // T-048b: the plan of this playlist (its own, otherwise the general one)
             val startedAt = System.currentTimeMillis()
@@ -667,7 +688,6 @@ private fun AppContent() {
 
     // Left the add screen without anything loaded (e.g. resuming cancelled): load the saved playlist.
     // Not when a list was already shown and is only empty because of the playlist mode (see AddFlowLogic).
-    var wasAdding by remember { mutableStateOf(adding) }
     // T-275g: the Discover setup step for new users, once, after the first playlist (DiscoverIntroLogic.askInSetup).
     // Only a remembered flag at start; the rest is read when the add screen closes.
     val noPlaylistAtStart = remember { PlaylistStore.savedUrl(ctx) == null }
