@@ -33,6 +33,7 @@ Settings and choices of the user are no longer lost or wrong when a playlist is 
 ## Risks
 - S2-17: one more request (`get.php`) for a login the provider refuses with 401/403 only; once per app run when both refuse.
   As in T-529, a success keeps the login on `get.php`.
+- Merge review, S16-18: a copy made in this run whose playlist a restore removed again can be deleted at a later import, so "Undo last restore" would then miss the file.
 
 ## Test results
 Full suite 4445 tests, 0 failures, 2 skipped (before: 4435); `assembleDebug` built. `protected-check` (origin/dev), `ui-check`,
