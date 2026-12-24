@@ -577,7 +577,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Marker: `homeSafe((DbMatch.matches(c.similar, 40) ?: LibMatch.matches(PlaylistStore.channels, c.similar, 40)).filter` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `val find: (Ref) -> Item? = DbMatch.finder() ?: LibMatch.indexFor(all).let { idx -> { r: Ref -> idx.find(r) } }` in `app/src/main/java/com/ipvio/stream/CastUi.kt`
 - Marker: `val hits = DbMatch.hits(c) ?: { rows: List<ListImportLogic.Row> -> ListImportLogic.hitsChunks(rows, sequenceOf(items)) }` in `app/src/main/java/com/ipvio/stream/TraktSync.kt`
-- Marker: `val db = appCtx?.let { runCatching { SearchDb.find(it, text) }.getOrNull() }` in `app/src/main/java/com/ipvio/stream/RemoteHub.kt`
+- Marker: `try { SearchDb.find(it, text, stop) } catch (e: CancellationException) { throw e }` in `app/src/main/java/com/ipvio/stream/RemoteHub.kt`
 - Marker: `val items = ClassifierLogic.target(` in `app/src/main/java/com/ipvio/stream/Store.kt`
 - Test steps: see `docs/tasks/T-108-playlist-database.md`, section "Device test steps (final test …)", steps 6–12.
 - Status: not device tested.

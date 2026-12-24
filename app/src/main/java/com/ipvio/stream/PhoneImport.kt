@@ -755,13 +755,14 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
         /** Largest unread body that is still read to the end before an error reply (larger ones: connection just closes). */
         const val MAX_DRAIN = 64L * 1024 * 1024
 
-        /** Local IPv4 address of the device in the Wi-Fi/LAN (or null). */
+        /** Local IPv4 address of the device in the Wi-Fi/LAN (or null). T-602: the address of a VPN tunnel only when there is no other. */
         fun localIp(): String? = runCatching {
-            NetworkInterface.getNetworkInterfaces().toList()
+            LanAddressLogic.pick(NetworkInterface.getNetworkInterfaces().toList()
                 .filter { it.isUp && !it.isLoopback }
-                .flatMap { it.inetAddresses.toList() }
-                .firstOrNull { it is Inet4Address && it.isSiteLocalAddress }
-                ?.hostAddress
+                .flatMap { n ->
+                    val tunnel = runCatching { n.isPointToPoint }.getOrDefault(false)
+                    n.inetAddresses.toList().filter { it is Inet4Address && it.isSiteLocalAddress }.map { tunnel to it.hostAddress }
+                })
         }.getOrNull()
     }
 }
