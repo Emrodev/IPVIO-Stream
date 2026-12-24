@@ -122,7 +122,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | 8 | session_01TqbddoRbUAk8wpTRxLp293 | done 00:37: 3 high, 16 medium, 12 low; high ones checked. Corrects stage 1: the 402 slow frames of #504 belong to Home and the player with a failing stream, not to Live TV |
 | 5 | session_01TqbddogrF5hWMuLjFze3BB | done 00:44: 2 high, 6 medium, 7 low |
 | 7 | session_01TqbddoQRXktdXmedUh9LsM | running 07:37 |
-| 11 |  | starting 07:46 |
+| 11 | session_01Tqbddj8poivC21X8deWKnG | running 07:46 |
 
 ## Ranked problems
 
