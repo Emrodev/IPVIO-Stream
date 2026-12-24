@@ -164,7 +164,12 @@ internal object RemoteMore {
     private fun dbCats(area: String, c: Context): List<Pair<Catalog.Category, Int>>? =
         runCatching { PlaylistStore.catalog(c)?.let { DbCats.shown(c, it, kindOf(area)) } }.getOrNull()
 
-    private fun liveChannels() = PlaylistStore.channels.filter { it.kind == Kind.LIVE }
+    /**
+     * S17-02: one list object per playlist state. [SportWatch] keeps its sports channels and word index per list object, so a
+     * new list on every request made it do both again. Requests come on several server threads.
+     */
+    private val liveMemo = IdentityMemo<List<Item>, List<Item>> { l -> l.filter { it.kind == Kind.LIVE } }
+    private fun liveChannels(): List<Item> = PlaylistStore.channels.let { all -> synchronized(liveMemo) { liveMemo.get(all) } }
 
     /** Provider categories of the area in provider order (the same base list the category pages on the TV move in). */
     private fun providerNames(area: String): List<String> {
@@ -209,6 +214,13 @@ internal object RemoteMore {
         if (!General.sportLive) return "{\"off\":true}"
         SportLeagues.init(c); SportHubFavs.init(c); SportAlerts.init(c)
         val zone = General.zone()
+        val pins = SportAlerts.pinned.toSet()
+        // S17-04: team leagues are asked for the day, the other sports for their current event. Every answer counts at once, so a
+        // league that does not answer in time does not empty the list.
+        val got = java.util.concurrent.ConcurrentLinkedQueue<SportData.Game>()
+        suspend fun today(ls: List<SportData.League>) = coroutineScope {
+            ls.map { l -> async { got.addAll(if (l.kind == SportData.KIND_TEAM) SportData.fetch(l, SportData.ymd(0, zone)) else SportData.fetchCurrent(l)) } }.awaitAll()
+        }
         val list: List<SportData.Game> = runBlocking(Dispatchers.IO) {
             withTimeoutOrNull(20_000) {
                 when (v) {
@@ -227,16 +239,13 @@ internal object RemoteMore {
                         }.flatten().filter { SportHubFavs.isFavGame(it) }
                     }
                     "mine" -> {
-                        val pins = SportAlerts.pinned.toSet()
                         val names = pins.map { it.substringBefore('|') }.toSet()
-                        val ls = SportData.LEAGUES.filter { it.name in names }
-                        val fresh = coroutineScope { ls.map { l -> async { SportData.fetchCurrent(l) } }.awaitAll() }.flatten()
-                        (fresh + pins.mapNotNull { games[it] ?: SportFeed.latest[it] }).filter { it.key in pins }
+                        today(SportData.LEAGUES.filter { it.name in names }); got.toList()
                     }
-                    else -> coroutineScope { SportLeagues.enabled().map { l -> async { SportData.fetchCurrent(l) } }.awaitAll() }.flatten()
+                    else -> { today(SportLeagues.enabled()); got.toList() }
                 }
-            } ?: emptyList()
-        }
+            } ?: got.toList()
+        }.let { l -> if (v == "mine") (l + pins.mapNotNull { games[it] ?: SportFeed.latest[it] }).filter { it.key in pins } else l }
         val sorted = list.distinctBy { it.key }.sortedWith(compareBy<SportData.Game>({ when (it.state) { 1 -> 0; 0 -> 1; else -> 2 } }, { if (it.state == 2) -it.start else it.start })).take(GAME_LIMIT)
         val live = liveChannels()
         sorted.forEach { games[it.key] = it }

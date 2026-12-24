@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,6 +25,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** Text for an export file that cannot be used (on this page and as the message after an import). */
+internal const val LIST_UNREADABLE = "Diese Datei lässt sich nicht lesen oder ist größer als 16 MB. Wähle die Exportdatei noch einmal aus."
 
 /**
  * Settings > Import list: bring a Letterboxd or MyAnimeList export into the app.
@@ -36,10 +42,7 @@ internal fun ListImportPage(ctx: Context) {
     var problem by remember { mutableStateOf<String?>(null) }
     val pick = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
-        val name = uri.lastPathSegment ?: "list"
-        val bytes = runCatching { ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } }.getOrNull()
-        if (bytes != null && bytes.size <= 16 * 1024 * 1024) { problem = null; ListImportApply.run(ctx, name, bytes) }
-        else problem = "Diese Datei lässt sich nicht lesen oder ist größer als 16 MB. Wähle die Exportdatei noch einmal aus."
+        ListImportApply.pick(ctx, uri) { ok -> problem = if (ok) null else LIST_UNREADABLE }
     }
     var noPicker by remember { mutableStateOf(false) }
     PillButton("Datei vom Gerät wählen", light = true, icon = AIcon.Download) {
@@ -63,7 +66,13 @@ internal fun ListImportPage(ctx: Context) {
     }
     // Read again after a sign-in (the server stops), after a sync and after disconnecting
     var traktVer by remember { mutableStateOf(0) }
-    val traktConnected = remember(serving, traktVer, TraktSync.running) { TraktAuth.isConnected(ctx) }
+    // S16-16: decided from the stored sign-in, as DriveSync.init; whether it can be decrypted (keystore) is checked in the background
+    val signIn = remember(serving, traktVer, TraktSync.running) { TraktAuth.stored(ctx) }
+    var unreadable by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(signIn) {
+        if (signIn != null && withContext(Dispatchers.IO) { runCatching { TraktAuth.read(signIn) }.getOrNull() } == null) unreadable = signIn
+    }
+    val traktConnected = signIn != null && signIn != unreadable
     DisposableEffect(Unit) { onDispose { server.stop() } }
     if (!serving) {
         PillButton("Import im WLAN starten", icon = AIcon.Phone) { traktMode = false; serving = server.start() }
