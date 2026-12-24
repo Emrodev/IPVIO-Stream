@@ -160,6 +160,8 @@ class Tv:
         self.slow = 1.0           # the time limits grow with this on a slow device
         self.on_lost = None       # reconnects; raises DeviceGone when it cannot
         self.system_dialogs = []  # "app isn't responding" and the like that were closed
+        # Android below 8 (Fire OS 6) lists no players in "dumpsys audio": then "plays" means the picture moves
+        self.by_picture = bool(os.environ.get("IPVIO_BY_PICTURE"))
 
     def adb(self, *args, timeout=60, binary=False, retry=True):
         if self.deadline and time.time() > self.deadline:
@@ -372,7 +374,11 @@ class Tv:
         time.sleep(3)
 
     def sounding(self):
-        """True while the app has a running audio track (also at volume 0)."""
+        """True while the app has a running audio track (also at volume 0); see [by_picture]."""
+        if self.by_picture:
+            first = self.adb("exec-out", "screencap", binary=True)
+            time.sleep(1.5)
+            return bool(self.pid()) and first[64:] != self.adb("exec-out", "screencap", binary=True)[64:]
         pid = self.pid()
         return any("/" + pid + " " in l and "state:started" in l for l in self.sh("dumpsys audio").splitlines()
                    if "AudioPlaybackConfiguration" in l) if pid else False

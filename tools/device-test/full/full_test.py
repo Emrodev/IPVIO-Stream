@@ -348,6 +348,8 @@ def main():
     dev.connect()
     tv.on_lost = dev.reconnect
     info = dev.info()
+    sdk = tv.sh("getprop ro.build.version.sdk").strip()
+    tv.by_picture = tv.by_picture or (sdk.isdigit() and int(sdk) < 26)
     say("Connected: %s, Android %s" % (info["model"], info["android"]))
 
     if not o.yes:
