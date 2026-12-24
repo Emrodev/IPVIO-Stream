@@ -8,6 +8,7 @@ import android.os.Bundle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
@@ -254,7 +256,7 @@ fun ProfilePicker(onPick: (Int) -> Unit) {
     val pid = pending
     val askFor = needs.firstOrNull()
     if (pid != null && askFor != null) {
-        Box(Modifier.fillMaxSize().background(Bg), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxSize().background(Bg).keepCursor(), contentAlignment = Alignment.Center) {
             Box(Modifier.width(420.dp)) {
                 val leaving = askFor == Profiles.active
                 val askName = Profiles.list.firstOrNull { it.id == askFor }?.let { Profiles.displayName(it) } ?: ""
@@ -289,7 +291,7 @@ fun ProfilePicker(onPick: (Int) -> Unit) {
         delay(150)
         repeat(8) { if (runCatching { first.requestFocus() }.getOrDefault(false)) return@LaunchedEffect; delay(80) }
     }
-    Box(Modifier.fillMaxSize().background(Bg), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().background(Bg).keepCursor(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(36.dp)) {
             Text("Wer schaut?", color = Color.White, fontSize = 38.sp, fontWeight = FontWeight.Bold)
             Row(horizontalArrangement = Arrangement.spacedBy(28.dp)) {
@@ -324,3 +326,6 @@ fun ProfilePicker(onPick: (Int) -> Unit) {
         }
     }
 }
+
+/** T-601 (S19-02): the picker covers the page, so the cursor does not leave it. It stays drawn where it is. */
+private fun Modifier.keepCursor(): Modifier = focusProperties { onExit = { cancelFocusChange() } }.focusGroup()

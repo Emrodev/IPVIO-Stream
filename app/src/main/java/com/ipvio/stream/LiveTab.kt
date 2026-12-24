@@ -22,6 +22,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -1048,6 +1053,34 @@ fun ChannelMenu(item: Item, inList: ChList?, onNewList: (() -> Unit)?, variants:
 }
 
 /**
+ * T-601 (S19-03): remembers the element that has the cursor, to give it back when something drawn over the page has taken it.
+ * The element is found again by its id, so one that is gone by then is simply not found.
+ */
+internal class CursorPlace(private val view: android.view.View) {
+    private var id: Int? = null
+
+    private fun find(match: (SemanticsNode) -> Boolean): SemanticsNode? {
+        val root = (view as? RootForTest)?.semanticsOwner?.unmergedRootSemanticsNode ?: return null
+        fun walk(n: SemanticsNode): SemanticsNode? = if (match(n)) n else n.children.firstNotNullOfOrNull { walk(it) }
+        return walk(root)
+    }
+
+    fun keep() { id = find { it.config.getOrNull(SemanticsProperties.Focused) == true }?.id }
+
+    /** False when there is nothing to return to or the element did not take the cursor. */
+    fun giveBack(): Boolean {
+        val want = id ?: return false
+        return find { it.id == want }?.config?.getOrNull(SemanticsActions.RequestFocus)?.action?.invoke() == true
+    }
+}
+
+@Composable
+internal fun rememberCursorPlace(): CursorPlace {
+    val view = androidx.compose.ui.platform.LocalView.current
+    return remember(view) { CursorPlace(view) }
+}
+
+/**
  * Reminder while the app is open (also in the player): "In 5 min: Tagesschau · Das Erste" with Switch/Close.
  * Disappears by itself after a minute.
  */
@@ -1055,17 +1088,22 @@ fun ChannelMenu(item: Item, inList: ChList?, onNewList: (() -> Unit)?, variants:
 fun ReminderCard(r: Reminder, modifier: Modifier, onClose: () -> Unit, onSwitch: () -> Unit) {
     val fr = remember { FocusRequester() }
     var nowSec by remember { mutableLongStateOf(System.currentTimeMillis() / 1000) }
-    androidx.activity.compose.BackHandler { onClose() }
+    // T-601: closing gives the cursor back to where it was, unless it has left the card in the meantime
+    val place = rememberCursorPlace()
+    var held by remember { mutableStateOf(false) }
+    fun close() { if (held) place.giveBack(); onClose() }
+    androidx.activity.compose.BackHandler { close() }
     LaunchedEffect(r.key) {
         kotlinx.coroutines.delay(150)
-        runCatching { fr.requestFocus() }
+        if (!held) place.keep()
+        focusSoon(FocusSwapLogic.waitMs(600)) { runCatching { fr.requestFocus() }.getOrDefault(false) }
         repeat(4) { kotlinx.coroutines.delay(15_000); nowSec = System.currentTimeMillis() / 1000 }
-        onClose()
+        close()
     }
     // T-114 (DESIGN.md 4.4): window surface with a hairline instead of an accent frame
     KeyGroup { group ->
         Row(
-            modifier.then(group).widthIn(max = 760.dp).windowSurface().padding(horizontal = 20.dp, vertical = 14.dp),
+            modifier.then(group).onFocusChanged { held = it.hasFocus }.widthIn(max = 760.dp).windowSurface().padding(horizontal = 20.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -1076,7 +1114,7 @@ fun ReminderCard(r: Reminder, modifier: Modifier, onClose: () -> Unit, onSwitch:
                 Text(raw = true, text = r.chTitle, color = Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             PillButton("Umschalten", Modifier.focusRequester(fr), light = true) { onSwitch() }
-            PillButton("Schließen") { onClose() }
+            PillButton("Schließen") { close() }
         }
     }
 }
