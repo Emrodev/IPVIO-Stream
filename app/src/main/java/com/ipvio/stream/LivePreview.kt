@@ -75,7 +75,9 @@ fun LivePreview(item: Item, active: Boolean, modifier: Modifier = Modifier, star
     }
     val run = active && resumed && !DevicePerf.reduceVisuals && !DemoMode.active && item.kind == Kind.LIVE
     // T-320b (test builds): LIVE_KEYS = a key press resets the preview (it is disposed and waits again); LIVE_LATE = a longer rest first
-    val keyEpoch = LivePreviewLogic.keyEpoch(Billboard.keyTick, BbSwitch.off(BillboardPerfLogic.LIVE_KEYS))
+    // T-578: the key count is read only with that bit; read always, every key press recomposed the preview
+    val liveKeys = BbSwitch.off(BillboardPerfLogic.LIVE_KEYS)
+    val keyEpoch = LivePreviewLogic.keyEpoch(if (liveKeys) Billboard.keyTick else 0, liveKeys)
     val delayMs = LivePreviewLogic.startDelayMs(startDelayMs, BbSwitch.off(BillboardPerfLogic.LIVE_LATE))
     var started by remember(item.id, run, keyEpoch) { mutableStateOf(false) }
     LaunchedEffect(item.id, run, keyEpoch) {

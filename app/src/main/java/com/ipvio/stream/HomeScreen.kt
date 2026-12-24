@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -91,6 +92,20 @@ private object HomeVer {
     var trend: Set<String> = emptySet()
     /** T-498: the step of the smart collections the Home screen took over last. */
     var colls = -1
+}
+
+/**
+ * T-578: the first full build waits a moment for the rule "Show anime / kids titles only in the hub" ([HubHide]) when it is switched on.
+ * Before, the build could run without the rule and then a second time, and the hidden titles could show in between.
+ */
+private object HubRuleWait {
+    private var done = false
+    suspend fun once(ctx: Context) {
+        if (done) return
+        if (!HubHide.active && withContext(BgWork.io) { SmartCatSettings.settings(ctx).let { s -> MetaRepo.enabled().let { s.hidesAnime(it) || s.hidesKids(it) } } })
+            withTimeoutOrNull(HomeWorkLogic.HUB_RULE_WAIT_MS) { snapshotFlow { HubHide.version }.first { HubHide.active } }
+        done = true
+    }
 }
 
 private const val SORT_NEW = 0
@@ -174,7 +189,11 @@ private class HomeData(
 /** The row "Recently added" of [list]: dated newest first, undated spread over the categories (#125, #219). */
 private fun newRow(list: List<Item>): List<Item> = RecentSortLogic.homeRowN(list, HomeDb.NEW_ROW, { it.added }) { it.group }
 
-private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>, noAdult: Boolean = false, dbTotal: Int? = null, liveCached: Boolean = true, partial: Boolean = false): HomeData {
+/** T-578: one build of the home data at a time, for the screen and the categories page. */
+private val homeBuilds = HomeWorkLogic.OneAtATime()
+
+/** [step]: called between the parts; ends a build nobody waits for any more (T-578, [HomeWorkLogic.OneAtATime]). */
+private suspend fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>, noAdult: Boolean = false, dbTotal: Int? = null, liveCached: Boolean = true, partial: Boolean = false, step: suspend () -> Unit): HomeData {
     val moviesEvery = ArrayList<Item>(); val seriesEvery = ArrayList<Item>()
     for (i in all) when (i.kind) { Kind.MOVIE -> moviesEvery.add(i); Kind.SERIES -> seriesEvery.add(i); Kind.LIVE -> {} }
     // T-276i: everything below is Movies, Series and Home: without the hidden hub titles. byId and the hubs keep them.
@@ -182,6 +201,7 @@ private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>,
     // T-264: live channels and their groups come from the index of this list (see LiveHomeCache); the categories page asks without the cache
     val liveIdx = if (liveCached) LiveHomeCache.get(all, PlaylistStore.catOrder) else LiveHomeCache.build(all, PlaylistStore.catOrder)
     val live = liveIdx.live
+    step()
     // T-243 follow-up (12 Dec): a title is the same title when its normalized name and year are equal (a year-less entry joins
     // the only known year of its title). Movie lists use this key instead of Item.mk; the year is resolved over all movies.
     val titleKey = TitleYearLogic.keyFn(movies0, { it.title }, { it.year })
@@ -189,6 +209,7 @@ private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>,
     val mergeMovies: (List<Item>) -> List<Item> = { LangVersions.mergeByTitle(it, titleKey) }
     // Show the same movie in several versions (HD, 4K, …) only once; the version is chosen on the detail page (source)
     val moviesAll = PlaylistLogic.firstPerKey(movies0) { titleKey(it) + "|" + it.lang }
+    step()
     // T-108 (E19): database mode: automatic genres only when the whole playlist would allow them ([dbTotal]), not the window
     // T-291c: above 60,000 titles the genres are built from the database (HomeDb.lists / HomeDb.genres), for the detected titles
     val genresDb = MetaRepo.enabled() && HomeDbLogic.genresFromDatabase(dbTotal, Classifier.MAX_TITLES)
@@ -201,13 +222,17 @@ private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>,
     // the whole playlist, so a title first listed in an earlier category was missing from this one (65 instead of 619 in 4K).
     // The same title in another category is listed there too; inside one category it is still shown once (LangVersions.merge)
     val movieP = mergeGroups(providerGroups(CategoryTitlesLogic.firstPerKeyInGroup(movies0, { it.group }) { titleKey(it) + "|" + it.lang }), mergeMovies)
+    step()
     // Home rows by provider category keep the whole-playlist rule (unchanged by T-243)
     val movieGlobalP = mergeGroups(providerGroups(moviesAll), mergeMovies)
+    step()
     val seriesP = mergeGroups(providerGroups(series0))
+    step()
     // T-099: rows, genres, Top lists, "Popular" and "All": one card per title across languages (the app language first);
     // the other languages are on the detail page. T-243 follow-up: one card per title and year (titleKey)
     val movies = mergeMovies(PrivateCats.filter(moviesAll))
     val series = LangVersions.merge(PrivateCats.filter(series0))
+    step()
     // Home rows never show adult titles if wanted; categories, "All movies" and Live TV keep them (whoever looks finds them there)
     val rm = if (noAdult) movies.filterNot { ParentalLogic.isAdult(it.group, it.title) } else movies
     val rs = if (noAdult) series.filterNot { ParentalLogic.isAdult(it.group, it.title) } else series
@@ -216,6 +241,7 @@ private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>,
     val trendItems = HomeDbLogic.trendOf(rm, rs, trend)
     val rowMP = if (rm === movies) movieGlobalP else providerGroups(rm)
     val rowSP = if (rs === series) seriesP else providerGroups(rs)
+    step()
     // T-276i: only while something is hidden the hubs need their own lists
     // T-552: the movies with a title key made of every movie (titleKey only knows the ones shown on Movies and Home)
     fun hubRows(l: List<Item>) = if (noAdult) l.filterNot { ParentalLogic.isAdult(it.group, it.title) } else l
@@ -223,10 +249,16 @@ private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>,
         hubRows(HubMoviesLogic.movies(moviesEvery, { it.title }, { it.year }, { it.lang }, PrivateCats::filter, LangVersions::mergeByTitle))
     val hs = if (series0.size == seriesEvery.size) rs else hubRows(LangVersions.merge(PrivateCats.filter(seriesEvery)))
     val ht = if (hm === rm && hs === rs) trendItems else HomeDbLogic.trendOf(hm, hs, trend)
+    step()
+    val movieG = if (ipvio) ipvioGroups(rm) else rowMP
+    val seriesG = if (ipvio) ipvioGroups(rs) else rowSP
+    step()
+    val topM = topRated(rm)
+    val topS = topRated(rs)
+    step()
     return HomeData(
         live, movies, series, liveIdx.index.groups, movieP, seriesP,
-        if (ipvio) ipvioGroups(rm) else rowMP, if (ipvio) ipvioGroups(rs) else rowSP,
-        topRated(rm), topRated(rs), if (liveCached) ByIdCache.get(all) else all.associateBy { it.id }, trendItems, genresOk, rm, rs, partial, genresDb, hm, hs, ht,
+        movieG, seriesG, topM, topS, if (liveCached) ByIdCache.get(all) else all.associateBy { it.id }, trendItems, genresOk, rm, rs, partial, genresDb, hm, hs, ht,
         newRow(rm), newRow(rs)
     )
 }
@@ -294,8 +326,8 @@ internal suspend fun catReqFor(ctx: Context, tab: Int): CatReq {
     val data = withContext(Dispatchers.Default) {
         val raw = PlaylistStore.channels
         val ks = AreaSource.sources(ctx, tab)
-        val all = if (ks.isEmpty()) raw else AreaCache.get(raw, tab, ks)
-        buildHome(all, AppSettings.ipvioFilter, HomeVer.trend, Parental.adultOffHome, PlaylistStore.dbVodTotal, liveCached = false)
+        val all = AreaCache.get(raw, tab, ks)
+        homeBuilds.run { step -> buildHome(all, AppSettings.ipvioFilter, HomeVer.trend, Parental.adultOffHome, PlaylistStore.dbVodTotal, liveCached = false, step = step) }
     }
     return catReqOf(ctx, tab, data)
 }
@@ -329,14 +361,18 @@ private fun keepLiveLists(d: HomeData, prev: HomeData?): HomeData {
 
 private fun sameItems(a: List<Item>, b: List<Item>?): Boolean = HomeRowsKeepLogic.sameEntries(a, b)
 
-/** Filtered lists per area, so the same list object comes back and [HomeCache] can recognize it (no full recompute on every tab switch). */
+/**
+ * Filtered lists per area, so the same list object comes back and [HomeCache] can recognize it (no full recompute on every tab switch).
+ * T-578: only of the shown list, and only the selections used last; before, those of every earlier list stayed in memory.
+ */
 private object AreaCache {
-    private val m = HashMap<String, Pair<List<Item>, List<Item>>>()
-    @Synchronized fun get(all: List<Item>, tab: Int, ks: Set<Int>): List<Item> {
-        val key = "$tab|" + ks.sorted().joinToString(",")
-        m[key]?.let { if (it.first === all) return it.second }
-        return AreaSource.filter(all, tab, ks).also { m[key] = all to it }
+    private val lists = HomeWorkLogic.ListCache<String, List<Item>>(HomeWorkLogic.AREA_LISTS)
+    /** The titles of [all] from the playlists [ks]; the list itself when nothing is selected. */
+    fun get(all: List<Item>, tab: Int, ks: Set<Int>): List<Item> {
+        if (ks.isEmpty()) { lists.keepOnly(all); return all }
+        return lists.get(all, "$tab|" + ks.sorted().joinToString(",")) { AreaSource.filter(all, tab, ks) }
     }
+    fun clear() = lists.clear()
 }
 
 /** Last result: when returning to the home screen (e.g. from the detail page) nothing has to be recomputed. */
@@ -364,7 +400,7 @@ private object HomeCache {
 }
 
 /** T-108 (F36): see [HomeCache.clear]. */
-internal fun clearHomeCache() { HomeCache.clear(); LiveHomeCache.clear(); ByIdCache.clear() }
+internal fun clearHomeCache() { HomeCache.clear(); LiveHomeCache.clear(); ByIdCache.clear(); AreaCache.clear() }
 
 private val EMPTY_HOME = HomeData(
     emptyList(), emptyList(), emptyList(), emptyMap(), emptyMap(), emptyMap(), emptyMap(), emptyMap(),
@@ -402,7 +438,7 @@ fun HomeScreen(
     val areaK = remember(tab, areaVer, PlaylistStore.sourceNames, PlaylistMode.version) {
         if (tab in 1..2) AreaSource.sources(ctx, tab) else emptySet()
     }
-    val allShown = remember(allRaw, areaK, tab) { if (areaK.isEmpty()) allRaw else AreaCache.get(allRaw, tab, areaK) }
+    val allShown = remember(allRaw, areaK, tab) { AreaCache.get(allRaw, tab, areaK) }
     // T-285c: at a cold start the home page builds its rows from the home snapshot until the full list is there
     val snap = PlaylistStore.homeSnap
     val useSnap = HomeSnapshotLogic.use(
@@ -412,13 +448,18 @@ fun HomeScreen(
     )
     val all = if (useSnap && snap != null) snap else allShown
     val order = PlaylistStore.catOrder
+    val collsShown = SmartCatRefreshLogic.shows(tab, hidden)
+    val rowsSeen by rememberUpdatedState(collsShown)
     // Adopt genre progress at most every 45 s: every adoption recomputes rows and top lists
     var ver by remember { mutableIntStateOf(HomeVer.value.takeIf { it >= 0 } ?: Classifier.version) }
     // T-096: and only after 8 s without a key, so the rows do not change while the viewer moves through them
+    // T-578: and only while a page with these rows is on the screen; Live TV, the settings and a detail page read none of it
     LaunchedEffect(Unit) {
         while (true) {
             delay(45_000)
-            while (!Calm.isCalm(CalmLogic.HOME_QUIET_MS)) delay(2_000)
+            HomeWorkLogic.seenAndCalm({ rowsSeen }, { snapshotFlow { rowsSeen }.first { it } }) {
+                while (!Calm.isCalm(CalmLogic.HOME_QUIET_MS)) delay(2_000)
+            }
             if (ver != Classifier.version) { ver = Classifier.version; HomeVer.value = ver }
         }
     }
@@ -445,17 +486,21 @@ fun HomeScreen(
     // T-498 (H9): while the smart collections load, their steps are taken over only while Home, Movies, Series or a hub can be
     // seen and nothing plays, and after 8 s without a key, so the rows do not change under the cursor (T-276d). A change of the
     // settings counts at once
-    val collsShown = SmartCatRefreshLogic.shows(tab, hidden)
-    var collVer by remember { mutableIntStateOf(if (collsShown || HomeVer.colls < 0) SmartCatFetch.version else HomeVer.colls) }
+    // T-578: the steps are read in effects only: read here, each one recomposed the whole screen, also under Live TV and the settings
+    var collVer by remember { mutableIntStateOf(if (collsShown || HomeVer.colls < 0) Snapshot.withoutReadObservation { SmartCatFetch.version } else HomeVer.colls) }
     SideEffect { HomeVer.colls = collVer }
-    LaunchedEffect(SmartCatFetch.version, collsShown) {
-        if (!collsShown || collVer == SmartCatFetch.version) return@LaunchedEffect
-        while (AppNav.playing || !Calm.isCalm(CalmLogic.HOME_QUIET_MS)) delay(2_000)
-        collVer = SmartCatFetch.version
+    LaunchedEffect(collsShown) {
+        snapshotFlow { SmartCatFetch.version }.collectLatest { fetched ->
+            if (!collsShown || collVer == fetched) return@collectLatest
+            while (AppNav.playing || !Calm.isCalm(CalmLogic.HOME_QUIET_MS)) delay(2_000)
+            collVer = fetched
+        }
     }
     // Private categories (T-028) change the rows too: their version is part of the cache key
     // T-276i: so do the hidden hub titles
-    LaunchedEffect(SmartCatSettings.version, collVer, SmartCatFetch.ageVersion, Profiles.active, MetaRepo.indexReady) { HubHide.refresh(ctx) }
+    LaunchedEffect(SmartCatSettings.version, collVer, Profiles.active, MetaRepo.indexReady) {
+        snapshotFlow { SmartCatFetch.ageVersion }.collectLatest { HubHide.refresh(ctx) }
+    }
     val verP = ver * 1000 + PrivateCats.version + HubHide.version * 1_000_000
     val cached = HomeCache.get(all, order, wantIpvio, verP, trend, noAdult)
     // When inputs change, the previous state stays visible until the new result (produceState keeps the value)
@@ -464,8 +509,11 @@ fun HomeScreen(
         // the rows, their info and the big picture come in one frame. Seen on a TV: when the rows came first, the first frame
         // of the rows kept the screen busy for about 0.7 s and the big picture came only then.
         if (all === snap && !MetaRepo.indexReady) withTimeoutOrNull(HomeSnapshotLogic.INDEX_WAIT_MS) { snapshotFlow { MetaRepo.indexReady }.first { it } }
+        if (all !== snap && all.isNotEmpty()) HubRuleWait.once(ctx)
         value = HomeCache.get(all, order, wantIpvio, verP, trend, noAdult)
-            ?: withContext(Dispatchers.Default) { keepLiveLists(buildHome(all, wantIpvio, trend, noAdult, PlaylistStore.dbVodTotal, partial = all === snap), HomeCache.last()) }.also { if (!it.partial) HomeCache.put(all, order, wantIpvio, verP, trend, noAdult, it) }
+            ?: withContext(Dispatchers.Default) {
+                homeBuilds.run { step -> keepLiveLists(buildHome(all, wantIpvio, trend, noAdult, PlaylistStore.dbVodTotal, partial = all === snap, step = step), HomeCache.last()) }
+            }.also { if (!it.partial) HomeCache.put(all, order, wantIpvio, verP, trend, noAdult, it) }
     }
     // While recomputing: show the previous state, the loading skeleton only the very first time
     val prev = HomeCache.last()
@@ -849,7 +897,10 @@ fun HomeScreen(
     )
     DisposableEffect(Unit) { onDispose { HomeReturn.returning = true } }
 
-    LaunchedEffect(candidates) {
+    // T-578: only where the big picture is shown. Before, Live TV, Favorites and the settings asked for up to 48 titles as well
+    val bigPicture = HomeWorkLogic.hasBigPicture(tab)
+    LaunchedEffect(candidates, bigPicture) {
+        if (!bigPicture) return@LaunchedEffect
         // Switching between Home / Movies / Series: the big picture of this area is taken over at once instead of
         // vanishing and being looked up title by title again
         val ids = candidates.map { it.id }

@@ -1,6 +1,7 @@
 package com.ipvio.stream
 
 import android.content.Context
+import java.lang.ref.WeakReference
 
 /**
  * T-108 (E19/E20): the features that used to see only the in-memory window in the database mode, now over the whole playlist
@@ -118,12 +119,16 @@ internal object HomeDb {
         return HomeNewestLogic.row(ids, NEW_ROW, lanes, read, keep) { it.added }
     }
 
-    /** [filters]: see [ViewFilters]; [inputs]: everything [lists] reads; [newFor]: what the two "Recently added" rows belong to (T-571). */
-    private class Entry(val data: Any, val filters: List<Any?>, val inputs: List<Any?>, val lists: Lists, val newFor: List<Any?>?)
+    /**
+     * [data]: the Home data the lists were made for, held weakly (T-578: it holds the whole list, also that of the playlist before);
+     * [filters]: see [ViewFilters]; [inputs]: everything [lists] reads; [newFor]: what the two "Recently added" rows belong to (T-571).
+     */
+    private class Entry(val data: WeakReference<Any>, val filters: List<Any?>, val inputs: List<Any?>, val lists: Lists, val newFor: List<Any?>?)
     @Volatile private var last: Entry? = null
+    private val builds = HomeWorkLogic.OneAtATime()
 
     /** The lists last computed for the Home data [key] (same object), so a recomposed Home shows them at once. */
-    fun cached(key: Any): Lists? = last?.takeIf { it.data === key }?.lists
+    fun cached(key: Any): Lists? = last?.takeIf { it.data.get() === key }?.lists
 
     /** T-498: the lists computed last for this database, as long as nothing may be shown that could not be then. */
     fun latest(noAdult: Boolean): Lists? = last?.takeIf { it.filters == ViewFilters.now(noAdult) }?.lists
@@ -131,16 +136,22 @@ internal object HomeDb {
     /**
      * The lists for the current state: [trend] = trending titles ([Trending.titles]), [noAdult] = no adult titles on Home,
      * [top] = Home's Top list step (one entry per TMDB title, best rated first). Null outside the database mode.
+     * T-578: one run at a time; a run for inputs that are no longer asked for ends between its parts.
      */
-    fun lists(key: Any, trend: Set<String>, noAdult: Boolean, genres: Boolean = false, top: (List<Item>) -> List<Item>): Lists? {
+    suspend fun lists(key: Any, trend: Set<String>, noAdult: Boolean, genres: Boolean = false, top: (List<Item>) -> List<Item>): Lists? {
         if (PlaylistStore.dbKey == null) return null
         val cat = PlaylistStore.catalogNow() ?: return null
+        return builds.runKept(listOf(cat, ViewFilters.now(noAdult), trend, genres, Classifier.version)) { step -> build(cat, key, trend, noAdult, genres, step, top) }
+    }
+
+    private suspend fun build(cat: Catalog, key: Any, trend: Set<String>, noAdult: Boolean, genres: Boolean, step: suspend () -> Unit, top: (List<Item>) -> List<Item>): Lists? {
+        step()
         // T-498: the lists do not depend on the smart collections. A new Home data object with the same inputs keeps them.
         val keys = MetaRepo.knownKeys()
         val filters = ViewFilters.now(noAdult)
         val inputs = listOf(cat, filters, trend, genres, keys.size, Classifier.version)
         last?.takeIf { it.inputs == inputs }?.let {
-            last = Entry(key, filters, inputs, it.lists, it.newFor)
+            last = Entry(WeakReference(key), filters, inputs, it.lists, it.newFor)
             return it.lists
         }
         val newFor = HomeNewestLogic.keptFor(cat, filters, hubRule = HubHide.active, brokenHidden = DeadLinks.hide)
@@ -152,11 +163,13 @@ internal object HomeDb {
         fun rows(l: List<Item>, kind: Kind) = HomeDbLogic.rows(l.filter { it.kind == kind }, kind == Kind.MOVIE, priv, pref, noAdult, adult)
         // Top lists: only titles with metadata can be in them; their whole groups are read
         val withMeta = cat.byMks(keys).filter(shown)
+        step()
         // T-291c: the automatic genres of a list above 60,000 titles come from the same titles (one read for both)
         val genM = if (genres) genreGroups(withMeta, Kind.MOVIE, noAdult) else null
         val genS = if (genres) genreGroups(withMeta, Kind.SERIES, noAdult) else null
         val topM = top(rows(withMeta, Kind.MOVIE))
         val topS = top(rows(withMeta, Kind.SERIES))
+        step()
         // Trending: the titles of the trending names (title key), then their whole groups
         val mks = HashSet<String>()
         for (n in trend) for (tv in listOf(false, true)) {
@@ -168,11 +181,13 @@ internal object HomeDb {
             "${trendItems.size} trending titles in ${SpeedLog.now() - t0} ms")
         // #219: "Recently added" rows read the database like the "Recently added" page
         // T-571: they do not depend on found genres or the trending list, so the rows of the same database and filters stay
+        step()
         val keptNew = newFor?.let { f -> last?.takeIf { it.newFor == f }?.lists }
         val newM = if (keptNew != null) keptNew.newM else newest(Kind.MOVIE, noAdult)
+        step()
         val newS = if (keptNew != null) keptNew.newS else newest(Kind.SERIES, noAdult)
         return Lists(topM, topS, trendItems, newM ?: emptyList(), newS ?: emptyList(), genM, genS)
-            .also { last = Entry(key, filters, inputs, it, newFor.takeIf { newM != null && newS != null }) }
+            .also { last = Entry(WeakReference(key), filters, inputs, it, newFor.takeIf { newM != null && newS != null }) }
     }
 
     /** T-291c: the genre groups of [kind] over the titles with metadata ([withMeta]), as the Home steps of the Top lists. */
