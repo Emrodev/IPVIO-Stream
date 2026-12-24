@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The TV guide, catch-up and title information now use the identifier chosen for each playlist, so providers that refuse another one answer them.
+- The "subscription ends" reminder is shown again after notifications are allowed, instead of counting as sent.
+- Show reminders no longer wake the app again and again while it is open.
+- Phone remote: "Play" sent while the app is in the background no longer starts hours later; searches follow your typing; the QR code avoids the VPN address. An installed update is removed from the cache; VPN settings no longer wait for the key store (T-602, B-882). Not device tested.
 - Sports Hub: a game page opened before the start now shows statistics and events once the game runs. On "Live" the cursor stays in the list when its game ends. Less work for the sports lists with a large TV guide (T-603, B-883). Not device tested.
 - Adding a playlist that is already saved no longer removes its backup servers or changes its identifier.
 - A new password or server of a playlist keeps the categories you left out.

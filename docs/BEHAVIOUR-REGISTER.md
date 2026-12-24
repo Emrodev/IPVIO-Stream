@@ -6044,3 +6044,21 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `SportCategoryMemo.of(s.prog.title, s.ch.title + " " + s.ch.group)` in `app/src/main/java/com/ipvio/stream/SportChannels.kt`
 - Test steps (**not device tested**): 1. Open a game page shortly before the start and wait: the tabs appear. 2. Live: stay on a game until it ends: the cursor is on a neighbour, not in the sidebar. 3. Channels tab and "All sports channels": same entries as before.
 - Status: JVM tests for the rules; **not device tested**.
+
+### B-882 Phone "Play" is not started late, downloaded update is cleaned up (T-602)
+
+- Expected: a "Play" from the phone that the TV cannot take up within a minute is dropped. After an update the downloaded file is gone at the next start. The QR code shows the address of the home network, also with a VPN on a cabled box.
+- Marker: `PlayRequestLogic.tooLate(android.os.SystemClock.elapsedRealtime() - r.at)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `UpdateCacheLogic.done(code, currentCode(c))` in `app/src/main/java/com/ipvio/stream/AppUpdate.kt`
+- Marker: `LanAddressLogic.pick(` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Test steps (**not device tested**): 1. Press Home on the TV, send "Play" from the phone, open the app after two minutes: nothing starts. 2. Send "Play" with the app in front: it starts. 3. VPN on, open the QR code. 4. Install an update, start twice, check the storage use.
+- Status: JVM tests for the rules; **not device tested**.
+
+### B-880 Guide requests use the playlist's identifier; reminders are not lost (T-600)
+
+- Expected: guide, catch-up and title information requests to a playlist's server carry that playlist's identifier, and are asked once more without it when refused. A subscription reminder counts as sent only when it could be shown. A show reminder due while the app is open does not loop the alarm, and still comes as a notification when the app is left first.
+- Marker: `fun client(base: okhttp3.OkHttpClient): okhttp3.OkHttpClient = base.newBuilder().addInterceptor(identify).build()` in `app/src/main/java/com/ipvio/stream/Epg.kt`
+- Marker: `val step = ExpiryMarkLogic.send(left, sent) { notify(c, url, left) } ?: continue` in `app/src/main/java/com/ipvio/stream/PlaylistExpiry.kt`
+- Marker: `ReminderAlarmLogic.next(pruned.filter { it.key !in done }, now, leadMin * 60L, foreground)` in `app/src/main/java/com/ipvio/stream/Live.kt`
+- Test steps (**not device tested**): 1. A playlist with the app identifier switched on: guide, archive and the plot of a title load. 2. A second shown playlist with the other choice: its guide loads too. 3. Set a reminder, stay in the app until it is due: the card comes once. Set another, leave the app just before: the notification comes within about a minute.
+- Status: JVM `ProviderUaLogicTest`, `ExpiryMarkLogicTest`, `ReminderAlarmLogicTest`; **not device tested**.
