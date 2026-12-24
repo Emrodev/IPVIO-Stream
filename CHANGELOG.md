@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- TV guide: when the download breaks off or one of several guide addresses fails, the missing programmes stay from the guide before, and the guide is loaded again at a start after an hour instead of 12. Before, half a guide replaced the whole one (T-566, B-846). Not device tested.
+- TV guide: with several guide addresses a programme no longer appears twice; a later guide only fills the times the earlier ones leave open (T-566, B-846). Not device tested.
+- TV guide: a new load ends the old one, also a hanging download, and a playlist without a guide address no longer shows the guide of the playlist before. After this update the guide is downloaded once again (T-566, B-846). Not device tested.
 - Player (T-543, B-823, issue #504, protected area): when a channel or movie of a Stalker portal breaks off, the automatic retries now ask the portal for a new address each time. Before, they repeated the old one, which is valid only briefly. A movie goes on at its place. Whether this ends error 520 of the report is not proven.
 - Live TV (T-543, B-823, protected area): a channel that does not start shows "Try again" and the other buttons after about 30 to 50 seconds instead of about 20 minutes, also with "Rewind live TV" on. The app keeps trying behind them. When a server ends a stream 30 times in a row, the player says so instead of standing still. Tried with a test server, not device tested.
 - Backup: a damaged backup no longer replaces a part of the data. It is checked completely first; when a file cannot be stored (full storage), the old data is put back and the app says that the restore failed (T-558, B-838). Not device tested.
