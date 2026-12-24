@@ -180,7 +180,7 @@ object LiveTimeshift {
     fun wanted(url: String, forRecording: Boolean = false): Boolean = (LiveSettings.timeshift || forRecording) && TapLogic.tappable(url)
 
     /**
-     * Start a channel through the buffer. If a buffer already runs for this address (e.g. a recording), it is shared and
+     * Start a channel through the buffer. If a buffer already runs for this address or portal channel (e.g. a recording), it is shared and
      * joined shortly before the live picture. false = buffer not possible (too little memory) → play directly.
      */
     fun start(c: Context, player: ExoPlayer, url: String): Boolean {
@@ -254,6 +254,9 @@ object LiveTimeshift {
             else -> { player.seekToDefaultPosition(); player.prepare() }
         }
     }
+
+    /** T-546: a recording reads from [t], alone or next to the player. */
+    fun recording(t: LiveTap): Boolean = tap !== t || t.users() > 1
 
     /** T-543: what the player reads from right now, for the rule when a portal channel gets a new address. */
     val buffer: PortalRetryLogic.Buffer get() {

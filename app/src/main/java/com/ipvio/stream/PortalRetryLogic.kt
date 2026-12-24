@@ -16,8 +16,9 @@ object PortalRetryLogic {
 
     /**
      * Whether round [round] (1 = first) of an automatic reconnect asks the portal for a new address first. Only for a [portal] item.
-     * A live buffer cannot change its address, a new address means a new buffer: the first round lets it reconnect by itself, so a
-     * short break keeps what can be rewound. A recording keeps its one connection; a second one could end the first.
+     * For the player a new address means a new buffer: the first round lets the old one reconnect by itself, so a short break keeps
+     * what can be rewound. A recording keeps its one connection; a second one could end the first. Its buffer asks by itself
+     * ([LiveTapLogic.asksPortal], T-546).
      */
     fun renew(portal: Boolean, buffer: Buffer, round: Int): Boolean = portal && when (buffer) {
         Buffer.NONE -> true
