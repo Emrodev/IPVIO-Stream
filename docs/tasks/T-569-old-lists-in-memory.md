@@ -53,7 +53,12 @@ Steps of B-849 pass.
 - S10-07 (language filter before the index is ready) belongs to T-553.
 
 ## Test results
-- Full suite and debug build: running, see the next commit.
+- Gradle `testDebugUnitTest assembleDebug` in the cloud session: 4,047 tests (10 new), 0 failed, 2 skipped; debug build ok.
+- Counter-check: with the lists held strongly and nothing dropped by playlist, 8 of the 10 new tests failed; the other two test what did
+  not change (same list object, limit).
+- protected-check, ui-check, focus-check, untranslated-check, english-check clean. behaviour-check (1,904 markers): 1 missing, the marker of
+  B-286 whose line changed, see below.
+- Not run: device, memory measurement, screenshots (`BrowseScreen.kt` changed only in `BrowseSiblings`, no composable, look or text).
 
 ## Texts for the shared files
 
