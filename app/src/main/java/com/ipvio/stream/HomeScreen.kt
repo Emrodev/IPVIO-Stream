@@ -200,9 +200,10 @@ private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>,
     val rowMP = if (rm === movies) movieGlobalP else providerGroups(rm)
     val rowSP = if (rs === series) seriesP else providerGroups(rs)
     // T-276i: only while something is hidden the hubs need their own lists
+    // T-552: the movies with a title key made of every movie (titleKey only knows the ones shown on Movies and Home)
     fun hubRows(l: List<Item>) = if (noAdult) l.filterNot { ParentalLogic.isAdult(it.group, it.title) } else l
     val hm = if (movies0.size == moviesEvery.size) rm else
-        hubRows(mergeMovies(PrivateCats.filter(PlaylistLogic.firstPerKey(moviesEvery) { titleKey(it) + "|" + it.lang })))
+        hubRows(HubMoviesLogic.movies(moviesEvery, { it.title }, { it.year }, { it.lang }, PrivateCats::filter, LangVersions::mergeByTitle))
     val hs = if (series0.size == seriesEvery.size) rs else hubRows(LangVersions.merge(PrivateCats.filter(seriesEvery)))
     val ht = if (hm === rm && hs === rs) trendItems else HomeDbLogic.trendOf(hm, hs, trend)
     return HomeData(
