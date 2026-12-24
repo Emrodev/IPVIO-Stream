@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -33,6 +34,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
@@ -95,6 +97,10 @@ private fun rememberArchiveSearch(hub: HubCtx, pool: List<Item>?, offset: Int, g
         val channels = pool
         if (channels != null) SportArchiveMemory.use("${System.identityHashCode(live)}|${live.size}|$catchupVersion|${channels.size}")
         if (!run || channels.isNullOrEmpty() || ended.isEmpty() || offset !in SportArchiveLogic.range(Catchup.maxDays(channels)) || SportArchiveMemory.isDone(day)) { value = false; return@produceState }
+        // T-594: a search that got no guide at all (offline, guide not loaded yet) is repeated as soon as a guide is loaded.
+        // The body is not indented on purpose
+        while (true) {
+        val guide = Xmltv.channelCount
         value = true
         // Channels already known for a game (assigned by hand, named in the channel name) first, then the other sports channels
         val order = withContext(Dispatchers.IO) {   // T-337: hub.chans waits for the channel filter and index, so not on the Default pool
@@ -102,20 +108,25 @@ private fun rememberArchiveSearch(hub: HubCtx, pool: List<Item>?, offset: Int, g
             SportArchiveLogic.channelsToRead(known, channels, { it.id })
         }
         val hits = HashMap<String, MutableList<SportArchiveLogic.Hit<Item>>>()
+        var read = false
         val now = System.currentTimeMillis() / 1000
         val gate = Semaphore(4)
         coroutineScope {
             order.map { ch ->
                 async {
                     val shows = runCatching { gate.withPermit { EpgFull.get(ch) } }.getOrDefault(emptyList())
+                    if (SportScreenLogic.hasPast(shows, now)) read = true
                     val found = withContext(Dispatchers.Default) { matchChannel(ch, shows, ended, now) }
                     for ((k, h) in found) hits.getOrPut(k) { ArrayList() }.add(h)
                     if (found.isNotEmpty()) SportArchiveMemory.add(found.map { it.first }.distinct().associateWith { hits.getValue(it).toList() })
                 }
             }.awaitAll()
         }
-        SportArchiveMemory.finish(day)
+        if (read) SportArchiveMemory.finish(day)
         value = false
+        if (read) return@produceState
+        snapshotFlow { Xmltv.channelCount }.first { it != 0 && it != guide }
+        }
     }
     return ArchiveSearch(searching || pool == null, pool.orEmpty().isNotEmpty())
 }
@@ -188,7 +199,10 @@ internal fun HubSchedule(hub: HubCtx, filter: HubFilter) {
                 leagues.isEmpty() -> state("none") { HubEmpty(AIcon.Info, "Keine Liga aktiv.", "Alle Wettbewerbe sind ausgeschaltet. Schalte in den Einstellungen die ein, die du verfolgen willst.") }
                 shown.isNotEmpty() -> hubCells(shown, per, { "g" + it.key }, pad) { g, mod ->
                     val found = hits[g.key]
-                    if (found.isNullOrEmpty()) GameCell(g, hub, mod) else HubGameCell(g, null, { hub.menu(g) }, mod, archive = found.first().channel.title) { hub.open(g) }
+                    // T-594: one call for both, so the cell (and the cursor on it) stays when the archive search finds its show
+                    var archive: String? = null
+                    if (!found.isNullOrEmpty()) archive = found.first().channel.title
+                    GameCell(g, hub, mod, archive = archive)
                 }
                 !data.done -> state("load") { HubLoading("Lade Spiele …") }
                 service == SportStateLogic.Feed.FAILED -> state("err") {

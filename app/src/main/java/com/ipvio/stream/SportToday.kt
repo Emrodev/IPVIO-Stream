@@ -223,15 +223,18 @@ internal fun LazyListScope.todayGames(
 private const val LIVE_GAMES = 6
 private const val NEXT_GAMES = 8
 
-/** The game cell with the actions of the hub: OK opens the page, Menu or long OK the menu; on touch a bell or play key is visible. */
+/**
+ * The game cell with the actions of the hub: OK opens the page, Menu or long OK the menu; on touch a bell or play key is visible.
+ * [archive] = the channel that has the finished game in its archive.
+ */
 @Composable
-internal fun GameCell(g: SportData.Game, hub: HubCtx, modifier: Modifier, day: String? = null, channel: Boolean = true, comp: Boolean = true) {
+internal fun GameCell(g: SportData.Game, hub: HubCtx, modifier: Modifier, day: String? = null, channel: Boolean = true, comp: Boolean = true, archive: String? = null) {
     val ctx = LocalContext.current
     // The TV guide of the hub reaches 48 hours ahead: for a later game "no channel" would be a guess
     val line = if (channel && SportStateLogic.knowsChannel(g.state, g.start, System.currentTimeMillis() / 1000)) hub.lineOf(g) else null
     val touch = isTouch()
     HubGameCell(
-        g, line, { hub.menu(g) }, modifier, day, comp = comp,
+        g, line, { hub.menu(g) }, modifier, day, archive = archive, comp = comp,
         onRemind = if (touch && canRemind(g)) ({ toggleGameReminder(ctx, g) }) else null,
         onPlay = if (touch && g.state == 1 && line?.state == SportStateLogic.Channel.FOUND) ({ hub.watch(g) }) else null
     ) { hub.open(g) }
