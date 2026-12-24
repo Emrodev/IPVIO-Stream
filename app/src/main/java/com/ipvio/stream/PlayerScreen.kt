@@ -2143,7 +2143,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                         alts.forEachIndexed { i, a ->
                             PPanelRow(
                                 a.label.ifBlank { a.quality ?: "Quelle ${i + 1}" }, i == curI,
-                                if (i == curI) Modifier.focusRequester(panelFocus) else Modifier,
+                                if (i == curI) Modifier.shownAtStart().focusRequester(panelFocus) else Modifier,
                                 trailingIcon = if (DeadLinks.isDead(a.url)) AIcon.Warning else null
                             ) {
                                 if (a.url != cur.url) {
@@ -2167,7 +2167,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                         val labels = listOf("Automatisch") + video.map { it.label }
                         val sel = if (videoAuto) 0 else 1 + video.indexOfFirst { it.selected }.coerceAtLeast(0)
                         val trackFocus = remember { FocusRequester() }
-                        PChoiceRows(labels, sel, if (altsShown) trackFocus else panelFocus) { i ->
+                        PChoiceRows(labels, sel, if (altsShown) trackFocus else panelFocus, first = !altsShown) { i ->
                             player.trackSelectionParameters = if (i == 0) {
                                 player.trackSelectionParameters.buildUpon().clearOverridesOfType(C.TRACK_TYPE_VIDEO).build()
                             } else {

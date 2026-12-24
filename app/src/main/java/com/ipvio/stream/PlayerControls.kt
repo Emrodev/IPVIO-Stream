@@ -55,6 +55,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
@@ -625,11 +628,23 @@ fun PPanelRow(
     }
 }
 
-/** T-576 (S7-10): the rows of [PChoiceList] without a scrolling of their own, for a panel that scrolls as a whole. */
+/** T-576 (S7-10): the row a scrolling panel opens with: scrolled to once it has its place (the cursor may arrive before that). */
 @Composable
-fun PChoiceRows(options: List<String>, selected: Int, focus: FocusRequester, onPick: (Int) -> Unit) {
+fun Modifier.shownAtStart(): Modifier {
+    val row = remember { BringIntoViewRequester() }
+    var placed by remember { mutableStateOf(false) }
+    LaunchedEffect(placed) { if (placed) row.bringIntoView() }
+    return bringIntoViewRequester(row).onPlaced { placed = true }
+}
+
+/** T-576 (S7-10): the rows of [PChoiceList] without a scrolling of their own, for a panel that scrolls as a whole. [first] = it opens with these rows. */
+@Composable
+fun PChoiceRows(options: List<String>, selected: Int, focus: FocusRequester, first: Boolean, onPick: (Int) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(PT.RowGap)) {
-        options.forEachIndexed { i, o -> PPanelRow(o, i == selected, if (i == maxOf(selected, 0)) Modifier.focusRequester(focus) else Modifier) { onPick(i) } }
+        options.forEachIndexed { i, o ->
+            val start = i == maxOf(selected, 0)
+            PPanelRow(o, i == selected, if (!start) Modifier else if (first) Modifier.shownAtStart().focusRequester(focus) else Modifier.focusRequester(focus)) { onPick(i) }
+        }
     }
 }
 
