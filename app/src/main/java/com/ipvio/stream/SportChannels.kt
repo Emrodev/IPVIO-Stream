@@ -62,7 +62,7 @@ internal fun rememberSportShows(filter: HubFilter): SportShows {
         val slots = SportWatch.slots
         value = withContext(Dispatchers.Default) {
             slots.map { s ->
-                val cat = SportLogic.catName(SportLogic.categoryOf(s.prog.title, s.ch.title + " " + s.ch.group))
+                val cat = SportLogic.catName(SportCategoryMemo.of(s.prog.title, s.ch.title + " " + s.ch.group))
                 ChShow(s, SportFilterLogic.sportKeyOfCat(cat), cat, SportFilterLogic.mentionsAny(s.prog.title + " " + s.prog.desc, names))
             }
         }
@@ -115,7 +115,7 @@ internal fun HubChannels(hub: HubCtx, filter: HubFilter) {
     val nowSec = shows.nowSec
     // Ended channels leave, the sport keys count entries, then the chosen sports apply
     val current = remember(built, nowSec) { built?.mapNotNull { it.at(nowSec) } }
-    filter.Counts(SportFilterLogic.counts(current.orEmpty(), filter.favOnly, { it.sport }, { it.fav }))
+    filter.Counts(remember(current, filter.favOnly) { SportFilterLogic.counts(current.orEmpty(), filter.favOnly, { it.sport }, { it.fav }) })
     val entries = remember(current, filter.sports, filter.favOnly) { current?.let { c -> SportFilterLogic.filter(c, filter.sports, filter.favOnly, { it.sport }, { it.fav }) } }
     val ready = rememberSportChannels(hub.live)
     val touch = isTouch()
@@ -244,7 +244,7 @@ private fun rememberSearch(query: String, entries: List<ShowEntry>?, channels: L
             val hits = chs.asSequence().filter { SportShowGroupLogic.matches(query, it.second) }.map { it.first }
                 .filter { c ->
                     sports.isEmpty() || SportHubLogic.channelSports(
-                        SportFilterLogic.sportKeyOfCat(SportLogic.catName(SportLogic.categoryOf("", c.title + " " + c.group))), bySport[c.id].orEmpty(), SPORT_OTHER
+                        SportFilterLogic.sportKeyOfCat(SportLogic.catName(SportCategoryMemo.of("", c.title + " " + c.group))), bySport[c.id].orEmpty(), SPORT_OTHER
                     ).any { it in sports }
                 }
                 .take(RESULTS).toList()
