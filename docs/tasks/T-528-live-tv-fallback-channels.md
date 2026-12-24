@@ -87,8 +87,9 @@ All paths under `app/src/main/java/com/ipvio/stream/` unless noted.
 
 ## Test results
 
-- JVM tests: not run
-- `.claude/scripts/behaviour-check.sh`: not run
+- `LiveFallbackLogicTest` (kotlinc and JUnit 4.13.2, without Gradle): passed, 3 tests
+- `behaviour-check.sh`, `ui-check.sh`, `focus-check.py`, `untranslated-check.py`: no findings
+- Gradle unit tests and build: not run (CI on the pull request)
 - Device test (Fire TV): not run
 
 ## Status
