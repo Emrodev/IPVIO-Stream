@@ -1,5 +1,7 @@
 package com.ipvio.stream
 
+import kotlinx.coroutines.runBlocking
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
@@ -17,10 +19,21 @@ import java.util.concurrent.TimeUnit
  * and the folder deleted.
  */
 class LiveTap(
-    val id: Int, val url: String, private val dir: File, private val maxBytes: Long, private val ua: String,
-    /** The shown playlists, for the repeat after a 403 (T-508). */
+    val id: Int, url: String, private val dir: File, private val maxBytes: Long, ua: String,
+    /** T-546: the portal channel ("stalker://…") the address was made for, null without a portal. */
+    val item: String? = null,
+    /** T-546: a new address of [item] from the portal, null = it gave none. Blocks. */
+    private val fresh: (String) -> String? = { null },
+    /** T-546: a recording reads from this buffer. */
+    private val recording: (LiveTap) -> Boolean = { false },
+    /** The shown playlists, for the repeat after a 403 (T-508) and the portal's cookie. */
     private val sources: () -> List<PlayerUaLogic.Source> = { emptyList() }
 ) {
+    private class Target(val url: String, val ua: String)
+    @Volatile private var target = Target(url, ua)
+    /** Address of the next connection; a portal channel can get a newer one ([renew]). */
+    val url: String get() = target.url
+
     private val lock = Object()
     @Volatile var written = 0L
         private set
@@ -47,6 +60,12 @@ class LiveTap(
         .readTimeout(20, TimeUnit.SECONDS)
         .retryOnConnectionFailure(true)
         .addInterceptor(TlsFallback.interceptor())
+        // T-546 (S4-09): the cookie of the portal login, as the player sends it (B-267). Asked per hop: another host gets none.
+        .addNetworkInterceptor { chain ->
+            val r = chain.request()
+            val cookie = if (r.header("Cookie") != null) null else StalkerStreamLogic.cookieFor(r.url.toString(), sources().map { it.url }, item)
+            chain.proceed(if (cookie == null) r else r.newBuilder().header("Cookie", cookie).build())
+        }
         .build()
 
     /** Milliseconds since the start of the buffer. */
@@ -79,6 +98,35 @@ class LiveTap(
     /** Rebuild the connection immediately (player thinks it hangs). */
     fun kick() { runCatching { call?.cancel() } }
 
+    /**
+     * T-546 (S4-10): a newer address of the same portal channel. The buffer keeps its one connection: it takes the address for the next
+     * one, and only when no data comes right now it connects again at once.
+     */
+    fun renew(url: String) {
+        if (url == target.url || !TapLogic.tappable(url)) return
+        target = targetOf(url)
+        if (receiving && nowMs() - lastData < LiveTapLogic.STUCK_MS) return
+        kick()
+        synchronized(lock) { hurry = true; lock.notifyAll() }
+    }
+
+    private fun targetOf(url: String) = Target(url, PlayerUaLogic.forStream(url, sources(), BuildConfig.VERSION_NAME))
+
+    /** Waits [ms]. true = [renew] brought a new address: no more waiting. */
+    private fun pause(ms: Long): Boolean = synchronized(lock) {
+        val until = nowMs() + ms
+        while (!closed && !hurry) {
+            val left = until - nowMs()
+            if (left <= 0) break
+            lock.wait(left)
+        }
+        hurry.also { hurry = false }
+    }
+
+    private var hurry = false
+    @Volatile private var receiving = false
+    @Volatile private var lastData = 0L
+
     @Volatile private var call: okhttp3.Call? = null
 
     private var out: FileOutputStream? = null
@@ -103,17 +151,15 @@ class LiveTap(
             synchronized(lock) { written = pos + k; lock.notifyAll() }
         }
         val now = nowMs()
+        lastData = now
         if (now - lastSample >= 500) { lastSample = now; index.add(now, written) }
         trim()
     }
 
-    private val reqUrl: String
-    private val reqHeaders: Map<String, String>
-    init { StreamHeaderLogic.split(url).let { reqUrl = it.first; reqHeaders = it.second } }
-
     private fun run() {
-        var backoff = 1000L
-        val host = PlayerUaLogic.hostOf(reqUrl)
+        var failures = 0   // T-546: rounds in a row without a good connection
+        var refusals = 0   // T-546: answers 401 or 403 in a row
+        var noted = 0      // the last status in the log
         var trial: String? = null   // T-508: Android's identifier while the one repeat after a 403 runs
         val buf = ByteArray(64 * 1024)
         try {
@@ -121,12 +167,19 @@ class LiveTap(
                 // Taken before the request: when the connection breaks during the repeat, the normal waiting time applies
                 val tried = trial
                 trial = null
+                val now = target
+                // T-379a: the address without the playlist's header suffix; those headers win over the app's User-Agent
+                val (reqUrl, reqHeaders) = StreamHeaderLogic.split(now.url)
+                val host = PlayerUaLogic.hostOf(reqUrl)
+                // OkHttp throws on an address it cannot read (T-546)
+                val address = reqUrl.toHttpUrlOrNull() ?: run { failure = "Invalid address"; return }
+                var refused = -1L   // T-546: pause after a refusal that may pass
                 try {
-                    // T-379a: the address without the playlist's header suffix; those headers win over the app's User-Agent
-                    val rb = Request.Builder().url(reqUrl).header("User-Agent", tried ?: BrowserUa.get(host) ?: ua)
+                    val rb = Request.Builder().url(address).header("User-Agent", tried ?: BrowserUa.get(host) ?: now.ua)
                     for ((hn, hv) in reqHeaders) runCatching { rb.header(hn, hv) }   // OkHttp refuses non-ASCII values: skipped
                     val c = client.newCall(rb.build())
                     call = c
+                    if (closed) return   // closed a moment ago: [close] did not see this call
                     c.execute().use { r ->
                         if (tried != null && host != null) {
                             if (r.isSuccessful) DeviceUaLogic.worked(host, tried)
@@ -139,26 +192,44 @@ class LiveTap(
                                 trial = DeviceUaLogic.value(System.getProperty("http.agent"))
                                 if (trial != null) return@use
                             }
-                            if (isPermanentHttp(r.code)) { failure = PlaylistLogic.httpError(r.code); return }
+                            if (r.code != noted) { noted = r.code; Diag.note("Live buffer: the server answers HTTP " + r.code + " (" + StreamAccessLogic.hostTag(host) + ")") }
+                            // T-546 (S6-09): many providers refuse while they still count the old connection of the login (B-396)
+                            refused = LiveTapLogic.refusedPauseMs(r.code, refusals, item != null || StreamAccessLogic.isProviderHost(reqUrl, sources()), recording(this))
+                            if (refused < 0 && isPermanentHttp(r.code)) { failure = PlaylistLogic.httpError(r.code); return }
                             throw IOException("HTTP " + r.code)
                         }
                         val ins = r.body?.byteStream() ?: throw IOException("leer")
-                        backoff = 1000L
+                        val since = nowMs()
                         while (!closed) {
                             val n = ins.read(buf)
                             if (n < 0) break   // server ended the stream: reconnect
-                            if (n > 0) append(buf, n)
+                            if (n > 0) {
+                                append(buf, n)
+                                receiving = true
+                                refusals = 0
+                                // T-546 (S6-14): not with the answer alone, or a server that closes at once is asked every second
+                                if (nowMs() - since >= LiveTapLogic.GOOD_MS) failures = 0
+                            }
                         }
                     }
                 } catch (e: IOException) {
                     if (closed) break
+                } finally {
+                    receiving = false
                 }
                 if (closed || failure != null) break
                 if (trial != null) continue
                 reconnects++
+                failures++
+                if (refused >= 0) refusals++
                 synchronized(lock) { lock.notifyAll() }
-                try { Thread.sleep(backoff) } catch (e: InterruptedException) { break }
-                backoff = minOf(backoff * 2, 8000L)
+                val renewed = try { pause(if (refused >= 0) refused else LiveTapLogic.pauseMs(failures)) } catch (e: InterruptedException) { break }
+                if (renewed) refusals = 0
+                // T-546: a portal address is valid only briefly; the buffer has no connection now, so this adds none
+                else if (item != null && !closed && target === now && LiveTapLogic.asksPortal(refused >= 0, failures, recording(this))) {
+                    val url = fresh(item)
+                    if (url != null && TapLogic.tappable(url) && target === now) target = targetOf(url)
+                }
             }
         } finally {
             runCatching { out?.close() }
@@ -239,9 +310,17 @@ object LiveTaps {
 
     @Synchronized fun get(id: Int): LiveTap? = taps[id]?.takeIf { !it.closed }
 
+    /**
+     * T-546 (S4-10): whether [t] already holds the connection of [url]: the same address, or the same portal channel ([item]), whose
+     * address is a new one each time. A buffer that failed or was closed is never taken again.
+     */
+    internal fun serves(t: LiveTap, url: String, item: String?): Boolean =
+        !t.closed && t.failure == null && (t.url == url || (item != null && t.item == item))
+
     /** Take the existing buffer for this address or start a new one. null = too little memory. */
     @Synchronized fun open(c: android.content.Context, url: String): LiveTap? {
-        taps.values.firstOrNull { it.url == url && !it.closed && it.failure == null }?.let { return it.acquire() }
+        val item = StalkerStreamLogic.itemOf(url)
+        taps.values.firstOrNull { serves(it, url, item) }?.let { it.renew(url); return it.acquire() }
         taps.entries.removeAll { it.value.closed }
         val root = File(c.cacheDir, "livetap")
         // Leftovers after a crash: only once per app start. Deleting on every open (when no buffer was left) blocked the UI
@@ -253,7 +332,8 @@ object LiveTaps {
         // T-235: the channel's playlist identifier (PlayerUaLogic), as the player sends it; UA was used for every channel
         val ua = PlayerUaLogic.forStream(url, PlayerUaHttp.sources(c), BuildConfig.VERSION_NAME)
         val app = c.applicationContext
-        val t = LiveTap(next++, url, File(root, "t" + System.currentTimeMillis()), budget, ua) { PlayerUaHttp.sources(app) }
+        val t = LiveTap(next++, url, File(root, "t" + System.currentTimeMillis()), budget, ua, item,
+            fresh = { runCatching { runBlocking { StalkerApi.resolve(app, it) } }.getOrNull() }, recording = { LiveTimeshift.recording(it) }) { PlayerUaHttp.sources(app) }
         taps[t.id] = t
         t.acquire()
         t.begin()

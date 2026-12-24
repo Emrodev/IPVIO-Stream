@@ -5,6 +5,7 @@ import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.ResolvingDataSource
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * T-235 (#104, #108): Media3 HTTP requests (player, second picture, live preview, media info, downloads) carry the
@@ -31,8 +32,10 @@ object PlayerUaHttp {
         return DataSource.Factory { DeviceUaDataSource(named.createDataSource(), holder, sources) }   // T-508
     }
 
-    private fun withHeaders(http: DataSource.Factory, holder: StreamHeaderHolder?, sources: () -> List<PlayerUaLogic.Source>): DataSource.Factory =
-        ResolvingDataSource.Factory(http) { spec ->
+    private fun withHeaders(http: DataSource.Factory, holder: StreamHeaderHolder?, sources: () -> List<PlayerUaLogic.Source>): DataSource.Factory {
+        // T-546 (S4-14): the portal channel or title this player opened last; the parts of its stream belong to the same login
+        val item = AtomicReference<String?>()
+        return ResolvingDataSource.Factory(http) { spec ->
             val headers = HashMap<String, String>()
             // A playlist Cookie goes only to the stream's own host, never to other hosts the player asks (CDN, subtitles)
             val own = holder?.let { h -> StreamHeaderLogic.forRequest(h.headers, h.host, PlayerUaLogic.hostOf(spec.uri.toString())) }.orEmpty()
@@ -46,10 +49,12 @@ object PlayerUaHttp {
                     ?: PlayerUaLogic.forStream(spec.uri.toString(), shown, BuildConfig.VERSION_NAME)
             }
             if (!own.containsKey("Cookie") && spec.httpRequestHeaders.keys.none { it.equals("Cookie", true) }) {
-                StalkerStreamLogic.cookieFor(spec.uri.toString(), shown.map { it.url })?.let { headers["Cookie"] = it }
+                StalkerStreamLogic.itemOf(spec.uri.toString())?.let { item.set(it) }
+                StalkerStreamLogic.cookieFor(spec.uri.toString(), shown.map { it.url }, item.get())?.let { headers["Cookie"] = it }
             }
             if (headers.isEmpty()) spec else spec.withAdditionalHeaders(headers)
         }
+    }
 
     /** For a player or probe that lives for one stream: the playlists are read once, when it is built. */
     fun wrap(ctx: Context, http: DataSource.Factory, holder: StreamHeaderHolder? = null): DataSource.Factory {
