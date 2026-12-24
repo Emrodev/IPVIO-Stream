@@ -1,3 +1,10 @@
+## UPDATE 2026-12-24 - T-528 Live TV fallback channels and faster switching (branch claude/optimistic-ramanujan-g2vsc4, PR #509 into dev)
+
+- Done: switch on failed start (10 s or 3 attempts) and on a 5 s hang, own fallback channels (channel menu, new file `ipvio_fallbacks`), only with "Live TV: other quality on stutter". Task file `T-528-live-tv-fallback-channels.md`.
+- Ran without Gradle: `LiveFallbackLogicTest` (passed), behaviour, UI, focus and untranslated checks. Not built, not device tested (B-802). DESIGN.md section 8 checklist not gone through.
+- Open: CI result of PR #509, device test, website row in `docs/WEBSITE.md`.
+- Next free: T-529, B-803, TESTING T410.
+
 ## UPDATE 2026-12-23 - T-526 issue #500 profiles share watch data (branch claude/adoring-edison-kbypbm, from dev)
 
 - Cause from the code: the start picker changed the profile without a restart while the stores could still hold the previous one. Fix: it restarts for another profile. Task file `T-526-issue-500-profile-picker-leak.md`, B-801, TESTING T408.
