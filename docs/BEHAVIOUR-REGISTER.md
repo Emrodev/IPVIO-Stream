@@ -5432,3 +5432,10 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `fun failed(code: Int): Boolean = code == 408 || code == 429 || code in 500..599` in `app/src/main/java/com/ipvio/stream/StalkerKeepLogic.kt`
 - Marker: `stalkerStored(c, u)) { more = it }` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Test steps (**not device tested**): 1. Portal playlist with movies and series: reload it and switch the network off for some seconds while "Loading categories" is shown, then on again: movies, series and all categories are still there. 2. Settings > Diagnostics > Log has the line "Stalker: no answer for …". 3. Open a category that was kept and scroll: further titles load. 4. Reload without a disturbance: the list is complete and new. 5. Add a portal without a series area: it loads as before.
+
+### B-832 The hubs keep all their movies while they are hidden elsewhere (T-552)
+
+- Expected: with "Show anime only in the Anime hub" or "Show kids titles only in the Kids hub" on, the hub holds the same movies as with the switch off, also in memory mode (several playlists shown, a sublist, or no database). A movie in several languages is one card, remakes with different years are separate cards. Movies, Home and search still leave the titles out (B-632).
+- Marker: `hubRows(HubMoviesLogic.movies(moviesEvery, { it.title }, { it.year }, { it.lang }, PrivateCats::filter, LangVersions::mergeByTitle))` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `val key = TitleYearLogic.keyFn(every, title, year)` in `app/src/main/java/com/ipvio/stream/HubMoviesLogic.kt`
+- Test steps (**not device tested**): 1. Two playlists shown together, TMDB key, Anime hub on, "Show anime only in the Anime hub" off: note the number of movies under "All Anime" with the switch on Movies. 2. Turn "Show anime only in the Anime hub" on: the hub shows the same movies, not one per language. 3. The same movies are missing from Movies, Home and search. 4. The same for the Kids hub. 5. One playlist in database mode: as before.

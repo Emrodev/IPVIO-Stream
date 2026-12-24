@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Anime and Kids hub: with "Show anime only in the Anime hub" or "Show kids titles only in the Kids hub" on and several playlists shown (or a playlist without the database), the hub showed only about one movie per language. It now shows all its movies again (T-552, B-832). Not device tested.
 - Stalker portals: when a request fails during an update (time-out, "too many requests", server error), the channels, movies, series or categories it belongs to stay as they were in the stored list. Before, they disappeared until the next complete update (T-541, B-821). Not tested with a real portal.
 - Live TV (T-556, B-836, protected area): with "Rewind live TV" on, rewinding or fast-forwarding in the first seconds after switching the channel closed the app. It now goes to the live picture. Not device tested.
 - Player (T-556): the automatic start of the next episode no longer uses the state from the moment the player was opened, the limit for replacing a broken sound track counts per title, and a video above the limits of the device says so. Not device tested.
