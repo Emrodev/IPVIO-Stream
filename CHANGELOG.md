@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Remote (T-590, B-870): holding the Menu key acts once. Before, it could remove one title after the other from "Continue watching", the last searches or the recent channels, and switch a favorite or the "Watched" mark on and off. Not device tested.
+- Menus (T-590, B-870): a menu and the PIN pad ask for the cursor again when their rows are not on screen yet, and a menu whose choice no longer exists starts on its last row. Not device tested.
+- Header (T-590, B-870): after leaving "All movies" or "Categories" with the Home key, a colour key or the phone, a later visit of the area starts in the content, not on the tab used before. Not device tested.
+- Speed (T-590): changing the language reads the texts in the background instead of holding the screen; the player's times, the loading placeholders, the sidebar and the focus colour do less work. Not measured on a device.
+- Playlists per section (T-590): the choice can no longer be missed when two parts of the app read it at the same moment.
 - Playlists: renaming, switching, showing and deleting a playlist no longer waits for the storage. Not measured on a device (T-580, B-860).
 - "Try again" and "Reload" of a playlist go on when you open another page meanwhile; before, the reload ended without a message (T-580, B-860). Not device tested.
 - A language or content choice made while a playlist loads is applied after the load, however long it takes. When applying it is cancelled or fails, the previous list comes back instead of an empty or shortened one (T-580, B-860). Not device tested.
