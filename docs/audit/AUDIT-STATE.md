@@ -187,9 +187,9 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-583 | S12-01, 03, 04, 06, 08, 13, 15, 21 search: dead keys, portal search marked as done after a cancel, whole list new after every 20 categories | Opus / high | `SearchScreen.kt`, `StalkerFind.kt` | session_01NDrPA1tLqrf7y6e4jHTp9f | merged 09:34, 4190 tests, 0 failed |
 | T-584 | S12-05, 07 search passes can be ended, programme search asks further channels (after T-583) | Opus / high | `SearchLogic.kt`, `BrowseDb.kt`, `SearchScreen.kt`, `RemoteHub.kt`, `Epg.kt` (`EpgNet`) | session_01NDrPA14p7VMw98gv8zoDEq | merged 10:00, 4259 tests, 0 failed |
 | T-585 | S12-09, 10, 11, 16, 17, 22 Discover and smart categories: ranking work once, memory given back | Opus / high | `Discover*.kt`, `SmartCatTitles.kt`, comments in `SmartCatLogic.kt` | session_01NDrP9y15ZTCq7XQL1EAbrh | running since 10:01 |
-| T-586 | S11-01 crash without a working WebView package when a trailer starts by itself (**first when sessions are allowed again**) | Opus / high | `TrailerPreview.kt` | session_01NDrPA14qqghMNxFceXs8A2 | running since 09:10 |
+| T-586 | S11-01 crash without a working WebView package when a trailer starts by itself (**first when sessions are allowed again**) | Opus / high | `TrailerPreview.kt` | session_01NDrPA14qqghMNxFceXs8A2 | merged 10:11, 4288 tests, 0 failed |
 | T-587 | S11-02, 03 (a), 04, 12, 14, 20, S2-18 metadata: parsing off the main thread, fewer requests, genre index safe | Opus / high | `Meta.kt`, `Credits.kt` | session_01NDrP9yAvQUxxM4LENPoJi6 | merged 09:26, 4190 tests, 0 failed |
-| T-588 | S11-06, 07, 08, 09, 16, 17, 18, 22 detail page: endless loading, lost cursor, double requests; based on pull requests 506 and 508 | Opus / high | `DetailScreen.kt`, `CastUi.kt` | | waiting |
+| T-588 | S11-06, 07, 08, 09, 16, 17, 18, 22 detail page: endless loading, lost cursor, double requests; based on pull requests 506 and 508 | Opus / high | `DetailScreen.kt`, `CastUi.kt` | session_01NDrP9znSre369dVpVS5Pnm | running since 10:05 |
 | T-589 | S11-10, 13, 23, 24, first part of S11-25 MDBList lists, memory of opened series, new episodes | Sonnet / high | `MdbListLists.kt`, `LazySeries.kt`, `NewEpisodes.kt`, `NewEpisodeLogic.kt` | session_01NDrPA2bTcTL6pBGjGkDoCr | running since 10:00 |
 | T-590 | S13-01, 04, 05, 07, 09, 10, 15, 16, 17, 20 shared UI: Menu key acts on every repeat, menus without a cursor, work per frame | Opus / high | `Keys.kt`, `Dropdown.kt`, `KeyPad.kt`, `PlayerControls.kt`, `Sidebar.kt`, `Ui.kt`, `KeyLook.kt`, `Header.kt`, `General.kt`, `AreaSource.kt`, `Visuals.kt` | session_01NDrP9z6FeSyqUrjxa4MrYa | merged 09:55, 4251 tests, 0 failed |
 
@@ -200,6 +200,7 @@ For stage 20 (from T-584, unverified): with English texts the empty search resul
 `DictT391.kt:27` has an English column (`SearchScreen.kt`, NoHits).
 From the T-579 report: "Move to top" of a far favorite movie or series probably leaves the cursor on the old place (code only);
 `docs/redesign/tools/AppShotTest.kt.txt` no longer runs since T-587 (`MetaRepo.provMem` is an `LruCache`). Both go with T-582.
+From the T-586 report, with T-582: `docs/redesign/tools/DiscoverShotTest.kt.txt:66` looks up `MetaRepo.memPut` with two parameters, it has three now.
 New finding for the final report: with little memory `reapplyLanguages` only empties the screen, the titles stay in memory.
 
 Left for the maintainer (visible, or not worth the risk now), to go into the second list of plans: S7-03, S7-09 (service type), S7-12, S7-13, S7-17,
