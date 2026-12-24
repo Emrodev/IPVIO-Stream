@@ -199,7 +199,13 @@ class Tv:
 
     def nodes(self):
         for _ in range(6):
-            raw = self.dump()
+            try:
+                raw = self.dump()
+            except Fail:   # it can hang while something moves all the time: end the hung reader and try again
+                if self.deadline and time.time() > self.deadline:
+                    raise
+                self.sh("pkill -f uiautomator")
+                continue
             i, j = raw.find("<?xml"), raw.rfind("</hierarchy>")
             if i >= 0 and j > 0:
                 try:
@@ -274,14 +280,16 @@ class Tv:
             f.write(self.adb("exec-out", "screencap", "-p", binary=True))
         return p
 
-    def select(self, pattern, presses=40, ok=True, seconds=15):
-        """Moves the focus to the element with [pattern] with the remote's keys and presses OK. A tap is the fall-back."""
+    def select(self, pattern, presses=40, ok=True, seconds=15, index=0):
+        """Moves the focus to the element with [pattern] with the remote's keys and presses OK. A tap is the fall-back.
+        [index]: which of several matches, in reading order (-1 = the last one)."""
         rx = re.compile(pattern)
         self.wait(pattern, seconds)
         last, turn = None, False
         for _ in range(presses):
             nodes = self.nodes()
-            t = self.find(rx.pattern, nodes)
+            hits = [n for n in nodes if rx.search(n.text) or rx.search(n.desc)]
+            t = hits[max(-len(hits), min(index, len(hits) - 1))] if hits else None
             focused = [n for n in nodes if n.focused]
             f = min(focused, key=lambda n: (n.box[2] - n.box[0]) * (n.box[3] - n.box[1])) if focused else None
             if not t:
@@ -301,8 +309,10 @@ class Tv:
             last = f.box
             key = (horizontal or vertical) if turn else (vertical or horizontal)
             self.key(key or "DPAD_RIGHT", pause=0.7)
-        if ok:
-            self.tap(pattern)
+        hits = [n for n in self.nodes() if rx.search(n.text) or rx.search(n.desc)]
+        if ok and hits:
+            self.sh("input tap %d %d" % hits[max(-len(hits), min(index, len(hits) - 1))].center)
+            time.sleep(1)
             return None
         raise Fail("the focus does not reach " + pattern)
 

@@ -17,6 +17,7 @@ d=$tmp/ipvio-device-test
 mkdir -p "$d/tools/device-test/full" "$d/docs/testing/mock" "$d/media" "$d/apks"
 full=$repo/tools/device-test/full
 cp "$full/START.cmd" "$full/run.ps1" "$full/README.md" "$d/"
+sed -i 's/\r*$/\r/' "$d/START.cmd"   # cmd.exe wants Windows line ends
 cp "$full"/*.py "$d/tools/device-test/full/"
 cp "$repo/tools/device-test/tv_e2e.py" "$repo/tools/device-test/tv_e2e_scenarios.py" "$d/tools/device-test/"
 cp "$repo"/docs/testing/mock/*.py "$d/docs/testing/mock/"

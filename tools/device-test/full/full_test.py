@@ -13,6 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
 import tv_e2e as e2e            # noqa: E402
 import tv_e2e_scenarios         # noqa: E402,F401  (registers the scenarios)
+import scenarios                # noqa: E402,F401  (and more of them)
 import report                   # noqa: E402
 import upgrade                  # noqa: E402
 import speed                    # noqa: E402
@@ -148,6 +149,29 @@ class Device:
         for name in ("ipvio_general", "ipvio_general_p1"):
             self.run_as("mkdir -p shared_prefs && echo %s | base64 -d > shared_prefs/%s.xml" % (b, name))
         e2e.check('name="lang">en<' in self.run_as("cat shared_prefs/ipvio_general.xml"), "the app language could not be set to English")
+
+    def set_prefs(self, name, **values):
+        """Writes settings of the test app into its file [name]; the app must be stopped or restarted after."""
+        import base64
+        import xml.etree.ElementTree as ET
+        self.tv.stop()
+        time.sleep(1)
+        raw = self.run_as("cat shared_prefs/%s.xml 2>/dev/null" % name)
+        try:
+            root = ET.fromstring(raw.encode("utf-8"))
+        except ET.ParseError:
+            root = ET.Element("map")
+        for k, v in values.items():
+            for old in [e for e in root if e.get("name") == k]:
+                root.remove(old)
+            if isinstance(v, bool):
+                ET.SubElement(root, "boolean", name=k, value="true" if v else "false")
+            elif isinstance(v, int):
+                ET.SubElement(root, "int", name=k, value=str(v))
+            else:
+                ET.SubElement(root, "string", name=k).text = v
+        xml = b"<?xml version='1.0' encoding='utf-8' standalone='yes' ?>\n" + ET.tostring(root)
+        self.run_as("mkdir -p shared_prefs && echo %s | base64 -d > shared_prefs/%s.xml" % (base64.b64encode(xml).decode(), name))
 
     def info(self):
         p = lambda k: self.tv.sh("getprop " + k).strip()
