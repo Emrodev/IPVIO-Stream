@@ -134,6 +134,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | 11 | session_01Tqbddj8poivC21X8deWKnG | done 07:55: 2 high, 10 medium, 13 low; S11-01 checked in the code |
 | 12 | session_01TqbddnaVzF6aGeP5oMc3sz | done 07:55: 2 high, 10 medium, 10 low; S12-01 checked in the code |
 | 13 | session_01TqbddoANgk1gFFfgU3MAKB | done 07:59: 1 high, 5 medium, 14 low |
+| 14 | session_01NDrPA21mpGhxCZ4SaTtVNd | done 10:23: 0 high, 4 medium, 8 low; findings not yet checked |
 
 ## Ranked problems
 
