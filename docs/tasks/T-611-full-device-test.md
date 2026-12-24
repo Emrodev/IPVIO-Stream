@@ -1,41 +1,43 @@
-# T-611 – Full device test of two builds on a Fire TV stick, unattended
+# T-611 – Device test of the audit build on a Fire TV stick, one script
 
 ## Goal
-The maintainer unpacks one zip on the Windows PC, starts one script, gives the stick's IP and confirms once. The script
-installs the builds of `main` and of the audit branch, tests both against the mock provider, tests the upgrade, measures
-speed and opens one report.
+The maintainer starts one PowerShell file, answers its questions at the start and leaves. It tests the audit build next
+to the installed app and opens one report. (Changed by the maintainer: one file instead of a zip; `main` is the installed
+app, so there is no `main` build and no upgrade test.)
 
 ## Changes
-- `tools/device-test/full/`: `run.ps1` + `START.cmd` (Windows PowerShell 5.1; fetches adb and Python into its own folder),
-  `full_test.py` (runner), `scenarios.py`, `upgrade.py`, `speed.py`, `report.py`, `pack.sh`, `README.md` (use and zip layout).
-- `tools/device-test/tv_e2e.py`: works on Windows (no links), reconnects when adb drops, time limits, navigation by the
-  remote's keys, closes system dialogs.
-- `docs/testing/mock/`: live channels without ffmpeg (`tsloop.py`), `--media`, `--make-media`, faults `epg_cut`,
-  `list_cut`, `net_down`, `max_streams`, `stalker_expire`.
-- No app code changed. No `run.sh` (the maintainer asked for the PowerShell script only).
+- `tools/device-test/full-device-test.ps1` (Windows PowerShell 5.1): fetches adb, Python, ffmpeg, the test tool (this
+  repository, pinned to a commit) and the two test APKs of the audit branch's CI run.
+- `tools/device-test/full/`: `full_test.py` (runner), `safeset.py` (set A, allow list, speed), `test_safeset.py`,
+  `scenarios.py` (set B), `report.py`, `README.md`.
+- `tools/device-test/tv_e2e.py`: works on Windows, reconnects, time limits, navigation by the remote's keys, own playlist.
+- `docs/testing/mock/`: live channels without ffmpeg at run time, `--media`, `--make-media`, more faults.
+- No app code changed.
 
-## Scenarios
-From `tv_e2e`: P1 to P5, S1, F1 to F3, L1 to L3 (`portal` ones need a portal snapshot and are left out without one).
-New: D1/D2 dropout of 20 s (channel, movie), H1 Home while live and paused, Z1 ten channel changes, R1 rewind right after a
-change, K1 app ended while a large list is saved, K2 playlist answer cut off, M1 Memory "Clear", T1 expired portal
-session, O1 download and offline play.
-
-Not automated: recording, multi view, Sports Hub, reminders, private category, detail and person page walk, phone page
-with four playlists, rename/switch/delete. They are listed in the report or here as "by hand".
+## Hard rules for the installed app `com.ipvio.stream`
+Enforced in `safeset.py` (`Guard` refuses every other adb command; OK only through `Walk.ok_*`): start, force-stop, keys,
+reading the screen, screenshots, dumpsys, logcat. No install, uninstall, clear, run-as, forms, taps, long press, and no OK
+on an element whose label (in any app language) says it changes something. Unrecognised page: Back.
+Traces that stay: last channel, channels in the history, two letters in the search history.
 
 ## Acceptance criteria
-1. After the confirmation nothing needs a person.
-2. The normal app `com.ipvio.stream` is only force-stopped; data is changed in `com.ipvio.stream.test` only.
-3. Settings and volume are put back, also after an error or Ctrl+C.
+1. Everything the maintainer must answer comes near the start.
+2. The hard rules above hold.
+3. Settings and volume are put back, also after an error; the test app's data are cleared when it got a real playlist.
 
 ## Risks
-The scripts read English texts and screen positions. Fire OS differs from the emulator image; the first run on the stick can
-show scenarios that fail in both builds because of the test itself. Look at the screenshot before judging the app.
+The walk reads labels and positions. It was built against the code and a simulated TV, not against a real screen: on the
+first run steps can be `N/A` or `FAIL` because of the test itself. The list of words that block OK can miss a button whose
+label does not say that it changes something.
 
 ## Test results
-See "Proven" below.
+Run here: `test_safeset.py` (5 tests, passed; simulated TV), a dry run of `full_test.py` set A with a simulated TV,
+`py_compile`, PowerShell 7 parse of the script.
 
-## Proven
+Not run: the script on Windows PowerShell 5.1, its downloads, `gh` sign-in, ffmpeg video making on Windows, any part of
+set A on a real app or emulator, most scenarios of set B.
+
+## Earlier result from the stick (previous version of the tool)
 On the Fire TV stick (AFTKM, Android 11; report on branch `audit/devicetest-speed-2026-12-24`): the speed phase with three
 rounds per bench build and the short test of the audit bench build (4 of 4 passed).
 
@@ -51,18 +53,10 @@ audit before `dev` itself is measured.
 
 Scenarios and upgrade test were **not** run on the stick.
 
-On an emulator (Android 9 TV, software emulation, no sound): upgrade from main to audit kept all settings files, stored
-entries and other files without a crash. Its three screen checks failed because of a time limit of the test that was fixed
-afterwards and not run again. Rename and backup preparation were not run again after their fixes. Of the scenarios only P3
-and D1 were started, on main (P3 failed on the old build's text, D1 on a hung screenshot).
-
-Not proven: the other scenarios, resume with skipping, reconnect, `run.ps1` on Windows PowerShell 5.1 (parsed and
-dry-run with PowerShell 7).
-
 ## Crash seen on `main` (fixed after it)
 `main` (1.5.8) crashed once on the emulator: `IllegalStateException: Reading a state that was created after the snapshot
 was taken` at `Xmltv.getLogoVersion` (`Epg.kt`), read from `HomeScreen.kt`. `dev` and the audit branch have the fix
 (T-361: `MainActivity.onCreate` creates the guide object before the first composition).
 
 ## Status
-Script ready; full run on the stick open.
+Script ready; first run on the stick open.

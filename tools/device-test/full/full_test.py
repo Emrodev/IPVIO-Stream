@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""T-611: unattended device test of two builds against the mock provider, on a Fire TV stick over adb.
+"""T-611: unattended device test of the audit build on a Fire TV stick over adb, next to the installed app.
 
-Order: every scenario with the main build, every scenario with the audit build, the upgrade test (audit installed over
-main), then speed with the two bench builds. Result: report.html and results.json in the output folder.
-Normally started by run.ps1 (Windows). Python 3.8+, standard library only.
-
-SAFETY: only com.ipvio.stream.test is installed, cleared or uninstalled. The normal app com.ipvio.stream is only stopped.
+Set A (safeset.py): the same safe walk on the installed app com.ipvio.stream and on the test app, plus speed. The
+installed app is only started, stopped, looked at and moved in; nothing in it is changed.
+Set B (tv_e2e scenarios): everything that changes data, only on com.ipvio.stream.test, against the mock provider.
+Result: report.html and results.json in the output folder. Normally started by ../full-device-test.ps1.
+Python 3.8+, standard library only.
 """
 import argparse, json, os, re, signal, socket, subprocess, sys, time, traceback
 
@@ -15,11 +15,10 @@ import tv_e2e as e2e            # noqa: E402
 import tv_e2e_scenarios         # noqa: E402,F401  (registers the scenarios)
 import scenarios                # noqa: E402,F401  (and more of them)
 import report                   # noqa: E402
-import upgrade                  # noqa: E402
-import speed                    # noqa: E402
+import safeset                  # noqa: E402
 
-PKG, NORMAL = e2e.PKG, "com.ipvio.stream"
-BUILDS = ("main", "audit")
+PKG, NORMAL = e2e.PKG, safeset.NORMAL
+COLD_STARTS = 5
 PORT = 8198
 STEP_SECONDS = 600
 
@@ -185,7 +184,8 @@ class Results:
 
     def __init__(self, out, resume):
         self.path = os.path.join(out, "results.json")
-        self.data = {"device": {}, "scenarios": {b: {} for b in BUILDS}, "upgrade": None, "speed": {}, "smoke": None, "notes": []}
+        self.data = {"device": {}, "safe": {"normal": {}, "test": {}}, "full": {}, "speed": {"normal": {}, "test": {}},
+                     "same_playlist": False, "network": "?", "notes": []}
         if resume and os.path.exists(self.path):
             with open(self.path, encoding="utf-8") as f:
                 self.data.update(json.load(f))
@@ -203,12 +203,12 @@ class Ctx(e2e.Run):
 
     def __init__(self, tv, mock, dev, apks, out):
         super().__init__(tv, mock)
-        self.dev, self.apks, self.out, self.build = dev, apks, out, None
+        self.dev, self.apks, self.out, self.build = dev, apks, out, "audit"
         self.app_port = PORT
         self.after_clear = dev.english
 
     def apk(self, kind):
-        return os.path.join(self.apks, "%s-%s.apk" % (self.build, kind))
+        return self.apks[kind]
 
 
 def crash_excerpt(tv):
@@ -239,7 +239,7 @@ def attempt(ctx, f, shot):
     except e2e.Skip as e:
         result, why = "SKIP", str(e)
     except e2e.Missing as e:
-        result, why = ("N/A" if ctx.build == "main" else "FAIL"), "not in this build: %s" % e
+        result, why = "FAIL", "not in this build: %s" % e
     except (e2e.Fail, subprocess.TimeoutExpired, OSError) as e:
         result, why = "FAIL", str(e)
     except e2e.DeviceGone:
@@ -259,19 +259,18 @@ def attempt(ctx, f, shot):
     return result, why, log
 
 
-def run_scenarios(ctx, results, build, only, deadline):
-    ctx.build = build
-    done = results.data["scenarios"][build]
+def run_scenarios(ctx, results, only, deadline):
+    done = results.data["full"]
     todo = [s for s in e2e.SCENARIOS if s[0] not in done and (not only or s[0] in only)]
     if not todo:
         return
-    say("Scenarios with the %s build (%d)" % (build, len(todo)))
+    say("Set B: scenarios on the test app (%d)" % len(todo))
     ctx.source = None
     ctx.dev.install(ctx.apk("debug"))
     order = {"xtream": 0, "m3u": 1, "stalker": 2, "portal": 3}
     for ident, title, source, f in sorted(todo, key=lambda s: order[s[2]]):
         if time.time() > deadline:
-            results.data["notes"].append("Total time limit reached; not run with %s: from %s on." % (build, ident))
+            results.data["notes"].append("Total time limit reached; set B not run from %s on." % ident)
             return
         if source == "portal" and not ctx.mock.big_portal():
             continue
@@ -282,14 +281,14 @@ def run_scenarios(ctx, results, build, only, deadline):
                 ctx.setup(source)
             except (e2e.Fail, OSError) as e:
                 ctx.tv.deadline = None
-                ctx.tv.shot("%s-setup-%s" % (build, source))
+                ctx.tv.shot("B-setup-%s" % source)
                 done[ident] = {"title": title, "result": "FAIL", "why": "setting up the %s playlist: %s" % (source, e),
-                               "shot": "%s-setup-%s.png" % (build, source)}
+                               "shot": "B-setup-%s.png" % source}
                 results.save()
                 say("FAIL %s: set up %s: %s" % (ident, source, e))
                 continue
         t0 = time.time()
-        shot = "%s-%s" % (build, ident)
+        shot = "B-%s" % ident
         result, why, log = attempt(ctx, f, shot)
         if result == "FAIL":
             say("  %s failed once (%s); trying again" % (ident, why[:120]))
@@ -299,10 +298,77 @@ def run_scenarios(ctx, results, build, only, deadline):
             else:
                 why, log = why2 or why, log2 or log
                 shot += "-2"
+        why, log = safeset.redact(why), safeset.redact(log)
         done[ident] = {"title": title, "result": result, "why": why, "log": log, "seconds": round(time.time() - t0),
                        "shot": shot + ".png" if os.path.exists(os.path.join(ctx.out, shot + ".png")) else ""}
         results.save()
         say("%-5s %-3s %4.0f s  %s%s" % (result, ident, time.time() - t0, title, "  -- " + why[:160] if why else ""))
+
+
+def stop_both(tv):
+    """One stream at a time: both apps are closed, then a few seconds of quiet."""
+    tv.sh("am force-stop " + NORMAL)
+    tv.sh("am force-stop " + PKG)
+    time.sleep(5)
+
+
+def guard(dev, table, serial, out, pkg, slow, by_picture):
+    tv = safeset.Guard(serial, out, pkg)
+    tv.slow, tv.by_picture, tv.on_lost = slow, by_picture, dev.reconnect
+    return safeset.Walk(tv, table)
+
+
+def open_installed(w):
+    """Starts the installed app and, when it asks who is watching or for a PIN, waits for the person. Nothing is entered."""
+    w.tv.stop()
+    time.sleep(3)
+    w.tv.launch()
+    time.sleep(12 * w.tv.slow)
+    words = w.screen()
+    if "Who's watching?" in words or any(re.search(r"\bPIN\b", x) for x in words):
+        print()
+        input("Your app asks for a profile or a PIN. Choose it on the TV with your remote, wait for Home, then press Enter here: ")
+
+
+def safe_set(w, results, app, out, say, only, deadline):
+    say("Set A on the %s app" % ("installed" if app == "normal" else "test"))
+    sp = results.data["speed"][app]
+    if "frames" not in sp:
+        try:
+            w.tv.deadline = None
+            w.tv.limit(600)
+            w.back_to_menu()
+            sp["frames"] = [safeset.scrolling(w) for _ in range(3)]
+        except (e2e.Fail, safeset.NotHere, OSError) as e:
+            results.data["notes"].append("Scrolling not measured (%s app): %s" % (app, safeset.redact(str(e))))
+        w.tv.deadline = None
+        results.save()
+    safeset.walk(w, results.data["safe"][app], out, app, say, results.save, only, deadline)
+
+
+def set_up_test_app(ctx, playlist):
+    """The audit build with a playlist and English: set up with the debug build, the optimised build installed over it."""
+    ctx.tv.deadline = None
+    ctx.tv.limit(1500)
+    ctx.dev.install(ctx.apk("debug"))
+    ctx.mock.fault()
+    ctx.form = {"url": playlist} if playlist else None
+    keep = e2e.PROFILES.get("xtream")
+    if not playlist:
+        e2e.PROFILES["xtream"] = {"profile": "large"}
+    try:
+        ctx.setup("xtream")
+    finally:
+        ctx.form = None
+        if keep is None:
+            e2e.PROFILES.pop("xtream", None)
+        else:
+            e2e.PROFILES["xtream"] = keep
+    ctx.dev.install(ctx.apk("bench"), keep=True)
+    ctx.tv.stop()
+    ctx.tv.launch()
+    time.sleep(25)   # the first start of a new build does work that later starts do not
+    ctx.tv.deadline = None
 
 
 def keep_awake_pc():
@@ -316,23 +382,29 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--device", required=True, help="IP address of the stick (or an adb serial)")
     ap.add_argument("--adb", default="adb")
-    ap.add_argument("--apks", default=os.path.join(root, "apks"))
-    ap.add_argument("--media", default=os.path.join(root, "media"))
-    ap.add_argument("--out", default=os.path.join(root, "results"))
+    ap.add_argument("--apk", required=True, help="debug APK of the branch under test")
+    ap.add_argument("--bench-apk", required=True, help="bench (optimised) APK of the same build")
+    ap.add_argument("--dicts", default=os.path.join(root, "app", "src", "main", "java", "com", "ipvio", "stream"))
+    ap.add_argument("--media", required=True, help="folder with the mock's videos")
+    ap.add_argument("--out", required=True)
     ap.add_argument("--resume", action="store_true", help="go on with the last run in --out")
-    ap.add_argument("--phases", default="scenarios,upgrade,speed")
-    ap.add_argument("--only", help="scenario ids, comma separated")
-    ap.add_argument("--max-hours", type=float, default=7)
+    ap.add_argument("--parts", default="a,b", help="a = safe set on both apps and speed, b = full set on the test app")
+    ap.add_argument("--only", help="step or scenario ids, comma separated")
+    ap.add_argument("--max-hours", type=float, default=6)
     ap.add_argument("--yes", action="store_true", help="do not ask before starting")
     o = ap.parse_args()
     for s in (sys.stdout, sys.stderr):
         if hasattr(s, "reconfigure"):
             s.reconfigure(errors="replace")
-
-    apks = {"%s-%s.apk" % (b, k) for b in BUILDS for k in ("debug", "bench")}
-    missing = sorted(a for a in apks if not os.path.exists(os.path.join(o.apks, a)))
-    if missing:
-        say("Missing in %s: %s" % (o.apks, ", ".join(missing)))
+    playlist = os.environ.pop("IPVIO_PLAYLIST", "").strip()   # never printed, stored or passed on
+    apks = {"debug": o.apk, "bench": o.bench_apk}
+    for p in apks.values():
+        if not os.path.isfile(p):
+            say("Missing: " + p)
+            return 2
+    table = safeset.labels_table(o.dicts)
+    if len(table) < 100:
+        say("The app's dictionaries are not in " + o.dicts)
         return 2
     runs = sorted(d for d in os.listdir(o.out) if d.startswith("run-")) if os.path.isdir(o.out) else []
     out = os.path.join(o.out, runs[-1] if o.resume and runs else time.strftime("run-%Y%m%d-%H%M%S"))
@@ -350,15 +422,20 @@ def main():
     info = dev.info()
     sdk = tv.sh("getprop ro.build.version.sdk").strip()
     tv.by_picture = tv.by_picture or (sdk.isdigit() and int(sdk) < 26)
+    installed = any(l.strip() == "package:" + NORMAL for l in tv.sh("pm list packages " + NORMAL).splitlines())
     say("Connected: %s, Android %s" % (info["model"], info["android"]))
 
     if not o.yes:
         print()
         print("The test runs for hours without you. Do not use the TV or its remote meanwhile.")
-        print("It installs the TEST app (%s). Your normal IPVIO app is not touched, only closed." % PKG)
+        if installed:
+            print("Your installed IPVIO app is opened and used like with the remote: looking, moving, playing. Nothing in it is")
+            print("changed. Small traces stay, such as the last channel and channels in the history.")
+        print("Everything else happens in the TEST app (%s)." % PKG)
         if dev.installed():
             print("A test app is already on the TV: ITS DATA WILL BE DELETED.")
         print("The volume is set to 0 and the screensaver is off during the test; both are put back at the end.")
+        print("Pictures of your screens stay on this PC.")
         if input("Type y and press Enter to start: ").strip().lower() not in ("y", "yes", "j"):
             say("Nothing was changed.")
             return 1
@@ -367,41 +444,64 @@ def main():
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(143))
     results = Results(out, o.resume)
     results.data["device"] = info
+    results.data["same_playlist"] = bool(playlist)
     mock = e2e.Mock(os.path.join(o.out, "mock"), PORT, o.media)
-    ctx = Ctx(tv, mock, dev, o.apks, out)
+    ctx = Ctx(tv, mock, dev, apks, out)
     deadline = time.time() + o.max_hours * 3600
     only = set(o.only.split(",")) if o.only else None
-    phases = o.phases.split(",")
+    parts = o.parts.split(",")
     mock.start()   # before anything on the TV changes: a second run (port in use) must stop here
     try:
         dev.prepare()
-        tv.sh("am force-stop " + NORMAL)
         tv.sh("logcat -G 8M")
-        results.data["network"] = dev.check_network(mock)
+        stop_both(tv)
         t0 = time.time()
         tv.nodes()
-        tv.slow = max(1.0, (time.time() - t0) / 2)
-        if tv.slow > 1:
-            say("This device reads the screen slowly; time limits are %.1f times longer." % tv.slow)
-        steps = []
-        if "scenarios" in phases:
-            steps += [("scenarios " + b, lambda b=b: run_scenarios(ctx, results, b, only, deadline)) for b in BUILDS]
-        if "upgrade" in phases:
-            steps.append(("upgrade test", lambda: upgrade.run(ctx, results, say)))
-        if "speed" in phases:
-            steps.append(("speed", lambda: speed.run(ctx, results, say, deadline)))
-        for name, step in steps:
-            if time.time() > deadline:
-                results.data["notes"].append("Total time limit reached before: " + name)
-                continue
-            try:
-                step()
-            except e2e.DeviceGone:
-                raise
-            except Exception as e:
-                traceback.print_exc()
-                results.data["notes"].append("%s stopped: %s" % (name, e))
-            results.save()
+        slow = tv.slow = max(1.0, (time.time() - t0) / 2)
+        if slow > 1:
+            say("This device reads the screen slowly; time limits are %.1f times longer." % slow)
+        walker = lambda pkg: guard(dev, table, serial, out, pkg, slow, tv.by_picture)
+        if "a" in parts:
+            if installed:
+                try:
+                    w = walker(NORMAL)
+                    open_installed(w)
+                    safe_set(w, results, "normal", out, say, only, deadline)
+                except e2e.DeviceGone:
+                    raise
+                except Exception as e:
+                    traceback.print_exc()
+                    results.data["notes"].append("Set A on the installed app stopped: %s" % safeset.redact(str(e)))
+            else:
+                results.data["notes"].append("The app %s is not installed: nothing to compare with." % NORMAL)
+        stop_both(tv)
+        results.data["network"] = dev.check_network(mock)
+        try:
+            say("Setting up the test app ...")
+            set_up_test_app(ctx, playlist)
+            if "a" in parts:
+                safe_set(walker(PKG), results, "test", out, say, only, deadline)
+                say("Speed: %d cold starts of each app, in turns" % COLD_STARTS)
+                apps = [("normal", walker(NORMAL))] if installed else []
+                apps.append(("test", walker(PKG)))
+                for _ in range(COLD_STARTS):
+                    for app, w in apps:
+                        ms = safeset.cold_start(w.tv)
+                        if ms:
+                            results.data["speed"][app].setdefault("start_ms", []).append(ms)
+                        w.tv.stop()
+                        time.sleep(3)
+                    results.save()
+        except e2e.DeviceGone:
+            raise
+        except Exception as e:
+            traceback.print_exc()
+            results.data["notes"].append("Set A on the test app stopped: %s" % safeset.redact(str(e)))
+        results.save()
+        if "b" in parts:
+            tv.deadline = None
+            stop_both(tv)
+            run_scenarios(ctx, results, only, deadline)
     except e2e.DeviceGone as e:
         say("The TV is gone: %s. Start again with -Resume to go on." % e)
         results.data["notes"].append("Aborted: the connection to the TV was lost. Start with -Resume to go on.")
@@ -410,8 +510,12 @@ def main():
         results.data["notes"].append("Stopped by hand before the end.")
     finally:
         tv.on_lost, tv.deadline = None, None
-        for step in (tv.stop, dev.restore, lambda: tv.sh("appops set %s REQUEST_INSTALL_PACKAGES default" % PKG),
-                     lambda: tv.adb("reverse", "--remove-all"), lambda: tv.adb("forward", "--remove-all"), mock.stop):
+        steps = [tv.stop]
+        if playlist:   # your playlist address must not stay in the test app
+            steps.append(lambda: tv.sh("pm clear " + PKG))
+        steps += [dev.restore, lambda: tv.sh("appops set %s REQUEST_INSTALL_PACKAGES default" % PKG),
+                  lambda: tv.adb("reverse", "--remove-all"), lambda: tv.adb("forward", "--remove-all"), mock.stop]
+        for step in steps:
             try:
                 step()
             except Exception as e:

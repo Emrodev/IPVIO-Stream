@@ -452,6 +452,7 @@ class Run:
         self.tv, self.mock, self.source = tv, mock, None
         self.after_clear = None      # called between "pm clear" and the first start (T-611: the app language)
         self.app_port = mock.port    # port of the mock as the device sees it
+        self.form = None             # fields for the phone page instead of the mock playlist (T-611: an own playlist)
 
     def setup(self, source):
         """Clean app with the mock playlist of [source], added through the phone page."""
@@ -471,7 +472,7 @@ class Run:
                 "m3u": {"url": base + "/playlist.m3u"},
                 "stalker": {"portal": base + "/c/", "mac": "00:1A:79:00:00:01"},
                 "portal": {"portal": base + "/c/", "mac": "00:1A:79:00:00:01"}}[source]
-        data = urllib.parse.urlencode({"code": code, **form}).encode()
+        data = urllib.parse.urlencode({"code": code, **(self.form or form)}).encode()
         with urllib.request.urlopen("http://127.0.0.1:%d/send" % port, data, timeout=20) as r:
             check(r.status == 200, "the phone page did not accept the playlist")
         end, on_home = time.time() + 300, HOME_LABELS
