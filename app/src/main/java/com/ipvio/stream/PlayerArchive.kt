@@ -69,15 +69,24 @@ fun BoxScope.ArchivePanel(
     }
     var selCh by remember { mutableStateOf(current?.takeIf { Catchup.has(it) } ?: list.firstOrNull()) }
     val ch = selCh
-    val progs by produceState<List<EpgEntry>?>(null, ch?.id) { value = null; value = if (ch != null) EpgFull.archive(ch) else emptyList() }
+    val progs by produceState<List<EpgEntry>?>(null, ch?.id) {
+        value = null
+        // T-577 (S7-11): a programme that is already here at once; a channel the cursor only passes asks for nothing
+        if (ch != null && ch.id != current?.id && EpgFull.peek(ch) == null) {
+            delay(150)
+            while (LiveHold.active()) delay(120)
+        }
+        value = if (ch != null) EpgFull.archive(ch) else emptyList()
+    }
     val nowSec = System.currentTimeMillis() / 1000
     val today = dayLabel(nowSec)
     val yesterday = dayLabel(nowSec - 86400)
     // Days (newest first) and shows per day (sorted by time)
-    val days = remember(progs) { progs.orEmpty().map { dayLabel(it.start) }.distinct() }
+    val byDay = remember(progs) { ArchiveDaysLogic.group(progs.orEmpty(), epgZone()) { dayLabel(it) } }   // T-577 (S7-22)
+    val days = remember(byDay) { byDay.keys.toList() }
     var selDay by remember(ch?.id) { mutableStateOf<String?>(null) }
     val day = selDay?.takeIf { it in days } ?: (playingStart?.takeIf { ch?.id == current?.id }?.let { dayLabel(it) }?.takeIf { it in days }) ?: days.firstOrNull()
-    val dayProgs = remember(progs, day) { progs.orEmpty().filter { dayLabel(it.start) == day }.sortedBy { it.start } }
+    val dayProgs = byDay[day].orEmpty()
     fun dayName(d: String) = when (d) { today -> Lang.tr("Heute") + "  ·  " + d; yesterday -> Lang.tr("Gestern") + "  ·  " + d; else -> d }
 
     val chSel = remember { FocusRequester() }
@@ -153,6 +162,13 @@ fun BoxScope.ArchivePanel(
             ArchiveColumn("Sender", Modifier.width(290.dp)) {
                 LazyColumn(
                     state = chState,
+                    // T-577 (S7-11): reports the held key, as the channel list and the guide do; the key itself is not used up
+                    modifier = Modifier.onPreviewKeyEvent { e ->
+                        if (e.type == KeyEventType.KeyDown && (e.key == Key.DirectionDown || e.key == Key.DirectionUp) && e.nativeKeyEvent.repeatCount > 0) {
+                            LiveHold.lastRepeat = android.os.SystemClock.uptimeMillis()
+                        }
+                        false
+                    },
                     contentPadding = PaddingValues(4.dp), verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
                     itemsIndexed(list) { _, c ->
