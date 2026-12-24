@@ -54,6 +54,10 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.layout.onPlaced
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
@@ -522,6 +526,8 @@ fun BoxScope.PPanelFrame(
     modifier: Modifier = Modifier,
     /** T-224h (V6): on touch the rows scroll when the panel is higher than the screen. Not for panels that hold a LazyColumn. */
     scroll: Boolean = false,
+    /** T-576 (S7-10): the same on a TV. */
+    scrollTv: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val touch = isTouch()
@@ -542,6 +548,7 @@ fun BoxScope.PPanelFrame(
         Text(title, color = Tok.TextHi, fontSize = 23.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 12.dp))
         Text(hint, color = PT.T2, fontSize = DS.TextHint, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 12.dp, top = 2.dp, bottom = 14.dp))
         if (touch && scroll) Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), content = content)
+        else if (!touch && scrollTv) Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), content = content)
         else content()
     }
 }
@@ -555,6 +562,8 @@ fun BoxScope.PSimplePanel(
     width: Dp, title: String, hint: String, onClose: () -> Unit, leftBack: Boolean = false,
     /** T-224h (V6): true only for panels of plain rows; a panel that holds a LazyColumn must not (it scrolls itself). */
     scroll: Boolean = false,
+    /** T-576 (S7-10): the rows scroll on a TV as well. For panels whose number of plain rows is not known. */
+    scrollTv: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
     PPanelFrame(
@@ -565,7 +574,7 @@ fun BoxScope.PSimplePanel(
             }
             // Swallow Right only after the rows: rows with an arrow open their submenu with it, otherwise the focus stays in the menu
             .onKeyEvent { e -> e.type == KeyEventType.KeyDown && e.key == Key.DirectionRight },
-        scroll = scroll,
+        scroll = scroll, scrollTv = scrollTv,
         content = content
     )
 }
@@ -615,6 +624,26 @@ fun PPanelRow(
             if (trailingIcon != null) AppIcon(trailingIcon, if (hot) Color.White else PT.Gold, size = 18.dp)
             if (chevron) PlayerIcon(PIcon.Chevron, if (hot) Color.White else PT.T2, size = 18.dp)
             else if (selected) PlayerIcon(PIcon.Check, if (hot) Color.White else Accent2, size = 20.dp)
+        }
+    }
+}
+
+/** T-576 (S7-10): the row a scrolling panel opens with: scrolled to once it has its place (the cursor may arrive before that). */
+@Composable
+fun Modifier.shownAtStart(): Modifier {
+    val row = remember { BringIntoViewRequester() }
+    var placed by remember { mutableStateOf(false) }
+    LaunchedEffect(placed) { if (placed) row.bringIntoView() }
+    return bringIntoViewRequester(row).onPlaced { placed = true }
+}
+
+/** T-576 (S7-10): the rows of [PChoiceList] without a scrolling of their own, for a panel that scrolls as a whole. [first] = it opens with these rows. */
+@Composable
+fun PChoiceRows(options: List<String>, selected: Int, focus: FocusRequester, first: Boolean, onPick: (Int) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(PT.RowGap)) {
+        options.forEachIndexed { i, o ->
+            val start = i == maxOf(selected, 0)
+            PPanelRow(o, i == selected, if (!start) Modifier else if (first) Modifier.shownAtStart().focusRequester(focus) else Modifier.focusRequester(focus)) { onPick(i) }
         }
     }
 }
