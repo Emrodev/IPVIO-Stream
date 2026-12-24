@@ -185,7 +185,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-581 | S5-03, 09, 15, state file every 5 s: damaged database noticed, portal title index | Opus / high | `Catalog.kt`, `CatalogIndex.kt` | session_01NDrP9zfZ7zaaXRaJ95GLCw | running since 09:45 |
 | T-582 | S1-10, 13, 17, S9-12 = S1-22, S4-22, 23, S8-22, 27, 28, 30, S10-15, 16, 17, 18, 19, second half of S10-12: small points | Opus / high | `ScreenAwake.kt`, `MainActivity.kt`, `WatchNext.kt`, `PlaylistExpiry.kt`, `Epg.kt`, `EpgFull.kt`, `Live.kt`, `LiveQuality.kt`, `SeriesMod.kt`, `CategoriesScreen.kt`, `BrowseScreen.kt` | | waiting |
 | T-583 | S12-01, 03, 04, 06, 08, 13, 15, 21 search: dead keys, portal search marked as done after a cancel, whole list new after every 20 categories | Opus / high | `SearchScreen.kt`, `StalkerFind.kt` | session_01NDrPA1tLqrf7y6e4jHTp9f | merged 09:34, 4190 tests, 0 failed |
-| T-584 | S12-05, 07 search passes can be ended, programme search asks further channels (after T-583) | Opus / high | `SearchLogic.kt`, `BrowseDb.kt`, `SearchScreen.kt`, `RemoteHub.kt`, `Epg.kt` (`EpgNet`) | session_01NDrPA14p7VMw98gv8zoDEq | running since 09:35 |
+| T-584 | S12-05, 07 search passes can be ended, programme search asks further channels (after T-583) | Opus / high | `SearchLogic.kt`, `BrowseDb.kt`, `SearchScreen.kt`, `RemoteHub.kt`, `Epg.kt` (`EpgNet`) | session_01NDrPA14p7VMw98gv8zoDEq | merged 10:00, 4259 tests, 0 failed |
 | T-585 | S12-09, 10, 11, 16, 17, 22 Discover and smart categories: ranking work once, memory given back | Opus / high | `Discover*.kt`, `SmartCatTitles.kt`, comments in `SmartCatLogic.kt` | | waiting |
 | T-586 | S11-01 crash without a working WebView package when a trailer starts by itself (**first when sessions are allowed again**) | Opus / high | `TrailerPreview.kt` | session_01NDrPA14qqghMNxFceXs8A2 | running since 09:10 |
 | T-587 | S11-02, 03 (a), 04, 12, 14, 20, S2-18 metadata: parsing off the main thread, fewer requests, genre index safe | Opus / high | `Meta.kt`, `Credits.kt` | session_01NDrP9yAvQUxxM4LENPoJi6 | merged 09:26, 4190 tests, 0 failed |
@@ -196,6 +196,8 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 From the T-580 report, to be taken with T-582: S4-13 is still open in `ProviderInfo.kt`, `Catchup.kt`, `Epg.kt`, `EpgFull.kt` (`ProviderCallLogic.playlistOf` fits).
 From the T-590 report, to be taken with T-582: the reminder card asks for the cursor once (`LiveTab.kt:1026`, `focusNowOrSoon` fits),
 `String.format` per rating badge (`Components.kt:188`). S13-08 stays a proposal.
+For stage 20 (from T-584, unverified): with English texts the empty search result read "No Treffer for ..." in a Robolectric picture, although
+`DictT391.kt:27` has an English column (`SearchScreen.kt`, NoHits).
 New finding for the final report: with little memory `reapplyLanguages` only empties the screen, the titles stay in memory.
 
 Left for the maintainer (visible, or not worth the risk now), to go into the second list of plans: S7-03, S7-09 (service type), S7-12, S7-13, S7-17,
