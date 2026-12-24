@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,11 +44,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import okhttp3.Request
 import org.json.JSONArray
@@ -412,6 +417,7 @@ internal fun LeagueCenterPage(l: SportData.League, hub: HubCtx, start: String? =
     val cur = if (tab in tabs) tab else "Übersicht"
     // Fixtures and results: team leagues day by day (7 days), event sports from the current events
     val window = when (cur) { "Spielplan" -> 0..7; "Ergebnisse" -> -7..0; "Übersicht" -> 0..0; else -> null }
+    val owner = LocalLifecycleOwner.current
     val loaded by produceState<List<SportData.Game>?>(null, l.path, window) {
         value = null
         if (window == null) return@produceState
@@ -428,6 +434,10 @@ internal fun LeagueCenterPage(l: SportData.League, hub: HubCtx, start: String? =
             running = days.filter { (_, games) -> games.any { it.state == 1 } }.map { it.first }.toSet()
             if (running.isEmpty()) break
             delay(SportFeed.interval(l, got))
+            // the next reload waits until the page is on top again and the app is seen
+            combine(snapshotFlow { hub.nav.stack.map { (it as? HubPage.League)?.l?.path } }, owner.lifecycle.currentStateFlow) { pages, state ->
+                SportGamePageLogic.reloadNow(pages, l.path, state.isAtLeast(Lifecycle.State.STARTED))
+            }.first { it }
         }
     }
     val games = loaded?.let { current(it) }   // the newest scores of the feed

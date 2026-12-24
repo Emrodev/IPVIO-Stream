@@ -1,6 +1,6 @@
 package com.ipvio.stream
 
-/** T-603: small rules of the game page and the Live tab. No Android imports (`SportGamePageLogicTest`). */
+/** T-603: small rules of the game page, the league page and the Live tab. No Android imports (`SportGamePageLogicTest`). */
 object SportGamePageLogic {
     /**
      * Is a game page on screen? [pages] = the pages open in the hub from the bottom up, each with the key of its game when it is a game
@@ -10,6 +10,9 @@ object SportGamePageLogic {
         val at = pages.lastIndexOf(game)
         return if (at < 0) pages.isEmpty() else at == pages.lastIndex
     }
+
+    /** May the page of [game] ask the service again now? [visible] = the app is seen. */
+    fun reloadNow(pages: List<String?>, game: String, visible: Boolean): Boolean = visible && onScreen(pages, game)
 
     /** Are the details to be asked for? [asked] = the state of the game at the last answer (null = none yet). A running game always. */
     fun load(asked: Int?, state: Int): Boolean = state == 1 || asked != state
