@@ -37,6 +37,8 @@ shadowed pattern pairs (`({#0}/3)` and `({#0}/2)` behind `({#0}/{#1})`); their E
 | W-11 | several | terminology | low | One action has several names: "Hold OK", "OK held", "Long OK", "long OK"; on touch "Touch and hold", "Long press", "Press and hold", "Long-press". "Start page", "Home", "home screen" and "home page" name the same place | "Hold OK" on TV, "Touch and hold" on touch, "Home" for the app's start page | None, English column | Yes, UI string |
 | W-12 | `DictA.kt:54`, `DictD.kt:47`, `DictJ.kt:90` | dead or outdated text | low | Rows with no literal in the code: the optional sublist field (its English column holds a German word), texts that send the user to `Config.kt` or `secrets.properties`, "Channels and movies are loaded (series not yet)" | Remove the rows after a check for built-up strings | Low | Yes, dictionary keys |
 
+**W-01 is fixed** by T-596 (`docs/tasks/T-596-pattern-order-empty-search.md`), with a narrower ordering rule than the proposal above.
+
 ## Checked and fine
 
 - The one-letter keys `S`, `U`, `N` (win, draw, loss → "W", "D", "L") do not reach the on-screen keyboard: its letters are lower case.
