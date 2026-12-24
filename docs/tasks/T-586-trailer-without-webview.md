@@ -1,6 +1,6 @@
 # T-586 A trailer on a device without a working WebView does not close the app
 
-Finding S11-01 (`docs/audit/stage-11-*.md`).
+Finding S11-01 (`docs/audit/stage-11-detail-metadata.md`).
 
 ## Goal
 On a device whose WebView package is missing, switched off or being updated, the still picture stays where a trailer would play.
@@ -34,7 +34,17 @@ Steps of B-866 pass. With a working WebView nothing changes.
 - Any other error while the WebView is set up now also ends the trailer quietly; Diagnostics names its class.
 
 ## Test results
-RESULTS
+- Reproduced in a throwaway copy (Robolectric, `TrailerPreview` alone, a `WebView` whose constructor throws), three JVMs each. Old code:
+  3 of 3 end with the exception from `TrailerPreview.kt:191`. New code: 3 of 3 pass (one try, trailer ended, no hole; the next title
+  makes no second try; the button tries again and reports the failure). This test needs Robolectric, which the project does not have,
+  so it is not in the repository.
+- Gradle `testDebugUnitTest assembleDebug` in the cloud session: 4,184 tests (7 new), 0 failed, 2 skipped; debug build ok.
+- Pictures before and after, compared pixel by pixel: the movie page (7) and Discover with a playing trailer and after "Stop trailer"
+  (2) are identical. The Home billboard was not drawn.
+- behaviour-check (1,982 markers, 0 missing), protected-check, ui-check, focus-check, untranslated-check, english-check clean.
+- Not run: device, a WebView package that is really missing, the length of the wait on a device.
+- Seen on the way, not changed: `docs/redesign/tools/DiscoverShotTest.kt.txt:66` calls `MetaRepo.memPut` with two parameters, it has
+  three now (`fetched`), so the Discover pictures fail. Adjusted in the throwaway copy only.
 
 ## Status
 Done in code, not device tested.
