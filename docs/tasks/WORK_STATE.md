@@ -1,3 +1,10 @@
+## UPDATE 2026-12-25 - T-538 "No channels yet" during a background refresh (branch fix/background-refresh-empty-home, from dev)
+
+- Done: the job's refresh of the stored files is stopped when the screen needs the playlist, or awaited once it stores. Task file `T-538-background-refresh-blank-home.md`.
+- Ran: unit tests and debug build, behaviour, UI, focus and untranslated checks; emulator (Android TV): reproduced on `dev`, gone with the change.
+- Not checked: device, a real provider, a very large list. The same code path is in release 1.5.8.
+- Numbers: T-534 to T-537, B-816 to B-819 and T421 to T424 are used by the open pull requests #518 to #524. The `audit/` branches also use B-820 and T425.
+
 ## UPDATE 2026-12-23 - issues from #466 on, T-528 and T-529 (branch claude/issues-478-479-xtream)
 
 - The fix announced on #478 and #479 was only on `claude/inspiring-meitner-76e6jm` (as T-390, T-391) and not in `dev`. Brought over with new numbers: T-528 (#479, B-810, TESTING T415), T-529 (#478, B-811, TESTING T416).

@@ -28,11 +28,11 @@ class UpdateWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
             // App closed: only renew the cache – nothing in working memory, no TV guide download.
             // T-316 (PR #374): other playlists, also those shown next to this one, follow their own plan in refreshOthersDue below
             val ok = if (PlaylistStore.hasData) PlaylistStore.load(c, url, false, ask = false, scheduled = true) && PlaylistStore.error == null
-            else PlaylistStore.refreshCacheOnly(c, url)
+            else PlaylistStore.refreshCacheOnly(c, url, stoppable = true)
             if (ok) PlaylistRefresh.markFor(c, url)
         }
         // Other playlists with their own plan (T-048b)
-        runCatching { PlaylistStore.refreshOthersDue(c) }
+        runCatching { PlaylistStore.refreshOthersDue(c, background = true) }
         return Result.success()
     }
 }

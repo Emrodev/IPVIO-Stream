@@ -5353,6 +5353,16 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Test steps: 1. Movie in several languages: the cursor is on the first button, press another language: it plays in that language. Leave after a minute, start it from "Continue watching": the same language. 2. Series listed once per language: another language opens that version and plays; with a kept place, the same episode. 3. M3U list with one series in several categories: the pressed language plays, the next episode too. 4. More than four languages: "More languages" lists the rest. 5. Title in one language: a single "Play".
 - Status: see T-530.
 
+### B-820 Opening the app during a background refresh shows the stored playlist (T-538)
+
+- Expected: the app is opened while the background job downloads or reads the playlist: the job's refresh is stopped and the stored list appears as on every start. Opened while the job already replaces the stored files: Home shows the stored snapshot (or the loading skeleton when there is none) until that is done, then the list appears. It never shows "No channels yet" (B-287). The refresh stays due after a stop and the silent update of the app does it. "Reload" of another playlist and a changed address are not stopped by this.
+- Marker: `if (!fromBackground) yieldToBackgroundRefresh()` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `if (backgroundRefresh?.startStoring() == false) { cw.abort()` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `else PlaylistStore.refreshCacheOnly(c, url, stoppable = true)` in `app/src/main/java/com/ipvio/stream/Updater.kt`
+- Marker: `PlaylistStore.refreshOthersDue(c, background = true)` in `app/src/main/java/com/ipvio/stream/Updater.kt`
+- Test steps: TESTING T425.
+- Status: emulator tested (Android TV, test M3U list of 40,000 entries, 25 Dec 2026): opened during the download, during the reading and, with a temporary delay in a throwaway build, during the storing. A real device **not tested**.
+
 ### B-814 Live TV: fallback channels and switching on hangs or failed start (T-532)
 
 - Expected: only with "Live TV: other quality on stutter" on and another source for the channel. A channel without a picture moves on after 10 s or 3 failed attempts, a standing picture after 5 s; the notice names the new source. Own fallback channels (channel menu: "Choose fallback channel", then the menu of the other channel: "Use as fallback for …"; at most 3) come first, then the other qualities; each is tried once per channel visit. Pausing, zapping, a lost network and the retries after 401/403 do not switch. With the switch off nothing changes. Own fallbacks survive a restart and are in the backup.

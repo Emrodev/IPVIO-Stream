@@ -11,14 +11,17 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import okhttp3.Call
 import okhttp3.Request
@@ -457,14 +460,42 @@ object PlaylistStore {
     /** R-02: job of a running background migration ([migrateLater]) while it holds [loadLock]; null otherwise. */
     @Volatile private var migrationJob: Job? = null
 
-    /** R-02: a real load holds [loadLock]. The background migration holds it too but is no load: a user action stops it first. */
-    private val userBusy: Boolean get() = loadLock.isLocked && migrationJob == null
+    /** R-02: a real load holds [loadLock]. The background migration and the background refresh hold it too but are no load: a user action stops them first. */
+    private val userBusy: Boolean get() = loadLock.isLocked && migrationJob == null && backgroundRefresh == null
+
+    /** T-538: the background refresh that holds [loadLock] right now; null otherwise. Set and read under [refreshGate]. */
+    @Volatile private var backgroundRefresh: BackgroundRefresh? = null
+    @Volatile private var holdOffUntil = 0L
+    private val refreshGate = Any()
+
+    /** T-538: takes the load lock for a refresh without the screen; a stoppable one does not start while the screen takes it. */
+    private fun lockForRefresh(refresh: BackgroundRefresh?): Boolean = synchronized(refreshGate) {
+        if (refresh != null && !BackgroundRefresh.mayStart(android.os.SystemClock.uptimeMillis(), holdOffUntil)) false
+        else loadLock.tryLock().also { if (it) backgroundRefresh = refresh }
+    }
+
+    /**
+     * T-538: the screen needs [loadLock] while the background refresh holds it: the refresh is stopped or, once it stores,
+     * awaited. Before, the start-up load found the lock taken and returned, and Home showed "No channels yet" although a
+     * playlist was stored.
+     */
+    private suspend fun yieldToBackgroundRefresh() {
+        val r = synchronized(refreshGate) {
+            holdOffUntil = android.os.SystemClock.uptimeMillis() + BackgroundRefresh.HOLD_OFF_MS
+            backgroundRefresh
+        } ?: return
+        Diag.note(if (r.askToStop()) "Refresh: background update stopped, the playlist is needed on screen"
+            else "Refresh: waiting until the background update has stored the list")
+        loadLock.withLock { }
+        holdOffUntil = android.os.SystemClock.uptimeMillis() + BackgroundRefresh.HOLD_OFF_MS
+    }
 
     /**
      * R-02: a user action that needs [loadLock] (switch, refresh, reload, add, change address, remove) first stops a running
      * migration and waits until it has let go of the lock. The migration keeps the stored list and tries again at the next start.
      */
-    private suspend fun yieldToMigration() {
+    private suspend fun yieldToMigration(fromBackground: Boolean = false) {
+        if (!fromBackground) yieldToBackgroundRefresh()
         yieldToSilentWait()
         val j = migrationJob ?: return
         if (!MigrationLogic.userLoadStopsMigration(j.isActive, loadLock.isLocked)) return
@@ -2275,6 +2306,8 @@ object PlaylistStore {
             val t1 = SpeedLog.now()
             val epg = epgFor(url, parsed.epgUrls)
             val dbProf = LoadProfile.start("database")   // T-135: test builds only
+            // T-538: from here stored files are replaced; a background refresh that was asked to stop ends before that
+            if (backgroundRefresh?.startStoring() == false) { cw.abort(); throw CancellationException("stopped for the screen") }
             val written = try { cw.finish(parsed, hidden, epg, all, LangVersions.pref()) } finally { dbProf?.finish(8) }
             if (written) {
                 // F45: the new database replaced the previous one of a database-mode playlist: the stored window is shown with
@@ -2668,14 +2701,14 @@ object PlaylistStore {
      * shown next to the main list, that part is rebuilt from the new copy. A list with its own refresh plan notes the time.
      * false = nothing done (a load runs, wrong list) or the download failed.
      */
-    suspend fun refreshOtherNow(c: Context, i: Int): Boolean {
+    suspend fun refreshOtherNow(c: Context, i: Int, background: Boolean = false): Boolean {
         ensure(c)
-        yieldToMigration()
+        yieldToMigration(fromBackground = background)
         if (i !in lists.indices || i == active || reloadingOther != null || loadLock.isLocked) return false
         val u = lists[i].url
         reloadingOther = u
         try {
-            val ok = refreshCacheOnly(c, u, db = false)   // T-108 (F48): not the active playlist
+            val ok = refreshCacheOnly(c, u, db = false, stoppable = background)   // T-108 (F48): not the active playlist
             if (ok) {
                 PlaylistRefresh.markForExtra(c, u)
                 if (isShown(i)) { extras.remove(u); applyMulti(c) }
@@ -2690,7 +2723,7 @@ object PlaylistStore {
      * Refreshes the lists that are not the main list and whose own plan is due (T-048b); one after the other, not while
      * something is playing. Called by the background job and some seconds after the start.
      */
-    suspend fun refreshOthersDue(c: Context, launchStartedAt: Long? = null) {
+    suspend fun refreshOthersDue(c: Context, launchStartedAt: Long? = null, background: Boolean = false) {
         ensure(c)
         // The main list may still be loading (it holds the load lock): wait for it, at most 3 minutes, instead of skipping this round
         var waited = 0
@@ -2705,7 +2738,7 @@ object PlaylistStore {
             // A list without its own time stamp (older versions) takes the time of its stored download as the baseline
             val last = PlaylistRefresh.lastForExtra(c, url, gzFile(c, url).lastModified())
             if (PlaylistRefreshLogic.otherDue(spec, last, System.currentTimeMillis(), General.zone(), inherited, launchStartedAt)) {
-                refreshOtherNow(c, i)
+                refreshOtherNow(c, i, background)
             }
         }
     }
@@ -3289,7 +3322,7 @@ object PlaylistStore {
         ask: Boolean = true, resumed: Boolean = false, startup: Boolean = false,
         scheduled: Boolean = false
     ): Boolean {
-        yieldToMigration()
+        yieldToMigration(fromBackground = scheduled)
         // T-169 (#226): a login file set for this playlist is read first; a changed login is applied (and loaded) by the address change
         if (!save && !skipNetworkWhenCached && !loadLock.isLocked && RemoteConfig.sync(c, url)) return rawChannels.isNotEmpty()
         if (!loadLock.tryLock()) return rawChannels.isNotEmpty()
@@ -3560,18 +3593,18 @@ object PlaylistStore {
      * others are refreshed on the old path, as their loads are (before: a refresh in the background could store a playlist
      * shown next to the active one as a database-mode window, which then showed only part of its titles).
      */
-    suspend fun refreshCacheOnly(c: Context, url: String, db: Boolean = true): Boolean {
+    suspend fun refreshCacheOnly(c: Context, url: String, db: Boolean = true, stoppable: Boolean = false): Boolean {
         ensure(c)
         val u = PlaylistLogic.normalizeUrl(url) ?: return false
-        if (!loadLock.tryLock()) return false
-        try {
-            job = currentCoroutineContext()[Job]
-            return withContext(Dispatchers.IO) {
+        // T-538: the work runs in a child of its own, so the screen can stop it without cancelling the caller (the job)
+        return coroutineScope {
+            val work = async(Dispatchers.IO, start = CoroutineStart.LAZY) {
                 try {
                     val (src, cs) = downloadWithRetry(c, u)
                     val gzTmp = tmp(gzFile(c, u))
                     val b = build(c, u, src, false, cs, false, gzTmp, db = db)
-                    if (b.parsed.counts.isEmpty()) return@withContext false
+                    if (b.parsed.counts.isEmpty()) return@async false
+                    if (backgroundRefresh?.startStoring() == false) throw CancellationException("stopped for the screen")
                     writeCache(c, u, b.parsed.items, epgFor(u, b.parsed.epgUrls), fetchOrder(u), b.parsed.counts, b.parsed.bytes, b.hidden)
                     saveTypeCounts(c, u, b.parsed.items)
                     Catchup.saveParsed(c, u, b.parsed.catchup)
@@ -3588,9 +3621,26 @@ object PlaylistStore {
                     false
                 }
             }
-        } finally {
-            job = null
-            loadLock.unlock()
+            val refresh = if (!stoppable) null else BackgroundRefresh {
+                work.cancel()
+                runCatching { call?.cancel() }
+                runCatching { client.dispatcher.cancelAll() }   // T-140: also the Xtream interface calls
+            }
+            if (!lockForRefresh(refresh)) { work.cancel(); return@coroutineScope false }
+            try {
+                job = work
+                work.await()
+            } catch (e: CancellationException) {
+                ensureActive()   // the caller itself was cancelled: pass it on
+                withContext(kotlinx.coroutines.NonCancellable) { work.join() }
+                dropRaw(c, u)   // stopped for the screen: no half download stays behind
+                false
+            } finally {
+                withContext(kotlinx.coroutines.NonCancellable) { work.join() }   // the lock only goes once the work has ended
+                job = null
+                // together: a screen load in between would see no refresh to wait for and still find the lock taken
+                synchronized(refreshGate) { backgroundRefresh = null; loadLock.unlock() }
+            }
         }
     }
 
