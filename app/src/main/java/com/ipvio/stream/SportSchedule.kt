@@ -98,34 +98,33 @@ private fun rememberArchiveSearch(hub: HubCtx, pool: List<Item>?, offset: Int, g
         if (channels != null) SportArchiveMemory.use("${System.identityHashCode(live)}|${live.size}|$catchupVersion|${channels.size}")
         if (!run || channels.isNullOrEmpty() || ended.isEmpty() || offset !in SportArchiveLogic.range(Catchup.maxDays(channels)) || SportArchiveMemory.isDone(day)) { value = false; return@produceState }
         // T-594: a search that got no guide at all (offline, guide not loaded yet) is repeated as soon as a guide is loaded.
-        // The body is not indented on purpose
         while (true) {
-        val guide = Xmltv.channelCount
-        value = true
-        // Channels already known for a game (assigned by hand, named in the channel name) first, then the other sports channels
-        val order = withContext(Dispatchers.IO) {   // T-337: hub.chans waits for the channel filter and index, so not on the Default pool
-            val known = ended.flatMap { g -> runCatching { hub.chans(g) }.getOrDefault(emptyList()) }.filter { Catchup.has(it) }
-            SportArchiveLogic.channelsToRead(known, channels, { it.id })
-        }
-        val hits = HashMap<String, MutableList<SportArchiveLogic.Hit<Item>>>()
-        var read = false
-        val now = System.currentTimeMillis() / 1000
-        val gate = Semaphore(4)
-        coroutineScope {
-            order.map { ch ->
-                async {
-                    val shows = runCatching { gate.withPermit { EpgFull.get(ch) } }.getOrDefault(emptyList())
-                    if (SportScreenLogic.hasPast(shows, now)) read = true
-                    val found = withContext(Dispatchers.Default) { matchChannel(ch, shows, ended, now) }
-                    for ((k, h) in found) hits.getOrPut(k) { ArrayList() }.add(h)
-                    if (found.isNotEmpty()) SportArchiveMemory.add(found.map { it.first }.distinct().associateWith { hits.getValue(it).toList() })
-                }
-            }.awaitAll()
-        }
-        if (read) SportArchiveMemory.finish(day)
-        value = false
-        if (read) return@produceState
-        snapshotFlow { Xmltv.channelCount }.first { it != 0 && it != guide }
+            val guide = Xmltv.channelCount
+            value = true
+            // Channels already known for a game (assigned by hand, named in the channel name) first, then the other sports channels
+            val order = withContext(Dispatchers.IO) {   // T-337: hub.chans waits for the channel filter and index, so not on the Default pool
+                val known = ended.flatMap { g -> runCatching { hub.chans(g) }.getOrDefault(emptyList()) }.filter { Catchup.has(it) }
+                SportArchiveLogic.channelsToRead(known, channels, { it.id })
+            }
+            val hits = HashMap<String, MutableList<SportArchiveLogic.Hit<Item>>>()
+            var read = false
+            val now = System.currentTimeMillis() / 1000
+            val gate = Semaphore(4)
+            coroutineScope {
+                order.map { ch ->
+                    async {
+                        val shows = runCatching { gate.withPermit { EpgFull.get(ch) } }.getOrDefault(emptyList())
+                        if (SportScreenLogic.hasPast(shows, now)) read = true
+                        val found = withContext(Dispatchers.Default) { matchChannel(ch, shows, ended, now) }
+                        for ((k, h) in found) hits.getOrPut(k) { ArrayList() }.add(h)
+                        if (found.isNotEmpty()) SportArchiveMemory.add(found.map { it.first }.distinct().associateWith { hits.getValue(it).toList() })
+                    }
+                }.awaitAll()
+            }
+            if (read) SportArchiveMemory.finish(day)
+            value = false
+            if (read) return@produceState
+            snapshotFlow { Xmltv.channelCount }.first { it != 0 && it != guide }
         }
     }
     return ArchiveSearch(searching || pool == null, pool.orEmpty().isNotEmpty())
