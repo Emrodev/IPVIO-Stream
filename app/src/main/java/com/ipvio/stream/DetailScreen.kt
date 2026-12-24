@@ -273,8 +273,10 @@ private fun DetailScreenFull(
     val subLangs = SubLangLogic.chosen(AppSettings.subLang, AppSettings.subLangsExtra, Lang.code())
     val prefVar = SubtitleVersionLogic.playLang(item.lang, movieVars.mapNotNull { it.lang }, prefLangs, subLangs)
         ?.let { l -> movieVars.firstOrNull { it.lang == l } }
+    // T-588: read once per title and after a change of the downloads, not with every drawing of the page
+    val localUrl = if (item.kind == Kind.SERIES) null else remember(item, DownloadStore.version) { DownloadStore.localUrlFor(ctx, item) }
     val playUrl = if (item.kind == Kind.SERIES) eps.firstOrNull()?.let { pick(it).url }
-        else DownloadStore.localUrlFor(ctx, item) ?: (movieVars.firstOrNull { it.label == prefLabel }?.url ?: prefVar?.url ?: item.url)
+        else localUrl ?: (movieVars.firstOrNull { it.label == prefLabel }?.url ?: prefVar?.url ?: item.url)
     // T-356: language of the version Play starts; shown when it is not a preferred one, so French is never a surprise
     val playLang = movieVars.firstOrNull { it.url == playUrl }?.lang ?: item.lang
     val foreignLang = playLang.takeIf { it !in prefLangs && it != LangTagLogic.UNKNOWN && it != LangTagLogic.ADULT && !LangTagLogic.isPseudo(it) }
@@ -313,6 +315,10 @@ private fun DetailScreenFull(
             }.coerceAtLeast(0)
         )
     }
+    // T-588: position in the season of the episode with the cursor (-1 = none) and start of its section. The TMDB seasons can arrive
+    // then: the rows are drawn anew, so the episode is noted before that and gets the cursor back (below)
+    val epCursor = remember(item.id) { intArrayOf(-1, 0) }
+    val keepEp = remember(tmdbSeasons) { if (DetailLoadLogic.cursorMoves(epCursor[0], epCursor[1], groups, anchor)) epCursor[0] else -1 }
     val gi = EpisodeLogic.groupOf(groups, anchor)
     val group = groups.getOrNull(gi)
     val shown = remember(eps, group) { if (group == null) emptyList() else eps.subList(group.from, group.to + 1) }
@@ -322,8 +328,10 @@ private fun DetailScreenFull(
     var epCache by remember(item.id, tmdbId) { mutableStateOf<Map<Int, List<EpMeta>>>(emptyMap()) }
     var epLoading by remember(item.id, tmdbId) { mutableStateOf(false) }
     LaunchedEffect(tmdbId, imdbId, metaSeason) {
-        if (item.kind == Kind.SERIES && isTv && tmdbId != null && tmdbId > 0 && metaSeason >= 0 && epCache[metaSeason] == null) {
-            epLoading = true
+        val load = DetailLoadLogic.seasonNeeded(item.kind == Kind.SERIES, isTv, tmdbId, metaSeason, epCache[metaSeason] != null)
+        // T-588: also ends the "loading" of a season that was left before its info was there
+        epLoading = load
+        if (load && tmdbId != null) {
             // IMDb ratings per episode only with the same count (IMDb splits long anime differently)
             val sameCount = group == null || (group.offset == 0 && metaSeason == season)
             val res = MetaRepo.season(tmdbId, metaSeason, if (sameCount) imdbId else null)
@@ -350,13 +358,16 @@ private fun DetailScreenFull(
     val memKey = remember(item.id) { DetailFocus.last.remove(item.id) }
     var restored by remember(item.id) { mutableStateOf(memKey == null) }
     val restoreReq = remember { FocusRequester() }
+    // T-588: the cursor is on this page; a first attempt to put it back has failed
+    val pageCursor = remember { booleanArrayOf(false) }
+    val restoreMissed = remember(item.id) { booleanArrayOf(false) }
     val castState = rememberLazyListState()
     val simState = rememberLazyListState()
     // T-496: tried until it works: opened from the cinema view at once, the button may not be placed yet, and the cursor
     // would stay on the covered title
     LaunchedEffect(autoFocus) { if (autoFocus && memKey == null && retSE == null) focusSoon(600) { runCatching { playFocus.requestFocus() }.getOrDefault(false) } }
     LaunchedEffect(memKey, similar, credits, showActions) {
-        if (memKey == null || restored) return@LaunchedEffect
+        if (memKey == null || restored || (restoreMissed[0] && pageCursor[0])) return@LaunchedEffect
         val (target, id) = FocusReturnLogic.parseDetailKey(memKey) ?: return@LaunchedEffect
         // T-496: the closed strip of a series opens first; the page is then laid out as the one that was left
         if (wide && !showActions) { onRestoreOpen?.invoke(); return@LaunchedEffect }
@@ -380,8 +391,8 @@ private fun DetailScreenFull(
             repeat(3) { withFrameNanos { } }
             (if (isSim) simState else castState).scrollToItem(idx)
             repeat(3) { withFrameNanos { } }
-            runCatching { restoreReq.requestFocus() }
-            restored = true
+            // T-588: a failed attempt no longer counts as done, so the way out below still works
+            if (focusSoon(300) { runCatching { restoreReq.requestFocus() }.getOrDefault(false) }) restored = true else restoreMissed[0] = true
         }
     }
     // If the target is not found (list changed), go to "Play" normally after a short time
@@ -390,7 +401,7 @@ private fun DetailScreenFull(
     LaunchedEffect(memKey) {
         if (memKey == null) return@LaunchedEffect
         delay(5000)
-        if (!restored) { restored = true; if (openNow) runCatching { playFocus.requestFocus() } }
+        if (!restored) { restored = true; if (openNow && !pageCursor[0]) runCatching { playFocus.requestFocus() } }
     }
 
     // Description: 4 lines by default, expandable with "Read more". In the narrow left column (twoCol) only short texts are shown in full.
@@ -485,6 +496,8 @@ private fun DetailScreenFull(
         val tgt = EpisodeLogic.locate(item.episodes, season, n0)
         if (tgt == null) {
             AppToast.show(ctx, Lang.tr("Es gibt nur ${item.episodes.size} Folgen"))
+            // T-588: the field with the cursor is gone, its button takes it (as for an empty field above)
+            scope.launch { focusSoon(600) { runCatching { jumpButton.requestFocus() }.getOrDefault(false) } }
             return
         }
         val (tSeason, n) = tgt
@@ -549,6 +562,10 @@ private fun DetailScreenFull(
         }
     }
 
+    LaunchedEffect(tmdbSeasons) {
+        if (keepEp >= 0) { anchor = keepEp; targetIdx[0] = keepEp; refocusEp = true; focusTick++ }
+    }
+
     // T-080: while the trailer plays on the detail page it is centred and the description and file info step aside
     val touchInput = LocalInputModeManager.current.inputMode == InputMode.Touch
     val headerTop by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 } }
@@ -567,8 +584,9 @@ private fun DetailScreenFull(
     val touchDevice = isTouch()
     val trailerAuto = trailerOk && DetailTouchLogic.autoTrailer(touchDevice)
     // T-349: the trailer plays only while the cursor is still (no key for CalmLogic.QUIET_MS); a key press stops it within about 250 ms
-    var cursorStill by remember { mutableStateOf(Calm.isCalm(CalmLogic.QUIET_MS)) }
-    LaunchedEffect(Unit) { while (true) { delay(250); cursorStill = Calm.isCalm(CalmLogic.QUIET_MS) } }
+    // T-588: only while a trailer can start by itself; without one the page was composed again for nothing
+    var cursorStill by remember(trailerAuto) { mutableStateOf(Calm.isCalm(CalmLogic.QUIET_MS)) }
+    if (trailerAuto) LaunchedEffect(Unit) { while (true) { delay(250); cursorStill = Calm.isCalm(CalmLogic.QUIET_MS) } }
     // T-400, T-401: "Play in app" and "Resume trailer" use the same player as the automatic trailer (under the page, so the
     // picture shows on TV), at once and until "Stop trailer", Back or its end
     var trailerAsked by remember(item.id) { mutableStateOf(false) }
@@ -803,7 +821,7 @@ private fun DetailScreenFull(
                         var held by remember { mutableStateOf(false) }
                         // T-474: no animated scrolling in the list. Two columns: the list is placed by the focus itself (below)
                         CompositionLocalProvider(LocalBringIntoViewSpec provides if (twoCol) StillSpec else if (touchDevice) LocalBringIntoViewSpec.current else InstantSpec) {
-                        LazyColumn(Modifier.fillMaxWidth().weight(1f).onFocusChanged { if (!it.hasFocus) held = false }.onPreviewKeyEvent { ev ->
+                        LazyColumn(Modifier.fillMaxWidth().weight(1f).onFocusChanged { if (!it.hasFocus) { held = false; epCursor[0] = -1 } }.onPreviewKeyEvent { ev ->
                             if (ev.key == Key.DirectionUp || ev.key == Key.DirectionDown) held = ev.type == KeyEventType.KeyDown && ev.nativeKeyEvent.repeatCount > 0
                             false
                         }, state = epListState, contentPadding = PaddingValues(bottom = dpx(40))) {
@@ -834,6 +852,7 @@ private fun DetailScreenFull(
                                         },
                                     onFocus = {
                                         epFocusIdx[0] = i; focusedIdx = i
+                                        epCursor[0] = i; epCursor[1] = group?.from ?: 0
                                         if (twoCol) {
                                             // T-474: the cursor keeps its place (second row); applied in the same frame as the new row heights
                                             epListState.requestScrollToItem(EpisodeNavLogic.topRow(j))
@@ -967,7 +986,7 @@ private fun DetailScreenFull(
             else FocusRequester.Default
         }
     }.focusGroup() else Modifier
-    Box(Modifier.fillMaxSize().then(keepInside).holeBackground(Bg).trailerGuard(trailerKeys)) {
+    Box(Modifier.fillMaxSize().onFocusChanged { pageCursor[0] = it.hasFocus }.then(keepInside).holeBackground(Bg).trailerGuard(trailerKeys)) {
         // Round 15: layout like the big picture of the home screen (image on the right, faded into the background at the left and bottom)
         // 17c: calm background image (the constant zoom cost too much computing time on the Fire TV)
         // While the trailer plays under the page the picture steps aside (TrailerHole)
@@ -1043,7 +1062,7 @@ private fun DetailScreenFull(
                         Text(raw = true, text = item.title, color = Tok.TextHi, fontSize = spx(if (wide) 64 else 84), lineHeight = spx(if (wide) 70 else 84), fontWeight = FontWeight.ExtraBold,
                             letterSpacing = (-1.5).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         // T-240 (issue #338): MDBList ratings join the IMDb and Rotten Tomatoes row (T-211 phase A, B-207)
-                        val mdbChips = MdbListLogic.chips(rememberMdbRatings(meta, enabled = showActions && item.kind != Kind.LIVE))
+                        val mdbChips = MdbListLogic.chips(rememberMdbRatings(meta, metaDone, enabled = showActions && item.kind != Kind.LIVE))
                         // T-380: the two-column page reads the tracks once: quality, codec, HDR and channels go into the last chip, audio and
                         // subtitles into the line under the chips
                         val probe = rememberProbe(if (twoCol && item.kind != Kind.LIVE && !DemoMode.active) playUrl else null)
@@ -1550,15 +1569,17 @@ private fun advanceResume(ctx: Context, item: Item, rk: Long) {
  * fails (no spinner, no error).
  */
 @Composable
-private fun rememberMdbRatings(meta: Meta?, enabled: Boolean): List<MdbListLogic.Rating> {
+private fun rememberMdbRatings(meta: Meta?, detailsDone: Boolean, enabled: Boolean): List<MdbListLogic.Rating> {
     val ctx = LocalContext.current
     MdbListApi.init(ctx)
     if (!MdbListApi.hasKey || !enabled) return emptyList()
     val imdb = meta?.imdbId
     val tmdb = meta?.tmdbId
     val tv = meta?.isTv == true
+    // T-588: not with the TMDB ID while the details may still bring the IMDb ID: that was two requests for one title
+    if (!DetailLoadLogic.askRatings(imdb, tmdb, detailsDone)) return emptyList()
     val ratings by produceState(emptyList<MdbListLogic.Rating>(), imdb, tmdb, tv) {
-        value = if (imdb == null && (tmdb == null || tmdb <= 0)) emptyList() else MdbListApi.ratings(ctx, imdb, tmdb, tv)
+        value = MdbListApi.ratings(ctx, imdb, tmdb, tv)
     }
     return ratings
 }
