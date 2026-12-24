@@ -19,6 +19,14 @@ class SportGamePageLogicTest {
     }
 
     @Test
+    fun aPageReloadsOnlyOnScreenAndWhileTheAppIsSeen() {
+        assertTrue(SportGamePageLogic.reloadNow(listOf("l"), "l", visible = true))
+        assertFalse(SportGamePageLogic.reloadNow(listOf("l"), "l", visible = false))   // app in the background
+        assertFalse(SportGamePageLogic.reloadNow(listOf("l", null), "l", visible = true))   // another page lies above
+        assertFalse(SportGamePageLogic.reloadNow(listOf("l", null), "l", visible = false))
+    }
+
+    @Test
     fun aGameThatDoesNotRunIsAskedOncePerState() {
         assertTrue(SportGamePageLogic.load(null, 0))
         assertFalse(SportGamePageLogic.load(0, 0))

@@ -6010,6 +6010,9 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `if (read) SportArchiveMemory.finish(day)` in `app/src/main/java/com/ipvio/stream/SportSchedule.kt`
 - Marker: `GameCell(g, hub, mod, archive = archive)` in `app/src/main/java/com/ipvio/stream/SportSchedule.kt`
 - Marker: `val games = loaded?.let { current(it) }` in `app/src/main/java/com/ipvio/stream/SportLeague.kt`
+- Expected: the league page reloads running scores only while it is on top and the app is seen.
+- Marker: `SportGamePageLogic.reloadNow(pages, l.path, state.isAtLeast(Lifecycle.State.STARTED))` in `app/src/main/java/com/ipvio/stream/SportLeague.kt`
+- Test step (not device tested): open the page of a league with a running game, press Home for a minute and return: the score updates at once; the page asks for no scores while away or covered by a game page.
 - Test steps (**not device tested**): 1. Archive tab: move into the list while it is still searching; the cursor stays on its game. 2. Live with running games: wait for a start or an end; the cursor stays. 3. Schedule, yesterday: the cursor stays when the archive mark appears. 4. Hold OK on a game right after the start of the app: the cursor stays on its row when "Watch live" appears. 5. "Assign channel": search, refresh the playlist from the phone, search again. 6. League page with a running game: the score changes. 7. Team page without internet: "Try again".
 - Status: JVM tests for the rules; **not device tested**.
 
