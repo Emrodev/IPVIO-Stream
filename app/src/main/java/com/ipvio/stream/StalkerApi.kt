@@ -26,6 +26,8 @@ object StalkerApi {
     private val sessions = HashMap<Int, Session>()
     /** API address that answered last time, per source: tried first, so a new login costs only a few requests. */
     private val knownEndpoint = HashMap<Int, String>()
+    /** T-542: API addresses at which a login gave up without an answer, per source: tried last, so the next login gets further. */
+    private val silentEndpoints = HashMap<Int, Set<String>>()
     private const val SESSION_MS = 10 * 60_000L
     private const val MAX_CHANNELS = 30000
     /** Pages per step when a category is opened or scrolled further (~14 titles per page), see [loadChunk]. */
@@ -36,6 +38,12 @@ object StalkerApi {
     private const val GIVE_UP_AFTER = 3
     private const val MAX_COOLDOWNS = 2
     private const val COOLDOWN_MS = 30_000L
+    /**
+     * T-542: a viewer waits for a play address. After this time a request without a connection is the last one, instead of up to
+     * eight more that each wait for the same time-out. A portal that answers, however slowly, is asked as before.
+     */
+    private const val LINK_PATIENCE_MS = 25_000L
+    private fun now() = System.nanoTime() / 1_000_000
 
     /** Last response of the portal in short form (only code and kind, never address or MAC) for understandable error texts. */
     @Volatile private var note = ""
@@ -86,42 +94,53 @@ object StalkerApi {
     /** Response as the "js" part, null on error (the reason is then in [note]). */
     private fun js(src: StalkerLogic.Source, url: String, token: String?): Any? = answer(src, url, token).js
 
-    /** T-541: [js] of a response; [lost] = the request failed for the moment (HTTP [code], 0 = none), not an answer about the content. */
+    /** T-541: [js] of a response; [lost] = the request failed for the moment (HTTP [code], 0 = no connection), not an answer about the content. */
     private class Answer(val js: Any?, val lost: Boolean = false, val code: Int = 0)
 
     private fun answer(src: StalkerLogic.Source, url: String, token: String?): Answer {
         val (code, body) = call(src, url, token) ?: run { note = "no connection"; return Answer(null, true) }
         if (code !in 200..299) { note = "HTTP $code"; return Answer(null, StalkerKeepLogic.failed(code), code) }
-        if (authFailed(body)) { note = "Authorization failed"; return Answer(null, true) }
+        if (authFailed(body)) { note = "Authorization failed"; return Answer(null, true, code) }
         val o = jsonOf(body) ?: run { note = "no valid response"; return Answer(null) }
         note = ""
         return Answer(o.opt("js"))
     }
 
-    /** Log in: find the API, get the token, fetch the profile (some portals only unlock with it). */
-    private fun login(src: StalkerLogic.Source, force: Boolean = false): Session {
+    /**
+     * Log in: find the API, get the token, fetch the profile (some portals only unlock with it). [until]: from this time on
+     * ([now]) a request without a connection ends the search for the API.
+     */
+    private fun login(src: StalkerLogic.Source, force: Boolean = false, until: Long = Long.MAX_VALUE): Session {
         synchronized(sessions) {
             val s = sessions[src.key]
             if (!force && s != null && System.currentTimeMillis() - s.at < SESSION_MS) return s
         }
         var seen = ""
         val known = synchronized(sessions) { knownEndpoint[src.key] }
-        val eps = StalkerLogic.endpoints(src.portal).let { l -> if (known != null) listOf(known) + (l - known) else l }
+        val silent = synchronized(sessions) { silentEndpoints[src.key].orEmpty() }
+        val eps = StalkerLogic.endpoints(src.portal).let { l -> if (known != null) listOf(known) + (l - known) else l.sortedBy { it in silent } }
         for (ep in eps) {
             // First with, then without "prehash" (old portals do not know it)
             var hs: JSONObject? = null
+            var gone = false
             for (extra in listOf("&token=&prehash=0", "&token=")) {
-                hs = js(src, StalkerLogic.api(ep, "stb", "handshake", extra), null) as? JSONObject
+                val a = answer(src, StalkerLogic.api(ep, "stb", "handshake", extra), null)
+                hs = a.js as? JSONObject
                 if (hs?.optString("token").isNullOrBlank()) hs = null else break
                 if (note.isNotEmpty()) seen = note
-                if (note == "HTTP 429") break
+                gone = a.lost && a.code == 0 && now() >= until
+                if (note == "HTTP 429" || gone) break
+            }
+            if (hs == null && gone) {
+                synchronized(sessions) { silentEndpoints[src.key] = if (silent.size + 1 < eps.size) silent + ep else setOf(ep) }
+                break
             }
             // The portal is there but limits requests: the other addresses would only make it worse
             if (hs == null && seen == "HTTP 429") break
             val token = hs?.optString("token")?.takeIf { it.isNotBlank() } ?: continue
             js(src, StalkerLogic.api(ep, "stb", "get_profile", StalkerLogic.profileExtra(src)), token)
             val s = Session(src, ep, token, System.currentTimeMillis())
-            synchronized(sessions) { sessions[src.key] = s; knownEndpoint[src.key] = ep }
+            synchronized(sessions) { sessions[src.key] = s; knownEndpoint[src.key] = ep; silentEndpoints.remove(src.key) }
             return s
         }
         Diag.note(StalkerModelLogic.failNote(src.model, seen))
@@ -611,8 +630,11 @@ object StalkerApi {
         probeScope.launch {
             val line = try {
                 val s = login(src)
-                val raw = js(src, StalkerLogic.api(s.endpoint, "itv", "get_epg_info", "&period=3"), s.token)
-                describeAnswer(raw) ?: "no usable answer ($note)"
+                // T-542: only the start of the answer; the guide of a whole portal can be very large
+                client.newCall(req(src, StalkerLogic.api(s.endpoint, "itv", "get_epg_info", "&period=3"), s.token)).execute().use { r ->
+                    if (r.isSuccessful) StalkerLink.answerShape(r.peekBody(PROBE_BYTES).string(), r.body?.contentLength() ?: -1L)
+                    else "no usable answer (HTTP ${r.code})"
+                }
             } catch (e: Exception) {
                 "failed: " + (e.message ?: e.javaClass.simpleName)
             }
@@ -620,13 +642,7 @@ object StalkerApi {
         }
     }
 
-    /** Short description of an answer: type, size and the first part of the content (no address, no login). */
-    private fun describeAnswer(raw: Any?): String? = when (raw) {
-        null -> null
-        is JSONObject -> "object with ${raw.length()} keys, sample: " + raw.toString().take(240)
-        is org.json.JSONArray -> "array with ${raw.length()} entries, sample: " + raw.toString().take(240)
-        else -> "other: " + raw.toString().take(120)
-    }
+    private const val PROBE_BYTES = 2048L
 
     private fun sourceOf(key: Int): StalkerLogic.Source? =
         PlaylistStore.lists.asSequence().mapNotNull { StalkerLogic.parse(it.url) }.firstOrNull { it.key == key }
@@ -654,20 +670,38 @@ object StalkerApi {
      * [stop] = more requests now cannot help: no connection (each further form would wait for the same timeout), or still
      * "429 Too Many Requests" after the wait in [call] (each further form would make the limit worse).
      */
-    private class LinkAnswer(val js: Any?, val what: String, val authFailed: Boolean, val stop: Boolean = false)
+    private class LinkAnswer(val js: Any?, val what: String, val authFailed: Boolean, val stop: Boolean = false, val code: Int = 0)
 
     private fun linkCall(src: StalkerLogic.Source, url: String, token: String): LinkAnswer {
         val (code, body) = call(src, url, token) ?: return LinkAnswer(null, "no connection", false, stop = true)
         if (authFailed(body)) return LinkAnswer(null, "Authorization failed", true)
-        if (code == 429) return LinkAnswer(null, "HTTP 429", false, stop = true)
+        if (code == 429) return LinkAnswer(null, "HTTP 429", false, stop = true, code = code)
         val o = if (code in 200..299) jsonOf(body) else null
         val what = if (code !in 200..299) "HTTP $code" else o?.opt("js")?.toString() ?: ("no JSON: " + body.take(80))
-        return LinkAnswer(o?.opt("js"), StalkerLink.mask(what, src.mac, token), false)
+        return LinkAnswer(o?.opt("js"), StalkerLink.mask(what, src.mac, token), false, code = code)
+    }
+
+    /** T-542: the last line of the log per kind of item: the same line again says nothing new (every retry asks for a link). */
+    private val linkNotes = HashMap<String, String>()
+
+    /** T-542 (#504): how a play address came about, for the log: no address, no name, no login. */
+    private fun noteLink(type: String, what: String) {
+        synchronized(linkNotes) { if (linkNotes.put(type, what) == what) return }
+        Diag.note("Stalker link (${if (type == "itv") "channel" else "title"}): $what")
     }
 
     /** Real play address for "stalker://…" (freshly generated by the portal). null = not possible. */
-    suspend fun resolve(c: Context, url: String): String? = withContext(Dispatchers.IO) {
+    suspend fun resolve(c: Context, url: String): String? = link(url, ::sourceOf)
+
+    /** [resolve] with the login of a key from [source] and the time [patienceMs] (see [LINK_PATIENCE_MS]). */
+    internal suspend fun link(
+        url: String, source: (Int) -> StalkerLogic.Source?, patienceMs: Long = LINK_PATIENCE_MS
+    ): String? = withContext(Dispatchers.IO) {
+        val until = now() + patienceMs
         val trace = ArrayList<String>()
+        /** What the portal said, for the log only: fixed words and codes (see [StalkerLink.reason]). */
+        val said = ArrayList<String>()
+        fun reasons() = said.joinToString().ifEmpty { "nothing" }
         fun fail(why: String): String? {
             trace.add(why)
             lastDetail = trace.joinToString(" | ").take(500)
@@ -675,27 +709,35 @@ object StalkerApi {
         }
         lastDetail = ""
         val ref = StalkerLogic.itemRef(url) ?: return@withContext fail("bad item address")
-        val src = sourceOf(ref.key) ?: return@withContext fail("portal login not found")
+        val src = source(ref.key) ?: return@withContext fail("portal login not found")
         val item = StalkerLink.Play.of(ref.type, ref.cmd, ref.series)
 
         /**
          * create_link in its request forms. Address, or null; [rejected] = the portal rejected the session,
-         * [stopped] = the portal cannot give an address right now (no connection, request limit, stream limit).
+         * [stopped] = the portal cannot give an address right now (no connection, request limit, stream limit), because of
+         * the request limit when [limited], of the connection when [gone]. [denied] = a request was answered with 401 or 403:
+         * another form may still work, otherwise the session can be the reason.
          */
         var rejected = false
         var stopped = false
+        var limited = false
+        var gone = false
+        var denied = false
         fun ask(s: Session, cmd: String, series: String?, tag: String): String? {
             for ((i, link) in StalkerLink.requests(s.endpoint, item.linkType, cmd, series).withIndex()) {
                 val a = linkCall(src, link, s.token)
                 trace.add("$tag.${i + 1}: ${a.what}")
-                // Session no longer accepted: other request forms would fail the same way
-                if (a.authFailed) { rejected = true; return null }
-                if (a.stop) { stopped = true; return null }
                 val f = when (val r = a.js) {
                     is JSONObject -> fields(r)
                     is String -> mapOf("cmd" to r)
-                    else -> continue
+                    else -> null
                 }
+                said.add(if (f != null) StalkerLink.reason(f) else if (a.code in 200..299) "no link" else a.what)
+                // Session no longer accepted: other request forms would fail the same way
+                if (a.authFailed) { rejected = true; return null }
+                if (a.stop) { stopped = true; limited = a.code == 429; gone = a.code == 0; return null }
+                if (a.code == 401 || a.code == 403) denied = true
+                if (f == null) continue
                 StalkerLink.address(s.endpoint, src.mac, f, item.linkType, cmd)?.let { return it }
                 // Stream limit of the account reached: every other form gets the same answer
                 if (StalkerLink.isFinal(StalkerLink.error(f))) { stopped = true; return null }
@@ -707,15 +749,28 @@ object StalkerApi {
         // Movies/episodes: a new login only after the portal rejected the session, with a short pause so a request
         // limit can recover.
         val live = ref.type == "itv"
+        fun found(s: Session, address: String, n: Int): String {
+            lastDetail = ""
+            noteLink(ref.type, "from the portal, " + StalkerLink.shape(address, s.endpoint) + (if (n > 1) ", attempt $n after: ${reasons()}" else ""))
+            return address
+        }
         for (attempt in 0 until (if (live) 2 else 3)) {
             if (attempt > 0 && !live) delay(1500)
+            // T-542: still "too many requests" after the wait: ask once more, but a new login would only add to the requests
+            val relogin = attempt > 0 && !limited
             rejected = false
             stopped = false
-            val s = runCatching { login(src, force = attempt > 0) }.getOrNull() ?: return@withContext fail("login failed ($note)")
+            limited = false
+            gone = false
+            val s = runCatching { login(src, force = relogin, until = until) }.getOrNull() ?: run {
+                noteLink(ref.type, "none, login failed ($note), before: ${reasons()}")
+                return@withContext fail("login failed ($note)")
+            }
             val n = attempt + 1
             // 1. The command from the list (not for movies that are known to need their file)
             if (item.cmd != null) {
-                ask(s, item.cmd, item.series, "$n")?.let { lastDetail = ""; return@withContext it }
+                ask(s, item.cmd, item.series, "$n")?.let { return@withContext found(s, it, n) }
+                if (gone && now() >= until) break   // T-542: a new login would wait for the same time-outs again
                 if (live) continue
                 if (stopped) break
                 if (rejected) continue
@@ -724,14 +779,21 @@ object StalkerApi {
             if (item.lookup != null) {
                 val fc = fileCmd(src, s, item.lookupType, item.lookup)
                 trace.add("$n.file: ${fc ?: "none ($note)"}")
-                if (fc != null) ask(s, fc, null, "$n.F")?.let { lastDetail = ""; return@withContext it }
+                if (note == "HTTP 401" || note == "HTTP 403") denied = true
+                if (fc != null) ask(s, fc, null, "$n.F")?.let { return@withContext found(s, it, n) }
                 if (stopped) break
                 if (rejected || note == "Authorization failed") continue
             }
+            // T-542: some portals answer an expired session with 401 or 403: one new login, then it is the answer
+            if (denied && attempt == 0 && now() < until) continue
             break
         }
         // Some portals already deliver a directly playable address in the channel
-        if (ref.type == "itv") StalkerLogic.stripCmd(ref.cmd)?.takeIf { !it.contains("localhost") }?.let { return@withContext it }
+        if (ref.type == "itv") StalkerLogic.stripCmd(ref.cmd)?.takeIf { !it.contains("localhost") }?.let {
+            noteLink(ref.type, "address of the channel list, ${StalkerLink.shape(it, src.portal)}, the portal said: ${reasons()}")
+            return@withContext it
+        }
+        noteLink(ref.type, "none, the portal said: ${reasons()}")
         fail("item cmd: " + StalkerLink.mask(ref.cmd.take(80), src.mac, ""))
     }
 

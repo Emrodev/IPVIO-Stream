@@ -149,4 +149,35 @@ class StalkerLinkTest {
         val r = StalkerLogic.itemRef(StalkerLogic.itemUrl(1, "efile", stored))!!
         assertEquals("efile", r.type); assertEquals(stored, r.cmd)
     }
+
+    @Test fun maskHidesALoginWithoutTheUsualFolder() {
+        fun m(t: String) = StalkerLink.mask(t, mac, "")
+        assertEquals("ffmpeg http://SERVER/USER/PASS/123", m("ffmpeg http://s.example:8080/marie/geheim/123"))
+        assertEquals("http://SERVER/USER/PASS/123.ts?x=1", m("http://s.example/marie/geheim/123.ts?x=1"))
+        assertEquals("http://SERVER/a/USER/PASS/123.ts", m("http://s.example/a/marie/4711/123.ts"))
+        assertEquals("""{"cmd":"http://SERVER/USER/PASS/9"}""", m("""{"cmd":"http:\/\/s.example\/marie\/geheim\/9"}"""))
+        assertEquals("/USER/PASS/5.mp4", m("/marie/geheim/5.mp4"))
+        // As before
+        assertEquals("http://SERVER/live/USER/PASS/123.ts", m("http://s.example/live/marie/geheim/123.ts"))
+        assertEquals("ffrt http://SERVER/ch/123_", m("ffrt http://localhost/ch/123_"))
+        assertEquals("http://SERVER/ch/123", m("http://localhost/ch/123"))
+        assertEquals("/media/file_9.mpg", m("/media/file_9.mpg"))
+        assertEquals("/media/77.mpg", m("/media/77.mpg"))
+    }
+
+    @Test fun theLogLineOfALinkHasNoAddressAndNoText() {
+        assertEquals("own host, play_token", StalkerLink.shape("http://P:8000/live/u/p/1.ts?play_token=abc", "http://p:8080/portal.php"))
+        assertEquals("other host, no play_token", StalkerLink.shape("https://cdn.example/1.ts", "http://p:8080/portal.php"))
+        assertEquals("no address", StalkerLink.reason(mapOf("cmd" to "")))
+        assertEquals("error nothing_to_play", StalkerLink.reason(mapOf("error" to "nothing_to_play")))
+        assertEquals("error", StalkerLink.reason(mapOf("error" to "Hello Marie, 4711")))
+    }
+
+    @Test fun theShapeOfAGuideAnswerHasFieldNamesOnly() {
+        assertEquals("object, 900 bytes, fields: data, id, ch_id, name",
+            StalkerLink.answerShape("""{"js":{"data":{"17":[{"id":"1","ch_id":"17","name":"The secret: show"},{"id":"2","na""", 900))
+        assertEquals("list, size unknown, fields: none", StalkerLink.answerShape("""{"js":[]}""", -1))
+        assertEquals("no usable answer (Authorization failed)", StalkerLink.answerShape("Authorization failed.", 21))
+        assertEquals("no usable answer (no list)", StalkerLink.answerShape("""{"js":false}""", 12))
+    }
 }
