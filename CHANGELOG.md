@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Search: Down on the category tiles and on "Show all" reaches the first card again, also when the row is shifted or nothing is typed; Up on the number row reaches the recent searches (T-583, B-863).
+- Search: when the portal adds hits, the cursor stays on its title (T-583, B-863).
+- Search on a portal: a search that was cancelled can run again with the same text, and leaving Search also stops the search by name (T-583, B-863).
+- Search on a portal: hits added in steps no longer start the programme search again, and the language index is made once instead of after every step; not measured on a device (T-583, B-863).
 - Movies and series: descriptions, seasons and ratings are now read in the background, so moving over new titles has less to do on the screen's thread. A request ends when you leave the title. Not measured on a device (T-587, B-867).
 - Ratings: OMDb is asked less often: once instead of twice for a title that is browsed and then opened, and not for 10 minutes after its daily limit is reached or the key is refused (T-587, B-867). Not device tested.
 - Automatic genres: the stored list is written completely before it replaces the old one, and it is no longer overwritten after a read error (T-587, B-867, possibly related to #367). Not tested with a real power cut.

@@ -4,6 +4,7 @@
 - Done in code: the 17 tasks left open by the first run. Stages 7 and 11 to 13 read. 4,163 tests, 0 failed, 2 skipped, debug build ok, check scripts clean (11ddf6c0). **Nothing device tested.**
 - T-575 recordings: end, storage, awake, names (B-855, TESTING T455): done in code, 4,177 tests, 0 failed. Open: device test, first a recording with the TV switched off. For the maintainer: S7-03, S7-13, service type of S7-09.
 - T-587 (B-867, TESTING T467): metadata answers read off the main thread, requests end with the title, OMDb asked less, maps with limits, genre index written through. Open: device test, time on the main thread not measured; S11-03 (b, c) stay proposals.
+- T-583 (B-863, TESTING T463): dead keys in Search repaired, the cursor stays on its title when the portal adds hits, a cancelled portal search can run again, less repeated work per step of a portal search. Open: every device step of B-863; in the memory mode the search index is still made again after every step; proposal for Up on the number row without suggestions.
 - Open: T-576 to T-590 not started; stages 14 to 22; final review and report.
 - Next free: T-591, B-871, TESTING T471.
 
