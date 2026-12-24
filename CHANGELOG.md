@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Search and phone remote: the programme search also reaches channels further down the list when the first ones have no programme or answer with an error (T-584, B-864).
+- Search: a search ends when you type on, instead of running on beside the new one; not measured on a device (T-584, B-864).
 - Remote (T-590, B-870): holding the Menu key acts once. Before, it could remove one title after the other from "Continue watching", the last searches or the recent channels, and switch a favorite or the "Watched" mark on and off. Not device tested.
 - Menus (T-590, B-870): a menu and the PIN pad ask for the cursor again when their rows are not on screen yet, and a menu whose choice no longer exists starts on its last row. Not device tested.
 - Header (T-590, B-870): after leaving "All movies" or "Categories" with the Home key, a colour key or the phone, a later visit of the area starts in the content, not on the tab used before. Not device tested.

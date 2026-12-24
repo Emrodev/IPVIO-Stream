@@ -5758,3 +5758,14 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `langSwitch.start(v, prepare = { I18nCore.prepare(li) })` in `app/src/main/java/com/ipvio/stream/General.kt`
 - Test steps (**not device tested**, Fire TV first, with a remote that has a Menu key): 1. Home, "Continue watching" with at least four titles: hold Menu for three seconds. One title is gone, the cursor is on the next one. 2. Hold Menu on a movie card: it is a favorite once, not flickering. 3. Movies, "All movies", Back: the cursor is on the tab. Again "All movies", then the Home key, open the app, go to Movies with a colour key or the tile: the cursor is in the content. 4. Settings, "Language & region", "App language": choose another language, then a third one quickly: the third one is shown, the cursor stays on the row. 5. Open the sort menu and the PIN pad: the cursor is there at once.
 - Status: JVM tests for the decisions; **not device tested**.
+
+### B-864 Search: the programme search gets past channels without programme, a search ends when typing goes on (T-584)
+
+- Expected: with an Xtream playlist without a loaded guide, every text typed in Search (and every programme search on the phone) asks up to 40 further channels. A channel that answered without shows is left out for two minutes, one that failed for one minute; the guide, the player and the lists ask a failed channel again as before (B-797). Typing on ends the search of the old text; the hits of the last text are the same as without typing in between.
+- Marker: `ProgAskLogic.next(all, { ensureActive() },` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Marker: `val need = ProgAskLogic.next(xt, open = { Epg.peek(it) == null }, resting = EpgNet::resting)` in `app/src/main/java/com/ipvio/stream/RemoteHub.kt`
+- Marker: `return nothing.skip(url, now) || failed.skip("$url&limit=8", now)` in `app/src/main/java/com/ipvio/stream/Epg.kt`
+- Marker: `EpgNet.fetch("$url&limit=8")` in `app/src/main/java/com/ipvio/stream/Epg.kt` (the same address as in the line above)
+- Marker: `val db = SearchDb.find(ctx, q) { ensureActive() }` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Marker: `throw e   // T-584` in `app/src/main/java/com/ipvio/stream/BrowseDb.kt`
+- Test steps (**not device tested**): 1. Xtream playlist without a guide address, the first channels without programme: search for a show that runs now on a channel further down, letter by letter; its channel appears under the live channels after some letters. 2. The same on the phone remote, programme search, several times. 3. Large playlist, weak device: type a long title quickly: the keyboard follows, and the hits are those of the whole text. 4. The same with a playlist in the database mode; the diagnostics show no line "Search database: not read (". 5. Search "ma", wait for the hits: the same titles as before.
