@@ -9,7 +9,7 @@ Head of this branch after T-577: `testDebugUnitTest` 4,361 tests, 0 failed, 2 sk
 ## Branches not merged (stopped by order of the maintainer, check before merging)
 | Branch | Task | State at handoff |
 |---|---|---|
-| `audit/night-2026-12-24-t592` | S16-01 and other download findings | **pushed** (4f05e0e4); read its task file for what is verified; not merged |
+| `audit/night-2026-12-24-t592` | S16-01 and other download findings | **done** (4f05e0e4): the session reports 4,342 tests, 0 failed; english-check not run; one test (DownloadCleanupTest) seems unstable; not merged |
 | `audit/night-2026-12-24-t593` | Sports Hub data (S17) | **pushed** (0b1629d9); task file says what is verified and open; not merged |
 | `audit/night-2026-12-24-t594` | Sports Hub screens (S18) | **work in progress** (deff3f32): finish and test before merging |
 | `audit/night-2026-12-24-t595` | list import, private titles, phone sports | **done** (f5aa3af): the session reports 4,359 tests, 0 failed; only the merge is missing. S17-02 fixed in part |
