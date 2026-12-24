@@ -1,3 +1,8 @@
+## App audit of 24 December 2026 (finished)
+
+- Branch `audit/night-2026-12-24`: T-540 to T-609 merged, 4,518 tests, 0 failed; not device tested, not in `dev`.
+- Next step: device tests and decisions in `docs/audit/FINAL-REPORT-2026-12-24.md`, then one pull request into `dev`.
+
 ## UPDATE 2026-12-24 - audit, second run, handed over (branch audit/night-2026-12-24, from dev)
 
 - **Continue with `docs/audit/HANDOFF.md`.** State and all tasks: `docs/audit/AUDIT-STATE.md`.

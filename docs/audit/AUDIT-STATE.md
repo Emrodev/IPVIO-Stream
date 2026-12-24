@@ -253,3 +253,7 @@ S7-19, S7-20, S11-03 (b, c), S11-05, S11-11, S11-15, S11-19, S11-21, S11-25 (sec
 - From T-607: a backup does not carry nine settings files although a viewer sets something there: `ipvio_epg` (S21-01), `ipvio_audio`,
   `ipvio_playback`, `ipvio_plmode`, `ipvio_plrefresh`, `ipvio_section`, `ipvio_subs`, `ipvio_vod`, `ipvio_reminders` (some reasons come
   from names and usage, not from a full reading). Also: stages 6, 8, 9 and 12 of the audit tool are over the size limit.
+- Found at the final report: the second half of S10-12 (a new sort or filter does not end the running pass, medium) was given to T-582 and no
+  successor task took it. Partly open, noted only in their task files before: S2-04 (T-548), S2-14 (T-549), S1-05 (T-555), S18-05 (T-603).
+
+**Final state:** audit finished, report `FINAL-REPORT-2026-12-24.md`. Next step: the maintainer's device tests and decisions.

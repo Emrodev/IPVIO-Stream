@@ -1,3 +1,5 @@
+> The newer and complete report is `FINAL-REPORT-2026-12-24.md` in this folder; this one covers the first run only.
+
 # Night report of the audit, 2026-12-24
 
 Branch: `audit/night-2026-12-24`, from `origin/dev`. Nothing went to `dev`, `main` or `gh-pages`; no pull request, no release.

@@ -1,30 +1,12 @@
-# Handoff of the app audit (2026-12-24, after stage 22)
+# Handoff of the app audit (2026-12-24, finished)
 
 Branch `audit/night-2026-12-24`. Nothing is in `dev`, no pull request, nothing tested on a device.
 
 ## Verified state
-After the merge of `origin/dev` (`d04ab02f`, pull request 514), T-594, T-597 to T-606, T-608, T-609 and the review branches ra and rb: `testDebugUnitTest` 4,500 tests, 0 failed,
-2 skipped; debug build ok; behaviour-check (2,162 markers), protected-check (against `origin/dev`), ui-check, focus-check and
-untranslated-check clean. english-check: TEXT and COMMENT 0; UI 2 (an existing dictionary key on a changed line, accepted by the
-coordinator), MSG 14, CODE 31, KEY 1.
+After all merges (T-540 to T-609 and both reviews): `testDebugUnitTest` 4,518 tests, 0 failed, 2 skipped; debug build ok; behaviour-check
+(2,162 markers), protected-check (against `origin/dev` `d04ab02f`), ui-check, focus-check and untranslated-check clean. english-check: TEXT and
+COMMENT 0; UI 2, MSG 14, CODE 31, KEY 1 (existing German keys on changed lines).
 
-## Not merged
-Nothing that was reported as done. Further task branches are merged when the coordinator names them.
-
-To merge a branch: `git merge --no-ff origin/<branch>`, copy the texts under "## Texts for the shared files" of its task file into
-`CHANGELOG.md`, `docs/BEHAVIOUR-REGISTER.md`, `docs/TESTING.md` and `docs/tasks/WORK_STATE.md` (replace a changed marker of an older
-register entry), then run the tests and all check scripts.
-
-## Open
-- `dev` up to `d04ab02f` is merged. S2-17 (two cases of the API refusal) and S6-10 are still open after it.
-- `docs/audit/stage-22-summary.md`: every open finding, tasks T-597 to T-609 (waiting, rows in `AUDIT-STATE.md`), the list for the maintainer.
-  Not started.
-- Final review of the whole diff against `origin/dev`: **not done**. Each fix was only checked when it was merged.
-- Final report with one list of device tests: not written. The test steps are in `docs/BEHAVIOUR-REGISTER.md` (B-855 and later for the
-  last run). Test first: B-871 (phone deletes playlists), B-855 and B-856 (live, recording, Home and back), B-872 (moving downloads),
-  B-868 (detail page).
-- No pictures were compared for T-592 and T-593.
-
-## For the maintainer to decide
-The table in `stage-22-summary.md`, the plans in `docs/tasks/T-564-plans-from-the-audit.md`, the visible changes listed in
-`AUDIT-STATE.md`, and when the branch goes into `dev`.
+## Next step
+`FINAL-REPORT-2026-12-24.md`: device tests (section d), decisions (section e), then one pull request into `dev` (section f). Nothing is device
+tested, nothing is in `dev`, there is no pull request.
