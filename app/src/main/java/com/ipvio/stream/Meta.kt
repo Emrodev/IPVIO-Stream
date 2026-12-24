@@ -3,9 +3,11 @@ package com.ipvio.stream
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
@@ -17,6 +19,8 @@ import org.json.JSONObject
 import java.io.File
 import java.net.URLEncoder
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.coroutines.ContinuationInterceptor
+import kotlin.coroutines.EmptyCoroutineContext
 
 data class Meta(
     val tmdbId: Int,
@@ -75,6 +79,8 @@ object MetaRepo {
      * The complete data lies on the device and is reloaded from there on demand.
      */
     private const val FULL_CAP = 400
+    /** T-587: seasons in memory (texts of all episodes; not stored on the device). */
+    private const val SEASON_CAP = 100
     private val mem = object : LinkedHashMap<String, Meta>(64, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Meta>?) = size > FULL_CAP
     }
@@ -144,6 +150,7 @@ object MetaRepo {
                 }
             }
         } catch (e: Exception) {
+            indexIncomplete = true   // T-587: a read error too: the rest of the file was not read
         } catch (e: OutOfMemoryError) {
             indexIncomplete = true   // T-381: never write a partly read index over the stored one
         } finally {
@@ -191,13 +198,13 @@ object MetaRepo {
                     w.write("{\"tmdbId\":-1,\"v\":$MATCH_V,\"ts\":${missTs[k] ?: System.currentTimeMillis()}}\n")
                 }
             }
-            val dst = File(dir(c), "_slim.idx")
-            if (!tmp.renameTo(dst)) { dst.delete(); tmp.renameTo(dst) }
+            // T-587: written through before it takes the place of the old index (a power cut left an empty one)
+            if (!StoredFileLogic.replace(tmp, File(dir(c), "_slim.idx"))) dirty = true
         } catch (e: Exception) {
             dirty = true
         }
     }
-    private val seasons = HashMap<String, List<EpMeta>>()
+    private val seasons = LruCache<String, List<EpMeta>>(SEASON_CAP)
     private val gate = Semaphore(6)
     private const val IMG = "https://image.tmdb.org/t/p/"
     /** State of the match search. "Not found" from older states is retried with the better search. */
@@ -208,8 +215,11 @@ object MetaRepo {
     /** Info exists for this title: via TMDB (key entered) or directly from the Xtream provider. */
     fun usable(i: Item): Boolean = enabled() || ProviderLogic.supports(i)
 
-    private val provMem = ConcurrentHashMap<String, Meta>()
-    private val provFail = ConcurrentHashMap<String, Long>()
+    /** T-587: two levels like [mem] and [slim]: the texts of the last titles, and of every title what sorting and the lists need. */
+    private val provMem = LruCache<String, Meta>(FULL_CAP)
+    private val provSlim = ConcurrentHashMap<String, Meta>()
+    private fun provPut(k: String, m: Meta) { provMem[k] = m; provSlim[k] = slimOf(m) }
+    private val provFail = LruCache<String, Long>(FULL_CAP)
 
     /** Info from the provider (without a TMDB key). Remembered on the device, separate from the TMDB cache. */
     suspend fun providerMeta(ctx: Context, i: Item, needAge: Boolean = false): Meta? {
@@ -217,15 +227,31 @@ object MetaRepo {
         val k = "P|" + key(i)
         provMem[k]?.let { return withOmdbTitle(ctx, k, i, it, needAge) }
         provFail[k]?.let { if (System.currentTimeMillis() - it < 120_000L) return null }
-        load(ctx, k)?.let { provMem[k] = it; return withOmdbTitle(ctx, k, i, it, needAge) }
+        load(ctx, k)?.let { provPut(k, it); return withOmdbTitle(ctx, k, i, it, needAge) }
         val m = ProviderInfo.fetch(ctx, i)
         if (m == null) { provFail[k] = System.currentTimeMillis(); return null }
-        provMem[k] = m
+        provPut(k, m)
         save(ctx, k, m)
         return withOmdbTitle(ctx, k, i, m, needAge)
     }
 
-    private val omdbTried: MutableSet<String> = ConcurrentHashMap.newKeySet()
+    /** T-587: with a limit, but not part of [trim]: these are only keys, and a forgotten title would be asked again. */
+    private val omdbTried: MutableSet<String> = java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(
+        object : LinkedHashMap<String, Boolean>() {
+            override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Boolean>?) = size > 4_000
+        }))
+    private val omdbPause = OmdbPause()
+    /** T-587: title key to the time OMDb answered for it in this app run, see [OmdbLogic.needed]. */
+    private val omdbAnswered = LruCache<String, Long>(FULL_CAP)
+
+    /** T-587: one OMDb request; null = no answer, or none was sent because of [omdbPause]. */
+    private suspend fun omdb(query: String): String? {
+        val key = Config.OMDB_KEY
+        if (omdbPause.active(key, System.currentTimeMillis())) return null
+        val (code, body) = request("https://www.omdbapi.com/?apikey=$key&$query")
+        omdbPause.answered(key, code, System.currentTimeMillis())
+        return body
+    }
 
     /**
      * IMDb and Rotten Tomatoes rating (and the US age rating) also without TMDB: OMDb is then asked by title (and year).
@@ -235,12 +261,17 @@ object MetaRepo {
         // Ratings already stored: ask again only on the detail page for a missing age rating (see [extended])
         val hasRating = m.imdbRating != null || m.rtRating != null
         if (Config.OMDB_KEY.isBlank() || (hasRating && (m.ageChecked || !needAge)) ||
+            omdbPause.active(Config.OMDB_KEY, System.currentTimeMillis()) ||   // T-587: before the title is noted as asked
             // Own entry for the age check: a title asked while browsing is asked once more when it is opened
             !omdbTried.add(if (needAge) "$k|age" else k)) return m
+        return offMain { omdbByTitle(ctx, k, i, m, needAge) }
+    }
+
+    private suspend fun omdbByTitle(ctx: Context, k: String, i: Item, m: Meta, needAge: Boolean): Meta {
         val q = URLEncoder.encode(MatchLogic.searchTitle(i.title), "UTF-8")
         val yr = (m.year ?: i.year?.toString())?.takeIf { it.length == 4 && i.kind == Kind.MOVIE }?.let { "&y=$it" } ?: ""
         val type = if (i.kind == Kind.SERIES) "series" else "movie"
-        val body = getNow("https://www.omdbapi.com/?apikey=${Config.OMDB_KEY}&t=$q&type=$type$yr") ?: return m
+        val body = omdb("t=$q&type=$type$yr") ?: return m
         return try {
             val o = JSONObject(body)
             if (o.optString("Response") != "True") return m
@@ -257,7 +288,7 @@ object MetaRepo {
             if (ir == null && rt == null && age == null) return m
             val nm = m.copy(imdbRating = ir ?: m.imdbRating, rtRating = rt ?: m.rtRating, imdbId = m.imdbId ?: o.str("imdbID"),
                 age = m.age ?: age, ageChecked = m.ageChecked || needAge)
-            provMem[k] = nm
+            provPut(k, nm)
             save(ctx, k, nm)
             nm
         } catch (e: Exception) {
@@ -266,12 +297,12 @@ object MetaRepo {
     }
     private fun key(i: Item) = i.mk
     /** When memory is tight: empty the cache in working memory (data still lies on the device). */
-    fun trim() { synchronized(mem) { mem.clear() }; seasons.clear() }
+    fun trim() { synchronized(mem) { mem.clear() }; seasons.clear(); provMem.clear(); tvSeasonMem.clear() }
 
     fun cached(i: Item): Meta? = cachedKey(key(i))
     /** [cached] for a title key ([Item.mk]), e.g. one of [knownKeys]. */
     fun cachedKey(k: String): Meta? =
-        memGet(k) ?: slim[k] ?: (if (!enabled() || k in misses) provMem["P|$k"] else null)   // provider info only without a TMDB hit
+        memGet(k) ?: slim[k] ?: (if (!enabled() || k in misses) provMem["P|$k"] ?: provSlim["P|$k"] else null)   // provider info only without a TMDB hit
     fun missed(i: Item): Boolean = key(i) in misses
 
     /**
@@ -281,7 +312,7 @@ object MetaRepo {
     fun knownKeys(): Set<String> {
         val s = HashSet<String>(slim.keys)
         synchronized(mem) { s.addAll(mem.keys) }
-        for (k in provMem.keys) if (k.startsWith("P|")) s.add(k.substring(2))
+        for (k in provSlim.keys) if (k.startsWith("P|")) s.add(k.substring(2))
         return s
     }
 
@@ -292,20 +323,27 @@ object MetaRepo {
     /** T-381: the last TMDB answer refused the key. */
     @Volatile var keyRejected = false
 
-    private fun httpGet(url: String): String? = request(url).second
+    /**
+     * T-587: reading the answers and matching the titles is no work for the thread of a screen. The genre detection stays on its
+     * own threads, which run with low priority.
+     */
+    private suspend fun <T> offMain(block: suspend () -> T): T =
+        withContext(if (currentCoroutineContext()[ContinuationInterceptor] === BgWork.io) EmptyCoroutineContext else Dispatchers.Default) { block() }
 
-    /** HTTP status (0 = no answer) and body of a successful answer. */
-    private fun request(url: String): Pair<Int, String?> {
+    /** HTTP status (0 = no answer) and body of a successful answer. A cancelled request is not counted as a failure. */
+    private suspend fun request(url: String): Pair<Int, String?> = withContext(Dispatchers.IO) {
         val tmdb = url.startsWith("https://api.themoviedb.org/")
         if (tmdb) tmdbRequests.incrementAndGet()
-        return try {
-            client.newCall(Request.Builder().url(url).build()).execute().use { r ->
+        try {
+            client.newCall(Request.Builder().url(url).build()).readCancellable { r ->
                 if (tmdb) {
                     if (ClassifierLogic.transientStatus(r.code)) transientFailures.incrementAndGet()
                     keyRejected = ClassifierLogic.keyRejected(r.code)
                 }
                 r.code to (if (r.isSuccessful) r.body?.string() else null)
             }
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: java.io.IOException) {
             if (tmdb) transientFailures.incrementAndGet()
             0 to null
@@ -314,11 +352,9 @@ object MetaRepo {
         }
     }
 
-    private suspend fun get(url: String): String? = withContext(Dispatchers.IO) {
-        gate.withPermit { httpGet(url) }
-    }
+    private suspend fun get(url: String): String? = gate.withPermit { request(url).second }
 
-    private suspend fun getNow(url: String): String? = withContext(Dispatchers.IO) { httpGet(url) }
+    private suspend fun getNow(url: String): String? = request(url).second
 
     /**
      * T-276c: one page of a TMDB list ([CollectionRules.discoverPath]). Says why there is no answer, so a failed request is never
@@ -328,9 +364,9 @@ object MetaRepo {
         gate.withPermit {
             tmdbRequests.incrementAndGet()
             try {
-                client.newCall(Request.Builder().url("https://api.themoviedb.org$path&api_key=${Config.TMDB_KEY}").build()).execute().use { r ->
+                client.newCall(Request.Builder().url("https://api.themoviedb.org$path&api_key=${Config.TMDB_KEY}").build()).readCancellable { r ->
                     val body = if (r.isSuccessful) r.body?.string() else null
-                    if (body == null) return@use SmartCatFetchLogic.failure(r.code)
+                    if (body == null) return@readCancellable SmartCatFetchLogic.failure(r.code)
                     val o = JSONObject(body)
                     val a = o.getJSONArray("results")
                     SmartCatFetchLogic.Answer.Page(o.getInt("total_pages"), (0 until a.length()).map { x ->
@@ -356,9 +392,9 @@ object MetaRepo {
             tmdbRequests.incrementAndGet()
             val path = if (isTv) "tv/$tmdbId/content_ratings" else "movie/$tmdbId/release_dates"
             try {
-                client.newCall(Request.Builder().url("https://api.themoviedb.org/3/$path?api_key=${Config.TMDB_KEY}").build()).execute().use { r ->
+                client.newCall(Request.Builder().url("https://api.themoviedb.org/3/$path?api_key=${Config.TMDB_KEY}").build()).readCancellable { r ->
                     val body = if (r.isSuccessful) r.body?.string() else null
-                    if (body == null) return@use SmartCatFetchLogic.ageFailure(r.code)
+                    if (body == null) return@readCancellable SmartCatFetchLogic.ageFailure(r.code)
                     val o = JSONObject(body)
                     o.getJSONArray("results")   // anything else is not an answer of this address
                     val wrapped = JSONObject().put(if (isTv) "content_ratings" else "release_dates", o)
@@ -435,6 +471,11 @@ object MetaRepo {
                 memPut(k, it, fetched = false); return it
             }
         }
+        return offMain { find(ctx, i, k) }
+    }
+
+    /** Searches the title at TMDB and stores the hit, or that there is none. */
+    private suspend fun find(ctx: Context, i: Item, k: String): Meta? {
         val tv = i.kind == Kind.SERIES
         var results = search(i, tv) ?: return null
         if (results.length() == 0) {
@@ -525,6 +566,8 @@ object MetaRepo {
             memPut(key(i), m)
             save(ctx, key(i), m)
             m
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             null
         }
@@ -559,9 +602,7 @@ object MetaRepo {
         val old = memGet(k) ?: load(ctx, k) ?: slim[k]?.copy(extended = false) ?: return false
         if (old.tmdbId <= 0) return false
         val type = if (old.isTv) "tv" else "movie"
-        val (code, body) = withContext(Dispatchers.IO) {
-            gate.withPermit { request("https://api.themoviedb.org/3/$type/${old.tmdbId}?api_key=${Config.TMDB_KEY}&language=${Lang.tmdb()}") }
-        }
+        val (code, body) = gate.withPermit { request("https://api.themoviedb.org/3/$type/${old.tmdbId}?api_key=${Config.TMDB_KEY}&language=${Lang.tmdb()}") }
         if (code == 404) {   // gone at TMDB: forget it, the next pass searches it as new
             synchronized(mem) { mem.remove(k) }; slim.remove(k); slimTs.remove(k); dirty = true
             withContext(Dispatchers.IO) { File(dir(ctx), k.hashCode().toString()).delete() }
@@ -633,6 +674,11 @@ object MetaRepo {
         if (!enabled()) return providerMeta(ctx, i, needAge)
         val b = basic(ctx, i) ?: return providerMeta(ctx, i, needAge)
         if (MetaFreshLogic.fresh(b.extended, b.uiLang == Lang.code(), b.checked, b.ageChecked, needAge)) return b
+        return offMain { details(ctx, i, b, rematched, needAge) }
+    }
+
+    /** Asks TMDB and OMDb for the details of [b] and stores them. */
+    private suspend fun details(ctx: Context, i: Item, b: Meta, rematched: Boolean, needAge: Boolean): Meta? {
         val type = if (b.isTv) "tv" else "movie"
         // The age rating parts of the TMDB answer only when the title was opened
         val ratings = if (!needAge) "" else if (b.isTv) ",content_ratings" else ",release_dates"
@@ -695,12 +741,18 @@ object MetaRepo {
             m = b.copy(countries = if (countries.isNotEmpty()) countries else b.countries.ifEmpty { listOf("--") },
                 overview = ov ?: b.overview.takeIf { b.uiLang == Lang.code() }, genres = genres, runtime = runtime,
                 trailerKey = trailer, trailerLang = chosen?.lang, imdbId = imdb, uiLang = Lang.code(), checked = true, age = age, ageChecked = needAge || b.ageChecked)
+        } catch (e: CancellationException) {
+            throw e   // T-587: left half-way: not stored as complete
         } catch (e: Exception) {
         }
-        if (Config.OMDB_KEY.isNotBlank() && m.imdbId != null) {
-            val ob = getNow("https://www.omdbapi.com/?apikey=${Config.OMDB_KEY}&i=${m.imdbId}")
+        val imdbId = m.imdbId
+        // T-587: browsed first, then opened: the rating is there already
+        if (Config.OMDB_KEY.isNotBlank() && imdbId != null && OmdbLogic.needed(m.imdbRating != null && imdbId == b.imdbId,
+                omdbAnswered[key(i)]?.let { System.currentTimeMillis() - it }, needAge, m.age != null)) {
+            val ob = omdb("i=$imdbId")
             try {
                 if (ob != null) {
+                    omdbAnswered[key(i)] = System.currentTimeMillis()
                     val o = JSONObject(ob)
                     val ir = o.str("imdbRating")?.takeIf { it != "N/A" }
                     var rt: String? = null
@@ -744,7 +796,7 @@ object MetaRepo {
         return out
     }
 
-    private val tvSeasonMem = ConcurrentHashMap<String, List<EpisodeLogic.TmdbSeason>>()
+    private val tvSeasonMem = LruCache<String, List<EpisodeLogic.TmdbSeason>>(FULL_CAP)
 
     /**
      * Seasons of a series according to TMDB (number, episode count, name) – for long seasons like One Piece,
@@ -770,7 +822,7 @@ object MetaRepo {
         }
         if (cached != null) { tvSeasonMem[k] = cached; return cached }
         val body = getNow("https://api.themoviedb.org/3/tv/$tmdbId?api_key=${Config.TMDB_KEY}&language=${Lang.tmdb()}") ?: return emptyList()
-        val res = runCatching { parse(body) }.getOrDefault(emptyList())
+        val res = offMain { runCatching { parse(body) }.getOrDefault(emptyList()) }
         if (res.isNotEmpty()) {
             tvSeasonMem[k] = res
             withContext(Dispatchers.IO) { runCatching { f.writeText(body) } }
@@ -781,6 +833,10 @@ object MetaRepo {
     suspend fun season(tmdbId: Int, season: Int, imdbId: String?): List<EpMeta> {
         val k = "$tmdbId|$season|${imdbId ?: ""}|${Lang.code()}"
         seasons[k]?.let { return it }
+        return offMain { loadSeason(k, tmdbId, season, imdbId) }
+    }
+
+    private suspend fun loadSeason(k: String, tmdbId: Int, season: Int, imdbId: String?): List<EpMeta> {
         val body = getNow("https://api.themoviedb.org/3/tv/$tmdbId/season/$season?api_key=${Config.TMDB_KEY}&language=${Lang.tmdb()}")
             ?: return emptyList()
         val out = ArrayList<EpMeta>()
@@ -816,7 +872,7 @@ object MetaRepo {
         }
         var res: List<EpMeta> = out
         if (Config.OMDB_KEY.isNotBlank() && imdbId != null && out.isNotEmpty()) {
-            val ob = getNow("https://www.omdbapi.com/?apikey=${Config.OMDB_KEY}&i=$imdbId&Season=$season")
+            val ob = omdb("i=$imdbId&Season=$season")
             try {
                 if (ob != null) {
                     val arr = JSONObject(ob).optJSONArray("Episodes")
