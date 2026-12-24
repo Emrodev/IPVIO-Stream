@@ -488,9 +488,12 @@ private var indexRun by mutableIntStateOf(0)
 /** T-555: waits until a request that is not in the list is too old ([OpenRequestLogic]). A list change cancels it and looks again. */
 private suspend fun awaitRequestExpired(since: Long) {
     var idle = 0L
-    while (!OpenRequestLogic.expired(android.os.SystemClock.elapsedRealtime() - since, idle)) {
+    var now = android.os.SystemClock.elapsedRealtime()   // counts in standby too
+    while (!OpenRequestLogic.expired(now - since, idle)) {
+        val before = now
         delay(OpenRequestLogic.STEP_MS)
-        if (PlaylistStore.hasData && !PlaylistStore.loading) idle += OpenRequestLogic.STEP_MS
+        now = android.os.SystemClock.elapsedRealtime()
+        if (PlaylistStore.hasData && !PlaylistStore.loading) idle += now - before
     }
 }
 

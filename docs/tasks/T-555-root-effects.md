@@ -29,7 +29,8 @@ Nothing looks different.
   it when a list came without a load.
 - **S1-06:** same guard as for Watch Next (`honourOnCreate`), and the extra is taken off the intent.
 - **S1-07:** a request ends after 5 minutes in which a list is shown and no load runs, in any case after 2 hours. Loading does not
-  count, so a slow first load cannot end it. The limit also ends a request that waits, not only at the next list change.
+  count, so a slow first load cannot end it. Standby does count. The limit also ends a request that waits, not only at the next list
+  change.
 - **S1-09:** the condition `!pick` is gone. `ExitInfo.kt` is unchanged. Nothing it reads belongs to a profile.
 - **S1-12:** the live list is taken on the main thread and handed to the background.
 
@@ -54,7 +55,30 @@ Nothing looks different.
   without a visible change builds the search index, source index, genres and language versions again.
 - After a return the indexes are built again, a short job in the background. The memory is the same as before leaving.
 
-TEST_RESULTS
+## Test results
+- **Cause of S1-02:** the bytecode of the Compose library in use compares with `equals` before it emits, so `distinctUntilChanged` was the
+  second pass. One effect, 60,000 channels, only the last one different, in a JVM test on the build machine (not a device): 6.6 to 7.0 ms
+  before, 0.2 to 0.3 ms with `ListRun`. There are 11 effects. `RootEffectLogicTest` holds that no title is compared.
+- **Real app under Robolectric** (throwaway test on `docs/redesign/tools/shots.sh`, not in the repository), the same steps on the old and
+  the new state:
+
+  | Step | Old | New |
+  |---|---|---|
+  | List shown without a load: channel index | missing | there |
+  | App left, 9 s after the return: channel index, source index | missing, missing | there, there |
+  | Reminder: activity created again, or opened from Recents | starts the channel again | nothing |
+  | Reminder: first start, or tapped while the app runs | opens | opens |
+  | Request of 4 min, then the list with its channel | starts | starts |
+  | Request of 6 min, list without its entry | waits | forgotten |
+  | Request of 60 min without a list | waits | waits |
+  | Request of 125 min without a list | waits | forgotten |
+
+- **Pictures** of Home and Movies (TV) and Home (phone), old and new: only the clock, the programme times and the moment of a cross-fade
+  differ, as between two runs of the old state.
+- Gradle `testDebugUnitTest assembleDebug` in the cloud session: 4,002 tests (8 new), 0 failed, 2 skipped; debug build ok.
+- protected-check, ui-check, focus-check, untranslated-check and english-check clean. behaviour-check: 1,885 markers, 1 missing, the
+  marker of B-800 that this change replaces (new text below).
+- **Not run:** a device, a real reminder notification, the database mode, a start with the profile selection, times on a Fire TV.
 
 ## Texts for the shared files
 
