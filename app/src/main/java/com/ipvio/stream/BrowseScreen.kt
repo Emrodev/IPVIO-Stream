@@ -46,6 +46,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import androidx.compose.foundation.rememberScrollState
@@ -97,12 +98,17 @@ class BrowseState(req0: BrowseReq) {
     internal var lastList: List<Item>? = null
     /** T-108: the request [lastList] was built for (the Category pill changes the request but not the key). */
     internal var lastReq: BrowseReq? = null
-    internal var lastFacets: Pair<Int, Facets>? = null
+    internal var lastFacets: KeptFacets? = null
     /** T-069: language choices of [req]'s titles (counted in the background, kept for the return from the detail page) */
     internal var lastLangs: Pair<List<Item>, List<String>>? = null
+    /** T-553: [lastLangs] was counted with the language index ([LangVersions.ready]); without it only the shown versions count. */
+    internal var lastLangsFull = false
 }
 
 internal data class BrowseKey(val sort: Int, val minRi: Int, val year: String, val genre: String?, val country: String?, val ver: Int, val source: Int = -1, val lang: String? = null)
+
+/** T-553: the last filter choices with the genre version and everything else they were made from. */
+internal class KeptFacets(val ver: Int, val made: FacetsMade, val facets: Facets)
 
 /** Choices for the filters (genres, countries, years) – from the titles of the list. */
 internal class Facets(val genres: List<String>, val countries: List<Pair<String, String>>, val years: List<String>)
@@ -164,6 +170,14 @@ private fun facetsOf(items: List<Item>): Facets {
         c.map { it to countryName(it) }.sortedBy { it.second.lowercase() },
         y.sortedDescending().map { it.toString() }
     )
+}
+
+/** T-553: everything [facetsOf] and [BrowseFacetsDb] depend on. Read before the pass over the titles. Background thread only. */
+private fun facetsMade(c: Context, req: BrowseReq, ver: Int): FacetsMade {
+    val db = req.db != null && PlaylistStore.dbKey != null
+    val seen = listOf(ver, MetaRepo.choiceChanges, Lang.code())
+    return if (!db) FacetsMade(req, seen, null)
+    else FacetsMade(req, seen + listOf(PlaylistStore.dbKey, PlaylistStore.hiddenNow, Parental.version, DeadLinks.hide, DeadLinks.version, IgnoredGroups.version), PlaylistStore.catalog(c))
 }
 
 /** Key of the year range for [BrowseKey]: "from-to", 0 = no limit. */
@@ -305,13 +319,20 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
     BackHandler(enabled = BrowseTouchLogic.backFocusesFilter(isTouch(), inFilters, inSidebar)) { runCatching { filterFocus.requestFocus() } }   // T-224f (M5): Back leaves at once on touch
 
     // Filter choices and result list are computed in the background ("All movies" can have 60,000 titles)
-    val facets by produceState(state.lastFacets?.takeIf { it.first == ver }?.second, req, ver) {
-        value = withContext(Dispatchers.Default) {
+    val facets by produceState(state.lastFacets?.takeIf { it.ver == ver }?.facets, req, ver) {
+        val kept = state.lastFacets
+        val now = withContext(Dispatchers.Default) {
+            // T-553: nothing they are made from has changed (return from a detail page): the same choices again
+            val made = facetsMade(ctx, req, ver)
+            if (kept != null && kept.made.sameAs(made)) return@withContext kept
             // T-108 (R6): database mode: the choices of the whole list, not only of the titles in memory
             val db = req.db?.let { d -> runCatching { BrowseFacetsDb.read(ctx, d) }.getOrNull() }
-            if (db != null) facetsOf(db.items).let { f -> Facets(f.genres, f.countries, (f.years.mapNotNull { it.toIntOrNull() } + db.years).distinct().sortedDescending().map { it.toString() }) }
+            val f = if (db != null) facetsOf(db.items).let { f -> Facets(f.genres, f.countries, (f.years.mapNotNull { it.toIntOrNull() } + db.years).distinct().sortedDescending().map { it.toString() }) }
             else facetsOf(req.items)
-        }.also { state.lastFacets = ver to it }
+            KeptFacets(ver, made, f)
+        }
+        state.lastFacets = now
+        value = now.facets
     }
     val genres = facets?.genres.orEmpty()
     // #27: opened from an IPVIO genre category: show it in the Genre pill. The list already is that genre, so it does not change.
@@ -329,15 +350,22 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
     // Restore the saved language once, before the first list is computed
     remember(state) { if (!state.langInit) { state.langInit = true; state.lang = BrowseLangPrefs.get(ctx, browseKind) }; 0 }
     // T-069: counted in the background ("All movies" can have 60,000 titles), like the other filter choices; the pill appears with the result
-    val langOptions by produceState(state.lastLangs?.takeIf { it.first === req.items }?.second ?: emptyList(), req) {
+    // T-553: counted once more when the language index arrives while the list is open (the database mode counts without it)
+    val langIndex = LangVersions.ready && (req.db == null || PlaylistStore.dbKey == null)
+    val langOptions by produceState(state.lastLangs?.takeIf { it.first === req.items }?.second ?: emptyList(), req, langIndex) {
         val items = req.items
-        state.lastLangs?.takeIf { it.first === items }?.let { value = it.second; return@produceState }
+        val kept = state.lastLangs?.takeIf { it.first === items }
+        if (kept != null && BrowseLangLogic.keepChoices(state.lastLangsFull, langIndex)) { value = kept.second; return@produceState }
         // T-099: also the languages of the versions the list does not show
-        value = withContext(Dispatchers.Default) {
+        val counted = withContext(Dispatchers.Default) {
             // T-108 (R6): database mode: every language of the whole list
             req.db?.let { d -> runCatching { BrowseFacetsDb.read(ctx, d) }.getOrNull()?.langs?.takeIf { it.isNotEmpty() } }
                 ?: BrowseLangPrefs.availableOf(items.flatMap { LangVersions.langsOf(it) })
-        }.also { state.lastLangs = items to it }
+        }
+        state.lastLangs = items to counted; state.lastLangsFull = langIndex
+        // T-553: a second count never adds the pill while the cursor is in the filter row (the pills behind it would move)
+        if (kept != null && counted != kept.second) snapshotFlow { inFilters }.first { !it }
+        value = counted
     }
     val key = BrowseKey(state.sort, state.minRi, yearKey(state.yearFrom, state.yearTo), state.genre, state.country, ver, state.source, state.lang)
     // T-108e: a database page could not be read (playlist reloaded meanwhile): compute the list on the old path again
@@ -353,6 +381,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                 filterAndSort(req.items, key).map { it.id }
             }, pass = { passOf(key, req.db?.category == null) }, lang = key.lang) else null
             paged ?: run {
+                if (key.lang != null) LangVersions.ensure()   // T-553: a language filter needs the other versions of the titles
                 val t0 = SpeedLog.now()
                 filterAndSort(req.items, key).also { SpeedLog.since("S2", "category list filtered and sorted", t0, it.size) }   // T-108b
             }
@@ -364,18 +393,8 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
     // T-400: titles the open year window shows; null while the list for the new choice is still computed
     val hits = if (ready && shownKey == key) list.size else null
     val paged = list as? BrowsePaged
-    // T-108e: read ahead around the focus (pages of the database list); back to the old path when a page fails
-    // T-224f (M1): on touch nothing is focused while the finger scrolls, so the pages and the Stalker "load more" follow the visible range
-    val touch = isTouch()
-    val seen by remember(touch) {
-        derivedStateOf {
-            if (!touch) -1 to -1
-            else if (BrowsePrefs.cinema) listState.layoutInfo.visibleItemsInfo.let { (it.firstOrNull()?.index ?: -1) to (it.lastOrNull()?.index ?: -1) }
-            else gridState.layoutInfo.visibleItemsInfo.let { (it.firstOrNull()?.index ?: -1) to (it.lastOrNull()?.index ?: -1) }
-        }
-    }
-    val readRange = BrowseDbLogic.readRange(touch, state.focused, seen.first, seen.second, list.size)
-    LaunchedEffect(paged, readRange) { paged?.want(readRange.first, readRange.last) }
+    ReadAhead(state, list, ready, gridState, listState)
+    // T-108e: back to the old path when a page fails
     LaunchedEffect(paged?.broken) { if (paged?.broken == true) { state.lastKey = null; state.lastList = null; dbRetry++ } }
 
     // T-550: the list became shorter than the cursor position: without a card at the cursor no title could be reached again
@@ -398,11 +417,6 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
             // T-069d: as soon as the grid is laid out (before: always after 200 ms)
             focusSoon(200) { runCatching { restoreFocus.requestFocus() }.getOrDefault(false) }
         }
-    }
-
-    // Stalker portal: near the end of the list fetch the next titles of the category (like IPTVnator when scrolling)
-    LaunchedEffect(readRange.last, list.size) {
-        if (ready && list.isNotEmpty() && BrowseDbLogic.nearEnd(readRange.last, list.size, StalkerMore.AHEAD)) StalkerMore.wantMore(state)
     }
 
     // T-079: a changed filter or sort starts the list at the first title again (the focus stays on the filters)
@@ -676,6 +690,32 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
             }
         }
         Sidebar(tab, onGoTab, Modifier.align(SidebarPrefs.align()), sideFocus) { inSidebar = it }
+    }
+}
+
+/**
+ * Pages and portal titles that are loaded ahead of the cursor. Own composable (T-553), like [FocusCounter]: the focused index
+ * changes on every step, and read in the body of [BrowseScreen] it recomposed the whole screen on every step.
+ */
+@Composable
+private fun ReadAhead(state: BrowseState, list: List<Item>, ready: Boolean, gridState: LazyGridState, listState: androidx.compose.foundation.lazy.LazyListState) {
+    val paged = list as? BrowsePaged
+    // T-108e: read ahead around the focus (pages of the database list)
+    // T-224f (M1): on touch nothing is focused while the finger scrolls, so the pages and the Stalker "load more" follow the visible range
+    val touch = isTouch()
+    val seen by remember(touch) {
+        derivedStateOf {
+            if (!touch) -1 to -1
+            else if (BrowsePrefs.cinema) listState.layoutInfo.visibleItemsInfo.let { (it.firstOrNull()?.index ?: -1) to (it.lastOrNull()?.index ?: -1) }
+            else gridState.layoutInfo.visibleItemsInfo.let { (it.firstOrNull()?.index ?: -1) to (it.lastOrNull()?.index ?: -1) }
+        }
+    }
+    val readRange = BrowseDbLogic.readRange(touch, state.focused, seen.first, seen.second, list.size)
+    LaunchedEffect(paged, readRange) { paged?.want(readRange.first, readRange.last) }
+
+    // Stalker portal: near the end of the list fetch the next titles of the category (like IPTVnator when scrolling)
+    LaunchedEffect(readRange.last, list.size) {
+        if (ready && list.isNotEmpty() && BrowseDbLogic.nearEnd(readRange.last, list.size, StalkerMore.AHEAD)) StalkerMore.wantMore(state)
     }
 }
 
