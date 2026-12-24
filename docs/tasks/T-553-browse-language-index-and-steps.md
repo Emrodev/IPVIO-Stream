@@ -49,7 +49,25 @@ Steps of B-833 pass.
   result of `BrowseFacetsDb` comes too late for the second one. Existed before; a lock in `read` would halve it.
 
 ## Test results
-Pending: picture comparison, whole test suite and debug build are still running.
+- Gradle `testDebugUnitTest assembleDebug` in the cloud session: 4,084 tests (7 new), 0 failed, 2 skipped; debug build ok.
+- Real `BrowseScreen` with remote keys (Robolectric, scratch copy, 40 invented titles in two languages, memory mode):
+
+  | | Before | After |
+  |---|---|---|
+  | Saved filter for the second language, index not built | 0 titles, also after the index was built | 40 titles; the background build changes neither list nor cursor |
+  | Index arrives, cursor on "Reset" | the "Language" filter never comes | filters stay in place; "Language" is there after Down |
+  | `BrowseScreen` composed in 5 steps, cinema view / grid | 5 / 4 times | 0 / 0 times |
+  | All app composables in 5 steps, cinema view / grid | 245 / 144 | 225 / 104 |
+
+- Grouping 60,000 titles into versions, the main part of the index: 87 to 146 ms the first time, then mostly 15 to 40 ms, in a JVM on the
+  build machine. Not measured on a device; a stick is much slower.
+- Pictures before and after (30, with keys): 22 identical. The other 8 (grid, phone, first picture after "Reset filter") depend on the
+  timing of the test: in four runs each, the old code alone varies between the same pictures (where the cursor starts, size of the posters before
+  the next layout). One picture of the new code differed from them only in a poster at the edge that had loaded earlier. With a layout after
+  every frame, as on a device, the pictures after "Reset filter" are identical (2 runs, 3 pictures each).
+- behaviour-check, protected-check, ui-check, focus-check, untranslated-check, english-check clean.
+- Not run: a device, the database mode with a real playlist, a portal, the return from a detail page on the real screen (S10-10 is covered by
+  JVM tests of its two classes only).
 
 ## Texts for the shared files
 
