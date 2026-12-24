@@ -85,7 +85,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | Stage | Session | State |
 |---|---|---|
 | 1 | session_01TqbddnuNnqaKtMsVThjKbd | done 00:21: 2 high, 6 medium, 14 low |
-| 9 | session_01TqbddkE3NAcd2G2fNDVaJG | stopped by the usage limit, continued 05:02 |
+| 9 | session_01TqbddkE3NAcd2G2fNDVaJG | done 05:08: 2 high, 7 medium, 8 low |
 | 2 | session_01TqbddkDi2A451E3xLQhHzy | done 00:20: 6 high, 12 medium, 8 low; high ones checked by the coordinator |
 | 4 | session_01TqbddnhebfnKFAy1Hyw6Xu | done 00:20: 5 high, 11 medium, 8 low; high ones checked by the coordinator |
 | 3 | session_01TqbddnzLSfftgFG5g41ss8 | done 00:26: 6 high, 13 medium, 11 low |
@@ -101,8 +101,8 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | Task | Problem | Model / effort | Files owned | Session | State |
 |---|---|---|---|---|---|
 | T-540 | S4-01 backup server never asked, crash in the live buffer | Opus / high | `HostFailover.kt` | session_01TqbddixTE48BtnAbSQHtdM | merged 00:32, 3800 tests, 0 failed |
-| T-541 | S4-04 failed portal request shortens the stored list | Opus / xhigh | `StalkerApi.kt`, `PlaylistStore.kt` (`downloadStalker`) | | waiting |
-| T-542 | S4-05, 07, 08, 15, 18, 19, S8-04 portal link: time limit, reasons, one log line, guide probe | Opus / xhigh | `StalkerApi.kt`, `StalkerLink.kt` | | after T-541 |
+| T-541 | S4-04 failed portal request shortens the stored list | Opus / xhigh | `StalkerApi.kt`, `PlaylistStore.kt` (`downloadStalker`) | session_01TqbddjGasq77oUxAiHrouh | created, start refused; one message when a place is free |
+| T-542 | S4-05, 07, 08, 15, 18, 19, S8-04 portal link: time limit, reasons, one log line, guide probe | Opus / xhigh | `StalkerApi.kt`, `StalkerLink.kt` | session_01TqbddjGasq77oUxAiHrouh | with T-541 |
 | T-543 | S4-02, 03, S6-02, 03, 06, 07, 11 retry path: new portal link, message and buttons in time (#504) | Opus / xhigh | `PlayerScreen.kt`, `LiveTimeshift.kt`, `LiveRecoverLogic.kt`, `PlayerRecoveryLogic.kt` | session_01TqbddkLDSW7P3JexKqNwXG | running again 05:02 |
 | T-544 | S4-12 own DNS: keep the A answer | Opus / high | `AppDns.kt`, `DnsLogic.kt` | | waiting |
 | T-545 | S4-16, 20 series file index, file type in the log | Sonnet / high | `ProviderInfo.kt`, `XtreamLogic.kt` | | waiting |
@@ -110,9 +110,9 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-547 | S2-02, 05, 16, 25, S10-05 stored lists survive a power cut; files of a deleted playlist | Opus / xhigh | `PlaylistStore.kt`, `Catchup.kt`, `ProviderInfo.kt`, `SeriesMod.kt` | session_01TqbddjyC9FTfjTGNPUuVL7 | merged 00:33, 3,792 tests, 0 failed |
 | T-548 | S2-01, 03, 04, 06, 07, 08, 09 start load, waits and the load lock (#367) | Opus / xhigh | `PlaylistStore.kt`, `Updater.kt`, `MainActivity.kt`, `PlaylistEditDialog.kt`, `RefreshCalmLogic.kt` | session_01TqbddkGedwG3my4wh4ohXK | merged 05:08, 3831 tests, 0 failed |
 | T-549 | S2-10, 11, 12, 13, 14, 21 list published once and off the main thread | Opus / xhigh | `PlaylistStore.kt` | | after T-548, T-541 |
-| T-550 | S10-01 cursor after a change of category | Opus / high | `BrowseScreen.kt` | session_01Tqbddm8HN5cpenBU4rkmDV | created, start refused; one message when a place is free |
+| T-550 | S10-01 cursor after a change of category | Opus / high | `BrowseScreen.kt` | session_01Tqbddm8HN5cpenBU4rkmDV | running 05:06 |
 | T-551 | S10-03, 11, 14 sort and filter do the work once per title | Opus / high | `BrowseScreen.kt`, `SeriesModLogic.kt` | session_01Tqbddm8HN5cpenBU4rkmDV | with T-550 |
-| T-552 | S10-02 hubs keep their movies in memory mode | Opus / high | `HomeScreen.kt`, `TitleYearLogic.kt` | session_01TqbddjrWp11u7dS5eirxbg | created, start refused; one message when a place is free |
+| T-552 | S10-02 hubs keep their movies in memory mode | Opus / high | `HomeScreen.kt`, `TitleYearLogic.kt` | session_01TqbddjrWp11u7dS5eirxbg | running 05:09 |
 | T-553 | S10-07, 09, 10 browse list: language index, recomposition, facets | Opus / high | `BrowseScreen.kt`, `LangVersions.kt` | | after T-551, T-569 |
 | T-554 | S1-01 = S3-02 (first half), S1-08, S3-11, S3-15 live sync logs of a deleted profile, writes during a profile change | Opus / xhigh | `Profiles.kt` | session_01TqbddmnM5v2eec58JFMzox | running 05:02 |
 | T-555 | S1-02, 05, 06, 07, 12, 03, 09 root effects, indexes after Home press, stale open requests | Opus / xhigh | `MainActivity.kt` | | after T-548 |
@@ -134,3 +134,4 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-571 | S5-02 Home row "Recently added" reads every card | Opus / high | `HomeDb.kt` | | after stage 9 |
 | T-572 | S5-06, 07, 10, 14 portal title index after a failed write, byte order mark, small parser points | Opus / high | `CatalogIndex.kt`, `Models.kt` | | waiting |
 | T-573 | S5-05, S4-20 constant regular expressions per entry | Opus / high | `XtreamLogic.kt` | | waiting; then T-545 without `XtreamLogic.kt` |
+| T-574 | S9-01, 02 Home chooses "Recently added" from all titles on the main thread, compares whole maps | Opus / high | `HomeScreen.kt` | session_01TqbddjrWp11u7dS5eirxbg | with T-552 |
