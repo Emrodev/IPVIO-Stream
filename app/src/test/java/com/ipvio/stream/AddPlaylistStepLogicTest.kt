@@ -37,7 +37,7 @@ class AddPlaylistStepLogicTest {
     }
 
     @Test fun noPageBetweenTheLoadAndTheApp() {
-        val dir = File("src/main/java/com/ipvio/stream").takeIf { it.exists() } ?: return
+        val dir = File("src/main/java/com/ipvio/stream").takeIf { it.exists() } ?: error("source not found")
         val screen = File(dir, "AddPlaylistScreen.kt").readText()
         // Every way that loads hands the loaded address to loaded(), which leaves the screen
         assertTrue(Regex("""PlaylistStore\.load\(ctx""").findAll(screen).count() == Regex("""loaded\([\w.]+\) \}|\) loaded\([\w.]+\)""").findAll(screen).count())

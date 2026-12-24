@@ -18,7 +18,7 @@ class DictT375Test {
 
     @Test
     fun theKeysAreExactlyTheTextsOfTheScreen() {
-        val code = java.io.File("src/main/java/com/ipvio/stream/CategoriesScreen.kt").takeIf { it.exists() }?.readText() ?: return
+        val code = java.io.File("src/main/java/com/ipvio/stream/CategoriesScreen.kt").takeIf { it.exists() }?.readText() ?: error("source not found")
         rows(DictT375).forEach { r -> assertTrue("not in CategoriesScreen: " + r[0], code.contains(r[0])) }
     }
 }

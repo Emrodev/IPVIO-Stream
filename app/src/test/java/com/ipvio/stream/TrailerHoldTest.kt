@@ -31,7 +31,7 @@ class TrailerHoldTest {
 
     @Test
     fun theTitlePageHoldsTheTrailerWhenChoicesAreKnown() {
-        val detail = src("DetailScreen.kt") ?: return
+        val detail = src("DetailScreen.kt") ?: error("source not found")
         assertTrue(detail.contains("if (DetailOptionsLogic.holdTrailer(AppSettings.playOptsOpen, hasChoices, trailerByUser)) trailerPaused = true"))
         // The same condition as the "Playback options" button, so a title without choices keeps its trailer
         assertTrue(detail.contains("val hasChoices = (item.kind == Kind.MOVIE && movieAlts.size > 1) || multi || seriesLangs.isNotEmpty()"))
@@ -40,7 +40,7 @@ class TrailerHoldTest {
 
     @Test
     fun everyWayTheUserStartsOrStopsTheTrailerCounts() {
-        val detail = src("DetailScreen.kt") ?: return
+        val detail = src("DetailScreen.kt") ?: error("source not found")
         // T-401: one way to stop ("Stop trailer" on the page and over the trailer, Back) and one to start ("Resume
         // trailer", "Play in app"); both mark the choice as the user's
         assertTrue(detail.contains("fun stopTrailer() { closedByUser = true; trailerKeys.closed(); trailerAsked = false; trailerByUser = true; trailerPaused = true }"))

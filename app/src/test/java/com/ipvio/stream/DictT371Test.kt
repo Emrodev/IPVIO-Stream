@@ -18,7 +18,7 @@ class DictT371Test {
 
     @Test
     fun theKeysAreExactlyTheTextsOfTheScreen() {
-        val code = java.io.File("src/main/java/com/ipvio/stream/AddPlaylistScreen.kt").takeIf { it.exists() }?.readText() ?: return
+        val code = java.io.File("src/main/java/com/ipvio/stream/AddPlaylistScreen.kt").takeIf { it.exists() }?.readText() ?: error("source not found")
         rows(DictT371).forEach { r -> assertTrue("not in AddPlaylistScreen: " + r[0], code.contains(r[0])) }
     }
 }

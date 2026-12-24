@@ -86,7 +86,7 @@ class SearchPortalNoteTest {
 
     @Test
     fun theSearchScreenRetriesOnlyWhileTheSameTextIsShown() {
-        val screen = src("SearchScreen.kt") ?: return
+        val screen = src("SearchScreen.kt") ?: error("source not found")
         // Inside LaunchedEffect(q): a new text or leaving the screen cancels the wait
         val effect = screen.substringAfter("LaunchedEffect(q) {\n        StalkerFind.typing(q)").substringBefore("val portalNote")
         assertTrue(effect.contains("val wait = StalkerFind.searchFreeInMs() + 1000"))
@@ -121,13 +121,13 @@ class SearchPortalNoteTest {
 
     @Test
     fun theDictionaryIsRegistered() {
-        val lang = src("Lang.kt") ?: return
+        val lang = src("Lang.kt") ?: error("source not found")
         assertTrue(lang.contains("loadT363Texts()"))
     }
 
     @Test
     fun thePortalSearchLooksUpEveryTextAndMayRunAgainWhenUnfinished() {
-        val find = src("StalkerFind.kt") ?: return
+        val find = src("StalkerFind.kt") ?: error("source not found")
         assertTrue(find.contains("for (cat in cands) for (t in texts) {"))
         assertTrue(find.contains("val texts = StalkerFindLogic.portalTexts(lower)"))
         assertTrue(find.contains("if (stopped || unfinished) done.remove(\"s|\$u|\$lower\")"))
@@ -138,7 +138,7 @@ class SearchPortalNoteTest {
 
     @Test
     fun theSearchScreenShowsTheNoteOnTheHitCountLine() {
-        val screen = src("SearchScreen.kt") ?: return
+        val screen = src("SearchScreen.kt") ?: error("source not found")
         assertTrue(screen.contains("val running = { portal = q to StalkerFind.SearchResult(StalkerFindLogic.Phase.RUNNING) }"))
         // T-365: the line is drawn by PortalLine, which gets the note after the look-up and adds the clock itself
         assertTrue(screen.contains("portalProgress, portalWait, portalNote,"))
