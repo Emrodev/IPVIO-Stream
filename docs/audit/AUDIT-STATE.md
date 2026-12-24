@@ -87,6 +87,7 @@ T-555, T-549, T-559, T-561, T-553, T-568, T-567, T-571, T-572, T-573, T-544, T-5
 | 07:09 | T-563 also covers "Continue watching" in the app, the phone list, the recent channels of the player and the start with the last channel | T-028 promises that a private title shows in none of these places; entries are only left out when showing, never deleted |
 | 07:20 | S4-20 is not a fault, pull request 375 is not needed for it | T-573 showed that every address that reaches the line ends in a checked extension; the maintainer can close the pull request |
 | 07:32 | New findings on the way are collected and become tasks after the reading: "Move and restart" of the downloads (DownloadUi.kt) loses its restart like S3-10; the page "Import & Trakt" (ListImportUi.kt) decrypts while drawing; Trakt sync and list import store marks of private titles outside memory | Stages 14 and 16 read these files anyway; one fix session per file then |
+| 07:37 | CatalogIndex.kt writes its state every 5 s while something plays: collected for a small task after the reading | Found by T-572, not in a finding |
 
 ## Baseline
 
@@ -120,6 +121,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | 10 | session_01TqbddmvnM8ri3sSGJSUYgp | done 00:20: 3 high, 10 medium, 6 low; high ones checked by the coordinator |
 | 8 | session_01TqbddoRbUAk8wpTRxLp293 | done 00:37: 3 high, 16 medium, 12 low; high ones checked. Corrects stage 1: the 402 slow frames of #504 belong to Home and the player with a failing stream, not to Live TV |
 | 5 | session_01TqbddogrF5hWMuLjFze3BB | done 00:44: 2 high, 6 medium, 7 low |
+| 7 | session_01TqbddoQRXktdXmedUh9LsM | running 07:37 |
 
 ## Ranked problems
 
