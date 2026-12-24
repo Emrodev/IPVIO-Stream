@@ -174,8 +174,8 @@ class Walk:
 
     def in_menu(self, node):
         """In the side bar (left or right) or the top bar, and carries a menu name.
-        A container (no text of its own, all names of the bar inside it) is no entry: it never takes the focus."""
-        if not node.label:
+        A container holds several names of the bar and is no entry: it never takes the focus. An entry holds one."""
+        if sum(1 for w in self.words(node) if w in MENU) != 1:
             return False
         l, u, r, d = node.box
         edge = r <= self.size[0] * 0.22 or l >= self.size[0] * 0.78 or d <= self.size[1] * 0.15
