@@ -64,9 +64,29 @@ fun dayNumLabel(sec: Long): String = fmt("EEE d").format(Date(sec * 1000))
 /** Date of the Schedule heading "Saturday, 19 April" (T-321c). */
 fun headingDayLabel(sec: Long): String = fmt("EEEE, d MMMM").format(Date(sec * 1000))
 
+/** S4-13: the identifier of the playlist for the guide, catch-up, account and title requests, see [ProviderUaLogic]. */
+internal object ProviderUa {
+    @Volatile private var app: Context? = null
+
+    /** Gives the playlists to read; until then requests go out as before. */
+    fun attach(c: Context) { app = c.applicationContext }
+
+    private val identify = ProviderUaLogic.Identify(BuildConfig.VERSION_NAME) {
+        app?.let { c ->
+            runCatching {
+                PlayerUaLogic.withBackups(
+                    PlaylistStore.allUrls(c).map { PlayerUaLogic.Source(it, PlaylistStore.nativeUa(c, it)) }, HostFailover.groups()
+                )
+            }.getOrNull()
+        }.orEmpty()
+    }
+
+    fun client(base: okhttp3.OkHttpClient): okhttp3.OkHttpClient = base.newBuilder().addInterceptor(identify).build()
+}
+
 /** Shared network access for program info: one client (connections are reused) and at most 6 requests at the same time. */
 object EpgNet {
-    val client = Net.withTimeouts(8, 12)
+    val client = ProviderUa.client(Net.withTimeouts(8, 12))
     val gate = Semaphore(6)
 
     /** T-515: queries that answered without any show a moment ago. */
@@ -100,7 +120,7 @@ object Xmltv {
     /** T-566: the guide on screen, replaced as a whole ([publish]). */
     @Volatile private var onScreen = GuideData.EMPTY
     private val progs: Map<String, List<EpgEntry>> get() = onScreen.progs
-    private val client = Net.withTimeouts(20, 180)
+    private val client = ProviderUa.client(Net.withTimeouts(20, 180))
     // T-093: background priority, so parsing the guide does not slow down the screens and the player
     private val scope = CoroutineScope(SupervisorJob() + BgWork.io + BgWork.guard)
     /** T-566: one guide load at a time; a new one ends the old one first. */
@@ -206,6 +226,7 @@ object Xmltv {
     fun restart(c: Context) { if (lastItems.isNotEmpty()) start(c, lastUrls, lastItems) }
 
     fun start(c: Context, urls: List<String>, items: List<Item>, delayMs: Long = 0L, force: Boolean = false) {
+        ProviderUa.attach(c)
         loadSettings(c)
         // T-566: only the live channels, so the movies and series of a replaced list are not kept in memory here
         val live = items.filter { it.kind == Kind.LIVE }

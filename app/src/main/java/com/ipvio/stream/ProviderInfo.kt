@@ -17,7 +17,7 @@ import java.util.concurrent.ConcurrentHashMap
  * genres, running time and trailer. Works without any API key. Only used when TMDB is not set up or does not know the title.
  */
 object ProviderInfo {
-    private val client by lazy { Net.base }   // T-545: trim() on the main thread creates nothing
+    private val client by lazy { ProviderUa.client(Net.base) }   // T-545: trim() on the main thread creates nothing
     private const val DAY = 24L * 3600 * 1000
 
     /** T-545: one per stored series list: one call at a time (one writer of its temporary file) and what was read of it. */
@@ -44,6 +44,7 @@ object ProviderInfo {
 
     /** Info about a title from the provider; null = unreachable or nothing available. */
     suspend fun fetch(ctx: Context, i: Item): Meta? = withContext(Dispatchers.IO) {
+        ProviderUa.attach(ctx)
         try {
             when (i.kind) {
                 Kind.MOVIE -> movie(i)
