@@ -70,7 +70,7 @@ private val EASE_OUT = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun DiscoverWelcome(on: Boolean, last: Choice?, onStart: () -> Unit, onLast: (Choice) -> Unit) {
-    LaunchedEffect(Unit) { focusSoon(300) { runCatching { ContentFocus.req.requestFocus() }.isSuccess } }
+    LaunchedEffect(Unit) { focusSoon(300) { runCatching { ContentFocus.req.requestFocus() }.getOrDefault(false) } }
     Column(
         Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center
@@ -175,7 +175,7 @@ private fun WelcomePoster(item: Item) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun DiscoverQuestion(choice: Choice, step: Int, forward: Boolean, busy: Boolean, coverage: Int?, onPick: (Choice, Boolean) -> Unit) {
-    LaunchedEffect(step) { focusSoon(300) { runCatching { ContentFocus.req.requestFocus() }.isSuccess } }
+    LaunchedEffect(step) { focusSoon(300) { runCatching { ContentFocus.req.requestFocus() }.getOrDefault(false) } }
     Column(
         Modifier.fillMaxSize(),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center

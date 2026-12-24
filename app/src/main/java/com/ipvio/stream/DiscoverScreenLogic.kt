@@ -151,13 +151,22 @@ object DiscoverScreenLogic {
     /**
      * The title that takes the place of card [index] in [cards]: the best of [ranked] that is not on screen and not in
      * [skip] (titles already dropped), keeping at most [DiscoverLogic.MAX_PER_MAIN_GENRE] per main genre among the other
-     * cards when possible. Null when the ranking has nothing left.
+     * cards when possible. Null when the ranking has nothing left. [fresh]: a further condition; T-585: asked last and only for a
+     * title that would be taken, so its cost does not grow with the ranking.
      */
-    fun replacement(ranked: List<Scored>, cards: List<Scored>, index: Int, skip: Set<String>): Scored? {
-        val others = cards.filterIndexed { i, _ -> i != index }
+    fun replacement(ranked: List<Scored>, cards: List<Scored>, index: Int, skip: Set<String>, fresh: (Scored) -> Boolean = { true }): Scored? {
         val onScreen = cards.mapTo(HashSet()) { it.candidate.itemId }
-        val left = ranked.filter { it.candidate.itemId !in onScreen && it.candidate.itemId !in skip }
-        return DiscoverLogic.diverse(left, 1, others).firstOrNull() ?: left.firstOrNull()
+        val perGenre = HashMap<Int, Int>()
+        cards.forEachIndexed { i, s -> if (i != index) perGenre.merge(s.candidate.mainGenre, 1, Int::plus) }
+        var first: Scored? = null
+        for (s in ranked) {
+            val room = (perGenre[s.candidate.mainGenre] ?: 0) < DiscoverLogic.MAX_PER_MAIN_GENRE
+            if (!room && first != null) continue
+            if (s.candidate.itemId in onScreen || s.candidate.itemId in skip || !fresh(s)) continue
+            if (room) return s
+            first = s
+        }
+        return first
     }
 
     /** [cards] with card [index] replaced by [next], or without it when [next] is null. */
