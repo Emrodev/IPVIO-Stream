@@ -540,6 +540,12 @@ object M3uParser {
     /** What is determined when parsing an entry: kind, language, season/episode. */
     private class Kinded(val kind: Kind, val lang: String, val se: Se?)
 
+    /**
+     * T-572: [entries] also calls the check after this many lines without one, so a large file without entries (a web page) can
+     * be cancelled. Ten lines per entry: a normal list is still checked every 2,000 entries and no more often.
+     */
+    internal const val CHECK_LINES = 20_000
+
     /** Goes through the lines and reports each entry individually – nothing is collected. */
     private inline fun entries(lines: Sequence<String>, noinline check: (() -> Unit)?, onHeader: (String) -> Unit = {}, onEntry: (Entry) -> Unit) {
         var info: String? = null
@@ -551,7 +557,9 @@ object M3uParser {
         var k = 0
         val hdrTags = StreamHeaderLogic.Collector()   // T-379a: #EXTVLCOPT / #KODIPROP / #EXTHTTP / #EXTINF attributes of the next address
         var first = true
+        var unchecked = 0   // T-572: lines since the last [check]
         for (line in lines) {
+            if (++unchecked >= CHECK_LINES) { unchecked = 0; check?.invoke() }
             // T-572: a byte order mark before the first line would hide the header (or the first #EXTINF line)
             val l = if (first) { first = false; line.removePrefix("\uFEFF").trim() } else line.trim()
             if (!header && l.startsWith("#EXTM3U")) { header = true; onHeader(l) }
@@ -573,7 +581,7 @@ object M3uParser {
                 val hdr = hdrTags.take()   // also resets the tags, so they never reach the next entry
                 if (n != null && inf != null) {
                     onEntry(Entry(inf, n, group, l, hdr))
-                    if (++k % 2000 == 0) check?.invoke()
+                    if (++k % 2000 == 0) { unchecked = 0; check?.invoke() }
                 }
                 name = null; info = null; extGroup = null
             }
@@ -705,7 +713,7 @@ object M3uParser {
     /**
      * Reads the list in one pass. Hidden languages ([hidden]) are only counted but not created –
      * so a list with 800,000 entries needs only as much memory as the chosen languages.
-     * [check] is called every 2,000 entries (progress, abort, memory guard).
+     * [check] is called every 2,000 entries (progress, abort, memory guard), see also [CHECK_LINES].
      * [sink] (T-108b) gets every title that goes into the result, in the same order (series at the end).
      */
     fun parseLines(
