@@ -236,8 +236,9 @@ class Tv:
         return False
 
     def crashes(self):
+        """Crashes of the app. Not every FATAL EXCEPTION: the tool that reads the screen (uiautomator) can crash too."""
         return [l for l in self.adb("logcat", "-d", "-v", "brief", timeout=90).splitlines()
-                if ("FATAL EXCEPTION" in l) or ("ANR in " + PKG in l)]
+                if re.search(r"AndroidRuntime.*Process: " + re.escape(PKG) + r"\b", l) or ("ANR in " + PKG in l)]
 
     def type_search(self, text, opened=False):
         """Search page: types [text] on the app's own keyboard."""
@@ -309,14 +310,12 @@ class Run:
         end, on_home = time.time() + 180, r"^Recently added|^Live now|^Watch now$"
         while not tv.find(on_home):
             check(time.time() < end, "no Home page 3 minutes after adding the playlist")
-            for b in (r"^Load everything", r"^Start watching"):
+            # A tap, not OK: an OK too many would press "Load" on the next page, which keeps only some countries
+            for b in (r"^Choose on the TV$", r"^Load everything", r"^Start watching"):
                 n = tv.find(b)
                 if n:
                     tv.sh("input tap %d %d" % n.center)
                     break
-            else:
-                if tv.find("Choose on the TV"):
-                    tv.key("DPAD_CENTER")
             time.sleep(2)
         time.sleep(8)
         later = tv.find(r"^Later$")   # the notice about a new version
