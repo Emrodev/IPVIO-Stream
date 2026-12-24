@@ -69,13 +69,20 @@ internal fun rememberSportShows(filter: HubFilter): SportShows {
     }
     val all = shows
     val nowSec = remember(tick, all) { System.currentTimeMillis() / 1000 }
-    return remember(all, nowSec, filter.sports, filter.favOnly) {
-        val view = SportFilterLogic.filter(all.orEmpty(), filter.sports, filter.favOnly, { it.sport }, { it.fav })
-        val slots = SportLogic.current(view.map { it.s }, nowSec, 48 * 3600L)
-        val (now, soon) = SportLogic.display(slots, 600)
-        val byShow = view.associate { (it.s.ch.id + "|" + it.s.prog.start) to it.cat }
-        SportShows(all, now, soon.distinctBy { it.ch.id + "|" + it.prog.start }, (now + soon).associate { System.identityHashCode(it) to byShow[it.ch.id + "|" + it.prog.start].orEmpty() }, nowSec)
+    // T-593: all shows of 48 hours are filtered and sorted in the background too; the last lists stay until the new ones are there
+    val lists by produceState(SportShows(null, emptyList(), emptyList(), emptyMap(), nowSec), all, nowSec, filter.sports, filter.favOnly) {
+        if (all != null) value = withContext(Dispatchers.Default) { sportShowsOf(all, nowSec, filter.sports, filter.favOnly) }
     }
+    return lists
+}
+
+/** The running and the later shows of [all] at [nowSec] under the filter. Off the main thread: [all] can hold tens of thousands of shows. */
+internal fun sportShowsOf(all: List<ChShow>, nowSec: Long, sports: Set<String>, favOnly: Boolean): SportShows {
+    val view = SportFilterLogic.filter(all, sports, favOnly, { it.sport }, { it.fav })
+    val slots = SportLogic.current(view.map { it.s }, nowSec, 48 * 3600L)
+    val (now, soon) = SportLogic.display(slots, 600)
+    val byShow = view.associate { (it.s.ch.id + "|" + it.s.prog.start) to it.cat }
+    return SportShows(all, now, soon.distinctBy { it.ch.id + "|" + it.prog.start }, (now + soon).associate { System.identityHashCode(it) to byShow[it.ch.id + "|" + it.prog.start].orEmpty() }, nowSec)
 }
 
 /** "On TV now": tiles of the running sports shows. Also the fallback of Today while there are no games or no results. */

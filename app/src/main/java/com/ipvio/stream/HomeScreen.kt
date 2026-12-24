@@ -783,7 +783,7 @@ fun HomeScreen(
         else scope.launch { snapCats(catReqOf(ctx, tab, data)) }
     }
     // One header button per imported service (Letterboxd, Trakt, MyAnimeList) that has titles in this area
-    val importedTabs = if (!isVod) emptyList() else remember(tab, byIdKey) {
+    val importedTabs = if (!isVod) emptyList() else remember(tab, byIdKey, PrivateCats.version) {
         val g = ImportedLists.groups(ctx, if (tab == 1) Kind.MOVIE else Kind.SERIES, byId)
         ImportedLists.SOURCES.mapNotNull { src ->
             val l = g.filter { it.key.startsWith("$src · ") }.values.flatten().distinctBy { it.id }

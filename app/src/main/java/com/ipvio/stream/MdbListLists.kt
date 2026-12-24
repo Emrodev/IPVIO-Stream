@@ -151,7 +151,7 @@ object MdbListLists {
         val items = PlaylistStore.channels
         if (items.isEmpty() && PlaylistStore.dbKey == null) return Result.NO_PLAYLIST
         // T-108 (E20): database mode: matched against the whole database in one pass (memory holds only the window)
-        val hits = DbMatch.hits(c) ?: { rows: List<ListImportLogic.Row> -> ListImportLogic.hitsChunks(rows, sequenceOf(items)) }
+        val hits = DbMatch.hits(c) ?: { rows: List<ListImportLogic.Row> -> ListImportLogic.hitsChunks(rows, sequenceOf(items), if (PrivateCats.active) PrivateCats::isPrivate else null) }
         val found = LinkedHashMap<MdbListListsLogic.ListRef, List<String>>()
         var failed = false
         for (ref in lists) {

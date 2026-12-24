@@ -335,15 +335,20 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
     /** T-324: the content choice of a new playlist on the phone (the /choose page); set = the page is active. */
     @Volatile var choice: PhoneChoiceBridge? = null
 
+    /** T-591: the server ended by itself, not by [stop] (the phone cannot connect any more). Runs on the server thread. */
+    var onEnd: (() -> Unit)? = null
+
     fun start(): Boolean {
         if (server != null) return true
         val ss = (8765..8775).firstNotNullOfOrNull { p -> runCatching { ServerSocket(p) }.getOrNull() } ?: return false
         server = ss
         port = ss.localPort
+        // T-591 (S15-09): a limit of connections, and a failed accept or thread start ends neither the server nor the app
         thread(isDaemon = true, name = "phone-import") {
-            while (!ss.isClosed) {
-                val s = runCatching { ss.accept() }.getOrNull() ?: break
-                thread(isDaemon = true) { runCatching { handle(s) }; runCatching { s.close() } }
+            val ok = PhoneServerLogic(accept = { ss.accept() }, close = { it.close() }, serve = { handle(it) }, stopped = { ss.isClosed }).run()
+            if (!ok) {
+                runCatching { ss.close() }
+                if (server === ss) { server = null; onEnd?.invoke() }
             }
         }
         return true

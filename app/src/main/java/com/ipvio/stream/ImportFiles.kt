@@ -2,6 +2,7 @@ package com.ipvio.stream
 
 import android.content.Context
 import android.net.Uri
+import android.provider.OpenableColumns
 import java.io.File
 
 /**
@@ -27,12 +28,20 @@ object ImportFiles {
         return Uri.fromFile(dst).toString()
     }
 
+    /**
+     * S16-17: the name of a picked file as the provider shows it. The last part of the address is only a number for the
+     * system's Downloads folder ("msf:123"); it is used when the provider gives no name. Background thread.
+     */
+    fun displayName(c: Context, uri: Uri): String? = runCatching {
+        c.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { q -> if (q.moveToFirst()) q.getString(0) else null }
+    }.getOrNull()?.takeIf { it.isNotBlank() } ?: uri.lastPathSegment
+
     /** Accept a file from the device's file picker. */
     fun fromUri(c: Context, uri: Uri): String? {
         val tmp = File(tmpDir(c), "pick_" + System.currentTimeMillis())
         return try {
             c.contentResolver.openInputStream(uri)?.use { ins -> tmp.outputStream().use { ins.copyTo(it) } } ?: return null
-            save(c, uri.lastPathSegment ?: "Playlist", tmp)
+            save(c, displayName(c, uri) ?: "Playlist", tmp)
         } catch (e: Exception) {
             null
         } finally {

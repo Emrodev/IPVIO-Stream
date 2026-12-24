@@ -144,8 +144,7 @@ fun SeriesDownloadButton(item: Item, eps: List<Episode>, urlOf: (Episode) -> Str
     var askNotice by remember { mutableStateOf<Int?>(null) }
     fun start(season: Int) {
         val chosen = item.episodes.filter { it.season == season }
-        chosen.forEach { ep -> startEpisodeDownload(ctx, item, ep, urlOf(ep), announce = false) }
-        announceQueued(ctx, chosen.size)
+        startEpisodeDownloads(ctx, item, chosen, urlOf)
     }
     Box {
         HeroButton("Herunterladen", AIcon.Download, false, Modifier, h) { menu = true }
@@ -191,8 +190,7 @@ private fun EpisodePickDialog(ctx: Context, item: Item, eps: List<Episode>, urlO
 
     fun startPicked() {
         val chosen = eps.filterIndexed { i, _ -> i in picked.value }
-        chosen.forEach { ep -> startEpisodeDownload(ctx, item, ep, urlOf(ep), announce = false) }
-        announceQueued(ctx, chosen.size)
+        startEpisodeDownloads(ctx, item, chosen, urlOf)
         onClose()
     }
 
@@ -255,20 +253,13 @@ fun DownloadsSettings(ctx: Context) {
     val labels = places.mapIndexed { i, f -> Recorder.dirLabel(ctx, i, f) }
     val current = places.indexOfFirst { it.absolutePath == DownloadStore.baseDir(ctx).absolutePath }.coerceAtLeast(0)
     var chosen by remember { mutableStateOf(current) }
-    var moving by remember { mutableStateOf(false) }
     var moveMsg by remember { mutableStateOf<String?>(null) }
     SelectRow("Speicherort der Downloads", labels[chosen], labels, chosen) { i -> chosen = i; moveMsg = null }
     if (chosen != current) SettingBox {
         Text("Die Downloads werden an den neuen Ort verschoben. Danach startet die App neu.", color = Muted, fontSize = 15.sp)
+        val moving = DownloadStore.moving   // T-592: also after the page was left and opened again
         ConfirmPill(if (moving) "Verschiebe …" else "Verschieben und neu starten", danger = false) {
-            if (!moving) {
-                moving = true
-                scope.launch {
-                    val err = DownloadStore.moveTo(ctx, places[chosen])
-                    moving = false
-                    if (err == null) Profiles.restart(ctx) else moveMsg = err
-                }
-            }
+            if (!moving) scope.launch { moveMsg = DownloadStore.moveAndRestart(ctx, places[chosen]) }
         }
     }
     moveMsg?.let { Text(it, color = DS.Error, fontSize = 15.sp) }
@@ -445,8 +436,8 @@ private fun DownloadRow(
 fun episodeDownloadItem(item: Item, ep: Episode): Item =
     DownloadLogic.episodeItem(item, ep.season, ep.num, item.title + " S" + ep.season + "E" + ep.num)
 
-/** Menu key on an episode (T-052a): starts its download in the best quality, after the one-time notice. */
-fun startEpisodeDownload(c: Context, item: Item, ep: Episode, url: String, announce: Boolean = true) {
+/** Menu key on an episode (T-052a): starts its download in the best quality, after the one-time notice. False = refused, with the reason on screen. */
+fun startEpisodeDownload(c: Context, item: Item, ep: Episode, url: String, announce: Boolean = true): Boolean {
     val msg = when {
         !noticeAccepted(c) -> "Bestätige erst den Hinweis bei einem Film."
         !DownloadLogic.supported(url) -> "Dieser Stream lässt sich nicht herunterladen."
@@ -455,7 +446,7 @@ fun startEpisodeDownload(c: Context, item: Item, ep: Episode, url: String, annou
     }
     if (msg != null) {
         AppToast.show(c, Lang.tr(msg), true)
-        return
+        return false
     }
     DownloadStore.startBest(c, episodeDownloadItem(item, ep), url)
     // Short confirmation for a single episode; batches show one message for all (see announceQueued)
@@ -463,6 +454,13 @@ fun startEpisodeDownload(c: Context, item: Item, ep: Episode, url: String, annou
         val title = episodeDownloadItem(item, ep).title
         AppToast.show(c, Lang.tr("Download gestartet: {0}").replace("{0}", title))
     }
+    return true
+}
+
+/** T-592: several episodes at once. The message counts the queued ones; when all were refused, the reason stays on screen. */
+internal fun startEpisodeDownloads(c: Context, item: Item, eps: List<Episode>, urlOf: (Episode) -> String) {
+    val queued = eps.count { startEpisodeDownload(c, item, it, urlOf(it), announce = false) }
+    if (queued > 0) announceQueued(c, queued)
 }
 
 /** One short message for a whole batch, so many queued episodes do not stack up as separate pop-ups. */

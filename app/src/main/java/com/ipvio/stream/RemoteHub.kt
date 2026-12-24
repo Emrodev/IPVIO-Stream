@@ -91,12 +91,14 @@ object RemoteHub {
         s.traktFinish = { code, state -> appCtx?.let { TraktSignIn.finish(it, code, state) } ?: TraktAuth.Outcome.REJECTED }
         s.api = { name, q ->
             // The phone opened the page or used it: close the QR card on the TV (it would otherwise stay in front of the player).
-            // "state" and "input" are polled all the time and must not count.
+            // What the page asks by itself all the time must not count.
             val now = System.currentTimeMillis()
             main.post { if (now - phoneSeen > 10_000) phoneSeen = now }
-            if (name != "state" && name != "input") main.post { RemoteUi.show = false }
+            if (RemoteLogic.closesCard(name)) main.post { RemoteUi.show = false }
             runCatching { handle(name, q) }.getOrNull()
         }
+        // T-591: opening the QR card then starts a new one instead of showing the address of a dead server
+        s.onEnd = { main.post { if (server === s) stop() } }
         if (!s.start()) return null
         server = s
         active = true
@@ -211,8 +213,9 @@ object RemoteHub {
                 val id = q["id"] ?: return null
                 val c = appCtx ?: return null
                 if (all.none { it.id == id && it.kind == Kind.LIVE }) return null
-                main.post { Library.toggleFav(c, id) }
-                "{\"ok\":true,\"f\":" + !Library.isFav(id) + "}"
+                // T-591 (S15-16): the answer is the state after the change; before, it depended on which thread was faster
+                val on = onMain(!Library.isFav(id)) { Library.toggleFav(c, id); Library.isFav(id) }
+                "{\"ok\":true,\"f\":$on}"
             }
             // The user's own channel lists (created on the TV)
             "lists" -> RemoteLogic.arr(ChannelLists.lists.map { "{\"i\":" + it.id + ",\"g\":" + RemoteLogic.q(it.name) + ",\"n\":" + it.ids.size + "}" })

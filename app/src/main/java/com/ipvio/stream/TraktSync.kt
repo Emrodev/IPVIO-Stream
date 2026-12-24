@@ -120,7 +120,8 @@ object TraktSync {
             TraktSignInLogic.Failure.CHANGED -> null
         }
         if (!TraktLogic.isAccessValid(System.currentTimeMillis(), t.expiresAtMs)) renew()?.let { return resultOf(it) }
-        val items = PlaylistStore.channels
+        // S16-12: private titles last, so a title that also exists in a normal category is found there
+        val items = ListImportLogic.privateLast(PlaylistStore.channels, if (PrivateCats.active) PrivateCats::isPrivate else null)
         if (items.isEmpty()) return Result.NO_PLAYLIST
 
         // On 401 the token is renewed once and the list read again
@@ -157,27 +158,32 @@ object TraktSync {
         val watchlist = TraktSyncLogic.parseWatchlist(lists[2], false) + TraktSyncLogic.parseWatchlist(lists[3], true)
         // T-108 (E20): database mode: matched against the whole database in one pass (memory holds only the window)
         val hits = DbMatch.hits(c) ?: { rows: List<ListImportLogic.Row> -> ListImportLogic.hitsChunks(rows, sequenceOf(items)) }
+        // S16-12: private titles found stay in the stored lists (not shown), but get no watched mark and are not counted
+        val hidden = HashSet<String>()
         val plan = TraktSyncLogic.plan(
-            movies, shows, watchlist, hits,
+            movies, shows, watchlist, { rows -> hits(rows).also { found -> for (i in found) if (i != null && PrivateCats.isPrivate(i)) hidden.add(i.id) } },
             existing = { id -> EpProgress.of(c, id).keys.takeIf { it.isNotEmpty() } },
             stored = EpProgress.count(c),
             capacity = EpProgress.capacity(),
         )
-        val summary = "${plan.watchedIds.size} gesehen · ${plan.watchlistIds.size} auf der Merkliste"
+        val nWatched = plan.watchedIds.count { it !in hidden }
+        val nWatchlist = plan.watchlistIds.count { it !in hidden }
+        val marks = plan.marks.filterKeys { it !in hidden }
+        val summary = "$nWatched gesehen · $nWatchlist auf der Merkliste"
         // T-562: checked and written on the main thread, where "Disconnect" runs too, so none of it can follow a disconnect
         val same = withContext(Dispatchers.Main) {
             if (profile != Profiles.active) return@withContext true
             if (TraktAuth.stored(c) != signIn) return@withContext false
             ImportedLists.set(c, "Trakt", ListImportLogic.Status.WATCHED, plan.watchedIds)
             ImportedLists.set(c, "Trakt", ListImportLogic.Status.WATCHLIST, plan.watchlistIds)
-            for ((id, keys) in plan.marks) EpProgress.addWatched(c, id, keys)
+            for ((id, keys) in marks) EpProgress.addWatched(c, id, keys)
             PlaylistStore.syncRefs(c)   // T-108 (R3): database mode: the found titles join the in-memory window
             prefs(c).edit().putLong(LAST, System.currentTimeMillis()).putString(SUMMARY, summary).apply()
             true
         }
         if (!same) return null
         if (profile != Profiles.active) return Result.OK
-        Diag.note("Trakt sync: ${plan.read} titles read, ${plan.watchedIds.size} watched and ${plan.watchlistIds.size} on the watchlist found in the playlist, ${plan.marks.size} titles got watched marks")
+        Diag.note("Trakt sync: ${plan.read} titles read, $nWatched watched and $nWatchlist on the watchlist found in the playlist, ${marks.size} titles got watched marks")
         return Result.OK
     }
 

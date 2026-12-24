@@ -5,6 +5,12 @@ package com.ipvio.stream
  * The TV serves the page (see [PhoneImport]); it searches and starts titles via the API under /api/.
  */
 object RemoteLogic {
+    /**
+     * Does the call [name] close the QR card on the TV? Not those the page sends by itself all the time: "state" and "input", and
+     * "quick" every 30 s (T-591, S15-17), which took the card away while a second phone was scanning it.
+     */
+    fun closesCard(name: String): Boolean = name != "state" && name != "input" && name != "quick"
+
     /** Text as a JSON string (with quotes). */
     fun q(s: String): String {
         val b = StringBuilder(s.length + 2)
@@ -426,11 +432,21 @@ function ask(wrong){if(askP){if(wrong&&askMsg)askMsg.textContent=L.codeBad;retur
   var i=document.createElement('input');i.type='text';i.inputMode='numeric';i.maxLength=4;i.autocomplete='off';i.setAttribute('pattern','[0-9]*');b.appendChild(i);
   var ok=el('button',null,'OK');
   function go(){var v=i.value.replace(/[^0-9]/g,'');if(v.length<4){askMsg.textContent=L.codeBad;return}
-   code=v;try{sessionStorage.setItem('ipvio_code',v)}catch(e){}document.body.removeChild(o);askP=null;askMsg=null;res()}
+   code=v;badCode=null;try{sessionStorage.setItem('ipvio_code',v)}catch(e){}document.body.removeChild(o);askP=null;askMsg=null;res()}
   ok.onclick=go;i.onkeydown=function(e){if(e.key=='Enter')go()};b.appendChild(ok);o.appendChild(b);document.body.appendChild(o);i.focus()});
  return askP}
-function api(p,o){function go(){var u='/api/'+p+'?code='+encodeURIComponent(code);for(var k in o||{})u+='&'+k+'='+encodeURIComponent(o[k]);
-  return fetch(u).then(function(r){if(r.status==403){code='';try{sessionStorage.removeItem('ipvio_code')}catch(e){}return ask(true).then(go)}
+/* T-591: every request with a wrong code counts as an attempt. So one request checks a code (chk) and the others wait for it, and a refused code is not sent again, also not after a reload. */
+var okCode='',badCode=null,chk=null;
+document.addEventListener('visibilitychange',function(){if(!document.hidden)okCode=''});
+function req(u){var c=code,end=null;if(c!==okCode)chk=new Promise(function(res){end=function(){chk=null;res()}});
+ return fetch(u).then(function(r){if(r.status==403){badCode=c;if(okCode===c)okCode=''}else if(r.status!=429)okCode=c;if(end)end();return r},function(e){if(end)end();throw e})}
+function dropCode(){code='';try{sessionStorage.removeItem('ipvio_code');var s=new URLSearchParams(location.search);
+ if(s.has('code')){s.delete('code');s=s.toString();history.replaceState(null,'',location.pathname+(s?'?'+s:''))}}catch(e){}}
+function api(p,o){function go(){if(code&&code===badCode){dropCode();return ask(true).then(go)}
+  if(!code)return ask(false).then(go);
+  if(chk)return chk.then(go);
+  var u='/api/'+p+'?code='+encodeURIComponent(code);for(var k in o||{})u+='&'+k+'='+encodeURIComponent(o[k]);
+  return req(u).then(function(r){if(r.status==403)return go();
    if(r.status==429){toast(L.lock);throw 0}
    if(!r.ok)throw 1;return r.json()})}
  return code?go():ask(false).then(go)}
@@ -769,7 +785,7 @@ swEl.addEventListener('pointercancel',swStop);swEl.addEventListener('lostpointer
 document.addEventListener('visibilitychange',function(){if(document.hidden)swStop()});
 swEl.addEventListener('contextmenu',function(e){e.preventDefault()});
 /* T-502: the input field selected on the TV. Asked quietly every 2 s while the page is visible; never asks for the code by itself. */
-var KB={f:0},kbSeen=0,kbTm=null,kbAsk=false,kbBusy=false,kbDirty=false,kbFin=false,kbBad=null,kbHold=0;
+var KB={f:0},kbSeen=0,kbTm=null,kbAsk=false,kbBusy=false,kbDirty=false,kbFin=false,kbHold=0;
 var kbc=document.getElementById('kbc'),kbi=document.getElementById('kbi'),kbs=document.getElementById('kbs');
 function kbShow(d){
  if(!d||!d.f){KB={f:0};kbc.hidden=true;kbi.value='';kbDirty=kbFin=false;return}
@@ -780,8 +796,8 @@ function kbShow(d){
   var top=window.scrollY;kbc.hidden=false;if(top>0)window.scrollBy(0,kbc.offsetHeight+16);return}
  if(!d.s&&!kbDirty&&!kbBusy&&document.activeElement!==kbi)kbi.value=d.v}
 function kbPoll(){clearTimeout(kbTm);if(document.hidden)return;kbTm=setTimeout(kbPoll,2000);
- if(kbAsk||askP||!code||code===kbBad||Date.now()<kbHold)return;kbAsk=true;
- fetch('/api/input?code='+encodeURIComponent(code)).then(function(r){if(r.status==403){kbBad=code;throw 0}if(r.status==429){kbHold=Date.now()+60000;throw 0}if(!r.ok)throw 0;return r.json()})
+ if(kbAsk||askP||chk||!code||code===badCode||Date.now()<kbHold)return;kbAsk=true;
+ req('/api/input?code='+encodeURIComponent(code)).then(function(r){if(r.status==429){kbHold=Date.now()+60000;throw 0}if(!r.ok)throw 0;return r.json()})
  .then(function(d){kbAsk=false;kbShow(d)}).catch(function(){kbAsk=false})}
 function kbSend(){if(kbBusy||!KB.f||(!kbDirty&&!kbFin))return;var id=KB.f,fin=kbFin,body='code='+encodeURIComponent(code)+'&f='+id;
  if(kbDirty){try{body+='&v='+encodeURIComponent(kbi.value)}catch(e){return}}if(fin)body+='&done=1';
@@ -803,7 +819,7 @@ function go(p){if(['r','s','u'].indexOf(p)<0)p='${DEFAULT_TAB}';pane=p;try{sessi
  if(p=='s')show();else if(p=='u')settings();else{ckeys();poll();quick(true)}}
 Array.prototype.forEach.call(document.querySelectorAll('#nav button'),function(b){b.onclick=function(){go(b.getAttribute('data-p'))}});
 document.addEventListener('visibilitychange',poll);
-setInterval(poll,3000);
+setInterval(function(){if(!chk)poll()},3000);
 var p0='${DEFAULT_TAB}';try{p0=sessionStorage.getItem('ipvio_tab')||p0}catch(e){}
 go(p0);
 if(pane!='r')ckeys();

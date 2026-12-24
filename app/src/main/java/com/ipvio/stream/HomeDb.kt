@@ -47,13 +47,15 @@ internal object DbMatch {
 
     /**
      * [ListImportLogic.hitsChunks] over the whole database (Trakt sync, list import): one pass over every title in parts, in
-     * playlist order, filtered as the in-memory list. Null outside the database mode.
+     * playlist order, filtered as the in-memory list. Null outside the database mode. S16-12: a private title is taken only
+     * where no other one fits; the callers keep it out of sight.
      */
     fun hits(c: Context): ((List<ListImportLogic.Row>) -> Array<Item?>)? {
         if (PlaylistStore.dbKey == null) return null
         val cat = PlaylistStore.catalog(c) ?: return null
         val shown = PlaylistStore.shownFilter()
-        return { rows -> ListImportLogic.hitsChunks(rows, cat.allInParts().map { it.filter(shown) }) }
+        val priv: ((Item) -> Boolean)? = if (PrivateCats.active) PrivateCats::isPrivate else null
+        return { rows -> ListImportLogic.hitsChunks(rows, cat.allInParts().map { it.filter(shown) }, priv) }
     }
 }
 

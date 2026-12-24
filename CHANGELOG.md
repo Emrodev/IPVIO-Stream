@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+- Fixed: an empty search no longer shows a German word in the other languages (for example "No Treffer for ..." in English).
+- Downloads: "Move and restart" no longer costs downloads when you leave the page or press Home during the copy. The move goes on, the restart follows when the app is back in front, and the app uses the new place at once. After a failed move downloads work again without closing the app (T-592, B-872). Not device tested.
+- Downloads: a move to a place that already has a download folder of its own no longer deletes files. An empty one is taken over; one with other downloads stops the move, and both stay as they are (T-592, B-872). Not device tested.
+- Downloads: "Retry" on a single file goes on where it stopped instead of starting from zero (T-592, B-872). Not device tested.
+- Downloads: "Pick episodes" and "Pick season" count only the episodes that were queued. When none was, the reason stays on screen (T-592, B-872).
+- Downloads: when the system restarts a download by itself, it uses the folder of the active profile (T-592, B-872). Not device tested.
+- Start: the stored downloads are read in the background and their list is written only when it has changed (T-592, B-872). Time not measured.
+- Sports Hub (T-593, B-873): a kick-off or score alert during playback no longer filters all channels again after a visit of the Sports Hub, and never compares the game with every sports channel name on the main thread. Not measured on a device.
+- Sports Hub (T-593, B-873): the buttons for other channels of a game no longer disappear for a moment when the TV guide moves on.
+- Sports notifications (T-593, B-873): a game that runs past midnight keeps its score window and score alerts, and a picked game that ended after midnight is removed from the picked games.
+- Sports notifications (T-593, B-873): channels you assigned to a game by hand count for alerts and the phone page also before the Sports Hub was opened. Several kick-offs at once no longer delay reminders and scores. With 40 reminders, a new one is kept even if it starts first.
+- Sports Hub (T-593, B-873): the shows of the Channels tab are sorted in the background, the same scores are requested once at a time, and channels of an earlier playlist are freed from memory. Not measured on a device.
+- List import (T-595, B-875): a wrong or broken file, or an import before a playlist is loaded, no longer empties the lists imported before. Not device tested.
+- Private categories (T-595, B-875): their titles no longer show in the lists of Trakt, Letterboxd, MyAnimeList and MDBList, and Trakt gives them no watched mark. The stored lists keep them. Not device tested.
+- List import (T-595, B-875): the file is read and compared in the background; a picked file keeps its real name, so a single watchlist lands in the watchlist. Not device tested.
+- Phone page (T-595, B-875): "Today" and "Mine" show the games of team sports too. Not device tested.
+- Player (T-577, B-857): the channel list moves on to the next show while the cursor rests, and fills when the TV guide is loaded later. Not device tested.
+- Player (T-577, B-857): the archive panel no longer asks the provider for every channel the cursor passes. Not measured on a device.
+- Fixed: in the TV guide, Back and Left always reach the chosen category, and Right on a channel is never a dead key (T-577, B-857). Not device tested.
+- Fixed: after a channel is removed from "Recently watched" or from the favorites in the player with a long OK, the cursor stays next to it (T-577, B-857). Not device tested.
+- Fixed: the multi view keeps the screen on, also when the general setting for browsing is off (T-577, B-857). Not device tested.
+- The playback report names the frame rate setting "always" (T-577).
+- Phone page (T-591, B-871): "Delete", "Make main list", "Rename" and "Change login" always act on the playlist shown on the phone. Before, a second deletion right after the first one, or a page opened before a deletion on the TV, could delete another playlist. The page "Edit with phone" had the same fault. Not device tested.
+- VPN (T-591, B-871): "Connect VPN" no longer closes the app on a device without Android's VPN permission window. Not device tested.
+- Phone page (T-591, B-871): an old tab or a typing error costs one of the five attempts for the code, not up to four, and a reload no longer locks the page. Not device tested.
+- Phone page (T-591, B-871): with a large playlist, moving a movie or series category works for every category and no longer sends the others to the end. Not device tested.
+- Phone server (T-591, B-871): too many connections or a failed one no longer end the server or the app; the QR card stays open while a second phone scans it; the star of a channel always shows the real state. Not device tested.
 - Series page: "loading info" no longer stays when you change the season and go straight back. After "Jump to episode" the cursor returns to the button, also after a number that does not exist. When the sections of a long season change while an episode has the cursor, it stays on that episode (T-588, B-868). Not device tested.
 - Person page: the cursor is on the open tab while the page loads and when none of the titles is in your playlist; before, it was in the menu. It no longer jumps to the first title after you moved on (T-588, B-868). Not device tested.
 - Detail page: after Back from a person or a similar title the cursor no longer jumps to "Play" when you have moved it. Extra ratings from MDBList are asked once per title instead of twice. Less work while the page is open without a trailer; the effect is not measured (T-588, B-868). Not device tested.

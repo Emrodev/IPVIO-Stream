@@ -159,6 +159,7 @@ fun Guide(
     var catIdx by remember { mutableIntStateOf(0) }
     val shown = cats.getOrNull(catIdx)?.items ?: list
     val catReq = remember { FocusRequester() }
+    val catState = rememberLazyListState()
     val idx = remember(shown, curId) { shown.indexOfFirst { it.id == curId }.coerceAtLeast(0) }
     val ls = key(catIdx) { rememberLazyListState(maxOf(idx - 1, 0)) }
     // Row with the focus (-1 = none yet) and the first/last row requesters for the Up/Down wrap-around (#107)
@@ -208,6 +209,23 @@ fun Guide(
             }
         }
     }
+    /**
+     * T-577: to the chosen category. A category that is scrolled out of its column (after "Jetzt" chose another one) is not composed and
+     * refuses the focus: the column scrolls to it first. False = there is no category to go to.
+     */
+    fun toCategories(): Boolean {
+        if (focusGranted(catReq)) return true
+        val at = catIdx
+        if (at !in cats.indices) return false
+        jumpScope.launch {
+            catState.scrollToItem(maxOf(at - 1, 0))
+            repeat(20) {
+                if (focusGranted(catReq)) return@launch
+                delay(30)
+            }
+        }
+        return true
+    }
     LaunchedEffect(Unit) {
         androidx.compose.runtime.snapshotFlow { rowFocus.value }.collectLatest { p ->
             if (p == null) return@collectLatest
@@ -227,9 +245,9 @@ fun Guide(
         if (System.currentTimeMillis() >= GuideBack.mutedUntil) when {
             inBlock -> {
                 val r = rowReq
-                if (r == null || !runCatching { r.requestFocus() }.isSuccess) { if (!runCatching { catReq.requestFocus() }.isSuccess) onClose() }
+                if (r == null || !focusGranted(r)) { if (!toCategories()) onClose() }
             }
-            !inCats -> if (!runCatching { catReq.requestFocus() }.isSuccess) onClose()
+            !inCats -> if (!toCategories()) onClose()
             else -> onClose()
         }
     }
@@ -309,7 +327,7 @@ fun Guide(
         Row(Modifier.weight(1f).fillMaxWidth().padding(top = 8.dp)) {
             // Categories
             LazyColumn(
-                Modifier.width(206.dp).fillMaxHeight(),
+                Modifier.width(206.dp).fillMaxHeight(), state = catState,
                 contentPadding = androidx.compose.foundation.layout.PaddingValues(end = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
@@ -404,7 +422,7 @@ fun Guide(
                                 onRowHasFocus = { focusedIdx = i },
                                 onBlock = { inB, r -> inBlock = inB; inCats = false; rowReq = r; if (inB) rowFocus.value = null },
                                 // Left from the channel column: to the categories (before: close)
-                                onClose = { if (!runCatching { catReq.requestFocus() }.isSuccess) onClose() },
+                                onClose = { if (!toCategories()) onClose() },
                                 onArchive = { e -> onArchive(ch, e) },
                                 onPick = {
                                     if (GuidePreviewLogic.onOk(previewOn, previewItem?.id, ch.id, curId) == GuidePreviewLogic.Action.PREVIEW) previewItem = ch
@@ -651,16 +669,18 @@ private fun GuideRow(
     // null = still loading (shows "loading …" instead of wrongly "No program available")
     // Cached program right away; otherwise wait briefly and not while Up/Down is held (rows that only fly past load nothing)
     // While Up/Down is held even cached rows stay empty: a row with its program builds a dozen focusable fields
-    val raw by produceState<List<EpgEntry>?>(if (LiveHold.active()) null else EpgFull.peek(ch), ch.id) {
-        value = if (LiveHold.active()) null else EpgFull.peek(ch)
+    // T-577 (S7-23): a cached program is looked up and cleaned once per row, a loaded one is cleaned off the main thread
+    val cached = remember(ch.id) { if (LiveHold.active()) null else EpgFull.peek(ch)?.let { cleanEpg(it) } }
+    val clean by produceState(cached, ch.id) {
+        value = cached ?: if (LiveHold.active()) null else EpgFull.peek(ch)?.let { cleanEpg(it) }
         if (value != null) return@produceState
         delay(150)
         while (LiveHold.active()) delay(120)
-        value = EpgFull.get(ch)
+        value = withContext(Dispatchers.Default) { cleanEpg(EpgFull.get(ch)) }
     }
     // "Hide past" leaves shows in the archive: they can still be watched
-    val entries = remember(raw, hidePast, cu) {
-        cleanEpg(raw.orEmpty()).let { l -> if (hidePast) l.filter { it.end > nowSec || CatchupLogic.canPlay(cu, it.start, it.end, nowSec) } else l }
+    val entries = remember(clean, hidePast, cu) {
+        clean.orEmpty().let { l -> if (hidePast) l.filter { it.end > nowSec || CatchupLogic.canPlay(cu, it.start, it.end, nowSec) } else l }
     }
     val blockReqs = remember(entries) { HashMap<Long, FocusRequester>() }
     // The time window is read as a lambda: moving it only shifts the row content (placement), the shows are not recomposed.
@@ -692,7 +712,7 @@ private fun GuideRow(
                         else if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionRight) {
                             val target = Epg.current(entries) ?: entries.firstOrNull { it.end > nowSec }
                             val r = target?.let { blockReqs[it.start] }
-                            r != null && runCatching { r.requestFocus() }.isSuccess
+                            r != null && focusGranted(r)
                         } else false
                     }
                     .clickable(onClick = onPick)
@@ -713,7 +733,7 @@ private fun GuideRow(
         Box(Modifier.weight(1f).fillMaxHeight().clipToBounds()) {
             val shown = remember(entries, from, to) { entries.filter { it.end > from && it.start < to } }
             if (shown.isEmpty()) Text(
-                if (raw == null) "lädt …" else "Kein Programm verfügbar", color = Tok.TextLow, fontSize = DS.TextSmall,
+                if (clean == null) "lädt …" else "Kein Programm verfügbar", color = Tok.TextLow, fontSize = DS.TextSmall,
                 modifier = Modifier.padding(start = 8.dp).align(Alignment.CenterStart)
             )
             Box(Modifier.fillMaxSize().offset { IntOffset(-((winStart() - origin) / 60f * dpm).dp.roundToPx(), 0) }) {

@@ -80,12 +80,19 @@ object PlaybackSummary {
     /** Report value: the summary of the last 20 playbacks. */
     fun summaryText(): String = synchronized(lock) { PlaybackSummaryLogic.summary(stats) }
 
+    /** T-577 (S7-26): the frame rate setting as the report names it. */
+    internal fun frameRateText(m: FrameRateModeLogic.Mode): String = when (m) {
+        FrameRateModeLogic.Mode.OFF -> "off"
+        FrameRateModeLogic.Mode.SEAMLESS -> "only seamless"
+        FrameRateModeLogic.Mode.ALWAYS -> "always"
+    }
+
     /** Report value: the player settings that matter for smooth playback. */
     fun settingsText(ctx: Context): String {
         PlaybackPrefs.init(ctx)
         return PlaybackSummaryLogic.settingsLine(
             AppSettings.bufferMode, AppSettings.bufferLearned, PlaybackPrefs.tunneling,
-            if (AppSettings.autoFps) "only seamless" else "off", PlaybackPrefs.retryLevel, PlaybackPrefs.soundMode, SoftAudio.checkedResult()
+            frameRateText(FrameRateModeLogic.mode(AppSettings.autoFps, PlaybackPrefs.fpsAlways)), PlaybackPrefs.retryLevel, PlaybackPrefs.soundMode, SoftAudio.checkedResult()
         )
     }
 }

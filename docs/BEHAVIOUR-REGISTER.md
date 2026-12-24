@@ -2304,7 +2304,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `if (Looper.myLooper() == Looper.getMainLooper()) {` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
 - Marker: `if (sportCh == null) { sportReady; return out.distinctBy { it.ch.id } }` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
 - Marker: `class SigOnce<T : Any> {` in `app/src/main/java/com/ipvio/stream/SportWatchLogic.kt`
-- Marker: `remember(a, SportWatch.version, SportWatch.sportReady) { SportAlerts.jumpTarget(a) }` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
+- Marker: `remember(a, SportWatch.version, SportWatch.sportReady, SportWatch.matchTick) { SportAlerts.jumpTarget(a) }` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
 - Test steps (**not device tested**, Fire TV): see `docs/tasks/T-232-sport-hub-anr.md`.
 - Status: not device tested. JVM test `SportWatchLogicTest` 7/7 (kotlinc 2.0.21).
 
@@ -3093,7 +3093,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-376 Sports Hub: channel name match by word index, TV guide scan reused (T-322 steps A and B)
 
-- Expected: the Sports Hub finds **the same channels in the same order** for every game as before (play icons, "Watch live", Match Center "Channels (n)", featured game), but the first pass after the app start no longer checks every sports channel for every game: a word index of the sports channel names is built once in the background after the sports channels are filtered (test builds log `chan-index`), and a game checks only the channels that hold a word of both teams, with the unchanged rule. On the UI thread the index is never built; until it exists, the old full check runs there as before. The scan of the TV guide for sports shows is stored per channel list and guide load for 30 minutes and reused when the hub opens again (before: a new scan of 8 to 12 s at every opening); an unchanged list of sports shows no longer drops the stored channel hits. A new guide load, a new channel list or 30 minutes start a new scan, as before while the hub stayed open.
+- Expected: the Sports Hub finds **the same channels in the same order** for every game as before (play icons, "Watch live", Match Center "Channels (n)", featured game), but the first pass after the app start no longer checks every sports channel for every game: a word index of the sports channel names is built once in the background after the sports channels are filtered (test builds log `chan-index`), and a game checks only the channels that hold a word of both teams, with the unchanged rule. On the UI thread the index is never built; until it exists, matches by channel name are left out there and added when it is ready (T-593). The scan of the TV guide for sports shows is stored per channel list and guide load for 30 minutes and reused when the hub opens again (before: a new scan of 8 to 12 s at every opening); an unchanged list of sports shows no longer drops the stored channel hits. A new guide load, a new channel list or 30 minutes start a new scan, as before while the hub stayed open.
 - Marker: `constructor(names: List<String>) : this(Array(names.size) { SportMatchLogic.norm(names[it]) })` in `app/src/main/java/com/ipvio/stream/SportChannelIndexLogic.kt`
 - Marker: `ix != null -> ix.matching(matchKeysOf(g.home).all, matchKeysOf(g.away).all).map { live[it] }` in `app/src/main/java/com/ipvio/stream/SportData.kt`
 - Marker: `runCatching { SportData.prepareIndex(r) }` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
@@ -3472,7 +3472,7 @@ _Look superseded by B-621 (T-387: shared panel, key look, 35 percent dim); rows,
 ### B-384 Sports Hub: no blocking channel jobs and no "no channel" text while the channel search runs (T-337)
 
 - Expected: right after a cold start, while the sports channels are filtered and their word index is built, the Sports Hub rows ask for channels without starting a blocking job (the quick Overview builds, the guide scan and the search are not held back). In that time the hero, the "Live now", "Coming up" and Schedule rows and the Watch Live button show nothing where "No matching channel found" or "No channel" would stand. When the search is done, the play icons, channel counts, the hero button or the (true) "No channel" text show as before. A game with channels shows "N channels" as before. Sports channel lists in Live TV > Sport, the channel picker and the Archive page load as before (the wait for the filter runs on an IO thread).
-- Marker: `if (matchPending(live)) { startFilter(live); return null }` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
+- Marker: `if (matchPending(live)) { startFilter(live); return earlier }` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
 - Marker: `CompositionLocalProvider(LocalMatchPending provides SportWatch.matchPending(live)) {` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
 - Marker: `hits == null || pending -> Channel.SEARCHING` in `app/src/main/java/com/ipvio/stream/SportStateLogic.kt`
 - Marker: `val order = withContext(Dispatchers.IO) {` in `app/src/main/java/com/ipvio/stream/SportSchedule.kt`
@@ -5863,3 +5863,89 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `DetailLoadLogic.firstTitleTakesCursor(tabPlaced[0], Calm.keyCount)` in `app/src/main/java/com/ipvio/stream/CastUi.kt`
 - Test steps (**not device tested**, Fire TV first, TMDB key): 1. Series with two seasons, first opening: on an episode press Right and at once Left: the episode count shows, not "loading info". 2. "Jump to episode": 999, Done; then an empty Done; then Back: each time the cursor is on the button. 3. Search for a person without a title in the playlist: cursor on "Filmography", Down goes on. 4. Cast member of a movie: cursor on the first title; Back: on that person. 5. Back from a person, move the cursor at once and wait 6 seconds: it stays. 6. One Piece or another season with more than 60 episodes, new to the app, back from the player: the cursor stays on the episode. 7. With an MDBList key: ratings on a title opened for the first time. 8. Download a movie, wait on its page until it has ended, switch off the connection, Play. 9. A trailer still starts by itself after about 3 to 5 seconds without a key and stops on a key press before it shows.
 - Status: JVM `DetailLoadLogicTest`; 1 to 6 checked with the real pages in the picture tool (`DetailFocusTest`); **not device tested**.
+
+### B-871 Phone pages: the right playlist, one attempt per code, server stays up; "Connect VPN" without a crash (T-591)
+
+- Expected (playlists): every button of a playlist on the phone page and "Edit with phone" act on the playlist shown there, also when others were deleted or added since the page was loaded. When that playlist is gone, the phone shows an error and nothing changes.
+- Expected (code): one opening of the page with a wrong code costs one attempt; the code is taken out of the address, so a reload asks for it without a further attempt. The rules of the TV are unchanged (five attempts, one minute).
+- Expected (server): at most 32 connections at a time. A failed connection ends neither the server nor the app.
+- Expected (categories): with a large playlist (database mode) moving a movie or series category on the phone changes only its own place.
+- Expected (QR card): it closes when a phone opens the page or uses it, not by the requests an open page sends by itself. The star of a channel shows the state on the TV.
+- Expected (VPN): "Connect VPN" on a device without Android's permission window shows that the permission was not granted.
+- Marker: `PlaylistNumberLogic.shared.find(q["i"]?.toIntOrNull()` in `app/src/main/java/com/ipvio/stream/RemoteMore.kt`
+- Marker: `if (inDatabase(a)) dbCats(a, c)?.map { it.first.name } ?: return null else providerNames(a)` in `app/src/main/java/com/ipvio/stream/RemoteMore.kt`
+- Marker: `PlaylistNumberLogic.shared.find(s.index` in `app/src/main/java/com/ipvio/stream/PhoneEdit.kt`
+- Marker: `PhoneServerLogic(accept = { ss.accept() }` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Marker: `if(chk)return chk.then(go);` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Marker: `if (RemoteLogic.closesCard(name))` in `app/src/main/java/com/ipvio/stream/RemoteHub.kt`
+- Marker: `a device without Android's VPN window must not close the app` in `app/src/main/java/com/ipvio/stream/VpnSettings.kt`
+- Test steps (**not device tested**, Fire TV first; use playlists you can add again): 1. Four playlists. Phone page, Setup, Playlists: "Delete" on the first, confirm, at once "Delete" on the second, confirm. Exactly these two are gone. 2. Leave the page open, delete a playlist on the TV, then rename another one on the phone: the right one has the new name. 3. Change the login of a playlist on the phone, then rename it without leaving the page. 4. Close the app and open it again, reload the old tab on the phone: the code is asked for once, the new code works. 5. Open the QR card with the Remote tab open on a first phone and wait a minute: the card stays. 6. Large playlist: move a movie category up on the phone, compare with the TV. 7. Tap the star of a channel several times: it matches the TV. 8. "Connect VPN" with a stored file: Android's window comes as before.
+- Status: JVM tests, the phone page tried in Chromium against a stand-in server; **not device tested**.
+
+### B-857 Screens around the player: programme, archive requests, cursor, screen (T-577)
+
+- Expected (channel list): rows and info window show the next show within a minute after the running one has ended; empty rows fill when the guide arrives.
+- Expected (archive panel): a cached programme shows at once. While Up or Down is held no request starts; the channel the cursor rests on loads after a short pause. Days and shows are as before.
+- Expected (guide): Back from the channels, and Left, go to the chosen category, also when it is scrolled out of view. Right on a channel moves to the running show, or to a visible one when that is not in the grid.
+- Expected (removal by long OK): recent channels: next chip, else the one before, else the keys. Last favorite in the channel list: the row above; the only one: the pill "Favorites".
+- Expected (multi view): the screen stays on while it is open.
+- Marker: `val shows by liveShows(item, clock, restMs = 150)` in `app/src/main/java/com/ipvio/stream/PlayerLive.kt`
+- Marker: `if (ch != null && ch.id != current?.id && EpgFull.peek(ch) == null) {` in `app/src/main/java/com/ipvio/stream/PlayerArchive.kt`
+- Marker: `ArchiveDaysLogic.group(progs.orEmpty(), epgZone())` in `app/src/main/java/com/ipvio/stream/PlayerArchive.kt`
+- Marker: `!inCats -> if (!toCategories()) onClose()` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `r != null && focusGranted(r)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `.favKeys { if (f) beforeRemove(); removeRecent(ctx, item) }` in `app/src/main/java/com/ipvio/stream/PlayerLive.kt`
+- Marker: `if (!on && f) beforeUnfav()` in `app/src/main/java/com/ipvio/stream/PlayerLive.kt`
+- Marker: `KeepScreenOn("multi", true)` in `app/src/main/java/com/ipvio/stream/MultiView.kt`
+- Test steps (**not device tested**, Fire TV first): 1. Live channel, Left: the channel list; rest on a channel whose show ends in a few minutes: row and info window change. 2. Channel with archive, player menu, Archive, Left twice, hold Down over many channels, release: days and shows of that channel load, the stream does not stutter. 3. TV guide: go far to the right in the shows, Back, Right at once: the cursor moves; Back twice: category, then closed. 4. Controls, Up to "Recently watched", hold OK on a chip in the middle and on the last one: the cursor stays beside it. 5. Channel list, "Favorites" (without own channel lists), hold OK on the last one: the cursor is on the row above. 6. General setting for keeping the screen on while browsing off, open the multi view, wait longer than the screensaver time: the screen stays on.
+- Status: JVM tests for the rules, steps 1 to 5 passed on simulated screens; **not device tested**.
+
+### B-875 List import keeps the lists after a wrong file, private titles stay out of imported lists, team games on the phone (T-595)
+
+- Expected (wrong file): a file without a readable title, or an import while no playlist is loaded, changes no imported list and shows why.
+- Expected (private): titles of private categories do not show in the imported lists or behind their header buttons, and get no watched mark from Trakt. They come back when the category is no longer private. A title that also exists in a normal category shows there.
+- Expected (import): the app stays usable while a list is imported. A picked file is known by its shown name.
+- Expected (phone): "Today" on the phone lists today's games of the switched-on team leagues and the events of the other sports.
+- Marker: `when (ListImportLogic.outcome(rows.size, hits.size, compared))` in `app/src/main/java/com/ipvio/stream/ListImportApply.kt`
+- Marker: `.filter { it.kind == kind }.let(PrivateCats::filter)` in `app/src/main/java/com/ipvio/stream/ListImportApply.kt`
+- Marker: `val marks = plan.marks.filterKeys { it !in hidden }` in `app/src/main/java/com/ipvio/stream/TraktSync.kt`
+- Marker: `if (PrivateCats.active) PrivateCats::isPrivate else null` in `app/src/main/java/com/ipvio/stream/MdbListLists.kt`
+- Marker: `remember(tab, byIdKey, PrivateCats.version)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `if (l.kind == SportData.KIND_TEAM) SportData.fetch(l, SportData.ymd(0, zone)) else SportData.fetchCurrent(l)` in `app/src/main/java/com/ipvio/stream/RemoteMore.kt`
+- Test steps (**not device tested**, Fire TV first): 1. Import a Letterboxd ZIP, then import a photo: a message, the lists are still there. 2. Make a category private that holds a title of an imported list: the title is gone from the list and the header button; make it public: it is back. 3. "Sync now" for Trakt with a private category: the title has no check mark and is not in the list. 4. Pick a single `watchlist.csv` from Downloads: it lands in the watchlist. 5. Open "Import & Trakt" while connected: "Sync now" is there at once. 6. Phone page, Sports, "Today" on a match day: football games are listed.
+- Status: JVM tests of the logic; **not device tested**.
+
+### B-873 Sports Hub data and notifications: one channel search, games past midnight (T-593)
+
+- Expected (same results): every game shows the same channels in the same order as before. Hub, Home and notifications use one search over the channels when their lists are equal. On the UI thread the channel names are never searched without the word index; the alert card shows "OK jumps to the game" as soon as the index is ready.
+- Expected (cursor): when the TV guide moves on, the channel button of a game page, a game with several channels in "All sports channels" and its open channel window stay as they are until the new channels are found.
+- Expected (notifications): a running game of a favorite team or a picked game keeps its score window and alerts after midnight until it ends; a picked game that ended yesterday is removed. Channels assigned by hand come first for an alert, also when the hub was not opened since the start. Several kick-offs show one after the other and hold up nothing. A new reminder is kept, also in a full list of 40.
+- Expected (memory): a few seconds after a new channel list, no channel of the earlier list is kept; a game still finds its channel from the TV guide without opening the hub again.
+- Marker: `private fun sigOf(live: List<Item>): Int = SigOnce.sigOf(System.identityHashCode(lists.of(live)), live.size)` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
+- Marker: `if (named == null) { matchTick; return out.distinctBy { it.ch.id } }` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
+- Marker: `set(v) { field = v; SportWatch.listChanged(v) }` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
+- Marker: `if (days.asksYesterday(l, ymd, yesterday, picked, mine.map { it.key }, allOk))` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
+- Marker: `launch { for (a in kickOffs) post(a, 0) }` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
+- Marker: `SportFix.init(c)   // T-593` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
+- Marker: `value = withContext(Dispatchers.Default) { sportShowsOf(all, nowSec, filter.sports, filter.favOnly) }` in `app/src/main/java/com/ipvio/stream/SportChannels.kt`
+- Marker: `stored(key, maxAgeMs) ?: flight.get(key) { stored(key, maxAgeMs) ?: request(l, key, ymd) }` in `app/src/main/java/com/ipvio/stream/SportData.kt`
+- Test steps (**not device tested**, Fire TV first, large playlist): 1. Open the Sports Hub, wait for the play icons, leave it and play a channel. When a favorite team kicks off or scores, the picture and the remote stay smooth, the card shows the hint and OK opens the channel. 2. Open a running game with several channels, put the cursor on the button with the channel names and wait 3 minutes: it stays there. 3. "All sports channels", a game with several channels, open its channel window and wait 2 minutes: it stays open. 4. Assign a channel to a game by hand, close the app completely, start it and wait for the alert without opening the hub: OK opens the assigned channel. 5. Pick a game that runs past midnight for the score window: the window stays after midnight, score alerts come, and after the end the game is gone. 6. Channels tab: choose a sport and "Favorites" there and back: the same shows as before. 7. Reload the playlist, wait for an alert without opening the hub: OK still opens the channel. 8. A reminder for a show in a full list of 40: "Reminder set".
+- Status: JVM `SportSameListLogicTest`, `SportLoadLogicTest`, `SportAlertDayLogicTest`, `SportShowsOfTest`, `SportReminderLogicTest`; **not device tested**.
+
+### B-872 Moving, repeating and starting downloads keeps every file (T-592)
+
+- Expected: "Move and restart" goes on when the page is left or Home is pressed, and the restart comes at the latest when the app is back in front. A film started meanwhile plays to its end first. The old files go only after the new place is stored. After a failed move all downloads are at the old place and new ones work at once. A target with other downloads stops the move. "Retry" on a single file goes on where it stopped; HLS and DASH start again. "Pick episodes" and "Pick season" count the queued episodes; with none the reason stays.
+- Marker: `suspend fun moveAndRestart(c: Context, base: File): String?` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
+- Marker: `if (!DownloadKeepLogic.prepareTarget(from, to)) return failed()` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
+- Marker: `withContext(Dispatchers.Main) { DownloadService.clearDownloadManagerHelpers() }` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
+- Marker: `if (DownloadKeepLogic.keepsPart(request.uri.toString(), failedCode[id])) { add(); return }` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
+- Marker: `if (queued > 0) announceQueued(c, queued)` in `app/src/main/java/com/ipvio/stream/DownloadUi.kt`
+- Test steps (**not device tested**, Fire TV with a USB stick): 1. Two finished downloads, Settings > Downloads, choose the stick, "Move and restart", go back at once: the app restarts by itself; both play without internet. 2. The same back to the internal storage, press Home during the copy, open the app after some minutes: it restarts; both play. Start a new download, close the app, open it: all three are there. 3. Pull the stick during a move to it: the message appears (when the page is open), the downloads play, a new one loads. 4. Switch the network off at 50 % of a movie until it says "Failed", network on, "Retry": it goes on at about 50 %. 5. Start the app once without the stick while the downloads are on it, plug it in, restart, move to the internal storage: all are there.
+- Status: moves, retry and profile folder played with the Media3 engine on the build machine (`docs/redesign/tools/DownloadMoveTest.kt.txt`); not device tested. JVM `DownloadKeepLogicTest`.
+
+### B-876 A specific text is not replaced by a general pattern
+
+- Behaviour: when a search finds nothing, the whole sentence is shown in the app language.
+- Marker: `private fun specialCasesFirst() {` in `app/src/main/java/com/ipvio/stream/I18nCore.kt`
+- Test steps (**not device tested**): 1. Set the app language to English. 2. Search for a word that finds nothing: "No results for ...".
+  3. Choose the category "Movies" for a word that only finds channels: "No Movies for ...".
