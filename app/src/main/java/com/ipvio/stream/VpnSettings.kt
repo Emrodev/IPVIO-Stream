@@ -2,8 +2,6 @@ package com.ipvio.stream
 
 import android.app.Activity
 import android.content.Context
-import android.os.Handler
-import android.os.Looper
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -29,6 +27,7 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.runtime.produceState
 
 /**
  * T-049e: Settings > General > VPN: import a WireGuard file, connect, disconnect, remove.
@@ -42,6 +41,8 @@ internal fun VpnSection(ctx: Context) {
     // Recomputed whenever a configuration is stored or removed (also from the phone)
     val has = remember(AppVpn.configVersion) { AppVpn.hasConfig(ctx) }
     var noPicker by remember { mutableStateOf(false) }
+    // T-602: read once per stored configuration and off the main thread (it is encrypted)
+    val serverName by produceState<String?>(null, AppVpn.configVersion) { value = withContext(Dispatchers.IO) { AppVpn.server(ctx) } }
 
     val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         if (r.resultCode == Activity.RESULT_OK) scope.launch { AppVpn.connect(ctx) } else info = "Die VPN-Berechtigung wurde nicht erteilt."
@@ -64,7 +65,7 @@ internal fun VpnSection(ctx: Context) {
                     }
                 }.getOrNull()
             }
-            info = AppVpn.save(ctx, text.orEmpty()) ?: "Konfiguration gespeichert."
+            info = withContext(Dispatchers.IO) { AppVpn.save(ctx, text.orEmpty()) } ?: "Konfiguration gespeichert."
         }
     }
 
@@ -73,7 +74,7 @@ internal fun VpnSection(ctx: Context) {
     val ip = remember { PhoneImport.localIp() }
     val server = remember {
         PhoneImport { }.apply {
-            onVpn = { text -> Handler(Looper.getMainLooper()).post { info = AppVpn.save(ctx, text) ?: "Konfiguration gespeichert." } }
+            onVpn = { text -> scope.launch { info = withContext(Dispatchers.IO) { AppVpn.save(ctx, text) } ?: "Konfiguration gespeichert." } }
         }
     }
     DisposableEffect(Unit) { onDispose { server.stop() } }
@@ -87,7 +88,7 @@ internal fun VpnSection(ctx: Context) {
                     try { pick.launch(arrayOf("*/*")) } catch (e: Exception) { noPicker = true }
                 }
             } else {
-                AppVpn.server(ctx)?.let { Text("Server: $it", color = Muted, fontSize = 15.sp, raw = true) }
+                serverName?.let { Text("Server: $it", color = Muted, fontSize = 15.sp, raw = true) }
                 val st = AppVpn.state
                 StatusLine(
                     when (st) {
