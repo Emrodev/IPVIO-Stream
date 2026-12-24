@@ -5998,3 +5998,16 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `PlaylistRefresh.markRules(c, u)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Test steps: 1. Install the old build, add a playlist with such categories, update, reload the playlist on Home: the languages appear in the language filter of Movies. 2. Reload again: the list is not read a second time (Settings > Diagnostics: "list unchanged since the last load"). 3. Hide "Untagged" on the old build, update: the new languages are hidden too.
 - Status: steps 1 to 3 emulator tested (Android TV, mock M3U list, 24 Dec 2026; the hidden "?" was written into the settings file); a real device **not tested**.
+
+### B-874 Sports Hub: the cursor stays on its game, the channel window survives a refresh (T-594)
+
+- Expected (cursor): on Live, Overview, Schedule and Archive the cursor stays on its game when games are added or leave above it, and stays in sight. In the menu of a game it stays on its action when a channel is found.
+- Expected (channel window): a playlist refresh during a search shows the hits of the new list.
+- Expected (archive): a search without any guide is repeated when a guide is loaded. The league page follows running scores. "Try again" on a team page moves the cursor to the tabs and shows the loading line.
+- Marker: `value?.of(p.ordered) == null` in `app/src/main/java/com/ipvio/stream/SportChannelPicker.kt`
+- Marker: `SportListLogic.holdRow(it, rows, HubCellFocus.held, key)` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
+- Marker: `if (read) SportArchiveMemory.finish(day)` in `app/src/main/java/com/ipvio/stream/SportSchedule.kt`
+- Marker: `GameCell(g, hub, mod, archive = archive)` in `app/src/main/java/com/ipvio/stream/SportSchedule.kt`
+- Marker: `val games = loaded?.let { current(it) }` in `app/src/main/java/com/ipvio/stream/SportLeague.kt`
+- Test steps (**not device tested**): 1. Archive tab: move into the list while it is still searching; the cursor stays on its game. 2. Live with running games: wait for a start or an end; the cursor stays. 3. Schedule, yesterday: the cursor stays when the archive mark appears. 4. Hold OK on a game right after the start of the app: the cursor stays on its row when "Watch live" appears. 5. "Assign channel": search, refresh the playlist from the phone, search again. 6. League page with a running game: the score changes. 7. Team page without internet: "Try again".
+- Status: JVM tests for the rules; **not device tested**.
