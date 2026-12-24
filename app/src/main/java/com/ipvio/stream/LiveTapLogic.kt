@@ -6,8 +6,12 @@ package com.ipvio.stream
  * Pure logic (no Android), covered by LiveTapLogicTest.
  */
 object LiveTapLogic {
-    /** A connection that brought data for this long was a good one: the pauses start again at one second. */
-    const val GOOD_MS = 2_000L
+    /**
+     * S6-14: whether a connection was a good one after [ms] and [bytes] of data, so that the pauses start again at one second. The answer
+     * alone is not enough: a server that closes at once, or a full storage, would mean a new connection every second. Some servers send
+     * a few seconds of video at full speed and close; they count as good and are asked again as quickly as before.
+     */
+    fun good(ms: Long, bytes: Long): Boolean = ms >= 2_000L || bytes >= 512L * 1024
 
     /** No data for this long: the connection is stuck, and a newer address is used at once. */
     const val STUCK_MS = 10_000L

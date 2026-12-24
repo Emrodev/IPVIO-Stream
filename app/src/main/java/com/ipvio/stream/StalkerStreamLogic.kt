@@ -27,7 +27,7 @@ object StalkerStreamLogic {
     /**
      * Cookie for one stream request to [streamUrl], or null when no stored Stalker login has the same host.
      * [shownUrls] = the stored playlist addresses (Stalker logins as "stalker:<portal>#mac=…").
-     * T-546 (S4-14): several logins on one portal: the one [item] belongs to (what this player opened last), else the first.
+     * T-546 (S4-14): several logins on one portal: the one [item] belongs to; unknown = the first, as before.
      */
     fun cookieFor(streamUrl: String, shownUrls: List<String>, item: String? = itemOf(streamUrl)): String? {
         val host = PlayerUaLogic.hostOf(streamUrl) ?: return null

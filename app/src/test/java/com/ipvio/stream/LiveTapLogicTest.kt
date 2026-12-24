@@ -13,6 +13,13 @@ class LiveTapLogicTest {
         assertEquals(1_000L, LiveTapLogic.pauseMs(0))
     }
 
+    @Test fun whatCountsAsAGoodConnection() {
+        assertFalse("closed at once", LiveTapLogic.good(0, 0))
+        assertFalse("an error page", LiveTapLogic.good(300, 20_000))
+        assertTrue("a live stream after two seconds", LiveTapLogic.good(2_000, 188))
+        assertTrue("a piece of video at full speed", LiveTapLogic.good(400, 1_500_000))
+    }
+
     private fun pauses(status: Int, providerHost: Boolean, recording: Boolean): List<Long> {
         val out = ArrayList<Long>()
         while (true) { val p = LiveTapLogic.refusedPauseMs(status, out.size, providerHost, recording); if (p < 0) return out; out.add(p) }

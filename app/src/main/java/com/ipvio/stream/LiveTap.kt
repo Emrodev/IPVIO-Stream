@@ -199,7 +199,7 @@ class LiveTap(
                             throw IOException("HTTP " + r.code)
                         }
                         val ins = r.body?.byteStream() ?: throw IOException("leer")
-                        val since = nowMs()
+                        val since = nowMs(); val from = written
                         while (!closed) {
                             val n = ins.read(buf)
                             if (n < 0) break   // server ended the stream: reconnect
@@ -207,8 +207,7 @@ class LiveTap(
                                 append(buf, n)
                                 receiving = true
                                 refusals = 0
-                                // T-546 (S6-14): not with the answer alone, or a server that closes at once is asked every second
-                                if (nowMs() - since >= LiveTapLogic.GOOD_MS) failures = 0
+                                if (LiveTapLogic.good(nowMs() - since, written - from)) failures = 0   // T-546 (S6-14)
                             }
                         }
                     }

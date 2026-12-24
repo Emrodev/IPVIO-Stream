@@ -99,8 +99,8 @@ class LiveTapConnectionTest {
         serve { _, _ -> short }
         val t = LiveTap(1, "$base/live/1.ts", dir(), 1_000_000, "VLC") { listOf(xtream()) }.also { taps.add(it) }
         t.begin()
-        Thread.sleep(5_500)   // pauses of 1, 2 and 4 s: requests at 0, 1 and 3 s
-        assertTrue("${requests.size} requests in 5.5 s", requests.size in 2..3)
+        Thread.sleep(2_700)   // pauses of 1 and 2 s: requests at 0, 1 and 3 s; before at 0, 1 and 2 s
+        assertTrue("${requests.size} requests in 2.7 s", requests.size in 1..2)
     }
 
     @Test fun anAddressThatCannotBeAskedEndsTheBufferNotTheApp() {
