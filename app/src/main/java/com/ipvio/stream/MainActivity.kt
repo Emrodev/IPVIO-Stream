@@ -128,7 +128,7 @@ class MainActivity : ComponentActivity() {
         StartPerf.step("updater-thread")
         CrashLog.install(this)
         // T-299: device memory, the last process ends and an unfinished playlist load, once per process (Diagnostics only)
-        if (savedInstanceState == null && !pick) ExitInfo.noteOnce(this)
+        if (savedInstanceState == null) ExitInfo.noteOnce(this)
         // T-070: image cache size and decoder count follow "Device performance" (Automatic: the detected memory, as before)
         DevicePerf.init(this)
         StartPerf.step("CrashLog+ExitInfo+DevicePerf.init")
@@ -138,7 +138,9 @@ class MainActivity : ComponentActivity() {
         // T-361: create the guide object here, on the main thread, before the first composition. Created first by a loader thread while
         // the home screen is composed, reading its state crashes ("state that was created after the snapshot was taken").
         @Suppress("UNUSED_VARIABLE") val guide = Xmltv.logoVersion
-        intent?.getStringExtra(Reminders.EXTRA_CH)?.let { AppNav.openChannel = it }
+        // T-555: a tapped reminder; as for Watch Next below, not again when the system hands the old intent back
+        if (KeyTestLogic.honourOnCreate(intent.flags, savedInstanceState != null)) intent.getStringExtra(Reminders.EXTRA_CH)?.let { AppNav.openChannel = it }
+        intent?.removeExtra(Reminders.EXTRA_CH)
         // T-376d: note after a restore restart; taken off the intent so a recreation (rotation) does not show it again
         if (savedInstanceState == null) intent?.getStringExtra(BackupFlowLogic.EXTRA_NOTE)?.let { AppNav.restoreNote = it }
         intent?.removeExtra(BackupFlowLogic.EXTRA_NOTE)
@@ -217,6 +219,7 @@ class MainActivity : ComponentActivity() {
     private var windowBgTaken = false
     private var windowFrames = 0
     private var onCreateDoneUptime = 0L   // T-318a
+    private var trimSeen = 0   // T-555: [Mem.trimTick] at the last start of the activity
 
     private companion object {
         /** T-318a: the start timing line is written once per process (a recreated activity does not repeat it). */
@@ -287,6 +290,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         Reminders.foreground = true
+        if (Mem.trimTick != trimSeen) { trimSeen = Mem.trimTick; indexRun++ }   // T-555
         startFrameLog()
         BbSwitch.logMask()   // T-292: the mask next to the `Frames:` lines
         // W-010b: fetch changes from the other devices (only once AppContent has started the live sync)
@@ -467,13 +471,26 @@ private fun liveNow(): List<Item> = liveOf(PlaylistStore.channels)
 /**
  * T-263: runs [block] with the shown channel list and again, cancelling the earlier run, whenever the list changes (or [key]
  * changes). Replaces `LaunchedEffect(list)` for the root: the list is read inside a snapshot flow, not while composing, so a
- * list change no longer recomposes the root and everything below it. Lists are compared with `==` like the effect key was.
+ * list change no longer recomposes the root and everything below it. T-555: lists are compared by identity ([ListRun]), not title
+ * by title. [again] is read in the flow too: another number runs [block] again for the same list.
  */
 @Composable
-private fun LaunchedOnList(key: Any? = null, block: suspend CoroutineScope.(List<Item>) -> Unit) {
+private fun LaunchedOnList(key: Any? = null, again: () -> Int = { 0 }, block: suspend CoroutineScope.(List<Item>) -> Unit) {
     val current by rememberUpdatedState(block)
     LaunchedEffect(key) {
-        snapshotFlow { PlaylistStore.channels }.distinctUntilChanged().collectLatest { list -> coroutineScope { current(this, list) } }
+        snapshotFlow { ListRun(PlaylistStore.channels, again()) }.collectLatest { r -> coroutineScope { current(this, r.list) } }
+    }
+}
+
+/** T-555: counts up when the app is in front again after [Mem.trim] dropped the channel index and the movie source index. */
+private var indexRun by mutableIntStateOf(0)
+
+/** T-555: waits until a request that is not in the list is too old ([OpenRequestLogic]). A list change cancels it and looks again. */
+private suspend fun awaitRequestExpired(since: Long) {
+    var idle = 0L
+    while (!OpenRequestLogic.expired(android.os.SystemClock.elapsedRealtime() - since, idle)) {
+        delay(OpenRequestLogic.STEP_MS)
+        if (PlaylistStore.hasData && !PlaylistStore.loading) idle += OpenRequestLogic.STEP_MS
     }
 }
 
@@ -708,8 +725,6 @@ private fun AppContent() {
     // T-263: no root-level read of the channel list. Effects below follow list changes (LaunchedOnList), click handlers read
     // the list when they run, and screens that need it as a parameter read it in their own scope (WithChannels).
     LaunchedOnList { all -> SportAlerts.liveChannels = liveOf(all) }
-    // T-519: the channel index of a new list, built in the background once no load runs
-    LaunchedOnList { all -> awaitListIdle(); withContext(BgWork.io) { ChannelIndexes.of(liveOf(all)).warm() } }
     // Do not fall into the screensaver while downloading and parsing the playlist
     PlaylistKeepAwake()
     // Genre detection in the background; restarts cleanly with every new list (reload, language filter, parental control)
@@ -723,15 +738,24 @@ private fun AppContent() {
     LaunchedOnList { all -> PrivateCats.reload(all) }   // after the first screen is up, and debounced while the list is still changing
     // T-069: lists kept for the next screen visit belong to one playlist; a new list must not keep the old titles in memory.
     // T-069c: then the movie source index for Play is built for the new list in the background.
-    LaunchedOnList { all ->
-        ScreenCaches.clear()
+    // T-555: every way out of the app (Home, standby) drops both indexes ([Mem.trim]); back in front they are built again.
+    val indexed = remember { arrayOfNulls<List<Item>>(1) }   // the list whose indexes were built once
+    LaunchedOnList(again = { indexRun }) { all ->
+        val back = indexed[0] === all
+        if (!back) { indexed[0] = null; ScreenCaches.clear() }
         if (all.isEmpty()) return@LaunchedOnList
+        // T-519: the channel index, in the background once no load runs. T-555: after the clear above, which would drop it; the live
+        // list is taken here, because liveMemo belongs to the main thread
+        launch { awaitListIdle(); val live = liveOf(all); withContext(BgWork.io) { runCatching { ChannelIndexes.of(live).warm() } } }
+        // Database mode: `use` would drop the sources that an open detail page has read for Play
+        if (back && PlaylistStore.dbKey != null) return@LaunchedOnList
         delay(StartupLogic.SOURCES_INDEX_DELAY_MS)
         awaitListIdle()   // T-093
         // Assigned only if this list is still the current one (a list change cancels the effect, and the result is dropped)
         // T-313, T-318c: start queue (Home's first rows, a calm moment, its turn)
         val idx = StartQueue.run(StartQueueLogic.RANK_SOURCES) { withContext(BgWork.io) { runCatching { Sources.buildIndex(all) }.getOrNull() } } ?: return@LaunchedOnList
         Sources.use(idx)
+        indexed[0] = all
     }
 
     fun start(item: Item, title: String, url: String, startMs: Long = 0L) {
@@ -886,18 +910,23 @@ private fun AppContent() {
     } }
 
     // Reminder notification tapped: open the channel as soon as the list is loaded
+    // T-555: not for ever: a channel of another playlist would start by itself when that playlist is shown hours later
+    val openSince = remember(AppNav.openChannel) { android.os.SystemClock.elapsedRealtime() }
     LaunchedOnList(AppNav.openChannel) { all ->
         val id = AppNav.openChannel ?: return@LaunchedOnList
-        val ch = ChannelIndexes.of(liveOf(all)).find(id) ?: return@LaunchedOnList
+        val ch = if (OpenRequestLogic.expired(android.os.SystemClock.elapsedRealtime() - openSince)) null else ChannelIndexes.of(liveOf(all)).find(id)
+        if (ch == null) { awaitRequestExpired(openSince); if (AppNav.openChannel == id) AppNav.openChannel = null; return@LaunchedOnList }
         AppNav.openChannel = null
         General.startupHandled = true
         top = null; browse = null; cats = null; adding = false
         start(ch, ch.title, ch.url)
     }
     // Phone search: title the phone wants to start (movie, episode, channel), as soon as the playlist is loaded
+    val playSince = remember(RemoteHub.playReq) { android.os.SystemClock.elapsedRealtime() }   // T-555: as for the reminder
     LaunchedOnList(RemoteHub.playReq) { all ->
         val r = RemoteHub.playReq ?: return@LaunchedOnList
-        val it = all.firstOrNull { x -> x.id == r.id } ?: return@LaunchedOnList
+        val it = if (OpenRequestLogic.expired(android.os.SystemClock.elapsedRealtime() - playSince)) null else all.firstOrNull { x -> x.id == r.id }
+        if (it == null) { awaitRequestExpired(playSince); if (RemoteHub.playReq === r) RemoteHub.playReq = null; return@LaunchedOnList }
         RemoteHub.playReq = null
         RemoteUi.show = false
         General.startupHandled = true
