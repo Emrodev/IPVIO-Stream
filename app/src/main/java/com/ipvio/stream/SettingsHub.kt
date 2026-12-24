@@ -355,6 +355,8 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
             val q = query.trim()
             // T-477 (B-605): searched in the shown language (and German and English); prepared once per language, at the first input
             val lang = Lang.index
+            // S14-08: the search also reads English; its dictionary is read here in the background, not at the first letter
+            LaunchedEffect(Unit) { withContext(Dispatchers.Default) { I18nCore.prepare(1) } }
             val finder = remember(lang) {
                 lazy {
                     SettingsSearchLogic.Index(CATS.map { SettingsSearchLogic.Source(it.title, it.sub) }, lang, I18nCore::translate) to
@@ -696,10 +698,13 @@ internal fun SelectRow(label: String, value: String, options: List<String>, sele
 @Composable
 private fun RegionPage(ctx: Context) {
     val langOpts = listOf("Automatisch (Gerät)") + I18nCore.NATIVE
-    val li = if (General.lang.isBlank()) 0 else I18nCore.CODES.indexOf(General.lang) + 1
+    // S14-12: the chosen language, also while its dictionary is still read (General.lang follows after that)
+    var chosenLang by remember(General.lang) { mutableStateOf(General.langChosen) }
+    val li = if (chosenLang.isBlank()) 0 else I18nCore.CODES.indexOf(chosenLang) + 1
     SectionTitle("Sprache")
     SelectRow("Sprache der App", if (li == 0) "Automatisch (Gerät)" else I18nCore.NATIVE[li - 1], langOpts, li, help = listOf("Alle Menüs und Hinweise erscheinen in dieser Sprache. Beschreibungen, Besetzung und Titel-Infos kommen von TMDB und werden in derselben Sprache geladen, sobald du einen Titel öffnest. Namen von Sendern, Filmen und Kategorien stammen von deinem Anbieter und bleiben unverändert.")) {
         General.setLang(ctx, if (it == 0) "" else I18nCore.CODES[it - 1])
+        chosenLang = General.langChosen
     }
     SectionTitle("Uhrzeit")
     val fmts = listOf("Automatisch (Gerät)", "24 Stunden (14:30)", "12 Stunden (2:30 PM)")
@@ -810,7 +815,9 @@ private fun GeneralPage(ctx: Context) {
     val shown = SettingsLogic.resolveStartTab(General.startTab, AppSettings.menuOrder.toList(), AppSettings.menuHidden.toList())
     SelectRow("Startseite", tabs[shown], tabs, shown, help = listOf("Diese Seite öffnet sich beim Start der App. Versteckte Menüpunkte sind nicht wählbar.")) { General.setStartTab(ctx, it) }
     // #210: a fixed start channel instead of the last one. Both belong to this switch, so their text is in its box (T-475)
-    val chosen = remember(General.startChannel) { PlaylistStore.channels.firstOrNull { it.id == General.startChannel } }
+    // S14-11: also looked up again when the list was not there yet or is another one
+    val startList = PlaylistStore.channels
+    val chosen = remember(General.startChannel, System.identityHashCode(startList)) { startList.firstOrNull { it.id == General.startChannel } }
     ToggleRow(
         "Letzten Sender beim Start abspielen", "Wenn du zuletzt Live TV gesehen hast, läuft dieser Sender direkt nach dem Start.", General.resumeLive,
         more = if (chosen == null) SettingsTouchLogic.hint(isTouch(), SettingsTouchLogic.START_CHANNEL_TV) else null
@@ -1055,7 +1062,7 @@ internal fun diagReportLines(ctx: Context): List<Pair<String, String>> {
         "Bildschirm wach" to (if (ScreenAwake.isOn) Lang.tr("an") + " (" + ScreenAwake.reasons + ")" else Lang.tr("aus")) +
             ScreenAwake.history.joinToString("") {
                 "\n" + DateFormat.getTimeInstance(DateFormat.MEDIUM).format(Date(it.first)) + "  " +
-                    (if (it.second == "aus") Lang.tr("aus") else Lang.tr("an") + it.second.removePrefix("an"))
+                    AwakeReportLogic.line(it.second, Lang.tr("an"), Lang.tr("aus"))
             },
         "Weiterschauen" to (ResumeLog.also { it.init(ctx) }.lines.take(12).joinToString("\n") { ResumeLog.display(it) }.ifBlank { "noch nichts gemerkt" }),
         "Letzter Absturz" to (CrashLog.last(ctx)?.let { it.first + "  (" + DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(it.second)) + ")" } ?: "keiner")
