@@ -5412,3 +5412,14 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `val ok = load.commit(run) {` in `app/src/main/java/com/ipvio/stream/Epg.kt`
 - Marker: `synchronized(this@Catchup) { if (isActive) publish() }` in `app/src/main/java/com/ipvio/stream/Catchup.kt`
 - Test steps (**not device tested**): 1. Guide loaded; Settings > Live TV & guide > "Reload" and switch the Wi-Fi off after a few seconds: the guide still shows all channels; Diagnostics shows "a guide file failed … filled from the guide before". 2. Restart the app after more than an hour: the guide is loaded again. 3. Enter an own guide address with the same channels as the provider's: no programme appears twice in the guide and in "Now". 4. Add a second address that does not exist: the guide is complete, the log names the failure. 5. Switch from a playlist with a guide to one without a guide address: no programmes of the first one. 6. Switch between two playlists while the guide loads: the guide of the shown one appears. 7. Database mode: B-062 as written (guide freed and back).
+
+### B-836 Rewind and fast-forward right after a zap (T-556)
+
+- Expected: with "Rewind live TV" on (or while the channel is recorded), rewind and fast-forward by key, button or double tap work from the first moment of a channel. While the buffer holds less than 1.5 s, a jump goes to the live picture; the app stays open. With more data a jump goes by the chosen step, not before the oldest data and not beyond 1.5 s before the newest.
+- Expected (episodes): the next episode also starts by itself when the server never reports the end, for every episode watched in one go; the last episode plays to its end. A broken sound track is replaced up to three times per title.
+- Marker: `val target = LiveSeekLogic.target(posMs(player), deltaMs, t.oldestMs(), now)` in `app/src/main/java/com/ipvio/stream/LiveTimeshift.kt`
+- Marker: `coerceIn(oldestMs, maxOf(oldestMs, nowMs - LIVE_GAP_MS))` in `app/src/main/java/com/ipvio/stream/LiveSeekLogic.kt`
+- Marker: `val nextNow by rememberUpdatedState(hasNext)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `audioFixTries = 0; audioFallbacks = 0;` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps: 1. "Rewind live TV" on, zap and press rewind at once, several times, also on a channel that starts slowly: the app stays open and shows the live picture. 2. Same with fast-forward. 3. Wait 30 s, rewind: the picture goes back by the step. 4. Start the second-last episode, let the last one start by itself: it plays to its end.
+- Status: rule tested on the JVM (`LiveSeekLogicTest`); the points for episodes checked by reading the code; **not device tested**.
