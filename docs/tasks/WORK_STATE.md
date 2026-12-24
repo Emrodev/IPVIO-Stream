@@ -25,6 +25,7 @@
 - T-592 (B-872, TESTING T472): moving downloads belongs to the app and never deletes under an open engine; one folder id at the target; "Retry" keeps the part; reading after the start in the background. Plans in the task file, need a decision: S16-02 (queue goes on after a start) and S16-09 (downloads per profile).
 - T-596 (audit W-01, "No Treffer" in the empty search): done and merged into `audit/night-2026-12-24`. Not device tested.
 - T-594 (B-874, TESTING T474): S18-01, 02, 03, 04, 08, 09, 10, 11 fixed; unit tests and debug build green, not device tested. S18-05, 06, 07 open.
+- T-598 (settings pages) done on `audit/night-2026-12-24-t598`; not device tested. Open: rows in `SettingsExtra.kt` lose the cursor (S14-06), S14-09, S11-24 rest.
 
 ## UPDATE 2026-12-24 - audit night run (branch audit/night-2026-12-24, from dev)
 

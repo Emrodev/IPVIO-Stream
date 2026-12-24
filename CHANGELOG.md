@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Settings > Memory: "Clear" on the playlist cache no longer removes the data the app is using, so movies, series and search stay complete.
+- Filter settings: on large playlists, older categories and titles are listed and counted too.
+- Filter settings: switching a category is much lighter on long lists.
+- The cursor no longer jumps to the sidebar when a button on a settings page removes itself.
+- "Reset" on Design sets the default background; "Start channel" and "App language" show the current choice; the diagnostics report shows "screen kept on: off" correctly.
 - Sports Hub: "Assign channel" no longer ends the app when the playlist is refreshed during a search. The cursor stays on its game when games start, end or are found in the archive, and on its action in the menu of a game (T-594, B-874). Not device tested.
 - Sports Hub: the archive is searched again when the TV guide was not loaded yet, the league page follows running scores, and "Try again" on a team page shows that it loads (T-594, B-874). Not device tested.
 - Fixed: an empty search no longer shows a German word in the other languages (for example "No Treffer for ..." in English).

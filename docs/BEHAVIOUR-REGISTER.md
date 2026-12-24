@@ -6011,3 +6011,13 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `val games = loaded?.let { current(it) }` in `app/src/main/java/com/ipvio/stream/SportLeague.kt`
 - Test steps (**not device tested**): 1. Archive tab: move into the list while it is still searching; the cursor stays on its game. 2. Live with running games: wait for a start or an end; the cursor stays. 3. Schedule, yesterday: the cursor stays when the archive mark appears. 4. Hold OK on a game right after the start of the app: the cursor stays on its row when "Watch live" appears. 5. "Assign channel": search, refresh the playlist from the phone, search again. 6. League page with a running game: the score changes. 7. Team page without internet: "Try again".
 - Status: JVM tests for the rules; **not device tested**.
+
+### B-878 Settings pages keep the data and the cursor (T-598)
+
+- Expected: "Clear" on the playlist cache frees it without touching the database of the shown playlist or the files of a running load. The filter tabs and the adult count cover the whole playlist. A button that removes itself leaves the cursor in the page.
+- Marker: `private fun playlistFileInUse(c: Context): (String) -> Boolean {` in `app/src/main/java/com/ipvio/stream/General.kt`
+- Marker: `private fun <T> fromDatabase(c: Context, raw: List<Item>, kind: Kind, read: (Catalog) -> T): T? {` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `private fun CategoryRow(title: String, note: String, on: Boolean, draftKey: String, draft: State<IgnoreDraft>) {` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `private fun rememberStepOff(` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps (**not device tested**, Fire TV, large playlist): 1. Settings > Memory, "Clear" on the playlist cache, then open Movies, an old category and the search: everything is there. 2. Restart the app: it starts, at most with one download. 3. Filter page, categories: a category with only old films is listed; "All off" for Movies hides all. Switch a few rows in a long list: the cursor stays, no stutter. 4. "Apply", "Discard", "Turn all back on", "Remove start channel", "Show all content", "Remove keys", "Not private anymore": the cursor stays in the page. 5. "Reset" on Design: default background.
+- Status: JVM `StorageClearLogicTest`, `FilterCountLogicTest`, `AwakeReportLogicTest`; **not device tested**.
