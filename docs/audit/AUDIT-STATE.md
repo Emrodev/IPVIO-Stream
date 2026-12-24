@@ -127,7 +127,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | 7 | session_01TqbddoQRXktdXmedUh9LsM | done 07:47: 4 high, 9 medium, 13 low; S7-01 and S7-04 checked in the code |
 | 11 | session_01Tqbddj8poivC21X8deWKnG | done 07:55: 2 high, 10 medium, 13 low; S11-01 checked in the code |
 | 12 | session_01TqbddnaVzF6aGeP5oMc3sz | done 07:55: 2 high, 10 medium, 10 low; S12-01 checked in the code |
-| 13 | session_01TqbddoANgk1gFFfgU3MAKB | running 07:53 |
+| 13 | session_01TqbddoANgk1gFFfgU3MAKB | stopped 08:00 by the maintainer, nothing pushed (session_01TqbddoANgk1gFFfgU3MAKB had read the nine largest files) |
 
 ## Ranked problems
 
@@ -173,7 +173,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-575 | S7-01, 02, 04, 05, 08, 14, 15, 16, first half of S7-09 recordings: end without data, full storage, wake lock, equal names | Opus / high | `Recorder.kt`, `LiveTap.kt`, `TapLogic.kt` | session_01TqbddodhEnaDeufeuETTWb | running 07:51 |
 | T-576 | S7-06, 07, 10, 18, 21 player screen: recording after a zap, live buffer after a short return, long source list, timers after Home | Opus / high | `PlayerScreen.kt`, `PlayerControls.kt` | | waiting |
 | T-577 | refused focus counted as success in `PlayerGuide.kt:230, 232, 407, 695`, S7-11, player channel list with a stale programme (`PlayerLive.kt:360`, same cause as S8-14), 22, 23, 24, 25, 26 archive panel, guide, recent channels, multi view (after T-568, T-576) | Opus / high | `PlayerArchive.kt`, `PlayerGuide.kt`, `PlayerLive.kt`, `MultiView.kt`, `PlaybackSummary.kt`, `Playback.kt` | | waiting |
-| T-578 | S9-03, 04, 05, 10, 11, 13, 15 Home: one build at a time, no work for hidden pages, caches of the earlier list | Opus / high | `HomeScreen.kt`, `HomeDb.kt`, `LivePreview.kt` | session_01TqbddmhTu8KcAD3KvzJwhd | running 07:51 |
+| T-578 | S9-03, 04, 05, 10, 11, 13, 15 Home: one build at a time, no work for hidden pages, caches of the earlier list | Opus / high | `HomeScreen.kt`, `HomeDb.kt`, `LivePreview.kt` | session_01TqbddmhTu8KcAD3KvzJwhd | stopped 08:00 by the maintainer, nothing pushed; start again from the beginning unless session_01TqbddmhTu8KcAD3KvzJwhd still has its files |
 | T-579 | S9-06, 08, 09, 16 Home cards and billboard: favorites in a lazy list, frozen cross-fade, stale programme (after T-578) | Opus / high | `HomeParts.kt`, `Billboard*.kt`, `HomeScreen.kt` | | waiting |
 | T-580 | S2-15, 19, 24, S9-07, S10-13, S4-13, S4-21, S4-24 playlist store: main thread writes, reload cancelled by leaving Home, language choice during a load, identifier used everywhere | Opus / high | `PlaylistStore.kt`, `LangFilter.kt`, `XtreamApi.kt`, `LazySeries.kt` | | waiting |
 | T-581 | S5-03, 09, 15, state file every 5 s: damaged database noticed, portal title index | Opus / high | `Catalog.kt`, `CatalogIndex.kt` | | waiting |
