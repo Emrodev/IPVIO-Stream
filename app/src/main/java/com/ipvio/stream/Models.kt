@@ -550,8 +550,10 @@ object M3uParser {
         var header = false
         var k = 0
         val hdrTags = StreamHeaderLogic.Collector()   // T-379a: #EXTVLCOPT / #KODIPROP / #EXTHTTP / #EXTINF attributes of the next address
+        var first = true
         for (line in lines) {
-            val l = line.trim()
+            // T-572: a byte order mark before the first line would hide the header (or the first #EXTINF line)
+            val l = if (first) { first = false; line.removePrefix("\uFEFF").trim() } else line.trim()
             if (!header && l.startsWith("#EXTM3U")) { header = true; onHeader(l) }
             if (l.startsWith("#EXTINF")) {
                 hdrTags.info(l)
