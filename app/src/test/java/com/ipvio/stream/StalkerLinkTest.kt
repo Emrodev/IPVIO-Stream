@@ -3,6 +3,7 @@ package com.ipvio.stream
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
 import org.junit.Test
 
 class StalkerLinkTest {
@@ -179,5 +180,14 @@ class StalkerLinkTest {
         assertEquals("list, size unknown, fields: none", StalkerLink.answerShape("""{"js":[]}""", -1))
         assertEquals("no usable answer (Authorization failed)", StalkerLink.answerShape("Authorization failed.", 21))
         assertEquals("no usable answer (no list)", StalkerLink.answerShape("""{"js":false}""", 12))
+    }
+
+    // S4-17: a list read page by page stops at the page limit; that is noted
+    @Test fun aListCutAtThePageLimitIsKnown() {
+        assertTrue(StalkerLogic.cutAtPageLimit(nextPage = 801, got = 11200, max = 30000, total = 20000, per = 14))
+        assertTrue(StalkerLogic.cutAtPageLimit(801, 11200, 30000, total = 0, per = 14))
+        assertFalse(StalkerLogic.cutAtPageLimit(801, 11200, 30000, total = 11200, per = 14))
+        assertFalse(StalkerLogic.cutAtPageLimit(50, 700, 30000, total = 700, per = 14))
+        assertFalse(StalkerLogic.cutAtPageLimit(801, 30000, 30000, total = 40000, per = 40))
     }
 }

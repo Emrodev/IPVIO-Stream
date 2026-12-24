@@ -207,6 +207,8 @@ object StalkerApi {
         var lost = false
         var sized = false
         var lastFirst: String? = null
+        var total = 0
+        var per = 14
         while (page <= pages && got < maxItems) {
             check()
             val r = answer(s.src, StalkerLogic.api(s.endpoint, type, "get_ordered_list", "$extra&p=$page"), s.token)
@@ -219,14 +221,16 @@ object StalkerApi {
             val first = a.optJSONObject(0)?.let { it.opt("id")?.toString() ?: it.opt("name")?.toString() }
             if (first != null && first == lastFirst) break
             lastFirst = first
-            val total = o.optInt("total_items", 0)
-            val per = o.optInt("max_page_items", 14).coerceAtLeast(1)
+            total = o.optInt("total_items", 0)
+            per = o.optInt("max_page_items", 14).coerceAtLeast(1)
             // Without a total count just keep paging until a page is empty
             sized = total > 0
-            pages = if (total > 0) ((total + per - 1) / per).coerceIn(1, 800) else (page + 1).coerceAtMost(800)
+            pages = if (total > 0) ((total + per - 1) / per).coerceIn(1, StalkerLogic.PAGE_LIMIT) else (page + 1).coerceAtMost(StalkerLogic.PAGE_LIMIT)
             for (i in 0 until a.length()) { a.optJSONObject(i)?.let { each(it); got++ } }
             page++
         }
+        if (StalkerLogic.cutAtPageLimit(page, got, maxItems, total, per))
+            Diag.note("Stalker: a list ($type) was cut at ${StalkerLogic.PAGE_LIMIT} pages, $got entries read" + if (total > 0) " of $total" else "")
         return Pages(ok, lost)
     }
 
