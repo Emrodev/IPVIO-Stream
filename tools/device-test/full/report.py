@@ -140,6 +140,39 @@ def cell(r):
     return '<td class="%s">%s</td>' % (r["result"], r["result"]) if r else "<td>-</td>"
 
 
+def bench_rows(data):
+    """[metric, installed median, test median, difference, installed range, test range] of the speed test."""
+    out = []
+    span = lambda v: "%g to %g (%d)" % (min(v), max(v), len(v)) if v else "-"
+    for metric, apps in (data.get("bench") or {}).items():
+        if metric == "crashes":
+            continue
+        n, t = apps.get("normal", []), apps.get("test", [])
+        m, a = median(n), median(t)
+        diff = "%+.0f %%" % ((a - m) * 100 / m) if m and a is not None else "-"
+        out.append([metric, "-" if m is None else m, "-" if a is None else a, diff, span(n), span(t)])
+    return out
+
+
+def bench_text(data):
+    """The speed test as plain text, without channel names: safe to send on."""
+    lines = ["IPVIO speed test (median; lower is better)", "%-52s %10s %10s %8s" % ("measure", "installed", "test", "diff")]
+    lines += ["%-52s %10s %10s %8s" % (r[0][:52], r[1], r[2], r[3]) for r in bench_rows(data)]
+    crashes = (data.get("bench") or {}).get("crashes") or {}
+    lines.append("Crashes or ANRs: installed %d, test %d" % (crashes.get("normal", 0), crashes.get("test", 0)))
+    lines += ["Note: " + clean(n) for n in data.get("notes", [])]
+    return "\n".join(lines)
+
+
+def print_bench(data, folder, say):
+    text = bench_text(data)
+    with open(os.path.join(folder, "SPEED.txt"), "w", encoding="utf-8") as f:
+        f.write(text + "\n")
+    for line in text.splitlines():
+        say(line)
+    say("Saved: " + os.path.join(folder, "SPEED.txt"))
+
+
 def write(data, folder):
     d = data.get("device") or {}
     out = ['<!doctype html><html><head><meta charset="utf-8"><title>IPVIO device test</title><style>%s</style></head><body>' % STYLE,
@@ -162,6 +195,9 @@ def write(data, folder):
         out += ["<tr>%s</tr>" % "".join("<td>%s</td>" % esc(c) for c in r) for r in speed]
         out.append("</table><p>A difference is real when the two ranges do not overlap. The test app has the audit build, which "
                    "also contains everything developed since your installed version.</p>")
+
+    if data.get("bench"):
+        out.append("<h2>Speed test</h2><pre>%s</pre>" % esc(bench_text(data)))
 
     out.append("<h2>Set A: safe set on both apps</h2><table><tr><th>Id</th><th>What</th><th>Installed app</th><th>Test app</th>"
                "<th>Verdict</th><th>Note</th></tr>")

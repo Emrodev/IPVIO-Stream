@@ -475,6 +475,7 @@ class Run:
         data = urllib.parse.urlencode({"code": code, **(self.form or form)}).encode()
         with urllib.request.urlopen("http://127.0.0.1:%d/send" % port, data, timeout=20) as r:
             check(r.status == 200, "the phone page did not accept the playlist")
+        sent = time.time()
         end, on_home = time.time() + (900 if self.form else 300), HOME_LABELS   # a large playlist of your own loads longer
         while not tv.find(on_home):
             check(time.time() < end, "no Home page 5 minutes after adding the playlist")
@@ -485,6 +486,7 @@ class Run:
                     tv.sh("input tap %d %d" % n.center)
                     break
             time.sleep(2)
+        self.import_seconds = round(time.time() - sent)   # the speed test: playlist sent until Home is there
         time.sleep(8)
         later = tv.find(r"^Later$")   # the notice about a new version
         if later:

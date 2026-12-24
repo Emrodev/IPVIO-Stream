@@ -21,6 +21,9 @@ choice). The same change fixes the path to the downloaded GitHub CLI.
 Run here: `test_soak.py` and `test_safeset.py` (12 tests, passed; simulated TV), `py_compile`. Not run: anything on a real
 device, and no PowerShell check of this change (no PowerShell in the session).
 
+## Speed test (added 24 December 2026)
+`-Speed` adds part s (`tools/device-test/full/speed.py`). Not run on a real device.
+
 ## Hard rules for the installed app `com.ipvio.stream`
 Enforced in `safeset.py` (`Guard` refuses every other adb command; OK only through `Walk.ok_*`): start, force-stop, keys,
 reading the screen, screenshots, dumpsys, logcat. No install, uninstall, clear, run-as, forms, taps, long press, and no OK

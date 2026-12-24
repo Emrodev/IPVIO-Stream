@@ -17,6 +17,7 @@ import scenarios                # noqa: E402,F401  (and more of them)
 import report                   # noqa: E402
 import safeset                  # noqa: E402
 import soak                     # noqa: E402
+import speed                    # noqa: E402
 
 PKG, NORMAL = e2e.PKG, safeset.NORMAL
 COLD_STARTS = 5
@@ -413,7 +414,7 @@ def main():
     ap.add_argument("--media", required=True, help="folder with the mock's videos")
     ap.add_argument("--out", required=True)
     ap.add_argument("--resume", action="store_true", help="go on with the last run in --out")
-    ap.add_argument("--parts", default="a,b", help="a = safe set on both apps and speed, b = full set on the test app, c = long run with your playlist until --max-hours")
+    ap.add_argument("--parts", default="a,b", help="a = safe set on both apps and speed, b = full set on the test app, c = long run with your playlist until --max-hours, s = speed test with your playlist")
     ap.add_argument("--only", help="step or scenario ids, comma separated")
     ap.add_argument("--max-hours", type=float, default=6)
     ap.add_argument("--yes", action="store_true", help="do not ask before starting")
@@ -508,6 +509,14 @@ def main():
         try:
             say("Setting up the test app ...")
             set_up_test_app(ctx, playlist)
+            if "s" in parts and playlist:
+                bench = results.data.setdefault("bench", {})
+                what = "playlist import s (sent to Home, test app)"
+                speed.add(bench, what, "test", ctx.import_seconds)
+                for _ in range(2):   # twice more, for a range
+                    set_up_test_app(ctx, playlist)
+                    speed.add(bench, what, "test", ctx.import_seconds)
+                    results.save()
             if "a" in parts:
                 safe_set(walker(PKG), results, "test", out, say, only, deadline)
                 say("Speed: %d cold starts of each app, in turns" % COLD_STARTS)
@@ -527,6 +536,30 @@ def main():
             traceback.print_exc()
             results.data["notes"].append("Set A on the test app stopped: %s" % safeset.redact(str(e)))
         results.save()
+        if "s" in parts and not playlist:
+            results.data["notes"].append("The speed test needs your playlist and was not run.")
+        elif "s" in parts:
+            apps = []
+            if installed:
+                w = walker(NORMAL)
+                measure_ok = True
+                try:
+                    open_installed(w)
+                except (e2e.Fail, OSError) as e:
+                    measure_ok = False
+                    results.data["notes"].append("Installed app not measured: %s" % safeset.redact(str(e)))
+                if measure_ok:
+                    apps.append(("normal", w))
+            apps.append(("test", walker(PKG)))
+            try:
+                speed.run(ctx, apps, results.data.setdefault("bench", {}), results.data["notes"], results.save, say,
+                          lambda w: safeset.crash_log(w.tv))
+            except e2e.DeviceGone:
+                raise
+            except Exception as e:
+                traceback.print_exc()
+                results.data["notes"].append("The speed test stopped: %s" % safeset.redact(str(e)))
+            report.print_bench(results.data, out, say)
         if "b" in parts:
             tv.deadline = None
             stop_both(tv)

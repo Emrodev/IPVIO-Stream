@@ -138,6 +138,8 @@ class Guard(e2e.Tv):
 # ---- the walk ----
 
 class Walk:
+    ok_pause = 1.5   # seconds after OK; the speed test sets 0 to take the time from the OK
+
     def __init__(self, tv, table):
         self.tv, self.table = tv, table
         self.size = (1920, 1080)
@@ -168,7 +170,7 @@ class Walk:
     def _ok(self):
         self.tv.ok_open = True
         try:
-            self.tv.key("DPAD_CENTER", pause=1.5)
+            self.tv.key("DPAD_CENTER", pause=self.ok_pause)
         finally:
             self.tv.ok_open = False
 

@@ -16,6 +16,10 @@ least one hour of it: channel changes, rewind, pause, Home and back, Movies, Ser
 No test provider and no test videos; set B is left out. Everything plays from your provider, one stream at a time. The
 report counts failures, crashes and "app isn't responding" and lists the memory per stretch of live TV.
 
+`-Speed` runs only the speed test, three rounds in turns on both apps with your playlist: cold start; frames and memory
+while Home, Live TV, Movies and Series are moved through; OK until sound for a channel and a movie. Test app only: three
+playlist imports and the app's own timing of 20 channel openings. The table is printed and saved as `SPEED.txt`.
+
 ## What it does
 
 - **Set A, on your installed app and on the test app:** Home rows, menu pages, Live TV with channel changes, pause, rewind,
