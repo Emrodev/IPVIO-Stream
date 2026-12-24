@@ -3,14 +3,13 @@
 Branch `audit/night-2026-12-24`. Nothing is in `dev`, no pull request, nothing tested on a device.
 
 ## Verified state
-After the merge of `origin/dev` (`d04ab02f`, pull request 514) and T-594 (commit `9fd5869e`): `testDebugUnitTest` 4,432 tests, 0 failed,
-2 skipped; debug build ok; behaviour-check (2,121 markers), protected-check (against `origin/dev`), ui-check, focus-check and
-untranslated-check clean. english-check: TEXT, COMMENT and UI 0; MSG 13, CODE 29, KEY 1 (German source strings in code and tests).
+After the merge of `origin/dev` (`d04ab02f`, pull request 514), T-594, T-598, T-597 and T-603: `testDebugUnitTest` 4,459 tests, 0 failed,
+2 skipped; debug build ok; behaviour-check (2,136 markers), protected-check (against `origin/dev`), ui-check, focus-check and
+untranslated-check clean. english-check: TEXT and COMMENT 0; UI 1 (an existing dictionary key on a changed line, accepted by the
+coordinator), MSG 13, CODE 30, KEY 1.
 
 ## Not merged
-| Branch | Task | State |
-|---|---|---|
-| `audit/night-2026-12-24-t594` | after `9fd5869e` it goes on with T-603 (S18-05, 06, 07) | **work in progress** |
+Nothing that was reported as done. Further task branches are merged when the coordinator names them.
 
 To merge a branch: `git merge --no-ff origin/<branch>`, copy the texts under "## Texts for the shared files" of its task file into
 `CHANGELOG.md`, `docs/BEHAVIOUR-REGISTER.md`, `docs/TESTING.md` and `docs/tasks/WORK_STATE.md` (replace a changed marker of an older
