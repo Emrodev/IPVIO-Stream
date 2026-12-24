@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Movies and series: descriptions, seasons and ratings are now read in the background, so moving over new titles has less to do on the screen's thread. A request ends when you leave the title. Not measured on a device (T-587, B-867).
+- Ratings: OMDb is asked less often: once instead of twice for a title that is browsed and then opened, and not for 10 minutes after its daily limit is reached or the key is refused (T-587, B-867). Not device tested.
+- Automatic genres: the stored list is written completely before it replaces the old one, and it is no longer overwritten after a read error (T-587, B-867, possibly related to #367). Not tested with a real power cut.
 - Recordings (T-575, B-855): a recording now ends at its end time even when the channel or the network is gone; before, it could run on for days. It ends properly when only 300 MB are free instead of filling the storage, and the rewind buffer stops growing below 400 MB. Not device tested.
 - Recordings (T-575, B-855): the device keeps its processor and Wi-Fi awake while something is recorded, also after leaving the player or in standby. Not device tested.
 - Recordings (T-575, B-855): two recordings of the same name in the same minute no longer overwrite each other; the second file gets "(2)". A recording stopped while it still copies the older part from the rewind buffer keeps that part. A deleted running recording leaves nothing behind. A possible crash when a recording ends right after its start is fixed. Not device tested.
