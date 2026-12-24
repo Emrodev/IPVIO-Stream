@@ -2,8 +2,7 @@
 
 Findings S18-01, 02, 03, 04, 08, 09, 10, 11 (`docs/audit/stage-18-sports-screens.md`). S18-05, 06, 07 belong to another session.
 
-**Work in progress, handed over to a contributor. Testing was stopped on order before the last version was checked.** See "Verified" and
-"Not verified".
+Done. The work of a stopped session was reviewed and checked. Not device tested.
 
 ## Cause and change
 | Finding | Holds? | Change |
@@ -24,23 +23,26 @@ No text, key, stored name or format changed.
 `SportScreenLogic.kt` (new); tests `SportScreenLogicTest.kt`, `SportHeldRowTest.kt` (new); `docs/redesign/tools/SportFocusTest.kt.txt` (new:
 remote keys on the real pages, prints where the cursor is).
 
-## Verified
-- `SportScreenLogicTest`, `SportHeldRowTest`, `SportListLogicTest` passed. The code after that changed only in `SportUi.kt` (scrolling into sight).
-- The last version compiles (`compileDebugKotlin`).
-- `SportFocusTest` on the old code and on the **first** version of the fix: with the old code the cursor went to the sidebar for S18-03 and S18-04
-  and to another place for S18-08 and S18-11; with the fix it stayed on its game or action, or on the tabs (S18-11). The league page showed the new score.
-- Pictures before and after the first version: Live and Archive equal. Overview, Schedule, Favorites and league page differ; the reason was
-  **not looked at** (the test data uses the current time, so clock times may explain it).
-- behaviour-check (2,063 markers, 0 missing), ui-check, focus-check, untranslated-check clean.
+## Test results (24 December 2026)
+- `testDebugUnitTest` with `assembleDebug`: successful. 562 test classes, 4,346 tests, 0 failures, 0 errors, 2 skipped.
+- behaviour-check: 2,063 markers, 0 missing. ui-check: 0 entries over the baseline. focus-check: 0 findings. untranslated-check: 0 findings.
+- protected-check against the merge base: no change. Against `origin/dev` it reports `pref "ipvio_fallbacks"`; that difference is already on the audit branch (`dev` has moved), this branch does not touch it.
+- english-check: no new German in comments or identifiers. It lists the German keys that `SportFocusTest` looks for on screen.
+- `SportFocusTest` (remote keys on the real pages), old code and new code:
 
-## Not verified
-- The **last version** was not run in `SportFocusTest`: one remembered cursor per page, scrolling into sight, "Watch" that stays, reloading of
-  yesterday's running games, day in the key.
-- S18-01: the test did not type a letter, so neither the crash nor the fix was seen on the page. The test now presses OK first; not run.
-- S18-10: the first test used a team league. It now uses a tennis league; not run.
-- S18-02: with the first version the game did not appear after the guide was loaded. The test used invented names ("Home 1"), which may not match;
-  it now uses other names. Not run, so **it is open whether the fix works**.
-- The whole test suite, `assembleDebug`, english-check and protected-check (`origin/dev` was not fetched) were not run. Not device tested.
+| Finding | Old code | With the change |
+|---|---|---|
+| S18-01 | `IndexOutOfBoundsException` after the list was replaced | hits of the new list |
+| S18-02 | stays empty after the guide is loaded | the game appears |
+| S18-03 | cursor on the sidebar | stays on its game, in sight |
+| S18-04 | cursor on the sidebar | stays on its game |
+| S18-08 | the cursor is on "Switch to channel" after the channel is found | stays on "Remind" |
+| S18-09 | new score not shown | new score shown |
+| S18-10 | crash "Key ... was already used" (tennis, two days) | both rows shown |
+| S18-11 | cursor stays on "Try again", no loading line | cursor on the tabs, loading line |
+
+- Pictures (`SportShotTest`, `SportCustomShotTest`), old and new code: the differences looked at (schedule, overview, league page, channels tab, all sports channels, a second overview, game page, tablet) are clock times and progress bars only. The other differing pictures were not looked at one by one.
+- `AppShotTest` and `SportShotTest` in `docs/redesign/tools/` do not fit the app any more (`MetaRepo.provMem` is an `LruCache`, `Xmltv.publish` takes `(Job, EpgCacheLogic.Data, String?)` and ignores a null job). They ran from corrected copies; the tools are not in this task.
 
 ## Risks
 - A provider with an archive but without past shows in its guide: the search of a day runs again each time the tab is opened (guides are cached for
@@ -53,14 +55,7 @@ remote keys on the real pages, prints where the cursor is).
 - `docs/redesign/tools/AppShotTest.kt.txt` and `SportShotTest.kt.txt` no longer run: `MetaRepo.provMem` is an `LruCache` now, and `Xmltv.publish`
   takes `(null, EpgCacheLogic.Data, null)`.
 
-## Next step
-1. Copy the two tools with these corrections to `$SHOT_DIR/extra`, then `docs/redesign/tools/shots.sh out.png '*SportFocus*Test'`.
-2. Look at S18-02 first, then at the four pictures that differ.
-3. All tests with `assembleDebug`, then all check scripts.
-
 ## Texts for the shared files
-Valid only after the open points above are checked.
-
 ### CHANGELOG.md
 - Sports Hub: "Assign channel" no longer ends the app when the playlist is refreshed during a search. The cursor stays on its game when games start, end or are found in the archive, and on its action in the menu of a game (T-594, B-874). Not device tested.
 - Sports Hub: the archive is searched again when the TV guide was not loaded yet, the league page follows running scores, and "Try again" on a team page shows that it loads (T-594, B-874). Not device tested.
@@ -86,7 +81,7 @@ Valid only after the open points above are checked.
 No page affected.
 
 ### docs/tasks/WORK_STATE.md
-- T-594 (B-874, TESTING T474): work in progress, last version not tested; open points in `docs/tasks/T-594-sports-screens.md`.
+- T-594 (B-874, TESTING T474): S18-01, 02, 03, 04, 08, 09, 10, 11 fixed; unit tests and debug build green, not device tested. S18-05, 06, 07 open.
 
 ## Status
-In progress, handed over.
+Done on the branch; device test by the maintainer open (steps in B-874).
