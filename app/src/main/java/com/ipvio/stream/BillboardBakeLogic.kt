@@ -80,6 +80,9 @@ object BillboardBakeLogic {
         "$url|${windowW}x$windowH|${if (cinema) "c" else "k"}|${if (readShade) "s" else "-"}|${Math.round(dim * 1000)}|$bgArgb" +
             (if (half) "|half" else "")   // T-320c: the half-size bake never mixes with the normal one; the normal key is unchanged
 
+    /** T-579: the result of [make]; null when there is no memory for it, after [freeUp] gave back what can be made again. */
+    inline fun <T : Any> orNone(freeUp: () -> Unit, make: () -> T): T? = try { make() } catch (e: OutOfMemoryError) { freeUp(); null }
+
     /**
      * T-295: share of the live shades (reading shade, fade from the bottom, darkening) that are drawn over the content, 0..1.
      * A baked picture carries its own shades, so none are drawn over it; with a hole for the trailer, without a baked picture (live channel,

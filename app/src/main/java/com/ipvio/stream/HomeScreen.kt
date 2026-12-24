@@ -1208,7 +1208,9 @@ fun HomeScreen(
         }
         true
     }) {
-        if (bbTab) BillboardLayer(bbA, calmA, bbItemState, hidden || ViewLive.active, Modifier.padding(start = SideStart + dpx(56), top = dpx(64) + (if (SidebarPrefs.pos == SidebarPrefs.TOP) TopBarH else 0.dp)))
+        val showClock = rememberPageClock(hidden)   // T-579
+        if (bbTab) CompositionLocalProvider(LocalShowClock provides showClock) { BillboardLayer(bbA, calmA, bbItemState, hidden || ViewLive.active, Modifier.padding(start = SideStart + dpx(56), top = dpx(64) + (if (SidebarPrefs.pos == SidebarPrefs.TOP) TopBarH else 0.dp))) }
+        if (tab == MenuLogic.FAVS) FollowMovedChannel(favLive, states[tab])
         // C4 (UI loop): demo mode marker, outline badge in the top right corner
         // In the free middle of the header (between search and clock), so it covers no content or header button
         if (DemoMode.active) Box(Modifier.fillMaxSize().padding(top = dpx(22)), contentAlignment = Alignment.TopCenter) { Badge("DEMO", fg = Accent2) }
@@ -1283,7 +1285,7 @@ fun HomeScreen(
                 // The selected row stays in the lower half (PivotSpec); rows above are hidden so that at the top
                 // title and info of the selected title are free (billboard)
                 else -> CompositionLocalProvider(
-                    LocalCardGrid provides grid, LocalScrollTop provides { states[tab].scrollToItem(0) },
+                    LocalCardGrid provides grid, LocalShowClock provides showClock, LocalScrollTop provides { states[tab].scrollToItem(0) },
                     androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides (if (bbTab) pivotSpec else SmoothSpec)
                 ) { LazyColumn(Modifier.returnLevel().fillMaxSize().then(if (BbSwitch.off(BillboardPerfLogic.NO_LIST_LAYER)) Modifier else Modifier.graphicsLayer { alpha = 1f - calmA() }).onGloballyPositioned { listTop[0] = it.positionInRoot().y }.drawWithContent {
                     // While the info is at the top (also while fading out): everything above the selected row is gone, the big picture always.
@@ -1418,7 +1420,7 @@ fun HomeScreen(
                             }
                             if (favLive.isNotEmpty()) {
                                 item(key = "favh") { RowTitle("Favoriten · Sender", null, null, onAll = null) }
-                                item(key = "favg") { ChannelDetailRows(favLive, ContentFocus.req, snapOpen, reorder = favLive) }
+                                channelDetailItems("favg", favLive, ContentFocus.req, snapOpen, reorder = favLive)
                             }
                             if (favM.isNotEmpty()) {
                                 item(key = "favmh") { RowTitle("Favoriten · Filme", null, null, onAll = null) }
