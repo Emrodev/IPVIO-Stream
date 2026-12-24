@@ -5287,7 +5287,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-800 Channel look-ups find the same channel as before (T-519)
 
 - Expected: switching channels, Back from the player, "Now"/TV guide, colour keys (last channel, one channel), reminders, the player's channel list, own channel lists, the simple mode and the multi view find the same channels as before.
-- Marker: `ChannelIndexes.of(liveOf(all)).warm()` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `ChannelIndexes.of(live).warm()` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Marker: `ChannelIndexes.of(liveAll).byGroup()` in `app/src/main/java/com/ipvio/stream/PlayerLive.kt`
 - Test steps (**not device tested**, large playlist): 1. Play a channel, switch with Up/Down: the channels of its category. 2. Back: Live TV with that channel focused. 3. Left in the player: the channel list with favorites, categories and own lists. 4. Colour key "last channel"; a reminder's "Switch"; TV guide from the sidebar. 5. Reload the playlist and repeat step 1.
 - Status: **not device tested**. JVM `ChannelIndexLogicTest`, `BoomerLogicTest`, `MultiViewLogicTest`.
@@ -5546,3 +5546,16 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `StalkerStreamLogic.itemOf(spec.uri.toString())?.also { holder?.item = it } ?: holder?.item` in `app/src/main/java/com/ipvio/stream/PlayerUaHttp.kt`
 - Test steps (Fire TV first): 1. Stalker portal, press "Record" on a channel, zap to another one, come back after a minute: picture at once, rewind reaches back to before the zap, the recording is complete afterwards. 2. Account with one connection, "Rewind live TV" off: press "Record" while a channel plays: after a few seconds the picture goes on and the recording has content. 3. Same account, "Rewind live TV" on: zap five times: each channel comes and can be rewound. 4. Recording of a portal channel, unplug the network for 2 minutes: the recording goes on afterwards. 5. Wrong password with "Rewind live TV" on: the login message comes (about 30 to 40 s). 6. Xtream and M3U playlist: steps 1 and 3.
 - Status: JVM tests against a local server (`LiveTapConnectionTest`); portal, recorder and Media3 were run on Robolectric against a local portal; **not device tested**.
+
+### B-835 Root effects follow the list by identity, indexes return after Home, requests from outside end (T-555)
+
+- Expected: search, genres, language versions, private categories, sport alerts and the source index follow a changed playlist as before (B-277). After Home, standby or the screensaver the channel index and, outside the database mode, the movie source index are built again in the background. A tapped reminder opens its channel once: not again after Android restored the app, nor when it is opened from Recents. A reminder's channel or a title from the phone that is not in the list is forgotten after 5 minutes with a list on screen and no load running, at the latest after 2 hours; a slow first load does not end it. The store publishes a new list object only when its content changed; the effects rely on it.
+- Marker: `snapshotFlow { ListRun(PlaylistStore.channels, again()) }` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `if (Mem.trimTick != trimSeen) { trimSeen = Mem.trimTick; indexRun++ }` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `if (back && PlaylistStore.dbKey != null) return@LaunchedOnList` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `intent?.removeExtra(Reminders.EXTRA_CH)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `if (ch == null) { awaitRequestExpired(openSince)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `other is ListRun<*> && other.list === list && other.run == run` in `app/src/main/java/com/ipvio/stream/RootEffectLogic.kt`
+- Test steps (**not device tested**, large playlist): 1. Refresh the playlist: Home, Live TV, Movies, Series and Search show the new list. 2. Press Home, open the app again, wait 20 s, press Play on a movie and switch channels: starts at once, the same sources to choose from as before. 3. Set a reminder, leave the app, tap the notification: the channel opens. Then change the system language and return: the channel is not started again. 4. End the app from Recents after step 3 and open it from Recents: Home, not the channel. 5. Start a movie, an episode and a channel from the phone search. 6. Tap a reminder while the app is closed and the playlist is large: the channel opens when the list is there. 7. Two profiles with the selection at the start: Settings > Diagnostics shows "Device memory".
+
+Change in B-800: its marker `ChannelIndexes.of(liveOf(all)).warm()` becomes `ChannelIndexes.of(live).warm()` (same file).

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Speed: after a playlist change the app no longer compares the old and the new list title by title 22 times on the main thread. Not measured on a device (T-555, B-835).
+- Speed: after Home or standby the look-up tables for channels and for the sources of a movie are built again in the background. Before, the app went through the whole list after every return (T-555, B-835). Not device tested.
+- Fixed: a tapped reminder no longer starts its channel again when Android restores the app or it is opened from Recents. A reminder or a title sent from the phone that is not in the playlist is forgotten after 5 minutes, instead of starting by itself when another playlist is shown much later (T-555, B-835). Not device tested.
+- Diagnostics: the lines about device memory and earlier process ends are now also written when the app starts with the profile selection (T-555, B-307). Not device tested.
 - Live TV, "Rewind live TV" and recordings (T-546, B-826, protected area): going back to a Stalker channel that is being recorded no longer opens a second connection. When the provider refuses a connection (401 or 403) because it still counts the old one, the recording waits up to 28 seconds and the rewind buffer up to 8 seconds instead of ending at once. The recording of a Stalker channel gets a new address from the portal when the old one has run out. A server that closes the connection at once is asked every 8 seconds at most instead of every second. Tried with a test portal, not device tested.
 - Stalker portals (T-546, B-826, B-267): rewind and recordings send the cookie of the portal login like the player. With two logins on one portal each channel uses its own login. Not device tested.
 - Live TV (T-546): with "Rewind live TV" on, a channel whose address cannot be read (for example a wrong port) closed the app. Not device tested.
