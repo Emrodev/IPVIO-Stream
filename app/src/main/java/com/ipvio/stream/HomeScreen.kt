@@ -1422,7 +1422,7 @@ fun HomeScreen(
             ProfilePicker { id -> picker = false; if (id != Profiles.active) Profiles.switchTo(ctx, id) }
         }
         // T-107: the two buttons of the calm trailer (not focusable: the keys are handled above)
-        if (bbTab) CalmButtons(calmA, Modifier.align(Alignment.BottomStart).padding(start = SideStart + dpx(56), bottom = dpx(64)))
+        if (bbTab) CalmButtons(calmA, bbItemState.value, Modifier.align(Alignment.BottomStart).padding(start = SideStart + dpx(56), bottom = dpx(64)))
         Sidebar(
             tab,
             { id -> scope.launch { states.getOrNull(id)?.scrollToItem(0) }; onTab(id) },
@@ -1498,11 +1498,12 @@ private fun LazyListScope.vodPage(
 
 /** T-107, T-401: "Watch now" and "Stop trailer" over the calm trailer. Drawn only while visible; the selected one is filled. */
 @Composable
-private fun CalmButtons(fade: () -> Float, modifier: Modifier) {
+private fun CalmButtons(fade: () -> Float, item: Item?, modifier: Modifier) {
     val shown by remember { derivedStateOf { fade() > 0.01f } }
     if (!shown) return
     Row(modifier.graphicsLayer { alpha = fade() }, horizontalArrangement = Arrangement.spacedBy(dpx(16))) {
-        TrailerViewKey("Jetzt ansehen", AIcon.Play, Billboard.calmSel == BillboardLogic.CALM_PLAY, main = true)
+        val started = item != null && ResumeTextLogic.startEntry(item, WatchStore.entries) != null   // T-534
+        TrailerViewKey(if (started) "Fortsetzen" else "Jetzt ansehen", AIcon.Play, Billboard.calmSel == BillboardLogic.CALM_PLAY, main = true)
         TrailerViewKey("Trailer stoppen", AIcon.Stop, Billboard.calmSel == BillboardLogic.CALM_STOP, main = false)
     }
 }
@@ -1573,7 +1574,7 @@ private fun ResumeRow(list: List<Pair<Entry, Item>>, cardW: Int, onResume: (Entr
                 val multi = item.kind == Kind.SERIES && item.episodes.any { it.season != (se?.first ?: 1) }
                 val epText = se?.let { if (multi) "S${it.first} · Folge ${it.second}" else "Folge ${it.second}" }
                 val sub = when {
-                    item.kind != Kind.SERIES -> "bei " + (e.pos / 60000) + " Min"
+                    item.kind != Kind.SERIES -> ResumeTextLogic.card(e.pos)
                     e.next && epText != null -> "Als Nächstes: $epText"
                     epText != null -> epText
                     else -> e.title.removePrefix(item.title).trim()
@@ -1730,7 +1731,9 @@ private fun Hero(
                 ) {
                     // Polish: 48 dp minimum touch height on the other screens (was 46 dp)
                     val h = if (home) 52 else 48
-                    HeroButton("Jetzt ansehen", AIcon.Play, true, Modifier.focusRequester(ContentFocus.req), h) { onPlay(item) }
+                    // T-534: a started movie goes on where it was left, and the button says so
+                    val started = ResumeTextLogic.startEntry(item, WatchStore.entries) != null
+                    HeroButton(if (started) "Fortsetzen" else "Jetzt ansehen", AIcon.Play, true, Modifier.focusRequester(ContentFocus.req), h) { onPlay(item) }
                     // Start page, Movies and Series: the same second button ("My list" is on the detail page)
                     HeroButton("Mehr Infos", AIcon.Info, false, Modifier.focusRequester(HeroFocus.second), h = h) { onOpen(item) }
                 }

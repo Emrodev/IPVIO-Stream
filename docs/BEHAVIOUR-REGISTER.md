@@ -5373,3 +5373,12 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `PlaylistRefresh.markRules(c, u)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Test steps: 1. Install the old build, add a playlist with such categories, update, reload the playlist on Home: the languages appear in the language filter of Movies. 2. Reload again: the list is not read a second time (Settings > Diagnostics: "list unchanged since the last load"). 3. Hide "Untagged" on the old build, update: the new languages are hidden too.
 - Status: steps 1 to 3 emulator tested (Android TV, mock M3U list, 24 Dec 2026; the hidden "?" was written into the settings file); a real device **not tested**.
+
+### B-816 "Watch now" continues a started movie, and short places show seconds (T-534)
+
+- Expected: "Watch now" in the big picture of Home, Movies and Series (also over the calm trailer) continues a movie that has a saved place, with the same path as "Continue watching" (stored language and address), and the button reads "Resume". Without a saved place it starts at the beginning and reads "Watch now"; series still open their page. A saved place under one minute is written in seconds ("Resume · 35 sec", "at 35 sec").
+- Marker: `val kept = ResumeTextLogic.startEntry(i, WatchStore.entries)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `ResumeTextLogic.button(r.pos)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `ResumeTextLogic.card(e.pos)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Test steps: 1. Play a movie for about 40 seconds, go back: its page shows "Resume · 40 sec", Home "at 40 sec". 2. Play it for a few minutes, go Home and wait until it is in the big picture: the button reads "Resume" and continues there. 3. "Watch now" on another movie: starts at 0:00. 4. On a series: its page opens.
+- Status: emulator tested (Android TV, mock playlist, 24 Dec 2026); a real device **not tested**.
