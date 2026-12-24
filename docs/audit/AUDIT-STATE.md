@@ -199,10 +199,11 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-588 | S11-06, 07, 08, 09, 16, 17, 18, 22 detail page: endless loading, lost cursor, double requests; based on pull requests 506 and 508 | Opus / high | `DetailScreen.kt`, `CastUi.kt` | session_01NDrP9znSre369dVpVS5Pnm | merged 10:45, 4337 tests, 0 failed |
 | T-589 | S11-10, 13, 23, 24, first part of S11-25 MDBList lists, memory of opened series, new episodes | Sonnet / high | `MdbListLists.kt`, `LazySeries.kt`, `NewEpisodes.kt`, `NewEpisodeLogic.kt` | session_01NDrPA2bTcTL6pBGjGkDoCr | merged 10:20 (UTC 09:19), 4302 tests, 0 failed |
 | T-590 | S13-01, 04, 05, 07, 09, 10, 15, 16, 17, 20 shared UI: Menu key acts on every repeat, menus without a cursor, work per frame | Opus / high | `Keys.kt`, `Dropdown.kt`, `KeyPad.kt`, `PlayerControls.kt`, `Sidebar.kt`, `Ui.kt`, `KeyLook.kt`, `Header.kt`, `General.kt`, `AreaSource.kt`, `Visuals.kt` | session_01NDrP9z6FeSyqUrjxa4MrYa | merged 09:55, 4251 tests, 0 failed |
-| T-591 | S15-01, 02, 09, 04, 07, 16, 17 phone remote and VPN | Opus / medium | `RemoteMore.kt`, `RemoteLogic.kt`, `RemoteHub.kt`, `PhoneEdit.kt`, `PhoneImport.kt`, `VpnSettings.kt`, `CatOrder.kt`, `CatOrderLogic.kt` | session_01NDrPA35tuGoyEb6whMxoYY | running since 10:32 |
+| T-591 | S15-01, 02, 09, 04, 07, 16, 17 phone remote and VPN | Opus / medium | `RemoteMore.kt`, `RemoteLogic.kt`, `RemoteHub.kt`, `PhoneEdit.kt`, `PhoneImport.kt`, `VpnSettings.kt`, `CatOrder.kt`, `CatOrderLogic.kt` | session_01NDrPA35tuGoyEb6whMxoYY | merged 10:52, 4352 tests, 0 failed |
 | T-592 | S16-01, 04, 10, 05, 07, 08 downloads; S16-02 and 09 only as plans | Opus / medium | `DownloadStore.kt`, `DownloadUi.kt`, `VodDownloadService.kt` | session_01NDrPA1caJkUpU2YTn6qx8N | running since 10:38 |
 | T-593 | S17-01, 03, 05, 06, 07, 08, 11 to 15 Sports Hub data; 09 and 10 stay proposals; 02 and 04 (`RemoteMore.kt`) after T-591 | Opus / medium | `SportAlerts.kt`, `SportWatch.kt`, `SportData.kt`, `SportChannels.kt`, `SportChannelShows.kt`, `SportMatch.kt`, `SportReminderLogic.kt` | session_01NDrP9znKBCg7sFZmUGdWHV | running since 10:42 |
 | T-594 | S18-01, 10, 02, 03, 04, 08, 09, 11 Sports Hub screens; 05, 06, 07 after T-593 | Opus / medium | `SportChannelPicker.kt`, `SportSchedule.kt`, `SportUi.kt`, `SportListLogic.kt`, `SportToday.kt`, `SportLeague.kt`, `SportHub.kt` | session_01NDrP9zY5AZccnnxJjwRek8 | running since 10:43 |
+| T-595 | S16-03 = S15-03, S16-12, 11, 16, 17, S15-10 list import and private titles; S17-02, 04 phone sports | Opus / medium | `ListImport.kt`, `ListImportApply.kt`, `ListImportUi.kt`, `ImportFiles.kt`, `HomeDb.kt`, `TraktSync.kt`, `RemoteMore.kt`, `RemoteHub.kt` | | waiting |
 
 From the T-580 report, to be taken with T-582: S4-13 is still open in `ProviderInfo.kt`, `Catchup.kt`, `Epg.kt`, `EpgFull.kt` (`ProviderCallLogic.playlistOf` fits).
 From the T-590 report, to be taken with T-582: the reminder card asks for the cursor once (`LiveTab.kt:1026`, `focusNowOrSoon` fits),
@@ -216,6 +217,7 @@ From the T-585 report, with T-582: after a playlist change the smart rows and hu
 Order of the maintainer 10:35: no new session on Opus with effort xhigh; at most Opus / medium (changed 10:32), Sonnet where it is enough.
 From the T-576 report: S7-07 is narrower than the finding (more than 15 s behind live stays; B-147). Pressing "Record" while the portal has not answered yet now does nothing, without a message. Other player timers still run in the background; `LiveTimeshift.reconnect` starts playback for a paused viewer (from reading only).
 From the T-588 report: `docs/redesign/tools/DetailShotTest.kt.txt` fails since T-587 (old map types), with T-582 like the other two picture tools.
+From the T-591 report: pull request #381 no longer applies cleanly (same lines of `PhoneImport.start`; its limit of 6 connections would be too small); S15-05 open.
 New finding for the final report: with little memory `reapplyLanguages` only empties the screen, the titles stay in memory.
 
 Left for the maintainer (visible, or not worth the risk now), to go into the second list of plans: S7-03, S7-09 (service type), S7-12, S7-13, S7-17,
