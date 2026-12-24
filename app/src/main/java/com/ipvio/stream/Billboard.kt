@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -217,7 +216,8 @@ fun BillboardInfo(item: Item, modifier: Modifier = Modifier) {
  */
 @Composable
 private fun LiveBillboardInfo(c: Item) {
-    val epg by produceState(emptyList<EpgEntry>(), c.id) { value = runCatching { Epg.now(c) }.getOrDefault(emptyList()) }
+    val shows by cardShows(c)
+    val epg = shows.list.orEmpty()
     val nowE = Epg.current(epg)
     val next = nowE?.let { n -> epg.firstOrNull { it.start >= n.end } }
     Column(Modifier.widthIn(max = dpx(980)), verticalArrangement = Arrangement.spacedBy(dpx(14))) {

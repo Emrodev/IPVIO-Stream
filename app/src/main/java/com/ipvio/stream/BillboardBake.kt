@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
+import androidx.compose.runtime.RememberObserver
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -29,7 +30,14 @@ import coil.Coil
 import coil.request.CachePolicy
 import coil.request.ImageRequest
 import coil.request.SuccessResult
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
@@ -106,13 +114,16 @@ object BillboardBake {
     fun count(): Int = cache.size() + heroCache.size()
     fun bytes(): Long = (cache.snapshot().values + heroCache.snapshot().values).sumOf { it.asAndroidBitmap().allocationByteCount.toLong() }
 
-    /** The baked picture for [url], from the cache or made now (decoding by Coil, drawing on the default dispatcher); null if the picture cannot be loaded. */
+    /** The baked picture for [url], from the cache or made now (decoding by Coil, drawing on the default dispatcher); null if the picture cannot be loaded or made. */
     suspend fun bake(ctx: Context, url: String, key: String, windowW: Int, windowH: Int, cinema: Boolean, readShade: Boolean, dim: Float, bg: Color, half: Boolean = false): ImageBitmap? {
         cache.get(key)?.let { return it }
         val small = DevicePerf.profile.smallImages   // T-307d
         fit(small)
         val src = source(ctx, url, small, half) ?: return null
-        val out = withContext(Dispatchers.Default) { bbTrace("bb.bake") { render(src, windowW, windowH, cinema, readShade, dim, bg, small, half) } }
+        // T-579: no memory for the picture: none is shown (as when it cannot be loaded), instead of the end of the app
+        val out = withContext(Dispatchers.Default) {
+            BillboardBakeLogic.orNone(::clear) { bbTrace("bb.bake") { render(src, windowW, windowH, cinema, readShade, dim, bg, small, half) } }
+        } ?: return null
         cache.put(key, out)
         return out
     }
@@ -139,7 +150,7 @@ object BillboardBake {
         if (heroCache.maxSize() != n) heroCache.resize(n)
         val src = source(ctx, url, small) ?: return null
         val out = withContext(Dispatchers.Default) {
-            bbTrace("bb.bakeHero") {
+            BillboardBakeLogic.orNone(::clear) { bbTrace("bb.bakeHero") {
                 val size = BillboardBakeLogic.bakeSize(w, h, src.width, small)
                 val crop = BillboardBakeLogic.cropRect(src.width, src.height, size.w, size.h, if (SidebarWidthLogic.isRtl(Lang.code())) 0f else 1f, 0f)
                 val img = ImageBitmap(size.w, size.h, ImageBitmapConfig.Argb8888, hasAlpha = false)
@@ -149,8 +160,8 @@ object BillboardBake {
                     HeroShades(bg).draw(this)
                 }
                 finish(img)
-            }
-        }
+            } }
+        } ?: return null
         heroCache.put(key, out)
         return out
     }
@@ -187,30 +198,44 @@ object BillboardBake {
  * T-294: the baked pictures on screen. [cur] is the picture of the shown title (null: none, e.g. a live channel); while a title changes,
  * [prev] is the one before and [t] runs from 0 to 1 (same length and curve as the `Crossfade` before). The old picture stays until the new
  * one is baked: [show] is called only with a finished bitmap.
+ *
+ * T-579: a fade runs in a job of the deck, not in the effect that asked for it. The next title cancels that effect, and the half-done mix
+ * of two pictures stayed until its own picture was baked. The job ends with the page ([RememberObserver]), so use it with `remember`.
  */
 @Stable
-class BakedDeck {
+class BakedDeck : RememberObserver {
     var cur by mutableStateOf<ImageBitmap?>(null)
         private set
     var prev by mutableStateOf<ImageBitmap?>(null)
         private set
     val t = Animatable(1f)
 
+    private val job = SupervisorJob()
+    private var fade: Job? = null
+    /** The picture asked for last: [cur], or about to be. */
+    private var wanted: ImageBitmap? = null
+
+    /** Shows [img] and returns at once; the fade goes on by itself. The picture shown already changes nothing. */
     suspend fun show(img: ImageBitmap?, fadeMs: Int) {
-        if (img === cur) { if (prev != null) finish(); return }
-        prev = cur
-        cur = img
-        if (fadeMs <= 0 || prev == null) { finish(); return }
-        t.snapTo(0f)
-        t.animateTo(1f, tween(fadeMs))
-        prev = null
+        if (img === wanted) return
+        wanted = img
+        val before = fade
+        // the frame clock and the thread of the caller, but not its life
+        fade = CoroutineScope(currentCoroutineContext().minusKey(Job) + job).launch(start = CoroutineStart.UNDISPATCHED) {
+            before?.cancelAndJoin()   // from here to the first step of the fade nothing waits, so no frame shows a wrong mix
+            prev = cur
+            cur = img
+            if (fadeMs > 0 && prev != null) {
+                t.snapTo(0f)
+                t.animateTo(1f, tween(fadeMs))
+            } else t.snapTo(1f)
+            prev = null
+        }
     }
 
-    /** Ends a fade at once (also one that an interrupted effect left half done). */
-    suspend fun finish() {
-        t.snapTo(1f)
-        prev = null
-    }
+    override fun onRemembered() = Unit
+    override fun onForgotten() = job.cancel()
+    override fun onAbandoned() = job.cancel()
 }
 
 /**
