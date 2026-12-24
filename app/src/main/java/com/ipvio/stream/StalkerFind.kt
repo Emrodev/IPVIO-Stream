@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import java.util.Collections
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
@@ -119,6 +120,12 @@ object StalkerFind {
         // Still running from an earlier call (the same text typed again), or ended in categories that ignore sorting by name:
         // no note, so the screen never says "searched" while a look-up is still going
         if (!once("s|$u|$lower")) return none
+        // T-583: cancelled before its end (Search left, text changed): the same text may be searched again
+        return SearchMarkLogic.marked({ synchronized(lock) { done.remove("s|$u|$lower") } }) { searchMarked(c, u, src, text, lower, onStart) }
+    }
+
+    /** [search] for a text that was just marked as looked up. */
+    private suspend fun searchMarked(c: Context, u: String, src: StalkerLogic.Source, text: String, lower: String, onStart: () -> Unit): SearchResult {
         // T-385: titles of the slow index first: found at once, without a request. A complete, fresh index needs no portal search
         val local = withContext(Dispatchers.IO) { CatalogIndex.find(c, u, lower) }
         val localAdded = if (local.isBlank()) 0 else lookupWith(c, u) { parse(local) }
@@ -152,6 +159,7 @@ object StalkerFind {
         var stopped = false
         var unfinished = false
         var unsorted = false
+        val job = currentCoroutineContext()
         val added = lookupWith(c, u) {
             val found = ArrayList<Item>()
             val texts = StalkerFindLogic.portalTexts(lower)
@@ -164,8 +172,8 @@ object StalkerFind {
                 for (cat in cands) for (t in texts) {
                     val left = budget - used
                     if (left < StalkerFindLogic.MIN_LEFT) { unfinished = true; return@run }
-                    // A newer search text stops this search at its next request; the requests made so far still count
-                    val f = StalkerApi.findTitle(src, listOf(cat), t, left, prefix = true) { latest == lower }
+                    // A newer search text, or leaving Search (T-583), stops this search at its next request; the requests made so far still count
+                    val f = StalkerApi.findTitle(src, listOf(cat), t, left, prefix = true) { latest == lower && job.isActive }
                     used += f.requests
                     requests += f.requests
                     synchronized(lock) { searchBudget.spend(f.requests, System.currentTimeMillis()) }
@@ -185,7 +193,7 @@ object StalkerFind {
             Diag.note(
                 "T-356 search on the portal (${texts.size} texts, ${cands.size} categories): $requests requests, ${found.size} found" +
                     (if (unsorted) ", some categories unsorted" else "") + (if (unfinished) ", budget used up" else "") +
-                    (if (stopped) ", stopped: the text changed" else "")
+                    (if (stopped) ", stopped: the text changed or Search was left" else "")
             )
             found
         }
@@ -282,6 +290,8 @@ object StalkerFind {
         val running = AtomicInteger(0)
         val slowdowns = AtomicInteger(0)
         val found = AtomicInteger(0)
+        /** T-583: titles were added; the language index is made once, when the search ends. */
+        val grown = AtomicBoolean(false)
         /** Categories and further-page jobs in the progress count. */
         val all = AtomicInteger(0)
     }
@@ -339,7 +349,11 @@ object StalkerFind {
         showProgress(Progress(lower, 0, order.size, started))
         try {
             return serverRunBody(c, u, src, order, lower, run, ::one, ::tick)
-        } finally { showProgress(null) }
+        } finally {
+            showProgress(null)
+            // T-583: once instead of after every 20 categories; also when Search was left, for the page that opens now
+            if (run.grown.get()) withContext(NonCancellable + Dispatchers.IO) { indexLanguages() }
+        }
     }
 
     /**
@@ -357,7 +371,7 @@ object StalkerFind {
         // Categories with more pages of matches than page 1 (filled from the pool's threads)
         val later = Collections.synchronizedList(ArrayList<Job>())
         fun note(job: Job, r: StalkerApi.Searched) { if (job.from == 1 && r.finished && r.morePages > 0) later += Job(job.cat, 2, 1 + r.morePages) }
-        var added = lookupWith(c, u) {
+        var added = lookupWith(c, u, grown = run.grown) {
             val got = ArrayList<Item>()
             val job = Job(order.first())
             val first = one(job, true, got)
@@ -433,7 +447,7 @@ object StalkerFind {
                 run.limited.set(false)
             }
             val chunk = List(minOf(StalkerFindLogic.SERVER_SEARCH_CHUNK, pending.size)) { pending.removeFirst() }
-            added += lookupWith(c, u) {
+            added += lookupWith(c, u, grown = run.grown) {
                 val got = ArrayList<Item>()
                 val again = Collections.synchronizedList(ArrayList<Job>())
                 chunk.map { job ->
@@ -467,18 +481,24 @@ object StalkerFind {
     /**
      * [opened]: the title whose versions were looked up. It joins the found versions, so a version found later (and
      * shown instead, see [LangVersions.preferredSeries]) also offers the one that was opened.
+     * [grown] (T-583): set when titles were added; the caller then makes the language index itself, see [indexLanguages].
      */
-    private suspend fun lookupWith(c: Context, u: String, opened: Item? = null, find: () -> List<Item>): Int = withContext(Dispatchers.IO) {
+    private suspend fun lookupWith(c: Context, u: String, opened: Item? = null, grown: AtomicBoolean? = null, find: () -> List<Item>): Int = withContext(Dispatchers.IO) {
         busy = true
         try {
             val found = runCatching(find).onFailure { Diag.note("T-356 look-up failed: ${it.javaClass.simpleName}") }.getOrDefault(emptyList())
             LangVersions.addFound(if (found.isNotEmpty() && opened != null) listOf(opened) + found else found)
             val fresh = PlaylistStore.appendItems(c, u, found)
-            if (fresh.isNotEmpty()) runCatching { LangVersions.build(PlaylistStore.channels) }
-                .onFailure { Diag.note("T-356 language index not rebuilt: ${it.javaClass.simpleName}") }
+            if (fresh.isNotEmpty()) { if (grown != null) grown.set(true) else indexLanguages() }
             fresh.size
         } finally {
             busy = false
         }
+    }
+
+    /** The language index of the list with the titles just added. Off the main thread. */
+    private fun indexLanguages() {
+        runCatching { LangVersions.build(PlaylistStore.channels) }
+            .onFailure { Diag.note("T-356 language index not rebuilt: ${it.javaClass.simpleName}") }
     }
 }
