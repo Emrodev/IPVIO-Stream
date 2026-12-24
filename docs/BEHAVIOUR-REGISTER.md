@@ -6062,3 +6062,10 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `ReminderAlarmLogic.next(pruned.filter { it.key !in done }, now, leadMin * 60L, foreground)` in `app/src/main/java/com/ipvio/stream/Live.kt`
 - Test steps (**not device tested**): 1. A playlist with the app identifier switched on: guide, archive and the plot of a title load. 2. A second shown playlist with the other choice: its guide loads too. 3. Set a reminder, stay in the app until it is due: the card comes once. Set another, leave the app just before: the notification comes within about a minute.
 - Status: JVM `ProviderUaLogicTest`, `ExpiryMarkLogicTest`, `ReminderAlarmLogicTest`; **not device tested**.
+
+### B-879 Portal: one login at a time, no requests after a start was left
+- Expected: callers that need a session at the same time share one login. A start that was left asks nothing more. At the
+  stream limit of the account a channel start asks no second time.
+- Marker: `return logIn(src, until)` in `app/src/main/java/com/ipvio/stream/StalkerApi.kt`
+- Marker: `if (live && stopped && !gone && !limited) break` in `app/src/main/java/com/ipvio/stream/StalkerApi.kt`
+- Test steps (**not device tested**): see `docs/tasks/T-599-portal-login-and-link.md`.

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Portal playlists: player, preview and second picture no longer log in at the same time and throw each other out.
+- A channel start on a portal stops asking when the account's stream limit is reached.
 - The TV guide, catch-up and title information now use the identifier chosen for each playlist, so providers that refuse another one answer them.
 - The "subscription ends" reminder is shown again after notifications are allowed, instead of counting as sent.
 - Show reminders no longer wake the app again and again while it is open.

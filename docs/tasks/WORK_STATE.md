@@ -30,6 +30,7 @@
 - T-603 (B-883, TESTING T483): S18-05, S18-07 and S18-06 in its files, lost cursor on Live; unit tests and debug build green, not device tested.
 - T-602 (B-882, TESTING T482): S15-06, 12, 13, 14, 18, S1-13, 17 done; unit tests and debug build green, not device tested. T-585 point left out.
 - T-600 (guide identifier, reminders) done on `audit/night-2026-12-24-t600`; not device tested. S8-30 left open, S8-22 needs no change.
+- T-599 (B-879, T479): S4-06, S4-07 (stream limit) and S4-17 (note) done in code, not device tested. Open proposals: S4-07 after "429" (B-822), S4-11 streamed channel reading.
 
 ## UPDATE 2026-12-24 - audit night run (branch audit/night-2026-12-24, from dev)
 
