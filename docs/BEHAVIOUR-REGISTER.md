@@ -5025,7 +5025,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-721 Nothing is computed for rows nobody sees (T-498)
 
 - Expected: while Live TV, the Sports Hub, settings or a detail page is on screen, or something plays, the loading does not make Home compute collections or database Top lists again. Home, Movies, Series, the Anime hub and the Kids hub catch up when they are on screen. The first result after a start is always computed, and so is one after a change of private categories, parental control or the playlist, so hidden titles never stay on screen.
-- Marker: `if (!collsShown || collVer == SmartCatFetch.version) return@LaunchedEffect` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `if (!collsShown || collVer == fetched) return@collectLatest` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `if (!SmartCatRefreshLogic.mayBuild(collsShown, SmartCatTitles.latest(noAdult) != null)) return@produceState` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Test steps: 1. While the collections load, stay in the Sports Hub for two minutes: the log gets no "Home (database)" or "Smart categories: … matched" lines. 2. Go back to Home: after a moment without keys the rows are up to date; the cursor does not move. 3. Make a category private on Live TV and go to Home: its titles are gone at once.
 - Status: **not device tested**. JVM `SmartCatRefreshLogicTest`.
@@ -5713,3 +5713,20 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `return SearchMarkLogic.marked(` in `app/src/main/java/com/ipvio/stream/StalkerFind.kt`
 - Marker: `{ latest == lower && job.isActive }` in `app/src/main/java/com/ipvio/stream/StalkerFind.kt`
 - Test steps (**not device tested**): 1. Search with watched titles, nothing typed: Right to the tiles, Down: the first "Recently watched" card. 2. Type a text with many hits, go far to the right in the first row, Up to "Show all", Down: the first card. 3. Go far to the right again, Back, type another text, Right to the tiles, Down: the first card. 4. Empty field with recent searches, Up on "1": the first recent search. 5. Portal playlist: search a common word and stand on a hit while the portal search runs: the cursor stays on that title, further hits appear. 6. Leave Search while the portal search runs, come back, type the same text again: the portal is searched again. 7. Watch a channel, open Search: it stands first in "Recently watched".
+
+### B-858 Home computes once at a time and only what is seen (T-578)
+
+- Expected (one at a time): when the playlist, the filters or the trending list change while Home is being computed, the old run ends and one new run follows. The rows on screen stay until the new ones are there. The same holds for the Top lists read from the database; leaving Home does not stop those.
+- Expected (hidden): found genres change the rows only while Home, Movies, Series or a hub is on the screen, at most every 45 s and after 8 s without a key. Titles for the big picture are looked up only there.
+- Expected (memory): filtered lists of a playlist selection belong to the shown list only, four at most.
+- Expected (hub rule): with "Show anime only in the Anime hub" or "Show kids titles only in the Kids hub" on, the first full build waits up to 0.5 s for the rule.
+- Marker: `homeBuilds.run { step -> keepLiveLists(buildHome(` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `HomeWorkLogic.seenAndCalm({ rowsSeen }` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `LaunchedEffect(candidates, bigPicture) {` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `if (all !== snap && all.isNotEmpty()) HubRuleWait.once(ctx)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `ByIdCache.clear(); AreaCache.clear() }` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `return builds.runKept(` in `app/src/main/java/com/ipvio/stream/HomeDb.kt`
+- Marker: `it.data.get() === key` in `app/src/main/java/com/ipvio/stream/HomeDb.kt`
+- Marker: `LivePreviewLogic.keyEpoch(if (liveKeys) Billboard.keyTick else 0, liveKeys)` in `app/src/main/java/com/ipvio/stream/LivePreview.kt`
+- Test steps (**not device tested**, Fire TV first): 1. Large playlist: start, move between Home, Movies and Live TV at once: the rows appear and stay in order. 2. While genres are detected, stay on Live TV for two minutes, go to Home: the rows are there at once; new genre rows come only after some seconds without a key, the cursor stays. 3. Start area Live TV, then go to Home: the big picture appears. Home, Settings, Home: the same picture without a gap. 4. Two playlists shown, choose one, then the other on Movies: the titles match each time. 5. "Show anime only in the Anime hub" on, restart: no anime title appears on Home, not even for a moment. 6. Reload a very large playlist, open and close a film meanwhile: the rows of Home stay.
+- Status: JVM `HomeWorkLogicTest`; **not device tested**.

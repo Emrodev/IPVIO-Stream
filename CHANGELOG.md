@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Home (T-578, B-858): the rows are computed once at a time; before, a change during the computing started a second pass over the whole playlist next to the first. Found genres and pictures for the big preview are no longer worked on while Live TV, the settings or a detail page is open. Not measured on a device.
+- Home (T-578, B-858): title lists of an earlier playlist selection or an earlier load are no longer kept in memory by the Home page. Not measured on a device.
+- Home (T-578, B-858): with "Show anime only in the Anime hub" or "Show kids titles only in the Kids hub" on, the first rows after the start wait up to half a second for this rule, so hidden titles do not appear for a moment. Not device tested.
 - Search: Down on the category tiles and on "Show all" reaches the first card again, also when the row is shifted or nothing is typed; Up on the number row reaches the recent searches (T-583, B-863).
 - Search: when the portal adds hits, the cursor stays on its title (T-583, B-863).
 - Search on a portal: a search that was cancelled can run again with the same text, and leaving Search also stops the search by name (T-583, B-863).
