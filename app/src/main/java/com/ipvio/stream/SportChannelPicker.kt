@@ -56,15 +56,15 @@ internal fun ChannelPicker(g: SportData.Game, live: List<Item>, onClose: () -> U
         }
     }
     var query by remember { mutableStateOf("") }
-    // The searchable texts of every channel: once, at the first letter of a search
+    // The searchable texts of every channel: once per channel list, at the first letter of a search
     val wanted = query.isNotBlank()
-    val hay by produceState<List<String>?>(null, pool, wanted) {
+    val hay by produceState<SportPickTexts<Item>?>(null, pool, wanted) {
         val p = pool
-        if (wanted && p != null && value == null) value = withContext(Dispatchers.Default) { p.ordered.map { SportShowGroupLogic.haystack(listOf(it.title, it.group)) } }
+        if (wanted && p != null && value?.of(p.ordered) == null) value = withContext(Dispatchers.Default) { SportPickTexts(p.ordered) { SportShowGroupLogic.haystack(listOf(it.title, it.group)) } }
     }
     val found by produceState<Pair<String, List<Item>>?>(null, pool, hay, query) {
         val p = pool
-        val h = hay
+        val h = p?.let { hay?.of(it.ordered) }   // T-594: null = texts of an older channel list
         val q = query
         if (q.isBlank() || p == null || h == null) return@produceState
         delay(150)
