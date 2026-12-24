@@ -1,3 +1,10 @@
+## UPDATE 2026-12-24 - audit, second run, handed over (branch audit/night-2026-12-24, from dev)
+
+- **Continue with `docs/audit/HANDOFF.md`.** State and all tasks: `docs/audit/AUDIT-STATE.md`.
+- Done in code: the 17 tasks left open by the first run. Stages 7 and 11 to 13 read. 4,163 tests, 0 failed, 2 skipped, debug build ok, check scripts clean (11ddf6c0). **Nothing device tested.**
+- Open: T-575 on its own branch, not verified; T-576 to T-590 not started; stages 14 to 22; final review and report.
+- Next free: T-591, B-871, TESTING T471.
+
 ## UPDATE 2026-12-24 - audit night run (branch audit/night-2026-12-24, from dev)
 
 - Report: `docs/audit/NIGHT-REPORT-2026-12-24.md`. State, decisions and open tasks: `docs/audit/AUDIT-STATE.md`. Findings: `docs/audit/stage-*.md`.

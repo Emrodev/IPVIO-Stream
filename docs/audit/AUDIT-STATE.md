@@ -1,5 +1,7 @@
 # Audit state
 
+**Someone else continues? Start with `docs/audit/HANDOFF.md`.**
+
 Written by the coordinator session only. Other sessions read it.
 
 - **Second run**, started 2026-12-24 06:34 (Europe/Berlin), ordered by the maintainer: finish the audit. **No deadline**, the time rules of the
@@ -91,6 +93,7 @@ T-555, T-549, T-559, T-561, T-553, T-568, T-567, T-571, T-572, T-573, T-544, T-5
 | 07:52 | Medium and small findings of stages 1 to 10 that had no task get one too (T-575 to T-582, grouped by file) | The order is to finish the audit completely; every finding now has a task, a plan or a reason |
 | 07:52 | T-568: `ArchivePage.kt:58` stays as it is | Since T-549 an equal list is the same object, so the gain is close to none |
 | 07:58 | No new sessions until the maintainer allows them again; running ones finish economically and are merged | Order of the maintainer (the tokens run out). Next when allowed: tasks marked waiting, then stages 14 to 18, 19 to 22, final review and report |
+| 08:10 | Work handed over to a contributor; no session runs any more, planned check-ins deleted | Order of the maintainer |
 
 ## Baseline
 
@@ -127,7 +130,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | 7 | session_01TqbddoQRXktdXmedUh9LsM | done 07:47: 4 high, 9 medium, 13 low; S7-01 and S7-04 checked in the code |
 | 11 | session_01Tqbddj8poivC21X8deWKnG | done 07:55: 2 high, 10 medium, 13 low; S11-01 checked in the code |
 | 12 | session_01TqbddnaVzF6aGeP5oMc3sz | done 07:55: 2 high, 10 medium, 10 low; S12-01 checked in the code |
-| 13 | session_01TqbddoANgk1gFFfgU3MAKB | stopped 08:00 by the maintainer, nothing pushed (session_01TqbddoANgk1gFFfgU3MAKB had read the nine largest files) |
+| 13 | session_01TqbddoANgk1gFFfgU3MAKB | done 07:59: 1 high, 5 medium, 14 low |
 
 ## Ranked problems
 
@@ -170,10 +173,10 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-572 | S5-06, 07, 10, 14 portal title index after a failed write, byte order mark, small parser points | Opus / high | `CatalogIndex.kt`, `Models.kt` | session_01Tqbddj16iCj9djLLmfeozW | merged 07:37, 4127 tests, 0 failed |
 | T-573 | S5-05, S4-20 constant regular expressions per entry | Opus / high | `XtreamLogic.kt` | session_01TqbddkSPWYevo4cJ91ShZq | merged 07:21, 4089 tests, 0 failed |
 | T-574 | S9-01, 02 Home chooses "Recently added" from all titles on the main thread, compares whole maps | Opus / high | `HomeScreen.kt` | session_01TqbddjrWp11u7dS5eirxbg | merged 05:29, 3979 tests, 0 failed |
-| T-575 | S7-01, 02, 04, 05, 08, 14, 15, 16, first half of S7-09 recordings: end without data, full storage, wake lock, equal names | Opus / high | `Recorder.kt`, `LiveTap.kt`, `TapLogic.kt` | session_01TqbddodhEnaDeufeuETTWb | running 07:51 |
+| T-575 | S7-01, 02, 04, 05, 08, 14, 15, 16, first half of S7-09 recordings: end without data, full storage, wake lock, equal names | Opus / high | `Recorder.kt`, `LiveTap.kt`, `TapLogic.kt` | session_01TqbddodhEnaDeufeuETTWb | stopped 08:00 by the maintainer; code pushed on its branch, not verified, task file missing |
 | T-576 | S7-06, 07, 10, 18, 21 player screen: recording after a zap, live buffer after a short return, long source list, timers after Home | Opus / high | `PlayerScreen.kt`, `PlayerControls.kt` | | waiting |
 | T-577 | refused focus counted as success in `PlayerGuide.kt:230, 232, 407, 695`, S7-11, player channel list with a stale programme (`PlayerLive.kt:360`, same cause as S8-14), 22, 23, 24, 25, 26 archive panel, guide, recent channels, multi view (after T-568, T-576) | Opus / high | `PlayerArchive.kt`, `PlayerGuide.kt`, `PlayerLive.kt`, `MultiView.kt`, `PlaybackSummary.kt`, `Playback.kt` | | waiting |
-| T-578 | S9-03, 04, 05, 10, 11, 13, 15 Home: one build at a time, no work for hidden pages, caches of the earlier list | Opus / high | `HomeScreen.kt`, `HomeDb.kt`, `LivePreview.kt` | session_01TqbddmhTu8KcAD3KvzJwhd | stopped 08:00 by the maintainer, nothing pushed; start again from the beginning unless session_01TqbddmhTu8KcAD3KvzJwhd still has its files |
+| T-578 | S9-03, 04, 05, 10, 11, 13, 15 Home: one build at a time, no work for hidden pages, caches of the earlier list | Opus / high | `HomeScreen.kt`, `HomeDb.kt`, `LivePreview.kt` | session_01TqbddmhTu8KcAD3KvzJwhd | stopped 08:00 by the maintainer, nothing pushed: start fresh |
 | T-579 | S9-06, 08, 09, 16 Home cards and billboard: favorites in a lazy list, frozen cross-fade, stale programme (after T-578) | Opus / high | `HomeParts.kt`, `Billboard*.kt`, `HomeScreen.kt` | | waiting |
 | T-580 | S2-15, 19, 24, S9-07, S10-13, S4-13, S4-21, S4-24 playlist store: main thread writes, reload cancelled by leaving Home, language choice during a load, identifier used everywhere | Opus / high | `PlaylistStore.kt`, `LangFilter.kt`, `XtreamApi.kt`, `LazySeries.kt` | | waiting |
 | T-581 | S5-03, 09, 15, state file every 5 s: damaged database noticed, portal title index | Opus / high | `Catalog.kt`, `CatalogIndex.kt` | | waiting |
@@ -185,7 +188,8 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-587 | S11-02, 03 (a), 04, 12, 14, 20, S2-18 metadata: parsing off the main thread, fewer requests, genre index safe | Opus / high | `Meta.kt`, `Credits.kt` | | waiting |
 | T-588 | S11-06, 07, 08, 09, 16, 17, 18, 22 detail page: endless loading, lost cursor, double requests; based on pull requests 506 and 508 | Opus / high | `DetailScreen.kt`, `CastUi.kt` | | waiting |
 | T-589 | S11-10, 13, 23, 24, first part of S11-25 MDBList lists, memory of opened series, new episodes | Sonnet / high | `MdbListLists.kt`, `LazySeries.kt`, `NewEpisodes.kt`, `NewEpisodeLogic.kt` | | waiting |
+| T-590 | S13-01, 04, 05, 07, 09, 10, 15, 16, 17, 20 shared UI: Menu key acts on every repeat, menus without a cursor, work per frame | Opus / high | `Keys.kt`, `Dropdown.kt`, `KeyPad.kt`, `PlayerControls.kt`, `Sidebar.kt`, `Ui.kt`, `KeyLook.kt`, `Header.kt`, `General.kt`, `AreaSource.kt`, `Visuals.kt` | | waiting |
 
 Left for the maintainer (visible, or not worth the risk now), to go into the second list of plans: S7-03, S7-09 (service type), S7-12, S7-13, S7-17,
-S7-19, S7-20, S11-03 (b, c), S11-05, S11-11, S11-15, S11-19, S11-21, S11-25 (second part), S12-02, S12-12, S12-14, S12-18, S12-19, S12-20, S1-16, S1-18, S1-19, S1-21, S2-20, S3-23, S3-24, S3-28, S5-11, S6-18, S8-18, S8-31, S9-17, first half of S10-12. S6-10 and S2-17 belong to pull request
+S7-19, S7-20, S11-03 (b, c), S11-05, S11-11, S11-15, S11-19, S11-21, S11-25 (second part), S12-02, S12-12, S12-14, S12-18, S12-19, S12-20, S13-02, S13-03, S13-06, S13-08, S13-11 to 14, S13-18, S13-19, S1-16, S1-18, S1-19, S1-21, S2-20, S3-23, S3-24, S3-28, S5-11, S6-18, S8-18, S8-31, S9-17, first half of S10-12. S6-10 and S2-17 belong to pull request
 506. S2-18 is in T-587.
