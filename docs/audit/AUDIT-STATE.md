@@ -217,7 +217,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-604 | Download list: S16-06 |  | `DownloadStore.kt`, `DownloadUi.kt` |  | merged 12:30 UTC, 4,489 tests, 0 failed |
 | T-605 | Category and browse pages: S4-23, S10-18, S10-16, S10-19, S8-15 |  | `CategoriesScreen.kt`, `StalkerMore.kt`, `BrowseScreen.kt`, `BrowseLang.kt`, `LangMergeLogic.kt`, `ArchivePage.kt` |  | merged 12:30 UTC, 4,489 tests, 0 failed |
 | T-606 | Memory and background: S1-22, S10-15, S11-13, S1-11, S21-08 |  | `Mem.kt`, `WatchNext.kt`, `ScreenAwake.kt`, `SeriesMod.kt`, `LazySeries.kt`, `PreviewRow.kt` |  | merged 12:30 UTC, 4,489 tests, 0 failed |
-| T-607 | Tests and tools: S21-02, S21-04, S21-05, S21-06, S21-07, S21-14, S21-15 |  | test files, `docs/redesign/tools/*ShotTest.kt.txt`, `.gitignore`, `.claude/skills/app-audit/stage-files.py` |  | waiting |
+| T-607 | Tests and tools: S21-02, S21-04, S21-05, S21-06, S21-07, S21-14, S21-15 |  | test files, `docs/redesign/tools/*ShotTest.kt.txt`, `.gitignore`, `.claude/skills/app-audit/stage-files.py` |  | merged 12:58 UTC, 4,518 tests, 0 failed |
 | T-608 | Other dead code: S21-08 |  | after T-597 to T-606: `SublistStore.kt`, `SportData.kt`, `Components.kt`, `Dropdown.kt`, `DetailScreen.kt`, `Ui.kt`, `BillboardSurface.kt`, `DiscoverScreenLogic.kt`, `DiscoverStore.kt`, `IgnoredGroups.kt`, `LangTagLogic.kt`, `Parental.kt`, `Store.kt`, `TlsFallback.kt`, `TraktSignIn.kt` |  | merged 12:27 UTC, 4,479 tests, 0 failed |
 | T-609 | Documents: S21-11 |  | `docs/TECH-DEBT.md`, `docs/ARCHITECTURE.md` |  | merged 12:27 UTC, 4,479 tests, 0 failed |
 
@@ -250,3 +250,6 @@ S7-19, S7-20, S11-03 (b, c), S11-05, S11-11, S11-15, S11-19, S11-21, S11-25 (sec
 - `kotlin-0.0.1.tar.gz` is tracked in the repository root (a Python package archive, seen by T-609; no use in the build was found).
 - S4-07, the rest: after "429" a portal channel is still asked once more at once (B-822 says so). S4-11: reading `get_all_channels`
   entry by entry. Both are proposals in `docs/tasks/T-599-portal-login-and-link.md`.
+- From T-607: a backup does not carry nine settings files although a viewer sets something there: `ipvio_epg` (S21-01), `ipvio_audio`,
+  `ipvio_playback`, `ipvio_plmode`, `ipvio_plrefresh`, `ipvio_section`, `ipvio_subs`, `ipvio_vod`, `ipvio_reminders` (some reasons come
+  from names and usage, not from a full reading). Also: stages 6, 8, 9 and 12 of the audit tool are over the size limit.

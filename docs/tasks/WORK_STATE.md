@@ -37,6 +37,7 @@
 - T-605 (B-885, TESTING T485): category and browse pages do less work, S4-23 left out; not device tested.
 - T-606 (B-886, TESTING T486): less memory and main-thread work, S1-11 left out; not device tested.
 - T-601 (B-881, TESTING T481): windows keep the cursor and give it back, four smaller cursor points, paused reconnect, S8-28. Open: device test; S21-08.
+- T-607 (tests and tools): done on `audit/night-2026-12-24-t607`; no app code changed. Open: settings files a backup does not carry (see the task file), stage size limit.
 
 ## UPDATE 2026-12-24 - audit night run (branch audit/night-2026-12-24, from dev)
 
