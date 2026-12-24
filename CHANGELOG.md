@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Discover (T-585, B-865): suggestions compare the genres of the liked titles once per different genre list instead of once per title, and "Next" no longer goes through the names of the whole ranking. The same titles in the same order. Not measured on a device.
+- Discover (T-585, B-865): the candidate list is really freed when Discover is left; before, the finished build kept it in memory. Not measured on a device.
+- Smart categories, Anime and Kids hub (T-585, B-865): they no longer keep all movies and series of an earlier playlist in memory. Not measured on a device.
 - MDBList lists: a list added while another refresh is running now gets its titles right after it, instead of staying empty until the next day. A list removed during a refresh no longer leaves stored titles behind (T-589, B-869). Not device tested.
 - Series: episodes loaded more than half an hour ago no longer stay in memory. A series that is made a favorite again no longer reports the episodes of the time in between as new (T-589, B-869). Not device tested.
 - Trailers: on a device without a working Android System WebView (missing, switched off or just being updated) the app no longer closes when a trailer starts by itself; the still picture stays. The "Trailer" button then opens the trailer outside the app (T-586, B-866). Not device tested.
