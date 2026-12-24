@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Live sync: deleting a profile and adding a new one no longer deletes the favorites, My list, history and resume points of the profile with the same number on your other devices. The new profile takes over the lists that another device has under this number (T-554, B-834). Not device tested.
+- Profiles: a new profile now always starts empty, also when files of an earlier profile were left on the device, for example after restoring a backup (T-554, B-834). Not device tested.
+- Profiles: deleting a profile waits for one write instead of one per settings file, and what the app saves while it changes the profile stays with the old profile (T-554, B-834). Time not measured on a device.
 - Search: searching while the playlist is being refreshed no longer disturbs the refresh. After an update the first search makes the stored search keys again; if a refresh ran at the same moment, the new list could be thrown away and read a second time, or the search keys could belong to the old list (T-570, B-850). Not device tested.
 - Search: when the stored search keys cannot be made again (for example because the storage is full), the app waits 5 minutes before the next try instead of reading the whole playlist at every search. Settings > Diagnostics shows a line (T-570, B-850). Not device tested.
 - Playlists: when the app is opened while its hourly update is running, Home should no longer stay empty. The start takes over and shows the stored list. If the update at the start fails and nothing is on screen, the app reads the complete list stored on the device instead of showing only an error; a refused login still shows its error (T-548, B-828, possibly related to #367). Not device tested.
