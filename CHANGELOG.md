@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Backup: a damaged backup no longer replaces a part of the data. It is checked completely first; when a file cannot be stored (full storage), the old data is put back and the app says that the restore failed (T-558, B-838). Not device tested.
+- Backup: a backup with a value of the wrong type can no longer stop the app at every start (T-558, B-838). Not device tested.
+- Live sync: restoring a backup no longer deletes on your other devices what the backup does not contain; the lists are joined. "Undo last restore" joins as well, so entries that already reached other devices stay (T-558, B-838). Not device tested.
+- Live sync: when a device joins with older data, newer resume points and episode marks of the other devices stay (T-558, B-838). Not device tested.
 - Live sync: deleting a profile and adding a new one no longer deletes the favorites, My list, history and resume points of the profile with the same number on your other devices. The new profile takes over the lists that another device has under this number (T-554, B-834). Not device tested.
 - Profiles: a new profile now always starts empty, also when files of an earlier profile were left on the device, for example after restoring a backup (T-554, B-834). Not device tested.
 - Profiles: deleting a profile waits for one write instead of one per settings file, and what the app saves while it changes the profile stays with the old profile (T-554, B-834). Time not measured on a device.
