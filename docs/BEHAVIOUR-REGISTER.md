@@ -5373,3 +5373,10 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `PlaylistRefresh.markRules(c, u)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Test steps: 1. Install the old build, add a playlist with such categories, update, reload the playlist on Home: the languages appear in the language filter of Movies. 2. Reload again: the list is not read a second time (Settings > Diagnostics: "list unchanged since the last load"). 3. Hide "Untagged" on the old build, update: the new languages are hidden too.
 - Status: steps 1 to 3 emulator tested (Android TV, mock M3U list, 24 Dec 2026; the hidden "?" was written into the settings file); a real device **not tested**.
+
+### B-818 The genre detection card no longer covers the buttons of Discover (T-536)
+
+- Expected: While the genre detection card shows at the top right, the header buttons of Discover ("Discover settings", profile) end left of it and stay visible. Without the card they stand at the right edge.
+- Marker: `HeaderRoomLogic.reserveDp(MetaBadgeWidth.value, MetaBadgeEnd.value, DS.PageX.value)` in `app/src/main/java/com/ipvio/stream/DiscoverScreen.kt`
+- Test steps: 1. With a TMDB key, reload a playlist and open Discover while "Detecting genres" shows: both buttons are visible left of the card and can be focused. 2. When the card goes, they move back to the edge.
+- Status: emulator tested (Android TV, mock playlist, 24 Dec 2026); a real device **not tested**.
