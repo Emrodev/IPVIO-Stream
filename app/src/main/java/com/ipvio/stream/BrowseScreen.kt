@@ -350,8 +350,8 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
     // Restore the saved language once, before the first list is computed
     remember(state) { if (!state.langInit) { state.langInit = true; state.lang = BrowseLangPrefs.get(ctx, browseKind) }; 0 }
     // T-069: counted in the background ("All movies" can have 60,000 titles), like the other filter choices; the pill appears with the result
-    // T-553: counted once more when the language index arrives while the list is open
-    val langIndex = LangVersions.ready
+    // T-553: counted once more when the language index arrives while the list is open (the database mode counts without it)
+    val langIndex = LangVersions.ready && (req.db == null || PlaylistStore.dbKey == null)
     val langOptions by produceState(state.lastLangs?.takeIf { it.first === req.items }?.second ?: emptyList(), req, langIndex) {
         val items = req.items
         val kept = state.lastLangs?.takeIf { it.first === items }
