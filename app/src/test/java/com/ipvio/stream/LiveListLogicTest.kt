@@ -59,4 +59,17 @@ class LiveListLogicTest {
         assertEquals(2, looks)
         assertEquals(emptyList<Item>(), own.of(ChList(2, "Empty", emptyList())))
     }
+
+    @Test fun `the first list always gets the cursor, a later one only while nobody pressed a key`() {
+        val r = LiveRestore("GEN:movies", 7, 1_000)
+        assertEquals(true, r.next(false, 9, 1_100))
+        assertEquals(false, r.next(false, 8, 1_200))
+        assertEquals(true, r.next(false, 7, 1_300))
+        assertEquals(false, r.next(false, 7, 1_000 + LiveRestore.MAX_MS))
+        r.done = true
+        assertEquals(false, r.next(false, 7, 1_300))
+        val t = LiveRestore("ALL", 0, 0)
+        assertEquals(true, t.next(true, 0, 10))
+        assertEquals(false, t.next(true, 0, 20))
+    }
 }

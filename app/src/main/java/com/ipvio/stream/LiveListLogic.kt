@@ -36,3 +36,21 @@ internal class OwnListItems<T>(private val lookup: (Collection<String>) -> Map<S
         return ChannelListLogic.resolve(l, lookup(l.ids)).also { known[l.id] = l to it }
     }
 }
+
+/**
+ * T-568: whether the cursor may still be set to the last channel after the player. [sel] = category at the start, [keys] = number
+ * of key presses then. Plain fields: writing them never recomposes.
+ */
+internal class LiveRestore(val sel: String, private val keys: Long, private val sinceMs: Long) {
+    /** The cursor is on the channel in its final list, or another category was asked for. */
+    var done = false
+    private var first = true
+
+    /** Asked for every list. Always true for the first one; later only without a key press since, not on touch and not for ever. */
+    fun next(touch: Boolean, keysNow: Long, nowMs: Long): Boolean {
+        if (first) { first = false; return true }
+        return !done && !touch && keysNow == keys && nowMs - sinceMs < MAX_MS
+    }
+
+    companion object { const val MAX_MS = 20_000L }
+}

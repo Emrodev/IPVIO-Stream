@@ -101,22 +101,6 @@ private object LiveRecCache {
     @Volatile var items: List<Item> = emptyList()
 }
 
-/** T-568: state of the way back from the player to the last channel (plain fields: writing them never recomposes). [sel] = category at the start. */
-private class LiveRestore(private val sel: String) {
-    var done = false
-    private var first = true
-    private val keys = Calm.keyCount
-    private val since = android.os.SystemClock.uptimeMillis()
-
-    /** May the cursor be set for the list that is shown now? Always for the first one; later only while nobody moved it. */
-    fun next(selNow: String, touch: Boolean): Boolean {
-        if (first) { first = false; return true }
-        return !done && !touch && selNow == sel && Calm.keyCount == keys && android.os.SystemClock.uptimeMillis() - since < RESTORE_MS
-    }
-
-    private companion object { const val RESTORE_MS = 20_000L }
-}
-
 /** Reads the focused channel only here, so a focus change recomposes the backdrop and not the whole Live TV tab. */
 @Composable
 private fun FocusedBackdrop(focused: State<Item?>, modifier: Modifier) { LiveBackdrop(focused.value, modifier) }
@@ -175,10 +159,11 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     // [sel] only after the focus has rested for a moment. Holding Down in the category column used to rebuild the channel
     // list (grouping, quality bundling, all rows) for every category it passed, which made the scrolling stutter.
     var hot by remember { mutableStateOf(sel) }
+    val restore = remember { LiveRestore(sel, Calm.keyCount, android.os.SystemClock.uptimeMillis()) }   // T-568: way back from the player, see below
     LaunchedEffect(sel) { if (hot != sel) hot = sel }   // other places set [sel] directly (menus, new list, search)
     LaunchedEffect(hot) { if (hot != sel) { kotlinx.coroutines.delay(CAT_REST_MS); sel = hot } }
     // T-160c: a colour key (remote or phone) opens one Live TV category; consumed once
-    LaunchedEffect(AppNav.liveSel) { AppNav.liveSel?.let { k -> AppNav.liveSel = null; hot = k; sel = k } }
+    LaunchedEffect(AppNav.liveSel) { AppNav.liveSel?.let { k -> AppNav.liveSel = null; restore.done = true; hot = k; sel = k } }
     HiddenCats.init(ctx)
     CatOrder.init(ctx)
     // Channel name search ("SEARCH" entry): text is kept while the tab is open
@@ -289,13 +274,17 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     var backId by remember { mutableStateOf<String?>(null) }
     val restoreId = remember { LastFocus.pending }
     var restoreRow by remember { mutableStateOf(restoreId) }   // T-568: id of its row: another quality version may stand for it
-    val restore = remember { LiveRestore(sel) }
     val restoreTouch = isTouch()
     // T-568: tried again when the list changes (genre rows and bundled versions of a big playlist come from the background; before,
-    // only the first list was looked at), as long as no key was pressed since and the category is the same. No cursor on touch: first list only.
-    LaunchedEffect(IdentityKey(list)) {
+    // only the first list was looked at), as long as no key was pressed since. No cursor on touch: first list only.
+    LaunchedEffect(IdentityKey(list), IdentityKey(genres)) {
         val id = restoreId ?: return@LaunchedEffect
-        if (!restore.next(sel, restoreTouch)) return@LaunchedEffect
+        if (!restore.next(restoreTouch, Calm.keyCount, android.os.SystemClock.uptimeMillis())) return@LaunchedEffect
+        if (sel != restore.sel) {
+            // The genre row was not there yet and the cursor fell on another category by itself: back, then the new list comes here again
+            if (restore.sel in names) { hot = restore.sel; sel = restore.sel }
+            return@LaunchedEffect
+        }
         val i = LiveListLogic.rowOf(list, variantsOf, id) { it.id }
         if (i < 0) return@LaunchedEffect
         restoreRow = list[i].id
