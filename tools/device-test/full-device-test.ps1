@@ -9,6 +9,7 @@
 #   -StickIp 192.168.1.20   -Resume   -SafeOnly (only the safe set and speed, about 1 hour)
 #   -Night   safe set, speed, then a long run of the test app with your playlist until -Hours are over (default 6)
 #   -Speed   only the speed test (navigation, live TV, movie start, playlist import), needs your playlist
+#   -Speed -Night   speed test first, then the long run until -Hours are over
 #   -Run <CI run id>        -Apk file.apk -BenchApk file.apk (local builds instead of GitHub)
 # Keep this file ASCII: Windows PowerShell 5.1 reads it without a byte order mark.
 param(
@@ -211,7 +212,8 @@ if ($NeedMedia -and -not (Test-Path (Join-Path $Media "ready.txt")) -and -not $C
 $a = @("-u", "-X", "utf8", $Tool, "--device", $StickIp, "--adb", $Adb, "--apk", $Apk, "--bench-apk", $BenchApk,
   "--dicts", (Join-Path $Src "app/src/main/java/com/ipvio/stream"), "--media", $Media, "--out", (Join-Path $Home_ "results"), "--yes")
 if ($Resume) { $a += "--resume" }
-if ($Speed) { $a += @("--parts", "s") }
+if ($Speed -and $Night) { $a += @("--parts", "s,c", "--max-hours", $Hours.ToString([Globalization.CultureInfo]::InvariantCulture)) }
+elseif ($Speed) { $a += @("--parts", "s") }
 elseif ($SafeOnly) { $a += @("--parts", "a") }
 elseif ($Night) { $a += @("--parts", "a,c", "--max-hours", $Hours.ToString([Globalization.CultureInfo]::InvariantCulture)) }
 if ($CheckOnly) {
