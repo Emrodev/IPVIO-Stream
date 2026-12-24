@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Memory: channel genres, quality versions, language versions and category lists of an earlier playlist, or of the list before a refresh, no longer stay in memory (T-569, B-849). Not measured on a device.
 - Speed: after a playlist change the app no longer compares the old and the new list title by title 22 times on the main thread. Not measured on a device (T-555, B-835).
 - Speed: after Home or standby the look-up tables for channels and for the sources of a movie are built again in the background. Before, the app went through the whole list after every return (T-555, B-835). Not device tested.
 - Fixed: a tapped reminder no longer starts its channel again when Android restores the app or it is opened from Recents. A reminder or a title sent from the phone that is not in the playlist is forgotten after 5 minutes, instead of starting by itself when another playlist is shown much later (T-555, B-835). Not device tested.
