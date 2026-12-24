@@ -2897,14 +2897,23 @@ object PlaylistStore {
         val newAcct = XtreamLogic.fromUrl(u)
         val aliasBefore = IdAlias.list()
         if (oldAcct != null && newAcct != null) IdAlias.setMemory(IdAliasLogic.extend(aliasBefore, oldAcct, newAcct))
+        // S16-14: the categories left out go along when it is certainly the same playlist; before the new list is read
+        val choiceBack = if (PlaylistFormLogic.samePlaylist(old, u, RemoteConfig.get(c, old) != null)) ContentChoiceStore.carry(c, old, u) else null
+        var loaded = false
         // Check the new address: downloads and caches its list (nothing else changes if this fails)
-        if (!refreshCacheOnly(c, u, db = lists.getOrNull(active)?.url == old)) {
+        try {
+            loaded = refreshCacheOnly(c, u, db = lists.getOrNull(active)?.url == old)
+        } finally {
+            if (!loaded) choiceBack?.invoke()
+        }
+        if (!loaded) {
             IdAlias.setMemory(aliasBefore)
             return "Die neue Adresse konnte nicht geladen werden. Die Playlist bleibt unverändert."
         }
         if (lists.none { it.url == old }) {   // T-548: deleted while its new address was being checked
             IdAlias.setMemory(aliasBefore)
             deleteFiles(c, u)
+            choiceBack?.invoke()
             return "Diese Playlist gibt es nicht mehr."
         }
         if (oldAcct != null && newAcct != null) IdAlias.save(c)
@@ -2933,6 +2942,7 @@ object PlaylistStore {
         extras.remove(old)
         deleteFiles(c, old)
         PlaylistRefresh.clear(c, old)
+        if (choiceBack != null) ContentChoiceStore.clear(c, old)   // S16-14: it is under the new address now
         prefs(c).edit().remove(backupKey(old)).apply()
         persistSoon(c)
         if (at == active) switchTo(c, at)

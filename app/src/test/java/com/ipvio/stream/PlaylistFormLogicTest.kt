@@ -23,4 +23,30 @@ class PlaylistFormLogicTest {
         assertTrue(PlaylistFormLogic.writesBackups(true, listOf(""), listOf("")))
         assertTrue(PlaylistFormLogic.writesIdentifier(true, false, false))
     }
+
+    // S16-14: the content choice goes with a new address only when it is certainly the same playlist
+    private val old = "http://a.example:8080/get.php?username=anna&password=one&type=m3u_plus"
+
+    @Test fun aNewPasswordOrAMovedServerIsTheSamePlaylist() {
+        assertTrue(PlaylistFormLogic.samePlaylist(old, old.replace("password=one", "password=two"), false))
+        assertTrue(PlaylistFormLogic.samePlaylist(old, old.replace("a.example:8080", "b.example"), false))
+    }
+
+    @Test fun anotherAccountIsNotKnownToBeTheSamePlaylist() {
+        assertFalse(PlaylistFormLogic.samePlaylist(old, old.replace("anna", "ben"), false))
+        assertFalse(PlaylistFormLogic.samePlaylist(old, "http://b.example/get.php?username=anna&password=two", false))
+        assertFalse(PlaylistFormLogic.samePlaylist("http://a.example/list.m3u", "http://a.example/other.m3u", false))
+        assertFalse(PlaylistFormLogic.samePlaylist(old, "http://a.example/list.m3u", true))
+    }
+
+    @Test fun aLoginFileNamesTheSamePlaylist() {
+        assertTrue(PlaylistFormLogic.samePlaylist(old, old.replace("anna", "ben").replace("one", "two"), true))
+    }
+
+    @Test fun aPortalIsTheSameWithTheSamePortalAndMac() {
+        val a = "stalker:http://p.example/c/#mac=00:1A:79:12:34:56"
+        assertTrue(PlaylistFormLogic.samePlaylist(a, "$a#sn=123", false))
+        assertFalse(PlaylistFormLogic.samePlaylist(a, a.replace("34:56", "34:57"), false))
+        assertFalse(PlaylistFormLogic.samePlaylist(a, a.replace("p.example", "q.example"), false))
+    }
 }
