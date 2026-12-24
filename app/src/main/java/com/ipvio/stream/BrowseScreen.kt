@@ -47,6 +47,7 @@ import androidx.compose.ui.zIndex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import androidx.compose.foundation.rememberScrollState
@@ -217,22 +218,24 @@ private fun browseWant(c: Context, req: BrowseReq, k: BrowseKey): BrowseDbLogic.
 private fun keepOf(k: BrowseKey): (Item) -> Boolean =
     BrowseFilterLogic.keep(RATING_VALUES[k.minRi], k.year, k.genre, k.country, k.lang) { MetaRepo.cached(it) }
 
-private fun filterAndSort(items: List<Item>, k: BrowseKey): List<Item> {
+private fun filterAndSort(items: List<Item>, k: BrowseKey, stop: () -> Unit = {}): List<Item> {
+    val ticker = StopTicker(stop)
     // T-099: lists show one language version per title; a language filter takes the version in that language
     val keep = keepOf(k)
     // T-108e (E16): a category placeholder of the database mode is never a card
-    val f = inLanguage(ofSource(items, k.source), k.lang).filter { !CatPlaceholder.isPlaceholder(it) && keep(it) }
+    val f = inLanguage(ofSource(items, k.source), k.lang).filter { ticker.tick(); !CatPlaceholder.isPlaceholder(it) && keep(it) }
+    stop()   // T-610: not into the sort for a choice that is already replaced
     return when (k.sort) {
         0 -> RecentSortLogic.newestFirst(f) { it.added }   // #22: provider's added date, playlist order without dates
-        1 -> f.sortedByCached(true) { MetaRepo.cached(it)?.votes ?: -1 }
-        2 -> f.sortedByCached(true) { MetaRepo.cached(it)?.score() ?: -1.0 }
-        3 -> f.sortedByCached(false) { MetaRepo.cached(it)?.score() ?: 99.0 }
-        4 -> f.sortedByCached(true) { yearOf(it) }
-        5 -> f.sortedByCached(false) { if (yearOf(it) == 0) 9999 else yearOf(it) }
-        6 -> f.sortedByCached(false) { it.title.lowercase() }
-        7 -> f.sortedByCached(true) { it.title.lowercase() }
+        1 -> f.sortedByCached(true) { ticker.tick(); MetaRepo.cached(it)?.votes ?: -1 }
+        2 -> f.sortedByCached(true) { ticker.tick(); MetaRepo.cached(it)?.score() ?: -1.0 }
+        3 -> f.sortedByCached(false) { ticker.tick(); MetaRepo.cached(it)?.score() ?: 99.0 }
+        4 -> f.sortedByCached(true) { ticker.tick(); yearOf(it) }
+        5 -> f.sortedByCached(false) { ticker.tick(); if (yearOf(it) == 0) 9999 else yearOf(it) }
+        6 -> f.sortedByCached(false) { ticker.tick(); it.title.lowercase() }
+        7 -> f.sortedByCached(true) { ticker.tick(); it.title.lowercase() }
         // Series with new episodes first (Xtream "last_modified"); titles without a value keep the "recently added" order
-        SORT_LAST_MODIFIED -> SeriesModLogic.sortNewestFirst(f, { it.added }) { SeriesModLogic.sortDate(SeriesMod.of(it), it.added) }
+        SORT_LAST_MODIFIED -> SeriesModLogic.sortNewestFirst(f, { it.added }) { ticker.tick(); SeriesModLogic.sortDate(SeriesMod.of(it), it.added) }
         else -> f
     }
 }
@@ -242,13 +245,15 @@ private fun filterAndSort(items: List<Item>, k: BrowseKey): List<Item> {
  * already applied ([PlaylistStore.channels]: parental control, broken titles, ignored categories; private categories for a
  * whole kind), and the TMDB sort keys of [filterAndSort] (sorts 1–5; the others come from the index).
  */
-private fun passOf(k: BrowseKey, whole: Boolean): BrowseDb.Pass {
+private fun passOf(k: BrowseKey, whole: Boolean, stop: () -> Unit = {}): BrowseDb.Pass {
     val keep = keepOf(k)
     val shown = PlaylistStore.shownFilter()
     val priv = whole && PrivateCats.active
     val privKeys = PrivateCats.keys
     val privParental = PrivateCats.parental
-    val all: (Item) -> Boolean = { i -> keep(i) && shown(i) && !HubHide.hides(i) && !(priv && PrivateLogic.isPrivate(i, privKeys, privParental)) }
+    // T-610: asked once per block of cards; the sort keys follow their card at once
+    val ticker = StopTicker(stop)
+    val all: (Item) -> Boolean = { i -> ticker.tick(); keep(i) && shown(i) && !HubHide.hides(i) && !(priv && PrivateLogic.isPrivate(i, privKeys, privParental)) }
     return when (k.sort) {
         1 -> BrowseDb.Pass(all, { (MetaRepo.cached(it)?.votes ?: -1).toDouble() }, true)
         2 -> BrowseDb.Pass(all, { MetaRepo.cached(it)?.score() ?: -1.0 }, true)
@@ -376,14 +381,16 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
         // T-108e: the paged list of the return from the detail page is kept with its page cache (S6); only for the same request
         if (dbRetry == 0 && state.lastKey == key && state.lastReq === req && (state.lastList as? BrowsePaged)?.broken == false) { shownKey = key; return@produceState }
         value = withContext(Dispatchers.Default) {
+            // T-610: a new choice ends this pass (before, it ran to its end beside the new one)
+            val stop: () -> Unit = { ensureActive() }
             // T-108 (F46): the database mode opens the list from the (new) database again after a page failed
             val paged = if (BrowseDbLogic.openFromDb(dbRetry, PlaylistStore.dbKey != null)) BrowseDb.open(ctx, req.db, key.sort, browseWant(ctx, req, key), state.focused, {
-                filterAndSort(req.items, key).map { it.id }
-            }, pass = { passOf(key, req.db?.category == null) }, lang = key.lang) else null
+                filterAndSort(req.items, key, stop).map { it.id }
+            }, pass = { passOf(key, req.db?.category == null, stop) }, lang = key.lang) else null
             paged ?: run {
                 if (key.lang != null) LangVersions.ensure()   // T-553: a language filter needs the other versions of the titles
                 val t0 = SpeedLog.now()
-                filterAndSort(req.items, key).also { SpeedLog.since("S2", "category list filtered and sorted", t0, it.size) }   // T-108b
+                filterAndSort(req.items, key, stop).also { SpeedLog.since("S2", "category list filtered and sorted", t0, it.size) }   // T-108b
             }
         }.also { state.lastKey = key; state.lastList = it; state.lastReq = req }
         shownKey = key
