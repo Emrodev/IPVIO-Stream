@@ -134,8 +134,8 @@ private suspend fun progHits(all: List<Item>, q: String): ProgState {
     // T-069: both passes over all channels run off the main thread (before, they ran on it after every typing pause).
     // The guide caches read here are thread safe (ConcurrentHashMap, LruCache, volatile maps).
     val xt = withContext(Dispatchers.Default) {
-        all.asSequence().filter { it.kind == Kind.LIVE && !Xmltv.hasItem(it) && Epg.supported(it) && Epg.peek(it) == null }
-            .take(ProgSearchLogic.XTREAM_FETCH_PER_REQUEST).toList()
+        // T-584: channels that were empty or failed a moment ago are left out, so the later ones get their turn
+        ProgAskLogic.next(all, { ensureActive() }, { it.kind == Kind.LIVE && !Xmltv.hasItem(it) && Epg.supported(it) && Epg.peek(it) == null }, EpgNet::resting)
     }
     if (xt.isNotEmpty()) withTimeoutOrNull(9_000) { coroutineScope { xt.map { async { Epg.now(it) } }.awaitAll() } }
     return withContext(Dispatchers.Default) { progMatch(all, q) }
@@ -283,17 +283,19 @@ fun SearchScreen(
             val t0 = SpeedLog.now()
             // T-099: and one hit per movie or series across languages (the app language first)
             // T-108e (E18): database mode: movies and series from the database's search keys (memory holds the window)
-            val db = SearchDb.find(ctx, q)
+            // T-584: ensureActive ends the pass when the typing went on (the result was not shown before either)
+            val db = SearchDb.find(ctx, q) { ensureActive() }
             if (SearchStartLogic.waitsForIndex(idx != null, db != null)) return@withContext null
             // Without the index (T-290) only the database hits show; the live channels follow when the index is ready
-            (idx?.find(q) ?: Triple(emptyList<Item>(), emptyList<Item>(), emptyList<Item>())).let { (m0, s0, l) ->
+            (idx?.find(q) { ensureActive() } ?: Triple(emptyList<Item>(), emptyList<Item>(), emptyList<Item>())).let { (m0, s0, l) ->
                 // T-358: titles that came from the portal later are in memory only: add them to the database's hits
                 // (the in-memory index holds only live channels then, so the later titles are matched on their own)
                 val later = if (db == null) emptySet() else LangVersions.foundIds() + StalkerMore.addedIds()
                 val (lm, ls, _) = StalkerFindLogic.laterHits(all, later, q)
                 // T-509: the exact titles of both before the typo matches of the database
-                val m = SearchIndex.exactFirst(StalkerFindLogic.withLater(db?.first, if (db == null) m0 else lm, later) { it.id }, q)
-                val s = SearchIndex.exactFirst(StalkerFindLogic.withLater(db?.second, if (db == null) s0 else ls, later) { it.id }, q)
+                val m = SearchIndex.exactFirst(StalkerFindLogic.withLater(db?.first, if (db == null) m0 else lm, later) { it.id }, q) { ensureActive() }
+                val s = SearchIndex.exactFirst(StalkerFindLogic.withLater(db?.second, if (db == null) s0 else ls, later) { it.id }, q) { ensureActive() }
+                ensureActive()
                 // T-276i: hidden hub titles are not found here
                 Triple(LangVersions.merge(PlaylistLogic.firstPerKey(HubHide.filter(m)) { it.mk + "|" + it.lang }), LangVersions.merge(HubHide.filter(s)), l)
             }

@@ -6,11 +6,14 @@ class SearchIndex(val all: List<Item>) {
     // No id map here any more: with very large playlists it cost memory for every title, and the search only needed it for
     // the few history entries (see SearchScreen, resolved in one pass there)
 
-    fun find(q: String): Triple<List<Item>, List<Item>, List<Item>> {
+    /** T-584: [stop] is called every [STOP_CHECK_EVERY] titles and may throw, so a pass ends when the typing went on. */
+    fun find(q: String, stop: () -> Unit = {}): Triple<List<Item>, List<Item>, List<Item>> {
         val n = norm(q)
         val m = ArrayList<Item>(); val s = ArrayList<Item>(); val l = ArrayList<Item>()
         if (n.isEmpty()) return Triple(m, s, l)
-        for (i in all.indices) if (keys[i].contains(n)) {
+        for (i in all.indices) {
+            if (i % STOP_CHECK_EVERY == 0) stop()
+            if (!keys[i].contains(n)) continue
             val it = all[i]
             when (it.kind) { Kind.MOVIE -> m.add(it); Kind.SERIES -> s.add(it); Kind.LIVE -> l.add(it) }
         }
@@ -19,6 +22,7 @@ class SearchIndex(val all: List<Item>) {
             val k = maxErrors(n.length)
             val hits = ArrayList<Pair<Int, Int>>()
             for (i in all.indices) {
+                if (i % STOP_CHECK_EVERY == 0) stop()
                 val kind = all[i].kind
                 if (kind == Kind.LIVE) continue
                 val key = keys[i]
@@ -38,14 +42,24 @@ class SearchIndex(val all: List<Item>) {
         const val FUZZY_BELOW = 3
         const val FUZZY_MAX = 40
 
+        /** T-584: after this many titles a pass looks whether it is still wanted. */
+        const val STOP_CHECK_EVERY = 1024
+
         /**
          * T-509: titles that contain [q] before the typo matches, each group in its order. Needed where hits of several searches
          * are put together: each of them has its typo matches at its end, so they would stand before the next one's exact titles.
          */
-        fun exactFirst(items: List<Item>, q: String): List<Item> {
+        fun exactFirst(items: List<Item>, q: String): List<Item> = exactFirst(items, q) { }
+
+        /** T-584: the same with [stop] as in [find]: a short text can have most of the list as hits. */
+        fun exactFirst(items: List<Item>, q: String, stop: () -> Unit): List<Item> {
             val n = norm(q)
             if (n.isEmpty()) return items
-            val (exact, typo) = items.partition { norm(it.title).contains(n) }
+            var seen = 0
+            val (exact, typo) = items.partition {
+                if (seen++ % STOP_CHECK_EVERY == 0) stop()
+                norm(it.title).contains(n)
+            }
             return if (typo.isEmpty()) items else exact + typo
         }
 

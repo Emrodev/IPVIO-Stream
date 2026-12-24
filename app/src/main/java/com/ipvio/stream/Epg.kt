@@ -71,6 +71,8 @@ object EpgNet {
 
     /** T-515: queries that answered without any show a moment ago. */
     val nothing = EmptyAnswers<String>()
+    /** T-584: addresses that failed a moment ago. Only the programme search leaves them out ([resting]), all others ask again as before. */
+    private val failed = EmptyAnswers<String>()
     private val shared = SharedCalls<String, String?>(CoroutineScope(SupervisorJob() + Dispatchers.IO))
 
     /** T-515: the same address asked twice at the same time is loaded once. */
@@ -81,7 +83,14 @@ object EpgNet {
             } catch (e: Exception) {
                 null
             }
-        }
+        }.also { if (it == null) ProgAskLogic.noteFailed(failed, url, System.currentTimeMillis()) }
+    }
+
+    /** T-584: the short guide of [item] was empty or failed a moment ago. Same addresses as in [Epg.now]. */
+    fun resting(item: Item): Boolean {
+        val url = Epg.xtreamApi(item, "get_short_epg") ?: return false
+        val now = System.currentTimeMillis()
+        return nothing.skip(url, now) || failed.skip("$url&limit=8", now)
     }
 }
 
