@@ -62,6 +62,7 @@ T-555, T-549, T-559, T-561, T-553, T-568, T-567, T-571, T-572, T-573, T-544, T-5
 | 00:47 | Up to five child sessions. "PENDING" in the session list is no proof that a session stands still: look at its context use or events before restarting it | Stage 9 had been reading all the time |
 | 00:47 | Usage limit: the platform reports "allowed_warning" for the five-hour window (reset 05:00). Crashes and lost data first, reading of stages 7 and 11 to 18 only while there is room | Fixes that are proven are worth more than further findings |
 | 05:02 | The usage limit stopped all sessions from 00:50 to 05:00. The five open sessions continue, four new fixes start at once, T-550 and T-552 wait for a free place. No further reading: stages 7 and 11 to 18 are not read | Two hours are left; the deadline stays at 07:00, and proven fixes come first |
+| 05:11 | The weekly usage limit reports a warning too (reset 25 December 08:00): no further fix session is started after the ten that run or are done now. Finished and merged sessions are archived, because their machines count against the number of places | The merge, the last checks and the report must not fall victim to the limit |
 
 ## Baseline
 
@@ -101,7 +102,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | Task | Problem | Model / effort | Files owned | Session | State |
 |---|---|---|---|---|---|
 | T-540 | S4-01 backup server never asked, crash in the live buffer | Opus / high | `HostFailover.kt` | session_01TqbddixTE48BtnAbSQHtdM | merged 00:32, 3800 tests, 0 failed |
-| T-541 | S4-04 failed portal request shortens the stored list | Opus / xhigh | `StalkerApi.kt`, `PlaylistStore.kt` (`downloadStalker`) | session_01TqbddjGasq77oUxAiHrouh | created, start refused; one message when a place is free |
+| T-541 | S4-04 failed portal request shortens the stored list | Opus / xhigh | `StalkerApi.kt`, `PlaylistStore.kt` (`downloadStalker`) | session_01TqbddjGasq77oUxAiHrouh | running 05:10 |
 | T-542 | S4-05, 07, 08, 15, 18, 19, S8-04 portal link: time limit, reasons, one log line, guide probe | Opus / xhigh | `StalkerApi.kt`, `StalkerLink.kt` | session_01TqbddjGasq77oUxAiHrouh | with T-541 |
 | T-543 | S4-02, 03, S6-02, 03, 06, 07, 11 retry path: new portal link, message and buttons in time (#504) | Opus / xhigh | `PlayerScreen.kt`, `LiveTimeshift.kt`, `LiveRecoverLogic.kt`, `PlayerRecoveryLogic.kt` | session_01TqbddkLDSW7P3JexKqNwXG | running again 05:02 |
 | T-544 | S4-12 own DNS: keep the A answer | Opus / high | `AppDns.kt`, `DnsLogic.kt` | | waiting |
@@ -110,9 +111,9 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-547 | S2-02, 05, 16, 25, S10-05 stored lists survive a power cut; files of a deleted playlist | Opus / xhigh | `PlaylistStore.kt`, `Catchup.kt`, `ProviderInfo.kt`, `SeriesMod.kt` | session_01TqbddjyC9FTfjTGNPUuVL7 | merged 00:33, 3,792 tests, 0 failed |
 | T-548 | S2-01, 03, 04, 06, 07, 08, 09 start load, waits and the load lock (#367) | Opus / xhigh | `PlaylistStore.kt`, `Updater.kt`, `MainActivity.kt`, `PlaylistEditDialog.kt`, `RefreshCalmLogic.kt` | session_01TqbddkGedwG3my4wh4ohXK | merged 05:08, 3831 tests, 0 failed |
 | T-549 | S2-10, 11, 12, 13, 14, 21 list published once and off the main thread | Opus / xhigh | `PlaylistStore.kt` | | after T-548, T-541 |
-| T-550 | S10-01 cursor after a change of category | Opus / high | `BrowseScreen.kt` | session_01Tqbddm8HN5cpenBU4rkmDV | running 05:06 |
+| T-550 | S10-01 cursor after a change of category | Opus / high | `BrowseScreen.kt` | session_01Tqbddm8HN5cpenBU4rkmDV | running 05:10 |
 | T-551 | S10-03, 11, 14 sort and filter do the work once per title | Opus / high | `BrowseScreen.kt`, `SeriesModLogic.kt` | session_01Tqbddm8HN5cpenBU4rkmDV | with T-550 |
-| T-552 | S10-02 hubs keep their movies in memory mode | Opus / high | `HomeScreen.kt`, `TitleYearLogic.kt` | session_01TqbddjrWp11u7dS5eirxbg | running 05:09 |
+| T-552 | S10-02 hubs keep their movies in memory mode | Opus / high | `HomeScreen.kt`, `TitleYearLogic.kt` | session_01TqbddjrWp11u7dS5eirxbg | running 05:10 |
 | T-553 | S10-07, 09, 10 browse list: language index, recomposition, facets | Opus / high | `BrowseScreen.kt`, `LangVersions.kt` | | after T-551, T-569 |
 | T-554 | S1-01 = S3-02 (first half), S1-08, S3-11, S3-15 live sync logs of a deleted profile, writes during a profile change | Opus / xhigh | `Profiles.kt` | session_01TqbddmnM5v2eec58JFMzox | running 05:02 |
 | T-555 | S1-02, 05, 06, 07, 12, 03, 09 root effects, indexes after Home press, stale open requests | Opus / xhigh | `MainActivity.kt` | | after T-548 |
