@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Player (T-543, B-823, issue #504, protected area): when a channel or movie of a Stalker portal breaks off, the automatic retries now ask the portal for a new address each time. Before, they repeated the old one, which is valid only briefly. A movie goes on at its place. Whether this ends error 520 of the report is not proven.
+- Live TV (T-543, B-823, protected area): a channel that does not start shows "Try again" and the other buttons after about 30 to 50 seconds instead of about 20 minutes, also with "Rewind live TV" on. The app keeps trying behind them. When a server ends a stream 30 times in a row, the player says so instead of standing still. Tried with a test server, not device tested.
 - Backup: a damaged backup no longer replaces a part of the data. It is checked completely first; when a file cannot be stored (full storage), the old data is put back and the app says that the restore failed (T-558, B-838). Not device tested.
 - Backup: a backup with a value of the wrong type can no longer stop the app at every start (T-558, B-838). Not device tested.
 - Live sync: restoring a backup no longer deletes on your other devices what the backup does not contain; the lists are joined. "Undo last restore" joins as well, so entries that already reached other devices stay (T-558, B-838). Not device tested.
