@@ -159,6 +159,6 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-569 | S10-08, S8-07 lists of earlier playlists stay in memory | Opus / high | `Mem.kt`, `LangVersions.kt`, `LiveGenre.kt`, `LiveBundle.kt` | session_01TqbddmwewPsXCUYHT8vaJT | merged 07:11, 4077 tests, 0 failed |
 | T-570 | S5-01, 12, S5-08 plan: search and database write share temporary files (before the next release) | Opus / xhigh | `Catalog.kt`, `CatalogWriter.kt`, `SearchKeysLogic.kt` | session_01Tqbddom5k6diq5wNtVJ44D | merged 05:10, 3840 tests, 0 failed |
 | T-571 | S5-02 Home row "Recently added" reads every card | Opus / high | `HomeDb.kt` | session_01TqbddndYYPFb1oRkr3W5dA | merged 06:55, 4026 tests, 0 failed |
-| T-572 | S5-06, 07, 10, 14 portal title index after a failed write, byte order mark, small parser points | Opus / high | `CatalogIndex.kt`, `Models.kt` | session_01Tqbddj16iCj9djLLmfeozW | running 07:23 |
+| T-572 | S5-06, 07, 10, 14 portal title index after a failed write, byte order mark, small parser points | Opus / high | `CatalogIndex.kt`, `Models.kt` | session_01Tqbddj16iCj9djLLmfeozW | merged 07:37, 4127 tests, 0 failed |
 | T-573 | S5-05, S4-20 constant regular expressions per entry | Opus / high | `XtreamLogic.kt` | session_01TqbddkSPWYevo4cJ91ShZq | merged 07:21, 4089 tests, 0 failed |
 | T-574 | S9-01, 02 Home chooses "Recently added" from all titles on the main thread, compares whole maps | Opus / high | `HomeScreen.kt` | session_01TqbddjrWp11u7dS5eirxbg | merged 05:29, 3979 tests, 0 failed |
