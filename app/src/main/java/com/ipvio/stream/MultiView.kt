@@ -69,6 +69,7 @@ fun MultiViewScreen(live: List<Item>, onClose: () -> Unit) {
     var layout by remember { mutableIntStateOf(MultiViewLogic.GRID) }
     var audio by remember { mutableIntStateOf(0) }
     var picking by remember { mutableIntStateOf(-1) }
+    KeepScreenOn("multi", true)   // T-577 (S7-25): running pictures, also when the general setting for browsing is off
     AppDialog(onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Column(Modifier.fillMaxSize().background(Color.Black).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
