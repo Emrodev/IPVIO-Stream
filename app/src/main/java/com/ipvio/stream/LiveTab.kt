@@ -101,12 +101,28 @@ private object LiveRecCache {
     @Volatile var items: List<Item> = emptyList()
 }
 
+/** T-568: state of the way back from the player to the last channel (plain fields: writing them never recomposes). [sel] = category at the start. */
+private class LiveRestore(private val sel: String) {
+    var done = false
+    private var first = true
+    private val keys = Calm.keyCount
+    private val since = android.os.SystemClock.uptimeMillis()
+
+    /** May the cursor be set for the list that is shown now? Always for the first one; later only while nobody moved it. */
+    fun next(selNow: String, touch: Boolean): Boolean {
+        if (first) { first = false; return true }
+        return !done && !touch && selNow == sel && Calm.keyCount == keys && android.os.SystemClock.uptimeMillis() - since < RESTORE_MS
+    }
+
+    private companion object { const val RESTORE_MS = 20_000L }
+}
+
 /** Reads the focused channel only here, so a focus change recomposes the backdrop and not the whole Live TV tab. */
 @Composable
 private fun FocusedBackdrop(focused: State<Item?>, modifier: Modifier) { LiveBackdrop(focused.value, modifier) }
 
 @Composable
-private fun FocusedNowPanel(focused: State<Item?>, fallback: Item?, compact: Boolean = false) { LiveNowPanel(focused.value ?: fallback, compact = compact) }
+private fun FocusedNowPanel(focused: State<Item?>, fallback: Item?, clock: LiveClock, compact: Boolean = false) { LiveNowPanel(focused.value ?: fallback, clock, compact = compact) }
 
 @Composable
 fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: List<Item>, onOpen: (Item) -> Unit, onPlayNow: (Item) -> Unit = onOpen, onSettings: () -> Unit = {}) {
@@ -173,8 +189,9 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     // First key of the on-screen keyboard shown in the search (right side)
     val kbFirst = remember { FocusRequester() }
     val myLists = ChannelLists.lists.toList()
-    // Only built when an own channel list needs it (thousands of channels, not needed for opening the tab)
-    val byIdLazy = remember(IdentityKey(live)) { lazy { ChannelIndexes.of(live).byId() } }
+    // Channels of the own lists, looked up when one is on screen. T-568: once per list, not at every recomposition of its row; and
+    // without building the index of all channels on the main thread when it is not ready (one pass that keeps only the wanted ones)
+    val ownItems = remember(IdentityKey(live)) { OwnListItems { ids -> ChannelIndexes.of(live).lookup(ids) } }
     // Order: favorites, own channel lists, "New channel list", all channels, categories
     // Recordings (round 20): own category as soon as there are any
     // Reading the recordings folder (also USB storage) is file I/O: done in the background, the last result shows meanwhile
@@ -213,7 +230,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     LaunchedEffect(addFocusTick) { if (addFocusTick > 0) { kotlinx.coroutines.delay(300); runCatching { kbFirst.requestFocus() } } }
     // Name search in the background: typing stays smooth, the previous hits stay visible until the new ones are there
     val searchOn = sel == "SEARCH"
-    val searchRes by produceState(if (addTo != null && query.isBlank()) live else emptyList(), live, query, addTo, searchOn) {
+    val searchRes by produceState(if (addTo != null && query.isBlank()) live else emptyList(), IdentityKey(live), query, addTo, searchOn) {
         if (!searchOn) return@produceState
         // Short pause while typing: a new letter cancels the pending search instead of queueing a full pass over all channels
         if (query.isNotBlank()) kotlinx.coroutines.delay(120)
@@ -227,7 +244,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
         sel == "HOME" -> emptyList()
         LiveGenre.isGenreKey(sel) -> genres[sel].orEmpty()
         sel == "REC" -> recs
-        curList != null -> ChannelListLogic.resolve(curList, byIdLazy.value)
+        curList != null -> ownItems.of(curList)
         else -> groups[sel].orEmpty()
     }
     // Quality variants of one channel as a single row (not in favorites, own lists, recordings or while filling a list)
@@ -243,7 +260,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     val bundled = if (!bundleOn) null else bundleNow ?: ListWorkLogic.forInput(bundledFor, rawList)
     val list = bundled?.list ?: rawList
     // T-230 (audit C1): stable row keys of an own channel list (the channel id; a repeated id gets "#2", "#3" ...)
-    val ownKeys = remember(list, curList != null) { if (curList != null) FocusSwapLogic.uniqueKeys(list.map { it.id }) else emptyList() }
+    val ownKeys = remember(IdentityKey(list), curList != null) { if (curList != null) FocusSwapLogic.uniqueKeys(list.map { it.id }) else emptyList() }
     val variantsOf = bundled?.variants.orEmpty()
     // requestFocus() returns false (no exception) when the row is not composed (scrolled away). Check that result,
     // otherwise runCatching reports success and no retry happens.
@@ -261,7 +278,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
             val req = if (target == 0) firstChan else lastChan
             // The target row is composed after the scroll; retry briefly until its focus requester is attached
             repeat(20) {
-                if (runCatching { req.requestFocus() }.isSuccess) return@launch
+                if (focusOk(req)) return@launch   // T-568: "not attached yet" is false, not an exception
                 kotlinx.coroutines.delay(30)
             }
         }
@@ -271,14 +288,21 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     val backReq = remember { FocusRequester() }
     var backId by remember { mutableStateOf<String?>(null) }
     val restoreId = remember { LastFocus.pending }
-    LaunchedEffect(Unit) {
+    var restoreRow by remember { mutableStateOf(restoreId) }   // T-568: id of its row: another quality version may stand for it
+    val restore = remember { LiveRestore(sel) }
+    val restoreTouch = isTouch()
+    // T-568: tried again when the list changes (genre rows and bundled versions of a big playlist come from the background; before,
+    // only the first list was looked at), as long as no key was pressed since and the category is the same. No cursor on touch: first list only.
+    LaunchedEffect(IdentityKey(list)) {
         val id = restoreId ?: return@LaunchedEffect
-        val i = list.indexOfFirst { it.id == id }
+        if (!restore.next(sel, restoreTouch)) return@LaunchedEffect
+        val i = LiveListLogic.rowOf(list, variantsOf, id) { it.id }
         if (i < 0) return@LaunchedEffect
+        restoreRow = list[i].id
         runCatching { chanState.scrollToItem(maxOf(i - 2, 0)) }
         repeat(15) {
             kotlinx.coroutines.delay(80)
-            if (focusOk(restoreReq)) { LastFocus.pending = null; return@LaunchedEffect }
+            if (focusOk(restoreReq)) { LastFocus.pending = null; if (!bundleOn || bundled != null) restore.done = true; return@LaunchedEffect }
         }
     }
     var askDelete by remember { mutableStateOf(false) }
@@ -302,7 +326,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
             return
         }
         // T-359 (#432): back to the channel that was focused last in this category; it stays in view if it still is
-        val back = LiveChanReturnLogic.target(chanMemo, sel, list.map { it.id })
+        val back = LiveChanReturnLogic.target(chanMemo, sel, list.seenAs { it.id })
         if (back > 0) {
             backId = list[back].id
             plScope.launch {
@@ -366,6 +390,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     // Round 17b: the selected channel determines the background and the big display on the right ("What is on now")
     // Kept as State and read only in FocusedBackdrop / FocusedNowPanel (see there)
     val focusedState = remember { mutableStateOf<Item?>(null) }
+    val clock = rememberLiveClock()   // T-568: one clock for the rows on screen and the panel
     // 17c: switch only after a short dwell (no loading of logo and program while paging quickly)
     var focusTarget by remember { mutableStateOf<Item?>(null) }
     // snapshotFlow instead of LaunchedEffect(focusTarget): reading the state in composition would recompose the whole tab on every focus move
@@ -391,7 +416,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                     val req = if (target == 0) firstCat else lastCat
                     // The target row is composed after the scroll; retry briefly until its focus requester is attached
                     repeat(20) {
-                        if (runCatching { req.requestFocus() }.isSuccess) return@launch
+                        if (focusOk(req)) return@launch
                         kotlinx.coroutines.delay(30)
                     }
                 }
@@ -508,7 +533,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                         n == "HOME" -> -1   // T-396: a page, not a list: no number
                         n == "REC" -> recs.size
                         LiveGenre.isGenreKey(n) -> genres[n]?.size ?: 0
-                        ml != null -> ChannelListLogic.resolve(ml, byIdLazy.value).size
+                        ml != null -> ownItems.of(ml).size
                         else -> groups[n]?.size ?: 0
                     }
                     var listMenu by remember { mutableStateOf(false) }
@@ -690,8 +715,8 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                     // channel was a new row and the focus did not follow it.
                     itemsIndexed(list, key = if (curList != null) { ix, ch -> ownKeys.getOrElse(ix) { ch.id + "#" + ix } } else null, contentType = { _, _ -> "ch" }) { i, ch ->
                         ChannelLine(
-                            ch, (if (i == 0) Modifier.focusRequester(firstChan) else Modifier)
-                                .then(if (ch.id == restoreId) Modifier.focusRequester(restoreReq) else Modifier)
+                            ch, clock, (if (i == 0) Modifier.focusRequester(firstChan) else Modifier)
+                                .then(if (ch.id == restoreRow) Modifier.focusRequester(restoreReq) else Modifier)
                                 .then(if (ch.id == backId) Modifier.focusRequester(backReq) else Modifier)
                                 .then(if (i == list.lastIndex) Modifier.focusRequester(lastChan) else Modifier)
                                 // Favorites: the focus follows a channel that was just moved
@@ -717,7 +742,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
             if (!Design.narrow) Box(Modifier.weight(panelShare).fillMaxHeight().padding(start = dpx(20), end = dpx(40), top = dpx(if (sel == "SEARCH") 70 else 150))) {
                 if (sel == "SEARCH") Column(Modifier.fillMaxSize()) {
                     // Compact info on top, then the input field directly above the keyboard (the field has room, the info is smaller)
-                    Box(Modifier.weight(1f).fillMaxWidth()) { FocusedNowPanel(focusedState, list.firstOrNull(), compact = true) }
+                    Box(Modifier.weight(1f).fillMaxWidth()) { FocusedNowPanel(focusedState, list.firstOrNull(), clock, compact = true) }
                     Spacer(Modifier.height(10.dp))
                     // Setting "device keyboard" (Wishbox): a normal text field opens Gboard & co. (all languages, voice input)
                     // T-224e (L6): on touch always the device keyboard, so the TV keyboard does not take the column
@@ -739,7 +764,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                             firstKey = kbFirst, onFocusChange = {}, onRight = { true }
                         )
                     }
-                } else FocusedNowPanel(focusedState, list.firstOrNull())
+                } else FocusedNowPanel(focusedState, list.firstOrNull(), clock)
             }
                     }
 }
@@ -850,7 +875,7 @@ private fun CatRow(
 }
 
 @Composable
-private fun ChannelLine(item: Item, modifier: Modifier, inList: ChList?, onNewList: () -> Unit, onFocus: () -> Unit = {}, variants: List<Item> = emptyList(), onVariant: (Item) -> Unit = {}, favShown: List<Item>? = null, onClick: () -> Unit) {
+private fun ChannelLine(item: Item, clock: LiveClock, modifier: Modifier, inList: ChList?, onNewList: () -> Unit, onFocus: () -> Unit = {}, variants: List<Item> = emptyList(), onVariant: (Item) -> Unit = {}, favShown: List<Item>? = null, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     Box {
@@ -859,15 +884,9 @@ private fun ChannelLine(item: Item, modifier: Modifier, inList: ChList?, onNewLi
     // Wait briefly before loading the guide data: rows that only fly past while scrolling are cancelled and cost nothing
     // While Up/Down is held no guide data is loaded: the row would grow by two lines and the list would re-measure while it scrolls
     // Start with the cached guide data: a row that comes into view is composed once with its program, not first empty
-    val epg by produceState(Epg.peek(item) ?: emptyList(), item.id) {
-        // The same row slot can show another channel (list changed): never keep the previous channel's program
-        val cached = Epg.peek(item)
-        value = cached ?: emptyList()
-        if (cached != null) return@produceState
-        kotlinx.coroutines.delay(150)
-        while (LiveHold.active()) kotlinx.coroutines.delay(120)
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Epg.now(item) }   // off the main thread: the guide lookup must not block scrolling
-    }
+    // T-568: read again when the running show ends or the guide arrives later ([liveShows])
+    val shows by liveShows(item, clock, restMs = 150)
+    val epg = shows.list.orEmpty()
     // T-114 (DESIGN.md 3): the focused channel row has the deep accent fill and light text; the colours follow with the shared focus timing
     val nowE = Epg.current(epg)
     val sc by androidx.compose.animation.core.animateFloatAsState(if (f) focusScale(1.03f) else 1f, focusTween(), label = "chl")
@@ -1045,7 +1064,7 @@ fun ReminderCard(r: Reminder, modifier: Modifier, onClose: () -> Unit, onSwitch:
 private fun LiveHome(live: List<Item>, genres: Map<String, List<Item>>, favs: List<Item>, firstReq: FocusRequester, state: LazyListState, onOpen: (Item, List<Item>) -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     // T-069: one pass that keeps only the watched channels, instead of a map of every channel on each visit
-    val recent = remember(live, History.ids.size) { Parental.filter(ScreenCacheLogic.inOrder(History.ids.toList(), live) { it.id }).take(24) }
+    val recent = remember(IdentityKey(live), History.ids.size) { Parental.filter(ScreenCacheLogic.inOrder(History.ids.toList(), live) { it.id }).take(24) }
     val rows = ArrayList<Pair<String, List<Item>>>()
     if (recent.isNotEmpty()) rows.add("Zuletzt gesehen" to recent)
     if (favs.isNotEmpty()) rows.add("Favoriten" to favs.take(40))

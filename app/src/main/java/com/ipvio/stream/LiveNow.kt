@@ -19,7 +19,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -102,12 +101,13 @@ private fun BackdropTint(c: Item, modifier: Modifier) {
 
 /** What is on the highlighted channel: large, with timeline and the next shows. */
 @Composable
-fun LiveNowPanel(ch: Item?, modifier: Modifier = Modifier, compact: Boolean = false) {
+fun LiveNowPanel(ch: Item?, clock: LiveClock, modifier: Modifier = Modifier, compact: Boolean = false) {
     if (ch == null) return
     // T-472: the panel takes the whole height it is given, so the list of coming shows knows how many rows fit
     Crossfade(ch, animationSpec = tween(if (Look.motion == 0) 0 else 400), label = "liveNow", modifier = if (compact) modifier else modifier.fillMaxSize()) { c ->
-        // null = still loading (cached data is shown right away); parsing off the main thread
-        val loaded by produceState(Epg.peek(c), c.id) { if (value == null) value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { Epg.now(c) } }
+        // null = still loading (cached data is shown right away); T-568: read again when the show ends or the guide arrives
+        val shows by liveShows(c, clock)
+        val loaded = shows.list
         val epg = loaded ?: emptyList()
         val nowE = Epg.current(epg)
         Column(if (compact) Modifier.fillMaxWidth() else Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(dpx(if (compact) 8 else 18))) {
