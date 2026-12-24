@@ -41,7 +41,8 @@ The same Home, with less work in the background and no list of an earlier playli
 ## Test results
 `testDebugUnitTest assembleDebug`: 4,183 tests, 0 failed, 2 skipped, debug APK built. `protected-check.sh origin/dev`, `ui-check.sh`, `focus-check.py`,
 `untranslated-check.py`, `english-check.sh`: clean. `behaviour-check.sh`: 1,982 markers, 1 missing, the one of B-721 that is replaced below.
-Pictures of Home and Movies before and after: still open.
+Pictures of Home (4) and Movies (3) before and after, in demo mode: the only differences are the clock and the programme times. Demo mode has no
+database, no genre progress and no hub rule, so the pictures say nothing about those paths.
 
 ## Status
 Done in code, not device tested.
