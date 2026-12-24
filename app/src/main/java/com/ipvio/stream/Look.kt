@@ -172,7 +172,13 @@ object Look {
     fun fillRgb(): Int = if (accentIdx in ACCENTS.indices) ACCENTS[accentIdx].fill else custom
 
     /** Color 2 automatic: derived from color 1 so that it is well readable on the background. */
-    fun autoHighRgb(): Int = ThemeMath.accentFromRgb(custom, bgRgb()).second
+    fun autoHighRgb(): Int {
+        val cust = custom
+        val bg = bgRgb()
+        // S14-10: asked for by many elements at every drawing; the contrast loops run once per pair of colours
+        return autoHigh.get((cust.toLong() shl 32) or bg.toLong()) { ThemeMath.accentFromRgb(cust, bg).second }
+    }
+    private val autoHigh = LastValueLogic<Long, Int>()
 
     /** Color 2: preset, the chosen custom color 2 or automatic. */
     fun highRgb(): Int = when {
