@@ -442,6 +442,10 @@ private fun DetailScreenFull(
     var showOptions by remember(item.id) { mutableStateOf(DetailOptionsLogic.openAtStart(AppSettings.playOptsOpen)) }
     var jumpText by remember(item.id) { mutableStateOf("") }
     val jumpButton = remember { FocusRequester() }
+    // T-588: asked twice: the first request into the episodes area is led to the season button (enterTo below)
+    fun focusJumpButton() {
+        scope.launch { focusSoon(600) { runCatching { jumpButton.requestFocus() && jumpButton.requestFocus() }.getOrDefault(false) } }
+    }
 
     fun epReq(i: Int): FocusRequester = epReqs.getOrPut(i) { FocusRequester() }
 
@@ -489,7 +493,7 @@ private fun DetailScreenFull(
     /** "Go to episode": switch section and focus the episode (also in another season). */
     fun doJump() {
         val n0 = jumpText.trim().toIntOrNull()
-        if (n0 == null) { jumpOpen = false; scope.launch { focusSoon(600) { runCatching { jumpButton.requestFocus() }.getOrDefault(false) } }; return }
+        if (n0 == null) { jumpOpen = false; focusJumpButton(); return }
         jumpOpen = false
         jumpText = ""
         // Number in the season, in another season or as total number across all seasons (e.g. 100)
@@ -497,7 +501,7 @@ private fun DetailScreenFull(
         if (tgt == null) {
             AppToast.show(ctx, Lang.tr("Es gibt nur ${item.episodes.size} Folgen"))
             // T-588: the field with the cursor is gone, its button takes it (as for an empty field above)
-            scope.launch { focusSoon(600) { runCatching { jumpButton.requestFocus() }.getOrDefault(false) } }
+            focusJumpButton()
             return
         }
         val (tSeason, n) = tgt
@@ -783,7 +787,7 @@ private fun DetailScreenFull(
                                 val density = androidx.compose.ui.platform.LocalDensity.current
                                 fun closeJump() {
                                     jumpOpen = false; jumpText = ""
-                                    scope.launch { focusSoon(600) { runCatching { jumpButton.requestFocus() }.getOrDefault(false) } }
+                                    focusJumpButton()
                                 }
                                 BackHandler(enabled = jumpOpen) { closeJump() }
                                 if (jumpOpen) {
