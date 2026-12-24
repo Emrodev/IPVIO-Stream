@@ -49,7 +49,7 @@ appear a moment after the page.
 - Test steps (**not device tested**): 1. Press Home on the TV, send "Play" from the phone, open the app after two minutes: nothing starts. 2. Send "Play" with the app in front: it starts. 3. VPN on, open the QR code. 4. Install an update, start twice, check the storage use.
 - Status: JVM tests for the rules; **not device tested**.
 
-Changed marker of an older entry (replace the `SearchDb.find` line for `RemoteHub.kt`):
+Changed marker of B-055 (replace the `SearchDb.find` line for `RemoteHub.kt`):
 - Marker: `try { SearchDb.find(it, text, stop) } catch (e: CancellationException) { throw e }` in `app/src/main/java/com/ipvio/stream/RemoteHub.kt`
 
 ### docs/TESTING.md
