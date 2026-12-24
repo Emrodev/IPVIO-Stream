@@ -741,11 +741,12 @@ object StalkerApi {
         /**
          * create_link in its request forms. Address, or null; [rejected] = the portal rejected the session,
          * [stopped] = the portal cannot give an address right now (no connection, request limit, stream limit), because of
-         * the connection when [gone]. [denied] = a request was answered with 401 or 403:
+         * the request limit when [limited], of the connection when [gone]. [denied] = a request was answered with 401 or 403:
          * another form may still work, otherwise the session can be the reason.
          */
         var rejected = false
         var stopped = false
+        var limited = false
         var gone = false
         var denied = false
         fun ask(s: Session, cmd: String, series: String?, tag: String): String? {
@@ -761,7 +762,7 @@ object StalkerApi {
                 said.add(if (f != null) StalkerLink.reason(f) else if (a.code in 200..299) "no link" else a.what)
                 // Session no longer accepted: other request forms would fail the same way
                 if (a.authFailed) { rejected = true; return null }
-                if (a.stop) { stopped = true; gone = a.code == 0; return null }
+                if (a.stop) { stopped = true; limited = a.code == 429; gone = a.code == 0; return null }
                 if (a.code == 401 || a.code == 403) denied = true
                 if (f == null) continue
                 StalkerLink.address(s.endpoint, src.mac, f, item.linkType, cmd)?.let { return it }
@@ -782,9 +783,11 @@ object StalkerApi {
         }
         for (attempt in 0 until (if (live) 2 else 3)) {
             if (attempt > 0 && !live) delay(1500)
-            val relogin = attempt > 0
+            // T-542: still "too many requests" after the wait: ask once more, but a new login would only add to the requests
+            val relogin = attempt > 0 && !limited
             rejected = false
             stopped = false
+            limited = false
             gone = false
             job?.ensureActive()
             val s = runCatching { login(src, force = relogin, until = until) }.getOrNull() ?: run {
@@ -796,9 +799,10 @@ object StalkerApi {
             if (item.cmd != null) {
                 ask(s, item.cmd, item.series, "$n")?.let { return@withContext found(s, it, n) }
                 if (gone && now() >= until) break   // T-542: a new login would wait for the same time-outs again
-                // S4-07: "too many requests" or the stream limit: asking again at once cannot help, for a channel neither
-                if (stopped && !(live && gone)) break
+                // S4-07: the stream limit of the account: a new login and another request cannot help, for a channel neither
+                if (live && stopped && !gone && !limited) break
                 if (live) continue
+                if (stopped) break
                 if (rejected) continue
             }
             // 2. Movie/episode with its own files (Ministra video club, "nothing_to_play" above): ask for its first file
