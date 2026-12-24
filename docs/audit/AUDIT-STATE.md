@@ -191,9 +191,11 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-587 | S11-02, 03 (a), 04, 12, 14, 20, S2-18 metadata: parsing off the main thread, fewer requests, genre index safe | Opus / high | `Meta.kt`, `Credits.kt` | session_01NDrP9yAvQUxxM4LENPoJi6 | merged 09:26, 4190 tests, 0 failed |
 | T-588 | S11-06, 07, 08, 09, 16, 17, 18, 22 detail page: endless loading, lost cursor, double requests; based on pull requests 506 and 508 | Opus / high | `DetailScreen.kt`, `CastUi.kt` | | waiting |
 | T-589 | S11-10, 13, 23, 24, first part of S11-25 MDBList lists, memory of opened series, new episodes | Sonnet / high | `MdbListLists.kt`, `LazySeries.kt`, `NewEpisodes.kt`, `NewEpisodeLogic.kt` | | waiting |
-| T-590 | S13-01, 04, 05, 07, 09, 10, 15, 16, 17, 20 shared UI: Menu key acts on every repeat, menus without a cursor, work per frame | Opus / high | `Keys.kt`, `Dropdown.kt`, `KeyPad.kt`, `PlayerControls.kt`, `Sidebar.kt`, `Ui.kt`, `KeyLook.kt`, `Header.kt`, `General.kt`, `AreaSource.kt`, `Visuals.kt` | session_01NDrP9z6FeSyqUrjxa4MrYa | running since 09:10 |
+| T-590 | S13-01, 04, 05, 07, 09, 10, 15, 16, 17, 20 shared UI: Menu key acts on every repeat, menus without a cursor, work per frame | Opus / high | `Keys.kt`, `Dropdown.kt`, `KeyPad.kt`, `PlayerControls.kt`, `Sidebar.kt`, `Ui.kt`, `KeyLook.kt`, `Header.kt`, `General.kt`, `AreaSource.kt`, `Visuals.kt` | session_01NDrP9z6FeSyqUrjxa4MrYa | merged 09:55, 4251 tests, 0 failed |
 
 From the T-580 report, to be taken with T-582: S4-13 is still open in `ProviderInfo.kt`, `Catchup.kt`, `Epg.kt`, `EpgFull.kt` (`ProviderCallLogic.playlistOf` fits).
+From the T-590 report, to be taken with T-582: the reminder card asks for the cursor once (`LiveTab.kt:1026`, `focusNowOrSoon` fits),
+`String.format` per rating badge (`Components.kt:188`). S13-08 stays a proposal.
 New finding for the final report: with little memory `reapplyLanguages` only empties the screen, the titles stay in memory.
 
 Left for the maintainer (visible, or not worth the risk now), to go into the second list of plans: S7-03, S7-09 (service type), S7-12, S7-13, S7-17,
