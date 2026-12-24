@@ -159,7 +159,8 @@ object RemoteHub {
                 // Xtream channels without XMLTV guide: short guide per channel (Epg.now caches it for 2 minutes).
                 // At most XTREAM_FETCH_PER_REQUEST channels are fetched per request, so the first search can be partial.
                 val xt = live.filter { !Xmltv.hasItem(it) && Epg.supported(it) }
-                val need = xt.filter { Epg.peek(it) == null }.take(ProgSearchLogic.XTREAM_FETCH_PER_REQUEST)
+                // T-584: channels that were empty or failed a moment ago are left out, so the later ones get their turn
+                val need = ProgAskLogic.next(xt, open = { Epg.peek(it) == null }, resting = EpgNet::resting)
                 if (need.isNotEmpty()) runCatching {
                     runBlocking { withTimeoutOrNull(9_000) { need.map { async { Epg.now(it) } }.awaitAll() } }
                 }
