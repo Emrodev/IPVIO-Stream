@@ -46,3 +46,7 @@ keystore.properties
 
 # Results of tools/device-test/eval-language-versions.sh (local runs, not part of the repository)
 /eval-language-*
+
+# Written by the Kotlin build and by the Python scripts and tests
+.kotlin/
+__pycache__/

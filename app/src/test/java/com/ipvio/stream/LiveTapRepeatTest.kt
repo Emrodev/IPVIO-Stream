@@ -47,11 +47,19 @@ class LiveTapRepeatTest {
         return LiveTap(1, "$base/live/1.ts", Files.createTempDirectory("tap").toFile(), 1_000_000, "VLC/3.0.21") { listOf(PlayerUaLogic.Source("$base/get.php", false)) }
     }
 
+    /** Waits until [done], with a limit far above what it takes; the assertions after it tell what was missing. */
+    private fun await(done: () -> Boolean) {
+        val end = System.nanoTime() + 20_000_000_000L
+        while (!done() && System.nanoTime() < end) Thread.sleep(10)
+    }
+
     @Test fun aBrokenRepeatWaitsBeforeTheNextRequest() {
         serve { ua -> if (ua.startsWith("VLC")) "HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n" else null }
         val t = tap()
         t.begin()
         Thread.sleep(800)
+        // T-607 (S21-06): a busy machine may need longer for the first repeat
+        await { agents.any { it.startsWith("Dalvik") } }
         val n = agents.size
         t.close()
         assertTrue("requests: $agents", agents.any { it.startsWith("Dalvik") })
@@ -65,7 +73,7 @@ class LiveTapRepeatTest {
         }
         val t = tap()
         t.begin()
-        Thread.sleep(500)
+        await { t.written >= 4L && agents.size >= 2 }
         assertEquals(4L, t.written)
         t.close()
         assertEquals(listOf("VLC/3.0.21", "Dalvik/2.1.0 (Test)"), agents.take(2))

@@ -35,7 +35,7 @@ class SearchMarkLogicTest {
 
     /** The search itself needs Android: that it uses the mark, and stops when Search is left, is read from the code. */
     @Test fun thePortalSearchUsesIt() {
-        val find = java.io.File("src/main/java/com/ipvio/stream/StalkerFind.kt").takeIf { it.exists() }?.readText() ?: return
+        val find = java.io.File("src/main/java/com/ipvio/stream/StalkerFind.kt").takeIf { it.exists() }?.readText() ?: error("source not found")
         assertTrue(find.contains("return SearchMarkLogic.marked({ synchronized(lock) { done.remove(\"s|\$u|\$lower\") } })"))
         assertTrue(find.contains("{ latest == lower && job.isActive }"))
     }
