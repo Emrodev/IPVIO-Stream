@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 /**
@@ -54,9 +55,10 @@ fun EpgPickerHost(modifier: Modifier = Modifier) {
     androidx.activity.compose.BackHandler { close() }
     var query by remember { mutableStateOf("") }
     val all by produceState<List<EpgOverrideLogic.GuideChannel>?>(null) { value = withContext(Dispatchers.IO) { Xmltv.guideChannels(ctx) } }
-    val shown by produceState(emptyList<EpgOverrideLogic.GuideChannel>(), all, query) {
-        val a = all ?: return@produceState
-        value = withContext(Dispatchers.Default) { EpgOverrideLogic.search(a, query, ch.title) }
+    val finder = remember(all, ch.title) { all?.let { GuideChannelSearch(it, ch.title) } }   // T-567: sorted once, not at every letter
+    val shown by produceState(emptyList<EpgOverrideLogic.GuideChannel>(), finder, query) {
+        val s = finder ?: return@produceState
+        value = withContext(Dispatchers.Default) { s.search(query, check = { ensureActive() }) }
     }
     val multi = remember(all) { all?.let { EpgOverrideLogic.mixesSources(it) } == true }
     val current = Xmltv.manualFor(ch)
