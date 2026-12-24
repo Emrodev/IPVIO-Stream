@@ -5,6 +5,9 @@ internal object SearchRowLogic {
     /** Cards a row shows; the rest is behind "Show all". */
     const val MAX = 60
 
+    /** Cards after the one under the cursor when added hits moved it behind [MAX], so Right still goes on. */
+    private const val AHEAD = 10
+
     /**
      * Places of the result list to look for the target row when it is not on screen: the start, then the row itself. [order] = the rows from top to
      * bottom, [filled] = those with hits, [target] = the row the cursor goes to, [above] = other entries above the rows.
@@ -33,7 +36,7 @@ internal object SearchRowLogic {
         // A repeated id (a channel with two shows): the nearest one, so an unchanged list never moves the cursor
         val same = if (held.index < list.size && idOf(list[held.index]) == held.id) held.index else list.indexOfFirst { idOf(it) == held.id }
         val at = if (same >= 0) same else held.index.coerceIn(0, minOf(list.size, MAX) - 1)
-        val shown = list.take(maxOf(MAX, at + 1))
+        val shown = list.take(maxOf(MAX, at + 1 + AHEAD))
         val keys = FocusSwapLogic.uniqueKeys(shown.map(idOf)).toMutableList()
         val other = keys.indexOf(held.key)
         if (other >= 0) keys[other] = keys[at]

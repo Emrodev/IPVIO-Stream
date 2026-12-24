@@ -38,8 +38,8 @@ class SearchRowLogicTest {
 
     @Test fun moreThan60HitsAddedInFront_theRowReachesToTheCursor() {
         val c = cards(ids("n", 80) + ids("x", 30), SearchRowLogic.Held("x4", "x4", 3))
-        assertEquals(84, c.items.size)
-        assertEquals("x4", c.keys.last())
+        assertEquals("x4", c.keys[83])
+        assertEquals(94, c.items.size)   // and a few cards further, so Right goes on
     }
 
     @Test fun aTitleReplacedByAnotherLanguage_leavesTheCursorInItsPlace() {

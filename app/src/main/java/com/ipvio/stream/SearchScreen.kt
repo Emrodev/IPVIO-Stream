@@ -588,7 +588,8 @@ fun SearchScreen(
                     onFocusChange = { fieldFocused = it },
                     onRight = { focusOk(tilesFirst) },
                     // T-079: Up from the number row: first suggestion if any are shown, else the first recent search
-                    onUp = { focusOk(firstSugg) || focusOk(firstHistory) }
+                    // T-583: with neither of them the key stays taken: the normal focus search would jump to the category tiles (B-013)
+                    onUp = { focusOk(firstSugg) || focusOk(firstHistory); true }
                 )
                 }
             }
