@@ -10,7 +10,7 @@ file are there at once, and the picker "Choose TV guide …" works its names out
 | Finding | Result |
 |---|---|
 | S8-05 | Right. The pass has no point where it can stop, so the next letter started a second one beside it. The show titles filled the cache of the channel names, which is emptied completely above 200,000 entries |
-| S8-12 | Right from the code: after "1" and then "12" the row of the second channel showed the programme of the first. Also the other way round: a row that changed from a show to its channel (same channel) never looked its programme up |
+| S8-12 | Right, seen in a picture drawn from the real code: after "1" and then "12" the row of the second channel showed the programme of the first. Also the other way round: a row that changed from a show to its channel (same channel) never looked its programme up |
 | S8-13 | Right. `EpgFull.get` returns the programme of a guide file without storing it, and `peek` only read the store |
 | S8-16 | Right. Every letter normalised every name in the filter and again in each comparison of the sort |
 
@@ -41,7 +41,13 @@ Steps of B-847 pass.
   time it is asked. **Not measured on a device.**
 
 ## Test results
-- `GuideSearchLogicTest`, `EpgOverrideLogicTest`, `Round25Test`: passed with Gradle in the cloud session. Whole suite after the merge: 4,163 tests, 0 failed, 2 skipped; debug build ok. Pictures before and after were **not** compared.
+- Gradle `testDebugUnitTest assembleDebug` in the cloud session: 4,121 tests (7 new), 0 failed, 2 skipped; debug build ok.
+- The 7 new tests compare with a copy of the search code from before the change. The new classes did not exist before, so there is no
+  failing run of these tests on the old code.
+- Pictures of the real code (throw-away test, 960 x 540 dp, TV) before and after: guide search with "1" and the picker are the same pixel for
+  pixel. Guide search with "12" differs in one line only: before, the row of "12 long name" said "Show of 1a", now "Show of 12".
+- behaviour-check (1,947 markers, 0 missing), protected-check, ui-check, focus-check, untranslated-check and english-check clean.
+- Not run: device, times on a device, the guide rows with a guide file (S8-13) as a picture, touch layout.
 
 ## Texts for the shared files
 
