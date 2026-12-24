@@ -139,6 +139,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | 16 | session_01NDrPA1sUzuFMWMQzntXtvW | done 10:38: 2 high, 13 medium, 9 low |
 | 17 | session_01NDrPA24R4zt8gMANhQgYhm | done 10:37: 1 high, 8 medium, 6 low |
 | 18 | session_01NDrP9y9NtTVbxYMLpAp7LZ | done 10:42: 1 high, 6 medium, 9 low |
+| 19 | contributor (not by the coordinator) | offered 10:53; branch `audit/night-2026-12-24-s19`, file `docs/audit/stage-19-ux.md` |
 | 20 | contributor (not by the coordinator) | reserved 10:40; branch `audit/night-2026-12-24-s20`, file `docs/audit/stage-20-wording.md` |
 | 21 | contributor (not by the coordinator) | reserved 10:40; branch `audit/night-2026-12-24-s21`, file `docs/audit/stage-21-tests-debt.md` |
 
