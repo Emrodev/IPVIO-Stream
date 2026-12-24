@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Home with a large playlist without added dates (M3U, Stalker): the rows "Recently added" read only the titles they need instead of every movie and series, and are not chosen again while genres are being detected. Same titles and order; not measured on a device (T-571, B-851).
 - Speed: adding a favorite or starting a title from a large playlist no longer goes through the whole list on the main thread, and the app no longer keeps a second index of all titles for it. Lists with ignored categories do less work per title (T-549, B-829). Not measured on a device.
 - Playlists: titles that are added while another playlist is loading, or after a playlist was deleted, no longer end up in the wrong list (T-549, B-829). Not device tested.
 - Playlists: with parental control, hidden broken titles or ignored categories on, the lists are no longer empty for a moment after a refresh. Parental control that is switched on while a list is loading applies at once (T-549, B-829). Not device tested.
