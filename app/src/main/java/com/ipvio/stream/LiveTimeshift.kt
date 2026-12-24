@@ -237,7 +237,7 @@ object LiveTimeshift {
     fun seekBy(player: ExoPlayer, deltaMs: Long) {
         val t = tap ?: return
         val now = t.nowMs()
-        val target = (posMs(player) + deltaMs).coerceIn(t.oldestMs(), now - 1500)
+        val target = LiveSeekLogic.target(posMs(player), deltaMs, t.oldestMs(), now)
         if (now - target < 3000) { goLive(player); return }
         val wasPlaying = player.playWhenReady
         openAt(player, t, t.index.byteAt(target))
