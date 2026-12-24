@@ -94,13 +94,14 @@ class ParserSameOutputTest {
 
     @Test fun largePlaylistsGiveTheSameTitles() {
         for (seed in 0..5) for (ph in listOf(false, true)) {
-            val text = playlist(seed, 30_000, if (seed % 2 == 0) "\n" else "\r\n", ph)
+            val text = playlist(seed, 12_000, if (seed % 2 == 0) "\n" else "\r\n", ph)
             val what = "playlist $seed, placeholders $ph"
             compare(what, text, emptySet(), false, null)
             compare("$what, hidden", text, setOf("tr", "de", LangTagLogic.MERGE_SEASONS), false, null)
             compare("$what, database", text, setOf("en"), true, null)
-            compare("$what, moved", text, setOf("en"), true, setOf(1, 2, 5, 14))
+            compare("$what, moved", text, setOf("en"), true, setOf(1, 2, 5))
         }
+        compare("long playlist", playlist(7, 100_000, "\n", true), setOf("tr"), true, setOf(3, 20, 41))
     }
 
     @Test fun theQuickPassesCountTheSame() {

@@ -542,7 +542,7 @@ object M3uParser {
 
     /**
      * T-572: [entries] also calls the check after this many lines without one, so a large file without entries (a web page) can
-     * be cancelled. Ten lines per entry: a normal list is still checked every 2,000 entries and no more often.
+     * be cancelled. A list with up to nine lines per entry is still checked every 2,000 entries and no more often.
      */
     internal const val CHECK_LINES = 20_000
 
