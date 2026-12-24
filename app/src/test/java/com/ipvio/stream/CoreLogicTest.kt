@@ -196,6 +196,12 @@ http://h/x
     }
 
     // ---------------------------------------------------------------- Error texts
+    /** T-556 (S6-17): a format above the limits of the device gets the text of an unsupported one. */
+    @Test fun formatAboveTheDeviceLimitsHasItsText() {
+        assertEquals(playbackErrorText(4005, 0, false), playbackErrorText(4004, 0, false))
+        assertTrue(playbackErrorText(4004, 0, true) != playbackErrorText(0, 0, true))
+    }
+
     @Test fun fehler_zugangAbgelehnt() {
         assertTrue(playbackErrorText(0, 401, true).contains("Zugang abgelehnt"))
         assertTrue(isPermanentHttp(403))

@@ -181,6 +181,7 @@ fun playbackErrorText(code: Int, status: Int, live: Boolean, tls: Boolean = fals
         code == PlaybackErrorCodes.IO_NETWORK_CONNECTION_TIMEOUT -> "Keine Verbindung zum Anbieter. Internet und Netzwerk prüfen."
     code == PlaybackErrorCodes.DECODER_INIT_FAILED ||
         code == PlaybackErrorCodes.DECODING_FAILED ||
+        code == PlaybackErrorCodes.DECODING_FORMAT_EXCEEDS_CAPABILITIES ||
         code == PlaybackErrorCodes.DECODING_FORMAT_UNSUPPORTED -> "Dieses Videoformat kann das Gerät nicht abspielen."
     code == PlaybackErrorCodes.PARSING_CONTAINER_MALFORMED ||
         code == PlaybackErrorCodes.PARSING_MANIFEST_MALFORMED ||
@@ -200,6 +201,7 @@ internal object PlaybackErrorCodes {
     const val PARSING_CONTAINER_UNSUPPORTED = 3003
     const val DECODER_INIT_FAILED = 4001
     const val DECODING_FAILED = 4003
+    const val DECODING_FORMAT_EXCEEDS_CAPABILITIES = 4004
     const val DECODING_FORMAT_UNSUPPORTED = 4005
 }
 

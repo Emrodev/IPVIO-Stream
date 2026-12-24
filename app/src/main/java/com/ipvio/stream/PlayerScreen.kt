@@ -1247,6 +1247,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             delay(LiveStillLogic.CAPTURE_EVERY_MS)
         }
     }
+    val nextNow by rememberUpdatedState(hasNext)   // T-556 (S6-13): the loop below runs for the whole player, not for one episode
     LaunchedEffect(Unit) {
         while (true) {
             if (!cur.live) {
@@ -1254,7 +1255,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 dur = player.duration.coerceAtLeast(0)
                 buffered = player.bufferedPosition
                 // Some servers never report the end: move to the next episode myself shortly before the end
-                if (!cur.live && cur.archive == null && hasNext && AppSettings.autoNext && !nextDismissed && dur > 0 && dur - pos in 0..700L && player.isPlaying) onEnded()
+                if (!cur.live && cur.archive == null && nextNow && AppSettings.autoNext && !nextDismissed && dur > 0 && dur - pos in 0..700L && player.isPlaying) onEnded()
             }
             delay(500)
         }
@@ -1389,7 +1390,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     LaunchedEffect(cur.itemId, cur.url) {
         PlaybackSummary.begin(cur.itemId, cur.live, PortalRetryLogic.ownProvider(cur.url, PlayerUaHttp.sources(ctx)))
     }
-    LaunchedEffect(cur.itemId, cur.url) { audioFixTries = 0; audioChecks = 0; audioNoticed = false; audioLines.clear() }
+    LaunchedEffect(cur.itemId, cur.url) { audioFixTries = 0; audioFallbacks = 0; audioChecks = 0; audioNoticed = false; audioLines.clear() }
     LaunchedEffect(cur.itemId) {
         triedUrls.clear()
         applyTrackPrefs()
