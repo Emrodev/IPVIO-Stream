@@ -17,6 +17,7 @@
 - T-576 player: recording after a zap, return to the live buffer, long source list, "Open externally", timers after Home (B-856, TESTING T456): done in code. Open: device test, first "Record" right after a zap on a portal.
 - T-588 (B-868, TESTING T468): cursor on the person page, after "Jump to episode", after Back and with new sections; "loading info" ends; MDBList asked once; less repeated work on the open page. Open: every device step of B-868, the effect is not measured.
 - T-591 phone pages, phone server, "Connect VPN" (B-871, TESTING T471): done in code. Open: device test, first two deletions in a row on the phone. Pull request 381 needs a new version: its connection limit is replaced, the six digits and the refusal of other sites are still open. S15-08 waits for a decision.
+- T-577 screens around the player: channel list follows the time, archive panel spares requests, cursor in guide, recent channels and favorites, multi view keeps the screen on (B-857, TESTING T457): done in code. Open: device test; last favorite removed through the menu when own channel lists exist.
 - Open: T-576 to T-590 not started; stages 14 to 22; final review and report.
 - Next free: T-591, B-871, TESTING T471.
 

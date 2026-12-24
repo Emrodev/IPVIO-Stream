@@ -5881,3 +5881,21 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `a device without Android's VPN window must not close the app` in `app/src/main/java/com/ipvio/stream/VpnSettings.kt`
 - Test steps (**not device tested**, Fire TV first; use playlists you can add again): 1. Four playlists. Phone page, Setup, Playlists: "Delete" on the first, confirm, at once "Delete" on the second, confirm. Exactly these two are gone. 2. Leave the page open, delete a playlist on the TV, then rename another one on the phone: the right one has the new name. 3. Change the login of a playlist on the phone, then rename it without leaving the page. 4. Close the app and open it again, reload the old tab on the phone: the code is asked for once, the new code works. 5. Open the QR card with the Remote tab open on a first phone and wait a minute: the card stays. 6. Large playlist: move a movie category up on the phone, compare with the TV. 7. Tap the star of a channel several times: it matches the TV. 8. "Connect VPN" with a stored file: Android's window comes as before.
 - Status: JVM tests, the phone page tried in Chromium against a stand-in server; **not device tested**.
+
+### B-857 Screens around the player: programme, archive requests, cursor, screen (T-577)
+
+- Expected (channel list): rows and info window show the next show within a minute after the running one has ended; empty rows fill when the guide arrives.
+- Expected (archive panel): a cached programme shows at once. While Up or Down is held no request starts; the channel the cursor rests on loads after a short pause. Days and shows are as before.
+- Expected (guide): Back from the channels, and Left, go to the chosen category, also when it is scrolled out of view. Right on a channel moves to the running show, or to a visible one when that is not in the grid.
+- Expected (removal by long OK): recent channels: next chip, else the one before, else the keys. Last favorite in the channel list: the row above; the only one: the pill "Favorites".
+- Expected (multi view): the screen stays on while it is open.
+- Marker: `val shows by liveShows(item, clock, restMs = 150)` in `app/src/main/java/com/ipvio/stream/PlayerLive.kt`
+- Marker: `if (ch != null && ch.id != current?.id && EpgFull.peek(ch) == null) {` in `app/src/main/java/com/ipvio/stream/PlayerArchive.kt`
+- Marker: `ArchiveDaysLogic.group(progs.orEmpty(), epgZone())` in `app/src/main/java/com/ipvio/stream/PlayerArchive.kt`
+- Marker: `!inCats -> if (!toCategories()) onClose()` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `r != null && focusGranted(r)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `.favKeys { if (f) beforeRemove(); removeRecent(ctx, item) }` in `app/src/main/java/com/ipvio/stream/PlayerLive.kt`
+- Marker: `if (!on && f) beforeUnfav()` in `app/src/main/java/com/ipvio/stream/PlayerLive.kt`
+- Marker: `KeepScreenOn("multi", true)` in `app/src/main/java/com/ipvio/stream/MultiView.kt`
+- Test steps (**not device tested**, Fire TV first): 1. Live channel, Left: the channel list; rest on a channel whose show ends in a few minutes: row and info window change. 2. Channel with archive, player menu, Archive, Left twice, hold Down over many channels, release: days and shows of that channel load, the stream does not stutter. 3. TV guide: go far to the right in the shows, Back, Right at once: the cursor moves; Back twice: category, then closed. 4. Controls, Up to "Recently watched", hold OK on a chip in the middle and on the last one: the cursor stays beside it. 5. Channel list, "Favorites" (without own channel lists), hold OK on the last one: the cursor is on the row above. 6. General setting for keeping the screen on while browsing off, open the multi view, wait longer than the screensaver time: the screen stays on.
+- Status: JVM tests for the rules, steps 1 to 5 passed on simulated screens; **not device tested**.

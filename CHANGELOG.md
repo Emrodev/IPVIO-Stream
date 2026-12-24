@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Player (T-577, B-857): the channel list moves on to the next show while the cursor rests, and fills when the TV guide is loaded later. Not device tested.
+- Player (T-577, B-857): the archive panel no longer asks the provider for every channel the cursor passes. Not measured on a device.
+- Fixed: in the TV guide, Back and Left always reach the chosen category, and Right on a channel is never a dead key (T-577, B-857). Not device tested.
+- Fixed: after a channel is removed from "Recently watched" or from the favorites in the player with a long OK, the cursor stays next to it (T-577, B-857). Not device tested.
+- Fixed: the multi view keeps the screen on, also when the general setting for browsing is off (T-577, B-857). Not device tested.
+- The playback report names the frame rate setting "always" (T-577).
 - Phone page (T-591, B-871): "Delete", "Make main list", "Rename" and "Change login" always act on the playlist shown on the phone. Before, a second deletion right after the first one, or a page opened before a deletion on the TV, could delete another playlist. The page "Edit with phone" had the same fault. Not device tested.
 - VPN (T-591, B-871): "Connect VPN" no longer closes the app on a device without Android's VPN permission window. Not device tested.
 - Phone page (T-591, B-871): an old tab or a typing error costs one of the five attempts for the code, not up to four, and a reload no longer locks the page. Not device tested.
