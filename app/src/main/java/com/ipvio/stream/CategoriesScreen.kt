@@ -452,12 +452,14 @@ private fun ListMode(
         CatPreviewCache.v.put(c.second, extra, ver to out)
         value = c.first to out
     }
+    // T-605: filtered inside remember, so the cards get the same list until something changes
     val prev = remember(cur?.first, cur?.second, cached, built) {
         val c = cur
-        if (c == null) emptyList<Item>()
+        val l = if (c == null) emptyList<Item>()
         else if (top) unique(c.second).take(CatPreviewLogic.MAX)
         else cached ?: built?.takeIf { it.first == c.first }?.second.orEmpty()
-    }.filterNot { CatPlaceholder.isPlaceholder(it) }
+        l.filterNot { CatPlaceholder.isPlaceholder(it) }
+    }
     // Stayed on the category briefly: fetch the next portion from the portal (not while scrolling quickly)
     LaunchedEffect(cur?.first) {
         val c = cur ?: return@LaunchedEffect
@@ -548,12 +550,15 @@ private fun ListMode(
         LazyColumn(Modifier.returnLevel().width(if (Design.narrow) 150.dp else 250.dp).fillMaxHeight(), state = catState, verticalArrangement = Arrangement.spacedBy(3.dp)) {
             itemsIndexed(entries, key = { i, e -> rowKeys.getOrElse(i) { e.first + "#" + i } }, contentType = { _, _ -> "cat" }) { i, e ->
                 var moveMenu by remember { mutableStateOf(false) }
-                val all = if (!stalker || isTopEntry(e.first)) e.second else StalkerMore.withAdded(e.first, e.second)
+                // T-605: the titles loaded later are merged in and the portal total is read only when one of them changes
+                val more = if (stalker && !isTopEntry(e.first)) StalkerMore.added[e.first] else null
+                val all = remember(IdentityKey(e.second), more) { if (more == null) e.second else StalkerMore.withAdded(e.first, e.second) }
+                val portal = if (stalker) rememberPortalTotal(e.first, e.second.firstOrNull()?.kind) else null
                 val isFloating = floating == e.first
                 val privKind = if (provider && !isTopEntry(e.first)) e.second.firstOrNull()?.kind else null
                 Box {
                     CatListRow(
-                        e.first, if (!stalker) all.size else CatStalkerLogic.count(countOf(e.first), StalkerMore.total(ctx, e.first, setOfNotNull(e.second.firstOrNull()?.kind)), StalkerMore.added[e.first]?.size ?: 0, all.size), i == sel,
+                        e.first, if (!stalker) all.size else CatStalkerLogic.count(countOf(e.first), portal, StalkerMore.added[e.first]?.size ?: 0, all.size), i == sel,
                         (if (i == sel) Modifier.focusRequester(firstFocus) else Modifier).then(
                             if (isFloating && onMove != null) Modifier.onPreviewKeyEvent { k ->
                                 // While floating every key belongs to the move: Up/Down move, OK puts it down, Left/Right do nothing
@@ -727,9 +732,6 @@ private fun TileMode(
 ) {
     // T-266: unique keys (a duplicate key would crash the grid); the index stays the focus position
     val tileKeys = remember(entries) { LazyKeysLogic.unique(entries.map { it.first }) }
-    val ctx = LocalContext.current
-    // T-358: database mode with a Stalker portal: the database count holds only the first portal page
-    val tileCount: (String, List<Item>) -> Int? = { n, l -> countOf(n)?.let { CatStalkerLogic.count(it, StalkerMore.total(ctx, n, setOfNotNull(l.firstOrNull()?.kind)), StalkerMore.added[n]?.size ?: 0, it) } }
     LazyVerticalGrid(
         columns = GridCells.Fixed(if (Design.narrow) 1 else 3),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -738,9 +740,18 @@ private fun TileMode(
         modifier = Modifier.returnLevel().fillMaxSize()   // T-228: Right from the sidebar back to the tile
     ) {
         itemsIndexed(entries, key = { i, _ -> tileKeys[i] }, contentType = { _, _ -> "tile" }) { i, e ->
-            CatTile(e.first, e.second, if (i == 0) Modifier.focusRequester(firstFocus) else Modifier, tileCount(e.first, e.second)) { onPick(e.first, e.second, sortFor(e.first, sort)) }
+            // T-358: database mode with a Stalker portal: the database count holds only the first portal page
+            val count = countOf(e.first)?.let { CatStalkerLogic.count(it, rememberPortalTotal(e.first, e.second.firstOrNull()?.kind), StalkerMore.added[e.first]?.size ?: 0, it) }
+            CatTile(e.first, e.second, if (i == 0) Modifier.focusRequester(firstFocus) else Modifier, count) { onPick(e.first, e.second, sortFor(e.first, sort)) }
         }
     }
+}
+
+/** T-605: [StalkerMore.total] takes a lock and walks all open portal categories: asked again only after a change. */
+@Composable
+private fun rememberPortalTotal(group: String, kind: Kind?): Int? {
+    val ctx = LocalContext.current
+    return remember(group, kind, PlaylistStore.shownUrl, StalkerMore.changes) { StalkerMore.total(ctx, group, setOfNotNull(kind)) }
 }
 
 /**
