@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Playlists: renaming, switching, showing and deleting a playlist no longer waits for the storage. Not measured on a device (T-580, B-860).
+- "Try again" and "Reload" of a playlist go on when you open another page meanwhile; before, the reload ended without a message (T-580, B-860). Not device tested.
+- A language or content choice made while a playlist loads is applied after the load, however long it takes. When applying it is cancelled or fails, the previous list comes back instead of an empty or shortened one (T-580, B-860). Not device tested.
+- Stalker portals: "Cancel" while loading works at once, also when the portal does not answer (T-580, B-860). Not device tested.
+- Xtream: category order, episodes and the subscription end are requested with the identifier chosen for that playlist (T-580, B-860). Not tested with a real provider.
+- Internal: the title counts are stored once per load, leftover temporary files of an interrupted load are removed (T-580).
 - Home (T-578, B-858): the rows are computed once at a time; before, a change during the computing started a second pass over the whole playlist next to the first. Found genres and pictures for the big preview are no longer worked on while Live TV, the settings or a detail page is open. Not measured on a device.
 - Home (T-578, B-858): title lists of an earlier playlist selection or an earlier load are no longer kept in memory by the Home page. Not measured on a device.
 - Home (T-578, B-858): with "Show anime only in the Anime hub" or "Show kids titles only in the Kids hub" on, the first rows after the start wait up to half a second for this rule, so hidden titles do not appear for a moment. Not device tested.
