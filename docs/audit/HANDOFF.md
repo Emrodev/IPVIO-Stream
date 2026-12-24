@@ -17,6 +17,8 @@ To merge a branch: `git merge --no-ff origin/<branch>`, copy the texts under "##
 register entry), then run the tests and all check scripts.
 
 ## Open
+- `dev` has moved on (pull request 514, T-528 to T-532, `d04ab02f`). It is **not merged here**; a trial merge conflicts in `PlaylistStore.kt` and
+  `CHANGELOG.md`. Merge it before T-597 is started.
 - `docs/audit/stage-22-summary.md`: every open finding, tasks T-597 to T-609 (waiting, rows in `AUDIT-STATE.md`), the list for the maintainer.
   Not started.
 - Final review of the whole diff against `origin/dev`: **not done**. Each fix was only checked when it was merged.
