@@ -719,8 +719,8 @@ private fun ParentalPage(ctx: Context, onExit: () -> Unit) {
     // Counting via regex over all titles: in the background, not while drawing
     val src = PlaylistStore.channels
     val hideNow = Parental.hideAdult
-    val hiddenCount by produceState(0, Parental.version, src, hideNow) {
-        value = if (hideNow) 0 else withContext(Dispatchers.Default) { src.count { ParentalLogic.isAdult(it.group, it.title) } }
+    val hiddenCount by produceState(0, Parental.version, src, hideNow, PlaylistStore.dbKey) {
+        value = if (hideNow) 0 else withContext(Dispatchers.IO) { adultCount(ctx, src) }
     }
     when (step) {
         1 -> PinPad("PIN eingeben", "Die Jugendschutz-Einstellungen sind mit einer PIN geschützt.", err,
@@ -1265,6 +1265,50 @@ private fun GenresFilterBlock(ctx: Context) {
     if (Classifier.running) Text("${Classifier.phase} werden geladen … ${Classifier.progress} / ${Classifier.total}", color = Accent2, fontSize = 15.sp)
 }
 
+/**
+ * S14-02: [read] on the database of the shown playlist, for movies and series in the database mode (memory holds only a part
+ * of them). Null = count the list in memory: not that mode, live channels, a kind the content mode leaves out, or the
+ * database not readable. Background thread only.
+ */
+private fun <T> fromDatabase(c: Context, raw: List<Item>, kind: Kind, read: (Catalog) -> T): T? {
+    if (kind == Kind.LIVE || raw.none { it.kind == kind }) return null
+    val cat = PlaylistStore.catalog(c) ?: return null
+    return try {
+        read(cat)
+    } catch (e: Exception) {
+        Diag.note("Filter page: database not read (" + e.javaClass.simpleName + ")")
+        null
+    }
+}
+
+/** The titles of [kind] (one category, or all) in the shown languages, read from the database in portions. */
+private fun eachDbTitle(cat: Catalog, kind: Kind, category: Int?, each: (Item) -> Unit) {
+    val rows = BrowseDbLogic.withoutLids(cat.browseIds(kind, category), cat.lidsOf(cat.hiddenLangs(PlaylistStore.hiddenNow)))
+    var from = 0
+    while (from < rows.size) {
+        val to = minOf(from + CatalogLogic.MAX_ARGS, rows.size)
+        cat.cardsByRow(LongArray(to - from) { rows.rowid[from + it].toLong() }).values.forEach(each)
+        from = to
+    }
+}
+
+/** Titles the parental control would hide. In the database mode movies and series are counted in the whole playlist. */
+private fun adultCount(c: Context, src: List<Item>): Int {
+    var n = 0
+    val fromDb = HashSet<Kind>()
+    val shown = PlaylistStore.shownFilter()
+    for (k in listOf(Kind.MOVIE, Kind.SERIES)) {
+        val found = fromDatabase(c, src, k) { cat ->
+            var x = 0
+            eachDbTitle(cat, k, null) { if (shown(it) && ParentalLogic.isAdult(it.group, it.title)) x++ }
+            x
+        } ?: continue
+        n += found
+        fromDb.add(k)
+    }
+    return n + src.count { it.kind !in fromDb && ParentalLogic.isAdult(it.group, it.title) }
+}
+
 /** Unsaved "ignore" switches of the filter page, shared by both sections. */
 private class IgnoreDraft(
     val keys: Set<String>,
@@ -1293,16 +1337,17 @@ private fun IgnoreDraftBar(d: IgnoreDraft) {
  */
 @Composable
 private fun CategoryFilterSection(d: IgnoreDraft) {
+    val app = LocalContext.current.applicationContext
     // Keyed on the unfiltered list: switching categories must not start a new count over the whole playlist
     val rawAll = PlaylistStore.unfilteredChannels()
-    val groups by produceState<Map<Kind, List<Pair<String, Int>>>>(emptyMap(), rawAll, PlaylistStore.langCounts) {
-        value = withContext(Dispatchers.Default) {
+    val groups by produceState<Map<Kind, List<Pair<String, Int>>>>(emptyMap(), rawAll, PlaylistStore.langCounts, PlaylistStore.dbKey) {
+        value = withContext(Dispatchers.IO) {
             val raw = PlaylistStore.unfilteredChannels()
             val out = LinkedHashMap<Kind, List<Pair<String, Int>>>()
             for (k in listOf(Kind.MOVIE, Kind.SERIES, Kind.LIVE)) {
-                val m = HashMap<String, Int>()
-                for (i in raw) if (i.kind == k && i.group.isNotBlank()) m[i.group] = (m[i.group] ?: 0) + 1
-                out[k] = m.entries.sortedBy { it.key.lowercase() }.map { it.key to it.value }
+                out[k] = fromDatabase(app, raw, k) { cat ->
+                    FilterCountLogic.byName(cat.categories(k).map { it.name to cat.count(it, PlaylistStore.hiddenNow) })
+                } ?: FilterCountLogic.byName(raw.mapNotNull { if (it.kind == k) it.group to 1 else null })
             }
             out
         }
@@ -1377,16 +1422,20 @@ private fun CategorySearchHits(hits: Map<Kind, List<Pair<String, Int>>>, names: 
  */
 @Composable
 private fun IgnoredGroupsSection(d: IgnoreDraft) {
+    val app = LocalContext.current.applicationContext
     // Counting over the whole (unfiltered) list in the background, keyed on that list (not on the filtered one)
     val rawAll = PlaylistStore.unfilteredChannels()
-    val stats by produceState<Map<Kind, List<Pair<String, Int>>>>(emptyMap(), rawAll, PlaylistStore.langCounts) {
-        value = withContext(Dispatchers.Default) {
+    val stats by produceState<Map<Kind, List<Pair<String, Int>>>>(emptyMap(), rawAll, PlaylistStore.langCounts, PlaylistStore.dbKey) {
+        value = withContext(Dispatchers.IO) {
             val raw = PlaylistStore.unfilteredChannels()
             val out = LinkedHashMap<Kind, List<Pair<String, Int>>>()
             for (k in listOf(Kind.MOVIE, Kind.SERIES, Kind.LIVE)) {
-                val m = HashMap<String, Int>()
-                for (i in raw) if (i.kind == k) { val t = IgnoredGroups.tagOf(i); m[t] = (m[t] ?: 0) + 1 }
-                out[k] = m.entries.sortedWith(compareBy<Map.Entry<String, Int>>({ it.key.isEmpty() }, { -it.value })).take(40).map { it.key to it.value }
+                val m = fromDatabase(app, raw, k) { cat ->
+                    FilterCountLogic.bundles(cat.categories(k), { it.name }, { cat.count(it, PlaylistStore.hiddenNow) }, IgnoredGroups::tagIn) { g, put ->
+                        eachDbTitle(cat, k, g.id) { put(it.title) }
+                    }
+                } ?: HashMap<String, Int>().also { m -> for (i in raw) if (i.kind == k) { val t = IgnoredGroups.tagOf(i); m[t] = (m[t] ?: 0) + 1 } }
+                out[k] = FilterCountLogic.ranked(m)
             }
             out
         }
