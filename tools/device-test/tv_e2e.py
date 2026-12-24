@@ -386,6 +386,12 @@ class Tv:
             check(n, "key %r is missing on the search keyboard" % ch)
             self.sh("input tap %d %d" % n.center)
             time.sleep(0.25)
+        if not opened and not self.find("^" + re.escape(text) + "$"):   # a slow device dropped a letter: once more
+            clear = self.find(r"^Clear all$")
+            if clear:
+                self.sh("input tap %d %d" % clear.center)
+                time.sleep(1)
+                return self.type_search(text, opened=True)
         later = self.find(r"^Later$")   # the notice about a new version came up while typing
         if later:
             self.sh("input tap %d %d" % later.center)

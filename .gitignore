@@ -50,3 +50,6 @@ keystore.properties
 # Written by the Kotlin build and by the Python scripts and tests
 .kotlin/
 __pycache__/
+tools/device-test/full/results/
+tools/device-test/full/tools-win/
+tools/device-test/full/stick-ip.txt
