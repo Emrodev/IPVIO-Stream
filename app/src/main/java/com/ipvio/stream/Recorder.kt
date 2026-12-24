@@ -103,6 +103,11 @@ object Recorder {
         r.running = false
     }
 
+    /** T-575 (S7-09): the system ends the service of the recordings: each one is broken off, not complete. */
+    internal fun breakOff(why: String) {
+        active.filter { it.running }.forEach { it.error = why; halt(it) }
+    }
+
     fun stopFor(c: Context, channelId: String) { active.filter { it.channelId == channelId && it.running }.forEach { stop(c, it) } }
 
     private fun copy(r: Rec, fromByte: Long) {
@@ -187,8 +192,23 @@ object Recorder {
 class RecordService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
+    private var lastStart = 0
+
+    override fun onCreate() {
+        super.onCreate()
+        live = this
+    }
+
+    override fun onDestroy() {
+        if (live === this) live = null
+        super.onDestroy()
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        val running = Recorder.active.filter { it.running }
+        lastStart = startId
+        // A stopped recording may still copy its last part (RecordLogic.FINISH_MS): the service stays until it is done
+        val open = Recorder.active.toList()
+        val running = open.filter { it.running }.ifEmpty { open }
         val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(NotificationChannel(CHANNEL, Lang.tr("Aufnahmen"), NotificationManager.IMPORTANCE_LOW))
         val text = running.joinToString(" · ") { it.channel + ": " + it.title }
@@ -199,23 +219,28 @@ class RecordService : Service() {
             .setOngoing(true)
             .build()
         // After startForegroundService() startForeground() must always follow – even if it ends right away again
-        try {
+        val ok = try {
             if (Build.VERSION.SDK_INT >= 29) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else startForeground(ID, n)
+            true
         } catch (e: Exception) {
-            // Foreground not allowed: recording runs anyway as long as the app lives
+            // Foreground not allowed: recording runs anyway as long as the app lives. T-575 (S7-09): but not this service, Android
+            // ends an app whose service was started for the foreground and does not get there
+            false
         }
-        if (running.isEmpty()) stopNow()
+        if (open.isEmpty() || !ok) stopNow()
         return START_NOT_STICKY
     }
 
     private fun stopNow() {
         runCatching { if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE) else @Suppress("DEPRECATION") stopForeground(true) }
-        stopSelf()
+        // T-575 (S7-05): only up to the last start seen here. A start on its way still comes to onStartCommand and ends there; ending
+        // the service before its startForeground would end the app
+        stopSelf(lastStart)
     }
 
     /** Android 15+: time limit for background data transfer reached – end immediately (otherwise the app crashes). */
     override fun onTimeout(startId: Int, fgsType: Int) {
-        Recorder.active.toList().forEach { Recorder.stop(this, it) }
+        Recorder.breakOff("Time limit")
         stopNow()
     }
 
@@ -223,14 +248,17 @@ class RecordService : Service() {
         private const val CHANNEL = "rec"
         private const val ID = 4711
 
-        /** Start or end the service to match the running recordings. */
+        /** The service between onCreate and onDestroy. Main thread only. */
+        private var live: RecordService? = null
+
+        /**
+         * Start or end the service to match the running recordings. T-575 (S7-05): it ends itself. When it is not there yet, its
+         * onStartCommand finds nothing to do and ends it; `stopService` before that would end the app.
+         */
         fun update(c: Context) {
-            val any = Recorder.active.any { it.running }
             val i = Intent(c, RecordService::class.java)
-            runCatching {
-                if (any) { if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i) else c.startService(i) }
-                else c.stopService(i)
-            }
+            if (Recorder.active.any { it.running }) runCatching { if (Build.VERSION.SDK_INT >= 26) c.startForegroundService(i) else c.startService(i) }
+            else if (Recorder.active.isEmpty()) live?.stopNow()
         }
     }
 }
