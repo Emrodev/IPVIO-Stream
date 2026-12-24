@@ -64,7 +64,8 @@ Tests below pass; device steps of B-826.
 ## Test results
 - Written first and run on the old code: cookie, first refusal, server that closes at once, unreadable address. All 4 failed for the
   expected reason (no cookie; buffer over after one 403; 6 requests in 5.5 s; `IllegalArgumentException`). All pass now.
-- @@FULL@@
+- `testDebugUnitTest assembleDebug`: 4,016 tests, 0 failed, 2 skipped (before: 3,994); debug APK built. New: 12 tests in
+  `LiveTapConnectionTest`, 6 in `LiveTapLogicTest`, 4 in `StalkerStreamLogicTest`.
 - The real `StalkerApi`, `LiveTimeshift`, `Recorder` and Media3 on Robolectric against a local portal and stream server (throwaway copy, not in
   the repository; the calls of `PlayerScreen` were made by the test, not by the screen):
 
