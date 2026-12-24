@@ -88,19 +88,31 @@ object IgnoredGroups {
         return t.isNotEmpty() && t in tags
     }
 
+    /** Same result as filtering with [isIgnored], but faster for large playlists, see [tester]. */
+    fun filter(l: List<Item>): List<Item> = if (keys.isEmpty()) l else l.filterNot(tester())
+
     /**
-     * Same result as filtering with [isIgnored], but faster for large playlists: the tag regex runs only for kinds
-     * with ignored bundles, and once per category instead of once per title (the title is checked only if the category has no tag).
+     * [isIgnored] for one pass over many titles, with the choice of this moment: the tag regex runs only for kinds with ignored
+     * bundles, and once per category instead of once per title (the title is checked only if the category has no tag).
+     * T-549: also for the passes that take one title at a time from the database ([PlaylistStore.shownFilter]).
      */
-    fun filter(l: List<Item>): List<Item> {
-        if (keys.isEmpty()) return l
-        val x = idx
-        val groupTag = HashMap<String, String>()
-        return l.filter { i ->
-            if (x.groups[i.kind]?.contains(i.group) == true) return@filter false
-            val tags = x.tags[i.kind] ?: return@filter true
-            val t = groupTag.getOrPut(i.group) { tagIn(i.group) ?: "" }.ifEmpty { tagIn(i.title) ?: "" }
-            !(t.isNotEmpty() && t in tags)
+    fun tester(): (Item) -> Boolean = tester(idx)
+
+    /** [tester] for the given keys instead of the stored ones. */
+    internal fun tester(keys: Set<String>): (Item) -> Boolean = tester(indexOf(keys))
+
+    private fun tester(x: Index): (Item) -> Boolean {
+        val groupTag = java.util.concurrent.ConcurrentHashMap<String, String>()   // a pass can go on in another thread
+        return { i ->
+            val tags = x.tags[i.kind]
+            when {
+                x.groups[i.kind]?.contains(i.group) == true -> true
+                tags == null -> false
+                else -> {
+                    val t = groupTag.getOrPut(i.group) { tagIn(i.group) ?: "" }.ifEmpty { tagIn(i.title) ?: "" }
+                    t.isNotEmpty() && t in tags
+                }
+            }
         }
     }
 }
