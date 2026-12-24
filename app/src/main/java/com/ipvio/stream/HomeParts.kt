@@ -989,7 +989,7 @@ fun LazyListScope.channelDetailItems(key: String, list: List<Item>, firstReq: Fo
     }
 }
 
-/** T-579: "Move to the start" of a far card: its new row is not built yet, so [state] goes there first and the card takes the cursor ([followFav]). */
+/** T-579: "Move to top" of a far card: its new row is not built yet, so [state] goes there first and the card takes the cursor ([followFav]). */
 @Composable
 fun FollowMovedChannel(list: List<Item>, state: LazyListState) {
     val shown by rememberUpdatedState(list)
