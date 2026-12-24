@@ -14,6 +14,12 @@ app, so there is no `main` build and no upgrade test.)
 - `docs/testing/mock/`: live channels without ffmpeg at run time, `--media`, `--make-media`, more faults.
 - No app code changed.
 
+## Night run (added 24 December 2026)
+`-Night` adds part c (`tools/device-test/full/soak.py`): after sets A and B, the test app is used against the test
+provider until `-Hours` (default 6) are over. The same change fixes the path to the downloaded GitHub CLI.
+Run here: `test_soak.py` and `test_safeset.py` (12 tests, passed; simulated TV), `py_compile`. Not run: anything on a real
+device, and no PowerShell check of this change (no PowerShell in the session).
+
 ## Hard rules for the installed app `com.ipvio.stream`
 Enforced in `safeset.py` (`Guard` refuses every other adb command; OK only through `Walk.ok_*`): start, force-stop, keys,
 reading the screen, screenshots, dumpsys, logcat. No install, uninstall, clear, run-as, forms, taps, long press, and no OK

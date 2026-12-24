@@ -7,6 +7,7 @@
 # happens in the test app (com.ipvio.stream.test).
 #
 #   -StickIp 192.168.1.20   -Resume   -SafeOnly (only the safe set and speed, about 1 hour)
+#   -Night   everything above, then a long run on the test app until -Hours are over (default 6)
 #   -Run <CI run id>        -Apk file.apk -BenchApk file.apk (local builds instead of GitHub)
 # Keep this file ASCII: Windows PowerShell 5.1 reads it without a byte order mark.
 param(
@@ -16,6 +17,8 @@ param(
   [string]$BenchApk = "",
   [switch]$Resume,
   [switch]$SafeOnly,
+  [switch]$Night,
+  [double]$Hours = 6,
   [switch]$CheckOnly      # fetch the tools and show what would be started; asks nothing, touches no TV
 )
 $ErrorActionPreference = "Stop"
@@ -102,8 +105,14 @@ if (-not $Apk -and -not $CheckOnly) {
   $gh = Get-Command gh -ErrorAction SilentlyContinue
   if ($gh) { $Gh = $gh.Source }
   else {
-    $Gh = Join-Path $Tools "gh/bin/gh.exe"
-    if (-not (Test-Path $Gh)) { Get-Zip "https://github.com/cli/cli/releases/download/v2.62.0/gh_2.62.0_windows_amd64.zip" "GitHub CLI" (Join-Path $Tools "gh") }
+    $ghDir = Join-Path $Tools "gh"
+    $exe = Get-ChildItem $ghDir -Recurse -Filter gh.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+    if (-not $exe) {
+      Get-Zip "https://github.com/cli/cli/releases/download/v2.62.0/gh_2.62.0_windows_amd64.zip" "GitHub CLI" $ghDir
+      $exe = Get-ChildItem $ghDir -Recurse -Filter gh.exe | Select-Object -First 1
+    }
+    if (-not $exe) { Die "GitHub CLI is missing after the download" }
+    $Gh = $exe.FullName
   }
   $ErrorActionPreference = "Continue"
   & $Gh auth status -h github.com 2>&1 | Out-Null
@@ -198,6 +207,7 @@ $a = @("-u", "-X", "utf8", $Tool, "--device", $StickIp, "--adb", $Adb, "--apk", 
   "--dicts", (Join-Path $Src "app/src/main/java/com/ipvio/stream"), "--media", $Media, "--out", (Join-Path $Home_ "results"), "--yes")
 if ($Resume) { $a += "--resume" }
 if ($SafeOnly) { $a += @("--parts", "a") }
+elseif ($Night) { $a += @("--parts", "a,b,c", "--max-hours", $Hours.ToString([Globalization.CultureInfo]::InvariantCulture)) }
 if ($CheckOnly) {
   Write-Host "adb:    $Adb"
   Write-Host "python: $Python"

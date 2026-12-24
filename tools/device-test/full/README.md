@@ -11,6 +11,10 @@ picker or a PIN, you are asked to choose on the TV, about 5 to 10 minutes after 
 
 `-SafeOnly` runs only set A and speed. `-Resume` goes on after an abort.
 
+`-Night` runs sets A and B and then a long run on the test app until `-Hours` (default 6) are over, at least one hour of
+it: channel changes, rewind, pause, Home and back, lost connection, movies, search and restarts against the test
+provider. The report counts failures, crashes and "app isn't responding" and lists the memory per stretch of live TV.
+
 ## What it does
 
 - **Set A, on your installed app and on the test app:** Home rows, menu pages, Live TV with channel changes, pause, rewind,

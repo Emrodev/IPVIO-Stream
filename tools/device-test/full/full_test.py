@@ -16,6 +16,7 @@ import tv_e2e_scenarios         # noqa: E402,F401  (registers the scenarios)
 import scenarios                # noqa: E402,F401  (and more of them)
 import report                   # noqa: E402
 import safeset                  # noqa: E402
+import soak                     # noqa: E402
 
 PKG, NORMAL = e2e.PKG, safeset.NORMAL
 COLD_STARTS = 5
@@ -398,7 +399,7 @@ def main():
     ap.add_argument("--media", required=True, help="folder with the mock's videos")
     ap.add_argument("--out", required=True)
     ap.add_argument("--resume", action="store_true", help="go on with the last run in --out")
-    ap.add_argument("--parts", default="a,b", help="a = safe set on both apps and speed, b = full set on the test app")
+    ap.add_argument("--parts", default="a,b", help="a = safe set on both apps and speed, b = full set on the test app, c = long run until --max-hours")
     ap.add_argument("--only", help="step or scenario ids, comma separated")
     ap.add_argument("--max-hours", type=float, default=6)
     ap.add_argument("--yes", action="store_true", help="do not ask before starting")
@@ -515,6 +516,17 @@ def main():
             tv.deadline = None
             stop_both(tv)
             run_scenarios(ctx, results, only, deadline)
+        if "c" in parts:
+            tv.deadline = None
+            stop_both(tv)
+            try:
+                soak.run(ctx, results.data.setdefault("soak", {}), out, results.save, say,
+                         max(deadline, time.time() + 3600), crash_excerpt)   # at least one hour of it
+            except e2e.DeviceGone:
+                raise
+            except Exception as e:
+                traceback.print_exc()
+                results.data["notes"].append("The long run stopped: %s" % safeset.redact(str(e)))
     except e2e.DeviceGone as e:
         say("The TV is gone: %s. Start again with -Resume to go on." % e)
         results.data["notes"].append("Aborted: the connection to the TV was lost. Start with -Resume to go on.")

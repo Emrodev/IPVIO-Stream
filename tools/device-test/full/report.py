@@ -1,6 +1,8 @@
 """report.html of full_test.py: one file that can be read offline (screenshots inside), no addresses or serial numbers."""
 import base64, html, os, re
 
+import soak
+
 ORDER = ("WORSE", "FAILS ON BOTH", "flaky", "N/A", "fixed", "same")
 STYLE = """body{font-family:Segoe UI,system-ui,sans-serif;margin:24px;max-width:1100px;color:#111}
 table{border-collapse:collapse;width:100%;margin:8px 0 24px}td,th{border:1px solid #ccc;padding:6px 8px;text-align:left;vertical-align:top;font-size:14px}
@@ -56,7 +58,39 @@ def summary(data):
         len(table), count("same"), count("fixed"), count("WORSE"), count("FAILS ON BOTH"), count("flaky"), count("N/A"))
     third = "Full set (test app only): not run." if not full else "Full set (test app only): %d scenarios, %d failed%s." % (
         len(full), len(failed), ": " + ", ".join(failed) if failed else "")
-    return [first, second, third]
+    lines = [first, second, third]
+    run = data.get("soak")
+    if run and run.get("steps"):
+        lines.append("Long run: %d steps in %.1f hours, %d failed, %d with a crash or ANR." % (
+            sum(x["done"] for x in run["steps"].values()), run["seconds"] / 3600, len(run["failures"]),
+            sum(x["why"].startswith("crash or ANR") for x in run["failures"])))
+    return lines
+
+
+def long_run(run, folder):
+    out = ["<h2>Long run on the test app</h2>"]
+    if run.get("stopped"):
+        out.append("<p><b>%s</b></p>" % esc(run["stopped"]))
+    out.append("<table><tr><th>Step</th><th>Done</th><th>Failed</th><th>Note</th></tr>")
+    for r in run["steps"].values():
+        out.append('<tr><td>%s</td><td>%d</td><td class="%s">%d</td><td>%s</td></tr>' % (
+            esc(r["title"]), r["done"], "FAIL" if r["failed"] else "PASS", r["failed"], esc(r.get("note", ""))))
+    out.append("</table>")
+    blocks = [b for b in run["live"] if b]
+    if blocks:
+        out.append("<h3>Memory (MB) per stretch of live TV in one app process</h3><p>Growth in one stretch after the other "
+                   "points to a leak; a single step up after the start is normal.</p>"
+                   "<table><tr><th>Stretch</th><th>Readings</th><th>Lowest</th><th>Highest</th><th>End minus start</th></tr>")
+        for i, b in enumerate(blocks, 1):
+            g = soak.growth(b)
+            out.append("<tr><td>%d</td><td>%d</td><td>%d</td><td>%d</td><td>%s</td></tr>" % (
+                i, len(b), min(b), max(b), "too short" if g is None else "%+d" % g))
+        out.append("</table>")
+    for f in run["failures"]:
+        out.append("<details><summary>%s %s: %s</summary>%s%s</details>" % (
+            esc(f["at"]), esc(f["title"]), esc(f["why"][:200]),
+            "<pre>%s</pre>" % esc(f["log"]) if f.get("log") else "", image(folder, f.get("shot"))))
+    return "".join(out)
 
 
 def clean(text):
@@ -142,6 +176,9 @@ def write(data, folder):
         for ident, r in sorted(data["full"].items(), key=lambda x: (x[1]["result"] != "FAIL", x[0])):
             out.append("<tr><td>%s</td><td>%s</td>%s<td>%s</td></tr>" % (ident, esc(r["title"]), cell(r), esc(r.get("why", ""))))
         out.append("</table>")
+
+    if data.get("soak", {}).get("steps"):
+        out.append(long_run(data["soak"], folder))
 
     out.append("<h2>Still to test by hand</h2><ul>%s</ul>" % "".join("<li>%s</li>" % esc(x) for x in BY_HAND))
 
