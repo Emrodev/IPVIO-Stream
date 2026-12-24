@@ -13,8 +13,8 @@ class SeriesIndexLogicTest {
     /** A stored list; the information of entry p says "p", so two entries of one name stay apart. */
     private class Stored(private val names: List<String?>, private val brokenAt: Int = -1) {
         var opened = 0
-        var namesRead = 0
         var entriesRead = 0
+        var infosBuilt = 0
 
         fun open(): SeriesIndexLogic.Source {
             opened++
@@ -26,11 +26,10 @@ class SeriesIndexLogicTest {
                 }
                 override fun hasNext() = p < names.size
                 override fun skip() { take() }
-                override fun name(): String? { val at = take(); namesRead++; return names[at] }
-                override fun entry(): Pair<String?, ProviderLogic.Info> {
+                override fun entry(): SeriesIndexLogic.Entry {
                     val at = take()
                     entriesRead++
-                    return names[at] to info(at)
+                    return SeriesIndexLogic.Entry(names[at]) { infosBuilt++; info(at) }
                 }
                 override fun close() {}
             }
@@ -107,18 +106,23 @@ class SeriesIndexLogicTest {
         val stored = Stored(names)
         val index = SeriesIndexLogic()
         assertEquals("30000", index.plot(stored, "Show number 30000"))
-        assertEquals(30_001, stored.namesRead)
+        assertEquals("one pass over the list up to the match", 1, stored.opened)
+        assertEquals(30_001, stored.entriesRead)
         assertEquals("7", index.plot(stored, "Show number 7"))     // the first of two, out of the index
         assertEquals("30000", index.plot(stored, "de - show NUMBER 30000!"))
-        assertEquals("nothing is compared again", 30_001, stored.namesRead)
+        assertEquals("out of the index only the matching entry is read", 30_003, stored.entriesRead)
         assertEquals("59999", index.plot(stored, "EN - Show number 59999"))
         assertNull(index.plot(stored, "Another show"))
-        assertEquals("every name once", names.size, stored.namesRead)
+        assertEquals("every entry once, plus the two out of the index", names.size + 2, stored.entriesRead)
         assertEquals(names.size, index.size)
         val opened = stored.opened
         assertNull(index.plot(stored, "Yet another show"))
         assertEquals("the whole list is known: not opened again", opened, stored.opened)
-        assertEquals("only the matching entries are read completely", 4, stored.entriesRead)
+        assertEquals("information is built for the matches only", 4, stored.infosBuilt)
+
+        // After a memory shortage (also every press of Home) the index is new: the next series costs one pass again
+        assertEquals("30000", SeriesIndexLogic().plot(stored, "Show number 30000"))
+        assertEquals(opened + 1, stored.opened)
     }
 
     @Test fun twoNamesWithTheSameNumberStayApart() {

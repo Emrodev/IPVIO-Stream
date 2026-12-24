@@ -13,27 +13,30 @@ loaded once a day per account). S4-20 is not part of this task (T-573 showed it 
 ## Change
 - New `SeriesIndexLogic` (no Android imports): for each entry two `String.hashCode()` numbers (normalised name, normalised name
   without language tag), 8 bytes, no names and no field maps: about 0.5 MB for 60,000 series. It is filled only as far as a
-  lookup has read, and the next lookup reads on from there. The name pass reads only `name` and skips every other value.
+  lookup has read, and the next lookup reads on from there. A lookup that has to read does it in one pass and reads each
+  entry as before; the information is built only for the entry that is wanted.
 - A number is only a hint: the entry is read and checked with `sameName`. A wrong hint (another name with the same number)
   leads to the old comparison of every name.
 - One `Mutex` per stored list around download and lookup. The index is dropped when a new list is stored, and by
-  `ProviderInfo.trim()` when memory is low.
+  `ProviderInfo.trim()` from `Mem.trim` (low memory, and every press of Home). `trim()` only drops the references (no lock,
+  no file access; the HTTP client of `ProviderInfo` is lazy, so the call creates nothing). The next opened series reads the
+  list once, on the IO dispatcher, up to its match.
 - File, name and format unchanged.
 
 ## Affected files
-`ProviderInfo.kt`, `SeriesIndexLogic.kt` (new), `SeriesIndexLogicTest.kt` (new).
+`ProviderInfo.kt`, `SeriesIndexLogic.kt` (new), `SeriesIndexLogicTest.kt` (new), `Mem.kt` (one line, allowed by the
+coordinator).
 
 ## Behaviour that differs
 - A second call for the same account waits for the first one instead of downloading at the same time. With a provider that does
   not answer and a list older than a day, the second call can therefore take as long as two attempts.
-- The first opened series after a new list reads the list twice as far as the match (names, then the one entry).
-- A list with a broken value in an entry before the match: that value is now passed over instead of parsed. A list that is cut
-  off or not a list gives nothing, as before.
+- A list that is cut off or not a list gives nothing, as before.
 
 ## Test results
 - `SeriesIndexLogicTest` (5 tests): 4,200 lookups over generated lists with duplicate names, language tags, country endings,
   accents, other alphabets, empty and missing names, compared with a copy of the old comparison; 60,000 series with every name
-  prepared once; two names with the same hash; a title without letters; a broken list.
+  prepared once, one pass for the first lookup and after the index was dropped; two names with the same hash; a title without
+  letters; a broken list.
 - `testDebugUnitTest assembleDebug` in the cloud session: 4,119 tests, 0 failed, 2 skipped; debug build ok.
 - behaviour-check (1,947 markers, 0 missing), protected-check against `origin/dev`, ui-check, focus-check, untranslated-check,
   english-check clean.
@@ -51,8 +54,9 @@ loaded once a day per account). S4-20 is not part of this task (T-573 showed it 
 - Expected: without TMDB (or for a title TMDB does not know) a series of an Xtream playlist shows the same description, cover, background, rating, genres, year and trailer as before: those of the first entry of the provider's list with the same name (language tag, accents and punctuation ignored). The list is loaded once a day per account, one request at a time.
 - Marker: `val index = list.index ?: SeriesIndexLogic().also { list.index = it }` in `app/src/main/java/com/ipvio/stream/ProviderInfo.kt`
 - Marker: `if (ok) { if (StoredFileLogic.replace(tmp, file)) list.index = null } else tmp.delete()` in `app/src/main/java/com/ipvio/stream/ProviderInfo.kt`
-- Marker: `return if (ProviderLogic.sameName(title, name)) info else compareAll(title, open)` in `app/src/main/java/com/ipvio/stream/SeriesIndexLogic.kt`
-- Test steps (**not device tested**): Xtream playlist, no TMDB key (Fire TV first). 1. Open a series from the start and one from the end of the list: description and cover appear. 2. Open several more series one after the other: each shows its own information, the later ones sooner than before. 3. Open a series, go back at once, open another one while the first is still loading: both show their information when opened again after two minutes at most.
+- Marker: `return if (ProviderLogic.sameName(title, e.name)) e.info() else compareAll(title, open)` in `app/src/main/java/com/ipvio/stream/SeriesIndexLogic.kt`
+- Marker: `runCatching { ProviderInfo.trim() }` in `app/src/main/java/com/ipvio/stream/Mem.kt`
+- Test steps (**not device tested**): Xtream playlist, no TMDB key (Fire TV first). 1. Open a series from the start and one from the end of the list: description and cover appear. 2. Open several more series one after the other: each shows its own information, the later ones sooner than before. 3. Open a series, go back at once, open another one while the first is still loading: both show their information when opened again after two minutes at most. 4. Press Home, return to the app and open another series: its information appears.
 
 ### docs/TESTING.md
 | T425 | Series information from the provider's list (T-545): `SeriesIndexLogicTest` compares with a copy of the old comparison over generated lists with duplicate and odd names, 60,000 series (every name prepared once), two names with the same hash, a title without letters, a broken list. The `JsonReader` part and the lock: device only, steps in B-825 | exists; run with Gradle in the cloud session; not device tested |

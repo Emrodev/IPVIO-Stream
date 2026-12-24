@@ -17,7 +17,7 @@ import java.util.concurrent.ConcurrentHashMap
  * genres, running time and trailer. Works without any API key. Only used when TMDB is not set up or does not know the title.
  */
 object ProviderInfo {
-    private val client = Net.base
+    private val client by lazy { Net.base }   // T-545: trim() on the main thread creates nothing
     private const val DAY = 24L * 3600 * 1000
 
     /** T-545: one per stored series list: one call at a time (one writer of its temporary file) and what was read of it. */
@@ -109,18 +109,7 @@ object ProviderInfo {
         override fun skip() = r.skipValue()
         override fun close() = r.close()
 
-        override fun name(): String? {
-            var name: String? = null
-            r.beginObject()
-            while (r.hasNext()) {
-                if (r.nextName() == "name" && (r.peek() == JsonToken.STRING || r.peek() == JsonToken.NUMBER)) name = r.nextString()
-                else r.skipValue()
-            }
-            r.endObject()
-            return name
-        }
-
-        override fun entry(): Pair<String?, ProviderLogic.Info> {
+        override fun entry(): SeriesIndexLogic.Entry {
             val f = HashMap<String, String>()
             var back: String? = null
             r.beginObject()
@@ -142,7 +131,7 @@ object ProviderInfo {
                 }
             }
             r.endObject()
-            return f["name"] to ProviderLogic.infoOf(f, back, listOf("cover", "cover_big"))
+            return SeriesIndexLogic.Entry(f["name"]) { ProviderLogic.infoOf(f, back, listOf("cover", "cover_big")) }
         }
     }
 }

@@ -18,11 +18,12 @@ class SeriesIndexLogic {
         fun hasNext(): Boolean
         /** Passes over the next entry. */
         fun skip()
-        /** Reads the next entry, only its name. */
-        fun name(): String?
-        /** Reads the next entry completely: its name and its information. */
-        fun entry(): Pair<String?, ProviderLogic.Info>
+        /** Reads the next entry. */
+        fun entry(): Entry
     }
+
+    /** One entry that was read: its name; its information is built only for the entry that is wanted. */
+    class Entry(val name: String?, val info: () -> ProviderLogic.Info)
 
     /** Entry p: hash of the normalised name at 2p, of the normalised name without language tag at 2p + 1. */
     private var keys = IntArray(0)
@@ -41,26 +42,22 @@ class SeriesIndexLogic {
         fun hint(p: Int) = (a.isNotEmpty() && keys[2 * p] == ha) || (c.isNotEmpty() && keys[2 * p + 1] == hc)
 
         for (p in 0 until size) if (hint(p)) {
-            val (name, info) = entryAt(p, open)
+            val e = entryAt(p, open)
             // Another name with the same number (practically never): compare every name of the list
-            return if (ProviderLogic.sameName(title, name)) info else compareAll(title, open)
+            return if (ProviderLogic.sameName(title, e.name)) e.info() else compareAll(title, open)
         }
         if (complete) return null
-        // Not among the entries read before: read on where the last lookup stopped
-        var found = -1
+        // Not among the entries read before: read on where the last lookup stopped, in one pass
         open().use { s ->
             repeat(size) { s.skip() }
-            while (found < 0 && s.hasNext()) {
-                val name = s.name()
-                add(name)
-                if (hint(size - 1) && ProviderLogic.sameName(title, name)) found = size - 1
+            while (s.hasNext()) {
+                val e = s.entry()
+                add(e.name)
+                if (hint(size - 1) && ProviderLogic.sameName(title, e.name)) return e.info()
             }
         }
-        if (found < 0) {
-            complete = true
-            return null
-        }
-        return entryAt(found, open).second
+        complete = true
+        return null
     }
 
     private fun add(name: String?) {
@@ -70,7 +67,7 @@ class SeriesIndexLogic {
         size++
     }
 
-    private fun entryAt(p: Int, open: () -> Source): Pair<String?, ProviderLogic.Info> = open().use { s ->
+    private fun entryAt(p: Int, open: () -> Source): Entry = open().use { s ->
         repeat(p) { s.skip() }
         s.entry()
     }
@@ -78,8 +75,8 @@ class SeriesIndexLogic {
     private fun compareAll(title: String, open: () -> Source): ProviderLogic.Info? {
         open().use { s ->
             while (s.hasNext()) {
-                val (name, info) = s.entry()
-                if (ProviderLogic.sameName(title, name)) return info
+                val e = s.entry()
+                if (ProviderLogic.sameName(title, e.name)) return e.info()
             }
         }
         return null
