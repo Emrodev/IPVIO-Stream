@@ -78,7 +78,9 @@ object MetaRepo {
     private val mem = object : LinkedHashMap<String, Meta>(64, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Meta>?) = size > FULL_CAP
     }
-    private val slim = ConcurrentHashMap<String, Meta>()
+    private val slim = MetaMap()
+    /** T-553: goes up when the genres or countries of a title change (no Compose state). Provider info has neither. */
+    val choiceChanges: Int get() = slim.changes
     private val misses: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
     private fun slimOf(m: Meta) = m.copy(overview = null, trailerKey = null, imdbId = null)

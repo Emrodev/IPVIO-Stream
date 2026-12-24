@@ -244,7 +244,8 @@ internal object BrowseFacetsDb {
 
     fun read(c: Context, db: BrowseDbReq): Result? {
         if (PlaylistStore.dbKey == null) return null
-        val key = listOf(db, PlaylistStore.hiddenNow, PlaylistStore.dbKey)
+        // T-553: with the genres and countries known now: a title that got its first ones on the detail page is not in an older result
+        val key = listOf(db, PlaylistStore.hiddenNow, PlaylistStore.dbKey, MetaRepo.choiceChanges)
         last?.let { (k, at, r) -> if (k == key && SpeedLog.now() - at < 10_000L) return r }
         return readNow(c, db)?.also { last = Triple(key, SpeedLog.now(), it) }
     }
