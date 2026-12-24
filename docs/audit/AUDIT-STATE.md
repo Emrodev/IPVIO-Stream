@@ -81,6 +81,7 @@ T-555, T-549, T-559, T-561, T-553, T-568, T-567, T-571, T-572, T-573, T-544, T-5
 | 05:33 | T-565: doubled shows and channels keep both rows on the "Archive" page instead of dropping one | The rows stay as they are today; only the crash goes |
 | 05:44 | T-551: movies open with "Recently added" when the default sort is "Last modified" | Movies have no such date and their sort list does not offer it; the category pages already do the same |
 | 06:34 | Second run goes on although the weekly limit warns: the most important tasks first, every session pushes early | The maintainer ordered it knowing the warning; nothing is lost when the limit stops the work |
+| 06:46 | New sessions run with effort **high** at most, no xhigh any more (this replaces the xhigh entries below and in the skill table). The three that already run with xhigh (T-555, T-549, T-546) finish as they are | Ordered by the maintainer |
 
 ## Baseline
 
@@ -140,7 +141,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-556 | S6-05, 12, 13, 15, 17, 19 crash on rewind after a zap and small player faults | Opus / high | `LiveTimeshift.kt`, `PlayerScreen.kt`, `PlayerLogic.kt` | session_01TqbddkLDSW7P3JexKqNwXG | merged 05:19, 3932 tests, 0 failed |
 | T-557 | S6-01, 08 multi view and second picture after Home, after a stream end | Opus / xhigh | `DualView.kt`, `MultiView.kt` | session_01Tqbddo8eGF5CXnJcZTq2eG | merged 05:27, 3974 tests, 0 failed |
 | T-558 | S3-03, 04, 08, 09, 21, 22, 29, 30 restore of a backup, first live sync | Opus / xhigh | `Backup.kt`, `LiveSyncLogic.kt`, `SyncLogic.kt`, `BackupUi.kt` | session_01TqbddnRGbWjsyeRvcoeRYP | merged 05:14, 3880 tests, 0 failed |
-| T-559 | S3-13, 14, 26, live merge while a restore runs (rest of T-558) live sync work off the main thread, safety copy only when needed | Opus / xhigh | `LiveSync.kt`, `Backup.kt` | | after T-558 |
+| T-559 | S3-13, 14, 26, live merge while a restore runs (rest of T-558) live sync work off the main thread, safety copy only when needed | Opus / high | `LiveSync.kt`, `Backup.kt` | | after T-558 |
 | T-560 | S3-10, 16 restore survives leaving the page | Opus / high | `DriveUi.kt`, `BackupUi.kt`, `AddPlaylistScreen.kt`, `AddPlaylistRestoreUi.kt` | | after T-558 |
 | T-561 | S3-07 Drive upload continues at the confirmed byte | Opus / high | `DriveSync.kt`, `DriveRecUpload.kt` | session_01TqbddnvzH2zzXhfxVi6vvt | running 06:38 |
 | T-562 | S3-17, 18, 27 Trakt: keystore off the main thread, offline is no refusal | Opus / high | `TraktSync.kt`, `TraktAuth.kt` | | waiting |
