@@ -739,6 +739,15 @@ fun HomeScreen(
 
     // Header (search, reminders, profile) and quick access as in the design
     var picker by remember { mutableStateOf(false) }
+    // T-601 (S19-03): the cursor goes back to where the profile picker was opened from
+    val pickerPlace = rememberCursorPlace()
+    fun closePicker() {
+        picker = false
+        scope.launch {
+            androidx.compose.runtime.withFrameNanos { }   // the picker has left; before, it keeps the cursor
+            focusSoon(FocusSwapLogic.MIN_WAIT_MS) { pickerPlace.giveBack() }
+        }
+    }
     val ready = remember { mutableStateListOf<Item>() }
     // Also use the sizes of movies/series as a key: if the computed home screen arrives only after the list (and without trend titles,
     // i.e. the same empty trend list), the selection stayed empty and the big picture was missing.
@@ -850,7 +859,7 @@ fun HomeScreen(
             onReminder = { r -> byId[r.chId]?.let(snapOpen) },
             onNewEpisode = { id -> byId[id]?.let(snapOpen) },
             // Only one profile: go directly to the profile page of settings (before: general settings)
-            onProfile = { if (Profiles.list.size > 1) picker = true else { SettingsNav.openPage = SettingsNav.PROFILES; onTab(MenuLogic.SETTINGS) } },
+            onProfile = { if (Profiles.list.size > 1) { pickerPlace.keep(); picker = true } else { SettingsNav.openPage = SettingsNav.PROFILES; onTab(MenuLogic.SETTINGS) } },
             tabs = navTabs,
             areaTab = tab,
             // T-387: quick settings of the start page
@@ -1211,6 +1220,7 @@ fun HomeScreen(
         val showClock = rememberPageClock(hidden)   // T-579
         if (bbTab) CompositionLocalProvider(LocalShowClock provides showClock) { BillboardLayer(bbA, calmA, bbItemState, hidden || ViewLive.active, Modifier.padding(start = SideStart + dpx(56), top = dpx(64) + (if (SidebarPrefs.pos == SidebarPrefs.TOP) TopBarH else 0.dp))) }
         if (tab == MenuLogic.FAVS) FollowMovedChannel(favLive, states[tab])
+        if (tab == MenuLogic.FAVS) FollowMovedCard(favLive.size, byId, states[tab])
         // C4 (UI loop): demo mode marker, outline badge in the top right corner
         // In the free middle of the header (between search and clock), so it covers no content or header button
         if (DemoMode.active) Box(Modifier.fillMaxSize().padding(top = dpx(22)), contentAlignment = Alignment.TopCenter) { Badge("DEMO", fg = Accent2) }
@@ -1489,8 +1499,8 @@ fun HomeScreen(
             }
         }
         if (picker) {
-            BackHandler(enabled = !hidden) { picker = false }
-            ProfilePicker { id -> picker = false; if (id != Profiles.active) Profiles.switchTo(ctx, id) }
+            BackHandler(enabled = !hidden) { closePicker() }
+            ProfilePicker { id -> closePicker(); if (id != Profiles.active) Profiles.switchTo(ctx, id) }
         }
         // T-107: the two buttons of the calm trailer (not focusable: the keys are handled above)
         if (bbTab) CalmButtons(calmA, Modifier.align(Alignment.BottomStart).padding(start = SideStart + dpx(56), bottom = dpx(64)))

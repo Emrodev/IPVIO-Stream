@@ -245,7 +245,7 @@ object LiveTimeshift {
     }
 
     /** Reconnect: with buffer to the live picture, without buffer as before. */
-    fun reconnect(player: ExoPlayer) {
+    fun reconnect(player: ExoPlayer) = keepingPlay({ player.playWhenReady }, { player.playWhenReady = it }) {
         val t = tap
         when {
             t != null && !t.closed && t.failure == null -> { t.kick(); goLive(player) }
@@ -275,7 +275,11 @@ object LiveTimeshift {
     fun reconnectAt(c: Context, player: ExoPlayer, url: String): Boolean {
         val t = tap ?: return false
         if (t.url == url) { reconnect(player); return true }
-        if (buffer != PortalRetryLogic.Buffer.NONE && TapLogic.tappable(url) && start(c, player, url)) return true
+        var opened = false
+        keepingPlay({ player.playWhenReady }, { player.playWhenReady = it }) {
+            opened = buffer != PortalRetryLogic.Buffer.NONE && TapLogic.tappable(url) && start(c, player, url)
+        }
+        if (opened) return true
         stop()
         return false
     }

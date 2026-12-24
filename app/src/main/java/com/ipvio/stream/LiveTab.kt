@@ -22,6 +22,11 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.node.RootForTest
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -150,7 +155,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     val favs = remember(favsAll, srcK) { if (srcK.isEmpty()) favsAll else favsAll.filter { it.src in srcK } }
     CatFavs.init(ctx)
     ChannelLists.init(ctx)
-    remember { LiveQuality.init(ctx) }
+    LaunchedEffect(Unit) { LiveQuality.load(ctx) }
     // Last chosen category / list (round 14): the same one again after Back from the player and after a restart
     // The tab opens on "Start" (home), except when coming back from a stream: then the last category with its channel list.
     // LastFocus.pending is set exactly in that case (MainActivity, back from the player).
@@ -792,6 +797,22 @@ internal fun Modifier.touchScrim(onClose: () -> Unit): Modifier {
     return this.pointerInput(Unit) { detectTapGestures { close() } }
 }
 
+/**
+ * T-601 (S19-02, S19-03): a window that was drawn inside the page. On TV it is a real window now ([AppDialog]): the cursor cannot
+ * leave it, and after closing it is where it was before. It looks the same: the content brings its own scrim, the window adds no
+ * darkening and no animation. Phone and tablet keep the drawing inside the page.
+ */
+@Composable
+internal fun PageWindow(onClose: () -> Unit, content: @Composable () -> Unit) {
+    if (isTouch()) {
+        androidx.activity.compose.BackHandler { onClose() }
+        content()
+    } else AppDialog(onClose, dim = 0f) {
+        (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.setWindowAnimations(0)
+        content()
+    }
+}
+
 /** T-224e: the card of a dialog swallows taps that no button took, on touch only (see [touchScrim]). */
 @Composable
 internal fun Modifier.touchCard(): Modifier =
@@ -802,10 +823,11 @@ internal fun Modifier.touchCard(): Modifier =
 private fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
     var text by remember { mutableStateOf(initial) }
     val fr = remember { FocusRequester() }
-    androidx.activity.compose.BackHandler { onDismiss() }
     // Focus on "Save", not in the text field: otherwise the on-screen keyboard opens immediately and "Back" first closes it, only then the window
-    LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(100)) { runCatching { fr.requestFocus() }.getOrDefault(false) } }   // T-230 (C2)
-    CompositionLocalProvider(LocalInWindow provides true) { Box(Modifier.fillMaxSize().background(DS.Scrim).touchScrim(onDismiss), contentAlignment = Alignment.Center) {
+    PageWindow(onDismiss) { CompositionLocalProvider(LocalInWindow provides true) {
+    // T-230 (C2); T-601: inside the window, so the request starts when its content exists
+    LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(600)) { runCatching { fr.requestFocus() }.getOrDefault(false) } }
+    Box(Modifier.fillMaxSize().background(DS.Scrim).touchScrim(onDismiss), contentAlignment = Alignment.Center) {
         Column(
             Modifier.width(520.dp).touchCard().windowSurface().padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -819,7 +841,7 @@ private fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, on
                 }
             }
         }
-    } }
+    } } }
 }
 
 @Composable
@@ -908,7 +930,7 @@ private fun RowScope.KeyChannelContent(item: Item, epg: List<EpgEntry>, nowE: Ep
     KeyChannelLogo(Xmltv.logoFor(item), item.title, d.logo.dp)
     // the space at the bottom belongs to the progress line
     ChannelRowLines(item, epg, nowE, d, Color.White, soft, Modifier.weight(1f).padding(bottom = DS.EdgeProgress)) {
-        val lq = remember(item.id) { LiveQuality.get(item.id) ?: item.quality }
+        val lq = remember(item.id, LiveQuality.version) { LiveQuality.get(item.id) ?: item.quality }
         if (lq != null) KeyMark(if (d.nextLine) lq else ChannelRowLogic.shortQuality(lq), soft)
         if (variantCount > 1) KeyMark("+" + (variantCount - 1), soft)
         if (Catchup.version >= 0 && Catchup.has(item)) AppIcon(AIcon.Catchup, if (f) Color.White else Accent2, size = d.icon.dp)
@@ -985,12 +1007,12 @@ internal fun ChannelLogo(logo: String?, title: String, size: Dp) {
  * move within the list, new list. [onNewList] = null hides "New channel list" (player).
  */
 @Composable
-fun ChannelMenu(item: Item, inList: ChList?, onNewList: (() -> Unit)?, variants: List<Item> = emptyList(), onVariant: (Item) -> Unit = {}, favShown: List<Item>? = null, onClose: () -> Unit) {
+fun ChannelMenu(item: Item, inList: ChList?, onNewList: (() -> Unit)?, variants: List<Item> = emptyList(), onVariant: (Item) -> Unit = {}, favShown: List<Item>? = null, beforeUnfav: () -> Unit = {}, onClose: () -> Unit) {
     val ctx = LocalContext.current
     val acts = ArrayList<Triple<String, AIcon?, () -> Unit>>()
     // Bundled quality variants: pick one to play (best first)
     if (variants.size > 1) for (v in variants) acts.add(Triple(Lang.tr("Qualität") + ": " + (v.quality ?: v.title), AIcon.Play) { onVariant(v) })
-    acts.add(Triple(if (Library.isFav(item.id)) "Aus Favoriten entfernen" else "Zu Favoriten", AIcon.Star) { Library.toggleFav(ctx, item.id) })
+    acts.add(Triple(if (Library.isFav(item.id)) "Aus Favoriten entfernen" else "Zu Favoriten", AIcon.Star) { toggleFavKeepingCursor(Library.isFav(item.id), beforeUnfav) { Library.toggleFav(ctx, item.id) } })
     // In the favorites category of the Live tab: move the channel (favShown = the favorites on screen)
     if (favShown != null) acts.addAll(favMoveActions(ctx, item, favShown))
     if (inList != null) {
@@ -1031,6 +1053,34 @@ fun ChannelMenu(item: Item, inList: ChList?, onNewList: (() -> Unit)?, variants:
 }
 
 /**
+ * T-601 (S19-03): remembers the element that has the cursor, to give it back when something drawn over the page has taken it.
+ * The element is found again by its id, so one that is gone by then is simply not found.
+ */
+internal class CursorPlace(private val view: android.view.View) {
+    private var id: Int? = null
+
+    private fun find(match: (SemanticsNode) -> Boolean): SemanticsNode? {
+        val root = (view as? RootForTest)?.semanticsOwner?.unmergedRootSemanticsNode ?: return null
+        fun walk(n: SemanticsNode): SemanticsNode? = if (match(n)) n else n.children.firstNotNullOfOrNull { walk(it) }
+        return walk(root)
+    }
+
+    fun keep() { id = find { it.config.getOrNull(SemanticsProperties.Focused) == true }?.id }
+
+    /** False when there is nothing to return to or the element did not take the cursor. */
+    fun giveBack(): Boolean {
+        val want = id ?: return false
+        return find { it.id == want }?.config?.getOrNull(SemanticsActions.RequestFocus)?.action?.invoke() == true
+    }
+}
+
+@Composable
+internal fun rememberCursorPlace(): CursorPlace {
+    val view = androidx.compose.ui.platform.LocalView.current
+    return remember(view) { CursorPlace(view) }
+}
+
+/**
  * Reminder while the app is open (also in the player): "In 5 min: Tagesschau · Das Erste" with Switch/Close.
  * Disappears by itself after a minute.
  */
@@ -1038,17 +1088,22 @@ fun ChannelMenu(item: Item, inList: ChList?, onNewList: (() -> Unit)?, variants:
 fun ReminderCard(r: Reminder, modifier: Modifier, onClose: () -> Unit, onSwitch: () -> Unit) {
     val fr = remember { FocusRequester() }
     var nowSec by remember { mutableLongStateOf(System.currentTimeMillis() / 1000) }
-    androidx.activity.compose.BackHandler { onClose() }
+    // T-601: closing gives the cursor back to where it was, unless it has left the card in the meantime
+    val place = rememberCursorPlace()
+    var held by remember { mutableStateOf(false) }
+    fun close() { if (held) place.giveBack(); onClose() }
+    androidx.activity.compose.BackHandler { close() }
     LaunchedEffect(r.key) {
         kotlinx.coroutines.delay(150)
-        runCatching { fr.requestFocus() }
+        if (!held) place.keep()
+        focusSoon(FocusSwapLogic.waitMs(600)) { runCatching { fr.requestFocus() }.getOrDefault(false) }
         repeat(4) { kotlinx.coroutines.delay(15_000); nowSec = System.currentTimeMillis() / 1000 }
-        onClose()
+        close()
     }
     // T-114 (DESIGN.md 4.4): window surface with a hairline instead of an accent frame
     KeyGroup { group ->
         Row(
-            modifier.then(group).widthIn(max = 760.dp).windowSurface().padding(horizontal = 20.dp, vertical = 14.dp),
+            modifier.then(group).onFocusChanged { held = it.hasFocus }.widthIn(max = 760.dp).windowSurface().padding(horizontal = 20.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -1059,7 +1114,7 @@ fun ReminderCard(r: Reminder, modifier: Modifier, onClose: () -> Unit, onSwitch:
                 Text(raw = true, text = r.chTitle, color = Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             PillButton("Umschalten", Modifier.focusRequester(fr), light = true) { onSwitch() }
-            PillButton("Schließen") { onClose() }
+            PillButton("Schließen") { close() }
         }
     }
 }
