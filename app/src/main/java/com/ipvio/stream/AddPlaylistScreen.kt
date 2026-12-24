@@ -144,13 +144,13 @@ fun AddPlaylistScreen(onDone: (firstPlaylistLoaded: Boolean) -> Unit) {
             return@rememberLauncherForActivityResult
         }
         scope.launch {
-            val n = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            restoreRun.run({
                 runCatching {
-                    val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@runCatching -1
-                    if (bytes.size > 4 * 1024 * 1024) -1 else Backup.restoreText(ctx, String(bytes, Charsets.UTF_8))
+                    val bytes = ctx.contentResolver.openInputStream(uri)?.use { BackupCheckLogic.readLimited(it) } ?: return@runCatching -1
+                    Backup.restoreText(ctx, String(bytes, Charsets.UTF_8))
                 }.getOrDefault(-1)
-            }
-            if (n >= 0) Profiles.restart(ctx, BackupFlowLogic.NOTE_RESTORED) else PlaylistStore.error = "Keine gültige Sicherung gefunden."
+            }) { Profiles.restart(ctx, BackupFlowLogic.NOTE_RESTORED) }
+            PlaylistStore.error = "Keine gültige Sicherung gefunden."
         }
     }
     // T-230 (audit B3): switching between step 1 and 2 replaces the focused button; the focus waits on an invisible anchor
