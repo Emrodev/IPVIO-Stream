@@ -144,10 +144,10 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-557 | S6-01, 08 multi view and second picture after Home, after a stream end | Opus / xhigh | `DualView.kt`, `MultiView.kt` | session_01Tqbddo8eGF5CXnJcZTq2eG | merged 05:27, 3974 tests, 0 failed |
 | T-558 | S3-03, 04, 08, 09, 21, 22, 29, 30 restore of a backup, first live sync | Opus / xhigh | `Backup.kt`, `LiveSyncLogic.kt`, `SyncLogic.kt`, `BackupUi.kt` | session_01TqbddnRGbWjsyeRvcoeRYP | merged 05:14, 3880 tests, 0 failed |
 | T-559 | S3-13, 14, 26, live merge while a restore runs (rest of T-558) live sync work off the main thread, safety copy only when needed | Opus / high | `LiveSync.kt`, `Backup.kt` | session_01TqbddoVBGoHmU5npkbfStM | running 07:00 |
-| T-560 | S3-10, 16 restore survives leaving the page | Opus / high | `DriveUi.kt`, `BackupUi.kt`, `AddPlaylistScreen.kt`, `AddPlaylistRestoreUi.kt` | | after T-558 |
+| T-560 | S3-10, 16 restore survives leaving the page | Opus / high | `DriveUi.kt`, `BackupUi.kt`, `AddPlaylistScreen.kt`, `AddPlaylistRestoreUi.kt` |  | starting 07:06 |
 | T-561 | S3-07 Drive upload continues at the confirmed byte | Opus / high | `DriveSync.kt`, `DriveRecUpload.kt` | session_01TqbddnvzH2zzXhfxVi6vvt | merged 06:48, 4006 tests, 0 failed |
 | T-562 | S3-17, 18, 27 Trakt: keystore off the main thread, offline is no refusal | Opus / high | `TraktSync.kt`, `TraktAuth.kt` | | waiting |
-| T-563 | S3-19, 20 private titles in history and Watch Next | Opus / high | `Store.kt`, `PrivateCats.kt`, `WatchNext.kt` | | waiting |
+| T-563 | S3-19, 20 private titles in history and Watch Next | Opus / high | `Store.kt`, `PrivateCats.kt`, `WatchNext.kt` |  | starting 07:06 |
 | T-564 | Plans: S3-01 (one key for two switches), S3-02 id counter, S3-05 login in the backup, S3-06 long uploads, S3-12, S6-04, S6-16, S2-05 size field, S1-04, S1-14, S1-15, S1-20, S10-04, S10-06 | Opus / high | task files only |  | written 05:03, 18 decisions for the maintainer |
 | T-565 | S8-01, 02, 29 "Archive" page crashes on equal row keys | Opus / high | `ArchivePage.kt`, `ArchiveLogic.kt` | session_01Tqbddktrj5kaSwqr1QFJcs | merged 05:33, 3983 tests, 0 failed |
 | T-566 | S8-03, 06, 08, 09, 10, 11, 20, 21, 23 guide: half a download, two guides at once, doubles | Opus / xhigh | `Epg.kt`, `EpgCacheLogic.kt`, `Catchup.kt` | session_01Tqbddn8mfpzaoTQ8SzVvez | merged 05:17, 3928 tests, 0 failed |
