@@ -476,3 +476,6 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T482 | Phone remote, VPN, update, start (T-602): `RemoteStartLogicTest` (late "Play", overtaken searches, QR address, downloaded update). Device steps: B-882 | JVM tests in `testDebugUnitTest`; not device tested |
 | T480 | Guide, identifier, reminders (T-600): `ProviderUaLogicTest` (identifier per playlist, unknown address unchanged, one repeat after a refusal), `ExpiryMarkLogicTest`, `ReminderAlarmLogicTest`. Device steps: B-880 | JVM tests in `testDebugUnitTest`; not device tested |
 | T479 | Portal: one login for callers at once, no requests after leaving a start, stream limit, page limit (`StalkerResolveTest`, `StalkerLinkTest`) | JVM, local test portal | Device steps in T-599 |
+| T484 | Download list: stored list decoded once, rows compared by content (`DownloadListSpeedTest`) |
+| T485 | Category pages: change counter of the portal totals (`CategoryPageSpeedTest`) |
+| T486 | Memory: series kept after a trim, stale reads dropped (`MemoryKeepLogicTest`) |

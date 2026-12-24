@@ -3,8 +3,8 @@
 Branch `audit/night-2026-12-24`. Nothing is in `dev`, no pull request, nothing tested on a device.
 
 ## Verified state
-After the merge of `origin/dev` (`d04ab02f`, pull request 514), T-594, T-597 to T-600, T-602 and T-603: `testDebugUnitTest` 4,479 tests, 0 failed,
-2 skipped; debug build ok; behaviour-check (2,144 markers), protected-check (against `origin/dev`), ui-check, focus-check and
+After the merge of `origin/dev` (`d04ab02f`, pull request 514), T-594, T-597 to T-600, T-602 to T-606, T-608 and T-609: `testDebugUnitTest` 4,489 tests, 0 failed,
+2 skipped; debug build ok; behaviour-check (2,154 markers), protected-check (against `origin/dev`), ui-check, focus-check and
 untranslated-check clean. english-check: TEXT and COMMENT 0; UI 1 (an existing dictionary key on a changed line, accepted by the
 coordinator), MSG 14, CODE 30, KEY 1.
 

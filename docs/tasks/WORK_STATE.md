@@ -33,6 +33,9 @@
 - T-599 (B-879, T479): S4-06, S4-07 (stream limit) and S4-17 (note) done in code, not device tested. Open proposals: S4-07 after "429" (B-822), S4-11 streamed channel reading.
 - T-608: code without a caller removed (no register entry, no TESTING row; not device tested).
 - T-609: `TECH-DEBT.md` and `ARCHITECTURE.md` brought up to date (documents only).
+- T-604 (B-884, TESTING T484): download list does less work; not device tested.
+- T-605 (B-885, TESTING T485): category and browse pages do less work, S4-23 left out; not device tested.
+- T-606 (B-886, TESTING T486): less memory and main-thread work, S1-11 left out; not device tested.
 
 ## UPDATE 2026-12-24 - audit night run (branch audit/night-2026-12-24, from dev)
 

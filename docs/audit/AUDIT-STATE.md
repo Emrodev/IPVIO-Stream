@@ -214,7 +214,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-601 | Windows and cursor: S19-02, S19-03, S8-28, S21-08 |  | `RemoteUi.kt`, `EpgPicker.kt`, `LiveTab.kt`, `LiveQuality.kt`, `Profiles.kt`, `PlayerLive.kt`, `PlayerGuide.kt`, `LiveTimeshift.kt`, `HomeScreen.kt`, `HomeParts.kt` |  | waiting |
 | T-602 | Phone remote, VPN, update, app start: S15-06, S15-12, S15-13, S15-14, S15-18, S1-13, S1-17, S21-08 |  | `MainActivity.kt`, `RemoteHub.kt`, `RemoteMore.kt`, `PhoneImport.kt`, `BrowseDb.kt`, `VpnSettings.kt`, `AppVpn.kt`, `AppUpdate.kt`, `Config.kt` |  | merged 12:21 UTC, 4,473 tests, 0 failed |
 | T-603 | Sports game page and channel lists: S18-05, S18-07, S18-06 |  | `SportMatch.kt`, `SportChannelShows.kt`, `SportAllChannels.kt` |  | merged 12:18 UTC, 4,459 tests, 0 failed |
-| T-604 | Download list: S16-06 |  | `DownloadStore.kt`, `DownloadUi.kt` |  | waiting |
+| T-604 | Download list: S16-06 |  | `DownloadStore.kt`, `DownloadUi.kt` |  | merged 12:30 UTC, 4,489 tests, 0 failed |
 | T-605 | Category and browse pages: S4-23, S10-18, S10-16, S10-19, S8-15 |  | `CategoriesScreen.kt`, `StalkerMore.kt`, `BrowseScreen.kt`, `BrowseLang.kt`, `LangMergeLogic.kt`, `ArchivePage.kt` |  | waiting |
 | T-606 | Memory and background: S1-22, S10-15, S11-13, S1-11, S21-08 |  | `Mem.kt`, `WatchNext.kt`, `ScreenAwake.kt`, `SeriesMod.kt`, `LazySeries.kt`, `PreviewRow.kt` |  | waiting |
 | T-607 | Tests and tools: S21-02, S21-04, S21-05, S21-06, S21-07, S21-14, S21-15 |  | test files, `docs/redesign/tools/*ShotTest.kt.txt`, `.gitignore`, `.claude/skills/app-audit/stage-files.py` |  | waiting |

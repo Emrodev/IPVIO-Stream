@@ -3622,7 +3622,8 @@ _Look superseded by B-621 (T-387: shared panel, key look, 35 percent dim); rows,
 ### B-408 Stalker portal in the database mode: category counts, preview and search include titles loaded later (T-358)
 
 - Expected: with a Stalker portal in the database mode (the default), the number next to a movie or series category on the Categories page is the portal's total while the category is not fully loaded (for example 43, not the 14 of the first page), and the first-page count plus the titles loaded later once it is. The preview grid of the selected category shows the database's cards and the titles loaded later, up to 40, in the title sort (B-787). The search shows, after the database's hits, the titles the app found on the portal after the first load (B-407) and the titles loaded on demand. Without the database (and for Xtream and M3U lists) counts, preview and search are unchanged.
-- Marker: `CatStalkerLogic.count(countOf(e.first), StalkerMore.total(` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
+- Marker: `CatStalkerLogic.count(countOf(e.first), portal,` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
+- Marker: `StalkerMore.total(ctx, group, setOfNotNull(kind))` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
 - Marker: `CatStalkerLogic.preview(fromDb, more, max) { it.id }?.let { base = it.asReversed() }` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Marker: `val (lm, ls, _) = StalkerFindLogic.laterHits(all, later, q)` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
 - Test steps (emulator with the replica mock; real device: **not device tested**): 1. Add the Stalker portal, "Load everything". 2. Movies > Categories: the counts are the portal totals (not 14 everywhere). 3. Select a category with more than 40 titles, wait a second, move Right into the preview and press Down: the grid scrolls past the first 14 cards, up to 40. 4. Open a category with 43 titles and scroll to the end (43 / 43), press Back twice: its count still shows 43 and the preview shows more than 13 cards. 5. Search "michael": the English "Michael 4K" (only on a later portal page) appears next to the French one. 6. An Xtream list: counts and preview as before.
@@ -6069,3 +6070,27 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `return logIn(src, until)` in `app/src/main/java/com/ipvio/stream/StalkerApi.kt`
 - Marker: `if (live && stopped && !gone && !limited) break` in `app/src/main/java/com/ipvio/stream/StalkerApi.kt`
 - Test steps (**not device tested**): see `docs/tasks/T-599-portal-login-and-link.md`.
+
+### B-884 The download list updates its changed rows (T-604)
+- Expected: percent, size and state of a running or paused download keep changing; a waiting row shows what it waits for; a failed row shows the reason; Delete moves the cursor to the neighbour row, also inside a series.
+- Marker: `data class Entry(val id: String` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
+- Marker: `doneMemo.decode(` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
+- Marker: `rememberSame(rows.map` in `app/src/main/java/com/ipvio/stream/DownloadUi.kt`
+- Device test: run two downloads and watch the percent; pause one; switch Wi-Fi off with "Wi-Fi only" on and check the waiting text; delete a row and an episode.
+- **not device tested**
+
+### B-885 Category counts follow titles loaded later (T-605)
+- Expected: with a Stalker portal the number beside a category and on a tile shows the portal total, and stays right after more titles were loaded or the playlist was loaded again.
+- Marker: `var changes by mutableStateOf(0, CountUp)` in `app/src/main/java/com/ipvio/stream/StalkerMore.kt`
+- Marker: `rememberPortalTotal(` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
+- Marker: `remember(IdentityKey(live), version)` in `app/src/main/java/com/ipvio/stream/ArchivePage.kt`
+- Device test: on a portal open Movies, stay on a large category until more titles load, compare the numbers in list and tile view, reload the playlist.
+- **not device tested**
+
+### B-886 Freed memory is loaded again when needed (T-606)
+- Expected: after a memory shortage or a new list, an opened series shows its episodes and Resume works; Watch Next and the recommendation row are updated when leaving the app.
+- Marker: `LazySeries.trim()` in `app/src/main/java/com/ipvio/stream/Mem.kt`
+- Marker: `SeriesMod.trim()` in `app/src/main/java/com/ipvio/stream/Mem.kt`
+- Marker: `if (DiscoverSession.profile < 0) DiscoverPool.release()` in `app/src/main/java/com/ipvio/stream/PreviewRow.kt`
+- Device test: play an episode, press Home, check Watch Next and the recommendation row, return and resume; sort series by "Last modified".
+- **not device tested**

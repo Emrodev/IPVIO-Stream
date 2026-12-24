@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Less memory use and less work when leaving the app.
+- Category pages do less work while scrolling.
+- The download list does less work while a download runs.
 - Internal: unused code removed.
 - Portal playlists: player, preview and second picture no longer log in at the same time and throw each other out.
 - A channel start on a portal stops asking when the account's stream limit is reached.
