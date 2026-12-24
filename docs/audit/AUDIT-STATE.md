@@ -194,6 +194,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-588 | S11-06, 07, 08, 09, 16, 17, 18, 22 detail page: endless loading, lost cursor, double requests; based on pull requests 506 and 508 | Opus / high | `DetailScreen.kt`, `CastUi.kt` | session_01NDrP9znSre369dVpVS5Pnm | running since 10:05 |
 | T-589 | S11-10, 13, 23, 24, first part of S11-25 MDBList lists, memory of opened series, new episodes | Sonnet / high | `MdbListLists.kt`, `LazySeries.kt`, `NewEpisodes.kt`, `NewEpisodeLogic.kt` | session_01NDrPA2bTcTL6pBGjGkDoCr | merged 10:20 (UTC 09:19), 4302 tests, 0 failed |
 | T-590 | S13-01, 04, 05, 07, 09, 10, 15, 16, 17, 20 shared UI: Menu key acts on every repeat, menus without a cursor, work per frame | Opus / high | `Keys.kt`, `Dropdown.kt`, `KeyPad.kt`, `PlayerControls.kt`, `Sidebar.kt`, `Ui.kt`, `KeyLook.kt`, `Header.kt`, `General.kt`, `AreaSource.kt`, `Visuals.kt` | session_01NDrP9z6FeSyqUrjxa4MrYa | merged 09:55, 4251 tests, 0 failed |
+| T-591 | S15-01, 02, 09, 04, 07, 16, 17 phone remote and VPN | Opus / medium | `RemoteMore.kt`, `RemoteLogic.kt`, `RemoteHub.kt`, `PhoneEdit.kt`, `PhoneImport.kt`, `VpnSettings.kt`, `CatOrder.kt`, `CatOrderLogic.kt` | session_01NDrPA35tuGoyEb6whMxoYY | running since 10:32 |
 
 From the T-580 report, to be taken with T-582: S4-13 is still open in `ProviderInfo.kt`, `Catchup.kt`, `Epg.kt`, `EpgFull.kt` (`ProviderCallLogic.playlistOf` fits).
 From the T-590 report, to be taken with T-582: the reminder card asks for the cursor once (`LiveTab.kt:1026`, `focusNowOrSoon` fits),
@@ -204,7 +205,7 @@ From the T-579 report: "Move to top" of a far favorite movie or series probably 
 `docs/redesign/tools/AppShotTest.kt.txt` no longer runs since T-587 (`MetaRepo.provMem` is an `LruCache`). Both go with T-582.
 From the T-586 report, with T-582: `docs/redesign/tools/DiscoverShotTest.kt.txt:66` looks up `MetaRepo.memPut` with two parameters, it has three now.
 From the T-585 report, with T-582: after a playlist change the smart rows and hubs keep their titles until one of these pages is shown (needs a call in `MainActivity.kt`); `PreviewRow.kt` loads the Discover pool while Discover is closed.
-Order of the maintainer 10:35: no new session on Opus with effort xhigh; at most Opus / high, Sonnet where it is enough.
+Order of the maintainer 10:35: no new session on Opus with effort xhigh; at most Opus / medium (changed 10:32), Sonnet where it is enough.
 New finding for the final report: with little memory `reapplyLanguages` only empties the screen, the titles stay in memory.
 
 Left for the maintainer (visible, or not worth the risk now), to go into the second list of plans: S7-03, S7-09 (service type), S7-12, S7-13, S7-17,
