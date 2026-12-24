@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Stalker portals: when the portal cannot be reached, a channel start ends with a message after about half a minute to a minute and a half. Before, the loading circle could stay for up to eight minutes (T-542, B-822). Times calculated from the code, not measured.
+- Stalker portals: a movie or episode asks for a new login once when the portal answers with 401 or 403, instead of failing until the session ends (T-542, B-822). Not tested with a real portal.
+- Diagnostics: the log shows how the play address of a portal item came about, without the address. The guide check of a portal reads only the start of the answer and logs no programme texts any more (T-542, B-822, #504).
 - Anime and Kids hub: with "Show anime only in the Anime hub" or "Show kids titles only in the Kids hub" on and several playlists shown (or a playlist without the database), the hub showed only about one movie per language. It now shows all its movies again (T-552, B-832). Not device tested.
 - Stalker portals: when a request fails during an update (time-out, "too many requests", server error), the channels, movies, series or categories it belongs to stay as they were in the stored list. Before, they disappeared until the next complete update (T-541, B-821). Not tested with a real portal.
 - Live TV (T-556, B-836, protected area): with "Rewind live TV" on, rewinding or fast-forwarding in the first seconds after switching the channel closed the app. It now goes to the live picture. Not device tested.

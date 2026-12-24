@@ -5439,3 +5439,13 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `hubRows(HubMoviesLogic.movies(moviesEvery, { it.title }, { it.year }, { it.lang }, PrivateCats::filter, LangVersions::mergeByTitle))` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `val key = TitleYearLogic.keyFn(every, title, year)` in `app/src/main/java/com/ipvio/stream/HubMoviesLogic.kt`
 - Test steps (**not device tested**): 1. Two playlists shown together, TMDB key, Anime hub on, "Show anime only in the Anime hub" off: note the number of movies under "All Anime" with the switch on Movies. 2. Turn "Show anime only in the Anime hub" on: the hub shows the same movies, not one per language. 3. The same movies are missing from Movies, Home and search. 4. The same for the Kids hub. 5. One playlist in database mode: as before.
+
+### B-822 Play address of a portal: time limit, new login, log line (T-542, #504)
+
+- Expected: when a Stalker portal cannot be reached, starting a channel or title ends with the message that the portal gave no address, after about 30 s (no connection) to about 100 s (connection without an answer). A portal that answers slowly still plays. After "too many requests" a channel is asked once more without a new login. A movie or episode logs in again once when the portal answers 401 or 403. The log has "Stalker link (channel): …" or "Stalker link (title): …" when the kind of address changes, without address, name, MAC or token. "Stalker EPG probe" (B-023) names object or list, size and field names only.
+- Marker: `if (gone && now() >= until) break` in `app/src/main/java/com/ipvio/stream/StalkerApi.kt`
+- Marker: `val relogin = attempt > 0 && !limited` in `app/src/main/java/com/ipvio/stream/StalkerApi.kt`
+- Marker: `if (denied && attempt == 0 && now() < until) continue` in `app/src/main/java/com/ipvio/stream/StalkerApi.kt`
+- Marker: `StalkerLink.answerShape(r.peekBody(PROBE_BYTES).string()` in `app/src/main/java/com/ipvio/stream/StalkerApi.kt`
+- Marker: `t = LOGIN_PATH.replace(t, "/USER/PASS/$1")` in `app/src/main/java/com/ipvio/stream/StalkerLink.kt`
+- Test steps (**not device tested**): 1. Portal playlist: channels, movies and episodes play, zapping is as fast as before. 2. Block the portal's address in the router, start the app, open a channel: the message comes after about half a minute, Back works at any time. 3. Allow it again and press "Try again": the channel plays. 4. Settings > Diagnostics > Log: a "Stalker link" line without address; after a load one "Stalker EPG probe" line without programme titles.
