@@ -61,7 +61,10 @@ object LiveBundleLogic {
     )
 
     // Bundling a big list (all channels) takes noticeable time: results of the last lists are kept (same list object = same result)
-    private val cache = ArrayList<Pair<List<Item>, Result>>()
+    private val cache = ListResults<Item, Result>(max = 6)
+
+    /** T-569: frees the results of earlier lists ([ScreenCaches]); those of the list in use stay. */
+    internal val kept: ListResults<Item, *> get() = cache
 
     /**
      * T-277: one bundling pass at a time for the big lists; the cache is locked only for the look-up and the store, so a
@@ -74,13 +77,13 @@ object LiveBundleLogic {
         synchronized(computeLock) {
             cached(items)?.let { return it }
             val r = bundleNow(items)
-            synchronized(this) { cache.add(0, items to r); while (cache.size > 6) cache.removeAt(cache.size - 1) }
+            cache.put(items, r)
             return r
         }
     }
 
     /** The stored result for this list object, or null. Never bundles: safe while composing (T-277). */
-    fun cached(items: List<Item>): Result? = synchronized(this) { cache.firstOrNull { it.first === items }?.second }
+    fun cached(items: List<Item>): Result? = cache.get(items)
 
     /** Lists up to this size are bundled at once (cheap) and not kept in the cache. */
     const val CACHE_MIN = 300

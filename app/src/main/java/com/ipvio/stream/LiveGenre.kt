@@ -38,17 +38,20 @@ object LiveGenre {
             cached(live)?.let { return it }
             val r = compute(live)
             // Three results: a filtered source in Live TV no longer evicts the prepared result of all channels
-            synchronized(this) { last.add(0, live to r); while (last.size > 3) last.removeAt(last.size - 1) }
+            last.put(live, r)
             return r
         }
     }
 
     /** The stored result for this list object, or null. Never runs the pass: safe while composing (T-277). */
     fun cached(live: List<Item>): LinkedHashMap<String, List<Item>>? =
-        synchronized(this) { last.firstOrNull { it.first === live }?.second }
+        last.get(live)
 
     private val computeLock = Any()
-    private val last = ArrayList<Pair<List<Item>, LinkedHashMap<String, List<Item>>>>()
+    private val last = ListResults<Item, LinkedHashMap<String, List<Item>>>(max = 3)
+
+    /** T-569: frees the results of earlier lists ([ScreenCaches]); those of the list in use stay. */
+    internal val kept: ListResults<Item, *> get() = last
 
     /** [matches] on a category or channel name alone ([g] without a pattern is the sports genre). */
     private fun matchesName(g: Genre, name: String): Boolean = g.re?.containsMatchIn(name) ?: SportLogic.isSportName(name)

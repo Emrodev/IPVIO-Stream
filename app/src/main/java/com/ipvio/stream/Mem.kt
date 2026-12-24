@@ -88,6 +88,8 @@ object Mem {
  * T-069: lists kept for the next visit of Live TV, the player's channel list and the category pages, and the index of movie
  * sources for Play (T-069c). Emptied when memory is low ([Mem.trim]) and whenever the playlist changes (MainActivity), so
  * they never keep the titles of a previous playlist alive. They are rebuilt on the next visit.
+ * T-569: the genres and quality versions of Live TV and the language versions are not emptied here, only what belongs to an
+ * earlier list: their screens show less until the next background pass is done, and the new result may already be there.
  */
 object ScreenCaches {
     fun clear() {
@@ -98,6 +100,15 @@ object ScreenCaches {
         CatFolderCache.v.clear()
         CatPreviewCache.v.clear()
         Sources.clearIndex()
+        if (PlaylistStore.unfilteredChannels().isEmpty()) { LiveGenre.kept.clear(); LiveBundleLogic.kept.clear() }
+        else { LiveGenre.kept.dropGone(); LiveBundleLogic.kept.dropGone() }
+        LangVersions.dropOther()
+    }
+
+    /** T-569: frees the genres and quality versions of lists that were not made from [all], the shown list. Background only. */
+    fun dropOld(all: List<Item>) {
+        LiveGenre.kept.dropOthers(all) { PlaylistStore.channels === all }
+        LiveBundleLogic.kept.dropOthers(all) { PlaylistStore.channels === all }
     }
 }
 

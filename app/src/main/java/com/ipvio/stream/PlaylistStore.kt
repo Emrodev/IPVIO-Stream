@@ -1504,6 +1504,7 @@ object PlaylistStore {
         runCatching { clearHomeCache() }
         runCatching { SearchCache.clear() }
         runCatching { LibMatch.reset() }
+        runCatching { if (slimmed != null) LangVersions.dropUnlessFor(channels) }   // T-569: the versions of the titles a reload took out of memory
         // T-108 (F53): kept database results that hold the previous database's object and cards (counted again when needed)
         runCatching { BrowseFacetsDb.clear(); CatCounts.clear() }
     }
