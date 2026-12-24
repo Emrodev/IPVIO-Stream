@@ -22,6 +22,9 @@ Fix the findings of audit stage 14 (and S1-10, S4-13 part, S21-08 part) on the s
 - S11-24 rest (MDBList key on the main thread): read late, the field is empty for a moment, and "Save" then would remove the stored key and lists.
 - S14-06 rows in `SettingsExtra.kt` (reminder "Delete", broken links "Clear list", learned 4K "Reset"): file not part of this task.
 
+## Not done
+- `General.clearArea` asks whether a load is running before it lists the files: a load that starts in that instant could lose a temporary file (the stored list stays).
+
 ## Proposals (visible, maintainer's decision)
 - "Clear" could free the database too if the page then loaded the shown playlist again. That downloads and shows the loading state, and without a network the titles are gone until the next load.
 
