@@ -24,7 +24,7 @@ class Clock:
 class FakeTv:
     def __init__(self, clock):
         self.clock, self.deadline, self.system_dialogs = clock, None, []
-        self.playing, self.paused, self.mb, self.calls = True, False, 150, 0
+        self.playing, self.paused, self.mb, self.opened = True, False, 150, 0
         self.fail_zap = False
 
     def limit(self, seconds):
@@ -43,6 +43,9 @@ class FakeTv:
         return self.sounding() and not self.fail_zap
 
     def sh(self, cmd, timeout=60):
+        if "autotest_open" in cmd:
+            self.opened += 1
+            return ""
         self.mb += 1
         return "TOTAL PSS: %d" % (self.mb * 1024)
 
@@ -98,7 +101,6 @@ class LongRun(unittest.TestCase):
         ctx, data = Ctx(tv), {}
         walk = mock.Mock()
         with mock.patch("time.time", clock.time), mock.patch("time.sleep", clock.sleep), \
-                mock.patch.object(safeset, "start_channel", lambda w: tv.clock.sleep(10) or check_plays(tv)), \
                 mock.patch.object(soak, "FRESH", tuple((i, t, soak.cold_starts if i == "starts" else
                                                        soak.browse((lambda w: check_plays(tv)) if i == "movie" else lambda w: None))
                                                        for i, t, _ in soak.FRESH)):
@@ -109,6 +111,7 @@ class LongRun(unittest.TestCase):
     def test_runs_until_the_time_is_up(self):
         ctx, data = self.run_for(3)
         self.assertEqual(data["failures"], [])
+        self.assertGreater(ctx.tv.opened, 0)
         self.assertGreater(data["seconds"], 2 * 3600)
         self.assertEqual(set(data["steps"]), {"live"} | {x[0] for x in soak.LIVE} | {x[0] for x in soak.FRESH})
         self.assertGreater(soak.growth(data["live"][0]), 0)

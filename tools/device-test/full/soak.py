@@ -77,6 +77,12 @@ FRESH = (("movies", "Movies: a category and scrolling", browse(safeset.library("
          ("starts", "Five starts in a row", cold_starts))
 
 
+def open_channel(tv, number):
+    """The n-th live channel, opened by the test build itself (as t342b-channel-open.ps1 does): no menu walk, and it
+    does not depend on the list that is selected. The installed app has no such way."""
+    tv.sh("am start -n %s --activity-single-top --ei autotest_open %d" % (e2e.ACTIVITY, number))
+
+
 def memory(tv):
     m = re.search(r"TOTAL(?: PSS:)?\s+(\d+)", tv.sh("dumpsys meminfo " + e2e.PKG))
     return round(int(m.group(1)) / 1024) if m else None
@@ -151,14 +157,11 @@ def run(ctx, walk, playlist, data, out, save, say, deadline, crash_log):
 
     def start_live():
         tv.home()
-        walk.tv.deadline = tv.deadline
-        try:
-            walk.back_to_menu()
-            safeset.start_channel(walk)
-        except safeset.NotHere as e:
-            raise e2e.Fail(str(e))
-        finally:
-            walk.tv.deadline = None
+        for _ in range(4):   # a single channel of a provider can be dead
+            open_channel(tv, rng.randint(1, 200))
+            if tv.plays(30):
+                return
+        raise e2e.Fail("none of four channels plays")
 
     say("Part c: long run on the test app until %s" % time.strftime("%H:%M", time.localtime(deadline)))
     set_up()
