@@ -5341,3 +5341,14 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `apiProblem = e.incomplete || XtreamFirstLogic.apiBlocked(e.status)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Test steps: 1. Xtream login on a provider that blocks the API: the playlist loads. 2. Settings > Diagnostics > Log shows "the API did not deliver" and then the get.php load. 3. Wrong password: the error appears as before.
 - Status: not device tested (no such provider here).
+
+### B-812 One Play button per language (T-530)
+
+- Expected: a movie or series that the provider has in two or more languages shows one Play button per language on its page, in a line of its own above the other buttons. The first one ("Play · English", with a place kept "Resume · 12 min · English") is the language the single button would start: the one watched last (movie), the one chosen for the series, otherwise a preferred one (audio language, second audio language, app language, then subtitle languages). It has the cursor. The others show the language in its own name. At most four buttons, the rest is in the menu "More languages". Every button continues at the kept place; "From start" uses the first language. A button plays the best source of its language for the device; a source or quality chosen in the playback options counts within its language. Titles in one language look and work as before.
+- Expected: a movie watched in another language is resumed in that language, on its page and from "Continue watching". A series whose languages are sources of each episode keeps the pressed language for the next episodes. A series listed once per language opens the page of that version and plays the same episode there. When a file has several audio tracks, the pressed language is preferred until another track is picked in the player.
+- Marker: `val playLangs = if (item.kind == Kind.LIVE) emptyList() else PlayLangLogic.langs(` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `else ActionRow(topRow, dpx(12), wrap = true) { playSlot() }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `PlayLangLogic.resumeUrl(item.url, item.lang, e.url,` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Marker: `TrackMemory.audio(ctx, cur.itemId)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps: 1. Movie in several languages: the cursor is on the first button, press another language: it plays in that language. Leave after a minute, start it from "Continue watching": the same language. 2. Series listed once per language: another language opens that version and plays; with a kept place, the same episode. 3. M3U list with one series in several categories: the pressed language plays, the next episode too. 4. More than four languages: "More languages" lists the rest. 5. Title in one language: a single "Play".
+- Status: see T-530.

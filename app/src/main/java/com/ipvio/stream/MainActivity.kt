@@ -777,12 +777,15 @@ private fun AppContent() {
             val t = WatchStore.target(ctx, item, e)
             start(item, t.first, t.second, e.pos)
         }
-        if (LazySeries.loaded(item)) { play(); return }
+        if (!Sources.needsResumeRead(item, e)) {   // T-530
+            if (LazySeries.loaded(item)) { play(); return }
+        }
         // T-389: a series that was not opened yet has only its placeholder episode S01E01, which is no stream (B-448)
         val startsBefore = starts[0]
         val page = top
         scope.launch {
-            LazySeries.load(ctx, item)   // if it fails, play() still has the stored address of every other episode
+            Sources.prepareResume(item, e)   // T-530
+            if (!LazySeries.loaded(item)) LazySeries.load(ctx, item)   // if it fails, play() still has the stored address of every other episode
             if (ResumeLogic.startAfterLoad(startsBefore, starts[0], top === page)) play()
         }
     }
@@ -980,6 +983,8 @@ private fun AppContent() {
         top = null; trail.clear(); browse = null; cats = null; adding = false
         pushTop(item)
         if (!ready) return@LaunchedOnList   // the series page says why and tries again
+        Sources.prepareResume(item, e)   // T-530
+        if (playing !== before) return@LaunchedOnList
         val t = WatchStore.target(ctx, item, e)
         start(item, t.first, t.second, e.pos)
     }

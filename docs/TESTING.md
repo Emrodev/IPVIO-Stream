@@ -289,6 +289,9 @@ is stopped, not changed. The volume is 0 during the run. Result: a table, `resul
 | S1 | Stalker | a channel without an address does not keep the channel before running (T-489) |
 | F2 | big portal | exact titles first in the search (T-509) |
 | F3 | big portal | a title found by the portal search is in "Continue watching" after a restart (T-511) |
+| L1 | Xtream | a movie in several languages: focus on the first button, another language plays, resumed from Home in that language (T-530) |
+| L2 | Xtream | a series listed once per language plays the pressed language (T-530) |
+| L3 | M3U | the same when the languages are sources of each episode (T-530) |
 
 F2 and F3 need the git-ignored `portal_snapshot.json` (see `docs/testing/mock/README.md`) and are left out without it. New
 scenarios go into `tv_e2e_scenarios.py`. A scenario must not depend on another one: use a movie of its own.
@@ -409,3 +412,4 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T408 | Start picker keeps profiles apart (T-526, issue #500): restart is device only, steps in B-801; deleted profile's files: `ProfileScopedFilesTest` | exists; not run |
 | T415 | "Last modified" in the database mode (T-528): `SeriesModLogicTest` (sort date falls back to the added date). Device steps: B-810 | exists; not device tested |
 | T416 | Xtream API answering 401/403 (T-529): `XtreamFirstLogicTest` (falls back to get.php, a provider-reported refusal does not). Device steps: B-811 | exists; not device tested |
+| T417 | Play button per language (T-530): `PlayLangLogicTest` (order, four buttons and menu, best source, chosen source, resume address, language of an M3U source, request for another version). On screen: `tv_e2e.py` L1 to L3. Device steps: B-812 | exists; run on an emulator, not on a device |

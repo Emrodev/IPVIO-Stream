@@ -1,5 +1,5 @@
 """Scenarios of tv_e2e.py. Each gets a fresh app process on Home and a provider without faults, and returns a short note."""
-import sys, time
+import re, sys, time
 
 e2e = sys.modules["__main__"] if hasattr(sys.modules["__main__"], "scenario") else __import__("tv_e2e")
 scenario, check, Skip = e2e.scenario, e2e.check, e2e.Skip
@@ -131,3 +131,91 @@ def found_title_stays(r):
     r.tv.reach(r"^Continue watching")
     r.tv.reach(r"^Velvet Quarry", "DPAD_DOWN", 3)
     return "in Continue watching after a restart"
+
+
+def played_groups(r, mark, kind):
+    """Categories of the movies or series asked from the provider since [mark], in order, each once in a row."""
+    sys.path.insert(0, e2e.MOCK)
+    import mockdata
+    movies, series = mockdata.build()[1:3]
+    out = []
+    for path, ident in re.findall(r"/(movie|series)/[^ ]*?/(\d+)\.\w+", r.mock.since(mark)):
+        if path != kind:
+            continue
+        i = int(ident)
+        g = next((m.group for m in movies if m.id == i), None) if kind == "movie" else next((s.group for s in series if s.id == i // 10000), None)
+        if g and (not out or out[-1] != g):
+            out.append(g)
+    return out
+
+
+def press(r, label):
+    """Moves right along the button row to [label] and presses it."""
+    for _ in range(12):
+        if any(re.search(label, t or "") for t in r.tv.focus()):
+            r.tv.key("DPAD_CENTER", pause=1.5)
+            return
+        r.tv.key("DPAD_RIGHT", pause=0.8)
+    raise e2e.Fail("no focus on the button " + label)
+
+
+@scenario("L1", "A movie has one Play button per language and resumes in the one watched")
+def movie_languages(r):
+    r.mock.fault(vod_long=True)
+    r.tv.search("seven tongues", "Seven Tongues")
+    r.tv.wait(r"^Play \u00b7 English$", 20)
+    more = r.tv.wait(r"^More languages$", 5)
+    check(more, "no menu with the other languages")
+    time.sleep(2)
+    check(any("Play" in (t or "") for t in r.tv.focus()), "the focus is not on Play but on %s" % r.tv.focus())
+    r.tv.shot("L1-buttons")
+    press(r, r"^More languages$")
+    r.tv.wait(r"^Espa\u00f1ol$", 5)
+    r.tv.shot("L1-menu")
+    r.tv.key("BACK", pause=1.5)
+    check(any("More languages" in (t or "") for t in r.tv.focus()), "the focus is not back on More languages")
+    r.tv.key("DPAD_LEFT", "DPAD_LEFT", pause=0.8)
+    m = r.mock.mark()
+    press(r, r"^Deutsch$|^Fran\u00e7ais$")
+    check(r.tv.plays(30), "the other language does not play")
+    asked = played_groups(r, m, "movie")   # the page also reads the header of the English file
+    first = [g for g in asked if not g.startswith("EN")]
+    check(first, "played: %s" % asked)
+    time.sleep(45)   # a place is kept from 30 s on
+    r.tv.key("BACK", pause=2)
+    r.tv.key("BACK", pause=3)
+    r.tv.shot("L1-after")
+    r.tv.home()
+    r.tv.reach(r"^Continue watching")
+    r.tv.reach(r"^Seven Tongues", "DPAD_DOWN", 3)
+    m = r.mock.mark()
+    for _ in range(6):
+        if any("Seven Tongues" in (t or "") for t in r.tv.focus()):
+            break
+        r.tv.key("DPAD_DOWN", pause=1.5)
+    else:
+        raise e2e.Fail("no focus on the card in Continue watching")
+    r.tv.shot("L1-card")
+    r.tv.key("DPAD_CENTER", pause=1.5)
+    check(r.tv.plays(30), "resume does not play")
+    again = played_groups(r, m, "movie")
+    check(first[0] in again, "watched %s, resumed %s" % (first, again))
+    return "%s, resumed in the same" % first[0]
+
+
+@scenario("L2", "A series listed once per language plays the pressed language")
+def series_entries(r):
+    r.tv.search("border radio", "Border Radio")
+    r.tv.wait(r"^Play \u00b7 English$", 30)
+    r.tv.shot("L2-buttons")
+    m = r.mock.mark()
+    press(r, r"^Deutsch$")
+    check(r.tv.plays(40), "the German version does not play")
+    got = played_groups(r, m, "series")
+    check(got and got[-1].startswith("DE"), "played: %s" % got)
+    return got[-1]
+
+
+@scenario("L3", "A series with the languages inside each episode plays the pressed language", "m3u")
+def series_sources(r):
+    series_entries(r)
