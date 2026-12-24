@@ -51,7 +51,11 @@ object HeaderFocus {
     val profile = FocusRequester()
     val firstTab = FocusRequester()
     /** Tab that is highlighted again after coming back (e.g. from "All movies"). */
-    var returnTo: String? = null
+    var returnTo: String?
+        get() = mark.id
+        set(v) { mark.id = v }
+    /** T-590: knows the area the tab belongs to; the sidebar of every screen reports the area shown. */
+    val mark = HeaderReturnLogic()
 }
 
 /** Tabs at the top next to the search (movies/series: All, Newly added, Top rated, Categories). */
@@ -109,7 +113,7 @@ fun HeaderBar(
                     horizontalArrangement = Arrangement.spacedBy(dpx(8)), verticalAlignment = Alignment.CenterVertically
                 ) {
                     tabs.forEachIndexed { i, t ->
-                        NavTab(t, if (i == 0) (if (firstIsContent) ContentFocus.req else HeaderFocus.firstTab) else null, tabChoice, iconOnly = HeaderCompactLogic.tabIcons(level, touch))
+                        NavTab(t, areaTab, if (i == 0) (if (firstIsContent) ContentFocus.req else HeaderFocus.firstTab) else null, tabChoice, iconOnly = HeaderCompactLogic.tabIcons(level, touch))
                     }
                 }
     }
@@ -203,7 +207,7 @@ private fun SearchPill(w: Int, onClick: () -> Unit, onLeft: () -> Boolean, iconO
 
 /** Tab: one solid key with icon and text, the focus fills it. */
 @Composable
-private fun NavTab(t: HeaderTab, fixedReq: FocusRequester?, choice: FocusChoice? = null, iconOnly: Boolean = false) {
+private fun NavTab(t: HeaderTab, area: Int, fixedReq: FocusRequester?, choice: FocusChoice? = null, iconOnly: Boolean = false) {
     var f by remember { mutableStateOf(false) }
     val focus = focusColors()
     val shape = RoundedCornerShape(DS.RadiusKey)
@@ -228,7 +232,7 @@ private fun NavTab(t: HeaderTab, fixedReq: FocusRequester?, choice: FocusChoice?
                 .onFocusChanged { f = it.isFocused; if (it.isFocused) choice?.target = back }   // T-230: remembered by the tab row
                 .trackFocus(back)
                 .then(if (iconOnly && !f) Modifier.semantics { contentDescription = spoken } else Modifier)
-                .clickable { HeaderFocus.returnTo = t.id; t.onClick() }
+                .clickable { HeaderFocus.mark.mark(t.id, area); t.onClick() }
                 .padding(horizontal = dpx(18)),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(dpx(9))

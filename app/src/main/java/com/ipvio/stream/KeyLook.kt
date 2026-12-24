@@ -57,7 +57,13 @@ import androidx.compose.ui.unit.sp
  */
 
 /** The accent, dark enough for white text ([ThemeMath.focusFillRgb]). */
-val DeepAccent: Color get() = Color(ThemeMath.focusFillRgb(Accent1.toArgb() and 0xFFFFFF) or (0xFF shl 24))
+val DeepAccent: Color get() {
+    val accent = Accent1.toArgb()
+    return Color(deepAccent.get(accent) { ThemeMath.focusFillRgb(accent and 0xFFFFFF) or (0xFF shl 24) })
+}
+
+/** T-590: worked out once per accent (up to about 100 contrast steps), not for each element the cursor reaches. */
+private val deepAccent = LastValueLogic<Int, Int>()
 
 /** Fill of an element that is [focused]; [rest] otherwise (with "Only outline" also while focused). */
 fun focusFill(focused: Boolean, rest: Color = Color.Transparent): Color =
