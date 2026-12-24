@@ -60,4 +60,18 @@ class SportGamePageLogicTest {
         assertEquals(SportShowGroupLogic.haystack(a), memo[ArrayList(a)])
         assertEquals(SportShowGroupLogic.haystack(a + "Sport"), memo[a + "Sport"])
     }
+
+    @Test
+    fun theKeptSportOfAShowIsTheSameAsTheOldWayForEveryShowInOrder() {
+        val words = listOf("Fußball", "Tennis", "NBA", "Formel 1", "Nachrichten", "Golf", "UFC", "Sport", "Halvern", "Eishockey", "NFL", "")
+        val rnd = java.util.Random(603)
+        fun text() = List(1 + rnd.nextInt(3)) { words[rnd.nextInt(words.size)] }.joinToString(" ")
+        val titles = List(300) { text() + if (it % 2 == 0) " live" else "" }
+        val channels = List(80) { "Arena " + text() + " " + text() }
+        val shows = List(5_000) { titles[rnd.nextInt(titles.size)] to channels[rnd.nextInt(channels.size)] }
+        repeat(2) {
+            assertEquals(shows.map { SportLogic.categoryOf(it.first, it.second) }, shows.map { SportCategoryMemo.of(it.first, it.second) })
+        }
+        assertEquals(SportLogic.OTHER, SportLogic.categoryOf("", ""))
+    }
 }

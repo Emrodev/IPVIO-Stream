@@ -55,8 +55,7 @@ private fun knownGames(): List<SportData.Game> {
         .flatMap { l -> (0..2).flatMap { d -> SportData.peek(l, SportData.ymd(d, zone)).orEmpty() } }.distinctBy { it.key }
 }
 
-/** T-603: the sport of a show title and the searchable text of an entry, kept between two readings of the guide. */
-private val titleSports = SportTextMemo<String, Int>(40_000) { SportLogic.categoryOf(it, "") }
+/** T-603: the searchable text of an entry, kept between two readings of the guide. */
 private val entryTexts = SportTextMemo<List<String>, String>(10_000) { SportShowGroupLogic.haystack(it) }
 
 /** Puts [all] together to entries. Off the main thread. */
@@ -66,7 +65,7 @@ internal fun showEntries(all: List<ChShow>, nowSec: Long): List<ShowEntry> {
     val gameByKey = games.associateBy { it.key }
     val gameKeys = games.mapNotNull { g -> SportData.gameKeys(g)?.let { SportShowGroupLogic.Game(g.key, g.start, it.homeAll, it.awayAll) } }
     val shows = list.map { c ->
-        val sport = titleSports[c.s.prog.title].takeIf { it != SportLogic.OTHER }
+        val sport = SportCategoryMemo.of(c.s.prog.title, "").takeIf { it != SportLogic.OTHER }
         SportShowGroupLogic.Show(c.s.prog.title, c.s.prog.desc, c.s.prog.start, c.s.prog.end, sport)
     }
     return SportShowGroupLogic.group(shows, gameKeys).map { g ->
