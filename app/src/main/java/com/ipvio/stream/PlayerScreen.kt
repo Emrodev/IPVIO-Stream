@@ -1132,6 +1132,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     saveProgress()
                 }
                 Lifecycle.Event.ON_RESUME -> {
+                    val failed = player.playerError != null
                     // T-157: the decoder was released in the background: prepare again (live: like after a network error)
                     val back = BackgroundReleaseLogic.onResume(released, cur.live, cur.archive != null)
                     if (back != BackgroundReleaseLogic.Resume.NONE) {
@@ -1143,7 +1144,12 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     else if (player.playerError != null && resumeAfter) { retries = 0; reconnect(1, LiveRecoverLogic.Fault.ERROR, player.playerError) { player.prepare() } }
                     if (resumeAfter) {
                         resumeAfter = false
-                        if (cur.live) player.seekToDefaultPosition()
+                        // T-576 (S7-07): in the live buffer the default position is where it was opened last
+                        if (cur.live) when (LiveReturnLogic.onReturn(LiveTimeshift.active, back != BackgroundReleaseLogic.Resume.NONE || renewal.running || opening[0], failed, LiveTimeshift.behindMs(player))) {
+                            LiveReturnLogic.Step.DEFAULT -> player.seekToDefaultPosition()
+                            LiveReturnLogic.Step.LIVE -> LiveTimeshift.goLive(player)
+                            LiveReturnLogic.Step.STAY -> {}
+                        }
                         player.play()
                     }
                     ScreenAwake.apply()
@@ -1165,8 +1171,14 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                         retries = 0; stuck = false
                         msg = "Verbindung wieder da – lade neu …"
                         reconnect(1, LiveRecoverLogic.Fault.ERROR, player.playerError, restart = true) {
-                            if (cur.live) player.seekToDefaultPosition()
-                            player.prepare()
+                            if (cur.live && LiveTimeshift.active) {   // T-576 (S7-07); opening switches playback on, paused stays paused
+                                val play = player.playWhenReady; val slept = sleepExpired
+                                LiveTimeshift.goLive(player)
+                                if (!play) { player.playWhenReady = false; sleepExpired = slept }
+                            } else {
+                                if (cur.live) player.seekToDefaultPosition()
+                                player.prepare()
+                            }
                         }
                     }
                 }
