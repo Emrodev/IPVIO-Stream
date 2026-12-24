@@ -54,7 +54,6 @@ object IgnoredGroups {
     }
 
     fun set(c: Context, key: String, ignored: Boolean) = save(c, if (ignored) keys + key else keys - key)
-    fun setMany(c: Context, add: Collection<String>, ignored: Boolean) = save(c, if (ignored) keys + add else keys - add.toSet())
     fun clear(c: Context) = save(c, emptySet())
 
     /** Current keys (immutable copy), e.g. as the start of a draft in settings. */
@@ -79,20 +78,11 @@ object IgnoredGroups {
     fun bundleKey(kind: Kind, tag: String) = "t:" + kind.name + "|" + tag
     fun groupKey(kind: Kind, group: String) = "g:" + kind.name + "|" + group
 
-    fun isIgnored(i: Item): Boolean {
-        if (keys.isEmpty()) return false
-        val x = idx
-        if (x.groups[i.kind]?.contains(i.group) == true) return true
-        val tags = x.tags[i.kind] ?: return false
-        val t = tagOf(i)
-        return t.isNotEmpty() && t in tags
-    }
-
-    /** Same result as filtering with [isIgnored], but faster for large playlists, see [tester]. */
+    /** [l] without the ignored titles, see [tester]. */
     fun filter(l: List<Item>): List<Item> = if (keys.isEmpty()) l else l.filterNot(tester())
 
     /**
-     * [isIgnored] for one pass over many titles, with the choice of this moment: the tag regex runs only for kinds with ignored
+     * Is a title ignored? For one pass over many titles, with the choice of this moment: the tag regex runs only for kinds with ignored
      * bundles, and once per category instead of once per title (the title is checked only if the category has no tag).
      * T-549: also for the passes that take one title at a time from the database ([PlaylistStore.shownFilter]).
      */

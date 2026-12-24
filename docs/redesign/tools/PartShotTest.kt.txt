@@ -197,3 +197,12 @@ class PartPagesTest : PartShotBase() {
             Part("rows") { AppPopup(screenCenter, {}) { androidx.compose.foundation.layout.Column(Modifier.windowSurface().padding(20.dp)) { ToggleRow("Schalter", "Text", true) {}; ListButton("Eintrag", primary = true) {} } } })
     }
 }
+
+/** Middle of the screen, for a popup without a button to hang on (was in Dropdown.kt until T-608). */
+private val screenCenter = object : androidx.compose.ui.window.PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: androidx.compose.ui.unit.IntRect, windowSize: androidx.compose.ui.unit.IntSize,
+        layoutDirection: androidx.compose.ui.unit.LayoutDirection, popupContentSize: androidx.compose.ui.unit.IntSize,
+    ) = androidx.compose.ui.unit.IntOffset(
+        ((windowSize.width - popupContentSize.width) / 2).coerceAtLeast(0), ((windowSize.height - popupContentSize.height) / 2).coerceAtLeast(0))
+}

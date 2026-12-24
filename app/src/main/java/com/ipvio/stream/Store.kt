@@ -25,8 +25,6 @@ object Langs {
     )
     /** Second audio language: used when the first is not available. */
     val AUDIO2 = listOf("" to "Keine") + AUDIO.drop(1)
-    /** Subtitle language; empty = same as the app. */
-    val SUBS = listOf("" to "Wie die App-Sprache") + AUDIO.drop(1)
     val SUB_MODES = listOf("Aus", "Immer an", "Nur bei fremder Tonspur")
 }
 
@@ -427,11 +425,6 @@ object AppSettings {
     fun setEndOverlayLabel(c: Context, on: Boolean) {
         endOverlayLabel = on
         prefs(c).edit().putBoolean("endov_label", on).apply()
-    }
-
-    fun setCardW(c: Context, w: Int) {
-        cardW = w.coerceIn(110, 220)
-        prefs(c).edit().putInt("card_w", cardW).apply()
     }
 
     /** 0..8 = fixed default sort for all lists, -1 = each list keeps its own (as before). */

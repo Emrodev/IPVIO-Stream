@@ -16,7 +16,7 @@ class IgnoredTesterTest {
         }
     }
 
-    /** The rule as [IgnoredGroups.isIgnored] has it, from the keys. */
+    /** The rule per title, written out from the keys. */
     private fun ignored(keys: Set<String>, i: Item): Boolean {
         val t = IgnoredGroups.tagOf(i)
         return IgnoredGroups.groupKey(i.kind, i.group) in keys || (t.isNotEmpty() && IgnoredGroups.bundleKey(i.kind, t) in keys)

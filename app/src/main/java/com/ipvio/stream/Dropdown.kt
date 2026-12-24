@@ -147,12 +147,6 @@ internal val belowAnchor = object : PopupPositionProvider {
     }
 }
 
-/** Middle of the screen, for a menu that is too large to hang on its button. */
-internal val screenCenter = object : PopupPositionProvider {
-    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset =
-        IntOffset(((windowSize.width - popupContentSize.width) / 2).coerceAtLeast(0), ((windowSize.height - popupContentSize.height) / 2).coerceAtLeast(0))
-}
-
 @Composable
 fun DropdownPill(
     label: String, value: String, options: List<String>, selected: Int,

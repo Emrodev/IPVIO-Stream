@@ -306,8 +306,6 @@ object DiscoverScreenLogic {
     const val MORE_SHOW = "Mehr anzeigen"
     const val PROFILE_LIMIT = "Es werden höchstens so viele Einträge gespeichert:"
     const val PROFILE_EMPTY = "Noch nichts."
-    /** T-275i: heading of the row of suggestions (existing dictionary row). */
-    const val SUGGESTIONS = "Vorschläge"
 
     /** Existing dictionary rows this screen reuses (not part of `DictT275.kt`). */
     val REUSED = setOf("Action", "Familie", "Überrasch mich", "Egal", "Filme", "Serien", "Typ", PLAY, MY_LIST, IN_LIST, NEXT)
