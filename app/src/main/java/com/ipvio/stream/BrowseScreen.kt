@@ -61,9 +61,15 @@ data class BrowseReq(val title: String, val items: List<Item>, val sort: Int = 0
     /** T-369 (#430): [sort] is the user's category sort choice and wins over the global "Default sort". */
     val sortFixed: Boolean = false)
 
-/** #27: the categories currently shown on the Categories page; read when a category is picked (set while that page is composed). */
+/**
+ * #27: the categories currently shown on the Categories page; read when a category is picked (set while that page is composed).
+ * T-569: held weakly. The page itself remembers the list while it is open, and an opened category has it in its [BrowseReq].
+ */
 object BrowseSiblings {
-    @Volatile var entries: List<Pair<String, List<Item>>> = emptyList()
+    @Volatile private var shown = java.lang.ref.WeakReference<List<Pair<String, List<Item>>>>(null)
+    var entries: List<Pair<String, List<Item>>>
+        get() = shown.get() ?: emptyList()
+        set(v) { shown = java.lang.ref.WeakReference(v) }
 }
 
 class BrowseState(req0: BrowseReq) {
