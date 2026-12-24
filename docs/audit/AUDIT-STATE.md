@@ -199,6 +199,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-589 | S11-10, 13, 23, 24, first part of S11-25 MDBList lists, memory of opened series, new episodes | Sonnet / high | `MdbListLists.kt`, `LazySeries.kt`, `NewEpisodes.kt`, `NewEpisodeLogic.kt` | session_01NDrPA2bTcTL6pBGjGkDoCr | merged 10:20 (UTC 09:19), 4302 tests, 0 failed |
 | T-590 | S13-01, 04, 05, 07, 09, 10, 15, 16, 17, 20 shared UI: Menu key acts on every repeat, menus without a cursor, work per frame | Opus / high | `Keys.kt`, `Dropdown.kt`, `KeyPad.kt`, `PlayerControls.kt`, `Sidebar.kt`, `Ui.kt`, `KeyLook.kt`, `Header.kt`, `General.kt`, `AreaSource.kt`, `Visuals.kt` | session_01NDrP9z6FeSyqUrjxa4MrYa | merged 09:55, 4251 tests, 0 failed |
 | T-591 | S15-01, 02, 09, 04, 07, 16, 17 phone remote and VPN | Opus / medium | `RemoteMore.kt`, `RemoteLogic.kt`, `RemoteHub.kt`, `PhoneEdit.kt`, `PhoneImport.kt`, `VpnSettings.kt`, `CatOrder.kt`, `CatOrderLogic.kt` | session_01NDrPA35tuGoyEb6whMxoYY | running since 10:32 |
+| T-592 | S16-01, 04, 10, 05, 07, 08 downloads; S16-02 and 09 only as plans | Opus / medium | `DownloadStore.kt`, `DownloadUi.kt`, `VodDownloadService.kt` | session_01NDrPA1caJkUpU2YTn6qx8N | running since 10:38 |
 
 From the T-580 report, to be taken with T-582: S4-13 is still open in `ProviderInfo.kt`, `Catchup.kt`, `Epg.kt`, `EpgFull.kt` (`ProviderCallLogic.playlistOf` fits).
 From the T-590 report, to be taken with T-582: the reminder card asks for the cursor once (`LiveTab.kt:1026`, `focusNowOrSoon` fits),
