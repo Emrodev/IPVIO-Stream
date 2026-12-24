@@ -5484,3 +5484,12 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `val isCur by remember(idx, jumpTick)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Marker: `if (at != state.focused) { state.focused = at; jumpTick++ }` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Test steps (**not device tested**, Fire TV and Android TV): 1. Movies > Categories, open a category with more than 50 titles, move to about title 40, press Back (focus on the filters). 2. "Category" filter: pick a category with fewer than 40 titles: counter 1, Down reaches the first title, Right the second. 3. The same with a larger category. 4. Repeat 1 to 3 in the grid view (quick settings button beside the filters). 5. Series: the same. 6. Change sort or rating: the list starts at its first title as before. 7. Open a title and go back: the cursor is on that title. 8. Leave the list with Back: the category page has the cursor on the category it was opened from. 9. Stalker playlist: in a large category move right until more titles are loaded: the cursor stays on its title.
+
+### B-831 Sort and filter of a title list work once per title and give the same list (T-551, #479)
+
+- Expected: the sort "Last modified" looks up each date once; a filter that is off reads nothing. The titles and their order are the same as before, equal dates keep the "Recently added" order. With "Last modified" as the global default sort, movie lists open with "Recently added"; series lists open with "Last modified".
+- Marker: `RecentSortLogic.newestFirst(items, added).map { it to modOf(it) }` in `app/src/main/java/com/ipvio/stream/SeriesModLogic.kt`
+- Marker: `BrowseFilterLogic.keep(RATING_VALUES[k.minRi]` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `SeriesModLogic.sortFor(defaultSort(req.sort)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `priv && PrivateLogic.isPrivate(i, privKeys, privParental)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Test steps (**not device tested**, Fire TV first): 1. Large Xtream playlist, "All Series", sort "Last modified": series with new episodes are first; compare the first titles with the version before. 2. Set rating, years, genre, country and language one after the other and together: the number of titles is the same as before. 3. Set the default sort to "Last modified": "All Movies" opens with "Recently added", "All Series" with "Last modified". 4. Make a movie category private: its titles are not in "All Movies", but in the category itself.
