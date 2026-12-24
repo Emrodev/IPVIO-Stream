@@ -81,6 +81,7 @@ fun AddPlaylistScreen(onDone: (firstPlaylistLoaded: Boolean) -> Unit) {
     }
     // Backup servers (optional): after an interrupted entry, restore the ones already saved
     val backups = remember { backupList(pend?.url?.let { PlaylistStore.backups(ctx, it) } ?: emptyList()) }
+    val startBackups = remember { backups.toList() }   // S16-13: what the form began with
     // Send from the phone: local mini server as long as this screen is open
     val ip = remember { PhoneImport.localIp() }
     val receiver = remember {
@@ -199,11 +200,13 @@ fun AddPlaylistScreen(onDone: (firstPlaylistLoaded: Boolean) -> Unit) {
         if (finalUrl == null) PlaylistStore.error = if (stalker) "Angaben unvollständig: Portal-Adresse und MAC-Adresse (z. B. 00:1A:79:12:34:56) nötig." else "Angaben unvollständig: Server, Benutzername und Passwort nötig."
         else if (xtream && !stalker && !backupsValid(backups)) PlaylistStore.error = BACKUP_INVALID
         else {
-            if (xtream && !stalker) PlaylistStore.setBackups(ctx, finalUrl, backups.toList())
-            PlaylistStore.setNativeUa(ctx, finalUrl, !stalker && nativeUa)
+            // S16-13: for a saved address only what the user changed here, else its backup servers and identifier were reset
+            val fresh = isNew(finalUrl)
+            if (xtream && !stalker && PlaylistFormLogic.writesBackups(fresh, backups, startBackups)) PlaylistStore.setBackups(ctx, finalUrl, backups.toList())
+            if (PlaylistFormLogic.writesIdentifier(fresh, nativeUa, false)) PlaylistStore.setNativeUa(ctx, finalUrl, !stalker && nativeUa)
             // T-371: before the load reads it. T-392: a type switched on again after a failed try is stored too; a playlist that is already there keeps its own setting,
             // except after "Change selection" ([reset])
-            if (ImportFlowLogic.storesTypes(types, PlaylistMode.types(ctx, finalUrl), isNew(finalUrl), reset)) PlaylistMode.setTypes(ctx, finalUrl, types)
+            if (ImportFlowLogic.storesTypes(types, PlaylistMode.types(ctx, finalUrl), fresh, reset)) PlaylistMode.setTypes(ctx, finalUrl, types)
             if (chooseLanguages) PlaylistStore.requestLanguageChoice()
             scope.launch { if (PlaylistStore.load(ctx, finalUrl, true)) loaded(finalUrl) }
         }
