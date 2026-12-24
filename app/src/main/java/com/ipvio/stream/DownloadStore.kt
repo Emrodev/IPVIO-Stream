@@ -245,11 +245,14 @@ object DownloadStore {
     /** During a move the service must not start (it would start the engine): the engine is told directly and works it off later. */
     private inline fun tell(c: Context, direct: (DownloadManager) -> Unit, service: () -> Unit) = if (held) direct(manager(c)) else service()
 
+    /** T-604: the decoded list, while the stored text is the same. */
+    private val doneMemo = DoneListMemo()
+
     /** T-086: the app's own list of finished downloads (see DoneListLogic). */
     private fun doneKey(): String = Profiles.scopedName("done_list", Profiles.active)
 
     private fun doneList(c: Context): List<DoneListLogic.Item> =
-        DoneListLogic.decode(runCatching { prefs(c).getString(doneKey(), null) }.getOrNull())
+        doneMemo.decode(runCatching { prefs(c).getString(doneKey(), null) }.getOrNull())
 
     @Synchronized
     private fun recordDone(d: Download) {
@@ -492,7 +495,8 @@ object DownloadStore {
     }
 
     /** One row of the download list: id, title, Media3 state, bytes on the storage. */
-    class Entry(val id: String, val title: String, val state: Int, val bytes: Long, val url: String, val percent: Int = 0, val missing: Boolean = false)
+    /** T-604: compared by content, so the list composes again only the rows that changed. */
+    data class Entry(val id: String, val title: String, val state: Int, val bytes: Long, val url: String, val percent: Int = 0, val missing: Boolean = false)
 
     /** All downloads (finished, running, failed), for the download list. */
     fun entries(c: Context): List<Entry> {

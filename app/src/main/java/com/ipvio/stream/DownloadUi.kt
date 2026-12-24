@@ -303,9 +303,9 @@ fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null, 
     val fm = androidx.compose.ui.platform.LocalFocusManager.current
     val upOrNothing: () -> Boolean = { fm.moveAway(androidx.compose.ui.focus.FocusDirection.Up) }
     if (onPlay == null) {
-        val keys = rows.map { "e:" + it.id }
+        val keys = rememberSame(rows.map { "e:" + it.id })
         rows.forEach { r -> androidx.compose.runtime.key(r.id) {
-            DownloadRow(ctx, r, null, deleteMod = rowFocus.target("e:" + r.id)) { rowFocus.before(keys, "e:" + r.id, upOrNothing) }
+            DownloadRow(ctx, r, waits(ctx, r), why(r), null, deleteMod = rowFocus.target("e:" + r.id)) { rowFocus.before(keys, "e:" + r.id, upOrNothing) }
         } }
     } else {
         // T-085: one row per series (its episodes open below it) and one row per movie
@@ -318,9 +318,9 @@ fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null, 
         val closeEpisodes: () -> Unit = { park.park(); backKey = openKey; openKey = null }
         androidx.activity.compose.BackHandler(enabled = FocusReturnLogic.episodesBackCloses(openKey, open != null)) { closeEpisodes() }
         // T-227: the rows of the overview, in screen order: a series by its button ("s:"), a movie by its "Delete" button ("e:")
-        val overviewKeys = groups.flatMap { (key, list) ->
+        val overviewKeys = rememberSame(groups.flatMap { (key, list) ->
             if (DownloadGroupLogic.seriesName(list.first().title) != null) listOf("s:$key") else list.map { "e:" + it.id }
-        }
+        })
         // T-227: row of the overview that takes the cursor once the last episode of the open series is deleted (the series is gone)
         var afterKey by remember { mutableStateOf<String?>(null) }
         if (open == null) {
@@ -346,7 +346,7 @@ fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null, 
                     }
                 } else {
                     list.forEach { r -> androidx.compose.runtime.key(r.id) {
-                        DownloadRow(ctx, r, onPlay, deleteMod = rowFocus.target("e:" + r.id)) { rowFocus.before(overviewKeys, "e:" + r.id, upOrNothing) }
+                        DownloadRow(ctx, r, waits(ctx, r), why(r), onPlay, deleteMod = rowFocus.target("e:" + r.id)) { rowFocus.before(overviewKeys, "e:" + r.id, upOrNothing) }
                     } }
                 }
             } }
@@ -359,10 +359,10 @@ fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null, 
             // then again as soon as the row is laid out
             LaunchedEffect(openKey) { park.land { firstEpisode.requestFocus() } }
             val episodes = open.second.sortedBy { DownloadGroupLogic.order(it.title) }
-            val episodeKeys = episodes.map { "e:" + it.id }
+            val episodeKeys = rememberSame(episodes.map { "e:" + it.id })
             episodes.forEachIndexed { i, r -> androidx.compose.runtime.key(r.id) {
-                DownloadRow(ctx, r, onPlay, if (i == 0) firstEpisode else null, deleteMod = rowFocus.target("e:" + r.id)) {
-                    if (episodes.size > 1) rowFocus.before(episodeKeys, "e:" + r.id)
+                DownloadRow(ctx, r, waits(ctx, r), why(r), onPlay, if (i == 0) firstEpisode else null, deleteMod = rowFocus.target("e:" + r.id)) {
+                    if (episodeKeys.size > 1) rowFocus.before(episodeKeys, "e:" + r.id)
                     else {
                         // T-227: the last episode takes the series with it: back to the overview (like "Back", T-226), the cursor
                         // goes to the row after the series there (else the one before). T-230: the focus waits on the park anchor
@@ -379,6 +379,10 @@ fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null, 
     Text("Die Dateien liegen auf diesem Gerät. Löschen gibt den Speicher frei.", color = Muted, fontSize = 15.sp)
 }
 
+/** T-604: the earlier instance while the content is equal, so the rows' callbacks stay the same and unchanged rows are skipped. */
+@Composable
+private fun <T> rememberSame(value: T): T = remember(value) { value }
+
 /** Row of the downloads: a solid surface that carries the title and its buttons. */
 @Composable
 private fun DownloadCard(content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) = Row(
@@ -386,17 +390,22 @@ private fun DownloadCard(content: @Composable androidx.compose.foundation.layout
     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp), content = content
 )
 
+/** T-604: what a waiting row waits for and why a failed one failed: read by the list, because an unchanged row is skipped. */
+private fun waits(c: Context, r: DownloadStore.Entry): String? = if (r.state == DownloadState.QUEUED) DownloadStore.waitsFor(c) else null
+
+private fun why(r: DownloadStore.Entry): String? = if (r.state == DownloadState.FAILED) DownloadStore.whyFailed(r.id) else null
+
 /** One download: title, state and size, with its actions. */
 @Composable
 private fun DownloadRow(
-    ctx: Context, r: DownloadStore.Entry, onPlay: ((DownloadStore.Entry) -> Unit)?, focus: FocusRequester? = null,
+    ctx: Context, r: DownloadStore.Entry, waits: String?, why: String?, onPlay: ((DownloadStore.Entry) -> Unit)?, focus: FocusRequester? = null,
     deleteMod: Modifier = Modifier, beforeDelete: () -> Unit = {}
 ) {
     val status = if (r.missing) "Datei fehlt" else when (r.state) {
         DownloadState.COMPLETED -> "Fertig"
         DownloadState.FAILED -> "Fehlgeschlagen"
         DownloadState.STOPPED -> "Pausiert"
-        DownloadState.QUEUED -> DownloadStore.waitsFor(ctx) ?: "Wartet"
+        DownloadState.QUEUED -> waits ?: "Wartet"
         else -> Lang.tr("Lädt {0} %").replace("{0}", r.percent.toString())
     }
     DownloadCard {
@@ -413,7 +422,7 @@ private fun DownloadRow(
             Column(titleMod.padding(horizontal = 8.dp, vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(raw = true, text = r.title, color = Tok.TextHi, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 IconLabel(if (bad) AIcon.Warning else null, Lang.tr(status) + "  ·  " + SettingsLogic.fmtBytes(r.bytes), if (f) Color.White else if (bad) DS.Warning else Tok.TextMid, 15.sp, iconSize = 15.dp, raw = true)
-                if (r.state == DownloadState.FAILED) DownloadStore.whyFailed(r.id)?.let {
+                why?.let {
                     Text(raw = true, text = it, color = if (f) Color.White else DS.Warning, fontSize = 15.sp, maxLines = 2)
                 }
                 // T-127 (DESIGN.md 4.5): fills while it loads or is paused
