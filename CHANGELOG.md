@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Live TV: with "Live TV: other quality on stutter" on, the player also moves on when a channel does not start (10 seconds or 3 failed attempts) or the picture stands for 5 seconds, not only after repeated stutter (T-528). Not device tested.
+- Live TV: up to 3 fallback channels of your own per channel, chosen in the channel menu ("Choose fallback channel", then open the menu on the other channel). They are used first and are part of the backup (T-528). Not device tested.
 - Profiles: choosing another profile on "Who is watching?" at start now restarts the app, so Continue watching, My list, favorites and settings of one profile no longer show up in the other (#500, T-526, B-801). Titles that were already mixed stay and have to be removed by hand. Not device tested.
 - Profiles: deleting a profile now clears all its data. Before, a new profile could inherit imported lists, private categories, sports favorites, menu and layout from a deleted one (#500, T-526). Not device tested.
 - Trakt: each profile now has its own Trakt account. An existing connection stays with the main profile; other profiles connect separately (#500, T-526). Not device tested.

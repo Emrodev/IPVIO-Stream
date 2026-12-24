@@ -2,7 +2,7 @@
 
 ## Goal
 
-Live TV keeps playing when a channel fails. Plan only: nothing is implemented.
+Live TV keeps playing when a channel fails.
 
 1. The viewer can choose up to three fallback channels for a live channel.
 2. The player moves to the next source much sooner when a channel hangs or does not start.
@@ -18,12 +18,12 @@ Current behaviour, read in the code on `dev` (not measured on a device):
   pauses of `LiveRecoverLogic.retryDelayMs` that is about 7.5 minutes of pauses alone at the normal level. Permanent HTTP
   errors and decoder errors switch at once (with exceptions for 401/403).
 
-Proposed behaviour, only with the existing switch on and at least one other source:
+Approved behaviour (maintainer, 24 Dec 2026: 5 s instead of 8 s), only with the existing switch on and at least one other source:
 
-| Case | Proposal (to be confirmed) |
+| Case | Behaviour |
 |---|---|
 | Channel does not start | next source after 10 s without picture, or after 3 failed attempts |
-| Picture hangs | next source after 8 s of buffering |
+| Picture hangs | next source after 5 s |
 | Repeated rebuffering | unchanged (3 in 2 minutes) |
 | All sources tried | reconnect as today, no endless rotation |
 
@@ -93,6 +93,4 @@ All paths under `app/src/main/java/com/ipvio/stream/` unless noted.
 
 ## Status
 
-Needs maintainer approval before implementation.
-
-planned
+Approved by the maintainer on 24 Dec 2026. Implemented, not built with Gradle, not device tested.
