@@ -155,7 +155,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     val favs = remember(favsAll, srcK) { if (srcK.isEmpty()) favsAll else favsAll.filter { it.src in srcK } }
     CatFavs.init(ctx)
     ChannelLists.init(ctx)
-    remember { LiveQuality.init(ctx) }
+    LaunchedEffect(Unit) { LiveQuality.load(ctx) }
     // Last chosen category / list (round 14): the same one again after Back from the player and after a restart
     // The tab opens on "Start" (home), except when coming back from a stream: then the last category with its channel list.
     // LastFocus.pending is set exactly in that case (MainActivity, back from the player).
@@ -930,7 +930,7 @@ private fun RowScope.KeyChannelContent(item: Item, epg: List<EpgEntry>, nowE: Ep
     KeyChannelLogo(Xmltv.logoFor(item), item.title, d.logo.dp)
     // the space at the bottom belongs to the progress line
     ChannelRowLines(item, epg, nowE, d, Color.White, soft, Modifier.weight(1f).padding(bottom = DS.EdgeProgress)) {
-        val lq = remember(item.id) { LiveQuality.get(item.id) ?: item.quality }
+        val lq = remember(item.id, LiveQuality.version) { LiveQuality.get(item.id) ?: item.quality }
         if (lq != null) KeyMark(if (d.nextLine) lq else ChannelRowLogic.shortQuality(lq), soft)
         if (variantCount > 1) KeyMark("+" + (variantCount - 1), soft)
         if (Catchup.version >= 0 && Catchup.has(item)) AppIcon(AIcon.Catchup, if (f) Color.White else Accent2, size = d.icon.dp)
