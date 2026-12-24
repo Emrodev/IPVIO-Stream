@@ -1479,12 +1479,6 @@ private fun SeasonChip(season: Int, selected: Boolean, count: Int, seen: Int, mo
     }
 }
 
-/** Draws the content [extra] taller than the space it takes, so it may cover the page margin without making the page scroll. */
-private fun Modifier.bleedBottom(extra: Dp): Modifier = layout { m, c ->
-    val p = m.measure(c)
-    layout(p.width, (p.height - extra.roundToPx()).coerceAtLeast(0)) { p.place(0, 0) }
-}
-
 /** Weak device: a full-screen picture decoded at half size (a quarter of the memory). */
 private fun leanImage(ctx: Context, url: String): Any = coil.request.ImageRequest.Builder(ctx).data(url).size(960, 540).build()
 
