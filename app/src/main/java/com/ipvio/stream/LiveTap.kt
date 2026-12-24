@@ -132,6 +132,7 @@ class LiveTap(
     private var out: FileOutputStream? = null
     private var outIdx = -1L
     private var lastSample = -1000L
+    private var limit = maxBytes
 
     /** Append received data to the buffer (piece by piece), note the time, delete old pieces. */
     internal fun append(buf: ByteArray, n: Int) {
@@ -140,6 +141,7 @@ class LiveTap(
             val pos = written
             val idx = TapLogic.chunkOf(pos)
             if (idx != outIdx) {
+                limit = TapLogic.limit(maxBytes, pos - start, dir.usableSpace)   // T-575 (S7-04)
                 runCatching { out?.close() }
                 out = FileOutputStream(chunkFile(idx), true)
                 outIdx = idx
@@ -238,9 +240,9 @@ class LiveTap(
         }
     }
 
-    /** Delete older pieces as soon as more than [maxBytes] are stored. */
+    /** Delete older pieces as soon as more than [maxBytes] are stored, or than the free space allows ([TapLogic.limit]). */
     private fun trim() {
-        val keep = TapLogic.keepFrom(written, maxBytes)
+        val keep = TapLogic.keepFrom(written, limit)
         if (keep <= start) return
         var i = TapLogic.chunkOf(start)
         while (i < TapLogic.chunkOf(keep)) { chunkFile(i).delete(); i++ }

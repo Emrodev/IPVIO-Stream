@@ -27,8 +27,11 @@ object Recorder {
     ) : RecordLogic.State {
         @Volatile override var bytes = 0L
         @Volatile override var running = true
+        @Volatile override var stopByte = 0L
+            internal set
+        @Volatile override var deleted = false
+            internal set
         @Volatile var error: String? = null
-        internal var thread: Thread? = null
     }
 
     /** Finished or running recording on the storage. */
@@ -66,7 +69,7 @@ object Recorder {
         active.firstOrNull { it.channelId == ch.id && it.running }?.let { return it }
         val now = System.currentTimeMillis()
         val dir = dir(c)
-        if (dir.usableSpace < 300L * 1024 * 1024) return null
+        if (dir.usableSpace < RecordLogic.RESERVE) return null
         // Start: beginning of the show if it is still in the buffer, otherwise from now
         val progStartMs = prog?.start?.let { it * 1000 }
         val fromTapMs = if (progStartMs != null) (progStartMs - tap.startedWall).coerceIn(tap.oldestMs(), tap.nowMs()) else tap.nowMs()
@@ -74,13 +77,14 @@ object Recorder {
         val startMs = tap.startedWall + tap.index.msAt(fromByte).coerceAtMost(tap.nowMs())
         val end = prog?.end?.let { it * 1000 + LiveSettings.recPad * 60_000L } ?: (now + MAX_MS)
         val title = prog?.title?.takeIf { it.isNotBlank() } ?: ch.title
-        val name = TapLogic.fileName(ch.title, if (prog != null) title else "", startMs)
+        // T-575 (S7-08): a file of this name (same minute) is not overwritten; a recording that just started may not have its file yet
+        val name = RecordLogic.freeName(TapLogic.fileName(ch.title, if (prog != null) title else "", startMs)) { n ->
+            File(dir, n).let { f -> f.exists() || active.any { it.file.path.equals(f.path, true) } }
+        }
         val f = File(dir, name)
         val r = Rec(name, ch.id, ch.title, title, f, startMs, end, tap.acquire())
-        writeMeta(f, r, running = true)
         val t = Thread({ copy(r, fromByte) }, "Rec-" + ch.id)
         t.isDaemon = true
-        r.thread = t
         active.add(r)
         t.start()
         RecordService.update(c)
@@ -88,21 +92,29 @@ object Recorder {
     }
 
     fun stop(c: Context, r: Rec) {
-        r.running = false
-        r.thread?.interrupt()
+        halt(r)
         RecordService.update(c)
+    }
+
+    /** T-575 (S7-14): the copy thread goes on up to the byte reached now ([RecordLogic.copy]), then it writes the info file. */
+    private fun halt(r: Rec) {
+        if (!r.running) return
+        r.stopByte = r.tap.written
+        r.running = false
     }
 
     fun stopFor(c: Context, channelId: String) { active.filter { it.channelId == channelId && it.running }.forEach { stop(c, it) } }
 
     private fun copy(r: Rec, fromByte: Long) {
         try {
-            FileOutputStream(r.file).use { out -> RecordLogic.copy(r.tap, fromByte, out, r)?.let { r.error = it } }
+            writeMeta(r.file, r, running = true)   // before the file itself: the list never shows it without its title
+            FileOutputStream(r.file).use { out -> RecordLogic.copy(r.tap, fromByte, out, r, free = { r.file.parentFile?.usableSpace ?: 0L })?.let { r.error = it } }
         } catch (e: Exception) {
             r.error = e.javaClass.simpleName
         } finally {
             r.running = false
-            writeMeta(r.file, r, running = false)
+            if (!r.deleted) writeMeta(r.file, r, running = false)
+            if (r.deleted) removeFiles(r.file)   // T-575 (S7-15): also when "Delete" came while the info file was written
             r.tap.release()
             done(r)
         }
@@ -114,7 +126,7 @@ object Recorder {
     private fun done(r: Rec) {
         val c = appCtx
         // #280: a recording that ended without an error goes to Google Drive by itself when the switch is on
-        if (c != null && r.error == null && DriveSync.available() && DriveSync.connected && DriveSync.autoRecordings(c)) DriveRecUpload.enqueue(c, r.file)
+        if (c != null && r.error == null && !r.deleted && DriveSync.available() && DriveSync.connected && DriveSync.autoRecordings(c)) DriveRecUpload.enqueue(c, r.file)
         android.os.Handler(android.os.Looper.getMainLooper()).post {
             active.remove(r)
             if (c != null) RecordService.update(c)
@@ -155,9 +167,13 @@ object Recorder {
     }
 
     fun delete(c: Context, f: RecFile) {
-        active.firstOrNull { it.file == f.file }?.let { stop(c, it) }
-        runCatching { f.file.delete() }
-        runCatching { metaFile(f.file).delete() }
+        active.firstOrNull { it.file == f.file }?.let { it.deleted = true; stop(c, it) }
+        removeFiles(f.file)
+    }
+
+    private fun removeFiles(f: File) {
+        runCatching { f.delete() }
+        runCatching { metaFile(f).delete() }
     }
 
     /** A recording as an entry to play (like a movie: seekable, progress is remembered). */
