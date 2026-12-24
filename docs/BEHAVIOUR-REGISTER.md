@@ -278,7 +278,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Expected: in the edit window of a playlist the address can be changed. The new address is checked first (its list is loaded);
   if that fails, nothing changes and the message stays in the playlist settings. On success the content mode, refresh plan,
   backup servers, "shown additionally" state, user-agent option and sublists stay as they were. An active playlist is shown from the new address.
-- Marker: `if (addressChanged) PlaylistStore.replaceAddressAsync(ctx, index, newAddress)` in `app/src/main/java/com/ipvio/stream/PlaylistEditDialog.kt`
+- Marker: `if (addressChanged) PlaylistStore.replaceAddressAsync(ctx, index, newAddress, typesChanged = ch.mode)` in `app/src/main/java/com/ipvio/stream/PlaylistEditDialog.kt`
 - Marker: `multi = (multi - key(old)) + (if (shown) setOf(key(u)) else emptySet())` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Test steps: Settings > Playlists > Edit: change the address of the active playlist to a working one: the list reloads from the new address, the name, content mode and backup servers stay. Enter an invalid address: a message appears and the playlist stays. Enter an address that does not answer: the message "The new address could not be loaded" appears and the old list stays.
 - Status: not device tested.
@@ -6021,3 +6021,17 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `private fun rememberStepOff(` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps (**not device tested**, Fire TV, large playlist): 1. Settings > Memory, "Clear" on the playlist cache, then open Movies, an old category and the search: everything is there. 2. Restart the app: it starts, at most with one download. 3. Filter page, categories: a category with only old films is listed; "All off" for Movies hides all. Switch a few rows in a long list: the cursor stays, no stutter. 4. "Apply", "Discard", "Turn all back on", "Remove start channel", "Show all content", "Remove keys", "Not private anymore": the cursor stays in the page. 5. "Reset" on Design: default background.
 - Status: JVM `StorageClearLogicTest`, `FilterCountLogicTest`, `AwakeReportLogicTest`; **not device tested**.
+
+### B-877 Playlist settings and choices survive adding and editing
+- Expected: "Add" with a saved address keeps backup servers and identifier unless changed in the form. A new address of the
+  same playlist keeps the content choice. Content types and address saved together are both applied. A login file on another
+  list does not change what is shown. The edit window stays with its playlist.
+- Marker: `PlaylistFormLogic.writesBackups(fresh` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt`
+- Marker: `PlaylistFormLogic.samePlaylist(old, u` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `ContentChoiceStore.carry(c, old, u)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `if (typesChanged && !(failed == null` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `fun loginFileSet(c: Context, url: String)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `PlaylistFormLogic.follow(held[0]` in `app/src/main/java/com/ipvio/stream/PlaylistEditDialog.kt`
+- Marker: `XtreamFirstLogic.triesListAfterBlock(e.status` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `removeLeftCopies(c)` in `app/src/main/java/com/ipvio/stream/ImportFiles.kt`
+- Test steps: see `docs/tasks/T-597-playlist-store-and-forms.md`. Not device tested.

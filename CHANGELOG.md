@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Adding a playlist that is already saved no longer removes its backup servers or changes its identifier.
+- A new password or server of a playlist keeps the categories you left out.
+- A login file on a second playlist no longer shows its titles under the name of the main playlist.
+- Content switches and a new address saved together are both applied, on the TV and from the phone.
+- The "Edit" window stays with its playlist when another playlist is deleted from the phone.
+- A login that always loaded through the provider's API now tries the playlist address when the API refuses it.
+- After an interrupted entry the form keeps the box model and the identifier choice.
+- Copies of playlist files from failed or cancelled loads are cleaned up.
 - Settings > Memory: "Clear" on the playlist cache no longer removes the data the app is using, so movies, series and search stay complete.
 - Filter settings: on large playlists, older categories and titles are listed and counted too.
 - Filter settings: switching a category is much lighter on long lists.

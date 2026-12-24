@@ -1810,9 +1810,38 @@ object PlaylistStore {
     private fun apiOrList(c: Context, u: String, acct: XtreamLogic.Acct): Pair<File, Charset> = try {
         downloadApi(c, u, acct)
     } catch (e: PlaylistError) {
-        if (!e.incomplete) throw e
-        prefs(c).edit().putBoolean(apiKey(u), false).apply()   // T-300: false, not removed (a missing key now means API first)
-        downloadList(c, u)
+        if (e.incomplete) {
+            prefs(c).edit().putBoolean(apiKey(u), false).apply()   // T-300: false, not removed (a missing key now means API first)
+            downloadList(c, u)
+        } else if (XtreamFirstLogic.triesListAfterBlock(e.status, key(u) in listRefused)) listAfterBlock(c, u, e)
+        else throw e
+    }
+
+    /** S2-17: logins whose get.php refused after the API did, until the app ends: it is not asked again. */
+    private val listRefused: MutableSet<Int> = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap())
+
+    /** S2-17 (#478): the API answered 401 or 403: one try of get.php. When it gives no list, [first] is the error as before. */
+    private fun listAfterBlock(c: Context, u: String, first: PlaylistError): Pair<File, Charset> {
+        if (cancelled()) throw CancellationException("abgebrochen")
+        val got = try {
+            downloadList(c, u)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (cancelled()) throw CancellationException("abgebrochen")
+            if (e is PlaylistError) listRefused.add(key(u))
+            throw first
+        }
+        val head = runCatching { got.first.inputStream().use { s -> val b = ByteArray(512); val k = s.read(b); if (k > 0) String(b, 0, k, got.second) else "" } }.getOrDefault("")
+        val vod = runCatching { scanOf(got.first, got.second).vod.let { it.movies.isNotEmpty() || it.series.isNotEmpty() } }.getOrDefault(false)
+        if (!XtreamFirstLogic.takesListAfterBlock(XtreamLogic.looksLikeM3u(head), vod, gzFile(c, u).exists())) {
+            got.first.delete(); infoFile(c, u).delete()
+            listRefused.add(key(u))
+            throw first
+        }
+        Diag.note(hostOf(u) + ": the API is blocked, loaded through get.php")
+        prefs(c).edit().putBoolean(apiKey(u), false).apply()
+        return got
     }
 
     /** get.php failed: load via player_api.php and remember that for this login. If that fails too, the clearer error counts. */
@@ -2847,6 +2876,18 @@ object PlaylistStore {
     }
 
     /**
+     * S16-15: a login file was set for [url]: read it now and load the list. Another than the main list is refreshed in the
+     * background: [load] would show its titles under the name of the main list.
+     */
+    fun loginFileSet(c: Context, url: String) {
+        val app = c.applicationContext
+        switchScope.launch {
+            if (lists.getOrNull(active)?.url == url) load(app, url, false)
+            else if (!RemoteConfig.sync(app, url)) refreshOtherNow(app, lists.indexOfFirst { it.url == url })
+        }
+    }
+
+    /**
      * Refreshes the lists that are not the main list and whose own plan is due (T-048b); one after the other, not while
      * something is playing. Called by the background job and some seconds after the start.
      */
@@ -2868,6 +2909,12 @@ object PlaylistStore {
                 refreshOtherNow(c, i, background = true)
             }
         }
+    }
+
+    /** S16-18: the addresses of the remembered load job and of the running load. */
+    fun loadingUrls(c: Context): Set<String> {
+        ensure(c)
+        return listOfNotNull(pending(c)?.url, loadLock.hold?.url).toSet()
     }
 
     /** Addresses of all playlists (for the background job). */
@@ -2897,14 +2944,23 @@ object PlaylistStore {
         val newAcct = XtreamLogic.fromUrl(u)
         val aliasBefore = IdAlias.list()
         if (oldAcct != null && newAcct != null) IdAlias.setMemory(IdAliasLogic.extend(aliasBefore, oldAcct, newAcct))
+        // S16-14: the categories left out go along when it is certainly the same playlist; before the new list is read
+        val choiceBack = if (PlaylistFormLogic.samePlaylist(old, u, RemoteConfig.get(c, old) != null)) ContentChoiceStore.carry(c, old, u) else null
+        var loaded = false
         // Check the new address: downloads and caches its list (nothing else changes if this fails)
-        if (!refreshCacheOnly(c, u, db = lists.getOrNull(active)?.url == old)) {
+        try {
+            loaded = refreshCacheOnly(c, u, db = lists.getOrNull(active)?.url == old)
+        } finally {
+            if (!loaded) choiceBack?.invoke()
+        }
+        if (!loaded) {
             IdAlias.setMemory(aliasBefore)
             return "Die neue Adresse konnte nicht geladen werden. Die Playlist bleibt unverändert."
         }
         if (lists.none { it.url == old }) {   // T-548: deleted while its new address was being checked
             IdAlias.setMemory(aliasBefore)
             deleteFiles(c, u)
+            choiceBack?.invoke()
             return "Diese Playlist gibt es nicht mehr."
         }
         if (oldAcct != null && newAcct != null) IdAlias.save(c)
@@ -2933,6 +2989,7 @@ object PlaylistStore {
         extras.remove(old)
         deleteFiles(c, old)
         PlaylistRefresh.clear(c, old)
+        if (choiceBack != null) ContentChoiceStore.clear(c, old)   // S16-14: it is under the new address now
         prefs(c).edit().remove(backupKey(old)).apply()
         persistSoon(c)
         if (at == active) switchTo(c, at)
@@ -2940,9 +2997,18 @@ object PlaylistStore {
     }
 
     /** T-082: runs [replaceAddress] in the background. A message is shown in the playlist settings (extraError). */
-    fun replaceAddressAsync(c: Context, i: Int, newUrl: String) {
+    /**
+     * [typesChanged] (S15-05): the content types were saved together with the address. The address is checked first, it takes
+     * them along; a rebuild started before it took the load lock and the address was refused.
+     */
+    fun replaceAddressAsync(c: Context, i: Int, newUrl: String, typesChanged: Boolean = false) {
         val app = c.applicationContext
-        switchScope.launch { extraError = replaceAddress(app, i, newUrl) }
+        switchScope.launch {
+            val failed = replaceAddress(app, i, newUrl)
+            extraError = failed
+            // A new address of the main list is shown with the new types; everything else is rebuilt now
+            if (typesChanged && !(failed == null && savedUrl(app) == PlaylistLogic.normalizeUrl(newUrl))) modeChanged(app)
+        }
     }
 
     fun addAsync(c: Context, url: String) {
