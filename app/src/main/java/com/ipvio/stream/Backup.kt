@@ -48,7 +48,7 @@ object Backup {
         "ipvio_discover",
         // T-276h (decision D3): smart categories: switches, age setting and marks by hand; never the consent (SyncLogic)
         "ipvio_smartcat",
-        // T-528: own fallback channels of live channels
+        // T-532: own fallback channels of live channels
         "ipvio_fallbacks"
     )
 

@@ -6,7 +6,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
-/** T-528: the viewer's own fallback channels per live channel (IDs, in the order chosen), per profile. */
+/** T-532: the viewer's own fallback channels per live channel (IDs, in the order chosen), per profile. */
 object LiveFallbacks {
     /** Changes with every edit, so a running player reads the list again. */
     var version by mutableIntStateOf(0)

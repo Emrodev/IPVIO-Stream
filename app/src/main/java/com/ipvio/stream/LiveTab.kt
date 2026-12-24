@@ -996,7 +996,7 @@ fun ChannelMenu(item: Item, inList: ChList?, onNewList: (() -> Unit)?, variants:
         else acts.add(Triple("Zu „${l.name}“", AIcon.Plus) { ChannelLists.add(ctx, l.id, item.id) })
     }
     if (onNewList != null) acts.add(Triple("Neue Senderliste …", AIcon.Plus, onNewList))
-    // T-528: own fallback channels, chosen in two steps: on this channel, then in the menu of the other one
+    // T-532: own fallback channels, chosen in two steps: on this channel, then in the menu of the other one
     val own = LiveFallbacks.entries(ctx, item.id)
     PlaybackPrefs.init(ctx)
     val choosing = LiveFallbacks.choosing

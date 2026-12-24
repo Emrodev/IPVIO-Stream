@@ -29,7 +29,7 @@ The first start makes the test videos (about a minute) in `docs/testing/mock/.st
 | Edge cases | very long name, emoji, quotes and commas, duplicate names, no logo/guide, empty group | parser, ellipsis |
 | Dead links | `DEAD LINK 404`, `503`, `STALL` (never sends data) | player error handling |
 | Adult | live, movie and series groups marked XXX | parental control |
-| Movies | 294 in 16 groups with plot, cast, rating, length; same 12 films in 4K (cinema-wide 3828x1596) and in FR; five "Night Guardian" titles; "Fresh Release 01-12" added in the last days | detail page, version labels, search, Recently added order, quality badge on cropped films |
+| Movies | 306 in 22 groups with plot, cast, rating, length; same 12 films in 4K (cinema-wide 3828x1596) and in FR; five "Night Guardian" titles; "Fresh Release 01-12" added in the last days; "Four Rivers" in 5 languages named by the category ("URDU \| MOVIES", "PUNJABI \| ENG SUBTITLE") | detail page, version labels, search, Recently added order, quality badge on cropped films |
 | Series | 46 series: 1 to 12 seasons, specials (season 0), an episode gap (`Episode Gap`), one-episode `Single Pilot` | season/episode lists, resume, next episode |
 | Languages | movie `Seven Tongues` in 6 languages (English also in 4K), series `Border Radio` in English, German and French (4 episodes only) | Play button per language |
 | Scale | `{"live_extra": 10000}` adds 10,000 filler channels | large lists, memory |

@@ -226,7 +226,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     var manualTracks by remember { mutableStateOf(false) }
     // Sources that already failed for this title; rebuffering pauses (stutter); last seek
     val triedUrls = remember { HashSet<String>() }
-    var limitWait by remember { mutableStateOf(false) }   // T-528: waiting for the provider after a live 401/403
+    var limitWait by remember { mutableStateOf(false) }   // T-532: waiting for the provider after a live 401/403
     var stalls by remember { mutableStateOf(emptyList<Long>()) }
     var readyOnce by remember { mutableStateOf(false) }
     // T-069e: first "ready" of this player and whether stutter raised the buffer meanwhile (clean playbacks lower it again)
@@ -360,7 +360,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     // Live: the same channel in several qualities (4K / Full HD / HD / SD as separate playlist entries), best first.
     // Computed a moment after zapping so fast channel changes cost nothing.
     val liveSwitch = cur.live && cur.archive == null && PlaybackPrefs.autoFallback && PlaybackPrefs.liveFallback
-    // T-528: liveOwn = addresses of the viewer's own fallback channels (in their order), empty with the switch off
+    // T-532: liveOwn = addresses of the viewer's own fallback channels (in their order), empty with the switch off
     val liveSources by produceState(emptyList<Variant>() to emptyList<String>(), cur.itemId, cur.live, liveAll, liveSwitch, LiveFallbacks.version) {
         value = emptyList<Variant>() to emptyList()
         if (!cur.live || liveAll.isEmpty()) return@produceState
@@ -407,7 +407,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     fun switchSource(reason: String, sameFirst: Boolean = false): Boolean {
         // T-222: live channels only with "Live TV: other quality on stutter" (PlaybackPrefs.liveFallback), never archive shows
         if (!PlaybackTuningLogic.mayFallback(PlaybackPrefs.autoFallback, PlaybackPrefs.liveFallback, cur.live, cur.archive != null)) return false
-        // T-528: read from the state, not from the values captured when the player listeners were set up
+        // T-532: read from the state, not from the values captured when the player listeners were set up
         val alts = if (cur.live) liveSources.first else currentAlts()
         val ownUrls = if (cur.live) liveSources.second else emptyList()
         if (alts.size < 2) return false
@@ -829,7 +829,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             if (cur.live) {
                 // Live: remember picture size and frame rate per channel (shown in the channel list)
                 val lf = player.videoFormat
-                // T-528: the picture of an own fallback channel says nothing about this channel
+                // T-532: the picture of an own fallback channel says nothing about this channel
                 if (cur.url !in liveSources.second) LiveQuality.put(ctx, cur.itemId, qualityName(maxOf(hh, w * 9 / 16)), if (lf != null && lf.frameRate > 0) Math.round(lf.frameRate) else 0)
                 return
             }
@@ -895,7 +895,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 }
                 val limitTry = LiveRecoverLogic.limitRetry(liveNow, status, retries, providerHost)
                 limitWait = limitTry
-                // T-528: a channel without any picture does not use up all retries when there is another source
+                // T-532: a channel without any picture does not use up all retries when there is another source
                 if (liveNow && !limitTry && !decoder && LiveFallbackLogic.startFailed(readyOnce, retries) && DeviceCaps.online(ctx) &&
                     switchSource("Quelle gestört", sameFirst = true)) { pError = false; msg = null; return }
                 if (retries < maxTries && (!isPermanentHttp(status) || limitTry) && !decoder) {
@@ -1092,7 +1092,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         val ok = cm != null && runCatching { cm.registerDefaultNetworkCallback(cb) }.isSuccess
         onDispose { if (ok) runCatching { cm?.unregisterNetworkCallback(cb) } }
     }
-    // T-528: with the switch on, a channel that does not start or whose picture stands moves on. Zapping, pausing and a
+    // T-532: with the switch on, a channel that does not start or whose picture stands moves on. Zapping, pausing and a
     // source change restart the timers. A running retry after 401/403 (limitWait) and a lost network are waited out.
     LaunchedEffect(cur.url, openTick, readyOnce, pWhenReady, liveSwitch) {
         if (!liveSwitch || readyOnce || !pWhenReady) return@LaunchedEffect

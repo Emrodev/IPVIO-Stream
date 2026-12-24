@@ -113,7 +113,7 @@ the list, host only as an 8-digit tag). `LiveTap` (OkHttp) and downloads do not 
   quality only when "Live TV: other quality on stutter" is on too (`PlaybackTuningLogic.mayFallback`), otherwise they keep
   reconnecting. A switched live channel stays on the lower quality until the viewer switches channels (the tried list is
   cleared on every channel change).
-- Live fallback (T-528, `LiveFallbackLogic`, only with "Live TV: other quality on stutter"): the next source is taken after
+- Live fallback (T-532, `LiveFallbackLogic`, only with "Live TV: other quality on stutter"): the next source is taken after
   10 s without a picture, after 3 failed retries of a channel that never showed one, or after 5 s of a standing picture. A
   retry after 401/403 and a lost network are waited out. Order: the viewer's own fallback channels (`LiveFallbacks`,
   `ipvio_fallbacks`: channel ID -> lines of "ID TAB title"), then the other qualities. Each source is tried once per channel

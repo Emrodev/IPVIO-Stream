@@ -1,7 +1,7 @@
 package com.ipvio.stream
 
 /**
- * T-528: when a live channel moves to another source, and the order of the viewer's own fallback channels.
+ * T-532: when a live channel moves to another source, and the order of the viewer's own fallback channels.
  * Only used with "Live TV: other quality on stutter". Pure logic (no Android), covered by LiveFallbackLogicTest.
  */
 object LiveFallbackLogic {

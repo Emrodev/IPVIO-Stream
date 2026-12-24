@@ -1,4 +1,4 @@
-# T-528 – Live TV fallback: own fallback channels per channel, and faster switching on hangs or failed start
+# T-532 – Live TV fallback: own fallback channels per channel, and faster switching on hangs or failed start
 
 ## Goal
 
