@@ -264,35 +264,38 @@ object Backup {
             secure = JSONObject(String(plain, Charsets.UTF_8))
         }
 
-        if (safety) {
-            val now = exportText(c, false, true) ?: return ERR_SAFETY
-            if (!store(safetyFile(c), now)) return ERR_SAFETY
-        }
+        // T-559: from here on the live sync writes nothing that it worked out from the lists before
+        LiveMergeLogic.gate.restore {
+            if (safety) {
+                val now = exportText(c, false, true) ?: return ERR_SAFETY
+                if (!store(safetyFile(c), now)) return ERR_SAFETY
+            }
 
-        val app = c.applicationContext
-        val live = app.getSharedPreferences(LIVE_BASES, Context.MODE_PRIVATE)
-        val bases = live.all
-        val joined = LiveSyncLogic.basesAfterRestore(bases, data)
-        val steps = ArrayList<BackupCheckLogic.Step>()
-        // Before the lists: a stop in between must not leave old bases next to restored lists
-        steps += BackupCheckLogic.Step(undo = { write(live.edit(), joined.keys.associateWith { bases[it] }) }) {
-            joined.isEmpty() || write(live.edit(), joined)
+            val app = c.applicationContext
+            val live = app.getSharedPreferences(LIVE_BASES, Context.MODE_PRIVATE)
+            val bases = live.all
+            val joined = LiveSyncLogic.basesAfterRestore(bases, data)
+            val steps = ArrayList<BackupCheckLogic.Step>()
+            // Before the lists: a stop in between must not leave old bases next to restored lists
+            steps += BackupCheckLogic.Step(undo = { write(live.edit(), joined.keys.associateWith { bases[it] }) }) {
+                joined.isEmpty() || write(live.edit(), joined)
+            }
+            for ((n, values) in data) {
+                val sp = app.getSharedPreferences(n, Context.MODE_PRIVATE)
+                val before = sp.all
+                steps += BackupCheckLogic.Step(undo = { write(sp.edit().clear(), before) }) { restoreFile(c, n, sp, values) }
+            }
+            // Again: the live sync may have looked at the old lists in the meantime
+            steps += BackupCheckLogic.Step { joined.isEmpty() || write(live.edit(), joined) }
+            if (withPlaylists) steps += BackupCheckLogic.Step {
+                root.optJSONArray("playlists")?.let { PlaylistStore.importLists(c, it) }
+                secure?.optJSONArray("playlists")?.let { PlaylistStore.importLists(c, it) }
+                secure?.optJSONObject("keys")?.let { fillMissingKeys(c, it) } != false
+            }
+            val done = BackupCheckLogic.runAll(steps)
+            SmartCatSettings.restored()
+            if (done) data.size else ERR_SAFETY
         }
-        for ((n, values) in data) {
-            val sp = app.getSharedPreferences(n, Context.MODE_PRIVATE)
-            val before = sp.all
-            steps += BackupCheckLogic.Step(undo = { write(sp.edit().clear(), before) }) { restoreFile(c, n, sp, values) }
-        }
-        // Again: the live sync may have looked at the old lists in the meantime
-        steps += BackupCheckLogic.Step { joined.isEmpty() || write(live.edit(), joined) }
-        if (withPlaylists) steps += BackupCheckLogic.Step {
-            root.optJSONArray("playlists")?.let { PlaylistStore.importLists(c, it) }
-            secure?.optJSONArray("playlists")?.let { PlaylistStore.importLists(c, it) }
-            secure?.optJSONObject("keys")?.let { fillMissingKeys(c, it) } != false
-        }
-        val done = BackupCheckLogic.runAll(steps)
-        SmartCatSettings.restored()
-        if (done) data.size else ERR_SAFETY
     }.getOrDefault(ERR_INVALID)
 
     /** Replaces the content of the preference file [n] with [values] from a backup. false = not stored. */
