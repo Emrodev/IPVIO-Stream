@@ -63,6 +63,9 @@ T-555, T-549, T-559, T-561, T-553, T-568, T-567, T-571, T-572, T-573, T-544, T-5
 | 00:47 | Usage limit: the platform reports "allowed_warning" for the five-hour window (reset 05:00). Crashes and lost data first, reading of stages 7 and 11 to 18 only while there is room | Fixes that are proven are worth more than further findings |
 | 05:02 | The usage limit stopped all sessions from 00:50 to 05:00. The five open sessions continue, four new fixes start at once, T-550 and T-552 wait for a free place. No further reading: stages 7 and 11 to 18 are not read | Two hours are left; the deadline stays at 07:00, and proven fixes come first |
 | 05:11 | The weekly usage limit reports a warning too (reset 25 December 08:00): no further fix session is started after the ten that run or are done now. Finished and merged sessions are archived, because their machines count against the number of places | The merge, the last checks and the report must not fall victim to the limit |
+| 05:15 | Exception: T-556 (crash on rewind, S6-05) goes to the session of T-543, which knows the files | A crash with a small fix; no new session to read the code again |
+| 05:14 | T-543: a live channel that never starts shows "Try again" and the other buttons after about 30 to 50 s, with every provider; in Simple Mode it returns to the tiles with the friendly message | Repair of loading without an end (the retries went on for about 20 minutes without a button). The retries still go on behind the buttons |
+| 05:13 | T-558: "Undo last restore" with live sync on joins the lists instead of deleting on the other devices | Follows from the rule that a restore deletes nothing elsewhere |
 
 ## Baseline
 
@@ -117,7 +120,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-553 | S10-07, 09, 10 browse list: language index, recomposition, facets | Opus / high | `BrowseScreen.kt`, `LangVersions.kt` | | after T-551, T-569 |
 | T-554 | S1-01 = S3-02 (first half), S1-08, S3-11, S3-15 live sync logs of a deleted profile, writes during a profile change | Opus / xhigh | `Profiles.kt` | session_01TqbddmnM5v2eec58JFMzox | merged 05:11, 3856 tests, 0 failed |
 | T-555 | S1-02, 05, 06, 07, 12, 03, 09 root effects, indexes after Home press, stale open requests | Opus / xhigh | `MainActivity.kt` | | after T-548 |
-| T-556 | S6-05, 12, 13, 15, 17, 19 crash on rewind after a zap and small player faults | Opus / high | `LiveTimeshift.kt`, `PlayerScreen.kt`, `PlayerLogic.kt` | | after T-543 |
+| T-556 | S6-05, 12, 13, 15, 17, 19 crash on rewind after a zap and small player faults | Opus / high | `LiveTimeshift.kt`, `PlayerScreen.kt`, `PlayerLogic.kt` | session_01TqbddkLDSW7P3JexKqNwXG | running 05:15, S6-05 first |
 | T-557 | S6-01, 08 multi view and second picture after Home, after a stream end | Opus / xhigh | `DualView.kt`, `MultiView.kt` | session_01Tqbddo8eGF5CXnJcZTq2eG | running 05:02 |
 | T-558 | S3-03, 04, 08, 09, 21, 22, 29, 30 restore of a backup, first live sync | Opus / xhigh | `Backup.kt`, `LiveSyncLogic.kt`, `SyncLogic.kt`, `BackupUi.kt` | session_01TqbddnRGbWjsyeRvcoeRYP | merged 05:14, 3880 tests, 0 failed |
 | T-559 | S3-13, 14, 26 live sync work off the main thread, safety copy only when needed | Opus / xhigh | `LiveSync.kt`, `Backup.kt` | | after T-558 |
