@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Downloads: "Move and restart" no longer costs downloads when you leave the page or press Home during the copy. The move goes on, the restart follows when the app is back in front, and the app uses the new place at once. After a failed move downloads work again without closing the app (T-592, B-872). Not device tested.
+- Downloads: a move to a place that already has a download folder of its own no longer deletes files. An empty one is taken over; one with other downloads stops the move, and both stay as they are (T-592, B-872). Not device tested.
+- Downloads: "Retry" on a single file goes on where it stopped instead of starting from zero (T-592, B-872). Not device tested.
+- Downloads: "Pick episodes" and "Pick season" count only the episodes that were queued. When none was, the reason stays on screen (T-592, B-872).
+- Downloads: when the system restarts a download by itself, it uses the folder of the active profile (T-592, B-872). Not device tested.
+- Start: the stored downloads are read in the background and their list is written only when it has changed (T-592, B-872). Time not measured.
 - Sports Hub (T-593, B-873): a kick-off or score alert during playback no longer filters all channels again after a visit of the Sports Hub, and never compares the game with every sports channel name on the main thread. Not measured on a device.
 - Sports Hub (T-593, B-873): the buttons for other channels of a game no longer disappear for a moment when the TV guide moves on.
 - Sports notifications (T-593, B-873): a game that runs past midnight keeps its score window and score alerts, and a picked game that ended after midnight is removed from the picked games.

@@ -235,7 +235,7 @@ class DownloadMoveTest {
         val item = Item("s", Kind.SERIES, "Series", null, "", null, "g", episodes = eps)
         startEpisodeDownloads(c, item, eps) { "rtsp://x/${it.num}" }
         pump(200)
-        assertEquals(Lang.tr("Dieser Stream lässt sich nicht herunterladen."), org.robolectric.shadows.ShadowToast.getTextOfLatestToast())
+        assertEquals("This stream cannot be downloaded.", org.robolectric.shadows.ShadowToast.getTextOfLatestToast())   // the test system speaks English
     }
 
     /** The own list is written once after a start, and not again when it is complete. */

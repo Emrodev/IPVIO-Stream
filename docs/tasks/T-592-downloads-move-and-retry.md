@@ -93,6 +93,11 @@ class it failed once, as the first test on a fresh database. Likely cause, from 
 engine still creates the table, and the table is created twice. The 6 repeats that waited for the engine first all passed, but none of them was
 the first test, so this is not proven. The test file was not changed.
 
+**Resolved at the merge:** the cause is confirmed. In Media3 1.11.1 each `DefaultDownloadIndex` checks the table version on its own and then drops and
+creates the table, so on a new database the engine's late setup removed the row the test had written. `DownloadCleanupTest` now waits for
+`DownloadManager.isInitialized` before it uses its own index; no assertion changed. Single test on 20 fresh databases each: old 2 failures, new 0.
+`DownloadMoveTest` 10 of 10 and `DownloadCleanupTest` 7 of 7 after the merge. `DownloadMoveTest` now asserts the English toast text (english-check).
+
 ## Texts for the shared files
 
 ### CHANGELOG.md
