@@ -375,7 +375,7 @@ def main():
                 sys.exit("install failed: " + r.strip())
         tv.adb("logcat", "-c")
         run = Run(tv, mock)
-        for source in ("xtream", "stalker", "portal"):
+        for source in ("xtream", "m3u", "stalker", "portal"):
             todo = [s for s in SCENARIOS if s[2] == source and (not only or s[0] in only)]
             if not todo:
                 continue

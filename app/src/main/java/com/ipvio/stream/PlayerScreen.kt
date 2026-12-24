@@ -434,7 +434,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         }
         applyTunneling()
         var p = player.trackSelectionParameters.buildUpon()
-        val audios = TrackLogic.audioPrefs(AppSettings.audioLang, AppSettings.audioLang2, mem?.first)
+        val audios = TrackLogic.audioPrefs(AppSettings.audioLang, AppSettings.audioLang2, TrackMemory.audio(ctx, cur.itemId))
         p = p.setPreferredAudioLanguages(*audios.toTypedArray())
         val subOn = if (mem != null) mem.second != null else AppSettings.subMode == TrackLogic.SUB_ALWAYS
         val subLang = mem?.second ?: AppSettings.subLangEffective()
@@ -452,7 +452,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     var audioFixTries by remember { mutableIntStateOf(0) }
     fun ensureAudio() {
         if (cur.live || panel != Panel.NONE) return
-        val prefs = TrackLogic.audioPrefs(AppSettings.audioLang, AppSettings.audioLang2, TrackMemory.get(ctx, cur.itemId)?.first)
+        val prefs = TrackLogic.audioPrefs(AppSettings.audioLang, AppSettings.audioLang2, TrackMemory.audio(ctx, cur.itemId))
         if (prefs.isEmpty()) return
         val groups = player.currentTracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
         if (groups.size < 2) return
@@ -524,7 +524,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         if (rf?.sampleMimeType?.startsWith("audio/") != true) return false
         if (audioFallbacks >= 3) return false
         val groups = player.currentTracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
-        val prefs = TrackLogic.audioPrefs(AppSettings.audioLang, AppSettings.audioLang2, TrackMemory.get(ctx, cur.itemId)?.first)
+        val prefs = TrackLogic.audioPrefs(AppSettings.audioLang, AppSettings.audioLang2, TrackMemory.audio(ctx, cur.itemId))
         var pick: Pair<androidx.media3.common.Tracks.Group, Int>? = null
         for (lang in prefs.drop(1) + listOf("")) {
             for (g in groups) for (i in 0 until g.length) {

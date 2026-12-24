@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Movies and series in several languages now have one Play button per language instead of a single "Play" (T-530, B-812). The preferred language comes first; more than four languages are behind "More languages". A movie resumes in the language you watched last, also from "Continue watching". Tested on an emulator, not on a real TV.
 - Profiles: choosing another profile on "Who is watching?" at start now restarts the app, so Continue watching, My list, favorites and settings of one profile no longer show up in the other (#500, T-526, B-801). Titles that were already mixed stay and have to be removed by hand. Not device tested.
 - Profiles: deleting a profile now clears all its data. Before, a new profile could inherit imported lists, private categories, sports favorites, menu and layout from a deleted one (#500, T-526). Not device tested.
 - Trakt: each profile now has its own Trakt account. An existing connection stays with the main profile; other profiles connect separately (#500, T-526). Not device tested.
