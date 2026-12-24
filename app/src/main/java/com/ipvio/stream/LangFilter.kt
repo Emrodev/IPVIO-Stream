@@ -70,7 +70,7 @@ object LangFilter {
 
     /**
      * Stores the selection and shortly afterwards parses the playlist again from the cache.
-     * Several quick clicks are merged; if a load is running, it is applied afterwards.
+     * Several quick clicks are merged; if a load is running, it is applied afterwards, however long the load takes (T-580).
      * Keeps running independently of the settings page, even if you leave it immediately.
      */
     fun setAndApply(c: Context, h: Set<String>) {
@@ -79,11 +79,7 @@ object LangFilter {
         job?.cancel()
         job = scope.launch {
             delay(600)
-            repeat(60) {
-                if (PlaylistStore.savedUrl(app) == null) return@launch
-                if (PlaylistStore.reapplyLanguages(app)) return@launch
-                delay(500)
-            }
+            StoreWorkLogic.untilDone(wanted = { PlaylistStore.savedUrl(app) != null }) { PlaylistStore.reapplyLanguages(app) }
         }
     }
 }

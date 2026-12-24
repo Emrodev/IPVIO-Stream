@@ -15,6 +15,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -520,6 +521,18 @@ object PlaylistStore {
         j.cancel()
         runCatching { call?.cancel() }
         runCatching { client.dispatcher.cancelAll() }
+        endPortalCalls(h, listOfNotNull(h.url))
+    }
+
+    /**
+     * T-580 (S4-21): the portal client shares the app's dispatcher, so the lines above do not reach its request, and the load waited for
+     * it (up to 60 s). Repeated until [h] gives the lock back: a login asks several addresses in a row. Other requests go on.
+     */
+    private fun endPortalCalls(h: LoadLock.Hold, urls: List<String>) {
+        if (urls.none { StalkerLogic.isSource(it) }) return
+        switchScope.launch(Dispatchers.IO) {
+            while (loadLock.hold === h) { ProviderCallLogic.endPortalCalls(Net.base.dispatcher, urls); delay(200) }
+        }
     }
 
     /**
@@ -716,7 +729,10 @@ object PlaylistStore {
         langAsk?.choose(null)
         runCatching { call?.cancel() }
         runCatching { client.dispatcher.cancelAll() }   // T-140: Xtream interface calls were not stopped, Back seemed to do nothing
-        job?.cancel()
+        val h = loadLock.hold   // read once: only the load that is cancelled here loses its requests, never the next one
+        val j = h?.job ?: return
+        j.cancel()
+        endPortalCalls(h, listOfNotNull(h.url) + lists.toList().filter { key(it.url) in multi }.map { it.url })   // it can be at a further shown playlist
     }
 
     /** T-109e: the question asked during the download was cancelled: the running download stops at its next check. */
@@ -850,9 +866,18 @@ object PlaylistStore {
         }
     }
 
-    private fun persist(c: Context) {
+    private val listWrite = LatestWrite { switchScope.launch(Dispatchers.IO) { it() } }
+
+    /** The playlists are on the disk when this returns. */
+    private fun persist(c: Context) = listWrite.now { writeLists(c) }
+
+    /** T-580 (S2-15): for a key press: encrypting and storing (at once, #255) take their time in the background, one write for several changes. */
+    private fun persistSoon(c: Context) { val app = c.applicationContext; listWrite.soon { writeLists(app) } }
+
+    /** Only through [listWrite]: stores the playlists as they are now. */
+    private fun writeLists(c: Context) {
         val a = JSONArray()
-        for (l in lists) a.put(JSONObject().put("name", l.name).put("url", l.url))
+        for (l in lists.toList()) a.put(JSONObject().put("name", l.name).put("url", l.url))
         val e = prefs(c).edit().putInt("active", active).putString("multi", MultiLogic.encodeKeys(multi)).remove("url")
         val token = Secrets.encrypt(a.toString())
         // #112: never replace an unreadable saved list without keeping it (the link and login may still be recoverable)
@@ -1067,13 +1092,13 @@ object PlaylistStore {
         })
     }
 
-    fun activate(c: Context, i: Int) { ensure(c); if (i in lists.indices) { active = i; persist(c) } }
+    fun activate(c: Context, i: Int) { ensure(c); if (i in lists.indices) { active = i; persistSoon(c) } }
 
     private fun activateUrl(c: Context, url: String?) = activate(c, lists.indexOfFirst { it.url == url })
 
     fun rename(c: Context, i: Int, name: String) {
         ensure(c)
-        if (i in lists.indices && name.isNotBlank()) { lists[i] = PL(name.trim(), lists[i].url); persist(c) }
+        if (i in lists.indices && name.isNotBlank()) { lists[i] = PL(name.trim(), lists[i].url); persistSoon(c) }
     }
 
     fun remove(c: Context, i: Int) {
@@ -1089,7 +1114,7 @@ object PlaylistStore {
         multi = multi - key(lists[i].url)
         lists.removeAt(i)
         active = PlaylistListLogic.activeAfterRemoval(active, i, lists.size)   // T-548: before, removing one above it made the next one active
-        persist(c)
+        persistSoon(c)
         syncFailover(c)
         if (lists.isEmpty()) emptyShown()
     }
@@ -1104,16 +1129,19 @@ object PlaylistStore {
         val out = LinkedHashMap<String, Int>()
         val acts = listOf("get_vod_categories", "get_series_categories", "get_live_categories")
         var answered = 0
+        // T-580 (S4-13): the identifier the list itself is loaded with. A provider that refuses it is asked with the one sent before
+        var ua = uaFor(c, url)
+        fun ask(act: String): Pair<Int, String?> = client.newCall(Request.Builder().url(base + act)
+            .header("User-Agent", ua)
+            .header("Accept", "*/*")
+            .header("Accept-Language", "en-US,en;q=0.9,de;q=0.8")
+            .header("Connection", "keep-alive")
+            .build()).execute().use { r -> r.code to if (r.isSuccessful) r.body?.string() else null }
         for (act in acts) {
             try {
-                val body = client.newCall(Request.Builder().url(base + act)
-                    .header("User-Agent", UA)
-                    .header("Accept", "*/*")
-                    .header("Accept-Language", "en-US,en;q=0.9,de;q=0.8")
-                    .header("Connection", "keep-alive")
-                    .build()).execute().use { r ->
-                    if (r.isSuccessful) r.body?.string() else null
-                } ?: continue
+                var got = ask(act)
+                if (ProviderCallLogic.refused(got.first) && ua != UA) { ua = UA; got = ask(act) }
+                val body = got.second ?: continue
                 val a = JSONArray(body)
                 for (i in 0 until a.length()) {
                     val n = a.getJSONObject(i).optString("category_name")
@@ -1702,7 +1730,7 @@ object PlaylistStore {
         }
         val head = runCatching { got.first.inputStream().use { s -> val b = ByteArray(512); val k = s.read(b); if (k > 0) String(b, 0, k, got.second) else "" } }.getOrDefault("")
         if (XtreamLogic.looksLikeM3u(head)) {
-            if (!lastUnsized || !missesCategories(acct, got.first, got.second)) {
+            if (!lastUnsized || !missesCategories(acct, got.first, got.second, uaFor(c, u))) {
                 val r = vodViaApi(c, u, acct, got)
                 // get.php list kept (no switch to the API): its series have no IDs, so their "last modified" comes from
                 // the API's series list, matched by name. After a switch, downloadApi saved it by series ID.
@@ -1806,10 +1834,12 @@ object PlaylistStore {
     }
 
     /** API access for the episodes of a series that are only loaded when it is opened ([LazySeries]). */
-    /** #90: the user-agent of the active playlist (the series belong to it), VLC if unknown. */
+    /** #90, T-580 (S4-13): with the user-agent of the playlist the request belongs to (also one shown additionally), else of the active one. */
     internal fun xtreamApi(c: Context? = null): XtreamApi {
-        val u = lists.getOrNull(active)?.url
-        return XtreamApi(client, if (c != null && u != null) uaFor(c, u) else UA)
+        if (c == null) return XtreamApi(client, UA)
+        val urls = lists.toList().map { it.url }
+        val main = urls.getOrNull(active)
+        return XtreamApi(client) { request -> (ProviderCallLogic.playlistOf(request, urls) ?: main)?.let { uaFor(c, it) } ?: UA }
     }
 
     /**
@@ -2029,8 +2059,9 @@ object PlaylistStore {
         return s
     }
 
-    private fun missesCategories(acct: XtreamLogic.Acct, f: File, cs: Charset): Boolean {
-        val api = runCatching { XtreamApi(client, UA).liveCategoryNames(acct) }.getOrNull().orEmpty()
+    private fun missesCategories(acct: XtreamLogic.Acct, f: File, cs: Charset, ua: String): Boolean {
+        fun names(ua: String) = runCatching { XtreamApi(client, ua).liveCategoryNames(acct) }.getOrNull().orEmpty()
+        val api = names(ua).ifEmpty { names(UA) }   // T-580 (S4-13): as in [fetchOrder]
         if (api.size < 5) return false
         phase = "Playlist wird geprüft …"
         val found = scanOf(f, cs).all
@@ -2900,7 +2931,7 @@ object PlaylistStore {
         deleteFiles(c, old)
         PlaylistRefresh.clear(c, old)
         prefs(c).edit().remove(backupKey(old)).apply()
-        persist(c)
+        persistSoon(c)
         if (at == active) switchTo(c, at)
         return null
     }
@@ -2959,7 +2990,7 @@ object PlaylistStore {
         if (i !in lists.indices || i == active) return
         val k = key(lists[i].url)
         multi = if (on) multi + k else multi - k
-        persist(c)
+        persistSoon(c)
     }
 
     /**
@@ -2984,19 +3015,14 @@ object PlaylistStore {
 
     /**
      * Content mode of the main playlist was changed: parse the stored list again with the new mode (no download).
-     * A running load (start-up or refresh) holds the load lock; then this waits and tries again for up to 30 s instead of
+     * A running load (start-up or refresh) holds the load lock; then this waits for its end (T-580: before, at most 30 s) instead of
      * dropping the change, so "Movies & series" switched back on brings the titles back at once. Rebuilding alone
      * ([applyMode]) cannot bring back titles left out while parsing. Runs in [switchScope], so closing the edit window or
      * leaving the settings page does not stop it. (Taken from branch claude/epic-albattani-ses0se, 22 Nov 2026.)
      */
     fun modeChanged(c: Context) {
         val app = c.applicationContext
-        switchScope.launch {
-            repeat(60) {
-                if (reapplyLanguages(app)) return@launch
-                delay(500)
-            }
-        }
+        switchScope.launch { StoreWorkLogic.untilDone { reapplyLanguages(app) } }
     }
 
     /** Content mode of a playlist was changed: rebuild the shown list (no new download). */
@@ -3460,6 +3486,16 @@ object PlaylistStore {
         ask: Boolean = true, resumed: Boolean = false, startup: Boolean = false,
         scheduled: Boolean = false
     ): Boolean {
+        // T-580 (S9-07): "Try again" and "Reload" go on when their screen is left, as the button in the home header does
+        if (StoreWorkLogic.viewerReload(save, skipNetworkWhenCached, startup, scheduled))
+            return switchScope.outlive { loadNow(c, url, save, skipNetworkWhenCached, ask, resumed, startup, scheduled) }
+        return loadNow(c, url, save, skipNetworkWhenCached, ask, resumed, startup, scheduled)
+    }
+
+    private suspend fun loadNow(
+        c: Context, url: String, save: Boolean, skipNetworkWhenCached: Boolean,
+        ask: Boolean, resumed: Boolean, startup: Boolean, scheduled: Boolean
+    ): Boolean {
         // T-548 (S2-08): the hourly job does not end the start's calm wait and does not count another load as its refresh
         if (scheduled && loadLock.isLocked) return false
         // T-169 (#226): a login file set for this playlist is read first; a changed login is applied (and loaded) by the address change
@@ -3580,7 +3616,7 @@ object PlaylistStore {
                 val order = fetchOrder(c, u)
                 phase = "Playlist wird gespeichert …"
                 writeCache(c, u, parsed.items, urls, order, parsed.counts, parsed.bytes, b.hidden)
-                saveTypeCounts(c, u, parsed.items)
+                if (b.db == null) saveTypeCounts(c, u, parsed.items)   // T-580 (S2-19): else [afterStore] writes the real ones, never those of the window
                 Catchup.saveParsed(c, u, parsed.catchup)
                 commitGz(c, u, gzTmp)
                 afterStore(c, u, b)   // T-108f: mode marker, real type counts, clean-up (after the whole list is in place)
@@ -3744,6 +3780,8 @@ object PlaylistStore {
             }
             return true
         } finally {
+            // T-580 (S2-24): not when a list was shown (then nothing is reduced or empty)
+            if (slimmed == u || rawChannels.isEmpty()) withContext(NonCancellable + Dispatchers.IO) { runCatching { showOldAgain(c, u) } }
             loading = false
             heavy = false
             loadStarted = 0L
@@ -3751,6 +3789,23 @@ object PlaylistStore {
             job = null
             loadLock.give()
         }
+    }
+
+    /**
+     * T-580 (S2-24): a new language choice was cancelled or failed after the old titles were taken off the screen (little memory) or
+     * reduced for a new database ([slimForReload]): the old list comes back. Before, Home stayed empty, or without most titles.
+     */
+    private fun showOldAgain(c: Context, u: String) {
+        if (slimmed == u) {
+            slimmed = null
+            job = null   // the read guard stops on a cancelled job, see [restoreAfterSlim]
+            val hidden = readHeader(c, u)?.hidden   // the choice the stored list was written with, not the new one
+            val old = hidden?.let { readCache(c, u, it) }
+            if (old != null && old.items.isNotEmpty()) show(c, u, old.items, old.epg, old.order, old.counts, old.bytes, hidden)
+            Diag.note("Database mode: stored list " + (if (old != null) "shown again" else "not read") + " after a language choice that was not applied")
+            restartGuide(c)
+        }
+        if (rawChannels.isEmpty() && samePlaylist(primaryUrl, u) && primaryItems.isNotEmpty()) rebuild(c)
     }
 
     /**
@@ -3783,7 +3838,7 @@ object PlaylistStore {
                         // T-548: stopped meanwhile: the order can be cut short, and the stored copy keeps its own
                         if (cancelled()) throw CancellationException("abgebrochen")
                         writeCache(c, u, b.parsed.items, epgFor(u, b.parsed.epgUrls), order, b.parsed.counts, b.parsed.bytes, b.hidden)
-                        saveTypeCounts(c, u, b.parsed.items)
+                        if (b.db == null) saveTypeCounts(c, u, b.parsed.items)   // T-580 (S2-19)
                         Catchup.saveParsed(c, u, b.parsed.catchup)
                         commitGz(c, u, gzTmp)
                         afterStore(c, u, b)   // T-108f
@@ -3811,7 +3866,9 @@ object PlaylistStore {
      * The old list is released first, so old and new list are never in memory at once.
      * Kept: the playlist itself, its name, backup servers, content mode and language selection. false = a load is running.
      */
-    suspend fun reloadFromScratch(c: Context): Boolean {
+    suspend fun reloadFromScratch(c: Context): Boolean = switchScope.outlive { reloadFromScratchNow(c) }   // T-580 (S9-07): else a list without its files
+
+    private suspend fun reloadFromScratchNow(c: Context): Boolean {
         ensure(c)
         val u = savedUrl(c) ?: return false
         if (loading || !takeLoadLock(u)) return false
