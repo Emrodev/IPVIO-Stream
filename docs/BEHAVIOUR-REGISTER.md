@@ -5493,3 +5493,11 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `SeriesModLogic.sortFor(defaultSort(req.sort)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Marker: `priv && PrivateLogic.isPrivate(i, privKeys, privParental)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Test steps (**not device tested**, Fire TV first): 1. Large Xtream playlist, "All Series", sort "Last modified": series with new episodes are first; compare the first titles with the version before. 2. Set rating, years, genre, country and language one after the other and together: the number of titles is the same as before. 3. Set the default sort to "Last modified": "All Movies" opens with "Recently added", "All Series" with "Last modified". 4. Make a movie category private: its titles are not in "All Movies", but in the category itself.
+
+### B-841 A recording counts as copied only when Google Drive has the complete file (T-561)
+
+- Expected: while a recording is copied to Google Drive (B-199), the next piece starts at the byte Drive has confirmed; the percent can go back a little. "In Drive" appears only after Drive has finished the file. When Drive confirms no progress five times in a row, the upload ends as a network failure and is tried again like every network failure. The local recording is never changed.
+- Marker: `200, 201 -> null` in `app/src/main/java/com/ipvio/stream/DriveUploadLogic.kt`
+- Marker: `308 -> confirmed(r.header("Range"), offset + n)` in `app/src/main/java/com/ipvio/stream/DriveUploadLogic.kt`
+- Marker: `DriveUploadLogic.send(client, loc, file, total, onProgress = onProgress)` in `app/src/main/java/com/ipvio/stream/DriveSync.kt`
+- Test steps (**not device tested**): 1. Connect Google Drive, copy a short recording (under 10 minutes of upload): the percent rises to 100, then "In Drive" shows. 2. Compare the size of the file in Drive with the file on the device: equal, and it plays to its end. 3. Switch the network off in the middle: "In Drive" does not appear; with the network on again the copy starts again and gets complete.

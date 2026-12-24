@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Recordings: a copy in Google Drive is shown as "In Drive" only when Google has confirmed the complete file. If Google stores only a part of a piece, the upload goes on at the confirmed byte instead of leaving a gap (T-561, B-841). Tested against a local server, not with Google Drive.
 - Series: the sort "Last modified" looks the date of each series up once instead of on every comparison, and a title list without a filter no longer reads the ratings and years of all titles (T-551, B-831, related to #479). The order is the same. Not measured on a device.
 - Movies: when "Last modified" is the default sort, movies now open with "Recently added", because movies have no such date. The categories already did this (T-551, B-831). Not device tested.
 - Movies and Series: after you pick another category in the "Category" filter of a title list, Down goes to the first title again. Before, no title could be reached with Down when the new category had fewer titles than the position you were at, and in a larger one the cursor was somewhere in the middle. In the cinema view the same applies after another sort or filter (T-550, B-830). Not device tested.
