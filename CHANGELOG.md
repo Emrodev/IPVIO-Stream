@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Private categories: in large playlists a title of a private category could be added to the history and to "Continue watching". It is no longer recorded (T-563, B-843). Not device tested.
+- Private categories: a title that is private on this device but was watched on another one (live sync) no longer shows in "Continue watching", on the History page, in the player's recent channels, on the phone remote or on the Android TV home screen, and the app no longer continues it at the start or with a colour key. Nothing is deleted: the entries show again when the category is no longer private (T-563, B-843). Not device tested.
 - Memory: channel genres, quality versions, language versions and category lists of an earlier playlist, or of the list before a refresh, no longer stay in memory (T-569, B-849). Not measured on a device.
 - Speed: after a playlist change the app no longer compares the old and the new list title by title 22 times on the main thread. Not measured on a device (T-555, B-835).
 - Speed: after Home or standby the look-up tables for channels and for the sources of a movie are built again in the background. Before, the app went through the whole list after every return (T-555, B-835). Not device tested.
