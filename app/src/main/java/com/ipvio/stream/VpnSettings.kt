@@ -101,8 +101,11 @@ internal fun VpnSection(ctx: Context) {
                     PillButton("VPN trennen") { scope.launch { AppVpn.disconnect(ctx) } }
                 } else {
                     PillButton("VPN verbinden", light = true) {
-                        val i = AppVpn.consentIntent(ctx)
-                        if (i == null) scope.launch { AppVpn.connect(ctx) } else consent.launch(i)
+                        // T-591 (S15-02): a device without Android's VPN window must not close the app (as with the file picker)
+                        try {
+                            val i = AppVpn.consentIntent(ctx)
+                            if (i == null) scope.launch { AppVpn.connect(ctx) } else consent.launch(i)
+                        } catch (e: Exception) { info = "Die VPN-Berechtigung wurde nicht erteilt." }
                     }
                 }
                 PillButton("Andere Datei auswählen") {

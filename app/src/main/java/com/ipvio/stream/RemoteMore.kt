@@ -22,39 +22,45 @@ internal object RemoteMore {
     fun handle(name: String, q: Map<String, String>, c: Context, post: (() -> Unit) -> Unit, onMain: (() -> Boolean) -> Boolean): String? { return when (name) {
         // ───── Playlists (issue 18)
         "pls" -> {
-            val act = PlaylistStore.active
-            RemoteLogic.arr(PlaylistStore.lists.toList().mapIndexed { i, pl ->
+            val lists = PlaylistStore.lists.toList()
+            val act = lists.getOrNull(PlaylistStore.active)
+            val numbers = PlaylistNumberLogic.shared.numbers(lists.map { it.url })
+            RemoteLogic.arr(lists.mapIndexed { i, pl ->
                 // x = Xtream playlist: server and user name go to the phone for the "Change login" form, never the password
                 val xa = XtreamLogic.fromUrl(pl.url)
-                "{\"i\":$i,\"n\":" + RemoteLogic.q(pl.name) + ",\"h\":" + RemoteLogic.q(PlaylistStore.hostOf(pl.url)) + ",\"a\":" + (i == act) +
+                "{\"i\":${numbers[i]},\"n\":" + RemoteLogic.q(pl.name) + ",\"h\":" + RemoteLogic.q(PlaylistStore.hostOf(pl.url)) + ",\"a\":" + (pl === act) +
                     (if (xa != null) ",\"x\":true,\"s\":" + RemoteLogic.q(xa.base) + ",\"u\":" + RemoteLogic.q(xa.user) else "") + "}"
             })
         }
         "plmain" -> {
-            val i = q["i"]?.toIntOrNull() ?: -1
-            if (i !in PlaylistStore.lists.indices) null
-            else { if (i != PlaylistStore.active) post { PlaylistStore.switchAsync(c, i) }; OK }
+            val u = playlistUrl(q)
+            if (u == null) null else { withPlaylist(u, post) { if (it != PlaylistStore.active) PlaylistStore.switchAsync(c, it) }; OK }
         }
         "plren" -> {
-            val i = q["i"]?.toIntOrNull() ?: -1
+            val u = playlistUrl(q)
             val n = q["n"].orEmpty().trim().take(60)
-            if (i !in PlaylistStore.lists.indices || n.isEmpty()) null else { post { PlaylistStore.rename(c, i, n) }; OK }
+            if (u == null || n.isEmpty()) null else { withPlaylist(u, post) { PlaylistStore.rename(c, it, n) }; OK }
         }
         // T-170 (#227): new server, user name and/or password of an Xtream playlist; empty = keep. Same path as the TV edit dialog.
         "plcred" -> {
-            val i = q["i"]?.toIntOrNull() ?: -1
-            if (i !in PlaylistStore.lists.indices) null
+            val old = playlistUrl(q)
+            if (old == null) null
             else {
-                val old = PlaylistStore.lists[i].url
                 val n = PhoneLoginLogic.newAddress(old, q["s"].orEmpty().take(300), q["u"].orEmpty().take(120), q["p"].orEmpty().take(120))
                 val nu = n?.let { PlaylistLogic.normalizeUrl(it) }
                 if (nu == null) null
-                else { if (PhoneLoginLogic.isChange(old, nu)) post { PlaylistStore.replaceAddressAsync(c, i, nu) }; OK }
+                else {
+                    if (PhoneLoginLogic.isChange(old, nu)) {
+                        PlaylistNumberLogic.shared.moving(old, nu)
+                        withPlaylist(old, post) { PlaylistStore.replaceAddressAsync(c, it, nu) }
+                    }
+                    OK
+                }
             }
         }
         "pldel" -> {
-            val i = q["i"]?.toIntOrNull() ?: -1
-            if (i !in PlaylistStore.lists.indices) null else { post { PlaylistStore.removeAsync(c, i) }; OK }
+            val u = playlistUrl(q)
+            if (u == null) null else { withPlaylist(u, post) { PlaylistStore.removeAsync(c, it) }; OK }
         }
         // ───── Categories: Live TV, movies, series (issues 18, 20)
         "vcats" -> cats(q["a"].orEmpty(), c)
@@ -71,7 +77,9 @@ internal object RemoteMore {
         "vmove" -> {
             val a = q["a"].orEmpty(); val g = q["g"] ?: return null
             if (a != CatOrder.LIVE && a != CatOrder.MOVIE && a != CatOrder.SERIES) return null
-            val names = providerNames(a)
+            // T-591 (S15-04): the list the phone was shown. The titles in memory do not have every category of the database; moving
+            // within those stored an order without the others, which then jumped to the end on the TV
+            val names = if (inDatabase(a)) dbCats(a, c)?.map { it.first.name } ?: return null else providerNames(a)
             if (g !in names) return null
             // Done on the main thread and waited for, so the next list the phone asks for already shows the new order
             onMain {
@@ -139,6 +147,23 @@ internal object RemoteMore {
 
     private fun kindOf(area: String) = when (area) { CatOrder.MOVIE -> Kind.MOVIE; CatOrder.SERIES -> Kind.SERIES; else -> Kind.LIVE }
 
+    /** T-591 (S15-01): address of the playlist the phone means ("i" = the number it got with "pls"); null = not on the TV any more. */
+    private fun playlistUrl(q: Map<String, String>): String? =
+        PlaylistNumberLogic.shared.find(q["i"]?.toIntOrNull(), PlaylistStore.lists.toList().map { it.url })
+
+    /** Runs [f] on the main thread with the place the playlist [url] has there and then; nothing when it is gone. */
+    private fun withPlaylist(url: String, post: (() -> Unit) -> Unit, f: (Int) -> Unit) = post {
+        val at = PlaylistStore.lists.indexOfFirst { it.url == url }
+        if (at >= 0) f(at)
+    }
+
+    /** Movies and series of the database mode: their categories come from the database, not from the titles in memory. */
+    private fun inDatabase(area: String) = area != CatOrder.LIVE && PlaylistStore.dbKey != null
+
+    /** The categories of the database as on the TV, with their number of titles; null when it cannot be read. */
+    private fun dbCats(area: String, c: Context): List<Pair<Catalog.Category, Int>>? =
+        runCatching { PlaylistStore.catalog(c)?.let { DbCats.shown(c, it, kindOf(area)) } }.getOrNull()
+
     private fun liveChannels() = PlaylistStore.channels.filter { it.kind == Kind.LIVE }
 
     /** Provider categories of the area in provider order (the same base list the category pages on the TV move in). */
@@ -157,9 +182,7 @@ internal object RemoteMore {
         val kind = kindOf(area)
         val counts = HashMap<String, Int>()
         // T-108 (E20): database mode: every category of the database with its count (as the TV's categories page)
-        val db = if (kind != Kind.LIVE && PlaylistStore.dbKey != null) {
-            runCatching { PlaylistStore.catalog(c)?.let { cat -> DbCats.shown(c, cat, kind) } }.getOrNull()
-        } else null
+        val db = if (inDatabase(area)) dbCats(area, c) else null
         if (db != null) for ((g, n) in db) counts[g.name] = n
         else for (i in PlaylistStore.channels) if (i.kind == kind) counts[i.group] = (counts[i.group] ?: 0) + 1
         val shown = CatOrder.sorted(area, db?.map { it.first.name } ?: providerNames(area))
