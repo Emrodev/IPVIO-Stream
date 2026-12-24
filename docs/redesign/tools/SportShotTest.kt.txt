@@ -80,7 +80,7 @@ abstract class SportShotBase : AppShotBase() {
             n to listOf(EpgEntry("Fußball live: " + a.home.name + " gegen " + a.away.name, "", now - h, now + h), EpgEntry("Fußball: " + b.home.name + " gegen " + b.away.name, "", b.start, b.start + 2 * h))
         }.toMap()
         Xmltv.javaClass.declaredMethods.first { it.name == "publish" }.apply { isAccessible = true }
-            .invoke(Xmltv, shows, emptyMap<String, String>(), channels.associate { it.id to it.title }, false, null, emptyMap<String, String>())
+            .invoke(Xmltv, kotlinx.coroutines.Job(), EpgCacheLogic.Data(0L, 0L, System.currentTimeMillis(), shows, emptyMap(), channels.associate { it.id to it.title }, false), null)
     }
 }
 

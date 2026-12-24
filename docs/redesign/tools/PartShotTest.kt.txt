@@ -184,7 +184,7 @@ class PartPagesTest : PartShotBase() {
     @Test fun shot() {
         seedGuide(); catchup()
         @Suppress("UNCHECKED_CAST")
-        (CreditsRepo::class.java.getDeclaredField("persons").apply { isAccessible = true }.get(CreditsRepo) as MutableMap<String, PersonInfo>).let { m ->
+        (CreditsRepo::class.java.getDeclaredField("persons").apply { isAccessible = true }.get(CreditsRepo) as LruCache<String, PersonInfo>).let { m ->
             for (l in listOf("de", "en")) m["1$l"] = PersonInfo(1, "Jella Osterkamp", "Jella Osterkamp wuchs am Deich auf und spielte zuerst Theater. ".repeat(8), null, "12.03.1984", "Halvern", "Acting", shows.mapIndexed { i, t -> Ref(i + 1, i % 2 == 0, t, null, "20${10 + i}", null) })
         }
         PlaylistStore.lists.add(PL("Halvern", "http://server.example.invalid/liste.m3u"))
