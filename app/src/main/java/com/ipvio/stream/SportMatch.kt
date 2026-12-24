@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -30,6 +31,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -250,13 +254,21 @@ internal fun MatchCenterPage(g0: SportData.Game, hub: HubCtx) {
     val l = remember(g.league) { SportData.leagueOf(g) }
     val kind = l?.kind ?: SportData.KIND_TEAM
     var done by remember(g.key) { mutableStateOf(false) }
-    val d by produceState<SportMatch.Detail?>(null, g.key) {
-        while (true) {
-            val r = if (l != null) SportMatch.fetch(l, g) else null
-            if (r != null) value = r
-            done = true
-            if ((SportFeed.latest[g.key] ?: g).state != 1) break
-            delay(30_000)
+    var d by remember(g.key) { mutableStateOf<SportMatch.Detail?>(null) }
+    // T-603: asked again when the game starts or ends while the page is open, every 30 s while it runs; only while the page is seen
+    var asked by remember(g.key) { mutableStateOf<Int?>(null) }
+    val onScreen = SportGamePageLogic.onScreen(hub.nav.stack.map { (it as? HubPage.Match)?.g?.key }, g.key)
+    val owner = LocalLifecycleOwner.current
+    LaunchedEffect(g.key, g.state, onScreen, owner) {
+        if (!onScreen) return@LaunchedEffect
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (SportGamePageLogic.load(asked, g.state)) {
+                val r = if (l != null) SportMatch.fetch(l, g) else null
+                if (r != null) d = r
+                done = true
+                asked = g.state
+                if (g.state == 1) delay(30_000)
+            }
         }
     }
     // UFC: the other fights of the same card
