@@ -815,9 +815,10 @@ private fun GeneralPage(ctx: Context) {
         "Letzten Sender beim Start abspielen", "Wenn du zuletzt Live TV gesehen hast, läuft dieser Sender direkt nach dem Start.", General.resumeLive,
         more = if (chosen == null) SettingsTouchLogic.hint(isTouch(), SettingsTouchLogic.START_CHANNEL_TV) else null
     ) { General.setResumeLive(ctx, it) }
+    val offStartChannel = rememberStepOff(FocusDirection.Up, FocusDirection.Down)
     if (chosen != null) SettingBox {
         Hint(Lang.tr("Startsender: {0}").replace("{0}", chosen.title) + ". " + Lang.tr("Er läuft beim Start immer, auch wenn du zuletzt etwas anderes gesehen hast."))
-        PillButton("Startsender entfernen") { General.setStartChannel(ctx, "") }
+        PillButton("Startsender entfernen") { offStartChannel(); General.setStartChannel(ctx, "") }
     }
     ToggleRow("Letzten Film / letzte Serie beim Start fortsetzen", "Wenn du zuletzt einen Film oder eine Serie gesehen hast, läuft sie nach dem Start an der gemerkten Stelle weiter (bei einer fertigen Folge mit der nächsten).", General.resumeVod) { General.setResumeVod(ctx, it) }
     // T-361: only where there is a TV home screen that shows it
@@ -1320,11 +1321,12 @@ private class IgnoreDraft(
 
 @Composable
 private fun IgnoreDraftBar(d: IgnoreDraft) {
+    val stepOff = rememberStepOff()
     if (!d.pending) return
     KeyGroup { group ->
         Row(group, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PillButton("Übernehmen", light = true, icon = AIcon.Check) { d.onApply() }
-            PillButton("Verwerfen") { d.onDiscard() }
+            PillButton("Übernehmen", light = true, icon = AIcon.Check) { stepOff(); d.onApply() }
+            PillButton("Verwerfen") { stepOff(); d.onDiscard() }
             Text(Lang.tr("Ignoriert") + ": " + d.keys.size, color = Muted, fontSize = 15.sp, raw = true)
         }
     }
@@ -1396,6 +1398,17 @@ private fun CategoryFilterSection(d: IgnoreDraft) {
     }
 }
 
+/**
+ * S14-06: for a button that is gone after its action: moves the cursor to a neighbour first ([first], else [second]), or
+ * it would fall to the sidebar. Call it before the action. Nothing with touch (no cursor there).
+ */
+@Composable
+private fun rememberStepOff(first: FocusDirection = FocusDirection.Down, second: FocusDirection = FocusDirection.Up): () -> Unit {
+    val fm = LocalFocusManager.current
+    val touch = isTouch()
+    return remember(fm, touch, first, second) { { if (!touch) fm.moveAway(first, second) } }
+}
+
 /** Category rows made per frame when a kind is opened. */
 private const val CATEGORY_ROW_PORTION = 40
 
@@ -1464,9 +1477,10 @@ private fun IgnoredGroupsSection(d: IgnoreDraft) {
     Hint("Titel und Sender sind nach der Kennung deines Anbieters gebündelt (z. B. „TR |“, „[EN]“, „AR:“). Schalte Bündel aus, die du nicht brauchst: Sie verschwinden sofort überall, ohne die Playlist neu zu laden. Ausgeschaltet heißt ignoriert. Hilft dort, wo der Sprachfilter eine Kennung nicht erkennt.")
     if (stats.isEmpty() || stats.values.all { it.isEmpty() }) { Hint("Noch keine Playlist geladen."); return }
     IgnoreDraftBar(d)
+    val offAllOn = rememberStepOff()
     if (d.keys.isNotEmpty()) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PillButton("Alle wieder einschalten", icon = AIcon.Check) { d.onEdit(emptySet()) }
+            PillButton("Alle wieder einschalten", icon = AIcon.Check) { offAllOn(); d.onEdit(emptySet()) }
             if (!d.pending) Text(Lang.tr("Ignoriert") + ": " + d.keys.size, color = Muted, fontSize = 15.sp, raw = true)
         }
     }
@@ -1501,12 +1515,14 @@ private fun LanguageFilterSection(ctx: Context) {
     var big by remember { mutableStateOf(false) }
     val changed = draft != hidden
     fun edit(h: Set<String>) { draft = h; warn = false }
+    val stepOff = rememberStepOff()
     fun apply() {
         // Never hide everything: the playlist would be empty and you could hardly get back
         if (list.isNotEmpty() && list.all { it.first in draft }) { warn = true; big = false; return }
         warn = false
         // Very large selection: allowed, but with a notice (if memory gets too tight, the old selection stays active)
         big = !PlaylistStore.fits(draft)
+        stepOff()   // S14-06: the bar goes with the applied choice
         LangFilter.setAndApply(ctx, draft)
     }
     Hint("Blende Sprachen aus, die du nicht brauchst – sie verschwinden dann überall: Startseite, Filme, Serien, Live-TV und Suche. Erkannt wird die Kennzeichnung deines Anbieters (z. B. „DE |“, „[TR]“, „GERMAN“). Das ist bei IPTV-Anbietern die Sprache der Tonspur, nicht das Herkunftsland des Films.")
@@ -1530,7 +1546,7 @@ private fun LanguageFilterSection(ctx: Context) {
         KeyGroup { group ->
             if (changed) Row(group, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 PillButton("Übernehmen und laden", light = true, icon = AIcon.Check) { apply() }
-                PillButton("Verwerfen") { edit(hidden) }
+                PillButton("Verwerfen") { stepOff(); edit(hidden) }
                 val n = list.count { it.first !in draft }
                 Text("$n von ${list.size} Sprachen gewählt", color = Muted, fontSize = 15.sp)
             }
@@ -1659,7 +1675,9 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
             if (PlaylistStore.reloadingOther == pl.url) Text("Wird neu geladen …", color = Accent2, fontSize = 15.sp)
             // Download this playlist again (the main list is reloaded where it is; another one is refreshed in the background)
             // Content mode not "all": one press loads movies and series again (same steps as "Apply" in the edit window)
+            val offShowAll = rememberStepOff(FocusDirection.Right, FocusDirection.Up)   // S14-06: "Reload" stands beside it
             if (PlaylistMode.version.let { PlaylistMode.get(ctx, pl.url) } != PlaylistMode.ALL) SmallPill("Alle Inhalte zeigen") {
+                offShowAll()
                 PlaylistMode.set(ctx, pl.url, PlaylistMode.ALL)
                 if (isActive) PlaylistStore.modeChanged(ctx)
                 else PlaylistStore.reloadOtherAsync(ctx, i)
@@ -1973,7 +1991,9 @@ private fun ApiKeysPage(ctx: Context) {
                     busy = false
                 }
             }
+            val offRemoveKeys = rememberStepOff(FocusDirection.Up, FocusDirection.Left)   // S14-06
             if (tmdb.isNotEmpty() || omdb.isNotEmpty() || osKey.isNotEmpty() || sdKey.isNotEmpty() || MdbListApi.hasKey) ConfirmPill("Schlüssel entfernen") {
+                offRemoveKeys()
                 tmdb = ""; omdb = ""; tmdbStatus = ""; omdbStatus = ""; Config.save(ctx, "", "")
                 osKey = ""; sdKey = ""; osStatus = ""; sdStatus = ""; Config.saveSubs(ctx, "", "")
                 // T-211: "remove keys" also removes the MDBList key
@@ -2263,6 +2283,7 @@ private fun PrivateCatsSection(ctx: Context) {
         "Alles, was der Jugendschutz erkennt, wird wie eine private Kategorie behandelt.",
         PrivateCats.parental
     ) { PrivateCats.setParental(ctx, it) }
+    val stepOff = rememberStepOff(FocusDirection.Up, FocusDirection.Down)
     val v = PrivateCats.version
     val keys = remember(v) { PrivateCats.keys.toList() }
     if (keys.isEmpty()) Text("Keine privaten Kategorien.", color = Muted, fontSize = 15.sp)
@@ -2274,7 +2295,7 @@ private fun PrivateCatsSection(ctx: Context) {
             val kindLabel = when (kind) { Kind.LIVE -> "Live TV"; Kind.MOVIE -> "Filme"; Kind.SERIES -> "Serien"; null -> "" }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(Lang.tr(kindLabel) + "  ·  " + group, color = Color.White, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 560.dp))
-                if (kind != null) SmallPill("Nicht mehr privat") { privateToggle(ctx, kind, group) }
+                if (kind != null) SmallPill("Nicht mehr privat") { stepOff(); privateToggle(ctx, kind, group) }
             }
         }
     }
