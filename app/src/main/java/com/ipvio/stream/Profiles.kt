@@ -64,9 +64,17 @@ object Profiles {
         DiscoverPrefsLogic.FILE, SmartCatPrefsLogic.FILE
     )
 
+    /** The logs of [LiveSync], one file for all profiles (`PREFS` there; `ProfileStoredDataTest` compares the names). */
+    private const val LIVE_LOGS = "ipvio_livesync"
+
     val list = mutableStateListOf<Profile>()
+    /** The profile of this process. It never changes while the process runs: a switch restarts the app. */
     var active = 0
         private set
+    /** The profile of the next start. Differs from [active] only between a switch and the end of this process. */
+    private var nextStart = 0
+    /** Files emptied with `apply()` in this process, see [awaitEmptied]. */
+    private val emptied = LinkedHashSet<SharedPreferences>()
     var askAtStart by mutableStateOf(true)
         private set
     private var ready = false
@@ -77,10 +85,11 @@ object Profiles {
         if (ready) return
         ready = true
         val m = meta(c)
-        val ids = (m.getString("ids", "0") ?: "0").split(",").mapNotNull { it.trim().toIntOrNull() }.ifEmpty { listOf(0) }
+        val ids = ProfileFilesLogic.ids(m.getString("ids", null))
         list.clear()
         ids.forEach { list.add(Profile(it, m.getString("name_$it", null) ?: defaultName(it))) }
         active = m.getInt("active", 0).takeIf { a -> list.any { it.id == a } } ?: 0
+        nextStart = active
         askAtStart = m.getBoolean("ask", true)
     }
 
@@ -125,7 +134,7 @@ object Profiles {
     private fun save(c: Context) {
         meta(c).edit().putString("ids", list.joinToString(",") { it.id.toString() })
             .also { e -> list.forEach { e.putString("name_${it.id}", it.name) } }
-            .putInt("active", active).putBoolean("ask", askAtStart).commit()
+            .putInt("active", nextStart).putBoolean("ask", askAtStart).commit()
     }
 
     fun setAsk(c: Context, v: Boolean) { askAtStart = v; save(c) }
@@ -143,6 +152,9 @@ object Profiles {
         init(c)
         if (list.size >= MAX) return false
         val id = (list.maxOfOrNull { it.id } ?: 0) + 1
+        // T-554: files left under this number (deleted by an older version, or a restored backup without this profile) are not the
+        // new profile's. Not when a backup restored in this process has just brought the profile: the stored list names it then.
+        if (id !in ProfileFilesLogic.ids(meta(c).getString("ids", null))) { clearFiles(c, id); awaitEmptied() }
         list.add(Profile(id, defaultName(id)))
         save(c)
         return true
@@ -158,20 +170,45 @@ object Profiles {
 
     /** Deletes a profile with its data. The main profile and the active profile remain. */
     fun remove(c: Context, id: Int): Boolean {
-        if (id == 0 || id == active) return false
+        if (id == 0 || id == active || id == nextStart) return false
         if (!list.removeAll { it.id == id }) return false
-        SCOPED.forEach { c.applicationContext.getSharedPreferences(scopedName(it, id), Context.MODE_PRIVATE).edit().clear().commit() }
-        // T-285c: the id is given to the next new profile; its home snapshot must not show this profile's rows
-        runCatching { PlaylistStore.deleteProfileHomeFiles(c.applicationContext, id) }
+        clearFiles(c, id)
         save(c)
         return true
+    }
+
+    /**
+     * Empties everything stored for profile [id], which is not in [list] (never the main profile). In memory at once; the storage
+     * follows in the background, so the click does not wait for a write per file. If the process ends before that, [add] finds
+     * the rest.
+     */
+    private fun clearFiles(c: Context, id: Int) {
+        if (id <= 0) return
+        val app = c.applicationContext
+        // Opened first, then read: Android loads them in parallel
+        SCOPED.map { app.getSharedPreferences(scopedName(it, id), Context.MODE_PRIVATE) }
+            .forEach { if (it.all.isNotEmpty()) { it.edit().clear().apply(); emptied += it } }
+        // T-554: with the old logs, live sync would take the empty lists of the next profile with this id for "everything deleted"
+        // and delete them on the other devices too
+        val live = app.getSharedPreferences(LIVE_LOGS, Context.MODE_PRIVATE)
+        val logs = ProfileFilesLogic.liveLogKeys(live.all.keys, id)
+        if (logs.isNotEmpty()) { live.edit().also { e -> logs.forEach { e.remove(it) } }.apply(); emptied += live }
+        // T-285c: the id is given to the next new profile; its home snapshot must not show this profile's rows
+        runCatching { PlaylistStore.deleteProfileHomeFiles(c.applicationContext, id) }
+    }
+
+    /** Waits until [emptied] is on the storage (a commit waits for the writes before it), so no old data returns under a new profile. */
+    private fun awaitEmptied() {
+        emptied.forEach { it.edit().commit() }
+        emptied.clear()
     }
 
     /** Switch profile: the app restarts so all data is loaded cleanly from the new profile. */
     fun switchTo(c: Context, id: Int) {
         init(c)
-        if (id == active || list.none { it.id == id }) return
-        active = id
+        if (id == nextStart || list.none { it.id == id }) return
+        // T-554: [active] stays: until this process has ended, what it writes belongs to the old profile
+        nextStart = id
         save(c)
         meta(c).edit().putBoolean("skip", true).commit()
         restart(c)
