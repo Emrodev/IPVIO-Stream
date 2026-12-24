@@ -1936,7 +1936,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                                 }) {
                                     AppIcon(AIcon.Layers, it, size = 26.dp)
                                 }
-                                PlayerButtonsLogic.EXTERNAL -> PDiscButton(firstMod(id), label = "Extern öffnen", caption = "Extern öffnen", onLabel = setLabel, onClick = { player.pause(); openExternal(ctx, cur.url, cur.title) }) {
+                                PlayerButtonsLogic.EXTERNAL -> PDiscButton(firstMod(id), label = "Extern öffnen", caption = "Extern öffnen", onLabel = setLabel, onClick = { player.pause(); openExternal(ctx, PlayedAddressLogic.of(cur.url, resolvedFor, resolvedUrl), cur.title) }) {
                                     PlayerIcon(PIcon.External, it)
                                 }
                             }
@@ -2295,7 +2295,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                                     PlayerMenuLogic.BAR_END_TIME -> AppSettings.setPlayerExtra(ctx, AppSettings.autoNext, AppSettings.hideSec, !AppSettings.showEndTime, AppSettings.autoSkipIntro)
                                     else -> {
                                         player.pause()
-                                        openExternal(ctx, resolvedUrl.ifEmpty { cur.url }, cur.title)
+                                        openExternal(ctx, PlayedAddressLogic.of(cur.url, resolvedFor, resolvedUrl), cur.title)
                                         panel = Panel.NONE
                                         panelParent = Panel.NONE
                                     }

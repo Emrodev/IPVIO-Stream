@@ -21,4 +21,14 @@ class PlayedAddressLogicTest {
         assertFalse(PlayedAddressLogic.fits(a, resolvedFor = ""))
         assertFalse(PlayedAddressLogic.fits("", resolvedFor = ""))
     }
+
+    @Test fun anotherPlayerGetsTheAddressOfThePortal() = assertEquals(addressA, PlayedAddressLogic.of(a, a, addressA))
+
+    @Test fun anotherPlayerNeverGetsTheChannelBefore() = assertEquals(b, PlayedAddressLogic.of(b, a, addressA))
+
+    @Test fun anAddressOfThePlaylistStaysAsItIs() {
+        val url = "http://server.example.invalid/live.ts|User-Agent=x"
+        assertEquals(url, PlayedAddressLogic.of(url, url, url))
+        assertEquals(url, PlayedAddressLogic.of(url, "", ""))
+    }
 }
