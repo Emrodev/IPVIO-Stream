@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Movies and Series: after you pick another category in the "Category" filter of a title list, Down goes to the first title again. Before, no title could be reached with Down when the new category had fewer titles than the position you were at, and in a larger one the cursor was somewhere in the middle (T-550, B-830). Not device tested.
 - Fixed: the "Archive" page no longer crashes when the guide lists two shows of a channel with the same start time, or when the playlist lists a channel twice. Both rows stay visible (T-565, B-845). Not device tested.
 - Fixed: "Archive" page: shows shortly after midnight are listed on the right day again when the clocks have changed since then (T-565, B-845). Not device tested.
 - Home, Movies and Series: the rows "Recently added" are chosen in the background instead of while the page is drawn, and the page no longer compares the whole title list with itself after a rebuild. Same rows and order; not measured on a device (T-574, B-854).
