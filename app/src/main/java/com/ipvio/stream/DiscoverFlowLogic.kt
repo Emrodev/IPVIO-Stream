@@ -89,6 +89,15 @@ object DiscoverFlowLogic {
         }
     }
 
+    /**
+     * T-585: is [s] left over by [distinctTitles] with [shownTitles]? For a ranking that is the result of [distinctTitles] itself:
+     * no title is in it twice, so the shown titles alone decide and only the titles asked for need a key ("Next").
+     */
+    fun notShown(s: Scored, shownTitles: Set<String>): Boolean {
+        val k = titleKey(s.candidate.title)
+        return k.isEmpty() || kindKey(s.candidate.isTv, k) !in shownTitles
+    }
+
     /** [titleKey] with the kind, so a movie and a series of the same name are two titles. */
     fun kindKey(isTv: Boolean, key: String): String = (if (isTv) "t:" else "m:") + key
 

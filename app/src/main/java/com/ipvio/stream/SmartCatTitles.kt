@@ -21,9 +21,9 @@ internal object SmartCatTitles {
     }
     val EMPTY = Lists(emptyMap(), emptyMap())
 
-    /** Everything the result depends on besides the Home data, which is compared as an object. */
+    /** Everything the result depends on besides the Home data, which is compared as an object and held weakly (T-585). */
     private data class Key(val profile: Int, val settings: Int, val fetch: Int, val noAdult: Boolean)
-    private class Entry(val data: Any, val key: Key, val filters: List<Any?>, val lists: Lists)
+    private class Entry(val madeFor: SmartCatKeepLogic.MadeFor, val key: Key, val filters: List<Any?>, val lists: Lists)
     @Volatile private var last: Entry? = null
 
     /** T-498: what was built last and its inputs, and the titles of the database already read for it. */
@@ -45,7 +45,7 @@ internal object SmartCatTitles {
     private fun key(fetch: Int, noAdult: Boolean) = Key(Profiles.active, SmartCatSettings.version, fetch, noAdult)
 
     /** The last result when nothing changed, so a Home screen that is built again shows the rows at once. */
-    fun cached(data: Any, fetch: Int, noAdult: Boolean): Lists? = last?.takeIf { it.data === data && it.key == key(fetch, noAdult) }?.lists
+    fun cached(data: Any, fetch: Int, noAdult: Boolean): Lists? = last?.takeIf { it.madeFor.isFor(data) && it.key == key(fetch, noAdult) }?.lists
 
     /** T-498: the result shown last, as long as the settings and the filters are the same (also for a newer Home data). */
     fun latest(noAdult: Boolean): Lists? = last?.takeIf { it.filters == filters(noAdult) }?.lists
@@ -59,7 +59,16 @@ internal object SmartCatTitles {
         val s = SmartCatSettings.settings(ctx)
         // Without the consent (e.g. after a restore) nothing of the smart categories is shown (T-276h)
         if (!s.mayLoad(MetaRepo.enabled())) return EMPTY
-        return withContext(BgWork.io) { runCatching { build(ctx, s, movies, series, noAdult) }.getOrNull() }?.also { last = Entry(data, k, filters(noAdult), it) } ?: EMPTY
+        return withContext(BgWork.io) { runCatching { build(ctx, s, data, movies, series, noAdult) }.getOrNull() }?.also { last = Entry(SmartCatKeepLogic.MadeFor(data), k, filters(noAdult), it) } ?: EMPTY
+    }
+
+    /** The titles a result is matched with: the database, or the list in memory. */
+    private fun titlesNow(cat: Catalog?, movies: List<Item>, series: List<Item>): SmartCatKeepLogic.Titles =
+        if (cat != null) SmartCatKeepLogic.Titles(cat) else SmartCatKeepLogic.Titles(System.identityHashCode(PlaylistStore.channels), stamp(movies), stamp(series))
+
+    /** T-585: a hub matched with another list is never shown again; its titles go, also when that hub is not opened any more. */
+    private fun dropOldHubs(data: Any, now: SmartCatKeepLogic.Titles) {
+        lastHub.entries.removeAll { (_, e) -> SmartCatKeepLogic.outdated(e.madeFor.isFor(data), e.inputs.firstOrNull() as? SmartCatKeepLogic.Titles, now) }
     }
 
     /** A stamp of the titles in memory: the same titles give the same stamp, also when the Home data was built again. */
@@ -70,14 +79,15 @@ internal object SmartCatTitles {
      * ids of the shown collections are the same. In the database mode the titles of an id are read from the database once.
      */
     @Synchronized
-    private fun build(ctx: Context, s: SmartCatPrefsLogic.Settings, movies: List<Item>, series: List<Item>, noAdult: Boolean): Lists {
+    private fun build(ctx: Context, s: SmartCatPrefsLogic.Settings, data: Any, movies: List<Item>, series: List<Item>, noAdult: Boolean): Lists {
         val t0 = SpeedLog.now()
         val colls = CollectionRules.GENERAL.filter { s.collOn(it.key) }
         val store = SmartCatStore.get(ctx)
         val marks = SmartCatSettings.marks(ctx)   // T-276h
         val cat = if (PlaylistStore.dbKey != null) PlaylistStore.catalogNow() else null
         val known = if (cat != null) MetaRepo.knownKeys() else emptySet()
-        val titlesNow: Any = cat ?: listOf(System.identityHashCode(PlaylistStore.channels), stamp(movies), stamp(series))
+        val titlesNow = titlesNow(cat, movies, series)
+        dropOldHubs(data, titlesNow)
         val context = listOf(titlesNow, ViewFilters.now(noAdult), known.size, Classifier.version, MetaRepo.indexReady)
         val kept = read?.takeIf { it.context == context } ?: Read(context).also { read = it }
 
@@ -180,7 +190,7 @@ internal object SmartCatTitles {
     private val NO_HUB = Hub(emptyList(), emptyList(), emptyMap(), emptyMap()) { false }
 
     /** [extra]: what only one hub depends on (the Kids hub: country and age ratings). */
-    private class HubEntry(val data: Any, val key: Key, val extra: String, val indexReady: Boolean, val inputs: List<Any?>, val hub: Hub)
+    private class HubEntry(val madeFor: SmartCatKeepLogic.MadeFor, val key: Key, val extra: String, val indexReady: Boolean, val inputs: List<Any?>, val hub: Hub)
     private val lastHub = java.util.concurrent.ConcurrentHashMap<Int, HubEntry>()
 
     private fun extra(id: Int): String = if (id == MenuLogic.KIDS) SmartCatFetch.country() + "|" + SmartCatFetch.ageVersion else ""
@@ -192,7 +202,7 @@ internal object SmartCatTitles {
     fun hubCurrent(id: Int, noAdult: Boolean): Boolean = lastHub[id]?.inputs?.getOrNull(1) == filters(noAdult)
 
     fun cachedHub(id: Int, data: Any, fetch: Int, noAdult: Boolean): Hub? = lastHub[id]?.takeIf {
-        it.data === data && it.key == key(fetch, noAdult) && it.extra == extra(id) && it.indexReady == MetaRepo.indexReady
+        it.madeFor.isFor(data) && it.key == key(fetch, noAdult) && it.extra == extra(id) && it.indexReady == MetaRepo.indexReady
     }?.hub
 
     /** The hub of the menu id [id]; null while it is off. The other arguments are those of [get]. */
@@ -213,7 +223,7 @@ internal object SmartCatTitles {
             }.onFailure { Diag.note("Hub $id: matching failed (${it.javaClass.simpleName})") }.getOrNull()
         }
         // A failure shows an empty page instead of a skeleton for ever; it is not kept, so the next visit tries again
-        return built?.also { lastHub[id] = HubEntry(data, k, e, indexReady, inputs, it) } ?: NO_HUB
+        return built?.also { lastHub[id] = HubEntry(SmartCatKeepLogic.MadeFor(data), k, e, indexReady, inputs, it) } ?: NO_HUB
     }
 
     /** Everything [buildAnime] or [buildKids] reads. */
@@ -221,7 +231,7 @@ internal object SmartCatTitles {
         val kids = id == MenuLogic.KIDS
         val store = SmartCatStore.get(ctx)
         val cat = if (PlaylistStore.dbKey != null) PlaylistStore.catalogNow() else null
-        val titles: Any = cat ?: listOf(System.identityHashCode(PlaylistStore.channels), stamp(movies), stamp(series))
+        val titles = titlesNow(cat, movies, series)
         val colls = (if (kids) CollectionRules.KIDS else CollectionRules.ANIME).filter { s.collOn(it.key) }
         val names = colls.filter { !it.local }.map { it.list }.toMutableList()
         names.add(CollectionRules.ANIME_LIST)

@@ -5,7 +5,8 @@ import com.ipvio.stream.DiscoverLogic.Genre as G
 /**
  * T-276a: decisions of the smart categories: what is anime, what belongs into the Kids hub, marks by hand, which titles of
  * the playlist are in a collection, and which TMDB page is loaded next. Pure logic, no Android imports, covered by
- * `SmartCatLogicTest`. Not called anywhere yet. The collections themselves are in [CollectionRules].
+ * `SmartCatLogicTest`. Used by `SmartCatTitles.kt` and the loader (`SmartCatFetch.kt`). The collections themselves are in
+ * [CollectionRules].
  */
 object SmartCatLogic {
 
