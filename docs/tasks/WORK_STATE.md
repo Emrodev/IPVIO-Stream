@@ -1,3 +1,10 @@
+## UPDATE 2026-12-24 - Release 1.5.9 preparation (branch release/1.5.9)
+
+- Done: `versionCode` 25 / `versionName` "1.5.9", CHANGELOG section 1.5.9 with a new empty "Unreleased", `docs/release-notes/v1.5.9.md`, version in `docs/FEATURES.md`.
+- `/pre-release-check`: the remaining "German text" entries are words that are the same in those languages (as in 1.5.8). Warnings that need the maintainer are listed in the pull request.
+- Open before the merge into `main`: maintainer decision on version and warnings, update test from 1.5.8 on a device, signature check, website rows in `docs/WEBSITE.md`.
+- Not in this version unless merged first: T-533 (original language first).
+
 ## UPDATE 2026-12-23 - issues from #466 on, T-528 and T-529 (branch claude/issues-478-479-xtream)
 
 - The fix announced on #478 and #479 was only on `claude/inspiring-meitner-76e6jm` (as T-390, T-391) and not in `dev`. Brought over with new numbers: T-528 (#479, B-810, TESTING T415), T-529 (#478, B-811, TESTING T416).
