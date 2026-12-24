@@ -1261,6 +1261,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             delay(LiveStillLogic.CAPTURE_EVERY_MS)
         }
     }
+    suspend fun rest() = BackgroundRest.await { BackgroundRest.works(foreground, pState) }   // T-576 (S7-21)
     val nextNow by rememberUpdatedState(hasNext)   // T-556 (S6-13): the loop below runs for the whole player, not for one episode
     LaunchedEffect(Unit) {
         while (true) {
@@ -1272,6 +1273,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 if (!cur.live && cur.archive == null && nextNow && AppSettings.autoNext && !nextDismissed && dur > 0 && dur - pos in 0..700L && player.isPlaying) onEnded()
             }
             delay(500)
+            rest()
         }
     }
     LaunchedEffect(scrubStamp) {
@@ -1329,7 +1331,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         epg = emptyList()
         val it = curItem
         if (cur.live && it != null) {
-            while (true) { epg = Epg.now(it); delay(60_000) }
+            while (true) { epg = Epg.now(it); delay(60_000); rest() }
         }
     }
     // Hide the control bar after a configurable time without a key press. Every key press restarts the timer.
@@ -1394,6 +1396,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         behindSec = 0L
         while (cur.live) {
             delay(1000)
+            rest()
             if (LiveTimeshift.active) { behindSec = LiveTimeshift.behindMs(player) / 1000; continue }
             val off = player.currentLiveOffset
             if (off != C.TIME_UNSET) behindSec = if (off > 3000) off / 1000 else 0L
