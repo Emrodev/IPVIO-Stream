@@ -5899,3 +5899,18 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `KeepScreenOn("multi", true)` in `app/src/main/java/com/ipvio/stream/MultiView.kt`
 - Test steps (**not device tested**, Fire TV first): 1. Live channel, Left: the channel list; rest on a channel whose show ends in a few minutes: row and info window change. 2. Channel with archive, player menu, Archive, Left twice, hold Down over many channels, release: days and shows of that channel load, the stream does not stutter. 3. TV guide: go far to the right in the shows, Back, Right at once: the cursor moves; Back twice: category, then closed. 4. Controls, Up to "Recently watched", hold OK on a chip in the middle and on the last one: the cursor stays beside it. 5. Channel list, "Favorites" (without own channel lists), hold OK on the last one: the cursor is on the row above. 6. General setting for keeping the screen on while browsing off, open the multi view, wait longer than the screensaver time: the screen stays on.
 - Status: JVM tests for the rules, steps 1 to 5 passed on simulated screens; **not device tested**.
+
+### B-875 List import keeps the lists after a wrong file, private titles stay out of imported lists, team games on the phone (T-595)
+
+- Expected (wrong file): a file without a readable title, or an import while no playlist is loaded, changes no imported list and shows why.
+- Expected (private): titles of private categories do not show in the imported lists or behind their header buttons, and get no watched mark from Trakt. They come back when the category is no longer private. A title that also exists in a normal category shows there.
+- Expected (import): the app stays usable while a list is imported. A picked file is known by its shown name.
+- Expected (phone): "Today" on the phone lists today's games of the switched-on team leagues and the events of the other sports.
+- Marker: `when (ListImportLogic.outcome(rows.size, hits.size, compared))` in `app/src/main/java/com/ipvio/stream/ListImportApply.kt`
+- Marker: `.filter { it.kind == kind }.let(PrivateCats::filter)` in `app/src/main/java/com/ipvio/stream/ListImportApply.kt`
+- Marker: `val marks = plan.marks.filterKeys { it !in hidden }` in `app/src/main/java/com/ipvio/stream/TraktSync.kt`
+- Marker: `if (PrivateCats.active) PrivateCats::isPrivate else null` in `app/src/main/java/com/ipvio/stream/MdbListLists.kt`
+- Marker: `remember(tab, byIdKey, PrivateCats.version)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `if (l.kind == SportData.KIND_TEAM) SportData.fetch(l, SportData.ymd(0, zone)) else SportData.fetchCurrent(l)` in `app/src/main/java/com/ipvio/stream/RemoteMore.kt`
+- Test steps (**not device tested**, Fire TV first): 1. Import a Letterboxd ZIP, then import a photo: a message, the lists are still there. 2. Make a category private that holds a title of an imported list: the title is gone from the list and the header button; make it public: it is back. 3. "Sync now" for Trakt with a private category: the title has no check mark and is not in the list. 4. Pick a single `watchlist.csv` from Downloads: it lands in the watchlist. 5. Open "Import & Trakt" while connected: "Sync now" is there at once. 6. Phone page, Sports, "Today" on a match day: football games are listed.
+- Status: JVM tests of the logic; **not device tested**.

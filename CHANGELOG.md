@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- List import (T-595, B-875): a wrong or broken file, or an import before a playlist is loaded, no longer empties the lists imported before. Not device tested.
+- Private categories (T-595, B-875): their titles no longer show in the lists of Trakt, Letterboxd, MyAnimeList and MDBList, and Trakt gives them no watched mark. The stored lists keep them. Not device tested.
+- List import (T-595, B-875): the file is read and compared in the background; a picked file keeps its real name, so a single watchlist lands in the watchlist. Not device tested.
+- Phone page (T-595, B-875): "Today" and "Mine" show the games of team sports too. Not device tested.
 - Player (T-577, B-857): the channel list moves on to the next show while the cursor rests, and fills when the TV guide is loaded later. Not device tested.
 - Player (T-577, B-857): the archive panel no longer asks the provider for every channel the cursor passes. Not measured on a device.
 - Fixed: in the TV guide, Back and Left always reach the chosen category, and Right on a channel is never a dead key (T-577, B-857). Not device tested.
