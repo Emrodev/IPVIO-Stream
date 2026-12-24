@@ -49,8 +49,12 @@ class FakeTv:
         def add(text, x, y, w, h, focused):
             nodes.append('<node text=%s content-desc="" focused="%s" bounds="[%d,%d][%d,%d]" />' % (
                 quoteattr(text), str(focused).lower(), x, y, x + w, y + h))
+        # As on the real TV: the side bar is a container without text of its own, the entries sit inside it
+        bar = []
         for i, name in enumerate(MENU):
-            add(SHOWN[name], 20, 150 + 90 * i, 200, 70, self.column == 0 and self.row == i)
+            bar.append('<node text=%s content-desc="" focused="%s" bounds="[%d,%d][%d,%d]" />' % (
+                quoteattr(SHOWN[name]), str(self.column == 0 and self.row == i).lower(), 20, 150 + 90 * i, 220, 150 + 90 * i + 70))
+        nodes.append('<node text="" content-desc="" focused="false" bounds="[0,0][240,1080]">%s</node>' % "".join(bar))
         for i, name in enumerate(self.content()):
             add(name, 600, 300 + 130 * i, 400, 100, self.column == 1 and self.row == i)
         if self.heading:
@@ -120,6 +124,24 @@ class SafeSet(unittest.TestCase):
                      ("shell", "am start -n %s/.Other" % p), ("push", "a", "b"), ("shell", "rm -rf /sdcard")):
             self.assertRaises(safeset.Forbidden, self.tv.adb, *args)
         self.assertEqual([], self.fake.calls)
+
+    def test_a_menu_entry_is_found_past_the_container_that_holds_the_bar(self):
+        # The bar's container carries every name as inner text; it must not be taken for the entry itself
+        self.walk.menu("Movies")
+        self.assertEqual("Movies", self.fake.page)
+        self.assertEqual([], self.fake.confirmed)
+
+    def test_a_container_of_the_bar_is_no_menu_entry(self):
+        import xml.etree.ElementTree as ET
+        bar = ET.fromstring("<node text='' content-desc='' bounds='[0,0][240,1080]'>"
+                            "<node text='Home' content-desc='' bounds='[20,150][220,220]'/>"
+                            "<node text='Movies' content-desc='' bounds='[20,240][220,310]'/></node>")
+        container, leaf = e2e.Node(bar), e2e.Node(bar[1])
+        self.assertFalse(self.walk.in_menu(container))
+        self.assertTrue(self.walk.in_menu(leaf))
+
+    def test_a_missing_menu_entry_is_reported_as_missing(self):
+        self.assertRaises(safeset.NotHere, self.walk.menu, "Sports Hub Extra")
 
     def test_labels_of_a_german_app_are_read_as_english(self):
         for english, shown in SHOWN.items():

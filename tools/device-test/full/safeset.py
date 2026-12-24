@@ -173,7 +173,10 @@ class Walk:
             self.tv.ok_open = False
 
     def in_menu(self, node):
-        """In the side bar (left or right) or the top bar, and carries a menu name."""
+        """In the side bar (left or right) or the top bar, and carries a menu name.
+        A container (no text of its own, all names of the bar inside it) is no entry: it never takes the focus."""
+        if not node.label:
+            return False
         l, u, r, d = node.box
         edge = r <= self.size[0] * 0.22 or l >= self.size[0] * 0.78 or d <= self.size[1] * 0.15
         return edge and any(w in MENU for w in self.words(node))
@@ -235,7 +238,7 @@ class Walk:
 
     def move_to(self, match, presses=30, hint="DPAD_DOWN"):
         """Moves the focus with the arrow keys to the first node [match] accepts. True when it is there."""
-        last, turn = None, False
+        seen, turn = set(), False
         for _ in range(presses):
             nodes = self.nodes()
             f = self.focus(nodes)
@@ -248,8 +251,11 @@ class Walk:
             x, y = t.center
             vertical = "DPAD_DOWN" if y > f.box[3] else "DPAD_UP" if y < f.box[1] else None
             horizontal = "DPAD_RIGHT" if x > f.box[2] else "DPAD_LEFT" if x < f.box[0] else None
-            turn = not turn if f.box == last else False
-            last = f.box
+            # A spot visited before: the focus swings between two places (down into the content, up again). Then the
+            # other axis is tried. Comparing only with the last spot missed this swing and walked on the same keys.
+            if f.box in seen:
+                turn = not turn
+            seen.add(f.box)
             self.key(((horizontal or vertical) if turn else (vertical or horizontal)) or "DPAD_RIGHT")
         return False
 
@@ -261,6 +267,11 @@ class Walk:
         f = self.focus()
         if not (f and self.in_menu(f)):
             self.key("DPAD_LEFT", 6, 0.3)
+            f = self.focus()
+            if not (f and self.in_menu(f)):
+                # From the top bar, Left does not reach the side bar: go down into the content first
+                self.key("DPAD_DOWN")
+                self.key("DPAD_LEFT", 6, 0.3)
         if not self.move_to(entry, 30) and not self.move_to(entry, 30, "DPAD_UP"):
             raise NotHere("no menu entry %r" % name)
         self.ok_menu(name)
@@ -331,6 +342,10 @@ def page(name):
 def start_channel(w):
     """Opens Live TV and confirms list entries until something plays."""
     w.menu("Live TV")
+    if w.has("This list is still empty"):
+        # The list your app has selected holds no channel. The test does not select another list: that would change
+        # the app's own state. Add channels to the selected list in your app, or pick a list with channels by hand.
+        raise NotHere("the list selected in your app is empty; the test does not change the list selection")
     w.into_content()
     w.down_to_card(live=True)
     for _ in range(4):
