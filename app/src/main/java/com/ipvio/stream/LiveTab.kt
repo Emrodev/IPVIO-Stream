@@ -792,6 +792,22 @@ internal fun Modifier.touchScrim(onClose: () -> Unit): Modifier {
     return this.pointerInput(Unit) { detectTapGestures { close() } }
 }
 
+/**
+ * T-601 (S19-02, S19-03): a window that was drawn inside the page. On TV it is a real window now ([AppDialog]): the cursor cannot
+ * leave it, and after closing it is where it was before. It looks the same: the content brings its own scrim, the window adds no
+ * darkening and no animation. Phone and tablet keep the drawing inside the page.
+ */
+@Composable
+internal fun PageWindow(onClose: () -> Unit, content: @Composable () -> Unit) {
+    if (isTouch()) {
+        androidx.activity.compose.BackHandler { onClose() }
+        content()
+    } else AppDialog(onClose, dim = 0f) {
+        (androidx.compose.ui.platform.LocalView.current.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.setWindowAnimations(0)
+        content()
+    }
+}
+
 /** T-224e: the card of a dialog swallows taps that no button took, on touch only (see [touchScrim]). */
 @Composable
 internal fun Modifier.touchCard(): Modifier =
@@ -802,10 +818,11 @@ internal fun Modifier.touchCard(): Modifier =
 private fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
     var text by remember { mutableStateOf(initial) }
     val fr = remember { FocusRequester() }
-    androidx.activity.compose.BackHandler { onDismiss() }
     // Focus on "Save", not in the text field: otherwise the on-screen keyboard opens immediately and "Back" first closes it, only then the window
-    LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(100)) { runCatching { fr.requestFocus() }.getOrDefault(false) } }   // T-230 (C2)
-    CompositionLocalProvider(LocalInWindow provides true) { Box(Modifier.fillMaxSize().background(DS.Scrim).touchScrim(onDismiss), contentAlignment = Alignment.Center) {
+    PageWindow(onDismiss) { CompositionLocalProvider(LocalInWindow provides true) {
+    // T-230 (C2); T-601: inside the window, so the request starts when its content exists
+    LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(600)) { runCatching { fr.requestFocus() }.getOrDefault(false) } }
+    Box(Modifier.fillMaxSize().background(DS.Scrim).touchScrim(onDismiss), contentAlignment = Alignment.Center) {
         Column(
             Modifier.width(520.dp).touchCard().windowSurface().padding(24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -819,7 +836,7 @@ private fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, on
                 }
             }
         }
-    } }
+    } } }
 }
 
 @Composable
