@@ -82,17 +82,24 @@ class StalkerResolveTest {
     @Test fun aRequestLimitIsNotAnsweredWithANewLogin() {
         loggedIn()
         var n = 0
-        link = { _, _ -> if (++n <= 2) 429 to "null" else 200 to ok }
+        link = { _, _ -> if (++n <= 1) 429 to "null" else 200 to ok }
         assertEquals(address, resolve("live", "ffrt http://localhost/ch/1"))
         assertEquals(0, count("handshake"))
-        // The limit stays: the address of the channel list is the last way, as before
+        // The limit stays after the wait: nothing more is asked (S4-07); the address of the channel list is the last way, as before
         link = { _, _ -> 429 to "null" }
         assertEquals("http://s.example/live.ts", resolve("live", "ffmpeg http://s.example/live.ts"))
-        assertEquals(0, count("handshake"))
+        assertEquals(listOf(0, 2), listOf("handshake", "create_link").map(::count))
+    }
+
+    @Test fun aStreamLimitOfAChannelIsTheAnswer() {
+        loggedIn()
+        link = { _, _ -> 200 to """{"error":"limit"}""" }
+        assertNull(resolve("live", "ffrt http://localhost/ch/1"))
+        assertEquals(listOf(0, 1), listOf("handshake", "create_link").map(::count))
     }
 
     @Test fun aChannelGetsOneNewLoginAfterAnyOtherFailure() {
-        for (first in listOf(200 to """{"error":"limit"}""", 500 to "null", 401 to "null", 200 to "\"Authorization failed\"", null)) {
+        for (first in listOf(200 to """{"error":"nothing_to_play"}""", 500 to "null", 401 to "null", 200 to "\"Authorization failed\"", null)) {
             loggedIn()
             link = { _, logins -> if (logins == 0) first else 200 to ok }
             assertEquals("$first", address, resolve("live", "ffrt http://localhost/ch/1"))
