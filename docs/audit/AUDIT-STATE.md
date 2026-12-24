@@ -139,9 +139,9 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | 16 | session_01NDrPA1sUzuFMWMQzntXtvW | done 10:38: 2 high, 13 medium, 9 low |
 | 17 | session_01NDrPA24R4zt8gMANhQgYhm | done 10:37: 1 high, 8 medium, 6 low |
 | 18 | session_01NDrP9y9NtTVbxYMLpAp7LZ | done 10:42: 1 high, 6 medium, 9 low |
-| 19 | contributor (not by the coordinator) | offered 10:53; branch `audit/night-2026-12-24-s19`, file `docs/audit/stage-19-ux.md` |
-| 20 | contributor (not by the coordinator) | reserved 10:40; branch `audit/night-2026-12-24-s20`, file `docs/audit/stage-20-wording.md` |
-| 21 | contributor (not by the coordinator) | reserved 10:40; branch `audit/night-2026-12-24-s21`, file `docs/audit/stage-21-tests-debt.md` |
+| 19 | contributor (not by the coordinator) | done, merged 11:34 UTC: 6 findings (1 high, 2 medium, 3 low); not yet checked |
+| 20 | contributor (not by the coordinator) | done, merged 11:34 UTC: 12 findings (3 medium, 9 low); W-01 fixed as T-596 |
+| 21 | contributor (not by the coordinator) | done, merged 11:34 UTC: 15 findings (3 medium, 12 low); not yet checked |
 
 ## Ranked problems
 
@@ -205,6 +205,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-593 | S17-01, 03, 05, 06, 07, 08, 11 to 15 Sports Hub data; 09 and 10 stay proposals; 02 and 04 (`RemoteMore.kt`) after T-591 | Opus / medium | `SportAlerts.kt`, `SportWatch.kt`, `SportData.kt`, `SportChannels.kt`, `SportChannelShows.kt`, `SportMatch.kt`, `SportReminderLogic.kt` | session_01NDrP9znKBCg7sFZmUGdWHV | merged 11:19 UTC, 4,382 tests, 0 failed |
 | T-594 | S18-01, 10, 02, 03, 04, 08, 09, 11 Sports Hub screens; 05, 06, 07 after T-593 | Opus / medium | `SportChannelPicker.kt`, `SportSchedule.kt`, `SportUi.kt`, `SportListLogic.kt`, `SportToday.kt`, `SportLeague.kt`, `SportHub.kt` | session_01NDrP9zY5AZccnnxJjwRek8 | running since 10:43 |
 | T-595 | S16-03 = S15-03, S16-12, 11, 16, 17, S15-10 list import and private titles; S17-02, 04 phone sports | Opus / medium | `ListImport.kt`, `ListImportApply.kt`, `ListImportUi.kt`, `ImportFiles.kt`, `HomeDb.kt`, `TraktSync.kt`, `RemoteMore.kt`, `RemoteHub.kt` | session_01NDrP9xdei995wXqHMcrmvk | merged 11:17 UTC, 4,368 tests, 0 failed |
+| T-596 | W-01: a general text pattern swallowed the one of the empty search (ordered by the maintainer) | contributor | `I18nCore.kt` | branch `-s20` | merged 11:34 UTC, 4,395 tests, 0 failed |
 
 From the T-580 report, to be taken with T-582: S4-13 is still open in `ProviderInfo.kt`, `Catchup.kt`, `Epg.kt`, `EpgFull.kt` (`ProviderCallLogic.playlistOf` fits).
 From the T-590 report, to be taken with T-582: the reminder card asks for the cursor once (`LiveTab.kt:1026`, `focusNowOrSoon` fits),
