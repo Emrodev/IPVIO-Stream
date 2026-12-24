@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Multi view and second picture (T-557, B-837, protected area): after the Home key or in standby they went on playing, with sound and with one connection per picture. They now pause at once like the main picture, free their connections after 8 seconds and start again when you come back. A picture whose stream the server ends is opened again by itself instead of standing still, and single hiccups over a long evening no longer add up to "Extra picture can’t be played". Not device tested.
 - Stalker portals: when the portal cannot be reached, a channel start ends with a message after about half a minute to a minute and a half. Before, the loading circle could stay for up to eight minutes (T-542, B-822). Times calculated from the code, not measured.
 - Stalker portals: a movie or episode asks for a new login once when the portal answers with 401 or 403, instead of failing until the session ends (T-542, B-822). Not tested with a real portal.
 - Diagnostics: the log shows how the play address of a portal item came about, without the address. The guide check of a portal reads only the start of the answer and logs no programme texts any more (T-542, B-822, #504).
