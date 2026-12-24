@@ -2962,9 +2962,18 @@ object PlaylistStore {
     }
 
     /** T-082: runs [replaceAddress] in the background. A message is shown in the playlist settings (extraError). */
-    fun replaceAddressAsync(c: Context, i: Int, newUrl: String) {
+    /**
+     * [typesChanged] (S15-05): the content types were saved together with the address. The address is checked first, it takes
+     * them along; a rebuild started before it took the load lock and the address was refused.
+     */
+    fun replaceAddressAsync(c: Context, i: Int, newUrl: String, typesChanged: Boolean = false) {
         val app = c.applicationContext
-        switchScope.launch { extraError = replaceAddress(app, i, newUrl) }
+        switchScope.launch {
+            val failed = replaceAddress(app, i, newUrl)
+            extraError = failed
+            // A new address of the main list is shown with the new types; everything else is rebuilt now
+            if (typesChanged && !(failed == null && savedUrl(app) == PlaylistLogic.normalizeUrl(newUrl))) modeChanged(app)
+        }
     }
 
     fun addAsync(c: Context, url: String) {

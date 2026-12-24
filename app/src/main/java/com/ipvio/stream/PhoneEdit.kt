@@ -51,14 +51,16 @@ internal fun phoneEditBridge(ctx: Context): PhoneEditBridge = object : PhoneEdit
             if (i < 0) return@post
             if (s.name != PlaylistStore.lists[i].name) PlaylistStore.rename(ctx, i, s.name)
             if (s.backups != PlaylistStore.backups(ctx, old)) PlaylistStore.setBackups(ctx, old, s.backups)
-            if (s.mode != PlaylistMode.get(ctx, old)) {
-                PlaylistMode.set(ctx, old, s.mode)
-                if (i == PlaylistStore.active) PlaylistStore.modeChanged(ctx)
-            }
             val newUrl = PlaylistLogic.normalizeUrl(s.url)
-            if (newUrl != null && newUrl != PlaylistLogic.normalizeUrl(old)) {
+            val moves = newUrl != null && newUrl != PlaylistLogic.normalizeUrl(old)
+            val typesChanged = s.mode != PlaylistMode.get(ctx, old)
+            if (typesChanged) {
+                PlaylistMode.set(ctx, old, s.mode)
+                if (!moves && i == PlaylistStore.active) PlaylistStore.modeChanged(ctx)   // S15-05: else after the address
+            }
+            if (newUrl != null && moves) {
                 PlaylistNumberLogic.shared.moving(old, newUrl)
-                PlaylistStore.replaceAddressAsync(ctx, i, newUrl)
+                PlaylistStore.replaceAddressAsync(ctx, i, newUrl, typesChanged)
             }
         }
         return null

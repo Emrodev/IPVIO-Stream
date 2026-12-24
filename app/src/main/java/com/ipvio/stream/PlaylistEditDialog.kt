@@ -179,17 +179,19 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
                         if (ch.shown && !shown) PlaylistStore.setShown(ctx, index, false)
                         // Main list: the mode is applied while parsing the stored list again (no download); retried while a
                         // load runs, in a scope that outlives this window
+                        // S15-05: with a new address the types are applied after it, see [PlaylistStore.replaceAddressAsync]
                         val mainMode = ch.mode && index == PlaylistStore.active
-                        if (mainMode) PlaylistStore.modeChanged(ctx)
-                        if ((ch.mode && !mainMode) || (ch.shown && !shown)) scope.launch {
+                        if (mainMode && !addressChanged) PlaylistStore.modeChanged(ctx)
+                        val otherMode = ch.mode && !mainMode && !addressChanged
+                        if (otherMode || (ch.shown && !shown)) scope.launch {
                             // The mode is applied while parsing the stored list again (no download); then the extra lists are rebuilt
-                            if (ch.mode && !mainMode && !PlaylistStore.reapplyLanguages(ctx)) PlaylistStore.applyMode(ctx)
+                            if (otherMode && !PlaylistStore.reapplyLanguages(ctx)) PlaylistStore.applyMode(ctx)
                             if (ch.shown) PlaylistStore.applyMulti(ctx)
                         }
                         // Switched on: loaded in a scope that outlives this window (stored copy first, otherwise the server)
                         if (ch.shown && shown) PlaylistStore.showAsync(ctx, listOf(index))
                         // T-082: new main server: checked and loaded in the background, the settings above move with it
-                        if (addressChanged) PlaylistStore.replaceAddressAsync(ctx, index, newAddress)
+                        if (addressChanged) PlaylistStore.replaceAddressAsync(ctx, index, newAddress, typesChanged = ch.mode)
                         onClose()
                     }
                     PillButton("Abbrechen", light = false) { onClose() }
