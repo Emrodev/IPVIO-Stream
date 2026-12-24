@@ -61,11 +61,12 @@ def rename_playlist(tv):
     tv.key("BACK", pause=1.5)
 
 
-def make_data(ctx, note):
+def make_data(ctx, note, say):
     tv = ctx.tv
 
     def step(name, f):
         tv.limit(600)
+        say("  upgrade: preparing " + name)
         try:
             f()
             note.append((name, ""))
@@ -152,7 +153,7 @@ def run(ctx, results, say):
     ctx.mock.fault()
     ctx.setup("xtream")
     tv.deadline = None
-    make_data(ctx, note)
+    make_data(ctx, note, say)
     for name, why in note:
         if why:
             add("Could not prepare: " + name, "SKIP", why)
