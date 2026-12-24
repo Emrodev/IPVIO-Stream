@@ -82,7 +82,7 @@ abstract class SportFocusBase {
     }
     /** A guide arrives in which every channel has [shows]. */
     protected fun guide(shows: List<EpgEntry>) = Xmltv.javaClass.declaredMethods.first { it.name == "publish" }.apply { isAccessible = true }
-        .invoke(Xmltv, null, EpgCacheLogic.Data(0L, 0L, base, channels.associate { it.title to shows }, emptyMap(), channels.associate { it.id to it.title }, false), null)
+        .invoke(Xmltv, kotlinx.coroutines.Job(), EpgCacheLogic.Data(0L, 0L, base, channels.associate { it.title to shows }, emptyMap(), channels.associate { it.id to it.title }, false), null)
     private val base = System.currentTimeMillis() / 1000
     /** Game [i]: its names carry the number, so the printed cursor names the game. */
     protected fun game(i: Int, state: Int, start: Long = base - 3600 + i * 60, id: String = "f$i", league: String = "Nordliga") = SportData.Game(id, league, "Fußball", start, state, if (state == 1) "10'" else if (state == 2) "FT" else "",
