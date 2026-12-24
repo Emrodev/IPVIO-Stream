@@ -12,6 +12,10 @@ import org.json.JSONObject
 import java.io.Writer
 import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.coroutines.coroutineContext
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 
 /**
  * Connection to a Stalker/Ministra portal (see [StalkerLogic]): login with the MAC address, channels, movies and
@@ -24,6 +28,7 @@ object StalkerApi {
     /** Logged-in session: API and token, reused for a few minutes. */
     private class Session(val src: StalkerLogic.Source, val endpoint: String, val token: String, val at: Long)
     private val sessions = HashMap<Int, Session>()
+    private val gates = HashMap<Int, ReentrantLock>()
     /** API address that answered last time, per source: tried first, so a new login costs only a few requests. */
     private val knownEndpoint = HashMap<Int, String>()
     /** T-542: API addresses at which a login gave up without an answer, per source: tried last, so the next login gets further. */
@@ -111,10 +116,25 @@ object StalkerApi {
      * ([now]) a request without a connection ends the search for the API.
      */
     private fun login(src: StalkerLogic.Source, force: Boolean = false, until: Long = Long.MAX_VALUE): Session {
-        synchronized(sessions) {
+        val before = synchronized(sessions) {
             val s = sessions[src.key]
             if (!force && s != null && System.currentTimeMillis() - s.at < SESSION_MS) return s
+            s
         }
+        // S4-06: one login per portal at a time, a second one can end the first one's token. Who waited takes the session the
+        // other one got. The wait has an end: behind a portal that does not answer, this caller asks on its own, as before.
+        val gate = synchronized(sessions) { gates.getOrPut(src.key) { ReentrantLock() } }
+        val held = gate.tryLock((until - now()).coerceIn(0L, LINK_PATIENCE_MS), TimeUnit.MILLISECONDS)
+        try {
+            val other = synchronized(sessions) { sessions[src.key] }
+            if (other != null && other !== before && other.src == src) return other
+            return logIn(src, until)
+        } finally {
+            if (held) gate.unlock()
+        }
+    }
+
+    private fun logIn(src: StalkerLogic.Source, until: Long): Session {
         var seen = ""
         val known = synchronized(sessions) { knownEndpoint[src.key] }
         val silent = synchronized(sessions) { silentEndpoints[src.key].orEmpty() }
@@ -187,6 +207,8 @@ object StalkerApi {
         var lost = false
         var sized = false
         var lastFirst: String? = null
+        var total = 0
+        var per = 14
         while (page <= pages && got < maxItems) {
             check()
             val r = answer(s.src, StalkerLogic.api(s.endpoint, type, "get_ordered_list", "$extra&p=$page"), s.token)
@@ -199,14 +221,16 @@ object StalkerApi {
             val first = a.optJSONObject(0)?.let { it.opt("id")?.toString() ?: it.opt("name")?.toString() }
             if (first != null && first == lastFirst) break
             lastFirst = first
-            val total = o.optInt("total_items", 0)
-            val per = o.optInt("max_page_items", 14).coerceAtLeast(1)
+            total = o.optInt("total_items", 0)
+            per = o.optInt("max_page_items", 14).coerceAtLeast(1)
             // Without a total count just keep paging until a page is empty
             sized = total > 0
-            pages = if (total > 0) ((total + per - 1) / per).coerceIn(1, 800) else (page + 1).coerceAtMost(800)
+            pages = if (total > 0) ((total + per - 1) / per).coerceIn(1, StalkerLogic.PAGE_LIMIT) else (page + 1).coerceAtMost(StalkerLogic.PAGE_LIMIT)
             for (i in 0 until a.length()) { a.optJSONObject(i)?.let { each(it); got++ } }
             page++
         }
+        if (StalkerLogic.cutAtPageLimit(page, got, maxItems, total, per))
+            Diag.note("Stalker: a list ($type) was cut at ${StalkerLogic.PAGE_LIMIT} pages, $got entries read" + if (total > 0) " of $total" else "")
         return Pages(ok, lost)
     }
 
@@ -708,6 +732,8 @@ object StalkerApi {
             return null
         }
         lastDetail = ""
+        // S4-06: a start that was left (zapping) sends no further request
+        val job = coroutineContext[Job]
         val ref = StalkerLogic.itemRef(url) ?: return@withContext fail("bad item address")
         val src = source(ref.key) ?: return@withContext fail("portal login not found")
         val item = StalkerLink.Play.of(ref.type, ref.cmd, ref.series)
@@ -725,6 +751,7 @@ object StalkerApi {
         var denied = false
         fun ask(s: Session, cmd: String, series: String?, tag: String): String? {
             for ((i, link) in StalkerLink.requests(s.endpoint, item.linkType, cmd, series).withIndex()) {
+                job?.ensureActive()
                 val a = linkCall(src, link, s.token)
                 trace.add("$tag.${i + 1}: ${a.what}")
                 val f = when (val r = a.js) {
@@ -762,6 +789,7 @@ object StalkerApi {
             stopped = false
             limited = false
             gone = false
+            job?.ensureActive()
             val s = runCatching { login(src, force = relogin, until = until) }.getOrNull() ?: run {
                 noteLink(ref.type, "none, login failed ($note), before: ${reasons()}")
                 return@withContext fail("login failed ($note)")
@@ -771,12 +799,15 @@ object StalkerApi {
             if (item.cmd != null) {
                 ask(s, item.cmd, item.series, "$n")?.let { return@withContext found(s, it, n) }
                 if (gone && now() >= until) break   // T-542: a new login would wait for the same time-outs again
+                // S4-07: the stream limit of the account: a new login and another request cannot help, for a channel neither
+                if (live && stopped && !gone && !limited) break
                 if (live) continue
                 if (stopped) break
                 if (rejected) continue
             }
             // 2. Movie/episode with its own files (Ministra video club, "nothing_to_play" above): ask for its first file
             if (item.lookup != null) {
+                job?.ensureActive()
                 val fc = fileCmd(src, s, item.lookupType, item.lookup)
                 trace.add("$n.file: ${fc ?: "none ($note)"}")
                 if (note == "HTTP 401" || note == "HTTP 403") denied = true

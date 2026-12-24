@@ -66,6 +66,17 @@ class PlaylistFormLogicTest {
         assertEquals(null, PlaylistFormLogic.follow(listOf("a", "b"), "a", listOf("b", "d")))
     }
 
+    // S16-18: a restore can remove the playlist again, "Undo last restore" then needs its file
+    @Test fun aCopyThatEverBecameAPlaylistIsNeverRemoved() {
+        val copies = PlaylistFormLogic.Copies()
+        copies.made("saved", 0L)
+        copies.made("left", 0L)
+        copies.becamePlaylist("saved")
+        // the playlist is gone again, as after a restore
+        assertEquals(listOf("left"), copies.sweep(saved = emptySet(), loading = emptySet(), now = 1_000_000L))
+        assertEquals(emptyList<String>(), copies.sweep(emptySet(), emptySet(), 2_000_000L))
+    }
+
     // S16-18: copies of loads that never became a playlist
     @Test fun onlyOldCopiesThatNothingNamesAreRemoved() {
         val made = mapOf("saved" to 0L, "running" to 0L, "left" to 0L, "justMade" to 900_000L)

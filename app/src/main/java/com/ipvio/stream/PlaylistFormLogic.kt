@@ -51,4 +51,23 @@ object PlaylistFormLogic {
         val remove = made.filter { (url, at) -> url !in saved && url !in loading && now - at > COPY_GRACE_MS }.keys.toList()
         return remove to (made.keys.filter { it in saved } + remove)
     }
+
+    /** S16-18: the copies of this run that have not been a playlist. Calls come from several threads. */
+    class Copies {
+        private val made = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+        fun made(url: String, at: Long) { made[url] = at }
+
+        /** It is a playlist: never deleted here again, also when a restore removes that playlist ("Undo last restore"). */
+        fun becamePlaylist(url: String) { made.remove(url) }
+
+        val isEmpty: Boolean get() = made.isEmpty()
+
+        /** The addresses whose files are to be deleted now, see [leftCopies]. */
+        fun sweep(saved: Set<String>, loading: Set<String>, now: Long): List<String> {
+            val (remove, forget) = leftCopies(made.toMap(), saved, loading, now)
+            forget.forEach { made.remove(it) }
+            return remove
+        }
+    }
 }

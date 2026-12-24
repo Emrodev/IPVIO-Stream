@@ -1,5 +1,11 @@
 package com.ipvio.stream
 
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -19,6 +25,8 @@ class StalkerResolveTest {
     /** HTTP status and "js" part of a create_link or get_ordered_list request; null = the connection closes without an answer. */
     @Volatile private var link: (url: String, logins: Int) -> Pair<Int, String>? = { _, _ -> null }
     @Volatile private var down = false
+    /** Requests whose address holds the first value are answered after this many milliseconds. */
+    @Volatile private var slow: Pair<String, Long>? = null
     /** API addresses that never answer. */
     @Volatile private var silent: Set<String> = emptySet()
 
@@ -32,6 +40,7 @@ class StalkerResolveTest {
                             val r = it.getInputStream().bufferedReader()
                             val url = generateSequence { r.readLine()?.takeIf { l -> l.isNotEmpty() } }.toList().firstOrNull()?.split(' ')?.getOrNull(1) ?: return@use
                             asked.add(url)
+                            slow?.let { (part, ms) -> if (part in url) Thread.sleep(ms) }
                             val (status, js) = when {
                                 down || silent.any { p -> url.startsWith(p) } -> null
                                 "action=handshake" in url -> 200 to """{"token":"t0ken"}"""
@@ -82,8 +91,15 @@ class StalkerResolveTest {
         assertEquals(0, count("handshake"))
     }
 
+    @Test fun aStreamLimitOfAChannelIsTheAnswer() {
+        loggedIn()
+        link = { _, _ -> 200 to """{"error":"limit"}""" }
+        assertNull(resolve("live", "ffrt http://localhost/ch/1"))
+        assertEquals(listOf(0, 1), listOf("handshake", "create_link").map(::count))
+    }
+
     @Test fun aChannelGetsOneNewLoginAfterAnyOtherFailure() {
-        for (first in listOf(200 to """{"error":"limit"}""", 500 to "null", 401 to "null", 200 to "\"Authorization failed\"", null)) {
+        for (first in listOf(200 to """{"error":"nothing_to_play"}""", 500 to "null", 401 to "null", 200 to "\"Authorization failed\"", null)) {
             loggedIn()
             link = { _, logins -> if (logins == 0) first else 200 to ok }
             assertEquals("$first", address, resolve("live", "ffrt http://localhost/ch/1"))
@@ -144,6 +160,45 @@ class StalkerResolveTest {
         down = false
         link = { _, logins -> if (logins < 2) 500 to "null" else 200 to ok }
         assertEquals(address, resolve("live", "ffrt http://localhost/ch/1", patienceMs = 0))
+    }
+
+    /** S4-06: [n] callers at once, as player, preview and second picture. */
+    private fun together(n: Int, kind: String, cmd: String): List<String?> {
+        asked.clear()
+        val url = StalkerLogic.itemUrl(src.key, kind, cmd)
+        return runBlocking { (1..n).map { async(Dispatchers.IO) { StalkerApi.link(url, { src }) } }.awaitAll() }
+    }
+
+    @Test fun callersAtTheSameTimeShareOneLogin() {
+        link = { _, _ -> 200 to ok }
+        slow = "action=handshake" to 300L
+        assertEquals(List(3) { address }, together(3, "live", "ffrt http://localhost/ch/1"))
+        assertEquals(1, count("handshake"))
+    }
+
+    @Test fun callersWithARejectedSessionShareOneNewLogin() {
+        loggedIn()
+        // All three are refused before the first of them logs in again
+        val refused = java.util.concurrent.CyclicBarrier(3)
+        val n = java.util.concurrent.atomic.AtomicInteger()
+        link = { _, _ -> if (n.incrementAndGet() <= 3) { refused.await(); 200 to "\"Authorization failed\"" } else 200 to ok }
+        slow = "action=handshake" to 300L
+        assertEquals(List(3) { address }, together(3, "live", "ffrt http://localhost/ch/1"))
+        assertEquals(1, count("handshake"))
+    }
+
+    @Test fun aCancelledStartAsksNothingMore() {
+        loggedIn()
+        // A movie without an address: every request form would follow
+        link = { _, _ -> 200 to "{}" }
+        slow = "action=create_link" to 500L
+        asked.clear()
+        runBlocking {
+            val job = launch(Dispatchers.IO) { StalkerApi.link(StalkerLogic.itemUrl(src.key, "movie", "cmd1"), { src }) }
+            while (count("create_link") == 0) delay(10)
+            job.cancelAndJoin()
+        }
+        assertEquals(1, count("create_link"))
     }
 
     @Test fun anApiAddressThatHangsDoesNotHideTheNextOne() {

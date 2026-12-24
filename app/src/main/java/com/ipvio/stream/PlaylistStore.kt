@@ -878,6 +878,7 @@ object PlaylistStore {
     private fun writeLists(c: Context) {
         val a = JSONArray()
         for (l in lists.toList()) a.put(JSONObject().put("name", l.name).put("url", l.url))
+        for (l in lists.toList()) ImportFiles.becamePlaylist(l.url)   // S16-18
         val e = prefs(c).edit().putInt("active", active).putString("multi", MultiLogic.encodeKeys(multi)).remove("url")
         val token = Secrets.encrypt(a.toString())
         // #112: never replace an unreadable saved list without keeping it (the link and login may still be recoverable)
