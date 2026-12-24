@@ -64,9 +64,6 @@ object DiscoverScreenLogic {
      */
     fun startStage(picker: Boolean): Stage = if (picker) Stage.WELCOME else Stage.RESULTS
 
-    /** True when Back on [stage] returns to the picker; false = Back leaves the screen (handled by the app as usual). */
-    fun backToPicker(stage: Stage, picker: Boolean): Boolean = stage == Stage.RESULTS && picker
-
     // ---- Fewer than five hits: one pill that widens the choice ----
 
     /** The wider choice and its button text: first any length, then movies and series; null when nothing is left to widen. */
@@ -176,9 +173,6 @@ object DiscoverScreenLogic {
         if (next == null) out.removeAt(index) else out[index] = next
         return out
     }
-
-    /** Focus index after card [index] was removed from a list that now has [size] cards. */
-    fun focusAfterRemove(index: Int, size: Int): Int = if (size <= 0) 0 else index.coerceIn(0, size - 1)
 
     /**
      * T-275i: "More like this" without TMDB "similar" titles (they exist for few titles): titles of the same kind (movie or
