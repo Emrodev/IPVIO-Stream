@@ -358,25 +358,7 @@ object DriveSync {
                         if (!r.isSuccessful) throw DriveException(Reason.GOOGLE, r.code)
                         r.header("Location") ?: throw DriveException(Reason.GOOGLE, 0, "no upload address")
                     }
-                    var offset = 0L
-                    java.io.RandomAccessFile(file, "r").use { raf ->
-                        val buf = ByteArray(DriveLogic.CHUNK)
-                        while (offset < total) {
-                            val n = minOf(buf.size.toLong(), total - offset).toInt()
-                            raf.seek(offset); raf.readFully(buf, 0, n)
-                            val put = Request.Builder().url(loc)
-                                .put(buf.toRequestBody("video/mp2t".toMediaType(), 0, n))
-                                .header("Content-Range", DriveLogic.contentRange(offset, offset + n - 1, total)).build()
-                            client.newCall(put).execute().use { r ->
-                                when {
-                                    r.code == 200 || r.code == 201 -> offset = total
-                                    r.code == 308 -> offset = maxOf(offset + n, DriveLogic.nextOffset(r.header("Range")))
-                                    else -> throw DriveException(Reason.GOOGLE, r.code)
-                                }
-                            }
-                            onProgress(offset, total)
-                        }
-                    }
+                    DriveUploadLogic.send(client, loc, file, total, onProgress = onProgress)
                 }
             }
         }
