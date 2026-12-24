@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -32,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 /** Search inside the TV guide: channel names plus show titles from the loaded XMLTV data (no network). */
@@ -39,19 +41,28 @@ object GuideSearchLogic {
     /** [now]: for a channel hit, the show running on that channel right now (null if the guide has none). */
     class Hit(val channel: Item, val entry: EpgEntry?, val now: EpgEntry? = null)
 
-    fun search(channels: List<Item>, query: String, nowSec: Long, limit: Int = 60, maxChannels: Int = 150): List<Hit> {
+    /**
+     * T-567: [titles] keeps the comparison forms of the show titles between two searches. [check] is called every few hundred
+     * channels and may throw to end a search nobody waits for any more. [showsOf]: program of a channel.
+     */
+    fun search(
+        channels: List<Item>, query: String, nowSec: Long, limit: Int = 60, maxChannels: Int = 150,
+        titles: ShowTitleKeys = ShowTitleKeys(), check: () -> Unit = {}, showsOf: (Item) -> List<EpgEntry> = Xmltv::forItem
+    ): List<Hit> {
         val q = ChannelSearch.norm(query)
         if (q.isEmpty()) return emptyList()
         val words = q.split(' ').filter { it.isNotEmpty() }
         val out = ArrayList<Hit>()
-        for (c in ChannelSearch.filter(channels, query).take(maxChannels)) {
-            out.add(Hit(c, null, Xmltv.forItem(c).firstOrNull { it.start <= nowSec && nowSec < it.end }))
+        for (c in ChannelSearch.filter(channels, query, check).take(maxChannels)) {
+            out.add(Hit(c, null, showsOf(c).firstOrNull { it.start <= nowSec && nowSec < it.end }))
         }
         val shows = ArrayList<Hit>()
+        var n = 0
         for (c in channels) {
-            for (e in Xmltv.forItem(c)) {
+            if (n++ % ChannelSearch.CHECK_EVERY == 0) check()
+            for (e in showsOf(c)) {
                 if (e.end <= nowSec - 3600) continue
-                val t = ChannelSearch.norm(e.title)
+                val t = titles.of(e.title)
                 if (words.all { it in t }) shows.add(Hit(c, e))
             }
             if (shows.size > 600) break
@@ -72,10 +83,12 @@ fun GuideSearchDialog(channels: List<Item>, onPick: (Item) -> Unit, onClose: () 
     val kbFirst = remember { FocusRequester() }
     // With the device keyboard setting the text field gets the focus (OK opens Gboard & co.), otherwise the app keyboard
     LaunchedEffect(Unit) { delay(150); runCatching { (if (sysKb) fr else kbFirst).requestFocus() } }
+    val titles = remember { ShowTitleKeys() }
     val found by produceState("" to emptyList<GuideSearchLogic.Hit>(), q) {
         if (q.isBlank()) { value = q to emptyList(); return@produceState }
         delay(250)
-        value = q to withContext(Dispatchers.Default) { GuideSearchLogic.search(channels, q, System.currentTimeMillis() / 1000) }
+        // T-567: the next letter ends the pass over all channels instead of letting it run on beside the new one
+        value = q to withContext(Dispatchers.Default) { GuideSearchLogic.search(channels, q, System.currentTimeMillis() / 1000, titles = titles, check = { ensureActive() }) }
     }
     val (searched, hits) = found
     AppDialog(onClose) {
@@ -107,8 +120,11 @@ fun GuideSearchDialog(channels: List<Item>, onPick: (Item) -> Unit, onClose: () 
                     var f by remember { mutableStateOf(false) }
                     val e = h.entry
                     // Channel hit: what runs right now. XMLTV first (h.now), otherwise the cached/Xtream lookup (only for rows that are on screen)
-                    val nowShow by produceState(h.now, h.channel.id) {
-                        if (e == null && value == null) value = runCatching { Epg.current(Epg.now(h.channel)) }.getOrNull()
+                    // T-567: a new search can put another channel in this row, which starts again with its own show
+                    val nowShow by key(h.channel.id, e == null, h.now) {
+                        produceState(h.now) {
+                            if (e == null && value == null) value = runCatching { Epg.current(Epg.now(h.channel)) }.getOrNull()
+                        }
                     }
                     FocusInkScope(f) {
                         Column(
