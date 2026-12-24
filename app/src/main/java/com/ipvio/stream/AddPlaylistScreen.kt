@@ -180,15 +180,18 @@ fun AddPlaylistScreen(onDone: (firstPlaylistLoaded: Boolean) -> Unit) {
 
     // The choices of the form stay when a load fails (they stand above the loading screen)
     // #90: some providers reject the VLC user-agent (403); this playlist can send the app's own identifier instead
-    var nativeUa by remember { mutableStateOf(false) }
+    // S16-20: after an interrupted entry the form starts with the stored identifier and box model, not with the standard ones
+    val startNativeUa = remember { pend?.url?.let { PlaylistStore.nativeUa(ctx, it) } ?: false }
+    var nativeUa by remember { mutableStateOf(startNativeUa) }
+    val startModel = remember { StalkerModelLogic.clean(pendS?.model) }
     // T-371 (#440): content types of the new playlist (all on = nothing stored)
     // T-395: an interrupted playlist keeps the types chosen for it, so "Try again" after an app start loads the same
     var types by remember { mutableStateOf(pend?.let { PlaylistMode.types(ctx, it.url) } ?: PlaylistModeLogic.ALL) }
     var typesErr by remember { mutableStateOf<String?>(null) }
     // T-376c: the rarely needed fields (and the content type switches, problem 5) sit behind "Advanced", on TV and touch
-    var advanced by remember { mutableStateOf(backups.any { it.isNotBlank() } || sn.isNotBlank() || devId.isNotBlank() || devId2.isNotBlank()) }
+    var advanced by remember { mutableStateOf(backups.any { it.isNotBlank() } || sn.isNotBlank() || devId.isNotBlank() || devId2.isNotBlank() || startNativeUa || startModel != StalkerModelLogic.DEFAULT) }
     // #75: box model for portals that accept only certain models (pressed again for the next one)
-    var stbModel by remember { mutableStateOf(StalkerModelLogic.DEFAULT) }
+    var stbModel by remember { mutableStateOf(startModel) }
     if (PlaylistStore.loading) { PlaylistLoadingOverlay(); return }
 
     fun address(): String? = if (stalker) StalkerLogic.source(portal, mac, sn, devId, devId2, stbModel)?.encode() else if (xtream) PlaylistStore.xtreamUrl(host, user, pass) else url
@@ -203,7 +206,7 @@ fun AddPlaylistScreen(onDone: (firstPlaylistLoaded: Boolean) -> Unit) {
             // S16-13: for a saved address only what the user changed here, else its backup servers and identifier were reset
             val fresh = isNew(finalUrl)
             if (xtream && !stalker && PlaylistFormLogic.writesBackups(fresh, backups, startBackups)) PlaylistStore.setBackups(ctx, finalUrl, backups.toList())
-            if (PlaylistFormLogic.writesIdentifier(fresh, nativeUa, false)) PlaylistStore.setNativeUa(ctx, finalUrl, !stalker && nativeUa)
+            if (PlaylistFormLogic.writesIdentifier(fresh, nativeUa, startNativeUa)) PlaylistStore.setNativeUa(ctx, finalUrl, !stalker && nativeUa)
             // T-371: before the load reads it. T-392: a type switched on again after a failed try is stored too; a playlist that is already there keeps its own setting,
             // except after "Change selection" ([reset])
             if (ImportFlowLogic.storesTypes(types, PlaylistMode.types(ctx, finalUrl), fresh, reset)) PlaylistMode.setTypes(ctx, finalUrl, types)
