@@ -1,3 +1,13 @@
+## UPDATE 2026-12-24 - audit night run (branch audit/night-2026-12-24, from dev)
+
+- Report: `docs/audit/NIGHT-REPORT-2026-12-24.md`. State, decisions and open tasks: `docs/audit/AUDIT-STATE.md`. Findings: `docs/audit/stage-*.md`.
+- Done in code, one commit each: T-540 to T-543, T-547, T-548, T-550 to T-552, T-554, T-556 to T-558, T-565, T-566, T-570, T-574.
+- Checks on the merged state: 3,994 tests, 0 failed, 2 skipped; debug build ok; all check scripts clean. **Nothing device tested.**
+- Waits for the maintainer: 18 decisions in `docs/tasks/T-564-plans-from-the-audit.md`; the device tests in the report; a pull request into `dev`.
+- Not started: T-544 to T-546, T-549, T-553, T-555, T-559 to T-563, T-567 to T-569, T-571 to T-573. Not read: stages 7 and 11 to 21.
+- To continue: `/app-audit night` goes on from the state file.
+- Next free: T-575, B-855, TESTING T455.
+
 ## UPDATE 2026-12-23 - T-526 issue #500 profiles share watch data (branch claude/adoring-edison-kbypbm, from dev)
 
 - Cause from the code: the start picker changed the profile without a restart while the stores could still hold the previous one. Fix: it restarts for another profile. Task file `T-526-issue-500-profile-picker-leak.md`, B-801, TESTING T408.
