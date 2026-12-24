@@ -35,5 +35,31 @@ show scenarios that fail in both builds because of the test itself. Look at the 
 ## Test results
 See "Proven" below.
 
+## Proven
+On the Fire TV stick (AFTKM, Android 11; report on branch `audit/devicetest-speed-2026-12-24`): the speed phase with three
+rounds per bench build and the short test of the audit bench build (4 of 4 passed).
+
+| Measure (median) | main | audit | Reading |
+|---|---|---|---|
+| Cold start (ms) | 1094 | 1331 | +22 %; all 9 starts of each build lie apart, so not noise |
+| Janky frames (%) | 23.3 | 26.3 | the rounds overlap: no clear difference |
+| 90th percentile frame time (ms) | 20 | 21 | same |
+| Memory after scrolling (MB) | 160 | 166 | the rounds overlap: no clear difference |
+
+Scenarios and upgrade test were **not** run on the stick.
+
+On an emulator (Android 9 TV, software emulation, no sound): upgrade from main to audit kept all settings files, stored
+entries and other files without a crash. Its three screen checks failed because of a time limit of the test that was fixed
+afterwards and not run again. Rename and backup preparation were not run again after their fixes. Of the scenarios only P3
+and D1 were started, on main (P3 failed on the old build's text, D1 on a hung screenshot).
+
+Not proven: the other scenarios, resume with skipping, reconnect, `run.ps1` on Windows PowerShell 5.1 (parsed and
+dry-run with PowerShell 7).
+
+## Open finding (app code unchanged)
+`main` crashed once on the emulator: `IllegalStateException: Reading a state that was created after the snapshot was
+taken` at `Xmltv.getLogoVersion` (`Epg.kt`), read from `HomeScreen.kt`. The audit branch has the same state, so it is
+likely affected too (unverified).
+
 ## Status
-In progress.
+Script ready; full run on the stick open.

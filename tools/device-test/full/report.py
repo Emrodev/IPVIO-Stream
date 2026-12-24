@@ -83,7 +83,7 @@ def write(data, folder):
            "<h1>IPVIO Stream: device test, main against audit</h1>",
            '<div class="verdict">%s</div>' % "<br>".join(esc(l) for l in summary(data)),
            "<p>Device: %s, Android %s, %s. Network to the test provider: %s.</p>" % (
-               esc(d.get("model", "?")), esc(d.get("android", "?")), esc(d.get("os", "")), esc(data.get("network", "?")))]
+               esc(d.get("model", "?")), esc(d.get("android", "?")), html.escape(str(d.get("os", ""))), esc(data.get("network", "?")))]
     out += ["<p><b>%s</b></p>" % esc(n) for n in data.get("notes", [])]
 
     out.append("<h2>Scenarios</h2><table><tr><th>Id</th><th>What</th><th>main</th><th>audit</th><th>Verdict</th><th>Note</th></tr>")
