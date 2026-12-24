@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Backup: the app now also restarts with the restored data when you leave the page while a restore runs (file, Google Drive, "Undo last restore", first start). Before, the restart did not come and the old lists could overwrite the restored ones. The same when you press Home meanwhile: the restart comes when you are back in the app (T-560, B-840). Not device tested.
+- First start, restore from Google Drive: the stored sync password is read once in the background instead of with every status text (T-560, B-840). Not device tested.
 - Trakt: without network the app no longer says that Trakt refused the sign-in. It asks for a new sign-in only when Trakt really refuses it (T-562, B-842). Not device tested.
 - Trakt: "Disconnect Trakt" during a running sync now stays. Before, the sync could bring the Trakt categories and the sign-in back (T-562, B-842). Not device tested.
 - Trakt: the automatic sync after the start no longer decrypts the sign-in on the main thread (T-562, B-842). Not measured on a device.
