@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -22,6 +23,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Settings > Live TV: rewind (buffer on the device) and recordings. */
 @Composable
@@ -66,11 +69,21 @@ internal fun LiveBufferSection(ctx: Context) {
     RecordingsList(ctx)
 }
 
+/** T-568: last read recordings (session only), shown while the folder is read again in the background. */
+private object RecFilesCache {
+    @Volatile var files: List<Recorder.RecFile>? = null
+}
+
 @Composable
 private fun RecordingsList(ctx: Context) {
     var tick by remember { mutableIntStateOf(0) }
     val running = Recorder.active.size
-    val list = remember(tick, running) { Recorder.list(ctx) }
+    // T-568: folder and info files (also USB) are read in the background. Not read yet: nothing is shown instead of a wrong "0"
+    val files by produceState(RecFilesCache.files, tick, running) {
+        value = withContext(Dispatchers.IO) { Recorder.list(ctx) }
+        RecFilesCache.files = value
+    }
+    val list = files ?: return
     SectionTitle("Aufnahmen (${list.size})")
     if (list.isEmpty()) { Hint("Noch keine Aufnahmen."); return }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

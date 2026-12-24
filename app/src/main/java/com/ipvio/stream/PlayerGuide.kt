@@ -197,13 +197,13 @@ fun Guide(
     fun backToNow() {
         jumpNow()
         if (previewItem != null) { LivePreviewHub.stopNow(); previewItem = null }
-        val target = GuideNowLogic.categoryFor(cats.map { c -> c.items.map { it.id } }, catIdx, curId)
+        val target = GuideNowLogic.categoryFor(cats.seenAs { c -> c.items.seenAs { it.id } }, catIdx, curId)
         jumpScope.launch {
             if (target != catIdx) { catIdx = target; delay(60) }
             val row = (cats.getOrNull(target)?.items ?: list).indexOfFirst { it.id == curId }.coerceAtLeast(0)
             runCatching { ls.scrollToItem(maxOf(row - 1, 0)) }
             repeat(20) {
-                if (runCatching { focus.requestFocus() }.isSuccess) return@launch
+                if (focusGranted(focus)) return@launch   // T-568: "not attached yet" is false, not an exception
                 delay(30)
             }
         }
@@ -367,7 +367,7 @@ fun Guide(
                             val req = if (target == idx) focus else if (target == shown.lastIndex) wrapEndReq else wrapStartReq
                             // The target row is composed after the scroll; retry briefly until its focus requester is attached
                             repeat(20) {
-                                if (runCatching { req.requestFocus() }.isSuccess) return@launch
+                                if (focusGranted(req)) return@launch
                                 delay(30)
                             }
                         }
@@ -431,6 +431,9 @@ fun Guide(
         }
 }
 }
+
+/** T-568: true only when [r] took the focus: a row that is not composed yet answers false without an exception. */
+private fun focusGranted(r: FocusRequester): Boolean = runCatching { r.requestFocus() }.getOrDefault(false)
 
 /** Colours of the grid, computed once per guide instead of in every show field (a full screen has about a hundred). All opaque: a focused short show lies over its neighbours. */
 private class GuideInk(val show: Color, val now: Color, val past: Color, val pastText: Color, val focus: Color)
