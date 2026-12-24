@@ -6,9 +6,9 @@ the task files in `docs/tasks/` and `docs/BEHAVIOUR-REGISTER.md`.
 ## a. In short
 
 - All stages read (1 to 18 code, 19 to 21 across the app, 22 summary): 414 findings, 49 high, 168 medium, 197 low, none critical.
-- 68 tasks merged, T-540 to T-609 (without T-564, which holds plans only, and T-582, which was split into T-597 to T-608).
-- Tests: 3,781 on `dev` at the start, 4,518 now; 0 failed, 2 skipped. Debug build ok.
-- Behaviour check: 1,808 markers at the start, 2,162 now, none missing. Protected names, UI, focus and translation checks clean.
+- 69 tasks merged, T-540 to T-610 (without T-564, which holds plans only, and T-582, which was split into T-597 to T-608).
+- Tests: 3,781 on `dev` at the start, 4,521 now; 0 failed, 2 skipped. Debug build ok.
+- Behaviour check: 1,808 markers at the start, 2,164 now, none missing. Protected names, UI, focus and translation checks clean.
 - English check: no German in texts or comments. It lists existing German dictionary keys that stand on changed lines.
 - Not done: release build, Android Lint, CI on this branch, any speed measurement, the open points in section e.
 - **Nothing is device tested.** Nothing went to `dev`, `main` or `gh-pages`; no pull request, no release.
@@ -110,7 +110,7 @@ key. **Make a backup before you start.** Full steps: `docs/BEHAVIOUR-REGISTER.md
 19. "Archive" page: scroll, change day and channel (B-845).
 20. Live TV and player: phone search, TV guide choice, new list name, profile picker, reminder card: cursor stays and returns (B-881).
 21. Home and hubs: same rows as before, "Recently added", current programme on cards (B-854, B-851, B-858, B-859, B-832).
-22. Movies and Series: category, sort, filters, language; portal counts after more titles load (B-830, B-831, B-833, B-885).
+22. Movies and Series: category, sort, filters, language; portal counts after more titles load (B-830, B-831, B-833, B-885, B-890).
 23. Live TV left open over a change of programme; return from the player; channel list in the player (B-848, B-857, B-849).
 24. Search: type fast, portal search, programme search, guide search: no dead keys, cursor stays (B-863, B-864, B-847).
 25. Sports Hub: a game before kick-off and live, "Assign channel", league page after Home, a team alert (B-873, B-874, B-883).
@@ -144,8 +144,8 @@ key. **Make a backup before you start.** Full steps: `docs/BEHAVIOUR-REGISTER.md
 9. **S15-08** one code counter for all devices on the phone pages. Recommendation: count per device address.
 10. **S14-04** both reset buttons leave some settings. Recommendation: add the missing ones.
 11. **W-02, W-03** the texts name a menu path and a page that do not exist. Recommendation: fix the texts.
-12. **S10-12** no sign of work while sorting or filtering, and a new choice does not end the running pass. Recommendation: add the cancel check (not
-    visible); decide about a sign of work.
+12. **S10-12** no sign of work while sorting or filtering (a new choice ends the earlier pass since T-610). Recommendation: decide whether to show
+    one; it is a visible change.
 13. **S17-09, S17-10** alerts ignore "Live results" off and switched-off leagues. Recommendation: let the switches stop them.
 14. **S21-03** two retry rules exist, the tested one is not the one used. Recommendation: decide which is meant and remove the other.
 15. **S4-07 after "429", S4-11** (T-599): one more request after "429"; reading a portal's channel list entry by entry. Recommendation: keep
@@ -174,7 +174,7 @@ key. **Make a backup before you start.** Full steps: `docs/BEHAVIOUR-REGISTER.md
 - A provider that refuses the chosen identifier with 4xx is asked twice for guide data (T-600).
 - Database search: an index that cannot be built for lack of memory leaves "searching" on the screen, as on `dev` (final review B).
 
-**How it gets into `dev`.** The branch is about 480 commits ahead; `app/src/main` has 258 changed files (+9,190 / -2,302 lines). `dev` has not
+**How it gets into `dev`.** The branch is 484 commits ahead of `dev`; `app/src/main` has 259 changed files (+9,231 / -2,316 lines). `dev` has not
 moved since its last merge into the branch (`d04ab02f`). Recommendation: **one pull request**, merged after block 1 of the tests. Many tasks
 changed the same files one after the other (playlist store, player, Home), and only the combined state was built and tested; parts would have to
 be cut out and tested again. The price is a large review and that one faulty task is reverted by its merge commit, not with a whole part.

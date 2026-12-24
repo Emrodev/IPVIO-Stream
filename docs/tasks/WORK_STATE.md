@@ -1,6 +1,6 @@
 ## App audit of 24 December 2026 (finished)
 
-- Branch `audit/night-2026-12-24`: T-540 to T-609 merged, 4,518 tests, 0 failed; not device tested, not in `dev`.
+- Branch `audit/night-2026-12-24`: T-540 to T-610 merged, 4,521 tests, 0 failed; not device tested, not in `dev`.
 - Next step: device tests and decisions in `docs/audit/FINAL-REPORT-2026-12-24.md`, then one pull request into `dev`.
 
 ## UPDATE 2026-12-24 - audit, second run, handed over (branch audit/night-2026-12-24, from dev)
@@ -43,6 +43,7 @@
 - T-606 (B-886, TESTING T486): less memory and main-thread work, S1-11 left out; not device tested.
 - T-601 (B-881, TESTING T481): windows keep the cursor and give it back, four smaller cursor points, paused reconnect, S8-28. Open: device test; S21-08.
 - T-607 (tests and tools): done on `audit/night-2026-12-24-t607`; no app code changed. Open: settings files a backup does not carry (see the task file), stage size limit.
+- T-610 done (branch `audit/night-2026-12-24-t610`), device test open (B-890).
 
 ## UPDATE 2026-12-24 - audit night run (branch audit/night-2026-12-24, from dev)
 

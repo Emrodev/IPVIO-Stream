@@ -6098,6 +6098,13 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Device test: play an episode, press Home, check Watch Next and the recommendation row, return and resume; sort series by "Last modified".
 - **not device tested**
 
+### B-890 A new sort or filter replaces the running one (T-610)
+- Expected: after several quick choices in Movies or Series the list shows the last choice, in the same order as when it is chosen alone.
+- Marker: `val stop: () -> Unit = { ensureActive() }` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `passOf(key, req.db?.category == null, stop)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Device test: open "All movies" on a large list, change the sort several times quickly, then set and remove a filter.
+- **not device tested**
+
 ### B-881 Windows keep the cursor and give it back (T-601)
 
 - Expected: on TV the cursor stays inside "Phone search", "Choose TV guide", the list name window and the profile picker; after closing, it is where it was before (also after the reminder card). Phone and tablet as before. A paused live channel stays paused after a reconnect.

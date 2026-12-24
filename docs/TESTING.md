@@ -481,3 +481,4 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T486 | Memory: series kept after a trim, stale reads dropped (`MemoryKeepLogicTest`) |
 | T481 | Windows and cursor (T-601): `FavCardRowLogicTest`, `FocusRetryLogicTest`, `FavCursorLogicTest`, `PausedReconnectLogicTest`; windows, picker, reminder card and "Move to top" checked once with Robolectric on the real code. Device steps: B-881 | JVM tests in `testDebugUnitTest`; not device tested |
 | T487 | Tests and tools (T-607): `BackupRoundTripTest` (export, restore, undo over three profiles), `SettingsFilesBackupTest` (every settings file in the backup or left out with a reason), `SportAnswerParseTest` (sports answers). No device steps: no app code changed | JVM tests in `testDebugUnitTest` |
+| T490 | Sort and filter pass: same result with the cancel check, ends within one block after a cancel (`StopTickerLogicTest`) |

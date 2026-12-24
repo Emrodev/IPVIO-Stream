@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Changing the sort or a filter in Movies and Series several times in a row no longer lets the earlier calculations run on.
 - Internal changes: more tests for backup, sports data and settings; the test and picture tools were repaired.
 - TV: "Phone search", "Choose TV guide" and the list name window now keep the cursor; OK no longer acts on what is behind them. After closing, the cursor is back where it was (T-601, B-881). Not device tested.
 - TV: the profile picker opened from the header keeps the cursor, and after the picker or a reminder card closes the cursor returns to its place (T-601, B-881).
