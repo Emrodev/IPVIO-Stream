@@ -173,6 +173,7 @@ object General {
         refreshMinute = p.getInt("refresh_minute", 0).coerceIn(0, 59)
         refreshDow = p.getInt("refresh_dow", java.util.Calendar.MONDAY).coerceIn(1, 7)
         lastRefresh = p.getLong("last_refresh", 0L)
+        langSwitch.cancel()
         lang = p.getString("lang", "") ?: ""
         tzId = p.getString("tz_id", "") ?: ""
         timeFmt = p.getInt("time_fmt", 0).coerceIn(0, 2)
@@ -225,7 +226,18 @@ object General {
             .putInt("refresh_minute", refreshMinute).putInt("refresh_dow", refreshDow).apply()
         Updater.apply(c)
     }
-    fun setLang(c: Context, v: String) { lang = v; prefs(c).edit().putString("lang", v).apply(); PlayerLocale.locale = Lang.locale() }
+    /** The chosen language, also while [lang] still waits for its dictionary ([setLang]). */
+    val langChosen: String get() = langSwitch.waiting ?: lang
+    private val langSwitch = LangSwitchLogic(
+        background = { block -> kotlin.concurrent.thread(name = "lang-switch") { block() } },
+        main = { block -> android.os.Handler(android.os.Looper.getMainLooper()).post { block() } }
+    )
+    /** Stores the language at once; the texts change when its dictionary was read in the background (T-590). */
+    fun setLang(c: Context, v: String) {
+        prefs(c).edit().putString("lang", v).apply()
+        val li = if (v.isBlank()) I18nCore.indexForSystem(java.util.Locale.getDefault().language) else I18nCore.CODES.indexOf(v)
+        langSwitch.start(v, prepare = { I18nCore.prepare(li) }) { lang = v; PlayerLocale.locale = Lang.locale() }
+    }
     fun setTz(c: Context, id: String) { tzId = id; prefs(c).edit().putString("tz_id", id).apply() }
     fun setTimeFmt(c: Context, v: Int) { timeFmt = v.coerceIn(0, 2); prefs(c).edit().putInt("time_fmt", timeFmt).apply() }
     fun setFont(c: Context, v: Int) { fontIdx = v.coerceIn(0, FONTS.lastIndex); prefs(c).edit().putInt("font2", fontIdx).apply() }

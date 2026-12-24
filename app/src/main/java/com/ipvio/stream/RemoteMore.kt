@@ -96,7 +96,7 @@ internal object RemoteMore {
             else { post { Parental.setHide(c, on) }; OK }
         }
         // ───── App language (issue 18)
-        "langs" -> "{\"c\":" + RemoteLogic.q(General.lang) + ",\"l\":" + RemoteLogic.arr(I18nCore.CODES.mapIndexed { i, code ->
+        "langs" -> "{\"c\":" + RemoteLogic.q(General.langChosen) + ",\"l\":" + RemoteLogic.arr(I18nCore.CODES.mapIndexed { i, code ->
             "{\"c\":" + RemoteLogic.q(code) + ",\"n\":" + RemoteLogic.q(I18nCore.NATIVE.getOrElse(i) { code }) + "}"
         }) + "}"
         "setlang" -> {
