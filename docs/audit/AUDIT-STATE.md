@@ -61,6 +61,7 @@ T-555, T-549, T-559, T-561, T-553, T-568, T-567, T-571, T-572, T-573, T-544, T-5
 | 00:32 | Five child sessions again | The platform accepted the fifth start |
 | 00:47 | Up to five child sessions. "PENDING" in the session list is no proof that a session stands still: look at its context use or events before restarting it | Stage 9 had been reading all the time |
 | 00:47 | Usage limit: the platform reports "allowed_warning" for the five-hour window (reset 05:00). Crashes and lost data first, reading of stages 7 and 11 to 18 only while there is room | Fixes that are proven are worth more than further findings |
+| 05:02 | The usage limit stopped all sessions from 00:50 to 05:00. The five open sessions continue, four new fixes start at once, T-550 and T-552 wait for a free place. No further reading: stages 7 and 11 to 18 are not read | Two hours are left; the deadline stays at 07:00, and proven fixes come first |
 
 ## Baseline
 
@@ -84,7 +85,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | Stage | Session | State |
 |---|---|---|
 | 1 | session_01TqbddnuNnqaKtMsVThjKbd | done 00:21: 2 high, 6 medium, 14 low |
-| 9 | session_01TqbddkE3NAcd2G2fNDVaJG | started 00:23, archived by mistake at 00:45 while working (status shown was stale), brought back 00:47 |
+| 9 | session_01TqbddkE3NAcd2G2fNDVaJG | stopped by the usage limit, continued 05:02 |
 | 2 | session_01TqbddkDi2A451E3xLQhHzy | done 00:20: 6 high, 12 medium, 8 low; high ones checked by the coordinator |
 | 4 | session_01TqbddnhebfnKFAy1Hyw6Xu | done 00:20: 5 high, 11 medium, 8 low; high ones checked by the coordinator |
 | 3 | session_01TqbddnzLSfftgFG5g41ss8 | done 00:26: 6 high, 13 medium, 11 low |
@@ -102,34 +103,34 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-540 | S4-01 backup server never asked, crash in the live buffer | Opus / high | `HostFailover.kt` | session_01TqbddixTE48BtnAbSQHtdM | merged 00:32, 3800 tests, 0 failed |
 | T-541 | S4-04 failed portal request shortens the stored list | Opus / xhigh | `StalkerApi.kt`, `PlaylistStore.kt` (`downloadStalker`) | | waiting |
 | T-542 | S4-05, 07, 08, 15, 18, 19, S8-04 portal link: time limit, reasons, one log line, guide probe | Opus / xhigh | `StalkerApi.kt`, `StalkerLink.kt` | | after T-541 |
-| T-543 | S4-02, 03, S6-02, 03, 06, 07, 11 retry path: new portal link, message and buttons in time (#504) | Opus / xhigh | `PlayerScreen.kt`, `LiveTimeshift.kt`, `LiveRecoverLogic.kt`, `PlayerRecoveryLogic.kt` | session_01TqbddkLDSW7P3JexKqNwXG | running 00:27 |
+| T-543 | S4-02, 03, S6-02, 03, 06, 07, 11 retry path: new portal link, message and buttons in time (#504) | Opus / xhigh | `PlayerScreen.kt`, `LiveTimeshift.kt`, `LiveRecoverLogic.kt`, `PlayerRecoveryLogic.kt` | session_01TqbddkLDSW7P3JexKqNwXG | running again 05:02 |
 | T-544 | S4-12 own DNS: keep the A answer | Opus / high | `AppDns.kt`, `DnsLogic.kt` | | waiting |
 | T-545 | S4-16, 20 series file index, file type in the log | Sonnet / high | `ProviderInfo.kt`, `XtreamLogic.kt` | | waiting |
 | T-546 | S4-09, 10, 14, S6-09, 14 live buffer: portal cookie, sharing, first 401/403, pauses | Opus / xhigh | `LiveTap.kt`, `StalkerStreamLogic.kt`, `PlayerUaHttp.kt` | | waiting |
 | T-547 | S2-02, 05, 16, 25, S10-05 stored lists survive a power cut; files of a deleted playlist | Opus / xhigh | `PlaylistStore.kt`, `Catchup.kt`, `ProviderInfo.kt`, `SeriesMod.kt` | session_01TqbddjyC9FTfjTGNPUuVL7 | merged 00:33, 3,792 tests, 0 failed |
-| T-548 | S2-01, 03, 04, 06, 07, 08, 09 start load, waits and the load lock (#367) | Opus / xhigh | `PlaylistStore.kt`, `Updater.kt`, `MainActivity.kt`, `PlaylistEditDialog.kt`, `RefreshCalmLogic.kt` | session_01TqbddkGedwG3my4wh4ohXK | running 00:31 |
+| T-548 | S2-01, 03, 04, 06, 07, 08, 09 start load, waits and the load lock (#367) | Opus / xhigh | `PlaylistStore.kt`, `Updater.kt`, `MainActivity.kt`, `PlaylistEditDialog.kt`, `RefreshCalmLogic.kt` | session_01TqbddkGedwG3my4wh4ohXK | running again 05:02 |
 | T-549 | S2-10, 11, 12, 13, 14, 21 list published once and off the main thread | Opus / xhigh | `PlaylistStore.kt` | | after T-548, T-541 |
-| T-550 | S10-01 cursor after a change of category | Opus / high | `BrowseScreen.kt` | | waiting |
-| T-551 | S10-03, 11, 14 sort and filter do the work once per title | Opus / high | `BrowseScreen.kt`, `SeriesModLogic.kt` | | after T-550 |
-| T-552 | S10-02 hubs keep their movies in memory mode | Opus / high | `HomeScreen.kt`, `TitleYearLogic.kt` | | waiting |
+| T-550 | S10-01 cursor after a change of category | Opus / high | `BrowseScreen.kt` | session_01Tqbddm8HN5cpenBU4rkmDV | created, start refused; one message when a place is free |
+| T-551 | S10-03, 11, 14 sort and filter do the work once per title | Opus / high | `BrowseScreen.kt`, `SeriesModLogic.kt` | session_01Tqbddm8HN5cpenBU4rkmDV | with T-550 |
+| T-552 | S10-02 hubs keep their movies in memory mode | Opus / high | `HomeScreen.kt`, `TitleYearLogic.kt` | session_01TqbddjrWp11u7dS5eirxbg | created, start refused; one message when a place is free |
 | T-553 | S10-07, 09, 10 browse list: language index, recomposition, facets | Opus / high | `BrowseScreen.kt`, `LangVersions.kt` | | after T-551, T-569 |
-| T-554 | S1-01 = S3-02 (first half), S1-08, S3-11, S3-15 live sync logs of a deleted profile, writes during a profile change | Opus / xhigh | `Profiles.kt` | | waiting |
+| T-554 | S1-01 = S3-02 (first half), S1-08, S3-11, S3-15 live sync logs of a deleted profile, writes during a profile change | Opus / xhigh | `Profiles.kt` | session_01TqbddmnM5v2eec58JFMzox | running 05:02 |
 | T-555 | S1-02, 05, 06, 07, 12, 03, 09 root effects, indexes after Home press, stale open requests | Opus / xhigh | `MainActivity.kt` | | after T-548 |
 | T-556 | S6-05, 12, 13, 15, 17, 19 crash on rewind after a zap and small player faults | Opus / high | `LiveTimeshift.kt`, `PlayerScreen.kt`, `PlayerLogic.kt` | | after T-543 |
-| T-557 | S6-01, 08 multi view and second picture after Home, after a stream end | Opus / xhigh | `DualView.kt`, `MultiView.kt` | | waiting |
-| T-558 | S3-03, 04, 08, 09, 21, 22, 29, 30 restore of a backup, first live sync | Opus / xhigh | `Backup.kt`, `LiveSyncLogic.kt`, `SyncLogic.kt`, `BackupUi.kt` | session_01TqbddnRGbWjsyeRvcoeRYP | running 00:32 |
+| T-557 | S6-01, 08 multi view and second picture after Home, after a stream end | Opus / xhigh | `DualView.kt`, `MultiView.kt` | session_01Tqbddo8eGF5CXnJcZTq2eG | running 05:02 |
+| T-558 | S3-03, 04, 08, 09, 21, 22, 29, 30 restore of a backup, first live sync | Opus / xhigh | `Backup.kt`, `LiveSyncLogic.kt`, `SyncLogic.kt`, `BackupUi.kt` | session_01TqbddnRGbWjsyeRvcoeRYP | running again 05:02 |
 | T-559 | S3-13, 14, 26 live sync work off the main thread, safety copy only when needed | Opus / xhigh | `LiveSync.kt`, `Backup.kt` | | after T-558 |
 | T-560 | S3-10, 16 restore survives leaving the page | Opus / high | `DriveUi.kt`, `BackupUi.kt`, `AddPlaylistScreen.kt`, `AddPlaylistRestoreUi.kt` | | after T-558 |
 | T-561 | S3-07 Drive upload continues at the confirmed byte | Opus / high | `DriveSync.kt`, `DriveRecUpload.kt` | | waiting |
 | T-562 | S3-17, 18, 27 Trakt: keystore off the main thread, offline is no refusal | Opus / high | `TraktSync.kt`, `TraktAuth.kt` | | waiting |
 | T-563 | S3-19, 20 private titles in history and Watch Next | Opus / high | `Store.kt`, `PrivateCats.kt`, `WatchNext.kt` | | waiting |
 | T-564 | Plans: S3-01 (one key for two switches), S3-02 id counter, S3-05 login in the backup, S3-06 long uploads, S3-12, S6-04, S6-16, S2-05 size field, S1-04, S1-14, S1-15, S1-20, S10-04, S10-06 | Opus / high | task files only | | at the end |
-| T-565 | S8-01, 02, 29 "Archive" page crashes on equal row keys | Opus / high | `ArchivePage.kt`, `ArchiveLogic.kt` | | waiting |
-| T-566 | S8-03, 06, 08, 09, 10, 11, 20, 21, 23 guide: half a download, two guides at once, doubles | Opus / xhigh | `Epg.kt`, `EpgCacheLogic.kt`, `Catchup.kt` | | waiting |
+| T-565 | S8-01, 02, 29 "Archive" page crashes on equal row keys | Opus / high | `ArchivePage.kt`, `ArchiveLogic.kt` | session_01Tqbddktrj5kaSwqr1QFJcs | running 05:02 |
+| T-566 | S8-03, 06, 08, 09, 10, 11, 20, 21, 23 guide: half a download, two guides at once, doubles | Opus / xhigh | `Epg.kt`, `EpgCacheLogic.kt`, `Catchup.kt` | session_01Tqbddn8mfpzaoTQ8SzVvez | running 05:02 |
 | T-567 | S8-05, 12, 13, 16 guide search and picker: cancel, stale row, keys once | Opus / high | `GuideSearch.kt`, `ChannelSearch.kt`, `EpgFull.kt`, `EpgPicker.kt`, `EpgOverrideLogic.kt` | | waiting |
 | T-568 | S8-14, 15, 17, 19, 24, 25, 26 Live TV: stale programme, list comparisons, lost cursor | Opus / high | `LiveTab.kt`, `LiveNow.kt`, `LiveSettingsUi.kt`, `PlayerGuide.kt` | | waiting |
 | T-569 | S10-08, S8-07 lists of earlier playlists stay in memory | Opus / high | `Mem.kt`, `LangVersions.kt`, `LiveGenre.kt`, `LiveBundle.kt` | | waiting |
-| T-570 | S5-01, 12, S5-08 plan: search and database write share temporary files (before the next release) | Opus / xhigh | `Catalog.kt`, `CatalogWriter.kt`, `SearchKeysLogic.kt` | | next |
+| T-570 | S5-01, 12, S5-08 plan: search and database write share temporary files (before the next release) | Opus / xhigh | `Catalog.kt`, `CatalogWriter.kt`, `SearchKeysLogic.kt` | session_01Tqbddom5k6diq5wNtVJ44D | running again 05:02 |
 | T-571 | S5-02 Home row "Recently added" reads every card | Opus / high | `HomeDb.kt` | | after stage 9 |
 | T-572 | S5-06, 07, 10, 14 portal title index after a failed write, byte order mark, small parser points | Opus / high | `CatalogIndex.kt`, `Models.kt` | | waiting |
 | T-573 | S5-05, S4-20 constant regular expressions per entry | Opus / high | `XtreamLogic.kt` | | waiting; then T-545 without `XtreamLogic.kt` |
