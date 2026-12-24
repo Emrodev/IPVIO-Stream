@@ -625,20 +625,14 @@ fun rememberItemShimmerAlpha(): State<Float> =
     if (LoopAnimLogic.mode(Look.motion, DevicePerf.profile.smallImages) == LoopAnimLogic.Mode.SMOOTH) rememberShimmerAlpha()
     else remember { androidx.compose.runtime.mutableFloatStateOf(LoopAnimLogic.shimmerAlpha(LoopAnimLogic.Mode.OFF, 0f)) }
 
-/** Placeholder color that pulses gently (loading skeleton instead of a spinner). Calm with "Motion: off". */
+/**
+ * White of a placeholder that pulses gently (loading skeleton instead of a spinner), for one or more [SkeletonBox]. Calm with "Motion: off".
+ * T-590: the state itself, not a colour read here: that composed the caller again in every frame.
+ */
 @Composable
-fun shimmerColor(): Color {
-    val a by rememberShimmerAlpha()
-    return Color.White.copy(alpha = a)
-}
+fun shimmerColor(): State<Float> = rememberShimmerAlpha()
 
-/** Gray placeholder in the shape of the later content. */
-@Composable
-fun SkeletonBox(modifier: Modifier, color: Color = shimmerColor(), shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(DS.RadiusXs)) {
-    Box(modifier.clip(shape).background(color))
-}
-
-/** T-310: placeholder that reads the shared [alpha] only while drawing (no recomposition per frame, one animation for many boxes). */
+/** Gray placeholder in the shape of the later content. T-310: a placeholder that reads the shared [alpha] only while drawing (no recomposition per frame, one animation for many boxes). */
 @Composable
 fun SkeletonBox(modifier: Modifier, alpha: State<Float>, shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(DS.RadiusXs)) {
     Box(modifier.clip(shape).drawBehind { drawRect(Color.White, alpha = alpha.value) })

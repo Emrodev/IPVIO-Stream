@@ -44,8 +44,10 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 
 // ---------------------------------------------------------------------------------------------------------- Placeholders
 
+private val NOT_WORD = Regex("""[^\p{L}\p{N} ]""")
+
 private fun initialsOf(title: String): String {
-    val words = title.replace(Regex("""[^\p{L}\p{N} ]"""), " ").split(' ').filter { it.isNotBlank() }
+    val words = title.replace(NOT_WORD, " ").split(' ').filter { it.isNotBlank() }
     return when {
         words.isEmpty() -> "?"
         words.size == 1 -> words[0].take(2).uppercase()

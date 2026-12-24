@@ -367,7 +367,7 @@ private fun PTimeBubble(pos: () -> Long, dur: () -> Long) {
             .height(30.dp).padding(horizontal = 10.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(fmtTime(pos()), color = Color.White, fontSize = DS.TextBody, fontWeight = FontWeight.Bold, style = TNUM, maxLines = 1)
+        Text(fmtTime(pos()), raw = true, color = Color.White, fontSize = DS.TextBody, fontWeight = FontWeight.Bold, style = TNUM, maxLines = 1)
     }
 }
 
@@ -427,10 +427,10 @@ fun PTimeRow(pos: () -> Long, dur: () -> Long, end: (@Composable () -> Unit)? = 
         Modifier.fillMaxWidth().height(22.dp),
         horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(fmtTime(pos()), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, style = TNUM, maxLines = 1)
+        Text(fmtTime(pos()), raw = true, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, style = TNUM, maxLines = 1)
         Spacer(Modifier.weight(1f))
         end?.invoke()
-        Text("−" + fmtTime((dur() - pos()).coerceAtLeast(0L)), color = PT.T2, fontSize = 16.sp, style = TNUM, maxLines = 1)
+        Text("−" + fmtTime((dur() - pos()).coerceAtLeast(0L)), raw = true, color = PT.T2, fontSize = 16.sp, style = TNUM, maxLines = 1)
     }
 }
 
