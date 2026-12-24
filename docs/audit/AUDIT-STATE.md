@@ -84,6 +84,7 @@ T-555, T-549, T-559, T-561, T-553, T-568, T-567, T-571, T-572, T-573, T-544, T-5
 | 06:46 | New sessions run with effort **high** at most, no xhigh any more (this replaces the xhigh entries below and in the skill table). The three that already run with xhigh (T-555, T-549, T-546) finish as they are | Ordered by the maintainer |
 | 06:57 | Nothing new is started until 10:00 | The five-hour limit is used up (reset 10:00), the weekly one stands at 88 % (reset 25 December 08:00). Finished work is merged and pushed |
 | 07:00 | Work goes on, the 06:57 stop is lifted | Both usage windows were reset at 06:56 (0 %); the five-hour one ends 11:50, check-in 11:57. S4-20 moved from T-545 to T-573 (same file) |
+| 07:09 | T-563 also covers "Continue watching" in the app, the phone list, the recent channels of the player and the start with the last channel | T-028 promises that a private title shows in none of these places; entries are only left out when showing, never deleted |
 
 ## Baseline
 
@@ -137,7 +138,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-550 | S10-01 cursor after a change of category | Opus / high | `BrowseScreen.kt` | session_01Tqbddm8HN5cpenBU4rkmDV | merged 05:37, 3989 tests, 0 failed |
 | T-551 | S10-03, 11, 14 sort and filter do the work once per title | Opus / high | `BrowseScreen.kt`, `SeriesModLogic.kt` | session_01Tqbddm8HN5cpenBU4rkmDV | merged 05:43, 3994 tests, 0 failed |
 | T-552 | S10-02 hubs keep their movies in memory mode | Opus / high | `HomeScreen.kt`, `TitleYearLogic.kt` | session_01TqbddjrWp11u7dS5eirxbg | merged 05:22, 3949 tests, 0 failed |
-| T-553 | S10-07, 09, 10 browse list: language index, recomposition, facets | Opus / high | `BrowseScreen.kt`, `LangVersions.kt` | | after T-551, T-569 |
+| T-553 | S10-07, 09, 10 browse list: language index, recomposition, facets | Opus / high | `BrowseScreen.kt`, `LangVersions.kt` | session_01Tqbddk8D7xMPuvUJdJphRK | running 07:11 |
 | T-554 | S1-01 = S3-02 (first half), S1-08, S3-11, S3-15 live sync logs of a deleted profile, writes during a profile change | Opus / xhigh | `Profiles.kt` | session_01TqbddmnM5v2eec58JFMzox | merged 05:11, 3856 tests, 0 failed |
 | T-555 | S1-02, 05, 06, 07, 12, 03, 09 root effects, indexes after Home press, stale open requests | Opus / xhigh | `MainActivity.kt` | session_01TqbddjQ5q27KbimaGCDafk | merged 07:05, 4067 tests, 0 failed |
 | T-556 | S6-05, 12, 13, 15, 17, 19 crash on rewind after a zap and small player faults | Opus / high | `LiveTimeshift.kt`, `PlayerScreen.kt`, `PlayerLogic.kt` | session_01TqbddkLDSW7P3JexKqNwXG | merged 05:19, 3932 tests, 0 failed |
@@ -147,13 +148,13 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-560 | S3-10, 16 restore survives leaving the page | Opus / high | `DriveUi.kt`, `BackupUi.kt`, `AddPlaylistScreen.kt`, `AddPlaylistRestoreUi.kt` | session_01Tqbddk7mbLVngACRpWnWnT | running 07:06 |
 | T-561 | S3-07 Drive upload continues at the confirmed byte | Opus / high | `DriveSync.kt`, `DriveRecUpload.kt` | session_01TqbddnvzH2zzXhfxVi6vvt | merged 06:48, 4006 tests, 0 failed |
 | T-562 | S3-17, 18, 27 Trakt: keystore off the main thread, offline is no refusal | Opus / high | `TraktSync.kt`, `TraktAuth.kt` | | waiting |
-| T-563 | S3-19, 20 private titles in history and Watch Next | Opus / high | `Store.kt`, `PrivateCats.kt`, `WatchNext.kt` | session_01Tqbddn2hno6wTXspG8RSdA | running 07:06 |
+| T-563 | S3-19, 20 private titles in history and Watch Next | Opus / high | `Store.kt`, `PrivateCats.kt`, `WatchNext.kt`; a few lines in `MainActivity.kt`, `HomeScreen.kt`, `RemoteHub.kt`, `PlayerLive.kt` | session_01Tqbddn2hno6wTXspG8RSdA | running 07:06 |
 | T-564 | Plans: S3-01 (one key for two switches), S3-02 id counter, S3-05 login in the backup, S3-06 long uploads, S3-12, S6-04, S6-16, S2-05 size field, S1-04, S1-14, S1-15, S1-20, S10-04, S10-06 | Opus / high | task files only |  | written 05:03, 18 decisions for the maintainer |
 | T-565 | S8-01, 02, 29 "Archive" page crashes on equal row keys | Opus / high | `ArchivePage.kt`, `ArchiveLogic.kt` | session_01Tqbddktrj5kaSwqr1QFJcs | merged 05:33, 3983 tests, 0 failed |
 | T-566 | S8-03, 06, 08, 09, 10, 11, 20, 21, 23 guide: half a download, two guides at once, doubles | Opus / xhigh | `Epg.kt`, `EpgCacheLogic.kt`, `Catchup.kt` | session_01Tqbddn8mfpzaoTQ8SzVvez | merged 05:17, 3928 tests, 0 failed |
 | T-567 | S8-05, 12, 13, 16 guide search and picker: cancel, stale row, keys once | Opus / high | `GuideSearch.kt`, `ChannelSearch.kt`, `EpgFull.kt`, `EpgPicker.kt`, `EpgOverrideLogic.kt` | | waiting |
 | T-568 | S8-14, 15, 17, 19, 24, 25, 26 Live TV: stale programme, list comparisons, lost cursor | Opus / high | `LiveTab.kt`, `LiveNow.kt`, `LiveSettingsUi.kt`, `PlayerGuide.kt` | | waiting |
-| T-569 | S10-08, S8-07 lists of earlier playlists stay in memory | Opus / high | `Mem.kt`, `LangVersions.kt`, `LiveGenre.kt`, `LiveBundle.kt` | session_01TqbddmwewPsXCUYHT8vaJT | running 07:00 |
+| T-569 | S10-08, S8-07 lists of earlier playlists stay in memory | Opus / high | `Mem.kt`, `LangVersions.kt`, `LiveGenre.kt`, `LiveBundle.kt` | session_01TqbddmwewPsXCUYHT8vaJT | merged 07:11, 4077 tests, 0 failed |
 | T-570 | S5-01, 12, S5-08 plan: search and database write share temporary files (before the next release) | Opus / xhigh | `Catalog.kt`, `CatalogWriter.kt`, `SearchKeysLogic.kt` | session_01Tqbddom5k6diq5wNtVJ44D | merged 05:10, 3840 tests, 0 failed |
 | T-571 | S5-02 Home row "Recently added" reads every card | Opus / high | `HomeDb.kt` | session_01TqbddndYYPFb1oRkr3W5dA | merged 06:55, 4026 tests, 0 failed |
 | T-572 | S5-06, 07, 10, 14 portal title index after a failed write, byte order mark, small parser points | Opus / high | `CatalogIndex.kt`, `Models.kt` | | waiting |

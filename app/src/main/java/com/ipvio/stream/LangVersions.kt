@@ -10,8 +10,9 @@ import androidx.compose.runtime.setValue
  * ([LangMergeLogic.merge]); the detail page and the language filter of Movies/Series reach the others through this index.
  */
 object LangVersions {
-    @Volatile private var index: Map<String, List<Item>> = emptyMap()
-    @Volatile private var builtFor: List<Item>? = null
+    // T-569: the list itself is not held, only its titles with several versions
+    private val built = ListIndex<Item, Map<String, List<Item>>>(emptyMap())
+    private val index: Map<String, List<Item>> get() = built.value
 
     /**
      * T-108e (E17): database mode: the versions of titles opened on a detail page, read from the database ([loadDb]); the
@@ -85,11 +86,13 @@ object LangVersions {
 
     /** Call off the main thread. Does nothing when the index was already built for this list object. */
     fun build(all: List<Item>) {
-        if (builtFor === all) return
+        if (built.isFor(all)) return
+        val url = PlaylistStore.shownUrl
+        runCatching { ScreenCaches.dropOld(all) }   // T-569: once per new list, in the background
         dbIndex.clear()
         val vod = all.filter { it.kind != Kind.LIVE }
         val v = LangMergeLogic.versions(vod, { it.mk }, { it.lang }, ::idKey)
-        if (v.isEmpty()) index = v else {
+        val next = if (v.isEmpty()) v else {
             // T-227a: titles without an id of their own are found by their title key, which points to the group they joined
             val groups = LangMergeLogic.grouper(vod, { it.mk }, ::idKey)
             val m = HashMap(v)
@@ -97,10 +100,20 @@ object LangVersions {
                 if (!groups.byId[i] || idKey(x) != null) continue   // only titles that joined an id group without an id of their own
                 v[groups.keys[i]]?.let { m[LangMergeLogic.normKey(x.mk)] = it }
             }
-            index = m
+            m
         }
-        builtFor = all
+        built.set(all, url, next)
+        dropOther()   // the playlist was deleted or changed meanwhile
     }
+
+    /**
+     * T-569: frees the index of a playlist that is no longer shown. A new list of the same playlist keeps the old index until its
+     * own is ready: an open page and the language filter still find the versions.
+     */
+    fun dropOther() = built.dropUnlessOf(PlaylistStore.shownUrl, empty = PlaylistStore.unfilteredChannels().isEmpty())
+
+    /** T-569: a reload in the database mode took the movies and series out of memory: their index goes too, unless it is the one of [shown]. */
+    fun dropUnlessFor(shown: List<Item>) = built.dropUnlessFor(shown)
 
     /** Languages preferred for the shown version: audio language, second audio language, app language (T-356). */
     fun pref(): List<String> = LangMergeLogic.pref(AppSettings.audioLang, AppSettings.audioLang2, Lang.code())
