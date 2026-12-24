@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Series information without TMDB: the provider's series list is no longer searched from the start for every opened series, and two requests at once no longer write the same temporary file. The information shown is the same. Not measured on a device (T-545, B-825).
 - Fixed: Live TV keeps "now" and "next" up to date while the cursor rests: when a show ends, the rows on screen and the large panel move on, and rows that were empty fill as soon as the TV guide is loaded (T-568, B-848). Not device tested.
 - Fixed: after the player the cursor is on the last channel again, also when it was started from a genre row of a large playlist or when another quality version was played (T-568, B-848). Not device tested.
 - Fixed: the jump from the last row to the first and back, in Live TV and in the TV guide, tries again when the row is not ready yet (T-568, B-848). Not device tested.
