@@ -12,6 +12,8 @@ object TapLogic {
     const val CHUNK = 16L * 1024 * 1024
     /** Size of a TS packet: read positions are aligned to it. */
     const val TS = 188L
+    /** The live buffer leaves this much of the storage free. */
+    const val RESERVE = 400L * 1024 * 1024
 
     fun chunkOf(pos: Long): Long = pos / CHUNK
     fun offsetIn(pos: Long): Long = pos % CHUNK
@@ -25,11 +27,18 @@ object TapLogic {
     }
 
     /** Buffer size from the setting (MB) and the free space: at least [reserve] bytes always stay free. */
-    fun budget(settingMb: Int, usable: Long, reserve: Long = 400L * 1024 * 1024): Long {
+    fun budget(settingMb: Int, usable: Long, reserve: Long = RESERVE): Long {
         val want = settingMb.toLong() * 1024 * 1024
         val can = usable - reserve
         return if (can < 3 * CHUNK) 0L else minOf(want, can).coerceAtLeast(3 * CHUNK)
     }
+
+    /**
+     * T-575 (S7-04): [maxBytes] was chosen when the buffer started; a recording or a download may have taken the space since then. With less
+     * than [reserve] left the buffer that holds [held] bytes does not grow any more: each new piece replaces the oldest one.
+     */
+    fun limit(maxBytes: Long, held: Long, usable: Long, reserve: Long = RESERVE): Long =
+        if (usable >= reserve) maxBytes else minOf(maxBytes, held.coerceAtLeast(3 * CHUNK))
 
     /** Text for the display "LIVE −1:05". */
     fun behindText(ms: Long): String {
