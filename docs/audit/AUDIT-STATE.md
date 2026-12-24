@@ -218,7 +218,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-605 | Category and browse pages: S4-23, S10-18, S10-16, S10-19, S8-15 |  | `CategoriesScreen.kt`, `StalkerMore.kt`, `BrowseScreen.kt`, `BrowseLang.kt`, `LangMergeLogic.kt`, `ArchivePage.kt` |  | waiting |
 | T-606 | Memory and background: S1-22, S10-15, S11-13, S1-11, S21-08 |  | `Mem.kt`, `WatchNext.kt`, `ScreenAwake.kt`, `SeriesMod.kt`, `LazySeries.kt`, `PreviewRow.kt` |  | waiting |
 | T-607 | Tests and tools: S21-02, S21-04, S21-05, S21-06, S21-07, S21-14, S21-15 |  | test files, `docs/redesign/tools/*ShotTest.kt.txt`, `.gitignore`, `.claude/skills/app-audit/stage-files.py` |  | waiting |
-| T-608 | Other dead code: S21-08 |  | after T-597 to T-606: `SublistStore.kt`, `SportData.kt`, `Components.kt`, `Dropdown.kt`, `DetailScreen.kt`, `Ui.kt`, `BillboardSurface.kt`, `DiscoverScreenLogic.kt`, `DiscoverStore.kt`, `IgnoredGroups.kt`, `LangTagLogic.kt`, `Parental.kt`, `Store.kt`, `TlsFallback.kt`, `TraktSignIn.kt` |  | waiting |
+| T-608 | Other dead code: S21-08 |  | after T-597 to T-606: `SublistStore.kt`, `SportData.kt`, `Components.kt`, `Dropdown.kt`, `DetailScreen.kt`, `Ui.kt`, `BillboardSurface.kt`, `DiscoverScreenLogic.kt`, `DiscoverStore.kt`, `IgnoredGroups.kt`, `LangTagLogic.kt`, `Parental.kt`, `Store.kt`, `TlsFallback.kt`, `TraktSignIn.kt` |  | merged 12:27 UTC, 4,479 tests, 0 failed |
 | T-609 | Documents: S21-11 |  | `docs/TECH-DEBT.md`, `docs/ARCHITECTURE.md` |  | waiting |
 
 From the T-580 report, to be taken with T-582: S4-13 is still open in `ProviderInfo.kt`, `Catchup.kt`, `Epg.kt`, `EpgFull.kt` (`ProviderCallLogic.playlistOf` fits).

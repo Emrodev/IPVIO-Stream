@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Internal: unused code removed.
 - Portal playlists: player, preview and second picture no longer log in at the same time and throw each other out.
 - A channel start on a portal stops asking when the account's stream limit is reached.
 - The TV guide, catch-up and title information now use the identifier chosen for each playlist, so providers that refuse another one answer them.
