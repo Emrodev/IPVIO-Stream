@@ -78,8 +78,8 @@ internal fun BackupFileTab(ctx: Context) {
         else scope.launch {
             val n = withContext(Dispatchers.IO) {
                 runCatching {
-                    val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@runCatching -1
-                    if (bytes.size > 4 * 1024 * 1024) -1 else Backup.restoreText(ctx, String(bytes, Charsets.UTF_8))
+                    val bytes = ctx.contentResolver.openInputStream(uri)?.use { BackupCheckLogic.readLimited(it) } ?: return@runCatching -1
+                    Backup.restoreText(ctx, String(bytes, Charsets.UTF_8))
                 }.getOrDefault(-1)
             }
             if (n >= 0) Profiles.restart(ctx, BackupFlowLogic.NOTE_RESTORED) else backupMsg = "Keine gültige Sicherung gefunden."
