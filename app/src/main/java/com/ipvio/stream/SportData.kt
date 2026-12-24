@@ -465,18 +465,26 @@ object SportData {
         states[l.path] = if (ok) SportStateLogic.LeagueState(now, 0) else SportStateLogic.LeagueState(old.okAt, now)
     }
 
-    private fun load(l: League, key: String, ymd: String?, maxAgeMs: Long): List<Game> {
+    // T-593: the notifications, the hub and the pages of a team ask for the same league and day: one request, one answer for all
+    private val flight = OneFlight<List<Game>>()
+
+    private fun stored(key: String, maxAgeMs: Long): List<Game>? =
+        synchronized(cache) { cache[key] }?.takeIf { System.currentTimeMillis() - it.first < maxAgeMs }?.second
+
+    private fun load(l: League, key: String, ymd: String?, maxAgeMs: Long): List<Game> =
+        stored(key, maxAgeMs) ?: flight.get(key) { stored(key, maxAgeMs) ?: request(l, key, ymd) }
+
+    private fun request(l: League, key: String, ymd: String?): List<Game> {
         val now = System.currentTimeMillis()
         val hit = synchronized(cache) { cache[key] }
-        if (hit != null && now - hit.first < maxAgeMs) return hit.second
         return try {
             val req = Request.Builder().url(urlFor(l, ymd)).header("User-Agent", "IPVIO-Stream").build()
             Net.withTimeouts(8, 12).newCall(req).execute().use { r ->
                 if (!r.isSuccessful) { note(l, false); lastOk = false; lastError = "HTTP " + r.code; return hit?.second ?: emptyList() }
                 val g = parse(r.body?.string().orEmpty(), l)
                 synchronized(cache) {
-                    if (cache.size > 300) cache.clear()
                     cache[key] = now to g
+                    if (cache.size > SportCacheLogic.MAX) SportCacheLogic.oldest(cache.mapValues { it.value.first }, SportCacheLogic.MAX).forEach { cache.remove(it) }
                 }
                 note(l, true)
                 lastOk = true
@@ -491,12 +499,7 @@ object SportData {
         }
     }
 
-    /** Was there ever an answer for this league and day? (Distinguishes "no games" from "not reachable".) */
-    fun hasData(l: League, ymd: String): Boolean = synchronized(cache) { cache.containsKey(l.path + "|" + (if (l.kind == KIND_TEAM) ymd else "now")) }
-
     // ───────── Matching to your channels ─────────
-
-    private val GENERIC = setOf("fc", "sc", "real", "club", "city", "united", "borussia", "athletic", "atletico", "sporting", "inter", "new", "los", "san", "the")
 
     private val RX_MARKS = Regex("\\p{M}+")
     private val RX_NONALNUM = Regex("[^a-z0-9 ]")
@@ -505,38 +508,6 @@ object SportData {
     fun norm(s: String): String =
         Normalizer.normalize(s.lowercase(Locale.ROOT), Normalizer.Form.NFD).replace(RX_MARKS, "")
             .replace(RX_NONALNUM, " ").replace(RX_SPACES, " ").trim()
-
-    // Channel titles are normalized again and again (every card, every recomposition): remember the result
-    private val normCache = java.util.concurrent.ConcurrentHashMap<String, String>()
-    fun normCached(s: String): String {
-        normCache[s]?.let { return it }
-        if (normCache.size > 30_000) normCache.clear()
-        return norm(s).also { normCache[s] = it }
-    }
-
-    private val keysCache = java.util.concurrent.ConcurrentHashMap<String, List<String>>()
-    fun keysCached(t: Team): List<String> {
-        val k = t.id + "|" + t.name + "|" + t.short
-        return keysCache.getOrPut(k) { if (keysCache.size > 5_000) keysCache.clear(); keys(t) }
-    }
-
-    /** Search terms for a team: short name, full name, last and first word (if not too general). */
-    fun keys(t: Team): List<String> {
-        val out = ArrayList<String>()
-        val short = norm(t.short)
-        val full = norm(t.name)
-        out.add(short); out.add(full)
-        val last = full.split(" ").lastOrNull().orEmpty()
-        if (last.length >= 5 && last !in GENERIC) out.add(last)
-        val first = full.split(" ").firstOrNull().orEmpty()
-        if (first.length >= 5 && first !in GENERIC) out.add(first)
-        return out.filter { it.length >= 3 }.distinct()
-    }
-
-    fun has(text: String, key: String) = (" $text ").contains(" $key ")
-
-    /** Do both teams appear in the show text? Field events (F1, golf) never match by team names. */
-    fun matches(g: Game, text: String): Boolean = matchesAt(g, text, null)
 
     // T-101: keys and texts folded for matching only (SportMatchLogic); [norm] stays as it is for the stored favorite keys
     private class MatchKeys(val all: List<String>, val strong: List<String>)
@@ -614,19 +585,29 @@ object SportData {
     /** T-336: true when the word index of [live] is built (never builds it). */
     fun indexReady(live: List<Item>): Boolean = chanIndex?.first == System.identityHashCode(live) * 31 + live.size
 
-    /** Channels of [live] whose name shows this game. The result is remembered per game as long as the channel list stays the same. */
-    fun channelsFor(g: Game, live: List<Item>): List<Item> {
+    /** T-593: frees what belongs to the names of an earlier channel list (word index, matches, folded names). */
+    fun dropNames() {
+        chanIndex = null
+        synchronized(chanCache) { chanCache.clear() }
+        matchNorm.clear()
+    }
+
+    /**
+     * Channels of [live] whose name shows this game. The result is remembered per game as long as the channel list stays the same.
+     * T-593: null on the UI thread while the word index is not built (it never folds and compares every name there).
+     */
+    fun channelsFor(g: Game, live: List<Item>): List<Item>? {
         val k = g.key
         val sig = System.identityHashCode(live) * 31 + live.size
         synchronized(chanCache) { chanCache[k]?.let { if (it.first == sig) return it.second } }
         // T-322 step A: only the channels that hold a word of both teams are checked, with the same rule (same result, same
-        // order; SportChannelIndexLogicTest). The UI thread never builds the index: without it, the full scan as before.
+        // order; SportChannelIndexLogicTest). The UI thread never builds the index and does not wait for it.
         val onMain = android.os.Looper.myLooper() == android.os.Looper.getMainLooper()
         val ix = if (onMain) chanIndex?.takeIf { it.first == sig }?.second else prepareIndex(live)
         val r = when {
             g.solo || g.home.name.isBlank() || g.away.name.isBlank() -> emptyList()   // matchesAt is false for these
             ix != null -> ix.matching(matchKeysOf(g.home).all, matchKeysOf(g.away).all).map { live[it] }
-            else -> live.filter { matches(g, it.title) }
+            else -> return null
         }
         synchronized(chanCache) { if (chanCache.size > 600) chanCache.clear(); chanCache[k] = sig to r }
         return r

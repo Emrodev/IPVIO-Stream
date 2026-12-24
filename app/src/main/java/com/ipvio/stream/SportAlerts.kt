@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.coroutineScope
@@ -44,6 +45,7 @@ object SportAlerts {
 
     /** Live channels of the playlist, set by the app scaffold (for [jumpTarget]). */
     @Volatile var liveChannels: List<Item> = emptyList()
+        set(v) { field = v; SportWatch.listChanged(v) }
 
     /** The channel that shows the game of the alert on screen, or null (no game, switched off, no matching channel). */
     fun jumpTarget(a: Alert?): Item? {
@@ -147,6 +149,7 @@ object SportAlerts {
         if (inited) return
         inited = true
         SportHubPrefs.init(c)
+        SportFix.init(c)   // T-593: the channels chosen by hand count for an alert and the phone too, not only after a visit of the hub
         enabled = prefs(c).getBoolean("on", true)
         delaySec = prefs(c).getInt("delay", 30).takeIf { it in DELAYS } ?: 30
         miniOn = prefs(c).getBoolean("mini", false)
@@ -182,7 +185,11 @@ object SportAlerts {
         val last = HashMap<String, Snap>()
         val soonDone = HashSet<String>()
         val plan = SportAlertPlanLogic.Planner<SportData.League>()   // T-513
+        val days = SportAlertDayLogic.Memory<SportData.League>()   // T-593
         coroutineScope {
+            // T-593: kick-offs show one after the other here, so several of them do not hold up the next round and the reminders
+            val kickOffs = Channel<Alert>(Channel.UNLIMITED)
+            launch { for (a in kickOffs) post(a, 0) }
             while (true) {
                 // T-262f: reminders of single games and broadcasts, independent of the team alerts below
                 val nowR = System.currentTimeMillis() / 1000
@@ -195,6 +202,7 @@ object SportAlerts {
                 }
                 if ((enabled || miniOn) && (SportFavs.keys.isNotEmpty() || pinned.isNotEmpty())) {
                     val ymd = SportData.ymd(0, General.zone())
+                    val yesterday = SportData.ymd(-1, General.zone())
                     val favOn = SportFavs.keys.isNotEmpty()
                     // Leagues of your teams plus the leagues of the games picked by hand
                     val leagues = ((if (favOn) SportData.LEAGUES.filter { it.kind == SportData.KIND_TEAM } else emptyList()) +
@@ -202,9 +210,19 @@ object SportAlerts {
                     // T-513: not every league in every round, see SportAlertPlanLogic
                     val stamp = ymd + "|" + SportFavs.keys.joinToString("|") + "|" + pinned.joinToString("|")
                     val games = plan.next(leagues, stamp, System.currentTimeMillis()).flatMap { l ->
-                        val mine = SportData.fetch(l, ymd).filter { (favOn && SportFavs.isFavGame(it)) || it.key in pinned }
-                        val st = SportData.state(l)
-                        plan.note(l, mine.map { SportAlertPlanLogic.Watched(it.state, it.start) }, ok = st.okAt >= st.failedAt)
+                        val picked = pinned.filter { it.substringBefore('|') == l.name }
+                        var allOk = true
+                        suspend fun ask(day: String): List<SportData.Game> {
+                            val found = SportData.fetch(l, day).filter { (favOn && SportFavs.isFavGame(it)) || it.key in pinned }
+                            val ok = SportData.state(l).let { it.okAt >= it.failedAt }
+                            days.note(l, day, ymd, yesterday, found.map { SportAlertDayLogic.Seen(it.key, it.state, it.start) }, picked, ok, System.currentTimeMillis() / 1000)
+                            allOk = allOk && ok
+                            return found
+                        }
+                        // T-593: a game that runs past midnight stays on yesterday's list
+                        var mine = ask(ymd)
+                        if (days.asksYesterday(l, ymd, yesterday, picked, mine.map { it.key }, allOk)) mine = (mine + ask(yesterday)).distinctBy { it.key }
+                        plan.note(l, mine.map { SportAlertPlanLogic.Watched(it.state, it.start) }, ok = allOk)
                         mine
                     }.distinctBy { it.key }
                     val now = System.currentTimeMillis() / 1000
@@ -221,16 +239,16 @@ object SportAlerts {
                         val line = g.home.short + " " + (h ?: 0) + " : " + (a ?: 0) + " " + g.away.short
                         if (!enabled || isMuted(g)) continue
                         if (g.state == 0 && g.start - now in 0..600 && soonDone.add(id)) {
-                            post(Alert(Lang.tr("Dein Team spielt gleich"), g.home.short + " – " + g.away.short + "  ·  " + hhmm(g.start)), 0)
+                            kickOffs.trySend(Alert(Lang.tr("Dein Team spielt gleich"), g.home.short + " – " + g.away.short + "  ·  " + hhmm(g.start)))
                         }
                         if (prev == null) continue
                         if (prev.state == 0 && g.state == 1) {
-                            post(Alert(Lang.tr("Dein Team spielt jetzt"), g.home.short + " – " + g.away.short + "  ·  " + g.league, g), 0)
+                            kickOffs.trySend(Alert(Lang.tr("Dein Team spielt jetzt"), g.home.short + " – " + g.away.short + "  ·  " + g.league, g))
                         } else if (g.state == 1 && prev.state == 1 && (prev.h != h || prev.a != a)) {
                             launch { post(Alert(Lang.tr("Punkte!"), line, g), delaySec) }
                         }
                     }
-                } else { last.clear(); live = emptyList(); plan.reset() }
+                } else { last.clear(); live = emptyList(); plan.reset(); days.reset() }
                 delay(if (live.isNotEmpty()) 30_000L else 60_000L)
             }
         }
@@ -252,7 +270,7 @@ fun SportAlertHost() {
     if (a != null) Box(Modifier.fillMaxSize().padding(bottom = 48.dp), contentAlignment = Alignment.BottomCenter) {
         // T-224k (T1): on touch a tap on the card jumps to the game (no focus involved); TV keeps OK only
         val touch = isTouch()
-        val canJump = androidx.compose.runtime.remember(a, SportWatch.version, SportWatch.sportReady) { SportAlerts.jumpTarget(a) } != null
+        val canJump = androidx.compose.runtime.remember(a, SportWatch.version, SportWatch.sportReady, SportWatch.matchTick) { SportAlerts.jumpTarget(a) } != null
         Column(
             Modifier.widthIn(max = 640.dp).clip(RoundedCornerShape(DS.RadiusCapsule)).background(KeyWell)
                 .border(DS.Line, DS.GlassLine, RoundedCornerShape(DS.RadiusCapsule))
