@@ -124,13 +124,20 @@ object CatalogIndex {
         var sincePages = 0
         var perPageMs = 0L
         val lastFp = HashMap<String, String>()
-        fun save() {
-            if (synchronized(lock) { u in removed }) { buf.clear(); return }
+        val out = CatalogIndexFileLogic(file(c, u))
+        /** false = the titles could not be written (T-572): they stay in [buf], and the state is not saved, so no page counts as read. */
+        fun save(): Boolean {
+            if (synchronized(lock) { u in removed }) { buf.clear(); return true }
             if (buf.isNotEmpty() && file(c, u).length() >= CatalogIndexLogic.MAX_FILE_BYTES) {
                 Diag.note("T-385 title index full: no further titles are kept"); buf.clear()
             }
             if (buf.isNotEmpty()) {
-                append(file(c, u), buf); titles += buf.size
+                val again = out.stuck
+                if (!out.append(buf.asSequence().map(CatalogIndexLogic::encode))) {
+                    if (!again) Diag.note("T-385 title index not written: it waits and tries again")
+                    return false
+                }
+                titles += buf.size
                 buf.forEach { r -> counts.merge(r.type + "\t" + r.cat, 1, Int::plus) }
                 buf.clear()
             }
@@ -138,6 +145,7 @@ object CatalogIndex {
             runCatching { writeState(c, u, cats, file(c, u).length()) }
                 .onFailure { Diag.note("T-385 title index state not written: ${it.javaClass.simpleName}") }
             sincePages = 0
+            return true
         }
         fun show(paused: Boolean) {
             val (read, all) = CatalogIndexLogic.progress(cats)
@@ -148,12 +156,14 @@ object CatalogIndex {
         show(false)
         try {
             while (coroutineContext.isActive) {
-                if (busy()) { show(true); save(); delay(5_000); continue }
+                if (busy()) { show(true); if (!out.stuck) save(); delay(5_000); continue }
+                // T-572: titles that could not be written (storage full): no further page until they are in the file
+                if (out.stuck && !save()) { show(true); delay(CatalogIndexLogic.BACKOFF_MS); continue }
                 val now = System.currentTimeMillis()
                 fun put(x: CatalogIndexLogic.CatState) { cats = cats.map { if (it.type == x.type && it.id == x.id) x else it } }
                 fun reread(x: CatalogIndexLogic.CatState) {
                     // The count does not fit: drop the category from the file and read it again (search keeps the other ones)
-                    save()
+                    if (!save()) return   // the state written with the smaller file must not count titles that are not in it
                     val restarted = CatalogIndexLogic.startReread(x, now)
                     if (compact(c, u, setOf(x.key), cats.map { if (it.type == x.type && it.id == x.id) restarted else it })) {
                         put(restarted); titles -= counts.remove(x.key) ?: 0
@@ -164,7 +174,7 @@ object CatalogIndex {
                 when (val step = CatalogIndexLogic.next(cats, now, listAt, counts)) {
                     is CatalogIndexLogic.Step.Fresh -> { put(step.cat.copy(refreshed = now)); continue }
                     is CatalogIndexLogic.Step.Reread -> { reread(step.cat); save(); continue }
-                    is CatalogIndexLogic.Step.Idle -> { save(); show(false); delay((step.atMs - now).coerceIn(60_000, 3_600_000)); continue }
+                    is CatalogIndexLogic.Step.Idle -> { if (!save()) continue; show(false); delay((step.atMs - now).coerceIn(60_000, 3_600_000)); continue }
                     is CatalogIndexLogic.Step.Read -> {
                         val t0 = System.currentTimeMillis()
                         val pg = StalkerApi.indexPage(src, step.cat.type, step.cat.id, step.cat.name, step.page)
@@ -182,11 +192,10 @@ object CatalogIndex {
                         if (++sincePages >= CatalogIndexLogic.FLUSH_PAGES || updated.done) save()
                     }
                     is CatalogIndexLogic.Step.Refresh -> {
-                        if (!knownLoaded) { save(); readIds(file(c, u), known); knownLoaded = true }
+                        if (!knownLoaded) { if (!save()) continue; readIds(file(c, u), known); knownLoaded = true }
                         refresh(src, step.cat, known, buf)?.let { done ->
                             put(done)
-                            save()
-                            if (CatalogIndexLogic.rereadAfterRefresh(done, counts[done.key] ?: 0, now)) { reread(done); save() }
+                            if (save() && CatalogIndexLogic.rereadAfterRefresh(done, counts[done.key] ?: 0, now)) { reread(done); save() }
                         } ?: run { show(true); delay(CatalogIndexLogic.BACKOFF_MS); continue }
                     }
                 }
@@ -221,14 +230,6 @@ object CatalogIndex {
             p++
             delay(CatalogIndexLogic.GAP_MS)
         }
-    }
-
-    private fun append(f: File, rows: List<CatalogIndexLogic.Row>) {
-        runCatching {
-            GZIPOutputStream(FileOutputStream(f, true)).bufferedWriter(Charsets.UTF_8).use { w ->
-                rows.forEach { r -> CatalogIndexLogic.encode(r).takeIf { it.isNotEmpty() }?.let { w.write(it); w.write("\n") } }
-            }
-        }.onFailure { Diag.note("T-385 title index not written: ${it.javaClass.simpleName}") }
     }
 
     /** Every line of the index file; a read or write error is thrown (see [lines] for reading what is readable). */
