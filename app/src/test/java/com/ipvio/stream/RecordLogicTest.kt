@@ -144,6 +144,14 @@ class RecordLogicTest {
         assertNull(within(3_000) { RecordLogic.copy(tap, 0, ByteArrayOutputStream(), Rec().apply { stop(100) }, plenty) })
     }
 
+    @Test fun theDeviceStaysAwakeUntilJustAfterTheLastRecording() {
+        val rest = RecordLogic.FINISH_MS + 60_000L
+        assertEquals("nothing records", 0L, RecordLogic.awakeMs(emptyList(), 1_000))
+        assertEquals(5_000 + rest, RecordLogic.awakeMs(listOf(3_000L, 6_000L), 1_000))
+        assertEquals("over, only the last part is copied", rest, RecordLogic.awakeMs(listOf(500L), 1_000))
+        assertEquals("no sensible end", RecordLogic.AWAKE_MAX_MS + rest, RecordLogic.awakeMs(listOf(Long.MAX_VALUE), 1_000))
+    }
+
     @Test fun aSecondFileOfTheSameNameGetsANumber() {
         assertEquals("A 2026-12-24 2015.ts", RecordLogic.freeName("A 2026-12-24 2015.ts") { false })
         val there = mutableSetOf("A 2026-12-24 2015.ts")

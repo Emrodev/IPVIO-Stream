@@ -72,6 +72,15 @@ object RecordLogic {
         }
     }
 
+    /**
+     * S7-02: how long the device is kept awake at most for the recordings that end at [ends]: a safety, normally the end of the last
+     * recording lets go. A guide entry without a sensible end counts as [AWAKE_MAX_MS].
+     */
+    fun awakeMs(ends: List<Long>, now: Long): Long =
+        if (ends.isEmpty()) 0L else (ends.max() - now).coerceIn(0L, AWAKE_MAX_MS) + FINISH_MS + 60_000L
+
+    const val AWAKE_MAX_MS = 24L * 3600_000
+
     /** S7-08: [name] ("… .ts"), or the first of "… (2).ts", "… (3).ts" that is not [taken]. Existing files keep their names. */
     fun freeName(name: String, taken: (String) -> Boolean): String {
         if (!taken(name)) return name

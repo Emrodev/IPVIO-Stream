@@ -7,8 +7,12 @@ import android.app.Service
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.wifi.WifiManager
 import android.os.Build
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
+import android.os.PowerManager
 import androidx.compose.runtime.mutableStateListOf
 import org.json.JSONObject
 import java.io.File
@@ -132,7 +136,7 @@ object Recorder {
         val c = appCtx
         // #280: a recording that ended without an error goes to Google Drive by itself when the switch is on
         if (c != null && r.error == null && !r.deleted && DriveSync.available() && DriveSync.connected && DriveSync.autoRecordings(c)) DriveRecUpload.enqueue(c, r.file)
-        android.os.Handler(android.os.Looper.getMainLooper()).post {
+        Handler(Looper.getMainLooper()).post {
             active.remove(r)
             if (c != null) RecordService.update(c)
         }
@@ -194,6 +198,35 @@ class RecordService : Service() {
 
     private var lastStart = 0
 
+    // T-575 (S7-02): CPU and Wi-Fi stay awake while something is recorded, also with the screen off. The service protects only the process.
+    // One lock of each kind for all recordings, both let go by themselves after a time limit
+    private var wake: PowerManager.WakeLock? = null
+    private var wifi: WifiManager.WifiLock? = null
+    private val main = Handler(Looper.getMainLooper())
+    private val timeUp = Runnable { letSleep() }
+
+    private fun keepAwake(ms: Long) {
+        main.removeCallbacks(timeUp)
+        main.postDelayed(timeUp, ms)
+        runCatching {
+            val l = wake ?: (applicationContext.getSystemService(Context.POWER_SERVICE) as PowerManager)
+                .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "ipvio:recording").also { it.setReferenceCounted(false); wake = it }
+            l.acquire(ms)
+        }
+        runCatching {
+            @Suppress("DEPRECATION")   // the same kind as the player's (Media3)
+            val l = wifi ?: (applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager)
+                .createWifiLock(WifiManager.WIFI_MODE_FULL_HIGH_PERF, "ipvio:recording").also { it.setReferenceCounted(false); wifi = it }
+            l.acquire()
+        }
+    }
+
+    private fun letSleep() {
+        main.removeCallbacks(timeUp)
+        runCatching { wake?.release() }
+        runCatching { wifi?.release() }
+    }
+
     override fun onCreate() {
         super.onCreate()
         live = this
@@ -201,6 +234,7 @@ class RecordService : Service() {
 
     override fun onDestroy() {
         if (live === this) live = null
+        letSleep()
         super.onDestroy()
     }
 
@@ -227,11 +261,12 @@ class RecordService : Service() {
             // ends an app whose service was started for the foreground and does not get there
             false
         }
-        if (open.isEmpty() || !ok) stopNow()
+        if (open.isEmpty() || !ok) stopNow() else keepAwake(RecordLogic.awakeMs(running.map { it.endAtMs }, System.currentTimeMillis()))
         return START_NOT_STICKY
     }
 
     private fun stopNow() {
+        letSleep()
         runCatching { if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE) else @Suppress("DEPRECATION") stopForeground(true) }
         // T-575 (S7-05): only up to the last start seen here. A start on its way still comes to onStartCommand and ends there; ending
         // the service before its startForeground would end the app
