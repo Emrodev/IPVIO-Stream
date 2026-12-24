@@ -101,9 +101,10 @@ class LongRun(unittest.TestCase):
         ctx, data = Ctx(tv), {}
         walk = mock.Mock()
         with mock.patch("time.time", clock.time), mock.patch("time.sleep", clock.sleep), \
-                mock.patch.object(soak, "FRESH", tuple((i, t, soak.cold_starts if i == "starts" else
-                                                       soak.browse((lambda w: check_plays(tv)) if i == "movie" else lambda w: None))
-                                                       for i, t, _ in soak.FRESH)):
+                mock.patch.object(soak, "FRESH", tuple(
+                    (i, t, f if i in ("starts", "homescroll", "sports") else
+                     soak.browse((lambda w: check_plays(tv)) if i == "movie" else lambda w: None))
+                    for i, t, f in soak.FRESH)):
             soak.run(ctx, walk, "http://example.invalid/list.m3u", data, tempfile.mkdtemp(), lambda: None, lambda t: None, clock.now + hours * 3600,
                      lambda t: "")
         return ctx, data

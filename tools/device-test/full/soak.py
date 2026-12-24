@@ -63,6 +63,25 @@ def browse(run_step):
     return f
 
 
+def home_scroll(r):
+    r.tv.home()
+    for key, times in (("DPAD_DOWN", 10), ("DPAD_RIGHT", 8), ("DPAD_UP", 10)):
+        for _ in range(times):
+            r.tv.key(key, pause=0.6)
+    check(r.tv.front() == e2e.PKG, "the app is not in front")
+
+
+def sports(r):
+    """The Sports Hub, opened through the test build's own entry (as t322-sport-perf.ps1 does)."""
+    r.tv.home()
+    r.tv.sh("am start -n %s --activity-single-top --ez autotest_sport true" % e2e.ACTIVITY)
+    time.sleep(20)
+    for key, times in (("DPAD_DOWN", 8), ("DPAD_RIGHT", 6), ("DPAD_UP", 8)):
+        for _ in range(times):
+            r.tv.key(key, pause=0.8)
+    check(r.tv.front() == e2e.PKG, "the app is not in front")
+
+
 def cold_starts(r):
     for _ in range(5):
         r.tv.home()
@@ -71,7 +90,8 @@ def cold_starts(r):
 LIVE = (("watch", "Watch a channel for 2 minutes", watch), ("zap", "Change channels", zap),
         ("rewind", "Rewind right after a channel change", rewind), ("pause", "Pause for 45 s and go on", pause),
         ("home", "Home for 30 s and back", home_back))
-FRESH = (("movies", "Movies: a category and scrolling", browse(safeset.library("Movies"))),
+FRESH = (("homescroll", "Home: scrolling the rows", home_scroll), ("sports", "Sports Hub", sports),
+         ("movies", "Movies: a category and scrolling", browse(safeset.library("Movies"))),
          ("series", "Series: a category and scrolling", browse(safeset.library("Series"))),
          ("movie", "A movie starts", browse(safeset.movie)), ("search", "Search", browse(safeset.search)),
          ("starts", "Five starts in a row", cold_starts))
