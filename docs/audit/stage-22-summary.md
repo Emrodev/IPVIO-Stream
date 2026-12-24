@@ -5,6 +5,11 @@ of T-564, not in "Left for the maintainer" in `AUDIT-STATE.md`. Matched by findi
 rows read. Medium and high ones were checked against the code with targeted reads; low ones were **not** checked again. Nothing device tested.
 A file:line is in the stage file of the finding (`docs/audit/stage-<N>-*.md`; `S8-...` = stage 8, `W-...` = stage 20). Severity: H, M, L.
 
+**After the merge of `dev` (`d04ab02f`, pull request 514):** no finding listed below was closed by it. Two findings left out of this list
+because they belonged to pull request 506 are still open: **S2-17** (M: a login that is known to work through the API still ends at 401 or
+403 without trying the list, and the refusal is still recognised by its message text in one place) and **S6-10** (M, **unverified**: a movie,
+episode or catch-up show ends at the first 401 or 403). Neither has a task number yet.
+
 ## Tasks (B = task number + 280, TESTING = task number - 120)
 
 Numbers checked: `dev` ends at T-532, the open pull requests use up to T-462 and no B-877 or T477 or later. No two tasks share a file.
