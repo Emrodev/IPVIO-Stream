@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Playlists: when the app is opened while its hourly update is running, Home should no longer stay empty. The start takes over and shows the stored list. If the update at the start fails and nothing is on screen, the app reads the complete list stored on the device instead of showing only an error; a refused login still shows its error (T-548, B-828, possibly related to #367). Not device tested.
+- Playlists: when the saved playlists can only be read some seconds after a box start, the playlist you used last stays the active one and is loaded by itself. "Add playlist" closes again if you have not pressed anything yet (T-548, B-828, possibly related to #367). Not device tested.
+- Playlists: "Delete" also works while a playlist is loading, on the TV and on the phone page, and a running load no longer brings the deleted titles back. Deleting a playlist above the active one no longer changes the active playlist (T-548, B-828). Not device tested.
+- Playlists: reload, a playlist sent from the phone, the content choice, additionally shown playlists and the language choice no longer wait for, or get lost behind, an update that is only waiting for a quiet moment (T-548, B-828). Not device tested.
 - Backup servers (T-540, B-820, protected area): when the main server of an Xtream playlist refused a request (401, 403, 404 or a server error) with an error page, the app did not ask the backup server, and live rewind or a recording could close the app. The next server is now asked. Tested against local servers, not device tested.
 - Playlists: a power cut during or right after a refresh should no longer leave the app without its stored playlist. The new list is written completely before it takes the place of the old one. Storing a large list can take a little longer (T-547, B-827, possibly related to #367). Not tested with a real power cut.
 - Playlists: deleting a playlist now also removes its stored series dates and the leftovers of a stopped load. "Last modified" uses only the dates of the playlists that are shown (T-547, B-827). Not device tested.
