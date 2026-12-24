@@ -1219,7 +1219,8 @@ fun HomeScreen(
     }) {
         val showClock = rememberPageClock(hidden)   // T-579
         if (bbTab) CompositionLocalProvider(LocalShowClock provides showClock) { BillboardLayer(bbA, calmA, bbItemState, hidden || ViewLive.active, Modifier.padding(start = SideStart + dpx(56), top = dpx(64) + (if (SidebarPrefs.pos == SidebarPrefs.TOP) TopBarH else 0.dp))) }
-        if (tab == MenuLogic.FAVS) { FollowMovedChannel(favLive, states[tab]); FollowMovedCard(favLive.size, byId, states[tab]) }
+        if (tab == MenuLogic.FAVS) FollowMovedChannel(favLive, states[tab])
+        if (tab == MenuLogic.FAVS) FollowMovedCard(favLive.size, byId, states[tab])
         // C4 (UI loop): demo mode marker, outline badge in the top right corner
         // In the free middle of the header (between search and clock), so it covers no content or header button
         if (DemoMode.active) Box(Modifier.fillMaxSize().padding(top = dpx(22)), contentAlignment = Alignment.TopCenter) { Badge("DEMO", fg = Accent2) }
