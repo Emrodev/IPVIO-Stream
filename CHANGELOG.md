@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Sports Hub (T-593, B-873): a kick-off or score alert during playback no longer filters all channels again after a visit of the Sports Hub, and never compares the game with every sports channel name on the main thread. Not measured on a device.
+- Sports Hub (T-593, B-873): the buttons for other channels of a game no longer disappear for a moment when the TV guide moves on.
+- Sports notifications (T-593, B-873): a game that runs past midnight keeps its score window and score alerts, and a picked game that ended after midnight is removed from the picked games.
+- Sports notifications (T-593, B-873): channels you assigned to a game by hand count for alerts and the phone page also before the Sports Hub was opened. Several kick-offs at once no longer delay reminders and scores. With 40 reminders, a new one is kept even if it starts first.
+- Sports Hub (T-593, B-873): the shows of the Channels tab are sorted in the background, the same scores are requested once at a time, and channels of an earlier playlist are freed from memory. Not measured on a device.
 - List import (T-595, B-875): a wrong or broken file, or an import before a playlist is loaded, no longer empties the lists imported before. Not device tested.
 - Private categories (T-595, B-875): their titles no longer show in the lists of Trakt, Letterboxd, MyAnimeList and MDBList, and Trakt gives them no watched mark. The stored lists keep them. Not device tested.
 - List import (T-595, B-875): the file is read and compared in the background; a picked file keeps its real name, so a single watchlist lands in the watchlist. Not device tested.
