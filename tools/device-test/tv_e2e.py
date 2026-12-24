@@ -354,7 +354,7 @@ class Tv:
 
     def ready(self, seconds=90):
         """Waits for Home; answers "Who's watching?" with the main profile and closes the notice about a new version."""
-        end = time.time() + seconds
+        end = time.time() + seconds * self.slow
         while True:
             nodes = self.nodes()
             if self.find(r"^Who's watching\?$", nodes):

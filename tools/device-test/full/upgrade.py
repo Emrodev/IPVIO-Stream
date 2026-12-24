@@ -55,6 +55,11 @@ def rename_playlist(tv):
             continue
         if a.get("name"):
             fields.setdefault(a["name"], []).append(html.unescape(a.get("value", "")))
+    # the content mode is a drop-down list on the page of main (tick boxes on newer ones)
+    for field, options in re.findall(r'<select name="(\w+)"[^>]*>(.*?)</select>', form.group(1), re.S):
+        chosen = re.search(r'<option value="([^"]*)"[^>]*\bselected', options) or re.search(r'<option value="([^"]*)"', options)
+        if chosen:
+            fields[field] = [html.unescape(chosen.group(1))]
     fields["name"] = [NAME]
     e2e.check("Saved" in phone(tv, "/edit/save", fields), "the phone page did not save the new name")
     time.sleep(3)
