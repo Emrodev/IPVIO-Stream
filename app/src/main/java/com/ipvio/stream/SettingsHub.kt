@@ -1367,6 +1367,13 @@ private fun CategoryFilterSection(d: IgnoreDraft) {
     }
     if (hits != null) { CategorySearchHits(hits, names, d); return }
     var open by remember { mutableStateOf<Kind?>(null) }
+    val draft = rememberUpdatedState(d)
+    // S14-03: a kind can have more than a thousand categories: its rows are made a portion per frame, not all at once
+    var rows by remember(open) { mutableIntStateOf(CATEGORY_ROW_PORTION) }
+    val openSize = open?.let { groups[it]?.size } ?: 0
+    LaunchedEffect(open, openSize) {
+        while (rows < openSize) { withFrameNanos { }; rows += CATEGORY_ROW_PORTION }
+    }
     for ((kind, list) in groups) {
         if (list.isEmpty()) continue
         val keys = remember(list) { list.map { IgnoredGroups.groupKey(kind, it.first) } }
@@ -1381,11 +1388,24 @@ private fun CategoryFilterSection(d: IgnoreDraft) {
                 PillButton("Alle an") { d.onEdit(d.keys - keys.toSet()) }
             }
         }
-        if (open == kind) for ((g, n) in list) {
-            val key = IgnoredGroups.groupKey(kind, g)
-            ToggleRow(g, n.toString() + " " + Lang.tr("Titel"), key !in d.keys) { on -> d.onEdit(if (on) d.keys - key else d.keys + key) }
+        if (open == kind) for (x in 0 until minOf(rows, list.size)) {
+            val (g, n) = list[x]
+            val row = IgnoredGroups.groupKey(kind, g)
+            key(row) { CategoryRow(g, n.toString() + " " + Lang.tr("Titel"), row !in d.keys, row, draft) }
         }
     }
+}
+
+/** Category rows made per frame when a kind is opened. */
+private const val CATEGORY_ROW_PORTION = 40
+
+/**
+ * S14-03: one category switch. All its values stay the same when another row is switched, so an OK only composes this row
+ * again; the draft is read when the key is pressed.
+ */
+@Composable
+private fun CategoryRow(title: String, note: String, on: Boolean, draftKey: String, draft: State<IgnoreDraft>) {
+    ToggleRow(title, note, on) { now -> val d = draft.value; d.onEdit(if (now) d.keys - draftKey else d.keys + draftKey) }
 }
 
 /** Rows shown for a category search; the bulk buttons still act on every hit. */
@@ -1402,6 +1422,7 @@ private fun CategorySearchHits(hits: Map<Kind, List<Pair<String, Int>>>, names: 
         PillButton("Alle Treffer ein") { d.onEdit(d.keys - keys.toSet()) }
         Text(Lang.tr("Gefundene Kategorien") + ": " + keys.size + " · " + Lang.tr("Ignoriert") + ": " + off, color = Muted, fontSize = 15.sp, raw = true)
     }
+    val draft = rememberUpdatedState(d)
     var shown = 0
     for ((kind, list) in hits) {
         if (list.isEmpty() || shown >= MAX_SEARCH_ROWS) continue
@@ -1409,8 +1430,8 @@ private fun CategorySearchHits(hits: Map<Kind, List<Pair<String, Int>>>, names: 
         for ((g, n) in list) {
             if (shown >= MAX_SEARCH_ROWS) break
             shown++
-            val key = IgnoredGroups.groupKey(kind, g)
-            ToggleRow(g, n.toString() + " " + Lang.tr("Titel"), key !in d.keys) { on -> d.onEdit(if (on) d.keys - key else d.keys + key) }
+            val row = IgnoredGroups.groupKey(kind, g)
+            key(row) { CategoryRow(g, n.toString() + " " + Lang.tr("Titel"), row !in d.keys, row, draft) }
         }
     }
     if (keys.size > shown) Hint("Es werden nicht alle Treffer angezeigt. Grenze die Suche genauer ein – „Alle Treffer“ gilt trotzdem für alle.")
