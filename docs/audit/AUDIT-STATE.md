@@ -180,7 +180,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-576 | S7-06, 07, 10, 18, 21 player screen: recording after a zap, live buffer after a short return, long source list, timers after Home | Opus / high | `PlayerScreen.kt`, `PlayerControls.kt` | session_01NDrP9z3e8UiyzgxjmmXsyy | running since 09:56 |
 | T-577 | refused focus counted as success in `PlayerGuide.kt:230, 232, 407, 695`, S7-11, player channel list with a stale programme (`PlayerLive.kt:360`, same cause as S8-14), 22, 23, 24, 25, 26 archive panel, guide, recent channels, multi view (after T-568, T-576) | Opus / high | `PlayerArchive.kt`, `PlayerGuide.kt`, `PlayerLive.kt`, `MultiView.kt`, `PlaybackSummary.kt`, `Playback.kt` | | waiting |
 | T-578 | S9-03, 04, 05, 10, 11, 13, 15 Home: one build at a time, no work for hidden pages, caches of the earlier list | Opus / high | `HomeScreen.kt`, `HomeDb.kt`, `LivePreview.kt` | session_01NDrPA1bYYQGceoASuxZZTo | merged 09:34, 4209 tests, 0 failed |
-| T-579 | S9-06, 08, 09, 16 Home cards and billboard: favorites in a lazy list, frozen cross-fade, stale programme (after T-578) | Opus / high | `HomeParts.kt`, `Billboard*.kt`, `HomeScreen.kt` | session_01NDrPA1GAEL1iW6itZqRrcL | running since 09:35 |
+| T-579 | S9-06, 08, 09, 16 Home cards and billboard: favorites in a lazy list, frozen cross-fade, stale programme (after T-578) | Opus / high | `HomeParts.kt`, `Billboard*.kt`, `HomeScreen.kt` | session_01NDrPA1GAEL1iW6itZqRrcL | merged 10:02, 4269 tests, 0 failed |
 | T-580 | S2-15, 19, 24, S9-07, S10-13, S4-13, S4-21, S4-24 playlist store: main thread writes, reload cancelled by leaving Home, language choice during a load, identifier used everywhere | Opus / high | `PlaylistStore.kt`, `LangFilter.kt`, `XtreamApi.kt`, `LazySeries.kt` | session_01NDrPA1k7Ek7wLh39PbXGiW | merged 09:45, 4229 tests, 0 failed |
 | T-581 | S5-03, 09, 15, state file every 5 s: damaged database noticed, portal title index | Opus / high | `Catalog.kt`, `CatalogIndex.kt` | session_01NDrP9zfZ7zaaXRaJ95GLCw | running since 09:45 |
 | T-582 | S1-10, 13, 17, S9-12 = S1-22, S4-22, 23, S8-22, 27, 28, 30, S10-15, 16, 17, 18, 19, second half of S10-12: small points | Opus / high | `ScreenAwake.kt`, `MainActivity.kt`, `WatchNext.kt`, `PlaylistExpiry.kt`, `Epg.kt`, `EpgFull.kt`, `Live.kt`, `LiveQuality.kt`, `SeriesMod.kt`, `CategoriesScreen.kt`, `BrowseScreen.kt` | | waiting |
@@ -190,7 +190,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-586 | S11-01 crash without a working WebView package when a trailer starts by itself (**first when sessions are allowed again**) | Opus / high | `TrailerPreview.kt` | session_01NDrPA14qqghMNxFceXs8A2 | running since 09:10 |
 | T-587 | S11-02, 03 (a), 04, 12, 14, 20, S2-18 metadata: parsing off the main thread, fewer requests, genre index safe | Opus / high | `Meta.kt`, `Credits.kt` | session_01NDrP9yAvQUxxM4LENPoJi6 | merged 09:26, 4190 tests, 0 failed |
 | T-588 | S11-06, 07, 08, 09, 16, 17, 18, 22 detail page: endless loading, lost cursor, double requests; based on pull requests 506 and 508 | Opus / high | `DetailScreen.kt`, `CastUi.kt` | | waiting |
-| T-589 | S11-10, 13, 23, 24, first part of S11-25 MDBList lists, memory of opened series, new episodes | Sonnet / high | `MdbListLists.kt`, `LazySeries.kt`, `NewEpisodes.kt`, `NewEpisodeLogic.kt` | | waiting |
+| T-589 | S11-10, 13, 23, 24, first part of S11-25 MDBList lists, memory of opened series, new episodes | Sonnet / high | `MdbListLists.kt`, `LazySeries.kt`, `NewEpisodes.kt`, `NewEpisodeLogic.kt` | session_01NDrPA2bTcTL6pBGjGkDoCr | running since 10:00 |
 | T-590 | S13-01, 04, 05, 07, 09, 10, 15, 16, 17, 20 shared UI: Menu key acts on every repeat, menus without a cursor, work per frame | Opus / high | `Keys.kt`, `Dropdown.kt`, `KeyPad.kt`, `PlayerControls.kt`, `Sidebar.kt`, `Ui.kt`, `KeyLook.kt`, `Header.kt`, `General.kt`, `AreaSource.kt`, `Visuals.kt` | session_01NDrP9z6FeSyqUrjxa4MrYa | merged 09:55, 4251 tests, 0 failed |
 
 From the T-580 report, to be taken with T-582: S4-13 is still open in `ProviderInfo.kt`, `Catchup.kt`, `Epg.kt`, `EpgFull.kt` (`ProviderCallLogic.playlistOf` fits).
@@ -198,6 +198,8 @@ From the T-590 report, to be taken with T-582: the reminder card asks for the cu
 `String.format` per rating badge (`Components.kt:188`). S13-08 stays a proposal.
 For stage 20 (from T-584, unverified): with English texts the empty search result read "No Treffer for ..." in a Robolectric picture, although
 `DictT391.kt:27` has an English column (`SearchScreen.kt`, NoHits).
+From the T-579 report: "Move to top" of a far favorite movie or series probably leaves the cursor on the old place (code only);
+`docs/redesign/tools/AppShotTest.kt.txt` no longer runs since T-587 (`MetaRepo.provMem` is an `LruCache`). Both go with T-582.
 New finding for the final report: with little memory `reapplyLanguages` only empties the screen, the titles stay in memory.
 
 Left for the maintainer (visible, or not worth the risk now), to go into the second list of plans: S7-03, S7-09 (service type), S7-12, S7-13, S7-17,
