@@ -478,7 +478,6 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Touch (T-224d, B-230): on phone and tablet the calm mode is off; the trailer plays but nothing fades out.
 - Status: not device tested.
 
-
 ### B-046 Settings > Diagnostics: "Speed" timing lines, numbers only (T-108b)
 
 - Expected: Settings > Diagnostics > Log shows lines starting with "Speed" for app start to first titles (once per start), category list filtered and sorted, search index built, search, list downloaded (T-134), list checked (T-134, only when the languages are counted first), list read and parsed, stored list written, language choice applied, database written (database mode). They contain numbers only: never an address, a title or a search text. Nothing else changes.
@@ -1208,7 +1207,6 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 - Test steps (**not device tested**, Fire TV, tablet, phone): 1. Open a series: the season tabs show "Staffel N", "x / y" and a line; the shown season is in the accent colour. 2. Focus moves between seasons; Right opens the season. 3. "Gesehen" opens the choice even for one season; "Staffel" and "Serie" toggle as before. 4. "Wiedergabe-Optionen" shows and hides the source, quality and language rows; a film with several sources has the same button. 5. Episode rows read "S2 · E4  Title". 6. The line above the episodes shows the episode count. 7. The jump field still works.
 - Status: not device tested. Code only; no build here.
 
-
 ### B-136 Home: own row "Zuletzt geschaut · Live TV" with larger channel cards; "Zuletzt geschaut" shows movies and series only
 
 - Expected: "Zuletzt geschaut" lists only movies and series. The new row "Zuletzt geschaut · Live TV" (block "histlive" in the home layout, visible by default; can be moved or hidden in Settings > Startseite anpassen) lists the recently watched live channels with a channel card about 15 % wider and 128 dp high. "Show all" opens Live TV. Other channel rows keep their size.
@@ -1509,7 +1507,6 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 - Test steps (**not device tested**, needs a box where the keystore is slow after boot): 1. Several playlists saved. Restart the box, start the app at once: the playlists are there, at the latest after about a minute or after leaving and returning to the app. 2. If the list is empty at first, add a playlist, then wait/return: the older playlists come back and the new one stays. 3. Normal start (keystore ready): nothing changes, no duplicates. 4. Delete a playlist, restart the box: it stays deleted. 5. Settings > Diagnostics shows a line "Playlists were read from an earlier stored copy" after a recovery.
 - Status: not device tested. Not compiled with Gradle.
 - Also (T-191, issue #112): when copies are still unreadable after the retries at the start, the log has "Saved playlists: still not readable after N tries (secure key late or missing)". Device step: block the keystore (not possible without a rooted box); on a normal box the line must not appear after a restart.
-
 
 ### B-167 Updates are optional: no update window during playback, no required updates (T-175, issue #255)
 
@@ -1996,7 +1993,6 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 - Test steps (**not device tested**, phone in landscape, then Fire TV): 1. Phone: Settings, Home, Movies: buttons, pills, header buttons and sidebar entries are easy to hit (about a fingertip, 9 to 10 mm). 2. Phone, Home: long press on a channel card: the star appears or goes; long press on a "Continue watching" card: the toast "Removed from Continue watching" shows and the card is gone. 3. Phone, Home favourites row: long press on a poster opens the move menu. 4. A short tap on each card still opens it. 5. Movies filter pills and a dropdown list: rows are tappable without hitting the neighbour. 6. Fire TV: Home, Settings and Movies look exactly as before; long OK on a card still toggles the favourite, Menu opens the move menu.
 - Status: not device tested. JVM test `SizeClassLogicTest` 9/9 run with kotlinc 2.0.21. The near-miss tap help (`minimumTouchTargetSize`) is unverified. The sidebar overflow this caused on a phone is fixed in T-224d (B-230).
 
-
 ### B-230 Touch: Home shell without the calm trailer, scrolling sidebar and tabs, short Back path (T-224d)
 
 - Expected: on a phone or tablet (not on TV) 1. the home trailer never starts the "calm" mode: rows, info and sidebar stay visible and a tap opens a title (audit H1); 2. the sidebar entries scroll by swipe, so "Settings" at the bottom is reachable, and the "Phone search" entry is not shown (audit H2); 3. the header tabs scroll sideways when they do not fit, so the last tab can be tapped (M24); 4. "Show all" next to a row title is at least 48 real dp high (M13), and the round arrow at the right edge of a home row is not drawn on touch (M14); 5. Back on Movies or Series goes to Home in one step, Back on Home shows "Press Back again to quit" once (if "Confirm exit" is on) and the second Back within 2.5 s leaves; no focus ring walks through tabs and sidebar (G5). TV and Fire TV: unchanged (calm trailer after 3 s, Back walks the focus up to the sidebar first, Phone search entry at the bottom of the sidebar).
@@ -2009,7 +2005,6 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 - Test steps (**not device tested**, phone in landscape, then Fire TV): 1. Phone, Home with the trailer on: wait 10 s, nothing fades out; tap a row title: it opens. 2. Sidebar (left): swipe up and down; "Settings" is reachable and opens; there is no "Phone search" entry. 3. Settings > Menu: show all entries, the sidebar still scrolls to the last one. 4. Movies: with several header tabs and the playlist pill, swipe the tab row sideways: the last tab opens when tapped. 5. Tap "Show all" on a row title: it opens; no round arrow at the right edge of a row. 6. Movies, Back gesture: Home. Home, Back: the notice "Press Back again to quit", second Back within 2.5 s: app closes (with "Confirm exit" off: closes at once). 7. Fire TV: trailer fades out after 3 s, Back walks up to the sidebar, "Phone search" is at the bottom of the sidebar.
 - Status: not device tested. JVM tests `HomeTouchLogicTest` (6) and `BillboardLogicTest` (21) 27/27 run with kotlinc 2.0.21. Row sizes of sidebar and header buttons come from B-227 (T-224a).
 - Status: not device tested. JVM test `SizeClassLogicTest` 9/9 run with kotlinc 2.0.21. The near-miss tap help (`minimumTouchTargetSize`) is unverified. Known side effect until T-224d: the taller sidebar entries make the sidebar overflow on a phone sooner (it has no scroll yet, audit H2).
-
 
 ### B-231 Touch: Live TV menus by long press, own-list header, search, scrims and Back (T-224e)
 
@@ -2375,7 +2370,6 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Note: for undated lists the page "Recently added" keeps the old order (last playlist entries first), so the row and the page can differ there. Intended for now; the maintainer decides whether the page follows.
 - Status: not device tested. JVM `RecentSortLogicTest` 11/11 run with the bundled Kotlin 2.0.21 compiler (the Android files are not compiled here).
 
-
 ### B-265 Texts without a row are English in the English UI, and a check finds new ones (T-247)
 
 - Expected: in the English UI no screen shows German text. The 23 texts found for issue #284 (catch-up page, layout hints, Genres & categories hints, end-time hints, "Account" group, "Category" dropdown, "As before (per tab)" and others, see `docs/tasks/T-247-untranslated-texts.md`) show their English rows. The German UI is unchanged. New lines of the "Continue watching" log (Settings > Diagnostics) and the Stalker notes are English in every language; lines stored earlier stay German. Every other language shows its own translation (written by the assistant, not checked by native speakers). `.claude/scripts/untranslated-check.py` reports 0 findings.
@@ -2384,7 +2378,6 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `fun loadT247Texts() {` in `app/src/main/java/com/ipvio/stream/DictT247.kt`
 - Test steps (**not device tested**, Fire TV): set the app language to English and open the screens listed under "Device test" in the task file; none shows German. Switch to German: the texts are as before.
 - Status: not device tested. `DictT247Test` 7/7 and `untranslated-check.py` 0 findings run in the session.
-
 
 ### B-259 Start explains in the log why the stored playlist was not used from the cache (T-241, #217)
 
@@ -2610,7 +2603,6 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Test steps (TV): 1. Start the app, stay on the home page for 15 s, force-stop it. 2. Start it 5 times: the home rows show without a long skeleton; no crash. 3. Right after the rows show, press OK on a movie: its page opens about 2 s later. 4. Switch parental control on (hide adult content) with an adult title on a home row, restart: the title is not shown. 5. Delete the playlist: no snapshot rows of it at the next start. 6. Profile with its own history: its own rows at its start. 7. Delete a second profile, add a new one, switch to it and restart: none of the deleted profile's rows show. 8. With two profiles whose home rows differ, stay on one profile's home page for 3 s, switch to the other at once, then restart the app twice: each profile always shows its own rows.
 - Status: steps 1–2 device tested on a Smart TV Pro (release-like build, 25 starts without a crash plus 5 recorded, 13 Dec 2026). On a second Smart TV Pro (13 Dec 2026): step 3 tested for "Watch now" (held, then played); step 4 tested only without an adult title on a home row (6 starts, no crash, list filtered); step 6 tested (each profile read only its own snapshot); step 7 tested after the fix (the new profile showed its own rows). Step 5 **not device tested**. JVM test `HomeSnapshotLogicTest` 17/17.
 
-
 ### B-290 The stored covers are read at launch, before the cached home rows (T-285d)
 
 - Expected: at a cold start the stored covers, backdrops and ratings are read on their own thread next to the playlist. The cards of the first home rows show their info at their first frame; the big picture takes titles it knows from them. Settings > Diagnostics > Log shows "stored covers ready", "trending titles received" and "first big picture found" with the time since the app started.
@@ -2736,7 +2728,6 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Test steps (Fire TV, playlist with about 56,600 channels, 188,000 movies, **not device tested**): 1. Force-stop, start, press the Search key as soon as Home shows its rows: the search opens (no skeleton) and the field has the focus. 2. Type "news": movie and series rows appear; Settings > Diagnostics > Log has "U4" (time of the first hits since the tab was opened) and "S4 search". 3. A few seconds later (stored list shown) the row of live channels with "news" appears without the movie rows flickering. 4. Type the same text after the start is complete: the same hits as before this change (compare the first 10 titles of each row). 5. With a private category set (Settings > Private categories) open Search right after the start: no stutter; private titles are not found. 6. Memory mode (a list that fits memory, database mode off): Search behaves as before. 7. Phone remote search: unchanged.
 - Status: **not device tested**. JVM test `SearchStartLogicTest` 5/5 (kotlinc + JUnit, not Gradle). The S6 trace after T-281 was not available: the cause of the 10.5 s first open is **unverified**; this change removes two waits visible in the code (the tab waited for the list; the hits waited for the index).
 
-
 ### B-302 Home billboard: changes after focus rests 300 ms, smooth navigation (T-293 to T-296)
 
 - Expected: on the Home screen the billboard (background picture and the info at the top left) changes to a new title only after the focus has stayed 300 ms on one card. While a direction key is held, or keys come faster than every 300 ms, the old billboard stays; picture and info always change together (never the picture of one title with the text of another). Moving back to the title already shown within 300 ms changes nothing. With "Motion" off the change has no cross-fade. The trailer still starts 2 s after the title is shown (not after the first key); the live preview starts when the shown title is the channel; calm mode, "Stop trailer" and the held-key logic follow the focused title as before. Navigating the rows is smooth on the Fire TV (target: median `DrawFrame` at most 5 ms, at most 10 % janky frames; measured by the maintainer, see the task files T-293 to T-296).
@@ -2797,7 +2788,6 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `private fun apiFirst(` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Test steps (**not device tested**): 1. Add an Xtream login: the Diagnostics note names the API; Home, Movies, Series, Live TV fill. 2. Open a series: seasons and episodes load; play an episode; it appears in Continue watching. 3. Download an episode; check "Newly added" for series. 4. Use a login whose API fails: it loads through get.php. 5. Add an address with `&category=1`: it loads through get.php.
 - Status: **not device tested**.
-
 
 ### B-309 A memory-tight load keeps no movies and series in memory instead of stopping and parsing again (T-301)
 
@@ -2905,7 +2895,6 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Test steps (**not device tested**): 1. Weak device, start a large reload: the emblem and the bar move once per second, Diagnostics has no `Frames:` line inside the load. 2. "Motion: off": circle, emblem, bar, Home skeleton stand still. 3. Strong device: circle, pulse and bar move smoothly as before. 4. Open a large database category on a weak device: placeholder cards stand still, no pulse. 5. Idle on Home after the start: the next `Frames:` line (if any) shows `loops=` absent or 0. 6. (Replaced by B-329: the slideshow bar is gone.)
 - Status: **not device tested**.
 
-
 ### B-329 Home slideshow: starts late, stops when nobody uses it, no endless animation (T-318b)
 - Expected: the big picture on Home shows plain dots under it (the long dot is the current picture, no bar that fills). The slideshow starts 20 seconds after the first Home rows are shown, changes the picture every "Banner changes" seconds (setting unchanged, "Never" = no slideshow), and stops 2 minutes after the last key press; the current picture and text stay. Any key press runs it again for 2 minutes (the slide timer starts fresh). The picture is a cut on a device below memory tier 2 (about 3 GB RAM) and with "Motion: off"; on a strong device with motion on it fades in at most 300 ms. The text changes together with the picture (no own fade). Home idle (no keys, after the first 2 minutes) draws no frames from the slideshow.
 - Marker: `fun running(nowMs: Long, u1Ms: Long, lastKeyMs: Long)` in `app/src/main/java/com/ipvio/stream/HeroSlideLogic.kt`
@@ -2948,7 +2937,6 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `val chans = ArrayList<EpgMatchLogic.Channel>()` in `app/src/main/java/com/ipvio/stream/Epg.kt`
 - Test steps (**not device tested**): 1. Large playlist with a guide: reload the guide (force). The menus stay responsive while it loads. 2. Channels with exact ids, near ids (country or quality suffix) and no id show the same programme as before. 3. Restart the app: the stored guide opens. 4. A playlist with movies only: status shows no channel ids.
 - Status: **not device tested**. `EpgMatchLogicTest` 12/12 run with kotlinc; `Epg.kt` compiled only by CI.
-
 
 ### B-326 Additional playlists follow their own refresh plan (T-316, PR #374, issue 217)
 
@@ -3284,7 +3272,7 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 
 - Expected: the Discover data of every profile (the switches of Settings > Discover, liked and "Not interested" titles, mood counts, recent suggestions, the last picker choice) is part of "Create backup", the transfer over Wi-Fi and the Google Drive backup ("Back up to Drive now" and "Back up automatically every day"). Restoring a backup that contains it, with the area "Settings, profiles and hidden items" chosen, puts each profile's Discover data back as it was on the source (a stored "Use Discover" off stays off); restoring only "Favorites and lists" or "History and continue watching" leaves the Discover data as it is. A backup made before this change (no Discover data) restores as before and leaves the current Discover data untouched. "Undo last restore" puts the Discover data back too. The Discover title cache is never in a backup; after a restore or on another device it is built again when Discover opens. Deleting a profile still clears its Discover data. Not part of the Google Drive live sync (that sync only merges favorites and history).
 - Marker: `"ipvio_discover"` in `app/src/main/java/com/ipvio/stream/Backup.kt`
-- Marker: `private fun known(n: String) = n == Profiles.META || NAMES.any { n == it || n.startsWith(it + "_p") }` in `app/src/main/java/com/ipvio/stream/Backup.kt`
+- Marker: `private fun known(n: String) = n == Profiles.META || SyncLogic.baseName(n) in NAMES` in `app/src/main/java/com/ipvio/stream/Backup.kt`
 - Marker: `DiscoverPrefsLogic.FILE` in `app/src/main/java/com/ipvio/stream/Profiles.kt`
 - Test steps (Fire TV, **not device tested**): 1. Profile 1: Settings > Discover, switch "Show explanations" off and "Show the menu entry when Discover is off" on; in Discover mark one title "Not interested" and pick a mood. Second profile: switch "Use Discover" off. 2. Settings > Storage > Backup: "Create backup". 3. Change everything back (profile 1: "Show explanations" on, "Reset recommendation profile", pick another mood; second profile: "Use Discover" on). 4. "Restore backup": the app restarts; profile 1 has "Show explanations" off, the title stays out of the results, the last mood is preselected; the second profile has "Use Discover" off and no (or a dimmed) menu entry. 5. "Undo last restore": the values of step 3 are back. 6. Google Drive (connected): "Back up to Drive now"; on a second device (or after changing the values again) "Show backups in Drive", pick the backup, choose only "Favorites and lists": the Discover values do not change; restore again with "Settings, profiles and hidden items": they do. 7. Restore a backup made with an app version before Discover (file or Drive): it restores, the Discover values stay as they were. 8. Transfer over Wi-Fi to a second device: the Discover values of each profile arrive. 9. After a restore, open Discover with a large list: the first results take as long as a first build (Diagnostics line "Discover pool: ..."); the backup file does not contain the title list (search the JSON for `pool`: no hit). 10. Delete the second profile: its Discover data is gone (a new profile with the same number starts with no Discover choice and shows the intro).
 - Status: **not device tested**. JVM tests `DiscoverBackupTest` (6).
@@ -3425,7 +3413,6 @@ _Look superseded by B-621 (T-387: shared panel, key look, 35 percent dim); rows,
 - Test steps (**not device tested**): 1. Settings > Audio & Subtitles, scroll to the bottom, press Back: the overview shows from the top. 2. Repeat with two other pages, one with a long list. 3. Focus is on the tile that was opened.
 - Status: not device tested. JVM `SettingsHubScrollLogicTest` written, not run (no Gradle). Compose change unverified.
 
-
 ### B-381 Sidebar: every entry fits on a TV screen (T-334)
 
 - Expected: on a TV the vertical sidebar shows all visible entries, down to Settings, without scrolling. When the column is too short, item height and gap shrink in steps (56/10, 48/6, 44/4, 40/2, 36/2 design px). On a tall screen the sizes stay as before. Menu order, hidden entries, storage keys and D-pad focus are unchanged. On touch devices the list still scrolls.
@@ -3477,7 +3464,6 @@ _Look superseded by B-621 (T-387: shared panel, key look, 35 percent dim); rows,
 - Marker: `val order = withContext(Dispatchers.IO) {` in `app/src/main/java/com/ipvio/stream/SportSchedule.kt`
 - Test steps (Fire TV stick with the large playlist, **not device tested**): 1. Force stop the app, start it, open the Sports Hub at once: games appear within about 4 to 6 s, all of them. 2. While "Live now" and the play icons are still missing, no "No matching channel found" and no "No channel" is on screen. 3. After the channel search (about 10 to 15 s) the play icons and channel counts appear; a game with no channel then shows "No channel". 4. Open a game without a channel after that: "No matching channel found" shows. 5. Live TV > Sport row, the channel assignment on the Watch Live page and the Archive tab open and list the same channels as before. 6. Global search for a team in the first 10 s after the start: sport hits arrive (before: none after 10 s). 7. `perf-run.sh` with the debug APK of the merge commit: all games within about 4 to 6 s, filter and index below 7.9 s and 7.0 s.
 - Status: **not device tested**. JVM test `ChannelPendingLogicTest` 4/4 run with kotlinc 2.0.21. `SportWatch.kt`, `SportHub.kt`, `SportUi.kt` compiled by CI only.
-
 
 ### B-386 Start timing lines in test builds (T-339)
 
@@ -3635,7 +3621,6 @@ _Look superseded by B-621 (T-387: shared panel, key look, 35 percent dim); rows,
 - Test steps: 1. Live TV, pick "All channels". 2. Right, then Down 19 times. 3. Left, then Right: the same channel is focused. 4. Left, Down to another category, Up back, Right: the same channel again. 5. A category never entered: Right focuses its first channel. 6. B-001 and the Left-key category memory (Left goes back to the chosen category) still work.
 - Status: steps 1 to 4 emulator tested 2026-12-20 with the replica mock; **not device tested**. JVM test `LiveChanReturnLogicTest` run and green.
 
-
 ### B-411 Title page: "Always show playback options" opens the language, quality and source choices (T-362)
 
 - Expected: Settings > Audio & subtitles has the switch "Always show playback options" (off by default, per profile). When it is on, a movie or series page that has more than one source, quality or language version opens with its options already shown ("Hide options" instead of "Playback options", the "Source", "Quality" or "Language" dropdowns below), and Play keeps the focus. "Hide options" still closes them for that page. A title with a single version shows no options button and no empty row. When the switch is off, the page behaves as before (options closed until "Playback options" is pressed). Settings > Audio & subtitles > Reset sets it back to off.
@@ -3685,7 +3670,6 @@ _Look superseded by B-621 (T-387: shared panel, key look, 35 percent dim); rows,
 - Test steps: 1. Stalker list (replica mock), Search, type "cage": the line shows "Searching the portal too …" within about 2 s. 2. With a big English series category the budget runs out: "Portal search continues shortly …", and after about 2 minutes the look-up runs again; "The Cage" appears under Series and the line ends with "1 more title from the portal". 3. Type another text during the wait: the wait stops. 4. An Xtream or M3U list: no note. 5. B-407 (versions found on the detail page) still works.
 - Status: steps 1 and 2 emulator tested 2026-12-20 with the replica mock; step 3 tested by leaving Search during the wait instead of typing (no retry within 150 s); steps 4 and 5 not run; **not device tested**. JVM test `SearchPortalNoteTest` run and green.
 
-
 ### B-414 Search on a Stalker portal uses the portal's own search in every category (T-365)
 
 - Expected: on a Stalker list, typing at least 3 letters in Search and pausing 1.5 s searches the portal with its own search, one request per category that is not fully loaded, the preferred languages first, 6 categories at a time and at most 10 requests per second (300 per 2 minutes). Page 1 of every category comes first; pages 2 and 3 of categories with more matches follow only with requests to spare, keeping enough for page 1 of every category for the next search text, so two searches in a row never wait. Titles containing the text anywhere in the name are found, also deep in categories that were never loaded ("harry" finds "Dirty Harry" and "When Harry Met Sally"). Hits appear while it runs; the hit count line shows "Portal n/total" with a thin bar under it, and from the third category on the time left ("Portal 40/120 · 0:08 left"), then the notes of B-412 ("{0} more titles from the portal", "Portal searched", …). On a "429 Too Many Requests" answer the search slows down and goes on. When the request budget is used up, the line counts down to the automatic retry ("Portal search continues in 1:40") and a grey bar fills until then. A portal that ignores `search=` costs one request, then the name look-up of B-412 runs. A new text or leaving Search stops the search within a few seconds; the same text can search again.
@@ -3719,7 +3703,6 @@ _Look superseded by B-621 (T-387: shared panel, key look, 35 percent dim); rows,
 - Marker: `private fun rebuildKeys(): Boolean {` in `app/src/main/java/com/ipvio/stream/Catalog.kt`
 - Test steps: 1. Install over a version with an existing database list. Search "spiderman" (or a title with a colon, hyphen or apostrophe from your list, typed without it): the title is found, the first search may wait a few seconds. 2. Search the same again: instant. 3. Search a title with an accent ("amelie") and a Russian or Arabic title: still found. 4. Search "--": no hits, no crash. 5. In memory mode (small list) repeat step 1. 6. Check Diagnostics for a "Search database: not read" line: there should be none.
 - Status: JVM tests `SearchLogicTest`, `SearchKeysLogicTest`, `ParseFastLogicTest` written; only the folding was compiled and run outside Gradle (13 checks). **Not device tested**; the key file rebuild (`Catalog.rebuildKeys`) is not compiled or run.
-
 
 ### B-418 A movie in several languages with different titles offers its other versions in the database mode (T-369, issue #436)
 
@@ -5387,6 +5370,3 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `use { BackupCheckLogic.readLimited(it) }` in `app/src/main/java/com/ipvio/stream/BackupUi.kt`
 - Test steps (**not device tested**): 1. Settings > Backup > File: "Create backup" says where it was saved; change a few settings and favorites, "Restore backup": the app restarts with the old ones; "Undo last restore" brings the changes back. 2. Restore a backup file made with version 1.5.8 or older. 3. Pick a large video with "Load backup from file …": "No valid backup found." appears at once, the app stays usable. 4. Two devices with live sync: save a backup on A, add favorites and watch something on B, wait until A shows it, restore the backup on A: after a few minutes B still has everything, and A has it again. 5. On A clear the history, wait until it is gone on B, restore the backup on A: the history is back on both. 6. Device C with an old installation: mark more episodes of a series on A, then switch live sync on at C: the newer marks are on both.
 
-Changed marker of B-362 (the check of the file name is stricter now). Replace
-`private fun known(n: String) = n == Profiles.META || NAMES.any { n == it || n.startsWith(it + "_p") }` with
-`private fun known(n: String) = n == Profiles.META || SyncLogic.baseName(n) in NAMES`.
