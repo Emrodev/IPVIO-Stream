@@ -84,6 +84,7 @@ T-555, T-549, T-559, T-561, T-553, T-568, T-567, T-571, T-572, T-573, T-544, T-5
 | 06:46 | New sessions run with effort **high** at most, no xhigh any more (this replaces the xhigh entries below and in the skill table). The three that already run with xhigh (T-555, T-549, T-546) finish as they are | Ordered by the maintainer |
 | 06:57 | Nothing new is started until 10:00 | The five-hour limit is used up (reset 10:00), the weekly one stands at 88 % (reset 25 December 08:00). Finished work is merged and pushed |
 | 07:00 | Work goes on, the 06:57 stop is lifted | Both usage windows were reset at 06:56 (0 %); the five-hour one ends 11:50, check-in 11:57. S4-20 moved from T-545 to T-573 (same file) |
+| 07:09 | T-563 also covers "Continue watching" in the app, the phone list, the recent channels of the player and the start with the last channel | T-028 promises that a private title shows in none of these places; entries are only left out when showing, never deleted |
 
 ## Baseline
 
@@ -147,7 +148,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-560 | S3-10, 16 restore survives leaving the page | Opus / high | `DriveUi.kt`, `BackupUi.kt`, `AddPlaylistScreen.kt`, `AddPlaylistRestoreUi.kt` | session_01Tqbddk7mbLVngACRpWnWnT | running 07:06 |
 | T-561 | S3-07 Drive upload continues at the confirmed byte | Opus / high | `DriveSync.kt`, `DriveRecUpload.kt` | session_01TqbddnvzH2zzXhfxVi6vvt | merged 06:48, 4006 tests, 0 failed |
 | T-562 | S3-17, 18, 27 Trakt: keystore off the main thread, offline is no refusal | Opus / high | `TraktSync.kt`, `TraktAuth.kt` | | waiting |
-| T-563 | S3-19, 20 private titles in history and Watch Next | Opus / high | `Store.kt`, `PrivateCats.kt`, `WatchNext.kt` | session_01Tqbddn2hno6wTXspG8RSdA | running 07:06 |
+| T-563 | S3-19, 20 private titles in history and Watch Next | Opus / high | `Store.kt`, `PrivateCats.kt`, `WatchNext.kt`; a few lines in `MainActivity.kt`, `HomeScreen.kt`, `RemoteHub.kt`, `PlayerLive.kt` | session_01Tqbddn2hno6wTXspG8RSdA | running 07:06 |
 | T-564 | Plans: S3-01 (one key for two switches), S3-02 id counter, S3-05 login in the backup, S3-06 long uploads, S3-12, S6-04, S6-16, S2-05 size field, S1-04, S1-14, S1-15, S1-20, S10-04, S10-06 | Opus / high | task files only |  | written 05:03, 18 decisions for the maintainer |
 | T-565 | S8-01, 02, 29 "Archive" page crashes on equal row keys | Opus / high | `ArchivePage.kt`, `ArchiveLogic.kt` | session_01Tqbddktrj5kaSwqr1QFJcs | merged 05:33, 3983 tests, 0 failed |
 | T-566 | S8-03, 06, 08, 09, 10, 11, 20, 21, 23 guide: half a download, two guides at once, doubles | Opus / xhigh | `Epg.kt`, `EpgCacheLogic.kt`, `Catchup.kt` | session_01Tqbddn8mfpzaoTQ8SzVvez | merged 05:17, 3928 tests, 0 failed |
