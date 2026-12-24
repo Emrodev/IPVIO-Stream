@@ -29,14 +29,14 @@ STAGES = {
     "1": ("Start, profiles, app shell", "MainActivity Profiles Start* LateInitLogic LoadingOverlay LoadingWaitLogic Mem "
           "MigrationLogic Calm CalmLogic BgWork* BackgroundReleaseLogic Crash* ExitInfo* Diag* DevicePerf* GcGateLogic "
           "FrameStatsLogic StallPerf* ScreenTiming ScreenAwake AwakeLogic KeepAwakeDefaultLogic AutoStart* AutoLogLogic "
-          "AutoTest* TestBuildLogic SpeedLog* WhatsNew SystemBarsLogic DemoMode ProfileFilesLogic"),
+          "AutoTest* TestBuildLogic SpeedLog* WhatsNew SystemBarsLogic DemoMode ProfileFilesLogic RootEffectLogic"),
     "2": ("Playlist store and refresh", "PlaylistStore PlaylistCacheIO PlaylistRefresh* PlaylistMode* PlaylistLogic "
           "PlaylistDiag PlaylistCountLogic PlaylistListLogic CacheStartLogic Refresh* ReloadStatusLogic LoadLogic "
-          "LoadProfile* LoadReportLogic LoadLockLogic StoredFileLogic OneRunLogic LoadKeys* ListSignatureLogic ListWorkLogic LazyKeysLogic RootListLogic"),
+          "LoadProfile* LoadReportLogic LoadLockLogic StoredFileLogic OneRunLogic LoadKeys* ListSignatureLogic ListWorkLogic LazyKeysLogic RootListLogic ShownListLogic OldListLogic"),
     "3": ("Stored data, backup, sync, accounts", "Store General Config Secrets* Backup* Drive* LiveSync* SyncLogic Trakt* "
-          "Parental* ApiKeyLogic HiddenCats Private*"),
+          "Parental* ApiKeyLogic HiddenCats Private* RestoreRunLogic"),
     "4": ("Sources and network: Xtream, Stalker, TLS, DNS", "Xtream* Stalker* HostFailover Net PlayerNet NetSettings AppDns "
-          "DnsLogic Tls* Provider* PlaylistExpiry* PlaylistUaLogic DeviceUaLogic SeriesMod* LazySeries Sublist* "
+          "DnsLogic DnsQueryLogic Tls* Provider* PlaylistExpiry* PlaylistUaLogic DeviceUaLogic SeriesMod* LazySeries Sublist* "
           "SectionSourceLogic Stream* LiveUrlLogic HlsLogic"),
     "5": ("Parser, database, search index", "Models LinePump ParseFastLogic Catalog* BrowseDb BrowseDbLogic HomeDb* "
           "EpisodeSpill* KeysRebuildLogic SlimIndexLogic M3u* GroupIndexLogic ChannelIndexLogic IdAlias* KeptTitles"),

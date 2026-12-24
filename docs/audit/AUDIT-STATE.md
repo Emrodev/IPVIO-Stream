@@ -86,6 +86,7 @@ T-555, T-549, T-559, T-561, T-553, T-568, T-567, T-571, T-572, T-573, T-544, T-5
 | 07:00 | Work goes on, the 06:57 stop is lifted | Both usage windows were reset at 06:56 (0 %); the five-hour one ends 11:50, check-in 11:57. S4-20 moved from T-545 to T-573 (same file) |
 | 07:09 | T-563 also covers "Continue watching" in the app, the phone list, the recent channels of the player and the start with the last channel | T-028 promises that a private title shows in none of these places; entries are only left out when showing, never deleted |
 | 07:20 | S4-20 is not a fault, pull request 375 is not needed for it | T-573 showed that every address that reaches the line ends in a checked extension; the maintainer can close the pull request |
+| 07:32 | New findings on the way are collected and become tasks after the reading: "Move and restart" of the downloads (DownloadUi.kt) loses its restart like S3-10; the page "Import & Trakt" (ListImportUi.kt) decrypts while drawing; Trakt sync and list import store marks of private titles outside memory | Stages 14 and 16 read these files anyway; one fix session per file then |
 
 ## Baseline
 
@@ -131,7 +132,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-542 | S4-05, 07, 08, 15, 18, 19, S8-04 portal link: time limit, reasons, one log line, guide probe | Opus / xhigh | `StalkerApi.kt`, `StalkerLink.kt` | session_01TqbddjGasq77oUxAiHrouh | merged 05:25, 3961 tests, 0 failed |
 | T-543 | S4-02, 03, S6-02, 03, 06, 07, 11 retry path: new portal link, message and buttons in time (#504) | Opus / xhigh | `PlayerScreen.kt`, `LiveTimeshift.kt`, `LiveRecoverLogic.kt`, `PlayerRecoveryLogic.kt` | session_01TqbddkLDSW7P3JexKqNwXG | merged 05:14, 3905 tests, 0 failed |
 | T-544 | S4-12 own DNS: keep the A answer | Opus / high | `AppDns.kt`, `DnsLogic.kt` | session_01TqbddmiSSD3wXHdz1airmn | merged 07:00, 4037 tests, 0 failed |
-| T-545 | S4-16 series file index (S4-20 is not a fault, see T-573) | Sonnet / high | `ProviderInfo.kt` | | waiting |
+| T-545 | S4-16 series file index (S4-20 is not a fault, see T-573) | Sonnet / high | `ProviderInfo.kt` | session_01TqbddkdWkGy3KzPVsrmg9m | running 07:33 |
 | T-546 | S4-09, 10, 14, S6-09, 14 live buffer: portal cookie, sharing, first 401/403, pauses | Opus / xhigh | `LiveTap.kt`, `StalkerStreamLogic.kt`, `PlayerUaHttp.kt`, `LiveTimeshift.kt`, `PortalRetryLogic.kt`, `StalkerApi.kt` (one line in `resolve`) | session_01TqbddjKXzAAR4WqiK8rxPh | merged 07:04, 4059 tests, 0 failed |
 | T-547 | S2-02, 05, 16, 25, S10-05 stored lists survive a power cut; files of a deleted playlist | Opus / xhigh | `PlaylistStore.kt`, `Catchup.kt`, `ProviderInfo.kt`, `SeriesMod.kt` | session_01TqbddjyC9FTfjTGNPUuVL7 | merged 00:33, 3,792 tests, 0 failed |
 | T-548 | S2-01, 03, 04, 06, 07, 08, 09 start load, waits and the load lock (#367) | Opus / xhigh | `PlaylistStore.kt`, `Updater.kt`, `MainActivity.kt`, `PlaylistEditDialog.kt`, `RefreshCalmLogic.kt` | session_01TqbddkGedwG3my4wh4ohXK | merged 05:08, 3831 tests, 0 failed |
@@ -153,7 +154,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-564 | Plans: S3-01 (one key for two switches), S3-02 id counter, S3-05 login in the backup, S3-06 long uploads, S3-12, S6-04, S6-16, S2-05 size field, S1-04, S1-14, S1-15, S1-20, S10-04, S10-06 | Opus / high | task files only |  | written 05:03, 18 decisions for the maintainer |
 | T-565 | S8-01, 02, 29 "Archive" page crashes on equal row keys | Opus / high | `ArchivePage.kt`, `ArchiveLogic.kt` | session_01Tqbddktrj5kaSwqr1QFJcs | merged 05:33, 3983 tests, 0 failed |
 | T-566 | S8-03, 06, 08, 09, 10, 11, 20, 21, 23 guide: half a download, two guides at once, doubles | Opus / xhigh | `Epg.kt`, `EpgCacheLogic.kt`, `Catchup.kt` | session_01Tqbddn8mfpzaoTQ8SzVvez | merged 05:17, 3928 tests, 0 failed |
-| T-567 | S8-05, 12, 13, 16 guide search and picker: cancel, stale row, keys once | Opus / high | `GuideSearch.kt`, `ChannelSearch.kt`, `EpgFull.kt`, `EpgPicker.kt`, `EpgOverrideLogic.kt` | | waiting |
+| T-567 | S8-05, 12, 13, 16 guide search and picker: cancel, stale row, keys once | Opus / high | `GuideSearch.kt`, `ChannelSearch.kt`, `EpgFull.kt`, `EpgPicker.kt`, `EpgOverrideLogic.kt` | session_01TqbddoGcyowDXyyBbhGXXP | running 07:33 |
 | T-568 | S8-14, 15, 17, 19, 24, 25, 26 Live TV: stale programme, list comparisons, lost cursor | Opus / high | `LiveTab.kt`, `LiveNow.kt`, `LiveSettingsUi.kt`, `PlayerGuide.kt` | session_01TqbddmkZgwQVa7QSKVAyot | running 07:23 |
 | T-569 | S10-08, S8-07 lists of earlier playlists stay in memory | Opus / high | `Mem.kt`, `LangVersions.kt`, `LiveGenre.kt`, `LiveBundle.kt` | session_01TqbddmwewPsXCUYHT8vaJT | merged 07:11, 4077 tests, 0 failed |
 | T-570 | S5-01, 12, S5-08 plan: search and database write share temporary files (before the next release) | Opus / xhigh | `Catalog.kt`, `CatalogWriter.kt`, `SearchKeysLogic.kt` | session_01Tqbddom5k6diq5wNtVJ44D | merged 05:10, 3840 tests, 0 failed |
