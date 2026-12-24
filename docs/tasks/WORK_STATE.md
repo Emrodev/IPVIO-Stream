@@ -9,6 +9,7 @@
 - T-580 (B-860, TESTING T460): playlist list stored in the background, reload and language choice carried out, "Cancel" ends portal requests, identifier per playlist, leftover files removed. Open: device test; S4-13 in `ProviderInfo.kt`, `Catchup.kt`, `Epg.kt`; the language choice frees no memory before it reads (finding).
 - T-590 Menu key, menus, header tab, language change (B-870, TESTING T470): done in code. Open: device test, first holding the Menu key in "Continue watching". Left over: cursor of the reminder card (`LiveTab.kt:1026`), number format in `RatingBadge` (`Components.kt:188`).
 - T-584 (B-864, TESTING T464): the programme search leaves out channels that were empty or failed a moment ago, so later channels are asked too; a search ends when typing goes on. Open: every device step of B-864; the search in the key file of the database mode still runs to its end.
+- T-579 (B-859, TESTING T459): channel cards and live billboard follow the time and the guide, billboard fades reach their end, Favorites builds its channel cards per row, no memory for a baked picture no longer ends the app. Open: every device step of B-859, the effect is not measured; "Move to top" for favorite movies and series from a far row is not checked.
 - Open: T-576 to T-590 not started; stages 14 to 22; final review and report.
 - Next free: T-591, B-871, TESTING T471.
 

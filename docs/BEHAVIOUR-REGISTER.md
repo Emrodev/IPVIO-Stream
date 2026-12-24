@@ -5769,3 +5769,21 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `val db = SearchDb.find(ctx, q) { ensureActive() }` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
 - Marker: `throw e   // T-584` in `app/src/main/java/com/ipvio/stream/BrowseDb.kt`
 - Test steps (**not device tested**): 1. Xtream playlist without a guide address, the first channels without programme: search for a show that runs now on a channel further down, letter by letter; its channel appears under the live channels after some letters. 2. The same on the phone remote, programme search, several times. 3. Large playlist, weak device: type a long title quickly: the keyboard follows, and the hits are those of the whole text. 4. The same with a playlist in the database mode; the diagnostics show no line "Search database: not read (". 5. Search "ma", wait for the hits: the same titles as before.
+
+### B-859 Home cards and billboard: programme up to date, fades end, Favorites per row (T-579)
+
+- Expected (programme): with the cursor resting on Home or Favorites, the channel cards on screen and the live billboard change to the next show within a minute after a show has ended, and the progress line moves on. Cards without a programme fill when the TV guide is loaded later. Under a detail page and in the background nothing is asked for; on the return the cards catch up.
+- Expected (fade): the fade between two billboard pictures, and between two slides at the top of Home, reaches its end also when the title changes meanwhile. The old picture stays until the next one is ready.
+- Expected (Favorites): only the rows of channel cards near the screen are built. The cursor moves as before. After "Move up", "Move down" and "Move to top" it is on the moved card, also when that card's new row was far away; after "Remove from favorites" on a neighbouring card.
+- Expected (memory): without memory for a baked picture none is shown and the app goes on.
+- Marker: `val shows by cardShows(item)` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
+- Marker: `if (!hidden) time.ticks.collect { page.ticks.value = it }` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
+- Marker: `val shows by cardShows(c)` in `app/src/main/java/com/ipvio/stream/Billboard.kt`
+- Marker: `val showClock = rememberPageClock(hidden)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `channelDetailItems("favg", favLive, ContentFocus.req, snapOpen, reorder = favLive)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `if (tab == MenuLogic.FAVS) FollowMovedChannel(favLive, states[tab])` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `class BakedDeck : RememberObserver` in `app/src/main/java/com/ipvio/stream/BillboardBake.kt`
+- Marker: `BillboardBakeLogic.orNone(::clear) { bbTrace("bb.bake")` in `app/src/main/java/com/ipvio/stream/BillboardBake.kt`
+- Marker: `BillboardBakeLogic.orNone(::clear) { bbTrace("bb.bakeHero")` in `app/src/main/java/com/ipvio/stream/BillboardBake.kt`
+- Test steps (**not device tested**, Fire TV first): 1. Home, cursor on a card in the "Live TV" row whose show ends in a few minutes, press nothing: card and big preview change to the next show. The same in Favorites. 2. Clear the app cache, start, go to the "Live TV" row at once: the cards fill when the guide is loaded. 3. Home, a movie row: rest until the big picture starts to fade, press Right at once, several times: never a standing mix of two pictures. 4. Favorites with more than 20 channels: down to the end and up again, no jump and no lost cursor. 5. Hold OK on a card far down, "Move to top": the page is at the top, the cursor on that card. "Move up" and "Move down" across a row; "Remove from favorites" on the last card. 6. Open a channel from Favorites, press Back: as before. 7. Open a movie from Home, wait until a show has ended, press Back: the channel cards show the right show.
+- Status: JVM `BakedDeckTest`, `FavRowsLogicTest`; **not device tested**.

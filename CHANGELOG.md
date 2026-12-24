@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Fixed: the channel cards on Home and in Favorites and the big preview of a channel move on to the next show when one ends, and fill as soon as the TV guide is loaded (T-579, B-859). Not device tested.
+- Fixed: moving on quickly while the big preview fades from one picture to the next no longer leaves a mix of two pictures on the screen (T-579, B-859). Not device tested.
+- Speed: Favorites builds only the channel cards near the screen instead of all of them at once (T-579, B-859). Not measured on a device.
+- Home: when there is no memory for the picture of the big preview, none is shown instead of the app ending (T-579, B-859). Not device tested.
 - Search and phone remote: the programme search also reaches channels further down the list when the first ones have no programme or answer with an error (T-584, B-864).
 - Search: a search ends when you type on, instead of running on beside the new one; not measured on a device (T-584, B-864).
 - Remote (T-590, B-870): holding the Menu key acts once. Before, it could remove one title after the other from "Continue watching", the last searches or the recent channels, and switch a favorite or the "Watched" mark on and off. Not device tested.
