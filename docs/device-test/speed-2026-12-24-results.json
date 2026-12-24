@@ -1,0 +1,187 @@
+{
+ "device": {
+  "model": "AFTKM",
+  "android": "11",
+  "os": "Fire OS 8.1.8.6 (RS8186/3977)"
+ },
+ "scenarios": {
+  "main": {},
+  "audit": {}
+ },
+ "upgrade": null,
+ "speed": {
+  "samples": {
+   "0-main": {
+    "start_ms": [
+     1074,
+     1094,
+     1089
+    ],
+    "frames_janky": [
+     23.29
+    ],
+    "frames_p90": [
+     20.0
+    ],
+    "frames_total": [
+     2121.0
+    ],
+    "pss_mb": [
+     160
+    ]
+   },
+   "0-audit": {
+    "start_ms": [
+     1332,
+     1352,
+     1331
+    ],
+    "frames_janky": [
+     28.85
+    ],
+    "frames_p90": [
+     27.0
+    ],
+    "frames_total": [
+     1019.0
+    ],
+    "pss_mb": [
+     154
+    ]
+   },
+   "1-audit": {
+    "start_ms": [
+     1327,
+     1332,
+     1364
+    ],
+    "frames_janky": [
+     26.29
+    ],
+    "frames_p90": [
+     21.0
+    ],
+    "frames_total": [
+     1818.0
+    ],
+    "pss_mb": [
+     170
+    ]
+   },
+   "1-main": {
+    "start_ms": [
+     1076,
+     1085,
+     1236
+    ],
+    "frames_janky": [
+     28.39
+    ],
+    "frames_p90": [
+     20.0
+    ],
+    "frames_total": [
+     1902.0
+    ],
+    "pss_mb": [
+     165
+    ]
+   },
+   "2-main": {
+    "start_ms": [
+     1094,
+     1107,
+     1107
+    ],
+    "frames_janky": [
+     14.3
+    ],
+    "frames_p90": [
+     18.0
+    ],
+    "frames_total": [
+     1993.0
+    ],
+    "pss_mb": [
+     159
+    ]
+   },
+   "2-audit": {
+    "start_ms": [
+     1329,
+     1315,
+     1330
+    ],
+    "frames_janky": [
+     22.79
+    ],
+    "frames_p90": [
+     21.0
+    ],
+    "frames_total": [
+     1843.0
+    ],
+    "pss_mb": [
+     166
+    ]
+   }
+  },
+  "rows": [
+   [
+    "Cold start (ms until the first screen)",
+    1094,
+    1331,
+    "+22 %",
+    "9 / 9"
+   ],
+   [
+    "Scrolling: janky frames (%)",
+    23.29,
+    26.29,
+    "+13 %",
+    "3 / 3"
+   ],
+   [
+    "Scrolling: 90th percentile frame time (ms)",
+    20.0,
+    21.0,
+    "+5 %",
+    "3 / 3"
+   ],
+   [
+    "Scrolling: frames drawn",
+    1993.0,
+    1818.0,
+    "-9 %",
+    "3 / 3"
+   ],
+   [
+    "Memory after scrolling (MB, PSS)",
+    160,
+    166,
+    "+4 %",
+    "3 / 3"
+   ]
+  ]
+ },
+ "smoke": [
+  {
+   "name": "App starts",
+   "result": "PASS"
+  },
+  {
+   "name": "Search finds and a channel plays",
+   "result": "PASS"
+  },
+  {
+   "name": "A movie plays",
+   "result": "PASS"
+  },
+  {
+   "name": "Settings open",
+   "result": "PASS"
+  }
+ ],
+ "notes": [],
+ "network": "adb reverse"
+}
