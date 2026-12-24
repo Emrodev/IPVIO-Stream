@@ -637,14 +637,16 @@ object M3uParser {
         /** T-067: split off from the first series of the same name (then its year or country tells them apart). */
         var split = false
         var n = 0
-        var ss = IntArray(4)
-        var nn = IntArray(4)
-        var pre = arrayOfNulls<String>(4)
-        var lab = arrayOfNulls<String>(4)
-        var qq = arrayOfNulls<String>(4)
-        var vl = arrayOfNulls<String>(4)
-        var sufEnd = IntArray(4)
-        var suf = ByteArray(32)
+        /** T-572: episodes with room at the start: a placeholder series (Xtream, Stalker) nearly always has just one. */
+        private val room = if (placeholder) 1 else 4
+        var ss = IntArray(room)
+        var nn = IntArray(room)
+        var pre = arrayOfNulls<String>(room)
+        var lab = arrayOfNulls<String>(room)
+        var qq = arrayOfNulls<String>(room)
+        var vl = arrayOfNulls<String>(room)
+        var sufEnd = IntArray(room)
+        var suf = if (placeholder) NO_BYTES else ByteArray(32)
         var sufLen = 0
         var done = false
 
@@ -685,12 +687,18 @@ object M3uParser {
             s.put(id, l.map { EpisodeSpill.Ep(it.season, it.num, it.url, it.label, it.q, it.lang) })
             moved += n
             n = 0
-            ss = IntArray(4); nn = IntArray(4); pre = arrayOfNulls(4); lab = arrayOfNulls(4); qq = arrayOfNulls(4); vl = arrayOfNulls(4); sufEnd = IntArray(4); suf = ByteArray(32); sufLen = 0
+            ss = IntArray(room); nn = IntArray(room); pre = arrayOfNulls(room); lab = arrayOfNulls(room); qq = arrayOfNulls(room); vl = arrayOfNulls(room); sufEnd = IntArray(room)
+            suf = if (placeholder) NO_BYTES else ByteArray(32); sufLen = 0
             return l.size
         }
 
-        fun free() { done = true; n = 0; ss = IntArray(0); nn = IntArray(0); pre = arrayOfNulls(0); lab = arrayOfNulls(0); qq = arrayOfNulls(0); vl = arrayOfNulls(0); sufEnd = IntArray(0); suf = ByteArray(0) }
+        fun free() { done = true; n = 0; ss = NO_INTS; nn = NO_INTS; pre = NO_TEXTS; lab = NO_TEXTS; qq = NO_TEXTS; vl = NO_TEXTS; sufEnd = NO_INTS; suf = NO_BYTES }
     }
+
+    // T-572: shared empty arrays instead of eight new ones per series
+    private val NO_INTS = IntArray(0)
+    private val NO_TEXTS = arrayOfNulls<String>(0)
+    private val NO_BYTES = ByteArray(0)
 
     private fun epTitle(n: Int): String = EpTitles.of(n)
 
