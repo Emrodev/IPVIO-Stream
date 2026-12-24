@@ -12,7 +12,7 @@ Head of this branch after T-577: `testDebugUnitTest` 4,361 tests, 0 failed, 2 sk
 | `audit/night-2026-12-24-t592` | S16-01 and other download findings | may be work in progress; read its task file |
 | `audit/night-2026-12-24-t593` | Sports Hub data (S17) | pushed; no final report received |
 | `audit/night-2026-12-24-t594` | Sports Hub screens (S18) | may be work in progress |
-| `audit/night-2026-12-24-t595` | list import, private titles, phone sports | may be work in progress; was allowed one line each in `MdbListLists.kt` and `HomeScreen.kt` |
+| `audit/night-2026-12-24-t595` | list import, private titles, phone sports | **done** (f5aa3af): the session reports 4,359 tests, 0 failed; only the merge is missing. S17-02 fixed in part |
 
 To merge one: `git merge --no-ff origin/<branch>`, then copy the texts under "## Texts for the shared files" of its task file into
 `CHANGELOG.md`, `docs/BEHAVIOUR-REGISTER.md`, `docs/TESTING.md` and `docs/tasks/WORK_STATE.md`. Check the register for notes about a
