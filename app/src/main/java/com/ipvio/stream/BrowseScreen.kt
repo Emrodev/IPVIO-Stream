@@ -383,6 +383,14 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
     LaunchedEffect(paged, readRange) { paged?.want(readRange.first, readRange.last) }
     LaunchedEffect(paged?.broken) { if (paged?.broken == true) { state.lastKey = null; state.lastList = null; dbRetry++ } }
 
+    // T-550: the list became shorter than the cursor position: without a card at the cursor no title could be reached again
+    LaunchedEffect(ready, list.size) {
+        if (!ready) return@LaunchedEffect
+        restoreIdx = BrowseCursorLogic.inList(restoreIdx, list.size)
+        val at = BrowseCursorLogic.inList(state.focused, list.size)
+        if (at != state.focused) { state.focused = at; jumpTick++ }
+    }
+
     LaunchedEffect(ready) {
         if (!ready) return@LaunchedEffect
         LastFocus.pending = null
@@ -403,7 +411,8 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
     }
 
     // T-079: a changed filter or sort starts the list at the first title again (the focus stays on the filters)
-    val filterSig = listOf(state.sort, state.minRi, state.yearFrom, state.yearTo, state.genre, state.country, state.source, state.lang)
+    // T-550: another category as well; by its name, because the portal's "load more" also replaces the request
+    val filterSig = BrowseCursorLogic.signature(req.category, state.sort, state.minRi, state.yearFrom, state.yearTo, state.genre, state.country, state.source, state.lang)
     var sigSeen by remember { mutableStateOf(filterSig) }
     LaunchedEffect(filterSig) {
         if (sigSeen == filterSig) return@LaunchedEffect
@@ -781,7 +790,8 @@ private fun CinemaView(
             ) {
                 itemsIndexed(list, contentType = { _, _ -> "poster" }) { idx, item ->
                     // Only the card that gains or loses "current" recomposes (before every visible card did on every step)
-                    val isCur by remember(idx) { androidx.compose.runtime.derivedStateOf { idx == cur } }
+                    // T-550: [jumpTick] makes a new [cur]; a card that stayed on the screen must follow the new one, or none takes the focus
+                    val isCur by remember(idx, jumpTick) { androidx.compose.runtime.derivedStateOf { idx == cur } }
                     // T-108e: card of a database page not read yet (see the grid)
                     if (list is BrowsePaged && list.at(idx) == null) {
                         SkeletonBox(Modifier.onFocusChanged { st -> if (st.hasFocus) { cur = idx; state.focused = idx } }
