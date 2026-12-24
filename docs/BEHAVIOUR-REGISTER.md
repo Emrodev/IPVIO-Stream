@@ -5671,3 +5671,21 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `s.search(query, check = { ensureActive() })` in `app/src/main/java/com/ipvio/stream/EpgPicker.kt`
 - Test steps (**not device tested**, Fire TV with a large playlist and a loaded guide): 1. Player > TV guide > search: type a rare word quickly, letter by letter: the keys react, the hits belong to the whole word. 2. Type a channel name with one letter more each time: the programme in each row belongs to its channel. 3. Close and open the search again: same hits. 4. TV guide with a guide file: the rows are filled at once, also after changing the category; hold Down: rows stay empty and fill when the key is let go. 5. Hold OK on a channel > "Choose TV guide …": type a name quickly, delete it again: the list follows, the channel with the same name is first; choose one: its programme appears after the reload.
 - Status: **not device tested**. JVM `GuideSearchLogicTest`.
+
+### B-855 Recordings: end, free space, awake, names (T-575)
+
+- Expected (end): a recording ends at its end time or on "stop" also when no data comes. What the live buffer had reached at that moment is still copied, for 10 s at most. The player's reads from the buffer wait without a limit as before.
+- Expected (storage): a recording ends when less than 300 MB are free; its file is complete up to there and can be played, and it is not copied to Google Drive by itself. With less than 400 MB free the live buffer does not grow any more.
+- Expected (awake): one wake lock and one Wi-Fi lock while something is recorded, none afterwards: after the end, "stop", an error, Android's time limit and the end of the service, at the latest 70 s after the planned end.
+- Expected (files): an existing recording is never overwritten; a new one of the same name gets " (2)". Deleting a running recording removes its file and its info file.
+- Expected (service): it ends itself; `stopService` is not called. When Android refuses the foreground, the recording goes on as long as the app lives.
+- Marker: `tap.read(at, buf, 0, len, raf, idx, READ_WAIT_MS)` in `app/src/main/java/com/ipvio/stream/RecordLogic.kt`
+- Marker: `if (free() < RESERVE) return NO_SPACE` in `app/src/main/java/com/ipvio/stream/RecordLogic.kt`
+- Marker: `limit = TapLogic.limit(maxBytes, pos - start, dir.usableSpace)` in `app/src/main/java/com/ipvio/stream/LiveTap.kt`
+- Marker: `r.stopByte = r.tap.written` in `app/src/main/java/com/ipvio/stream/Recorder.kt`
+- Marker: `if (r.deleted) removeFiles(r.file)` in `app/src/main/java/com/ipvio/stream/Recorder.kt`
+- Marker: `stopSelf(lastStart)` in `app/src/main/java/com/ipvio/stream/Recorder.kt`
+- Marker: `if (open.isEmpty() || !ok) stopNow() else keepAwake(` in `app/src/main/java/com/ipvio/stream/Recorder.kt`
+- Test steps (**not device tested**, Fire TV first): 1. Record a channel, leave the player, switch the TV off for 20 minutes: the recording is complete, without gaps. 2. Record a show that ends in a few minutes, unplug the network: the recording is over at its end time (plus overrun), the notification is gone. 3. "Rewind live TV" on, watch for 10 minutes, record, stop after 2 seconds: the recording begins at the start of the show or of the buffer and reaches to the stop. 4. Record, stop, record again within the same minute: two entries, both play. 5. Delete a running recording in Settings > Live TV: it is gone and does not come back. 6. Storage with about 1 GB free: the recording ends by itself, plays, and the app still saves settings.
+- Marker: `trim()   // what the last limit no longer allows goes first` in `app/src/main/java/com/ipvio/stream/LiveTap.kt`
+- Status: JVM tests for the copy loop and the buffer size; wake lock checked once with a temporary test, Wi-Fi lock by reading; **not device tested**.

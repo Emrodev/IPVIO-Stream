@@ -2,7 +2,8 @@
 
 - **Continue with `docs/audit/HANDOFF.md`.** State and all tasks: `docs/audit/AUDIT-STATE.md`.
 - Done in code: the 17 tasks left open by the first run. Stages 7 and 11 to 13 read. 4,163 tests, 0 failed, 2 skipped, debug build ok, check scripts clean (11ddf6c0). **Nothing device tested.**
-- Open: T-575 on its own branch, not verified; T-576 to T-590 not started; stages 14 to 22; final review and report.
+- T-575 recordings: end, storage, awake, names (B-855, TESTING T455): done in code, 4,177 tests, 0 failed. Open: device test, first a recording with the TV switched off. For the maintainer: S7-03, S7-13, service type of S7-09.
+- Open: T-576 to T-590 not started; stages 14 to 22; final review and report.
 - Next free: T-591, B-871, TESTING T471.
 
 ## UPDATE 2026-12-24 - audit night run (branch audit/night-2026-12-24, from dev)

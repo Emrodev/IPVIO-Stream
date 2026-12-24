@@ -59,13 +59,21 @@ No manifest, no stored key, no folder, no text.
 - From Android 14 on the system treats this kind of Wi-Fi lock as "low latency", which may have no effect with the screen off. A cable is not
   affected. The player has the same limit.
 
+## Review before the merge
+- Found: with little free space the live buffer still grew by one piece (16 MB) at each new one, because the limit was taken before the
+  last piece over the old limit was deleted (the data from a connection does not end where a piece ends). Fixed with one `trim()` in
+  `LiveTap.append`; `RecordLogicTest` has a test for it that failed before.
+- The player's read from the buffer has no limit and waits as before (test).
+- The wake lock is let go after the last recording, on Android's time limit, when the service ends and by itself. Checked with a temporary
+  Robolectric test (4 cases, passed), not kept because Robolectric is no dependency of the project. The Wi-Fi lock is let go in the same
+  function; checked by reading only.
+- Unverified: what Android does when the foreground is refused and the service then stops itself. Only a device can show it.
+
 ## Test results
-Work in progress, stopped before the end:
-- 35 tests of the copy loop and the live buffer passed before the last changes (service, locks, one shortened test, reason texts).
-- Full suite and debug build: result not read. A throwaway Robolectric test of the service failed; the cause is not known yet.
+Full unit tests and debug build after the merge; counts in `docs/audit/AUDIT-STATE.md`. Not device tested.
 
 ## Status
-Work in progress: code written, final test run open.
+Done in code, device test open.
 
 ## Texts for the shared files
 

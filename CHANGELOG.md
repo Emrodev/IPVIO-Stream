@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Recordings (T-575, B-855): a recording now ends at its end time even when the channel or the network is gone; before, it could run on for days. It ends properly when only 300 MB are free instead of filling the storage, and the rewind buffer stops growing below 400 MB. Not device tested.
+- Recordings (T-575, B-855): the device keeps its processor and Wi-Fi awake while something is recorded, also after leaving the player or in standby. Not device tested.
+- Recordings (T-575, B-855): two recordings of the same name in the same minute no longer overwrite each other; the second file gets "(2)". A recording stopped while it still copies the older part from the rewind buffer keeps that part. A deleted running recording leaves nothing behind. A possible crash when a recording ends right after its start is fixed. Not device tested.
 - TV guide search: the next letter now ends the search before it instead of letting both run, and show titles no longer push the channel names out of memory. The results are the same (T-567, B-847). Not device tested.
 - TV guide search: a row no longer shows the running programme of the channel that stood there before (T-567, B-847). Not device tested.
 - TV guide: the programmes of a loaded guide file appear in the rows at once instead of after a short "loading" (T-567, B-847). Not device tested.

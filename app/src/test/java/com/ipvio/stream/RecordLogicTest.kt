@@ -178,4 +178,18 @@ class RecordLogicTest {
             assertEquals(50 * TapLogic.CHUNK, written - start)
         }
     }
+
+    @Test fun aRealBufferStopsGrowingWhateverTheSizeOfTheDataPieces() {
+        // Storage that always reports to be full; data pieces that do not end where a file of the buffer ends, as from a connection
+        val dir = object : java.io.File(Files.createTempDirectory("full").toFile().path) {
+            override fun getUsableSpace() = 0L
+        }
+        val tap = LiveTap(1, "http://127.0.0.1/1.ts", dir, 1L shl 40, "VLC").also { taps.add(it) }
+        val piece = data(60_000)
+        fun fill(bytes: Long) { while (tap.written < bytes) tap.append(piece, piece.size) }
+        fill(5 * TapLogic.CHUNK)
+        val held = tap.written - tap.start
+        fill(12 * TapLogic.CHUNK)
+        assertTrue("grew from $held to ${tap.written - tap.start}", tap.written - tap.start <= held + TapLogic.CHUNK)
+    }
 }

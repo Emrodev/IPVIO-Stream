@@ -5,12 +5,12 @@ Written 2026-12-24, 08:10 (Berlin). For the person who continues the audit. You 
 ## Where it stands
 
 - Branch: `audit/night-2026-12-24`, made from `dev`. Nothing of it is in `dev`, and there is no pull request.
-- **34 fixes are merged on this branch** (T-540 to T-563 and T-565 to T-574). T-564 is a file with plans, not a fix.
-- Last check of the merged code, commit `11ddf6c0`: 4,163 tests, 0 failed, 2 skipped; debug build ok; all check scripts clean. Later commits
+- **35 fixes are merged on this branch** (T-540 to T-563, T-565 to T-575). T-564 is a file with plans, not a fix.
+- Last check of the merged code, with T-575: 4,177 tests, 0 failed, 2 skipped; debug build ok; all check scripts clean. Later commits
   change documents only.
 - **Nothing was tested on a device.** Where a task file says "not measured", a gain in speed is expected from the code, not proven.
 - Stages 1 to 13 are read. Stages 14 to 22 are not.
-- One fix (T-575) waits on its own branch, not checked. 15 tasks (T-576 to T-590) are open.
+- 15 tasks (T-576 to T-590) are open.
 
 ## Read first
 
@@ -55,22 +55,12 @@ Before each push, all of these must be clean:
 
 ## Next steps, in this order
 
-### 1. T-575: finish the recordings
-
-Branch `audit/night-2026-12-24-t575`, four commits, stopped shortly before the end. The code for S7-01, 02, 04, 05, 08, 14, 15, 16 and part of S7-09
-is there, with `RecordLogicTest`. Missing:
-
-- a full test run and debug build: no result was reported, so treat it as **not verified**
-- a review of the changes in `Recorder.kt` and `LiveTap.kt`. Look at two things: normal playback from the live buffer must wait for data as
-  before, and the wake lock and Wi-Fi lock must be released on every way out
-- the task file `docs/tasks/T-575-recordings-end-and-storage.md`, register entry B-855, TESTING row T455 and the CHANGELOG lines
-
-### 2. T-586: crash when a trailer starts
+### 1. T-586: crash when a trailer starts
 
 `TrailerPreview.kt:191` creates a `WebView` without a guard. On a device without a working WebView package the app would end, and trailers start by
 themselves, also on Home. The missing guard is confirmed in the code; the crash was not reproduced.
 
-### 3. The other tasks
+### 2. The other tasks
 
 The findings and files of each task are in the table "Fixing" in `AUDIT-STATE.md`. Suggested order:
 
@@ -91,13 +81,13 @@ The findings and files of each task are in the table "Fixing" in `AUDIT-STATE.md
 | T-589 | MDBList lists, memory of opened series | |
 | T-582 | Small points | Last |
 
-### 4. Read stages 14 to 18, then do 19 to 22
+### 3. Read stages 14 to 18, then do 19 to 22
 
 `python3 .claude/skills/app-audit/stage-files.py N` lists the files of a stage. What to look for and how to write findings: `.claude/skills/app-audit/SKILL.md`.
 Stage 14 settings, 15 phone remote, updater and VPN, 16 adding playlists and downloads, 17 and 18 Sports Hub, 19 UX, 20 wording, 21 tests
 and tech debt, 22 summary. Findings about UX and wording are proposals only.
 
-### 5. Close the audit
+### 4. Close the audit
 
 - Merge the current `dev`. At the time of writing it had nothing new.
 - Read the whole difference to `origin/dev` once as a reviewer and take back what does not hold.

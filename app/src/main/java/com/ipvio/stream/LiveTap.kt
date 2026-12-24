@@ -141,6 +141,7 @@ class LiveTap(
             val pos = written
             val idx = TapLogic.chunkOf(pos)
             if (idx != outIdx) {
+                trim()   // what the last limit no longer allows goes first, or the buffer grew by one piece each time
                 limit = TapLogic.limit(maxBytes, pos - start, dir.usableSpace)   // T-575 (S7-04)
                 runCatching { out?.close() }
                 out = FileOutputStream(chunkFile(idx), true)
