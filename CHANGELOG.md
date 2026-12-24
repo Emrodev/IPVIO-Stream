@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Live TV, "Rewind live TV" and recordings (T-546, B-826, protected area): going back to a Stalker channel that is being recorded no longer opens a second connection. When the provider refuses a connection (401 or 403) because it still counts the old one, the recording waits up to 28 seconds and the rewind buffer up to 8 seconds instead of ending at once. The recording of a Stalker channel gets a new address from the portal when the old one has run out. A server that closes the connection at once is asked every 8 seconds at most instead of every second. Tried with a test portal, not device tested.
+- Stalker portals (T-546, B-826, B-267): rewind and recordings send the cookie of the portal login like the player. With two logins on one portal each channel uses its own login. Not device tested.
+- Live TV (T-546): with "Rewind live TV" on, a channel whose address cannot be read (for example a wrong port) closed the app. Not device tested.
 - Own DNS server: a server that answers for IPv4 but not for IPv6 is now used. Before, its answer was thrown away and every new address waited up to 3 seconds per server (T-544, B-824). Tested against a local server, not on a device.
 - Home with a large playlist without added dates (M3U, Stalker): the rows "Recently added" read only the titles they need instead of every movie and series, and are not chosen again while genres are being detected. Same titles and order; not measured on a device (T-571, B-851).
 - Speed: adding a favorite or starting a title from a large playlist no longer goes through the whole list on the main thread, and the app no longer keeps a second index of all titles for it. Lists with ignored categories do less work per title (T-549, B-829). Not measured on a device.
