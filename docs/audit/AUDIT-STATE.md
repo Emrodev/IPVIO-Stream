@@ -90,7 +90,7 @@ T-555, T-549, T-559, T-561, T-553, T-568, T-567, T-571, T-572, T-573, T-544, T-5
 | 07:37 | CatalogIndex.kt writes its state every 5 s while something plays: collected for a small task after the reading | Found by T-572, not in a finding |
 | 07:52 | Medium and small findings of stages 1 to 10 that had no task get one too (T-575 to T-582, grouped by file) | The order is to finish the audit completely; every finding now has a task, a plan or a reason |
 | 07:52 | T-568: `ArchivePage.kt:58` stays as it is | Since T-549 an equal list is the same object, so the gain is close to none |
-| 07:58 | No new sessions until the maintainer allows them again; running ones finish economically and are merged | Order of the maintainer: "keine neuen sessions starten" (the tokens run out). Next when allowed: tasks marked waiting, then stages 14 to 18, 19 to 22, final review and report |
+| 07:58 | No new sessions until the maintainer allows them again; running ones finish economically and are merged | Order of the maintainer (the tokens run out). Next when allowed: tasks marked waiting, then stages 14 to 18, 19 to 22, final review and report |
 
 ## Baseline
 

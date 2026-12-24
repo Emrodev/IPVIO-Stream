@@ -41,7 +41,7 @@ Steps of B-847 pass.
   time it is asked. **Not measured on a device.**
 
 ## Test results
-- `GuideSearchLogicTest`, `EpgOverrideLogicTest`, `Round25Test`: passed with Gradle in the cloud session. Whole suite, debug build and pictures: still running.
+- `GuideSearchLogicTest`, `EpgOverrideLogicTest`, `Round25Test`: passed with Gradle in the cloud session. Whole suite after the merge: 4,163 tests, 0 failed, 2 skipped; debug build ok. Pictures before and after were **not** compared.
 
 ## Texts for the shared files
 
