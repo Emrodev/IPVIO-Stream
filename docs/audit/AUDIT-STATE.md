@@ -240,3 +240,13 @@ New finding for the final report: with little memory `reapplyLanguages` only emp
 Left for the maintainer (visible, or not worth the risk now), to go into the second list of plans: S7-03, S7-09 (service type), S7-12, S7-13, S7-17,
 S7-19, S7-20, S11-03 (b, c), S11-05, S11-11, S11-15, S11-19, S11-21, S11-25 (second part), S12-02, S12-12, S12-14, S12-18, S12-19, S12-20, S13-02, S13-03, S13-06, S13-08, S13-11 to 14, S13-18, S13-19, S1-16, S1-18, S1-19, S1-21, S2-20, S3-23, S3-24, S3-28, S5-11, S6-18, S8-18, S8-31, S9-17, first half of S10-12. S6-10 and S2-17 belong to pull request
 506. S2-18 is in T-587.
+
+## Open for the maintainer (collected at the merge, 24 December 2026)
+
+- Live buffer: in the background the player is released after 8 s, but the buffer keeps its provider connection until the player page is left.
+  Older than the audit, see `final-review-b.md`. At a provider with one stream another device cannot play meanwhile.
+- Sleep timer (from T-601): after the timer has paused a live channel, a reconnect leaves it paused, but the screen can stay on
+  (`sleepExpired` is cleared while the stream is opened again).
+- `kotlin-0.0.1.tar.gz` is tracked in the repository root (a Python package archive, seen by T-609; no use in the build was found).
+- S4-07, the rest: after "429" a portal channel is still asked once more at once (B-822 says so). S4-11: reading `get_all_channels`
+  entry by entry. Both are proposals in `docs/tasks/T-599-portal-login-and-link.md`.
