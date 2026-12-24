@@ -84,6 +84,7 @@ internal object HomeDb {
      * (the same database order as [BrowseDb.open] for a whole kind, sort 0). With dates: the first [NEW_ROW] shown titles
      * in that order. Without dates: spread over the provider categories ([RecentSortLogic.roundRobin]). Filters as the
      * in-memory row: shown languages, parental control ([noAdult]), private categories. Null without a database.
+     * T-571: only the cards that can be in the row are read ([HomeNewestLogic]).
      */
     fun newest(kind: Kind, noAdult: Boolean): List<Item>? {
         if (PlaylistStore.dbKey == null) return null
@@ -102,32 +103,23 @@ internal object HomeDb {
         val keep: (Item) -> Boolean = { i ->
             shown(i) && !HubHide.hides(i) && !(noAdult && ParentalLogic.isAdult(i.group, i.title)) && !(priv && PrivateCats.filter(listOf(i)).isEmpty())
         }
-        // Display order: dated titles first. The first kept title tells which case this list is.
-        val out = ArrayList<Item>(NEW_ROW)
-        val undated = ArrayList<Item>()
-        var dated: Boolean? = null
-        var from = 0
-        while (from < ids.size) {
-            val to = minOf(from + 500, ids.size)
-            val part = LongArray(to - from) { ids[from + it].toLong() }
-            val got = cat.cardsByRow(part)
-            for (r in part) {
-                val x = got[r] ?: continue
-                if (!keep(x)) continue
-                if (dated == null) dated = x.added > 0L
-                if (dated == true) {
-                    out.add(x)
-                    if (out.size >= NEW_ROW) return out
-                } else undated.add(x)
-            }
-            from = to
+        // T-571: a category whose name alone hides all its titles (the same rules as above, asked without a title)
+        val hiddenCat: (String) -> Boolean = { name ->
+            val probe = listOf(CatPlaceholder.of(kind, name))
+            ((noAdult || Parental.hideAdult) && ParentalLogic.isAdult(name, "")) || IgnoredGroups.filter(probe).isEmpty() || (priv && PrivateCats.filter(probe).isEmpty())
         }
-        if (dated == true) return out
-        return RecentSortLogic.roundRobin(undated, NEW_ROW) { it.group }
+        val lanes = {
+            HomeNewestLogic.lanes(ids, cat.categories(kind), { it.name }, hiddenCat) { g -> cat.browseIds(kind, g.id).let { it.rowid.copyOf(it.size) } }
+        }
+        val read = { rows: IntArray ->
+            val got = cat.cardsByRow(LongArray(rows.size) { rows[it].toLong() })
+            rows.map { got[it.toLong()] }
+        }
+        return HomeNewestLogic.row(ids, NEW_ROW, lanes, read, keep) { it.added }
     }
 
-    /** [filters]: see [ViewFilters]; [inputs]: everything [lists] reads. */
-    private class Entry(val data: Any, val filters: List<Any?>, val inputs: List<Any?>, val lists: Lists)
+    /** [filters]: see [ViewFilters]; [inputs]: everything [lists] reads; [newFor]: what the two "Recently added" rows belong to (T-571). */
+    private class Entry(val data: Any, val filters: List<Any?>, val inputs: List<Any?>, val lists: Lists, val newFor: List<Any?>?)
     @Volatile private var last: Entry? = null
 
     /** The lists last computed for the Home data [key] (same object), so a recomposed Home shows them at once. */
@@ -148,9 +140,10 @@ internal object HomeDb {
         val filters = ViewFilters.now(noAdult)
         val inputs = listOf(cat, filters, trend, genres, keys.size, Classifier.version)
         last?.takeIf { it.inputs == inputs }?.let {
-            last = Entry(key, filters, inputs, it.lists)
+            last = Entry(key, filters, inputs, it.lists, it.newFor)
             return it.lists
         }
+        val newFor = HomeNewestLogic.keptFor(cat, filters, hubRule = HubHide.active, brokenHidden = DeadLinks.hide)
         val t0 = SpeedLog.now()
         val shown = PlaylistStore.shownFilter()
         val pref = LangVersions.pref()
@@ -174,9 +167,12 @@ internal object HomeDb {
         Diag.note("Home (database): Top lists from ${keys.size} titles with metadata (${withMeta.size} entries), " +
             "${trendItems.size} trending titles in ${SpeedLog.now() - t0} ms")
         // #219: "Recently added" rows read the database like the "Recently added" page
-        val newM = newest(Kind.MOVIE, noAdult) ?: emptyList()
-        val newS = newest(Kind.SERIES, noAdult) ?: emptyList()
-        return Lists(topM, topS, trendItems, newM, newS, genM, genS).also { last = Entry(key, filters, inputs, it) }
+        // T-571: they do not depend on found genres or the trending list, so the rows of the same database and filters stay
+        val keptNew = newFor?.let { f -> last?.takeIf { it.newFor == f }?.lists }
+        val newM = if (keptNew != null) keptNew.newM else newest(Kind.MOVIE, noAdult)
+        val newS = if (keptNew != null) keptNew.newS else newest(Kind.SERIES, noAdult)
+        return Lists(topM, topS, trendItems, newM ?: emptyList(), newS ?: emptyList(), genM, genS)
+            .also { last = Entry(key, filters, inputs, it, newFor.takeIf { newM != null && newS != null }) }
     }
 
     /** T-291c: the genre groups of [kind] over the titles with metadata ([withMeta]), as the Home steps of the Top lists. */
