@@ -254,6 +254,28 @@ object LiveTimeshift {
             else -> { player.seekToDefaultPosition(); player.prepare() }
         }
     }
+
+    /** T-543: what the player reads from right now, for the rule when a portal channel gets a new address. */
+    val buffer: PortalRetryLogic.Buffer get() {
+        val t = tap
+        return when {
+            t == null || t.closed || t.failure != null -> PortalRetryLogic.Buffer.NONE
+            t.users() > 1 -> PortalRetryLogic.Buffer.SHARED
+            else -> PortalRetryLogic.Buffer.OWN
+        }
+    }
+
+    /**
+     * T-543 (#504): reconnect a portal channel at the new address [url]. A buffer keeps the address it was made for, so a working one
+     * is replaced by a new one. false = the player has to open [url] itself: no buffer, or it failed (as in [reconnect]).
+     */
+    fun reconnectAt(c: Context, player: ExoPlayer, url: String): Boolean {
+        val t = tap ?: return false
+        if (t.url == url) { reconnect(player); return true }
+        if (buffer != PortalRetryLogic.Buffer.NONE && TapLogic.tappable(url) && start(c, player, url)) return true
+        stop()
+        return false
+    }
 }
 
 /** Playable address from a file (recording). */
