@@ -65,4 +65,13 @@ class PlaylistFormLogicTest {
         assertEquals(null, PlaylistFormLogic.follow(listOf("a"), "a", emptyList()))
         assertEquals(null, PlaylistFormLogic.follow(listOf("a", "b"), "a", listOf("b", "d")))
     }
+
+    // S16-18: copies of loads that never became a playlist
+    @Test fun onlyOldCopiesThatNothingNamesAreRemoved() {
+        val made = mapOf("saved" to 0L, "running" to 0L, "left" to 0L, "justMade" to 900_000L)
+        val (remove, forget) = PlaylistFormLogic.leftCopies(made, saved = setOf("saved"), loading = setOf("running"), now = 1_000_000L)
+        assertEquals(listOf("left"), remove)
+        // the running one stays watched: its load may still fail
+        assertEquals(setOf("saved", "left"), forget.toSet())
+    }
 }

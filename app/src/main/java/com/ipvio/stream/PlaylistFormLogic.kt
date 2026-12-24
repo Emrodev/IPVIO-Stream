@@ -38,4 +38,17 @@ object PlaylistFormLogic {
         if (at < 0 || now.size != before.size) return null
         return if (before.indices.all { it == at || before[it] == now[it] }) at else null
     }
+
+    /** A copy this young may belong to a load that has not noted it yet. */
+    const val COPY_GRACE_MS = 10 * 60_000L
+
+    /**
+     * S16-18: of the playlist files copied since the app started ([made]: address and time), which to delete and which to stop
+     * watching. [saved] = addresses of the playlists (they delete their file themselves), [loading] = the remembered and the
+     * running load.
+     */
+    fun leftCopies(made: Map<String, Long>, saved: Set<String>, loading: Set<String>, now: Long): Pair<List<String>, List<String>> {
+        val remove = made.filter { (url, at) -> url !in saved && url !in loading && now - at > COPY_GRACE_MS }.keys.toList()
+        return remove to (made.keys.filter { it in saved } + remove)
+    }
 }

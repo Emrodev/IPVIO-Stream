@@ -2911,6 +2911,12 @@ object PlaylistStore {
         }
     }
 
+    /** S16-18: the addresses of the remembered load job and of the running load. */
+    fun loadingUrls(c: Context): Set<String> {
+        ensure(c)
+        return listOfNotNull(pending(c)?.url, loadLock.hold?.url).toSet()
+    }
+
     /** Addresses of all playlists (for the background job). */
     fun allUrls(c: Context): List<String> { ensure(c); return lists.map { it.url } }
 
