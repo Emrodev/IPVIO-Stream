@@ -84,13 +84,18 @@ object StalkerApi {
     private fun authFailed(body: String) = body.contains("Authorization failed", ignoreCase = true)
 
     /** Response as the "js" part, null on error (the reason is then in [note]). */
-    private fun js(src: StalkerLogic.Source, url: String, token: String?): Any? {
-        val (code, body) = call(src, url, token) ?: run { note = "no connection"; return null }
-        if (code !in 200..299) { note = "HTTP $code"; return null }
-        if (authFailed(body)) { note = "Authorization failed"; return null }
-        val o = jsonOf(body) ?: run { note = "no valid response"; return null }
+    private fun js(src: StalkerLogic.Source, url: String, token: String?): Any? = answer(src, url, token).js
+
+    /** T-541: [js] of a response; [lost] = the request failed for the moment (HTTP [code], 0 = none), not an answer about the content. */
+    private class Answer(val js: Any?, val lost: Boolean = false, val code: Int = 0)
+
+    private fun answer(src: StalkerLogic.Source, url: String, token: String?): Answer {
+        val (code, body) = call(src, url, token) ?: run { note = "no connection"; return Answer(null, true) }
+        if (code !in 200..299) { note = "HTTP $code"; return Answer(null, StalkerKeepLogic.failed(code), code) }
+        if (authFailed(body)) { note = "Authorization failed"; return Answer(null, true) }
+        val o = jsonOf(body) ?: run { note = "no valid response"; return Answer(null) }
         note = ""
-        return o.opt("js")
+        return Answer(o.opt("js"))
     }
 
     /** Log in: find the API, get the token, fetch the profile (some portals only unlock with it). */
@@ -126,16 +131,20 @@ object StalkerApi {
         )
     }
 
-    private fun categories(s: Session, type: String, action: String): Map<String, String> {
+    /** Categories by ID; [lost] = the request failed (T-541), empty without it = the portal has none. */
+    private class Cats(val names: Map<String, String>, val lost: Boolean)
+
+    private fun categories(s: Session, type: String, action: String): Cats {
         val out = LinkedHashMap<String, String>()
-        val a = js(s.src, StalkerLogic.api(s.endpoint, type, action), s.token) as? JSONArray ?: return out
+        val r = answer(s.src, StalkerLogic.api(s.endpoint, type, action), s.token)
+        val a = r.js as? JSONArray ?: return Cats(out, r.lost)
         for (i in 0 until a.length()) {
             val o = a.optJSONObject(i) ?: continue
             val id = o.opt("id")?.toString().orEmpty()
             val t = o.optString("title").ifBlank { o.optString("name") }
             if (id.isNotEmpty() && t.isNotBlank()) out[id] = t.trim()
         }
-        return out
+        return Cats(out, false)
     }
 
     private fun fields(o: JSONObject): Map<String, String> {
@@ -144,19 +153,27 @@ object StalkerApi {
         return f
     }
 
+    /** [ok] = at least one page arrived; [lost] = pages are missing because a request failed (T-541). */
+    private class Pages(val ok: Boolean, val lost: Boolean)
+
     /**
      * Fetch all pages of a list ([extra] = parameters), [each] per entry. Stops at [maxItems], an empty page or
-     * a repeating page. true = at least one page arrived.
+     * a repeating page.
      */
-    private fun paged(s: Session, type: String, extra: String, maxItems: Int, check: () -> Unit, each: (JSONObject) -> Unit): Boolean {
+    private fun paged(s: Session, type: String, extra: String, maxItems: Int, check: () -> Unit, each: (JSONObject) -> Unit): Pages {
         var page = 1
         var pages = 1
         var got = 0
         var ok = false
+        var lost = false
+        var sized = false
         var lastFirst: String? = null
         while (page <= pages && got < maxItems) {
             check()
-            val o = js(s.src, StalkerLogic.api(s.endpoint, type, "get_ordered_list", "$extra&p=$page"), s.token) as? JSONObject ?: break
+            val r = answer(s.src, StalkerLogic.api(s.endpoint, type, "get_ordered_list", "$extra&p=$page"), s.token)
+            val o = r.js as? JSONObject
+            // Without a total count a server error can also be the end of the list: nobody knows how many pages there are
+            if (o == null) { lost = r.lost && (page == 1 || sized || r.code < 500); break }
             ok = true
             val a = o.optJSONArray("data") ?: break
             if (a.length() == 0) break
@@ -166,72 +183,102 @@ object StalkerApi {
             val total = o.optInt("total_items", 0)
             val per = o.optInt("max_page_items", 14).coerceAtLeast(1)
             // Without a total count just keep paging until a page is empty
+            sized = total > 0
             pages = if (total > 0) ((total + per - 1) / per).coerceIn(1, 800) else (page + 1).coerceAtMost(800)
             for (i in 0 until a.length()) { a.optJSONObject(i)?.let { each(it); got++ } }
             page++
         }
-        return ok
+        return Pages(ok, lost)
     }
 
     /**
      * Write the list to [out] (M3U): all channels, plus only the first page (newest titles) of every movie and series
      * category, fast like IPTVnator. Categories with more titles go to [onCats]; their further pages come when the
      * category is opened or scrolled ([loadChunk], [StalkerMore]). [onPhase] = progress, [check] throws on abort.
+     * T-541: a part whose request failed is taken over from the [stored] list (see [StalkerKeepLogic]); when that list cannot be
+     * read the load ends with an error, so it is not replaced by a shorter one. [cooldownMs]: shorter in tests only.
      * Return value: number of entries.
      */
     fun write(
         src: StalkerLogic.Source, out: Writer, onPhase: (String) -> Unit, check: () -> Unit,
+        stored: StalkerKeepLogic.Stored? = null, cooldownMs: Long = COOLDOWN_MS,
         onCats: (List<StalkerLogic.CatRef>) -> Unit = {}
     ): Int {
         onPhase("Zugang wird geprüft …")
         val s = login(src, force = true)
         var n = 0
         out.write("#EXTM3U\n")
+        val keep = StalkerKeepLogic.Keep(src.key, stored)
+        fun put(entry: String) { out.write(entry); out.write("\n"); keep.wrote(entry); n++ }
+        var kept = 0
+        /** Stored entries of the parts the portal did not answer; ends the load when they are there but cannot be read. */
+        fun takeOver(types: Set<String>, groups: Set<Pair<String, String>>) {
+            val k = keep.take(types, groups, check) { out.write(it); out.write("\n") }
+            if (k == null) types.firstOrNull(keep::had)?.let { throw PlaylistError(PlaylistStore.MSG_INCOMPLETE, incomplete = true) }
+            kept += k ?: 0
+        }
 
         // ---- Channels
         onPhase("Sender werden geladen …")
         val genres = categories(s, "itv", "get_genres")
+        val groupOf = if (genres.lost) keep.channelGroups(check) else null
+        fun channel(o: JSONObject): String? {
+            val f = fields(o)
+            val old = groupOf?.invoke(StalkerLogic.itemUrl(src.key, "live", f["cmd"].orEmpty().trim()))
+            return StalkerLogic.liveEntry(src, f, if (old != null) mapOf(f["tv_genre_id"].orEmpty() to old) else genres.names)
+        }
         var live = 0
-        val all = js(src, StalkerLogic.api(s.endpoint, "itv", "get_all_channels"), s.token)
-        val data = (all as? JSONObject)?.optJSONArray("data") ?: (all as? JSONArray)
+        val all = answer(src, StalkerLogic.api(s.endpoint, "itv", "get_all_channels"), s.token)
+        val data = (all.js as? JSONObject)?.optJSONArray("data") ?: (all.js as? JSONArray)
         if (data != null) for (i in 0 until data.length()) {
             val o = data.optJSONObject(i) ?: continue
-            StalkerLogic.liveEntry(src, fields(o), genres)?.let { out.write(it); out.write("\n"); n++; live++ }
+            channel(o)?.let { put(it); live++ }
             if (i % 1000 == 0) check()
         }
+        var liveLost = false
         if (live == 0) {
             // Fallback: many portals block "all channels at once" and deliver only page by page
-            paged(s, "itv", "&genre=*&force_ch_link_check=&fav=0&sortby=number&hd=0", MAX_CHANNELS, check) { o ->
-                StalkerLogic.liveEntry(src, fields(o), genres)?.let { out.write(it); out.write("\n"); n++; live++ }
+            val r = paged(s, "itv", "&genre=*&force_ch_link_check=&fav=0&sortby=number&hd=0", MAX_CHANNELS, check) { o ->
+                channel(o)?.let { put(it); live++ }
                 if (live % 400 == 0) onPhase("Sender werden geladen ($live) …")
             }
+            liveLost = r.lost || (all.lost && !r.ok)
+            if (liveLost) takeOver(setOf("itv"), emptySet())
         }
 
         // ---- Movies and series: only the first page (newest titles) per category, the rest on opening ([loadChunk])
         onPhase("Kategorien werden geladen …")
-        val em = Emitter(src) { out.write(it); out.write("\n"); n++ }
-        val cats = categories(s, "vod", "get_categories").filterKeys { it != "*" }.map { "vod" to it } +
-            categories(s, "series", "get_categories").filterKeys { it != "*" }.map { "series" to it }
+        val em = Emitter(src) { put(it) }
+        val lostTypes = LinkedHashSet<String>()
+        val cats = listOf("vod", "series").flatMap { type ->
+            val r = categories(s, type, "get_categories")
+            if (r.lost) lostTypes.add(type)
+            r.names.filterKeys { it != "*" }.map { type to it }
+        }
+        // Categories without an answer so far
+        val lostCats = LinkedHashSet<Pair<String, Map.Entry<String, String>>>()
         val more = ArrayList<StalkerLogic.CatRef>()
         val skipped = ArrayList<Pair<String, Map.Entry<String, String>>>()
         var failedInRow = 0
         var cooldowns = 0
-        fun wait() { var w = 0L; while (w < COOLDOWN_MS) { check(); Thread.sleep(1000); w += 1000 } }
-        fun load(type: String, cid: String, cname: String): Paged {
+        fun wait() { var w = 0L; while (w < cooldownMs) { check(); Thread.sleep(1000); w += 1000 } }
+        fun load(c: Pair<String, Map.Entry<String, String>>): Paged {
+            val (type, cat) = c
+            val (cid, cname) = cat
             val r = firstPage(src, type, cid, cname, check, em)
+            if (r.lost) lostCats.add(c) else lostCats.remove(c)
             if (r.more && r.last > 0) more.add(StalkerLogic.CatRef(type, cid, StalkerLogic.groupName(cname), r.total, r.last))
             return r
         }
         for ((idx, c) in cats.withIndex()) {
-            val (type, cat) = c
             // Portal stops answering several times in a row: pause briefly, then continue
             if (failedInRow >= GIVE_UP_AFTER && cooldowns < MAX_COOLDOWNS) {
                 cooldowns++; failedInRow = 0
                 onPhase("Portal antwortet nicht, neuer Versuch in ${COOLDOWN_MS / 1000} s …")
                 wait()
             }
-            if (failedInRow >= GIVE_UP_AFTER) { skipped.add(c); continue }
-            val r = load(type, cat.key, cat.value)
+            if (failedInRow >= GIVE_UP_AFTER) { skipped.add(c); lostCats.add(c); continue }
+            val r = load(c)
             failedInRow = if (r.ok) 0 else failedInRow + 1
             // Without a single title the category would not appear at all: try again at the end
             if (!r.ok && r.last == 0) skipped.add(c)
@@ -241,10 +288,21 @@ object StalkerApi {
             onPhase("Kategorien werden erneut versucht …")
             wait()
             var inRow = 0
-            for ((type, cat) in skipped) {
+            for (c in skipped) {
                 if (inRow >= GIVE_UP_AFTER) break
-                inRow = if (load(type, cat.key, cat.value).ok) 0 else inRow + 1
+                inRow = if (load(c).ok) 0 else inRow + 1
             }
+        }
+        if (n > 0 && (genres.lost || liveLost || lostTypes.isNotEmpty() || lostCats.isNotEmpty())) {
+            if (lostTypes.isNotEmpty() || lostCats.isNotEmpty()) {
+                takeOver(lostTypes, lostCats.mapTo(HashSet()) { (type, cat) -> type to StalkerLogic.groupName(cat.value) })
+                more.addAll(keep.refs(lostTypes, lostCats.mapTo(HashSet()) { (type, cat) -> type to cat.key }))
+            }
+            val parts = listOfNotNull(
+                "channel groups".takeIf { genres.lost }, "channels".takeIf { liveLost }, "movies".takeIf { "vod" in lostTypes },
+                "series".takeIf { "series" in lostTypes }, "${lostCats.size} categories".takeIf { lostCats.isNotEmpty() },
+            )
+            Diag.note("Stalker: no answer for ${parts.joinToString()}; $kept entries of the stored list kept")
         }
         onCats(more)
         out.flush()
@@ -256,8 +314,11 @@ object StalkerApi {
         return n
     }
 
-    /** Result of a run over pages: [total] entries according to the portal (-1 = unknown), [last] = last page loaded. */
-    private class Paged(val ok: Boolean, val total: Int, val last: Int, val more: Boolean)
+    /**
+     * Result of a run over pages: [total] entries according to the portal (-1 = unknown), [last] = last page loaded, [lost] = the
+     * page that did not come failed for the moment (T-541; false = the portal refused it).
+     */
+    private class Paged(val ok: Boolean, val total: Int, val last: Int, val more: Boolean, val lost: Boolean = false)
 
     /**
      * Pages [from] .. [from]+[max]-1 of a list to [each]. Stops at an empty or repeating page. [Paged.more] = the portal
@@ -273,12 +334,16 @@ object StalkerApi {
         while (page <= pages && page < from + max) {
             check()
             var o: JSONObject? = null
+            var lost = false
             for (attempt in 0 until 2) {
-                val s = runCatching { login(src, force = attempt > 0) }.getOrNull() ?: break
-                o = js(src, StalkerLogic.api(s.endpoint, type, "get_ordered_list", "$extra&p=$page"), s.token) as? JSONObject
+                val s = runCatching { login(src, force = attempt > 0) }.getOrNull()
+                if (s == null) { lost = true; break }
+                val r = answer(src, StalkerLogic.api(s.endpoint, type, "get_ordered_list", "$extra&p=$page"), s.token)
+                o = r.js as? JSONObject
+                lost = r.lost
                 if (o != null) break
             }
-            if (o == null) return Paged(false, total, page - 1, true)
+            if (o == null) return Paged(false, total, page - 1, true, lost)
             val a = o.optJSONArray("data") ?: return Paged(true, total, page - 1, false)
             if (a.length() == 0) return Paged(true, total, page - 1, false)
             val fp = a.optJSONObject(0)?.opt("id")?.toString() + "|" + a.optJSONObject(a.length() - 1)?.opt("id")?.toString() + "|" + a.length()
@@ -742,7 +807,7 @@ object StalkerApi {
 
         val base = "&movie_id=${enc(ref.id)}&category=${enc(ref.cat)}&fav=0&sortby=added&hd=0&not_ended=0"
         val level1 = ArrayList<JSONObject>()
-        val ok = paged(s, type, "$base&season_id=0&episode_id=0", 600, {}) { level1.add(it) }
+        val ok = paged(s, type, "$base&season_id=0&episode_id=0", 600, {}) { level1.add(it) }.ok
         trace.add("$type: " + if (!ok) "no answer ($note)" else "${level1.size} entries" + (level1.firstOrNull()?.let { " e.g. " + StalkerLink.mask(shape(it), src.mac, s.token) } ?: ""))
         if (!ok) return null
         var idx = 0

@@ -1829,6 +1829,17 @@ object PlaylistStore {
         return raw to Charsets.UTF_8
     }
 
+    /** T-541: the list stored by the last load of the portal [u], for the parts it does not answer this time; null = none. */
+    private fun stalkerStored(c: Context, u: String): StalkerKeepLogic.Stored? {
+        val gz = gzFile(c, u)
+        if (!gz.exists() && !cacheFile(c, u).exists()) return null
+        return StalkerKeepLogic.Stored(
+            open = { if (gz.exists()) GZIPInputStream(BufferedInputStream(FileInputStream(gz), 1 shl 16), 1 shl 16).reader(Charsets.UTF_8) else null },
+            refs = { StalkerLogic.decodeCats(runCatching { stalkerMoreFile(c, u).readText() }.getOrNull()) },
+            had = { type -> typeCounts(c, u)?.let { when (type) { "itv" -> it.live; "vod" -> it.movies; else -> it.series } > 0 } == true },
+        )
+    }
+
     /** Stalker portal: build the list via the portal's API (see [StalkerApi]). */
     private fun downloadStalker(c: Context, u: String, src: StalkerLogic.Source): Pair<File, Charset> {
         val raw = rawFile(c, u)
@@ -1842,7 +1853,7 @@ object PlaylistStore {
         var more: List<StalkerLogic.CatRef> = emptyList()
         try {
             OutputStreamWriter(BufferedOutputStream(counter, 1 shl 16), Charsets.UTF_8).use { w ->
-                StalkerApi.write(src, w, { phase = it }, { if (cancelled()) throw CancellationException("abgebrochen") }) { more = it }
+                StalkerApi.write(src, w, { phase = it }, { if (cancelled()) throw CancellationException("abgebrochen") }, stalkerStored(c, u)) { more = it }
             }
         } catch (e: Throwable) {
             part.delete()
