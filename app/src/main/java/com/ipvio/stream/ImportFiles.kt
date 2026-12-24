@@ -23,9 +23,27 @@ object ImportFiles {
         if (!src.exists() || src.length() < 8) return null
         val head = runCatching { src.inputStream().use { s -> val b = ByteArray(512); val n = s.read(b); if (n > 0) String(b, 0, n, Charsets.UTF_8) else "" } }.getOrDefault("")
         if (!XtreamLogic.looksLikeM3u(head)) return null
+        removeLeftCopies(c)
         val dst = File(dir(c), safeName(name))
         if (!src.renameTo(dst)) { runCatching { src.copyTo(dst, overwrite = true) }.getOrElse { return null } }
-        return Uri.fromFile(dst).toString()
+        return Uri.fromFile(dst).toString().also { made[it] = System.currentTimeMillis() }
+    }
+
+    /** Copies made since the app started that are not known to belong to a playlist: address and time. */
+    private val made = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
+    /**
+     * S16-18: a cancelled or failed load left its copy (up to 400 MB) for good. Only copies of this run are looked at: an
+     * older file may be named by a stored list that cannot be read, or by the state "Undo last restore" goes back to.
+     */
+    private fun removeLeftCopies(c: Context) {
+        if (made.isEmpty()) return
+        runCatching {
+            val (remove, forget) = PlaylistFormLogic.leftCopies(
+                made.toMap(), PlaylistStore.allUrls(c).toSet(), PlaylistStore.loadingUrls(c), System.currentTimeMillis())
+            for (u in remove) File(java.net.URI(u)).delete()
+            forget.forEach { made.remove(it) }
+        }
     }
 
     /**

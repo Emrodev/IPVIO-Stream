@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +36,24 @@ import kotlinx.coroutines.launch
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope, onAdd: () -> Unit, onClose: () -> Unit) {
+    // S16-19: opened by position, then held by address: a deletion from the phone moves the positions under the window
+    // The caller drops the window when [index] is past the end: close it then, so it does not open by itself later
+    DisposableEffect(Unit) { onDispose { onClose() } }
+    val urls = PlaylistStore.lists.map { it.url }
+    val held = remember { arrayOf(urls, listOfNotNull(urls.getOrNull(index))) }   // [0] the list as last seen, [1] the address
+    val found = held[1].firstOrNull()?.let { PlaylistFormLogic.follow(held[0], it, urls) }
+    if (found == null) {
+        LaunchedEffect(Unit) { onClose() }
+        return
+    }
+    held[0] = urls
+    held[1] = listOf(urls[found])
+    EditPlaylist(ctx, found, scope, onAdd, onClose)
+}
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun EditPlaylist(ctx: Context, index: Int, scope: CoroutineScope, onAdd: () -> Unit, onClose: () -> Unit) {
     val pl = PlaylistStore.lists.getOrNull(index) ?: return
     val url = pl.url
     val isActive = index == PlaylistStore.active
@@ -163,7 +182,7 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
                         val rcChanged = acct != null && (rcNow != (rcOrig?.address ?: "") || (rcNow.isNotEmpty() && rcHttp != (rcOrig?.allowHttp ?: false)))
                         if (rcChanged) {
                             RemoteConfig.set(ctx, url, if (rcNow.isEmpty()) null else RemoteConfigLogic.Setting(rcNow, rcHttp && rcNow.startsWith("http://", true)))
-                            if (rcNow.isNotEmpty()) scope.launch { PlaylistStore.load(ctx, url, false) }
+                            if (rcNow.isNotEmpty()) PlaylistStore.loginFileSet(ctx, url)
                         }
                         val newAddress = if (stalker != null) StalkerLogic.source(portal, mac, sn, id1, id2, stalker.model)?.encode()
                             else if (acct != null && xHost.trim().trimEnd('/') == acct.base && xUser == acct.user && xPass == acct.pass) PlaylistLogic.normalizeUrl(url)   // login not touched: the address stays byte for byte
@@ -179,17 +198,19 @@ internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope,
                         if (ch.shown && !shown) PlaylistStore.setShown(ctx, index, false)
                         // Main list: the mode is applied while parsing the stored list again (no download); retried while a
                         // load runs, in a scope that outlives this window
+                        // S15-05: with a new address the types are applied after it, see [PlaylistStore.replaceAddressAsync]
                         val mainMode = ch.mode && index == PlaylistStore.active
-                        if (mainMode) PlaylistStore.modeChanged(ctx)
-                        if ((ch.mode && !mainMode) || (ch.shown && !shown)) scope.launch {
+                        if (mainMode && !addressChanged) PlaylistStore.modeChanged(ctx)
+                        val otherMode = ch.mode && !mainMode && !addressChanged
+                        if (otherMode || (ch.shown && !shown)) scope.launch {
                             // The mode is applied while parsing the stored list again (no download); then the extra lists are rebuilt
-                            if (ch.mode && !mainMode && !PlaylistStore.reapplyLanguages(ctx)) PlaylistStore.applyMode(ctx)
+                            if (otherMode && !PlaylistStore.reapplyLanguages(ctx)) PlaylistStore.applyMode(ctx)
                             if (ch.shown) PlaylistStore.applyMulti(ctx)
                         }
                         // Switched on: loaded in a scope that outlives this window (stored copy first, otherwise the server)
                         if (ch.shown && shown) PlaylistStore.showAsync(ctx, listOf(index))
                         // T-082: new main server: checked and loaded in the background, the settings above move with it
-                        if (addressChanged) PlaylistStore.replaceAddressAsync(ctx, index, newAddress)
+                        if (addressChanged) PlaylistStore.replaceAddressAsync(ctx, index, newAddress, typesChanged = ch.mode)
                         onClose()
                     }
                     PillButton("Abbrechen", light = false) { onClose() }

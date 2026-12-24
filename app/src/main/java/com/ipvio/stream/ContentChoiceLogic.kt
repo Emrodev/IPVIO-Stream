@@ -45,9 +45,13 @@ object ContentChoiceLogic {
 
     /** Search key: lower case, no accents, single spaces. "Kinder" and "kínder" give the same key. */
     fun searchKey(s: String): String {
-        val plain = Normalizer.normalize(s, Normalizer.Form.NFD).replace(Regex("\\p{Mn}+"), "")
-        return plain.lowercase().trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" ")
+        val plain = Normalizer.normalize(s, Normalizer.Form.NFD).replace(MARKS, "")
+        return plain.lowercase().trim().split(SPACES).filter { it.isNotEmpty() }.joinToString(" ")
     }
+
+    /** S16-21: built once, not for every category name. */
+    private val MARKS = Regex("\\p{Mn}+")
+    private val SPACES = Regex("\\s+")
 
     /** True when every word of [query] is part of the search key of [name]. An empty query matches everything. */
     fun matches(name: String, query: String): Boolean {

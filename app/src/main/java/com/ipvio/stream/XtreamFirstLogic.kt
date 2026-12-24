@@ -60,4 +60,16 @@ object XtreamFirstLogic {
 
     /** The API answered HTTP 401 or 403. Once `get.php` has worked, this login stays on it (see [markListAfterFallback]). */
     fun apiBlocked(status: Int): Boolean = status == 401 || status == 403
+
+    /**
+     * S2-17: a login known to load through the API ([Way.API_KNOWN]) was answered with [status]. `get.php` is tried then too,
+     * unless it has refused this login already ([listRefused]).
+     */
+    fun triesListAfterBlock(status: Int, listRefused: Boolean): Boolean = apiBlocked(status) && !listRefused
+
+    /**
+     * S2-17: may the answer of `get.php` replace what this login loaded through the API? It must be a list ([isList]), and one
+     * without movies and series ([hasVod] false) must not replace a stored copy: the block may pass.
+     */
+    fun takesListAfterBlock(isList: Boolean, hasVod: Boolean, hasStored: Boolean): Boolean = isList && (hasVod || !hasStored)
 }

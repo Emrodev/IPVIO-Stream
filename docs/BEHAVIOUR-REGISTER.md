@@ -278,7 +278,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Expected: in the edit window of a playlist the address can be changed. The new address is checked first (its list is loaded);
   if that fails, nothing changes and the message stays in the playlist settings. On success the content mode, refresh plan,
   backup servers, "shown additionally" state, user-agent option and sublists stay as they were. An active playlist is shown from the new address.
-- Marker: `if (addressChanged) PlaylistStore.replaceAddressAsync(ctx, index, newAddress)` in `app/src/main/java/com/ipvio/stream/PlaylistEditDialog.kt`
+- Marker: `if (addressChanged) PlaylistStore.replaceAddressAsync(ctx, index, newAddress, typesChanged = ch.mode)` in `app/src/main/java/com/ipvio/stream/PlaylistEditDialog.kt`
 - Marker: `multi = (multi - key(old)) + (if (shown) setOf(key(u)) else emptySet())` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Test steps: Settings > Playlists > Edit: change the address of the active playlist to a working one: the list reloads from the new address, the name, content mode and backup servers stay. Enter an invalid address: a message appears and the playlist stays. Enter an address that does not answer: the message "The new address could not be loaded" appears and the old list stays.
 - Status: not device tested.
