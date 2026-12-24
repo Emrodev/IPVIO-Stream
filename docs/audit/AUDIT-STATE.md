@@ -68,6 +68,7 @@ T-555, T-549, T-559, T-561, T-553, T-568, T-567, T-571, T-572, T-573, T-544, T-5
 | 05:13 | T-558: "Undo last restore" with live sync on joins the lists instead of deleting on the other devices | Follows from the rule that a restore deletes nothing elsewhere |
 | 05:20 | T-541: a load that lost requests takes the missing parts over from the stored list instead of stopping | Stopping would keep an old list for days with a portal that refuses a request now and then; nothing is lost either way |
 | 05:27 | T-557: a second picture ended by the server is opened again two times, not 30 times like the main picture | With one connection per login every further try can interrupt the main picture |
+| 05:33 | T-565: doubled shows and channels keep both rows on the "Archive" page instead of dropping one | The rows stay as they are today; only the crash goes |
 
 ## Baseline
 
