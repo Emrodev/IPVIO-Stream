@@ -425,7 +425,7 @@ fun RecentChannelsRow(liveAll: List<Item>, curId: String, onPick: (Item) -> Unit
             want.forEachIndexed { i, id -> pos.putIfAbsent(id, i) }
             val out = arrayOfNulls<Item>(want.size)
             for (x in liveAll) { val p = pos[x.id] ?: continue; if (out[p] == null) out[p] = x }
-            out.filterNotNull().take(10)
+            PrivateCats.filter(out.filterNotNull()).take(10)   // T-563
         }
     }
     if (recent.isEmpty()) return

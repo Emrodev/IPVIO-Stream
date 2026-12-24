@@ -60,6 +60,11 @@ object PrivateCats {
      */
     private val started = StartedTitles()
     fun noteStarted(i: Item) = started.note(i)
+    /**
+     * T-563: the ids without private titles, for "the last watched one". An entry of a private title can come from another device
+     * (live sync); it is only left out here, the stored list keeps it.
+     */
+    fun shownIds(list: List<String>): List<String> = if (!active) list else list.filterNot { isPrivateId(it) }
     /** T-563: the stored list of the active profile has been read. */
     val ready: Boolean get() = inited
 

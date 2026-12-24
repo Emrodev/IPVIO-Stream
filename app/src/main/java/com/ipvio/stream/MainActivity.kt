@@ -773,7 +773,7 @@ private fun AppContent() {
         // T-104: end the muted live preview of the home screen first (one connection per login with many providers)
         // T-342b (b3): the muted Home preview of this very channel may become the player (switch, rules in PlayerHandoverLogic); else stopped as before
         if (!PlayerHandover.offer(item, url)) LivePreviewHub.stopNow()
-        History.add(ctx, item.id)
+        History.add(ctx, item)   // T-563: with its category, the title may not be in the in-memory list
         val sm = SE_RE.find(title)
         val season = sm?.groupValues?.get(1)?.toIntOrNull() ?: 0
         val ep = sm?.groupValues?.get(2)?.toIntOrNull() ?: 0
@@ -837,7 +837,7 @@ private fun AppContent() {
     /** EPG (sidebar/tile): start the last watched channel (otherwise the first) and show the TV guide right away. */
     fun openEpg() {
         val liveAll = liveNow()
-        val ch = ChannelIndexes.of(liveAll).firstKnown(History.ids) ?: liveAll.firstOrNull() ?: return
+        val ch = ChannelIndexes.of(liveAll).firstKnown(PrivateCats.shownIds(History.ids)) ?: liveAll.firstOrNull() ?: return
         AppNav.focusTab = -1
         ZapContext.list = liveAll; ZapContext.key = "ALL"
         AppNav.openGuide = true
@@ -966,13 +966,13 @@ private fun AppContent() {
             ColourKeyLogic.Action.LAST_CHANNEL -> {
                 // Outside the player (or on a movie): the last watched live channel; the one playing now is skipped
                 val now = playing?.itemId
-                val ch = ChannelIndexes.of(liveAll).firstKnown(History.ids.filter { it != now })
+                val ch = ChannelIndexes.of(liveAll).firstKnown(PrivateCats.shownIds(History.ids).filter { it != now })
                 if (ch != null) { leave(); ZapContext.list = emptyList(); ZapContext.key = null; start(ch, ch.title, ch.url) }
             }
             ColourKeyLogic.Action.CONTINUE -> {
                 // Newest entry of Continue watching, started like a title sent from the phone (same resume position)
                 val byId = ScreenCacheLogic.byIds(WatchStore.entries.map { it.itemId }, all) { it.id }
-                val e = WatchStore.entries.firstOrNull { byId[it.itemId]?.let { i -> i.kind != Kind.LIVE } == true }
+                val e = WatchStore.entries.firstOrNull { byId[it.itemId]?.let { i -> i.kind != Kind.LIVE && !PrivateCats.isPrivate(i) } == true }
                 if (e != null) {
                     var s = e.season; var n = e.ep
                     if (byId[e.itemId]?.kind == Kind.SERIES && s == 0 && n == 0) ResumeLogic.seasonEp(e.title)?.let { p -> s = p.first; n = p.second }
@@ -1020,7 +1020,7 @@ private fun AppContent() {
         WatchStore.init(ctx)
         // Only a title of this profile's row: the activity is exported, so the id is not trusted
         val byId = all.firstOrNull { it.id == r.id }?.let { mapOf(it.id to it) } ?: return@LaunchedOnList
-        val (e, item) = WatchNextLogic.row(WatchStore.entries, byId, Parental.adultOffHome).firstOrNull() ?: return@LaunchedOnList
+        val (e, item) = WatchNextLogic.row(WatchStore.entries, byId, Parental.adultOffHome, PrivateCats::isPrivate).firstOrNull() ?: return@LaunchedOnList
         General.startupHandled = true
         // T-361: after a start a series still has its placeholder episode, which has no address: load the episodes first (B-448).
         // The request stays set until then: clearing it cancels this effect
@@ -1077,7 +1077,7 @@ private fun AppContent() {
         if (all.isNotEmpty() && !General.startupHandled && WatchNext.request == null && PreviewRow.request == null) {
             General.startupHandled = true
             val lastId = History.ids.firstOrNull()
-            val last = if (lastId == null || playing != null) null else all.firstOrNull { it.id == lastId }
+            val last = if (lastId == null || playing != null) null else all.firstOrNull { it.id == lastId }?.takeUnless(PrivateCats::isPrivate)   // T-563
             // #210: a chosen start channel always wins over what ran last (choosing one is the decision to start on it)
             val fixedId = if (playing == null) StartChannelLogic.target(General.startChannel) { id -> all.any { it.id == id && it.kind == Kind.LIVE } } else null
             val fixed = fixedId?.let { id -> all.firstOrNull { it.id == id } }
@@ -1190,7 +1190,7 @@ private fun AppContent() {
                         val toSettings = AppNav.settingsAfterPlayer
                         AppNav.settingsAfterPlayer = false
                         if (!toSettings && (p.live || p.archive != null) && tab != MenuLogic.SPORT) {
-                            LastFocus.pending = ChannelIndexes.of(liveAll).firstKnown(History.ids)?.id
+                            LastFocus.pending = ChannelIndexes.of(liveAll).firstKnown(PrivateCats.shownIds(History.ids))?.id
                             tab = 3
                         }
                         playing = null
