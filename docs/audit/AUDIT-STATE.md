@@ -2,10 +2,18 @@
 
 Written by the coordinator session only. Other sessions read it.
 
-- Mode: night run, started 2026-12-24 00:09, deadline 07:00 (Europe/Berlin). No new fix session after 05:30, no merge after 06:15.
+- **Second run**, started 2026-12-24 06:34 (Europe/Berlin), ordered by the maintainer: finish the audit. **No deadline**, the time rules of the
+  skill do not apply. Order: the 17 open tasks, stages 7 and 11 to 18 with their fixes, stages 19 to 22, review of the whole diff, new report.
+  First run: 00:09 to 06:00, report `NIGHT-REPORT-2026-12-24.md`. `dev` has not moved since (`20dc1bcd`).
+- Usage limit: the weekly window warns since 05:11 (reset 25 December 08:00). When it stops work: start nothing new, merge, push, note it here.
+  Check-ins are set for 24 December 10:07 and 25 December 08:06.
 - Result branch: `audit/night-2026-12-24`, from `origin/dev` `20dc1bcd`, with `claude/app-audit-skill-update` (`5e0af26e`) merged in.
 - Numbers for this run: tasks from **T-540**, behaviours from **B-820**, TESTING from **T420** (open branches use up to T-529, B-811, T416).
   Every task has its own: T-540 owns B-820 and TESTING T420, T-541 owns B-821 and T421, and so on.
+  New findings of the second run: tasks from **T-575**, T-NNN owns B-(NNN+280) and TESTING T(NNN-120). Checked at 06:34 against `dev` and all open pull
+  requests (highest there: T-530 in #508).
+- Open pull requests that touch the same files, for the later merge: #506 `BrowseScreen.kt`, `PlaylistStore.kt`, `SeriesModLogic.kt`; #508
+  `DetailScreen.kt`, `HomeParts.kt`, `MainActivity.kt`, `PlayerScreen.kt`, `Playback.kt`, `Store.kt`. Small changes there, no moved code.
 
 ## Brief for a reading session
 
@@ -35,6 +43,8 @@ Written by the coordinator session only. Other sessions read it.
    under `## Texts for the shared files`, with one heading per file (`### CHANGELOG.md`, `### docs/BEHAVIOUR-REGISTER.md`, `### docs/TESTING.md`,
    `### docs/WEBSITE.md`, `### docs/tasks/WORK_STATE.md`): CHANGELOG as `- ` lines, the register entry starting with `### B-NNN`, TESTING and
    WEBSITE as table rows. A changed marker of an older register entry: say it in the report. Example: `T-547-stored-lists-power-cut.md`.
+   Push the branch as soon as something compiles and again after each larger step (one squashed commit is not needed): a usage limit can stop
+   the session at any time.
 5. Check first that the finding is right. If it is not, or if the fix would break a limit, change nothing and report that.
 6. Test first, smallest change, then all tests, debug build and the check scripts. Steps and stop rules are in "Night run" 5.
 7. One commit, push only your branch, no pull request. Report to `@parent` with `send_message`: commit, cause, files, test numbers, what is
@@ -70,12 +80,15 @@ T-555, T-549, T-559, T-561, T-553, T-568, T-567, T-571, T-572, T-573, T-544, T-5
 | 05:27 | T-557: a second picture ended by the server is opened again two times, not 30 times like the main picture | With one connection per login every further try can interrupt the main picture |
 | 05:33 | T-565: doubled shows and channels keep both rows on the "Archive" page instead of dropping one | The rows stay as they are today; only the crash goes |
 | 05:44 | T-551: movies open with "Recently added" when the default sort is "Last modified" | Movies have no such date and their sort list does not offer it; the category pages already do the same |
+| 06:34 | Second run goes on although the weekly limit warns: the most important tasks first, every session pushes early | The maintainer ordered it knowing the warning; nothing is lost when the limit stops the work |
 
 ## Baseline
 
 Checks on the start commit: behaviour-check 1808 markers, 0 missing; protected-check no change; ui-check 0 over baseline; focus-check 0;
 untranslated-check 0; english-check 0. `testDebugUnitTest assembleDebug`: 3,781 tests, 0 failed,
 2 skipped, debug APK built (4 min 50 s from an empty cache, 00:17).
+
+Second run, 06:36, commit `6b03c086`: 3,994 tests, 0 failed, 2 skipped, debug APK built; behaviour-check 1885 markers, 0 missing; all other checks clean.
 
 ## Open reports, refreshed 2026-12-24 00:15
 
@@ -114,22 +127,22 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-543 | S4-02, 03, S6-02, 03, 06, 07, 11 retry path: new portal link, message and buttons in time (#504) | Opus / xhigh | `PlayerScreen.kt`, `LiveTimeshift.kt`, `LiveRecoverLogic.kt`, `PlayerRecoveryLogic.kt` | session_01TqbddkLDSW7P3JexKqNwXG | merged 05:14, 3905 tests, 0 failed |
 | T-544 | S4-12 own DNS: keep the A answer | Opus / high | `AppDns.kt`, `DnsLogic.kt` | | waiting |
 | T-545 | S4-16, 20 series file index, file type in the log | Sonnet / high | `ProviderInfo.kt`, `XtreamLogic.kt` | | waiting |
-| T-546 | S4-09, 10, 14, S6-09, 14 live buffer: portal cookie, sharing, first 401/403, pauses | Opus / xhigh | `LiveTap.kt`, `StalkerStreamLogic.kt`, `PlayerUaHttp.kt` | | waiting |
+| T-546 | S4-09, 10, 14, S6-09, 14 live buffer: portal cookie, sharing, first 401/403, pauses | Opus / xhigh | `LiveTap.kt`, `StalkerStreamLogic.kt`, `PlayerUaHttp.kt` |  | starting 06:40 |
 | T-547 | S2-02, 05, 16, 25, S10-05 stored lists survive a power cut; files of a deleted playlist | Opus / xhigh | `PlaylistStore.kt`, `Catchup.kt`, `ProviderInfo.kt`, `SeriesMod.kt` | session_01TqbddjyC9FTfjTGNPUuVL7 | merged 00:33, 3,792 tests, 0 failed |
 | T-548 | S2-01, 03, 04, 06, 07, 08, 09 start load, waits and the load lock (#367) | Opus / xhigh | `PlaylistStore.kt`, `Updater.kt`, `MainActivity.kt`, `PlaylistEditDialog.kt`, `RefreshCalmLogic.kt` | session_01TqbddkGedwG3my4wh4ohXK | merged 05:08, 3831 tests, 0 failed |
-| T-549 | S2-10, 11, 12, 13, 14, 21 list published once and off the main thread | Opus / xhigh | `PlaylistStore.kt` | | after T-548, T-541 |
+| T-549 | S2-10, 11, 12, 13, 14, 21, rest of S10-11 (`shownFilter`) list published once and off the main thread | Opus / xhigh | `PlaylistStore.kt` |  | starting 06:40 |
 | T-550 | S10-01 cursor after a change of category | Opus / high | `BrowseScreen.kt` | session_01Tqbddm8HN5cpenBU4rkmDV | merged 05:37, 3989 tests, 0 failed |
 | T-551 | S10-03, 11, 14 sort and filter do the work once per title | Opus / high | `BrowseScreen.kt`, `SeriesModLogic.kt` | session_01Tqbddm8HN5cpenBU4rkmDV | merged 05:43, 3994 tests, 0 failed |
 | T-552 | S10-02 hubs keep their movies in memory mode | Opus / high | `HomeScreen.kt`, `TitleYearLogic.kt` | session_01TqbddjrWp11u7dS5eirxbg | merged 05:22, 3949 tests, 0 failed |
 | T-553 | S10-07, 09, 10 browse list: language index, recomposition, facets | Opus / high | `BrowseScreen.kt`, `LangVersions.kt` | | after T-551, T-569 |
 | T-554 | S1-01 = S3-02 (first half), S1-08, S3-11, S3-15 live sync logs of a deleted profile, writes during a profile change | Opus / xhigh | `Profiles.kt` | session_01TqbddmnM5v2eec58JFMzox | merged 05:11, 3856 tests, 0 failed |
-| T-555 | S1-02, 05, 06, 07, 12, 03, 09 root effects, indexes after Home press, stale open requests | Opus / xhigh | `MainActivity.kt` | | after T-548 |
+| T-555 | S1-02, 05, 06, 07, 12, 03, 09 root effects, indexes after Home press, stale open requests | Opus / xhigh | `MainActivity.kt` |  | starting 06:40 |
 | T-556 | S6-05, 12, 13, 15, 17, 19 crash on rewind after a zap and small player faults | Opus / high | `LiveTimeshift.kt`, `PlayerScreen.kt`, `PlayerLogic.kt` | session_01TqbddkLDSW7P3JexKqNwXG | merged 05:19, 3932 tests, 0 failed |
 | T-557 | S6-01, 08 multi view and second picture after Home, after a stream end | Opus / xhigh | `DualView.kt`, `MultiView.kt` | session_01Tqbddo8eGF5CXnJcZTq2eG | merged 05:27, 3974 tests, 0 failed |
 | T-558 | S3-03, 04, 08, 09, 21, 22, 29, 30 restore of a backup, first live sync | Opus / xhigh | `Backup.kt`, `LiveSyncLogic.kt`, `SyncLogic.kt`, `BackupUi.kt` | session_01TqbddnRGbWjsyeRvcoeRYP | merged 05:14, 3880 tests, 0 failed |
-| T-559 | S3-13, 14, 26 live sync work off the main thread, safety copy only when needed | Opus / xhigh | `LiveSync.kt`, `Backup.kt` | | after T-558 |
+| T-559 | S3-13, 14, 26, live merge while a restore runs (rest of T-558) live sync work off the main thread, safety copy only when needed | Opus / xhigh | `LiveSync.kt`, `Backup.kt` | | after T-558 |
 | T-560 | S3-10, 16 restore survives leaving the page | Opus / high | `DriveUi.kt`, `BackupUi.kt`, `AddPlaylistScreen.kt`, `AddPlaylistRestoreUi.kt` | | after T-558 |
-| T-561 | S3-07 Drive upload continues at the confirmed byte | Opus / high | `DriveSync.kt`, `DriveRecUpload.kt` | | waiting |
+| T-561 | S3-07 Drive upload continues at the confirmed byte | Opus / high | `DriveSync.kt`, `DriveRecUpload.kt` |  | starting 06:40 |
 | T-562 | S3-17, 18, 27 Trakt: keystore off the main thread, offline is no refusal | Opus / high | `TraktSync.kt`, `TraktAuth.kt` | | waiting |
 | T-563 | S3-19, 20 private titles in history and Watch Next | Opus / high | `Store.kt`, `PrivateCats.kt`, `WatchNext.kt` | | waiting |
 | T-564 | Plans: S3-01 (one key for two switches), S3-02 id counter, S3-05 login in the backup, S3-06 long uploads, S3-12, S6-04, S6-16, S2-05 size field, S1-04, S1-14, S1-15, S1-20, S10-04, S10-06 | Opus / high | task files only |  | written 05:03, 18 decisions for the maintainer |
@@ -139,7 +152,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-568 | S8-14, 15, 17, 19, 24, 25, 26 Live TV: stale programme, list comparisons, lost cursor | Opus / high | `LiveTab.kt`, `LiveNow.kt`, `LiveSettingsUi.kt`, `PlayerGuide.kt` | | waiting |
 | T-569 | S10-08, S8-07 lists of earlier playlists stay in memory | Opus / high | `Mem.kt`, `LangVersions.kt`, `LiveGenre.kt`, `LiveBundle.kt` | | waiting |
 | T-570 | S5-01, 12, S5-08 plan: search and database write share temporary files (before the next release) | Opus / xhigh | `Catalog.kt`, `CatalogWriter.kt`, `SearchKeysLogic.kt` | session_01Tqbddom5k6diq5wNtVJ44D | merged 05:10, 3840 tests, 0 failed |
-| T-571 | S5-02 Home row "Recently added" reads every card | Opus / high | `HomeDb.kt` | | after stage 9 |
+| T-571 | S5-02 Home row "Recently added" reads every card | Opus / high | `HomeDb.kt` |  | starting 06:40 |
 | T-572 | S5-06, 07, 10, 14 portal title index after a failed write, byte order mark, small parser points | Opus / high | `CatalogIndex.kt`, `Models.kt` | | waiting |
 | T-573 | S5-05, S4-20 constant regular expressions per entry | Opus / high | `XtreamLogic.kt` | | waiting; then T-545 without `XtreamLogic.kt` |
 | T-574 | S9-01, 02 Home chooses "Recently added" from all titles on the main thread, compares whole maps | Opus / high | `HomeScreen.kt` | session_01TqbddjrWp11u7dS5eirxbg | merged 05:29, 3979 tests, 0 failed |

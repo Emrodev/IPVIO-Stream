@@ -29,23 +29,23 @@ STAGES = {
     "1": ("Start, profiles, app shell", "MainActivity Profiles Start* LateInitLogic LoadingOverlay LoadingWaitLogic Mem "
           "MigrationLogic Calm CalmLogic BgWork* BackgroundReleaseLogic Crash* ExitInfo* Diag* DevicePerf* GcGateLogic "
           "FrameStatsLogic StallPerf* ScreenTiming ScreenAwake AwakeLogic KeepAwakeDefaultLogic AutoStart* AutoLogLogic "
-          "AutoTest* TestBuildLogic SpeedLog* WhatsNew SystemBarsLogic DemoMode"),
+          "AutoTest* TestBuildLogic SpeedLog* WhatsNew SystemBarsLogic DemoMode ProfileFilesLogic"),
     "2": ("Playlist store and refresh", "PlaylistStore PlaylistCacheIO PlaylistRefresh* PlaylistMode* PlaylistLogic "
           "PlaylistDiag PlaylistCountLogic PlaylistListLogic CacheStartLogic Refresh* ReloadStatusLogic LoadLogic "
-          "LoadProfile* LoadReportLogic LoadKeys* ListSignatureLogic ListWorkLogic LazyKeysLogic RootListLogic"),
+          "LoadProfile* LoadReportLogic LoadLockLogic StoredFileLogic OneRunLogic LoadKeys* ListSignatureLogic ListWorkLogic LazyKeysLogic RootListLogic"),
     "3": ("Stored data, backup, sync, accounts", "Store General Config Secrets* Backup* Drive* LiveSync* SyncLogic Trakt* "
           "Parental* ApiKeyLogic HiddenCats Private*"),
     "4": ("Sources and network: Xtream, Stalker, TLS, DNS", "Xtream* Stalker* HostFailover Net PlayerNet NetSettings AppDns "
           "DnsLogic Tls* Provider* PlaylistExpiry* PlaylistUaLogic DeviceUaLogic SeriesMod* LazySeries Sublist* "
           "SectionSourceLogic Stream* LiveUrlLogic HlsLogic"),
     "5": ("Parser, database, search index", "Models LinePump ParseFastLogic Catalog* BrowseDb BrowseDbLogic HomeDb* "
-          "EpisodeSpill* SlimIndexLogic M3u* GroupIndexLogic ChannelIndexLogic IdAlias* KeptTitles"),
+          "EpisodeSpill* KeysRebuildLogic SlimIndexLogic M3u* GroupIndexLogic ChannelIndexLogic IdAlias* KeptTitles"),
     "6": ("Player core and streams", "PlayerScreen PlayerScreenTypes PlayerBuild PlayerHandover* PlayerRecoveryLogic "
-          "PlayerStream PlayerSync PlayerTech PlayerTuningLogic PlayerUa* PlayerViewSetup PlayerLogic LiveTap LiveTimeshift "
+          "PlayerStream PlayerSync PlayerTech PlayerTuningLogic PlayerUa* PlayerViewSetup PlayerLogic PortalRetryLogic LiveTap LiveTimeshift "
           "LiveCopy* LiveRecoverLogic StallReconnectLogic SoftAudio Audio* SoundModeLogic BufferTuneLogic VodBufferLogic "
           "OnDemandLoadControl TsSplice* CuelessMkvExtractor MkvSeekLogic NonIdrHls* FrameRate* DisplayRate TunnelingLogic "
           "MediaProbe* ChannelOpenPerf*"),
-    "7": ("Player screens, recording, subtitles", "Player* DualView Multi* Recorder Playback* Tap* AspectLogic EpisodeNavLogic "
+    "7": ("Player screens, recording, subtitles", "Player* DualView SecondStreamLogic Multi* Recorder Playback* Tap* AspectLogic EpisodeNavLogic "
           "Sub*"),
     "8": ("Live TV, EPG, guide, catch-up", "Live* Channel* HeldKeyLogic Group* IgnoredGroups Preview* SectionPlaylistUi "
           "Fav* ViewLive Epg* Guide* Catchup* Archive* ProgSearchLogic"),
@@ -56,7 +56,7 @@ STAGES = {
     "11": ("Detail page, metadata, trailer", "Detail* Meta* Credits* CastUi PersonFilmoLogic Trailer* PageTrailer MatchLogic "
            "MdbList* AgeRatingLogic EpisodeLogic NewEpisode* MovieSourcesLogic SeriesLookupLogic TranslationPickLogic "
            "UpcomingLogic ManualWatchedLogic"),
-    "12": ("Search, Discover, smart categories, hubs", "Search* Voice* Discover* SmartCat* AnimeHubLogic KidsHubLogic"),
+    "12": ("Search, Discover, smart categories, hubs", "Search* Voice* Discover* SmartCat* AnimeHubLogic KidsHubLogic HubMoviesLogic"),
     "13": ("Sidebar, header, focus, shared UI", "Sidebar* Header* MenuLogic Nav Key* PhoneKeyboardLogic ColourKeyLogic LongOkLogic "
            "Focus* Ui Components Visuals AppWindow AppToast* Dropdown FieldLogic PopupLogic SwitchLogic ScreenCacheLogic "
            "SizeClassLogic Touch* RestTouchLogic FirstStartTouchLogic LoopAnimLogic TextGrow* ClockLayoutLogic CardSizeLogic "
