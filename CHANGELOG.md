@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Search: searching while the playlist is being refreshed no longer disturbs the refresh. After an update the first search makes the stored search keys again; if a refresh ran at the same moment, the new list could be thrown away and read a second time, or the search keys could belong to the old list (T-570, B-850). Not device tested.
+- Search: when the stored search keys cannot be made again (for example because the storage is full), the app waits 5 minutes before the next try instead of reading the whole playlist at every search. Settings > Diagnostics shows a line (T-570, B-850). Not device tested.
 - Playlists: when the app is opened while its hourly update is running, Home should no longer stay empty. The start takes over and shows the stored list. If the update at the start fails and nothing is on screen, the app reads the complete list stored on the device instead of showing only an error; a refused login still shows its error (T-548, B-828, possibly related to #367). Not device tested.
 - Playlists: when the saved playlists can only be read some seconds after a box start, the playlist you used last stays the active one and is loaded by itself. "Add playlist" closes again if you have not pressed anything yet (T-548, B-828, possibly related to #367). Not device tested.
 - Playlists: "Delete" also works while a playlist is loading, on the TV and on the phone page, and a running load no longer brings the deleted titles back. Deleting a playlist above the active one no longer changes the active playlist (T-548, B-828). Not device tested.
