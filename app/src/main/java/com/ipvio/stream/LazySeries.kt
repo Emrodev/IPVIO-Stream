@@ -11,7 +11,7 @@ import java.util.concurrent.ConcurrentHashMap
  * tens of thousands while loading. The result is remembered for the session.
  */
 object LazySeries {
-    private class Hit(val item: Item, val at: Long)
+    private class Hit(val item: Item, val at: Long) { @Volatile var used = RecentLogic.next() }
 
     private val done = ConcurrentHashMap<String, Hit>()
 
@@ -30,7 +30,9 @@ object LazySeries {
     fun full(i: Item): Item {
         if (!isStub(i)) return i
         val h = done[ck(i)] ?: return i
-        return if (LazyCacheLogic.fresh(h.at, System.currentTimeMillis())) h.item else i
+        if (!LazyCacheLogic.fresh(h.at, System.currentTimeMillis())) return i
+        h.used = RecentLogic.next()
+        return h.item
     }
 
     fun loaded(i: Item): Boolean = !isStub(i) || full(i) !== i
@@ -42,8 +44,8 @@ object LazySeries {
         done[ck(i)] = Hit(loaded, now)
     }
 
-    /** Forget everything (new playlist loaded). */
-    fun clear() = done.clear()
+    /** T-606: new list or low memory: only the series used last stay (one of them may be open). */
+    fun trim() = RecentLogic.keepRecent(done) { it.used }
 
     /** Load episodes. null = the provider does not respond (network, login). */
     suspend fun load(ctx: Context, i: Item): Item? {
