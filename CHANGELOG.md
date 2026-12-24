@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Speed: adding a favorite or starting a title from a large playlist no longer goes through the whole list on the main thread, and the app no longer keeps a second index of all titles for it. Lists with ignored categories do less work per title (T-549, B-829). Not measured on a device.
+- Playlists: titles that are added while another playlist is loading, or after a playlist was deleted, no longer end up in the wrong list (T-549, B-829). Not device tested.
+- Playlists: with parental control, hidden broken titles or ignored categories on, the lists are no longer empty for a moment after a refresh. Parental control that is switched on while a list is loading applies at once (T-549, B-829). Not device tested.
+- Playlists: when the provider does not answer the request for the category order, the last known order stays (T-549, B-829). Not device tested.
+- Playlists: running out of memory while switching the playlist shows a message instead of closing the app (T-549, B-829). Not device tested.
 - Recordings: a copy in Google Drive is shown as "In Drive" only when Google has confirmed the complete file. If Google stores only a part of a piece, the upload goes on at the confirmed byte instead of leaving a gap (T-561, B-841). Tested against a local server, not with Google Drive.
 - Series: the sort "Last modified" looks the date of each series up once instead of on every comparison, and a title list without a filter no longer reads the ratings and years of all titles (T-551, B-831, related to #479). The order is the same. Not measured on a device.
 - Movies: when "Last modified" is the default sort, movies now open with "Recently added", because movies have no such date. The categories already did this (T-551, B-831). Not device tested.
