@@ -49,8 +49,9 @@ Steps of B-841 pass.
 - A lost connection or a 5xx answer in the middle still ends the attempt; the next one starts from the beginning, as before.
 
 ## Test results
-- The 12 tests were first run against the old loop: 10 failed, among them the gap and the false "done". With the change: PENDING (full run not finished at this commit)
-- behaviour-check (1,885 markers, 0 missing), protected-check, ui-check, focus-check, untranslated-check clean.
+- The 12 tests were first run against the old loop: 10 failed, among them the gap and the false "done". With the change all pass.
+- Gradle `testDebugUnitTest assembleDebug` in the cloud session: 4,006 tests (12 new), 0 failed, 2 skipped; debug build ok.
+- behaviour-check (1,885 markers, 0 missing), protected-check, ui-check, focus-check, untranslated-check, english-check clean.
 - Not run: device, a real upload to Google Drive.
 
 ## Texts for the shared files
