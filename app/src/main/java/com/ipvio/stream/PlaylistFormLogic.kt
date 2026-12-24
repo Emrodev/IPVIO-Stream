@@ -26,4 +26,16 @@ object PlaylistFormLogic {
         val q = StalkerLogic.parse(to) ?: return false
         return p.portal == q.portal && p.mac == q.mac
     }
+
+    /**
+     * S16-19: where the playlist [url] stands in [now]. [before] is the list in which it was last found: with the same
+     * entries around it, the one at its place is this playlist with a new address. Null = it is gone.
+     */
+    fun follow(before: List<String>, url: String, now: List<String>): Int? {
+        val i = now.indexOf(url)
+        if (i >= 0) return i
+        val at = before.indexOf(url)
+        if (at < 0 || now.size != before.size) return null
+        return if (before.indices.all { it == at || before[it] == now[it] }) at else null
+    }
 }

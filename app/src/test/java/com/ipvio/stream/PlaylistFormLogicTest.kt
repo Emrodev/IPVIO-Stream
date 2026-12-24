@@ -49,4 +49,20 @@ class PlaylistFormLogicTest {
         assertFalse(PlaylistFormLogic.samePlaylist(a, a.replace("34:56", "34:57"), false))
         assertFalse(PlaylistFormLogic.samePlaylist(a, a.replace("p.example", "q.example"), false))
     }
+
+    // S16-19: the edit window follows its playlist, not its place in the list
+    @Test fun theWindowFollowsItsPlaylistWhenOneAboveIsDeleted() {
+        assertEquals(0, PlaylistFormLogic.follow(listOf("a", "b", "c"), "b", listOf("b", "c")))
+        assertEquals(1, PlaylistFormLogic.follow(listOf("a", "b"), "b", listOf("a", "b", "c")))
+    }
+
+    @Test fun theWindowStaysWithAPlaylistThatGotANewAddress() {
+        assertEquals(1, PlaylistFormLogic.follow(listOf("a", "b", "c"), "b", listOf("a", "b2", "c")))
+    }
+
+    @Test fun theWindowClosesWhenItsPlaylistIsGone() {
+        assertEquals(null, PlaylistFormLogic.follow(listOf("a", "b", "c"), "b", listOf("a", "c")))
+        assertEquals(null, PlaylistFormLogic.follow(listOf("a"), "a", emptyList()))
+        assertEquals(null, PlaylistFormLogic.follow(listOf("a", "b"), "a", listOf("b", "d")))
+    }
 }

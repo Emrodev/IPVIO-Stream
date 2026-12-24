@@ -11,6 +11,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +36,24 @@ import kotlinx.coroutines.launch
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun PlaylistEditDialog(ctx: Context, index: Int, scope: CoroutineScope, onAdd: () -> Unit, onClose: () -> Unit) {
+    // S16-19: opened by position, then held by address: a deletion from the phone moves the positions under the window
+    // The caller drops the window when [index] is past the end: close it then, so it does not open by itself later
+    DisposableEffect(Unit) { onDispose { onClose() } }
+    val urls = PlaylistStore.lists.map { it.url }
+    val held = remember { arrayOf(urls, listOfNotNull(urls.getOrNull(index))) }   // [0] the list as last seen, [1] the address
+    val found = held[1].firstOrNull()?.let { PlaylistFormLogic.follow(held[0], it, urls) }
+    if (found == null) {
+        LaunchedEffect(Unit) { onClose() }
+        return
+    }
+    held[0] = urls
+    held[1] = listOf(urls[found])
+    EditPlaylist(ctx, found, scope, onAdd, onClose)
+}
+
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+private fun EditPlaylist(ctx: Context, index: Int, scope: CoroutineScope, onAdd: () -> Unit, onClose: () -> Unit) {
     val pl = PlaylistStore.lists.getOrNull(index) ?: return
     val url = pl.url
     val isActive = index == PlaylistStore.active
