@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Portal playlists: when the storage is full, the title index for the search keeps the titles it could not write and tries again. Before, they stayed missing in search, and a half-written block could hide later ones (T-572, B-852).
+- A playlist file that begins with a byte order mark keeps its guide address and archive settings; without a header line its first channel is no longer lost (T-572, B-852).
+- Reading an Xtream or portal list needs less memory per series, and a large file that is no playlist can be cancelled while it is read; not measured on a device (T-572, B-852).
 - Backup: the app now also restarts with the restored data when you leave the page while a restore runs (file, Google Drive, "Undo last restore", first start). Before, the restart did not come and the old lists could overwrite the restored ones. The same when you press Home meanwhile: the restart comes when you are back in the app (T-560, B-840). Not device tested.
 - First start, restore from Google Drive: the stored sync password is read once in the background instead of with every status text (T-560, B-840). Not device tested.
 - Trakt: without network the app no longer says that Trakt refused the sign-in. It asks for a new sign-in only when Trakt really refuses it (T-562, B-842). Not device tested.
