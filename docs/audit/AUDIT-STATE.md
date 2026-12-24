@@ -136,6 +136,8 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | 13 | session_01TqbddoANgk1gFFfgU3MAKB | done 07:59: 1 high, 5 medium, 14 low |
 | 14 | session_01NDrPA21mpGhxCZ4SaTtVNd | done 10:23: 0 high, 4 medium, 8 low; findings not yet checked |
 | 15 | session_01NDrPA2Tac3GhH2VZC7oJUm | done 10:32: 1 high, 9 medium, 8 low |
+| 20 | contributor (not by the coordinator) | reserved 10:40; branch `audit/night-2026-12-24-s20`, file `docs/audit/stage-20-wording.md` |
+| 21 | contributor (not by the coordinator) | reserved 10:40; branch `audit/night-2026-12-24-s21`, file `docs/audit/stage-21-tests-debt.md` |
 
 ## Ranked problems
 
