@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Movies and Series: a language filter now shows every title that exists in that language, also right after the start. Before, titles whose shown version is in another language were missing until the app had indexed the language versions, and the open list was never completed. The first filtered list after a start can take a moment longer (T-553, B-833). Not device tested.
+- Movies and Series: the "Language" filter offers all languages as soon as they are known, without leaving the list (T-553, B-833). Not device tested.
+- Movies and Series: a step with the remote no longer draws up the whole page again, and the filter choices are not worked out again after a detail page when nothing has changed (T-553, B-833). Not measured on a device.
 - Portal playlists: when the storage is full, the title index for the search keeps the titles it could not write and tries again. Before, they stayed missing in search, and a half-written block could hide later ones (T-572, B-852).
 - A playlist file that begins with a byte order mark keeps its guide address and archive settings; without a header line its first channel is no longer lost (T-572, B-852).
 - Reading an Xtream or portal list needs less memory per series, and a large file that is no playlist can be cancelled while it is read; not measured on a device (T-572, B-852).
