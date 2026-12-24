@@ -48,6 +48,7 @@ import coil.Coil
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        CrashLog.install(this)   // T-602: first, so a crash in one of the start steps is recorded
         StallPerf.start()   // T-340: test builds only (stalls over 100 ms, frame statistics of the first 30 s)
         StartPerf.begin()   // T-339: test builds only
         StartPerf.watchGates()
@@ -126,12 +127,11 @@ class MainActivity : ComponentActivity() {
             runCatching { kotlinx.coroutines.runBlocking { StartQueue.run(StartQueueLogic.RANK_UPDATER) { runCatching { Updater.apply(app); DriveAutoBackup.apply(app); PlaylistExpiry.apply(app) } } } }
         }, "updater-apply").start()
         StartPerf.step("updater-thread")
-        CrashLog.install(this)
         // T-299: device memory, the last process ends and an unfinished playlist load, once per process (Diagnostics only)
         if (savedInstanceState == null) ExitInfo.noteOnce(this)
         // T-070: image cache size and decoder count follow "Device performance" (Automatic: the detected memory, as before)
         DevicePerf.init(this)
-        StartPerf.step("CrashLog+ExitInfo+DevicePerf.init")
+        StartPerf.step("ExitInfo+DevicePerf.init")
         Coil.setImageLoader(DevicePerf.imageLoader(this))
         StartPerf.step("Coil.setImageLoader")
         ScreenAwake.attach(this)
@@ -256,7 +256,8 @@ class MainActivity : ComponentActivity() {
     private val frameStats = FrameStats()
     private val frameGate = FrameLogGate()   // T-311: frame thread only
     private var frameListener: android.view.Window.OnFrameMetricsAvailableListener? = null
-    private val frameThread by lazy { android.os.HandlerThread("frame-stats").apply { start() } }
+    private val frameThreadLazy = lazy { android.os.HandlerThread("frame-stats").apply { start() } }
+    private val frameThread by frameThreadLazy
 
     /** T-262: one `Frames:` line per janky 10 s window in the Diagnostics log (API 24+, no new dependency). */
     private fun startFrameLog() {
@@ -342,6 +343,9 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        // T-602: the frame thread ends with its activity (before: one more for every activity of the process)
+        stopFrameLog()
+        if (frameThreadLazy.isInitialized()) frameThread.quitSafely()
         PlayerHandover.releaseKept("destroy")   // T-342b (b4)
         ScreenAwake.detach(this)
         BbSwitch.onChange = null   // T-296
@@ -931,6 +935,11 @@ private fun AppContent() {
     val playSince = remember(RemoteHub.playReq) { android.os.SystemClock.elapsedRealtime() }   // T-555: as for the reminder
     LaunchedOnList(RemoteHub.playReq) { all ->
         val r = RemoteHub.playReq ?: return@LaunchedOnList
+        // T-602: sent while the app was in the background: it is not started when the app is opened much later
+        if (!r.takenUp) {
+            r.takenUp = true
+            if (PlayRequestLogic.tooLate(android.os.SystemClock.elapsedRealtime() - r.at)) { RemoteHub.playReq = null; return@LaunchedOnList }
+        }
         val it = if (OpenRequestLogic.expired(android.os.SystemClock.elapsedRealtime() - playSince)) null else all.firstOrNull { x -> x.id == r.id }
         if (it == null) { awaitRequestExpired(playSince); if (RemoteHub.playReq === r) RemoteHub.playReq = null; return@LaunchedOnList }
         RemoteHub.playReq = null

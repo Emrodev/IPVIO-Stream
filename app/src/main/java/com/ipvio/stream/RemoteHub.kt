@@ -16,6 +16,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
 
 /**
  * Phone search: the TV serves a small web page ([RemoteLogic.page]); on the phone you search movies, series and channels
@@ -23,7 +24,13 @@ import java.util.concurrent.TimeUnit
  * search in the loaded playlist, start via [playReq] (MainActivity), control of the running player.
  */
 object RemoteHub {
-    class Play(val id: String, val season: Int, val ep: Int)
+    class Play(val id: String, val season: Int, val ep: Int) {
+        /** T-602: when the phone asked, and whether MainActivity has seen it (a request is too old only before that). */
+        val at = android.os.SystemClock.elapsedRealtime()
+        var takenUp = false
+    }
+
+    private val searches = SearchPasses()
 
     /** Requested by the phone, picked up by MainActivity. */
     var playReq by mutableStateOf<Play?>(null)
@@ -137,15 +144,24 @@ object RemoteHub {
             "search" -> {
                 if (all.isEmpty()) return "{\"loading\":true}"
                 val text = q["q"].orEmpty().take(80)
-                val (m0, s0, l) = SearchCache.build(PrivateCats.visible(all)).find(text)
-                // T-108 (E20): database mode: movies and series from the whole database, as the TV search (live channels in memory)
-                val db = appCtx?.let { runCatching { SearchDb.find(it, text) }.getOrNull() }
-                val m = db?.first ?: m0
-                val s = db?.second ?: s0
-                "{\"nm\":${m.size},\"ns\":${s.size},\"nl\":${l.size}," +
-                    "\"m\":" + RemoteLogic.arr(m.take(LIMIT).map(::itemJson)) +
-                    ",\"s\":" + RemoteLogic.arr(s.take(LIMIT).map(::itemJson)) +
-                    ",\"l\":" + RemoteLogic.arr(l.take(LIMIT).map(::liveJson)) + "}"
+                // T-602: a pass ends when the typing on the phone went on; the page drops that answer anyway
+                val overtaken = searches.start(text)
+                val stop = { if (overtaken()) throw CancellationException() }
+                try {
+                    val (m0, s0, l) = SearchCache.build(PrivateCats.visible(all)).find(text, stop)
+                    // T-108 (E20): database mode: movies and series from the whole database, as the TV search (live channels in memory)
+                    val db = appCtx?.let {
+                        try { SearchDb.find(it, text, stop) } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
+                    }
+                    val m = db?.first ?: m0
+                    val s = db?.second ?: s0
+                    "{\"nm\":${m.size},\"ns\":${s.size},\"nl\":${l.size}," +
+                        "\"m\":" + RemoteLogic.arr(m.take(LIMIT).map(::itemJson)) +
+                        ",\"s\":" + RemoteLogic.arr(s.take(LIMIT).map(::itemJson)) +
+                        ",\"l\":" + RemoteLogic.arr(l.take(LIMIT).map(::liveJson)) + "}"
+                } catch (e: CancellationException) {
+                    "{\"loading\":true}"
+                }
             }
             "prog" -> {
                 // Programme search (T-051a): the loaded guide of the visible live channels; "t" = live or up (upcoming)
