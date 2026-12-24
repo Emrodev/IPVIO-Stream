@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Trakt: without network the app no longer says that Trakt refused the sign-in. It asks for a new sign-in only when Trakt really refuses it (T-562, B-842). Not device tested.
+- Trakt: "Disconnect Trakt" during a running sync now stays. Before, the sync could bring the Trakt categories and the sign-in back (T-562, B-842). Not device tested.
+- Trakt: the automatic sync after the start no longer decrypts the sign-in on the main thread (T-562, B-842). Not measured on a device.
 - Live sync: comparing and merging favorites and history no longer runs on the main thread, where it could hold up playback and operation for a moment (T-559, B-839). Not measured on a device.
 - Live sync: the safety copy before an automatic merge is only written when the merge changes something (T-559, B-839). Not device tested.
 - Live sync: changes of another device are no longer left out when the merge was interrupted, for example by leaving the app (T-559, B-839). Not device tested.
