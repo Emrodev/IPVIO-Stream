@@ -11,7 +11,7 @@ seen and chosen, and the player does not wake the device up after the Home key. 
 |---|---|---|
 | S7-06 "Record" takes the channel before while the portal is asked | yes | fixed |
 | S7-07 a short return jumps back in the live buffer | yes. Read in the byte code of Media3 1.11.1: a stream that cannot be sought always goes to position 0, and that is the place where the buffer was opened last. Not provoked with a real stream | fixed |
-| S7-10 sources beyond the height of the screen | yes in the code; pictures before and after still open | fixed |
+| S7-10 sources beyond the height of the screen | yes, shown in a picture of the real menu: 7 of 14 sources visible, and no cursor in sight when source 12 plays | fixed |
 | S7-18 "Open externally" hands over the internal portal entry | yes | fixed |
 | S7-21 the timers go on after the Home key | yes | fixed for the three timers of the finding |
 
@@ -21,13 +21,13 @@ seen and chosen, and the player does not wake the device up after the Home key. 
 2. **Return (S7-07).** With the live buffer, a viewer who was at the live picture (up to 15 s behind) returns to it. A viewer who has rewound or paused
    before goes on where they were. After a player error the live picture is opened, the place is lost then. A reconnect that the return has started, or a
    portal request, is not disturbed. The same jump back is gone when the network returns after an error; paused stays paused there.
-3. **"Video quality" (S7-10).** Sources and picture tracks scroll together, on a TV and on touch.
+3. **"Video quality" (S7-10).** Sources and picture tracks scroll together, on a TV and on touch. The menu opens with the current source in view.
 4. **"Open externally" (S7-18).** Button and menu entry use one rule: the address of the portal, but never the one of the channel before.
 5. **Timers (S7-21).** They stand still when the app is in the background and the player has been stopped there (8 s after Home, B-147), and go on at once
    at the return. Until then they run as before, so the distance to the live picture counts the same.
 
 ## Affected files
-`PlayerScreen.kt`, `PlayerControls.kt` (a panel may scroll on a TV, `PChoiceRows`). New: `PlayedAddressLogic.kt`, `LiveReturnLogic.kt`,
+`PlayerScreen.kt`, `PlayerControls.kt` (a panel may scroll on a TV, `PChoiceRows`, `shownAtStart`). New: `PlayedAddressLogic.kt`, `LiveReturnLogic.kt`,
 `BackgroundRest.kt` and their tests. No stored key, no text.
 
 ## Decisions
@@ -47,11 +47,16 @@ seen and chosen, and the player does not wake the device up after the Home key. 
   this change.
 
 ## Test results
-Unit tests, debug build and pictures of the menu "Video quality" are still running; nothing is claimed as passed yet.
-Checks that ran: `behaviour-check` 0 missing, `ui-check` 0 over baseline, `focus-check` 0, `untranslated-check` 0.
+- `testDebugUnitTest`: 4,265 tests, 0 failed, 2 skipped, 14 of them new. `assembleDebug`: successful.
+- Pictures of the real player (tools in `docs/redesign/tools`, not kept) on the code before and after. 14 sources: before, only 7 could be seen, and with
+  source 12 playing no cursor was in sight. After, the menu opens on source 12, and the cursor stays visible down to source 13 and up to source 1.
+  Three sources: the first version of the fix looked the same as before; the picture of the final code is still open. The track list with the new rows and with the old ones is equal.
+- `behaviour-check` 0 missing, `protected-check` no change, `ui-check` 0 over baseline, `focus-check` 0, `untranslated-check` 0, `english-check` 0.
+- Not proven: S7-06, S7-07 and S7-18 with a real portal, stream or player; the tests cover the decisions, not the wiring in `PlayerScreen.kt`. The return within 8 s on
+  a device. A menu with sources and picture tracks together, and on touch. Fewer wakeups were not measured.
 
 ## Status
-In code, tests running; device test open.
+Done in code, device test open.
 
 ## Texts for the shared files
 
