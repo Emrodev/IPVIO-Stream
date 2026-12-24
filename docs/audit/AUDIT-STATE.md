@@ -118,7 +118,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-548 | S2-01, 03, 04, 06, 07, 08, 09 start load, waits and the load lock (#367) | Opus / xhigh | `PlaylistStore.kt`, `Updater.kt`, `MainActivity.kt`, `PlaylistEditDialog.kt`, `RefreshCalmLogic.kt` | session_01TqbddkGedwG3my4wh4ohXK | merged 05:08, 3831 tests, 0 failed |
 | T-549 | S2-10, 11, 12, 13, 14, 21 list published once and off the main thread | Opus / xhigh | `PlaylistStore.kt` | | after T-548, T-541 |
 | T-550 | S10-01 cursor after a change of category | Opus / high | `BrowseScreen.kt` | session_01Tqbddm8HN5cpenBU4rkmDV | merged 05:37, 3989 tests, 0 failed |
-| T-551 | S10-03, 11, 14 sort and filter do the work once per title | Opus / high | `BrowseScreen.kt`, `SeriesModLogic.kt` | session_01Tqbddm8HN5cpenBU4rkmDV | with T-550 |
+| T-551 | S10-03, 11, 14 sort and filter do the work once per title | Opus / high | `BrowseScreen.kt`, `SeriesModLogic.kt` | session_01Tqbddm8HN5cpenBU4rkmDV | merged 05:43, 3994 tests, 0 failed |
 | T-552 | S10-02 hubs keep their movies in memory mode | Opus / high | `HomeScreen.kt`, `TitleYearLogic.kt` | session_01TqbddjrWp11u7dS5eirxbg | merged 05:22, 3949 tests, 0 failed |
 | T-553 | S10-07, 09, 10 browse list: language index, recomposition, facets | Opus / high | `BrowseScreen.kt`, `LangVersions.kt` | | after T-551, T-569 |
 | T-554 | S1-01 = S3-02 (first half), S1-08, S3-11, S3-15 live sync logs of a deleted profile, writes during a profile change | Opus / xhigh | `Profiles.kt` | session_01TqbddmnM5v2eec58JFMzox | merged 05:11, 3856 tests, 0 failed |
