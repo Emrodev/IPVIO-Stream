@@ -2069,7 +2069,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 - Marker: `if (touchList) item { FilterPill("Kategorien", showCats, aicon = AIcon.Categories) { onShowCats(true) } }` in `app/src/main/java/com/ipvio/stream/PlayerLive.kt`
 - Marker: `.tapOrHold(onLong = onFav) { if (touch) onFocus(); onClick() }` in `app/src/main/java/com/ipvio/stream/PlayerLive.kt` (T-224m: the V7 tap moved from `clickable` into `tapOrHold`, same action)
 - Marker: `winStart = PlayerTouchLogic.dragWindow(winStart, dx, pxPerMin, minStart, base + maxSpan - viewMin * 60L)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
-- Marker: `if (touch) { inCats = true; catIdx = ci } else runCatching { focus.requestFocus() }` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `else jumpScope.launch { askAfterScroll({ focusGranted(focus) }` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
 - Marker: `AIcon.Close, showText = false) { onClose() }` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
 - Marker: `onClick = { if (touch) selDay = d else moveFocus(progFirst, progState, progTarget) }` in `app/src/main/java/com/ipvio/stream/PlayerArchive.kt`
 - Marker: `fun gestureKey(touch: Boolean, itemId: String, stepMs: Long): String = if (touch) "$itemId|$stepMs" else ""` in `app/src/main/java/com/ipvio/stream/PlayerTouchLogic.kt`
@@ -6094,3 +6094,15 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `if (DiscoverSession.profile < 0) DiscoverPool.release()` in `app/src/main/java/com/ipvio/stream/PreviewRow.kt`
 - Device test: play an episode, press Home, check Watch Next and the recommendation row, return and resume; sort series by "Last modified".
 - **not device tested**
+
+### B-881 Windows keep the cursor and give it back (T-601)
+
+- Expected: on TV the cursor stays inside "Phone search", "Choose TV guide", the list name window and the profile picker; after closing, it is where it was before (also after the reminder card). Phone and tablet as before. A paused live channel stays paused after a reconnect.
+- Marker: `internal fun PageWindow(onClose: () -> Unit` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `PageWindow(::close)` in `app/src/main/java/com/ipvio/stream/RemoteUi.kt`
+- Marker: `PageWindow(::close)` in `app/src/main/java/com/ipvio/stream/EpgPicker.kt`
+- Marker: `focusProperties { onExit = { cancelFocusChange() } }.focusGroup()` in `app/src/main/java/com/ipvio/stream/Profiles.kt`
+- Marker: `if (held) place.giveBack()` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `FollowMovedCard(favLive.size, byId, states[tab])` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `keepingPlay({ player.playWhenReady }` in `app/src/main/java/com/ipvio/stream/LiveTimeshift.kt`
+- Test steps (**not device tested**, Fire TV first): 1. Live TV, cursor on a channel: menu > "Phone search", press arrows and OK, then Back: only the window reacts, the cursor returns. 2. Channel menu > "Choose TV guide", Back: same channel. 3. "New channel list": keyboard, "Save" and "Cancel" work, Back closes with one press. 4. The same three over the player. 5. Two profiles, header > "Profiles": arrows stay in the picker, Back returns to the button; a profile with a PIN still asks. 6. Set a reminder, wait for the card: "Close" and Back return the cursor. 7. Favorites with many movies, a far one, long OK > "Move to top". 8. Player, live channel with "Rewind live TV", pause, Home, return after 20 s: still paused. 9. Phone: the windows open and close by touch as before.

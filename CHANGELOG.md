@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- TV: "Phone search", "Choose TV guide" and the list name window now keep the cursor; OK no longer acts on what is behind them. After closing, the cursor is back where it was (T-601, B-881). Not device tested.
+- TV: the profile picker opened from the header keeps the cursor, and after the picker or a reminder card closes the cursor returns to its place (T-601, B-881).
+- TV: "Move to top" of a far favorite movie or series takes the cursor with it; removing the last favorite through the channel menu keeps the cursor in the list; OK on a TV guide category works when the grid is scrolled away (T-601, B-881).
+- Player: a paused live channel stays paused when it is reconnected, for example after a short visit to the home screen (T-601, B-881). Not device tested.
+- Live TV: learned picture qualities are read in the background (T-601, B-881).
 - Less memory use and less work when leaving the app.
 - Category pages do less work while scrolling.
 - The download list does less work while a download runs.

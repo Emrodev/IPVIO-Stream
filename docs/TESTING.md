@@ -479,3 +479,4 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T484 | Download list: stored list decoded once, rows compared by content (`DownloadListSpeedTest`) |
 | T485 | Category pages: change counter of the portal totals (`CategoryPageSpeedTest`) |
 | T486 | Memory: series kept after a trim, stale reads dropped (`MemoryKeepLogicTest`) |
+| T481 | Windows and cursor (T-601): `FavCardRowLogicTest`, `FocusRetryLogicTest`, `FavCursorLogicTest`, `PausedReconnectLogicTest`; windows, picker, reminder card and "Move to top" checked once with Robolectric on the real code. Device steps: B-881 | JVM tests in `testDebugUnitTest`; not device tested |

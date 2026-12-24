@@ -36,6 +36,7 @@
 - T-604 (B-884, TESTING T484): download list does less work; not device tested.
 - T-605 (B-885, TESTING T485): category and browse pages do less work, S4-23 left out; not device tested.
 - T-606 (B-886, TESTING T486): less memory and main-thread work, S1-11 left out; not device tested.
+- T-601 (B-881, TESTING T481): windows keep the cursor and give it back, four smaller cursor points, paused reconnect, S8-28. Open: device test; S21-08.
 
 ## UPDATE 2026-12-24 - audit night run (branch audit/night-2026-12-24, from dev)
 
