@@ -14,6 +14,7 @@
 - T-586 (B-866, TESTING T466): a missing or broken WebView package ends the trailer, not the app; automatic trailers pause for 10 minutes after a failure. Open: device test with the WebView package switched off.
 - T-589 (B-869, TESTING T469): a list added during an MDBList refresh is read after it, a removed one is not written back, the key is decrypted off the main thread, old loaded episodes leave the memory, counts of former favorites are forgotten. Open: proposal for the bell notice (S11-25), `LazySeries.clear()` and `Mem.trim` not wired, device test.
 - T-585 (B-865, TESTING T465): Discover ranks with prepared genre lists, "Next" asks only for the names it needs, the pool is freed on leaving; the smart categories hold no earlier Home data. Open: every device step of B-865, the effect is not measured on a device; memory left in `PreviewRow.kt` and after a playlist change until Home is shown (see the task file).
+- T-576 player: recording after a zap, return to the live buffer, long source list, "Open externally", timers after Home (B-856, TESTING T456): done in code. Open: device test, first "Record" right after a zap on a portal.
 - Open: T-576 to T-590 not started; stages 14 to 22; final review and report.
 - Next free: T-591, B-871, TESTING T471.
 

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Recording (T-576, B-856): with a portal, "Record" pressed right after changing the channel no longer records the channel before under the new name. Until the portal has answered, the button does nothing. Not device tested.
+- Live TV (T-576, B-856): with "Rewind live TV" on, a short return to the app (Home key, a system window) no longer jumps back to where the buffer was opened: at the live picture it stays live, a rewound picture goes on where it was. Not device tested.
+- Player (T-576, B-856): "Video quality" scrolls when a title has many sources; before, the last ones could not be seen. "Open externally" works for channels and titles of a portal from the button as well. Not device tested.
+- Player (T-576, B-856): after the Home key the timers of the player stand still once the player has stopped. Not measured.
 - Discover (T-585, B-865): suggestions compare the genres of the liked titles once per different genre list instead of once per title, and "Next" no longer goes through the names of the whole ranking. The same titles in the same order. Not measured on a device.
 - Discover (T-585, B-865): the candidate list is really freed when Discover is left; before, the finished build kept it in memory. Not measured on a device.
 - Smart categories, Anime and Kids hub (T-585, B-865): they no longer keep all movies and series of an earlier playlist in memory. Not measured on a device.

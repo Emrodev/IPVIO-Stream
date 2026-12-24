@@ -5834,3 +5834,19 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `private class Entry(val madeFor: SmartCatKeepLogic.MadeFor` in `app/src/main/java/com/ipvio/stream/SmartCatTitles.kt`
 - Test steps (**not device tested**, Fire TV first): 1. Discover, "Let's go", four answers: five titles, the cursor is on "Play". 2. Press "Next" ten times: every time a new title, the cursor stays on "Next". 3. "Not interested" and "More like this": as before. 4. Start the questions, leave Discover while it is loading, come back: suggestions appear. 5. Smart categories on: open Home, Anime and Kids, change the playlist, open them again: rows and hubs show titles of the new playlist only. 6. Reload the playlist while a film is open, go back: the rows are there.
 - Status: JVM `DiscoverRankingWorkTest`, `DiscoverKeepLogicTest`, `SmartCatKeepLogicTest`; **not device tested**.
+
+### B-856 Player: recording after a zap, return to the live buffer, long source list, rest in the background (T-576)
+
+- Expected (record): "Record" records the channel on screen. While a portal is asked for the address of the new channel, or gave none, the button starts nothing; a running recording can be stopped at any time.
+- Expected (return): with the live buffer, a return within 8 s goes to the live picture when the viewer was at most 15 s behind it; otherwise playback goes on at the same place. Without the buffer as before (live picture). After more than 8 s: B-147.
+- Expected (network back after an error): the live buffer opens at the live picture; paused stays paused.
+- Expected ("Video quality"): sources and picture tracks scroll together, the cursor starts on the current source and is always visible. Short lists look as before.
+- Expected ("Open externally"): button and menu hand over the address the portal gave, never `stalker://` once it is known and never the one of the channel before.
+- Expected (background): 8 s after the Home key, when the player is stopped, the timers for the position, the distance to the live picture and the programme stand still; at the return they go on at once.
+- Marker: `else if (!PlayedAddressLogic.fits(cur.url, resolvedFor)) {}` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `resolvedUrl = playUrl; resolvedFor = askedFor` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `LiveReturnLogic.Step.LIVE -> LiveTimeshift.goLive(player)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `else if (!touch && scrollTv) Column(` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
+- Marker: `suspend fun rest() = BackgroundRest.await { BackgroundRest.works(foreground, pState) }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps (**not device tested**, Fire TV first): 1. Portal playlist, "Rewind live TV" on: open the controls, change the channel with Channel up and press "Record" at once, then again when the picture is there: the recording in Settings > Live TV shows and plays the new channel. 2. "Rewind live TV" on, watch a channel for 5 minutes, press Home, return after 3 s: the picture is live, not 5 minutes old. 3. Rewind 2 minutes, press Home, return after 3 s: it goes on 2 minutes behind. 4. Pause, Home, return after 3 s: still paused at the same picture. 5. A movie with more than eight sources, "Settings" > "Video quality": move down to the last source, the cursor stays visible; OK plays it. 6. Portal channel with the button "Open externally" switched on: VLC plays the channel. 7. Movie, Home, wait 30 s, return: position and timeline go on.
+- Status: JVM tests for the decisions; **not device tested**.
