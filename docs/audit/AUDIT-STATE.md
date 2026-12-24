@@ -106,7 +106,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 |---|---|---|---|---|---|
 | T-540 | S4-01 backup server never asked, crash in the live buffer | Opus / high | `HostFailover.kt` | session_01TqbddixTE48BtnAbSQHtdM | merged 00:32, 3800 tests, 0 failed |
 | T-541 | S4-04 failed portal request shortens the stored list | Opus / xhigh | `StalkerApi.kt`, `PlaylistStore.kt` (`downloadStalker`) | session_01TqbddjGasq77oUxAiHrouh | merged 05:20, 3942 tests, 0 failed |
-| T-542 | S4-05, 07, 08, 15, 18, 19, S8-04 portal link: time limit, reasons, one log line, guide probe | Opus / xhigh | `StalkerApi.kt`, `StalkerLink.kt` | session_01TqbddjGasq77oUxAiHrouh | with T-541 |
+| T-542 | S4-05, 07, 08, 15, 18, 19, S8-04 portal link: time limit, reasons, one log line, guide probe | Opus / xhigh | `StalkerApi.kt`, `StalkerLink.kt` | session_01TqbddjGasq77oUxAiHrouh | running, second commit on t541 |
 | T-543 | S4-02, 03, S6-02, 03, 06, 07, 11 retry path: new portal link, message and buttons in time (#504) | Opus / xhigh | `PlayerScreen.kt`, `LiveTimeshift.kt`, `LiveRecoverLogic.kt`, `PlayerRecoveryLogic.kt` | session_01TqbddkLDSW7P3JexKqNwXG | merged 05:14, 3905 tests, 0 failed |
 | T-544 | S4-12 own DNS: keep the A answer | Opus / high | `AppDns.kt`, `DnsLogic.kt` | | waiting |
 | T-545 | S4-16, 20 series file index, file type in the log | Sonnet / high | `ProviderInfo.kt`, `XtreamLogic.kt` | | waiting |
