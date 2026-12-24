@@ -157,6 +157,7 @@ class Tv:
     def __init__(self, serial, out, host):
         self.serial, self.out, self.host = serial, out, host
         self.deadline = None      # no adb call starts after this time (time limit of a step)
+        self.slow = 1.0           # the time limits grow with this on a slow device
         self.on_lost = None       # reconnects; raises DeviceGone when it cannot
         self.system_dialogs = []  # "app isn't responding" and the like that were closed
 
@@ -177,6 +178,10 @@ class Tv:
         if hung:
             raise Fail("adb did not answer in %d s: %s" % (timeout, " ".join(args)[:80]))
         return r.stdout if binary else r.stdout.decode("utf-8", "replace")
+
+    def limit(self, seconds):
+        """From now on the current step has [seconds] (more on a slow device)."""
+        self.deadline = time.time() + seconds * self.slow
 
     def alive(self):
         try:
@@ -255,9 +260,9 @@ class Tv:
             check(time.time() < end, "still on screen after %d s: %s" % (seconds, pattern))
             time.sleep(0.7)
 
-    def focused(self):
+    def focused(self, nodes=None):
         """The focused element (the smallest one, containers can be focused too) or None."""
-        f = [n for n in self.nodes() if n.focused]
+        f = [n for n in (nodes or self.nodes()) if n.focused]
         return min(f, key=lambda n: (n.box[2] - n.box[0]) * (n.box[3] - n.box[1])) if f else None
 
     def focus(self):
@@ -412,19 +417,20 @@ class Tv:
     def search(self, text, result):
         """Searches [text] and opens the hit [result] with the remote's keys."""
         self.type_search(text)
-        hits = lambda: [n for n in self.nodes() if n.text == result and n.box[0] > 680 and n.box[1] > 800]
-        end = time.time() + 25
-        while not hits():
+        hits = lambda nodes: [n for n in nodes if n.text == result and n.box[0] > 680 and n.box[1] > 800]
+        end = time.time() + 25 * self.slow
+        while not hits(self.nodes()):
             check(time.time() < end, "search for %r does not show %r" % (text, result))
             time.sleep(1)
-        self.go_to(lambda: hits()[0].center if hits() else None)
+        self.go_to(lambda nodes: hits(nodes)[0].center if hits(nodes) else None)
         self.key("DPAD_CENTER", pause=1.5)
 
     def go_to(self, target, presses=30):
         """Moves the focus with the remote's keys onto the card above the text at [target]. No touch: after a touch Android
         gives buttons no focus until the next key, which never happens on a TV."""
         for _ in range(presses):
-            f, t = self.focused(), target()
+            nodes = self.nodes()   # one reading for both: it is the slow part
+            f, t = self.focused(nodes), target(nodes)
             if f and t:
                 x, y, (l, u, r, d) = t[0], t[1] - 80, f.box
                 if l <= x <= r and u <= y <= d:

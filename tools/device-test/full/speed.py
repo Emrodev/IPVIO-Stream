@@ -19,7 +19,7 @@ def median(values):
 def prepare(ctx, build):
     """The bench build with the mock playlist: set up with the debug build (English, playlist), then installed over it."""
     ctx.build = build
-    ctx.tv.deadline = time.time() + 1200
+    ctx.tv.limit(1500)
     ctx.dev.install(ctx.apk("debug"))
     ctx.mock.fault()
     ctx.setup("xtream")
@@ -79,7 +79,7 @@ def smoke(ctx):
 
     out = []
     for name, f in (("App starts", lambda: None), ("Search finds and a channel plays", channel), ("A movie plays", movie), ("Settings open", settings)):
-        tv.deadline = time.time() + 300
+        tv.limit(420)
         tv.adb("logcat", "-c")
         ctx.mock.fault()
         try:
@@ -89,8 +89,8 @@ def smoke(ctx):
             e2e.check(PKG not in log, "the app crashed")
             out.append({"name": name, "result": "PASS"})
         except (e2e.Fail, OSError) as e:
-            out.append({"name": name, "result": "FAIL", "why": str(e)})
             tv.deadline = None
+            out.append({"name": name, "result": "FAIL", "why": str(e)})
             tv.shot("smoke-%d" % len(out))
     tv.deadline = None
     return out
@@ -109,7 +109,7 @@ def run(ctx, results, say, deadline):
                 prepare(ctx, build)
                 if build == "audit" and results.data["smoke"] is None:
                     results.data["smoke"] = smoke(ctx)
-                ctx.tv.deadline = time.time() + 600
+                ctx.tv.limit(900)
                 samples[key] = measure(ctx.tv)
                 say("  round %d %s: start %s ms" % (r + 1, build, median(samples[key]["start_ms"])))
             except (e2e.Fail, OSError) as e:

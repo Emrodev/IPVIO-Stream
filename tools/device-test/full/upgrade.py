@@ -65,11 +65,12 @@ def make_data(ctx, note):
     tv = ctx.tv
 
     def step(name, f):
-        tv.deadline = time.time() + 420
+        tv.limit(600)
         try:
             f()
             note.append((name, ""))
         except (e2e.Fail, e2e.Missing, OSError) as e:
+            tv.deadline = None
             tv.shot("upgrade-data-%d" % len(note))
             note.append((name, str(e)))
         tv.deadline = None
@@ -120,13 +121,14 @@ def make_data(ctx, note):
 
 
 def shown(tv, open_page, pattern, shots, shot):
-    tv.deadline = time.time() + 300
+    tv.limit(420)
     try:
         tv.home()
         open_page()
         tv.wait(pattern, 40)
         return "PASS", ""
     except (e2e.Fail, e2e.Missing, OSError) as e:
+        tv.deadline = None
         tv.shot(shot)
         shots.append(shot + ".png")
         return "FAIL", str(e)
@@ -145,7 +147,7 @@ def run(ctx, results, say):
 
     say("Upgrade test: main build with data, then the audit build over it")
     ctx.build = "main"
-    tv.deadline = time.time() + 900
+    tv.limit(1200)
     ctx.dev.install(ctx.apk("debug"))
     ctx.mock.fault()
     ctx.setup("xtream")

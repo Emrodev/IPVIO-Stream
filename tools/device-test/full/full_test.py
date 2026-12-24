@@ -231,7 +231,7 @@ def attempt(ctx, f, shot):
     ctx.mock.fault()
     tv.adb("logcat", "-c")
     tv.system_dialogs = []
-    tv.deadline = time.time() + STEP_SECONDS
+    tv.limit(STEP_SECONDS)
     result, why = "PASS", ""
     try:
         tv.home()
@@ -277,7 +277,7 @@ def run_scenarios(ctx, results, build, only, deadline):
             continue
         if ctx.source != source:
             try:
-                ctx.tv.deadline = time.time() + 2 * STEP_SECONDS
+                ctx.tv.limit(2 * STEP_SECONDS)
                 ctx.mock.fault()
                 ctx.setup(source)
             except (e2e.Fail, OSError) as e:
@@ -376,6 +376,11 @@ def main():
         tv.sh("am force-stop " + NORMAL)
         tv.sh("logcat -G 8M")
         results.data["network"] = dev.check_network(mock)
+        t0 = time.time()
+        tv.nodes()
+        tv.slow = max(1.0, (time.time() - t0) / 2)
+        if tv.slow > 1:
+            say("This device reads the screen slowly; time limits are %.1f times longer." % tv.slow)
         steps = []
         if "scenarios" in phases:
             steps += [("scenarios " + b, lambda b=b: run_scenarios(ctx, results, b, only, deadline)) for b in BUILDS]
