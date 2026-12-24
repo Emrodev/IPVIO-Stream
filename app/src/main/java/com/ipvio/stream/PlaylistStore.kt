@@ -2847,6 +2847,18 @@ object PlaylistStore {
     }
 
     /**
+     * S16-15: a login file was set for [url]: read it now and load the list. Another than the main list is refreshed in the
+     * background: [load] would show its titles under the name of the main list.
+     */
+    fun loginFileSet(c: Context, url: String) {
+        val app = c.applicationContext
+        switchScope.launch {
+            if (lists.getOrNull(active)?.url == url) load(app, url, false)
+            else if (!RemoteConfig.sync(app, url)) refreshOtherNow(app, lists.indexOfFirst { it.url == url })
+        }
+    }
+
+    /**
      * Refreshes the lists that are not the main list and whose own plan is due (T-048b); one after the other, not while
      * something is playing. Called by the background job and some seconds after the start.
      */
