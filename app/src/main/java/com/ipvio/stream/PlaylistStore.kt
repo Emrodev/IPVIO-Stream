@@ -3449,6 +3449,81 @@ object PlaylistStore {
         Diag.note(CatalogModeLogic.migrateLine("done, used from the next start", SpeedLog.now() - t0, p.items.size))
     }
 
+    /** T-581: playlists (by [key]) whose damaged database was built again in this run; one try per run. */
+    private val repairTried = HashSet<Int>()
+
+    /**
+     * T-581 (S5-03): SQLite found the database of the playlist with [k] damaged while the screens read it. Before, search and the
+     * category pages stayed without most titles until the app was started again. Now it is built again once from the stored whole
+     * list, in the background, without a download or a message, not while something plays; a viewer's action stops it like the
+     * migration. The shown list stays as it is. Called from a reading thread that can hold locks: it only starts the work.
+     */
+    internal fun repairDb(c: Context, k: Int) {
+        val app = c.applicationContext
+        refScope.launch {
+            try {
+                val me = currentCoroutineContext()[Job]
+                val built = DamagedDbLogic.repair(
+                    ready = { !AppNav.playing && !loadLock.isLocked },
+                    pause = { delay(DamagedDbLogic.POLL_MS); Calm.await() },
+                    take = { loadLock.tryTake(LoadLockLogic.Owner.MIGRATION, primaryUrl).also { if (it) { job = me; migrationJob = me } } },
+                    give = { migrationJob = null; job = null; loadLock.give() },
+                    due = {
+                        val u = primaryUrl?.takeIf { key(it) == k }
+                        val gz = u?.let { gzFile(app, it) }
+                        DamagedDbLogic.due(
+                            usable = Catalog.get(app, k) != null, shown = u != null && dbKey == k, stored = gz?.exists() == true,
+                            storage = gz != null && CatalogModeLogic.enoughStorage(app.filesDir.usableSpace, gz.length() * 12),
+                            tried = synchronized(repairTried) { k in repairTried })
+                    },
+                    build = {
+                        synchronized(repairTried) { repairTried.add(k) }
+                        dlAbort = false
+                        primaryUrl?.let { writeDbFromStored(app, it) } == true
+                    },
+                    clear = { Catalog.clearDamaged(app, k) }
+                )
+                Diag.note("Database mode: damaged database " + if (built) "built again from the stored list" else "not built again (a load wrote a new one, or the next start does it)")
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                Diag.note("Database mode: damaged database not built again (" + e.javaClass.simpleName + "), the next start does it")
+            }
+        }
+    }
+
+    /**
+     * T-581: writes the database of [u] from its stored whole list and nothing else: no window, no change of the list in memory.
+     * [CatalogWriter] puts it in place only when it is complete. Same writer, parser and choices as [buildOnce]; the marker moves to
+     * the new database as there (F45). Call it while holding the load lock. No suspension point between the parse and finish().
+     */
+    private fun writeDbFromStored(c: Context, u: String): Boolean {
+        val hidden = shownHidden
+        val all = CatalogSwitch.allLangs && !CatalogModeLogic.leanLoad(Mem.tier(c), Runtime.getRuntime().maxMemory() / 1_000_000, leanResume)
+        val cw = CatalogWriter.start(c, key(u), true) ?: return false
+        try {
+            val spill = SpillCtl { EpisodeSpillDb.open(c, key(u)) }
+            // Tight heap: the collected episodes go to storage first; the guard stops the work when that is not enough. The guide and
+            // the caches of the screens are not freed for it
+            val gate = heapGate(DB_GC_GAP_MS)
+            val stop = guard(askable = false)
+            var moved = false
+            val check = {
+                moved = !moved && gate.tight(DB_TIGHT)
+                if (moved) { spill.want = true; gate.soon() }
+                stop()
+            }
+            val parsed = readFile(gzFile(c, u), true, Charsets.UTF_8, null) { r ->
+                M3uParser.parseStream(r, hidden, check, keep = { false }, sink = cw.sink, allLangs = all, spill = spill)
+            }
+            if (!cw.finish(parsed, hidden, epgFor(u, parsed.epgUrls), all, LangVersions.pref())) return false
+            if (dbMarker(c, u) != 0L) setDbMarker(c, u, cw.stamp)
+            return true
+        } finally {
+            cw.abort()   // no effect after a finished write
+        }
+    }
+
     /** The stored whole list read in again ([fromLocal]); [head] = header of the stored list (EPG addresses, category order). */
     private suspend fun fromGz(c: Context, u: String, gz: File, head: PlaylistCacheIO.Cached?, ask: Boolean): Local {
         return try {

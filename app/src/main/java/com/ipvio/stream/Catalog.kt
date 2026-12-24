@@ -3,6 +3,7 @@ package com.ipvio.stream
 import android.content.Context
 import android.database.Cursor
 import android.database.sqlite.SQLiteDatabase
+import android.database.sqlite.SQLiteDatabaseCorruptException
 import android.os.Looper
 import android.os.SystemClock
 import kotlinx.coroutines.CoroutineScope
@@ -556,6 +557,27 @@ class Catalog private constructor(
         private val open = HashMap<String, Entry>()
         private val scope = CoroutineScope(SupervisorJob() + BgWork.io + BgWork.guard)
         private val reported = HashSet<Int>()
+        private val damaged = DamagedDbLogic.Files()
+
+        /**
+         * T-581 (S5-03): SQLite found [f] damaged. Any thread, and it can hold locks of a read: this only notes it and lets
+         * [PlaylistStore.repairDb] build the file again in the background. The damaged file stays until then ([clearDamaged]).
+         */
+        private fun noteDamaged(c: Context, key: Int, f: File) {
+            if (!damaged.note(f)) return
+            Diag.note("Playlist database is damaged")
+            PlaylistStore.repairDb(c, key)
+        }
+
+        /** T-581: deletes the database of [key] when it is still the damaged one (no new one took its place). Under the load lock. */
+        fun clearDamaged(c: Context, key: Int) {
+            val f = CatalogDb.file(c, key)
+            synchronized(open) {
+                if (!damaged.has(f)) return
+                open.remove(f.path)?.catalog?.close()
+                for (x in CatalogDb.filesOf(f)) x.delete()
+            }
+        }
 
         /** Database file of the playlist with [key] and its packed search keys. */
         fun keysFile(c: Context, key: Int): File = File(c.filesDir, "pl_$key.keys")
@@ -574,11 +596,13 @@ class Catalog private constructor(
             offMain()
             val f = CatalogDb.file(c, key)
             synchronized(open) {
+                // T-581: closed by the error handler, every further read of it would fail; a new file in its place is opened
+                if (damaged.has(f)) { open.remove(f.path)?.catalog?.close(); return null }
                 open[f.path]?.let { cur ->
                     if (f.exists() && f.lastModified() == cur.opened) return cur.catalog
                     open.remove(f.path); cur.catalog.close()
                 }
-                val cat = openFile(f) ?: return null
+                val cat = openFile(c.applicationContext, key, f) ?: return null
                 open[f.path] = Entry(cat, f.lastModified())
                 return cat
             }
@@ -592,10 +616,15 @@ class Catalog private constructor(
             synchronized(open) { open.remove(f.path) }?.catalog?.close()
         }
 
-        private fun openFile(f: File): Catalog? {
+        private fun openFile(c: Context, key: Int, f: File): Catalog? {
             if (!f.isFile) return null
             val db = try {
-                SQLiteDatabase.openDatabase(f.path, null, SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS)
+                SQLiteDatabase.openDatabase(f.path, null, SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS) { db ->
+                    // T-581: called for damage found while opening and by every later read. Android's own handler closes the
+                    // database and deletes the file at once; here the file goes when the new one is complete, or in [clearDamaged]
+                    noteDamaged(c, key, f)
+                    if (db.isOpen) runCatching { db.close() }
+                }
             } catch (e: Exception) {
                 Diag.note("Database not opened: " + e.javaClass.simpleName)
                 return null
@@ -627,6 +656,7 @@ class Catalog private constructor(
             } catch (e: Exception) {
                 runCatching { db.close() }
                 Diag.note("Database not opened: " + e.javaClass.simpleName)
+                if (e is SQLiteDatabaseCorruptException) noteDamaged(c, key, f)   // preparing a query does not call the handler
                 null
             }
         }
