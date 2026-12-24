@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- MDBList lists: a list added while another refresh is running now gets its titles right after it, instead of staying empty until the next day. A list removed during a refresh no longer leaves stored titles behind (T-589, B-869). Not device tested.
+- Series: episodes loaded more than half an hour ago no longer stay in memory. A series that is made a favorite again no longer reports the episodes of the time in between as new (T-589, B-869). Not device tested.
 - Trailers: on a device without a working Android System WebView (missing, switched off or just being updated) the app no longer closes when a trailer starts by itself; the still picture stays. The "Trailer" button then opens the trailer outside the app (T-586, B-866). Not device tested.
 - A damaged playlist database is noticed and built again in the background from the stored list; before, search and category pages missed movies and series until the next start (T-581, B-861). Not device tested.
 - Portal playlists: the title index keeps less in memory, a search with many hits stops reading earlier, and its state is no longer written every 5 seconds while something plays. Not measured on a device (T-581, B-861).

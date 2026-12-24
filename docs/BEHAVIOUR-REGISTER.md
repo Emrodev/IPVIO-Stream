@@ -5807,3 +5807,16 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `} catch (e: Throwable) {` in `app/src/main/java/com/ipvio/stream/TrailerWebLogic.kt`
 - Test steps (**not device tested**): 1. Normal device: a trailer plays on Home, on the detail page and with the "Trailer" button, and "Stop trailer" works. 2. Test device only: `adb shell pm disable-user --user 0 com.google.android.webview` (the package name differs, see `adb shell dumpsys webviewupdate`), start the app, rest on a title with a trailer on Home and on its detail page for 5 seconds: the picture stays, the app goes on. 3. Press "Trailer": it opens outside the app, or a message says that no app was found. 4. Switch the package on again (`adb shell pm enable com.google.android.webview`), restart the app: trailers play.
 - Status: JVM `TrailerWebLogicTest`; reproduced and checked in the picture tool with a WebView that throws; **not device tested**.
+
+### B-869 MDBList lists are read one after the other; counts of former favorites are forgotten (T-589)
+
+- Expected (MDBList): every added list gets its category, also when it is added while another one is read or while all lists are refreshed. A list that is removed during a refresh is not stored again.
+- Expected (new episodes): a series that is no longer a favorite of the profile is forgotten at the next check; made a favorite again, it starts without a notice. A favorite of another playlist keeps its count.
+- Expected (memory): loaded episodes are used for 30 minutes as before; older ones leave the memory when the next series is loaded.
+- Marker: `if (!queue.start(only)) return` in `app/src/main/java/com/ipvio/stream/MdbListLists.kt`
+- Marker: `val next = queue.next(refs(app))` in `app/src/main/java/com/ipvio/stream/MdbListLists.kt`
+- Marker: `val write = MdbListQueueLogic.stillStored(found, refs(c))` in `app/src/main/java/com/ipvio/stream/MdbListLists.kt`
+- Marker: `LazyCacheLogic.dropOld(done, now) { it.at }` in `app/src/main/java/com/ipvio/stream/LazySeries.kt`
+- Marker: `val forgot = NewEpisodeLogic.forget(known, Library.favs, favIds)` in `app/src/main/java/com/ipvio/stream/NewEpisodes.kt`
+- Test steps (**not device tested**): 1. Settings > API keys with an MDBList key: add a large list, and at once a second one. Both categories appear under Movies or Series without another refresh. 2. Press "Refresh lists now" and remove a list while "Please wait …" is shown: its category does not come back, also after an app start. 3. Open a series, play an episode for more than half an hour, go back and use "Continue watching": the next episode is right. 4. Make a series a favorite, remove it again, add it again later: no "New episode" notice at once.
+- Status: JVM tests for the decisions; **not device tested**.
