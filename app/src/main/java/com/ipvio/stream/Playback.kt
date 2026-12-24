@@ -173,7 +173,16 @@ object TrackMemory {
     fun get(c: Context, id: String): Pair<String?, String?>? =
         TrackLogic.decode(prefs(c).getString(id, null)?.substringAfter('#'))
 
+    /** T-530: the language whose Play button was pressed, per title; until the app ends or a track is picked in the player. */
+    private val asked = java.util.concurrent.ConcurrentHashMap<String, String>()
+
+    fun ask(id: String, lang: String) { if (lang == LangTagLogic.UNKNOWN) asked.remove(id) else asked[id] = lang }
+
+    /** Audio language wanted for a title: the button pressed (T-530), otherwise the remembered track. */
+    fun audio(c: Context, id: String): String? = asked[id] ?: get(c, id)?.first
+
     fun set(c: Context, id: String, audio: String?, text: String?) {
+        asked.remove(id)
         val p = prefs(c)
         val e = p.edit().putString(id, System.currentTimeMillis().toString() + "#" + TrackLogic.encode(audio, text))
         val all = p.all
@@ -184,6 +193,7 @@ object TrackMemory {
 
     /** T-346 (#389): a language chosen on the detail page replaces the remembered audio track of this title; subtitles stay. */
     fun setAudio(c: Context, id: String, audio: String) {
+        asked.remove(id)
         TrackLogic.withAudio(get(c, id), audio)?.let { set(c, id, it.first, it.second) }
     }
 }
@@ -337,6 +347,16 @@ object Sources {
         val others = LangVersions.others(item).filter { o -> list.none { it.id == o.id || it.lang == o.lang } }
         return if (others.isEmpty()) list else (list + others.flatMap { alternatives(it, all).ifEmpty { listOf(it) } }).distinctBy { it.id }
     }
+
+    /**
+     * T-530: before a movie is resumed outside its page: reads its sources in the database mode, so [WatchStore.target]
+     * (main thread, no database access) knows the version watched last. Nothing to do otherwise.
+     */
+    suspend fun prepareResume(item: Item, e: Entry) {
+        if (needsResumeRead(item, e)) kotlinx.coroutines.withContext(BgWork.io) { runCatching { withLanguages(item, PlaylistStore.channels) } }
+    }
+
+    fun needsResumeRead(item: Item, e: Entry): Boolean = PlaylistStore.dbKey != null && item.kind == Kind.MOVIE && e.url != item.url
 
     fun asVariants(list: List<Item>): List<Variant> {
         // Make labels unique (same quality in the same folder: "HD · Movies (2)") so they can be selected

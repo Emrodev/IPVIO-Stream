@@ -5341,3 +5341,35 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `apiProblem = e.incomplete || XtreamFirstLogic.apiBlocked(e.status)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Test steps: 1. Xtream login on a provider that blocks the API: the playlist loads. 2. Settings > Diagnostics > Log shows "the API did not deliver" and then the get.php load. 3. Wrong password: the error appears as before.
 - Status: not device tested (no such provider here).
+
+### B-812 One Play button per language (T-530)
+
+- Expected: a movie or series that the provider has in two or more languages shows one Play button per language on its page, in a line of its own above the other buttons. The first one ("Play · English", with a place kept "Resume · 12 min · English") is the language the single button would start: the one watched last (movie), the one chosen for the series, otherwise a preferred one (audio language, second audio language, app language, then subtitle languages). It has the cursor. The others show the language in its own name. At most four buttons, the rest is in the menu "More languages". Every button continues at the kept place; "From start" uses the first language. A button plays the best source of its language for the device; a source or quality chosen in the playback options counts within its language. Titles in one language look and work as before.
+- Expected: a movie watched in another language is resumed in that language, on its page and from "Continue watching". A series whose languages are sources of each episode keeps the pressed language for the next episodes. A series listed once per language opens the page of that version and plays the same episode there. When a file has several audio tracks, the pressed language is preferred until another track is picked in the player.
+- Marker: `val playLangs = if (item.kind == Kind.LIVE) emptyList() else PlayLangLogic.langs(` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `else ActionRow(topRow, dpx(12), wrap = true) { playSlot() }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `PlayLangLogic.resumeUrl(item.url, item.lang, e.url,` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Marker: `TrackMemory.audio(ctx, cur.itemId)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps: 1. Movie in several languages: the cursor is on the first button, press another language: it plays in that language. Leave after a minute, start it from "Continue watching": the same language. 2. Series listed once per language: another language opens that version and plays; with a kept place, the same episode. 3. M3U list with one series in several categories: the pressed language plays, the next episode too. 4. More than four languages: "More languages" lists the rest. 5. Title in one language: a single "Play".
+- Status: see T-530.
+
+### B-814 Live TV: fallback channels and switching on hangs or failed start (T-532)
+
+- Expected: only with "Live TV: other quality on stutter" on and another source for the channel. A channel without a picture moves on after 10 s or 3 failed attempts, a standing picture after 5 s; the notice names the new source. Own fallback channels (channel menu: "Choose fallback channel", then the menu of the other channel: "Use as fallback for …"; at most 3) come first, then the other qualities; each is tried once per channel visit. Pausing, zapping, a lost network and the retries after 401/403 do not switch. With the switch off nothing changes. Own fallbacks survive a restart and are in the backup.
+- Marker: `delay(LiveFallbackLogic.HANG_MS)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `delay(LiveFallbackLogic.START_MS)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `LiveFallbackLogic.nextOwn(ownUrls, cur.url, triedUrls)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `LiveFallbacks.choosing = item.id to item.title` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `"ipvio_fallbacks"` in `app/src/main/java/com/ipvio/stream/Backup.kt`
+- Test steps (**not device tested**, Fire TV): 1. Switch off: a dead or hanging channel behaves as before. 2. Switch on, channel A: menu > "Choose fallback channel", menu on channel B > "Use as fallback for A". 3. Play A with its stream unavailable: B plays after about 10 s at the latest. 4. Cut the line to A while playing: B plays after about 5 s plus loading. 5. Zap during the wait: no switch on the new channel. 6. Pause for a minute: no switch. 7. Turn Wi-Fi off and on: no switch while offline. 8. Provider with one connection: the switch does not end in a 401/403 message. 9. Restart the app, then backup and restore: the fallback is still listed in A's menu. 10. Reload the playlist: the fallback is still listed.
+- Status: not device tested. `LiveFallbackLogicTest` run without Gradle.
+
+### B-813 Languages written out in category names (T-531)
+
+- Expected: a category that writes its language out ("URDU | MOVIES", "MALAYALAM | LATEST", "BANGLA | NATOK") gets that language instead of "Untagged". The short tags HI, TA, TE, BN and ML count only in front of "|" or in brackets at the start of a category. A language next to "SUB", "SUBTITLE" … is the subtitle language and counts only when nothing else names a language. After an update that changes the detection ([RULES] raised) each playlist is read again once at its next refresh, also when its text is unchanged. A profile that hid "?" gets the languages new in T-531 hidden once.
+- Marker: `val NEW_LANGUAGES = setOf("ml", "bn", "si", "or", "as", "ne")` in `app/src/main/java/com/ipvio/stream/LangTagLogic.kt`
+- Marker: `return subtitles ?: leadTag(text)` in `app/src/main/java/com/ipvio/stream/LangTagLogic.kt`
+- Marker: `words_migrated` in `app/src/main/java/com/ipvio/stream/LangFilter.kt`
+- Marker: `PlaylistRefresh.markRules(c, u)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps: 1. Install the old build, add a playlist with such categories, update, reload the playlist on Home: the languages appear in the language filter of Movies. 2. Reload again: the list is not read a second time (Settings > Diagnostics: "list unchanged since the last load"). 3. Hide "Untagged" on the old build, update: the new languages are hidden too.
+- Status: steps 1 to 3 emulator tested (Android TV, mock M3U list, 24 Dec 2026; the hidden "?" was written into the settings file); a real device **not tested**.

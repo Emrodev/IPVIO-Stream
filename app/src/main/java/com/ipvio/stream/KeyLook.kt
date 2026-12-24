@@ -222,7 +222,7 @@ fun keyRest(role: KeyRole): Color = when (role) {
  */
 @Composable
 fun KeyButton(
-    text: String, icon: AIcon, role: KeyRole, modifier: Modifier, h: Int, on: Boolean, label: String, showText: Boolean, onClick: () -> Unit
+    text: String, icon: AIcon, role: KeyRole, modifier: Modifier, h: Int, on: Boolean, label: String, showText: Boolean, raw: Boolean = false, onClick: () -> Unit
 ) {
     var f by remember { mutableStateOf(false) }
     val pulse = rememberPulse()
@@ -259,7 +259,7 @@ fun KeyButton(
             horizontalArrangement = Arrangement.spacedBy(dpx(h * 0.22f), Alignment.CenterHorizontally)
         ) {
             AppIcon(icon, if (on && !f) Accent2 else ink, size = touchIcon(dpx(h * 0.44f)))
-            if (wide) Text(text, color = ink, fontSize = if (touch) maxOf(typeSize(h * 0.36f), 13f / LocalUiFactor.current).sp else spx(h * 0.36f), fontWeight = FontWeight.SemiBold, maxLines = 1)
+            if (wide) Text(text, raw = raw, color = ink, fontSize = if (touch) maxOf(typeSize(h * 0.36f), 13f / LocalUiFactor.current).sp else spx(h * 0.36f), fontWeight = FontWeight.SemiBold, maxLines = 1)
         }
         // Zero size for the layout: a long label may run past the button, the row does not move. In a [KeyRow] a label that would
         // run past the end of the row is set back, so it is not cut off

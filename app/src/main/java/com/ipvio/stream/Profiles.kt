@@ -58,7 +58,7 @@ object Profiles {
         "ipvio_catfavs", "ipvio_vodcatfavs", "ipvio_chlists", "ipvio_importedlists", "ipvio_newep", "ipvio_trakt",
         "ipvio_variants", "ipvio_tracks", "ipvio_guide", "ipvio_browse", "ipvio_browselang", "ipvio_cat", "ipvio_catorder",
         "ipvio_lang", "ipvio_hidecats", "ipvio_ignored", "ipvio_privatecats",
-        "ipvio_side", "ipvio_homelayout", "ipvio_boomerlayout", "ipvio_boomer",
+        "ipvio_fallbacks", "ipvio_side", "ipvio_homelayout", "ipvio_boomerlayout", "ipvio_boomer",
         "ipvio_live", "ipvio_livequal", "ipvio_dual", "ipvio_playerbtns", "ipvio_audio", "ipvio_sync",
         "ipvio_sportfavs", "ipvio_sportalerts", "ipvio_sportleagues", "ipvio_sporthub", "ipvio_sportfix", "ipvio_sportset",
         DiscoverPrefsLogic.FILE, SmartCatPrefsLogic.FILE
@@ -104,7 +104,7 @@ object Profiles {
      * phone layout, playlists, reminders, Drive). Opening them only starts the read earlier; names and contents stay as they are.
      */
     private val START_SCOPED = listOf("ipvio_settings", "ipvio_general", "ipvio_lib", "ipvio_quality", "ipvio_hist", "ipvio_watch", "ipvio_chlists",
-        "ipvio_boomer", "ipvio_side", "ipvio_homelayout", "ipvio_boomerlayout", "ipvio_privatecats", "ipvio_sync", "ipvio_audio", "ipvio_lang", "ipvio_catfavs", "ipvio_eprog", "ipvio_catorder")
+        "ipvio_boomer", "ipvio_fallbacks", "ipvio_side", "ipvio_homelayout", "ipvio_boomerlayout", "ipvio_privatecats", "ipvio_sync", "ipvio_audio", "ipvio_lang", "ipvio_catfavs", "ipvio_eprog", "ipvio_catorder")
     private val START_PLAIN = listOf("ipvio_general", "ipvio_keys", "ipvio_playback", "ipvio_dead",
         "ipvio_tls", "ipvio_dns", "ipvio_livetv", "ipvio_mobile", "ipvio", "ipvio_reminders", "ipvio_drive")
 

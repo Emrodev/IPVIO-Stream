@@ -47,6 +47,9 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 | T-490 | home page | Sports Hub: several channels per game, channel search |
 | T-276 | `profiles-parental`, `categories-languages`, home page | Kids hub, Anime hub and smart categories: check what is described |
 | T-526 | `profiles-parental`, `privacy` | Trakt is connected per profile; an existing connection stays with the main profile. Deleting a profile removes all its data |
+| T-530 | `categories-languages`, home page | A movie or series in several languages has one Play button per language; more than four are behind "More languages" |
+| T-532 | `buffering` | With "Live TV: other quality on stutter" the player also switches after a 5 s hang or a failed start; up to 3 own fallback channels per channel (channel menu: "Choose fallback channel", then "Use as fallback for …" on the other channel) |
+| T-531 | `categories-languages` | More languages are recognized from category names (Urdu, Bengali, Malayalam, Portuguese and others); check any list of languages |
 | Redesign | home page, all guides with pictures | New screenshots in the new look |
 
 The list was started on 2026-12-23 from the CHANGELOG since 1.5.8. The page texts were searched for these topics, not read line by line. Only the English source was searched.

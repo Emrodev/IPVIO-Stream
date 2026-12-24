@@ -47,7 +47,9 @@ object Backup {
         // T-275h (decision D5): Discover settings and recommendation profile; the pool cache in files/discover/ is not backed up
         "ipvio_discover",
         // T-276h (decision D3): smart categories: switches, age setting and marks by hand; never the consent (SyncLogic)
-        "ipvio_smartcat"
+        "ipvio_smartcat",
+        // T-532: own fallback channels of live channels
+        "ipvio_fallbacks"
     )
 
     /** Own API keys (TMDB, OMDb); not profile-scoped. Only travel inside the encrypted part of a sync. */

@@ -5,6 +5,12 @@
 - Seen while reading, not changed (player core, needs a plan): automatic retries on a Stalker title reuse the first play address, although a portal's address is valid only briefly. "Try again" (T-489) asks for a new one.
 - #495 (live rewind) is worked on as T-527 on `claude/admiring-brahmagupta-m0avih`.
 - Not checked: device, a real provider. Next free: T-530, B-812, TESTING T417 (T-527 and B-802 to B-805 are used on the live rewind branch).
+## UPDATE 2026-12-24 - T-532 Live TV fallback channels and faster switching (branch claude/optimistic-ramanujan-g2vsc4, PR #509 into dev)
+
+- Done: switch on failed start (10 s or 3 attempts) and on a 5 s hang, own fallback channels (channel menu, new file `ipvio_fallbacks`), only with "Live TV: other quality on stutter". Task file `T-532-live-tv-fallback-channels.md`.
+- Ran without Gradle: `LiveFallbackLogicTest` (passed), behaviour, UI, focus and untranslated checks. Not built, not device tested (B-814). DESIGN.md section 8 checklist not gone through.
+- Open: CI result of PR #509, device test, website row in `docs/WEBSITE.md`.
+- Renumbered when merged (T-528 was also used for #479): T-532, B-814, TESTING T419. Next free: T-533, B-815, TESTING T420.
 
 ## UPDATE 2026-12-23 - T-526 issue #500 profiles share watch data (branch claude/adoring-edison-kbypbm, from dev)
 

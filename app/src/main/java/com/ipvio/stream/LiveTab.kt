@@ -996,6 +996,23 @@ fun ChannelMenu(item: Item, inList: ChList?, onNewList: (() -> Unit)?, variants:
         else acts.add(Triple("Zu „${l.name}“", AIcon.Plus) { ChannelLists.add(ctx, l.id, item.id) })
     }
     if (onNewList != null) acts.add(Triple("Neue Senderliste …", AIcon.Plus, onNewList))
+    // T-532: own fallback channels, chosen in two steps: on this channel, then in the menu of the other one
+    val own = LiveFallbacks.entries(ctx, item.id)
+    PlaybackPrefs.init(ctx)
+    val choosing = LiveFallbacks.choosing
+    fun toast(text: String) = AppToast.show(ctx, Lang.tr(text))
+    if (choosing != null && choosing.first != item.id) acts.add(0, Triple("Als Fallback für „${choosing.second}“", AIcon.Plus) {
+        LiveFallbacks.add(ctx, choosing.first, item.id, item.title)
+        LiveFallbacks.choosing = null
+        toast("Fallback gespeichert")
+    })
+    if (choosing?.first == item.id) acts.add(Triple("Fallback-Auswahl abbrechen", AIcon.Close) { LiveFallbacks.choosing = null })
+    else if (own.size < LiveFallbackLogic.MAX_OWN) acts.add(Triple("Fallback-Sender wählen", AIcon.Plus) {
+        LiveFallbacks.choosing = item.id to item.title
+        toast(if (PlaybackPrefs.autoFallback && PlaybackPrefs.liveFallback) "Jetzt beim Ersatzsender das Menü öffnen"
+        else "Jetzt beim Ersatzsender das Menü öffnen. Zum Wechseln „Live TV: bei Ruckeln andere Qualität“ einschalten.")
+    })
+    for ((id, title) in own) acts.add(Triple("Fallback „$title“ entfernen", AIcon.Close) { LiveFallbacks.remove(ctx, item.id, id) })
     // #210: this channel plays at start (with "Play last channel at start" on)
     acts.add(Triple(if (General.startChannel == item.id) "Startsender entfernen" else "Als Startsender festlegen", AIcon.Play) {
         General.setStartChannel(ctx, StartChannelLogic.toggle(General.startChannel, item.id))

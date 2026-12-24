@@ -195,9 +195,11 @@ fun rememberFullMeta(item: Item, base: Meta?, enabled: Boolean = true): Meta? {
 fun HeroButton(text: String, icon: AIcon, primary: Boolean, modifier: Modifier = Modifier, h: Int = 50,
     /** Black title button ([KeyRole.TITLE]), a switch's state, the label under the focused button, text kept visible. */
     title: Boolean = false, on: Boolean = false, label: String = text, showText: Boolean = false,
+    /** T-530: [text] is shown as it is, not translated (a language in its own name). */
+    raw: Boolean = false,
     onClick: () -> Unit
 ) {
-    KeyButton(text, icon, if (primary) KeyRole.MAIN else if (title) KeyRole.TITLE else KeyRole.ACTION, modifier, h, on, label, showText, onClick)
+    KeyButton(text, icon, if (primary) KeyRole.MAIN else if (title) KeyRole.TITLE else KeyRole.ACTION, modifier, h, on, label, showText, raw, onClick)
 }
 
 /** Uniform button of the detail page (seasons, director, read more …): same look and height as the main buttons. */
