@@ -131,7 +131,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-562 | S3-17, 18, 27 Trakt: keystore off the main thread, offline is no refusal | Opus / high | `TraktSync.kt`, `TraktAuth.kt` | | waiting |
 | T-563 | S3-19, 20 private titles in history and Watch Next | Opus / high | `Store.kt`, `PrivateCats.kt`, `WatchNext.kt` | | waiting |
 | T-564 | Plans: S3-01 (one key for two switches), S3-02 id counter, S3-05 login in the backup, S3-06 long uploads, S3-12, S6-04, S6-16, S2-05 size field, S1-04, S1-14, S1-15, S1-20, S10-04, S10-06 | Opus / high | task files only |  | written 05:03, 18 decisions for the maintainer |
-| T-565 | S8-01, 02, 29 "Archive" page crashes on equal row keys | Opus / high | `ArchivePage.kt`, `ArchiveLogic.kt` | session_01Tqbddktrj5kaSwqr1QFJcs | running 05:02 |
+| T-565 | S8-01, 02, 29 "Archive" page crashes on equal row keys | Opus / high | `ArchivePage.kt`, `ArchiveLogic.kt` | session_01Tqbddktrj5kaSwqr1QFJcs | merged 05:33, 3983 tests, 0 failed |
 | T-566 | S8-03, 06, 08, 09, 10, 11, 20, 21, 23 guide: half a download, two guides at once, doubles | Opus / xhigh | `Epg.kt`, `EpgCacheLogic.kt`, `Catchup.kt` | session_01Tqbddn8mfpzaoTQ8SzVvez | merged 05:17, 3928 tests, 0 failed |
 | T-567 | S8-05, 12, 13, 16 guide search and picker: cancel, stale row, keys once | Opus / high | `GuideSearch.kt`, `ChannelSearch.kt`, `EpgFull.kt`, `EpgPicker.kt`, `EpgOverrideLogic.kt` | | waiting |
 | T-568 | S8-14, 15, 17, 19, 24, 25, 26 Live TV: stale programme, list comparisons, lost cursor | Opus / high | `LiveTab.kt`, `LiveNow.kt`, `LiveSettingsUi.kt`, `PlayerGuide.kt` | | waiting |
