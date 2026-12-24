@@ -92,7 +92,10 @@ object PreviewRow {
                         .onFailure { Diag.note("Recommendations: could not clear the home screen (" + it.javaClass.simpleName + ")") }
                     return@launch
                 }
-                val items = picks(app, settings) ?: return@launch
+                val items = picks(app, settings)
+                // T-606: nobody else frees the pool while Discover was not visited; the next use reads it from its file again
+                if (DiscoverSession.profile < 0) DiscoverPool.release()
+                if (items == null) return@launch
                 val cards = PreviewRowLogic.cards(items) { item ->
                     val meta = MetaRepo.cached(item)
                     (meta?.backdrop ?: meta?.poster ?: item.logo) to (meta?.backdrop != null)

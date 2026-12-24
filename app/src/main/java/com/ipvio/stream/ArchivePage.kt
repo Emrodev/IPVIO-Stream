@@ -55,7 +55,7 @@ fun ArchivePage(live: List<Item>, onPlay: (Item, EpgEntry, List<Item>) -> Unit) 
     SideEffect { ContentFocus.tab = MenuLogic.ARCHIVE }
     // Catchup.version changes when the archive details of the playlist arrive
     val version = Catchup.version
-    val channels = remember(live, version) { live.filter { Catchup.has(it) } }
+    val channels = remember(IdentityKey(live), version) { live.filter { Catchup.has(it) } }
     // T-565: the row key, not the id, says which row is chosen: an address listed twice has two rows with the same id
     val keys = remember(channels) { ArchiveLogic.channelKeys(channels.map { it.id }) }
     var selKey by remember { mutableStateOf(ArchiveMemory.channel) }

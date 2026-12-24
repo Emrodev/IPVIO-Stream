@@ -80,6 +80,7 @@ object Mem {
         runCatching { Epg.trim(); EpgFull.trim(); CreditsRepo.trim() }
         runCatching { ScreenCaches.clear() }
         runCatching { SmartCatTitles.trim() }
+        runCatching { SeriesMod.trim() }
         PlayerHandover.releaseKept("trim")   // T-342b (b4): the kept player is not worth memory on a shortage
         BillboardBake.clear()   // T-294: the baked billboard pictures (made again on the next title)
     }
@@ -104,6 +105,7 @@ object ScreenCaches {
         if (PlaylistStore.unfilteredChannels().isEmpty()) { LiveGenre.kept.clear(); LiveBundleLogic.kept.clear() }
         else { LiveGenre.kept.dropGone(); LiveBundleLogic.kept.dropGone() }
         LangVersions.dropOther()
+        LazySeries.trim()
     }
 
     /** T-569: frees the genres and quality versions of lists that were not made from [all], the shown list. Background only. */

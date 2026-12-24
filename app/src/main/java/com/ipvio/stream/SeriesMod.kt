@@ -12,6 +12,11 @@ object SeriesMod {
     private class Dates(val url: String?, val also: Set<Int>, val byKey: Map<String, Long>)
     @Volatile private var cache: Dates? = null
     @Volatile private var dir: File? = null
+    /** T-606: a read that began before a change or a memory trim is not kept. */
+    private val kept = DropStaleLogic()
+
+    /** T-606: memory is low; the dates are read again when they are needed. */
+    fun trim() = kept.drop { cache = null }
 
     private fun file(dir: File, playlistKey: Int) = File(dir, PREFIX + playlistKey + EXT)
 
@@ -20,7 +25,7 @@ object SeriesMod {
         runCatching {
             dir = c.filesDir
             StoredFileLogic.write(file(c.filesDir, playlistKey)) { it.write(SeriesModLogic.encode(base, entries).toByteArray()) }   // T-547
-            cache = null
+            trim()
         }
     }
 
@@ -28,7 +33,7 @@ object SeriesMod {
     fun delete(c: Context, playlistKey: Int) {
         val f = file(c.filesDir, playlistKey)
         for (x in listOf(f, File(f.path + ".tmp"))) runCatching { x.delete() }
-        cache = null
+        trim()
     }
 
     fun init(c: Context) { if (dir == null) dir = c.filesDir }
@@ -40,8 +45,9 @@ object SeriesMod {
         val d = dir ?: return emptyMap()
         // The active playlist last: for a series name that two shown playlists have, its date counts
         val keys = url?.let { PlaylistStore.key(it) }?.let { (also - it) + it }
+        val stamp = kept.stamp()
         val m = read(d, keys)
-        cache = Dates(url, also, m)
+        kept.keep(stamp) { cache = Dates(url, also, m) }
         return m
     }
 

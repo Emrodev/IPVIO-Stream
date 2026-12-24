@@ -12,12 +12,6 @@ package com.ipvio.stream
  */
 object LangMergeLogic {
     /**
-     * T-227a: the group a title belongs to. A title with an identity key ([idKey], e.g. "movie:238") is in the group of that key,
-     * so "Der Pate" and "The Godfather" with the same TMDB id share one. A title without one is in the group of its title key
-     * [key] ("mk"); when another title with the same [key] has an identity key, it joins that group, so a language version
-     * without an id still merges with its siblings. Returns the group key and whether the group is identity based.
-     */
-    /**
      * T-227a: title key for grouping. Hyphen, en dash and em dash count as one dash and runs of spaces as one space, so
      * "Avatar - Der Herr der Elemente" and "Avatar – Der Herr der Elemente" are the same title. Only used for grouping;
      * `Item.mk`, ids and the database `merge_key` are not changed. No other name rule (subtitles, punctuation, years):
