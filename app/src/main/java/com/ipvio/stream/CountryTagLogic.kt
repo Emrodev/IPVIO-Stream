@@ -129,6 +129,19 @@ IQ|IRQ|ar|iraq
         return if (lang == LangTagLogic.UNKNOWN || lang.isEmpty()) NONE else AREA + lang
     }
 
+    /**
+     * T-535: ISO code of the country a channel [title] names in a tag ("US: ESPN", "|UK| Sky", "ESPN (CA)"), or null. Only tags,
+     * never words inside the name ("Canada's Best" is no country tag).
+     */
+    fun ofTitle(title: String): String? {
+        PART.find(title)?.let { m ->
+            val tag = m.groupValues[1].uppercase()
+            val strong = m.groupValues[2].let { it != "-" && it != "–" }
+            BY_TAG[tag]?.let { c -> if (strong || tag !in WORDLIKE) return c.code }
+        }
+        return END.find(title)?.let { m -> BY_TAG[m.groupValues[1].uppercase()]?.code }
+    }
+
     private val NO_WORD = Regex("""[^\p{L}0-9]+""")
 
     /** Languages of a row; empty when they are not known (no country, "Europe"). */

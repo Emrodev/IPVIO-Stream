@@ -5373,3 +5373,11 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `PlaylistRefresh.markRules(c, u)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Test steps: 1. Install the old build, add a playlist with such categories, update, reload the playlist on Home: the languages appear in the language filter of Movies. 2. Reload again: the list is not read a second time (Settings > Diagnostics: "list unchanged since the last load"). 3. Hide "Untagged" on the old build, update: the new languages are hidden too.
 - Status: steps 1 to 3 emulator tested (Android TV, mock M3U list, 24 Dec 2026; the hidden "?" was written into the settings file); a real device **not tested**.
+
+### B-817 Channels of different countries are no longer one channel (T-535)
+
+- Expected: Quality variants of a channel (HD, FHD, 4K) share one row, but never across two countries: "UK: ESPN HD" and "US: ESPN HD" are two rows. The country comes from the tag in the channel name, otherwise from the category. A channel without a country joins the others while they name at most one country. The player's list of other qualities and the automatic change follow the same rule.
+- Marker: `for (g in groups.values.flatMap { byCountry(it, countries) })` in `app/src/main/java/com/ipvio/stream/LiveBundle.kt`
+- Marker: `val same = LiveBundleLogic.qualities(me, liveAll)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps: 1. Live TV with a playlist that has the same channel for two countries, bundling on: two rows. 2. Open one, look at its qualities: only the same country. 3. A German channel in SD, HD and FHD: still one row.
+- Status: emulator tested (Android TV, mock playlist, 24 Dec 2026); a real device **not tested**.
