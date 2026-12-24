@@ -140,4 +140,4 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-571 | S5-02 Home row "Recently added" reads every card | Opus / high | `HomeDb.kt` | | after stage 9 |
 | T-572 | S5-06, 07, 10, 14 portal title index after a failed write, byte order mark, small parser points | Opus / high | `CatalogIndex.kt`, `Models.kt` | | waiting |
 | T-573 | S5-05, S4-20 constant regular expressions per entry | Opus / high | `XtreamLogic.kt` | | waiting; then T-545 without `XtreamLogic.kt` |
-| T-574 | S9-01, 02 Home chooses "Recently added" from all titles on the main thread, compares whole maps | Opus / high | `HomeScreen.kt` | session_01TqbddjrWp11u7dS5eirxbg | with T-552 |
+| T-574 | S9-01, 02 Home chooses "Recently added" from all titles on the main thread, compares whole maps | Opus / high | `HomeScreen.kt` | session_01TqbddjrWp11u7dS5eirxbg | merged 05:29, 3979 tests, 0 failed |
