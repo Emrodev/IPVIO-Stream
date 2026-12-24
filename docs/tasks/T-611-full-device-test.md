@@ -46,6 +46,9 @@ rounds per bench build and the short test of the audit bench build (4 of 4 passe
 | 90th percentile frame time (ms) | 20 | 21 | same |
 | Memory after scrolling (MB) | 160 | 166 | the rounds overlap: no clear difference |
 
+`main` to audit also contains everything on `dev` since 1.5.8, so the cold start difference cannot be put down to the
+audit before `dev` itself is measured.
+
 Scenarios and upgrade test were **not** run on the stick.
 
 On an emulator (Android 9 TV, software emulation, no sound): upgrade from main to audit kept all settings files, stored
@@ -56,10 +59,10 @@ and D1 were started, on main (P3 failed on the old build's text, D1 on a hung sc
 Not proven: the other scenarios, resume with skipping, reconnect, `run.ps1` on Windows PowerShell 5.1 (parsed and
 dry-run with PowerShell 7).
 
-## Open finding (app code unchanged)
-`main` crashed once on the emulator: `IllegalStateException: Reading a state that was created after the snapshot was
-taken` at `Xmltv.getLogoVersion` (`Epg.kt`), read from `HomeScreen.kt`. The audit branch has the same state, so it is
-likely affected too (unverified).
+## Crash seen on `main` (fixed after it)
+`main` (1.5.8) crashed once on the emulator: `IllegalStateException: Reading a state that was created after the snapshot
+was taken` at `Xmltv.getLogoVersion` (`Epg.kt`), read from `HomeScreen.kt`. `dev` and the audit branch have the fix
+(T-361: `MainActivity.onCreate` creates the guide object before the first composition).
 
 ## Status
 Script ready; full run on the stick open.
