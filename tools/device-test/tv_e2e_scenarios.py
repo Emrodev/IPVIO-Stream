@@ -219,3 +219,66 @@ def series_entries(r):
 @scenario("L3", "A series with the languages inside each episode plays the pressed language", "m3u")
 def series_sources(r):
     series_entries(r)
+
+
+def play_buttons(r):
+    """Texts of the row with the Play buttons, from left to right."""
+    lead = r.tv.wait(r"^(Play|Resume.*|Play again) \u00b7 ", 20)
+    row = [n for n in r.tv.nodes() if n.text and abs(n.center[1] - lead.center[1]) < 25 and n.box[0] >= lead.box[0]]
+    return [n.text for n in sorted(row, key=lambda n: n.box[0])]
+
+
+@scenario("L4", "With 'Original language first' a movie starts in its original language")
+def original_first(r):
+    r.setup(r.source)   # L1 starts the same movie: a clean app has no kept place
+    r.mock.fault(vod_long=True)
+    r.tv.search("seven tongues", "Seven Tongues")
+    before = play_buttons(r)
+    check(before[0].endswith("English"), "switch off, first button: %s" % before)
+    time.sleep(4)
+    r.tv.shot("L4-buttons-off")
+    # The mock has no TMDB: the original language is written into the details the app stored (all of them: Home stores some
+    # too, and only this movie has several languages here)
+    r.tv.stop()
+    names = [n for n in r.tv.sh("run-as %s ls files/meta3" % e2e.PKG).split() if re.fullmatch(r"-?\d+", n)]
+    check(names, "no stored details of the movie")
+    for n in names:
+        r.tv.sh("run-as %s sed -i 's/^{/{\\\"lang\\\":\\\"es\\\",/' ./files/meta3/%s" % (e2e.PKG, n))
+    check('"lang":"es"' in r.tv.sh("run-as %s cat ./files/meta3/%s" % (e2e.PKG, names[0])), "the original language was not stored")
+    r.tv.home()
+    r.tv.search("seven tongues", "Seven Tongues")
+    off = play_buttons(r)
+    check(off == before, "switch off, but the order changed: %s" % off)
+    r.tv.home()
+    r.tv.tap(r"^Settings$")
+    r.tv.tap(r"^Audio & subtitles$")
+    r.tv.wait(r"^Original language first$", 10)
+    r.tv.shot("L4-switch-off")
+    r.tv.tap(r"^Original language first$")
+    time.sleep(1)
+    r.tv.shot("L4-switch-on")
+    r.tv.home()
+    r.tv.search("seven tongues", "Seven Tongues")
+    on = play_buttons(r)
+    check(on[0].endswith("Espa\u00f1ol") and on[1] == "English", "switch on: %s" % on)
+    time.sleep(2)
+    r.tv.shot("L4-buttons")
+    m = r.mock.mark()
+    r.tv.key("DPAD_CENTER")
+    check(r.tv.plays(30), "the original does not play")
+    got = played_groups(r, m, "movie")
+    check(got and got[-1].startswith("ES"), "played: %s" % got)
+    time.sleep(7)
+    r.tv.home()
+    r.tv.search("seven tongues", "Seven Tongues")
+    play_buttons(r)
+    time.sleep(2)
+    press(r, r"^English$")
+    check(r.tv.plays(30), "English does not play")
+    time.sleep(45)   # a place is kept from 30 s on
+    r.tv.home()
+    r.tv.search("seven tongues", "Seven Tongues")
+    again = play_buttons(r)
+    check(again[0].startswith("Resume") and again[0].endswith("English") and again[1] == "Espa\u00f1ol", "after watching English: %s" % again)
+    r.tv.shot("L4-resume")
+    return "off: %s, on: %s, started in English: %s" % (before[0], on[0], again[0])

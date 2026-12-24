@@ -271,7 +271,9 @@ private fun DetailScreenFull(
     val prefLangs = LangVersions.pref()
     // T-370: with no version in an audio language, a version in a subtitle language is preferred over the first one
     val subLangs = SubLangLogic.chosen(AppSettings.subLang, AppSettings.subLangsExtra, Lang.code())
-    val prefVar = SubtitleVersionLogic.playLang(item.lang, movieVars.mapNotNull { it.lang }, prefLangs, subLangs)
+    // T-533: with the switch on, a movie starts in its original language when there is a version in it
+    val origLang = if (item.kind == Kind.MOVIE) PlayLangLogic.original(AppSettings.originalFirst, meta?.lang, movieVars.mapNotNull { it.lang }) else null
+    val prefVar = (origLang ?: SubtitleVersionLogic.playLang(item.lang, movieVars.mapNotNull { it.lang }, prefLangs, subLangs))
         ?.let { l -> movieVars.firstOrNull { it.lang == l } }
     val playUrl = if (item.kind == Kind.SERIES) eps.firstOrNull()?.let { pick(it).url }
         else DownloadStore.localUrlFor(ctx, item) ?: (movieVars.firstOrNull { it.label == prefLabel }?.url ?: prefVar?.url ?: item.url)
@@ -641,7 +643,7 @@ private fun DetailScreenFull(
     }
     val playLangs = if (item.kind == Kind.LIVE) emptyList() else PlayLangLogic.langs(
         if (item.kind == Kind.MOVIE) movieVars.mapNotNull { it.lang } else srcLangs + seriesLangs.map { it.lang },
-        leadLang, prefLangs, subLangs
+        leadLang, listOfNotNull(origLang) + prefLangs, subLangs
     )
     fun langName(l: String) = if (l == LangTagLogic.UNKNOWN) Lang.tr("Ohne Kennung") else LangTagLogic.name(l)
     fun playIn(lang: String, fromStart: Boolean = false) {

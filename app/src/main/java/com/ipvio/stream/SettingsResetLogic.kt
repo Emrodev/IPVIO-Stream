@@ -42,7 +42,7 @@ object SettingsResetLogic {
             "buf_mode", "buf_learned", "auto_fps"
         ),
         AUDIO to setOf(
-            "audio_lang", "audio_lang2", "sub_lang", "sub_mode", "cc_pref", "sub_langs_extra", "sub_only_chosen", "play_opts_open",
+            "audio_lang", "audio_lang2", "sub_lang", "sub_mode", "cc_pref", "sub_langs_extra", "sub_only_chosen", "play_opts_open", "original_first",
             "sub_size", "sub_color", "sub_bg", "sub_edge"
         ),
         GENRES to setOf("ipvio_filter")

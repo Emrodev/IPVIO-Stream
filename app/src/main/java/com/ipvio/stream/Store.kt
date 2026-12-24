@@ -67,6 +67,8 @@ object AppSettings {
     var subOnlyChosen by mutableStateOf(false)
     /** T-362: title pages open with the playback options (language, quality, source) already shown. Off by default. */
     var playOptsOpen by mutableStateOf(false)
+    /** T-533: a movie starts in its original language when the provider has it, before the audio language. Off by default. */
+    var originalFirst by mutableStateOf(false)
     /** [TrackLogic.SUB_OFF], [TrackLogic.SUB_ALWAYS] or [TrackLogic.SUB_FOREIGN]. */
     var subMode by mutableIntStateOf(TrackLogic.SUB_OFF)
     /** Prefer subtitles for the hard of hearing (CC/SDH). */
@@ -144,6 +146,7 @@ object AppSettings {
         subLangsExtra = SubLangLogic.decodeExtra(p.getString("sub_langs_extra", ""), subLang)
         subOnlyChosen = p.getBoolean("sub_only_chosen", false)
         playOptsOpen = p.getBoolean("play_opts_open", false)
+        originalFirst = p.getBoolean("original_first", false)
         // Before: subtitle language empty = off. Derive from that without a new setting.
         subMode = if (p.contains("sub_mode")) p.getInt("sub_mode", 0).coerceIn(0, 2) else if (subLang.isEmpty()) TrackLogic.SUB_OFF else TrackLogic.SUB_ALWAYS
         ccPref = p.getBoolean("cc_pref", false)
@@ -478,6 +481,12 @@ object AppSettings {
     fun setPlayOptsOpen(c: Context, on: Boolean) {
         playOptsOpen = on
         prefs(c).edit().putBoolean("play_opts_open", on).apply()
+    }
+
+    /** T-533: see [originalFirst]. */
+    fun setOriginalFirst(c: Context, on: Boolean) {
+        originalFirst = on
+        prefs(c).edit().putBoolean("original_first", on).apply()
     }
 
     private fun saveMenu(c: Context) {
