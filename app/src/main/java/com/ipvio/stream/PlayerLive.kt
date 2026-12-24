@@ -391,7 +391,7 @@ private fun ChannelRow(item: Item, current: Boolean, clock: LiveClock, modifier:
     val nowE = Epg.current(epg)
     // Menu key (if present): favorite and own channel lists. Holding OK = favorite immediately (user's wish).
     var menu by remember { mutableStateOf(false) }
-    if (menu) Box { ChannelMenu(item, null, null) { menu = false } }
+    if (menu) Box { ChannelMenu(item, null, null, beforeUnfav = beforeUnfav) { menu = false } }
     // With own channel lists: choice (favorites or a list); otherwise favorite on/off immediately
     val onLong: () -> Unit = {
         if (ChannelLists.lists.isNotEmpty()) menu = true
