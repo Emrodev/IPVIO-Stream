@@ -251,13 +251,18 @@ class LiveTap(
     /**
      * Reads from [at][0] (counted on). Waits until data is there. If the position lies before the buffer (deleted),
      * it continues from the oldest available position. -1 = buffer ended.
+     * T-575 (S7-01): with [waitMs] it returns 0 when no data came for that long, so that a recording can look at its end time.
+     * The player gives none and waits as long as it takes.
      */
-    fun read(at: LongArray, buf: ByteArray, off: Int, len: Int, raf: Array<RandomAccessFile?>, rafIdx: LongArray): Int {
+    fun read(at: LongArray, buf: ByteArray, off: Int, len: Int, raf: Array<RandomAccessFile?>, rafIdx: LongArray, waitMs: Long = Long.MAX_VALUE): Int {
         if (at[0] < start) at[0] = start
         synchronized(lock) {
+            val until = if (waitMs == Long.MAX_VALUE) waitMs else nowMs() + waitMs
             while (at[0] >= written) {
                 if (closed || (failure != null && thread?.isAlive != true)) return -1
-                try { lock.wait(250) } catch (e: InterruptedException) { Thread.currentThread().interrupt(); throw InterruptedIOException() }
+                val left = until - nowMs()
+                if (left <= 0) return 0
+                try { lock.wait(minOf(250L, left)) } catch (e: InterruptedException) { Thread.currentThread().interrupt(); throw InterruptedIOException() }
             }
         }
         if (at[0] < start) at[0] = start

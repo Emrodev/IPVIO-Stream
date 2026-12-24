@@ -13,7 +13,6 @@ import androidx.compose.runtime.mutableStateListOf
 import org.json.JSONObject
 import java.io.File
 import java.io.FileOutputStream
-import java.io.RandomAccessFile
 
 /**
  * Recordings in Live TV (round 20). A recording reads from the live buffer ([LiveTap]) of the same channel –
@@ -24,10 +23,10 @@ import java.io.RandomAccessFile
 object Recorder {
     class Rec(
         val name: String, val channelId: String, val channel: String, val title: String, val file: File,
-        val startMs: Long, @Volatile var endAtMs: Long, val tap: LiveTap
-    ) {
-        @Volatile var bytes = 0L
-        @Volatile var running = true
+        val startMs: Long, @Volatile override var endAtMs: Long, val tap: LiveTap
+    ) : RecordLogic.State {
+        @Volatile override var bytes = 0L
+        @Volatile override var running = true
         @Volatile var error: String? = null
         internal var thread: Thread? = null
     }
@@ -97,24 +96,11 @@ object Recorder {
     fun stopFor(c: Context, channelId: String) { active.filter { it.channelId == channelId && it.running }.forEach { stop(c, it) } }
 
     private fun copy(r: Rec, fromByte: Long) {
-        val at = longArrayOf(fromByte)
-        val raf = arrayOfNulls<RandomAccessFile>(1)
-        val idx = longArrayOf(-1)
-        val buf = ByteArray(64 * 1024)
         try {
-            FileOutputStream(r.file).use { out ->
-                while (r.running && System.currentTimeMillis() < r.endAtMs) {
-                    val n = try { r.tap.read(at, buf, 0, buf.size, raf, idx) } catch (e: java.io.InterruptedIOException) { break }
-                    if (n < 0) { r.error = r.tap.failure ?: "Verbindung beendet"; break }
-                    if (n == 0) continue
-                    out.write(buf, 0, n)
-                    r.bytes += n
-                }
-            }
+            FileOutputStream(r.file).use { out -> RecordLogic.copy(r.tap, fromByte, out, r)?.let { r.error = it } }
         } catch (e: Exception) {
             r.error = e.javaClass.simpleName
         } finally {
-            runCatching { raf[0]?.close() }
             r.running = false
             writeMeta(r.file, r, running = false)
             r.tap.release()
