@@ -2128,7 +2128,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
 
                 Panel.SUBSTYLE -> SubStylePanel(ctx, back, panelParent != Panel.NONE, panelFocus) { closePanel() }
 
-                Panel.QUALITY -> PSimplePanel(440.dp, "Videoqualität", back, { closePanel() }, leftBack = panelParent != Panel.NONE) {
+                Panel.QUALITY -> PSimplePanel(440.dp, "Videoqualität", back, { closePanel() }, leftBack = panelParent != Panel.NONE, scroll = true, scrollTv = true) {
                     val video = remember(tracksVer) { collectTracks(player, C.TRACK_TYPE_VIDEO) }
                     val videoAuto = player.trackSelectionParameters.overrides.keys.none { it.type == C.TRACK_TYPE_VIDEO }
                     // Several sources of the same title (4K/FHD/HD as separate entries): switch by hand here
@@ -2164,7 +2164,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                         val labels = listOf("Automatisch") + video.map { it.label }
                         val sel = if (videoAuto) 0 else 1 + video.indexOfFirst { it.selected }.coerceAtLeast(0)
                         val trackFocus = remember { FocusRequester() }
-                        PChoiceList(labels, sel, if (altsShown) trackFocus else panelFocus) { i ->
+                        PChoiceRows(labels, sel, if (altsShown) trackFocus else panelFocus) { i ->
                             player.trackSelectionParameters = if (i == 0) {
                                 player.trackSelectionParameters.buildUpon().clearOverridesOfType(C.TRACK_TYPE_VIDEO).build()
                             } else {
