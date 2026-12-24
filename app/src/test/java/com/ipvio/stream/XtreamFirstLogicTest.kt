@@ -29,8 +29,17 @@ class XtreamFirstLogicTest {
         assertFalse(XtreamFirstLogic.markListAfterFallback(true, true))
     }
     @Test fun refusal_is_recognised() {
-        assertTrue(XtreamFirstLogic.isRefusal("Zugang abgelehnt (401)"))
-        assertFalse(XtreamFirstLogic.isRefusal("timeout"))
-        assertFalse(XtreamFirstLogic.isRefusal(null))
+        assertTrue(XtreamFirstLogic.isRefusal("Zugang abgelehnt. Benutzername, Passwort oder Abo prüfen.", 0))
+        assertFalse(XtreamFirstLogic.isRefusal("timeout", 0))
+        assertFalse(XtreamFirstLogic.isRefusal(null, 0))
+    }
+    @Test fun an_http_403_of_the_api_falls_back_to_get_php() {
+        // #478: the provider blocks player_api.php but serves get.php
+        for (code in listOf(401, 403)) {
+            assertFalse(XtreamFirstLogic.isRefusal(PlaylistLogic.httpError(code), code))
+            assertTrue(XtreamFirstLogic.apiBlocked(code))
+        }
+        assertFalse(XtreamFirstLogic.apiBlocked(0))
+        assertFalse(XtreamFirstLogic.apiBlocked(500))
     }
 }

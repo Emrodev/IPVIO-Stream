@@ -230,6 +230,10 @@ def build_small(live_extra=0):
     for n in range(1, 13):
         movie("Fresh Release %02d" % n, 2026, "EN | LATEST", r.choice(list(GENRE_PLOT)), added=now - (13 - n) * 3600 * 7)
 
+    # T-531: one movie in categories that write the language out, one with the subtitle language behind it, one with a short tag
+    for grp in ["URDU | MOVIES", "MALAYALAM | LATEST", "BANGLA | MOVIES", "PUNJABI | ENG SUBTITLE", "HI | BOLLYWOOD"]:
+        movie("Four Rivers", 2022, grp, "Drama")
+
     # Series
     series, sid = [], [8000]
 
@@ -253,6 +257,13 @@ def build_small(live_extra=0):
     show("Single Pilot", "EN | DRAMA SERIES", "Drama", {1: [1]})
     show("Night Guardian: The Series", "EN | DRAMA SERIES", "Action", {1: list(range(1, 11)), 2: list(range(1, 11))})
     show("Adult Series", "XXX | ADULT SERIES", "Adult", {1: [1, 2]}, adult=True)
+    # T-530: a movie and a series in several languages, each an entry of its own; the English movie also in 4K
+    for grp in ["EN | ACTION", "DE | FILME", "FR | FILMS", "HI | BOLLYWOOD", "TR | FILMLER", "ES | PELICULAS"]:
+        movie("Seven Tongues", 2021, grp, "Action")
+    movie("Seven Tongues", 2021, "EN | ACTION", "Action", video="uhd_crop")
+    for grp, last in [("EN | DRAMA SERIES", 8), ("DE | SERIEN", 8), ("FR | SERIES", 4)]:
+        show("Border Radio", grp, "Drama", {1: list(range(1, last + 1))})
+        series[-1].year = 2022
     return ch, movies, series
 
 

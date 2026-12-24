@@ -289,6 +289,9 @@ is stopped, not changed. The volume is 0 during the run. Result: a table, `resul
 | S1 | Stalker | a channel without an address does not keep the channel before running (T-489) |
 | F2 | big portal | exact titles first in the search (T-509) |
 | F3 | big portal | a title found by the portal search is in "Continue watching" after a restart (T-511) |
+| L1 | Xtream | a movie in several languages: focus on the first button, another language plays, resumed from Home in that language (T-530) |
+| L2 | Xtream | a series listed once per language plays the pressed language (T-530) |
+| L3 | M3U | the same when the languages are sources of each episode (T-530) |
 
 F2 and F3 need the git-ignored `portal_snapshot.json` (see `docs/testing/mock/README.md`) and are left out without it. New
 scenarios go into `tv_e2e_scenarios.py`. A scenario must not depend on another one: use a movie of its own.
@@ -461,3 +464,8 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T473 | Sports Hub data and notifications (T-593): `SportSameListLogicTest` (60,000 channels: equal lists filtered once, another load is another list, shows move to the new channels), `SportLoadLogicTest` (one request at a time, a failure is no lasting answer, only the oldest lists leave), `SportAlertDayLogicTest` (running game past midnight, picked game looked for once a day, no answer changes nothing), `SportShowsOfTest` (same shows and order as the old code over 4,000 shows), `SportReminderLogicTest` (new reminder kept in a full list). Device steps: B-873 | JVM tests in `testDebugUnitTest`; not device tested |
 | T472 | Downloads keep their files (T-592): `DownloadKeepLogicTest` (folder ids at the target, order of the copy, change during the copy, which retry keeps the part, own list in one step). Real engine: `docs/redesign/tools/DownloadMoveTest.kt.txt` through `shots.sh '*DownloadMoveTest'` (move without a restart, page left, failed move, retry, profile folder, list after a start). Storage card, Home key and restart: device only, steps in B-872 | exists; run with Gradle in the cloud session; not device tested |
 | T476 | Order of text patterns (T-596): `PatternOrderTest` (empty search in English and Dutch, other categories, retry counters, partly overlapping patterns) | automatic |
+| T415 | "Last modified" in the database mode (T-528): `SeriesModLogicTest` (sort date falls back to the added date). Device steps: B-810 | exists; not device tested |
+| T416 | Xtream API answering 401/403 (T-529): `XtreamFirstLogicTest` (falls back to get.php, a provider-reported refusal does not). Device steps: B-811 | exists; not device tested |
+| T417 | Play button per language (T-530): `PlayLangLogicTest` (order, four buttons and menu, best source, chosen source, resume address, language of an M3U source, request for another version). On screen: `tv_e2e.py` L1 to L3. Device steps: B-812 | exists; run on an emulator, not on a device |
+| T419 | Live fallback (T-532): `LiveFallbackLogicTest` (failed start, order and limit of own fallbacks); `DiscoverBackupTest` (backup list). Timers and menu are device only: steps in B-814 | exists; see the pull request for the run state |
+| T418 | Languages written out in category names (T-531): `CategoryLanguageTest` (names, short tags, subtitles, scripts, hidden "?"), `ListSignatureLogicTest` (read again after a changed detection). Test data: mock movie "Four Rivers". Device steps: B-813 | exists; run on an emulator, not on a device |

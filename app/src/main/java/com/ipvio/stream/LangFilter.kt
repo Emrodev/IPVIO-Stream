@@ -46,6 +46,15 @@ object LangFilter {
             }
             p.edit().putBoolean("script_migrated", true).apply()
         }
+        // T-531: the same for the languages added there (Malayalam, Bengali …): they used to be "?" as well.
+        if (!p.getBoolean("words_migrated", false)) {
+            val h = LangTagLogic.withNewLanguages(hidden)
+            if (h != hidden) {
+                hidden = h
+                p.edit().putString("hidden", LangTagLogic.encode(h)).apply()
+            }
+            p.edit().putBoolean("words_migrated", true).apply()
+        }
         version++
     }
 
