@@ -5352,3 +5352,14 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `TrackMemory.audio(ctx, cur.itemId)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps: 1. Movie in several languages: the cursor is on the first button, press another language: it plays in that language. Leave after a minute, start it from "Continue watching": the same language. 2. Series listed once per language: another language opens that version and plays; with a kept place, the same episode. 3. M3U list with one series in several categories: the pressed language plays, the next episode too. 4. More than four languages: "More languages" lists the rest. 5. Title in one language: a single "Play".
 - Status: see T-530.
+
+### B-802 Live TV: fallback channels and switching on hangs or failed start (T-528)
+
+- Expected: only with "Live TV: other quality on stutter" on and another source for the channel. A channel without a picture moves on after 10 s or 3 failed attempts, a standing picture after 5 s; the notice names the new source. Own fallback channels (channel menu: "Choose fallback channel", then the menu of the other channel: "Use as fallback for …"; at most 3) come first, then the other qualities; each is tried once per channel visit. Pausing, zapping, a lost network and the retries after 401/403 do not switch. With the switch off nothing changes. Own fallbacks survive a restart and are in the backup.
+- Marker: `delay(LiveFallbackLogic.HANG_MS)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `delay(LiveFallbackLogic.START_MS)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `LiveFallbackLogic.nextOwn(ownUrls, cur.url, triedUrls)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `LiveFallbacks.choosing = item.id to item.title` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `"ipvio_fallbacks"` in `app/src/main/java/com/ipvio/stream/Backup.kt`
+- Test steps (**not device tested**, Fire TV): 1. Switch off: a dead or hanging channel behaves as before. 2. Switch on, channel A: menu > "Choose fallback channel", menu on channel B > "Use as fallback for A". 3. Play A with its stream unavailable: B plays after about 10 s at the latest. 4. Cut the line to A while playing: B plays after about 5 s plus loading. 5. Zap during the wait: no switch on the new channel. 6. Pause for a minute: no switch. 7. Turn Wi-Fi off and on: no switch while offline. 8. Provider with one connection: the switch does not end in a 401/403 message. 9. Restart the app, then backup and restore: the fallback is still listed in A's menu. 10. Reload the playlist: the fallback is still listed.
+- Status: not device tested. `LiveFallbackLogicTest` run without Gradle.
