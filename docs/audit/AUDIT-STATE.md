@@ -126,7 +126,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-541 | S4-04 failed portal request shortens the stored list | Opus / xhigh | `StalkerApi.kt`, `PlaylistStore.kt` (`downloadStalker`) | session_01TqbddjGasq77oUxAiHrouh | merged 05:20, 3942 tests, 0 failed |
 | T-542 | S4-05, 07, 08, 15, 18, 19, S8-04 portal link: time limit, reasons, one log line, guide probe | Opus / xhigh | `StalkerApi.kt`, `StalkerLink.kt` | session_01TqbddjGasq77oUxAiHrouh | merged 05:25, 3961 tests, 0 failed |
 | T-543 | S4-02, 03, S6-02, 03, 06, 07, 11 retry path: new portal link, message and buttons in time (#504) | Opus / xhigh | `PlayerScreen.kt`, `LiveTimeshift.kt`, `LiveRecoverLogic.kt`, `PlayerRecoveryLogic.kt` | session_01TqbddkLDSW7P3JexKqNwXG | merged 05:14, 3905 tests, 0 failed |
-| T-544 | S4-12 own DNS: keep the A answer | Opus / high | `AppDns.kt`, `DnsLogic.kt` | | waiting |
+| T-544 | S4-12 own DNS: keep the A answer | Opus / high | `AppDns.kt`, `DnsLogic.kt` |  | starting 06:50 |
 | T-545 | S4-16, 20 series file index, file type in the log | Sonnet / high | `ProviderInfo.kt`, `XtreamLogic.kt` | | waiting |
 | T-546 | S4-09, 10, 14, S6-09, 14 live buffer: portal cookie, sharing, first 401/403, pauses | Opus / xhigh | `LiveTap.kt`, `StalkerStreamLogic.kt`, `PlayerUaHttp.kt`, `LiveTimeshift.kt`, `PortalRetryLogic.kt`, `StalkerApi.kt` (one line in `resolve`) | session_01TqbddjKXzAAR4WqiK8rxPh | running 06:38 |
 | T-547 | S2-02, 05, 16, 25, S10-05 stored lists survive a power cut; files of a deleted playlist | Opus / xhigh | `PlaylistStore.kt`, `Catchup.kt`, `ProviderInfo.kt`, `SeriesMod.kt` | session_01TqbddjyC9FTfjTGNPUuVL7 | merged 00:33, 3,792 tests, 0 failed |
