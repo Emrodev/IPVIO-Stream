@@ -125,7 +125,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | 8 | session_01TqbddoRbUAk8wpTRxLp293 | done 00:37: 3 high, 16 medium, 12 low; high ones checked. Corrects stage 1: the 402 slow frames of #504 belong to Home and the player with a failing stream, not to Live TV |
 | 5 | session_01TqbddogrF5hWMuLjFze3BB | done 00:44: 2 high, 6 medium, 7 low |
 | 7 | session_01TqbddoQRXktdXmedUh9LsM | done 07:47: 4 high, 9 medium, 13 low; S7-01 and S7-04 checked in the code |
-| 11 | session_01Tqbddj8poivC21X8deWKnG | running 07:46 |
+| 11 | session_01Tqbddj8poivC21X8deWKnG | done 07:55: 2 high, 10 medium, 13 low; S11-01 checked in the code |
 | 12 | session_01TqbddnaVzF6aGeP5oMc3sz | done 07:55: 2 high, 10 medium, 10 low; S12-01 checked in the code |
 | 13 | session_01TqbddoANgk1gFFfgU3MAKB | running 07:53 |
 
@@ -181,7 +181,11 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-583 | S12-01, 03, 04, 06, 08, 13, 15, 21 search: dead keys, portal search marked as done after a cancel, whole list new after every 20 categories | Opus / high | `SearchScreen.kt`, `StalkerFind.kt` | | waiting |
 | T-584 | S12-05, 07 search passes can be ended, programme search asks further channels (after T-583) | Opus / high | `SearchLogic.kt`, `BrowseDb.kt`, `SearchScreen.kt`, `RemoteHub.kt`, `Epg.kt` (`EpgNet`) | | waiting |
 | T-585 | S12-09, 10, 11, 16, 17, 22 Discover and smart categories: ranking work once, memory given back | Opus / high | `Discover*.kt`, `SmartCatTitles.kt`, comments in `SmartCatLogic.kt` | | waiting |
+| T-586 | S11-01 crash without a working WebView package when a trailer starts by itself (**first when sessions are allowed again**) | Opus / high | `TrailerPreview.kt` | | waiting |
+| T-587 | S11-02, 03 (a), 04, 12, 14, 20, S2-18 metadata: parsing off the main thread, fewer requests, genre index safe | Opus / high | `Meta.kt`, `Credits.kt` | | waiting |
+| T-588 | S11-06, 07, 08, 09, 16, 17, 18, 22 detail page: endless loading, lost cursor, double requests; based on pull requests 506 and 508 | Opus / high | `DetailScreen.kt`, `CastUi.kt` | | waiting |
+| T-589 | S11-10, 13, 23, 24, first part of S11-25 MDBList lists, memory of opened series, new episodes | Sonnet / high | `MdbListLists.kt`, `LazySeries.kt`, `NewEpisodes.kt`, `NewEpisodeLogic.kt` | | waiting |
 
 Left for the maintainer (visible, or not worth the risk now), to go into the second list of plans: S7-03, S7-09 (service type), S7-12, S7-13, S7-17,
-S7-19, S7-20, S12-02, S12-12, S12-14, S12-18, S12-19, S12-20, S1-16, S1-18, S1-19, S1-21, S2-20, S3-23, S3-24, S3-28, S5-11, S6-18, S8-18, S8-31, S9-17, first half of S10-12. S6-10 and S2-17 belong to pull request
-506. S2-18 goes to the task of stage 11.
+S7-19, S7-20, S11-03 (b, c), S11-05, S11-11, S11-15, S11-19, S11-21, S11-25 (second part), S12-02, S12-12, S12-14, S12-18, S12-19, S12-20, S1-16, S1-18, S1-19, S1-21, S2-20, S3-23, S3-24, S3-28, S5-11, S6-18, S8-18, S8-31, S9-17, first half of S10-12. S6-10 and S2-17 belong to pull request
+506. S2-18 is in T-587.
