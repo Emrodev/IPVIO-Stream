@@ -219,6 +219,7 @@ Order of the maintainer 10:35: no new session on Opus with effort xhigh; at most
 From the T-576 report: S7-07 is narrower than the finding (more than 15 s behind live stays; B-147). Pressing "Record" while the portal has not answered yet now does nothing, without a message. Other player timers still run in the background; `LiveTimeshift.reconnect` starts playback for a paused viewer (from reading only).
 From the T-588 report: `docs/redesign/tools/DetailShotTest.kt.txt` fails since T-587 (old map types), with T-582 like the other two picture tools.
 From the T-591 report: pull request #381 no longer applies cleanly (same lines of `PhoneImport.start`; its limit of 6 connections would be too small); S15-05 open.
+Order of the maintainer 10:55: no new sessions (tokens). Running ones (T-577, 592 to 595) finish and are merged. Not started: T-582 with the collected follow-ups, the fixes of stage 14, S16-13 to 15, 18 to 20, S15-05, S18-05 to 07; they stay open findings.
 New finding for the final report: with little memory `reapplyLanguages` only empties the screen, the titles stay in memory.
 
 Left for the maintainer (visible, or not worth the risk now), to go into the second list of plans: S7-03, S7-09 (service type), S7-12, S7-13, S7-17,
