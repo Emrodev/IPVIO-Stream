@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- TV guide search: the next letter now ends the search before it instead of letting both run, and show titles no longer push the channel names out of memory. The results are the same (T-567, B-847). Not device tested.
+- TV guide search: a row no longer shows the running programme of the channel that stood there before (T-567, B-847). Not device tested.
+- TV guide: the programmes of a loaded guide file appear in the rows at once instead of after a short "loading" (T-567, B-847). Not device tested.
+- "Choose TV guide …": typing no longer sorts all guide channels again at every letter; list and order are the same (T-567, B-847). Not device tested.
 - Series information without TMDB: the provider's series list is no longer searched from the start for every opened series, and two requests at once no longer write the same temporary file. The information shown is the same. Not measured on a device (T-545, B-825).
 - Fixed: Live TV keeps "now" and "next" up to date while the cursor rests: when a show ends, the rows on screen and the large panel move on, and rows that were empty fill as soon as the TV guide is loaded (T-568, B-848). Not device tested.
 - Fixed: after the player the cursor is on the last channel again, also when it was started from a genre row of a large playlist or when another quality version was played (T-568, B-848). Not device tested.

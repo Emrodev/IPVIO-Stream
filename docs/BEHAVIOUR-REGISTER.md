@@ -5661,3 +5661,13 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `return if (ProviderLogic.sameName(title, e.name)) e.info() else compareAll(title, open)` in `app/src/main/java/com/ipvio/stream/SeriesIndexLogic.kt`
 - Marker: `runCatching { ProviderInfo.trim() }` in `app/src/main/java/com/ipvio/stream/Mem.kt`
 - Test steps (**not device tested**): Xtream playlist, no TMDB key (Fire TV first). 1. Open a series from the start and one from the end of the list: description and cover appear. 2. Open several more series one after the other: each shows its own information, the later ones sooner than before. 3. Open a series, go back at once, open another one while the first is still loading: both show their information when opened again after two minutes at most. 4. Press Home, return to the app and open another series: its information appears.
+
+### B-847 Guide search and "Choose TV guide …": same hits, quick typing, right programme in each row (T-567)
+
+- Expected: the search in the TV guide lists up to 150 channels and then up to 60 shows by start time, as before. Typing on ends the search before it. A channel row shows what runs on this channel, never the programme of the channel that stood there before. In the guide the rows of channels with a guide file are filled at once; while Up or Down is held they stay empty. "Choose TV guide …" lists the guide channel with the same name first, then the others by name, at most 300; typing filters by name and ID.
+- Marker: `titles = titles, check = { ensureActive() })` in `app/src/main/java/com/ipvio/stream/GuideSearch.kt`
+- Marker: `val nowShow by key(h.channel.id, e == null, h.now) {` in `app/src/main/java/com/ipvio/stream/GuideSearch.kt`
+- Marker: `takeIf { EpgFullLogic.enough(it, days, nowMs / 1000) }` in `app/src/main/java/com/ipvio/stream/EpgFull.kt`
+- Marker: `s.search(query, check = { ensureActive() })` in `app/src/main/java/com/ipvio/stream/EpgPicker.kt`
+- Test steps (**not device tested**, Fire TV with a large playlist and a loaded guide): 1. Player > TV guide > search: type a rare word quickly, letter by letter: the keys react, the hits belong to the whole word. 2. Type a channel name with one letter more each time: the programme in each row belongs to its channel. 3. Close and open the search again: same hits. 4. TV guide with a guide file: the rows are filled at once, also after changing the category; hold Down: rows stay empty and fill when the key is let go. 5. Hold OK on a channel > "Choose TV guide …": type a name quickly, delete it again: the list follows, the channel with the same name is first; choose one: its programme appears after the reload.
+- Status: **not device tested**. JVM `GuideSearchLogicTest`.
