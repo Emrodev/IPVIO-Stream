@@ -372,8 +372,8 @@ def main():
     deadline = time.time() + o.max_hours * 3600
     only = set(o.only.split(",")) if o.only else None
     phases = o.phases.split(",")
+    mock.start()   # before anything on the TV changes: a second run (port in use) must stop here
     try:
-        mock.start()
         dev.prepare()
         tv.sh("am force-stop " + NORMAL)
         tv.sh("logcat -G 8M")
