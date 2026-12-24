@@ -19,6 +19,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * T-376c: pieces of the Add playlist screen that are the same on TV and touch: the buttons of step 1 and the step
@@ -83,10 +85,15 @@ internal fun RestoreStep(
 private fun RestoreDrivePanel(ctx: Context) {
     var status by remember { mutableStateOf("") }
     var remotes by remember { mutableStateOf<List<DriveSync.Remote>?>(null) }
+    var pass by remember { mutableStateOf("") }
     // Loads the list as soon as the device is connected (also right after the sign-in finished)
     LaunchedEffect(DriveSync.connected) {
         if (!DriveSync.connected) { remotes = null; return@LaunchedEffect }
-        DriveSync.list(ctx).onSuccess { remotes = it }.onFailure { status = driveError(it); remotes = emptyList() }
+        DriveSync.list(ctx).onSuccess {
+            // T-560: read once with the list and off the main thread (the keystore can be slow), not with every status text
+            pass = withContext(Dispatchers.IO) { DriveSync.passphrase(ctx).orEmpty() }
+            remotes = it
+        }.onFailure { status = driveError(it); remotes = emptyList() }
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (!DriveSync.connected) {
@@ -97,7 +104,7 @@ private fun RestoreDrivePanel(ctx: Context) {
             when {
                 r == null -> Hint(BackupFlowLogic.DRIVE_SEARCHING)
                 r.isEmpty() -> Hint(BackupFlowLogic.DRIVE_NONE)
-                else -> DriveRestore(ctx, r, DriveSync.passphrase(ctx).orEmpty()) { status = it }
+                else -> DriveRestore(ctx, r, pass) { status = it }
             }
         }
         StatusLine(status)
