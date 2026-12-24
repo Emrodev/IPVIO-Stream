@@ -27,6 +27,7 @@
 - T-594 (B-874, TESTING T474): S18-01, 02, 03, 04, 08, 09, 10, 11 fixed; unit tests and debug build green, not device tested. S18-05, 06, 07 open.
 - T-598 (settings pages) done on `audit/night-2026-12-24-t598`; not device tested. Open: rows in `SettingsExtra.kt` lose the cursor (S14-06), S14-09, S11-24 rest.
 - T-597 (B-877, T477): S16-13/14/15/18/19/20/21, S15-05 and S2-17 done in code, not device tested. Open: S16-19 last-position case (`SettingsHub.kt`), `reapplyLanguages`.
+- T-603 (B-883, TESTING T483): S18-05, S18-07 and S18-06 in its files, lost cursor on Live; unit tests and debug build green, not device tested.
 
 ## UPDATE 2026-12-24 - audit night run (branch audit/night-2026-12-24, from dev)
 

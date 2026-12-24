@@ -22,6 +22,7 @@ loop of a running game went on).
 ## Test results (24 December 2026)
 - `testDebugUnitTest` with `assembleDebug`: successful. 576 classes, 4,409 tests, 0 failures, 2 skipped.
 - protected-check, ui-check, focus-check, untranslated-check, english-check: clean. behaviour-check: 1 marker of B-367 changed (below).
+- Changed at the merge: the kick-off case looks for the English tab label (the tool runs in English); run again, same result.
 - `SportFocusTest`: kick-off with the page open shows the "Statistics" tab (old code: not). On "Live" the cursor stays in the list
   when its game ends (old code: sidebar). The eight cases of the tool pass.
 - Pictures of the channels tab, "All sports channels", favorites and overview: only times and progress bars differ.

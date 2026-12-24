@@ -263,9 +263,9 @@ class SportFocusKickOffTest : SportFocusBase() {
         val at = System.currentTimeMillis() / 1000 + 60
         val before = game(1, 0, at)
         run({ details(emptyList()) }, { MatchCenterPage(before, hub()) }) {
-            pump(30); say("game page before the start"); note("statistics tab: " + shown("Statistik"))
+            pump(30); say("game page before the start"); note("statistics tab: " + shown("Statistics"))
             details(listOf(SportMatch.Stat("Ballbesitz", "58%", "42%"))); SportFeed.put(listOf(game(1, 1, at))); pump(40)
-            say("game page after the start"); note("statistics tab: " + shown("Statistik"))
+            say("game page after the start"); note("statistics tab: " + shown("Statistics"))
         }
     }
 }

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Sports Hub: a game page opened before the start now shows statistics and events once the game runs. On "Live" the cursor stays in the list when its game ends. Less work for the sports lists with a large TV guide (T-603, B-883). Not device tested.
 - Adding a playlist that is already saved no longer removes its backup servers or changes its identifier.
 - A new password or server of a playlist keeps the categories you left out.
 - A login file on a second playlist no longer shows its titles under the name of the main playlist.

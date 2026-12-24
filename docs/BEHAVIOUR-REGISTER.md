@@ -3309,7 +3309,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 - Marker: `internal fun HubDropdown(` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
 - Marker: `fun longScore(home: String?, away: String?): Boolean` in `app/src/main/java/com/ipvio/stream/SportFilterLogic.kt`
 - Marker: `fun liveBadge(status: String): String` in `app/src/main/java/com/ipvio/stream/SportFilterLogic.kt`
-- Marker: `else -> hubCells(shown, per, { "g" + it.key }, pad) { g, mod -> GameCell(g, hub, mod) }` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
+- Marker: `GameCell(g, hub, if (g.key == heir) seen.focusRequester(heirFocus) else seen)` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
 - Test steps: press OK on a running game: its page opens with the cursor on "Watch live", a second OK starts the channel. Hold OK on a running and on an upcoming game: the menu opens. Back from the player returns to the page.
 - Status: rebuilt in T-390, not device tested.
 
@@ -6035,3 +6035,12 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `XtreamFirstLogic.triesListAfterBlock(e.status` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Marker: `removeLeftCopies(c)` in `app/src/main/java/com/ipvio/stream/ImportFiles.kt`
 - Test steps: see `docs/tasks/T-597-playlist-store-and-forms.md`. Not device tested.
+
+### B-883 Sports Hub: game page follows kick-off, cursor stays on Live (T-603)
+
+- Expected: a game page open before the start gets the statistics and event tabs after the start. A covered or invisible page asks the service for nothing. On Live the cursor moves to the next game when its game ends.
+- Marker: `LaunchedEffect(g.key, g.state, onScreen, owner)` in `app/src/main/java/com/ipvio/stream/SportMatch.kt`
+- Marker: `SportGamePageLogic.heir(cursor.games, keys, cursor.game)` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
+- Marker: `SportCategoryMemo.of(s.prog.title, s.ch.title + " " + s.ch.group)` in `app/src/main/java/com/ipvio/stream/SportChannels.kt`
+- Test steps (**not device tested**): 1. Open a game page shortly before the start and wait: the tabs appear. 2. Live: stay on a game until it ends: the cursor is on a neighbour, not in the sidebar. 3. Channels tab and "All sports channels": same entries as before.
+- Status: JVM tests for the rules; **not device tested**.
