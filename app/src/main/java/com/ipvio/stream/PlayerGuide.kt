@@ -335,7 +335,9 @@ fun Guide(
                     GuideCatRow(c, ci == catIdx, if (ci == catIdx) Modifier.focusRequester(catReq) else Modifier,
                         onFocus = { inCats = true; inBlock = false; if (catIdx != ci) catIdx = ci }, onLeft = onClose) {
                         // T-224h (V9): on touch a tap picks the category (the category follows the focus on TV; touch has no focus)
-                        if (touch) { inCats = true; catIdx = ci } else runCatching { focus.requestFocus() }
+                        // T-601: the grid may be scrolled away from that row (it refuses then): scroll to it and ask again
+                        if (touch) { inCats = true; catIdx = ci }
+                        else jumpScope.launch { askAfterScroll({ focusGranted(focus) }, { ls.scrollToItem(maxOf(idx - 1, 0)) }) { delay(30) } }
                     }
                 }
             }
