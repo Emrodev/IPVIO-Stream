@@ -50,7 +50,7 @@ seen and chosen, and the player does not wake the device up after the Home key. 
 - `testDebugUnitTest`: 4,265 tests, 0 failed, 2 skipped, 14 of them new. `assembleDebug`: successful.
 - Pictures of the real player (tools in `docs/redesign/tools`, not kept) on the code before and after. 14 sources: before, only 7 could be seen, and with
   source 12 playing no cursor was in sight. After, the menu opens on source 12, and the cursor stays visible down to source 13 and up to source 1.
-  Three sources: the first version of the fix looked the same as before; the picture of the final code is still open. The track list with the new rows and with the old ones is equal.
+  With three sources the menu is equal, pixel by pixel. The track list with the new rows and with the old ones is equal.
 - `behaviour-check` 0 missing, `protected-check` no change, `ui-check` 0 over baseline, `focus-check` 0, `untranslated-check` 0, `english-check` 0.
 - Not proven: S7-06, S7-07 and S7-18 with a real portal, stream or player; the tests cover the decisions, not the wiring in `PlayerScreen.kt`. The return within 8 s on
   a device. A menu with sources and picture tracks together, and on touch. Fewer wakeups were not measured.
