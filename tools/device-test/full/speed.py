@@ -33,11 +33,16 @@ def measure(tv):
     for _ in range(STARTS):
         tv.stop()
         time.sleep(3)
+        tv.adb("logcat", "-c")
         out = tv.sh("am start -W -n " + e2e.ACTIVITY, timeout=90)
+        time.sleep(5)
         m = re.search(r"TotalTime: (\d+)", out)
         if m:
             got["start_ms"].append(int(m.group(1)))
-        time.sleep(5)
+        else:   # "am" gives up after 10 s; the system's own line still comes
+            d = re.search(r"Displayed %s/[^:]+: \+(?:(\d+)s)?(\d+)ms" % re.escape(PKG), tv.adb("logcat", "-d", "-b", "system"))
+            if d:
+                got["start_ms"].append(int(d.group(1) or 0) * 1000 + int(d.group(2)))
     tv.ready()
     time.sleep(8)
     tv.sh("dumpsys gfxinfo %s reset" % PKG)

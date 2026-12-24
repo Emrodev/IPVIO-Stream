@@ -43,9 +43,12 @@ def summary(data):
     count = lambda v: sum(r[4] == v for r in table)
     worse = [r[0] for r in table if r[4] == "WORSE"]
     up = data.get("upgrade")
+    bad = [c["name"] for c in (up or {}).get("checks", []) if c["result"] == "FAIL"]
+    stored = [n for n in bad if "gone" in n or "installs" in n or "crash" in n or "starts" in n]
     upgrade_line = ("Upgrade from main to audit: not tested." if not up else
                     "Upgrade from main to audit: everything is still there." if up["ok"] else
-                    "Upgrade from main to audit: SOMETHING IS LOST OR BROKEN (see below).")
+                    "Upgrade from main to audit: SOMETHING IS LOST OR BROKEN (see below)." if stored else
+                    "Upgrade from main to audit: stored data is complete, but %d screen check(s) failed (see below)." % len(bad))
     if not table:
         first = "No scenario was run."
     elif worse:
