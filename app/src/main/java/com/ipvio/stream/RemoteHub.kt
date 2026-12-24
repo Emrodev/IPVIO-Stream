@@ -170,7 +170,7 @@ object RemoteHub {
                 val byId = all.associateBy { it.id }
                 RemoteLogic.arr(WatchStore.entries.mapNotNull { e ->
                     val it = byId[e.itemId] ?: return@mapNotNull null
-                    if (it.kind == Kind.LIVE) return@mapNotNull null
+                    if (it.kind == Kind.LIVE || PrivateCats.isPrivate(it)) return@mapNotNull null   // T-563
                     var s = e.season; var n = e.ep
                     if (it.kind == Kind.SERIES && s == 0 && n == 0) ResumeLogic.seasonEp(e.title)?.let { p -> s = p.first; n = p.second }
                     val pct = if (e.dur > 0) (e.pos * 100 / e.dur).toInt() else 0

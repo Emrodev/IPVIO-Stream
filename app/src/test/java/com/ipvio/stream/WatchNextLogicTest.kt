@@ -32,6 +32,21 @@ class WatchNextLogicTest {
         assertEquals(listOf("a", "x"), WatchNextLogic.row(entries, byId, noAdult = false).map { it.first.itemId })
     }
 
+    /** T-563: an entry merged from another device, where the category is not private. */
+    @Test
+    fun rowLeavesTitlesOfPrivateCategoriesOutAndKeepsTheStoredEntries() {
+        val byId = listOf(item("a"), item("p", group = "Secret"), item("s", Kind.SERIES, group = "Secret")).associateBy { it.id }
+        val entries = listOf(entry("p"), entry("a"), entry("s"))
+        val keys = setOf(PrivateLogic.key(Kind.MOVIE, "Secret"))
+        val hidden = { i: Item -> PrivateLogic.isPrivate(i, keys, false) }
+        assertEquals(listOf("a", "s"), WatchNextLogic.row(entries, byId, noAdult = false, hidden = hidden).map { it.first.itemId })
+        assertEquals(listOf("a", "s"), WatchNextLogic.visible(WatchNextLogic.row(entries, byId, noAdult = false), noAdult = true, hidden = hidden).map { it.first.itemId })
+        assertEquals(listOf("p", "a", "s"), entries.map { it.itemId })
+        // a card that is already on the home screen is taken away
+        val cards = WatchNextLogic.row(entries, byId, noAdult = false, hidden = hidden).map { (e, i) -> WatchNextLogic.card(e, i) }
+        assertEquals(listOf(7L), WatchNextLogic.plan(listOf(Row(7, "p", true, 100), Row(8, "a", true, 100)), cards).delete)
+    }
+
     @Test
     fun seriesCardTakesSeasonAndEpisodeFromTheTitleWhenTheEntryHasNone() {
         val c = WatchNextLogic.card(entry("s", title = "Show S2E5"), item("s", Kind.SERIES))

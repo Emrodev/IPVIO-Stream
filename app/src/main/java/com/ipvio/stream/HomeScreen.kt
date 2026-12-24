@@ -613,7 +613,9 @@ fun HomeScreen(
     val watchList by remember(byIdKey) { derivedStateOf { Library.watch.mapNotNull { byId[it] } } }
     val favLive by remember(byIdKey) { derivedStateOf { Library.favs.mapNotNull { byId[it] }.filter { it.kind == Kind.LIVE } } }
     // Home rows: the same short lists without adult titles if wanted (Live TV, favorites tab and history keep them)
-    val histHome = remember(hist, noAdult) { homeSafe(hist, noAdult) }
+    // T-563: a private title can be in the history merged from another device
+    val histShown = remember(hist, PrivateCats.version) { PrivateCats.filter(hist) }
+    val histHome = remember(histShown, noAdult) { homeSafe(histShown, noAdult) }
     val watchHome = remember(watchList, noAdult) { homeSafe(watchList, noAdult) }
     val favLiveHome = remember(favLive, noAdult) { homeSafe(favLive, noAdult) }
     val rowMovies = data.rowMovies
@@ -1027,7 +1029,7 @@ fun HomeScreen(
     }
 
     val resumeAll by remember(byIdKey) { derivedStateOf { WatchNextLogic.row(WatchStore.entries, byId, noAdult = false) } }
-    val resumeList = remember(resumeAll, noAdult) { WatchNextLogic.visible(resumeAll, noAdult) }
+    val resumeList = remember(resumeAll, noAdult, PrivateCats.version) { WatchNextLogic.visible(resumeAll, noAdult, PrivateCats::isPrivate) }   // T-563
     // T-285c: keep the home snapshot up to date: what the home page shows now, written a few seconds after it changed.
     // T-338: on every tab, not only on Home: after a playlist load the next start must find a snapshot even when the app was
     // left on another tab (the inputs below do not depend on the tab; the big picture's candidates are the home page's own)
@@ -1405,8 +1407,8 @@ fun HomeScreen(
                         MenuLogic.VERLAUF -> {
                             // Recently watched; for series only the series title (the history stores one line per series)
                             item(key = "vltop") { header(Modifier) }
-                            val vm = hist.filter { it.kind == Kind.MOVIE }
-                            val vs = hist.filter { it.kind == Kind.SERIES }
+                            val vm = histShown.filter { it.kind == Kind.MOVIE }
+                            val vs = histShown.filter { it.kind == Kind.SERIES }
                             if (vm.isEmpty() && vs.isEmpty()) {
                                 item(key = "vlh") { RowTitle("Verlauf", null, null, onAll = null) }
                                 item(key = "vle") {

@@ -593,6 +593,9 @@ object History {
     val ids = mutableStateListOf<String>()
     private fun prefs(c: Context) = Profiles.sp(c, "ipvio_hist")
 
+    /** T-563: [add] for a title that is started: its category decides, also when the title is not in the in-memory list. */
+    fun add(c: Context, item: Item) { PrivateCats.noteStarted(item); add(c, item.id) }
+
     fun init(c: Context) {
         if (ids.isNotEmpty()) return
         ids.addAll((prefs(c).getString("ids", "") ?: "").split("\n").filter { it.isNotBlank() })
