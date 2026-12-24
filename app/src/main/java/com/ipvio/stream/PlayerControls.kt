@@ -544,7 +544,8 @@ fun BoxScope.PPanelFrame(
     ) {
         Text(title, color = Tok.TextHi, fontSize = 23.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 12.dp))
         Text(hint, color = PT.T2, fontSize = DS.TextHint, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 12.dp, top = 2.dp, bottom = 14.dp))
-        if ((touch && scroll) || (!touch && scrollTv)) Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), content = content)
+        if (touch && scroll) Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), content = content)
+        else if (!touch && scrollTv) Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), content = content)
         else content()
     }
 }
