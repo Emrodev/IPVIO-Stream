@@ -124,7 +124,8 @@ internal fun defaultSort(tabSort: Int): Int =
     if (AppSettings.browseSort in SORTS.indices) AppSettings.browseSort else tabSort.coerceIn(0, SORTS.lastIndex)
 
 /** T-369: a fixed category sort wins over the global default. */
-internal fun defaultSort(req: BrowseReq): Int = if (req.sortFixed) req.sort.coerceIn(0, SORTS.lastIndex) else defaultSort(req.sort)
+internal fun defaultSort(req: BrowseReq): Int = if (req.sortFixed) req.sort.coerceIn(0, SORTS.lastIndex)
+    else SeriesModLogic.sortFor(defaultSort(req.sort), hasDates = req.items.firstOrNull().let { it == null || it.kind == Kind.SERIES })
 
 /** Index of "Zuletzt geändert" in [SORTS]: appended at the end so stored sort indexes (browse_sort, fixed indexes in Home and Search) keep their meaning. */
 internal const val SORT_LAST_MODIFIED = SeriesModLogic.SORT_INDEX
@@ -164,10 +165,6 @@ private fun yearKey(from: Int, to: Int): String = "$from-$to"
 
 private fun yearText(from: Int, to: Int): String = FilterRangeLogic.label(from, to, Lang.tr("Von"), Lang.tr("Bis"))
 
-/** Does the year [y] lie in the range key "from-to"? */
-private fun inYearKey(key: String, y: Int): Boolean =
-    FilterRangeLogic.inRange(key.substringBefore('-').toIntOrNull() ?: 0, key.substringAfter('-').toIntOrNull() ?: 0, y)
-
 /** Only titles of one source; duplicate movies are replaced by the version of this source. */
 private fun ofSource(items: List<Item>, k: Int): List<Item> {
     if (k < 0) return items
@@ -197,18 +194,8 @@ private fun browseWant(c: Context, req: BrowseReq, k: BrowseKey): BrowseDbLogic.
 }
 
 /** The filter of a view (rating, year, genre, country, language); shared by the old path and the database mode (T-108e). */
-private fun keepOf(k: BrowseKey): (Item) -> Boolean {
-    val minR = RATING_VALUES[k.minRi]
-    return { i ->
-        val m = MetaRepo.cached(i)
-        val r = m?.score() ?: 0.0
-        r >= minR &&
-            inYearKey(k.year, yearOf(i)) &&
-            (k.genre == null || (m != null && Genres.categoriesOf(m).contains(k.genre))) &&
-            (k.country == null || (m != null && m.countries.contains(k.country))) &&
-            (k.lang == null || i.lang == k.lang)
-    }
-}
+private fun keepOf(k: BrowseKey): (Item) -> Boolean =
+    BrowseFilterLogic.keep(RATING_VALUES[k.minRi], k.year, k.genre, k.country, k.lang) { MetaRepo.cached(it) }
 
 private fun filterAndSort(items: List<Item>, k: BrowseKey): List<Item> {
     // T-099: lists show one language version per title; a language filter takes the version in that language
@@ -239,7 +226,9 @@ private fun passOf(k: BrowseKey, whole: Boolean): BrowseDb.Pass {
     val keep = keepOf(k)
     val shown = PlaylistStore.shownFilter()
     val priv = whole && PrivateCats.active
-    val all: (Item) -> Boolean = { i -> keep(i) && shown(i) && !HubHide.hides(i) && !(priv && PrivateCats.filter(listOf(i)).isEmpty()) }
+    val privKeys = PrivateCats.keys
+    val privParental = PrivateCats.parental
+    val all: (Item) -> Boolean = { i -> keep(i) && shown(i) && !HubHide.hides(i) && !(priv && PrivateLogic.isPrivate(i, privKeys, privParental)) }
     return when (k.sort) {
         1 -> BrowseDb.Pass(all, { (MetaRepo.cached(it)?.votes ?: -1).toDouble() }, true)
         2 -> BrowseDb.Pass(all, { MetaRepo.cached(it)?.score() ?: -1.0 }, true)
