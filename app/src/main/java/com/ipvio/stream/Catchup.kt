@@ -24,7 +24,7 @@ import java.util.TimeZone
  */
 object Catchup {
     private val scope = CoroutineScope(SupervisorJob() + BgWork.io + BgWork.guard)   // T-093: background priority
-    private val client = Net.withTimeouts(15, 90)
+    private val client = ProviderUa.client(Net.withTimeouts(15, 90))
     private const val REFRESH_MS = 24 * 3600_000L
 
     @Volatile private var map: Map<String, CatchupInfo> = emptyMap()
@@ -123,6 +123,7 @@ object Catchup {
      */
     fun startAll(c: Context, sources: List<Pair<String, List<Item>>>) {
         val app = c.applicationContext
+        ProviderUa.attach(app)
         job?.cancel()
         class Src(val url: String, val saved: Saved, val live: HashMap<String, String>, val x: XtreamLive?)
         val srcs = sources.map { (url, items) ->
