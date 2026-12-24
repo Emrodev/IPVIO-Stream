@@ -23,7 +23,7 @@ def german(english):
 
 MENU = ["Home", "Live TV", "Movies", "Series", "Search", "Settings", "Sports"]
 BAD = ["Delete", "Download", "Update"]
-SHOWN = {e: german(e) for e in MENU + BAD + ["Play"]}
+SHOWN = {e: german(e) for e in MENU + BAD + ["Play", "Watch now", "Continue watching", "Enter PIN"]}
 
 
 class FakeTv:
@@ -32,8 +32,12 @@ class FakeTv:
     def __init__(self):
         self.page, self.column, self.row, self.playing = "Home", 0, 0, False
         self.calls, self.confirmed = [], []
+        self.plays_at_once = False
+        self.cards, self.heading = None, None   # other cards than usual; a text on the screen that cannot be focused
 
     def content(self):
+        if self.cards:
+            return self.cards
         if self.page == "Search":
             return ["a", "n"]
         if self.page == "detail":
@@ -49,6 +53,8 @@ class FakeTv:
             add(SHOWN[name], 20, 150 + 90 * i, 200, 70, self.column == 0 and self.row == i)
         for i, name in enumerate(self.content()):
             add(name, 600, 300 + 130 * i, 400, 100, self.column == 1 and self.row == i)
+        if self.heading:
+            add(self.heading, 600, 230, 400, 40, False)
         return "<?xml version='1.0'?><hierarchy>%s</hierarchy>" % "".join(nodes)
 
     def press(self, key):
@@ -67,7 +73,7 @@ class FakeTv:
             else:
                 label = self.content()[self.row]
                 self.confirmed.append(label)
-                if label.startswith("SPORT") or label.startswith("News") and self.page == "Live TV" or label == SHOWN["Play"]:
+                if self.page == "Live TV" or label == SHOWN["Play"] or self.plays_at_once:
                     self.playing = True
                 if self.page == "Movies":
                     self.page, self.row = "detail", 0
@@ -124,6 +130,38 @@ class SafeSet(unittest.TestCase):
         for row in (2, 3, 4):
             self.fake.column, self.fake.row = 1, row
             self.assertRaises(safeset.NotHere, self.walk.ok_card)
+        self.assertEqual([], self.fake.confirmed)
+
+    def test_ok_never_starts_or_resumes_a_movie_as_a_card(self):
+        self.fake.column = 1
+        for cards, heading in (([SHOWN["Watch now"]], None), (["Night Guardian"], SHOWN["Continue watching"]),
+                               (["Night Guardian"], SHOWN["Watch now"]), ([SHOWN["Play"]], None)):
+            self.fake.cards, self.fake.heading = cards, heading
+            self.assertRaises(safeset.NotHere, self.walk.ok_card)
+        self.fake.cards, self.fake.heading = [SHOWN["Watch now"], "Night Guardian"], None
+        self.assertRaises(safeset.NotHere, self.walk.down_to_card)   # the big picture stays on the screen
+        self.assertEqual([], self.fake.confirmed)
+
+    def test_a_card_that_plays_at_once_is_left_at_once(self):
+        self.fake.plays_at_once = True
+        self.assertRaises(safeset.NotHere, safeset.open_title, self.walk)
+        self.assertEqual(1, len(self.fake.confirmed))
+        self.assertFalse(self.fake.playing)
+
+    def test_the_test_app_is_told_from_the_normal_app(self):
+        import full_test, zipfile
+        for name, enc, good in ((e2e.PKG, "utf-16-le", True), (safeset.NORMAL, "utf-16-le", False), (e2e.PKG, "utf-8", True)):
+            apk = os.path.join(self.out, "a.apk")
+            with zipfile.ZipFile(apk, "w") as z:
+                z.writestr("AndroidManifest.xml", b"\x03\0" + (name + "\0").encode(enc))
+            self.assertEqual(good, full_test.is_test_app(apk), name)
+
+    def test_nothing_is_entered_on_a_pin_page(self):
+        self.fake.column = 1
+        for cards, heading in ((["1", "2", "3"], None), (["Night Guardian"], SHOWN["Enter PIN"])):
+            self.fake.cards, self.fake.heading, self.fake.row = cards, heading, 0
+            self.assertRaises(safeset.NotHere, self.walk.ok_card)
+            self.assertRaises(safeset.NotHere, self.walk.ok_letter, "1")
         self.assertEqual([], self.fake.confirmed)
 
     def test_the_whole_walk_confirms_nothing_dangerous(self):

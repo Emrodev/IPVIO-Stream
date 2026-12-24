@@ -7,7 +7,7 @@ Set B (tv_e2e scenarios): everything that changes data, only on com.ipvio.stream
 Result: report.html and results.json in the output folder. Normally started by ../full-device-test.ps1.
 Python 3.8+, standard library only.
 """
-import argparse, json, os, re, signal, socket, subprocess, sys, time, traceback
+import argparse, json, os, re, signal, socket, subprocess, sys, time, traceback, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.dirname(HERE))
@@ -371,6 +371,16 @@ def set_up_test_app(ctx, playlist):
     ctx.tv.deadline = None
 
 
+def is_test_app(apk):
+    """True when the APK has the ID of the test app: any other one could replace the installed app."""
+    try:
+        with zipfile.ZipFile(apk) as z:
+            manifest = z.read("AndroidManifest.xml")
+    except (OSError, KeyError, zipfile.BadZipFile):
+        return False
+    return (PKG + "\0").encode("utf-16-le") in manifest or (PKG + "\0").encode() in manifest
+
+
 def keep_awake_pc():
     if os.name == "nt":
         import ctypes
@@ -401,6 +411,9 @@ def main():
     for p in apks.values():
         if not os.path.isfile(p):
             say("Missing: " + p)
+            return 2
+        if not is_test_app(p):
+            say("Not the test app (%s), nothing is installed: %s" % (PKG, p))
             return 2
     table = safeset.labels_table(o.dicts)
     if len(table) < 100:

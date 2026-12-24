@@ -9,17 +9,22 @@ import tv_e2e as e2e
 
 NORMAL = "com.ipvio.stream"
 KEYS = ("DPAD_UP", "DPAD_DOWN", "DPAD_LEFT", "DPAD_RIGHT", "DPAD_CENTER", "BACK", "HOME", "MEDIA_PLAY_PAUSE",
-        "MEDIA_REWIND", "CHANNEL_UP", "CHANNEL_DOWN", "KEYCODE_WAKEUP")
+        "MEDIA_REWIND", "CHANNEL_UP", "CHANNEL_DOWN", "KEYCODE_WAKEUP", "SHIFT_LEFT")
 # Menu entries (English column of the app's dictionaries)
 MENU = ("Home", "Movies", "Series", "Live TV", "Search", "Settings", "EPG", "Favorites", "My list", "History", "Sports",
         "Downloads", "Archive", "Discover", "Anime", "Kids")
 PAGES = ("EPG", "Sports", "Favorites", "My list", "History", "Discover", "Downloads", "Archive")
-BUTTONS = ("Play", "Cast", "Resume", "Play again", "More info", "Watch now", "TV guide", "Who's watching?", "Later", "Search...")
+BUTTONS = ("Play", "Cast", "Resume", "Play again", "More info", "Watch now", "TV guide", "Who's watching?", "Later", "Search...",
+           "Continue watching", "Stop trailer", "Resume trailer", "Pause")
 # Words that change something. An element that carries one is never confirmed, whatever the page.
 DANGER = re.compile(r"(?i)\b(delete|remove|record\w*|download\w*|favou?rites?|add|reset|clear|update|install|restore|"
                     r"back ?up|sign|log ?(in|out)|connect|rename|hide|lock|unlock|pin|allow|yes|save|reload|refresh|buy|"
                     r"subscribe|send|share|export|import|sync|watched|my list|watch ?list|remind\w*|restart|ok|confirm|cancel|apply|"
                     r"accept|load|exit|quit|sort\w*|filter\w*|edit|manage|change|options|choose|enable|disable|newest|oldest)\b")
+# Starts a title at once, perhaps one the viewer is in the middle of: never confirmed as a "card"
+PLAYS = re.compile(r"(?i)^(play|resume|watch|continue|start|stop|pause|trailer|from the)\b")
+# While one of these is on screen, OK on a card may resume a started movie (the "Continue watching" row, the big picture)
+RESUMES = ("Continue watching", "Watch now", "Stop trailer", "Resume trailer")
 LOADING = re.compile(r"(?i)^loading\b|\bis loading\b")
 MOVIE_SECONDS = 15   # a place is kept from 30 s of playing on; a movie is never played that long
 
@@ -189,18 +194,42 @@ class Walk:
             raise NotHere("the button %r is not focused" % name)
         self._ok()
 
-    def ok_card(self):
+    def no_card(self, nodes, live=False):
+        """Why the focused element must not be confirmed as a channel, title, category or cast member; "" when it may."""
+        f, screen = self.focus(nodes), self.screen(nodes)
+        if not f or self.in_menu(f) or f.box[1] < self.size[1] * 0.15 or not self.words(f):
+            return "no channel or title is focused"
+        if any(re.search(r"\bPIN\b", x) for x in screen) or all(len(x) == 1 or x.isdigit() for x in self.words(f)):
+            return "a PIN page is on screen; nothing is entered there"
+        if not self.safe(f) or any(PLAYS.search(x) for x in self.words(f)):
+            return "a button is focused, not a channel or title"
+        if not live and any(x in RESUMES for x in screen):
+            return "OK could resume a started movie here"
+        return ""
+
+    def ok_card(self, live=False):
         """A channel, title, category or cast member: in the content (not the menu, not the bar at the top), with a
-        text, without any word of DANGER."""
-        f = self.focus()
-        if not f or self.in_menu(f) or f.box[1] < self.size[1] * 0.15 or not self.words(f) or not self.safe(f):
-            raise NotHere("no channel or title is focused")
+        text, without any word of DANGER, and nowhere where OK would start or resume a movie. [live]: the Live TV page."""
+        why = self.no_card(self.nodes(), live)
+        if why:
+            raise NotHere(why)
+        # After 3 s without a key a running trailer takes OK for itself ("Watch now"). A key without a function ends that.
+        self.tv.key("SHIFT_LEFT", pause=0.1)
         self._ok()
+
+    def down_to_card(self, live=False, presses=10):
+        """Down until the focus is on something [ok_card] accepts."""
+        for _ in range(presses):
+            why = self.no_card(self.nodes(), live)
+            if not why:
+                return
+            self.key("DPAD_DOWN")
+        raise NotHere(why)
 
     def ok_letter(self, letter):
         """A key of the app's own keyboard on the search page."""
         f = self.focus()
-        if not f or len(letter) != 1 or f.inner != [letter]:
+        if not f or len(letter) != 1 or not letter.isalpha() or f.inner != [letter]:
             raise NotHere("the key %r is not focused" % letter)
         self._ok()
 
@@ -303,8 +332,9 @@ def start_channel(w):
     """Opens Live TV and confirms list entries until something plays."""
     w.menu("Live TV")
     w.into_content()
+    w.down_to_card(live=True)
     for _ in range(4):
-        w.ok_card()
+        w.ok_card(live=True)
         if w.tv.plays(20):
             return
         w.key("DPAD_RIGHT")
@@ -344,18 +374,23 @@ def home_while_live(w):
 
 def library(name):
     def f(w):
+        note = ""
         w.menu(name)
         w.into_content()
         w.key("DPAD_LEFT")
         here = w.focus()
         if here and not w.in_menu(here):   # the category list: two further down, confirm
             w.key("DPAD_DOWN", 2)
-            w.ok_card()
-            w.settle()
-            w.key("DPAD_RIGHT")
+            try:
+                w.ok_card()
+                w.settle()
+                w.key("DPAD_RIGHT")
+            except NotHere as e:
+                note = "category not changed: %s" % e
         w.key("DPAD_DOWN", 10)
         w.key("DPAD_RIGHT", 5)
         w.alive()
+        return note
     return f
 
 
@@ -363,11 +398,19 @@ def open_title(w):
     """A movie's page: has Play, Resume or Play again."""
     w.menu("Movies")
     w.into_content()
+    w.down_to_card()
     for _ in range(4):
         w.ok_card()
-        w.settle()
-        if any(x in ("Play", "Resume", "Play again") for x in w.screen()):
+        if w.tv.sounding():   # so soon after OK this is the player, not a trailer on the page: leave at once
+            w.key("BACK", 2, 0.5)
+            raise NotHere("something plays instead of a movie page; left at once")
+        w.settle(15)
+        screen = w.screen()
+        if "Pause" not in screen and any(x in ("Play", "Resume", "Play again") for x in screen):
             return
+        if w.tv.sounding():
+            w.key("BACK", 2, 0.5)
+            raise NotHere("something plays instead of a movie page; left at once")
         w.key("DPAD_RIGHT")
     raise NotHere("no movie page was opened")
 

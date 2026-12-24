@@ -18,6 +18,9 @@ app, so there is no `main` build and no upgrade test.)
 Enforced in `safeset.py` (`Guard` refuses every other adb command; OK only through `Walk.ok_*`): start, force-stop, keys,
 reading the screen, screenshots, dumpsys, logcat. No install, uninstall, clear, run-as, forms, taps, long press, and no OK
 on an element whose label (in any app language) says it changes something. Unrecognised page: Back.
+OK on a card is also refused where it could start or resume a movie (a "Continue watching" row, "Watch now" or a running
+trailer on the screen), on a PIN page, and on number keys. If something plays although a movie page was expected, the walk
+leaves it at once. An APK that does not carry the ID of the test app is not installed.
 Traces that stay: last channel, channels in the history, two letters in the search history.
 
 ## Acceptance criteria
@@ -31,7 +34,7 @@ first run steps can be `N/A` or `FAIL` because of the test itself. The list of w
 label does not say that it changes something.
 
 ## Test results
-Run here: `test_safeset.py` (5 tests, passed; simulated TV), a dry run of `full_test.py` set A with a simulated TV,
+Run here: `test_safeset.py` (9 tests, passed; simulated TV), a dry run of `full_test.py` set A with a simulated TV,
 `py_compile`, PowerShell 7 parse of the script.
 
 Not run: the script on Windows PowerShell 5.1, its downloads, `gh` sign-in, ffmpeg video making on Windows, any part of
