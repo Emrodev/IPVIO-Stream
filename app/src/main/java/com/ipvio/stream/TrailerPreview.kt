@@ -5,6 +5,7 @@ import android.content.ContextWrapper
 import android.media.MediaCodecList
 import android.net.http.SslError
 import android.os.Build
+import android.os.SystemClock
 import android.view.ViewGroup
 import android.webkit.ConsoleMessage
 import android.webkit.RenderProcessGoneDetail
@@ -57,6 +58,9 @@ private const val REVEAL_DELAY_MS = 800L
  */
 private const val EXTRA_HEIGHT = 0.6f
 
+/** T-586: when creating the WebView last failed (elapsed time), null = never; see [TrailerWebLogic.mayTry]. Main thread only. */
+private var webViewFailedAt: Long? = null
+
 private fun activityOf(c: Context): ComponentActivity? =
     generateSequence(c) { (it as? ContextWrapper)?.baseContext }.filterIsInstance<ComponentActivity>().firstOrNull()
 
@@ -104,8 +108,9 @@ fun Modifier.holeBackground(color: Color, skipWhenCovered: Boolean = false): Mod
  * [modifier]'s place ([TrailerHole], [holeBackground]); the picture behind steps aside, and the page's gradients, text and
  * buttons are drawn on top of the video. Until then the page stays as it is.
  *
- * Ends silently: when the trailer is over, when [active] turns false, when the app goes to the background, or when no
- * way plays within 10 s each. Never opens YouTube outside the app and never takes focus.
+ * Ends silently: when the trailer is over, when [active] turns false, when the app goes to the background, when no way
+ * plays within 10 s each, or when the device has no working WebView (T-586). Never opens YouTube outside the app and
+ * never takes focus.
  *
  * T-400, T-401: this is the only player of trailers in the app. A trailer started by a button passes [delayMs] = 0,
  * [asked] and [onEnded] (failed = it never played), so the page can leave the trailer view and, if nothing played, open
@@ -144,7 +149,8 @@ fun TrailerPreview(
     LaunchedEffect(key, run) {
         if (!run || done) return@LaunchedEffect
         delay(delayMs)
-        started = true
+        // T-586: no WebView on this device a moment ago: the still picture stays
+        if (TrailerWebLogic.mayTry(asked, SystemClock.elapsedRealtime(), webViewFailedAt)) started = true else done = true
     }
     LaunchedEffect(key, run, started, attempt) {
         if (!started) return@LaunchedEffect
@@ -181,6 +187,8 @@ fun TrailerPreview(
         val way = TrailerLogic.attempt(n, key, preview = true, lang = TrailerLogic.langParams(ui, TrailerLogic.wantCaptions(trailerLang, ui)))
         if (way != null) {
             Spacer(modifier.onGloballyPositioned { lc ->
+                // Already over, only not recomposed yet: no second WebView
+                if (done) return@onGloballyPositioned
                 box = lc.boundsInRoot()
                 val b = lc.boundsInWindow()
                 val loc = IntArray(2).also { content.getLocationInWindow(it) }
@@ -188,7 +196,8 @@ fun TrailerPreview(
                 val lp = FrameLayout.LayoutParams(b.width.toInt(), b.height.toInt() + extra).apply {
                     leftMargin = b.left.toInt() - loc[0]; topMargin = b.top.toInt() - loc[1] - extra / 2
                 }
-                val w = holder[0] ?: WebView(content.context).apply {
+                // T-586: without a working WebView package the constructor throws; the trailer ends like one that does not play
+                val w = holder[0] ?: TrailerWebLogic.create(make = { WebView(content.context) }, prepare = { it.apply {
                     isFocusable = false
                     isFocusableInTouchMode = false
                     setBackgroundColor(android.graphics.Color.BLACK)
@@ -233,7 +242,11 @@ fun TrailerPreview(
                     holder[0] = this
                     // Index 0: under the Compose view, so the page is drawn on top
                     content.addView(this, 0, lp)
-                }
+                } }, discard = { holder[0] = null; (it.parent as? ViewGroup)?.removeView(it); it.destroy() }, failed = { e ->
+                    Diag.report("Trailer: no WebView on this device (${e.javaClass.simpleName})")
+                    webViewFailedAt = SystemClock.elapsedRealtime()
+                    done = true
+                }) ?: return@onGloballyPositioned
                 val old = w.layoutParams as? FrameLayout.LayoutParams
                 if (old != null && (old.width != lp.width || old.height != lp.height || old.leftMargin != lp.leftMargin || old.topMargin != lp.topMargin)) w.layoutParams = lp
             })
