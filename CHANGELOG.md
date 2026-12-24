@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Fixed: Live TV keeps "now" and "next" up to date while the cursor rests: when a show ends, the rows on screen and the large panel move on, and rows that were empty fill as soon as the TV guide is loaded (T-568, B-848). Not device tested.
+- Fixed: after the player the cursor is on the last channel again, also when it was started from a genre row of a large playlist or when another quality version was played (T-568, B-848). Not device tested.
+- Fixed: the jump from the last row to the first and back, in Live TV and in the TV guide, tries again when the row is not ready yet (T-568, B-848). Not device tested.
+- Speed: Live TV looks up own channel lists once instead of at every redraw, the way into the channel list and "Now" in the TV guide no longer copy the ids of all channels, and Settings > Live TV reads the recordings in the background (T-568, B-848). Not measured on a device.
 - Movies and Series: a language filter now shows every title that exists in that language, also right after the start. Before, titles whose shown version is in another language were missing until the app had indexed the language versions, and the open list was never completed. The first filtered list after a start can take a moment longer (T-553, B-833). Not device tested.
 - Movies and Series: the "Language" filter offers all languages as soon as they are known, without leaving the list (T-553, B-833). Not device tested.
 - Movies and Series: a step with the remote no longer draws up the whole page again, and the filter choices are not worked out again after a detail page when nothing has changed (T-553, B-833). Not measured on a device.
