@@ -10,6 +10,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import okhttp3.Request
 import org.json.JSONObject
@@ -140,7 +141,8 @@ object Catchup {
             zones = z
             apply(all, tzs.firstOrNull())
         }
-        publish()
+        // T-566: under one lock with the check in the job below, so the job before cannot put its details over these
+        synchronized(this) { publish() }
         val due = srcs.indices.filter { srcs[it].x != null && System.currentTimeMillis() - srcs[it].saved.xtAt >= REFRESH_MS }
         if (due.isEmpty()) return
         job = scope.launch {
@@ -149,7 +151,10 @@ object Catchup {
                 val s = srcs[i]; val x = s.x ?: continue
                 val api = "${x.host}/player_api.php?username=${x.user}&password=${x.pass}"
                 val tz = fetchZone(api) ?: s.saved.tz
+                if (!isActive) return@launch
                 val xt = fetchArchive("$api&action=get_live_streams")
+                // T-566: ended while the server answered (other list, playlist deleted): neither store nor show the answer
+                if (!isActive) return@launch
                 if (xt == null) {
                     // Not an Xtream server or currently unreachable: ask again in 6 hours, not at every start
                     write(app, s.url, Saved(s.saved.m3u, s.saved.xt, s.saved.tz, System.currentTimeMillis() - REFRESH_MS + 6 * 3600_000L))
@@ -158,7 +163,7 @@ object Catchup {
                 write(app, s.url, Saved(s.saved.m3u, xt, tz, System.currentTimeMillis()))
                 parts[i] = CatchupLogic.merge(s.live, xt, s.saved.m3u)
                 tzs[i] = tz
-                publish()
+                synchronized(this@Catchup) { if (isActive) publish() }
             }
         }
     }
