@@ -85,6 +85,7 @@ T-555, T-549, T-559, T-561, T-553, T-568, T-567, T-571, T-572, T-573, T-544, T-5
 | 06:57 | Nothing new is started until 10:00 | The five-hour limit is used up (reset 10:00), the weekly one stands at 88 % (reset 25 December 08:00). Finished work is merged and pushed |
 | 07:00 | Work goes on, the 06:57 stop is lifted | Both usage windows were reset at 06:56 (0 %); the five-hour one ends 11:50, check-in 11:57. S4-20 moved from T-545 to T-573 (same file) |
 | 07:09 | T-563 also covers "Continue watching" in the app, the phone list, the recent channels of the player and the start with the last channel | T-028 promises that a private title shows in none of these places; entries are only left out when showing, never deleted |
+| 07:20 | S4-20 is not a fault, pull request 375 is not needed for it | T-573 showed that every address that reaches the line ends in a checked extension; the maintainer can close the pull request |
 
 ## Baseline
 
@@ -130,7 +131,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-542 | S4-05, 07, 08, 15, 18, 19, S8-04 portal link: time limit, reasons, one log line, guide probe | Opus / xhigh | `StalkerApi.kt`, `StalkerLink.kt` | session_01TqbddjGasq77oUxAiHrouh | merged 05:25, 3961 tests, 0 failed |
 | T-543 | S4-02, 03, S6-02, 03, 06, 07, 11 retry path: new portal link, message and buttons in time (#504) | Opus / xhigh | `PlayerScreen.kt`, `LiveTimeshift.kt`, `LiveRecoverLogic.kt`, `PlayerRecoveryLogic.kt` | session_01TqbddkLDSW7P3JexKqNwXG | merged 05:14, 3905 tests, 0 failed |
 | T-544 | S4-12 own DNS: keep the A answer | Opus / high | `AppDns.kt`, `DnsLogic.kt` | session_01TqbddmiSSD3wXHdz1airmn | merged 07:00, 4037 tests, 0 failed |
-| T-545 | S4-16, 20 series file index, file type in the log | Sonnet / high | `ProviderInfo.kt`, `XtreamLogic.kt` | | waiting |
+| T-545 | S4-16 series file index (S4-20 is not a fault, see T-573) | Sonnet / high | `ProviderInfo.kt` | | waiting |
 | T-546 | S4-09, 10, 14, S6-09, 14 live buffer: portal cookie, sharing, first 401/403, pauses | Opus / xhigh | `LiveTap.kt`, `StalkerStreamLogic.kt`, `PlayerUaHttp.kt`, `LiveTimeshift.kt`, `PortalRetryLogic.kt`, `StalkerApi.kt` (one line in `resolve`) | session_01TqbddjKXzAAR4WqiK8rxPh | merged 07:04, 4059 tests, 0 failed |
 | T-547 | S2-02, 05, 16, 25, S10-05 stored lists survive a power cut; files of a deleted playlist | Opus / xhigh | `PlaylistStore.kt`, `Catchup.kt`, `ProviderInfo.kt`, `SeriesMod.kt` | session_01TqbddjyC9FTfjTGNPUuVL7 | merged 00:33, 3,792 tests, 0 failed |
 | T-548 | S2-01, 03, 04, 06, 07, 08, 09 start load, waits and the load lock (#367) | Opus / xhigh | `PlaylistStore.kt`, `Updater.kt`, `MainActivity.kt`, `PlaylistEditDialog.kt`, `RefreshCalmLogic.kt` | session_01TqbddkGedwG3my4wh4ohXK | merged 05:08, 3831 tests, 0 failed |
@@ -153,10 +154,10 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-565 | S8-01, 02, 29 "Archive" page crashes on equal row keys | Opus / high | `ArchivePage.kt`, `ArchiveLogic.kt` | session_01Tqbddktrj5kaSwqr1QFJcs | merged 05:33, 3983 tests, 0 failed |
 | T-566 | S8-03, 06, 08, 09, 10, 11, 20, 21, 23 guide: half a download, two guides at once, doubles | Opus / xhigh | `Epg.kt`, `EpgCacheLogic.kt`, `Catchup.kt` | session_01Tqbddn8mfpzaoTQ8SzVvez | merged 05:17, 3928 tests, 0 failed |
 | T-567 | S8-05, 12, 13, 16 guide search and picker: cancel, stale row, keys once | Opus / high | `GuideSearch.kt`, `ChannelSearch.kt`, `EpgFull.kt`, `EpgPicker.kt`, `EpgOverrideLogic.kt` | | waiting |
-| T-568 | S8-14, 15, 17, 19, 24, 25, 26 Live TV: stale programme, list comparisons, lost cursor | Opus / high | `LiveTab.kt`, `LiveNow.kt`, `LiveSettingsUi.kt`, `PlayerGuide.kt` | | waiting |
+| T-568 | S8-14, 15, 17, 19, 24, 25, 26 Live TV: stale programme, list comparisons, lost cursor | Opus / high | `LiveTab.kt`, `LiveNow.kt`, `LiveSettingsUi.kt`, `PlayerGuide.kt` | session_01TqbddmkZgwQVa7QSKVAyot | running 07:23 |
 | T-569 | S10-08, S8-07 lists of earlier playlists stay in memory | Opus / high | `Mem.kt`, `LangVersions.kt`, `LiveGenre.kt`, `LiveBundle.kt` | session_01TqbddmwewPsXCUYHT8vaJT | merged 07:11, 4077 tests, 0 failed |
 | T-570 | S5-01, 12, S5-08 plan: search and database write share temporary files (before the next release) | Opus / xhigh | `Catalog.kt`, `CatalogWriter.kt`, `SearchKeysLogic.kt` | session_01Tqbddom5k6diq5wNtVJ44D | merged 05:10, 3840 tests, 0 failed |
 | T-571 | S5-02 Home row "Recently added" reads every card | Opus / high | `HomeDb.kt` | session_01TqbddndYYPFb1oRkr3W5dA | merged 06:55, 4026 tests, 0 failed |
-| T-572 | S5-06, 07, 10, 14 portal title index after a failed write, byte order mark, small parser points | Opus / high | `CatalogIndex.kt`, `Models.kt` | | waiting |
+| T-572 | S5-06, 07, 10, 14 portal title index after a failed write, byte order mark, small parser points | Opus / high | `CatalogIndex.kt`, `Models.kt` | session_01Tqbddj16iCj9djLLmfeozW | running 07:23 |
 | T-573 | S5-05, S4-20 constant regular expressions per entry | Opus / high | `XtreamLogic.kt` | session_01TqbddkSPWYevo4cJ91ShZq | merged 07:21, 4089 tests, 0 failed |
 | T-574 | S9-01, 02 Home chooses "Recently added" from all titles on the main thread, compares whole maps | Opus / high | `HomeScreen.kt` | session_01TqbddjrWp11u7dS5eirxbg | merged 05:29, 3979 tests, 0 failed |
