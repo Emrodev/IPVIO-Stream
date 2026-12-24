@@ -182,3 +182,26 @@ def download_offline(r):
     time.sleep(1)
     r.tv.key("DPAD_CENTER")
     check(r.tv.plays(45), "the downloaded movie does not play without the provider")
+
+
+@scenario("N1", "Movie page: down to the cast, a person page and back, the app stays open")
+def detail_pages(r):
+    r.tv.search(*MOVIE)
+    r.tv.wait(r"^(Play|Resume.*|Play again)$", 30)
+    for _ in range(8):
+        r.tv.key("DPAD_DOWN")
+        if r.tv.find(r"^Cast$"):
+            break
+    r.tv.key("DPAD_DOWN", pause=1)
+    r.tv.key("DPAD_CENTER", pause=4)   # a cast member, or nothing when the page has no cast
+    r.tv.shot("N1-person")
+    r.tv.key("BACK", pause=2)
+    check(r.tv.front() == e2e.PKG, "the app closed on the movie or person page")
+    check(r.tv.focused() is not None, "no element has the focus after Back")
+
+
+@scenario("N2", "Ended and started five times: the playlist is still there")
+def playlist_survives_restarts(r):
+    for i in range(5):
+        r.tv.home()
+    channel_is_listed(r, "after five restarts")

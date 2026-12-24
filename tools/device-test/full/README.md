@@ -20,6 +20,10 @@ report counts failures, crashes and "app isn't responding" and lists the memory 
 while Home, Live TV, Movies and Series are moved through; OK until sound for a channel and a movie. Test app only: three
 playlist imports and the app's own timing of 20 channel openings. The table is printed and saved as `SPEED.txt`.
 
+`-All` does everything in one start: set A on both apps, the speed test, set B against the test provider and the long
+run with your playlist, within `-Hours` (default 10, the long run at least one hour). `RESULT.txt` has the verdict, the
+speed table and the failed steps without names or addresses.
+
 ## What it does
 
 - **Set A, on your installed app and on the test app:** Home rows, menu pages, Live TV with channel changes, pause, rewind,

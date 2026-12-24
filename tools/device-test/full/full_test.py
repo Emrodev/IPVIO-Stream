@@ -320,7 +320,7 @@ def guard(dev, table, serial, out, pkg, slow, by_picture):
     return safeset.Walk(tv, table)
 
 
-def open_installed(w):
+def open_installed(w, ask=True):
     """Starts the installed app and, when it asks who is watching or for a PIN, waits for the person. Nothing is entered."""
     w.tv.stop()
     time.sleep(3)
@@ -328,6 +328,8 @@ def open_installed(w):
     time.sleep(12 * w.tv.slow)
     words = w.screen()
     if "Who's watching?" in words or any(re.search(r"\bPIN\b", x) for x in words):
+        if not ask:
+            raise e2e.Fail("the app asks for a profile or a PIN and nobody is there to choose it")
         print()
         input("Your app asks for a profile or a PIN. Choose it on the TV with your remote, wait for Home, then press Enter here: ")
 
@@ -544,7 +546,7 @@ def main():
                 w = walker(NORMAL)
                 measure_ok = True
                 try:
-                    open_installed(w)
+                    open_installed(w, ask="a" not in parts)
                 except (e2e.Fail, OSError) as e:
                     measure_ok = False
                     results.data["notes"].append("Installed app not measured: %s" % safeset.redact(str(e)))
@@ -563,7 +565,13 @@ def main():
         if "b" in parts:
             tv.deadline = None
             stop_both(tv)
-            run_scenarios(ctx, results, only, deadline)
+            try:
+                run_scenarios(ctx, results, only, deadline)
+            except e2e.DeviceGone:
+                raise
+            except Exception as e:
+                traceback.print_exc()
+                results.data["notes"].append("Set B stopped: %s" % safeset.redact(str(e)))
         if "c" in parts and not playlist:
             results.data["notes"].append("The long run needs your playlist and was not run.")
         elif "c" in parts:
@@ -596,7 +604,9 @@ def main():
             except Exception as e:
                 say("clean-up: %s" % e)
         results.save()
+    report.write_result(results.data, out)
     say("Report: " + os.path.join(out, "report.html"))
+    say("Summary without names or addresses, to send on: " + os.path.join(out, "RESULT.txt"))
     return 0
 
 

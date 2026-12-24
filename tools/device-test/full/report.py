@@ -173,6 +173,26 @@ def print_bench(data, folder, say):
     say("Saved: " + os.path.join(folder, "SPEED.txt"))
 
 
+def result_text(data):
+    """Everything in short, as plain text: verdict, speed table, failed steps and notes. No pictures, no logs."""
+    lines = ["IPVIO device test"] + [clean(l) for l in summary(data)]
+    if data.get("bench"):
+        lines += [""] + bench_text(data).splitlines()
+    else:
+        lines += ["Note: " + clean(n) for n in data.get("notes", [])]
+    bad = [("set A %s app" % app, i, r) for app in ("normal", "test") for i, r in data["safe"][app].items() if r["result"] == "FAIL"]
+    bad += [("set B", i, r) for i, r in data["full"].items() if r["result"] in ("FAIL", "flaky")]
+    bad += [("long run", f["step"], {"title": f["title"], "why": f["why"]}) for f in (data.get("soak") or {}).get("failures", [])]
+    lines += ["", "Failed steps: %d" % len(bad)]
+    lines += ["%s %s %s: %s" % (where, i, r.get("title", ""), clean(r.get("why", ""))[:140]) for where, i, r in bad[:60]]
+    return "\n".join(lines)
+
+
+def write_result(data, folder):
+    with open(os.path.join(folder, "RESULT.txt"), "w", encoding="utf-8") as f:
+        f.write(result_text(data) + "\n")
+
+
 def write(data, folder):
     d = data.get("device") or {}
     out = ['<!doctype html><html><head><meta charset="utf-8"><title>IPVIO device test</title><style>%s</style></head><body>' % STYLE,
