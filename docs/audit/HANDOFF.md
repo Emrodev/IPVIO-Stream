@@ -3,14 +3,14 @@
 Branch `audit/night-2026-12-24`. Nothing is in `dev`, no pull request, nothing tested on a device.
 
 ## Verified state
-After the merge of `origin/dev` (`d04ab02f`, pull request 514, T-528 to T-532): `testDebugUnitTest` 4,423 tests, 0 failed, 2 skipped;
-debug build ok; behaviour-check (2,116 markers), protected-check (against `origin/dev`), ui-check, focus-check and untranslated-check clean.
-english-check: TEXT, COMMENT and UI 0; MSG 13, CODE 27, KEY 1 (German source strings in code and tests).
+After the merge of `origin/dev` (`d04ab02f`, pull request 514) and T-594 (commit `9fd5869e`): `testDebugUnitTest` 4,432 tests, 0 failed,
+2 skipped; debug build ok; behaviour-check (2,121 markers), protected-check (against `origin/dev`), ui-check, focus-check and
+untranslated-check clean. english-check: TEXT, COMMENT and UI 0; MSG 13, CODE 29, KEY 1 (German source strings in code and tests).
 
 ## Not merged
 | Branch | Task | State |
 |---|---|---|
-| `audit/night-2026-12-24-t594` | Sports Hub screens (S18, holds the crash S18-01) | **work in progress**: finish and test before merging; see its task file |
+| `audit/night-2026-12-24-t594` | after `9fd5869e` it goes on with T-603 (S18-05, 06, 07) | **work in progress** |
 
 To merge a branch: `git merge --no-ff origin/<branch>`, copy the texts under "## Texts for the shared files" of its task file into
 `CHANGELOG.md`, `docs/BEHAVIOUR-REGISTER.md`, `docs/TESTING.md` and `docs/tasks/WORK_STATE.md` (replace a changed marker of an older
