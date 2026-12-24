@@ -27,6 +27,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -286,6 +288,12 @@ private fun CellRow(games: List<SportData.Game>, per: Int, hub: HubCtx) {
     }
 }
 
+/** The games of the Live list and the one with the cursor. No Compose state: moving the cursor builds nothing again. */
+private class LiveCursor {
+    var games = emptyList<String>()
+    var game: String? = null
+}
+
 /** Live: all running games, two columns, with the choice of a competition. */
 @Composable
 internal fun HubLive(feed: SportFeed.State, hub: HubCtx, filter: HubFilter) {
@@ -299,6 +307,12 @@ internal fun HubLive(feed: SportFeed.State, hub: HubCtx, filter: HubFilter) {
     val shown = SportFilterLogic.liveOrder(inSport.filter { c == null || it.groupName == c }, { SportHubFavs.isFavGame(it) }, { popularity(it) }, { it.groupName }, { it.start })
     val per = hubColumns()
     val pad = Modifier.padding(horizontal = DS.PageX)
+    // T-603: the game under the cursor ends: the cursor moves to its neighbour. Decided while the old cell is still there
+    val cursor = remember { LiveCursor() }
+    val keys = shown.map { it.key }
+    val heir = remember(keys) { SportGamePageLogic.heir(cursor.games, keys, cursor.game).also { cursor.games = keys } }
+    val heirFocus = remember { FocusRequester() }
+    LaunchedEffect(keys) { if (heir != null) focusSoon(600) { runCatching { heirFocus.requestFocus() }.getOrDefault(false) } }
     Column(Modifier.fillMaxSize()) {
         Row(pad.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             HubHead("Läuft jetzt", Modifier.weight(1f), count = shown.size, top = 2.dp)
@@ -316,7 +330,10 @@ internal fun HubLive(feed: SportFeed.State, hub: HubCtx, filter: HubFilter) {
                             "Spielplan öffnen") { hub.schedule() }
                     }
                 }
-                else -> hubCells(shown, per, { "g" + it.key }, pad) { g, mod -> GameCell(g, hub, mod) }
+                else -> hubCells(shown, per, { "g" + it.key }, pad) { g, mod ->
+                    val seen = mod.onFocusChanged { f -> if (f.hasFocus) cursor.game = g.key else if (cursor.game == g.key) cursor.game = null }
+                    GameCell(g, hub, if (g.key == heir) seen.focusRequester(heirFocus) else seen)
+                }
             }
         }
         if (shown.isNotEmpty()) HubHint(listOf("OK: Zum Spiel", "Menü oder OK lang: Ansehen und Erinnern"))

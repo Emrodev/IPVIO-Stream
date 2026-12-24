@@ -233,3 +233,38 @@ class SportFocusPickerTest : SportFocusBase() {
         key(KeyEvent.KEYCODE_I); pump(20); note("picker, next letter: " + shown("Deich neu"))
     }
 }
+
+/** T-603: the game under the cursor ends on "Live". */
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
+class SportFocusEndedTest : SportFocusBase() {
+    @Test fun ended() {
+        fun state(ids: List<Int>) = SportFeed.State(ids.map { game(it, 1) }, 1, 1)
+        var feed by mutableStateOf(state((1..12).toList()))
+        val filter = HubFilter(emptySet(), false) { _, _ -> }
+        run(page = { HubLive(feed, hub(), filter) }) {
+            key(R, D, D, D); say("live, before")
+            var left = (1..12).toList()
+            for (i in listOf(5, 7, 9)) { left = left - i; feed = state(left); pump(20); say("live, game $i under or after the cursor ended") }
+            key(L); say("live, Left")
+        }
+    }
+}
+
+/** T-603: a game page is open before the start and the game starts. */
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
+class SportFocusKickOffTest : SportFocusBase() {
+    @Suppress("UNCHECKED_CAST")
+    private fun details(stats: List<SportMatch.Stat>) {
+        val c = SportMatch.javaClass.getDeclaredField("cache").apply { isAccessible = true }.get(SportMatch) as MutableMap<String, Any>
+        c[SportData.LEAGUES[0].path + "|f1"] = System.currentTimeMillis() + 3_600_000 to SportMatch.Detail(stats, null, null, emptyList(), emptyList(), "", "", "", "", emptyList(), emptyList(), true)
+    }
+    @Test fun kickOff() {
+        val at = System.currentTimeMillis() / 1000 + 60
+        val before = game(1, 0, at)
+        run({ details(emptyList()) }, { MatchCenterPage(before, hub()) }) {
+            pump(30); say("game page before the start"); note("statistics tab: " + shown("Statistik"))
+            details(listOf(SportMatch.Stat("Ballbesitz", "58%", "42%"))); SportFeed.put(listOf(game(1, 1, at))); pump(40)
+            say("game page after the start"); note("statistics tab: " + shown("Statistik"))
+        }
+    }
+}
