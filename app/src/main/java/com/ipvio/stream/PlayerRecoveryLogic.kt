@@ -21,6 +21,21 @@ object PlayerRecoveryLogic {
         else -> Stall.GIVE_UP
     }
 
+    /**
+     * T-543: whether a live channel offers the buttons although the retries go on behind them. A channel that never got ready
+     * ([everReady] false) does so with the first message, from round [LiveRecoverLogic.SILENT_TRIES] + 1 on: before, the viewer
+     * looked at a channel that answers every request with an error for more than 20 minutes. A channel that had played keeps its
+     * quiet retries; only a stall that outlasts [limit] rounds ("Automatic retries") offers them, because the watchdog never gives up.
+     */
+    fun offerEarly(live: Boolean, everReady: Boolean, round: Int, limit: Int): Boolean =
+        live && round > (if (everReady) limit else LiveRecoverLogic.SILENT_TRIES)
+
+    /**
+     * T-543: whether buttons that come or go place the focus anew. While something is [open] (menu, list, guide, bar) it keeps its
+     * cursor; only when the cursor is gone ([hasFocus] false: it was on a button that has just disappeared) it is placed again.
+     */
+    fun takesFocus(open: Boolean, hasFocus: Boolean): Boolean = !open || !hasFocus
+
     /** [sources] = playable sources of the title including the current one; [previousChannel] = there is one to go back to. */
     fun choices(live: Boolean, sources: Int, previousChannel: Boolean): List<Choice> = buildList {
         add(Choice.RETRY)
