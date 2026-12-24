@@ -24,6 +24,8 @@
 - T-593 (B-873, TESTING T473): hub, Home and notifications share one channel search, games past midnight, no channel of an earlier list in memory. Open: every device step of B-873; nothing measured on a device; S17-02 and S17-04 (`RemoteMore.kt`); S17-09 and S17-10 are proposals for the maintainer; the limits in the task file.
 - T-592 (B-872, TESTING T472): moving downloads belongs to the app and never deletes under an open engine; one folder id at the target; "Retry" keeps the part; reading after the start in the background. Plans in the task file, need a decision: S16-02 (queue goes on after a start) and S16-09 (downloads per profile).
 - T-596 (audit W-01, "No Treffer" in the empty search): done and merged into `audit/night-2026-12-24`. Not device tested.
+- T-594 (B-874, TESTING T474): S18-01, 02, 03, 04, 08, 09, 10, 11 fixed; unit tests and debug build green, not device tested. S18-05, 06, 07 open.
+- T-598 (settings pages) done on `audit/night-2026-12-24-t598`; not device tested. Open: rows in `SettingsExtra.kt` lose the cursor (S14-06), S14-09, S11-24 rest.
 
 ## UPDATE 2026-12-24 - audit night run (branch audit/night-2026-12-24, from dev)
 
@@ -34,6 +36,20 @@
 - Not started: T-544 to T-546, T-549, T-553, T-555, T-559 to T-563, T-567 to T-569, T-571 to T-573. Not read: stages 7 and 11 to 21.
 - To continue: `/app-audit night` goes on from the state file.
 - Next free: T-575, B-855, TESTING T455.
+
+## UPDATE 2026-12-23 - issues from #466 on, T-528 and T-529 (branch claude/issues-478-479-xtream)
+
+- The fix announced on #478 and #479 was only on `claude/inspiring-meitner-76e6jm` (as T-390, T-391) and not in `dev`. Brought over with new numbers: T-528 (#479, B-810, TESTING T415), T-529 (#478, B-811, TESTING T416).
+- #473: no cause found in the code for the title the reporter named; waiting for their answer. #504: Stalker portal answers HTTP 520; waiting for their answer.
+- Seen while reading, not changed (player core, needs a plan): automatic retries on a Stalker title reuse the first play address, although a portal's address is valid only briefly. "Try again" (T-489) asks for a new one.
+- #495 (live rewind) is worked on as T-527 on `claude/admiring-brahmagupta-m0avih`.
+- Not checked: device, a real provider. Next free: T-530, B-812, TESTING T417 (T-527 and B-802 to B-805 are used on the live rewind branch).
+## UPDATE 2026-12-24 - T-532 Live TV fallback channels and faster switching (branch claude/optimistic-ramanujan-g2vsc4, PR #509 into dev)
+
+- Done: switch on failed start (10 s or 3 attempts) and on a 5 s hang, own fallback channels (channel menu, new file `ipvio_fallbacks`), only with "Live TV: other quality on stutter". Task file `T-532-live-tv-fallback-channels.md`.
+- Ran without Gradle: `LiveFallbackLogicTest` (passed), behaviour, UI, focus and untranslated checks. Not built, not device tested (B-814). DESIGN.md section 8 checklist not gone through.
+- Open: CI result of PR #509, device test, website row in `docs/WEBSITE.md`.
+- Renumbered when merged (T-528 was also used for #479): T-532, B-814, TESTING T419. Next free: T-533, B-815, TESTING T420.
 
 ## UPDATE 2026-12-23 - T-526 issue #500 profiles share watch data (branch claude/adoring-edison-kbypbm, from dev)
 

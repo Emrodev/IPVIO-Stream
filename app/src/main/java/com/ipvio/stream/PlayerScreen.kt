@@ -235,6 +235,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     var manualTracks by remember { mutableStateOf(false) }
     // Sources that already failed for this title; rebuffering pauses (stutter); last seek
     val triedUrls = remember { HashSet<String>() }
+    var limitWait by remember { mutableStateOf(false) }   // T-532: waiting for the provider after a live 401/403
     var stalls by remember { mutableStateOf(emptyList<Long>()) }
     var readyOnce by remember { mutableStateOf(false) }
     // T-069e: first "ready" of this player and whether stutter raised the buffer meanwhile (clean playbacks lower it again)
@@ -367,22 +368,30 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
 
     // Live: the same channel in several qualities (4K / Full HD / HD / SD as separate playlist entries), best first.
     // Computed a moment after zapping so fast channel changes cost nothing.
-    val liveAlts by produceState(emptyList<Variant>(), cur.itemId, cur.live, liveAll) {
-        value = emptyList()
+    val liveSwitch = cur.live && cur.archive == null && PlaybackPrefs.autoFallback && PlaybackPrefs.liveFallback
+    // T-532: liveOwn = addresses of the viewer's own fallback channels (in their order), empty with the switch off
+    val liveSources by produceState(emptyList<Variant>() to emptyList<String>(), cur.itemId, cur.live, liveAll, liveSwitch, LiveFallbacks.version) {
+        value = emptyList<Variant>() to emptyList()
         if (!cur.live || liveAll.isEmpty()) return@produceState
         kotlinx.coroutines.delay(800)
         val me = liveAll.firstOrNull { it.id == cur.itemId } ?: return@produceState
+        val ownIds = if (liveSwitch) LiveFallbacks.of(ctx, me.id) else emptyList()
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
             val base = LiveBundleLogic.baseName(me.title)
-            if (base.isEmpty()) emptyList()
+            val same = if (base.isEmpty()) listOf(me)
             else liveAll.filter { it.lang == me.lang && LiveBundleLogic.baseName(it.title) == base }
                 .sortedByDescending { LiveBundleLogic.rank(it.title, it.quality) }
-                .map { v ->
-                    val q = when (LiveBundleLogic.rank(v.title, v.quality)) { 8 -> "8K"; 7 -> "4K"; 5 -> "Full HD"; 4 -> "HD"; 2 -> "SD"; else -> "Standard" }
-                    Variant(v.url, q + "  ·  " + v.title, v.quality ?: q, v.lang)
-                }
+            val variants = same.map { v ->
+                val q = when (LiveBundleLogic.rank(v.title, v.quality)) { 8 -> "8K"; 7 -> "4K"; 5 -> "Full HD"; 4 -> "HD"; 2 -> "SD"; else -> "Standard" }
+                Variant(v.url, q + "  ·  " + v.title, v.quality ?: q, v.lang)
+            }
+            // A chosen channel that is no longer in the list is skipped
+            val own = ownIds.mapNotNull { id -> liveAll.firstOrNull { it.id == id } }
+            val extra = own.filter { o -> variants.none { it.url == o.url } }.map { Variant(it.url, it.title, it.quality, it.lang) }
+            (variants + extra) to own.map { it.url }
         }
     }
+    val liveAlts by remember { derivedStateOf { liveSources.first } }
 
     /** Further sources of the running title: for a movie from the playlist, for series the sources of the episode. */
     fun currentAlts(): List<Variant> = when {
@@ -407,12 +416,16 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     fun switchSource(reason: String, sameFirst: Boolean = false): Boolean {
         // T-222: live channels only with "Live TV: other quality on stutter" (PlaybackPrefs.liveFallback), never archive shows
         if (!PlaybackTuningLogic.mayFallback(PlaybackPrefs.autoFallback, PlaybackPrefs.liveFallback, cur.live, cur.archive != null)) return false
-        val alts = currentAlts()
+        // T-532: read from the state, not from the values captured when the player listeners were set up
+        val alts = if (cur.live) liveSources.first else currentAlts()
+        val ownUrls = if (cur.live) liveSources.second else emptyList()
         if (alts.size < 2) return false
         triedUrls.add(cur.url)
         val curI = alts.indexOfFirst { it.url == cur.url }.coerceAtLeast(0)
         val tried = alts.indices.filter { alts[it].url in triedUrls }.toSet()
-        val ni = QualityLogic.fallback(alts.map { it.quality }, curI, tried, sameFirst) ?: return false
+        val own = LiveFallbackLogic.nextOwn(ownUrls, cur.url, triedUrls)
+        val ni = alts.indexOfFirst { it.url == own }.takeIf { it >= 0 }
+            ?: QualityLogic.fallback(alts.map { it.quality }, curI, tried, sameFirst) ?: return false
         // 4K had to give way because of stutter/decoder: counts for the learned device limit (a dead link does not)
         if (!cur.live && !sameFirst && QualityLogic.rank(alts[curI].quality) >= 4 && QualityLogic.rank(alts[ni].quality) < 4) PlaybackPrefs.note4kTrouble(ctx)
         val at = player.currentPosition.coerceAtLeast(0L)
@@ -420,7 +433,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         stalls = emptyList()
         // Live (T-222): the other quality starts at the live picture, as when it is chosen by hand in the quality menu
         cur = cur.copy(url = t.url, startMs = if (cur.live) 0L else if (at > 0) at else cur.startMs, note = null)
-        notice = reason + " – wechsle auf " + (t.quality ?: "andere Quelle")
+        notice = reason + " – wechsle auf " + (if (t.url in ownUrls) t.label else t.quality ?: "andere Quelle")
         return true
     }
 
@@ -443,7 +456,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         }
         applyTunneling()
         var p = player.trackSelectionParameters.buildUpon()
-        val audios = TrackLogic.audioPrefs(AppSettings.audioLang, AppSettings.audioLang2, mem?.first)
+        val audios = TrackLogic.audioPrefs(AppSettings.audioLang, AppSettings.audioLang2, TrackMemory.audio(ctx, cur.itemId))
         p = p.setPreferredAudioLanguages(*audios.toTypedArray())
         val subOn = if (mem != null) mem.second != null else AppSettings.subMode == TrackLogic.SUB_ALWAYS
         val subLang = mem?.second ?: AppSettings.subLangEffective()
@@ -461,7 +474,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     var audioFixTries by remember { mutableIntStateOf(0) }
     fun ensureAudio() {
         if (cur.live || panel != Panel.NONE) return
-        val prefs = TrackLogic.audioPrefs(AppSettings.audioLang, AppSettings.audioLang2, TrackMemory.get(ctx, cur.itemId)?.first)
+        val prefs = TrackLogic.audioPrefs(AppSettings.audioLang, AppSettings.audioLang2, TrackMemory.audio(ctx, cur.itemId))
         if (prefs.isEmpty()) return
         val groups = player.currentTracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
         if (groups.size < 2) return
@@ -533,7 +546,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         if (rf?.sampleMimeType?.startsWith("audio/") != true) return false
         if (audioFallbacks >= 3) return false
         val groups = player.currentTracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
-        val prefs = TrackLogic.audioPrefs(AppSettings.audioLang, AppSettings.audioLang2, TrackMemory.get(ctx, cur.itemId)?.first)
+        val prefs = TrackLogic.audioPrefs(AppSettings.audioLang, AppSettings.audioLang2, TrackMemory.audio(ctx, cur.itemId))
         var pick: Pair<androidx.media3.common.Tracks.Group, Int>? = null
         for (lang in prefs.drop(1) + listOf("")) {
             for (g in groups) for (i in 0 until g.length) {
@@ -903,7 +916,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             if (cur.live) {
                 // Live: remember picture size and frame rate per channel (shown in the channel list)
                 val lf = player.videoFormat
-                LiveQuality.put(ctx, cur.itemId, qualityName(maxOf(hh, w * 9 / 16)), if (lf != null && lf.frameRate > 0) Math.round(lf.frameRate) else 0)
+                // T-532: the picture of an own fallback channel says nothing about this channel
+                if (cur.url !in liveSources.second) LiveQuality.put(ctx, cur.itemId, qualityName(maxOf(hh, w * 9 / 16)), if (lf != null && lf.frameRate > 0) Math.round(lf.frameRate) else 0)
                 return
             }
             val q = qualityName(maxOf(hh, w * 9 / 16))
@@ -967,6 +981,10 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     return
                 }
                 val limitTry = LiveRecoverLogic.limitRetry(liveNow, status, retries, providerHost)
+                limitWait = limitTry
+                // T-532: a channel without any picture does not use up all retries when there is another source
+                if (liveNow && !limitTry && !decoder && LiveFallbackLogic.startFailed(readyOnce, retries) && DeviceCaps.online(ctx) &&
+                    switchSource("Quelle gestört", sameFirst = true)) { pError = false; msg = null; return }
                 if (retries < maxTries && (!isPermanentHttp(status) || limitTry) && !decoder) {
                     retries++
                     // T-093: live hiccups are first retried quietly and at once (only the loading circle shows); the message
@@ -999,7 +1017,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 if (state == Player.STATE_BUFFERING || state == Player.STATE_READY) pError = false
                 buffering = state == Player.STATE_BUFFERING
                 if (state == Player.STATE_READY) {
-                    msg = null; retries = 0; boomerFail = false; stuck = false
+                    msg = null; retries = 0; boomerFail = false; stuck = false; limitWait = false
                     if (readySince == 0L) readySince = System.currentTimeMillis()
                     if (player.duration > 0 && player.currentPosition < player.duration - 3000) endGuard = ""
                     if (!readyOnce) { readyOnce = true; DeadLinks.ok(ctx, cur.url) }
@@ -1187,6 +1205,21 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         val ok = cm != null && runCatching { cm.registerDefaultNetworkCallback(cb) }.isSuccess
         onDispose { if (ok) runCatching { cm?.unregisterNetworkCallback(cb) } }
     }
+    // T-532: with the switch on, a channel that does not start or whose picture stands moves on. Zapping, pausing and a
+    // source change restart the timers. A running retry after 401/403 (limitWait) and a lost network are waited out.
+    LaunchedEffect(cur.url, openTick, readyOnce, pWhenReady, liveSwitch) {
+        if (!liveSwitch || readyOnce || !pWhenReady) return@LaunchedEffect
+        delay(LiveFallbackLogic.START_MS)
+        if (!readyOnce && player.playWhenReady && !limitWait && DeviceCaps.online(ctx)) switchSource("Quelle gestört", sameFirst = true)
+    }
+    val waiting = readyOnce && pState != Player.STATE_READY
+    LaunchedEffect(cur.url, openTick, waiting, pWhenReady, liveSwitch) {
+        if (!liveSwitch || !waiting || !pWhenReady) return@LaunchedEffect
+        delay(LiveFallbackLogic.HANG_MS)
+        // a jump in the live buffer loads for a moment too
+        while (System.currentTimeMillis() - lastSeekT < LiveFallbackLogic.HANG_MS) delay(1_000)
+        if (player.playbackState != Player.STATE_READY && player.playWhenReady && !limitWait && DeviceCaps.online(ctx)) switchSource("Ruckelt")
+    }
     // Keeping awake not possible: notice instead of silent failure
     var awakeWarn by remember { mutableStateOf(false) }
     LaunchedEffect(ScreenAwake.unavailable) {
@@ -1198,6 +1231,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         tsSplice.on = cur.live && cur.archive == null
         readyOnce = false; stalls = emptyList()
         stuck = false; stallWatch.fill(0L)
+        limitWait = false
         retries = 0; msg = null; boomerFail = false; buffering = true; segs = emptyList(); pos = 0; dur = 0; buffered = 0
         infoFor = ""; info = null; badges = emptyList(); nextDismissed = false
         if (cur.live) bannerTick++

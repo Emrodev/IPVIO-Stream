@@ -91,7 +91,6 @@ object General {
     /** Adjust screen (1.2): margin in percent left/right and top/bottom so nothing is cut off at the TV edge. */
     var fitX by mutableIntStateOf(0)
     var fitY by mutableIntStateOf(0)
-    val FIT_STEPS = listOf(0, 1, 2, 3, 4, 5, 6, 8, 10)
 
     fun plan() = UpdatePlan(refreshMode, refreshInterval, refreshHour, refreshMinute, refreshDow)
     fun zone(): java.util.TimeZone = SettingsLogic.zoneOf(tzId)
@@ -285,12 +284,13 @@ object General {
     // ---- Storage ----
     fun sizeOf(f: File): Long = if (!f.exists()) 0L else if (f.isFile) f.length() else (f.listFiles()?.sumOf { sizeOf(it) } ?: 0L)
 
-    class Area(val name: String, val note: String, val files: (Context) -> List<File>)
+    /** [inUse] = files that [clearArea] leaves because the running app reads or writes them. */
+    class Area(val name: String, val note: String, val inUse: (Context) -> (String) -> Boolean = { { false } }, val files: (Context) -> List<File>)
 
     val AREAS = listOf(
         Area("Titel-Infos", "Cover, Beschreibungen, Bewertungen") { listOf(File(it.filesDir, "meta3")) },
         Area("Besetzung", "Schauspieler, Regie, ähnliche Titel") { listOf(File(it.filesDir, "credits1")) },
-        Area("Playlist-Zwischenspeicher", "Schneller Start ohne Wartezeit") { c -> c.filesDir.listFiles { f -> f.name.startsWith("pl_") }?.toList() ?: emptyList() },
+        Area("Playlist-Zwischenspeicher", "Schneller Start ohne Wartezeit", ::playlistFileInUse) { c -> c.filesDir.listFiles { f -> f.name.startsWith("pl_") }?.toList() ?: emptyList() },
         Area("Bilder", "Zwischengespeicherte Cover und Hintergründe") { listOf(File(it.cacheDir, "image_cache")) }
     )
 
@@ -303,7 +303,17 @@ object General {
     }
 
     fun areaSize(c: Context, a: Area): Long = a.files(c).sumOf { sizeOf(it) }
-    fun clearArea(c: Context, a: Area) { a.files(c).forEach { runCatching { it.deleteRecursively() } } }
+    fun clearArea(c: Context, a: Area) {
+        val inUse = a.inUse(c)
+        a.files(c).forEach { if (!inUse(it.name)) runCatching { it.deleteRecursively() } }
+    }
+
+    /** S14-01: the database of the shown playlist stays while the app runs, and the files of a running load. Background thread. */
+    private fun playlistFileInUse(c: Context): (String) -> Boolean {
+        val keys = setOfNotNull(PlaylistStore.dbKey, PlaylistStore.savedUrl(c)?.let { PlaylistStore.key(it) })
+        val loading = PlaylistStore.loadRunning
+        return { StorageClearLogic.inUse(it, keys, loading) }
+    }
 
     fun clearHistory(c: Context) {
         History.ids.clear()

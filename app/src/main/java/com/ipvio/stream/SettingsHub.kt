@@ -355,6 +355,8 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
             val q = query.trim()
             // T-477 (B-605): searched in the shown language (and German and English); prepared once per language, at the first input
             val lang = Lang.index
+            // S14-08: the search also reads English; its dictionary is read here in the background, not at the first letter
+            LaunchedEffect(Unit) { withContext(Dispatchers.Default) { I18nCore.prepare(1) } }
             val finder = remember(lang) {
                 lazy {
                     SettingsSearchLogic.Index(CATS.map { SettingsSearchLogic.Source(it.title, it.sub) }, lang, I18nCore::translate) to
@@ -696,10 +698,13 @@ internal fun SelectRow(label: String, value: String, options: List<String>, sele
 @Composable
 private fun RegionPage(ctx: Context) {
     val langOpts = listOf("Automatisch (Gerät)") + I18nCore.NATIVE
-    val li = if (General.lang.isBlank()) 0 else I18nCore.CODES.indexOf(General.lang) + 1
+    // S14-12: the chosen language, also while its dictionary is still read (General.lang follows after that)
+    var chosenLang by remember(General.lang) { mutableStateOf(General.langChosen) }
+    val li = if (chosenLang.isBlank()) 0 else I18nCore.CODES.indexOf(chosenLang) + 1
     SectionTitle("Sprache")
     SelectRow("Sprache der App", if (li == 0) "Automatisch (Gerät)" else I18nCore.NATIVE[li - 1], langOpts, li, help = listOf("Alle Menüs und Hinweise erscheinen in dieser Sprache. Beschreibungen, Besetzung und Titel-Infos kommen von TMDB und werden in derselben Sprache geladen, sobald du einen Titel öffnest. Namen von Sendern, Filmen und Kategorien stammen von deinem Anbieter und bleiben unverändert.")) {
         General.setLang(ctx, if (it == 0) "" else I18nCore.CODES[it - 1])
+        chosenLang = General.langChosen
     }
     SectionTitle("Uhrzeit")
     val fmts = listOf("Automatisch (Gerät)", "24 Stunden (14:30)", "12 Stunden (2:30 PM)")
@@ -719,8 +724,8 @@ private fun ParentalPage(ctx: Context, onExit: () -> Unit) {
     // Counting via regex over all titles: in the background, not while drawing
     val src = PlaylistStore.channels
     val hideNow = Parental.hideAdult
-    val hiddenCount by produceState(0, Parental.version, src, hideNow) {
-        value = if (hideNow) 0 else withContext(Dispatchers.Default) { src.count { ParentalLogic.isAdult(it.group, it.title) } }
+    val hiddenCount by produceState(0, Parental.version, src, hideNow, PlaylistStore.dbKey) {
+        value = if (hideNow) 0 else withContext(Dispatchers.IO) { adultCount(ctx, src) }
     }
     when (step) {
         1 -> PinPad("PIN eingeben", "Die Jugendschutz-Einstellungen sind mit einer PIN geschützt.", err,
@@ -810,14 +815,17 @@ private fun GeneralPage(ctx: Context) {
     val shown = SettingsLogic.resolveStartTab(General.startTab, AppSettings.menuOrder.toList(), AppSettings.menuHidden.toList())
     SelectRow("Startseite", tabs[shown], tabs, shown, help = listOf("Diese Seite öffnet sich beim Start der App. Versteckte Menüpunkte sind nicht wählbar.")) { General.setStartTab(ctx, it) }
     // #210: a fixed start channel instead of the last one. Both belong to this switch, so their text is in its box (T-475)
-    val chosen = remember(General.startChannel) { PlaylistStore.channels.firstOrNull { it.id == General.startChannel } }
+    // S14-11: also looked up again when the list was not there yet or is another one
+    val startList = PlaylistStore.channels
+    val chosen = remember(General.startChannel, System.identityHashCode(startList)) { startList.firstOrNull { it.id == General.startChannel } }
     ToggleRow(
         "Letzten Sender beim Start abspielen", "Wenn du zuletzt Live TV gesehen hast, läuft dieser Sender direkt nach dem Start.", General.resumeLive,
         more = if (chosen == null) SettingsTouchLogic.hint(isTouch(), SettingsTouchLogic.START_CHANNEL_TV) else null
     ) { General.setResumeLive(ctx, it) }
+    val offStartChannel = rememberStepOff(FocusDirection.Up, FocusDirection.Down)
     if (chosen != null) SettingBox {
         Hint(Lang.tr("Startsender: {0}").replace("{0}", chosen.title) + ". " + Lang.tr("Er läuft beim Start immer, auch wenn du zuletzt etwas anderes gesehen hast."))
-        PillButton("Startsender entfernen") { General.setStartChannel(ctx, "") }
+        PillButton("Startsender entfernen") { offStartChannel(); General.setStartChannel(ctx, "") }
     }
     ToggleRow("Letzten Film / letzte Serie beim Start fortsetzen", "Wenn du zuletzt einen Film oder eine Serie gesehen hast, läuft sie nach dem Start an der gemerkten Stelle weiter (bei einer fertigen Folge mit der nächsten).", General.resumeVod) { General.setResumeVod(ctx, it) }
     // T-361: only where there is a TV home screen that shows it
@@ -1054,7 +1062,7 @@ internal fun diagReportLines(ctx: Context): List<Pair<String, String>> {
         "Bildschirm wach" to (if (ScreenAwake.isOn) Lang.tr("an") + " (" + ScreenAwake.reasons + ")" else Lang.tr("aus")) +
             ScreenAwake.history.joinToString("") {
                 "\n" + DateFormat.getTimeInstance(DateFormat.MEDIUM).format(Date(it.first)) + "  " +
-                    (if (it.second == "aus") Lang.tr("aus") else Lang.tr("an") + it.second.removePrefix("an"))
+                    AwakeReportLogic.line(it.second, Lang.tr("an"), Lang.tr("aus"))
             },
         "Weiterschauen" to (ResumeLog.also { it.init(ctx) }.lines.take(12).joinToString("\n") { ResumeLog.display(it) }.ifBlank { "noch nichts gemerkt" }),
         "Letzter Absturz" to (CrashLog.last(ctx)?.let { it.first + "  (" + DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(Date(it.second)) + ")" } ?: "keiner")
@@ -1265,6 +1273,50 @@ private fun GenresFilterBlock(ctx: Context) {
     if (Classifier.running) Text("${Classifier.phase} werden geladen … ${Classifier.progress} / ${Classifier.total}", color = Accent2, fontSize = 15.sp)
 }
 
+/**
+ * S14-02: [read] on the database of the shown playlist, for movies and series in the database mode (memory holds only a part
+ * of them). Null = count the list in memory: not that mode, live channels, a kind the content mode leaves out, or the
+ * database not readable. Background thread only.
+ */
+private fun <T> fromDatabase(c: Context, raw: List<Item>, kind: Kind, read: (Catalog) -> T): T? {
+    if (kind == Kind.LIVE || raw.none { it.kind == kind }) return null
+    val cat = PlaylistStore.catalog(c) ?: return null
+    return try {
+        read(cat)
+    } catch (e: Exception) {
+        Diag.note("Filter page: database not read (" + e.javaClass.simpleName + ")")
+        null
+    }
+}
+
+/** The titles of [kind] (one category, or all) in the shown languages, read from the database in portions. */
+private fun eachDbTitle(cat: Catalog, kind: Kind, category: Int?, each: (Item) -> Unit) {
+    val rows = BrowseDbLogic.withoutLids(cat.browseIds(kind, category), cat.lidsOf(cat.hiddenLangs(PlaylistStore.hiddenNow)))
+    var from = 0
+    while (from < rows.size) {
+        val to = minOf(from + CatalogLogic.MAX_ARGS, rows.size)
+        cat.cardsByRow(LongArray(to - from) { rows.rowid[from + it].toLong() }).values.forEach(each)
+        from = to
+    }
+}
+
+/** Titles the parental control would hide. In the database mode movies and series are counted in the whole playlist. */
+private fun adultCount(c: Context, src: List<Item>): Int {
+    var n = 0
+    val fromDb = HashSet<Kind>()
+    val shown = PlaylistStore.shownFilter()
+    for (k in listOf(Kind.MOVIE, Kind.SERIES)) {
+        val found = fromDatabase(c, src, k) { cat ->
+            var x = 0
+            eachDbTitle(cat, k, null) { if (shown(it) && ParentalLogic.isAdult(it.group, it.title)) x++ }
+            x
+        } ?: continue
+        n += found
+        fromDb.add(k)
+    }
+    return n + src.count { it.kind !in fromDb && ParentalLogic.isAdult(it.group, it.title) }
+}
+
 /** Unsaved "ignore" switches of the filter page, shared by both sections. */
 private class IgnoreDraft(
     val keys: Set<String>,
@@ -1276,11 +1328,12 @@ private class IgnoreDraft(
 
 @Composable
 private fun IgnoreDraftBar(d: IgnoreDraft) {
+    val stepOff = rememberStepOff()
     if (!d.pending) return
     KeyGroup { group ->
         Row(group, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PillButton("Übernehmen", light = true, icon = AIcon.Check) { d.onApply() }
-            PillButton("Verwerfen") { d.onDiscard() }
+            PillButton("Übernehmen", light = true, icon = AIcon.Check) { stepOff(); d.onApply() }
+            PillButton("Verwerfen") { stepOff(); d.onDiscard() }
             Text(Lang.tr("Ignoriert") + ": " + d.keys.size, color = Muted, fontSize = 15.sp, raw = true)
         }
     }
@@ -1293,16 +1346,17 @@ private fun IgnoreDraftBar(d: IgnoreDraft) {
  */
 @Composable
 private fun CategoryFilterSection(d: IgnoreDraft) {
+    val app = LocalContext.current.applicationContext
     // Keyed on the unfiltered list: switching categories must not start a new count over the whole playlist
     val rawAll = PlaylistStore.unfilteredChannels()
-    val groups by produceState<Map<Kind, List<Pair<String, Int>>>>(emptyMap(), rawAll, PlaylistStore.langCounts) {
-        value = withContext(Dispatchers.Default) {
+    val groups by produceState<Map<Kind, List<Pair<String, Int>>>>(emptyMap(), rawAll, PlaylistStore.langCounts, PlaylistStore.dbKey) {
+        value = withContext(Dispatchers.IO) {
             val raw = PlaylistStore.unfilteredChannels()
             val out = LinkedHashMap<Kind, List<Pair<String, Int>>>()
             for (k in listOf(Kind.MOVIE, Kind.SERIES, Kind.LIVE)) {
-                val m = HashMap<String, Int>()
-                for (i in raw) if (i.kind == k && i.group.isNotBlank()) m[i.group] = (m[i.group] ?: 0) + 1
-                out[k] = m.entries.sortedBy { it.key.lowercase() }.map { it.key to it.value }
+                out[k] = fromDatabase(app, raw, k) { cat ->
+                    FilterCountLogic.byName(cat.categories(k).map { it.name to cat.count(it, PlaylistStore.hiddenNow) })
+                } ?: FilterCountLogic.byName(raw.mapNotNull { if (it.kind == k) it.group to 1 else null })
             }
             out
         }
@@ -1322,6 +1376,13 @@ private fun CategoryFilterSection(d: IgnoreDraft) {
     }
     if (hits != null) { CategorySearchHits(hits, names, d); return }
     var open by remember { mutableStateOf<Kind?>(null) }
+    val draft = rememberUpdatedState(d)
+    // S14-03: a kind can have more than a thousand categories: its rows are made a portion per frame, not all at once
+    var rows by remember(open) { mutableIntStateOf(CATEGORY_ROW_PORTION) }
+    val openSize = open?.let { groups[it]?.size } ?: 0
+    LaunchedEffect(open, openSize) {
+        while (rows < openSize) { withFrameNanos { }; rows += CATEGORY_ROW_PORTION }
+    }
     for ((kind, list) in groups) {
         if (list.isEmpty()) continue
         val keys = remember(list) { list.map { IgnoredGroups.groupKey(kind, it.first) } }
@@ -1336,11 +1397,35 @@ private fun CategoryFilterSection(d: IgnoreDraft) {
                 PillButton("Alle an") { d.onEdit(d.keys - keys.toSet()) }
             }
         }
-        if (open == kind) for ((g, n) in list) {
-            val key = IgnoredGroups.groupKey(kind, g)
-            ToggleRow(g, n.toString() + " " + Lang.tr("Titel"), key !in d.keys) { on -> d.onEdit(if (on) d.keys - key else d.keys + key) }
+        if (open == kind) for (x in 0 until minOf(rows, list.size)) {
+            val (g, n) = list[x]
+            val row = IgnoredGroups.groupKey(kind, g)
+            key(row) { CategoryRow(g, n.toString() + " " + Lang.tr("Titel"), row !in d.keys, row, draft) }
         }
     }
+}
+
+/**
+ * S14-06: for a button that is gone after its action: moves the cursor to a neighbour first ([first], else [second]), or
+ * it would fall to the sidebar. Call it before the action. Nothing with touch (no cursor there).
+ */
+@Composable
+private fun rememberStepOff(first: FocusDirection = FocusDirection.Down, second: FocusDirection = FocusDirection.Up): () -> Unit {
+    val fm = LocalFocusManager.current
+    val touch = isTouch()
+    return remember(fm, touch, first, second) { { if (!touch) fm.moveAway(first, second) } }
+}
+
+/** Category rows made per frame when a kind is opened. */
+private const val CATEGORY_ROW_PORTION = 40
+
+/**
+ * S14-03: one category switch. All its values stay the same when another row is switched, so an OK only composes this row
+ * again; the draft is read when the key is pressed.
+ */
+@Composable
+private fun CategoryRow(title: String, note: String, on: Boolean, draftKey: String, draft: State<IgnoreDraft>) {
+    ToggleRow(title, note, on) { now -> val d = draft.value; d.onEdit(if (now) d.keys - draftKey else d.keys + draftKey) }
 }
 
 /** Rows shown for a category search; the bulk buttons still act on every hit. */
@@ -1357,6 +1442,7 @@ private fun CategorySearchHits(hits: Map<Kind, List<Pair<String, Int>>>, names: 
         PillButton("Alle Treffer ein") { d.onEdit(d.keys - keys.toSet()) }
         Text(Lang.tr("Gefundene Kategorien") + ": " + keys.size + " · " + Lang.tr("Ignoriert") + ": " + off, color = Muted, fontSize = 15.sp, raw = true)
     }
+    val draft = rememberUpdatedState(d)
     var shown = 0
     for ((kind, list) in hits) {
         if (list.isEmpty() || shown >= MAX_SEARCH_ROWS) continue
@@ -1364,8 +1450,8 @@ private fun CategorySearchHits(hits: Map<Kind, List<Pair<String, Int>>>, names: 
         for ((g, n) in list) {
             if (shown >= MAX_SEARCH_ROWS) break
             shown++
-            val key = IgnoredGroups.groupKey(kind, g)
-            ToggleRow(g, n.toString() + " " + Lang.tr("Titel"), key !in d.keys) { on -> d.onEdit(if (on) d.keys - key else d.keys + key) }
+            val row = IgnoredGroups.groupKey(kind, g)
+            key(row) { CategoryRow(g, n.toString() + " " + Lang.tr("Titel"), row !in d.keys, row, draft) }
         }
     }
     if (keys.size > shown) Hint("Es werden nicht alle Treffer angezeigt. Grenze die Suche genauer ein – „Alle Treffer“ gilt trotzdem für alle.")
@@ -1377,16 +1463,20 @@ private fun CategorySearchHits(hits: Map<Kind, List<Pair<String, Int>>>, names: 
  */
 @Composable
 private fun IgnoredGroupsSection(d: IgnoreDraft) {
+    val app = LocalContext.current.applicationContext
     // Counting over the whole (unfiltered) list in the background, keyed on that list (not on the filtered one)
     val rawAll = PlaylistStore.unfilteredChannels()
-    val stats by produceState<Map<Kind, List<Pair<String, Int>>>>(emptyMap(), rawAll, PlaylistStore.langCounts) {
-        value = withContext(Dispatchers.Default) {
+    val stats by produceState<Map<Kind, List<Pair<String, Int>>>>(emptyMap(), rawAll, PlaylistStore.langCounts, PlaylistStore.dbKey) {
+        value = withContext(Dispatchers.IO) {
             val raw = PlaylistStore.unfilteredChannels()
             val out = LinkedHashMap<Kind, List<Pair<String, Int>>>()
             for (k in listOf(Kind.MOVIE, Kind.SERIES, Kind.LIVE)) {
-                val m = HashMap<String, Int>()
-                for (i in raw) if (i.kind == k) { val t = IgnoredGroups.tagOf(i); m[t] = (m[t] ?: 0) + 1 }
-                out[k] = m.entries.sortedWith(compareBy<Map.Entry<String, Int>>({ it.key.isEmpty() }, { -it.value })).take(40).map { it.key to it.value }
+                val m = fromDatabase(app, raw, k) { cat ->
+                    FilterCountLogic.bundles(cat.categories(k), { it.name }, { cat.count(it, PlaylistStore.hiddenNow) }, IgnoredGroups::tagIn) { g, put ->
+                        eachDbTitle(cat, k, g.id) { put(it.title) }
+                    }
+                } ?: HashMap<String, Int>().also { m -> for (i in raw) if (i.kind == k) { val t = IgnoredGroups.tagOf(i); m[t] = (m[t] ?: 0) + 1 } }
+                out[k] = FilterCountLogic.ranked(m)
             }
             out
         }
@@ -1394,9 +1484,10 @@ private fun IgnoredGroupsSection(d: IgnoreDraft) {
     Hint("Titel und Sender sind nach der Kennung deines Anbieters gebündelt (z. B. „TR |“, „[EN]“, „AR:“). Schalte Bündel aus, die du nicht brauchst: Sie verschwinden sofort überall, ohne die Playlist neu zu laden. Ausgeschaltet heißt ignoriert. Hilft dort, wo der Sprachfilter eine Kennung nicht erkennt.")
     if (stats.isEmpty() || stats.values.all { it.isEmpty() }) { Hint("Noch keine Playlist geladen."); return }
     IgnoreDraftBar(d)
+    val offAllOn = rememberStepOff()
     if (d.keys.isNotEmpty()) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            PillButton("Alle wieder einschalten", icon = AIcon.Check) { d.onEdit(emptySet()) }
+            PillButton("Alle wieder einschalten", icon = AIcon.Check) { offAllOn(); d.onEdit(emptySet()) }
             if (!d.pending) Text(Lang.tr("Ignoriert") + ": " + d.keys.size, color = Muted, fontSize = 15.sp, raw = true)
         }
     }
@@ -1431,12 +1522,14 @@ private fun LanguageFilterSection(ctx: Context) {
     var big by remember { mutableStateOf(false) }
     val changed = draft != hidden
     fun edit(h: Set<String>) { draft = h; warn = false }
+    val stepOff = rememberStepOff()
     fun apply() {
         // Never hide everything: the playlist would be empty and you could hardly get back
         if (list.isNotEmpty() && list.all { it.first in draft }) { warn = true; big = false; return }
         warn = false
         // Very large selection: allowed, but with a notice (if memory gets too tight, the old selection stays active)
         big = !PlaylistStore.fits(draft)
+        stepOff()   // S14-06: the bar goes with the applied choice
         LangFilter.setAndApply(ctx, draft)
     }
     Hint("Blende Sprachen aus, die du nicht brauchst – sie verschwinden dann überall: Startseite, Filme, Serien, Live-TV und Suche. Erkannt wird die Kennzeichnung deines Anbieters (z. B. „DE |“, „[TR]“, „GERMAN“). Das ist bei IPTV-Anbietern die Sprache der Tonspur, nicht das Herkunftsland des Films.")
@@ -1460,7 +1553,7 @@ private fun LanguageFilterSection(ctx: Context) {
         KeyGroup { group ->
             if (changed) Row(group, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 PillButton("Übernehmen und laden", light = true, icon = AIcon.Check) { apply() }
-                PillButton("Verwerfen") { edit(hidden) }
+                PillButton("Verwerfen") { stepOff(); edit(hidden) }
                 val n = list.count { it.first !in draft }
                 Text("$n von ${list.size} Sprachen gewählt", color = Muted, fontSize = 15.sp)
             }
@@ -1589,7 +1682,9 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
             if (PlaylistStore.reloadingOther == pl.url) Text("Wird neu geladen …", color = Accent2, fontSize = 15.sp)
             // Download this playlist again (the main list is reloaded where it is; another one is refreshed in the background)
             // Content mode not "all": one press loads movies and series again (same steps as "Apply" in the edit window)
+            val offShowAll = rememberStepOff(FocusDirection.Right, FocusDirection.Up)   // S14-06: "Reload" stands beside it
             if (PlaylistMode.version.let { PlaylistMode.get(ctx, pl.url) } != PlaylistMode.ALL) SmallPill("Alle Inhalte zeigen") {
+                offShowAll()
                 PlaylistMode.set(ctx, pl.url, PlaylistMode.ALL)
                 if (isActive) PlaylistStore.modeChanged(ctx)
                 else PlaylistStore.reloadOtherAsync(ctx, i)
@@ -1903,7 +1998,9 @@ private fun ApiKeysPage(ctx: Context) {
                     busy = false
                 }
             }
+            val offRemoveKeys = rememberStepOff(FocusDirection.Up, FocusDirection.Left)   // S14-06
             if (tmdb.isNotEmpty() || omdb.isNotEmpty() || osKey.isNotEmpty() || sdKey.isNotEmpty() || MdbListApi.hasKey) ConfirmPill("Schlüssel entfernen") {
+                offRemoveKeys()
                 tmdb = ""; omdb = ""; tmdbStatus = ""; omdbStatus = ""; Config.save(ctx, "", "")
                 osKey = ""; sdKey = ""; osStatus = ""; sdStatus = ""; Config.saveSubs(ctx, "", "")
                 // T-211: "remove keys" also removes the MDBList key
@@ -2193,6 +2290,7 @@ private fun PrivateCatsSection(ctx: Context) {
         "Alles, was der Jugendschutz erkennt, wird wie eine private Kategorie behandelt.",
         PrivateCats.parental
     ) { PrivateCats.setParental(ctx, it) }
+    val stepOff = rememberStepOff(FocusDirection.Up, FocusDirection.Down)
     val v = PrivateCats.version
     val keys = remember(v) { PrivateCats.keys.toList() }
     if (keys.isEmpty()) Text("Keine privaten Kategorien.", color = Muted, fontSize = 15.sp)
@@ -2204,7 +2302,7 @@ private fun PrivateCatsSection(ctx: Context) {
             val kindLabel = when (kind) { Kind.LIVE -> "Live TV"; Kind.MOVIE -> "Filme"; Kind.SERIES -> "Serien"; null -> "" }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(Lang.tr(kindLabel) + "  ·  " + group, color = Color.White, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 560.dp))
-                if (kind != null) SmallPill("Nicht mehr privat") { privateToggle(ctx, kind, group) }
+                if (kind != null) SmallPill("Nicht mehr privat") { stepOff(); privateToggle(ctx, kind, group) }
             }
         }
     }

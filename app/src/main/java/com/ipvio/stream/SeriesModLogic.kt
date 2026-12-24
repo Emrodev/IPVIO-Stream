@@ -39,6 +39,13 @@ object SeriesModLogic {
     }
 
     /**
+     * The date "last modified" sorts by: the stored value ([mod]), else the provider's added date of the title. Lists loaded
+     * through the API carry "last_modified" as the added date (#434); the cards of the database mode have no address, so
+     * [SeriesMod.of] cannot look their series ID up there (#479).
+     */
+    fun sortDate(mod: Long, added: Long): Long = if (mod > 0) mod else added.coerceAtLeast(0L)
+
+    /**
      * Sort order "last modified": newest change first. Titles without a value keep the "recently added" order
      * of [RecentSortLogic.newestFirst] (provider's added date, else newest in the playlist first) behind the dated ones.
      */

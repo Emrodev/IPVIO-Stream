@@ -5,6 +5,11 @@ of T-564, not in "Left for the maintainer" in `AUDIT-STATE.md`. Matched by findi
 rows read. Medium and high ones were checked against the code with targeted reads; low ones were **not** checked again. Nothing device tested.
 A file:line is in the stage file of the finding (`docs/audit/stage-<N>-*.md`; `S8-...` = stage 8, `W-...` = stage 20). Severity: H, M, L.
 
+**After the merge of `dev` (`d04ab02f`, pull request 514):** no finding listed below was closed by it. Two findings left out of this list
+because they belonged to pull request 506 are still open: **S2-17** (M: a login that is known to work through the API still ends at 401 or
+403 without trying the list, and the refusal is still recognised by its message text in one place) and **S6-10** (M, **unverified**: a movie,
+episode or catch-up show ends at the first 401 or 403). Neither has a task number yet.
+
 ## Tasks (B = task number + 280, TESTING = task number - 120)
 
 Numbers checked: `dev` ends at T-532, the open pull requests use up to T-462 and no B-877 or T477 or later. No two tasks share a file.
@@ -129,11 +134,10 @@ A task that finds a fault in a file of another task reports it and does not chan
 **T-609 Documents** (B-889, T489): `docs/TECH-DEBT.md`, `docs/ARCHITECTURE.md`
 - S21-11 L, S21-12 (part) L: line counts, solved points and versions are out of date. (`TESTING.md` belongs to the coordinator.)
 
-## In work: `t594` (branch not merged, not finished)
+## `t594`: merged after this summary
 
-S18-01 H (crash in "Assign channel" after a playlist refresh), S18-02 M, S18-03 M, S18-04 M, S18-08 L, S18-09 L, S18-10 L, S18-11 L.
-**The crash S18-01 is the most serious open fix.** The branch has commits after the handoff (last read: `efe6b706`); its task file says what is not
-verified. Found there, to take with it: the cursor is lost when the focused game itself leaves "Live" (L).
+S18-01 H (crash in "Assign channel" after a playlist refresh), S18-02, 03, 04, 08, 09, 10 and 11 are fixed (commit `9fd5869e`, not device
+tested). Found there and still open: the cursor is lost when the focused game itself leaves "Live" (L). The branch goes on with T-603.
 
 ## For the maintainer (visible, new text or key, stored format, authentication, workflow)
 

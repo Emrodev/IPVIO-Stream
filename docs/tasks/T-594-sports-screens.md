@@ -28,6 +28,7 @@ remote keys on the real pages, prints where the cursor is).
 - behaviour-check: 2,063 markers, 0 missing. ui-check: 0 entries over the baseline. focus-check: 0 findings. untranslated-check: 0 findings.
 - protected-check against the merge base: no change. Against `origin/dev` it reports `pref "ipvio_fallbacks"`; that difference is already on the audit branch (`dev` has moved), this branch does not touch it.
 - english-check: no new German in comments or identifiers. It lists the German keys that `SportFocusTest` looks for on screen.
+  Changed at the merge: the tool runs the app in English and looks for the English labels; run again, same results.
 - `SportFocusTest` (remote keys on the real pages), old code and new code:
 
 | Finding | Old code | With the change |

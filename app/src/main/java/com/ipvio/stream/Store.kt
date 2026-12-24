@@ -763,6 +763,9 @@ object WatchStore {
     fun target(c: Context, item0: Item, e: Entry): Pair<String, String> {
         // Series with a placeholder: if the episodes are already loaded (series opened), Resume uses them
         val item = LazySeries.full(item0)
+        if (item.kind == Kind.MOVIE && item.url.isNotBlank() && e.url != item.url)
+            // T-530: watched in another language: resume in that language
+            return e.title to PlayLangLogic.resumeUrl(item.url, item.lang, e.url, Sources.asVariants(Sources.withLanguages(item, PlaylistStore.channels)))
         if (item.kind != Kind.SERIES) return e.title to item.url.ifBlank { e.url }
         var s = e.season; var n = e.ep
         if (s == 0 && n == 0) ResumeLogic.seasonEp(e.title)?.let { s = it.first; n = it.second }

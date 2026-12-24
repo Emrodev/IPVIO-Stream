@@ -97,6 +97,7 @@ abstract class SportFocusBase {
         Shadows.shadowOf(app.packageManager).setSystemFeature("android.hardware.touchscreen", false)
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(false)
         SportFavs.init(app); SportLeagues.init(app); SportHubFavs.init(app); SportFix.init(app); SportHubPrefs.init(app); SportAlerts.init(app)
+        General.init(app); General.setLang(app, "en")   // the searched labels are the English ones
         seed()
         before(app)
         val c = Robolectric.buildActivity(ComponentActivity::class.java).setup()
@@ -160,9 +161,9 @@ class SportFocusArchiveTest : SportFocusBase() {
         fun t(n: String, s: String) = SportData.Team(n, n.substringAfter(' '), n.take(3), null, s, false, null, "1f6feb", n)
         val one = SportData.Game("late", "Nordliga", "Fußball", x.start, 2, "FT", t("FC Halvern", "2"), t("SV Grauwacht", "1"))
         run({ HubMemory.archiveDay = 0; day(0, 0, listOf(one)) }, { HubArchive(hub(), filter) }) {
-            pump(60); note("archive without a guide: empty state " + shown("Keine Spiele im Archiv") + ", game " + shown("Halvern"))
+            pump(60); note("archive without a guide: empty state " + shown("No games in the archive") + ", game " + shown("Halvern"))
             guide(listOf(EpgEntry("Fußball: FC Halvern gegen SV Grauwacht", "", one.start, one.start + 7200))); pump(80)
-            note("archive, guide loaded: empty state " + shown("Keine Spiele im Archiv") + ", game " + shown("Halvern"))
+            note("archive, guide loaded: empty state " + shown("No games in the archive") + ", game " + shown("Halvern"))
         }
     }
     @Test fun schedule() {
@@ -182,7 +183,7 @@ class SportFocusMenuTest : SportFocusBase() {
         val soon = game(1, 0, System.currentTimeMillis() / 1000 + 7200)
         run({ HubMemory.tab = SportHubLogic.Tab.SCHEDULE; HubMemory.day = 0; day(0, 0, listOf(soon)) }, { SportHub(live, {}, { _, _ -> }) }) {
             pump(60); key(R, D, D); say("schedule"); key(MENU, n = 25); say("menu open")
-            SportFix.toggle(a(), soon, "ch3"); pump(40); say("menu, channel found"); note("rows Sender einschalten: " + shown("Sender einschalten"))
+            SportFix.toggle(a(), soon, "ch3"); pump(40); say("menu, channel found"); note("rows Switch to channel: " + shown("Switch to channel"))
             SportFix.toggle(a(), soon, "ch3"); pump(40); say("menu, channel gone")
         }
     }
@@ -195,10 +196,10 @@ class SportFocusTeamTest : SportFocusBase() {
     @Test fun team() {
         val x = game(1, 1).home
         run(page = { TeamCenterPage(SportData.LEAGUES[0], x, hub()) }) {
-            var n = 0; while (shown("Keine Details") == 0 && n++ < 300) pump(4)
+            var n = 0; while (shown("No details available") == 0 && n++ < 300) pump(4)
             say("team page, no data"); key(D); say("team page, Down")
-            key(OK, n = 1); say("team page, right after OK"); note("loading line: " + shown("Lade Details"))
-            n = 0; while (shown("Lade Details") > 0 && n++ < 300) pump(4)
+            key(OK, n = 1); say("team page, right after OK"); note("loading line: " + shown("Loading details"))
+            n = 0; while (shown("Loading details") > 0 && n++ < 300) pump(4)
             pump(10); say("team page, failed again"); key(D); say("team page, Down again")
             team(x, SportTeamData.Detail("", "2.", "2", "55", "17 S · 4 U · 3 N", (2..6).map { game(it, 2) }, (7..9).map { game(it, 0) }, emptyList(), "", emptyList(), "Stadion"))
             key(OK, n = 20); say("team page, data there"); key(D); say("team page, Down to the data")
