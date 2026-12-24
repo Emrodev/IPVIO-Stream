@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Trailers: on a device without a working Android System WebView (missing, switched off or just being updated) the app no longer closes when a trailer starts by itself; the still picture stays. The "Trailer" button then opens the trailer outside the app (T-586, B-866). Not device tested.
 - A damaged playlist database is noticed and built again in the background from the stored list; before, search and category pages missed movies and series until the next start (T-581, B-861). Not device tested.
 - Portal playlists: the title index keeps less in memory, a search with many hits stops reading earlier, and its state is no longer written every 5 seconds while something plays. Not measured on a device (T-581, B-861).
 - Fixed: the channel cards on Home and in Favorites and the big preview of a channel move on to the next show when one ends, and fill as soon as the TV guide is loaded (T-579, B-859). Not device tested.
