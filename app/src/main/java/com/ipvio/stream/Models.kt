@@ -284,6 +284,8 @@ object M3uParser {
     private fun lineBreak(c: Char): Boolean =
         c == '\n' || c == '\r' || c == '\u000B' || c == '\u000C' || c == '\u0085' || c == '\u2028' || c == '\u2029'
     private val YEAR = Regex("""[\(\[]((?:19|20)\d{2})[\)\]]""")
+    /** T-573: [YEAR] in [s]; the regular expression only runs when there is a bracket. */
+    private fun yearIn(s: String): MatchResult? = if (s.indexOf('(') < 0 && s.indexOf('[') < 0) null else YEAR.find(s)
     private val PREFIX = Regex("""^\s*[A-Za-z]{2,3}\s*[|:]\s*""")
     private val LANG = Regex("""^\s*([A-Za-z]{2,3})\s*[|:]""")
     private val BRACKETS = Regex("""[\(\[][^\)\]]*[\)\]]""")
@@ -801,8 +803,9 @@ object M3uParser {
                     acc.add(season, num, pool.of(EpisodeTable.prefixOf(e.url)), e.playUrl(), label, q, vl)
                 }
                 Kind.MOVIE -> {
-                    val year = (YEAR.find(e.name) ?: YEAR.find(e.title()))?.groupValues?.get(1)?.toIntOrNull()
-                    emit(Item(IdAlias.idOf(e.url), Kind.MOVIE, TitleText.title(clean(e.title())), year, e.playUrl(),
+                    val title = e.title()
+                    val year = (yearIn(e.name) ?: if (title == e.name) null else yearIn(title))?.groupValues?.get(1)?.toIntOrNull()
+                    emit(Item(IdAlias.idOf(e.url), Kind.MOVIE, TitleText.title(clean(title)), year, e.playUrl(),
                         attr(e.info, "tvg-logo")?.ifBlank { null }, group, quality = q, lang = kd.lang,
                         added = attr(e.info, "added")?.toLongOrNull() ?: 0L,
                         tmdb = attr(e.info, "tmdb")?.toIntOrNull()?.takeIf { it > 0 } ?: 0))
