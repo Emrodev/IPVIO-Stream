@@ -77,11 +77,11 @@ private object HomeReturn {
 /**
  * T-069b: results of the home screen's background lookups for the last inputs (compared by object), kept when the screen is
  * built again (back from the player, a title list or the search): the "Because you watched" row is there
- * at once instead of appearing late and pushing the rows down. A new playlist or new home data gives new objects, so the
- * lookup runs again as before.
+ * at once instead of appearing late and pushing the rows down. A new playlist or new home data gives a new [HomeData.build],
+ * so the lookup runs again as before (T-574: not the lookup by id, which stays the same object for the same list).
  */
 private object HomeLookCache {
-    class Because(val srcIds: List<String>, val byId: Map<String, Item>, val row: Pair<Item, List<Item>>?)
+    class Because(val srcIds: List<String>, val build: Any, val row: Pair<Item, List<Item>>?)
     @Volatile var because: Because? = null
 }
 
@@ -138,6 +138,16 @@ private object LiveHomeCache {
 }
 
 /**
+ * T-574: the lookup by id of a list, kept for the last list. Before, every rebuild of the home data (genre progress, trending,
+ * the metadata index) made an equal new map, and the screen compared the two title by title, in up to six places at every recomposition.
+ */
+private object ByIdCache {
+    private val last = LastResults<Map<String, Item>>(max = 1)
+    fun get(all: List<Item>): Map<String, Item> = last.get(all) { all.associateBy { it.id } }
+    fun clear() = last.clear()
+}
+
+/**
  * Everything the home screen derives from the playlist. Computed on a background thread (with 100,000+ titles
  * this takes noticeable time); the UI shows the previous state or the loading skeleton meanwhile.
  */
@@ -154,8 +164,15 @@ private class HomeData(
     /** T-291c: the genres of this list come from the database (more than 60,000 movies and series), not from [movies] / [series]. */
     val genresDb: Boolean = false,
     /** T-276i: the lists the hubs are made of: [rowMovies] / [rowSeries] and the trending titles before hub titles are hidden. */
-    val hubMovies: List<Item> = rowMovies, val hubSeries: List<Item> = rowSeries, val hubTrend: List<Item> = trendItems
+    val hubMovies: List<Item> = rowMovies, val hubSeries: List<Item> = rowSeries, val hubTrend: List<Item> = trendItems,
+    /** T-574: the row "Recently added" from the list in memory (#125, #219), chosen here in the background, not while drawing. */
+    val newMovies: List<Item> = emptyList(), val newSeries: List<Item> = emptyList(),
+    /** T-574: a new object for every build of the home data (see [HomeLookCache]). */
+    val build: Any = Any()
 )
+
+/** The row "Recently added" of [list]: dated newest first, undated spread over the categories (#125, #219). */
+private fun newRow(list: List<Item>): List<Item> = RecentSortLogic.homeRowN(list, HomeDb.NEW_ROW, { it.added }) { it.group }
 
 private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>, noAdult: Boolean = false, dbTotal: Int? = null, liveCached: Boolean = true, partial: Boolean = false): HomeData {
     val moviesEvery = ArrayList<Item>(); val seriesEvery = ArrayList<Item>()
@@ -209,7 +226,8 @@ private fun buildHome(all: List<Item>, ipvioWanted: Boolean, trend: Set<String>,
     return HomeData(
         live, movies, series, liveIdx.index.groups, movieP, seriesP,
         if (ipvio) ipvioGroups(rm) else rowMP, if (ipvio) ipvioGroups(rs) else rowSP,
-        topRated(rm), topRated(rs), all.associateBy { it.id }, trendItems, genresOk, rm, rs, partial, genresDb, hm, hs, ht
+        topRated(rm), topRated(rs), if (liveCached) ByIdCache.get(all) else all.associateBy { it.id }, trendItems, genresOk, rm, rs, partial, genresDb, hm, hs, ht,
+        newRow(rm), newRow(rs)
     )
 }
 
@@ -295,23 +313,21 @@ private fun orderedGroups(g: Map<String, List<Item>>, provider: Map<String, List
 /**
  * The home data is rebuilt when only the genre progress changed (every 45 s while genres are detected); the live channels are the
  * same then. Reusing the previous list objects lets Live TV keep its cached genres and bundles instead of recomputing them on the
- * main thread while it is open.
+ * main thread while it is open. T-574: the rows and categories of movies and series are kept the same way ([HomeRowsKeepLogic]).
  */
 private fun keepLiveLists(d: HomeData, prev: HomeData?): HomeData {
     if (prev == null) return d
     val live = if (sameItems(d.live, prev.live)) prev.live else d.live
     val liveP = if (d.liveP === prev.liveP) prev.liveP else if (d.liveP.size == prev.liveP.size && d.liveP.keys.zip(prev.liveP.keys).all { (a, b) -> a == b } &&
         d.liveP.all { (k, l) -> sameItems(l, prev.liveP[k]) }) prev.liveP else d.liveP
-    if (live === d.live && liveP === d.liveP) return d
-    return HomeData(live, d.movies, d.series, liveP, d.movieP, d.seriesP, d.movieG, d.seriesG, d.topM, d.topS, d.byId, d.trendItems, d.genresOk, d.rowMovies, d.rowSeries, d.partial, d.genresDb, d.hubMovies, d.hubSeries, d.hubTrend)
+    val m = HomeRowsKeepLogic.keep(HomeRowsKeepLogic.Groups(d.movieG, d.movieP), HomeRowsKeepLogic.Groups(prev.movieG, prev.movieP))
+    val s = HomeRowsKeepLogic.keep(HomeRowsKeepLogic.Groups(d.seriesG, d.seriesP), HomeRowsKeepLogic.Groups(prev.seriesG, prev.seriesP))
+    if (live === d.live && liveP === d.liveP && m.rows === d.movieG && m.provider === d.movieP && s.rows === d.seriesG && s.provider === d.seriesP) return d
+    return HomeData(live, d.movies, d.series, liveP, m.provider, s.provider, m.rows, s.rows, d.topM, d.topS, d.byId, d.trendItems, d.genresOk, d.rowMovies, d.rowSeries, d.partial, d.genresDb, d.hubMovies, d.hubSeries, d.hubTrend,
+        d.newMovies, d.newSeries, d.build)
 }
 
-private fun sameItems(a: List<Item>, b: List<Item>?): Boolean {
-    if (a === b) return true   // T-264: the same list object (the index of an unchanged list), no pass
-    if (b == null || a.size != b.size) return false
-    for (i in a.indices) if (a[i] !== b[i]) return false
-    return true
-}
+private fun sameItems(a: List<Item>, b: List<Item>?): Boolean = HomeRowsKeepLogic.sameEntries(a, b)
 
 /** Filtered lists per area, so the same list object comes back and [HomeCache] can recognize it (no full recompute on every tab switch). */
 private object AreaCache {
@@ -348,7 +364,7 @@ private object HomeCache {
 }
 
 /** T-108 (F36): see [HomeCache.clear]. */
-internal fun clearHomeCache() { HomeCache.clear(); LiveHomeCache.clear() }
+internal fun clearHomeCache() { HomeCache.clear(); LiveHomeCache.clear(); ByIdCache.clear() }
 
 private val EMPTY_HOME = HomeData(
     emptyList(), emptyList(), emptyList(), emptyMap(), emptyMap(), emptyMap(), emptyMap(), emptyMap(),
@@ -509,8 +525,8 @@ fun HomeScreen(
     }
     val genM = dbLists?.genM?.takeIf { it.isNotEmpty() } ?: data.movieG
     val genS = dbLists?.genS?.takeIf { it.isNotEmpty() } ?: data.seriesG
-    val movieG = remember(genM, data.movieP, catVer, ignVer) { orderedGroups(genM, data.movieP, CatOrder.MOVIE, Kind.MOVIE) }
-    val seriesG = remember(genS, data.seriesP, catVer, ignVer) { orderedGroups(genS, data.seriesP, CatOrder.SERIES, Kind.SERIES) }
+    val movieG = remember(IdentityKey(genM), IdentityKey(data.movieP), catVer, ignVer) { orderedGroups(genM, data.movieP, CatOrder.MOVIE, Kind.MOVIE) }
+    val seriesG = remember(IdentityKey(genS), IdentityKey(data.seriesP), catVer, ignVer) { orderedGroups(genS, data.seriesP, CatOrder.SERIES, Kind.SERIES) }
     val topM = dbLists?.topM ?: data.topM
     val topS = dbLists?.topS ?: data.topS
     // T-276d: smart collections
@@ -550,6 +566,7 @@ fun HomeScreen(
     val hubTop by produceState<List<Item>>(emptyList(), hubList) { value = withContext(Dispatchers.Default) { topRated(hubList) } }
     val hubNew = remember(hubList) { RecentSortLogic.homeRowN(hubList, HomeDb.NEW_ROW, { it.added }) { it.group } }
     val byId = data.byId
+    val byIdKey = IdentityKey(byId)   // T-574: as a plain key the whole map would be compared, title by title
     // T-285c: a title chosen on a row of the home snapshot opens once the full list is there (looked up by id; nothing when it is
     // gone). "Show all" and the categories need the full list and do nothing until then (about 1–2 s after the first frame).
     var snapWait by remember { mutableStateOf<HomeSnapshotLogic.Pending?>(null) }
@@ -592,9 +609,9 @@ fun HomeScreen(
     // Adult titles never show up in the history rows (home, movie/series tab, history page), independent of the parental switch
     // derivedStateOf: the lists are rebuilt only when history / favorites / My list really change, not on every
     // recomposition; the same list object lets the rows below skip instead of recomposing all their cards
-    val hist by remember(byId) { derivedStateOf { Parental.filter(History.ids.mapNotNull { byId[it] }) } }
-    val watchList by remember(byId) { derivedStateOf { Library.watch.mapNotNull { byId[it] } } }
-    val favLive by remember(byId) { derivedStateOf { Library.favs.mapNotNull { byId[it] }.filter { it.kind == Kind.LIVE } } }
+    val hist by remember(byIdKey) { derivedStateOf { Parental.filter(History.ids.mapNotNull { byId[it] }) } }
+    val watchList by remember(byIdKey) { derivedStateOf { Library.watch.mapNotNull { byId[it] } } }
+    val favLive by remember(byIdKey) { derivedStateOf { Library.favs.mapNotNull { byId[it] }.filter { it.kind == Kind.LIVE } } }
     // Home rows: the same short lists without adult titles if wanted (Live TV, favorites tab and history keep them)
     val histHome = remember(hist, noAdult) { homeSafe(hist, noAdult) }
     val watchHome = remember(watchList, noAdult) { homeSafe(watchList, noAdult) }
@@ -604,11 +621,9 @@ fun HomeScreen(
     // Row lists that were built anew inside the rows on every recomposition
     // T-246 (#219): home row reads the database lists in the database mode (HomeDb.newest)
     // #125 / #219: in the database mode the rows come from the database lists (the same order as the "Neu hinzugefügt" page,
-    // [HomeDb.newest]); otherwise from the in-memory list (dated: newest first; undated: spread over the categories)
-    val newMemM = remember(rowMovies) { RecentSortLogic.homeRowN(rowMovies, HomeDb.NEW_ROW, { it.added }) { it.group } }
-    val newMemS = remember(rowSeries) { RecentSortLogic.homeRowN(rowSeries, HomeDb.NEW_ROW, { it.added }) { it.group } }
-    val newMovies = dbLists?.newM ?: newMemM
-    val newSeries = dbLists?.newS ?: newMemS
+    // [HomeDb.newest]); otherwise from the in-memory list (dated: newest first; undated: spread over the categories), T-574: chosen in [buildHome]
+    val newMovies = dbLists?.newM ?: data.newMovies
+    val newSeries = dbLists?.newS ?: data.newSeries
     // Movies and series in "Recently watched"; live channels get their own row ("histlive")
     val histVod = remember(histHome) { histHome.filter { it.kind != Kind.LIVE } }
     val histTop = remember(histVod) { histVod.take(30) }
@@ -633,7 +648,7 @@ fun HomeScreen(
     // The titles of all sources are merged; the row is named after the most recent source that has matches.
     val becauseSrcs = histHome.filter { it.kind != Kind.LIVE }.take(BecauseLogic.SOURCES)
     val becauseIds = becauseSrcs.map { it.id }
-    val becauseHit = HomeLookCache.because?.takeIf { it.srcIds == becauseIds && it.byId === byId }
+    val becauseHit = HomeLookCache.because?.takeIf { it.srcIds == becauseIds && it.build === data.build }
     val because by produceState(becauseHit?.row, becauseIds, byId.size) {
         if (becauseHit != null) { value = becauseHit.row; return@produceState }
         if (becauseSrcs.isEmpty() || data.partial) return@produceState   // T-285c: matched once the full list is there
@@ -655,7 +670,7 @@ fun HomeScreen(
         // T-099: one card per title across languages
         val merged = LangVersions.merge(found.values.toList())
         if (src != null && BecauseLogic.show(merged.size)) value = src to merged.take(20)
-        HomeLookCache.because = HomeLookCache.Because(becauseIds, byId, value)
+        HomeLookCache.because = HomeLookCache.Because(becauseIds, data.build, value)
     }
 
     // Check new episodes of favorite series (bell)
@@ -718,7 +733,7 @@ fun HomeScreen(
         else scope.launch { snapCats(catReqOf(ctx, tab, data)) }
     }
     // One header button per imported service (Letterboxd, Trakt, MyAnimeList) that has titles in this area
-    val importedTabs = if (!isVod) emptyList() else remember(tab, byId) {
+    val importedTabs = if (!isVod) emptyList() else remember(tab, byIdKey) {
         val g = ImportedLists.groups(ctx, if (tab == 1) Kind.MOVIE else Kind.SERIES, byId)
         ImportedLists.SOURCES.mapNotNull { src ->
             val l = g.filter { it.key.startsWith("$src · ") }.values.flatten().distinctBy { it.id }
@@ -806,7 +821,7 @@ fun HomeScreen(
     val nowChannels = remember(favLiveHome, histHome, live) {
         (favLiveHome + histHome.filter { it.kind == Kind.LIVE }).distinctBy { it.id }.ifEmpty { homeSafe(live.take(40), noAdult).take(20) }
     }
-    val favVod by remember(byId) { derivedStateOf { Library.favs.mapNotNull { byId[it] }.filter { it.kind != Kind.LIVE } } }
+    val favVod by remember(byIdKey) { derivedStateOf { Library.favs.mapNotNull { byId[it] }.filter { it.kind != Kind.LIVE } } }
     // #109: after playback the list is rebuilt and briefly empty; show the last count while it loads instead of 0
     val lastLive = remember { IntArray(1) }
     if (live.isNotEmpty()) lastLive[0] = live.size
@@ -1011,7 +1026,7 @@ fun HomeScreen(
         else { lastBack = now; AppToast.show(ctx, Lang.tr("Noch einmal Zurück drücken zum Beenden")) }
     }
 
-    val resumeAll by remember(byId) { derivedStateOf { WatchNextLogic.row(WatchStore.entries, byId, noAdult = false) } }
+    val resumeAll by remember(byIdKey) { derivedStateOf { WatchNextLogic.row(WatchStore.entries, byId, noAdult = false) } }
     val resumeList = remember(resumeAll, noAdult) { WatchNextLogic.visible(resumeAll, noAdult) }
     // T-285c: keep the home snapshot up to date: what the home page shows now, written a few seconds after it changed.
     // T-338: on every tab, not only on Home: after a playlist load the next start must find a snapshot even when the app was
