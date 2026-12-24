@@ -43,5 +43,14 @@ class Speed(unittest.TestCase):
         self.assertIn("Crashes or ANRs: installed 1, test 0", text)
 
 
+    def test_the_text_file_holds_no_address_and_no_screen_texts(self):
+        data = {"safe": {"normal": {}, "test": {"A01": {"title": "Home", "result": "FAIL", "why":
+                "no Home page at http://x.invalid/get.php?username=u (screen: Secret Channel HD | News)"}}},
+                "full": {}, "speed": {"normal": {}, "test": {}}, "notes": []}
+        text = report.result_text(data)
+        self.assertNotIn("Secret Channel", text)
+        self.assertNotIn("x.invalid", text)
+
+
 if __name__ == "__main__":
     unittest.main()

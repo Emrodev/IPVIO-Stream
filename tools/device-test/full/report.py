@@ -160,7 +160,7 @@ def bench_text(data):
     lines += ["%-52s %10s %10s %8s" % (r[0][:52], r[1], r[2], r[3]) for r in bench_rows(data)]
     crashes = (data.get("bench") or {}).get("crashes") or {}
     lines.append("Crashes or ANRs: installed %d, test %d" % (crashes.get("normal", 0), crashes.get("test", 0)))
-    lines += ["Note: " + clean(n) for n in data.get("notes", [])]
+    lines += ["Note: " + private(n) for n in data.get("notes", [])]
     return "\n".join(lines)
 
 
@@ -173,18 +173,25 @@ def print_bench(data, folder, say):
     say("Saved: " + os.path.join(folder, "SPEED.txt"))
 
 
+def private(text):
+    """A note or reason for the text file: no addresses or logins, and no screen texts (they can hold channel names)."""
+    import safeset
+    text = re.sub(r"(?s)\(screen: .*", "(screen texts left out)", text or "")
+    return clean(safeset.redact(text))
+
+
 def result_text(data):
     """Everything in short, as plain text: verdict, speed table, failed steps and notes. No pictures, no logs."""
     lines = ["IPVIO device test"] + [clean(l) for l in summary(data)]
     if data.get("bench"):
         lines += [""] + bench_text(data).splitlines()
     else:
-        lines += ["Note: " + clean(n) for n in data.get("notes", [])]
+        lines += ["Note: " + private(n) for n in data.get("notes", [])]
     bad = [("set A %s app" % app, i, r) for app in ("normal", "test") for i, r in data["safe"][app].items() if r["result"] == "FAIL"]
     bad += [("set B", i, r) for i, r in data["full"].items() if r["result"] in ("FAIL", "flaky")]
     bad += [("long run", f["step"], {"title": f["title"], "why": f["why"]}) for f in (data.get("soak") or {}).get("failures", [])]
     lines += ["", "Failed steps: %d" % len(bad)]
-    lines += ["%s %s %s: %s" % (where, i, r.get("title", ""), clean(r.get("why", ""))[:140]) for where, i, r in bad[:60]]
+    lines += ["%s %s %s: %s" % (where, i, r.get("title", ""), private(r.get("why", ""))[:140]) for where, i, r in bad[:60]]
     return "\n".join(lines)
 
 
