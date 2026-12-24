@@ -10,7 +10,7 @@ Written 2026-12-24, 08:10 (Berlin). For the person who continues the audit. You 
   change documents only.
 - **Nothing was tested on a device.** Where a task file says "not measured", a gain in speed is expected from the code, not proven.
 - Stages 1 to 13 are read. Stages 14 to 22 are not.
-- One fix (T-575) waits on its own branch, not checked. 14 tasks are not started.
+- One fix (T-575) waits on its own branch, not checked. 15 tasks (T-576 to T-590) are open.
 
 ## Read first
 
