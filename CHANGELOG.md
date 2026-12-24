@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Languages (T-531, B-813): more languages are read from the category names: Urdu, Bengali, Malayalam, Sinhala, Odia, Assamese, Nepali, Portuguese, Filipino, Thai, Vietnamese, Mandarin, Hebrew, Albanian, Czech, Slovak, Hungarian, Bulgarian, Ukrainian, Serbian, Croatian, Bosnian and the Nordic languages when they are written out, and short tags such as "HI |". These titles used to be "Untagged". "PUNJABI | ENG SUBTITLE" is Punjabi now, not English. Playlists are read again once at their next refresh. If you hid "Untagged", the new languages stay hidden too. Tested on an emulator, not on a real TV.
 - Profiles: choosing another profile on "Who is watching?" at start now restarts the app, so Continue watching, My list, favorites and settings of one profile no longer show up in the other (#500, T-526, B-801). Titles that were already mixed stay and have to be removed by hand. Not device tested.
 - Profiles: deleting a profile now clears all its data. Before, a new profile could inherit imported lists, private categories, sports favorites, menu and layout from a deleted one (#500, T-526). Not device tested.
 - Trakt: each profile now has its own Trakt account. An existing connection stays with the main profile; other profiles connect separately (#500, T-526). Not device tested.

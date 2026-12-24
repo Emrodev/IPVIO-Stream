@@ -1244,7 +1244,7 @@ object PlaylistStore {
 
     private fun sig(l: List<Item>): Long {
         var s = l.size.toLong()
-        for (i in l) s = s * 31 + i.id.hashCode()
+        for (i in l) s = (s * 31 + i.id.hashCode()) * 31 + i.lang.hashCode()   // T-531: a new language is a change too
         return s
     }
 
@@ -2466,6 +2466,7 @@ object PlaylistStore {
         val gz = gzFile(c, u)
         if (gzTmp.exists() && gzTmp.length() > 0) { gz.delete(); gzTmp.renameTo(gz) }
         rawFile(c, u).delete(); infoFile(c, u).delete()
+        PlaylistRefresh.markRules(c, u)   // T-531: read with today's language detection
     }
 
     private fun show(
@@ -3473,7 +3474,7 @@ object PlaylistStore {
             val fresh = ListSignatureLogic.fileSig(src) { if (cancelled()) throw CancellationException("abgebrochen") }
             val sameLang = PlaylistMode.withMode(c, u, LangFilter.hidden) == shownHidden
             val unchosen = LangFilter.hidden.isEmpty() && !LangFilter.allChosen
-            ListSignatureLogic.unchanged(stored, fresh, shown = true, sameLanguages = sameLang, utf8 = cs == Charsets.UTF_8, questionOpen = question || unchosen)
+            ListSignatureLogic.unchanged(stored, fresh, shown = true, sameLanguages = sameLang, utf8 = cs == Charsets.UTF_8, questionOpen = question || unchosen, sameRules = PlaylistRefresh.sameRules(c, u))
         }
     } catch (e: CancellationException) {
         throw e

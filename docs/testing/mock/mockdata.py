@@ -230,6 +230,10 @@ def build_small(live_extra=0):
     for n in range(1, 13):
         movie("Fresh Release %02d" % n, 2026, "EN | LATEST", r.choice(list(GENRE_PLOT)), added=now - (13 - n) * 3600 * 7)
 
+    # T-531: one movie in categories that write the language out, one with the subtitle language behind it, one with a short tag
+    for grp in ["URDU | MOVIES", "MALAYALAM | LATEST", "BANGLA | MOVIES", "PUNJABI | ENG SUBTITLE", "HI | BOLLYWOOD"]:
+        movie("Four Rivers", 2022, grp, "Drama")
+
     # Series
     series, sid = [], [8000]
 
