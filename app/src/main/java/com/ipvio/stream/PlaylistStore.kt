@@ -729,9 +729,10 @@ object PlaylistStore {
         langAsk?.choose(null)
         runCatching { call?.cancel() }
         runCatching { client.dispatcher.cancelAll() }   // T-140: Xtream interface calls were not stopped, Back seemed to do nothing
-        job?.cancel()
-        // The load can be at a further shown playlist
-        loadLock.hold?.let { h -> endPortalCalls(h, listOfNotNull(h.url) + lists.toList().filter { key(it.url) in multi }.map { it.url }) }
+        val h = loadLock.hold   // read once: only the load that is cancelled here loses its requests, never the next one
+        val j = h?.job ?: return
+        j.cancel()
+        endPortalCalls(h, listOfNotNull(h.url) + lists.toList().filter { key(it.url) in multi }.map { it.url })   // it can be at a further shown playlist
     }
 
     /** T-109e: the question asked during the download was cancelled: the running download stops at its next check. */
