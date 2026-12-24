@@ -142,6 +142,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | 19 | contributor (not by the coordinator) | done, merged 11:34 UTC: 6 findings (1 high, 2 medium, 3 low); not yet checked |
 | 20 | contributor (not by the coordinator) | done, merged 11:34 UTC: 12 findings (3 medium, 9 low); W-01 fixed as T-596 |
 | 21 | contributor (not by the coordinator) | done, merged 11:34 UTC: 15 findings (3 medium, 12 low); not yet checked |
+| 22 | merge session | done: `docs/audit/stage-22-summary.md`, tasks T-597 to T-609 |
 
 ## Ranked problems
 
@@ -191,7 +192,7 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-579 | S9-06, 08, 09, 16 Home cards and billboard: favorites in a lazy list, frozen cross-fade, stale programme (after T-578) | Opus / high | `HomeParts.kt`, `Billboard*.kt`, `HomeScreen.kt` | session_01NDrPA1GAEL1iW6itZqRrcL | merged 10:02, 4269 tests, 0 failed |
 | T-580 | S2-15, 19, 24, S9-07, S10-13, S4-13, S4-21, S4-24 playlist store: main thread writes, reload cancelled by leaving Home, language choice during a load, identifier used everywhere | Opus / high | `PlaylistStore.kt`, `LangFilter.kt`, `XtreamApi.kt`, `LazySeries.kt` | session_01NDrPA1k7Ek7wLh39PbXGiW | merged 09:45, 4229 tests, 0 failed |
 | T-581 | S5-03, 09, 15, state file every 5 s: damaged database noticed, portal title index | Opus / high | `Catalog.kt`, `CatalogIndex.kt` | session_01NDrP9zfZ7zaaXRaJ95GLCw | merged 10:05, 4281 tests, 0 failed |
-| T-582 | S1-10, 13, 17, S9-12 = S1-22, S4-22, 23, S8-22, 27, 28, 30, S10-15, 16, 17, 18, 19, second half of S10-12: small points | Opus / high | `ScreenAwake.kt`, `MainActivity.kt`, `WatchNext.kt`, `PlaylistExpiry.kt`, `Epg.kt`, `EpgFull.kt`, `Live.kt`, `LiveQuality.kt`, `SeriesMod.kt`, `CategoriesScreen.kt`, `BrowseScreen.kt` | | waiting |
+| T-582 | S1-10, 13, 17, S9-12 = S1-22, S4-22, 23, S8-22, 27, 28, 30, S10-15, 16, 17, 18, 19, second half of S10-12: small points | Opus / high | `ScreenAwake.kt`, `MainActivity.kt`, `WatchNext.kt`, `PlaylistExpiry.kt`, `Epg.kt`, `EpgFull.kt`, `Live.kt`, `LiveQuality.kt`, `SeriesMod.kt`, `CategoriesScreen.kt`, `BrowseScreen.kt` | | replaced by T-597 to T-608 (stage 22) |
 | T-583 | S12-01, 03, 04, 06, 08, 13, 15, 21 search: dead keys, portal search marked as done after a cancel, whole list new after every 20 categories | Opus / high | `SearchScreen.kt`, `StalkerFind.kt` | session_01NDrPA1tLqrf7y6e4jHTp9f | merged 09:34, 4190 tests, 0 failed |
 | T-584 | S12-05, 07 search passes can be ended, programme search asks further channels (after T-583) | Opus / high | `SearchLogic.kt`, `BrowseDb.kt`, `SearchScreen.kt`, `RemoteHub.kt`, `Epg.kt` (`EpgNet`) | session_01NDrPA14p7VMw98gv8zoDEq | merged 10:00, 4259 tests, 0 failed |
 | T-585 | S12-09, 10, 11, 16, 17, 22 Discover and smart categories: ranking work once, memory given back | Opus / high | `Discover*.kt`, `SmartCatTitles.kt`, comments in `SmartCatLogic.kt` | session_01NDrP9y15ZTCq7XQL1EAbrh | merged 10:35, 4319 tests, 0 failed |
@@ -206,6 +207,19 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-594 | S18-01, 10, 02, 03, 04, 08, 09, 11 Sports Hub screens; 05, 06, 07 after T-593 | Opus / medium | `SportChannelPicker.kt`, `SportSchedule.kt`, `SportUi.kt`, `SportListLogic.kt`, `SportToday.kt`, `SportLeague.kt`, `SportHub.kt` | session_01NDrP9zY5AZccnnxJjwRek8 | running since 10:43 |
 | T-595 | S16-03 = S15-03, S16-12, 11, 16, 17, S15-10 list import and private titles; S17-02, 04 phone sports | Opus / medium | `ListImport.kt`, `ListImportApply.kt`, `ListImportUi.kt`, `ImportFiles.kt`, `HomeDb.kt`, `TraktSync.kt`, `RemoteMore.kt`, `RemoteHub.kt` | session_01NDrP9xdei995wXqHMcrmvk | merged 11:17 UTC, 4,368 tests, 0 failed |
 | T-596 | W-01: a general text pattern swallowed the one of the empty search (ordered by the maintainer) | contributor | `I18nCore.kt` | branch `-s20` | merged 11:34 UTC, 4,395 tests, 0 failed |
+| T-597 | Playlist store and playlist forms: S16-13, S16-14, S16-15, S15-05, S16-19, S16-18, S16-20, S16-21, S21-09, S21-08 |  | `PlaylistStore.kt`, `AddPlaylistScreen.kt`, `PlaylistEditDialog.kt`, `PhoneEdit.kt`, `ImportFiles.kt`, `ContentChoiceStore.kt`, `ContentChoiceLogic.kt`, `PlaylistMode.kt`, `PlaylistRefresh.kt` |  | waiting |
+| T-598 | Settings pages: S14-01, S14-02, S14-03, S14-05, S14-06, S14-08, S14-09, S14-10, S14-11, S14-12, S1-10, S11-24, S4-13, S21-08 |  | `SettingsHub.kt`, `General.kt`, `SettingsReset.kt`, `SettingsResetLogic.kt`, `Look.kt`, `ThemeMath.kt` |  | waiting |
+| T-599 | Portal login and link: S4-06, S4-07, S4-11, S4-17, S21-08 |  | `StalkerApi.kt`, `StalkerLink.kt`, `StalkerLogic.kt` |  | waiting |
+| T-600 | Guide data, identifier, reminders: S4-13, S4-22, S8-27, S8-22, S8-30, S21-08 |  | `Epg.kt`, `EpgFull.kt`, `Live.kt`, `ProviderInfo.kt`, `Catchup.kt`, `PlaylistExpiry.kt` |  | waiting |
+| T-601 | Windows and cursor: S19-02, S19-03, S8-28, S21-08 |  | `RemoteUi.kt`, `EpgPicker.kt`, `LiveTab.kt`, `LiveQuality.kt`, `Profiles.kt`, `PlayerLive.kt`, `PlayerGuide.kt`, `LiveTimeshift.kt`, `HomeScreen.kt`, `HomeParts.kt` |  | waiting |
+| T-602 | Phone remote, VPN, update, app start: S15-06, S15-12, S15-13, S15-14, S15-18, S1-13, S1-17, S21-08 |  | `MainActivity.kt`, `RemoteHub.kt`, `RemoteMore.kt`, `PhoneImport.kt`, `BrowseDb.kt`, `VpnSettings.kt`, `AppVpn.kt`, `AppUpdate.kt`, `Config.kt` |  | waiting |
+| T-603 | Sports game page and channel lists: S18-05, S18-07, S18-06 |  | `SportMatch.kt`, `SportChannelShows.kt`, `SportAllChannels.kt` |  | waiting |
+| T-604 | Download list: S16-06 |  | `DownloadStore.kt`, `DownloadUi.kt` |  | waiting |
+| T-605 | Category and browse pages: S4-23, S10-18, S10-16, S10-19, S8-15 |  | `CategoriesScreen.kt`, `StalkerMore.kt`, `BrowseScreen.kt`, `BrowseLang.kt`, `LangMergeLogic.kt`, `ArchivePage.kt` |  | waiting |
+| T-606 | Memory and background: S1-22, S10-15, S11-13, S1-11, S21-08 |  | `Mem.kt`, `WatchNext.kt`, `ScreenAwake.kt`, `SeriesMod.kt`, `LazySeries.kt`, `PreviewRow.kt` |  | waiting |
+| T-607 | Tests and tools: S21-02, S21-04, S21-05, S21-06, S21-07, S21-14, S21-15 |  | test files, `docs/redesign/tools/*ShotTest.kt.txt`, `.gitignore`, `.claude/skills/app-audit/stage-files.py` |  | waiting |
+| T-608 | Other dead code: S21-08 |  | after T-597 to T-606: `SublistStore.kt`, `SportData.kt`, `Components.kt`, `Dropdown.kt`, `DetailScreen.kt`, `Ui.kt`, `BillboardSurface.kt`, `DiscoverScreenLogic.kt`, `DiscoverStore.kt`, `IgnoredGroups.kt`, `LangTagLogic.kt`, `Parental.kt`, `Store.kt`, `TlsFallback.kt`, `TraktSignIn.kt` |  | waiting |
+| T-609 | Documents: S21-11 |  | `docs/TECH-DEBT.md`, `docs/ARCHITECTURE.md` |  | waiting |
 
 From the T-580 report, to be taken with T-582: S4-13 is still open in `ProviderInfo.kt`, `Catchup.kt`, `Epg.kt`, `EpgFull.kt` (`ProviderCallLogic.playlistOf` fits).
 From the T-590 report, to be taken with T-582: the reminder card asks for the cursor once (`LiveTab.kt:1026`, `focusNowOrSoon` fits),
