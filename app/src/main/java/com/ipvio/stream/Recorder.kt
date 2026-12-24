@@ -275,7 +275,7 @@ class RecordService : Service() {
 
     /** Android 15+: time limit for background data transfer reached – end immediately (otherwise the app crashes). */
     override fun onTimeout(startId: Int, fgsType: Int) {
-        Recorder.breakOff("Time limit")
+        Recorder.breakOff(RecordLogic.TIME_LIMIT)
         stopNow()
     }
 

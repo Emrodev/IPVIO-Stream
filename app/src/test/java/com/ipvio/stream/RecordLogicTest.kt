@@ -140,7 +140,7 @@ class RecordLogicTest {
 
     @Test fun aBufferThatEndedIsAnErrorOnlyWhileItRecords() {
         val tap = tap().also { it.close() }
-        assertEquals("Verbindung beendet", within(3_000) { RecordLogic.copy(tap, 0, ByteArrayOutputStream(), Rec(), plenty) })
+        assertEquals(RecordLogic.ENDED, within(3_000) { RecordLogic.copy(tap, 0, ByteArrayOutputStream(), Rec(), plenty) })
         assertNull(within(3_000) { RecordLogic.copy(tap, 0, ByteArrayOutputStream(), Rec().apply { stop(100) }, plenty) })
     }
 

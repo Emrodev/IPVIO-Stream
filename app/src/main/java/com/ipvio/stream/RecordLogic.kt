@@ -32,7 +32,11 @@ object RecordLogic {
     /** S7-04: this much stays free on the storage of the recordings. Needed at the start and looked at every [SPACE_EVERY] bytes. */
     const val RESERVE = 300L * 1024 * 1024
     const val SPACE_EVERY = 16L * 1024 * 1024
+
+    // Reasons for a recording that broke off. Not shown anywhere yet (S7-13)
     const val NO_SPACE = "Storage almost full"
+    const val TIME_LIMIT = "Time limit"
+    const val ENDED = "Connection ended"
 
     /**
      * Copies from byte [from] of [tap] to [out] until the recording is over. [free] = free space of the storage in bytes.
@@ -60,7 +64,7 @@ object RecordLogic {
                 }
                 val len = if (last < 0) buf.size else minOf(buf.size.toLong(), last - at[0]).toInt()
                 val n = try { tap.read(at, buf, 0, len, raf, idx, READ_WAIT_MS) } catch (e: InterruptedIOException) { return null }
-                if (n < 0) return if (last >= 0) null else tap.failure ?: "Verbindung beendet"
+                if (n < 0) return if (last >= 0) null else tap.failure ?: ENDED
                 if (n == 0) continue
                 out.write(buf, 0, n)
                 written += n
