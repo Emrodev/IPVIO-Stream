@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Phone page (T-591, B-871): "Delete", "Make main list", "Rename" and "Change login" always act on the playlist shown on the phone. Before, a second deletion right after the first one, or a page opened before a deletion on the TV, could delete another playlist. The page "Edit with phone" had the same fault. Not device tested.
+- VPN (T-591, B-871): "Connect VPN" no longer closes the app on a device without Android's VPN permission window. Not device tested.
+- Phone page (T-591, B-871): an old tab or a typing error costs one of the five attempts for the code, not up to four, and a reload no longer locks the page. Not device tested.
+- Phone page (T-591, B-871): with a large playlist, moving a movie or series category works for every category and no longer sends the others to the end. Not device tested.
+- Phone server (T-591, B-871): too many connections or a failed one no longer end the server or the app; the QR card stays open while a second phone scans it; the star of a channel always shows the real state. Not device tested.
 - Series page: "loading info" no longer stays when you change the season and go straight back. After "Jump to episode" the cursor returns to the button, also after a number that does not exist. When the sections of a long season change while an episode has the cursor, it stays on that episode (T-588, B-868). Not device tested.
 - Person page: the cursor is on the open tab while the page loads and when none of the titles is in your playlist; before, it was in the menu. It no longer jumps to the first title after you moved on (T-588, B-868). Not device tested.
 - Detail page: after Back from a person or a similar title the cursor no longer jumps to "Play" when you have moved it. Extra ratings from MDBList are asked once per title instead of twice. Less work while the page is open without a trailer; the effect is not measured (T-588, B-868). Not device tested.

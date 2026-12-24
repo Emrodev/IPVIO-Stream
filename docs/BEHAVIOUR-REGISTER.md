@@ -5863,3 +5863,21 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `DetailLoadLogic.firstTitleTakesCursor(tabPlaced[0], Calm.keyCount)` in `app/src/main/java/com/ipvio/stream/CastUi.kt`
 - Test steps (**not device tested**, Fire TV first, TMDB key): 1. Series with two seasons, first opening: on an episode press Right and at once Left: the episode count shows, not "loading info". 2. "Jump to episode": 999, Done; then an empty Done; then Back: each time the cursor is on the button. 3. Search for a person without a title in the playlist: cursor on "Filmography", Down goes on. 4. Cast member of a movie: cursor on the first title; Back: on that person. 5. Back from a person, move the cursor at once and wait 6 seconds: it stays. 6. One Piece or another season with more than 60 episodes, new to the app, back from the player: the cursor stays on the episode. 7. With an MDBList key: ratings on a title opened for the first time. 8. Download a movie, wait on its page until it has ended, switch off the connection, Play. 9. A trailer still starts by itself after about 3 to 5 seconds without a key and stops on a key press before it shows.
 - Status: JVM `DetailLoadLogicTest`; 1 to 6 checked with the real pages in the picture tool (`DetailFocusTest`); **not device tested**.
+
+### B-871 Phone pages: the right playlist, one attempt per code, server stays up; "Connect VPN" without a crash (T-591)
+
+- Expected (playlists): every button of a playlist on the phone page and "Edit with phone" act on the playlist shown there, also when others were deleted or added since the page was loaded. When that playlist is gone, the phone shows an error and nothing changes.
+- Expected (code): one opening of the page with a wrong code costs one attempt; the code is taken out of the address, so a reload asks for it without a further attempt. The rules of the TV are unchanged (five attempts, one minute).
+- Expected (server): at most 32 connections at a time. A failed connection ends neither the server nor the app.
+- Expected (categories): with a large playlist (database mode) moving a movie or series category on the phone changes only its own place.
+- Expected (QR card): it closes when a phone opens the page or uses it, not by the requests an open page sends by itself. The star of a channel shows the state on the TV.
+- Expected (VPN): "Connect VPN" on a device without Android's permission window shows that the permission was not granted.
+- Marker: `PlaylistNumberLogic.shared.find(q["i"]?.toIntOrNull()` in `app/src/main/java/com/ipvio/stream/RemoteMore.kt`
+- Marker: `if (inDatabase(a)) dbCats(a, c)?.map { it.first.name } ?: return null else providerNames(a)` in `app/src/main/java/com/ipvio/stream/RemoteMore.kt`
+- Marker: `PlaylistNumberLogic.shared.find(s.index` in `app/src/main/java/com/ipvio/stream/PhoneEdit.kt`
+- Marker: `PhoneServerLogic(accept = { ss.accept() }` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Marker: `if(chk)return chk.then(go);` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Marker: `if (RemoteLogic.closesCard(name))` in `app/src/main/java/com/ipvio/stream/RemoteHub.kt`
+- Marker: `a device without Android's VPN window must not close the app` in `app/src/main/java/com/ipvio/stream/VpnSettings.kt`
+- Test steps (**not device tested**, Fire TV first; use playlists you can add again): 1. Four playlists. Phone page, Setup, Playlists: "Delete" on the first, confirm, at once "Delete" on the second, confirm. Exactly these two are gone. 2. Leave the page open, delete a playlist on the TV, then rename another one on the phone: the right one has the new name. 3. Change the login of a playlist on the phone, then rename it without leaving the page. 4. Close the app and open it again, reload the old tab on the phone: the code is asked for once, the new code works. 5. Open the QR card with the Remote tab open on a first phone and wait a minute: the card stays. 6. Large playlist: move a movie category up on the phone, compare with the TV. 7. Tap the star of a channel several times: it matches the TV. 8. "Connect VPN" with a stored file: Android's window comes as before.
+- Status: JVM tests, the phone page tried in Chromium against a stand-in server; **not device tested**.
