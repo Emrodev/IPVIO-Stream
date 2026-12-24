@@ -5942,3 +5942,10 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `if (queued > 0) announceQueued(c, queued)` in `app/src/main/java/com/ipvio/stream/DownloadUi.kt`
 - Test steps (**not device tested**, Fire TV with a USB stick): 1. Two finished downloads, Settings > Downloads, choose the stick, "Move and restart", go back at once: the app restarts by itself; both play without internet. 2. The same back to the internal storage, press Home during the copy, open the app after some minutes: it restarts; both play. Start a new download, close the app, open it: all three are there. 3. Pull the stick during a move to it: the message appears (when the page is open), the downloads play, a new one loads. 4. Switch the network off at 50 % of a movie until it says "Failed", network on, "Retry": it goes on at about 50 %. 5. Start the app once without the stick while the downloads are on it, plug it in, restart, move to the internal storage: all are there.
 - Status: moves, retry and profile folder played with the Media3 engine on the build machine (`docs/redesign/tools/DownloadMoveTest.kt.txt`); not device tested. JVM `DownloadKeepLogicTest`.
+
+### B-876 A specific text is not replaced by a general pattern
+
+- Behaviour: when a search finds nothing, the whole sentence is shown in the app language.
+- Marker: `private fun specialCasesFirst() {` in `app/src/main/java/com/ipvio/stream/I18nCore.kt`
+- Test steps (**not device tested**): 1. Set the app language to English. 2. Search for a word that finds nothing: "No results for ...".
+  3. Choose the category "Movies" for a word that only finds channels: "No Movies for ...".

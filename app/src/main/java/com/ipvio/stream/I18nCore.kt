@@ -93,7 +93,7 @@ object I18nCore {
 
     /**
      * A pattern that is a special case of an earlier, more general one moves in front of it, otherwise it is never used
-     * ("Keine Treffer zu „{0}“" against "Keine {0} zu „{1}“", T-596). All other patterns keep their order.
+     * (the empty search result against the empty result of a category, T-596). All other patterns keep their order.
      */
     private fun specialCasesFirst() {
         for (i in 1 until pats.size) {

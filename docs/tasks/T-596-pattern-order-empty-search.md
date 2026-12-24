@@ -15,7 +15,7 @@
 - **Documentation:** texts for the shared files below.
 - **Test results:** the new test failed before the change (empty search only). After it: `testDebugUnitTest` 4,356 tests, 0 failed,
   2 skipped; `assembleDebug` ok; behaviour, protected, ui, focus and untranslated checks clean. Not device tested.
-- **Status:** done on `audit/night-2026-12-24-s20`, not merged.
+- **Status:** done, merged into `audit/night-2026-12-24`.
 
 ## Texts for the shared files
 

@@ -26,7 +26,7 @@ class PatternOrderTest {
     }
 
     @Test fun partlyOverlappingPatternsKeepTheirOrder() {
-        // "{0} · {1} Sender" and "Fortsetzen {0}" both match; neither is a special case of the other
+        // The channel count pattern and the "Resume" pattern both match; neither is a special case of the other
         assertEquals("Resume · 7 channels", I18nCore.translate("Fortsetzen · 7 Sender", EN))
     }
 }
