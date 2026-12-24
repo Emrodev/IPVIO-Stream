@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Series page: "loading info" no longer stays when you change the season and go straight back. After "Jump to episode" the cursor returns to the button, also after a number that does not exist. When the sections of a long season change while an episode has the cursor, it stays on that episode (T-588, B-868). Not device tested.
+- Person page: the cursor is on the open tab while the page loads and when none of the titles is in your playlist; before, it was in the menu. It no longer jumps to the first title after you moved on (T-588, B-868). Not device tested.
+- Detail page: after Back from a person or a similar title the cursor no longer jumps to "Play" when you have moved it. Extra ratings from MDBList are asked once per title instead of twice. Less work while the page is open without a trailer; the effect is not measured (T-588, B-868). Not device tested.
 - Recording (T-576, B-856): with a portal, "Record" pressed right after changing the channel no longer records the channel before under the new name. Until the portal has answered, the button does nothing. Not device tested.
 - Live TV (T-576, B-856): with "Rewind live TV" on, a short return to the app (Home key, a system window) no longer jumps back to where the buffer was opened: at the live picture it stays live, a rewound picture goes on where it was. Not device tested.
 - Player (T-576, B-856): "Video quality" scrolls when a title has many sources; before, the last ones could not be seen. "Open externally" works for channels and titles of a portal from the button as well. Not device tested.
