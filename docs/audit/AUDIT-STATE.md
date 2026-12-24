@@ -90,6 +90,7 @@ T-555, T-549, T-559, T-561, T-553, T-568, T-567, T-571, T-572, T-573, T-544, T-5
 | 07:37 | CatalogIndex.kt writes its state every 5 s while something plays: collected for a small task after the reading | Found by T-572, not in a finding |
 | 07:52 | Medium and small findings of stages 1 to 10 that had no task get one too (T-575 to T-582, grouped by file) | The order is to finish the audit completely; every finding now has a task, a plan or a reason |
 | 07:52 | T-568: `ArchivePage.kt:58` stays as it is | Since T-549 an equal list is the same object, so the gain is close to none |
+| 07:58 | No new sessions until the maintainer allows them again; running ones finish economically and are merged | Order of the maintainer: "keine neuen sessions starten" (the tokens run out). Next when allowed: tasks marked waiting, then stages 14 to 18, 19 to 22, final review and report |
 
 ## Baseline
 
@@ -177,10 +178,10 @@ Branches: `audit/night-2026-12-24-s<NN>`. Order after the first five: 3, 5, 9, 8
 | T-580 | S2-15, 19, 24, S9-07, S10-13, S4-13, S4-21, S4-24 playlist store: main thread writes, reload cancelled by leaving Home, language choice during a load, identifier used everywhere | Opus / high | `PlaylistStore.kt`, `LangFilter.kt`, `XtreamApi.kt`, `LazySeries.kt` | | waiting |
 | T-581 | S5-03, 09, 15, state file every 5 s: damaged database noticed, portal title index | Opus / high | `Catalog.kt`, `CatalogIndex.kt` | | waiting |
 | T-582 | S1-10, 13, 17, S9-12 = S1-22, S4-22, 23, S8-22, 27, 28, 30, S10-15, 16, 17, 18, 19, second half of S10-12: small points | Opus / high | `ScreenAwake.kt`, `MainActivity.kt`, `WatchNext.kt`, `PlaylistExpiry.kt`, `Epg.kt`, `EpgFull.kt`, `Live.kt`, `LiveQuality.kt`, `SeriesMod.kt`, `CategoriesScreen.kt`, `BrowseScreen.kt` | | waiting |
+| T-583 | S12-01, 03, 04, 06, 08, 13, 15, 21 search: dead keys, portal search marked as done after a cancel, whole list new after every 20 categories | Opus / high | `SearchScreen.kt`, `StalkerFind.kt` | | waiting |
+| T-584 | S12-05, 07 search passes can be ended, programme search asks further channels (after T-583) | Opus / high | `SearchLogic.kt`, `BrowseDb.kt`, `SearchScreen.kt`, `RemoteHub.kt`, `Epg.kt` (`EpgNet`) | | waiting |
+| T-585 | S12-09, 10, 11, 16, 17, 22 Discover and smart categories: ranking work once, memory given back | Opus / high | `Discover*.kt`, `SmartCatTitles.kt`, comments in `SmartCatLogic.kt` | | waiting |
 
 Left for the maintainer (visible, or not worth the risk now), to go into the second list of plans: S7-03, S7-09 (service type), S7-12, S7-13, S7-17,
 S7-19, S7-20, S12-02, S12-12, S12-14, S12-18, S12-19, S12-20, S1-16, S1-18, S1-19, S1-21, S2-20, S3-23, S3-24, S3-28, S5-11, S6-18, S8-18, S8-31, S9-17, first half of S10-12. S6-10 and S2-17 belong to pull request
 506. S2-18 goes to the task of stage 11.
-| T-583 | S12-01, 03, 04, 06, 08, 13, 15, 21 search: dead keys, portal search marked as done after a cancel, whole list new after every 20 categories | Opus / high | `SearchScreen.kt`, `StalkerFind.kt` | | waiting |
-| T-584 | S12-05, 07 search passes can be ended, programme search asks further channels (after T-583) | Opus / high | `SearchLogic.kt`, `BrowseDb.kt`, `SearchScreen.kt`, `RemoteHub.kt`, `Epg.kt` (`EpgNet`) | | waiting |
-| T-585 | S12-09, 10, 11, 16, 17, 22 Discover and smart categories: ranking work once, memory given back | Opus / high | `Discover*.kt`, `SmartCatTitles.kt`, comments in `SmartCatLogic.kt` | | waiting |
