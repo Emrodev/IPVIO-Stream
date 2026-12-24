@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Fixed: the "Archive" page no longer crashes when the guide lists two shows of a channel with the same start time, or when the playlist lists a channel twice. Both rows stay visible (T-565, B-845). Not device tested.
+- Fixed: "Archive" page: shows shortly after midnight are listed on the right day again when the clocks have changed since then (T-565, B-845). Not device tested.
 - Home, Movies and Series: the rows "Recently added" are chosen in the background instead of while the page is drawn, and the page no longer compares the whole title list with itself after a rebuild. Same rows and order; not measured on a device (T-574, B-854).
 - Multi view and second picture (T-557, B-837, protected area): after the Home key or in standby they went on playing, with sound and with one connection per picture. They now pause at once like the main picture, free their connections after 8 seconds and start again when you come back. A picture whose stream the server ends is opened again by itself instead of standing still, and single hiccups over a long evening no longer add up to "Extra picture can’t be played". Not device tested.
 - Stalker portals: when the portal cannot be reached, a channel start ends with a message after about half a minute to a minute and a half. Before, the loading circle could stay for up to eight minutes (T-542, B-822). Times calculated from the code, not measured.
