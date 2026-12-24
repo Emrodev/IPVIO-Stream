@@ -7,7 +7,7 @@
 # happens in the test app (com.ipvio.stream.test).
 #
 #   -StickIp 192.168.1.20   -Resume   -SafeOnly (only the safe set and speed, about 1 hour)
-#   -Night   everything above, then a long run on the test app until -Hours are over (default 6)
+#   -Night   safe set, speed, then a long run of the test app with your playlist until -Hours are over (default 6)
 #   -Run <CI run id>        -Apk file.apk -BenchApk file.apk (local builds instead of GitHub)
 # Keep this file ASCII: Windows PowerShell 5.1 reads it without a byte order mark.
 param(
@@ -65,7 +65,9 @@ if (-not $CheckOnly) {
   Write-Host ""
   Write-Host "For a fair speed comparison the test app can get the same playlist as your app. The address is only sent to the"
   Write-Host "stick, never saved or shown in the report, and the test app's data are deleted at the end."
+  if ($Night) { Write-Host "The night run plays from your provider for hours (one stream at a time). Do not use the account elsewhere." }
   $Playlist = (Read-Host "Your playlist address (M3U or Xtream link), or just Enter to skip").Trim()
+  while ($Night -and -not $Playlist) { $Playlist = (Read-Host "The night run needs your playlist address").Trim() }
   Write-Host ""
   Write-Host "What happens: your installed IPVIO app is opened and used like with the remote; nothing in it is changed"
   Write-Host "(small traces stay, such as the last channel). The TEST app is installed; if one is there, ITS DATA IS DELETED."
@@ -182,9 +184,10 @@ if (-not (Test-Path $Python)) {
   }
 }
 
-# ---- the videos of the test provider, made once with ffmpeg
+# ---- the videos of the test provider, made once with ffmpeg; not needed with your own playlist and without set B
+$NeedMedia = -not ($Night -or ($SafeOnly -and $Playlist))
 $Media = Join-Path $Home_ "media"
-if (-not (Test-Path (Join-Path $Media "ready.txt")) -and -not $CheckOnly) {
+if ($NeedMedia -and -not (Test-Path (Join-Path $Media "ready.txt")) -and -not $CheckOnly) {
   $oldPath = $env:Path
   if (-not (Get-Command ffmpeg -ErrorAction SilentlyContinue)) {
     $ff = Get-ChildItem (Join-Path $Tools "ffmpeg") -Recurse -Filter "ffmpeg$Exe" -ErrorAction SilentlyContinue | Select-Object -First 1
@@ -207,7 +210,7 @@ $a = @("-u", "-X", "utf8", $Tool, "--device", $StickIp, "--adb", $Adb, "--apk", 
   "--dicts", (Join-Path $Src "app/src/main/java/com/ipvio/stream"), "--media", $Media, "--out", (Join-Path $Home_ "results"), "--yes")
 if ($Resume) { $a += "--resume" }
 if ($SafeOnly) { $a += @("--parts", "a") }
-elseif ($Night) { $a += @("--parts", "a,b,c", "--max-hours", $Hours.ToString([Globalization.CultureInfo]::InvariantCulture)) }
+elseif ($Night) { $a += @("--parts", "a,c", "--max-hours", $Hours.ToString([Globalization.CultureInfo]::InvariantCulture)) }
 if ($CheckOnly) {
   Write-Host "adb:    $Adb"
   Write-Host "python: $Python"

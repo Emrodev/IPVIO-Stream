@@ -11,9 +11,10 @@ picker or a PIN, you are asked to choose on the TV, about 5 to 10 minutes after 
 
 `-SafeOnly` runs only set A and speed. `-Resume` goes on after an abort.
 
-`-Night` runs sets A and B and then a long run on the test app until `-Hours` (default 6) are over, at least one hour of
-it: channel changes, rewind, pause, Home and back, lost connection, movies, search and restarts against the test
-provider. The report counts failures, crashes and "app isn't responding" and lists the memory per stretch of live TV.
+`-Night` runs set A, speed and then a long run of the test app with your playlist until `-Hours` (default 6) are over, at
+least one hour of it: channel changes, rewind, pause, Home and back, Movies, Series, a movie start, search and restarts.
+No test provider and no test videos; set B is left out. Everything plays from your provider, one stream at a time. The
+report counts failures, crashes and "app isn't responding" and lists the memory per stretch of live TV.
 
 ## What it does
 

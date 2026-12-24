@@ -6,6 +6,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.dirname(HERE)]
 import tv_e2e as e2e      # noqa: E402
 import soak               # noqa: E402
+import safeset            # noqa: E402
 import report             # noqa: E402
 
 
@@ -71,18 +72,21 @@ class FakeTv:
         pass
 
 
+def check_plays(tv):
+    if tv.fail_zap:
+        raise e2e.Fail("no channel started")
+
+
 class Ctx:
     def __init__(self, tv):
         self.tv, self.setups = tv, 0
         self.dev = mock.Mock()
-        self.mock = mock.Mock()
-        self.mock.mark.return_value = 0
-        self.mock.since.return_value = "/live/"
 
     def apk(self, kind):
         return "x.apk"
 
     def setup(self, source):
+        assert self.form == {"url": "http://example.invalid/list.m3u"}
         self.setups += 1
 
 
@@ -92,8 +96,13 @@ class LongRun(unittest.TestCase):
         tv = FakeTv(clock)
         tv.fail_zap = fail
         ctx, data = Ctx(tv), {}
-        with mock.patch("time.time", clock.time), mock.patch("time.sleep", clock.sleep):
-            soak.run(ctx, data, tempfile.mkdtemp(), lambda: None, lambda t: None, clock.now + hours * 3600,
+        walk = mock.Mock()
+        with mock.patch("time.time", clock.time), mock.patch("time.sleep", clock.sleep), \
+                mock.patch.object(safeset, "start_channel", lambda w: tv.clock.sleep(10) or check_plays(tv)), \
+                mock.patch.object(soak, "FRESH", tuple((i, t, soak.cold_starts if i == "starts" else
+                                                       soak.browse((lambda w: check_plays(tv)) if i == "movie" else lambda w: None))
+                                                       for i, t, _ in soak.FRESH)):
+            soak.run(ctx, walk, "http://example.invalid/list.m3u", data, tempfile.mkdtemp(), lambda: None, lambda t: None, clock.now + hours * 3600,
                      lambda t: "")
         return ctx, data
 

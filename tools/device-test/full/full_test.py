@@ -382,6 +382,20 @@ def is_test_app(apk):
     return (PKG + "\0").encode("utf-16-le") in manifest or (PKG + "\0").encode() in manifest
 
 
+class NoMock:
+    """With your own playlist and without set B no test provider is started."""
+    port, base = 0, {}
+
+    def start(self):
+        pass
+
+    def stop(self):
+        pass
+
+    def fault(self, **cfg):
+        pass
+
+
 def keep_awake_pc():
     if os.name == "nt":
         import ctypes
@@ -399,7 +413,7 @@ def main():
     ap.add_argument("--media", required=True, help="folder with the mock's videos")
     ap.add_argument("--out", required=True)
     ap.add_argument("--resume", action="store_true", help="go on with the last run in --out")
-    ap.add_argument("--parts", default="a,b", help="a = safe set on both apps and speed, b = full set on the test app, c = long run until --max-hours")
+    ap.add_argument("--parts", default="a,b", help="a = safe set on both apps and speed, b = full set on the test app, c = long run with your playlist until --max-hours")
     ap.add_argument("--only", help="step or scenario ids, comma separated")
     ap.add_argument("--max-hours", type=float, default=6)
     ap.add_argument("--yes", action="store_true", help="do not ask before starting")
@@ -459,7 +473,8 @@ def main():
     results = Results(out, o.resume)
     results.data["device"] = info
     results.data["same_playlist"] = bool(playlist)
-    mock = e2e.Mock(os.path.join(o.out, "mock"), PORT, o.media)
+    real_only = bool(playlist) and "b" not in o.parts.split(",")
+    mock = NoMock() if real_only else e2e.Mock(os.path.join(o.out, "mock"), PORT, o.media)
     ctx = Ctx(tv, mock, dev, apks, out)
     deadline = time.time() + o.max_hours * 3600
     only = set(o.only.split(",")) if o.only else None
@@ -489,7 +504,7 @@ def main():
             else:
                 results.data["notes"].append("The app %s is not installed: nothing to compare with." % NORMAL)
         stop_both(tv)
-        results.data["network"] = dev.check_network(mock)
+        results.data["network"] = "your provider, no test provider" if real_only else dev.check_network(mock)
         try:
             say("Setting up the test app ...")
             set_up_test_app(ctx, playlist)
@@ -516,11 +531,13 @@ def main():
             tv.deadline = None
             stop_both(tv)
             run_scenarios(ctx, results, only, deadline)
-        if "c" in parts:
+        if "c" in parts and not playlist:
+            results.data["notes"].append("The long run needs your playlist and was not run.")
+        elif "c" in parts:
             tv.deadline = None
             stop_both(tv)
             try:
-                soak.run(ctx, results.data.setdefault("soak", {}), out, results.save, say,
+                soak.run(ctx, walker(PKG), playlist, results.data.setdefault("soak", {}), out, results.save, say,
                          max(deadline, time.time() + 3600), crash_excerpt)   # at least one hour of it
             except e2e.DeviceGone:
                 raise

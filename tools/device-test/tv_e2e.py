@@ -475,7 +475,7 @@ class Run:
         data = urllib.parse.urlencode({"code": code, **(self.form or form)}).encode()
         with urllib.request.urlopen("http://127.0.0.1:%d/send" % port, data, timeout=20) as r:
             check(r.status == 200, "the phone page did not accept the playlist")
-        end, on_home = time.time() + 300, HOME_LABELS
+        end, on_home = time.time() + (900 if self.form else 300), HOME_LABELS   # a large playlist of your own loads longer
         while not tv.find(on_home):
             check(time.time() < end, "no Home page 5 minutes after adding the playlist")
             # A tap, not OK: an OK too many would press "Load" on the next page, which keeps only some countries

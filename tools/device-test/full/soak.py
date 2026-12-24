@@ -1,16 +1,16 @@
-"""Part c of full_test.py: hours of use of the TEST app against the test provider, until the time is up.
+"""Part c of full_test.py: hours of use of the TEST app with your playlist, until the time is up.
 
 Crashes, "app isn't responding", steps that stop working and memory that keeps growing only show after a long time.
 Live steps run in one app process for a while (so that memory can be compared), then steps that start the app fresh.
-Never on the installed app, and never with your playlist: the app is set up again with the test provider first.
+Never on the installed app. No test provider: what plays comes from your provider, with one stream at a time.
 """
 import random, re, subprocess, time, traceback
 
 import tv_e2e as e2e
 import safeset
-import scenarios as s
 
 check = e2e.check
+HOME_KEY, PAUSE_KEY, REWIND_KEY = "KEYCODE_HOME", "KEYCODE_MEDIA_PAUSE", "KEYCODE_MEDIA_REWIND"
 STEP_SECONDS = 420     # limit of one step
 LIVE_BLOCK = 20 * 60   # seconds of live steps in one app process
 MAX_SHOTS = 12         # pictures kept in the report
@@ -24,49 +24,43 @@ def watch(r):
 
 
 def zap(r):
-    for key in ("CHANNEL_UP",) * 6 + ("CHANNEL_DOWN",) * 3:
-        r.tv.key(key, pause=4)
+    for key in ("CHANNEL_UP",) * 4 + ("CHANNEL_DOWN",) * 2:
+        r.tv.key(key, pause=8)
     check(r.tv.plays(45), "nothing plays after changing channels")
 
 
-def zap_fast(r):
-    for _ in range(25):
-        r.tv.key("CHANNEL_UP", pause=0.4)
-    time.sleep(4)
-    check(r.tv.plays(45), "nothing plays after fast channel changes")
-
-
 def rewind(r):
-    r.tv.key("CHANNEL_UP", pause=0.3)
-    r.tv.key(s.REWIND_KEY, s.REWIND_KEY, pause=0.3)
+    r.tv.key("CHANNEL_UP", pause=2)
+    r.tv.key(REWIND_KEY, REWIND_KEY, pause=0.3)
     time.sleep(8)
     check(r.tv.plays(45), "nothing plays after rewinding")
 
 
 def pause(r):
-    r.tv.key(s.PAUSE_KEY, pause=45)
+    r.tv.key(PAUSE_KEY, pause=45)
     if r.tv.sounding():
         return "the pause key did not pause on this device"
-    r.tv.key(s.PAUSE_KEY, pause=3)
+    r.tv.key(PAUSE_KEY, pause=3)
     check(r.tv.plays(45), "the channel does not go on after a pause")
 
 
 def home_back(r):
-    r.tv.key(s.HOME_KEY, pause=30)
+    r.tv.key(HOME_KEY, pause=30)
     r.tv.launch()
     check(r.tv.plays(45), "no picture after Home and back")
 
 
-def outage(r):
-    r.faults = {}
-    s.dropout(r)
-
-
-def movie(r):
-    r.tv.home()
-    s.play_movie(r)
-    time.sleep(90)
-    check(r.tv.sounding(), "the movie stopped within 90 s")
+def browse(run_step):
+    """A step of set A (safeset.py) on a freshly started app."""
+    def f(r):
+        r.tv.home()
+        r.walk.tv.deadline = r.tv.deadline
+        try:
+            r.walk.back_to_menu()
+            return run_step(r.walk)
+        finally:
+            r.walk.tv.deadline = None
+    return f
 
 
 def cold_starts(r):
@@ -74,17 +68,12 @@ def cold_starts(r):
         r.tv.home()
 
 
-def search(r):
-    r.tv.home()
-    r.tv.search(*s.CHANNEL)
-    check(r.tv.plays(45), "the channel found by the search does not play")
-
-
 LIVE = (("watch", "Watch a channel for 2 minutes", watch), ("zap", "Change channels", zap),
-        ("zapfast", "25 channel changes in a row", zap_fast), ("rewind", "Rewind right after a channel change", rewind),
-        ("pause", "Pause for 45 s and go on", pause), ("home", "Home for 30 s and back", home_back),
-        ("outage", "Connection gone for 20 s", outage))
-FRESH = (("search", "Search a channel and play it", search), ("movie", "Play a movie for 90 s", movie),
+        ("rewind", "Rewind right after a channel change", rewind), ("pause", "Pause for 45 s and go on", pause),
+        ("home", "Home for 30 s and back", home_back))
+FRESH = (("movies", "Movies: a category and scrolling", browse(safeset.library("Movies"))),
+         ("series", "Series: a category and scrolling", browse(safeset.library("Series"))),
+         ("movie", "A movie starts", browse(safeset.movie)), ("search", "Search", browse(safeset.search)),
          ("starts", "Five starts in a row", cold_starts))
 
 
@@ -93,9 +82,10 @@ def memory(tv):
     return round(int(m.group(1)) / 1024) if m else None
 
 
-def run(ctx, data, out, save, say, deadline, crash_log):
-    """[data] is results["soak"]; [crash_log] gives the log of a crash or ANR, or ""."""
+def run(ctx, walk, playlist, data, out, save, say, deadline, crash_log):
+    """[walk] moves through the test app; [data] is results["soak"]; [crash_log] gives the log of a crash, or ""."""
     tv, rng = ctx.tv, random.Random(data.setdefault("seed", int(time.time())))
+    ctx.walk = walk
     data.setdefault("steps", {})
     data.setdefault("failures", [])
     data.setdefault("live", [])      # one list of MB per app process of live steps
@@ -104,10 +94,13 @@ def run(ctx, data, out, save, say, deadline, crash_log):
     def set_up():
         tv.deadline = None
         tv.stop()
-        ctx.mock.fault()
         ctx.dev.install(ctx.apk("debug"))
-        tv.limit(2 * STEP_SECONDS)
-        ctx.setup("xtream")
+        tv.limit(1800)
+        ctx.form = {"url": playlist}
+        try:
+            ctx.setup("xtream")
+        finally:
+            ctx.form = None
         ctx.dev.set_prefs("ipvio_livetv", ts=True)   # "Rewind live TV" on, for the rewind step
         tv.deadline = None
 
@@ -123,7 +116,9 @@ def run(ctx, data, out, save, say, deadline, crash_log):
             check(tv.front() == e2e.PKG, "the app is not in front")
         except e2e.DeviceGone:
             raise
-        except (e2e.Fail, e2e.Skip, e2e.Missing, subprocess.TimeoutExpired, OSError) as e:
+        except safeset.NotHere as e:   # your playlist may have no movies or series
+            note = "not available: %s" % safeset.redact(str(e))
+        except (e2e.Fail, e2e.Skip, e2e.Missing, safeset.Forbidden, subprocess.TimeoutExpired, OSError) as e:
             why = str(e) or type(e).__name__
         except Exception as e:   # a mistake in the test itself must not end the night
             traceback.print_exc()
@@ -156,7 +151,14 @@ def run(ctx, data, out, save, say, deadline, crash_log):
 
     def start_live():
         tv.home()
-        s.play_channel(ctx)
+        walk.tv.deadline = tv.deadline
+        try:
+            walk.back_to_menu()
+            safeset.start_channel(walk)
+        except safeset.NotHere as e:
+            raise e2e.Fail(str(e))
+        finally:
+            walk.tv.deadline = None
 
     say("Part c: long run on the test app until %s" % time.strftime("%H:%M", time.localtime(deadline)))
     set_up()
@@ -199,11 +201,10 @@ def run(ctx, data, out, save, say, deadline, crash_log):
                 break
             if not step(ident, title, f):
                 bad += 1
-            elif ident != "starts":   # starting works even when nothing plays
+            elif ident == "movie":   # browsing and starting work even when nothing plays
                 bad = 0
     tv.deadline = None
     tv.stop()
-    ctx.mock.fault()
     save()
 
 

@@ -15,8 +15,9 @@ app, so there is no `main` build and no upgrade test.)
 - No app code changed.
 
 ## Night run (added 24 December 2026)
-`-Night` adds part c (`tools/device-test/full/soak.py`): after sets A and B, the test app is used against the test
-provider until `-Hours` (default 6) are over. The same change fixes the path to the downloaded GitHub CLI.
+`-Night` adds part c (`tools/device-test/full/soak.py`): after set A and speed, the test app is used with the
+maintainer's playlist until `-Hours` (default 6) are over. No test provider, no videos, set B left out (maintainer's
+choice). The same change fixes the path to the downloaded GitHub CLI.
 Run here: `test_soak.py` and `test_safeset.py` (12 tests, passed; simulated TV), `py_compile`. Not run: anything on a real
 device, and no PowerShell check of this change (no PowerShell in the session).
 
