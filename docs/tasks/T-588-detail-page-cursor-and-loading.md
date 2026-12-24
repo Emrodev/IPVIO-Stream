@@ -53,7 +53,15 @@ The cursor stays on the page, the loading text ends, and nothing is asked or rea
   in these three places it works (done in the throwaway copy only).
 
 ## Test results
-Runs still open.
+- `DetailFocusTest` (14 cases, real pages with remote keys): old code S11-06 to S11-09, S11-17 (jump to "Play") and S11-18 reproduced; new code
+  all as described in B-868. Run by hand in a throwaway copy, it needs Robolectric.
+- Gradle `testDebugUnitTest assembleDebug` in the cloud session, on 575b52a: 4,306 tests (4 new), 0 failed, 2 skipped; debug build ok.
+- Pictures before and after, compared pixel by pixel: movie page and series page at rest, along the buttons, menu, episodes, jump field, cast and
+  similar titles (22): identical. The person page with the cursor on the tab was only looked at. The cinema view was not drawn.
+- behaviour-check: 2,045 markers, 1 missing: the changed marker of B-207 (below). protected-check, ui-check, focus-check, untranslated-check and
+  english-check clean.
+- Not run: device, phone and tablet, cinema view, a request for the cursor that fails after Back (S11-17), the trailer that starts by itself, a real download.
+  The effect of S11-16 and S11-22 is not measured.
 
 ## Texts for the shared files
 
