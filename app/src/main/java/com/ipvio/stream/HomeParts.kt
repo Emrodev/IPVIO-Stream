@@ -886,6 +886,25 @@ fun CardGridRows(list: List<Item>, style: Int, firstReq: FocusRequester?, onOpen
     }
 }
 
+/** T-601: as [FollowMovedChannel], for the favorite movies and series below the channels. */
+@Composable
+fun FollowMovedCard(channels: Int, byId: Map<String, Item>, state: LazyListState) {
+    val count by rememberUpdatedState(channels)
+    val all by rememberUpdatedState(byId)
+    LaunchedEffect(state) {
+        snapshotFlow { FavFocus.id }.collect { id ->
+            if (id == null || !FavFocus.isFresh()) return@collect
+            withFrameNanos { }   // the page has the new order
+            val favs = Library.favs.mapNotNull { all[it] }
+            val perRow = CardSizeLogic.perRow(if (General.cardArt == 1) CardSizeLogic.Card.LAND else CardSizeLogic.Card.POSTER, General.cardSize, Design.narrow)
+            FavCardRowLogic.scrollTo(
+                FavRowsLogic.rows(count, channelDetailPerRow()), favs.filter { it.kind == Kind.MOVIE }.map { it.id },
+                favs.filter { it.kind == Kind.SERIES }.map { it.id }, perRow, id, state.layoutInfo.visibleItemsInfo.map { it.index }
+            )?.let { state.scrollToItem(it) }
+        }
+    }
+}
+
 /**
  * Grid of cards as lazy rows of a LazyColumn: only the rows on screen are composed. [CardGridRows] composed every card of
  * the list at once inside one list item (hundreds of cards for a long history or list: slow and memory hungry).
