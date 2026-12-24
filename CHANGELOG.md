@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Live sync: comparing and merging favorites and history no longer runs on the main thread, where it could hold up playback and operation for a moment (T-559, B-839). Not measured on a device.
+- Live sync: the safety copy before an automatic merge is only written when the merge changes something (T-559, B-839). Not device tested.
+- Live sync: changes of another device are no longer left out when the merge was interrupted, for example by leaving the app (T-559, B-839). Not device tested.
+- Live sync: a merge that runs while a backup is restored can no longer write over the restored lists (T-559, B-839). Not device tested.
 - Loading an Xtream list does less work per entry: user name and password are prepared once per login instead of for every address, and the patterns for the year run only where they can match. All lines and addresses stay the same; not measured on a device (T-573, B-853).
 - Private categories: in large playlists a title of a private category could be added to the history and to "Continue watching". It is no longer recorded (T-563, B-843). Not device tested.
 - Private categories: a title that is private on this device but was watched on another one (live sync) no longer shows in "Continue watching", on the History page, in the player's recent channels, on the phone remote or on the Android TV home screen, and the app no longer continues it at the start or with a colour key. Nothing is deleted: the entries show again when the category is no longer private (T-563, B-843). Not device tested.
