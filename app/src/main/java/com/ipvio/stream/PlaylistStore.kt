@@ -1810,9 +1810,38 @@ object PlaylistStore {
     private fun apiOrList(c: Context, u: String, acct: XtreamLogic.Acct): Pair<File, Charset> = try {
         downloadApi(c, u, acct)
     } catch (e: PlaylistError) {
-        if (!e.incomplete) throw e
-        prefs(c).edit().putBoolean(apiKey(u), false).apply()   // T-300: false, not removed (a missing key now means API first)
-        downloadList(c, u)
+        if (e.incomplete) {
+            prefs(c).edit().putBoolean(apiKey(u), false).apply()   // T-300: false, not removed (a missing key now means API first)
+            downloadList(c, u)
+        } else if (XtreamFirstLogic.triesListAfterBlock(e.status, key(u) in listRefused)) listAfterBlock(c, u, e)
+        else throw e
+    }
+
+    /** S2-17: logins whose get.php refused after the API did, until the app ends: it is not asked again. */
+    private val listRefused: MutableSet<Int> = java.util.Collections.newSetFromMap(java.util.concurrent.ConcurrentHashMap())
+
+    /** S2-17 (#478): the API answered 401 or 403: one try of get.php. When it gives no list, [first] is the error as before. */
+    private fun listAfterBlock(c: Context, u: String, first: PlaylistError): Pair<File, Charset> {
+        if (cancelled()) throw CancellationException("abgebrochen")
+        val got = try {
+            downloadList(c, u)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (cancelled()) throw CancellationException("abgebrochen")
+            if (e is PlaylistError) listRefused.add(key(u))
+            throw first
+        }
+        val head = runCatching { got.first.inputStream().use { s -> val b = ByteArray(512); val k = s.read(b); if (k > 0) String(b, 0, k, got.second) else "" } }.getOrDefault("")
+        val vod = runCatching { scanOf(got.first, got.second).vod.let { it.movies.isNotEmpty() || it.series.isNotEmpty() } }.getOrDefault(false)
+        if (!XtreamFirstLogic.takesListAfterBlock(XtreamLogic.looksLikeM3u(head), vod, gzFile(c, u).exists())) {
+            got.first.delete(); infoFile(c, u).delete()
+            listRefused.add(key(u))
+            throw first
+        }
+        Diag.note(hostOf(u) + ": the API is blocked, loaded through get.php")
+        prefs(c).edit().putBoolean(apiKey(u), false).apply()
+        return got
     }
 
     /** get.php failed: load via player_api.php and remember that for this login. If that fails too, the clearer error counts. */
