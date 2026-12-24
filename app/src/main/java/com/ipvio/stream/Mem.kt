@@ -76,6 +76,7 @@ object Mem {
         trimTick++
         runCatching { Coil.imageLoader(ctx).memoryCache?.clear() }
         runCatching { MetaRepo.trim() }
+        runCatching { ProviderInfo.trim() }   // T-545: the index over the provider's series list (read again when needed)
         runCatching { Epg.trim(); EpgFull.trim(); CreditsRepo.trim() }
         runCatching { ScreenCaches.clear() }
         runCatching { SmartCatTitles.trim() }
