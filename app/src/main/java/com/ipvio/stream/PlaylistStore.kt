@@ -1549,7 +1549,7 @@ object PlaylistStore {
                     Diag.note(hostOf(u) + ": Xtream, only the chosen categories through the provider's API (" + cut.size + " left out)")
                     return downloadApi(c, u, acct, cut)
                 } catch (e: PlaylistError) {
-                    if (e.message?.startsWith("Zugang abgelehnt") == true) throw e
+                    if (XtreamFirstLogic.isRefusal(e.message, e.status)) throw e
                     Diag.note(hostOf(u) + ": the API did not deliver the chosen categories (" + (e.message ?: "?").take(60) + "), loading the whole list")
                 }
             }
@@ -1564,11 +1564,11 @@ object PlaylistStore {
 
     /**
      * T-300: first load through the API. Any failure but a refused login (and a cancel) runs the get.php path as before T-300, so a
-     * provider whose API does not work still loads. An incomplete API list is remembered (`xt_api_<key>` = false) once get.php
+     * provider whose API does not work still loads. An incomplete API list or an HTTP 401/403 of the API is remembered (`xt_api_<key>` = false) once get.php
      * worked, so the next load goes to get.php at once.
      */
     private fun apiFirst(c: Context, u: String, acct: XtreamLogic.Acct): Pair<File, Charset> {
-        var incomplete = false
+        var apiProblem = false
         try {
             val r = downloadApi(c, u, acct)
             prefs(c).edit().putBoolean(apiKey(u), true).apply()
@@ -1577,15 +1577,15 @@ object PlaylistStore {
         } catch (e: CancellationException) {
             throw e
         } catch (e: PlaylistError) {
-            if (XtreamFirstLogic.isRefusal(e.message)) throw e
-            incomplete = e.incomplete
+            if (XtreamFirstLogic.isRefusal(e.message, e.status)) throw e
+            apiProblem = e.incomplete || XtreamFirstLogic.apiBlocked(e.status)
             Diag.note(hostOf(u) + ": the API did not deliver (" + (e.message ?: "?").take(60) + "), loading through get.php")
         } catch (e: Exception) {
             Diag.note(hostOf(u) + ": the API failed (" + e.javaClass.simpleName + "), loading through get.php")
         }
         if (cancelled()) throw CancellationException("abgebrochen")
         val r = downloadViaList(c, u, acct)
-        if (XtreamFirstLogic.markListAfterFallback(incomplete, prefs(c).contains(apiKey(u)))) prefs(c).edit().putBoolean(apiKey(u), false).apply()
+        if (XtreamFirstLogic.markListAfterFallback(apiProblem, prefs(c).contains(apiKey(u)))) prefs(c).edit().putBoolean(apiKey(u), false).apply()
         return r
     }
 

@@ -1,3 +1,11 @@
+## UPDATE 2026-12-23 - issues from #466 on, T-528 and T-529 (branch claude/issues-478-479-xtream)
+
+- The fix announced on #478 and #479 was only on `claude/inspiring-meitner-76e6jm` (as T-390, T-391) and not in `dev`. Brought over with new numbers: T-528 (#479, B-810, TESTING T415), T-529 (#478, B-811, TESTING T416).
+- #473: no cause found in the code for the title the reporter named; waiting for their answer. #504: Stalker portal answers HTTP 520; waiting for their answer.
+- Seen while reading, not changed (player core, needs a plan): automatic retries on a Stalker title reuse the first play address, although a portal's address is valid only briefly. "Try again" (T-489) asks for a new one.
+- #495 (live rewind) is worked on as T-527 on `claude/admiring-brahmagupta-m0avih`.
+- Not checked: device, a real provider. Next free: T-530, B-812, TESTING T417 (T-527 and B-802 to B-805 are used on the live rewind branch).
+
 ## UPDATE 2026-12-23 - T-526 issue #500 profiles share watch data (branch claude/adoring-edison-kbypbm, from dev)
 
 - Cause from the code: the start picker changed the profile without a restart while the stores could still hold the previous one. Fix: it restarts for another profile. Task file `T-526-issue-500-profile-picker-leak.md`, B-801, TESTING T408.

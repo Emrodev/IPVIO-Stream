@@ -407,3 +407,5 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T287 | Titles found later on a portal (T-511): `KeptTitlesTest` (4: used title goes to the front once, limit, only titles of the active profile, stored and read back). Device steps: B-793 | exists; step 1 run on an emulator, not on a device |
 | T407 | Billboard draw ways (T-524): `BillboardPathLogicTest`, `BillboardBakeLogicTest` (layer, cut, video box), `BillboardPerfLogicTest` (bit 32, preset "Still"). Device steps: B-799 | exists; not device tested |
 | T408 | Start picker keeps profiles apart (T-526, issue #500): restart is device only, steps in B-801; deleted profile's files: `ProfileScopedFilesTest` | exists; not run |
+| T415 | "Last modified" in the database mode (T-528): `SeriesModLogicTest` (sort date falls back to the added date). Device steps: B-810 | exists; not device tested |
+| T416 | Xtream API answering 401/403 (T-529): `XtreamFirstLogicTest` (falls back to get.php, a provider-reported refusal does not). Device steps: B-811 | exists; not device tested |
