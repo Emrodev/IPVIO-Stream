@@ -120,7 +120,11 @@ You can change each of them; the reasons are in `docs/audit/AUDIT-STATE.md`.
 
 Fire TV first, then one other TV, then a phone. The full steps are in `docs/BEHAVIOUR-REGISTER.md` under the number given.
 
-1. **Start (B-828, B-827):** install over the current version. The playlists, favourites and history are there. Restart the device; the app loads
+**Which build:** the debug build has its own app ID (`com.ipvio.stream.test`). It is installed next to the normal app and starts empty, so it is
+fine for steps 2 to 9, but it cannot show whether an update keeps the data. Step 1 needs a build of this branch signed with the release key
+(`keystore.properties`), installed over the released app. Make a backup in the app first.
+
+1. **Start (B-828, B-827):** install the release-signed build over the current version. The playlists, favourites and history are there. Restart the device; the app loads
    without a tap. Pull the plug during an update of the playlist, start again: the old list is there.
 2. **Rewind (B-836):** "Rewind live TV" on, zap, press rewind at once, several times: the app stays open.
 3. **Portal or broken channel (B-823, B-822):** start a channel that does not work: buttons after about 30 to 50 s. Let a working portal channel run,
