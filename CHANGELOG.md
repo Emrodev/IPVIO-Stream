@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Stalker portals: when a request fails during an update (time-out, "too many requests", server error), the channels, movies, series or categories it belongs to stay as they were in the stored list. Before, they disappeared until the next complete update (T-541, B-821). Not tested with a real portal.
 - Live TV (T-556, B-836, protected area): with "Rewind live TV" on, rewinding or fast-forwarding in the first seconds after switching the channel closed the app. It now goes to the live picture. Not device tested.
 - Player (T-556): the automatic start of the next episode no longer uses the state from the moment the player was opened, the limit for replacing a broken sound track counts per title, and a video above the limits of the device says so. Not device tested.
 - TV guide: when the download breaks off or one of several guide addresses fails, the missing programmes stay from the guide before, and the guide is loaded again at a start after an hour instead of 12. Before, half a guide replaced the whole one (T-566, B-846). Not device tested.

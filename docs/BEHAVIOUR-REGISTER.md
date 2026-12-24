@@ -5423,3 +5423,12 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `audioFixTries = 0; audioFallbacks = 0;` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps: 1. "Rewind live TV" on, zap and press rewind at once, several times, also on a channel that starts slowly: the app stays open and shows the live picture. 2. Same with fast-forward. 3. Wait 30 s, rewind: the picture goes back by the step. 4. Start the second-last episode, let the last one start by itself: it plays to its end.
 - Status: rule tested on the JVM (`LiveSeekLogicTest`); the points for episodes checked by reading the code; **not device tested**.
+
+### B-821 A failed request during a portal update does not shorten the list (T-541)
+
+- Expected: when a Stalker portal does not answer a request during an update (no connection, time-out, 429, 5xx, session refused), the part it belongs to (channels, movies, series, a single category, the channel groups) stays as in the stored list, and everything else is new. When the stored list cannot be read, the load ends with "The playlist arrived incomplete. Please try again later." and the stored list stays. A part the portal refuses (401, 403, 404) or answers with nothing is left out. The first load of a portal takes what it gets.
+- Marker: `if (o == null) { lost = r.lost && (page == 1 || sized || r.code < 500); break }` in `app/src/main/java/com/ipvio/stream/StalkerApi.kt`
+- Marker: `if (r.lost) lostCats.add(c) else lostCats.remove(c)` in `app/src/main/java/com/ipvio/stream/StalkerApi.kt`
+- Marker: `fun failed(code: Int): Boolean = code == 408 || code == 429 || code in 500..599` in `app/src/main/java/com/ipvio/stream/StalkerKeepLogic.kt`
+- Marker: `stalkerStored(c, u)) { more = it }` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps (**not device tested**): 1. Portal playlist with movies and series: reload it and switch the network off for some seconds while "Loading categories" is shown, then on again: movies, series and all categories are still there. 2. Settings > Diagnostics > Log has the line "Stalker: no answer for …". 3. Open a category that was kept and scroll: further titles load. 4. Reload without a disturbance: the list is complete and new. 5. Add a portal without a series area: it loads as before.
