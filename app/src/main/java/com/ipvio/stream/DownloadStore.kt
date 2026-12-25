@@ -47,6 +47,8 @@ import java.util.concurrent.Executors
 /**
  * T-052a: the download engine (Media3 offline). One manager per profile (own folder), the files live in the app's own folder
  * on external storage. The service [VodDownloadService] runs the downloads in the foreground.
+ * T-626: the engine's index is shared by all profiles. Every id in this object's maps and lists is the plain one; only the
+ * engine knows the marked one, see [DownloadOwnerLogic].
  * [progress]: per download id, percent 0..100, or [FAILED] / [DONE]. Compose reads it, so the buttons update.
  */
 object DownloadStore {
@@ -181,7 +183,7 @@ object DownloadStore {
     suspend fun moveTo(c: Context, base: File): String? = withContext(Dispatchers.Main) {
         val app = c.applicationContext
         val m = manager(app)
-        fun active() = m.currentDownloads.count { it.state == Download.STATE_DOWNLOADING || it.state == Download.STATE_QUEUED }
+        fun active() = mine(m.currentDownloads).count { it.state == Download.STATE_DOWNLOADING || it.state == Download.STATE_QUEUED }
         DownloadMoveLogic.reason(AppNav.playing, active())?.let { return@withContext it }
         val from = folder(app)
         val to = File(base, DownloadLogic.folderName(Profiles.scopedName("downloads", Profiles.active)))
@@ -258,13 +260,13 @@ object DownloadStore {
     private fun recordDone(d: Download) {
         val c = appContext ?: return
         runCatching { prefs(c).edit().putString(doneKey(), DoneListLogic.encode(DoneListLogic.add(doneList(c), doneItem(d)))).apply() }
-        progress[d.request.id] = DONE
+        progress[plain(d)] = DONE
         version++
     }
 
     private fun doneItem(d: Download): DoneListLogic.Item {
-        val title = runCatching { String(d.request.data ?: ByteArray(0), Charsets.UTF_8) }.getOrDefault(d.request.id)
-        return DoneListLogic.Item(d.request.id, title, d.request.uri.toString(), d.bytesDownloaded)
+        val title = runCatching { String(d.request.data ?: ByteArray(0), Charsets.UTF_8) }.getOrDefault(plain(d))
+        return DoneListLogic.Item(plain(d), title, d.request.uri.toString(), d.bytesDownloaded)
     }
 
     /** T-592: the finished ones known after a start, in one step (before: the whole list was read and written once per download). */
@@ -273,6 +275,34 @@ object DownloadStore {
         val list = doneList(c)
         val next = DownloadKeepLogic.withFinished(list, finished.map { doneItem(it) })
         if (next != list) runCatching { prefs(c).edit().putString(doneKey(), DoneListLogic.encode(next)).apply() }
+    }
+
+    /** T-626: the id the app uses for a download of the engine. */
+    private fun plain(d: Download): String = DownloadOwnerLogic.plainId(d.request.id)
+
+    /** T-626: true when the active profile lists this download. */
+    private fun mine(d: Download): Boolean = DownloadOwnerLogic.visible(d.request.id, Profiles.active)
+
+    private fun mine(list: List<Download>): List<Download> = DownloadOwnerLogic.visibleOnes(list, Profiles.active) { it.request.id }
+
+    /** T-626: the id the engine knows for [id]: the listed download of this profile, else its stored one. Null = the engine has none. */
+    private fun engineId(c: Context, id: String): String? {
+        val m = manager(c)
+        mine(m.currentDownloads + failedOnes.values).firstOrNull { plain(it) == id }?.let { return it.request.id }
+        return listOf(DownloadOwnerLogic.engineId(id, Profiles.active), id)
+            .firstOrNull { runCatching { m.downloadIndex.getDownload(it) != null }.getOrDefault(false) }
+    }
+
+    /**
+     * T-626: downloads of another profile are held while the engine runs here, the own ones that were held are let go again.
+     * Told to the engine before anybody else can reach it, so nothing of another profile starts in this folder.
+     */
+    private fun holdOthers(m: DownloadManager) {
+        runCatching {
+            readIndex(m, Download.STATE_QUEUED, Download.STATE_STOPPED, Download.STATE_DOWNLOADING, Download.STATE_RESTARTING).forEach { d ->
+                DownloadOwnerLogic.holdChange(d.request.id, d.stopReason, Profiles.active)?.let { m.setStopReason(d.request.id, it) }
+            }
+        }.onFailure { Diag.note("Downloads of other profiles not held, ${it.javaClass.simpleName}") }
     }
 
     /** Stops the engine and its cache (the next [manager] call starts them again). */
@@ -325,23 +355,26 @@ object DownloadStore {
             override fun onDownloadChanged(manager: DownloadManager, download: Download, finalException: Exception?) {
                 // T-085 diagnostics: state changes in the in-app log, to find lists that show "no downloads"
                 Diag.note("Download ${download.request.id.take(40)}: state ${download.state}, known ${manager.currentDownloads.size}")
-                touched.add(download.request.id)
-                if (download.state == Download.STATE_FAILED) failed(app, download, finalException) else { failedWhy.remove(download.request.id); failedCode.remove(download.request.id) }
+                if (!mine(download)) return
+                touched.add(plain(download))
+                if (download.state == Download.STATE_FAILED) failed(app, download, finalException) else { failedWhy.remove(plain(download)); failedCode.remove(plain(download)) }
                 update(download)
             }
             override fun onDownloadRemoved(manager: DownloadManager, download: Download) {
                 Diag.note("Download ${download.request.id.take(40)}: removed from the engine, state ${download.state}")
+                if (!mine(download)) return
                 version++
-                touched.add(download.request.id)
-                progress.remove(download.request.id)
-                failedWhy.remove(download.request.id)
-                failedCode.remove(download.request.id)
-                failedOnes.remove(download.request.id)
+                touched.add(plain(download))
+                progress.remove(plain(download))
+                failedWhy.remove(plain(download))
+                failedCode.remove(plain(download))
+                failedOnes.remove(plain(download))
                 doneIds.remove(download.request.uri.toString())
                 removed(app, download)
             }
         })
-        m.currentDownloads.forEach { update(it) }
+        holdOthers(m)
+        mine(m.currentDownloads).forEach { update(it) }
         Diag.note("Download engine started: ${m.currentDownloads.size} known downloads, folder ${dir.name}")
         manager = m
         return m
@@ -352,21 +385,21 @@ object DownloadStore {
         val chain = generateSequence<Throwable>(error) { it.cause }.take(8).toList()
         val code = chain.firstNotNullOfOrNull { (it as? HttpDataSource.InvalidResponseCodeException)?.responseCode }
         val why = Lang.tr(DownloadFailureLogic.reason(code, chain.map { it.message.orEmpty() })).replace("{0}", code?.toString().orEmpty())
-        failedWhy[d.request.id] = why
-        if (code != null) failedCode[d.request.id] = code else failedCode.remove(d.request.id)
+        failedWhy[plain(d)] = why
+        if (code != null) failedCode[plain(d)] = code else failedCode.remove(plain(d))
         val title = runCatching { String(d.request.data ?: ByteArray(0), Charsets.UTF_8) }.getOrDefault("")
         Diag.note("Download ${d.request.id.take(40)}: failed, code ${code ?: "-"}, ${chain.lastOrNull()?.javaClass?.simpleName ?: "-"}")
         AppToast.show(c, Lang.tr("Download fehlgeschlagen: {0}").replace("{0}", title) + " · " + why, true)
     }
 
     private fun update(d: Download) {
-        if (d.state == Download.STATE_FAILED) failedOnes[d.request.id] = d else failedOnes.remove(d.request.id)
+        if (d.state == Download.STATE_FAILED) failedOnes[plain(d)] = d else failedOnes.remove(plain(d))
         version++
         if (d.state == Download.STATE_COMPLETED) recordDone(d)
         val addr = d.request.uri.toString()
-        if (d.state == Download.STATE_COMPLETED) doneIds[addr] = d.request.id
+        if (d.state == Download.STATE_COMPLETED) doneIds[addr] = plain(d)
         else if (d.state != Download.STATE_DOWNLOADING) doneIds.remove(addr)
-        progress[d.request.id] = progressOf(d)
+        progress[plain(d)] = progressOf(d)
     }
 
     private fun progressOf(d: Download): Int = when (d.state) {
@@ -378,13 +411,12 @@ object DownloadStore {
     /** T-592: the index and the files are read in the background (before: on the main thread, right after the first frame). */
     private fun loaded(c: Context, m: DownloadManager) {
         bg.launch {
-            // failed ones are only in the engine's index
-            val failed = runCatching { readIndex(m, Download.STATE_FAILED) }.getOrDefault(emptyList())
-            // T-478: finished ones are only in the index too. The index is shared by all profiles, so only those whose files
-            // are in this profile's folder are taken over.
-            val finished = runCatching {
-                readIndex(m, Download.STATE_COMPLETED).filter { hasFiles(it.request.uri.toString()) }
-            }.getOrDefault(emptyList())
+            // failed and finished ones are only in the engine's index. T-626: chosen over all states at once, so that an old
+            // entry without a mark never stands for a title of which this profile has its own download
+            val all = runCatching { mine(readIndex(m)) }.getOrDefault(emptyList())
+            val failed = all.filter { it.state == Download.STATE_FAILED }
+            // T-478: the index is shared by all profiles, so only finished ones whose files are in this profile's folder are taken over.
+            val finished = all.filter { it.state == Download.STATE_COMPLETED && hasFiles(it.request.uri.toString()) }
             val listed = doneList(c).filter { hasFiles(it.uri) }
             withContext(Dispatchers.Main) { publish(c, m, failed, finished, listed) }
             // T-478: the check after a start, once the stored downloads are known
@@ -395,16 +427,16 @@ object DownloadStore {
     /** What [loaded] has read, taken over in one step. Whatever changed during the reading is newer and stays. */
     private fun publish(c: Context, m: DownloadManager, failed: List<Download>, finished: List<Download>, listed: List<DoneListLogic.Item>) {
         if (manager !== m) return
-        failed.forEach { if (it.request.id !in touched) failedOnes[it.request.id] = it }
-        val current = m.currentDownloads
-        val known = current.mapTo(HashSet()) { it.request.id }
-        val done = finished.filter { it.request.id !in touched && it.request.id !in known }
-        val engine = current + failedOnes.values.filter { it.request.id !in known } + done
+        failed.forEach { if (plain(it) !in touched) failedOnes[plain(it)] = it }
+        val current = mine(m.currentDownloads)
+        val known = current.mapTo(HashSet()) { plain(it) }
+        val done = finished.filter { plain(it) !in touched && plain(it) !in known }
+        val engine = current + failedOnes.values.filter { plain(it) !in known } + done
         Diag.note("Download engine loaded: ${engine.size} known downloads")
-        done.forEach { d -> doneIds[d.request.uri.toString()] = d.request.id }
+        done.forEach { d -> doneIds[d.request.uri.toString()] = plain(d) }
         val own = listed.filter { it.id !in touched }
         own.forEach { doneIds.putIfAbsent(it.uri, it.id) }
-        progress.putAll(DownloadLoadLogic.progressAfterLoad(engine.map { it.request.id to progressOf(it) }, own.map { it.id }))
+        progress.putAll(DownloadLoadLogic.progressAfterLoad(engine.map { plain(it) to progressOf(it) }, own.map { it.id }))
         // completed ones also go into the app's own list, as on a change (T-086)
         recordFinished(c, done)
         version++
@@ -426,10 +458,10 @@ object DownloadStore {
 
     /** T-478: after the engine removed a download. The entry goes only together with its files. */
     private fun removed(c: Context, d: Download) {
-        val rec = doneList(c).firstOrNull { it.id == d.request.id }
+        val rec = doneList(c).firstOrNull { it.id == plain(d) }
         val left = rec != null && hasFiles(rec.uri)
         if (rec != null && !left) forget(c, rec.id)
-        if (!autoRemoving.remove(d.request.id)) return
+        if (!autoRemoving.remove(plain(d))) return
         if (left) {
             autoFailed++
             progress[rec!!.id] = DONE
@@ -455,7 +487,9 @@ object DownloadStore {
         progress[id] = 0
         // No custom cache key: the cache key is the address, so the player finds the download by the address it plays.
         // The title travels with the request (shown in the download list).
-        val builder = DownloadRequest.Builder(id, Uri.parse(src)).setData(item.title.toByteArray(Charsets.UTF_8))
+        // T-626: a download the engine already lists for this profile keeps its id, a new one gets the mark of the profile
+        val listed = mine(manager(c).currentDownloads + failedOnes.values).firstOrNull { plain(it) == id }
+        val builder = DownloadRequest.Builder(listed?.request?.id ?: DownloadOwnerLogic.engineId(id, Profiles.active), Uri.parse(src)).setData(item.title.toByteArray(Charsets.UTF_8))
         if (HlsLogic.isHls(src)) builder.setMimeType(MimeTypes.APPLICATION_M3U8)
         if (DownloadLogic.isDash(src)) builder.setMimeType(MimeTypes.APPLICATION_MPD)
         return try {
@@ -489,7 +523,7 @@ object DownloadStore {
     /** Address to play for [item] when it is downloaded (the chosen quality for HLS), otherwise null. */
     fun localUrlFor(c: Context, item: Item): String? {
         val id = DownloadLogic.keyFor(item)
-        manager(c).currentDownloads.firstOrNull { it.request.id == id && it.state == Download.STATE_COMPLETED }?.let { return it.request.uri.toString() }
+        mine(manager(c).currentDownloads).firstOrNull { plain(it) == id && it.state == Download.STATE_COMPLETED }?.let { return it.request.uri.toString() }
         // T-086: finished, but the engine no longer lists it: play it from the cache if the file is still there
         return doneList(c).firstOrNull { it.id == id }?.uri?.takeIf { hasFiles(it) }
     }
@@ -500,14 +534,14 @@ object DownloadStore {
 
     /** All downloads (finished, running, failed), for the download list. */
     fun entries(c: Context): List<Entry> {
-        val current = manager(c).currentDownloads
-        val live = current + failedOnes.values.filter { f -> current.none { it.request.id == f.request.id } }
+        val current = mine(manager(c).currentDownloads)
+        val live = current + failedOnes.values.filter { f -> current.none { plain(it) == plain(f) } }
         val fromEngine = live.map { d ->
-            Entry(d.request.id, runCatching { String(d.request.data ?: ByteArray(0), Charsets.UTF_8) }.getOrDefault(d.request.id), d.state, d.bytesDownloaded, d.request.uri.toString(),
+            Entry(plain(d), runCatching { String(d.request.data ?: ByteArray(0), Charsets.UTF_8) }.getOrDefault(plain(d)), d.state, d.bytesDownloaded, d.request.uri.toString(),
                 d.percentDownloaded.toInt().coerceIn(0, 99))
         }
         // T-086: finished downloads the engine no longer lists; "missing" when their files are gone
-        val fromList = DoneListLogic.missingFrom(doneList(c), live.map { it.request.id }.toHashSet()).map { r ->
+        val fromList = DoneListLogic.missingFrom(doneList(c), live.map { plain(it) }.toHashSet()).map { r ->
             Entry(r.id, r.title, Download.STATE_COMPLETED, r.bytes, r.uri, 100, missing = !hasFiles(r.uri))
         }
         return fromEngine + fromList
@@ -522,21 +556,24 @@ object DownloadStore {
     /** Continues a paused download. */
     fun resume(c: Context, id: String) = stopReason(c, id, Download.STOP_REASON_NONE)
 
-    private fun stopReason(c: Context, id: String, reason: Int) =
-        tell(c, { it.setStopReason(id, reason) }) { DownloadService.sendSetStopReason(c, VodDownloadService::class.java, id, reason, false) }
+    private fun stopReason(c: Context, id: String, reason: Int) {
+        val eid = engineId(c, id) ?: return
+        tell(c, { it.setStopReason(eid, reason) }) { DownloadService.sendSetStopReason(c, VodDownloadService::class.java, eid, reason, false) }
+    }
 
     /**
      * Starts a failed download again. T-592: a single file goes on where it stopped (the same request once more); HLS and DASH are
      * removed first, then added again (after the removal has been processed).
      */
     fun retry(c: Context, id: String) {
-        val request = (failedOnes[id] ?: manager(c).currentDownloads.firstOrNull { it.request.id == id })?.request ?: return
+        val request = (failedOnes[id] ?: mine(manager(c).currentDownloads).firstOrNull { plain(it) == id })?.request ?: return
         val add = { tell(c, { it.addDownload(request) }) { DownloadService.sendAddDownload(c, VodDownloadService::class.java, request, true) } }
         if (DownloadKeepLogic.keepsPart(request.uri.toString(), failedCode[id])) { add(); return }
-        sendRemove(c, id)
+        sendRemove(c, request.id)
         Handler(Looper.getMainLooper()).postDelayed({ add() }, 500L)
     }
 
+    /** [id] = the id the engine knows. */
     private fun sendRemove(c: Context, id: String) =
         tell(c, { it.removeDownload(id) }) { DownloadService.sendRemoveDownload(c, VodDownloadService::class.java, id, false) }
 
@@ -563,6 +600,7 @@ object DownloadStore {
         Diag.note("Download ${id.take(40)}: removed by the user")
         val c0 = c.applicationContext
         val rec = doneList(c0).firstOrNull { it.id == id }
+        val eid = engineId(c0, id)   // T-626: never the download of another profile
         touched.add(id)
         if (rec != null) {
             runCatching { prefs(c0).edit().putString(doneKey(), DoneListLogic.encode(DoneListLogic.remove(doneList(c0), id))).apply() }
@@ -571,10 +609,11 @@ object DownloadStore {
             // Engine does not know it: remove the cached content here (best effort; HLS segments keep their own keys).
             // T-478: asked in the index; finished downloads are not among the current ones, and removing the playlist
             // here before the engine read it would leave the segments of an HLS download behind.
-            if (runCatching { manager(c0).downloadIndex.getDownload(id) == null }.getOrDefault(false)) bg.launch { runCatching { store?.removeResource(rec.uri) } }
+            // the engine has neither an entry without a mark (checked here) nor one of this profile (eid)
+            if (runCatching { manager(c0).downloadIndex.getDownload(id) == null }.getOrDefault(false)) if (eid == null) bg.launch { runCatching { store?.removeResource(rec.uri) } }
         }
         runCatching { prefs(c).edit().remove("used_$id").apply() }
-        sendRemove(c, id)
+        eid?.let { sendRemove(c, it) }
     }
 
     /** Removes a download and its file. */
@@ -595,13 +634,14 @@ object DownloadStore {
         val p = prefs(app)
         // the finished downloads are not among the engine's current ones: they are read from the index. When that
         // fails, the exception ends the check and nothing is removed.
-        val index = readIndex(m)
-        val known = index.map { it.request.id }.toHashSet()
+        val index = readIndex(m).let { mine(it) }   // T-626: downloads of other profiles have their files elsewhere
+        val engineIds = index.associate { plain(it) to it.request.id }
+        val known = engineIds.keys
         fun used(id: String) = runCatching { p.getLong("used_$id", 0L) }.getOrDefault(0L)
         val listedOnly = doneList(app).filter { it.id !in known }
         val downloads = index.map {
             val url = it.request.uri.toString()
-            DownloadAutoDeleteLogic.Candidate(it.request.id, url, it.state == Download.STATE_COMPLETED, hasFiles(url), used(it.request.id), it.updateTimeMs)
+            DownloadAutoDeleteLogic.Candidate(plain(it), url, it.state == Download.STATE_COMPLETED, hasFiles(url), used(plain(it)), it.updateTimeMs)
         } + listedOnly.map {
             // without the engine's entry only a single file can be removed completely
             val single = !HlsLogic.isHls(it.uri) && !DownloadLogic.isDash(it.uri)
@@ -615,14 +655,14 @@ object DownloadStore {
         withContext(Dispatchers.Main) {
             // playback or another choice may have started in the meantime
             if (AppNav.playing || held || autoDeleteDays(app) != days || manager !== m) return@withContext
-            val busy = m.currentDownloads.map { it.request.id }.toHashSet()
+            val busy = mine(m.currentDownloads).map { plain(it) }.toHashSet()
             var direct = 0
             for (id in plan.delete) {
                 if (id in busy) continue
                 runCatching {
                     if (id in known) {
                         autoRemoving.add(id)
-                        m.removeDownload(id)
+                        m.removeDownload(engineIds.getValue(id))
                     } else listedOnly.firstOrNull { it.id == id }?.let {
                         store?.removeResource(it.uri)
                         if (!hasFiles(it.uri)) { doneIds.remove(it.uri); forget(app, id); direct++ }
