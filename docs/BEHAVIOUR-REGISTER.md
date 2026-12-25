@@ -6440,3 +6440,14 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `MatchLogic.missStands(k, r.version, MATCH_V)` in `app/src/main/java/com/ipvio/stream/Meta.kt`
 - Test steps (needs a TMDB key): 1. A playlist with series and films named "name - مدبلج" and "Latin name - Arabic name": after the genre detection they have a poster and a description. 2. A title that already had a poster keeps it. 3. Restart the app: Settings > Diagnostics shows no new "Genre detection" requests for the titles still not found.
 - Status: steps 1 and 2 checked in the stored data on an Android TV 11 (24 Dec 2026, numbers in the task file); step 3, the screen itself and a Fire TV **not tested**.
+
+### B-936 Own User-Agent per playlist (T-628, issue #507)
+
+- Expected: a playlist with an own identifier sends it to load the list and for its stream requests. Edit playlist shows and clears it. It moves with a new address, travels in transfer and encrypted Drive backup, and is removed with the playlist. Another shown provider never receives it, and no automatic other identifier replaces it after a 403. Without one, everything is sent as before.
+- Marker: `fun customKey(urlKey: Int)` in `app/src/main/java/com/ipvio/stream/PlaylistUaLogic.kt`
+- Marker: `o.put("ua", it)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `setCustomUa(c, u, o.optString("ua"))` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `PlaylistStore.setCustomUa(ctx, url, ownUa)` in `app/src/main/java/com/ipvio/stream/PlaylistEditDialog.kt`
+- Marker: `PlayerUaLogic.usesCustom("http://$host", sources)` in `app/src/main/java/com/ipvio/stream/DeviceUaLogic.kt`
+- Marker: `!typedUa && StreamAccessLogic.shouldBrowserRetry(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps (**not device tested**): the manual test steps in `docs/tasks/T-628-custom-user-agent.md`.

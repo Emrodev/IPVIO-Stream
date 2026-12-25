@@ -92,6 +92,9 @@ private fun EditPlaylist(ctx: Context, index: Int, scope: CoroutineScope, onAdd:
     var expiry by remember(url) { mutableStateOf(expiryOrig) }
     // The provider's end date is only offered (never stored by itself); it is known once the playlist page has read it
     val providerDay = remember(url) { if (xtream) XtreamExpiryLogic.Cache.get(url)?.untilSec?.let { it / 86_400L } else null }
+    // T-628 (#507): own identifier, kept beside the draft above like the end date; a portal sends the one of its box
+    val uaOrig = remember(url) { PlaylistStore.customUa(ctx, url) }
+    var ownUa by remember(url) { mutableStateOf(uaOrig) }
     val backups = remember(url) { backupList(orig.backups) }
     var backupErr by remember { mutableStateOf<String?>(null) }
     val first = remember { FocusRequester() }
@@ -158,6 +161,10 @@ private fun EditPlaylist(ctx: Context, index: Int, scope: CoroutineScope, onAdd:
                     Hint(BACKUP_HINT)
                     StatusLine(backupErr, color = DS.Error, fontSize = 15.sp)
                 }
+                if (stalker == null) {
+                    Field(ownUa, { ownUa = it }, "Eigene Kennung (User-Agent)")
+                    Hint(CUSTOM_UA_EDIT_HINT)
+                }
                 // Actions (not part of the draft)
                 if (!isActive) PillButton("Zur Hauptliste machen", modifier = Modifier.fillMaxWidth()) {
                     PlaylistStore.switchAsync(ctx, index); onClose()
@@ -191,6 +198,7 @@ private fun EditPlaylist(ctx: Context, index: Int, scope: CoroutineScope, onAdd:
                         if (newAddress == null) { addressErr = if (stalker != null) STALKER_INVALID else PhoneEditLogic.ADDRESS_INVALID; return@PillButton }
                         val addressChanged = newAddress != PlaylistLogic.normalizeUrl(url)
                         if (ch.rename) PlaylistStore.rename(ctx, index, name)
+                        if (ownUa != uaOrig) PlaylistStore.setCustomUa(ctx, url, ownUa)   // T-628: before a new address is checked
                         if (ch.backups) PlaylistStore.setBackups(ctx, url, backups.toList())
                         if (ch.mode) PlaylistMode.set(ctx, url, mode)
                         if (ch.refresh) { PlaylistRefresh.set(ctx, url, refresh); Updater.apply(ctx) }
@@ -248,6 +256,9 @@ private fun ExpiryEditor(day: Long?, providerDay: Long?, onChange: (Long?) -> Un
     }
     Hint(Lang.tr("Erinnerung 7 Tage, 1 Tag und am Tag vor dem Ablauf, als Benachrichtigung. Nach „Übernehmen“ gilt das Datum."))
 }
+
+/** T-628: help under the identifier field (German key, see DictT628). */
+private const val CUSTOM_UA_EDIT_HINT = "Nur eintragen, wenn dein Anbieter eine bestimmte Kennung verlangt. Leer = die normale Kennung."
 
 /** T-083: shown when a Stalker portal or MAC address is not valid (German key, see DictT082). */
 private const val STALKER_INVALID = "Portal-Adresse oder MAC-Adresse ungültig."

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Every playlist can have its own identifier (User-Agent), for providers that accept only a certain one. It is used to
+  load the playlist and to play its streams. Set it under "Advanced" when adding a playlist, or in "Edit playlist". Not
+  device tested (T-628, #507, B-936).
 - Queued and interrupted downloads go on again after the app is restarted, after a profile switch and after an update; before, they stayed at
   "Waiting". They wait while something is playing, paused downloads stay paused, and "Wi-Fi only" still applies (T-613, B-933, B-934). Not
   device tested.

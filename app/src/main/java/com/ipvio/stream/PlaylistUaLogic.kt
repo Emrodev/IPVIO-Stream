@@ -15,7 +15,7 @@ object PlaylistUaLogic {
     const val MAX = 200
 
     /** T-628: what may be sent as a header: printable ASCII only (OkHttp throws on anything else), at most [MAX] signs. */
-    fun clean(raw: String): String = raw.filter { it in ' '..'~' }.trim().take(MAX)
+    fun clean(raw: String): String = raw.filter { it in ' '..'~' }.trim().take(MAX).trim()
 
     /** Key in the `ipvio` preferences for the own identifier of one playlist. */
     fun customKey(urlKey: Int): String = "ua_custom_$urlKey"

@@ -34,13 +34,19 @@ object PlayerUaLogic {
         return sources + extra
     }
 
+    /** T-628: the request [streamUrl] carries an identifier the user typed; no automatic other one replaces it after a 403. */
+    fun usesCustom(streamUrl: String, sources: List<Source>): Boolean {
+        val sent = forStream(streamUrl, sources, "")
+        return sources.any { it.custom.isNotEmpty() && it.custom == sent }
+    }
+
     /** User-Agent for one stream request [streamUrl], given the shown playlists [sources] (first match wins). */
     fun forStream(streamUrl: String, sources: List<Source>, appVersion: String): String {
         val host = hostOf(streamUrl) ?: return PlaylistUaLogic.VLC
-        // T-628: an M3U list often streams from other hosts than its own. They get the own identifier when the shown
-        // playlists name exactly one; with two different ones it is not clear whose stream it is.
+        // T-628: an M3U list often streams from other hosts than its own. Those get an own identifier only when every shown
+        // playlist has that same one; otherwise it is not clear whose stream it is, and another provider must not get it.
         val src = sources.firstOrNull { hostOf(it.url) == host }
-            ?: return sources.map { it.custom }.filter { it.isNotEmpty() }.distinct().singleOrNull() ?: PlaylistUaLogic.VLC
+            ?: return sources.map { it.custom }.distinct().singleOrNull()?.ifEmpty { null } ?: PlaylistUaLogic.VLC
         if (StalkerLogic.isSource(src.url)) return StalkerLogic.UA
         return PlaylistUaLogic.pick(src.native, appVersion, src.custom)
     }
