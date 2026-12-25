@@ -5,7 +5,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** T-634: the browser engine for trailers starts at a quiet moment, not while the viewer moves through Home. */
+/** T-636: the browser engine for trailers starts at a quiet moment, not while the viewer moves through Home. */
 class TrailerWarmLogicTest {
     private fun may(now: Long = 20_000, home: Long = 10_000, key: Long = 0, front: Boolean = true, playing: Boolean = false) =
         TrailerWarmLogic.mayRun(now, home, key, front, playing)

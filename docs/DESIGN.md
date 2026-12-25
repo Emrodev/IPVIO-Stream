@@ -376,7 +376,7 @@ All files are in `app/src/main/java/com/ipvio/stream/`.
 | Main action of a page | `HeroButton(…, primary = true)` (`KeyRole.MAIN`) | `HomeParts.kt`, `KeyLook.kt` |
 | Black and blue buttons of a title page | `HeroButton(…, title = true)` (black) or plain `HeroButton` (blue): `KeyButton`, `KeyRole`, `keyRest` | `HomeParts.kt`, `KeyLook.kt` |
 | Buttons in one line that never wraps | `KeyRow` | `KeyLook.kt` |
-| Ordinary button, small button | `PillButton`, `SmallPill` (keys despite the names) | `Components.kt` |
+| Ordinary button, small button | `PillButton`, `SmallPill` (keys despite the names); a button that removes something passes `danger = true` | `Components.kt` |
 | Button on older pages, list button | `FocusButton`, `ListButton` | `Ui.kt` |
 | Small solid key of your own | `Modifier.solidKey` | `KeyLook.kt` |
 | Header, header icon key | `HeaderBar`, `HeaderKey` | `Header.kt`, `QuickPanel.kt` |
@@ -445,7 +445,7 @@ Known gaps, found in December 2026. They are not permission to repeat them; fixi
 | Manrope for headings (first decision) | not added; Outfit is the default |
 | Corner radius from the style tokens | `RadiusM` / `RadiusL` / `RadiusXl` still in `Boomer.kt`, `Profiles.kt`, `CategoriesScreen.kt`, `BrowseScreen.kt`, `PlayerScreen.kt`, `PlayerGuide.kt`, `HomeScreen.kt`, `MetaBadge.kt`; they do not follow the style |
 | 160 ms, no overshoot | `FilterPill`, `FilterTile` (`Dropdown.kt`), `PersonCard` (`SearchScreen.kt`) and missing titles (`CastUi.kt`) zoom with Compose's default animation |
-| No glow | radial colour gradients behind the game header (`SportUi.kt`) and in the Live TV backdrop (`LiveNow.kt`) |
+| No glow | radial colour gradients behind the game header (`SportUi.kt`) |
 | One status colour per state | the old `DS.Danger` is still used next to `DS.Error` |
 | Screen change as a hard cut (first decision) | a short settle animation on screen change (T-093) |
 | Not found in the code (first decisions) | item count on section headings, blurred picture for locked content, preview picture above the seek bar, arrow at the edge of a row |

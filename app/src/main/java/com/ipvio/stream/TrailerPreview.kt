@@ -149,7 +149,7 @@ fun TrailerPreview(
     LaunchedEffect(key, run) {
         if (!run || done) return@LaunchedEffect
         delay(delayMs)
-        // T-634: not in the middle of key presses, creating the web player holds the screen for a moment
+        // T-636: not in the middle of key presses, creating the web player holds the screen for a moment
         if (!asked) Calm.await(TrailerWarmLogic.KEY_REST_MS, TrailerWarmLogic.KEY_WAIT_MAX_MS)
         // T-586: no WebView on this device a moment ago: the still picture stays
         if (TrailerWebLogic.mayTry(asked, SystemClock.elapsedRealtime(), webViewFailedAt)) started = true else done = true

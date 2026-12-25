@@ -3,8 +3,6 @@ package com.ipvio.stream
 import androidx.compose.foundation.background
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.*
@@ -115,10 +113,7 @@ private object LiveNewCache {
     @Volatile var last: Result? = null
 }
 
-/** Reads the focused channel only here, so a focus change recomposes the backdrop and not the whole Live TV tab. */
-@Composable
-private fun FocusedBackdrop(focused: State<Item?>, modifier: Modifier) { LiveBackdrop(focused.value, modifier) }
-
+/** Reads the focused channel only here, so a focus change recomposes the panel and not the whole Live TV tab. */
 @Composable
 private fun FocusedNowPanel(focused: State<Item?>, fallback: Item?, clock: LiveClock, compact: Boolean = false) { LiveNowPanel(focused.value ?: fallback, clock, compact = compact) }
 
@@ -412,8 +407,8 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
         if (first == null) AppToast.show(ctx, Lang.tr("Liste angelegt. Mit „Sender hinzufügen“ füllen."))
     }
 
-    // Round 17b: the selected channel determines the background and the big display on the right ("What is on now")
-    // Kept as State and read only in FocusedBackdrop / FocusedNowPanel (see there)
+    // Round 17b: the selected channel determines the big display on the right ("What is on now")
+    // Kept as State and read only in FocusedNowPanel (see there)
     val focusedState = remember { mutableStateOf<Item?>(null) }
     val clock = rememberLiveClock()   // T-568: one clock for the rows on screen and the panel
     // 17c: switch only after a short dwell (no loading of logo and program while paging quickly)
@@ -428,7 +423,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     val homeState = remember { LazyListState() }
     val quickOnTop by remember { derivedStateOf { homeState.firstVisibleItemIndex == 0 && homeState.firstVisibleItemScrollOffset < 24 } }
     Box(Modifier.fillMaxSize()) {
-        FocusedBackdrop(focusedState, Modifier.fillMaxSize())
+        // T-635: no background of its own; the window already paints the calm page colour (before: a full-screen tint and logo per channel)
         Row(Modifier.fillMaxSize().padding(top = 20.dp)) {
             // Up on the first category goes to the last one and Down on the last goes to the first (like the channel list, #107).
             // Same pattern as the channel list: one key handler on the list, the focused row index is tracked.
@@ -663,36 +658,25 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
             val panelShare = if (sel == "SEARCH") 1f else if (isTouch()) 0.75f else 0.85f
             Column(Modifier.weight(listShare).fillMaxHeight().padding(end = 16.dp)) {
                 // Own list: rename and delete clearly visible above the channels (before only via long OK on the list)
-                if (curList != null) {
-                    // T-224e (L4): the three buttons are shared by the TV row and the touch layout
-                    val listButtons: @Composable () -> Unit = {
-                        PillButton("Sender hinzufügen", if (list.isEmpty()) Modifier.focusRequester(firstChan) else Modifier, icon = AIcon.Plus) { addTo = curList.id; query = ""; sel = "SEARCH"; addFocusTick++ }
-                        PillButton("Umbenennen", icon = AIcon.Edit) { ask = NameAsk("Liste umbenennen", curList.name) { ChannelLists.rename(ctx, curList.id, it) } }
-                        Box {
-                            PillButton("Liste löschen", icon = AIcon.Close) { askDelete = true }
-                            // T-391: a question with the cursor on "Cancel" (before: a menu with the cursor on "Delete")
-                            if (askDelete) AskDialog("Liste löschen?", curList.name, yes = "Löschen", rawText = true, onNo = { askDelete = false }) {
-                                askDelete = false
-                                ChannelLists.delete(ctx, curList.id); sel = "ALL"; LiveMemory.setSel(ctx, "ALL")
-                            }
-                        }
-                    }
-                    if (isTouch()) Column(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        // Touch: the name on its own line, the buttons below scroll sideways instead of being cut off
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            AppIcon(AIcon.Lists, AccentMark, size = 22.dp)
-                            Text(raw = true, text = curList.name, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        }
-                        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(12.dp)) { listButtons() }
-                    } else Row(
-                        Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
+                if (curList != null) Column(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    // T-634: the name on its own line and the three actions as one set below, on TV and touch. One shared row was
+                    // too narrow: it cut the name off and squeezed "Delete list" down to its icon.
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         AppIcon(AIcon.Lists, AccentMark, size = 22.dp)
                         Text(raw = true, text = curList.name, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold,
                             maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        listButtons()
+                    }
+                    KeyGroup { group ->
+                        FlowRow(group, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            SmallPill("Sender hinzufügen", if (list.isEmpty()) Modifier.focusRequester(firstChan) else Modifier, icon = AIcon.Plus) { addTo = curList.id; query = ""; sel = "SEARCH"; addFocusTick++ }
+                            SmallPill("Umbenennen", icon = AIcon.Edit) { ask = NameAsk("Liste umbenennen", curList.name) { ChannelLists.rename(ctx, curList.id, it) } }
+                            SmallPill("Liste löschen", icon = AIcon.Close, danger = true) { askDelete = true }
+                        }
+                    }
+                    // T-391: a question with the cursor on "Cancel" (before: a menu with the cursor on "Delete")
+                    if (askDelete) AskDialog("Liste löschen?", curList.name, yes = "Löschen", rawText = true, onNo = { askDelete = false }) {
+                        askDelete = false
+                        ChannelLists.delete(ctx, curList.id); sel = "ALL"; LiveMemory.setSel(ctx, "ALL")
                     }
                 }
                 if (addList != null) Row(

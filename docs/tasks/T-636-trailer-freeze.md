@@ -1,4 +1,4 @@
-# T-634 The first trailer holds the screen
+# T-636 The first trailer holds the screen
 
 ## Goal
 Moving through Home on a Shield stopped for 0.2 to 0.9 s after the cursor had rested on a title. Measured cause: the trailer's first
@@ -23,10 +23,10 @@ Showing a small empty page, or one with moving content and a video, before the f
 - A key in the moment of the preparation waits about 50 ms.
 
 ## Acceptance criteria
-The test steps of B-959 pass.
+The test steps of B-961 pass.
 
 ## Documentation
-CHANGELOG, B-959, TESTING T509.
+CHANGELOG, B-961, TESTING T511.
 
 ## Test results (25 December 2026)
 Shield (Android 11, real playlist, optimized build), same keys in every run, freezes over 100 ms when the first trailer starts:

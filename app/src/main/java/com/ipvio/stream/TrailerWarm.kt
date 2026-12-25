@@ -8,7 +8,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-/** T-634: starts the browser engine for trailers at a quiet moment after the start, see [TrailerWarmLogic]. Runs once per process. */
+/** T-636: starts the browser engine for trailers at a quiet moment after the start, see [TrailerWarmLogic]. Runs once per process. */
 object TrailerWarm {
     /** True once a web player was created in this process: then there is nothing left to prepare. Main thread only. */
     var done = false
