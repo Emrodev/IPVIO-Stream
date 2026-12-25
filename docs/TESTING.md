@@ -510,3 +510,4 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T512 | Title sort per category (T-637): `CatSortPerCategoryTest`, `DictT637Test`. Button, posters, opened list, restart, profiles: device only, B-962 | exists; run with Gradle; not device tested |
 | T509 | Buttons of an own channel list (T-634): no unit test possible, the change is Compose layout only (which buttons show and what they do is unchanged, no logic to move into a `*Logic.kt`). Pictures and remote keys checked under Robolectric with a throwaway copy (`docs/redesign/tools/shots.sh`). Device steps: B-959 | not device tested |
 | T510 | Plain Live TV background (T-635): no JVM logic (a Compose background was removed). Marker check B-960, device steps: B-960 | manual; not device tested |
+| T511 | Trailer web player prepared at a quiet moment (T-636): `TrailerWarmLogicTest`. Device steps: B-961 | exists; run with Gradle; measured on a Shield |
