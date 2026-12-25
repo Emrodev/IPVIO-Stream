@@ -24,7 +24,7 @@ Downloads from Xtream and M3U playlists, downloads already stored, the Downloads
 
 ## Documentation
 
-CHANGELOG, B-819, T424.
+CHANGELOG, B-819, T496.
 
 ## Test results
 

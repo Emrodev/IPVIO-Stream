@@ -27,7 +27,7 @@ Stored data, favourites, the switch "bundle qualities", the order of the qualiti
 
 ## Documentation
 
-CHANGELOG, B-817, T422.
+CHANGELOG, B-817, T494.
 
 ## Test results
 

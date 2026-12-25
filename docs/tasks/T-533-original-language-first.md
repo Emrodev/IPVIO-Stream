@@ -25,7 +25,7 @@ The order with the switch off, series, the version shown in lists, the Home bann
 - The translations are not checked by native speakers.
 
 ## Documentation
-`CHANGELOG.md`, B-815 in `docs/BEHAVIOUR-REGISTER.md`, T420 in `docs/TESTING.md`, `docs/WEBSITE.md`.
+`CHANGELOG.md`, B-815 in `docs/BEHAVIOUR-REGISTER.md`, T492 in `docs/TESTING.md`, `docs/WEBSITE.md`.
 
 ## Test results
 - Unit tests: 3,817 run, 0 failed (`OriginalLanguageFirstTest`: 8 new). Lint: 18 errors, all there before.

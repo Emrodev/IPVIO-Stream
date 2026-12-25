@@ -28,7 +28,7 @@ What is stored and when, "Continue watching", series ("Watch now" opens their pa
 
 ## Documentation
 
-CHANGELOG, B-816, T421.
+CHANGELOG, B-816, T493.
 
 ## Test results
 

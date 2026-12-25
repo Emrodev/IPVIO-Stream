@@ -23,7 +23,7 @@ The card itself, the other pages, the look of Discover without the card.
 
 ## Documentation
 
-CHANGELOG, B-818, T423.
+CHANGELOG, B-818, T495.
 
 ## Test results
 

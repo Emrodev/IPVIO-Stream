@@ -6432,7 +6432,7 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Test steps: 1. Play a movie for about 40 seconds, go back: its page shows "Resume · 40 sec", Home "at 40 sec". 2. Play it for a few minutes, go Home and wait until it is in the big picture: the button reads "Resume" and continues there. 3. "Watch now" on another movie: starts at 0:00. 4. On a series: its page opens.
 - Status: emulator tested (Android TV, mock playlist, 24 Dec 2026); a real device **not tested**.
 
-### B-821 Metadata: names with Arabic letters get a second search when the full name finds nothing (T-539, issue #373)
+### B-935 Metadata: names with Arabic letters get a second search when the full name finds nothing (T-539, issue #373)
 
 - Expected: only when the search for the full name (and the retry of B-194) finds nothing, a name with Arabic letters is searched again: without its "dubbed" or "subtitled" note ("squid game - مترجم بالانجليزية" as "squid game"), then, when the name has one Latin and one Arabic part, each part on its own, Latin first. For one part alone only a hit called like one of the two parts counts. A year in the name goes with every retry. Names TMDB finds at once, and names without Arabic letters, are searched as before. A stored "not found" from before is searched again only when the name has such a retry.
 - Marker: `fun retries(title: String): List<Retry>` in `app/src/main/java/com/ipvio/stream/MatchLogic.kt`
