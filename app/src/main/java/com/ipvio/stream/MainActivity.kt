@@ -788,7 +788,9 @@ private fun AppContent() {
         // T-104: end the muted live preview of the home screen first (one connection per login with many providers)
         // T-342b (b3): the muted Home preview of this very channel may become the player (switch, rules in PlayerHandoverLogic); else stopped as before
         if (!PlayerHandover.offer(item, url)) LivePreviewHub.stopNow()
-        History.add(ctx, item)   // T-563: with its category, the title may not be in the in-memory list
+        // T-639: a channel enters the history once it plays (PlayerScreen); its category is noted here (T-563)
+        if (item.kind == Kind.LIVE) { PrivateCats.noteStarted(item); LastFocus.channel = item.id }
+        else History.add(ctx, item)   // T-563: with its category, the title may not be in the in-memory list
         val sm = SE_RE.find(title)
         val season = sm?.groupValues?.get(1)?.toIntOrNull() ?: 0
         val ep = sm?.groupValues?.get(2)?.toIntOrNull() ?: 0
@@ -1214,7 +1216,7 @@ private fun AppContent() {
                 // New start from outside (e.g. reminder "Switch") during playback: rebuild the player
                 key(p) {
                     PlayerScreen(p, zap, liveAll, seriesItem) {
-                        // Live: back in Live TV on the last watched channel (also after switching in the player)
+                        // Live: back in Live TV on the channel opened last (also after switching in the player, and when it did not play)
                         // Live TV tab is 3 (see LiveTab: ContentFocus.tab = 3). Without this, a stream started from Home returns to Home.
                         // Exception: a stream started in the Sports Hub returns to the hub (maintainer, 23 Nov 2026); the hub restores
                         // its open pages and tab itself (HubMemory)
@@ -1222,7 +1224,7 @@ private fun AppContent() {
                         val toSettings = AppNav.settingsAfterPlayer
                         AppNav.settingsAfterPlayer = false
                         if (!toSettings && (p.live || p.archive != null) && tab != MenuLogic.SPORT) {
-                            LastFocus.pending = ChannelIndexes.of(liveAll).firstKnown(PrivateCats.shownIds(History.ids))?.id
+                            LastFocus.pending = ChannelIndexes.of(liveAll).firstKnown(PrivateCats.shownIds(LiveHistoryLogic.returnTo(LastFocus.channel, History.ids)))?.id
                             tab = 3
                         }
                         playing = null

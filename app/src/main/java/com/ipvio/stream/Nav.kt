@@ -67,6 +67,8 @@ fun Modifier.returnLevel(): Modifier {
 }
 
 object LastFocus {
+    /** T-639: the live channel opened last, also when it did not play: Back from the player returns to it. */
+    @Volatile var channel: String? = null
     var pending: String? = null
 }
 
