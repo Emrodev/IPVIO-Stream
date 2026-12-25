@@ -69,7 +69,7 @@ object BackupFlowLogic {
     const val WAY_PHONE = "Vom Handy oder Computer (WLAN)"
     const val WAY_FILE = "Aus einer Datei auf diesem Gerät"
     const val RESTORE_TITLE = "Woher kommt die Sicherung?"
-    const val PHONE_STEPS = "Auf dem alten Gerät: Einstellungen > Backup > Handy (WLAN) > Sicherung herunterladen. Öffne danach diese Adresse und lade die Datei hoch."
+    const val PHONE_STEPS = "Auf dem alten Gerät: Einstellungen > Sicherung > Handy (WLAN) > Sicherung herunterladen. Öffne danach diese Adresse und lade die Datei hoch."
     const val NO_PICKER = "Dieses Gerät hat keine Dateiauswahl. Nutze Google Drive oder die Übertragung per WLAN."
     const val DRIVE_SIGN_IN = "Melde dich mit Google an, um die Sicherungen in deinem Google Drive zu sehen."
     const val DRIVE_NONE = "Keine Sicherung in Google Drive gefunden."
