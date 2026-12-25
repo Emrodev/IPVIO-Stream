@@ -1,3 +1,13 @@
+## UPDATE 2026-12-25 - open audit points, packages 1 and 2 (branch claude/amazing-hamilton-vmsji1)
+
+- Done and merged, one session each: T-612 to T-626 (task files in `docs/tasks/`). Approved by the maintainer.
+- 4,609 tests, 0 failed, 3 skipped; debug and release build ok; behaviour, ui, focus and untranslated checks clean.
+  Against the audit branch, protected-check lists one new route (`POST /edit/delete`) and one manifest entry (T-624).
+- **Nothing device tested.** Not in `dev`; no pull request.
+- Running: T-627, speed comparison `main` against this branch on the maintainer's Fire TV stick.
+- Open: the other audit plans (T-564) and small findings. Maintainer decision pending: own TV guide address in the file
+  backup with playlists (T-625).
+
 ## App audit of 24 December 2026 (finished)
 
 - Branch `audit/night-2026-12-24`: T-540 to T-610 merged, 4,521 tests, 0 failed; not device tested, not in `dev`.
