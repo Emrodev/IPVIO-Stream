@@ -81,7 +81,7 @@ object LiveSync {
     private fun basePrefs(c: Context) = c.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     /** Live sync switched on for this device. Off by default: the user switches it on in the Drive settings of each device. */
-    fun isOn(c: Context): Boolean = drivePrefs(c).getBoolean("auto", false)
+    fun isOn(c: Context): Boolean = DriveSwitches.live(drivePrefs(c))
     fun favoritesOn(c: Context): Boolean = drivePrefs(c).getBoolean("auto_fav", true)
     fun historyOn(c: Context): Boolean = drivePrefs(c).getBoolean("auto_hist", true)
 
@@ -97,7 +97,7 @@ object LiveSync {
 
     /** Switches from the settings; a switch turned on syncs at once. */
     fun setSwitches(c: Context, on: Boolean, fav: Boolean, hist: Boolean) {
-        drivePrefs(c).edit().putBoolean("auto", on).putBoolean("auto_fav", fav).putBoolean("auto_hist", hist).apply()
+        DriveSwitches.setLive(drivePrefs(c), on, fav, hist)
         if (on && started) { dirtyFav = true; dirtyHist = true; schedule(0L); scope.launch { pull() } }
     }
 

@@ -34,6 +34,11 @@ its save button never included playlists. A restore card has its own password fi
 and no working password is known. A backup without playlists says so on the card before "Restore" (T-376d); after the restart a one-time note tells the result. The BuildConfig fields `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, the Drive scope and the
 backup keys are unchanged.
 
+Live sync and the daily automatic backup are two independent switches, stored per device in `ipvio_drive`: live sync under
+`auto`, the daily backup under `auto_daily` (T-621). Before this change both used `auto`, so one switch moved the other. On a
+device that has no `auto_daily` yet, it is filled once from `auto`, so both switches keep the state they had; from then on
+each one changes only its own value. Neither key is part of a backup.
+
 Without the two values below the Google Drive tab (and "From Google Drive" on the first start) shows only a note that Google Drive is not set up in this build. The transfer over Wi-Fi
 (Settings > Backup > Phone (Wi-Fi)) always works without any setup.
 
