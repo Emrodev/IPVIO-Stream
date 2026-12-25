@@ -41,7 +41,9 @@ CHANGELOG, B-812, B-944, B-953 to B-957, TESTING T508, WEBSITE.md.
 - behaviour, ui, focus and untranslated checks: no finding.
 - Android TV emulator with the mock playlist, old and new build side by side: all seven points and the guide line, results per entry in
   B-953 to B-957. "Undo": the only, the first and the last title, after the time ran out, and after a restart.
-- Not tested: a real device, phone and tablet, the row on Movies, Series, Kids and Anime.
+- Shield (Android 11, real playlist): "Live TV" row with one card per channel, link "Trending", "Undo" with and without a running trailer.
+  Found there: a trailer faded the page out while "Undo" was offered, and the first key only woke the screen. Fixed (`BillboardLogic.calmWanted`).
+- Not tested: the other points on a real device, phone and tablet, the row on Movies, Series, Kids and Anime.
 
 ## Status
 Done in code on branch `fix/T-633-small-usability-points`.

@@ -1179,7 +1179,7 @@ fun HomeScreen(
     val calmAnim = remember { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(Unit) {
         snapshotFlow {
-            (BillboardLogic.calmWanted(TrailerHole.rect != null, Billboard.active, hiddenNow, touch) && Billboard.focused?.kind != Kind.LIVE) to Billboard.keyTick
+            (BillboardLogic.calmWanted(TrailerHole.rect != null, Billboard.active, hiddenNow, touch, undo = ResumeUndo.last != null) && Billboard.focused?.kind != Kind.LIVE) to Billboard.keyTick
         }.collectLatest { (wanted, _) ->
             Billboard.calm = false
             if (wanted) { delay(BillboardLogic.CALM_IDLE_MS); Billboard.calmSel = BillboardLogic.CALM_STOP; Billboard.calm = true }

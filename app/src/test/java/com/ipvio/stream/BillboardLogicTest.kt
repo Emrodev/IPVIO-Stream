@@ -104,6 +104,8 @@ class BillboardLogicTest {
         assertFalse(BillboardLogic.calmWanted(false, true, false))
         assertFalse(BillboardLogic.calmWanted(true, false, false))
         assertFalse(BillboardLogic.calmWanted(true, true, true))
+        // T-633: "Undo" on screen keeps everything visible, so the next key reaches it
+        assertFalse(BillboardLogic.calmWanted(true, true, false, undo = true))
     }
 
     @Test fun cinemaViewKeepsRowsLowerThanClassic() {
