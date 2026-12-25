@@ -28,7 +28,9 @@ Reason stored and listed; message when it happens; refusal at start readable; 4 
 - The translations are not checked by native speakers.
 
 ## Test results
-See the report of the session; unit tests and debug build.
+25 December 2026, cloud machine: `testDebugUnitTest` 4526 tests, 0 failures, 2 skipped (`RecordLogicTest` 19 of 19); `assembleDebug` successful.
+Passed: behaviour-check, protected-check (against 947d3ee), ui-check, focus-check, untranslated-check. english-check lists only the
+new German translation keys. Nothing was run on a device.
 
 ## CHANGELOG
 - A recording that broke off (storage almost full, connection ended, system time limit, 4 GB limit of FAT32, app ended) is
