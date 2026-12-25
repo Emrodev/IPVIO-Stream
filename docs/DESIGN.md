@@ -377,7 +377,7 @@ All files are in `app/src/main/java/com/ipvio/stream/`.
 | Main action of a page | `HeroButton(…, primary = true)` (`KeyRole.MAIN`) | `HomeParts.kt`, `KeyLook.kt` |
 | Black and blue buttons of a title page | `HeroButton(…, title = true)` (black) or plain `HeroButton` (blue): `KeyButton`, `KeyRole`, `keyRest` | `HomeParts.kt`, `KeyLook.kt` |
 | Buttons in one line that never wraps | `KeyRow` | `KeyLook.kt` |
-| Ordinary button, small button | `PillButton`, `SmallPill` (keys despite the names) | `Components.kt` |
+| Ordinary button, small button | `PillButton`, `SmallPill` (keys despite the names); a button that removes something passes `danger = true` | `Components.kt` |
 | Button on older pages, list button | `FocusButton`, `ListButton` | `Ui.kt` |
 | Small solid key of your own | `Modifier.solidKey` | `KeyLook.kt` |
 | Header, header icon key | `HeaderBar`, `HeaderKey` | `Header.kt`, `QuickPanel.kt` |

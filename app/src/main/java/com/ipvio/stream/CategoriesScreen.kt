@@ -134,8 +134,31 @@ object CatPrefs {
     fun initSort(c: Context) {
         if (sortInited) return
         sortInited = true
-        titleSort = Profiles.sp(c, "ipvio_cat").getInt("cat_sort", CatSortLogic.NOT_SET)
+        val p = Profiles.sp(c, "ipvio_cat")
+        titleSort = p.getInt("cat_sort", CatSortLogic.NOT_SET)
+        ownSorts.clear()
+        ownSorts.putAll(CatSortLogic.decodeOwn(p.getString("cat_sort_own", null)))
     }
+
+    /** T-637: categories with an own title sort ([CatSortLogic.ownKey] to sort). New key `cat_sort_own`. */
+    private val ownSorts = mutableStateMapOf<String, Int>()
+    fun ownSort(scope: String, name: String): Int? = ownSorts[CatSortLogic.ownKey(scope, name)]
+
+    /** [v] null = back to the default. */
+    fun setOwnSort(c: Context, scope: String, name: String, v: Int?) {
+        val k = CatSortLogic.ownKey(scope, name)
+        if (v == null) ownSorts.remove(k) else ownSorts[k] = v
+        Profiles.sp(c, "ipvio_cat").edit().putString("cat_sort_own", CatSortLogic.encodeOwn(ownSorts)).apply()
+    }
+
+    fun clearOwnSorts(c: Context) {
+        ownSorts.clear()
+        Profiles.sp(c, "ipvio_cat").edit().remove("cat_sort_own").apply()
+    }
+
+    /** The sort the category [name] of [scope] opens with. */
+    fun sortOf(scope: String, name: String): Int = CatSortLogic.forCategory(
+        ownSort(scope, name), titleSort, AppSettings.browseSort, SORTS.size, scope.startsWith(CatOrder.SERIES))
     fun setTitleSort(c: Context, v: Int) {
         titleSort = v
         Profiles.sp(c, "ipvio_cat").edit().putInt("cat_sort", v).apply()
@@ -260,6 +283,9 @@ fun CategoriesScreen(
     }
     val favSet = remember(entries, favVersion) { if (area == null) emptySet() else VodCatFavs.names(area).toHashSet() }
     BrowseSiblings.entries = entries   // #27: the Category pill of the opened list switches between these
+    // T-637: equal names of movies, series, automatic genres and hubs keep their own sort
+    val sortScope = CatSortLogic.scope(area, mode == 0, req.title)
+    BrowseSiblings.scope = sortScope
     val restoring = remember { CatMemory.restore[req.title] == true || (folder != null && CatMemory.restore[CatFolderMemoryLogic.listTitle(req.title, folder!!)] == true) }
     var bgItem by remember { mutableStateOf<Item?>(null) }
     // T-396: as soon as the first row is laid out (before: one try, which failed when the list took longer than the first frame)
@@ -339,8 +365,8 @@ fun CategoriesScreen(
             else if (mode == 0 && req.ipvio.isEmpty()) AutoGenresOff()
             else {
                 if (mode == 0 && Classifier.running) Text("Genres werden gerade im Hintergrund erkannt. Die Kategorien erscheinen nach und nach.", color = Muted, fontSize = 15.sp, modifier = Modifier.padding(bottom = 8.dp))
-                                // T-369 (#430): the sort is the user's choice (default: newest first), for auto genres and provider categories alike
-                val catSort = CatSortLogic.effective(CatPrefs.titleSort, AppSettings.browseSort, SORTS.size, area == CatOrder.SERIES)
+                // T-369 (#430), T-637: each category's own sort, else the default; auto genres and provider categories alike
+                val sortOf: (String) -> Int = { CatPrefs.sortOf(sortScope, it) }
                 // Menu key / long OK on a provider category: move it (switches to the own order)
                 val onMove: ((String, Int) -> Unit)? = if (saved && area != null) { name, how ->
                     val names = map.keys.toList()
@@ -361,11 +387,11 @@ fun CategoriesScreen(
                 // key(title): another folder is another list, so the selection and the scroll position start again
                 if (searching && query.isNotBlank() && shown.isEmpty()) Text("Keine Kategorie gefunden", color = Muted, fontSize = 18.sp)
                 else if (CatPrefs.listView) key(title, query) {
-                    ListMode(title, shown, catSort, firstFocus, pillFocus, pickOrOpen, onOpen, onMove, mode == 1, countOf,
+                    ListMode(title, shown, sortScope, firstFocus, pillFocus, pickOrOpen, onOpen, onMove, mode == 1, countOf,
                         dbKindOf, favSet, if (area == null) null else ({ n: String -> VodCatFavs.toggle(ctx, area, n) }), stalker = !req.fixed,
                         titleFocus = titleFocus, titleAbove = titleAbove, series = area == CatOrder.SERIES) { bgItem = it }
                 }
-                else TileMode(shown, catSort, firstFocus, pickOrOpen, countOf)
+                else TileMode(shown, sortOf, firstFocus, pickOrOpen, countOf)
             }
         }
         Sidebar(tab, onGoTab, Modifier.align(SidebarPrefs.align()), sideFocus) { inSidebar = it }
@@ -402,7 +428,7 @@ object CatMemory {
 
 @Composable
 private fun ListMode(
-    title: String, entries: List<Pair<String, List<Item>>>, sort: Int, firstFocus: FocusRequester, pillFocus: FocusRequester,
+    title: String, entries: List<Pair<String, List<Item>>>, sortScope: String, firstFocus: FocusRequester, pillFocus: FocusRequester,
     onPick: (String, List<Item>, Int) -> Unit, onOpen: (Item) -> Unit,
     onMove: ((String, Int) -> Unit)?, provider: Boolean,
     countOf: (String) -> Int? = { null }, dbKindOf: (String) -> Kind? = { null },
@@ -421,6 +447,8 @@ private fun ListMode(
     var pendingPreview by remember { mutableStateOf(false) }
     var focusedItem by remember { mutableStateOf<Item?>(null) }
     val cur = entries.getOrNull(sel)
+    // T-637: the sort of the shown category, for its posters
+    val sort = CatPrefs.sortOf(sortScope, cur?.first.orEmpty())
     val firstPreview = remember { FocusRequester() }
     val restoreReq = remember { FocusRequester() }
     val restoreIdx = remember {
@@ -495,7 +523,8 @@ private fun ListMode(
         focusedItem?.let(onFocusItem)
     }
     // T-507: another title sort starts the posters at the top again (the cursor is on a pill, not in the grid)
-    val sortSeen = remember { intArrayOf(sort) }
+    // T-637: per category; moving to a category with another sort is no new choice
+    val sortSeen = remember(cur?.first) { intArrayOf(sort) }
     LaunchedEffect(sort) {
         if (sortSeen[0] == sort) return@LaunchedEffect
         sortSeen[0] = sort
@@ -575,7 +604,7 @@ private fun ListMode(
                         onFocus = { sel = i }, onRight = { focusPreview() },
                         onMenu = if ((onMove != null || privKind != null || onFav != null) && !isTopEntry(e.first)) ({ moveMenu = true }) else null,
                         floating = isFloating, fav = e.first in favs
-                    ) { if (!isFloating) onPick(e.first, all, sortFor(e.first, sort)) }
+                    ) { if (!isFloating) onPick(e.first, all, sortFor(e.first, CatPrefs.sortOf(sortScope, e.first))) }
                     // Issue 19: the menu stays open while moving step by step; the row (and with it the menu) follows the category.
                     // Provider categories also get "Privat machen" (T-028); genre lists have no private option.
                     val allMoves = if (onMove != null) listOf("Mit Hoch/Runter verschieben", "Nach oben verschieben", "Nach unten verschieben", "An den Anfang verschieben", "Ans Ende verschieben") else emptyList()
@@ -609,8 +638,9 @@ private fun ListMode(
         Column(Modifier.weight(1f).fillMaxHeight().padding(start = if (Design.narrow) 12.dp else 24.dp).onFocusChanged { inPreview = it.hasFocus }) {
         // T-507: the sort of the posters, right above them. Its place stays on the top entries, so the grid does not jump.
         if (titleAbove) Box(Modifier.padding(top = 2.dp).heightIn(min = touchHeight(dpx(42)))) {
-            if (!top && cur != null) titleSortChoices(series).let { t ->
-                NamedSortPill("Titel", t.current, t.options, t.selected, Modifier.focusRequester(titleFocus).onPreviewKeyEvent { k ->
+            // T-637: this button sorts the shown category only; the default is set in the quick settings
+            if (!top && cur != null) ownSortChoices(sortScope, cur.first, series).let { t ->
+                NamedSortPill("Diese Kategorie", t.current, t.options, t.selected, Modifier.focusRequester(titleFocus).onPreviewKeyEvent { k ->
                     if (k.type != KeyEventType.KeyDown) false else when (k.key) {
                         Key.DirectionLeft -> { backToCategory(); true }
                         Key.DirectionDown -> { focusPreview(); true }
@@ -727,7 +757,7 @@ private fun CatListRow(
 
 @Composable
 private fun TileMode(
-    entries: List<Pair<String, List<Item>>>, sort: Int, firstFocus: FocusRequester, onPick: (String, List<Item>, Int) -> Unit,
+    entries: List<Pair<String, List<Item>>>, sortOf: (String) -> Int, firstFocus: FocusRequester, onPick: (String, List<Item>, Int) -> Unit,
     countOf: (String) -> Int? = { null }
 ) {
     // T-266: unique keys (a duplicate key would crash the grid); the index stays the focus position
@@ -742,7 +772,7 @@ private fun TileMode(
         itemsIndexed(entries, key = { i, _ -> tileKeys[i] }, contentType = { _, _ -> "tile" }) { i, e ->
             // T-358: database mode with a Stalker portal: the database count holds only the first portal page
             val count = countOf(e.first)?.let { CatStalkerLogic.count(it, rememberPortalTotal(e.first, e.second.firstOrNull()?.kind), StalkerMore.added[e.first]?.size ?: 0, it) }
-            CatTile(e.first, e.second, if (i == 0) Modifier.focusRequester(firstFocus) else Modifier, count) { onPick(e.first, e.second, sortFor(e.first, sort)) }
+            CatTile(e.first, e.second, if (i == 0) Modifier.focusRequester(firstFocus) else Modifier, count) { onPick(e.first, e.second, sortFor(e.first, sortOf(e.first))) }
         }
     }
 }

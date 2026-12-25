@@ -5,6 +5,12 @@
 - Live TV: the panel on the right changes to the next channel at once, without a cross-fade, and the list of coming shows appears
   0.3 seconds after the rest of the panel, so stepping through channels does not build it at every step (T-638, B-963). The effect on
   smoothness is not measured on a device.
+- Movies and series, category page: the sort button above the posters now sorts only the shown category and is called "This category".
+  The choice is remembered per category and profile and is part of the backup; "Like everywhere" goes back to the default. The title sort
+  in the quick settings stays and sets the default for all other categories (T-637, B-962). Not device tested.
+- Fixed: in your own channel list on the TV, the name was missing and "Delete list" was only a small "×" (T-634). The name now has its own
+  line, and "Add channels", "Rename" and "Delete list" stand below it as three small buttons of one size; "Delete list" is red. They move to
+  the next line when there is no room, also on phone and tablet (before: they scrolled sideways there). Not device tested.
 - Live TV: the background no longer changes colour with the highlighted channel, and the large faint channel logo behind the panel is gone.
   The page has a plain, calm background. The old one was redrawn over the whole screen on every frame of a fade after each step through the
   channels (T-635, B-960). The effect on smoothness is not measured on a device.
