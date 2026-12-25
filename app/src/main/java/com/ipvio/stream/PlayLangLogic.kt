@@ -18,6 +18,19 @@ object PlayLangLogic {
         return l.sortedWith(compareBy({ it != lead }, { it == LangTagLogic.UNKNOWN }, { SubtitleVersionLogic.rank(it, audio, subs) }))
     }
 
+    /**
+     * T-533: the original language of a movie ([tmdb]: `original_language` of TMDB) as a code of [LangTagLogic], when the
+     * switch is [on] and a version has it ([versions]). Null: the order stays as without the switch.
+     */
+    fun original(on: Boolean, tmdb: String?, versions: List<String>): String? {
+        if (!on) return null
+        val code = tmdb?.trim()?.lowercase() ?: return null
+        return (TMDB_CODES[code] ?: code).takeIf { it in versions }
+    }
+
+    /** TMDB codes that differ from the ones of [LangTagLogic]: Cantonese, Norwegian. */
+    private val TMDB_CODES = mapOf("cn" to "zh", "no" to "nb", "nn" to "nb")
+
     /** The languages with a button of their own, and those in the menu. */
     fun split(langs: List<String>): Pair<List<String>, List<String>> = langs.take(MAX_BUTTONS) to langs.drop(MAX_BUTTONS)
 

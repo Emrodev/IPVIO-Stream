@@ -5990,6 +5990,14 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Test steps (**not device tested**, Fire TV): 1. Switch off: a dead or hanging channel behaves as before. 2. Switch on, channel A: menu > "Choose fallback channel", menu on channel B > "Use as fallback for A". 3. Play A with its stream unavailable: B plays after about 10 s at the latest. 4. Cut the line to A while playing: B plays after about 5 s plus loading. 5. Zap during the wait: no switch on the new channel. 6. Pause for a minute: no switch. 7. Turn Wi-Fi off and on: no switch while offline. 8. Provider with one connection: the switch does not end in a 401/403 message. 9. Restart the app, then backup and restore: the fallback is still listed in A's menu. 10. Reload the playlist: the fallback is still listed.
 - Status: not device tested. `LiveFallbackLogicTest` run without Gradle.
 
+### B-815 A movie starts in its original language (T-533)
+
+- Expected: with "Original language first" on (Settings > Audio & subtitles, off by default), the first button of a movie in several languages is its original language (from TMDB), before the audio language, the second audio language and the app language, which follow in that order. Without a version in the original language, without TMDB data, or with the switch off, the order is the one of B-812 and B-407. A started movie keeps "Resume" in the language watched last; the original follows. A source chosen under "Playback options" still wins. Series are not affected.
+- Marker: `PlayLangLogic.original(AppSettings.originalFirst, meta?.lang,` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `originalFirst = p.getBoolean("original_first", false)` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Test steps: 1. Switch off: open a movie in several languages whose original is not your audio language: the audio language is first. 2. Switch on: the original is first and OK plays it. 3. Watch another language for a minute, open the page again: "Resume" in that language is first, the original second. 4. Movie without a version in its original language: as with the switch off.
+- Status: see T-533.
+
 ### B-813 Languages written out in category names (T-531)
 
 - Expected: a category that writes its language out ("URDU | MOVIES", "MALAYALAM | LATEST", "BANGLA | NATOK") gets that language instead of "Untagged". The short tags HI, TA, TE, BN and ML count only in front of "|" or in brackets at the start of a category. A language next to "SUB", "SUBTITLE" … is the subtitle language and counts only when nothing else names a language. After an update that changes the detection ([RULES] raised) each playlist is read again once at its next refresh, also when its text is unchanged. A profile that hid "?" gets the languages new in T-531 hidden once.
