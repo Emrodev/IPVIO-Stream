@@ -182,6 +182,8 @@ object SportAlerts {
     suspend fun run(c: Context) {
         init(c)
         SportFavs.init(c)
+        SportLeagues.init(c)     // T-618: a switched-off league is not asked
+        SportHubFavs.init(c)     // T-618: except the league of a favorite team
         val last = HashMap<String, Snap>()
         val soonDone = HashSet<String>()
         val plan = SportAlertPlanLogic.Planner<SportData.League>()   // T-513
@@ -200,20 +202,26 @@ object SportAlerts {
                     saveReminders(c)
                     dueR.forEachIndexed { i, r -> launch { post(Alert(Lang.tr("Erinnerung"), r.label + "  ·  " + hhmm(r.start), SportFeed.latest[r.key]), i * 10) } }
                 }
-                if ((enabled || miniOn) && (SportFavs.keys.isNotEmpty() || pinned.isNotEmpty())) {
+                // T-618: nothing is asked while "Live results" is off
+                if (SportAlertLeagueLogic.asks(General.sportLive, enabled || miniOn, SportFavs.keys.isNotEmpty(), pinned.isNotEmpty())) {
                     val ymd = SportData.ymd(0, General.zone())
                     val yesterday = SportData.ymd(-1, General.zone())
                     val favOn = SportFavs.keys.isNotEmpty()
-                    // Leagues of your teams plus the leagues of the games picked by hand
-                    val leagues = ((if (favOn) SportData.LEAGUES.filter { it.kind == SportData.KIND_TEAM } else emptyList()) +
-                        pinned.mapNotNull { SportData.league(it.substringBefore('|')) }).distinct()
+                    // T-618: switched-on leagues, the own leagues of your teams and the leagues of the games picked by hand
+                    val homes = SportHubFavs.teamList().map { it.path }.toSet()
+                    val leagues = SportAlertLeagueLogic.leagues(SportData.LEAGUES.filter { it.kind == SportData.KIND_TEAM }, favOn,
+                        { SportLeagues.on(it) }, { it.path in homes }, pinned.mapNotNull { SportData.league(it.substringBefore('|')) })
                     // T-513: not every league in every round, see SportAlertPlanLogic
-                    val stamp = ymd + "|" + SportFavs.keys.joinToString("|") + "|" + pinned.joinToString("|")
+                    val stamp = ymd + "|" + SportFavs.keys.joinToString("|") + "|" + pinned.joinToString("|") + "|" + leagues.joinToString("|") { it.name }
                     val games = plan.next(leagues, stamp, System.currentTimeMillis()).flatMap { l ->
                         val picked = pinned.filter { it.substringBefore('|') == l.name }
                         var allOk = true
                         suspend fun ask(day: String): List<SportData.Game> {
-                            val found = SportData.fetch(l, day).filter { (favOn && SportFavs.isFavGame(it)) || it.key in pinned }
+                            val on = SportLeagues.on(l)
+                            val found = SportData.fetch(l, day).filter {
+                                it.key in pinned || (favOn && SportFavs.isFavGame(it) && SportAlertLeagueLogic.favCounts(on, l.path,
+                                    SportHubFavs.teams[SportFavs.key(it.home)]?.path, SportHubFavs.teams[SportFavs.key(it.away)]?.path))
+                            }
                             val ok = SportData.state(l).let { it.okAt >= it.failedAt }
                             days.note(l, day, ymd, yesterday, found.map { SportAlertDayLogic.Seen(it.key, it.state, it.start) }, picked, ok, System.currentTimeMillis() / 1000)
                             allOk = allOk && ok

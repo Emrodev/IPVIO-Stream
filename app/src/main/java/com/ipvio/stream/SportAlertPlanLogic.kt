@@ -6,7 +6,7 @@ package com.ipvio.stream
  * A full round (every league that can hold one of your teams or a picked game) runs every [FULL_EVERY_MS], at once after the
  * favorites, the picked games or the day changed. In between, a league with a game that runs or is about to run is asked in
  * every round, a league with another unfinished game of yours every [WAITING_EVERY_MS] (it may be moved), and a league that did
- * not answer in every round.
+ * not answer in the next rounds; after [QUICK_TRIES] failures in a row only every [WAITING_EVERY_MS] (T-618).
  */
 object SportAlertPlanLogic {
     /** Time between two full rounds. */
@@ -17,6 +17,8 @@ object SportAlertPlanLogic {
     const val BEFORE_SEC = 900L
     /** A game still not started this long after its start time counts as moved; the next full round finds it again. */
     const val AFTER_SEC = 6 * 3600L
+    /** T-618: failures in a row after which a league without a near or running game of yours is asked less often. */
+    const val QUICK_TRIES = 3
 
     /** One game of your teams or one picked game: state 0 = not started, 1 = running, 2 = over; [start] in seconds. */
     class Watched(val state: Int, val start: Long)
@@ -29,7 +31,7 @@ object SportAlertPlanLogic {
         private var lastFullMs = 0L
         private var lastStamp: String? = null
         private val watched = HashMap<L, List<Watched>>()
-        private val failed = HashSet<L>()
+        private val failed = HashMap<L, Int>()   // failures in a row
         private val askedAt = HashMap<L, Long>()
 
         /** The leagues to ask now, out of [all]; [stamp] holds everything that forces a full round when it changes. */
@@ -46,14 +48,15 @@ object SportAlertPlanLogic {
             val nowSec = nowMs / 1000
             return all.filter { l ->
                 val games = watched[l].orEmpty()
-                l in failed || games.any { isDue(it, nowSec) } ||
-                    (games.any { it.state != 2 } && nowMs - (askedAt[l] ?: 0L) >= WAITING_EVERY_MS)
+                val fails = failed[l] ?: 0
+                fails in 1 until QUICK_TRIES || games.any { isDue(it, nowSec) } ||
+                    ((fails > 0 || games.any { it.state != 2 }) && nowMs - (askedAt[l] ?: 0L) >= WAITING_EVERY_MS)
             }.onEach { askedAt[it] = nowMs }
         }
 
         /** The answer for [league]; [ok] = false keeps the league in the next round, an empty answer then keeps what was known. */
         fun note(league: L, games: List<Watched>, ok: Boolean) {
-            if (ok) failed.remove(league) else failed.add(league)
+            if (ok) failed.remove(league) else failed[league] = (failed[league] ?: 0) + 1
             if (ok || games.isNotEmpty()) watched[league] = games
         }
 
