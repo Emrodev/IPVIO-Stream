@@ -66,6 +66,7 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 | T-624 | `google-drive` | A notification shows while a recording is copied; Android 15 limits the time for long copies |
 | T-625 | `backup-transfer` | TV guide switches are backed up; the own guide address only in the encrypted Drive backup |
 | T-632 | home page, `playback` guides about Live TV | New category "New" in Live TV: the channels the provider added in the last 7 days |
+| T-637 | `categories-languages` | The button "This category" above the posters sorts one category only, "Like everywhere" undoes it; the title sort in the quick settings is the default |
 | T-633 | `backup-transfer`, home page | Home without channels offers "Restore backup" and "Switch profile"; "Undo" after removing a title from "Continue watching" |
 | T-631 | `categories-languages` or home page (maintainer picks) | New button on the series page: "Hide episode pictures" / "Show episode pictures", per series and profile |
 | T-630 | guide pages about the TV guide / EPG | The TV guide without data now shows one panel with "Set up guide"; a missing EPG address is a warning in Settings > Live TV & guide |

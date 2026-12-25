@@ -1027,7 +1027,10 @@ private fun AppContent() {
                         .ifEmpty { if (PlaylistStore.dbKey != null) listOf(CatPlaceholder.of(kind, name)) else emptyList() }
                     if (list.isNotEmpty()) {
                         leave(); goTab(t); AppNav.pendingVodCats = -1
-                        browse = BrowseState(BrowseReq(name, list, 0, null, category = name, db = BrowseDbReq(kind, name)))
+                        // T-637: the same sort as a pick on the categories page: the category's own, else the default
+                        CatPrefs.initSort(ctx)
+                        val sort = CatPrefs.sortOf(if (kind == Kind.SERIES) CatOrder.SERIES else CatOrder.MOVIE, name)
+                        browse = BrowseState(BrowseReq(name, list, sort, null, category = name, db = BrowseDbReq(kind, name), sortFixed = true))
                     }
                 }
             }
@@ -1258,7 +1261,7 @@ private fun AppContent() {
                     val sibs = BrowseSiblings.entries.takeIf { !fixed && genre == null && it.any { e -> e.first == name } }
                     // T-108e: a provider category can page from the database in the test build (list = exactly that category)
                     val dbReq = list.firstOrNull()?.kind?.takeIf { genre == null && it != Kind.LIVE && !fixed && !isTopEntry(name) }?.let { BrowseDbReq(it, name) }
-                    browse = BrowseState(BrowseReq(name, list, sort, genre, category = if (genre == null && !fixed) name else null, siblings = sibs, db = dbReq, sortFixed = !isTopEntry(name)))
+                    browse = BrowseState(BrowseReq(name, list, sort, genre, category = if (genre == null && !fixed) name else null, siblings = sibs, db = dbReq, sortFixed = !isTopEntry(name), sortScope = BrowseSiblings.scope.takeIf { sibs != null }))
                 },
                 onOpen = open,
                 onBack = { cats = null },
