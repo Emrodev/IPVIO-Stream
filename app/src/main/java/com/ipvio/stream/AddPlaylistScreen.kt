@@ -36,7 +36,7 @@ import com.ipvio.stream.AddPlaylistStepLogic.Step as AddStep
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
-fun AddPlaylistScreen(onDone: (firstPlaylistLoaded: Boolean) -> Unit) {
+fun AddPlaylistScreen(restore: Boolean = false, onDone: (firstPlaylistLoaded: Boolean) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     // T-494: the first playlist of this device goes to the start page once it is loaded
@@ -64,7 +64,7 @@ fun AddPlaylistScreen(onDone: (firstPlaylistLoaded: Boolean) -> Unit) {
     // (its fields are filled in).
     val sc = currentSizeClass()
     val tv = sc == SizeClass.TV
-    var step by remember { mutableStateOf(AddPlaylistStepLogic.start(pend != null)) }
+    var step by remember { mutableStateOf(AddPlaylistStepLogic.start(pend != null, restore)) }
     // T-140 (TV): a device without a file picker opens a help window with the phone address instead of an error text.
     // null = closed, otherwise the kind of file the phone should send
     var phoneHelp by remember { mutableStateOf<PhoneHelp?>(null) }

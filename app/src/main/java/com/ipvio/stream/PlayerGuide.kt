@@ -874,8 +874,8 @@ private fun GuideRow(
                     }
                 }
             }
-            // "Now" line: moves with the row content, the clipping hides it outside the window
-            Box(Modifier.offset(x = ((nowSec - origin) / 60f * dpm).dp).width(2.dp).fillMaxHeight().background(AccentMark))
+            // "Now" line: moves with the row content, the clipping hides it outside the window. T-633: not behind the "no guide data" panel
+            if (setup == null) Box(Modifier.offset(x = ((nowSec - origin) / 60f * dpm).dp).width(2.dp).fillMaxHeight().background(AccentMark))
             }
         }
     }

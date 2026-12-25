@@ -125,6 +125,7 @@ object BillboardLogic {
     fun calmMove(sel: Int, dx: Int): Int = (sel + dx).coerceIn(CALM_PLAY, CALM_STOP)
 
     /** Calm only while the trailer is really on the screen, the preview is shown and the home screen is not hidden under a page. */
-    fun calmWanted(trailerVisible: Boolean, previewShown: Boolean, hidden: Boolean, touch: Boolean = false): Boolean =
-        trailerVisible && previewShown && !hidden && !touch   // T-224d (D5): never on touch, a fading home screen has no key to wake it
+    fun calmWanted(trailerVisible: Boolean, previewShown: Boolean, hidden: Boolean, touch: Boolean = false, undo: Boolean = false): Boolean =
+        // T-633: not while "Undo" is offered: the button would fade out while its time runs, and the first key would only wake the screen
+        trailerVisible && previewShown && !hidden && !undo && !touch   // T-224d (D5): never on touch, a fading home screen has no key to wake it
 }

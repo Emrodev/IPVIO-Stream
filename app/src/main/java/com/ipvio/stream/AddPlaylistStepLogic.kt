@@ -12,8 +12,8 @@ object AddPlaylistStepLogic {
     /** An interrupted entry (its fields are filled in) opens the manual step at once. */
     fun startsManual(hasPending: Boolean): Boolean = hasPending
 
-    /** The step the screen opens with. */
-    fun start(hasPending: Boolean): Step = if (startsManual(hasPending)) Step.MANUAL else Step.WAYS
+    /** The step the screen opens with. T-633: [restore] = opened by "Restore backup" on the start page. */
+    fun start(hasPending: Boolean, restore: Boolean = false): Step = if (restore) Step.RESTORE else if (startsManual(hasPending)) Step.MANUAL else Step.WAYS
 
     /** T-494: the screen is left after a load only when the loaded address is the saved main playlist now ([saved]). */
     fun goesOn(saved: String?, loaded: String?): Boolean = loaded != null && saved == loaded

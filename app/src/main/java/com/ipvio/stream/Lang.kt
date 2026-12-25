@@ -99,6 +99,7 @@ object Lang {
         loadT624Texts()  // T-624: notification while a recording is copied to Google Drive
         loadT534Texts()  // T-534: kept places under one minute
         loadT533Texts()  // T-533: original language first
+        loadT633Texts()  // T-633: start page without channels
         loadT632Texts()  // T-632: new channels category
         loadT631Texts()  // T-631: hide the episode pictures of a series
         loadT630Texts()  // T-630: TV guide without data

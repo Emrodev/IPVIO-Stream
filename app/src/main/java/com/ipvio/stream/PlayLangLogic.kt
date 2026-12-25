@@ -5,7 +5,7 @@ package com.ipvio.stream
  * Which buttons, in which order, and what each one plays. Pure logic (no Android), covered by PlayLangLogicTest.
  */
 object PlayLangLogic {
-    /** Buttons in the row; further languages are in the menu behind them. */
+    /** Buttons in the row; further languages are in the menu behind them. One more gets its button too (see [split]). */
     const val MAX_BUTTONS = 4
 
     /**
@@ -31,8 +31,12 @@ object PlayLangLogic {
     /** TMDB codes that differ from the ones of [LangTagLogic]: Cantonese, Norwegian. */
     private val TMDB_CODES = mapOf("cn" to "zh", "no" to "nb", "nn" to "nb")
 
-    /** The languages with a button of their own, and those in the menu. */
-    fun split(langs: List<String>): Pair<List<String>, List<String>> = langs.take(MAX_BUTTONS) to langs.drop(MAX_BUTTONS)
+    /** The languages with a button of their own, and those in the menu. T-633: never a menu with a single entry. */
+    fun split(langs: List<String>): Pair<List<String>, List<String>> =
+        if (langs.size <= MAX_BUTTONS + 1) langs to emptyList() else langs.take(MAX_BUTTONS) to langs.drop(MAX_BUTTONS)
+
+    /** T-633: text of the main button ([play], translated) with the language, but without "Untagged": that says nothing there. */
+    fun mainLabel(play: String, lang: String, name: String): String = if (lang == LangTagLogic.UNKNOWN) play else "$play · $name"
 
     /**
      * What the button of [lang] plays: the source chosen by hand ([label]) or a source in the chosen quality ([quality]) when

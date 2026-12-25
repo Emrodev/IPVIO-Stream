@@ -423,7 +423,7 @@ fun HomeScreen(
     tab: Int, onTab: (Int) -> Unit, states: List<LazyListState>,
     onOpen: (Item) -> Unit, onPlayNow: (Item) -> Unit,
     onResume: (Entry, Item) -> Unit, onBrowse: (BrowseReq) -> Unit,
-    onCategories: (CatReq) -> Unit, onAdd: () -> Unit,
+    onCategories: (CatReq) -> Unit, onAdd: () -> Unit, onRestore: () -> Unit,
     // T-069b: true while a detail or person page lies on top and this screen is kept composed (not laid out, not drawn)
     hidden: Boolean = false,
     // T-285a: the start-up load of a saved playlist has not returned yet (skeleton instead of the empty state)
@@ -877,8 +877,10 @@ fun HomeScreen(
             showSearch = tab != MenuLogic.SETTINGS
         )
     }
-    val nowChannels = remember(favLiveHome, histHome, live) {
-        (favLiveHome + histHome.filter { it.kind == Kind.LIVE }).distinctBy { it.id }.ifEmpty { homeSafe(live.take(40), noAdult).take(20) }
+    // T-633: HD, FHD and 4K of one channel are one card, as in the Live TV list
+    val nowChannels = remember(favLiveHome, histHome, live, General.bundleLive) {
+        HomeLiveRowLogic.own(favLiveHome + histHome.filter { it.kind == Kind.LIVE }, General.bundleLive)
+            .ifEmpty { HomeLiveRowLogic.first(homeSafe(live.take(40), noAdult), General.bundleLive) }
     }
     val favVod by remember(byIdKey) { derivedStateOf { Library.favs.mapNotNull { byId[it] }.filter { it.kind != Kind.LIVE } } }
     // #109: after playback the list is rebuilt and briefly empty; show the last count while it loads instead of 0
@@ -1177,7 +1179,7 @@ fun HomeScreen(
     val calmAnim = remember { androidx.compose.animation.core.Animatable(0f) }
     LaunchedEffect(Unit) {
         snapshotFlow {
-            (BillboardLogic.calmWanted(TrailerHole.rect != null, Billboard.active, hiddenNow, touch) && Billboard.focused?.kind != Kind.LIVE) to Billboard.keyTick
+            (BillboardLogic.calmWanted(TrailerHole.rect != null, Billboard.active, hiddenNow, touch, undo = ResumeUndo.last != null) && Billboard.focused?.kind != Kind.LIVE) to Billboard.keyTick
         }.collectLatest { (wanted, _) ->
             Billboard.calm = false
             if (wanted) { delay(BillboardLogic.CALM_IDLE_MS); Billboard.calmSel = BillboardLogic.CALM_STOP; Billboard.calm = true }
@@ -1270,11 +1272,17 @@ fun HomeScreen(
                             Text("Prüfe die Internetverbindung, die Adresse und die Zugangsdaten.", color = Muted, fontSize = 16.sp)
                         }
                         KeyGroup { group ->
-                            Row(group, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                if (allHidden) PillButton("Alle Sprachen zeigen", light = true) { LangFilter.setAndApply(ctx, emptySet()) }
-                                if (err != null) PillButton("Erneut versuchen", light = true) { reload() }
-                                PillButton("Playlist hinzufügen", light = err == null && !allHidden) { onAdd() }
-                                if (help != null && isTouch()) PillButton("Hilfe") { openHelp(ctx, help) }
+                            val main = EmptyHomeLogic.main(err != null, allHidden)
+                            FlowRow(group, horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                for (b in EmptyHomeLogic.buttons(err != null, allHidden, Profiles.list.size, help != null && isTouch())) when (b) {
+                                    EmptyHomeLogic.Button.SHOW_LANGUAGES -> PillButton("Alle Sprachen zeigen", light = b == main) { LangFilter.setAndApply(ctx, emptySet()) }
+                                    EmptyHomeLogic.Button.RETRY -> PillButton("Erneut versuchen", light = b == main) { reload() }
+                                    EmptyHomeLogic.Button.ADD -> PillButton("Playlist hinzufügen", light = b == main) { onAdd() }
+                                    // T-633 (#526): someone who comes from another device
+                                    EmptyHomeLogic.Button.RESTORE -> PillButton("Sicherung wiederherstellen") { onRestore() }
+                                    EmptyHomeLogic.Button.PROFILE -> PillButton("Profil wechseln") { pickerPlace.keep(); picker = true }
+                                    EmptyHomeLogic.Button.HELP -> PillButton("Hilfe") { help?.let { openHelp(ctx, it) } }
+                                }
                             }
                         }
                     }
@@ -1337,12 +1345,12 @@ fun HomeScreen(
                                     "tiles" -> { item(key = "tiles") { QuickTiles(tiles) } }
                                     "clock" -> { item(key = "clock") { ClockWidget() } }
                                     // Continue watching directly under the tiles: whoever watches a lot wants to continue in few clicks
-                                    "resume" -> { if (resumeList.isNotEmpty()) item(key = "resume") { ResumeRow(resumeList, cardW, snapResume) } }
+                                    "resume" -> { if (resumeList.isNotEmpty() || ResumeUndo.last != null) item(key = "resume") { ResumeRow(resumeList, cardW, snapResume) } }
                                     "favch" -> { if (favLiveHome.isNotEmpty()) item(key = "favch") { ItemsRow("Meine Sender", favLiveHome, cardW, snapOpen) { onTab(3) } } }
                                     "chnow" -> { if (nowChannels.isNotEmpty()) item(key = "chnow") { ChannelNowRow("Live TV", nowChannels, snapOpen) { onTab(3) } } }
                                     // Top 10 always as whole covers (independent of the picture setting)
                                     "trend" -> { if (trendItems.size >= 3) item(key = "trend") {
-                                        ItemsRow("Top 10 heute", trendTop, cardW, snapOpen, style = CARD_TOP10, total = trendItems.size) { snapBrowse(BrowseReq("Im Trend", trendItems, SORT_PLAYLIST)) }
+                                        ItemsRow("Top 10 heute", trendTop, cardW, snapOpen, style = CARD_TOP10, total = trendItems.size, link = "Im Trend") { snapBrowse(BrowseReq("Im Trend", trendItems, SORT_PLAYLIST)) }
                                     } }
                                     "because" -> { because?.let { (src, l) ->
                                         item(key = "because") { ItemsRow("Weil du „" + src.title + "“ geschaut hast", l, cardW, snapOpen, total = l.size) { snapBrowse(BrowseReq("Ähnlich wie " + src.title, l, SORT_PLAYLIST)) } }
@@ -1397,7 +1405,7 @@ fun HomeScreen(
                                     resume = resumeK, watch = watchK, recent = histK,
                                     new = if (isM) newMovies else newSeries, newAll = if (isM) rowMovies else rowSeries,
                                     newDb = BrowseDbReq(if (isM) Kind.MOVIE else Kind.SERIES, null), groups = if (isM) movieG else seriesG,
-                                    colls = vodColls, collCount = vodCollCount
+                                    colls = vodColls, collCount = vodCollCount, undo = ResumeUndo.last?.item?.kind == vodKind
                                 ),
                                 states[tab], scope, heroH, cardW, header, snapOpen, snapPlay, snapResume, snapBrowse
                             )
@@ -1409,7 +1417,7 @@ fun HomeScreen(
                                     id = tab, noun = hubNoun, popTitle = if (kidsTab) SmartCatTexts.KIDS_POPULAR else SmartCatTexts.ANIME_POPULAR, empty = hubList.isEmpty(),
                                     hero = pageHero, trend = trendHub, top = hubTop,
                                     resume = resumeHub, watch = watchHub, recent = recentHub,
-                                    new = hubNew, newAll = hubList, newDb = null, groups = emptyMap(), colls = hubRows, modeHint = false
+                                    new = hubNew, newAll = hubList, newDb = null, groups = emptyMap(), colls = hubRows, modeHint = false, undo = ResumeUndo.last?.item?.let(hubFilter) == true
                                 ),
                                 states[tab], scope, heroH, cardW, header, snapOpen, snapPlay, snapResume, snapBrowse
                             )
@@ -1524,7 +1532,9 @@ private class VodPage(
     /** T-276d: today's smart collections (name, titles) and how many there are in all. */
     val colls: List<Pair<String, List<Item>>> = emptyList(), val collCount: Int = 0,
     /** T-276f: false = an empty page does not point to the playlist's content mode (Anime hub: titles may not be recognised yet). */
-    val modeHint: Boolean = true
+    val modeHint: Boolean = true,
+    /** T-633: a title of this page was just removed from "Continue watching": the row stays for its "Undo". */
+    val undo: Boolean = false
 )
 
 /**
@@ -1555,7 +1565,7 @@ private fun LazyListScope.vodPage(
     }
     if (VodPageLogic.showsHint(p.empty, hero.isNotEmpty(), pop.size)) item(key = "hint$id") { EmptyHint("Oben findest du alle $noun, Neuheiten, Top bewertet und Kategorien.") }
     val rl = p.resume
-    if (rl.isNotEmpty()) item(key = "res$id") { ResumeRow(rl, cardW, onResume) }
+    if (rl.isNotEmpty() || p.undo) item(key = "res$id") { ResumeRow(rl, cardW, onResume) }
     val wl = p.watch
     if (wl.isNotEmpty()) item(key = "wl$id") { ItemsRow("Meine Liste", wl, cardW, onOpen, total = wl.size) { onBrowse(BrowseReq("Meine Liste · $noun", wl, SORT_PLAYLIST)) } }
     val recent = p.recent
@@ -1610,7 +1620,7 @@ object PillMemory {
 private fun ItemsRow(
     title: String, list: List<Item>, cardW: Int, onOpen: (Item) -> Unit,
     firstReq: FocusRequester? = null, style: Int = -1,
-    upReq: FocusRequester? = null, leftReq: FocusRequester? = null, total: Int? = null, onAll: () -> Unit
+    upReq: FocusRequester? = null, leftReq: FocusRequester? = null, total: Int? = null, link: String = "Alle anzeigen", onAll: () -> Unit
 ) {
     // After "Show all" and back: focus the link of this row again
     val key = NavState.tab.toString() + "|" + title
@@ -1625,25 +1635,33 @@ private fun ItemsRow(
     // Picture type from "View" (default: cover); Top 10 always cover
     val st = if (style >= 0) style else if (General.cardArt == 1) CARD_LAND else CARD_POSTER
     CardRow(title, list, st, onOpen, { PillMemory.key = key; onAll() }, RowStates.get("${NavState.tab}|$title"), headerReq, firstCard,
-        upReq = upReq, leftReq = leftReq, total = total)
+        upReq = upReq, leftReq = leftReq, total = total, link = link)
 }
 
 @Composable
 private fun ResumeRow(list: List<Pair<Entry, Item>>, cardW: Int, onResume: (Entry, Item) -> Unit) {
     val ctx = LocalContext.current
     // T-227 (audit B4): the row has no keys, so after a removal the next card moves into the focused slot; only the last card
-    // loses its slot: move the cursor to the card before it first (the only card: to the row below, else above)
+    // loses its slot: move the cursor to the card before it first (the only card: to "Undo", T-633)
     val cardFocus = rememberFocusRemove(slotKeeps = true)
-    val fm = androidx.compose.ui.platform.LocalFocusManager.current
     val ids = list.map { it.second.id }
+    val scope = rememberCoroutineScope()
+    val undoReq = remember { FocusRequester() }
     Column {
         val g = LocalCardGrid.current
         Row(Modifier.padding(start = dpx(29), top = dpx(26), end = dpx(28)), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(dpx(16))) {
             // Typeset: row heading 26 sp, as the other row headings (was 23 sp)
             Text("Weiterschauen", color = Color.White, fontSize = spx(26), fontWeight = FontWeight.Bold)
+            ResumeUndoKey(Modifier.focusRequester(undoReq)) {
+                val r = ResumeUndo.restore(ctx)
+                // The cursor goes to the card that is back; only then the button leaves
+                scope.launch { if (r != null) focusSoon(800) { cardFocus.requester(r.item.id).takeFocus() }; ResumeUndo.clear(r) }
+            }
             Text(if (isTouch()) "Lange berühren = entfernen" else "OK lange drücken = entfernen", color = Muted, fontSize = DS.TextHint, modifier = Modifier.padding(bottom = dpx(3)))
         }
         LazyRow(
+            // T-633: Up goes to "Undo" while it is there
+            modifier = Modifier.onPreviewKeyEvent { ev -> ResumeUndo.last != null && ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionUp && undoReq.takeFocus() },
             state = RowStates.get("${NavState.tab}|resume"),
             contentPadding = PaddingValues(start = RowPadX, end = RowPadX, top = dpx(12), bottom = dpx(10)),
             horizontalArrangement = Arrangement.spacedBy(g.gap)
@@ -1662,11 +1680,13 @@ private fun ResumeRow(list: List<Pair<Entry, Item>>, cardW: Int, onResume: (Entr
                 }
                 // Long OK (and, T-224a, a long press on touch) removes the title from "Continue watching"
                 val remove: () -> Unit = {
-                    cardFocus.before(ids, item.id) {
-                        fm.moveAway(androidx.compose.ui.focus.FocusDirection.Down, androidx.compose.ui.focus.FocusDirection.Up)
+                    ResumeUndo.offer(e, item)
+                    val take = {
+                        WatchStore.remove(ctx, e.itemId)
+                        AppToast.show(ctx, Lang.tr("Aus „Weiterschauen“ entfernt"))
                     }
-                    WatchStore.remove(ctx, e.itemId)
-                    AppToast.show(ctx, Lang.tr("Aus „Weiterschauen“ entfernt"))
+                    // T-633: the only card: the cursor goes to "Undo", which is on screen one frame later
+                    if (cardFocus.before(ids, item.id)) take() else scope.launch { focusSoon(300) { undoReq.takeFocus() }; take() }
                 }
                 WideCard(
                     item, sub, if (e.dur > 0) (e.pos.toFloat() / e.dur).coerceIn(0f, 1f) else 0f,

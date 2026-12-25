@@ -1,3 +1,8 @@
+## UPDATE 2026-12-25 - T-633 small usability points (issue #526), branch `fix/T-633-small-usability-points`
+
+- All seven approved points and the line of the current time behind the "no guide data" panel (T-630). B-953 to B-957, TESTING T508.
+- 4,736 tests, 0 failed; emulator tested; "Live TV" row, "Trending" and "Undo" also on a Shield. Next: review and merge into `dev` by the maintainer.
+
 ## UPDATE 2026-12-25 - T-527 Live TV rewind up to 4 hours (issue #495), branch `claude/t527-live-rewind-4h`
 
 - The old branch `claude/admiring-brahmagupta-m0avih` merged into `dev` and reviewed again; details and decisions in the plan file. Behaviour B-948 to B-952, TESTING T503 to T507.
