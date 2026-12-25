@@ -21,10 +21,10 @@ internal fun DnsSection(ctx: Context) {
     val presets = listOf("Systemstandard", "Cloudflare (1.1.1.1)", "Google (8.8.8.8)", "Quad9 (9.9.9.9)", "Eigene Adresse")
     val values = listOf("", "1.1.1.1 1.0.0.1", "8.8.8.8 8.8.4.4", "9.9.9.9 149.112.112.112")
     // The saved text is held in Compose state: AppDns is a plain object, so picking a preset would not redraw the row otherwise.
-    var current by remember { mutableStateOf(AppDns.text()) }
+    var current by remember(SettingsReset.count) { mutableStateOf(AppDns.text()) }
     val presetIdx = values.indexOf(current).let { if (it >= 0) it else 4 }
-    var custom by remember { mutableStateOf(presetIdx == 4) }
-    var text by remember { mutableStateOf(current) }
+    var custom by remember(SettingsReset.count) { mutableStateOf(presetIdx == 4) }
+    var text by remember(SettingsReset.count) { mutableStateOf(current) }
     var result by remember { mutableStateOf<String?>(null) }
 
     SectionTitle("DNS-Server")

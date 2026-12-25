@@ -29,6 +29,9 @@ object SettingsResetLogic {
 
     fun hasReset(page: Int): Boolean = page in RESETTABLE || page == HOME
 
+    /** S14-04: every page with a reset of its own; "Reset all" runs each of them, "Customize home" included. */
+    val ALL_PAGES: List<Int> = RESETTABLE.toList() + HOME
+
     /** Keys in the preference file `ipvio_settings` (object `AppSettings`), per tab. */
     private val appSettingsKeyMap: Map<Int, Set<String>> = mapOf(
         GENERAL to setOf("sys_kb"),
@@ -50,7 +53,11 @@ object SettingsResetLogic {
 
     /** Keys in the preference file `ipvio_general` (object `General`), per tab. */
     private val generalKeyMap: Map<Int, Set<String>> = mapOf(
-        GENERAL to setOf("auto_start", "start_tab", "resume_live", "resume_vod", "confirm_exit"),
+        // S14-04: a fixed start channel ("start_channel") is a choice with its own remove button and stays
+        GENERAL to setOf(
+            "auto_start", "start_tab", "resume_live", "resume_vod", "watch_next", "recommend_row", "vod_cats", "confirm_exit",
+            "keep_awake_browse", "trailer_preview", "trailer_home"
+        ),
         REGION to setOf("lang", "tz_id", "time_fmt"),
         VIEW to setOf("per_row", "kino_per_row", "preview_style"),
         HOME to setOf("home_classic", "hero_sec", "card_size", "card_art"),
