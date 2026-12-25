@@ -28,6 +28,29 @@ object PhoneEditLogic {
     /** A save request from the phone page, checked. */
     data class Save(val index: Int, val name: String, val url: String, val mode: Int, val backups: List<String>)
 
+    /** T-619: what a request to /edit/delete means. */
+    sealed class DeleteStep {
+        /** The playlist is not on the TV (any more), or the request names none: nothing happens. */
+        object Gone : DeleteStep()
+        /** First press: ask before anything is deleted. */
+        data class Ask(val row: Row) : DeleteStep()
+        /** The question was answered: delete the playlist with the number [index]. */
+        data class Delete(val index: Int) : DeleteStep()
+    }
+
+    /** T-619: deleted only when the request carries the confirmation of the question page (`confirm=1`). */
+    fun deleteStep(body: String, rows: List<Row>): DeleteStep {
+        val index = field(body, "i").trim().toIntOrNull() ?: return DeleteStep.Gone
+        val row = rows.firstOrNull { it.index == index } ?: return DeleteStep.Gone
+        return if (field(body, "confirm") == "1") DeleteStep.Delete(index) else DeleteStep.Ask(row)
+    }
+
+    /** T-619: the host of a playlist for the question page, never its login data. */
+    fun hostLabel(r: Row): String {
+        val address = if (r.kind == KIND_STALKER) StalkerLogic.parse(r.url)?.portal.orEmpty() else r.url
+        return address.substringAfter("://").substringBefore('/').substringBefore('?').substringBefore('#').substringAfterLast('@')
+    }
+
     /** Form pairs in order (backup servers are sent several times under the same key). */
     fun pairs(body: String): List<Pair<String, String>> =
         body.split('&').filter { it.contains('=') }.map {
@@ -80,6 +103,7 @@ form{border:1px solid #2a2f40;border-radius:12px;padding:14px;margin:14px 0;back
 input,select{width:100%;box-sizing:border-box;padding:12px;margin:5px 0;border-radius:10px;border:1px solid #333;background:#171a26;color:#fff;font-size:16px}
 button{padding:12px 18px;border-radius:999px;border:0;background:#86EFAC;color:#0B0F19;font-size:16px;font-weight:600;margin-top:6px}
 p{color:#c8ccd8}
+.danger{background:#B91C1C;color:#fff}.row{margin:-8px 0 22px;border:0;padding:0;background:none}
 /* C18: follow the phone's system theme (dark stays the default) */
 @media (prefers-color-scheme: light){body{background:#f4f6fb;color:#0b1220}h2{color:#5a6a8a}p{color:#3a4a6b}form{background:#fff;border-color:#c5cee0}input,select{background:#fff;color:#0b1220;border-color:#c5cee0}}"""
 
@@ -131,10 +155,26 @@ p{color:#c8ccd8}
                 "<label>Name</label><input name=\"name\" value=\"${esc(r.name)}\" required>" +
                 addressFields(r) +
                 "<label>Content (at least one)</label>$typeBoxes<input type=\"hidden\" name=\"tt\" value=\"1\"><input type=\"hidden\" name=\"mode\" value=\"${PlaylistModeLogic.legacyCode(PlaylistModeLogic.maskOf(r.mode))}\">$backupLabel$backupFields" +
-                "<button type=\"submit\">Save</button></form>"
+                "<button type=\"submit\">Save</button></form>" +
+                // T-619: its own form, so Enter in a field of the form above never deletes; the TV asks first
+                "<form class=\"row\" method=\"post\" action=\"/edit/delete\"><input type=\"hidden\" name=\"code\" value=\"${esc(code)}\">" +
+                "<input type=\"hidden\" name=\"i\" value=\"${r.index}\"><button class=\"danger\" type=\"submit\">Delete playlist</button></form>"
         }
         return page("Edit playlists", forms)
     }
+
+    /** T-619: the list again, with the code the page already has (checked again like every step). */
+    private fun backForm(code: String, label: String): String =
+        "<form method=\"post\" action=\"/edit\"><input type=\"hidden\" name=\"code\" value=\"${esc(code)}\"><button type=\"submit\">${esc(label)}</button></form>"
+
+    /** T-619: the question before a playlist is deleted. */
+    fun confirmDeletePage(r: Row, code: String): String = page("Delete playlist?",
+        "<p><b>${esc(r.name)}</b><br>${esc(hostLabel(r))}</p><p>The playlist is removed from the TV. This cannot be undone.</p>" +
+            "<form method=\"post\" action=\"/edit/delete\"><input type=\"hidden\" name=\"code\" value=\"${esc(code)}\">" +
+            "<input type=\"hidden\" name=\"i\" value=\"${r.index}\"><input type=\"hidden\" name=\"confirm\" value=\"1\">" +
+            "<button class=\"danger\" type=\"submit\">Delete</button></form>" + backForm(code, "Cancel"))
+
+    fun deletedPage(code: String): String = page("Deleted", "<p>The TV removes the playlist now.</p>" + backForm(code, "Back to playlists"))
 
     fun savedPage(): String = page("Saved", "<p>Saved. The TV applies the change now; a new address is checked and loaded there.</p>")
 
