@@ -286,7 +286,7 @@ fun DownloadList(ctx: Context, onPlay: ((DownloadStore.Entry) -> Unit)? = null, 
     val rows = run { tick; DownloadStore.progress.size; DownloadStore.entries(ctx) }
     // only while a download runs or waits (before: every second, also with nothing to update, which read the
     // stored list of finished downloads again each time)
-    val running = rows.any { it.state == DownloadState.DOWNLOADING || it.state == DownloadState.QUEUED }
+    val running = DownloadRefreshLogic.needsRefresh(rows.map { it.state }, DownloadState.DOWNLOADING, DownloadState.QUEUED)
     LaunchedEffect(running) { while (running) { delay(1000); tick++ } }
     if (rows.isEmpty()) {
         // The same empty page as Favorites, My list and History
