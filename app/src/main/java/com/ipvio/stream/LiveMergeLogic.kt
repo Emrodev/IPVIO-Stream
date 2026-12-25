@@ -106,7 +106,8 @@ object LiveMergeLogic {
             val ch = channelOf(k) ?: continue
             if (ch.cat !in cats) continue
             val log = fresh[k] ?: LiveSyncLogic.fromJsonText(copy.bases[k] as? String ?: continue)
-            logs.put(k, LiveSyncLogic.toJson(log))
+            // T-622: the addresses of resume points stay on this device
+            logs.put(k, LiveSyncLogic.toJson(if (ch.kind == Kind.WATCH) PortableResumeLogic.strip(log) else log))
         }
         return Tracked(bases, logs)
     }
@@ -136,7 +137,11 @@ object LiveMergeLogic {
                 }
                 Kind.WATCH, Kind.FILE -> {
                     val cur = readRecords(copy, ch)
-                    val merged = LiveSyncLogic.merge(listOf(LiveSyncLogic.trackRecords(old, cur, now)) + others, now)
+                    var merged = LiveSyncLogic.merge(listOf(LiveSyncLogic.trackRecords(old, cur, now)) + others, now)
+                    // T-622: records of other devices come without address; before the base is made, or it would count as a change
+                    if (ch.kind == Kind.WATCH) merged = LiveSyncLogic.Log(
+                        merged.items.mapValues { (id, r) -> LiveSyncLogic.Rec(r.ts, PortableResumeLogic.fill(r.value, cur[id])) }, merged.gone
+                    )
                     val out = newest(merged, ch)
                     if (ch.kind == Kind.WATCH) {
                         if (out.map { it.id to it.value } != cur.toList()) {

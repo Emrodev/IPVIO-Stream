@@ -356,7 +356,7 @@ object Sources {
         if (needsResumeRead(item, e)) kotlinx.coroutines.withContext(BgWork.io) { runCatching { withLanguages(item, PlaylistStore.channels) } }
     }
 
-    fun needsResumeRead(item: Item, e: Entry): Boolean = PlaylistStore.dbKey != null && item.kind == Kind.MOVIE && e.url != item.url
+    fun needsResumeRead(item: Item, e: Entry): Boolean = PlaylistStore.dbKey != null && item.kind == Kind.MOVIE && e.url.isNotBlank() && e.url != item.url
 
     fun asVariants(list: List<Item>): List<Variant> {
         // Make labels unique (same quality in the same folder: "HD · Movies (2)") so they can be selected

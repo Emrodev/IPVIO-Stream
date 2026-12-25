@@ -704,7 +704,7 @@ Das Laden wurde mehrmals unterbrochen. Deine Angaben sind gespeichert – drück
 Meine Sprache zeigen¦显示我的语言
 Welche Inhalte möchtest du sehen?¦想看什么？
 Diese Playlist ist sehr groß: {#0} Titel in {#1} Sprachen.¦此播放列表非常大：{#0} 个节目，{#1} 种语言。
-Wähle die Sprachen, die du sprichst – dann zeigt dir die App nur Filme, Serien und Sender in diesen Sprachen. Das Laden geht deutlich schneller und braucht weniger Speicher. Ändern kannst du das jederzeit unter Einstellungen > Sprachen.¦选择你使用的语言 —— 应用随后只显示这些语言的电影、剧集和频道。加载会快很多，也更省内存。可随时在「设置 > 语言」中修改。
+Wähle die Sprachen, die du sprichst – dann zeigt dir die App nur Filme, Serien und Sender in diesen Sprachen. Das Laden geht deutlich schneller und braucht weniger Speicher. Ändern kannst du das jederzeit unter Einstellungen > Playlists > Sprachen der Inhalte.¦选择你使用的语言 —— 应用随后只显示这些语言的电影、剧集和频道。加载会快很多，也更省内存。可随时在「设置 > 播放列表 > 内容语言」中修改。
 Alles laden¦全部加载
 „Alles laden“ lädt alle {#0} Titel. Das kann einige Minuten dauern.¦「全部加载」会加载全部 {#0} 个节目，可能需要几分钟。
 Markiere die Sprachen, deren Titel du sehen möchtest. Erkannt wird die Kennzeichnung deines Anbieters (z. B. „DE |“ oder „[TR]“) – bei IPTV ist das die Sprache der Tonspur, nicht das Herkunftsland.¦选择你想观看的内容所属语言。应用依据服务商标签判断（例如「DE |」或「[TR]」）—— 对 IPTV 而言这指的是音轨语言，而非制片国家。
