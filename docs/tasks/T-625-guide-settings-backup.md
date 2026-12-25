@@ -50,7 +50,13 @@ The proposed test already exists (`SettingsFilesBackupTest`, T-607). `ipvio_epg`
 behaviour-check 2,164 markers, 0 missing. english-check 0 findings. untranslated-check 0 findings. protected-check against
 `origin/dev`: no removal; the two additions it lists come from earlier work, not from this task. Not device tested.
 
+## Follow-up: menu path in the phone steps (from T-617)
+The source text of `BackupFlowLogic.PHONE_STEPS` named the backup tile differently from the tile itself, and so did several language
+columns of `DictT376.kt`. All now use the name of the tile (English and Italian "Backup" were already right). Test
+`BackupPhoneStepsPathTest`. Separate commit.
+
 ## CHANGELOG
+- The steps for bringing a backup over with the phone name the settings page as it is written on screen.
 - Backups now include the two TV guide switches ("own guide first", "prefer guide logos"). Your own guide address can contain a login,
   so it is only included in the encrypted part of a Google Drive backup. A restore never removes or replaces an address already entered.
 
