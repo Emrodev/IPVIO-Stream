@@ -6599,3 +6599,11 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `return ChannelSearch.filter(pool, query, check)` in `app/src/main/java/com/ipvio/stream/LiveListSearchLogic.kt`
 - Test steps (**not device tested**, Fire TV with a large playlist, phone): 1. Live TV > a category, Right, Up: the cursor is on "Search channels". OK: the keyboard opens. 2. "All channels": type "4K UK": only channels with both words in name or category; typing does not lag. 3. Left to the hits, Back: full list, cursor on that channel; Back again: the category. 4. Up, Up from the first channel: last channel. Hold Up from further down: no jump to the end. 5. A channel far down: hold OK, last entry "Search channels". 6. Own list: the search hides the three list buttons; "Close" brings them back. 7. A hidden category's channels are no hits under "All channels". 8. Phone: tap the button, type, tap "Close". Large text and Arabic: nothing cut.
 - Status: JVM test of the matching only; **not device tested**.
+
+### B-960 Live TV has a plain background that does not change with the channel (T-635)
+
+- Expected: the whole Live TV tab (categories, channel list, "Start" page, search) stands on the plain page colour. Stepping through channels changes the row under the cursor and the panel on the right only: no colour wash, no large faint logo, no fade of the background. The panel, the row logos, focus and layout are as before.
+- Marker: `no background of its own; the window already paints the calm page colour` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `the full-screen tint and faint` in `app/src/main/java/com/ipvio/stream/LiveNow.kt`
+- Test steps (**not device tested**, Fire TV stick, a playlist with many channels): 1. Live TV, "All channels": press Down ten times, one press per second: the background stays still. 2. Hold Down, release: the panel follows the channel, the background stays. 3. "Start" page and "Search channels": same background, text readable. 4. Another background colour and a light accent in Appearance: Live TV matches the other pages. 5. Phone or tablet: Live TV looks right.
+- Status: **not device tested**.
