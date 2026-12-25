@@ -5,6 +5,9 @@
 - Live TV: the panel on the right changes to the next channel at once, without a cross-fade, and the list of coming shows appears
   0.3 seconds after the rest of the panel, so stepping through channels does not build it at every step (T-638, B-963). The effect on
   smoothness is not measured on a device.
+- Live TV: a "Search channels" button above the channel list searches inside the shown category. Every word must be in the channel or category
+  name, in any order (for example "4K UK"). Back or "Close" shows the full list again. Up on the first channel now goes to this button; a
+  second Up goes to the last channel. The channel menu (hold OK) has the same search as its last entry (T-636, B-961). Not device tested.
 - Movies and series, category page: the sort button above the posters now sorts only the shown category and is called "This category".
   The choice is remembered per category and profile and is part of the backup; "Like everywhere" goes back to the default. The title sort
   in the quick settings stays and sets the default for all other categories (T-637, B-962). Not device tested.

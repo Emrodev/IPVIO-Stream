@@ -176,7 +176,13 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     HiddenCats.init(ctx)
     CatOrder.init(ctx)
     // Channel name search ("SEARCH" entry): text is kept while the tab is open
-    var query by remember { mutableStateOf("") }
+    val allQuery = remember { mutableStateOf("") }
+    // T-636: search inside the shown category; while it is open, [query] is its text
+    val find = remember { LiveListSearch() }
+    LaunchedEffect(sel) { find.leave(sel) }
+    val inFind = find.on(sel)
+    val searching = sel == "SEARCH" || inFind
+    var query by (if (inFind) find.text else allQuery)
     var showMulti by remember { mutableStateOf(false) }
     if (showMulti) MultiViewScreen(live) { showMulti = false }
     val searchReq = remember { FocusRequester() }
@@ -252,7 +258,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
         value = if (addTo != null && query.isBlank()) live
             else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { ChannelSearch.filter(live, query) }
     }
-    val rawList = when {
+    val catList = when {
         sel == NEW_CAT -> newChannels
         sel == FAV_CAT -> favs
         sel == "ALL" -> live
@@ -263,6 +269,8 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
         curList != null -> ownItems.of(curList)
         else -> groups[sel].orEmpty()
     }
+    val rawList = find.hits(sel, catList, hiddenNow)
+    val findBar = LiveListSearchLogic.offered(sel, catList.size)
     // Quality variants of one channel as a single row (not in favorites, own lists, recordings or while filling a list)
     val bundleOn = General.bundleLive && sel != FAV_CAT && sel != "REC" && curList == null && addTo == null
     // T-277: a small list is bundled at once; a big one (all channels, a big genre) in the background, and until it is ready
@@ -388,6 +396,9 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
         val j = names.indexOf(f)
         if (j >= 0 && catState.layoutInfo.visibleItemsInfo.none { it.index == j }) runCatching { catState.scrollToItem(maxOf(j - 3, 0)) }
     }
+    fun openFind() { find.open(sel); addFocusTick++ }
+    // T-636: the search was ended: back into the full list, on the channel that had the cursor last
+    LaunchedEffect(find.returnTick) { if (find.returnTick > 0) { kotlinx.coroutines.delay(40); enterChannels() } }
     var ask by remember { mutableStateOf<NameAsk?>(null) }
     SideEffect { ContentFocus.tab = 3 }
     // Selection points to a deleted list: back to "All channels"
@@ -399,6 +410,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     val addList = addTo?.let { id -> myLists.firstOrNull { it.id == id } }
     fun finishAdd() { val id = addTo; addTo = null; if (id != null) sel = ChannelListLogic.PREFIX + id }
     androidx.activity.compose.BackHandler(enabled = addList != null) { finishAdd() }
+    androidx.activity.compose.BackHandler(enabled = inFind) { find.close() }   // T-636: first Back ends the search
 
     // Without a window and without a keyboard: the list is created right away with a default name (renaming works any time)
     fun newList(first: String?) {
@@ -480,7 +492,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                     }
                     if (n == "SEARCH") {
                         CatRow(
-                            Lang.tr("Sender suchen") + if (query.isNotBlank()) ": $query" else "", -1, hot == "SEARCH",
+                            Lang.tr("Sender suchen") + if (allQuery.value.isNotBlank()) ": ${allQuery.value}" else "", -1, hot == "SEARCH",
                             if (hot == "SEARCH") Modifier.focusRequester(ContentFocus.req) else Modifier,
                             onFocus = { hot = "SEARCH"; sel = "SEARCH"; catFocusIdx = i },
                             onRight = { runCatching { kbFirst.requestFocus() } },
@@ -654,11 +666,11 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                 LiveHome(live, genres.filterKeys { it !in HiddenCats.list }, favs, firstChan, homeState, onOpen = { ch, l -> ZapContext.list = l; ZapContext.key = "ALL"; onOpen(ch) })
             } else {
             // T-399: the list takes room from the panel on the right; the search keeps half for its keyboard
-            val listShare = if (sel == "SEARCH") 1f else 1.3f
-            val panelShare = if (sel == "SEARCH") 1f else if (isTouch()) 0.75f else 0.85f
+            val listShare = if (searching) 1f else 1.3f
+            val panelShare = if (searching) 1f else if (isTouch()) 0.75f else 0.85f
             Column(Modifier.weight(listShare).fillMaxHeight().padding(end = 16.dp)) {
                 // Own list: rename and delete clearly visible above the channels (before only via long OK on the list)
-                if (curList != null) Column(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (curList != null && !inFind) Column(Modifier.fillMaxWidth().padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     // T-634: the name on its own line and the three actions as one set below, on TV and touch. One shared row was
                     // too narrow: it cut the name off and squeezed "Delete list" down to its icon.
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -688,15 +700,22 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                         color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     PillButton("Fertig", light = true) { finishAdd() }
                 }
-                if (Design.narrow && sel == "SEARCH") Field(
+                if (findBar) LiveListSearchBar(
+                    find, sel, onOpen = { openFind() },
+                    // above an own list or the "add channels" line the normal way up stays; otherwise round to the last channel
+                    onUp = { curList == null && addList == null && list.isNotEmpty() && run { wrapChan(list.lastIndex); true } },
+                    onDown = { list.isNotEmpty() && run { wrapChan(0); true } },
+                    onLeft = { backToCategory() }
+                )
+                if (Design.narrow && searching) Field(
                     query, { query = it.take(40) }, "Sender suchen", Modifier.fillMaxWidth().padding(bottom = 12.dp), inner = Modifier.focusRequester(kbFirst),
                     phone = PhoneKeyboardLogic.Mode.SHARED_ON_SCREEN
                 )
                 if (list.isEmpty()) EmptyState(
                     if (sel == FAV_CAT) AIcon.Heart else AIcon.Live,
-                    if (sel == FAV_CAT) "Noch keine Favoriten" else if (sel == "SEARCH") (if (query.isBlank()) "Sender suchen" else "Keine Treffer") else if (curList != null) "Diese Liste ist noch leer" else "Keine Sender",
+                    if (sel == FAV_CAT) "Noch keine Favoriten" else if (searching) (if (query.isBlank()) "Sender suchen" else "Keine Treffer") else if (curList != null) "Diese Liste ist noch leer" else "Keine Sender",
                     when {
-                        sel == "SEARCH" -> if (isTouch()) "Gesucht wird im Sendernamen und in der Kategorie." else "Tippe rechts mit der Tastatur. Gesucht wird im Sendernamen und in der Kategorie."
+                        searching -> if (isTouch()) "Gesucht wird im Sendernamen und in der Kategorie." else "Tippe rechts mit der Tastatur. Gesucht wird im Sendernamen und in der Kategorie."
                         // T-224e (L1): touch wording ("touch and hold" instead of "hold OK")
                         sel == FAV_CAT -> if (isTouch()) "Einen Sender lange berühren und „Zu Favoriten“ wählen." else "Auf einem Sender OK gedrückt halten und „Zu Favoriten“ wählen."
                         curList != null -> if (isTouch()) "In „Alle Sender“ oder einer Kategorie einen Sender lange berühren und „Zu …“ wählen." else "In „Alle Sender“ oder einer Kategorie auf einem Sender OK gedrückt halten und „Zu …“ wählen."
@@ -711,6 +730,8 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                     modifier = Modifier.onPreviewKeyEvent { e ->
                         val code = e.nativeKeyEvent.keyCode
                         if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionLeft && e.nativeKeyEvent.repeatCount == 0 && backToCategory()) true
+                        // T-636: Up on the first channel goes to the search button (a second Up wraps to the last one)
+                        else if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionUp && findBar && chanFocusIdx == 0 && !liveChanHeld.isRepeat(code, e.nativeKeyEvent.repeatCount, android.os.SystemClock.uptimeMillis()) && focusOk(find.button)) true
                         else if (e.type == KeyEventType.KeyDown && (e.key == Key.DirectionDown || e.key == Key.DirectionUp) && !liveChanHeld.isRepeat(code, e.nativeKeyEvent.repeatCount, android.os.SystemClock.uptimeMillis()) &&
                             GuideWrapLogic.wrapTarget(chanFocusIdx, list.size, e.key == Key.DirectionDown)?.let { wrapChan(it) } != null) true
                         else if (e.type == KeyEventType.KeyUp && HeldKeyLogic.isDpad(code)) { liveChanHeld.release(code, android.os.SystemClock.uptimeMillis()); false }
@@ -737,6 +758,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                             onFocus = { focusTarget = ch; inChannels = true; chanFocusIdx = i; chanMemo[sel] = ch.id; plScope.launch { holdJump(chanState, i) } },
                             variants = variantsOf[ch.id].orEmpty(),
                             favShown = if (sel == FAV_CAT) list else null,
+                            onSearch = if (findBar) ({ openFind() }) else null,
                             onVariant = { v -> ZapContext.list = list; ZapContext.key = sel; LiveMemory.setSel(ctx, sel); onOpen(v) }
                         ) {
                             if (addList != null) {
@@ -751,8 +773,8 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
             }
             // Right: what is on the selected channel
             // T-394: held upright there is no room for it; the search then has its field above the list
-            if (!Design.narrow) Box(Modifier.weight(panelShare).fillMaxHeight().padding(start = dpx(20), end = dpx(40), top = dpx(if (sel == "SEARCH") 70 else 150))) {
-                if (sel == "SEARCH") Column(Modifier.fillMaxSize()) {
+            if (!Design.narrow) Box(Modifier.weight(panelShare).fillMaxHeight().padding(start = dpx(20), end = dpx(40), top = dpx(if (searching) 70 else 150))) {
+                if (searching) Column(Modifier.fillMaxSize()) {
                     // Compact info on top, then the input field directly above the keyboard (the field has room, the info is smaller)
                     Box(Modifier.weight(1f).fillMaxWidth()) { FocusedNowPanel(focusedState, list.firstOrNull(), clock, compact = true) }
                     Spacer(Modifier.height(10.dp))
@@ -782,7 +804,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
 }
         // T-387: Live TV has no header, so the quick settings button stands alone where a header ends (free space above the info panel).
         // Right from a channel leads to it, Left or Down goes back into the page. Not in the touch search: its input field is there.
-        if (LiveTouchLogic.quickButton(isTouch(), home = sel == "HOME" && live.isNotEmpty(), atTop = quickOnTop, search = sel == "SEARCH")) {
+        if (LiveTouchLogic.quickButton(isTouch(), home = sel == "HOME" && live.isNotEmpty(), atTop = quickOnTop, search = searching)) {
             val badge = Classifier.running && Classifier.total > 0
             QuickSettings(
                 Modifier.align(Alignment.TopEnd).padding(top = dpx(16), end = dpx(36))
@@ -790,7 +812,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                     .onPreviewKeyEvent { e ->
                         if (e.type != KeyEventType.KeyDown || (e.key != Key.DirectionLeft && e.key != Key.DirectionDown)) false
                         else if (sel == "HOME") focusOk(firstChan)
-                        else if (sel == "SEARCH" && e.key == Key.DirectionDown) focusOk(kbFirst)
+                        else if (searching && e.key == Key.DirectionDown) focusOk(kbFirst)
                         else if (list.isEmpty()) backToCategory()
                         else { enterChannels(); true }
                     },
@@ -904,11 +926,11 @@ private fun CatRow(
 }
 
 @Composable
-private fun ChannelLine(item: Item, clock: LiveClock, modifier: Modifier, inList: ChList?, onNewList: () -> Unit, onFocus: () -> Unit = {}, variants: List<Item> = emptyList(), onVariant: (Item) -> Unit = {}, favShown: List<Item>? = null, onClick: () -> Unit) {
+private fun ChannelLine(item: Item, clock: LiveClock, modifier: Modifier, inList: ChList?, onNewList: () -> Unit, onFocus: () -> Unit = {}, variants: List<Item> = emptyList(), onVariant: (Item) -> Unit = {}, favShown: List<Item>? = null, onSearch: (() -> Unit)? = null, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     Box {
-    if (menu) ChannelMenu(item, inList, onNewList, variants, onVariant, favShown) { menu = false }
+    if (menu) ChannelMenu(item, inList, onNewList, variants, onVariant, favShown, onSearch = onSearch) { menu = false }
     val shape = RoundedCornerShape(DS.RadiusKey)
     // Wait briefly before loading the guide data: rows that only fly past while scrolling are cancelled and cost nothing
     // While Up/Down is held no guide data is loaded: the row would grow by two lines and the list would re-measure while it scrolls
@@ -1025,7 +1047,7 @@ internal fun ChannelLogo(logo: String?, title: String, size: Dp) {
  * move within the list, new list. [onNewList] = null hides "New channel list" (player).
  */
 @Composable
-fun ChannelMenu(item: Item, inList: ChList?, onNewList: (() -> Unit)?, variants: List<Item> = emptyList(), onVariant: (Item) -> Unit = {}, favShown: List<Item>? = null, beforeUnfav: () -> Unit = {}, onClose: () -> Unit) {
+fun ChannelMenu(item: Item, inList: ChList?, onNewList: (() -> Unit)?, variants: List<Item> = emptyList(), onVariant: (Item) -> Unit = {}, favShown: List<Item>? = null, beforeUnfav: () -> Unit = {}, onSearch: (() -> Unit)? = null, onClose: () -> Unit) {
     val ctx = LocalContext.current
     val acts = ArrayList<Triple<String, AIcon?, () -> Unit>>()
     // Bundled quality variants: pick one to play (best first)
@@ -1067,6 +1089,8 @@ fun ChannelMenu(item: Item, inList: ChList?, onNewList: (() -> Unit)?, variants:
     })
     // T-153: tie the channel to any channel of the TV guide by hand
     acts.add(Triple(if (Xmltv.manualFor(item) != null) "TV-Guide wählen (eigene Wahl) …" else "TV-Guide wählen …", AIcon.Edit) { EpgPicker.open(item, variants) })
+    // T-636: from any row; last, so the other entries keep their place
+    if (onSearch != null) acts.add(Triple("Sender suchen", AIcon.Search, onSearch))
     OptionPopup(acts.map { it.first }, -1, onClose, acts.map { it.second }) { i -> onClose(); acts[i].third() }
 }
 
