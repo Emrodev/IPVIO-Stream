@@ -51,11 +51,15 @@ object Backup {
         // T-276h (decision D3): smart categories: switches, age setting and marks by hand; never the consent (SyncLogic)
         "ipvio_smartcat",
         // T-532: own fallback channels of live channels
-        "ipvio_fallbacks"
+        "ipvio_fallbacks",
+        // T-625: switches of the own TV guide; its address can hold a login and only travels sealed (GUIDE)
+        "ipvio_epg"
     )
 
     /** Own API keys (TMDB, OMDb); not profile-scoped. Only travel inside the encrypted part of a sync. */
     private const val KEYS = "ipvio_keys"
+    /** T-625: the own TV guide address ([Xmltv]), treated like the logins of playlists. */
+    private const val GUIDE = "ipvio_epg"
     /** Device id and name for the sync; never part of a backup. */
     private const val SYNC_PREFS = "ipvio_sync"
 
@@ -171,7 +175,9 @@ object Backup {
         root.put("files", files)
         if (passphrase != null && SyncLogic.validPassphrase(passphrase)) {
             val keys = c.applicationContext.getSharedPreferences(KEYS, Context.MODE_PRIVATE).all
-            val plain = JSONObject().put("playlists", PlaylistStore.exportLists(c)).put("keys", prefsToJson(keys)).toString()
+            val guide = c.applicationContext.getSharedPreferences(GUIDE, Context.MODE_PRIVATE).getString("custom", null)
+            val plain = JSONObject().put("playlists", PlaylistStore.exportLists(c)).put("keys", prefsToJson(keys))
+                .put("guide", guide?.takeIf { it.isNotBlank() }).toString()
             val s = SyncLogic.seal(plain.toByteArray(Charsets.UTF_8), passphrase)
             root.put("secure", JSONObject().put("kdf", SyncLogic.KDF).put("iter", s.iterations)
                 .put("salt", b64(s.salt)).put("iv", b64(s.iv)).put("data", b64(s.data)))
@@ -296,7 +302,8 @@ object Backup {
             if (withPlaylists) steps += BackupCheckLogic.Step {
                 root.optJSONArray("playlists")?.let { PlaylistStore.importLists(c, it) }
                 secure?.optJSONArray("playlists")?.let { PlaylistStore.importLists(c, it) }
-                secure?.optJSONObject("keys")?.let { fillMissingKeys(c, it) } != false
+                secure?.optString("guide")?.let { fillMissingGuide(c, it) } != false &&
+                    secure?.optJSONObject("keys")?.let { fillMissingKeys(c, it) } != false
             }
             val done = BackupCheckLogic.runAll(steps)
             SmartCatSettings.restored()
@@ -350,6 +357,13 @@ object Backup {
         val e = sp.edit().putInt(L.K_KIDS_AGE, minOf(oldAge, newAge)).putString(L.K_MARKS, L.encodeMarks(marks))
         if (before[L.K_KIDS_UNRATED] != true) e.putBoolean(L.K_KIDS_UNRATED, false)
         return e.commit()
+    }
+
+    /** T-625: the own guide address from a sync: only where this device has none (never overwrite). */
+    private fun fillMissingGuide(c: Context, url: String): Boolean {
+        val sp = c.applicationContext.getSharedPreferences(GUIDE, Context.MODE_PRIVATE)
+        if (url.isBlank() || !sp.getString("custom", null).isNullOrBlank()) return true
+        return sp.edit().putString("custom", url).commit()
     }
 
     /** Own API keys from a sync: only where this device has no key yet (never overwrite). */

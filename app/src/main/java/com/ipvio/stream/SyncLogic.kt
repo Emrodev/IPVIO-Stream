@@ -23,11 +23,16 @@ object SyncLogic {
     /** Preference files that only make sense on this device and never travel (update state). */
     private val DEVICE_ONLY_FILES = setOf("ipvio_upd")
 
-    /** Keys that always stay on the device: parental control PIN and its switch (decided 14.11.2026). */
+    /**
+     * Keys that never travel in the readable part of a backup and keep their local value on a restore: parental control PIN
+     * and its switch (decided 14.11.2026), the TMDB consent, and the own guide address.
+     */
     private val DEVICE_ONLY_KEYS = mapOf(
         "ipvio_general" to setOf("parental_hash", "parental_hide", "parental_salt"),
         // T-276h: the consent to TMDB requests is given on each device
-        SmartCatPrefsLogic.FILE to SmartCatPrefsLogic.CONSENT_KEYS
+        SmartCatPrefsLogic.FILE to SmartCatPrefsLogic.CONSENT_KEYS,
+        // T-625: can hold a login; only the encrypted part of a sync carries it (Backup.exportSync)
+        "ipvio_epg" to setOf("custom")
     )
 
     private val PROFILE_SUFFIX = Regex("_p\\d+$")
