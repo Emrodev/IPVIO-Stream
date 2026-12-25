@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- TV guide: when no channel of a category has guide data, one panel with "Set up guide" replaces "No guide data available" in every
+  row. In Settings > Live TV & guide, "No EPG address found" is shown as a warning with the next step (T-630, issue #525, B-944, B-945).
+  Not device tested.
 - Every playlist can have its own identifier (User-Agent), for providers that accept only a certain one. It is used to
   load the playlist and to play its streams. Set it under "Advanced" when adding a playlist, or in "Edit playlist". Not
   device tested (T-628, #507, B-936).
