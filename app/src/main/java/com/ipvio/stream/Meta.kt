@@ -133,7 +133,7 @@ object MetaRepo {
                         val ts = r.ts
                         val id = r.tmdbId ?: continue
                         if (id == -1) {
-                            if (r.version >= MATCH_V) { misses.add(k); missTs[k] = ts }
+                            if (MatchLogic.missStands(k, r.version, MATCH_V)) { misses.add(k); missTs[k] = ts }
                             continue
                         }
                         slim[k] = Meta(
@@ -208,7 +208,7 @@ object MetaRepo {
     private val gate = Semaphore(6)
     private const val IMG = "https://image.tmdb.org/t/p/"
     /** State of the match search. "Not found" from older states is retried with the better search. */
-    private const val MATCH_V = 2
+    private const val MATCH_V = 3
 
     fun enabled() = !DemoMode.active && Config.TMDB_KEY.isNotBlank()
 
@@ -435,7 +435,7 @@ object MetaRepo {
             if (!f.exists()) return@withContext null
             val j = JSONObject(f.readText())
             // Not found earlier (often because of "DE - " before the title): try again with the improved search
-            if (j.getInt("tmdbId") == -1 && j.optInt("v") < MATCH_V) return@withContext null
+            if (j.getInt("tmdbId") == -1 && !MatchLogic.missStands(k, j.optInt("v"), MATCH_V)) return@withContext null
             // T-511: the time of the fetch comes back with the entry
             val ts = j.optLong("ts")
             if (j.getInt("tmdbId") == -1) missTs[k] = ts else slimTs[k] = ts
@@ -486,6 +486,17 @@ object MetaRepo {
                 if (again.length() > 0) results = again
             }
         }
+        // T-539: still nothing: the name without "dubbed"/"subtitled", then one language of a two-language name
+        var retried: MatchLogic.Candidate? = null
+        if (results.length() == 0) {
+            val retries = MatchLogic.retries(i.title)
+            for (r in retries) {
+                // T-381: a failed retry is no answer either
+                val hits = search(i, tv, r.title, r.year) ?: return null
+                val hit = try { MatchLogic.pickRetry(retries, r, if (tv) null else i.year, candidates(hits, tv)) } catch (e: Exception) { null }
+                if (hit != null) { results = hits; retried = hit; break }
+            }
+        }
         try {
             if (results.length() == 0) {
                 misses.add(k); missTs[k] = System.currentTimeMillis(); dirty = true
@@ -496,7 +507,7 @@ object MetaRepo {
             val cands = candidates(results, tv)
             // T-233: results but none of them is this title: stored as "not found" like an empty answer. Before, the title
             // was searched again at every pass and by every card that showed it. A higher MATCH_V retries it.
-            val best = MatchLogic.pick(i.title, if (tv) null else i.year, cands) ?: run {
+            val best = retried ?: MatchLogic.pick(i.title, if (tv) null else i.year, cands) ?: run {
                 misses.add(k); missTs[k] = System.currentTimeMillis(); dirty = true
                 save(ctx, k, Meta(-1, tv, null, null, null, null, null))
                 return null

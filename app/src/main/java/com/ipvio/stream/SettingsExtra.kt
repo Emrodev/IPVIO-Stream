@@ -33,6 +33,8 @@ fun TrackSettingsSection(ctx: Context) {
         if (AppSettings.audioLang.isNotEmpty()) SelectRow("Zweite Tonspur", Langs.AUDIO2[a2].second, Langs.AUDIO2.map { it.second }, a2) {
             AppSettings.setTrackExtra(ctx, Langs.AUDIO2[it].first, AppSettings.subMode, AppSettings.ccPref)
         }
+        // T-533: the original language of a movie before the audio language
+        ToggleRow("Originalsprache zuerst", ORIGINAL_FIRST_HELP, AppSettings.originalFirst) { AppSettings.setOriginalFirst(ctx, it) }
         // T-362: choose the language version, quality or source on every title page without opening the options first
         ToggleRow(
             "Wiedergabe-Optionen immer zeigen",

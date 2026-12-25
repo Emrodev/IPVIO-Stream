@@ -1,3 +1,11 @@
+## UPDATE 2026-12-25 - after the audit merge: PRs #516, #518, #520, #522, #524, #527 taken into dev
+
+- The audit branch is in `dev` (#532). Then the six pull requests above, renumbered where `dev` had the number already: B-935, TESTING T492 to T497.
+- Decided by the maintainer: the next release is **1.6**; 1.5.9 is skipped. More points come from the maintainer before the release.
+- Not taken: #515 (1.5.9) and #528 (already solved by T-548). After 1.6: dependency updates #529, #530, #531.
+- **For the 1.6 release notes:** automatic deletion of downloads (T-478) starts working; whoever set 14, 30 or 90 days loses older finished downloads.
+- Next free: B-936, TESTING T498.
+
 ## UPDATE 2026-12-25 - open audit points, packages 1 and 2 (branch claude/amazing-hamilton-vmsji1)
 
 - Done and merged, one session each: T-612 to T-626 (task files in `docs/tasks/`). Approved by the maintainer.
@@ -64,6 +72,11 @@
 - Not started: T-544 to T-546, T-549, T-553, T-555, T-559 to T-563, T-567 to T-569, T-571 to T-573. Not read: stages 7 and 11 to 21.
 - To continue: `/app-audit night` goes on from the state file.
 - Next free: T-575, B-855, TESTING T455.
+## UPDATE 2026-12-24 - T-539 Matching names with Arabic letters (branch fix/373-arabic-title-matching, from dev)
+
+- Issue #373 point 3, asked for by the maintainer. `docs/tasks/T-539-arabic-title-matching.md`, B-935, TESTING T497.
+- Done in code and unit tested. Run once on an Android TV: 1,463 more titles found, no existing match changed; numbers and the wrong matches seen are in the task file. Not tried on a Fire TV.
+- Next free: T-540, B-822, TESTING T427.
 
 ## UPDATE 2026-12-23 - issues from #466 on, T-528 and T-529 (branch claude/issues-478-479-xtream)
 

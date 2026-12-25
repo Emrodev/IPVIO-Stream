@@ -2313,7 +2313,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Expected: with a TMDB key, the automatic genre detection works on the titles that are new or still without a country. Each title gets its genres (search) and its countries (details) in the same step; there is no separate countries pass any more. A title whose search returns results but no match is stored as "not found" and is not searched again before the retry of B-798 (90 days). A title whose stored file is missing gets its country from the cached TMDB id, and its description still loads when it is opened. Opening a movie stores its countries. A list with no new titles sends no TMDB request. Each pass writes a line to Settings > Diagnostics and to the log (tag `IPVIO-META`): titles, done, without genres, without country, not found, and at the end the TMDB requests and the time. Without a TMDB key nothing runs (unchanged).
 - Marker: `ClassifierLogic.needsWork(states[x])` in `app/src/main/java/com/ipvio/stream/Store.kt`
 - Marker: `MetaRepo.basic(ctx, it); MetaRepo.fillCountry(ctx, it)` in `app/src/main/java/com/ipvio/stream/Store.kt`
-- Marker: `val best = MatchLogic.pick(i.title, if (tv) null else i.year, cands) ?: run {` in `app/src/main/java/com/ipvio/stream/Meta.kt`
+- Marker: `val best = retried ?: MatchLogic.pick(i.title, if (tv) null else i.year, cands) ?: run {` in `app/src/main/java/com/ipvio/stream/Meta.kt`
 - Marker: `val m = memGet(k) ?: load(ctx, k) ?: slim[k]?.copy(extended = false) ?: return` in `app/src/main/java/com/ipvio/stream/Meta.kt`
 - Marker: `fun needsWork(s: State): Boolean` in `app/src/main/java/com/ipvio/stream/ClassifierLogic.kt`
 - Test steps: 1. With a TMDB key and a large list, leave the app on the home screen (nothing playing) until the badge "Detecting genres" is gone. 2. Settings > Diagnostics: the "Genre detection end" line shows 0 without genres and 0 without country (or only titles whose request failed), and some "not found". 3. Restart the app: the "start" line shows 0 without genres and 0 without country, and no new end line with requests. 4. Movies > filter > country: the list of countries is complete. 5. Without a TMDB key: no "Genre detection" line. 6. Open a movie whose description was never loaded: the description appears.
@@ -5990,6 +5990,14 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Test steps (**not device tested**, Fire TV): 1. Switch off: a dead or hanging channel behaves as before. 2. Switch on, channel A: menu > "Choose fallback channel", menu on channel B > "Use as fallback for A". 3. Play A with its stream unavailable: B plays after about 10 s at the latest. 4. Cut the line to A while playing: B plays after about 5 s plus loading. 5. Zap during the wait: no switch on the new channel. 6. Pause for a minute: no switch. 7. Turn Wi-Fi off and on: no switch while offline. 8. Provider with one connection: the switch does not end in a 401/403 message. 9. Restart the app, then backup and restore: the fallback is still listed in A's menu. 10. Reload the playlist: the fallback is still listed.
 - Status: not device tested. `LiveFallbackLogicTest` run without Gradle.
 
+### B-815 A movie starts in its original language (T-533)
+
+- Expected: with "Original language first" on (Settings > Audio & subtitles, off by default), the first button of a movie in several languages is its original language (from TMDB), before the audio language, the second audio language and the app language, which follow in that order. Without a version in the original language, without TMDB data, or with the switch off, the order is the one of B-812 and B-407. A started movie keeps "Resume" in the language watched last; the original follows. A source chosen under "Playback options" still wins. Series are not affected.
+- Marker: `PlayLangLogic.original(AppSettings.originalFirst, meta?.lang,` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `originalFirst = p.getBoolean("original_first", false)` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Test steps: 1. Switch off: open a movie in several languages whose original is not your audio language: the audio language is first. 2. Switch on: the original is first and OK plays it. 3. Watch another language for a minute, open the page again: "Resume" in that language is first, the original second. 4. Movie without a version in its original language: as with the switch off.
+- Status: see T-533.
+
 ### B-813 Languages written out in category names (T-531)
 
 - Expected: a category that writes its language out ("URDU | MOVIES", "MALAYALAM | LATEST", "BANGLA | NATOK") gets that language instead of "Untagged". The short tags HI, TA, TE, BN and ML count only in front of "|" or in brackets at the start of a category. A language next to "SUB", "SUBTITLE" … is the subtitle language and counts only when nothing else names a language. After an update that changes the detection ([RULES] raised) each playlist is read again once at its next refresh, also when its text is unchanged. A profile that hid "?" gets the languages new in T-531 hidden once.
@@ -6395,3 +6403,40 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Expected: nothing starts by itself while something plays; it starts after the playback has ended. The service is started only with the app in front; a refusal of Android is logged and does not end the app.
 - Marker: `DownloadResumeLogic.mayStart(Reminders.foreground, AppNav.playing, held)` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
 - Status: Media3 engine test and JVM; **not device tested**
+
+### B-819 No "Download" on a series that cannot be downloaded (T-537)
+
+- Expected: The series page shows "Download" only when at least one episode of the shown season has an address the app can download, as the movie page does. A Stalker portal gives none, so its series have no such button; Xtream and M3U series have it.
+- Marker: `DownloadLogic.anySupported(eps.map { pick(it).url })` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Test steps: 1. Series of a Stalker portal: no "Download". 2. Series of an Xtream or M3U playlist: "Download" opens "Pick episodes" and "Pick season", and an episode downloads.
+
+### B-818 The genre detection card no longer covers the buttons of Discover (T-536)
+
+- Expected: While the genre detection card shows at the top right, the header buttons of Discover ("Discover settings", profile) end left of it and stay visible. Without the card they stand at the right edge.
+- Marker: `HeaderRoomLogic.reserveDp(MetaBadgeWidth.value, MetaBadgeEnd.value, DS.PageX.value)` in `app/src/main/java/com/ipvio/stream/DiscoverScreen.kt`
+- Test steps: 1. With a TMDB key, reload a playlist and open Discover while "Detecting genres" shows: both buttons are visible left of the card and can be focused. 2. When the card goes, they move back to the edge.
+
+### B-817 Channels of different countries are no longer one channel (T-535)
+
+- Expected: Quality variants of a channel (HD, FHD, 4K) share one row, but never across two countries: "UK: ESPN HD" and "US: ESPN HD" are two rows. The country comes from the tag in the channel name, otherwise from the category. A channel without a country joins the others while they name at most one country. The player's list of other qualities and the automatic change follow the same rule.
+- Marker: `for (g in groups.values.flatMap { byCountry(it, countries) })` in `app/src/main/java/com/ipvio/stream/LiveBundle.kt`
+- Marker: `val same = LiveBundleLogic.qualities(me, liveAll)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps: 1. Live TV with a playlist that has the same channel for two countries, bundling on: two rows. 2. Open one, look at its qualities: only the same country. 3. A German channel in SD, HD and FHD: still one row.
+
+### B-816 "Watch now" continues a started movie, and short places show seconds (T-534)
+
+- Expected: "Watch now" in the big picture of Home, Movies and Series (also over the calm trailer) continues a movie that has a saved place, with the same path as "Continue watching" (stored language and address), and the button reads "Resume". Without a saved place it starts at the beginning and reads "Watch now"; series still open their page. A saved place under one minute is written in seconds ("Resume · 35 sec", "at 35 sec").
+- Marker: `val kept = ResumeTextLogic.startEntry(i, WatchStore.entries)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `ResumeTextLogic.button(r.pos)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `ResumeTextLogic.card(e.pos)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Test steps: 1. Play a movie for about 40 seconds, go back: its page shows "Resume · 40 sec", Home "at 40 sec". 2. Play it for a few minutes, go Home and wait until it is in the big picture: the button reads "Resume" and continues there. 3. "Watch now" on another movie: starts at 0:00. 4. On a series: its page opens.
+- Status: emulator tested (Android TV, mock playlist, 24 Dec 2026); a real device **not tested**.
+
+### B-935 Metadata: names with Arabic letters get a second search when the full name finds nothing (T-539, issue #373)
+
+- Expected: only when the search for the full name (and the retry of B-194) finds nothing, a name with Arabic letters is searched again: without its "dubbed" or "subtitled" note ("squid game - مترجم بالانجليزية" as "squid game"), then, when the name has one Latin and one Arabic part, each part on its own, Latin first. For one part alone only a hit called like one of the two parts counts. A year in the name goes with every retry. Names TMDB finds at once, and names without Arabic letters, are searched as before. A stored "not found" from before is searched again only when the name has such a retry.
+- Marker: `fun retries(title: String): List<Retry>` in `app/src/main/java/com/ipvio/stream/MatchLogic.kt`
+- Marker: `MatchLogic.pickRetry(retries, r,` in `app/src/main/java/com/ipvio/stream/Meta.kt`
+- Marker: `MatchLogic.missStands(k, r.version, MATCH_V)` in `app/src/main/java/com/ipvio/stream/Meta.kt`
+- Test steps (needs a TMDB key): 1. A playlist with series and films named "name - مدبلج" and "Latin name - Arabic name": after the genre detection they have a poster and a description. 2. A title that already had a poster keeps it. 3. Restart the app: Settings > Diagnostics shows no new "Genre detection" requests for the titles still not found.
+- Status: steps 1 and 2 checked in the stored data on an Android TV 11 (24 Dec 2026, numbers in the task file); step 3, the screen itself and a Fire TV **not tested**.

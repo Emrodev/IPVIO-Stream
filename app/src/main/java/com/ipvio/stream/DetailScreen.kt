@@ -271,7 +271,9 @@ private fun DetailScreenFull(
     val prefLangs = LangVersions.pref()
     // T-370: with no version in an audio language, a version in a subtitle language is preferred over the first one
     val subLangs = SubLangLogic.chosen(AppSettings.subLang, AppSettings.subLangsExtra, Lang.code())
-    val prefVar = SubtitleVersionLogic.playLang(item.lang, movieVars.mapNotNull { it.lang }, prefLangs, subLangs)
+    // T-533: with the switch on, a movie starts in its original language when there is a version in it
+    val origLang = if (item.kind == Kind.MOVIE) PlayLangLogic.original(AppSettings.originalFirst, meta?.lang, movieVars.mapNotNull { it.lang }) else null
+    val prefVar = (origLang ?: SubtitleVersionLogic.playLang(item.lang, movieVars.mapNotNull { it.lang }, prefLangs, subLangs))
         ?.let { l -> movieVars.firstOrNull { it.lang == l } }
     // T-588: read once per title and after a change of the downloads, not with every drawing of the page
     val localUrl = if (item.kind == Kind.SERIES) null else remember(item, DownloadStore.version) { DownloadStore.localUrlFor(ctx, item) }
@@ -643,7 +645,7 @@ private fun DetailScreenFull(
     val resumeLabel = resume?.let { r ->
         val oneSeason = seasons.size <= 1
         when {
-            item.kind != Kind.SERIES -> "Fortsetzen · " + (r.pos / 60000) + " Min"
+            item.kind != Kind.SERIES -> ResumeTextLogic.button(r.pos)
             resumeSE == null -> "Fortsetzen"
             r.next -> "Weiter mit " + (if (oneSeason) "Folge ${resumeSE.second}" else "S${resumeSE.first} · Folge ${resumeSE.second}")
             else -> "Fortsetzen · " + (if (oneSeason) "Folge ${resumeSE.second}" else "S${resumeSE.first} · Folge ${resumeSE.second}")
@@ -663,7 +665,7 @@ private fun DetailScreenFull(
     }
     val playLangs = if (item.kind == Kind.LIVE) emptyList() else PlayLangLogic.langs(
         if (item.kind == Kind.MOVIE) movieVars.mapNotNull { it.lang } else srcLangs + seriesLangs.map { it.lang },
-        leadLang, prefLangs, subLangs
+        leadLang, listOfNotNull(origLang) + prefLangs, subLangs
     )
     fun langName(l: String) = if (l == LangTagLogic.UNKNOWN) Lang.tr("Ohne Kennung") else LangTagLogic.name(l)
     fun playIn(lang: String, fromStart: Boolean = false) {
@@ -759,7 +761,9 @@ private fun DetailScreenFull(
     val pickDlBtns: @Composable () -> Unit = {
                                 // T-052a / T-055 (polish P1): season download sits with the episode picker and the watched buttons.
                                 // Shown for every series, also before the first play. T-402: one button for both, with a small menu.
-                                if (item.kind == Kind.SERIES && eps.isNotEmpty()) SeriesDownloadButton(item, eps, { ep -> pick(ep).url }, bh)
+                                // T-537: as on a movie, no button when nothing can be downloaded (a Stalker portal gives no lasting address)
+                                val canDownload = remember(eps) { DownloadLogic.anySupported(eps.map { pick(it).url }) }
+                                if (item.kind == Kind.SERIES && canDownload) SeriesDownloadButton(item, eps, { ep -> pick(ep).url }, bh)
     }
     val watchedBtn: @Composable () -> Unit = {
                                 // A finished resume point would otherwise keep offering "Continue"

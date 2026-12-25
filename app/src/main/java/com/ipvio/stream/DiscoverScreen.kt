@@ -215,8 +215,11 @@ fun DiscoverScreen(tab: Int, onTab: (Int) -> Unit, onPlay: (Item) -> Unit, onOpe
                             (ses.coverage?.takeIf { S.lowCoverage(it) }?.let { "  ·  " + Lang.tr(S.COVERAGE_LABEL) + ": $it %" } ?: "")
                     ) else if (!inQuestion) Text(DiscoverSettingsLogic.TILE_SUB, color = Tok.TextLow, fontSize = spx(17), textAlign = TextAlign.Center)
                 }
+                // T-536: room for the genre detection card at the top right, as the page header keeps it (T-217)
+                val badge = Classifier.running && Classifier.total > 0
                 if (!inQuestion) Row(
-                    Modifier.align(Alignment.CenterEnd),
+                    Modifier.align(Alignment.CenterEnd)
+                        .padding(end = if (badge) HeaderRoomLogic.reserveDp(MetaBadgeWidth.value, MetaBadgeEnd.value, DS.PageX.value).dp else 0.dp),
                     horizontalArrangement = Arrangement.spacedBy(dpx(10)), verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (ready) HeaderKey(V.PROFILE_KEY, AIcon.Star, true) { ses.showProfile = !ses.showProfile }
