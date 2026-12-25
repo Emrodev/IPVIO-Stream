@@ -324,6 +324,9 @@ object LiveTaps {
     internal fun serves(t: LiveTap, url: String, item: String?): Boolean =
         !t.closed && t.failure == null && (t.url == url || (item != null && t.item == item))
 
+    /** T-623: whether a running buffer serves [url] (see [serves]). */
+    @Synchronized fun holds(url: String): Boolean = StalkerStreamLogic.itemOf(url).let { item -> taps.values.any { serves(it, url, item) } }
+
     /** Take the existing buffer for this address or start a new one. null = too little memory. */
     @Synchronized fun open(c: android.content.Context, url: String): LiveTap? {
         val item = StalkerStreamLogic.itemOf(url)
