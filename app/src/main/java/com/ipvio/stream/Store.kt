@@ -308,7 +308,9 @@ object AppSettings {
      */
     fun resetAll(c: Context) {
         val hist = searchHistory.toList()
-        prefs(c).edit().clear().apply()
+        // "Combine seasons" decides the ids of series (#151): a reset must not change them under favorites and history
+        val merge = mergeSeasons
+        prefs(c).edit().clear().putBoolean("merge_seasons", merge).apply()
         init(c)
         searchHistory.clear(); searchHistory.addAll(hist)
         if (hist.isNotEmpty()) prefs(c).edit().putString("search_hist", hist.joinToString("\n")).apply()

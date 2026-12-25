@@ -171,6 +171,16 @@ object SportAlerts {
     }
 
     fun setEnabled(c: Context, v: Boolean) { enabled = v; prefs(c).edit().putBoolean("on", v).apply() }
+
+    /** S14-04: "Reset all settings": switches, delay and mini window. Pinned games, mutes and reminders stay. */
+    fun resetSettings(c: Context) {
+        init(c)
+        setEnabled(c, true)
+        setRemindersOn(c, true)
+        delaySec = 30
+        prefs(c).edit().remove("delay").apply()
+        setMini(c, on = false, pos = 3, size = 1, names = true, time = true, layout = 0)
+    }
     fun cycleDelay(c: Context) {
         delaySec = DELAYS[(DELAYS.indexOf(delaySec) + 1) % DELAYS.size]
         prefs(c).edit().putInt("delay", delaySec).apply()

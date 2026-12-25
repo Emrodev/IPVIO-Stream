@@ -60,7 +60,7 @@ internal fun LiveBufferSection(ctx: Context) {
     }
     // #280: copies of the finished recordings in Google Drive (only when Drive is connected)
     if (DriveSync.available() && DriveSync.connected) {
-        var recAuto by remember { mutableStateOf(DriveSync.autoRecordings(ctx)) }
+        var recAuto by remember(SettingsReset.count) { mutableStateOf(DriveSync.autoRecordings(ctx)) }
         ToggleRow(
             "Aufnahmen in Google Drive kopieren",
             "Jede fertige Aufnahme wird zusätzlich in deinen Google-Drive-Ordner „IPVIO Stream Sync“ hochgeladen, nur im WLAN oder LAN. Die Aufnahme bleibt auf dem Gerät; sie wird nie automatisch gelöscht. Aufnahmen sind groß und brauchen Platz in deinem Drive.",

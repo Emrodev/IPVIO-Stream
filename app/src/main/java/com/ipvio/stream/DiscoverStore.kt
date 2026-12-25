@@ -83,6 +83,11 @@ object DiscoverStore {
         sp(c).edit().also { e -> L.PROFILE_KEYS.forEach { e.remove(it) } }.apply()
     }
 
+    /** S14-04: "Reset all settings": every switch back to its default. Profile and history stay. */
+    fun resetSettings(c: Context) {
+        sp(c).edit().also { e -> FLAGS.forEach { e.remove(it) } }.apply()
+    }
+
     /** "Clear recommendation history". Settings and profile stay. Works with Discover off. */
     fun clearHistory(c: Context) {
         sp(c).edit().remove(L.K_HISTORY).apply()
