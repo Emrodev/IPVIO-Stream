@@ -25,8 +25,11 @@ import java.nio.channels.FileChannel
  */
 object SearchKeysLogic {
     const val MAGIC = 0x4950564B   // "IPVK"
-    /** T-368: 2 = punctuation and spacing folded out of the keys (version 1 files are made again by [Catalog]). */
-    const val VERSION = 2
+    /**
+     * T-368: 2 = punctuation and spacing folded out of the keys. T-620: 3 = decorative letters folded. Files of an older
+     * version are not opened and [Catalog] makes them again.
+     */
+    const val VERSION = 3
     private const val NL: Byte = '\n'.code.toByte()
 
     /** Search key of a title: as [SearchIndex] folds it; a line break (the key separator) becomes a space. */
