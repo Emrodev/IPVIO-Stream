@@ -2,6 +2,7 @@ package com.ipvio.stream
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 
 /**
@@ -10,8 +11,10 @@ import androidx.compose.runtime.setValue
  * ([LangMergeLogic.merge]); the detail page and the language filter of Movies/Series reach the others through this index.
  */
 object LangVersions {
-    @Volatile private var index: Map<String, List<Item>> = emptyMap()
-    @Volatile private var builtFor: List<Item>? = null
+    // T-569: the list itself is not held, only its titles with several versions
+    private val none: Map<String, List<Item>> = HashMap()   // T-553: an object of its own, so an index without any versions counts as built
+    private val built = ListIndex<Item, Map<String, List<Item>>>(none)
+    private val index: Map<String, List<Item>> get() = built.value
 
     /**
      * T-108e (E17): database mode: the versions of titles opened on a detail page, read from the database ([loadDb]); the
@@ -83,13 +86,36 @@ object LangVersions {
         return if (all.size > 1) all else base
     }
 
+    /** T-553: an index is there. An open title list counts its language choices again when it arrives. */
+    var ready by mutableStateOf(false)
+        private set
+
+    @Synchronized private fun noteReady() { ready = built.value !== none }
+
+    /** T-553: one build at a time: a list that needs the index now waits for a build that already runs. */
+    private val buildLock = Any()
+
+    /**
+     * T-553: builds the index now when there is none yet. After the start it is built last, behind Home, search and the genres;
+     * a language filter would leave out every title whose shown version is in another language until then. Off the main thread.
+     */
+    fun ensure() {
+        if (built.value !== none) return
+        val all = PlaylistStore.channels
+        if (all.isNotEmpty()) runCatching { build(all) }
+    }
+
     /** Call off the main thread. Does nothing when the index was already built for this list object. */
-    fun build(all: List<Item>) {
-        if (builtFor === all) return
+    fun build(all: List<Item>) = synchronized(buildLock) { buildNow(all) }
+
+    private fun buildNow(all: List<Item>) {
+        if (built.isFor(all)) return
+        val url = PlaylistStore.shownUrl
+        runCatching { ScreenCaches.dropOld(all) }   // T-569: once per new list, in the background
         dbIndex.clear()
         val vod = all.filter { it.kind != Kind.LIVE }
         val v = LangMergeLogic.versions(vod, { it.mk }, { it.lang }, ::idKey)
-        if (v.isEmpty()) index = v else {
+        val next = if (v.isEmpty()) v else {
             // T-227a: titles without an id of their own are found by their title key, which points to the group they joined
             val groups = LangMergeLogic.grouper(vod, { it.mk }, ::idKey)
             val m = HashMap(v)
@@ -97,10 +123,20 @@ object LangVersions {
                 if (!groups.byId[i] || idKey(x) != null) continue   // only titles that joined an id group without an id of their own
                 v[groups.keys[i]]?.let { m[LangMergeLogic.normKey(x.mk)] = it }
             }
-            index = m
+            m
         }
-        builtFor = all
+        built.set(all, url, next)
+        dropOther()   // the playlist was deleted or changed meanwhile (also sets [ready])
     }
+
+    /**
+     * T-569: frees the index of a playlist that is no longer shown. A new list of the same playlist keeps the old index until its
+     * own is ready: an open page and the language filter still find the versions.
+     */
+    fun dropOther() { built.dropUnlessOf(PlaylistStore.shownUrl, empty = PlaylistStore.unfilteredChannels().isEmpty()); noteReady() }
+
+    /** T-569: a reload in the database mode took the movies and series out of memory: their index goes too, unless it is the one of [shown]. */
+    fun dropUnlessFor(shown: List<Item>) { built.dropUnlessFor(shown); noteReady() }
 
     /** Languages preferred for the shown version: audio language, second audio language, app language (T-356). */
     fun pref(): List<String> = LangMergeLogic.pref(AppSettings.audioLang, AppSettings.audioLang2, Lang.code())

@@ -75,6 +75,8 @@ object Lang {
         loadT382Texts()  // T-382: phone remote texts
         loadT506Texts()  // T-506: colour key player actions
         loadT532Texts()  // T-532: own fallback channels
+        loadT612Texts()  // T-612: recordings that broke off
+        loadT617Texts()  // T-617: working memory label (the storage page is called "Storage" again)
         loadT371Texts()  // T-371: content type switch texts
         loadT375Texts()  // T-375: quick menu hints of the Categories screen
         loadT376Texts()  // T-376: backup and restore flow texts
@@ -92,6 +94,7 @@ object Lang {
         loadT502Texts()  // T-502: phone as keyboard for input fields on the TV
         loadT489Texts()  // T-489: ways out when the player is stuck for good
         loadT530Texts()  // T-530: Play buttons per language
+        loadT624Texts()  // T-624: notification while a recording is copied to Google Drive
         loadT362Texts()  // T-362: "Always show playback options" switch
         loadT276Texts()  // T-276d: smart categories
         loadT479Texts()  // T-479: settings search words for what came from dev

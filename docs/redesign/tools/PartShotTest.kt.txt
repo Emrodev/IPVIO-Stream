@@ -184,7 +184,7 @@ class PartPagesTest : PartShotBase() {
     @Test fun shot() {
         seedGuide(); catchup()
         @Suppress("UNCHECKED_CAST")
-        (CreditsRepo::class.java.getDeclaredField("persons").apply { isAccessible = true }.get(CreditsRepo) as MutableMap<String, PersonInfo>).let { m ->
+        (CreditsRepo::class.java.getDeclaredField("persons").apply { isAccessible = true }.get(CreditsRepo) as LruCache<String, PersonInfo>).let { m ->
             for (l in listOf("de", "en")) m["1$l"] = PersonInfo(1, "Jella Osterkamp", "Jella Osterkamp wuchs am Deich auf und spielte zuerst Theater. ".repeat(8), null, "12.03.1984", "Halvern", "Acting", shows.mapIndexed { i, t -> Ref(i + 1, i % 2 == 0, t, null, "20${10 + i}", null) })
         }
         PlaylistStore.lists.add(PL("Halvern", "http://server.example.invalid/liste.m3u"))
@@ -196,4 +196,13 @@ class PartPagesTest : PartShotBase() {
             Part("person") { PersonScreen(PersonRef(1, "Jella Osterkamp", null), emptyList(), {}, {}) },
             Part("rows") { AppPopup(screenCenter, {}) { androidx.compose.foundation.layout.Column(Modifier.windowSurface().padding(20.dp)) { ToggleRow("Schalter", "Text", true) {}; ListButton("Eintrag", primary = true) {} } } })
     }
+}
+
+/** Middle of the screen, for a popup without a button to hang on (was in Dropdown.kt until T-608). */
+private val screenCenter = object : androidx.compose.ui.window.PopupPositionProvider {
+    override fun calculatePosition(
+        anchorBounds: androidx.compose.ui.unit.IntRect, windowSize: androidx.compose.ui.unit.IntSize,
+        layoutDirection: androidx.compose.ui.unit.LayoutDirection, popupContentSize: androidx.compose.ui.unit.IntSize,
+    ) = androidx.compose.ui.unit.IntOffset(
+        ((windowSize.width - popupContentSize.width) / 2).coerceAtLeast(0), ((windowSize.height - popupContentSize.height) / 2).coerceAtLeast(0))
 }

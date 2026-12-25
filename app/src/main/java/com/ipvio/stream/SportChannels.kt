@@ -62,20 +62,27 @@ internal fun rememberSportShows(filter: HubFilter): SportShows {
         val slots = SportWatch.slots
         value = withContext(Dispatchers.Default) {
             slots.map { s ->
-                val cat = SportLogic.catName(SportLogic.categoryOf(s.prog.title, s.ch.title + " " + s.ch.group))
+                val cat = SportLogic.catName(SportCategoryMemo.of(s.prog.title, s.ch.title + " " + s.ch.group))
                 ChShow(s, SportFilterLogic.sportKeyOfCat(cat), cat, SportFilterLogic.mentionsAny(s.prog.title + " " + s.prog.desc, names))
             }
         }
     }
     val all = shows
     val nowSec = remember(tick, all) { System.currentTimeMillis() / 1000 }
-    return remember(all, nowSec, filter.sports, filter.favOnly) {
-        val view = SportFilterLogic.filter(all.orEmpty(), filter.sports, filter.favOnly, { it.sport }, { it.fav })
-        val slots = SportLogic.current(view.map { it.s }, nowSec, 48 * 3600L)
-        val (now, soon) = SportLogic.display(slots, 600)
-        val byShow = view.associate { (it.s.ch.id + "|" + it.s.prog.start) to it.cat }
-        SportShows(all, now, soon.distinctBy { it.ch.id + "|" + it.prog.start }, (now + soon).associate { System.identityHashCode(it) to byShow[it.ch.id + "|" + it.prog.start].orEmpty() }, nowSec)
+    // T-593: all shows of 48 hours are filtered and sorted in the background too; the last lists stay until the new ones are there
+    val lists by produceState(SportShows(null, emptyList(), emptyList(), emptyMap(), nowSec), all, nowSec, filter.sports, filter.favOnly) {
+        if (all != null) value = withContext(Dispatchers.Default) { sportShowsOf(all, nowSec, filter.sports, filter.favOnly) }
     }
+    return lists
+}
+
+/** The running and the later shows of [all] at [nowSec] under the filter. Off the main thread: [all] can hold tens of thousands of shows. */
+internal fun sportShowsOf(all: List<ChShow>, nowSec: Long, sports: Set<String>, favOnly: Boolean): SportShows {
+    val view = SportFilterLogic.filter(all, sports, favOnly, { it.sport }, { it.fav })
+    val slots = SportLogic.current(view.map { it.s }, nowSec, 48 * 3600L)
+    val (now, soon) = SportLogic.display(slots, 600)
+    val byShow = view.associate { (it.s.ch.id + "|" + it.s.prog.start) to it.cat }
+    return SportShows(all, now, soon.distinctBy { it.ch.id + "|" + it.prog.start }, (now + soon).associate { System.identityHashCode(it) to byShow[it.ch.id + "|" + it.prog.start].orEmpty() }, nowSec)
 }
 
 /** "On TV now": tiles of the running sports shows. Also the fallback of Today while there are no games or no results. */
@@ -108,7 +115,7 @@ internal fun HubChannels(hub: HubCtx, filter: HubFilter) {
     val nowSec = shows.nowSec
     // Ended channels leave, the sport keys count entries, then the chosen sports apply
     val current = remember(built, nowSec) { built?.mapNotNull { it.at(nowSec) } }
-    filter.Counts(SportFilterLogic.counts(current.orEmpty(), filter.favOnly, { it.sport }, { it.fav }))
+    filter.Counts(remember(current, filter.favOnly) { SportFilterLogic.counts(current.orEmpty(), filter.favOnly, { it.sport }, { it.fav }) })
     val entries = remember(current, filter.sports, filter.favOnly) { current?.let { c -> SportFilterLogic.filter(c, filter.sports, filter.favOnly, { it.sport }, { it.fav }) } }
     val ready = rememberSportChannels(hub.live)
     val touch = isTouch()
@@ -237,7 +244,7 @@ private fun rememberSearch(query: String, entries: List<ShowEntry>?, channels: L
             val hits = chs.asSequence().filter { SportShowGroupLogic.matches(query, it.second) }.map { it.first }
                 .filter { c ->
                     sports.isEmpty() || SportHubLogic.channelSports(
-                        SportFilterLogic.sportKeyOfCat(SportLogic.catName(SportLogic.categoryOf("", c.title + " " + c.group))), bySport[c.id].orEmpty(), SPORT_OTHER
+                        SportFilterLogic.sportKeyOfCat(SportLogic.catName(SportCategoryMemo.of("", c.title + " " + c.group))), bySport[c.id].orEmpty(), SPORT_OTHER
                     ).any { it in sports }
                 }
                 .take(RESULTS).toList()

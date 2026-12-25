@@ -16,6 +16,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
 
 /**
  * Phone search: the TV serves a small web page ([RemoteLogic.page]); on the phone you search movies, series and channels
@@ -23,7 +24,13 @@ import java.util.concurrent.TimeUnit
  * search in the loaded playlist, start via [playReq] (MainActivity), control of the running player.
  */
 object RemoteHub {
-    class Play(val id: String, val season: Int, val ep: Int)
+    class Play(val id: String, val season: Int, val ep: Int) {
+        /** T-602: when the phone asked, and whether MainActivity has seen it (a request is too old only before that). */
+        val at = android.os.SystemClock.elapsedRealtime()
+        var takenUp = false
+    }
+
+    private val searches = SearchPasses()
 
     /** Requested by the phone, picked up by MainActivity. */
     var playReq by mutableStateOf<Play?>(null)
@@ -91,12 +98,14 @@ object RemoteHub {
         s.traktFinish = { code, state -> appCtx?.let { TraktSignIn.finish(it, code, state) } ?: TraktAuth.Outcome.REJECTED }
         s.api = { name, q ->
             // The phone opened the page or used it: close the QR card on the TV (it would otherwise stay in front of the player).
-            // "state" and "input" are polled all the time and must not count.
+            // What the page asks by itself all the time must not count.
             val now = System.currentTimeMillis()
             main.post { if (now - phoneSeen > 10_000) phoneSeen = now }
-            if (name != "state" && name != "input") main.post { RemoteUi.show = false }
+            if (RemoteLogic.closesCard(name)) main.post { RemoteUi.show = false }
             runCatching { handle(name, q) }.getOrNull()
         }
+        // T-591: opening the QR card then starts a new one instead of showing the address of a dead server
+        s.onEnd = { main.post { if (server === s) stop() } }
         if (!s.start()) return null
         server = s
         active = true
@@ -135,15 +144,24 @@ object RemoteHub {
             "search" -> {
                 if (all.isEmpty()) return "{\"loading\":true}"
                 val text = q["q"].orEmpty().take(80)
-                val (m0, s0, l) = SearchCache.build(PrivateCats.visible(all)).find(text)
-                // T-108 (E20): database mode: movies and series from the whole database, as the TV search (live channels in memory)
-                val db = appCtx?.let { runCatching { SearchDb.find(it, text) }.getOrNull() }
-                val m = db?.first ?: m0
-                val s = db?.second ?: s0
-                "{\"nm\":${m.size},\"ns\":${s.size},\"nl\":${l.size}," +
-                    "\"m\":" + RemoteLogic.arr(m.take(LIMIT).map(::itemJson)) +
-                    ",\"s\":" + RemoteLogic.arr(s.take(LIMIT).map(::itemJson)) +
-                    ",\"l\":" + RemoteLogic.arr(l.take(LIMIT).map(::liveJson)) + "}"
+                // T-602: a pass ends when the typing on the phone went on; the page drops that answer anyway
+                val overtaken = searches.start(text)
+                val stop = { if (overtaken()) throw CancellationException() }
+                try {
+                    val (m0, s0, l) = SearchCache.build(PrivateCats.visible(all)).find(text, stop)
+                    // T-108 (E20): database mode: movies and series from the whole database, as the TV search (live channels in memory)
+                    val db = appCtx?.let {
+                        try { SearchDb.find(it, text, stop) } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
+                    }
+                    val m = db?.first ?: m0
+                    val s = db?.second ?: s0
+                    "{\"nm\":${m.size},\"ns\":${s.size},\"nl\":${l.size}," +
+                        "\"m\":" + RemoteLogic.arr(m.take(LIMIT).map(::itemJson)) +
+                        ",\"s\":" + RemoteLogic.arr(s.take(LIMIT).map(::itemJson)) +
+                        ",\"l\":" + RemoteLogic.arr(l.take(LIMIT).map(::liveJson)) + "}"
+                } catch (e: CancellationException) {
+                    "{\"loading\":true}"
+                }
             }
             "prog" -> {
                 // Programme search (T-051a): the loaded guide of the visible live channels; "t" = live or up (upcoming)
@@ -159,7 +177,8 @@ object RemoteHub {
                 // Xtream channels without XMLTV guide: short guide per channel (Epg.now caches it for 2 minutes).
                 // At most XTREAM_FETCH_PER_REQUEST channels are fetched per request, so the first search can be partial.
                 val xt = live.filter { !Xmltv.hasItem(it) && Epg.supported(it) }
-                val need = xt.filter { Epg.peek(it) == null }.take(ProgSearchLogic.XTREAM_FETCH_PER_REQUEST)
+                // T-584: channels that were empty or failed a moment ago are left out, so the later ones get their turn
+                val need = ProgAskLogic.next(xt, open = { Epg.peek(it) == null }, resting = EpgNet::resting)
                 if (need.isNotEmpty()) runCatching {
                     runBlocking { withTimeoutOrNull(9_000) { need.map { async { Epg.now(it) } }.awaitAll() } }
                 }
@@ -170,7 +189,7 @@ object RemoteHub {
                 val byId = all.associateBy { it.id }
                 RemoteLogic.arr(WatchStore.entries.mapNotNull { e ->
                     val it = byId[e.itemId] ?: return@mapNotNull null
-                    if (it.kind == Kind.LIVE) return@mapNotNull null
+                    if (it.kind == Kind.LIVE || PrivateCats.isPrivate(it)) return@mapNotNull null   // T-563
                     var s = e.season; var n = e.ep
                     if (it.kind == Kind.SERIES && s == 0 && n == 0) ResumeLogic.seasonEp(e.title)?.let { p -> s = p.first; n = p.second }
                     val pct = if (e.dur > 0) (e.pos * 100 / e.dur).toInt() else 0
@@ -210,8 +229,9 @@ object RemoteHub {
                 val id = q["id"] ?: return null
                 val c = appCtx ?: return null
                 if (all.none { it.id == id && it.kind == Kind.LIVE }) return null
-                main.post { Library.toggleFav(c, id) }
-                "{\"ok\":true,\"f\":" + !Library.isFav(id) + "}"
+                // T-591 (S15-16): the answer is the state after the change; before, it depended on which thread was faster
+                val on = onMain(!Library.isFav(id)) { Library.toggleFav(c, id); Library.isFav(id) }
+                "{\"ok\":true,\"f\":$on}"
             }
             // The user's own channel lists (created on the TV)
             "lists" -> RemoteLogic.arr(ChannelLists.lists.map { "{\"i\":" + it.id + ",\"g\":" + RemoteLogic.q(it.name) + ",\"n\":" + it.ids.size + "}" })

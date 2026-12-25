@@ -1,6 +1,8 @@
 package com.ipvio.stream
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +24,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -37,6 +40,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -420,13 +424,34 @@ internal fun hubColumns(): Int = if (hubNarrow() || Design.narrow || hubLarge())
 /** T-404: the size "Large": games and the featured strip stand in one column, so no name is cut. */
 internal fun hubLarge(): Boolean = SportHubPrefs.density == SportHubLogic.Density.LARGE.id
 
+/**
+ * T-594: the game cells that have the cursor, cell key to row key: one per open page, because a page below another one keeps its cursor.
+ * [hubCells] reads it when a list changes. No Compose state on purpose: moving the cursor must not build a list again.
+ */
+private object HubCellFocus {
+    val held = HashMap<String, String>()
+    fun changed(cell: String, row: String, focused: Boolean) { if (focused) held[cell] = row else held.remove(cell) }
+}
+
 /** T-403: [list] in rows of [per] as items of a list, so a long list stays lazy. Every cell gets an equal share of the width. */
 internal fun <T> LazyListScope.hubCells(list: List<T>, per: Int, key: (T) -> String, modifier: Modifier = Modifier, cell: @Composable (T, Modifier) -> Unit) {
     val rows = SportFilterLogic.rows(list, per)
     val keys = SportListLogic.rowKeys(rows, key)   // T-490: the service can send a game twice
+        .let { SportListLogic.holdRow(it, rows, HubCellFocus.held, key) }
     items(rows.size, key = { i -> keys[i] }) { i ->
-        Row(modifier.fillMaxWidth().padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            rows[i].forEach { cell(it, Modifier.weight(1f)) }
+        // T-594: the row with the cursor moved in the list: it stays in sight, as after a key press
+        val sight = remember { BringIntoViewRequester() }
+        LaunchedEffect(i) { if (rows[i].any { key(it) in HubCellFocus.held }) sight.bringIntoView() }
+        Row(modifier.fillMaxWidth().bringIntoViewRequester(sight).padding(bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            rows[i].forEach {
+                val id = key(it)
+                val row = keys[i]
+                // T-594: the cell belongs to its game, so it moves inside the row together with the cursor
+                androidx.compose.runtime.key(id) {
+                    DisposableEffect(Unit) { onDispose { HubCellFocus.held.remove(id) } }
+                    cell(it, Modifier.weight(1f).onFocusChanged { f -> HubCellFocus.changed(id, row, f.hasFocus) })
+                }
+            }
             repeat(per - rows[i].size) { Spacer(Modifier.weight(1f)) }
         }
     }

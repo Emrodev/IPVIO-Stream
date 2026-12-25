@@ -1,3 +1,70 @@
+## UPDATE 2026-12-25 - open audit points, packages 1 and 2 (branch claude/amazing-hamilton-vmsji1)
+
+- Done and merged, one session each: T-612 to T-626 (task files in `docs/tasks/`). Approved by the maintainer.
+- 4,609 tests, 0 failed, 3 skipped; debug and release build ok; behaviour, ui, focus and untranslated checks clean.
+  Against the audit branch, protected-check lists one new route (`POST /edit/delete`) and one manifest entry (T-624).
+- **Nothing device tested.** Not in `dev`; no pull request.
+- Running: T-627, speed comparison `main` against this branch on the maintainer's Fire TV stick.
+- Open: the other audit plans (T-564) and small findings. Maintainer decision pending: own TV guide address in the file
+  backup with playlists (T-625).
+
+## App audit of 24 December 2026 (finished)
+
+- Branch `audit/night-2026-12-24`: T-540 to T-610 merged, 4,521 tests, 0 failed; not device tested, not in `dev`.
+- Next step: device tests and decisions in `docs/audit/FINAL-REPORT-2026-12-24.md`, then one pull request into `dev`.
+
+## UPDATE 2026-12-24 - audit, second run, handed over (branch audit/night-2026-12-24, from dev)
+
+- **Continue with `docs/audit/HANDOFF.md`.** State and all tasks: `docs/audit/AUDIT-STATE.md`.
+- Done in code: the 17 tasks left open by the first run. Stages 7 and 11 to 13 read. 4,163 tests, 0 failed, 2 skipped, debug build ok, check scripts clean (11ddf6c0). **Nothing device tested.**
+- T-575 recordings: end, storage, awake, names (B-855, TESTING T455): done in code, 4,177 tests, 0 failed. Open: device test, first a recording with the TV switched off. For the maintainer: S7-03, S7-13, service type of S7-09.
+- T-587 (B-867, TESTING T467): metadata answers read off the main thread, requests end with the title, OMDb asked less, maps with limits, genre index written through. Open: device test, time on the main thread not measured; S11-03 (b, c) stay proposals.
+- T-583 (B-863, TESTING T463): dead keys in Search repaired, the cursor stays on its title when the portal adds hits, a cancelled portal search can run again, less repeated work per step of a portal search. Open: every device step of B-863; in the memory mode the search index is still made again after every step; proposal for Up on the number row without suggestions.
+- T-578 (B-858, TESTING T458): Home computes once at a time, no work for hidden pages, no lists of the earlier playlist. Open: every device step of B-858, the effect is not measured.
+- T-580 (B-860, TESTING T460): playlist list stored in the background, reload and language choice carried out, "Cancel" ends portal requests, identifier per playlist, leftover files removed. Open: device test; S4-13 in `ProviderInfo.kt`, `Catchup.kt`, `Epg.kt`; the language choice frees no memory before it reads (finding).
+- T-590 Menu key, menus, header tab, language change (B-870, TESTING T470): done in code. Open: device test, first holding the Menu key in "Continue watching". Left over: cursor of the reminder card (`LiveTab.kt:1026`), number format in `RatingBadge` (`Components.kt:188`).
+- T-584 (B-864, TESTING T464): the programme search leaves out channels that were empty or failed a moment ago, so later channels are asked too; a search ends when typing goes on. Open: every device step of B-864; the search in the key file of the database mode still runs to its end.
+- T-579 (B-859, TESTING T459): channel cards and live billboard follow the time and the guide, billboard fades reach their end, Favorites builds its channel cards per row, no memory for a baked picture no longer ends the app. Open: every device step of B-859, the effect is not measured; "Move to top" for favorite movies and series from a far row is not checked.
+- T-581 (B-861, TESTING T461): a damaged playlist database is built again in the background from the stored list, the portal title index needs less memory, reading and writing. Open: every device step of B-861; nothing measured on a device.
+- T-586 (B-866, TESTING T466): a missing or broken WebView package ends the trailer, not the app; automatic trailers pause for 10 minutes after a failure. Open: device test with the WebView package switched off.
+- T-589 (B-869, TESTING T469): a list added during an MDBList refresh is read after it, a removed one is not written back, the key is decrypted off the main thread, old loaded episodes leave the memory, counts of former favorites are forgotten. Open: proposal for the bell notice (S11-25), `LazySeries.clear()` and `Mem.trim` not wired, device test.
+- T-585 (B-865, TESTING T465): Discover ranks with prepared genre lists, "Next" asks only for the names it needs, the pool is freed on leaving; the smart categories hold no earlier Home data. Open: every device step of B-865, the effect is not measured on a device; memory left in `PreviewRow.kt` and after a playlist change until Home is shown (see the task file).
+- T-576 player: recording after a zap, return to the live buffer, long source list, "Open externally", timers after Home (B-856, TESTING T456): done in code. Open: device test, first "Record" right after a zap on a portal.
+- T-588 (B-868, TESTING T468): cursor on the person page, after "Jump to episode", after Back and with new sections; "loading info" ends; MDBList asked once; less repeated work on the open page. Open: every device step of B-868, the effect is not measured.
+- T-591 phone pages, phone server, "Connect VPN" (B-871, TESTING T471): done in code. Open: device test, first two deletions in a row on the phone. Pull request 381 needs a new version: its connection limit is replaced, the six digits and the refusal of other sites are still open. S15-08 waits for a decision.
+- T-577 screens around the player: channel list follows the time, archive panel spares requests, cursor in guide, recent channels and favorites, multi view keeps the screen on (B-857, TESTING T457): done in code. Open: device test; last favorite removed through the menu when own channel lists exist.
+- Open: T-576 to T-590 not started; stages 14 to 22; final review and report.
+- Next free: T-591, B-871, TESTING T471.
+- T-595 list import, private titles in imported lists, phone sports list (B-875, TESTING T475): done in code. Open: device test, first a wrong file after a good import. The phone and the TV still use two live list objects (S17-02).
+- T-593 (B-873, TESTING T473): hub, Home and notifications share one channel search, games past midnight, no channel of an earlier list in memory. Open: every device step of B-873; nothing measured on a device; S17-02 and S17-04 (`RemoteMore.kt`); S17-09 and S17-10 are proposals for the maintainer; the limits in the task file.
+- T-592 (B-872, TESTING T472): moving downloads belongs to the app and never deletes under an open engine; one folder id at the target; "Retry" keeps the part; reading after the start in the background. Plans in the task file, need a decision: S16-02 (queue goes on after a start) and S16-09 (downloads per profile).
+- T-596 (audit W-01, "No Treffer" in the empty search): done and merged into `audit/night-2026-12-24`. Not device tested.
+- T-594 (B-874, TESTING T474): S18-01, 02, 03, 04, 08, 09, 10, 11 fixed; unit tests and debug build green, not device tested. S18-05, 06, 07 open.
+- T-598 (settings pages) done on `audit/night-2026-12-24-t598`; not device tested. Open: rows in `SettingsExtra.kt` lose the cursor (S14-06), S14-09, S11-24 rest.
+- T-597 (B-877, T477): S16-13/14/15/18/19/20/21, S15-05 and S2-17 done in code, not device tested. Open: S16-19 last-position case (`SettingsHub.kt`), `reapplyLanguages`.
+- T-603 (B-883, TESTING T483): S18-05, S18-07 and S18-06 in its files, lost cursor on Live; unit tests and debug build green, not device tested.
+- T-602 (B-882, TESTING T482): S15-06, 12, 13, 14, 18, S1-13, 17 done; unit tests and debug build green, not device tested. T-585 point left out.
+- T-600 (guide identifier, reminders) done on `audit/night-2026-12-24-t600`; not device tested. S8-30 left open, S8-22 needs no change.
+- T-599 (B-879, T479): S4-06, S4-07 (stream limit) and S4-17 (note) done in code, not device tested. Open proposals: S4-07 after "429" (B-822), S4-11 streamed channel reading.
+- T-608: code without a caller removed (no register entry, no TESTING row; not device tested).
+- T-609: `TECH-DEBT.md` and `ARCHITECTURE.md` brought up to date (documents only).
+- T-604 (B-884, TESTING T484): download list does less work; not device tested.
+- T-605 (B-885, TESTING T485): category and browse pages do less work, S4-23 left out; not device tested.
+- T-606 (B-886, TESTING T486): less memory and main-thread work, S1-11 left out; not device tested.
+- T-601 (B-881, TESTING T481): windows keep the cursor and give it back, four smaller cursor points, paused reconnect, S8-28. Open: device test; S21-08.
+- T-607 (tests and tools): done on `audit/night-2026-12-24-t607`; no app code changed. Open: settings files a backup does not carry (see the task file), stage size limit.
+- T-610 done (branch `audit/night-2026-12-24-t610`), device test open (B-890).
+
+## UPDATE 2026-12-24 - audit night run (branch audit/night-2026-12-24, from dev)
+
+- Report: `docs/audit/NIGHT-REPORT-2026-12-24.md`. State, decisions and open tasks: `docs/audit/AUDIT-STATE.md`. Findings: `docs/audit/stage-*.md`.
+- Done in code, one commit each: T-540 to T-543, T-547, T-548, T-550 to T-552, T-554, T-556 to T-558, T-565, T-566, T-570, T-574.
+- Checks on the merged state: 3,994 tests, 0 failed, 2 skipped; debug build ok; all check scripts clean. **Nothing device tested.**
+- Waits for the maintainer: 18 decisions in `docs/tasks/T-564-plans-from-the-audit.md`; the device tests in the report; a pull request into `dev`.
+- Not started: T-544 to T-546, T-549, T-553, T-555, T-559 to T-563, T-567 to T-569, T-571 to T-573. Not read: stages 7 and 11 to 21.
+- To continue: `/app-audit night` goes on from the state file.
+- Next free: T-575, B-855, TESTING T455.
+
 ## UPDATE 2026-12-23 - issues from #466 on, T-528 and T-529 (branch claude/issues-478-479-xtream)
 
 - The fix announced on #478 and #479 was only on `claude/inspiring-meitner-76e6jm` (as T-390, T-391) and not in `dev`. Brought over with new numbers: T-528 (#479, B-810, TESTING T415), T-529 (#478, B-811, TESTING T416).

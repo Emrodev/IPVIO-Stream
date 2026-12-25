@@ -378,7 +378,9 @@ private fun HubGameMenu(g: SportData.Game, hub: HubCtx) {
     val ctx = LocalContext.current
     val touch = isTouch()
     val close = { hub.menu(null) }
-    val chans = hub.chansShown(g)
+    // T-594: "Watch" stays once it is there: the channels are unknown again for a moment when the guide or the playlist changes
+    val seen = remember(g.key) { booleanArrayOf(false) }
+    if (hub.chansShown(g).isNotEmpty()) seen[0] = true
     val archive = SportArchiveMemory.hits[g.key].orEmpty()
     AppDialog(close, dim = QuickPanelLogic.DIM) {
         run {
@@ -393,16 +395,17 @@ private fun HubGameMenu(g: SportData.Game, hub: HubCtx) {
                     Text(raw = true, text = gameTitle(g), color = Tok.TextHi, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 6.dp, end = 6.dp, bottom = 6.dp))
                     val entries = buildList<Triple<String, AIcon, () -> Unit>> {
                         if (archive.isNotEmpty() && g.state == 2) add(Triple("Von Anfang an ansehen", AIcon.History) { hub.playArchive(archive) })
-                        if (chans.isNotEmpty() && g.state != 2) add(Triple(if (g.state == 1) "Live ansehen" else "Sender einschalten", AIcon.Play) { hub.watch(g) })
+                        if (seen[0] && g.state != 2) add(Triple(if (g.state == 1) "Live ansehen" else "Sender einschalten", AIcon.Play) { hub.watch(g) })
                         if (canRemind(g)) add(Triple(if (SportAlerts.hasReminder(g.key)) "Erinnerung entfernen" else "Erinnern", AIcon.Bell) { toggleGameReminder(ctx, g) })
                         add(Triple("Zum Spiel", AIcon.Info) { hub.open(g) })
                     }
-                    entries.forEachIndexed { i, (text, icon, run) ->
+                    // T-594: a row belongs to its action (each has its own icon), so the cursor stays on it when a channel is found meanwhile
+                    entries.forEachIndexed { i, (text, icon, run) -> key(icon) {
                         QuickRow(if (i == 0) Modifier.focusRequester(first) else Modifier, onClick = { close(); run() }) { f ->
                             AppIcon(icon, if (f) Color.White else Accent2, size = 18.dp)
                             Text(text, color = Tok.TextHi, fontSize = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
-                    }
+                    } }
                 }
             }
         }

@@ -82,7 +82,7 @@ internal fun BakedBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerO
     LaunchedEffect(item?.id, url, ready, win, cinema, bakeShade, dim, bgArgb, half, bakeIdle) {
         if (win.width <= 0 || win.height <= 0) return@LaunchedEffect
         if (picItem == null) { deck.show(null, fadeMs); return@LaunchedEffect }
-        if (!ready) { deck.finish(); return@LaunchedEffect }
+        if (!ready) return@LaunchedEffect   // T-579: a running fade ends by itself
         if (url == null) { deck.show(null, fadeMs); return@LaunchedEffect }
         val key = BillboardBakeLogic.cacheKey(url, win.width, win.height, cinema, bakeShade, dim, bgArgb, half)
         val img = BillboardBake.peek(key) ?: run {

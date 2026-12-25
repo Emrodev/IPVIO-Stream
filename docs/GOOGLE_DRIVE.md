@@ -15,6 +15,15 @@ What travels:
   user (AES-256-GCM, key from PBKDF2-HMAC-SHA256). Without the password nobody can read them, not even Google.
 - Never: the parental control PIN and the update state stay on the device.
 
+Stream addresses of "Continue watching" are not uploaded (T-622): for Xtream they contain the user name and password. The
+backup and the live-sync file carry each resume point (title, position, episode) with an empty address, and playback looks
+the address up from the playlist by the title's id. A series loads its episodes first. So a resumed title needs the same
+playlist on the other device; if the episode is not in it, the app says so and keeps the entry. A movie that was watched in
+another language version and arrives on a new device resumes in the language of the title itself. Restoring and merging
+never replace an address stored on the device with an empty one for the same episode. Backup files made by earlier versions
+still contain the addresses and can be restored as before; delete them in Drive if the login in them matters. Every synced
+device needs the update, because an older version still writes addresses into its own live file.
+
 Before every restore the app saves the current data on the device; "Undo last restore" brings it back.
 
 Sign-in works like on other TV apps: the TV shows a code (and a QR code for the page), you confirm it on your phone
@@ -33,6 +42,11 @@ the daily automatic backup and "Disconnect from Google". The earlier second pair
 its save button never included playlists. A restore card has its own password field when the chosen backup has encrypted playlists
 and no working password is known. A backup without playlists says so on the card before "Restore" (T-376d); after the restart a one-time note tells the result. The BuildConfig fields `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, the Drive scope and the
 backup keys are unchanged.
+
+Live sync and the daily automatic backup are two independent switches, stored per device in `ipvio_drive`: live sync under
+`auto`, the daily backup under `auto_daily` (T-621). Before this change both used `auto`, so one switch moved the other. On a
+device that has no `auto_daily` yet, it is filled once from `auto`, so both switches keep the state they had; from then on
+each one changes only its own value. Neither key is part of a backup.
 
 Without the two values below the Google Drive tab (and "From Google Drive" on the first start) shows only a note that Google Drive is not set up in this build. The transfer over Wi-Fi
 (Settings > Backup > Phone (Wi-Fi)) always works without any setup.

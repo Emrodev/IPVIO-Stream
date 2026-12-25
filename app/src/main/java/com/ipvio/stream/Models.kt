@@ -284,6 +284,8 @@ object M3uParser {
     private fun lineBreak(c: Char): Boolean =
         c == '\n' || c == '\r' || c == '\u000B' || c == '\u000C' || c == '\u0085' || c == '\u2028' || c == '\u2029'
     private val YEAR = Regex("""[\(\[]((?:19|20)\d{2})[\)\]]""")
+    /** T-573: [YEAR] in [s]; the regular expression only runs when there is a bracket. */
+    private fun yearIn(s: String): MatchResult? = if (s.indexOf('(') < 0 && s.indexOf('[') < 0) null else YEAR.find(s)
     private val PREFIX = Regex("""^\s*[A-Za-z]{2,3}\s*[|:]\s*""")
     private val LANG = Regex("""^\s*([A-Za-z]{2,3})\s*[|:]""")
     private val BRACKETS = Regex("""[\(\[][^\)\]]*[\)\]]""")
@@ -538,6 +540,12 @@ object M3uParser {
     /** What is determined when parsing an entry: kind, language, season/episode. */
     private class Kinded(val kind: Kind, val lang: String, val se: Se?)
 
+    /**
+     * T-572: [entries] also calls the check after this many lines without one, so a large file without entries (a web page) can
+     * be cancelled. A list with up to nine lines per entry is still checked every 2,000 entries and no more often.
+     */
+    internal const val CHECK_LINES = 20_000
+
     /** Goes through the lines and reports each entry individually – nothing is collected. */
     private inline fun entries(lines: Sequence<String>, noinline check: (() -> Unit)?, onHeader: (String) -> Unit = {}, onEntry: (Entry) -> Unit) {
         var info: String? = null
@@ -548,8 +556,12 @@ object M3uParser {
         var header = false
         var k = 0
         val hdrTags = StreamHeaderLogic.Collector()   // T-379a: #EXTVLCOPT / #KODIPROP / #EXTHTTP / #EXTINF attributes of the next address
+        var first = true
+        var unchecked = 0   // T-572: lines since the last [check]
         for (line in lines) {
-            val l = line.trim()
+            if (++unchecked >= CHECK_LINES) { unchecked = 0; check?.invoke() }
+            // T-572: a byte order mark before the first line would hide the header (or the first #EXTINF line)
+            val l = if (first) { first = false; line.removePrefix("\uFEFF").trim() } else line.trim()
             if (!header && l.startsWith("#EXTM3U")) { header = true; onHeader(l) }
             if (l.startsWith("#EXTINF")) {
                 hdrTags.info(l)
@@ -569,7 +581,7 @@ object M3uParser {
                 val hdr = hdrTags.take()   // also resets the tags, so they never reach the next entry
                 if (n != null && inf != null) {
                     onEntry(Entry(inf, n, group, l, hdr))
-                    if (++k % 2000 == 0) check?.invoke()
+                    if (++k % 2000 == 0) { unchecked = 0; check?.invoke() }
                 }
                 name = null; info = null; extGroup = null
             }
@@ -633,14 +645,16 @@ object M3uParser {
         /** T-067: split off from the first series of the same name (then its year or country tells them apart). */
         var split = false
         var n = 0
-        var ss = IntArray(4)
-        var nn = IntArray(4)
-        var pre = arrayOfNulls<String>(4)
-        var lab = arrayOfNulls<String>(4)
-        var qq = arrayOfNulls<String>(4)
-        var vl = arrayOfNulls<String>(4)
-        var sufEnd = IntArray(4)
-        var suf = ByteArray(32)
+        /** T-572: episodes with room at the start: a placeholder series (Xtream, Stalker) nearly always has just one. */
+        private val room = if (placeholder) 1 else 4
+        var ss = IntArray(room)
+        var nn = IntArray(room)
+        var pre = arrayOfNulls<String>(room)
+        var lab = arrayOfNulls<String>(room)
+        var qq = arrayOfNulls<String>(room)
+        var vl = arrayOfNulls<String>(room)
+        var sufEnd = IntArray(room)
+        var suf = if (placeholder) NO_BYTES else ByteArray(32)
         var sufLen = 0
         var done = false
 
@@ -681,19 +695,25 @@ object M3uParser {
             s.put(id, l.map { EpisodeSpill.Ep(it.season, it.num, it.url, it.label, it.q, it.lang) })
             moved += n
             n = 0
-            ss = IntArray(4); nn = IntArray(4); pre = arrayOfNulls(4); lab = arrayOfNulls(4); qq = arrayOfNulls(4); vl = arrayOfNulls(4); sufEnd = IntArray(4); suf = ByteArray(32); sufLen = 0
+            ss = IntArray(room); nn = IntArray(room); pre = arrayOfNulls(room); lab = arrayOfNulls(room); qq = arrayOfNulls(room); vl = arrayOfNulls(room); sufEnd = IntArray(room)
+            suf = if (placeholder) NO_BYTES else ByteArray(32); sufLen = 0
             return l.size
         }
 
-        fun free() { done = true; n = 0; ss = IntArray(0); nn = IntArray(0); pre = arrayOfNulls(0); lab = arrayOfNulls(0); qq = arrayOfNulls(0); vl = arrayOfNulls(0); sufEnd = IntArray(0); suf = ByteArray(0) }
+        fun free() { done = true; n = 0; ss = NO_INTS; nn = NO_INTS; pre = NO_TEXTS; lab = NO_TEXTS; qq = NO_TEXTS; vl = NO_TEXTS; sufEnd = NO_INTS; suf = NO_BYTES }
     }
+
+    // T-572: shared empty arrays instead of eight new ones per series
+    private val NO_INTS = IntArray(0)
+    private val NO_TEXTS = arrayOfNulls<String>(0)
+    private val NO_BYTES = ByteArray(0)
 
     private fun epTitle(n: Int): String = EpTitles.of(n)
 
     /**
      * Reads the list in one pass. Hidden languages ([hidden]) are only counted but not created –
      * so a list with 800,000 entries needs only as much memory as the chosen languages.
-     * [check] is called every 2,000 entries (progress, abort, memory guard).
+     * [check] is called every 2,000 entries (progress, abort, memory guard), see also [CHECK_LINES].
      * [sink] (T-108b) gets every title that goes into the result, in the same order (series at the end).
      */
     fun parseLines(
@@ -801,8 +821,9 @@ object M3uParser {
                     acc.add(season, num, pool.of(EpisodeTable.prefixOf(e.url)), e.playUrl(), label, q, vl)
                 }
                 Kind.MOVIE -> {
-                    val year = (YEAR.find(e.name) ?: YEAR.find(e.title()))?.groupValues?.get(1)?.toIntOrNull()
-                    emit(Item(IdAlias.idOf(e.url), Kind.MOVIE, TitleText.title(clean(e.title())), year, e.playUrl(),
+                    val title = e.title()
+                    val year = (yearIn(e.name) ?: if (title == e.name) null else yearIn(title))?.groupValues?.get(1)?.toIntOrNull()
+                    emit(Item(IdAlias.idOf(e.url), Kind.MOVIE, TitleText.title(clean(title)), year, e.playUrl(),
                         attr(e.info, "tvg-logo")?.ifBlank { null }, group, quality = q, lang = kd.lang,
                         added = attr(e.info, "added")?.toLongOrNull() ?: 0L,
                         tmdb = attr(e.info, "tmdb")?.toIntOrNull()?.takeIf { it > 0 } ?: 0))

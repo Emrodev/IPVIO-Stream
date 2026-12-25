@@ -335,15 +335,20 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
     /** T-324: the content choice of a new playlist on the phone (the /choose page); set = the page is active. */
     @Volatile var choice: PhoneChoiceBridge? = null
 
+    /** T-591: the server ended by itself, not by [stop] (the phone cannot connect any more). Runs on the server thread. */
+    var onEnd: (() -> Unit)? = null
+
     fun start(): Boolean {
         if (server != null) return true
         val ss = (8765..8775).firstNotNullOfOrNull { p -> runCatching { ServerSocket(p) }.getOrNull() } ?: return false
         server = ss
         port = ss.localPort
+        // T-591 (S15-09): a limit of connections, and a failed accept or thread start ends neither the server nor the app
         thread(isDaemon = true, name = "phone-import") {
-            while (!ss.isClosed) {
-                val s = runCatching { ss.accept() }.getOrNull() ?: break
-                thread(isDaemon = true) { runCatching { handle(s) }; runCatching { s.close() } }
+            val ok = PhoneServerLogic(accept = { ss.accept() }, close = { it.close() }, serve = { handle(it) }, stopped = { ss.isClosed }).run()
+            if (!ok) {
+                runCatching { ss.close() }
+                if (server === ss) { server = null; onEnd?.invoke() }
             }
         }
         return true
@@ -525,6 +530,24 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
                         val s = PhoneEditLogic.parseSave(f)
                         if (b == null || s == null) html(400, PhoneEditLogic.failedPage("Input incomplete or invalid. Check the name, the address, the content and the backup servers."))
                         else b.save(s)?.let { html(400, PhoneEditLogic.failedPage(it)) } ?: html(200, PhoneEditLogic.savedPage())
+                    }
+                    403 -> html(403, PhoneEditLogic.failedPage("Wrong code. Go back and try again."))
+                    else -> html(c, PhoneEditLogic.failedPage("Too many attempts. Restart the edit on the TV."))
+                }
+            }
+            // T-619: delete a playlist on the same page: same code rules, and a question before anything happens
+            "POST /edit/delete" -> {
+                val f = readSmall(ins, h.len) ?: ""
+                val code = PhoneEditLogic.field(f, "code")
+                val b = playlistEdit
+                when (val c = codeOk(code)) {
+                    200 -> if (b == null) html(404, PhoneEditLogic.failedPage("Not available on the TV.")) else {
+                        when (val step = PhoneEditLogic.deleteStep(f, b.rows())) {
+                            is PhoneEditLogic.DeleteStep.Ask -> html(200, PhoneEditLogic.confirmDeletePage(step.row, code))
+                            is PhoneEditLogic.DeleteStep.Delete ->
+                                b.delete(step.index)?.let { html(400, PhoneEditLogic.failedPage(it)) } ?: html(200, PhoneEditLogic.deletedPage(code))
+                            PhoneEditLogic.DeleteStep.Gone -> html(400, PhoneEditLogic.failedPage("Not available on the TV."))
+                        }
                     }
                     403 -> html(403, PhoneEditLogic.failedPage("Wrong code. Go back and try again."))
                     else -> html(c, PhoneEditLogic.failedPage("Too many attempts. Restart the edit on the TV."))
@@ -750,13 +773,14 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
         /** Largest unread body that is still read to the end before an error reply (larger ones: connection just closes). */
         const val MAX_DRAIN = 64L * 1024 * 1024
 
-        /** Local IPv4 address of the device in the Wi-Fi/LAN (or null). */
+        /** Local IPv4 address of the device in the Wi-Fi/LAN (or null). T-602: the address of a VPN tunnel only when there is no other. */
         fun localIp(): String? = runCatching {
-            NetworkInterface.getNetworkInterfaces().toList()
+            LanAddressLogic.pick(NetworkInterface.getNetworkInterfaces().toList()
                 .filter { it.isUp && !it.isLoopback }
-                .flatMap { it.inetAddresses.toList() }
-                .firstOrNull { it is Inet4Address && it.isSiteLocalAddress }
-                ?.hostAddress
+                .flatMap { n ->
+                    val tunnel = runCatching { n.isPointToPoint }.getOrDefault(false)
+                    n.inetAddresses.toList().filter { it is Inet4Address && it.isSiteLocalAddress }.map { tunnel to it.hostAddress }
+                })
         }.getOrNull()
     }
 }

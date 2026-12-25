@@ -58,9 +58,9 @@ abstract class DetailShotBase {
         org.robolectric.shadows.ShadowChoreographer.setFrameDelay(java.time.Duration.ofMillis(16))
         Shadows.shadowOf(app.packageManager).setSystemFeature("android.software.leanback", tv)
         Shadows.shadowOf(app.packageManager).setSystemFeature("android.hardware.touchscreen", !tv)
-        field<ConcurrentHashMap<String, Meta>>("provMem")["P|" + item.mk] = meta
+        field<LruCache<String, Meta>>("provMem")["P|" + item.mk] = meta
         val names = listOf("Ein Licht im Hafen", "Die Funkstille", "Das zweite Boot", "Kein Wind", "Die Lotsin", "Ebbe")
-        val seasons = field<HashMap<String, List<EpMeta>>>("seasons")
+        val seasons = field<LruCache<String, List<EpMeta>>>("seasons")
         for (s in 1..9) for (l in listOf("de", "en")) seasons["99|$s||$l"] = names.mapIndexed { i, n ->
             EpMeta(i + 1, n, if (i == 4) null else "An Bord brennt Licht, aber niemand antwortet auf den Funk. Die Lotsin geht allein an Deck und findet das Logbuch des Kapitäns, das seit drei Wochen nicht mehr geführt wurde.", "$art${i % 4}.png", 7.4, null, 44 + i, "12.03.2024")
         }
@@ -73,7 +73,7 @@ abstract class DetailShotBase {
             val refs = others.mapIndexed { i, o -> Ref(500 + i, o.kind == Kind.SERIES, o.title, null, o.year?.toString(), null) }
             val f = CreditsRepo::class.java.getDeclaredField("mem").apply { isAccessible = true }
             @Suppress("UNCHECKED_CAST")
-            (f.get(CreditsRepo) as ConcurrentHashMap<String, Credits>)[(if (meta.isTv) "tv" else "movie") + meta.tmdbId + "_" + Lang.code()] = Credits(cast, listOf(Person(1, "Ines Holm", null, null)), refs)
+            (f.get(CreditsRepo) as LruCache<String, Credits>)[(if (meta.isTv) "tv" else "movie") + meta.tmdbId + "_" + Lang.code()] = Credits(cast, listOf(Person(1, "Ines Holm", null, null)), refs)
         }
         androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().setInTouchMode(!tv)
         val c = Robolectric.buildActivity(ComponentActivity::class.java).setup()

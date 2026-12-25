@@ -65,4 +65,25 @@ class SportAlertPlanLogicTest {
         p.note("b", emptyList(), ok = true)
         assertEquals(emptyList<String>(), p.next(all, "s", t0 + minutes(2)))
     }
+
+    @Test fun aLeagueThatNeverAnswersIsAskedLessOftenAfterThreeTries() {
+        val p = planner()
+        p.note("a", emptyList(), ok = false)
+        assertEquals(listOf("a"), p.next(all, "s", t0 + minutes(1)))
+        p.note("a", emptyList(), ok = false)
+        assertEquals(listOf("a"), p.next(all, "s", t0 + minutes(2)))
+        p.note("a", emptyList(), ok = false)
+        assertEquals(emptyList<String>(), p.next(all, "s", t0 + minutes(3)))
+        assertEquals(listOf("a"), p.next(all, "s", t0 + minutes(7)))
+        p.note("a", emptyList(), ok = true)
+        assertEquals(emptyList<String>(), p.next(all, "s", t0 + minutes(12)))
+    }
+
+    @Test fun aLeagueWithARunningGameIsAskedEveryRoundEvenWhenItFails() {
+        val p = planner("b" to game(1, -600))
+        for (m in 1L..6L) {
+            assertEquals(listOf("b"), p.next(all, "s", t0 + minutes(m)))
+            p.note("b", emptyList(), ok = false)
+        }
+    }
 }

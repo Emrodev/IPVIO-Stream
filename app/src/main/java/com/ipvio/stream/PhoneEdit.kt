@@ -27,14 +27,16 @@ interface PhoneEditBridge {
     fun rows(): List<PhoneEditLogic.Row>
     /** Applies a checked save request. Returns null when it was accepted (the TV applies it on its main thread). */
     fun save(s: PhoneEditLogic.Save): String?
+    /** T-619: deletes the playlist with the number [index]. Returns null when it was accepted. */
+    fun delete(index: Int): String?
 }
 
 /** The bridge used on the TV: applies the phone's changes on the main thread, like the edit dialog does. */
 internal fun phoneEditBridge(ctx: Context): PhoneEditBridge = object : PhoneEditBridge {
     override fun rows(): List<PhoneEditLogic.Row> =
-        PlaylistStore.lists.mapIndexed { i, pl ->
+        PlaylistStore.lists.toList().let { l -> l.zip(PlaylistNumberLogic.shared.numbers(l.map { it.url })) }.map { (pl, number) ->
             PhoneEditLogic.Row(
-                i, pl.name, pl.url, PlaylistMode.get(ctx, pl.url), PlaylistStore.backups(ctx, pl.url),
+                number, pl.name, pl.url, PlaylistMode.get(ctx, pl.url), PlaylistStore.backups(ctx, pl.url),
                 when {
                     StalkerLogic.isSource(pl.url) -> PhoneEditLogic.KIND_STALKER
                     XtreamLogic.fromUrl(pl.url) != null -> PhoneEditLogic.KIND_XTREAM
@@ -44,17 +46,33 @@ internal fun phoneEditBridge(ctx: Context): PhoneEditBridge = object : PhoneEdit
         }
 
     override fun save(s: PhoneEditLogic.Save): String? {
+        // T-591 (S15-01): by the address the phone was shown, not by the place in the list, which may have changed since
+        val old = PlaylistNumberLogic.shared.find(s.index, PlaylistStore.lists.toList().map { it.url }) ?: return "Not available on the TV."
         Handler(Looper.getMainLooper()).post {
-            if (s.index !in PlaylistStore.lists.indices) return@post
-            val old = PlaylistStore.lists[s.index].url
-            if (s.name != PlaylistStore.lists[s.index].name) PlaylistStore.rename(ctx, s.index, s.name)
+            val i = PlaylistStore.lists.indexOfFirst { it.url == old }
+            if (i < 0) return@post
+            if (s.name != PlaylistStore.lists[i].name) PlaylistStore.rename(ctx, i, s.name)
             if (s.backups != PlaylistStore.backups(ctx, old)) PlaylistStore.setBackups(ctx, old, s.backups)
-            if (s.mode != PlaylistMode.get(ctx, old)) {
-                PlaylistMode.set(ctx, old, s.mode)
-                if (s.index == PlaylistStore.active) PlaylistStore.modeChanged(ctx)
-            }
             val newUrl = PlaylistLogic.normalizeUrl(s.url)
-            if (newUrl != null && newUrl != PlaylistLogic.normalizeUrl(old)) PlaylistStore.replaceAddressAsync(ctx, s.index, newUrl)
+            val moves = newUrl != null && newUrl != PlaylistLogic.normalizeUrl(old)
+            val typesChanged = s.mode != PlaylistMode.get(ctx, old)
+            if (typesChanged) {
+                PlaylistMode.set(ctx, old, s.mode)
+                if (!moves && i == PlaylistStore.active) PlaylistStore.modeChanged(ctx)   // S15-05: else after the address
+            }
+            if (newUrl != null && moves) {
+                PlaylistNumberLogic.shared.moving(old, newUrl)
+                PlaylistStore.replaceAddressAsync(ctx, i, newUrl, typesChanged)
+            }
+        }
+        return null
+    }
+
+    override fun delete(index: Int): String? {
+        val url = PlaylistNumberLogic.shared.find(index, PlaylistStore.lists.toList().map { it.url }) ?: return "Not available on the TV."
+        Handler(Looper.getMainLooper()).post {
+            val i = PlaylistStore.lists.indexOfFirst { it.url == url }
+            if (i >= 0) PlaylistStore.removeAsync(ctx, i)   // the TV's own delete: stored files and settings of the playlist go too
         }
         return null
     }

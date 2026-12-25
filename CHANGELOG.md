@@ -2,6 +2,228 @@
 
 ## Unreleased
 
+- Queued and interrupted downloads go on again after the app is restarted, after a profile switch and after an update; before, they stayed at
+  "Waiting". They wait while something is playing, paused downloads stay paused, and "Wi-Fi only" still applies (T-613, B-933, B-934). Not
+  device tested.
+- Internal: a script that compares the speed of two builds on a Fire TV stick (T-627).
+- A recording that broke off (storage almost full, connection ended, system time limit, 4 GB limit of FAT32, app ended) is
+  marked in the recordings lists with its reason, and a short message appears when it happens (T-612).
+- A refused recording now says why, long enough to read. Recording to a stick or card warns about the 4 GB limit of FAT32.
+- Back on the Downloads page and in Discover no longer closes the app: it goes to the menu and then to Home (on phone and
+  tablet straight to Home).
+- Fixed: in Search, the result rows no longer swap places while you move down, so all categories can be reached.
+- Fixed: "Reset this page" now resets every setting of the General, Audio and Live TV pages; several switches stayed as
+  they were before.
+- Fixed: "Reset all settings" now also restores the order and hidden rows of Customize home and the settings of Sports,
+  Discover, downloads, updates and Boomer mode, and takes over the device performance choice without a restart.
+  Playlists, favourites, history, PIN, DNS server and sign-ins are kept. "Combine seasons" is no longer changed by it.
+- The language question for very large playlists names the real place to change the choice later: Settings > Playlists > Content languages.
+- The storage page in Settings is called "Storage" again (it was "Memory"). The diagnostics line about working memory keeps "Memory".
+- Sports notifications and the score window stop while "Live results" is switched off.
+- Sports notifications no longer come from switched-off competitions. The own league of a favorite team and picked games still
+  count. Cups that are off by default must be switched on to get their notifications.
+- A competition that does not answer is asked less often.
+- "Edit with phone": a playlist can now be deleted on the phone page, after a confirmation.
+- Search: titles written in decorative letters (full width, bold or italic, raised letters, circled or boxed letters, small capitals) are now found with normal letters. After the update the first search of a large playlist takes a few seconds longer once (T-620). Not device tested.
+- Google Drive: "Live sync" and the daily automatic backup are now separate switches. Before, switching one also switched
+  the other, so turning live sync off ended the daily backup without a message. Both keep their current state after the
+  update; if you only wanted one of them, switch the other off once.
+- Backups and the Google Drive live sync no longer contain the stream addresses of "Continue watching", which for Xtream
+  include your user name and password. The address is taken from your playlist when you resume. Backup files made before
+  this update still contain them.
+- Live TV with "Rewind live TV": when the app stays in the background for 5 minutes, the live buffer is now released, so it
+  no longer downloads and writes to storage. On return the channel starts at the live picture with a new buffer; what ran
+  before cannot be rewound any more. A short switch away keeps everything, and a running recording is not affected.
+- Recordings: a long copy to Google Drive runs in the foreground with a notification, so Android no longer stops it after about 10 minutes and starts it over. A stopped copy also stops sending. Not tested on a device (T-624, B-906 to B-908).
+- The steps for bringing a backup over with the phone name the settings page as it is written on screen.
+- Backups now include the two TV guide switches ("own guide first", "prefer guide logos"). Your own guide address can contain a login,
+  so it is only included in the encrypted part of a Google Drive backup. A restore never removes or replaces an address already entered.
+- Downloads belong to their profile: a download you start is listed, loaded, paused and deleted only in the profile that started it, and the
+  same title can be downloaded in two profiles. Unfinished downloads from before the update stay visible in every profile (T-626, B-925 to
+  B-927). Not device tested.
+- Changing the sort or a filter in Movies and Series several times in a row no longer lets the earlier calculations run on.
+- Internal changes: more tests for backup, sports data and settings; the test and picture tools were repaired.
+- TV: "Phone search", "Choose TV guide" and the list name window now keep the cursor; OK no longer acts on what is behind them. After closing, the cursor is back where it was (T-601, B-881). Not device tested.
+- TV: the profile picker opened from the header keeps the cursor, and after the picker or a reminder card closes the cursor returns to its place (T-601, B-881).
+- TV: "Move to top" of a far favorite movie or series takes the cursor with it; removing the last favorite through the channel menu keeps the cursor in the list; OK on a TV guide category works when the grid is scrolled away (T-601, B-881).
+- Player: a paused live channel stays paused when it is reconnected, for example after a short visit to the home screen (T-601, B-881). Not device tested.
+- Live TV: learned picture qualities are read in the background (T-601, B-881).
+- Less memory use and less work when leaving the app.
+- Category pages do less work while scrolling.
+- The download list does less work while a download runs.
+- Internal: unused code removed.
+- Portal playlists: player, preview and second picture no longer log in at the same time and throw each other out.
+- A channel start on a portal stops asking when the account's stream limit is reached.
+- The TV guide, catch-up and title information now use the identifier chosen for each playlist, so providers that refuse another one answer them.
+- The "subscription ends" reminder is shown again after notifications are allowed, instead of counting as sent.
+- Show reminders no longer wake the app again and again while it is open.
+- Phone remote: "Play" sent while the app is in the background no longer starts hours later; searches follow your typing; the QR code avoids the VPN address. An installed update is removed from the cache; VPN settings no longer wait for the key store (T-602, B-882). Not device tested.
+- Sports Hub: a game page opened before the start now shows statistics and events once the game runs. On "Live" the cursor stays in the list when its game ends. Less work for the sports lists with a large TV guide (T-603, B-883). Not device tested.
+- Adding a playlist that is already saved no longer removes its backup servers or changes its identifier.
+- A new password or server of a playlist keeps the categories you left out.
+- A login file on a second playlist no longer shows its titles under the name of the main playlist.
+- Content switches and a new address saved together are both applied, on the TV and from the phone.
+- The "Edit" window stays with its playlist when another playlist is deleted from the phone.
+- A login that always loaded through the provider's API now tries the playlist address when the API refuses it.
+- After an interrupted entry the form keeps the box model and the identifier choice.
+- Copies of playlist files from failed or cancelled loads are cleaned up.
+- Settings > Memory: "Clear" on the playlist cache no longer removes the data the app is using, so movies, series and search stay complete.
+- Filter settings: on large playlists, older categories and titles are listed and counted too.
+- Filter settings: switching a category is much lighter on long lists.
+- The cursor no longer jumps to the sidebar when a button on a settings page removes itself.
+- "Reset" on Design sets the default background; "Start channel" and "App language" show the current choice; the diagnostics report shows "screen kept on: off" correctly.
+- Sports Hub: "Assign channel" no longer ends the app when the playlist is refreshed during a search. The cursor stays on its game when games start, end or are found in the archive, and on its action in the menu of a game (T-594, B-874). Not device tested.
+- Sports Hub: the archive is searched again when the TV guide was not loaded yet, the league page follows running scores while it is on screen, and "Try again" on a team page shows that it loads (T-594, B-874). Not device tested.
+- Fixed: an empty search no longer shows a German word in the other languages (for example "No Treffer for ..." in English).
+- Downloads: "Move and restart" no longer costs downloads when you leave the page or press Home during the copy. The move goes on, the restart follows when the app is back in front, and the app uses the new place at once. After a failed move downloads work again without closing the app (T-592, B-872). Not device tested.
+- Downloads: a move to a place that already has a download folder of its own no longer deletes files. An empty one is taken over; one with other downloads stops the move, and both stay as they are (T-592, B-872). Not device tested.
+- Downloads: "Retry" on a single file goes on where it stopped instead of starting from zero (T-592, B-872). Not device tested.
+- Downloads: "Pick episodes" and "Pick season" count only the episodes that were queued. When none was, the reason stays on screen (T-592, B-872).
+- Downloads: when the system restarts a download by itself, it uses the folder of the active profile (T-592, B-872). Not device tested.
+- Start: the stored downloads are read in the background and their list is written only when it has changed (T-592, B-872). Time not measured.
+- Sports Hub (T-593, B-873): a kick-off or score alert during playback no longer filters all channels again after a visit of the Sports Hub, and never compares the game with every sports channel name on the main thread. Not measured on a device.
+- Sports Hub (T-593, B-873): the buttons for other channels of a game no longer disappear for a moment when the TV guide moves on.
+- Sports notifications (T-593, B-873): a game that runs past midnight keeps its score window and score alerts, and a picked game that ended after midnight is removed from the picked games.
+- Sports notifications (T-593, B-873): channels you assigned to a game by hand count for alerts and the phone page also before the Sports Hub was opened. Several kick-offs at once no longer delay reminders and scores. With 40 reminders, a new one is kept even if it starts first.
+- Sports Hub (T-593, B-873): the shows of the Channels tab are sorted in the background, the same scores are requested once at a time, and channels of an earlier playlist are freed from memory. Not measured on a device.
+- List import (T-595, B-875): a wrong or broken file, or an import before a playlist is loaded, no longer empties the lists imported before. Not device tested.
+- Private categories (T-595, B-875): their titles no longer show in the lists of Trakt, Letterboxd, MyAnimeList and MDBList, and Trakt gives them no watched mark. The stored lists keep them. Not device tested.
+- List import (T-595, B-875): the file is read and compared in the background; a picked file keeps its real name, so a single watchlist lands in the watchlist. Not device tested.
+- Phone page (T-595, B-875): "Today" and "Mine" show the games of team sports too. Not device tested.
+- Player (T-577, B-857): the channel list moves on to the next show while the cursor rests, and fills when the TV guide is loaded later. Not device tested.
+- Player (T-577, B-857): the archive panel no longer asks the provider for every channel the cursor passes. Not measured on a device.
+- Fixed: in the TV guide, Back and Left always reach the chosen category, and Right on a channel is never a dead key (T-577, B-857). Not device tested.
+- Fixed: after a channel is removed from "Recently watched" or from the favorites in the player with a long OK, the cursor stays next to it (T-577, B-857). Not device tested.
+- Fixed: the multi view keeps the screen on, also when the general setting for browsing is off (T-577, B-857). Not device tested.
+- The playback report names the frame rate setting "always" (T-577).
+- Phone page (T-591, B-871): "Delete", "Make main list", "Rename" and "Change login" always act on the playlist shown on the phone. Before, a second deletion right after the first one, or a page opened before a deletion on the TV, could delete another playlist. The page "Edit with phone" had the same fault. Not device tested.
+- VPN (T-591, B-871): "Connect VPN" no longer closes the app on a device without Android's VPN permission window. Not device tested.
+- Phone page (T-591, B-871): an old tab or a typing error costs one of the five attempts for the code, not up to four, and a reload no longer locks the page. Not device tested.
+- Phone page (T-591, B-871): with a large playlist, moving a movie or series category works for every category and no longer sends the others to the end. Not device tested.
+- Phone server (T-591, B-871): too many connections or a failed one no longer end the server or the app; the QR card stays open while a second phone scans it; the star of a channel always shows the real state. Not device tested.
+- Series page: "loading info" no longer stays when you change the season and go straight back. After "Jump to episode" the cursor returns to the button, also after a number that does not exist. When the sections of a long season change while an episode has the cursor, it stays on that episode (T-588, B-868). Not device tested.
+- Person page: the cursor is on the open tab while the page loads and when none of the titles is in your playlist; before, it was in the menu. It no longer jumps to the first title after you moved on (T-588, B-868). Not device tested.
+- Detail page: after Back from a person or a similar title the cursor no longer jumps to "Play" when you have moved it. Extra ratings from MDBList are asked once per title instead of twice. Less work while the page is open without a trailer; the effect is not measured (T-588, B-868). Not device tested.
+- Recording (T-576, B-856): with a portal, "Record" pressed right after changing the channel no longer records the channel before under the new name. Until the portal has answered, the button does nothing. Not device tested.
+- Live TV (T-576, B-856): with "Rewind live TV" on, a short return to the app (Home key, a system window) no longer jumps back to where the buffer was opened: at the live picture it stays live, a rewound picture goes on where it was. Not device tested.
+- Player (T-576, B-856): "Video quality" scrolls when a title has many sources; before, the last ones could not be seen. "Open externally" works for channels and titles of a portal from the button as well. Not device tested.
+- Player (T-576, B-856): after the Home key the timers of the player stand still once the player has stopped. Not measured.
+- Discover (T-585, B-865): suggestions compare the genres of the liked titles once per different genre list instead of once per title, and "Next" no longer goes through the names of the whole ranking. The same titles in the same order. Not measured on a device.
+- Discover (T-585, B-865): the candidate list is really freed when Discover is left; before, the finished build kept it in memory. Not measured on a device.
+- Smart categories, Anime and Kids hub (T-585, B-865): they no longer keep all movies and series of an earlier playlist in memory. Not measured on a device.
+- MDBList lists: a list added while another refresh is running now gets its titles right after it, instead of staying empty until the next day. A list removed during a refresh no longer leaves stored titles behind (T-589, B-869). Not device tested.
+- Series: episodes loaded more than half an hour ago no longer stay in memory. A series that is made a favorite again no longer reports the episodes of the time in between as new (T-589, B-869). Not device tested.
+- Trailers: on a device without a working Android System WebView (missing, switched off or just being updated) the app no longer closes when a trailer starts by itself; the still picture stays. The "Trailer" button then opens the trailer outside the app (T-586, B-866). Not device tested.
+- A damaged playlist database is noticed and built again in the background from the stored list; before, search and category pages missed movies and series until the next start (T-581, B-861). Not device tested.
+- Portal playlists: the title index keeps less in memory, a search with many hits stops reading earlier, and its state is no longer written every 5 seconds while something plays. Not measured on a device (T-581, B-861).
+- Fixed: the channel cards on Home and in Favorites and the big preview of a channel move on to the next show when one ends, and fill as soon as the TV guide is loaded (T-579, B-859). Not device tested.
+- Fixed: moving on quickly while the big preview fades from one picture to the next no longer leaves a mix of two pictures on the screen (T-579, B-859). Not device tested.
+- Speed: Favorites builds only the channel cards near the screen instead of all of them at once (T-579, B-859). Not measured on a device.
+- Home: when there is no memory for the picture of the big preview, none is shown instead of the app ending (T-579, B-859). Not device tested.
+- Search and phone remote: the programme search also reaches channels further down the list when the first ones have no programme or answer with an error (T-584, B-864).
+- Search: a search ends when you type on, instead of running on beside the new one; not measured on a device (T-584, B-864).
+- Remote (T-590, B-870): holding the Menu key acts once. Before, it could remove one title after the other from "Continue watching", the last searches or the recent channels, and switch a favorite or the "Watched" mark on and off. Not device tested.
+- Menus (T-590, B-870): a menu and the PIN pad ask for the cursor again when their rows are not on screen yet, and a menu whose choice no longer exists starts on its last row. Not device tested.
+- Header (T-590, B-870): after leaving "All movies" or "Categories" with the Home key, a colour key or the phone, a later visit of the area starts in the content, not on the tab used before. Not device tested.
+- Speed (T-590): changing the language reads the texts in the background instead of holding the screen; the player's times, the loading placeholders, the sidebar and the focus colour do less work. Not measured on a device.
+- Playlists per section (T-590): the choice can no longer be missed when two parts of the app read it at the same moment.
+- Playlists: renaming, switching, showing and deleting a playlist no longer waits for the storage. Not measured on a device (T-580, B-860).
+- "Try again" and "Reload" of a playlist go on when you open another page meanwhile; before, the reload ended without a message (T-580, B-860). Not device tested.
+- A language or content choice made while a playlist loads is applied after the load, however long it takes. When applying it is cancelled or fails, the previous list comes back instead of an empty or shortened one (T-580, B-860). Not device tested.
+- Stalker portals: "Cancel" while loading works at once, also when the portal does not answer (T-580, B-860). Not device tested.
+- Xtream: category order, episodes and the subscription end are requested with the identifier chosen for that playlist (T-580, B-860). Not tested with a real provider.
+- Internal: the title counts are stored once per load, leftover temporary files of an interrupted load are removed (T-580).
+- Home (T-578, B-858): the rows are computed once at a time; before, a change during the computing started a second pass over the whole playlist next to the first. Found genres and pictures for the big preview are no longer worked on while Live TV, the settings or a detail page is open. Not measured on a device.
+- Home (T-578, B-858): title lists of an earlier playlist selection or an earlier load are no longer kept in memory by the Home page. Not measured on a device.
+- Home (T-578, B-858): with "Show anime only in the Anime hub" or "Show kids titles only in the Kids hub" on, the first rows after the start wait up to half a second for this rule, so hidden titles do not appear for a moment. Not device tested.
+- Search: Down on the category tiles and on "Show all" reaches the first card again, also when the row is shifted or nothing is typed; Up on the number row reaches the recent searches (T-583, B-863).
+- Search: when the portal adds hits, the cursor stays on its title (T-583, B-863).
+- Search on a portal: a search that was cancelled can run again with the same text, and leaving Search also stops the search by name (T-583, B-863).
+- Search on a portal: hits added in steps no longer start the programme search again, and the language index is made once instead of after every step; not measured on a device (T-583, B-863).
+- Movies and series: descriptions, seasons and ratings are now read in the background, so moving over new titles has less to do on the screen's thread. A request ends when you leave the title. Not measured on a device (T-587, B-867).
+- Ratings: OMDb is asked less often: once instead of twice for a title that is browsed and then opened, and not for 10 minutes after its daily limit is reached or the key is refused (T-587, B-867). Not device tested.
+- Automatic genres: the stored list is written completely before it replaces the old one, and it is no longer overwritten after a read error (T-587, B-867, possibly related to #367). Not tested with a real power cut.
+- Recordings (T-575, B-855): a recording now ends at its end time even when the channel or the network is gone; before, it could run on for days. It ends properly when only 300 MB are free instead of filling the storage, and the rewind buffer stops growing below 400 MB. Not device tested.
+- Recordings (T-575, B-855): the device keeps its processor and Wi-Fi awake while something is recorded, also after leaving the player or in standby. Not device tested.
+- Recordings (T-575, B-855): two recordings of the same name in the same minute no longer overwrite each other; the second file gets "(2)". A recording stopped while it still copies the older part from the rewind buffer keeps that part. A deleted running recording leaves nothing behind. A possible crash when a recording ends right after its start is fixed. Not device tested.
+- TV guide search: the next letter now ends the search before it instead of letting both run, and show titles no longer push the channel names out of memory. The results are the same (T-567, B-847). Not device tested.
+- TV guide search: a row no longer shows the running programme of the channel that stood there before (T-567, B-847). Not device tested.
+- TV guide: the programmes of a loaded guide file appear in the rows at once instead of after a short "loading" (T-567, B-847). Not device tested.
+- "Choose TV guide …": typing no longer sorts all guide channels again at every letter; list and order are the same (T-567, B-847). Not device tested.
+- Series information without TMDB: the provider's series list is no longer searched from the start for every opened series, and two requests at once no longer write the same temporary file. The information shown is the same. Not measured on a device (T-545, B-825).
+- Fixed: Live TV keeps "now" and "next" up to date while the cursor rests: when a show ends, the rows on screen and the large panel move on, and rows that were empty fill as soon as the TV guide is loaded (T-568, B-848). Not device tested.
+- Fixed: after the player the cursor is on the last channel again, also when it was started from a genre row of a large playlist or when another quality version was played (T-568, B-848). Not device tested.
+- Fixed: the jump from the last row to the first and back, in Live TV and in the TV guide, tries again when the row is not ready yet (T-568, B-848). Not device tested.
+- Speed: Live TV looks up own channel lists once instead of at every redraw, the way into the channel list and "Now" in the TV guide no longer copy the ids of all channels, and Settings > Live TV reads the recordings in the background (T-568, B-848). Not measured on a device.
+- Movies and Series: a language filter now shows every title that exists in that language, also right after the start. Before, titles whose shown version is in another language were missing until the app had indexed the language versions, and the open list was never completed. The first filtered list after a start can take a moment longer (T-553, B-833). Not device tested.
+- Movies and Series: the "Language" filter offers all languages as soon as they are known, without leaving the list (T-553, B-833). Not device tested.
+- Movies and Series: a step with the remote no longer draws up the whole page again, and the filter choices are not worked out again after a detail page when nothing has changed (T-553, B-833). Not measured on a device.
+- Portal playlists: when the storage is full, the title index for the search keeps the titles it could not write and tries again. Before, they stayed missing in search, and a half-written block could hide later ones (T-572, B-852).
+- A playlist file that begins with a byte order mark keeps its guide address and archive settings; without a header line its first channel is no longer lost (T-572, B-852).
+- Reading an Xtream or portal list needs less memory per series, and a large file that is no playlist can be cancelled while it is read; not measured on a device (T-572, B-852).
+- Backup: the app now also restarts with the restored data when you leave the page while a restore runs (file, Google Drive, "Undo last restore", first start). Before, the restart did not come and the old lists could overwrite the restored ones. The same when you press Home meanwhile: the restart comes when you are back in the app (T-560, B-840). Not device tested.
+- First start, restore from Google Drive: the stored sync password is read once in the background instead of with every status text (T-560, B-840). Not device tested.
+- Trakt: without network the app no longer says that Trakt refused the sign-in. It asks for a new sign-in only when Trakt really refuses it (T-562, B-842). Not device tested.
+- Trakt: "Disconnect Trakt" during a running sync now stays. Before, the sync could bring the Trakt categories and the sign-in back (T-562, B-842). Not device tested.
+- Trakt: the automatic sync after the start no longer decrypts the sign-in on the main thread (T-562, B-842). Not measured on a device.
+- Live sync: comparing and merging favorites and history no longer runs on the main thread, where it could hold up playback and operation for a moment (T-559, B-839). Not measured on a device.
+- Live sync: the safety copy before an automatic merge is only written when the merge changes something (T-559, B-839). Not device tested.
+- Live sync: changes of another device are no longer left out when the merge was interrupted, for example by leaving the app (T-559, B-839). Not device tested.
+- Live sync: a merge that runs while a backup is restored can no longer write over the restored lists (T-559, B-839). Not device tested.
+- Loading an Xtream list does less work per entry: user name and password are prepared once per login instead of for every address, and the patterns for the year run only where they can match. All lines and addresses stay the same; not measured on a device (T-573, B-853).
+- Private categories: in large playlists a title of a private category could be added to the history and to "Continue watching". It is no longer recorded (T-563, B-843). Not device tested.
+- Private categories: a title that is private on this device but was watched on another one (live sync) no longer shows in "Continue watching", on the History page, in the player's recent channels, on the phone remote or on the Android TV home screen, and the app no longer continues it at the start or with a colour key. Nothing is deleted: the entries show again when the category is no longer private (T-563, B-843). Not device tested.
+- Memory: channel genres, quality versions, language versions and category lists of an earlier playlist, or of the list before a refresh, no longer stay in memory (T-569, B-849). Not measured on a device.
+- Speed: after a playlist change the app no longer compares the old and the new list title by title 22 times on the main thread. Not measured on a device (T-555, B-835).
+- Speed: after Home or standby the look-up tables for channels and for the sources of a movie are built again in the background. Before, the app went through the whole list after every return (T-555, B-835). Not device tested.
+- Fixed: a tapped reminder no longer starts its channel again when Android restores the app or it is opened from Recents. A reminder or a title sent from the phone that is not in the playlist is forgotten after 5 minutes, instead of starting by itself when another playlist is shown much later (T-555, B-835). Not device tested.
+- Diagnostics: the lines about device memory and earlier process ends are now also written when the app starts with the profile selection (T-555, B-307). Not device tested.
+- Live TV, "Rewind live TV" and recordings (T-546, B-826, protected area): going back to a Stalker channel that is being recorded no longer opens a second connection. When the provider refuses a connection (401 or 403) because it still counts the old one, the recording waits up to 28 seconds and the rewind buffer up to 8 seconds instead of ending at once. The recording of a Stalker channel gets a new address from the portal when the old one has run out. A server that closes the connection at once is asked every 8 seconds at most instead of every second. Tried with a test portal, not device tested.
+- Stalker portals (T-546, B-826, B-267): rewind and recordings send the cookie of the portal login like the player. With two logins on one portal each channel uses its own login. Not device tested.
+- Live TV (T-546): with "Rewind live TV" on, a channel whose address cannot be read (for example a wrong port) closed the app. Not device tested.
+- Own DNS server: a server that answers for IPv4 but not for IPv6 is now used. Before, its answer was thrown away and every new address waited up to 3 seconds per server (T-544, B-824). Tested against a local server, not on a device.
+- Home with a large playlist without added dates (M3U, Stalker): the rows "Recently added" read only the titles they need instead of every movie and series, and are not chosen again while genres are being detected. Same titles and order; not measured on a device (T-571, B-851).
+- Speed: adding a favorite or starting a title from a large playlist no longer goes through the whole list on the main thread, and the app no longer keeps a second index of all titles for it. Lists with ignored categories do less work per title (T-549, B-829). Not measured on a device.
+- Playlists: titles that are added while another playlist is loading, or after a playlist was deleted, no longer end up in the wrong list (T-549, B-829). Not device tested.
+- Playlists: with parental control, hidden broken titles or ignored categories on, the lists are no longer empty for a moment after a refresh. Parental control that is switched on while a list is loading applies at once (T-549, B-829). Not device tested.
+- Playlists: when the provider does not answer the request for the category order, the last known order stays (T-549, B-829). Not device tested.
+- Playlists: running out of memory while switching the playlist shows a message instead of closing the app (T-549, B-829). Not device tested.
+- Recordings: a copy in Google Drive is shown as "In Drive" only when Google has confirmed the complete file. If Google stores only a part of a piece, the upload goes on at the confirmed byte instead of leaving a gap (T-561, B-841). Tested against a local server, not with Google Drive.
+- Series: the sort "Last modified" looks the date of each series up once instead of on every comparison, and a title list without a filter no longer reads the ratings and years of all titles (T-551, B-831, related to #479). The order is the same. Not measured on a device.
+- Movies: when "Last modified" is the default sort, movies now open with "Recently added", because movies have no such date. The categories already did this (T-551, B-831). Not device tested.
+- Movies and Series: after you pick another category in the "Category" filter of a title list, Down goes to the first title again. Before, no title could be reached with Down when the new category had fewer titles than the position you were at, and in a larger one the cursor was somewhere in the middle. In the cinema view the same applies after another sort or filter (T-550, B-830). Not device tested.
+- Fixed: the "Archive" page no longer crashes when the guide lists two shows of a channel with the same start time, or when the playlist lists a channel twice. Both rows stay visible (T-565, B-845). Not device tested.
+- Fixed: "Archive" page: shows shortly after midnight are listed on the right day again when the clocks have changed since then (T-565, B-845). Not device tested.
+- Home, Movies and Series: the rows "Recently added" are chosen in the background instead of while the page is drawn, and the page no longer compares the whole title list with itself after a rebuild. Same rows and order; not measured on a device (T-574, B-854).
+- Multi view and second picture (T-557, B-837, protected area): after the Home key or in standby they went on playing, with sound and with one connection per picture. They now pause at once like the main picture, free their connections after 8 seconds and start again when you come back. A picture whose stream the server ends is opened again by itself instead of standing still, and single hiccups over a long evening no longer add up to "Extra picture can’t be played". Not device tested.
+- Stalker portals: when the portal cannot be reached, a channel start ends with a message after about half a minute to a minute and a half. Before, the loading circle could stay for up to eight minutes (T-542, B-822). Times calculated from the code, not measured.
+- Stalker portals: a movie or episode asks for a new login once when the portal answers with 401 or 403, instead of failing until the session ends (T-542, B-822). Not tested with a real portal.
+- Diagnostics: the log shows how the play address of a portal item came about, without the address. The guide check of a portal reads only the start of the answer and logs no programme texts any more (T-542, B-822, #504).
+- Anime and Kids hub: with "Show anime only in the Anime hub" or "Show kids titles only in the Kids hub" on and several playlists shown (or a playlist without the database), the hub showed only about one movie per language. It now shows all its movies again (T-552, B-832). Not device tested.
+- Stalker portals: when a request fails during an update (time-out, "too many requests", server error), the channels, movies, series or categories it belongs to stay as they were in the stored list. Before, they disappeared until the next complete update (T-541, B-821). Not tested with a real portal.
+- Live TV (T-556, B-836, protected area): with "Rewind live TV" on, rewinding or fast-forwarding in the first seconds after switching the channel closed the app. It now goes to the live picture. Not device tested.
+- Player (T-556): the automatic start of the next episode no longer uses the state from the moment the player was opened, the limit for replacing a broken sound track counts per title, and a video above the limits of the device says so. Not device tested.
+- TV guide: when the download breaks off or one of several guide addresses fails, the missing programmes stay from the guide before, and the guide is loaded again at a start after an hour instead of 12. Before, half a guide replaced the whole one (T-566, B-846). Not device tested.
+- TV guide: with several guide addresses a programme no longer appears twice; a later guide only fills the times the earlier ones leave open (T-566, B-846). Not device tested.
+- TV guide: a new load ends the old one, also a hanging download, and a playlist without a guide address no longer shows the guide of the playlist before. After this update the guide is downloaded once again (T-566, B-846). Not device tested.
+- Player (T-543, B-823, issue #504, protected area): when a channel or movie of a Stalker portal breaks off, the automatic retries now ask the portal for a new address each time. Before, they repeated the old one, which is valid only briefly. A movie goes on at its place. Whether this ends error 520 of the report is not proven.
+- Live TV (T-543, B-823, protected area): a channel that does not start shows "Try again" and the other buttons after about 30 to 50 seconds instead of about 20 minutes, also with "Rewind live TV" on. The app keeps trying behind them. When a server ends a stream 30 times in a row, the player says so instead of standing still. Tried with a test server, not device tested.
+- Backup: a damaged backup no longer replaces a part of the data. It is checked completely first; when a file cannot be stored (full storage), the old data is put back and the app says that the restore failed (T-558, B-838). Not device tested.
+- Backup: a backup with a value of the wrong type can no longer stop the app at every start (T-558, B-838). Not device tested.
+- Live sync: restoring a backup no longer deletes on your other devices what the backup does not contain; the lists are joined. "Undo last restore" joins as well, so entries that already reached other devices stay (T-558, B-838). Not device tested.
+- Live sync: when a device joins with older data, newer resume points and episode marks of the other devices stay (T-558, B-838). Not device tested.
+- Live sync: deleting a profile and adding a new one no longer deletes the favorites, My list, history and resume points of the profile with the same number on your other devices. The new profile takes over the lists that another device has under this number (T-554, B-834). Not device tested.
+- Profiles: a new profile now always starts empty, also when files of an earlier profile were left on the device, for example after restoring a backup (T-554, B-834). Not device tested.
+- Profiles: deleting a profile waits for one write instead of one per settings file, and what the app saves while it changes the profile stays with the old profile (T-554, B-834). Time not measured on a device.
+- Search: searching while the playlist is being refreshed no longer disturbs the refresh. After an update the first search makes the stored search keys again; if a refresh ran at the same moment, the new list could be thrown away and read a second time, or the search keys could belong to the old list (T-570, B-850). Not device tested.
+- Search: when the stored search keys cannot be made again (for example because the storage is full), the app waits 5 minutes before the next try instead of reading the whole playlist at every search. Settings > Diagnostics shows a line (T-570, B-850). Not device tested.
+- Playlists: when the app is opened while its hourly update is running, Home should no longer stay empty. The start takes over and shows the stored list. If the update at the start fails and nothing is on screen, the app reads the complete list stored on the device instead of showing only an error; a refused login still shows its error (T-548, B-828, possibly related to #367). Not device tested.
+- Playlists: when the saved playlists can only be read some seconds after a box start, the playlist you used last stays the active one and is loaded by itself. "Add playlist" closes again if you have not pressed anything yet (T-548, B-828, possibly related to #367). Not device tested.
+- Playlists: "Delete" also works while a playlist is loading, on the TV and on the phone page, and a running load no longer brings the deleted titles back. Deleting a playlist above the active one no longer changes the active playlist (T-548, B-828). Not device tested.
+- Playlists: reload, a playlist sent from the phone, the content choice, additionally shown playlists and the language choice no longer wait for, or get lost behind, an update that is only waiting for a quiet moment (T-548, B-828). Not device tested.
+- Backup servers (T-540, B-820, protected area): when the main server of an Xtream playlist refused a request (401, 403, 404 or a server error) with an error page, the app did not ask the backup server, and live rewind or a recording could close the app. The next server is now asked. Tested against local servers, not device tested.
+- Playlists: a power cut during or right after a refresh should no longer leave the app without its stored playlist. The new list is written completely before it takes the place of the old one. Storing a large list can take a little longer (T-547, B-827, possibly related to #367). Not tested with a real power cut.
+- Playlists: deleting a playlist now also removes its stored series dates and the leftovers of a stopped load. "Last modified" uses only the dates of the playlists that are shown (T-547, B-827). Not device tested.
 - Series, "Last modified" (T-528, B-810, issue #479): with large playlists loaded through the provider's API, choosing "Last modified" changed nothing, because the titles read from the database carry no series ID. The sort now falls back to the provider's date stored with each series. Reload the playlist once after the update. Not device tested.
 - Xtream login refused by the API with HTTP 401 or 403 (T-529, B-811, issue #478): since 1.5.8 a playlist loads through the provider's API first. If a provider blocks that but still delivers the playlist file, the app now loads the file, as 1.5.7 did, and remembers it. A wrong username or password that the provider reports itself still ends with the message at once. Not device tested.
 - Movies and series in several languages now have one Play button per language instead of a single "Play" (T-530, B-812). The preferred language comes first; more than four languages are behind "More languages". A movie resumes in the language you watched last, also from "Continue watching". Tested on an emulator, not on a real TV.

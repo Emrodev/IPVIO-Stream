@@ -16,6 +16,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.foundation.gestures.BringIntoViewSpec
@@ -47,6 +48,7 @@ import coil.Coil
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        CrashLog.install(this)   // T-602: first, so a crash in one of the start steps is recorded
         StallPerf.start()   // T-340: test builds only (stalls over 100 ms, frame statistics of the first 30 s)
         StartPerf.begin()   // T-339: test builds only
         StartPerf.watchGates()
@@ -125,19 +127,20 @@ class MainActivity : ComponentActivity() {
             runCatching { kotlinx.coroutines.runBlocking { StartQueue.run(StartQueueLogic.RANK_UPDATER) { runCatching { Updater.apply(app); DriveAutoBackup.apply(app); PlaylistExpiry.apply(app) } } } }
         }, "updater-apply").start()
         StartPerf.step("updater-thread")
-        CrashLog.install(this)
         // T-299: device memory, the last process ends and an unfinished playlist load, once per process (Diagnostics only)
-        if (savedInstanceState == null && !pick) ExitInfo.noteOnce(this)
+        if (savedInstanceState == null) ExitInfo.noteOnce(this)
         // T-070: image cache size and decoder count follow "Device performance" (Automatic: the detected memory, as before)
         DevicePerf.init(this)
-        StartPerf.step("CrashLog+ExitInfo+DevicePerf.init")
+        StartPerf.step("ExitInfo+DevicePerf.init")
         Coil.setImageLoader(DevicePerf.imageLoader(this))
         StartPerf.step("Coil.setImageLoader")
         ScreenAwake.attach(this)
         // T-361: create the guide object here, on the main thread, before the first composition. Created first by a loader thread while
         // the home screen is composed, reading its state crashes ("state that was created after the snapshot was taken").
         @Suppress("UNUSED_VARIABLE") val guide = Xmltv.logoVersion
-        intent?.getStringExtra(Reminders.EXTRA_CH)?.let { AppNav.openChannel = it }
+        // T-555: a tapped reminder; as for Watch Next below, not again when the system hands the old intent back
+        if (KeyTestLogic.honourOnCreate(intent.flags, savedInstanceState != null)) intent.getStringExtra(Reminders.EXTRA_CH)?.let { AppNav.openChannel = it }
+        intent?.removeExtra(Reminders.EXTRA_CH)
         // T-376d: note after a restore restart; taken off the intent so a recreation (rotation) does not show it again
         if (savedInstanceState == null) intent?.getStringExtra(BackupFlowLogic.EXTRA_NOTE)?.let { AppNav.restoreNote = it }
         intent?.removeExtra(BackupFlowLogic.EXTRA_NOTE)
@@ -193,6 +196,12 @@ class MainActivity : ComponentActivity() {
         return super.dispatchKeyEvent(event)
     }
 
+    /** T-548: a key, touch or mouse event: a playlist list that comes back late does not close a page the viewer works in. */
+    override fun onUserInteraction() {
+        super.onUserInteraction()
+        StartGate.used = true
+    }
+
     /** Reminder tapped while the app is already running: open the channel. */
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
@@ -210,6 +219,7 @@ class MainActivity : ComponentActivity() {
     private var windowBgTaken = false
     private var windowFrames = 0
     private var onCreateDoneUptime = 0L   // T-318a
+    private var trimSeen = 0   // T-555: [Mem.trimTick] at the last start of the activity
 
     private companion object {
         /** T-318a: the start timing line is written once per process (a recreated activity does not repeat it). */
@@ -246,7 +256,8 @@ class MainActivity : ComponentActivity() {
     private val frameStats = FrameStats()
     private val frameGate = FrameLogGate()   // T-311: frame thread only
     private var frameListener: android.view.Window.OnFrameMetricsAvailableListener? = null
-    private val frameThread by lazy { android.os.HandlerThread("frame-stats").apply { start() } }
+    private val frameThreadLazy = lazy { android.os.HandlerThread("frame-stats").apply { start() } }
+    private val frameThread by frameThreadLazy
 
     /** T-262: one `Frames:` line per janky 10 s window in the Diagnostics log (API 24+, no new dependency). */
     private fun startFrameLog() {
@@ -280,6 +291,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         Reminders.foreground = true
+        if (Mem.trimTick != trimSeen) { trimSeen = Mem.trimTick; indexRun++ }   // T-555
         startFrameLog()
         BbSwitch.logMask()   // T-292: the mask next to the `Frames:` lines
         // W-010b: fetch changes from the other devices (only once AppContent has started the live sync)
@@ -331,6 +343,9 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        // T-602: the frame thread ends with its activity (before: one more for every activity of the process)
+        stopFrameLog()
+        if (frameThreadLazy.isInitialized()) frameThread.quitSafely()
         PlayerHandover.releaseKept("destroy")   // T-342b (b4)
         ScreenAwake.detach(this)
         BbSwitch.onChange = null   // T-296
@@ -460,13 +475,29 @@ private fun liveNow(): List<Item> = liveOf(PlaylistStore.channels)
 /**
  * T-263: runs [block] with the shown channel list and again, cancelling the earlier run, whenever the list changes (or [key]
  * changes). Replaces `LaunchedEffect(list)` for the root: the list is read inside a snapshot flow, not while composing, so a
- * list change no longer recomposes the root and everything below it. Lists are compared with `==` like the effect key was.
+ * list change no longer recomposes the root and everything below it. T-555: lists are compared by identity ([ListRun]), not title
+ * by title. [again] is read in the flow too: another number runs [block] again for the same list.
  */
 @Composable
-private fun LaunchedOnList(key: Any? = null, block: suspend CoroutineScope.(List<Item>) -> Unit) {
+private fun LaunchedOnList(key: Any? = null, again: () -> Int = { 0 }, block: suspend CoroutineScope.(List<Item>) -> Unit) {
     val current by rememberUpdatedState(block)
     LaunchedEffect(key) {
-        snapshotFlow { PlaylistStore.channels }.distinctUntilChanged().collectLatest { list -> coroutineScope { current(this, list) } }
+        snapshotFlow { ListRun(PlaylistStore.channels, again()) }.collectLatest { r -> coroutineScope { current(this, r.list) } }
+    }
+}
+
+/** T-555: counts up when the app is in front again after [Mem.trim] dropped the channel index and the movie source index. */
+private var indexRun by mutableIntStateOf(0)
+
+/** T-555: waits until a request that is not in the list is too old ([OpenRequestLogic]). A list change cancels it and looks again. */
+private suspend fun awaitRequestExpired(since: Long) {
+    var idle = 0L
+    var now = android.os.SystemClock.elapsedRealtime()   // counts in standby too
+    while (!OpenRequestLogic.expired(now - since, idle)) {
+        val before = now
+        delay(OpenRequestLogic.STEP_MS)
+        now = android.os.SystemClock.elapsedRealtime()
+        if (PlaylistStore.hasData && !PlaylistStore.loading) idle += now - before
     }
 }
 
@@ -529,6 +560,7 @@ private fun AppContent() {
         val t1 = android.os.SystemClock.uptimeMillis()
         runCatching { Reminders.init(ctx); Reminders.schedule(ctx) }
         runCatching { AudioLevel.init(ctx) }
+        runCatching { DownloadStore.hasAny(ctx) }   // T-613: waiting downloads go on also without the sidebar (Simple Mode)
         while (!LateInitLogic.liveSyncMayStart(Reminders.foreground)) delay(500)
         runCatching { LiveSync.start(ctx) }
         Diag.note(LateInitLogic.line(t1 - t0, android.os.SystemClock.uptimeMillis() - t1))
@@ -544,6 +576,7 @@ private fun AppContent() {
     // Interrupted in the middle of adding last time (crash, power loss): the add screen automatically continues loading
     val resumeAdd = remember { PlaylistStore.pending(ctx)?.autoResume == true }
     var adding by remember { mutableStateOf(PlaylistStore.savedUrl(ctx) == null || resumeAdd) }
+    var wasAdding by remember { mutableStateOf(adding) }   // for the step after the add screen closed (below)
     // T-285a: true from the first frame until the start-up load returns (cleared on every way out of the effect below)
     var startupPending by remember { mutableStateOf(StartupLogic.startupPending(PlaylistStore.savedUrl(ctx) != null, resumeAdd)) }
     // Top detail page (Item or PersonRef) plus back stack, so Back retraces Movie → Person → Movie
@@ -626,11 +659,24 @@ private fun AppContent() {
     }
 
     LaunchedEffect(Unit) {
+        val emptyAtStart = adding   // T-548: read before the first wait (with resumeAdd the effect ends below)
         // T-285a: every way out (no saved playlist, resumed add, early return of load, error, cancel) ends the pending start
         try { withContext(Dispatchers.IO) { General.cleanupLegacy(ctx) } } catch (e: Throwable) { startupPending = false; throw e }
         if (resumeAdd) { startupPending = false; return@LaunchedEffect }
-        val saved = PlaylistStore.savedUrl(ctx)
+        var saved = PlaylistStore.savedUrl(ctx)
         if (saved == null) startupPending = false
+        // T-548 (S2-04, #367): no playlist in the first frame, but a stored list that could not be read (keystore late after a power
+        // off): go on with the start once it was read. Before, nothing was loaded and "Add playlist" stayed open.
+        if (emptyAtStart) {
+            startupPending = false
+            if (!PlaylistStore.hasUnreadable(ctx) && PlaylistStore.recovered == 0) return@LaunchedEffect
+            snapshotFlow { PlaylistStore.recovered }.first { it > 0 }
+            if (!StartupLogic.startAfterRecovery(adding, StartGate.used, PlaylistStore.loading, PlaylistStore.channels.isNotEmpty())) return@LaunchedEffect
+            saved = PlaylistStore.savedUrl(ctx) ?: return@LaunchedEffect
+            startupPending = true
+            wasAdding = false   // nothing was added: no second load and no setup step when the page closes
+            adding = false
+        }
         saved?.let { u ->
             // T-048b: the plan of this playlist (its own, otherwise the general one)
             val startedAt = System.currentTimeMillis()
@@ -667,7 +713,6 @@ private fun AppContent() {
 
     // Left the add screen without anything loaded (e.g. resuming cancelled): load the saved playlist.
     // Not when a list was already shown and is only empty because of the playlist mode (see AddFlowLogic).
-    var wasAdding by remember { mutableStateOf(adding) }
     // T-275g: the Discover setup step for new users, once, after the first playlist (DiscoverIntroLogic.askInSetup).
     // Only a remembered flag at start; the rest is read when the add screen closes.
     val noPlaylistAtStart = remember { PlaylistStore.savedUrl(ctx) == null }
@@ -688,8 +733,6 @@ private fun AppContent() {
     // T-263: no root-level read of the channel list. Effects below follow list changes (LaunchedOnList), click handlers read
     // the list when they run, and screens that need it as a parameter read it in their own scope (WithChannels).
     LaunchedOnList { all -> SportAlerts.liveChannels = liveOf(all) }
-    // T-519: the channel index of a new list, built in the background once no load runs
-    LaunchedOnList { all -> awaitListIdle(); withContext(BgWork.io) { ChannelIndexes.of(liveOf(all)).warm() } }
     // Do not fall into the screensaver while downloading and parsing the playlist
     PlaylistKeepAwake()
     // Genre detection in the background; restarts cleanly with every new list (reload, language filter, parental control)
@@ -703,19 +746,36 @@ private fun AppContent() {
     LaunchedOnList { all -> PrivateCats.reload(all) }   // after the first screen is up, and debounced while the list is still changing
     // T-069: lists kept for the next screen visit belong to one playlist; a new list must not keep the old titles in memory.
     // T-069c: then the movie source index for Play is built for the new list in the background.
-    LaunchedOnList { all ->
-        ScreenCaches.clear()
+    // T-555: every way out of the app (Home, standby) drops both indexes ([Mem.trim]); back in front they are built again.
+    val indexed = remember { arrayOfNulls<List<Item>>(1) }   // the list whose indexes were built once
+    LaunchedOnList(again = { indexRun }) { all ->
+        val back = indexed[0] === all
+        if (!back) { indexed[0] = null; ScreenCaches.clear() }
         if (all.isEmpty()) return@LaunchedOnList
+        // T-519: the channel index, in the background once no load runs. T-555: after the clear above, which would drop it; the live
+        // list is taken here, because liveMemo belongs to the main thread
+        launch { awaitListIdle(); val live = liveOf(all); withContext(BgWork.io) { runCatching { ChannelIndexes.of(live).warm() } } }
+        // Database mode: `use` would drop the sources that an open detail page has read for Play
+        if (back && PlaylistStore.dbKey != null) return@LaunchedOnList
         delay(StartupLogic.SOURCES_INDEX_DELAY_MS)
         awaitListIdle()   // T-093
         // Assigned only if this list is still the current one (a list change cancels the effect, and the result is dropped)
         // T-313, T-318c: start queue (Home's first rows, a calm moment, its turn)
         val idx = StartQueue.run(StartQueueLogic.RANK_SOURCES) { withContext(BgWork.io) { runCatching { Sources.buildIndex(all) }.getOrNull() } } ?: return@LaunchedOnList
         Sources.use(idx)
+        indexed[0] = all
     }
 
     fun start(item: Item, title: String, url: String, startMs: Long = 0L) {
         if (DemoMode.active) return   // sample entries have no stream address
+        // T-622: a resume point without stored address, and the list has no address for it either
+        if (url.isBlank()) {
+            Diag.note("Playback not started: no address for this title in the list")
+            val why = PortableResumeLogic.missing(LazySeries.loaded(item))
+            AppToast.show(ctx, if (why == PortableResumeLogic.Missing.EPISODES_NOT_LOADED) Lang.tr("Die Folgen konnten nicht geladen werden. Verbindung oder Zugang prüfen.")
+                else Lang.tr("Dieser Titel ist beim Anbieter nicht mehr vorhanden."))
+            return
+        }
         // #104: the placeholder of a series is no stream (the provider refuses it with 405): never start it
         if (XtreamLogic.isPlaceholderUrl(url)) {
             Diag.note("Playback not started: the series has no loaded episode")
@@ -726,7 +786,7 @@ private fun AppContent() {
         // T-104: end the muted live preview of the home screen first (one connection per login with many providers)
         // T-342b (b3): the muted Home preview of this very channel may become the player (switch, rules in PlayerHandoverLogic); else stopped as before
         if (!PlayerHandover.offer(item, url)) LivePreviewHub.stopNow()
-        History.add(ctx, item.id)
+        History.add(ctx, item)   // T-563: with its category, the title may not be in the in-memory list
         val sm = SE_RE.find(title)
         val season = sm?.groupValues?.get(1)?.toIntOrNull() ?: 0
         val ep = sm?.groupValues?.get(2)?.toIntOrNull() ?: 0
@@ -785,7 +845,7 @@ private fun AppContent() {
         val page = top
         scope.launch {
             Sources.prepareResume(item, e)   // T-530
-            if (!LazySeries.loaded(item)) LazySeries.load(ctx, item)   // if it fails, play() still has the stored address of every other episode
+            if (!LazySeries.loaded(item)) LazySeries.load(ctx, item)   // if it fails, play() has the stored address of this device, or says so (T-622)
             if (ResumeLogic.startAfterLoad(startsBefore, starts[0], top === page)) play()
         }
     }
@@ -793,7 +853,7 @@ private fun AppContent() {
     /** EPG (sidebar/tile): start the last watched channel (otherwise the first) and show the TV guide right away. */
     fun openEpg() {
         val liveAll = liveNow()
-        val ch = ChannelIndexes.of(liveAll).firstKnown(History.ids) ?: liveAll.firstOrNull() ?: return
+        val ch = ChannelIndexes.of(liveAll).firstKnown(PrivateCats.shownIds(History.ids)) ?: liveAll.firstOrNull() ?: return
         AppNav.focusTab = -1
         ZapContext.list = liveAll; ZapContext.key = "ALL"
         AppNav.openGuide = true
@@ -869,18 +929,28 @@ private fun AppContent() {
     } }
 
     // Reminder notification tapped: open the channel as soon as the list is loaded
+    // T-555: not for ever: a channel of another playlist would start by itself when that playlist is shown hours later
+    val openSince = remember(AppNav.openChannel) { android.os.SystemClock.elapsedRealtime() }
     LaunchedOnList(AppNav.openChannel) { all ->
         val id = AppNav.openChannel ?: return@LaunchedOnList
-        val ch = ChannelIndexes.of(liveOf(all)).find(id) ?: return@LaunchedOnList
+        val ch = if (OpenRequestLogic.expired(android.os.SystemClock.elapsedRealtime() - openSince)) null else ChannelIndexes.of(liveOf(all)).find(id)
+        if (ch == null) { awaitRequestExpired(openSince); if (AppNav.openChannel == id) AppNav.openChannel = null; return@LaunchedOnList }
         AppNav.openChannel = null
         General.startupHandled = true
         top = null; browse = null; cats = null; adding = false
         start(ch, ch.title, ch.url)
     }
     // Phone search: title the phone wants to start (movie, episode, channel), as soon as the playlist is loaded
+    val playSince = remember(RemoteHub.playReq) { android.os.SystemClock.elapsedRealtime() }   // T-555: as for the reminder
     LaunchedOnList(RemoteHub.playReq) { all ->
         val r = RemoteHub.playReq ?: return@LaunchedOnList
-        val it = all.firstOrNull { x -> x.id == r.id } ?: return@LaunchedOnList
+        // T-602: sent while the app was in the background: it is not started when the app is opened much later
+        if (!r.takenUp) {
+            r.takenUp = true
+            if (PlayRequestLogic.tooLate(android.os.SystemClock.elapsedRealtime() - r.at)) { RemoteHub.playReq = null; return@LaunchedOnList }
+        }
+        val it = if (OpenRequestLogic.expired(android.os.SystemClock.elapsedRealtime() - playSince)) null else all.firstOrNull { x -> x.id == r.id }
+        if (it == null) { awaitRequestExpired(playSince); if (RemoteHub.playReq === r) RemoteHub.playReq = null; return@LaunchedOnList }
         RemoteHub.playReq = null
         RemoteUi.show = false
         General.startupHandled = true
@@ -917,13 +987,13 @@ private fun AppContent() {
             ColourKeyLogic.Action.LAST_CHANNEL -> {
                 // Outside the player (or on a movie): the last watched live channel; the one playing now is skipped
                 val now = playing?.itemId
-                val ch = ChannelIndexes.of(liveAll).firstKnown(History.ids.filter { it != now })
+                val ch = ChannelIndexes.of(liveAll).firstKnown(PrivateCats.shownIds(History.ids).filter { it != now })
                 if (ch != null) { leave(); ZapContext.list = emptyList(); ZapContext.key = null; start(ch, ch.title, ch.url) }
             }
             ColourKeyLogic.Action.CONTINUE -> {
                 // Newest entry of Continue watching, started like a title sent from the phone (same resume position)
                 val byId = ScreenCacheLogic.byIds(WatchStore.entries.map { it.itemId }, all) { it.id }
-                val e = WatchStore.entries.firstOrNull { byId[it.itemId]?.let { i -> i.kind != Kind.LIVE } == true }
+                val e = WatchStore.entries.firstOrNull { byId[it.itemId]?.let { i -> i.kind != Kind.LIVE && !PrivateCats.isPrivate(i) } == true }
                 if (e != null) {
                     var s = e.season; var n = e.ep
                     if (byId[e.itemId]?.kind == Kind.SERIES && s == 0 && n == 0) ResumeLogic.seasonEp(e.title)?.let { p -> s = p.first; n = p.second }
@@ -971,7 +1041,7 @@ private fun AppContent() {
         WatchStore.init(ctx)
         // Only a title of this profile's row: the activity is exported, so the id is not trusted
         val byId = all.firstOrNull { it.id == r.id }?.let { mapOf(it.id to it) } ?: return@LaunchedOnList
-        val (e, item) = WatchNextLogic.row(WatchStore.entries, byId, Parental.adultOffHome).firstOrNull() ?: return@LaunchedOnList
+        val (e, item) = WatchNextLogic.row(WatchStore.entries, byId, Parental.adultOffHome, PrivateCats::isPrivate).firstOrNull() ?: return@LaunchedOnList
         General.startupHandled = true
         // T-361: after a start a series still has its placeholder episode, which has no address: load the episodes first (B-448).
         // The request stays set until then: clearing it cancels this effect
@@ -1030,7 +1100,7 @@ private fun AppContent() {
         if (all.isNotEmpty() && !General.startupHandled && WatchNext.request == null && PreviewRow.request == null) {
             General.startupHandled = true
             val lastId = History.ids.firstOrNull()
-            val last = if (lastId == null || playing != null) null else all.firstOrNull { it.id == lastId }
+            val last = if (lastId == null || playing != null) null else all.firstOrNull { it.id == lastId }?.takeUnless(PrivateCats::isPrivate)   // T-563
             // #210: a chosen start channel always wins over what ran last (choosing one is the decision to start on it)
             val fixedId = if (playing == null) StartChannelLogic.target(General.startChannel) { id -> all.any { it.id == id && it.kind == Kind.LIVE } } else null
             val fixed = fixedId?.let { id -> all.firstOrNull { it.id == id } }
@@ -1143,7 +1213,7 @@ private fun AppContent() {
                         val toSettings = AppNav.settingsAfterPlayer
                         AppNav.settingsAfterPlayer = false
                         if (!toSettings && (p.live || p.archive != null) && tab != MenuLogic.SPORT) {
-                            LastFocus.pending = ChannelIndexes.of(liveAll).firstKnown(History.ids)?.id
+                            LastFocus.pending = ChannelIndexes.of(liveAll).firstKnown(PrivateCats.shownIds(History.ids))?.id
                             tab = 3
                         }
                         playing = null

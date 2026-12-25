@@ -1,6 +1,5 @@
 package com.ipvio.stream
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -49,8 +48,9 @@ fun RemoteOverlay(modifier: Modifier = Modifier) {
     val ip = remember { PhoneImport.localIp() }
     val server = remember { RemoteHub.start(ctx) }
     fun close() { RemoteUi.show = false }
-    BackHandler { close() }
-    LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(150)) { runCatching { focus.requestFocus() }.getOrDefault(false) } }   // T-230 (C2): as soon as it can take the focus
+    PageWindow(::close) {
+    // T-230 (C2): as soon as it can take the focus; T-601: inside the window, so the request starts when its content exists
+    LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(600)) { runCatching { focus.requestFocus() }.getOrDefault(false) } }
     androidx.compose.foundation.layout.Box(
         modifier.fillMaxSize().background(DS.Scrim)
             // Back closes the card with ONE press, whatever has the focus (the BackHandler alone needed two presses on the Fire TV)
@@ -86,5 +86,6 @@ fun RemoteOverlay(modifier: Modifier = Modifier) {
             }
             PillButton("Schließen", Modifier.focusRequester(focus)) { close() }
         }
+    }
     }
 }

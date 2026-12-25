@@ -25,8 +25,6 @@ object Langs {
     )
     /** Second audio language: used when the first is not available. */
     val AUDIO2 = listOf("" to "Keine") + AUDIO.drop(1)
-    /** Subtitle language; empty = same as the app. */
-    val SUBS = listOf("" to "Wie die App-Sprache") + AUDIO.drop(1)
     val SUB_MODES = listOf("Aus", "Immer an", "Nur bei fremder Tonspur")
 }
 
@@ -310,7 +308,9 @@ object AppSettings {
      */
     fun resetAll(c: Context) {
         val hist = searchHistory.toList()
-        prefs(c).edit().clear().apply()
+        // "Combine seasons" decides the ids of series (#151): a reset must not change them under favorites and history
+        val merge = mergeSeasons
+        prefs(c).edit().clear().putBoolean("merge_seasons", merge).apply()
         init(c)
         searchHistory.clear(); searchHistory.addAll(hist)
         if (hist.isNotEmpty()) prefs(c).edit().putString("search_hist", hist.joinToString("\n")).apply()
@@ -427,11 +427,6 @@ object AppSettings {
     fun setEndOverlayLabel(c: Context, on: Boolean) {
         endOverlayLabel = on
         prefs(c).edit().putBoolean("endov_label", on).apply()
-    }
-
-    fun setCardW(c: Context, w: Int) {
-        cardW = w.coerceIn(110, 220)
-        prefs(c).edit().putInt("card_w", cardW).apply()
     }
 
     /** 0..8 = fixed default sort for all lists, -1 = each list keeps its own (as before). */
@@ -592,6 +587,9 @@ object QualityStore {
 object History {
     val ids = mutableStateListOf<String>()
     private fun prefs(c: Context) = Profiles.sp(c, "ipvio_hist")
+
+    /** T-563: [add] for a title that is started: its category decides, also when the title is not in the in-memory list. */
+    fun add(c: Context, item: Item) { PrivateCats.noteStarted(item); add(c, item.id) }
 
     fun init(c: Context) {
         if (ids.isNotEmpty()) return
@@ -756,18 +754,20 @@ object WatchStore {
     /**
      * What "Resume" plays: title and a CURRENT address from the loaded playlist
      * (providers change addresses on refresh; the stored one would then be dead).
+     * T-622: an entry from a backup or another device has no stored address. A series must have its episodes loaded before;
+     * an empty address means there is nothing to play, and the start of playback says why.
      */
     fun target(c: Context, item0: Item, e: Entry): Pair<String, String> {
         // Series with a placeholder: if the episodes are already loaded (series opened), Resume uses them
         val item = LazySeries.full(item0)
-        if (item.kind == Kind.MOVIE && item.url.isNotBlank() && e.url != item.url)
+        if (item.kind == Kind.MOVIE && item.url.isNotBlank() && e.url.isNotBlank() && e.url != item.url)
             // T-530: watched in another language: resume in that language
             return e.title to PlayLangLogic.resumeUrl(item.url, item.lang, e.url, Sources.asVariants(Sources.withLanguages(item, PlaylistStore.channels)))
         if (item.kind != Kind.SERIES) return e.title to item.url.ifBlank { e.url }
         var s = e.season; var n = e.ep
         if (s == 0 && n == 0) ResumeLogic.seasonEp(e.title)?.let { s = it.first; n = it.second }
         val ep = item.episodes.firstOrNull { it.season == s && it.num == n }
-        ResumeLog.add(c, "Resume #" + item.id.takeLast(4) + ": entry S" + e.season + "E" + e.ep + (if (e.next) " (next)" else "") + " at " + (e.pos / 1000) + "s → " + (if (ep != null) "plays S" + s + "E" + n else "episode not found, stored address"))
+        ResumeLog.add(c, "Resume #" + item.id.takeLast(4) + ": entry S" + e.season + "E" + e.ep + (if (e.next) " (next)" else "") + " at " + (e.pos / 1000) + "s → " + (if (ep != null) "plays S" + s + "E" + n else if (e.url.isNotBlank()) "episode not found, stored address" else "episode not found"))
         if (ep == null) return e.title to e.url
         val pref = VariantPref.get(c, item.id)
         return (item.title + " S" + s + "E" + n) to pickVariant(ep, pref.first, pref.second, pref.third, PlaybackPrefs.cap(c)).url

@@ -11,9 +11,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+/** T-560: every restore that a page starts runs here, so it ends with the restart also when the page is left meanwhile. */
+internal val restoreRun = RestoreRunLogic(CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate), Dispatchers.IO) { Reminders.foreground }
 
 /**
  * Settings > Backup (T-335, T-376b): one page with three tabs, the same three ways the first start offers:
@@ -76,13 +81,13 @@ internal fun BackupFileTab(ctx: Context) {
     val loadFrom = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) cancelled()
         else scope.launch {
-            val n = withContext(Dispatchers.IO) {
+            restoreRun.run({
                 runCatching {
-                    val bytes = ctx.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return@runCatching -1
-                    if (bytes.size > 4 * 1024 * 1024) -1 else Backup.restoreText(ctx, String(bytes, Charsets.UTF_8))
+                    val bytes = ctx.contentResolver.openInputStream(uri)?.use { BackupCheckLogic.readLimited(it) } ?: return@runCatching -1
+                    Backup.restoreText(ctx, String(bytes, Charsets.UTF_8))
                 }.getOrDefault(-1)
-            }
-            if (n >= 0) Profiles.restart(ctx, BackupFlowLogic.NOTE_RESTORED) else backupMsg = "Keine gültige Sicherung gefunden."
+            }) { Profiles.restart(ctx, BackupFlowLogic.NOTE_RESTORED) }
+            backupMsg = "Keine gültige Sicherung gefunden."
         }
     }
 
@@ -118,8 +123,8 @@ internal fun BackupFileTab(ctx: Context) {
     PillRow {
         ConfirmPill("Sicherung wiederherstellen") {
             scope.launch {
-                val n = withContext(Dispatchers.IO) { Backup.restore(ctx) }
-                if (n >= 0) Profiles.restart(ctx, BackupFlowLogic.NOTE_RESTORED) else backupMsg = "Keine gültige Sicherung gefunden."
+                restoreRun.run({ Backup.restore(ctx) }) { Profiles.restart(ctx, BackupFlowLogic.NOTE_RESTORED) }
+                backupMsg = "Keine gültige Sicherung gefunden."
             }
         }
         ConfirmPill("Sicherung aus Datei laden …") {

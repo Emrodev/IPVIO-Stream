@@ -57,21 +57,23 @@ object WatchNext {
             val shownProfile = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(KEY_PROFILE, profile)
             val action = WatchNextLogic.action(
                 enabled = General.watchNext, hasPlaylist = PlaylistStore.savedUrl(app) != null, hasEntries = entries.isNotEmpty(),
-                listLoaded = all.isNotEmpty() && !PlaylistStore.loading, otherProfile = shownProfile != profile
+                listLoaded = all.isNotEmpty() && !PlaylistStore.loading && PrivateCats.ready, otherProfile = shownProfile != profile
             )
             if (action == WatchNextLogic.Action.KEEP) return
-            val cards = if (action == WatchNextLogic.Action.CLEAR) emptyList() else {
-                val wanted = entries.mapTo(HashSet()) { it.itemId }
-                val byId = all.filter { it.id in wanted }.associateBy { it.id }
-                WatchNextLogic.row(entries, byId, Parental.adultOffHome).filter { it.second.kind != Kind.LIVE }.map { (e, item) ->
-                    val meta = MetaRepo.cached(item)
-                    WatchNextLogic.card(e, item, meta?.backdrop ?: meta?.poster ?: item.logo, wideArt = meta?.backdrop != null)
-                }
-            }
             app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putInt(KEY_PROFILE, profile).apply()
+            // T-606: the pass over the whole list runs on the writing thread (it was on the main thread at every leave)
             io.execute {
-                runCatching { write(app, cards, clear = action == WatchNextLogic.Action.CLEAR) }
-                    .onFailure { Diag.note("Watch Next: could not update the home screen (" + it.javaClass.simpleName + ")") }
+                runCatching {
+                    val cards = if (action == WatchNextLogic.Action.CLEAR) emptyList() else {
+                        val wanted = entries.mapTo(HashSet()) { it.itemId }
+                        val byId = all.filter { it.id in wanted }.associateBy { it.id }
+                        WatchNextLogic.row(entries, byId, Parental.adultOffHome, PrivateCats::isPrivate).filter { it.second.kind != Kind.LIVE }.map { (e, item) ->
+                            val meta = MetaRepo.cached(item)
+                            WatchNextLogic.card(e, item, meta?.backdrop ?: meta?.poster ?: item.logo, wideArt = meta?.backdrop != null)
+                        }
+                    }
+                    write(app, cards, clear = action == WatchNextLogic.Action.CLEAR)
+                }.onFailure { Diag.note("Watch Next: could not update the home screen (" + it.javaClass.simpleName + ")") }
             }
         }
     }

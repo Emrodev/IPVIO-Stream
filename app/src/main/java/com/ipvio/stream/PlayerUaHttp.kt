@@ -46,7 +46,9 @@ object PlayerUaHttp {
                     ?: PlayerUaLogic.forStream(spec.uri.toString(), shown, BuildConfig.VERSION_NAME)
             }
             if (!own.containsKey("Cookie") && spec.httpRequestHeaders.keys.none { it.equals("Cookie", true) }) {
-                StalkerStreamLogic.cookieFor(spec.uri.toString(), shown.map { it.url })?.let { headers["Cookie"] = it }
+                // T-546 (S4-14): several logins on one portal: the login of the channel. The parts of a stream (HLS) belong to it as well.
+                val item = StalkerStreamLogic.itemOf(spec.uri.toString())?.also { holder?.item = it } ?: holder?.item
+                StalkerStreamLogic.cookieFor(spec.uri.toString(), shown.map { it.url }, item)?.let { headers["Cookie"] = it }
             }
             if (headers.isEmpty()) spec else spec.withAdditionalHeaders(headers)
         }
@@ -94,6 +96,8 @@ class StreamHeaderHolder {
     @Volatile var headers: Map<String, String> = emptyMap()
     /** Host of the stream the headers belong to (lower case, null = unknown); a Cookie is sent only there. */
     @Volatile var host: String? = null
+    /** T-546: the portal channel or title of the stream, once its address was asked; null = unknown. */
+    @Volatile var item: String? = null
 }
 
 /**
@@ -109,6 +113,7 @@ object StreamHeaders {
     /** Sets the headers of the stream [player] opens next (empty = none); no-op for a player without a holder. */
     fun apply(player: Any, headers: Map<String, String>, host: String? = null) {
         val h = holders[player] ?: return
+        h.item = null
         h.host = host
         h.headers = headers
     }

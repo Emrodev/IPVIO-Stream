@@ -13,6 +13,7 @@ import java.net.InetSocketAddress
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -54,6 +55,12 @@ class DownloadCleanupTest {
         shadowOf(Looper.getMainLooper()).idle()
     }
 
+    /**
+     * The engine, after it has set up its table. A second index ([index]) on a new database checks the table version on its own
+     * and drops and creates the table: whichever of the two comes last removes the rows of the other.
+     */
+    private fun engine() = DownloadStore.manager(c).also { m -> pump(20_000) { m.isInitialized }; assertTrue(m.isInitialized) }
+
     private fun index() = DefaultDownloadIndex(StandaloneDatabaseProvider(c))
     private fun stored(id: String) = index().getDownload(id)
     private fun prefs() = c.getSharedPreferences("ipvio_vod", 0)
@@ -70,7 +77,7 @@ class DownloadCleanupTest {
         val hls = name.endsWith(".m3u8")
         val b = DownloadRequest.Builder("vod:$name", Uri.parse("$base/$name")).setData(name.toByteArray())
         if (hls) b.setMimeType(MimeTypes.APPLICATION_M3U8)
-        val m = DownloadStore.manager(c)
+        val m = engine()
         m.requirements = androidx.media3.exoplayer.scheduler.Requirements(0)   // no network state on this machine
         m.addDownload(b.build()); m.resumeDownloads()
         pump(20_000) { stored("vod:$name")?.state == Download.STATE_COMPLETED && DownloadStore.progress["vod:$name"] == DownloadStore.DONE }
@@ -153,7 +160,7 @@ class DownloadCleanupTest {
 
     /** The engine's index is shared by all profiles: a download whose files are not in this folder is left alone. */
     @Test fun aDownloadWithoutFilesInThisFolderStays() {
-        DownloadStore.manager(c)
+        engine()
         val then = System.currentTimeMillis() - 400 * day
         val r = DownloadRequest.Builder("vod:other", Uri.parse("$base/other.mp4")).build()
         index().putDownload(Download(r, Download.STATE_COMPLETED, then, then, 1, 0, 0))

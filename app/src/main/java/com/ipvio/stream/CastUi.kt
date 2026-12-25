@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
@@ -152,15 +153,26 @@ fun PersonScreen(ref: PersonRef, all: List<Item>, onOpen: (Item) -> Unit, onBack
     // Filmography filter: 0 all, 1 movies, 2 series
     var kindFilter by remember(ref.id) { mutableIntStateOf(0) }
     val first = remember { FocusRequester() }
-    // T-069d: as soon as the first card is laid out (before: after 150 ms)
-    LaunchedEffect(owned.isNotEmpty()) { if (owned.isNotEmpty()) focusSoon(150) { runCatching { first.requestFocus() }.getOrDefault(false) } }
     val tabNames = listOf("Übersicht", "Filmografie")
     // T-230 (audit B7): Up from the titles goes to the open tab, not to the nearest one
     val chosenTab = remember { FocusRequester() }
     val tabChoice = remember { FocusChoice(chosenTab) }
+    val waiting = !loaded || (entries.isEmpty() && info?.titles?.isNotEmpty() == true)
+    val pageCursor = remember { booleanArrayOf(false) }
+    val tabPlaced = remember(ref.id) { longArrayOf(-1L) }
+    // T-588: while it loads and without a title of the playlist the open tab gets the cursor (before, it fell into the sidebar)
+    LaunchedEffect(if (owned.isNotEmpty()) 2 else if (waiting) 0 else 1) {
+        if (owned.isNotEmpty()) {
+            // T-069d: as soon as the first card is laid out (before: after 150 ms)
+            if (DetailLoadLogic.firstTitleTakesCursor(tabPlaced[0], Calm.keyCount)) focusSoon(150) { runCatching { first.requestFocus() }.getOrDefault(false) }
+            return@LaunchedEffect
+        }
+        if (waiting) delay(DetailLoadLogic.TAB_WAIT_MS)
+        if (tabPlaced[0] < 0 && !pageCursor[0] && focusSoon(150) { runCatching { chosenTab.requestFocus() }.getOrDefault(false) }) tabPlaced[0] = Calm.keyCount
+    }
     val profileScroll = rememberScrollState()
 
-    Box(Modifier.fillMaxSize().background(Bg)) {
+    Box(Modifier.fillMaxSize().onFocusChanged { pageCursor[0] = it.hasFocus }.background(Bg)) {
         Row(Modifier.fillMaxSize().padding(horizontal = DS.PageX, vertical = 36.dp), horizontalArrangement = Arrangement.spacedBy(36.dp)) {
             // Left: profile, facts and biography
             // T-224g (M23): on phone and tablet the column scrolls, so the biography and "Read more" are never cut off
@@ -206,7 +218,7 @@ fun PersonScreen(ref: PersonRef, all: List<Item>, onOpen: (Item) -> Unit, onBack
                 }
                 when (tab) {
                     0 -> OverviewTab(owned, onOpen, first)
-                    else -> FilmographyTab(entries, kindFilter, { kindFilter = it }, onOpen, first, loaded && info == null, waiting = !loaded || (entries.isEmpty() && info?.titles?.isNotEmpty() == true))
+                    else -> FilmographyTab(entries, kindFilter, { kindFilter = it }, onOpen, first, loaded && info == null, waiting = waiting)
                 }
             }
         }

@@ -298,17 +298,15 @@ internal fun DriveRestore(ctx: Context, list: List<DriveSync.Remote>, pass: Stri
             busy = true
             onStatus("Wiederherstellen …")
             scope.launch {
-                val n = withContext(Dispatchers.IO) {
-                    Backup.restoreText(ctx, t, chosen, pl, if (pl && su.hasSecure) use else null)
-                }
+                val err = restoreRun.run({
+                    val n = Backup.restoreText(ctx, t, chosen, pl, if (pl && su.hasSecure) use else null)
+                    if (n >= 0 && pl && su.hasSecure) DriveSync.savePassphrase(ctx, use)
+                    n
+                }) { Profiles.restart(ctx, BackupFlowLogic.NOTE_RESTORED) }
                 busy = false
-                when {
-                    n >= 0 -> {
-                        if (pl && su.hasSecure) DriveSync.savePassphrase(ctx, use)
-                        Profiles.restart(ctx, BackupFlowLogic.NOTE_RESTORED)
-                    }
-                    n == Backup.ERR_PASSPHRASE -> { wrongOnce = true; onStatus("Falsches Sync-Passwort. Es wurde nichts geändert.") }
-                    n == Backup.ERR_SAFETY -> onStatus("Die Sicherheitskopie ließ sich nicht anlegen. Es wurde nichts geändert.")
+                when (err) {
+                    Backup.ERR_PASSPHRASE -> { wrongOnce = true; onStatus("Falsches Sync-Passwort. Es wurde nichts geändert.") }
+                    Backup.ERR_SAFETY -> onStatus("Die Sicherheitskopie ließ sich nicht anlegen. Es wurde nichts geändert.")
                     else -> onStatus("Diese Sicherung ist ungültig.")
                 }
             }
@@ -328,8 +326,8 @@ internal fun UndoRestoreRow(ctx: Context) {
         Hint("Vor der letzten Wiederherstellung (" + dayLabel(s) + " " + hhmm(s) + ") hat die App automatisch eine Sicherung angelegt.")
         ConfirmPill("Letzte Wiederherstellung rückgängig") {
             scope.launch {
-                val n = withContext(Dispatchers.IO) { Backup.undoLastRestore(ctx) }
-                if (n >= 0) Profiles.restart(ctx, BackupFlowLogic.NOTE_UNDONE) else status = "Rückgängig machen ist fehlgeschlagen."
+                restoreRun.run({ Backup.undoLastRestore(ctx) }) { Profiles.restart(ctx, BackupFlowLogic.NOTE_UNDONE) }
+                status = "Rückgängig machen ist fehlgeschlagen."
             }
         }
     }

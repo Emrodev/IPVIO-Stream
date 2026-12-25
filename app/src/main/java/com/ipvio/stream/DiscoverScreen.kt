@@ -156,6 +156,8 @@ object DiscoverSession {
 fun DiscoverScreen(tab: Int, onTab: (Int) -> Unit, onPlay: (Item) -> Unit, onOpen: (Item) -> Unit) {
     val ctx = LocalContext.current
     val sideFocus = remember { FocusRequester() }
+    var inSidebar by remember { mutableStateOf(false) }
+    SidePageBack(inSidebar, sideFocus, onTab)   // T-614: first, so the flow, "My profile" and a trailer come before
     SideEffect { ContentFocus.tab = MenuLogic.DISCOVER }
     val keyWorks = remember { MetaRepo.enabled() }
     val version = DiscoverGate.version
@@ -175,7 +177,7 @@ fun DiscoverScreen(tab: Int, onTab: (Int) -> Unit, onPlay: (Item) -> Unit, onOpe
     // T-401: the trailer asked for in the results, played under this page like on the detail page
     val trailer = remember { PageTrailer() }
     val trailerOpen = trailer.open
-    LaunchedEffect(refocus) { if (refocus > 0) focusSoon(300) { runCatching { ContentFocus.req.requestFocus() }.isSuccess } }
+    LaunchedEffect(refocus) { if (refocus > 0) focusSoon(300) { runCatching { ContentFocus.req.requestFocus() }.getOrDefault(false) } }
     val focused = if (showResults) ses.cards.firstOrNull() else null
 
     // The sidebar padding goes on the content only (as on the Downloads tab)
@@ -242,7 +244,7 @@ fun DiscoverScreen(tab: Int, onTab: (Int) -> Unit, onPlay: (Item) -> Unit, onOpe
                 }
             }
         }
-        Sidebar(tab, onTab, Modifier.align(SidebarPrefs.align()).graphicsLayer { alpha = if (trailerOpen) 0f else 1f }, sideFocus) { }
+        Sidebar(tab, onTab, Modifier.align(SidebarPrefs.align()).graphicsLayer { alpha = if (trailerOpen) 0f else 1f }, sideFocus) { inSidebar = it }
         PageTrailerControls(trailer)
     }
 }
@@ -316,7 +318,7 @@ private fun DiscoverReady(settings: DiscoverPrefsLogic.Settings, on: Boolean, tr
         }
     }
     // T-377: Back walks the flow backwards (results > last question > ... > first question > welcome); on the welcome
-    // screen, and on the results with the picker off, Back leaves Discover as before. A running request is dropped.
+    // screen, and on the results with the picker off, Back leaves Discover (menu, then Home: T-614). A running request is dropped.
     val back = F.back(ses.stage, ses.step, settings.picker)
     BackHandler(enabled = back != null && !ses.showProfile) {
         back?.let { t ->
@@ -358,7 +360,7 @@ private fun DiscoverReady(settings: DiscoverPrefsLogic.Settings, on: Boolean, tr
                 if (w != null) { ses.choice = w.first; run(w.first) }
                 else { ses.forward = false; ses.step = 0; ses.stage = Stage.PICKER }
             }
-            LaunchedEffect(ses.focusTick) { focusSoon(300) { runCatching { ContentFocus.req.requestFocus() }.isSuccess } }
+            LaunchedEffect(ses.focusTick) { focusSoon(300) { runCatching { ContentFocus.req.requestFocus() }.getOrDefault(false) } }
         }
         else -> DiscoverResults(settings, on, trailer, onPlay, onOpen, onMore = { seed -> run(choice, seed) }, onWiden = { c -> ses.choice = c; run(c) })
     }
@@ -381,7 +383,7 @@ private fun DiscoverResults(
     val ses = DiscoverSession
     val cards = ses.cards
     val card = cards.first()
-    LaunchedEffect(ses.focusTick) { focusSoon(300) { runCatching { ContentFocus.req.requestFocus() }.isSuccess } }
+    LaunchedEffect(ses.focusTick) { focusSoon(300) { runCatching { ContentFocus.req.requestFocus() }.getOrDefault(false) } }
     // Another title is shown, or the results are left: the asked trailer ends
     LaunchedEffect(card.item.id) { trailer.keepOnly(card.item.id) }
     DisposableEffect(Unit) { onDispose { trailer.stop() } }
@@ -426,7 +428,7 @@ private fun DiscoverResults(
     LaunchedEffect(widen != null) {
         if (V.leftWithoutCursor(widen != null, widenFocused)) {
             widenFocused = false
-            focusSoon(300) { runCatching { nextFocus.requestFocus() }.isSuccess }
+            focusSoon(300) { runCatching { nextFocus.requestFocus() }.getOrDefault(false) }
         }
     }
 
@@ -645,14 +647,13 @@ private suspend fun similarIds(ctx: android.content.Context, item: Item, pool: L
 /**
  * The next card for "Next" / "Not interested": the replacement from the ranking whose playlist title still exists.
  * T-377: [skip] holds the dropped titles and every title shown in this visit; [titles] their title keys, so a title is not
- * shown twice under another language version either.
+ * shown twice under another language version either. [ranked] is the ranking of the session, where no title is twice.
  */
 private suspend fun discoverNext(ranked: List<Scored>, cards: List<Scored>, index: Int, skip: Set<String>, titles: Set<String>): Pair<Item, Scored>? =
     withContext(Dispatchers.Default) {
         val tried = HashSet(skip)
-        val fresh = F.distinctTitles(ranked, titles)
         repeat(10) {
-            val s = S.replacement(fresh, cards, index, tried) ?: return@withContext null
+            val s = S.replacement(ranked, cards, index, tried) { F.notShown(it, titles) } ?: return@withContext null
             DiscoverPool.items(listOf(s.candidate.itemId)).firstOrNull()?.let { return@withContext it to s }
             tried += s.candidate.itemId
         }

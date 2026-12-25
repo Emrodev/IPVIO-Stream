@@ -147,12 +147,6 @@ internal val belowAnchor = object : PopupPositionProvider {
     }
 }
 
-/** Middle of the screen, for a menu that is too large to hang on its button. */
-internal val screenCenter = object : PopupPositionProvider {
-    override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize, layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset =
-        IntOffset(((windowSize.width - popupContentSize.width) / 2).coerceAtLeast(0), ((windowSize.height - popupContentSize.height) / 2).coerceAtLeast(0))
-}
-
 @Composable
 fun DropdownPill(
     label: String, value: String, options: List<String>, selected: Int,
@@ -166,13 +160,20 @@ fun DropdownPill(
     }
 }
 
+/** T-590: at once, as before; when the target is not laid out yet, again as soon as it is ([focusSoon]). Before, the menu then had no cursor. */
+internal suspend fun focusNowOrSoon(target: FocusRequester) {
+    val ask = { runCatching { target.requestFocus() }.getOrDefault(false) }
+    if (!ask()) focusSoon(FocusSwapLogic.waitMs(100), ask)
+}
+
 /** Menu or list of choices on an element. The cursor starts on [selected]. A question that removes something is an [AskDialog], not a menu. */
 @Composable
 fun OptionPopup(options: List<String>, selected: Int, onDismiss: () -> Unit, icons: List<AIcon?>? = null, closeOnSide: Boolean = false, rest: Color = Color.Transparent, onMark: ((Int) -> Unit)? = null, onPick: (Int) -> Unit) {
     AppPopup(belowAnchor, onDismiss) {
         val fr = remember { FocusRequester() }
-        val state = rememberLazyListState(maxOf(selected - 2, 0))
-        LaunchedEffect(Unit) { runCatching { fr.requestFocus() } }
+        val startRow = OptionMenuLogic.startRow(selected, options.size)
+        val state = rememberLazyListState(maxOf(startRow - 2, 0))
+        LaunchedEffect(Unit) { focusNowOrSoon(fr) }
         Column(
             Modifier.width(300.dp).heightIn(max = 340.dp).windowSurface(DS.RadiusKey).padding(8.dp)
                 // Playlist lists: Left or Right closes them, like Back (T-077)
@@ -183,7 +184,7 @@ fun OptionPopup(options: List<String>, selected: Int, onDismiss: () -> Unit, ico
             // T-401: rows with a surface of their own ([rest], buttons of a menu) stand apart
             LazyColumn(state = state, verticalArrangement = Arrangement.spacedBy(if (rest == Color.Transparent) 0.dp else 6.dp)) {
                 itemsIndexed(options) { i, o ->
-                    val start = if (i == maxOf(selected, 0)) Modifier.focusRequester(fr) else Modifier
+                    val start = if (i == startRow) Modifier.focusRequester(fr) else Modifier
                     // T-430: [onMark] hears which row the cursor is on (a preview of the value)
                     OptionRow(o, i == selected, if (onMark != null) start.onFocusChanged { if (it.isFocused) onMark(i) } else start, icons?.getOrNull(i), rest) { onPick(i) }
                 }

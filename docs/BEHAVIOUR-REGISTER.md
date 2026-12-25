@@ -278,7 +278,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Expected: in the edit window of a playlist the address can be changed. The new address is checked first (its list is loaded);
   if that fails, nothing changes and the message stays in the playlist settings. On success the content mode, refresh plan,
   backup servers, "shown additionally" state, user-agent option and sublists stay as they were. An active playlist is shown from the new address.
-- Marker: `if (addressChanged) PlaylistStore.replaceAddressAsync(ctx, index, newAddress)` in `app/src/main/java/com/ipvio/stream/PlaylistEditDialog.kt`
+- Marker: `if (addressChanged) PlaylistStore.replaceAddressAsync(ctx, index, newAddress, typesChanged = ch.mode)` in `app/src/main/java/com/ipvio/stream/PlaylistEditDialog.kt`
 - Marker: `multi = (multi - key(old)) + (if (shown) setOf(key(u)) else emptySet())` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Test steps: Settings > Playlists > Edit: change the address of the active playlist to a working one: the list reloads from the new address, the name, content mode and backup servers stay. Enter an invalid address: a message appears and the playlist stays. Enter an address that does not answer: the message "The new address could not be loaded" appears and the old list stays.
 - Status: not device tested.
@@ -349,7 +349,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 
 ### B-031 TV guide: the stored guide is there right after a start; it is downloaded only when needed (T-093)
 
-- Expected: after a start the TV guide is shown from the stored copy within about 2 s. The guide file is downloaded again only when the copy is older than 12 h, the guide addresses or the channels changed, or "Reload" is pressed in Settings > Live TV & guide. A failed download keeps the shown guide. On a weak device the guide is only cut ("truncated, memory tight") when memory really in use is short, not because of garbage (T-108, F39).
+- Expected: after a start the TV guide is shown from the stored copy within about 2 s. The guide file is downloaded again only when the copy is older than 12 h (or after an hour when it is incomplete, T-566), the guide addresses or the channels changed, or "Reload" is pressed in Settings > Live TV & guide. A failed download keeps the shown guide. On a weak device the guide is only cut ("truncated, memory tight") when memory really in use is short, not because of garbage (T-108, F39).
 - Marker: `EpgCacheLogic.decide(head, uk, sig, System.currentTimeMillis(), force)` in `app/src/main/java/com/ipvio/stream/Epg.kt`
 - Marker: `PlaylistStore.channels, force = true)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `if (++seen % 5000 == 0 && gate.tight(0.70)) { truncated = true; return }` in `app/src/main/java/com/ipvio/stream/Epg.kt`
@@ -358,7 +358,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 
 ### B-032 Live TV: short drop-outs recover quietly; long sessions keep reconnecting (T-093)
 
-- Expected: the first two errors of a live channel are retried at once with only the loading circle; the "Connection lost" text appears from the third try. Falling behind the live window returns to the live picture without a message. A stream the server ends is reconnected; the limit of 30 counts ends in a row and starts again after a minute of clean playback. Movies and episodes keep the message at the first error.
+- Expected: the first two errors of a live channel are retried at once with only the loading circle; the "Connection lost" text appears from the third try. Falling behind the live window returns to the live picture without a message. A stream the server ends is reconnected; the limit of 30 counts ends in a row and starts again after a minute of clean playback. Movies and episodes keep the message at the first error. Since T-543 a channel that was never ready also offers the buttons from the third round on (B-823).
 - Marker: `LiveRecoverLogic.showMessage(liveNow, retries, e.errorCode)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `LiveRecoverLogic.nextEnds(liveEnds, readySince, System.currentTimeMillis())` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps: 6 to 8 in `docs/tasks/T-093-start-speed-and-live-stability.md`.
@@ -577,7 +577,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Marker: `homeSafe((DbMatch.matches(c.similar, 40) ?: LibMatch.matches(PlaylistStore.channels, c.similar, 40)).filter` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `val find: (Ref) -> Item? = DbMatch.finder() ?: LibMatch.indexFor(all).let { idx -> { r: Ref -> idx.find(r) } }` in `app/src/main/java/com/ipvio/stream/CastUi.kt`
 - Marker: `val hits = DbMatch.hits(c) ?: { rows: List<ListImportLogic.Row> -> ListImportLogic.hitsChunks(rows, sequenceOf(items)) }` in `app/src/main/java/com/ipvio/stream/TraktSync.kt`
-- Marker: `val db = appCtx?.let { runCatching { SearchDb.find(it, text) }.getOrNull() }` in `app/src/main/java/com/ipvio/stream/RemoteHub.kt`
+- Marker: `try { SearchDb.find(it, text, stop) } catch (e: CancellationException) { throw e }` in `app/src/main/java/com/ipvio/stream/RemoteHub.kt`
 - Marker: `val items = ClassifierLogic.target(` in `app/src/main/java/com/ipvio/stream/Store.kt`
 - Test steps: see `docs/tasks/T-108-playlist-database.md`, section "Device test steps (final test …)", steps 6–12.
 - Status: not device tested.
@@ -1802,7 +1802,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 ### B-207 Detail screen: extra MDBList ratings line (T-211 phase A)
 
 - Expected: with an MDBList key, the detail screen of a movie or series with an IMDb or TMDB ID shows the MDBList ratings in the IMDb and Rotten Tomatoes row (since T-240, see B-258), e.g. "Metacritic 82 Letterboxd 4.5 Trakt 91%". IMDb, Rotten Tomatoes and TMDB values are never taken from MDBList (OMDb and TMDB show them). A second opening within 7 days uses the cache (no new call). Without a key, with a wrong key, without network, on an HTTP error or when the daily limit is reached, no line is shown, no error text, no spinner, and the rest of the screen is unchanged. The cinema preview without buttons and Live TV do not show the line.
-- Marker: `val mdbChips = MdbListLogic.chips(rememberMdbRatings(meta, enabled = showActions && item.kind != Kind.LIVE))` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `val mdbChips = MdbListLogic.chips(rememberMdbRatings(meta, metaDone, enabled = showActions && item.kind != Kind.LIVE))` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `val HIDDEN: Set<String> = setOf("imdb", "tomatoes", "popcorn", "tmdb")` in `app/src/main/java/com/ipvio/stream/MdbListLogic.kt`
 - Marker: `const val CACHE_MS = 7L * 24 * 60 * 60 * 1000` in `app/src/main/java/com/ipvio/stream/MdbListLogic.kt`
 - Test steps: see `docs/tasks/T-211-mdblist-integration.md` (phase A, steps 2 to 5 and 7).
@@ -1928,10 +1928,11 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 ### B-220 Player: a planned retry or live reconnect only acts on the stream that failed (T-222, F5)
 
 - Expected: after a playback error the player retries the same stream after a short pause (live: quietly, as in B-032). When the viewer zaps to another channel, picks another quality or starts another title during that pause, the planned retry does nothing: the new stream starts normally, without an extra reconnect, stall or jump to the live edge a few seconds after the zap. The same holds for the quick reconnect after the server ended a live stream. Retries for the failed stream itself are unchanged (count, pauses, texts).
-- Marker: `h.postDelayed({ if (cur.url == forUrl) { if (liveNow) LiveTimeshift.reconnect(player) else player.prepare() } }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
-- Marker: `h.postDelayed({ if (cur.url == endedUrl) LiveTimeshift.reconnect(player) }, 800L)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `reconnect(retries, LiveRecoverLogic.Fault.ERROR, e) { again() }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `planReconnect(800L, LiveRecoverLogic.Fault.ENDED, null) {` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `if (n == plan[0] && cur.url == forUrl && openTick == forTick && stillBroken(fault, e)) run()` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps (**not device tested**, TV and Fire TV): 1. Live TV with "Rewind live TV" on: on a channel that drops now and then (or pull the network cable for 3 s), zap to another channel at once with Up/Down: the new channel plays without a stall or reconnect a few seconds later. 2. Same with the live buffer off. 3. Movie: pull the network for 5 s, the text "(1/3)" appears, plug it in: playback continues as before.
-- Status: not device tested. No JVM test (handler timing in the player); checked by reading the code.
+- Status: not device tested. The rule for the fault has JVM tests (`LiveRecoverLogicTest`).
 
 ### B-221 Player: no resume write every 5 seconds while paused (T-222, F1)
 
@@ -2068,7 +2069,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 - Marker: `if (touchList) item { FilterPill("Kategorien", showCats, aicon = AIcon.Categories) { onShowCats(true) } }` in `app/src/main/java/com/ipvio/stream/PlayerLive.kt`
 - Marker: `.tapOrHold(onLong = onFav) { if (touch) onFocus(); onClick() }` in `app/src/main/java/com/ipvio/stream/PlayerLive.kt` (T-224m: the V7 tap moved from `clickable` into `tapOrHold`, same action)
 - Marker: `winStart = PlayerTouchLogic.dragWindow(winStart, dx, pxPerMin, minStart, base + maxSpan - viewMin * 60L)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
-- Marker: `if (touch) { inCats = true; catIdx = ci } else runCatching { focus.requestFocus() }` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `else jumpScope.launch { askAfterScroll({ focusGranted(focus) }` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
 - Marker: `AIcon.Close, showText = false) { onClose() }` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
 - Marker: `onClick = { if (touch) selDay = d else moveFocus(progFirst, progState, progTarget) }` in `app/src/main/java/com/ipvio/stream/PlayerArchive.kt`
 - Marker: `fun gestureKey(touch: Boolean, itemId: String, stepMs: Long): String = if (touch) "$itemId|$stepMs" else ""` in `app/src/main/java/com/ipvio/stream/PlayerTouchLogic.kt`
@@ -2283,7 +2284,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-250 Own channel lists: the cursor stays on a moved channel; dialogs take the focus at once (T-230)
 
 - Expected: 1. Live TV > an own channel list: menu on a channel, "Move up" (or "Move down"): the channel moves and the cursor stays on it (before: the rows were rebuilt and the cursor could land elsewhere). 2. Dialogs that put the cursor on their first button (update prompt, "What's new", loading screen buttons, trailer, guide picker, playlist edit, playlist selection, phone remote, screen fit, sports alerts, Simple Mode, content choice, "Reset all", the name dialog of own lists, the big QR code): the button is focused as soon as the dialog shows; an OK pressed right after opening works on it (before: a fixed wait of 50 to 300 ms).
-- Marker: `val ownKeys = remember(list, curList != null) { if (curList != null) FocusSwapLogic.uniqueKeys(list.map { it.id }) else emptyList() }` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `val ownKeys = remember(IdentityKey(list), curList != null) { if (curList != null) FocusSwapLogic.uniqueKeys(list.map { it.id }) else emptyList() }` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Marker: `fun waitMs(oldDelayMs: Long): Long = maxOf(oldDelayMs, MIN_WAIT_MS)` in `app/src/main/java/com/ipvio/stream/FocusSwapLogic.kt`
 - Marker: `val focus = rememberStartFocus(upd)` in `app/src/main/java/com/ipvio/stream/UpdatePrompt.kt`
 - Test steps (**not device tested**, Fire TV): 1. Make an own list with three channels, move the middle one up and down several times: the cursor stays on it, no sidebar flash. A list with the same channel twice still opens (no crash). 2. Open each dialog above and press OK at once: the first button reacts. On a slow box the dialogs still get their focus (the request keeps trying for at least 300 ms).
@@ -2303,7 +2304,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `if (Looper.myLooper() == Looper.getMainLooper()) {` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
 - Marker: `if (sportCh == null) { sportReady; return out.distinctBy { it.ch.id } }` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
 - Marker: `class SigOnce<T : Any> {` in `app/src/main/java/com/ipvio/stream/SportWatchLogic.kt`
-- Marker: `remember(a, SportWatch.version, SportWatch.sportReady) { SportAlerts.jumpTarget(a) }` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
+- Marker: `remember(a, SportWatch.version, SportWatch.sportReady, SportWatch.matchTick) { SportAlerts.jumpTarget(a) }` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
 - Test steps (**not device tested**, Fire TV): see `docs/tasks/T-232-sport-hub-anr.md`.
 - Status: not device tested. JVM test `SportWatchLogicTest` 7/7 (kotlinc 2.0.21).
 
@@ -2433,7 +2434,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-267 Stalker live streams on the portal host carry the MAC cookie (T-259, #309)
 
-- Expected: a live channel of a Stalker login plays when the portal's stream server needs the same cookie as its own requests. Streams on the portal's host get `Cookie: mac=…` with the login's MAC; streams on any other host (CDNs, backup servers) get no cookie. Movies, series and Xtream playlists: unchanged, since they are on other hosts or already carry their own values. A header set by the caller is kept.
+- Expected: a live channel of a Stalker login plays when the portal's stream server needs the same cookie as its own requests. Streams on the portal's host get `Cookie: mac=…` with the login's MAC; streams on any other host (CDNs, backup servers) get no cookie. Movies, series and Xtream playlists: unchanged, since they are on other hosts or already carry their own values. A header set by the caller is kept. Since T-546 this also holds for "Rewind live TV" and recordings, and with several logins on one portal the login of the channel counts (B-826).
 - Marker: `StalkerStreamLogic.cookieFor(spec.uri.toString()` in `app/src/main/java/com/ipvio/stream/PlayerUaHttp.kt`
 - Marker: `fun cookieFor(streamUrl: String` in `app/src/main/java/com/ipvio/stream/StalkerStreamLogic.kt`
 - Test steps (**not device tested**, Android TV or Fire TV): 1. Stalker login with a portal whose live channels did not play (issue #309): open a live channel. 2. It plays, or the Diagnostics log no longer shows HTTP 401 for it. 3. A movie and a series from the same login still play. 4. An Xtream playlist: live channels play as before.
@@ -2569,11 +2570,11 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 - Expected: with a playlist of about 57,000 live channels, Live TV, its genre rows, the Sports Hub, "Watch live", the search and switching parental control never block the screen: passes over the whole channel list (genre patterns, quality bundles, sports filter, search index, parental filter) run in the background. Until a result is ready the screen shows what it showed before for the same list, or nothing for that part (no genre rows, unbundled channels, the hub's loading text); it never shows a result of another list. Genre rows, bundles and sports channels are the same as before.
 - Marker: `value = live to kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { LiveGenre.split(live) }` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
-- Marker: `fun cached(items: List<Item>): Result? = synchronized(this) { cache.firstOrNull { it.first === items }?.second }` in `app/src/main/java/com/ipvio/stream/LiveBundle.kt`
+- Marker: `fun cached(items: List<Item>): Result? = cache.get(items)` in `app/src/main/java/com/ipvio/stream/LiveBundle.kt`
 - Marker: `value = live to withContext(Dispatchers.IO) { SportWatch.sportChannelsInBackground(live) }` in `app/src/main/java/com/ipvio/stream/SportChannels.kt`
 - Marker: `val hitsOrNull = SportWatch.hitsShown(g, hub.live)` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
 - Marker: `fun chansShown(g: SportData.Game): List<Item> = SportWatch.hitsShown(g, live)?.map { it.ch }.orEmpty()` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
-- Marker: `return when (ListWorkLogic.interim(raw === filteredFor, ver == filteredVer, Parental.hideAdult, filteredAdult)) {` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `return when (ListWorkLogic.interim(sameList = true, upToDate = ver == now.ver, Parental.hideAdult, now.adult)) {` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Marker: `return synchronized(buildLock) { idx.get(t) { SearchIndex(t) } }` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
 - Test steps (**not device tested**, Fire TV with the 56,632-channel Xtream playlist, "Load everything"): 1. Open Live TV and scroll fast through the channel list several hundred times. 2. Switch categories and genre rows (Sport, Movies, News …) back and forth. 3. Open the Sports Hub, scroll the game lists of a league, open a game, "Watch live" (loading text first, then the channels) and "Assign channel" (the German label has no English entry in the dictionaries I checked: **unverified**, use the on-screen text); OK on a running game still starts its channel. 4. Settings > Parental control: switch it on, go back to Live TV and Home at once: no adult channel or title shows, not even for a moment (the lists may be empty for a moment); switch it off: the adult content comes back. 5. Start the app and open Search at once, while the playlist is still being prepared: the screen reacts at once (results appear when the index is ready). 6. Check after `adb shell dumpsys dropbox --print data_app_anr` that no new ANR was written.
 - Status: not device tested. JVM tests `LiveGenreBackgroundTest`, `SportBackgroundTest`, `ParentalInterimTest`, `SearchCacheLockTest` (60,000 generated channels) run with kotlinc 2.0.21 and JUnit 4.13.2; the Compose wiring is compiled by CI only.
@@ -3092,7 +3093,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-376 Sports Hub: channel name match by word index, TV guide scan reused (T-322 steps A and B)
 
-- Expected: the Sports Hub finds **the same channels in the same order** for every game as before (play icons, "Watch live", Match Center "Channels (n)", featured game), but the first pass after the app start no longer checks every sports channel for every game: a word index of the sports channel names is built once in the background after the sports channels are filtered (test builds log `chan-index`), and a game checks only the channels that hold a word of both teams, with the unchanged rule. On the UI thread the index is never built; until it exists, the old full check runs there as before. The scan of the TV guide for sports shows is stored per channel list and guide load for 30 minutes and reused when the hub opens again (before: a new scan of 8 to 12 s at every opening); an unchanged list of sports shows no longer drops the stored channel hits. A new guide load, a new channel list or 30 minutes start a new scan, as before while the hub stayed open.
+- Expected: the Sports Hub finds **the same channels in the same order** for every game as before (play icons, "Watch live", Match Center "Channels (n)", featured game), but the first pass after the app start no longer checks every sports channel for every game: a word index of the sports channel names is built once in the background after the sports channels are filtered (test builds log `chan-index`), and a game checks only the channels that hold a word of both teams, with the unchanged rule. On the UI thread the index is never built; until it exists, matches by channel name are left out there and added when it is ready (T-593). The scan of the TV guide for sports shows is stored per channel list and guide load for 30 minutes and reused when the hub opens again (before: a new scan of 8 to 12 s at every opening); an unchanged list of sports shows no longer drops the stored channel hits. A new guide load, a new channel list or 30 minutes start a new scan, as before while the hub stayed open.
 - Marker: `constructor(names: List<String>) : this(Array(names.size) { SportMatchLogic.norm(names[it]) })` in `app/src/main/java/com/ipvio/stream/SportChannelIndexLogic.kt`
 - Marker: `ix != null -> ix.matching(matchKeysOf(g.home).all, matchKeysOf(g.away).all).map { live[it] }` in `app/src/main/java/com/ipvio/stream/SportData.kt`
 - Marker: `runCatching { SportData.prepareIndex(r) }` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
@@ -3259,7 +3260,7 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 ### B-360 Discover picker and results with Play, More like this, Not interested, My list, Next (T-275f)
 
 - Expected: with Discover on and a working TMDB key, the Discover screen shows the picker: four numbered steps joined by a line (T-275i): "Genre" (Any, Comedy, Drama, Action, Adventure, Crime, Thriller, Horror, Romance, Family, Animation, Documentary; TMDB ids for movies and series), "Mood" (Funny, Feel-good, Romantic, Exciting, Action, Scary, Mind-bending, Thoughtful, Family, Surprise me), "Time" (Under 30 min, 30–60 min, 60–90 min, 90–120 min, Over 2 h, Any) and "Type" (Movies, Series, Movies and series). The last choice is preselected (a dot in front of the chosen pill) and the focus starts on the first row with the chosen pill, so four OK presses reach the results. OK on a pill marks it and moves the focus to the next row; Up goes back a row; Back leaves. After the third OK an accent spinner shows under the steps while the picker stays usable; then the results show: the picture of the focused title fills the background (as the Home billboard), title, meta line and description at the top, the explanation as a line with an accent stripe ("Show explanations" on), the pill "Play" (focused) and the smaller pills "More like this", "Not interested", "My list" / "In my list" and "Next", the line "The actions apply to the large title above.", the heading "Suggestions" and below a row of up to five poster cards. Moving along the cards changes the picture and the text. "Play" starts a movie (its detail page underneath) and opens the detail page of a series, as "Play" on Home; OK on a card opens its detail page; Back from there returns to the same results. "Next" replaces the focused card with the next title; "Not interested" does the same and, with "Learn from my reactions" on, the title does not come back in later results. "More like this" shows the titles of the playlist that TMDB lists as similar; without such titles it shows titles of the same kind (movie or series) that share a genre with the focused title (T-275i). The cards stay on screen while the new request runs (no spinner replaces them, the focus stays on the pressed pill); "No similar titles in your playlist" when there are none. "My list" adds or removes the title (same list as the detail page). Back on the results returns to the picker; with "Mood choice (MoodPicker)" off the screen opens straight on the results of the last choice and Back leaves. Fewer than five hits: the cards that exist plus "Show any length", "Show movies and series" or "Show all genres" (T-275i). No hit: "Nothing found" with the same pill. No titles with TMDB data yet: "No suggestions yet". When under 20 % of the movies and series have TMDB data, the picker shows "Titles with TMDB data: N %" with a note that the suggestions come only from these titles, and the results header shows the share. Private categories, parental control (as on Home), hidden languages and ignored categories are respected; with "Use history and progress" on, started titles are not suggested. Leaving the Discover area clears the screen and frees the candidate pool; nothing runs at app start or with Discover off.
-- Marker: `fun replacement(ranked: List<Scored>, cards: List<Scored>, index: Int, skip: Set<String>): Scored?` in `app/src/main/java/com/ipvio/stream/DiscoverScreenLogic.kt`
+- Marker: `fun replacement(ranked: List<Scored>, cards: List<Scored>, index: Int, skip: Set<String>, fresh: (Scored) -> Boolean = { true }): Scored?` in `app/src/main/java/com/ipvio/stream/DiscoverScreenLogic.kt`
 - Marker: `} else DiscoverReady(settings, on, trailer, onPlay, onOpen)` in `app/src/main/java/com/ipvio/stream/DiscoverScreen.kt`
 - Marker: `HeroButton(S.PLAY, AIcon.Play, true, Modifier.focusRequester(ContentFocus.req), 50) { onPlay(card.item) }` in `app/src/main/java/com/ipvio/stream/DiscoverScreen.kt` (T-377: the actions are the Home banner buttons, Play the accent pill)
 - Marker: `LaunchedEffect(tab) { if (tab != MenuLogic.DISCOVER) { DiscoverSession.clear(); DiscoverPool.release() } }` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
@@ -3284,7 +3285,7 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 
 - Expected: the Discover data of every profile (the switches of Settings > Discover, liked and "Not interested" titles, mood counts, recent suggestions, the last picker choice) is part of "Create backup", the transfer over Wi-Fi and the Google Drive backup ("Back up to Drive now" and "Back up automatically every day"). Restoring a backup that contains it, with the area "Settings, profiles and hidden items" chosen, puts each profile's Discover data back as it was on the source (a stored "Use Discover" off stays off); restoring only "Favorites and lists" or "History and continue watching" leaves the Discover data as it is. A backup made before this change (no Discover data) restores as before and leaves the current Discover data untouched. "Undo last restore" puts the Discover data back too. The Discover title cache is never in a backup; after a restore or on another device it is built again when Discover opens. Deleting a profile still clears its Discover data. Not part of the Google Drive live sync (that sync only merges favorites and history).
 - Marker: `"ipvio_discover"` in `app/src/main/java/com/ipvio/stream/Backup.kt`
-- Marker: `private fun known(n: String) = n == Profiles.META || NAMES.any { n == it || n.startsWith(it + "_p") }` in `app/src/main/java/com/ipvio/stream/Backup.kt`
+- Marker: `private fun known(n: String) = n == Profiles.META || SyncLogic.baseName(n) in NAMES` in `app/src/main/java/com/ipvio/stream/Backup.kt`
 - Marker: `DiscoverPrefsLogic.FILE` in `app/src/main/java/com/ipvio/stream/Profiles.kt`
 - Test steps (Fire TV, **not device tested**): 1. Profile 1: Settings > Discover, switch "Show explanations" off and "Show the menu entry when Discover is off" on; in Discover mark one title "Not interested" and pick a mood. Second profile: switch "Use Discover" off. 2. Settings > Storage > Backup: "Create backup". 3. Change everything back (profile 1: "Show explanations" on, "Reset recommendation profile", pick another mood; second profile: "Use Discover" on). 4. "Restore backup": the app restarts; profile 1 has "Show explanations" off, the title stays out of the results, the last mood is preselected; the second profile has "Use Discover" off and no (or a dimmed) menu entry. 5. "Undo last restore": the values of step 3 are back. 6. Google Drive (connected): "Back up to Drive now"; on a second device (or after changing the values again) "Show backups in Drive", pick the backup, choose only "Favorites and lists": the Discover values do not change; restore again with "Settings, profiles and hidden items": they do. 7. Restore a backup made with an app version before Discover (file or Drive): it restores, the Discover values stay as they were. 8. Transfer over Wi-Fi to a second device: the Discover values of each profile arrive. 9. After a restore, open Discover with a large list: the first results take as long as a first build (Diagnostics line "Discover pool: ..."); the backup file does not contain the title list (search the JSON for `pool`: no hit). 10. Delete the second profile: its Discover data is gone (a new profile with the same number starts with no Discover choice and shows the intro).
 - Status: **not device tested**. JVM tests `DiscoverBackupTest` (6).
@@ -3308,7 +3309,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 - Marker: `internal fun HubDropdown(` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
 - Marker: `fun longScore(home: String?, away: String?): Boolean` in `app/src/main/java/com/ipvio/stream/SportFilterLogic.kt`
 - Marker: `fun liveBadge(status: String): String` in `app/src/main/java/com/ipvio/stream/SportFilterLogic.kt`
-- Marker: `else -> hubCells(shown, per, { "g" + it.key }, pad) { g, mod -> GameCell(g, hub, mod) }` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
+- Marker: `GameCell(g, hub, if (g.key == heir) seen.focusRequester(heirFocus) else seen)` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
 - Test steps: press OK on a running game: its page opens with the cursor on "Watch live", a second OK starts the channel. Hold OK on a running and on an upcoming game: the menu opens. Back from the player returns to the page.
 - Status: rebuilt in T-390, not device tested.
 
@@ -3471,7 +3472,7 @@ _Look superseded by B-621 (T-387: shared panel, key look, 35 percent dim); rows,
 ### B-384 Sports Hub: no blocking channel jobs and no "no channel" text while the channel search runs (T-337)
 
 - Expected: right after a cold start, while the sports channels are filtered and their word index is built, the Sports Hub rows ask for channels without starting a blocking job (the quick Overview builds, the guide scan and the search are not held back). In that time the hero, the "Live now", "Coming up" and Schedule rows and the Watch Live button show nothing where "No matching channel found" or "No channel" would stand. When the search is done, the play icons, channel counts, the hero button or the (true) "No channel" text show as before. A game with channels shows "N channels" as before. Sports channel lists in Live TV > Sport, the channel picker and the Archive page load as before (the wait for the filter runs on an IO thread).
-- Marker: `if (matchPending(live)) { startFilter(live); return null }` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
+- Marker: `if (matchPending(live)) { startFilter(live); return earlier }` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
 - Marker: `CompositionLocalProvider(LocalMatchPending provides SportWatch.matchPending(live)) {` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
 - Marker: `hits == null || pending -> Channel.SEARCHING` in `app/src/main/java/com/ipvio/stream/SportStateLogic.kt`
 - Marker: `val order = withContext(Dispatchers.IO) {` in `app/src/main/java/com/ipvio/stream/SportSchedule.kt`
@@ -3585,7 +3586,7 @@ _Look superseded by B-621 (T-387: shared panel, key look, 35 percent dim); rows,
 
 ### B-396 Live 401 or 403 is retried a few times (#392)
 
-- Expected (since T-379b only for a stream on the provider's own server, see B-434): a live channel (not catch-up) that answers HTTP 401 or 403 is retried 4 times with pauses of 3, 5, 8 and 12 seconds (the loading circle shows first, "Connection lost - retry" appears from the third try). If the 4th try fails too, the error text and the source switch work as before. Movies, episodes and other HTTP codes keep their rules (401, 403, 404, 410, 451 are not retried there).
+- Expected (since T-379b only for a stream on the provider's own server, see B-434): a live channel (not catch-up) that answers HTTP 401 or 403 is retried 4 times with pauses of 3, 5, 8 and 12 seconds (the loading circle shows first, "Connection lost - retry" appears from the third try). If the 4th try fails too, the error text and the source switch work as before. Movies, episodes and other HTTP codes keep their rules (401, 403, 404, 410, 451 are not retried there). Since T-543 this also holds for a Stalker portal, with a new address for each try (B-823). Since T-546 the live buffer waits as well (B-826).
 - Marker: `if (limitTry) LiveRecoverLogic.limitDelayMs(retries)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `fun limitRetry(live: Boolean, status: Int, retries: Int, providerHost: Boolean): Boolean` in `app/src/main/java/com/ipvio/stream/LiveRecoverLogic.kt`
 - Marker: `val limitTry = LiveRecoverLogic.limitRetry(liveNow, status, retries, providerHost)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
@@ -3621,7 +3622,8 @@ _Look superseded by B-621 (T-387: shared panel, key look, 35 percent dim); rows,
 ### B-408 Stalker portal in the database mode: category counts, preview and search include titles loaded later (T-358)
 
 - Expected: with a Stalker portal in the database mode (the default), the number next to a movie or series category on the Categories page is the portal's total while the category is not fully loaded (for example 43, not the 14 of the first page), and the first-page count plus the titles loaded later once it is. The preview grid of the selected category shows the database's cards and the titles loaded later, up to 40, in the title sort (B-787). The search shows, after the database's hits, the titles the app found on the portal after the first load (B-407) and the titles loaded on demand. Without the database (and for Xtream and M3U lists) counts, preview and search are unchanged.
-- Marker: `CatStalkerLogic.count(countOf(e.first), StalkerMore.total(` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
+- Marker: `CatStalkerLogic.count(countOf(e.first), portal,` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
+- Marker: `StalkerMore.total(ctx, group, setOfNotNull(kind))` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
 - Marker: `CatStalkerLogic.preview(fromDb, more, max) { it.id }?.let { base = it.asReversed() }` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Marker: `val (lm, ls, _) = StalkerFindLogic.laterHits(all, later, q)` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
 - Test steps (emulator with the replica mock; real device: **not device tested**): 1. Add the Stalker portal, "Load everything". 2. Movies > Categories: the counts are the portal totals (not 14 everywhere). 3. Select a category with more than 40 titles, wait a second, move Right into the preview and press Down: the grid scrolls past the first 14 cards, up to 40. 4. Open a category with 43 titles and scroll to the end (43 / 43), press Back twice: its count still shows 43 and the preview shows more than 13 cards. 5. Search "michael": the English "Michael 4K" (only on a later portal page) appears next to the French one. 6. An Xtream list: counts and preview as before.
@@ -3630,7 +3632,7 @@ _Look superseded by B-621 (T-387: shared panel, key look, 35 percent dim); rows,
 ### B-409 Live TV: Left and then Right returns to the channel that was focused (T-359, issue #432)
 
 - Expected: in Live TV, after moving down the channel list (for example to the 20th channel), Left goes to the category column and Right returns to the same channel, at the same scroll position when it is still on screen. Each category keeps its own last channel for the session, so leaving a category and coming back also lands on the channel focused there. A category with nothing focused yet, or whose remembered channel is no longer in the list, starts at the first channel as before. The channel list inside the player is not changed by this entry.
-- Marker: `val back = LiveChanReturnLogic.target(chanMemo, sel, list.map { it.id })` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `val back = LiveChanReturnLogic.target(chanMemo, sel, list.seenAs { it.id })` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Marker: `chanMemo[sel] = ch.id` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Test steps: 1. Live TV, pick "All channels". 2. Right, then Down 19 times. 3. Left, then Right: the same channel is focused. 4. Left, Down to another category, Up back, Right: the same channel again. 5. A category never entered: Right focuses its first channel. 6. B-001 and the Left-key category memory (Left goes back to the chosen category) still work.
 - Status: steps 1 to 4 emulator tested 2026-12-20 with the replica mock; **not device tested**. JVM test `LiveChanReturnLogicTest` run and green.
@@ -3651,7 +3653,7 @@ _Look superseded by B-621 (T-387: shared panel, key look, 35 percent dim); rows,
 - Marker: `fun publish(c: Context)` in `app/src/main/java/com/ipvio/stream/WatchNext.kt`
 - Marker: `WatchNext.publish(this)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Marker: `LaunchedOnList(WatchNext.request)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
-- Marker: `WatchNextLogic.visible(resumeAll, noAdult)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `WatchNextLogic.visible(resumeAll, noAdult, PrivateCats::isPrivate)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `LazySeries.load(ctx, item) != null` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Marker: `val guide = Xmltv.logoVersion` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Marker: `android:launchMode="singleTop"` in `app/src/main/AndroidManifest.xml`
@@ -3715,7 +3717,7 @@ _Look superseded by B-621 (T-387: shared panel, key look, 35 percent dim); rows,
 
 - Expected: the search finds a title whatever punctuation or spacing the title or the typed text has: "spiderman", "spider man" and "Spider-Man" are the same; "mission impossible" finds "Mission: Impossible"; "schindlers list" finds "Schindler's List" (also with the typographic apostrophe); "tom and jerry" finds "Tom & Jerry"; a typed comma finds a title that had one. The letters ø, æ, œ, ł, đ and ı are folded (typing "lodz" finds "Łódź"). Titles that were found before are still found. A text made only of punctuation finds nothing. After the update the first search of a database list takes a few seconds longer once, because the stored search keys are made again from the database.
 - Marker: `fun norm(t: String): String {` in `app/src/main/java/com/ipvio/stream/SearchLogic.kt`
-- Marker: `const val VERSION = 2` in `app/src/main/java/com/ipvio/stream/SearchKeysLogic.kt`
+- Marker: `const val VERSION = 3` in `app/src/main/java/com/ipvio/stream/SearchKeysLogic.kt`
 - Marker: `private fun rebuildKeys(): Boolean {` in `app/src/main/java/com/ipvio/stream/Catalog.kt`
 - Test steps: 1. Install over a version with an existing database list. Search "spiderman" (or a title with a colon, hyphen or apostrophe from your list, typed without it): the title is found, the first search may wait a few seconds. 2. Search the same again: instant. 3. Search a title with an accent ("amelie") and a Russian or Arabic title: still found. 4. Search "--": no hits, no crash. 5. In memory mode (small list) repeat step 1. 6. Check Diagnostics for a "Search database: not read" line: there should be none.
 - Status: JVM tests `SearchLogicTest`, `SearchKeysLogicTest`, `ParseFastLogicTest` written; only the folding was compiled and run outside Gradle (13 checks). **Not device tested**; the key file rebuild (`Catalog.rebuildKeys`) is not compiled or run.
@@ -3815,7 +3817,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `enum class Step { WAYS, MANUAL, RESTORE }` in `app/src/main/java/com/ipvio/stream/AddPlaylistStepLogic.kt`
 - Marker: `internal fun RestoreStep(` in `app/src/main/java/com/ipvio/stream/AddPlaylistRestoreUi.kt`
 - Marker: `internal fun AddWaysButtons(` in `app/src/main/java/com/ipvio/stream/AddPlaylistRestoreUi.kt`
-- Marker: `DriveRestore(ctx, r, DriveSync.passphrase(ctx).orEmpty())` in `app/src/main/java/com/ipvio/stream/AddPlaylistRestoreUi.kt`
+- Marker: `DriveRestore(ctx, r, pass)` in `app/src/main/java/com/ipvio/stream/AddPlaylistRestoreUi.kt`
 - Marker: `PlaylistStore.error = BackupFlowLogic.NO_PICKER` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt`
 - Test steps (**not device tested**): 1. Fire TV, fresh install: "Restore backup" shows "From Google Drive" (Google client) and "From phone or computer (Wi-Fi)", no file button, and no system "no app" message anywhere. 2. Drive: connect with the code, pick the backup made on another device with playlists (Settings > Backup > Google Drive > Back up now): the card shows the playlists; with a password field when needed; "Restore" (twice): the app restarts on Home with the playlist loading. 3. Wi-Fi: scan the QR code with a phone, upload a backup file with the code: the app restarts with the data. 4. Google TV box with a file manager: "From a file on this device" opens the picker; pick a backup file: restart with the data; cancel normally: nothing happens. A box without a picker: the app's message appears. 5. Phone (touch): the first screen shows step 1 with the three buttons, not one long form; "Add playlist" opens the manual entry; the switches Live TV, Movies, Series show only after "Advanced"; Back / "Back" return to step 1. 6. Back key in "Restore backup" returns to step 1; with an existing playlist step 1 has "Cancel". 7. Kill the app while a playlist loads, reopen: the manual entry with its fields. 8. Build without Google client: the Drive button opens the note of B-672, the cursor starts on Wi-Fi.
 - Status: **not device tested**. JVM `AddPlaylistStepLogicTest`, `BackupFlowLogicTest`, `DictT376Test` written, not run (no Gradle here).
@@ -5024,7 +5026,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-721 Nothing is computed for rows nobody sees (T-498)
 
 - Expected: while Live TV, the Sports Hub, settings or a detail page is on screen, or something plays, the loading does not make Home compute collections or database Top lists again. Home, Movies, Series, the Anime hub and the Kids hub catch up when they are on screen. The first result after a start is always computed, and so is one after a change of private categories, parental control or the playlist, so hidden titles never stay on screen.
-- Marker: `if (!collsShown || collVer == SmartCatFetch.version) return@LaunchedEffect` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `if (!collsShown || collVer == fetched) return@collectLatest` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `if (!SmartCatRefreshLogic.mayBuild(collsShown, SmartCatTitles.latest(noAdult) != null)) return@produceState` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Test steps: 1. While the collections load, stay in the Sports Hub for two minutes: the log gets no "Home (database)" or "Smart categories: … matched" lines. 2. Go back to Home: after a moment without keys the rows are up to date; the cursor does not move. 3. Make a category private on Live TV and go to Home: its titles are gone at once.
 - Status: **not device tested**. JVM `SmartCatRefreshLogicTest`.
@@ -5286,7 +5288,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-800 Channel look-ups find the same channel as before (T-519)
 
 - Expected: switching channels, Back from the player, "Now"/TV guide, colour keys (last channel, one channel), reminders, the player's channel list, own channel lists, the simple mode and the multi view find the same channels as before.
-- Marker: `ChannelIndexes.of(liveOf(all)).warm()` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `ChannelIndexes.of(live).warm()` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Marker: `ChannelIndexes.of(liveAll).byGroup()` in `app/src/main/java/com/ipvio/stream/PlayerLive.kt`
 - Test steps (**not device tested**, large playlist): 1. Play a channel, switch with Up/Down: the channels of its category. 2. Back: Live TV with that channel focused. 3. Left in the player: the channel list with favorites, categories and own lists. 4. Colour key "last channel"; a reminder's "Switch"; TV guide from the sidebar. 5. Reload the playlist and repeat step 1.
 - Status: **not device tested**. JVM `ChannelIndexLogicTest`, `BoomerLogicTest`, `MultiViewLogicTest`.
@@ -5303,7 +5305,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Status: steps 1 to 3 checked through the log and the stored data on an Android TV 11 device 2026-12-23 (see T-511), step 4 in the stored data; genre rows, the Diagnostics screen and a title page were **not looked at**. **Not tried**: a title removed at TMDB (404), the drop of titles that left the list, database mode, Stalker.
 ### B-637 Ways out when the player is stuck for good (T-489)
 
-- Expected: a movie or episode that buffers on after the last automatic reconnect shows "The provider has stopped sending data." with "Try again", "Other source" (only with more than one source) and "Back". Final playback errors, an unavailable archive show and a portal that gives no address show the same buttons; live channels also "Previous channel" when there is one. The focus is on "Try again"; it opens the title anew at the place reached (live: the live picture). Left and Right move between the buttons; at the two ends, and with Up and Down, the keys keep their meaning in the player. When data arrives after all, the message disappears by itself. Live channels go on reconnecting without limit. When a Stalker portal gives no address for a channel, the channel before stops. In Boomer mode there are no buttons.
+- Expected: a movie or episode that buffers on after the last automatic reconnect shows "The provider has stopped sending data." with "Try again", "Other source" (only with more than one source) and "Back". Final playback errors, an unavailable archive show and a portal that gives no address show the same buttons; live channels also "Previous channel" when there is one. The focus is on "Try again"; it opens the title anew at the place reached (live: the live picture). Left and Right move between the buttons; at the two ends, and with Up and Down, the keys keep their meaning in the player. When data arrives after all, the message disappears by itself. Live channels go on reconnecting without limit. When a Stalker portal gives no address for a channel, the channel before stops. In Boomer mode there are no buttons. Since T-543 a live channel that never starts shows the buttons while the reconnects go on (B-823).
 - Marker: `PlayerRecoveryLogic.Stall.GIVE_UP -> if (!stuck) {` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `stuck && !Boomer.enabled -> stuckFocus.requestFocus()` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `fun choices(live: Boolean, sources: Int, previousChannel: Boolean): List<Choice>` in `app/src/main/java/com/ipvio/stream/PlayerRecoveryLogic.kt`
@@ -5325,6 +5327,630 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `"ipvio_importedlists", "ipvio_newep",` in `app/src/main/java/com/ipvio/stream/Profiles.kt`
 - Marker: `private fun prefs(context: Context) = Profiles.sp(context, PREFS)` in `app/src/main/java/com/ipvio/stream/TraktAuth.kt`
 - Test steps (**not device tested**, Fire TV and Android TV): 1. Two profiles, "ask at start" on. Profile A: watch a movie for a minute, add a title to My list and one to favorites. 2. Leave with Back (not force stop), open the app again, choose B: the app restarts, B shows none of A's titles. 3. In B add another title, leave with Back, open, choose A: only A's titles. 4. Force stop, open, choose the other profile: same result. 5. With a PIN on a profile: the PIN is asked once, not again after the restart. 6. Leave with Back, open, choose the same profile: no restart, its lists are there. 7. Give a second profile a sports favorite, a private category and a moved menu; delete it, add a new profile, open it: none of them is there. 8. With Trakt connected before the update: the main profile is still connected, the second is not; connecting and disconnecting in the second leaves the main one connected.
+
+### B-827 A power cut leaves the old or the new stored list; a deleted playlist leaves no files (T-547, #367)
+
+- Expected: the stored list, the whole list and the small files next to them are replaced in one step, after the new content is written through to the storage. After a power cut the app starts with the old or the new list, also without network. The downloaded raw file is deleted only when the compressed list is in place. Deleting a playlist deletes its series dates (`smod_<key>.tsv`) and the list kept aside during a load (`.liveonly`). "Last modified" uses the dates of all shown playlists and of no others.
+- Marker: `if (sync) FileInputStream(tmp).use { it.fd.sync() }` in `app/src/main/java/com/ipvio/stream/StoredFileLogic.kt`
+- Marker: `if (gzTmp.length() > 0 && StoredFileLogic.replace(gzTmp, gzFile(c, u))) {` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `rawFile(c, u).delete(); infoFile(c, u).delete()` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `StoredFileLogic.write(cacheFile(c, url))` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `SeriesMod.delete(c, key(url))` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `val keys = url?.let { PlaylistStore.key(it) }?.let { (also - it) + it }` in `app/src/main/java/com/ipvio/stream/SeriesMod.kt`
+- Test steps (**not device tested**): 1. Large playlist: reload it, pull the plug while "Saving playlist" is shown or right after the list appears; start without network: the list is there. Repeat a few times. 2. Reload a large playlist on a Fire TV before and after the update and compare the time until the list appears. 3. Two Xtream playlists, both shown: Series > sort "Last modified" is right for the series of both. 4. Hide the second one: the order of the first stays right. 5. Delete a playlist (debug build, `run-as`): no `pl_<key>*` and no `smod_<key>.tsv` is left in `files`.
+
+### B-820 A refusal with an error page moves on to the backup server (T-540)
+
+- Expected: an Xtream playlist with backup servers: when a server answers 401, 403, 404 or 5xx, with or without an error page, the next server entered for this playlist is asked. This holds for the list, the guide, the archive, live rewind and recordings. The server that answers is asked first until the app is closed. When every server refuses, the message shows the code of the last server that refused. A cancelled load asks no further server.
+- Marker: `refusal = closedCopy(resp)` in `app/src/main/java/com/ipvio/stream/HostFailover.kt`
+- Marker: `timeout.deadline(REFUSAL_SECONDS, TimeUnit.SECONDS)` in `app/src/main/java/com/ipvio/stream/HostFailover.kt`
+- Test steps: 1. Xtream playlist whose main server answers 403 with an error page, a working server as backup: reload the playlist, it loads. 2. Live rewind on, start a channel of it: it plays and can be rewound. 3. Record a channel of it: the recording has content, the app stays open. 4. Backup server switched off as well: the reload ends with the message for 403.
+- Status: JVM tests against local servers (`HostFailoverInterceptorTest`); **not device tested**.
+
+### B-828 The start always shows a stored playlist; actions are not lost behind background work (T-548, #367)
+
+- Expected: one owner of the load lock at any time. A load the viewer asked for, a switch, a reload, a delete and the start with nothing on screen make background work give way (waiting silent refresh, database migration, hourly job, refresh of other playlists). A real load is not disturbed; the start with nothing on screen waits for it. The hourly job leaves when the lock is held and does not count that as a refresh. When the download at the start fails with nothing on screen, the whole list stored on the device is shown and the day is not marked; a refused login shows its error. After a late keystore the playlist used last is the active one and is loaded once; "Add playlist" that opened by itself closes only when there was no key, touch or click yet. "Delete" always deletes: a load of this playlist is stopped, a load of another one goes on, and the next playlist is shown from its stored copy. The active playlist stays the same when another one is deleted. A switch never ends in endless loading.
+- Marker: `fun step(owner: Owner?, caller: Caller): Step = when (owner) {` in `app/src/main/java/com/ipvio/stream/LoadLockLogic.kt`
+- Marker: `if (startup && rawChannels.isEmpty()) LoadLockLogic.Caller.START else LoadLockLogic.Caller.VIEWER` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `if (scheduled && loadLock.isLocked) return false` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `if (StartupLogic.readStoredAfterFailure(save, usedCache || rawChannels.isNotEmpty(), wholeRead, msg) && storedAfterFailure(c, u)) {` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `active = PlaylistListLogic.activeAfterRecovery(` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `active = PlaylistListLogic.activeAfterRemoval(active, i, lists.size)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `private suspend fun switchHeld(` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `PlaylistStore.removeAsync(ctx, index) {` in `app/src/main/java/com/ipvio/stream/PlaylistEditDialog.kt`
+- Marker: `if (!StartupLogic.startAfterRecovery(adding, StartGate.used, PlaylistStore.loading, PlaylistStore.channels.isNotEmpty())) return@LaunchedEffect` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `PlaylistStore.refreshCacheOnly(c, url, background = true)` in `app/src/main/java/com/ipvio/stream/Updater.kt`
+- Test steps (**not device tested**): 1. Playlist due for refresh, app closed, let the hourly job run (or `adb shell cmd jobscheduler run -f com.ipvio.stream <id>`) and open the app while it downloads: Home shows the list, never "No channels yet"; Diagnostics has "background update stopped for a playlist action". 2. Refresh due and the stored list `pl_<key>.bin` removed (debug build, `run-as`), no network: the list appears, Diagnostics has "reading the whole list stored on the device"; the next start tries the refresh again. 3. The same with a wrong password at the provider: the login error is shown. 4. Three playlists, the second active, restart the box and open the app at once, several times: the second one is loaded; if "Add playlist" opened first it closes by itself. The same, but type into "Add playlist": it stays open. 5. In the first minute after a start with a refresh due (nothing shows as loading): "Reload", a playlist from the phone page, content mode, "Shown additionally", languages and "Delete" each work at once. 6. Reload a large playlist and delete it on the TV during the download, then again from the phone page: it is gone, its titles do not come back, the next playlist appears. 7. Delete the first of three playlists while the third is active: the third stays active. Delete the last playlist: "Add playlist" opens. 8. Switch between two playlists several times, also right after the start: never endless loading. 9. B-331 steps 1 to 4 and B-166 steps 1 to 5.
+
+### B-850 A search during a refresh disturbs neither the refresh nor the search keys (T-570)
+
+- Expected: when the stored search keys have to be made again (first search after an update that changed them, missing or damaged file), a refresh of the same playlist can run at the same time. The refresh ends normally and its database is used; the search finds the titles of the shown list, and after the refresh those of the new list. Only one rebuild runs at a time. After a failed rebuild there is one line in Settings > Diagnostics ("Search keys not made again: ...") and no new try for 5 minutes. A deleted playlist gets no key file back.
+- Marker: `fun rebuildTmp(keys: File): File = File(keys.path + ".rebuild.tmp")` in `app/src/main/java/com/ipvio/stream/SearchKeysLogic.kt`
+- Marker: `whileOpen { StoredFileLogic.replace(tmp, keys, sync = false) }` in `app/src/main/java/com/ipvio/stream/KeysRebuildLogic.kt`
+- Marker: `if (!KeysRebuildLogic.mayTry(rebuildFailed, SystemClock.elapsedRealtime())) return null` in `app/src/main/java/com/ipvio/stream/Catalog.kt`
+- Marker: `for (f in SearchKeysLogic.Writer.filesOf(keysTmp)) f.delete()` in `app/src/main/java/com/ipvio/stream/CatalogWriter.kt`
+- Test steps (**not device tested**): 1. Large playlist. Install the new version over 1.5.8, start it and reload the playlist; while it loads, search for a movie: it is found, the first search may take a few seconds. 2. Wait until the reload has ended: Settings > Diagnostics has no "Database test write stopped" line. 3. Search again for an old title and for one that is new in the list: both are found. 4. Debug build: delete `pl_<key>.keys` with `run-as` during a reload and search at once; same result, and no `pl_<key>.keys*.tmp` is left at the end. 5. Delete the playlist right after a first search: no `pl_<key>*` file is left.
+
+### B-834 A deleted profile leaves nothing that acts on the next one (T-554)
+
+- Expected: deleting a profile also deletes its live sync logs, and only its own. A new profile with the same number deletes nothing on the other devices; with live sync on it takes over the lists that another device has under this number. A new profile starts empty (no lists, no Trakt sign-in, no PIN), also when files were left under its number. While the app restarts for another profile, everything it still saves goes into the old profile. The main profile, the active profile and the profile being switched to cannot be deleted.
+- Marker: `val logs = ProfileFilesLogic.liveLogKeys(live.all.keys, id)` in `app/src/main/java/com/ipvio/stream/Profiles.kt`
+- Marker: `if (id !in ProfileFilesLogic.ids(meta(c).getString("ids", null))) { clearFiles(c, id); awaitEmptied() }` in `app/src/main/java/com/ipvio/stream/Profiles.kt`
+- Marker: `.putInt("active", nextStart)` in `app/src/main/java/com/ipvio/stream/Profiles.kt`
+- Marker: `if (id <= 0) emptyList() else keys.filter { it.substringBeforeLast('/', "").endsWith("_p$id") }` in `app/src/main/java/com/ipvio/stream/ProfileFilesLogic.kt`
+- Test steps (**not device tested**): 1. Two devices with the same Google account and playlist, live sync on, both with a second profile that has favorites and history on both. Device A: switch to the main profile, delete the second one, add a new one, open it and wait two minutes. Device B: the second profile still has its favorites, My list and history. Device A: the new profile shows the lists of device B. 2. One device without live sync: give the second profile favorites, a PIN, a sports favorite and a Trakt sign-in, delete it, add a new one at once and switch to it: none of them is there. 3. Three profiles: delete the third one; the second one and the main profile keep everything. 4. Switch between two profiles several times, also right after adding a favorite: each profile keeps its own lists. 5. On a Fire TV, delete a profile that was used a lot: the page does not stand still.
+
+### B-838 A restore writes all or nothing and deletes nothing on other devices; the first live sync keeps newer progress (T-558)
+
+- Expected: a backup is read and checked completely before anything is written. A damaged one changes nothing. A value of the wrong type is left out. When a file cannot be stored, the files written before get their old content back and the restore reports an error. Backups of every version since 1.0 restore. With live sync on, a restore joins the restored lists with those of the other devices: nothing is deleted there, newer resume points and episode marks stay, an entry deleted since the backup comes back. The first live sync of a device uses the time stored in a resume point or episode progress, never later than now; "Recently watched" keeps the newest titles of both devices. The backup file and the safety copy are replaced in one step. A picked file is read up to 4 MB only.
+- Marker: `val data = BackupCheckLogic.read(files) { known(it) && SyncLogic.shouldRestore(it, chosen) }` in `app/src/main/java/com/ipvio/stream/Backup.kt`
+- Marker: `val joined = LiveSyncLogic.basesAfterRestore(bases, data)` in `app/src/main/java/com/ipvio/stream/Backup.kt`
+- Marker: `if (!store(safetyFile(c), now)) return ERR_SAFETY` in `app/src/main/java/com/ipvio/stream/Backup.kt`
+- Marker: `base.items.isEmpty() -> Rec(maxOf(ownTime(v), base.gone[id] ?: 0L).coerceAtMost(now), v)` in `app/src/main/java/com/ipvio/stream/LiveSyncLogic.kt`
+- Marker: `use { BackupCheckLogic.readLimited(it) }` in `app/src/main/java/com/ipvio/stream/BackupUi.kt`
+- Test steps (**not device tested**): 1. Settings > Backup > File: "Create backup" says where it was saved; change a few settings and favorites, "Restore backup": the app restarts with the old ones; "Undo last restore" brings the changes back. 2. Restore a backup file made with version 1.5.8 or older. 3. Pick a large video with "Load backup from file …": "No valid backup found." appears at once, the app stays usable. 4. Two devices with live sync: save a backup on A, add favorites and watch something on B, wait until A shows it, restore the backup on A: after a few minutes B still has everything, and A has it again. 5. On A clear the history, wait until it is gone on B, restore the backup on A: the history is back on both. 6. Device C with an old installation: mark more episodes of a series on A, then switch live sync on at C: the newer marks are on both.
+
+### B-823 Automatic retries: new portal address, message and buttons in time (T-543)
+
+- Expected (portal): after an error, a stall, a stream end, a new network or the return from the background, a channel, movie or episode of a Stalker portal asks the portal for a new address once per round and goes on there. Movies and episodes go on at the same place, a paused title stays paused. Number and pauses of the retries are those of B-032 and B-396. When the portal gives no address, the round counts as failed. After a zap, another source or "Try again" an answer that comes late opens nothing. A portal stream counts as the own provider (401/403 as in B-396). Streams without a portal reconnect to the same address as before. Since T-546 a buffer that a recording uses asks the portal by itself (B-826).
+- Expected (live, every provider): a channel that was never ready shows the message with "Try again", "Previous channel" (when there is one) and "Back" from the third round on; the retries go on and the message goes when the picture comes. A channel that had played keeps its quiet retries. The buttons never take the cursor from an open menu, list, guide or bar. After 30 stream ends in a row "The provider has stopped sending data." shows with the buttons. A live connection without a picture is replaced after 30 s at the earliest, so slow channels still start.
+- Expected ("Rewind live TV"): the first round keeps the buffer, from the second round on a portal channel gets a new address and a new buffer. A buffer that a recording uses is not replaced.
+- Marker: `renewal.ask(forUrl, restart, { cur.url == forUrl && openTick == forTick && stillBroken(fault, e) })` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `val providerHost = PortalRetryLogic.ownProvider(cur.url, PlayerUaHttp.sources(ctx))` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `if (PlayerRecoveryLogic.offerEarly(liveNow, readyOnce, retries, maxTries)) stuck = true` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `if (step == LiveRecoverLogic.StallStep.RESTART) player.stop()` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `if (PlayerRecoveryLogic.takesFocus(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `fun reconnectAt(c: Context, player: ExoPlayer, url: String): Boolean` in `app/src/main/java/com/ipvio/stream/LiveTimeshift.kt`
+- Test steps (Fire TV first, Stalker portal): 1. Play a channel, unplug the network for 20 s, plug it in: the picture comes back by itself. 2. Movie at minute 10, same: it goes on at minute 10. 3. A channel that does not work: after about 30 to 50 s the message with "Try again", cursor on it; Back leaves. 4. As 3, but open the channel list before the message comes: the cursor stays in the list; close it: the keys still work. 5. As 3, zap to a working channel: it plays without a restart a few seconds later. 6. Home, wait 5 minutes, return: channel at the live picture, movie at its place. 7. Steps 1 and 3 with "Rewind live TV" on. 8. Steps 1 to 3 with an M3U or Xtream playlist. 9. Simple Mode, a channel that does not work: friendly message, then the tiles.
+- Status: JVM tests; the player screen was run on Robolectric against a local portal and stream server; **not device tested**.
+
+### B-846 TV guide: half a download takes nothing away, one load at a time, no doubled programmes (T-566)
+
+- Expected: when a guide download breaks off or one of several guide addresses fails, the channels and hours that did not come stay from the guide before (same addresses) until their shows are over. Such a guide is loaded again at the first start after an hour (B-031: a complete one after 12 hours). An address that never answers goes back to the 12 hours once nothing is filled in any more. With several guide files the first one in the order wins, the later ones only fill times without a show; no show is there twice. A new load ends the one before, also a download that hangs. A guide freed for memory stays away until the next load. A playlist without a guide address shows no guide of the playlist before. An archive request of a former playlist changes nothing any more.
+- Marker: `val done = before?.let { EpgMergeLogic.complete(` in `app/src/main/java/com/ipvio/stream/Epg.kt`
+- Marker: `EpgCacheLogic.savedAt(now, incomplete)` in `app/src/main/java/com/ipvio/stream/Epg.kt`
+- Marker: `!EpgMergeLogic.covered(have[ch], s, e)` in `app/src/main/java/com/ipvio/stream/Epg.kt`
+- Marker: `load.blocking(run, { call.cancel() }) {` in `app/src/main/java/com/ipvio/stream/Epg.kt`
+- Marker: `val ok = load.commit(run) {` in `app/src/main/java/com/ipvio/stream/Epg.kt`
+- Marker: `synchronized(this@Catchup) { if (isActive) publish() }` in `app/src/main/java/com/ipvio/stream/Catchup.kt`
+- Test steps (**not device tested**): 1. Guide loaded; Settings > Live TV & guide > "Reload" and switch the Wi-Fi off after a few seconds: the guide still shows all channels; Diagnostics shows "a guide file failed … filled from the guide before". 2. Restart the app after more than an hour: the guide is loaded again. 3. Enter an own guide address with the same channels as the provider's: no programme appears twice in the guide and in "Now". 4. Add a second address that does not exist: the guide is complete, the log names the failure. 5. Switch from a playlist with a guide to one without a guide address: no programmes of the first one. 6. Switch between two playlists while the guide loads: the guide of the shown one appears. 7. Database mode: B-062 as written (guide freed and back).
+
+### B-836 Rewind and fast-forward right after a zap (T-556)
+
+- Expected: with "Rewind live TV" on (or while the channel is recorded), rewind and fast-forward by key, button or double tap work from the first moment of a channel. While the buffer holds less than 1.5 s, a jump goes to the live picture; the app stays open. With more data a jump goes by the chosen step, not before the oldest data and not beyond 1.5 s before the newest.
+- Expected (episodes): the next episode also starts by itself when the server never reports the end, for every episode watched in one go; the last episode plays to its end. A broken sound track is replaced up to three times per title.
+- Marker: `val target = LiveSeekLogic.target(posMs(player), deltaMs, t.oldestMs(), now)` in `app/src/main/java/com/ipvio/stream/LiveTimeshift.kt`
+- Marker: `coerceIn(oldestMs, maxOf(oldestMs, nowMs - LIVE_GAP_MS))` in `app/src/main/java/com/ipvio/stream/LiveSeekLogic.kt`
+- Marker: `val nextNow by rememberUpdatedState(hasNext)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `audioFixTries = 0; audioFallbacks = 0;` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps: 1. "Rewind live TV" on, zap and press rewind at once, several times, also on a channel that starts slowly: the app stays open and shows the live picture. 2. Same with fast-forward. 3. Wait 30 s, rewind: the picture goes back by the step. 4. Start the second-last episode, let the last one start by itself: it plays to its end.
+- Status: rule tested on the JVM (`LiveSeekLogicTest`); the points for episodes checked by reading the code; **not device tested**.
+
+### B-821 A failed request during a portal update does not shorten the list (T-541)
+
+- Expected: when a Stalker portal does not answer a request during an update (no connection, time-out, 429, 5xx, session refused), the part it belongs to (channels, movies, series, a single category, the channel groups) stays as in the stored list, and everything else is new. When the stored list cannot be read, the load ends with "The playlist arrived incomplete. Please try again later." and the stored list stays. A part the portal refuses (401, 403, 404) or answers with nothing is left out. The first load of a portal takes what it gets.
+- Marker: `if (o == null) { lost = r.lost && (page == 1 || sized || r.code < 500); break }` in `app/src/main/java/com/ipvio/stream/StalkerApi.kt`
+- Marker: `if (r.lost) lostCats.add(c) else lostCats.remove(c)` in `app/src/main/java/com/ipvio/stream/StalkerApi.kt`
+- Marker: `fun failed(code: Int): Boolean = code == 408 || code == 429 || code in 500..599` in `app/src/main/java/com/ipvio/stream/StalkerKeepLogic.kt`
+- Marker: `stalkerStored(c, u)) { more = it }` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps (**not device tested**): 1. Portal playlist with movies and series: reload it and switch the network off for some seconds while "Loading categories" is shown, then on again: movies, series and all categories are still there. 2. Settings > Diagnostics > Log has the line "Stalker: no answer for …". 3. Open a category that was kept and scroll: further titles load. 4. Reload without a disturbance: the list is complete and new. 5. Add a portal without a series area: it loads as before.
+
+### B-832 The hubs keep all their movies while they are hidden elsewhere (T-552)
+
+- Expected: with "Show anime only in the Anime hub" or "Show kids titles only in the Kids hub" on, the hub holds the same movies as with the switch off, also in memory mode (several playlists shown, a sublist, or no database). A movie in several languages is one card, remakes with different years are separate cards. Movies, Home and search still leave the titles out (B-632).
+- Marker: `hubRows(HubMoviesLogic.movies(moviesEvery, { it.title }, { it.year }, { it.lang }, PrivateCats::filter, LangVersions::mergeByTitle))` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `val key = TitleYearLogic.keyFn(every, title, year)` in `app/src/main/java/com/ipvio/stream/HubMoviesLogic.kt`
+- Test steps (**not device tested**): 1. Two playlists shown together, TMDB key, Anime hub on, "Show anime only in the Anime hub" off: note the number of movies under "All Anime" with the switch on Movies. 2. Turn "Show anime only in the Anime hub" on: the hub shows the same movies, not one per language. 3. The same movies are missing from Movies, Home and search. 4. The same for the Kids hub. 5. One playlist in database mode: as before.
+
+### B-822 Play address of a portal: time limit, new login, log line (T-542, #504)
+
+- Expected: when a Stalker portal cannot be reached, starting a channel or title ends with the message that the portal gave no address, after about 30 s (no connection) to about 100 s (connection without an answer). A portal that answers slowly still plays. After "too many requests" a channel is asked once more without a new login. A movie or episode logs in again once when the portal answers 401 or 403. The log has "Stalker link (channel): …" or "Stalker link (title): …" when the kind of address changes, without address, name, MAC or token. "Stalker EPG probe" (B-023) names object or list, size and field names only.
+- Marker: `if (gone && now() >= until) break` in `app/src/main/java/com/ipvio/stream/StalkerApi.kt`
+- Marker: `val relogin = attempt > 0 && !limited` in `app/src/main/java/com/ipvio/stream/StalkerApi.kt`
+- Marker: `if (denied && attempt == 0 && now() < until) continue` in `app/src/main/java/com/ipvio/stream/StalkerApi.kt`
+- Marker: `StalkerLink.answerShape(r.peekBody(PROBE_BYTES).string()` in `app/src/main/java/com/ipvio/stream/StalkerApi.kt`
+- Marker: `t = LOGIN_PATH.replace(t, "/USER/PASS/$1")` in `app/src/main/java/com/ipvio/stream/StalkerLink.kt`
+- Test steps (**not device tested**): 1. Portal playlist: channels, movies and episodes play, zapping is as fast as before. 2. Block the portal's address in the router, start the app, open a channel: the message comes after about half a minute, Back works at any time. 3. Allow it again and press "Try again": the channel plays. 4. Settings > Diagnostics > Log: a "Stalker link" line without address; after a load one "Stalker EPG probe" line without programme titles.
+
+### B-837 Multi view and second picture pause in the background and come back after an ended stream (T-557)
+
+- Expected: Home key, standby or another app: the second picture and all tiles of the multi view stop picture and sound at once; after 8 seconds in the background their decoders and connections are released. Back in the app: before that they play on at the live picture, after that they open again, the tiles one after the other. Nothing opens while the app is in the background. When the server ends the stream it is opened again after 1.5 s, at most twice in a row; an error is tried once more; then the message with a hint shows. After a minute of clean playback, for another channel and after a release the counting starts again.
+- Marker: `state.onStop(); relH.postDelayed(releaseRun, BackgroundReleaseLogic.DELAY_MS)` in `app/src/main/java/com/ipvio/stream/DualView.kt`
+- Marker: `if (!state.mayOpen()) return@LaunchedEffect` in `app/src/main/java/com/ipvio/stream/DualView.kt`
+- Marker: `if (state.onFault(ended = true, SystemClock.elapsedRealtime())) openTick++` in `app/src/main/java/com/ipvio/stream/DualView.kt`
+- Marker: `return if (ended) ++ends <= MAX_ENDS else ++errors <= MAX_ERRORS` in `app/src/main/java/com/ipvio/stream/SecondStreamLogic.kt`
+- Test steps (**not device tested**, Fire TV first): 1. Live TV > Multi view, two channels, one with sound: press Home: the sound ends at once. Open the app again: it shows the home screen, as before. 2. Live channel with a second picture that has the sound: press Home: silent at once. Back within 5 s: both pictures go on. Home again, wait 20 s, back: both start again. 3. The same with a Stalker channel as second picture. 4. Phone or tablet: multi view with four tiles, switch to another app for 20 s with the app switcher, then back. 5. Provider with one connection: open a second picture: after a few seconds it shows its message and the main picture plays on without further breaks. 6. Second picture for an hour or more: it does not stand still.
+
+### B-854 Home rows after a rebuild: same rows, no work on the main thread (T-574)
+
+- Expected: the rows "Recently added" of Home, Movies and Series hold the same titles in the same order as before (#125, #219) and are there together with the other rows, never later. A rebuild of the Home data for the same list (genre progress, trending, metadata index) keeps the unchanged row maps and the lookup by id. The provider rows keep following the user's category order where they did. "Because you watched" is looked up again after every rebuild, so a title that is now kept off the home pages does not stay in it.
+- Marker: `if (liveCached) ByIdCache.get(all) else all.associateBy { it.id }` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `val newMovies = dbLists?.newM ?: data.newMovies` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `it.srcIds == becauseIds && it.build === data.build` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `if (new.rows === new.provider) return Groups(provider, provider)` in `app/src/main/java/com/ipvio/stream/HomeRowsKeepLogic.kt`
+- Test steps (**not device tested**): 1. Open Home, Movies and Series: "Recently added" is there with the other rows, same titles as in the version before. 2. The same with an M3U list without dates and with several playlists shown. 3. Stay on Home for some minutes while genres are detected: rows, cursor and scroll position do not jump. 4. Add a favorite, a title to "My List", watch a title for a moment: each row is updated at once. 5. Switch adult titles on the home pages off and open Home again: none is left in any row, "Because you watched" included. 6. Change the category order and ignore a category for series: the rows follow as before.
+
+### B-845 "Archive" page opens with doubled shows and channels (T-565)
+
+- Expected: two shows of a channel with the same start, and a channel address that the playlist lists twice, each keep their own row on the "Archive" page; the page does not crash. Only one of two equal channel rows is marked as chosen and gets the cursor back from the sidebar. The day of a show follows the time zone offset at its start, so shows shortly after midnight before a clock change stand on their own day.
+- Marker: `val keys: List<String> = FocusSwapLogic.uniqueKeys(shows.map { it.start.toString() })` in `app/src/main/java/com/ipvio/stream/ArchiveLogic.kt`
+- Marker: `itemsIndexed(channels, key = { i, _ -> keys[i] })` in `app/src/main/java/com/ipvio/stream/ArchivePage.kt`
+- Marker: `itemsIndexed(shows, key = { i, _ -> day.keys[i] })` in `app/src/main/java/com/ipvio/stream/ArchivePage.kt`
+- Marker: `.groupBy { dayIndex(it.start, offsetAt(it.start)) }` in `app/src/main/java/com/ipvio/stream/ArchiveLogic.kt`
+- Test steps (**not device tested**): 1. A single M3U playlist in which a channel with archive stands in two categories: open "Archive", scroll through all channels: no crash, both rows are there, and after a short pause only the one under the cursor is marked. 2. Go to the sidebar with Left and back with Right: the cursor is on the same row. 3. Two guide addresses that both contain a channel with archive: choose it and scroll through its days: no crash. 4. Right goes to the first show, Up reaches the days, OK plays the show, Back returns to the page. 5. In the week after a clock change: a show at 0:30 before the change stands on its own day.
+
+### B-830 Another category starts at its first title; the cursor never points behind the list (T-550)
+
+- Expected: in a title list opened from a category (cinema view and grid), another choice in the "Category" filter starts the list at its first title: the counter shows 1, Down from the filters goes to that title. The focus stays on the filter until then. More titles loaded by a portal for the same category do not move the cursor. When the open list becomes shorter than the cursor position, the cursor is on the last title.
+- Marker: `BrowseCursorLogic.signature(req.category, state.sort` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `val isCur by remember(idx, jumpTick)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `if (at != state.focused) { state.focused = at; jumpTick++ }` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Test steps (**not device tested**, Fire TV and Android TV): 1. Movies > Categories, open a category with more than 50 titles, move to about title 40, press Back (focus on the filters). 2. "Category" filter: pick a category with fewer than 40 titles: counter 1, Down reaches the first title, Right the second. 3. The same with a larger category. 4. Repeat 1 to 3 in the grid view (quick settings button beside the filters). 5. Series: the same. 6. Change sort or rating: the list starts at its first title as before. 7. Open a title and go back: the cursor is on that title. 8. Leave the list with Back: the category page has the cursor on the category it was opened from. 9. Stalker playlist: in a large category move right until more titles are loaded: the cursor stays on its title.
+
+### B-831 Sort and filter of a title list work once per title and give the same list (T-551, #479)
+
+- Expected: the sort "Last modified" looks up each date once; a filter that is off reads nothing. The titles and their order are the same as before, equal dates keep the "Recently added" order. With "Last modified" as the global default sort, movie lists open with "Recently added"; series lists open with "Last modified".
+- Marker: `RecentSortLogic.newestFirst(items, added).map { it to modOf(it) }` in `app/src/main/java/com/ipvio/stream/SeriesModLogic.kt`
+- Marker: `BrowseFilterLogic.keep(RATING_VALUES[k.minRi]` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `SeriesModLogic.sortFor(defaultSort(req.sort)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `priv && PrivateLogic.isPrivate(i, privKeys, privParental)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Test steps (**not device tested**, Fire TV first): 1. Large Xtream playlist, "All Series", sort "Last modified": series with new episodes are first; compare the first titles with the version before. 2. Set rating, years, genre, country and language one after the other and together: the number of titles is the same as before. 3. Set the default sort to "Last modified": "All Movies" opens with "Recently added", "All Series" with "Last modified". 4. Make a movie category private: its titles are not in "All Movies", but in the category itself.
+
+### B-841 A recording counts as copied only when Google Drive has the complete file (T-561)
+
+- Expected: while a recording is copied to Google Drive (B-199), the next piece starts at the byte Drive has confirmed; the percent can go back a little. "In Drive" appears only after Drive has finished the file. When Drive confirms no progress five times in a row, the upload ends as a network failure and is tried again like every network failure. The local recording is never changed.
+- Marker: `200, 201 -> null` in `app/src/main/java/com/ipvio/stream/DriveUploadLogic.kt`
+- Marker: `308 -> confirmed(r.header("Range"), offset + n)` in `app/src/main/java/com/ipvio/stream/DriveUploadLogic.kt`
+- Marker: `DriveUploadLogic.send(client, loc, file, total, onProgress = onProgress)` in `app/src/main/java/com/ipvio/stream/DriveSync.kt`
+- Test steps (**not device tested**): 1. Connect Google Drive, copy a short recording (under 10 minutes of upload): the percent rises to 100, then "In Drive" shows. 2. Compare the size of the file in Drive with the file on the device: equal, and it plays to its end. 3. Switch the network off in the middle: "In Drive" does not appear; with the network on again the copy starts again and gets complete.
+
+### B-829 The shown list is replaced in one step; titles join it in the background (T-549)
+
+- Expected: titles of one playlist never appear in another one, also when a portal or the database delivers them while the playlist is switched, refreshed or deleted. Titles added while the list is put together are not lost. With a filter on (parental control, hidden broken titles, ignored categories) no list is empty for a moment after a refresh or an additional playlist. Parental control switched on during a load never shows an adult title. A new list that equals the one before stays the same object, with and without a filter. A title made a favorite, put on My list or started from the database joins its rows a moment later, without a pause of the screen. When the provider does not answer a category request, the categories keep their order. A switch without enough memory shows a message, the app stays open.
+- Marker: `class ShownList<T>(val raw: List<T>, val items: List<T>, val ver: Int, val adult: Boolean)` in `app/src/main/java/com/ipvio/stream/ShownListLogic.kt`
+- Marker: `if (this.url != url || items !== from) return false` in `app/src/main/java/com/ipvio/stream/ShownListLogic.kt`
+- Marker: `private fun rebuild(c: Context) = synchronized(listWork) { rebuildNow(c) }` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `val there = own.change(u, base, base) {` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `val there = own.change(u, base, next) {` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `if (primaryItems.any { it.id == id }) return@launch` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `if (answered == acts.size) return out` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `private val switchScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate + BgWork.guard)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `val ignored = if (IgnoredGroups.isEmpty) null else IgnoredGroups.tester()` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps (**not device tested**, Fire TV first): 1. Large playlist (database mode), "All movies", scroll far down, open a title that is not on Home, make it a favorite and start it: no pause, it is in the favorites row and in "Continue watching" right after going back. 2. From the phone page search a title that is not on Home and start it: it plays. 3. Stalker portal: scroll in a large category so that more titles load and switch to another playlist at once, several times: no title of the portal in the other list; switch back: the portal's titles are there. 4. Ignore a category, then reload the playlist: Live TV, Movies and Series are not empty for a moment when the new list arrives, the ignored category stays away, also in "All movies". 5. Start a reload and switch parental control on while the playlist is being saved: no adult title appears. 6. Refresh a playlist while the provider's `player_api.php` does not answer but the list does: the categories keep their order. 7. Show a second playlist additionally, hide it again, delete it: the lists follow each time. 8. Delete the last playlist: "Add playlist" opens. 9. Settings > Playlists > "Reload playlist from scratch": loading screen, then the list. 10. B-286 step 4 and B-828 steps 6 to 8.
+
+### B-851 Home "Recently added" from a few cards of the database (T-571)
+
+- Expected: in database mode the rows "Recently added" hold the same titles in the same order as before (#219): with added dates the newest titles, without dates one title of each provider category in turn. Private, ignored, adult and hub titles and other language versions stay out as before. The rows stay the same while genres are detected and change at once with the playlist, the shown languages, adult titles, private or ignored categories, the hub switches and "hide broken titles". While hub titles or broken titles are hidden, the rows are chosen again with every rebuild of the database lists, as before.
+- Marker: `return HomeNewestLogic.row(ids, NEW_ROW, lanes, read, keep) { it.added }` in `app/src/main/java/com/ipvio/stream/HomeDb.kt`
+- Marker: `val keptNew = newFor?.let { f -> last?.takeIf { it.newFor == f }?.lists }` in `app/src/main/java/com/ipvio/stream/HomeDb.kt`
+- Marker: `if (hubRule || brokenHidden) null else listOf(db, filters)` in `app/src/main/java/com/ipvio/stream/HomeNewestLogic.kt`
+- Test steps (**not device tested**): 1. A large M3U or Stalker playlist without dates: "Recently added" on Home, Movies and Series shows the same titles as the version before. 2. Stay on Home for some minutes while genres are detected: the rows do not change, the remote reacts at once. 3. Make a category private whose title is in the row, go back to Home: the title is gone; make it public again: it is back. 4. The same with an ignored category, with adult titles off on the home pages and with another choice of languages. 5. Turn "Show anime only in the Anime hub" on: anime titles leave the row. 6. Refresh the playlist: new titles appear. 7. An Xtream playlist with dates: newest titles first, as before.
+
+### B-824 The own DNS server is used when it answers only for IPv4 (T-544)
+
+- Expected: with an own DNS server set, its IPv4 answer counts even when it does not reply to the IPv6 question. That question is then left out for 5 minutes for this server, so only one wait of up to 3 s remains instead of one for every new address. When both answers arrive, IPv4 addresses come first, then IPv6. A server that does not reply at all: the next server, then the DNS of the device.
+- Marker: `ask(server, host, DnsLogic.TYPE_AAAA).also { pause.remove(server) }` in `app/src/main/java/com/ipvio/stream/DnsQueryLogic.kt`
+- Marker: `DnsLogic.Answer(a.addresses + aaaa.addresses, minOf(a.ttlSec, aaaa.ttlSec))` in `app/src/main/java/com/ipvio/stream/DnsQueryLogic.kt`
+- Marker: `try { questions.query(s, hostname) }` in `app/src/main/java/com/ipvio/stream/AppDns.kt`
+- Marker: `return Dns.SYSTEM.lookup(hostname)   // the chosen server did not answer` in `app/src/main/java/com/ipvio/stream/AppDns.kt`
+- Test steps (**not device tested**): 1. Settings > General, "DNS server": pick "Cloudflare (1.1.1.1)", press "Test DNS": "OK" with an address; load a playlist and open a detail page: everything loads as before. 2. Enter an own address that is no DNS server (for example an unused address of the home network): "Test DNS" shows no answer, the playlist still loads through the DNS of the device. 3. If a router or DNS server that ignores IPv6 questions is at hand: set it, "Test DNS" shows "OK", and pages load without a pause of 3 s for each new service.
+
+### B-826 Live buffer: one connection per channel, refusals, pauses (T-546)
+
+- Expected (portal): "Rewind live TV" and recordings send the cookie of the portal login to the portal's host, never to another host. With several logins on one portal the login of the channel counts (B-267); an address nobody knows gets the first login as before. Going back to a portal channel that is being recorded joins the running buffer: one connection, the recording goes on, the time since its start can be rewound. If its connection is dead at that moment, the buffer connects again with the new address.
+- Expected (refusal): 401 or 403 from the provider's own server does not end the buffer at once. A recording tries again after 3, 5, 8 and 12 s, a buffer without a recording after 3 and 5 s; then the recording ends, or the player goes on without the buffer (B-396). For a portal channel each of these tries has a new address. The recording of a portal channel also gets one after every third failed round. Another server's 401 or 403, and 404 or 410, end the buffer at once as before.
+- Expected (pauses): after a broken connection 1, 2, 4, then 8 s; again 1 s after a connection that lasted 2 s or brought 512 KB. The buffer never has two connections and asks the portal only while it has none. An address that cannot be read ends the buffer, not the app.
+- Marker: `StalkerStreamLogic.cookieFor(r.url.toString(), sources().map { it.url }, item)` in `app/src/main/java/com/ipvio/stream/LiveTap.kt`
+- Marker: `taps.values.firstOrNull { serves(it, url, item) }?.let { it.renew(url); return it.acquire() }` in `app/src/main/java/com/ipvio/stream/LiveTap.kt`
+- Marker: `refused = LiveTapLogic.refusedPauseMs(r.code, refusals,` in `app/src/main/java/com/ipvio/stream/LiveTap.kt`
+- Marker: `if (LiveTapLogic.good(nowMs() - since, written - from)) failures = 0` in `app/src/main/java/com/ipvio/stream/LiveTap.kt`
+- Marker: `?.also { StalkerStreamLogic.remember(it, url) }` in `app/src/main/java/com/ipvio/stream/StalkerApi.kt`
+- Marker: `StalkerStreamLogic.itemOf(spec.uri.toString())?.also { holder?.item = it } ?: holder?.item` in `app/src/main/java/com/ipvio/stream/PlayerUaHttp.kt`
+- Test steps (Fire TV first): 1. Stalker portal, press "Record" on a channel, zap to another one, come back after a minute: picture at once, rewind reaches back to before the zap, the recording is complete afterwards. 2. Account with one connection, "Rewind live TV" off: press "Record" while a channel plays: after a few seconds the picture goes on and the recording has content. 3. Same account, "Rewind live TV" on: zap five times: each channel comes and can be rewound. 4. Recording of a portal channel, unplug the network for 2 minutes: the recording goes on afterwards. 5. Wrong password with "Rewind live TV" on: the login message comes (about 30 to 40 s). 6. Xtream and M3U playlist: steps 1 and 3.
+- Status: JVM tests against a local server (`LiveTapConnectionTest`); portal, recorder and Media3 were run on Robolectric against a local portal; **not device tested**.
+
+### B-835 Root effects follow the list by identity, indexes return after Home, requests from outside end (T-555)
+
+- Expected: search, genres, language versions, private categories, sport alerts and the source index follow a changed playlist as before (B-277). After Home, standby or the screensaver the channel index and, outside the database mode, the movie source index are built again in the background. A tapped reminder opens its channel once: not again after Android restored the app, nor when it is opened from Recents. A reminder's channel or a title from the phone that is not in the list is forgotten after 5 minutes with a list on screen and no load running, at the latest after 2 hours; a slow first load does not end it. The store publishes a new list object only when its content changed; the effects rely on it.
+- Marker: `snapshotFlow { ListRun(PlaylistStore.channels, again()) }` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `if (Mem.trimTick != trimSeen) { trimSeen = Mem.trimTick; indexRun++ }` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `if (back && PlaylistStore.dbKey != null) return@LaunchedOnList` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `intent?.removeExtra(Reminders.EXTRA_CH)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `if (ch == null) { awaitRequestExpired(openSince)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `other is ListRun<*> && other.list === list && other.run == run` in `app/src/main/java/com/ipvio/stream/RootEffectLogic.kt`
+- Test steps (**not device tested**, large playlist): 1. Refresh the playlist: Home, Live TV, Movies, Series and Search show the new list. 2. Press Home, open the app again, wait 20 s, press Play on a movie and switch channels: starts at once, the same sources to choose from as before. 3. Set a reminder, leave the app, tap the notification: the channel opens. Then change the system language and return: the channel is not started again. 4. End the app from Recents after step 3 and open it from Recents: Home, not the channel. 5. Start a movie, an episode and a channel from the phone search. 6. Tap a reminder while the app is closed and the playlist is large: the channel opens when the list is there. 7. Two profiles with the selection at the start: Settings > Diagnostics shows "Device memory".
+
+### B-849 Lists of earlier playlists do not stay in memory, and no screen shows less for it (T-569)
+
+- Expected: after a switch, a refresh or the deletion of a playlist the genres, quality versions, language versions and category lists of the former list are freed. The results of the list in use stay, also after Home was pressed or memory was short: Live TV opens with its genre rows and bundled channels at once. The "Category" filter of an opened category keeps its choices. After a refresh of the same playlist the language versions of the old list serve until the new ones are ready.
+- Marker: `private class Entry<T, V>(list: List<T>, val value: V) { val list = WeakReference(list) }` in `app/src/main/java/com/ipvio/stream/OldListLogic.kt`
+- Marker: `if (now.isEmpty() || !current()) return` in `app/src/main/java/com/ipvio/stream/OldListLogic.kt`
+- Marker: `private val last = ListResults<Item, LinkedHashMap<String, List<Item>>>(max = 3)` in `app/src/main/java/com/ipvio/stream/LiveGenre.kt`
+- Marker: `private val cache = ListResults<Item, Result>(max = 6)` in `app/src/main/java/com/ipvio/stream/LiveBundle.kt`
+- Marker: `runCatching { ScreenCaches.dropOld(all) }` in `app/src/main/java/com/ipvio/stream/LangVersions.kt`
+- Marker: `if (slimmed != null) LangVersions.dropUnlessFor(channels)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `set(v) { shown = java.lang.ref.WeakReference(v) }` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Test steps (**not device tested**, Fire TV first): 1. Large playlist, wait 10 s on Home, open Live TV: genre rows and bundled channels are there. Press Home, open the app again, open Live TV: they are there at once. 2. Movies > Categories, open a category, press Home, come back: the "Category" filter still lists all categories; choose another one: its titles show. 3. Back to the category page, open another category: the filter is there. 4. Switch between two playlists several times, each time open Live TV and a series with several languages: only channels and languages of the shown playlist. 5. Refresh a large playlist and meanwhile open Live TV, a category and a series: they work; after the refresh the series offers its languages again within about a minute. 6. Stop a refresh in the middle: as step 5. 7. Delete the last playlist, add one again: genre rows and languages come back.
+
+### B-843 Titles of private categories are not recorded and not shown outside their category (T-563)
+
+- Expected: a title of a private category leaves no trace in the history, "Continue watching", the resume point, the resume log or the episode progress, also in a large playlist (database mode) and right after the start. A title that is private here but arrives from another device through the live sync is left out of "Continue watching" (Home, Movies, Series, hubs), the History page, the recent channels in the player, "Continue watching" on the phone remote and the Android TV home screen; the app does not continue it at the start, with a colour key or when the TV guide is opened from the menu. The stored entry stays, on this device and on the others, and shows again when the category is no longer private. Inside its own category such a title still offers to resume.
+- Marker: `History.add(ctx, item)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `fun isPrivateId(id: String): Boolean = id in ids || started.isPrivate(id, keys, parental)` in `app/src/main/java/com/ipvio/stream/PrivateCats.kt`
+- Marker: `all.firstOrNull { it.id == lastId }?.takeUnless(PrivateCats::isPrivate)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `val histShown = remember(hist, PrivateCats.version) { PrivateCats.filter(hist) }` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `WatchNextLogic.row(entries, byId, Parental.adultOffHome, PrivateCats::isPrivate)` in `app/src/main/java/com/ipvio/stream/WatchNext.kt`
+- Marker: `if (it.kind == Kind.LIVE || PrivateCats.isPrivate(it)) return@mapNotNull null` in `app/src/main/java/com/ipvio/stream/RemoteHub.kt`
+- Marker: `PrivateCats.filter(out.filterNotNull()).take(10)` in `app/src/main/java/com/ipvio/stream/PlayerLive.kt`
+- Test steps (**not device tested**, Fire TV first, step 6 on Android TV): 1. Large playlist (database mode): make a movie category private, open it, play an old title from its end for two minutes, go back: it is not in "Continue watching", not on the History page, and its page offers no resume. 2. The same with a series: the next episode is offered in the player, nothing is recorded. 3. Choose a channel of a private category as start channel, restart the app: it plays, and it is not in the recent channels. 4. Two devices with live sync: watch a movie and a channel on device B whose categories are private on device A only. On A after the sync: not in "Continue watching", not on the History page, not in the player's recent channels, not on the phone remote. 5. On A with "continue the last channel" and "continue the last movie" on: restart; the app opens Home. The colour keys for the last channel and for continuing take another title. 6. On A (Android TV) with "Continue watching on the TV home screen" on: no card of the title. 7. On B the entries are still there. 8. On A choose "No longer private" for the categories: the movie and the channel appear. 9. Without a private category everything is as before.
+
+### B-853 Xtream addresses and years stay the same with less work per entry (T-573)
+
+- Expected: every channel, movie, series and episode of an Xtream playlist has the same address, name, year and id as before, also with special characters, spaces, slashes, percent signs or letters of other alphabets in the user name or password. Favourites, history and resume points stay. The diagnostics line "Series episodes: …" names only the checked file extension, never a piece of an address.
+- Marker: `internal fun loginPath(): String = path ?:` in `app/src/main/java/com/ipvio/stream/XtreamLogic.kt`
+- Marker: `private fun yearIn(s: String): MatchResult? =` in `app/src/main/java/com/ipvio/stream/Models.kt`
+- Test steps (**not device tested**): 1. Update the app with an Xtream playlist that has favourites and history, refresh the playlist: both are still there. 2. A channel, a movie and an episode play. 3. Movies show the same year as before, also those whose name has no year. 4. If available, the same with a login that has special characters. 5. Change the password of a playlist to another valid login: playback uses the new one, favourites stay. 6. Open a series: Settings > Diagnostics > Log shows "Series episodes: N in M season(s), file type mkv".
+
+### B-839 Live sync works on a copy of the lists off the main thread and loses no change (T-559)
+
+- Expected: favorites, watch list, favorite categories, recently watched, continue watching and episode progress are merged between devices as before. The work runs in the background; only the finished lists are stored on the main thread, and only when the user has not changed them since they were read (otherwise the merge is worked out again). Nothing the user changes meanwhile is lost. The safety copy is written only before a merge that changes a list. News of another device stay marked until they are merged, also when the app is left or the copy fails. Nothing worked out before or during a restore is written over the restored lists.
+- Marker: `if (cats(c) != r.cats || !LiveMergeLogic.unchanged(r.plan, r.copy) { Profiles.sp(c, it).all }) return@write` in `app/src/main/java/com/ipvio/stream/LiveSync.kt`
+- Marker: `if (plan.writes.isNotEmpty()) saved = Backup.saveAutoSafety(c)` in `app/src/main/java/com/ipvio/stream/LiveSync.kt`
+- Marker: `if (write(c, r)) { unmerged = false; return r.plan.writes.isNotEmpty() }` in `app/src/main/java/com/ipvio/stream/LiveSync.kt`
+- Marker: `val text = withContext(Dispatchers.IO) { liveText(c) }` in `app/src/main/java/com/ipvio/stream/LiveSync.kt`
+- Marker: `LiveMergeLogic.gate.restore {` in `app/src/main/java/com/ipvio/stream/Backup.kt`
+- Test steps (**not device tested**): 1. Two devices A and B with the same Google account and playlist, live sync on. Add a favorite on A, remove another one: after one to two minutes B shows the same. 2. Play a movie on A for five minutes and meanwhile add and remove favorites on B: all of them stay, "Continue watching" on B shows the movie with the position of A; playback on A does not stutter. 3. Add a favorite on A, open the app on B and leave it with Home at once; open it again: within a minute the favorite is there. 4. Mark episodes as watched on A: the marks appear on B. 5. While A plays, restore a backup on B: after the restart B has the lists of the backup joined with those of A, and A has lost nothing. 6. One device with an older app version: the lists still go both ways.
+
+### B-842 Trakt: offline is no refused sign-in, "Disconnect Trakt" during a sync stays (T-562)
+
+- Expected: the automatic sync after the start only checks on the main thread whether a sign-in is stored; it is decrypted in the background. When the access has run out and Trakt cannot be reached or is busy, the panel says that Trakt is not reachable and the sign-in stays. Only an answer 400 or 401 to the renewal asks for a new sign-in. "Disconnect Trakt" while a sync runs: no Trakt category, no time of the last sync and no sign-in come back. A new sign-in made while the old sync still runs is synced right after it.
+- Marker: `if (running || TraktAuth.stored(app) == null) return` in `app/src/main/java/com/ipvio/stream/TraktSync.kt`
+- Marker: `if (TraktAuth.stored(c) != signIn) return@withContext false` in `app/src/main/java/com/ipvio/stream/TraktSync.kt`
+- Marker: `slot.replace(expected, { p.getString(KEY, null) })` in `app/src/main/java/com/ipvio/stream/TraktAuth.kt`
+- Marker: `fun isRefusal(code: Int): Boolean = code == 400 || code == 401` in `app/src/main/java/com/ipvio/stream/TraktSignInLogic.kt`
+- Test steps (**not device tested**): 1. Connected to Trakt, Settings > Import & Trakt > "Sync now": categories, check marks and the summary as before. 2. Set the date of the device a year ahead (the access counts as run out), network off, "Sync now": "Trakt cannot be reached right now", still connected. Set the date back, network on, "Sync now": works. 3. "Sync now" and at once "Disconnect Trakt": wait a minute, open Movies and Series: no Trakt category; restart the app: still not connected. 4. Connect again: the sync runs by itself. 5. Automatic sync "At every start": restart and wait about 20 seconds: the time of the last sync is new.
+
+### B-840 A restore ends with the restart, also when its page is left (T-560)
+
+- Expected: after a restore is confirmed (Settings > Backup > File: "Restore backup", "Load backup from file …", "Undo last restore"; Google Drive in Settings and on the first start; "From a file on this device" on the first start) the app restarts with the restored data, also when the page, the tab or the panel is left before it is done. With the page open nothing changes: same texts, a failed restore shows its message there; a page that was left shows none. Only one restore runs at a time. When the Home key was pressed meanwhile and Android refused the restart, it comes within about 10 seconds after returning to the app. The Drive panel of the first start knows a stored sync password as soon as the backups are listed.
+- Marker: `val n = withContext(io) { restore() }` in `app/src/main/java/com/ipvio/stream/RestoreRunLogic.kt`
+- Marker: `restoreRun.run({ Backup.restore(ctx) }) { Profiles.restart(ctx, BackupFlowLogic.NOTE_RESTORED) }` in `app/src/main/java/com/ipvio/stream/BackupUi.kt`
+- Marker: `restoreRun.run({ Backup.undoLastRestore(ctx) }) { Profiles.restart(ctx, BackupFlowLogic.NOTE_UNDONE) }` in `app/src/main/java/com/ipvio/stream/DriveUi.kt`
+- Marker: `val err = restoreRun.run({` in `app/src/main/java/com/ipvio/stream/DriveUi.kt`
+- Marker: `use { BackupCheckLogic.readLimited(it) }` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt`
+- Marker: `pass = withContext(Dispatchers.IO) { DriveSync.passphrase(ctx).orEmpty() }` in `app/src/main/java/com/ipvio/stream/AddPlaylistRestoreUi.kt`
+- Test steps (**not device tested**): 1. Settings > Backup > File: "Create backup", then add a favorite. "Restore backup", confirm and press Back at once: the app restarts, "Backup restored." shows, the favorite is gone. Add another favorite: the restored ones stay. 2. The same with "Undo last restore" and with a change to another tab instead of Back. 3. Google Drive tab: restore a backup with playlists and leave the page during "Restoring …": the app restarts with the playlists. 4. The same, but press Home at once and open the app again: it restarts within about 10 seconds. 5. First start: restore from Google Drive and press Back at once: the app restarts with the data. 6. With the page open: a damaged file shows "No valid backup found.", a wrong password "Wrong sync password. Nothing was changed."; the page stays usable.
+
+### B-852 Title index survives a full storage, byte order mark, cancel while reading (T-572)
+
+- Expected: when a write of the portal title index fails, the index file stays readable, no page counts as read whose titles are not in the file, and the index goes on once there is space (Settings shows it as paused until then). A playlist file that begins with a byte order mark gives the same channels, guide address and archive settings as without it. A large file without channels can be cancelled while it is read. Every other playlist gives exactly the same titles, ids, order and groups as before.
+- Marker: `if (out.stuck && !save()) { show(true); delay(CatalogIndexLogic.BACKOFF_MS); continue }` in `app/src/main/java/com/ipvio/stream/CatalogIndex.kt`
+- Marker: `if (!ok) runCatching { cut(from) }` in `app/src/main/java/com/ipvio/stream/CatalogIndexFileLogic.kt`
+- Marker: `line.removePrefix("\uFEFF").trim()` in `app/src/main/java/com/ipvio/stream/Models.kt`
+- Marker: `if (++unchecked >= CHECK_LINES) { unchecked = 0; check?.invoke() }` in `app/src/main/java/com/ipvio/stream/Models.kt`
+- Test steps (**not device tested**): 1. Save an M3U file with a guide address in its first line as "UTF-8 with BOM" and add it: channels and guide appear. 2. Refresh an Xtream and a portal playlist: series, seasons, favourites and resume points are as before. 3. Portal playlist with an unfinished title index: fill the storage, wait a few minutes: Settings shows the index as paused, the log has one line "title index not written". Free the storage: the index goes on, and the search finds titles from that time. 4. Start a refresh of a large playlist and cancel it: it stops, the old list stays.
+
+### B-833 A language filter is complete from the start; the title list does no extra work per step or on return (T-553)
+
+- Expected: with a saved language filter a list in Movies or Series that is opened right after the start shows every title that has a version in that language; it does not change afterwards under the cursor. Without a filter the "Language" filter gets its missing languages while the list is open, but never while the cursor is in the filter row. After a detail page the "Genre" and "Country" filters also offer what that page has loaded.
+- Marker: `if (key.lang != null) LangVersions.ensure()` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `if (kept != null && counted != kept.second) snapshotFlow { inFilters }.first { !it }` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `ReadAhead(state, list, ready, gridState, listState)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `if (kept != null && kept.made.sameAs(made)) return@withContext kept` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `fun build(all: List<Item>) = synchronized(buildLock) { buildNow(all) }` in `app/src/main/java/com/ipvio/stream/LangVersions.kt`
+- Marker: `private val slim = MetaMap()` in `app/src/main/java/com/ipvio/stream/Meta.kt`
+- Test steps (**not device tested**, Fire TV first; a playlist with titles in several languages): 1. Movies, open a large category, set "Language" to a language that is not the preferred one, note the number of titles. Close the app completely, start it, open the same category at once: the same number, the cursor on the first title. Wait two minutes: number and cursor stay. 2. "Language" back to all, close the app, start it, open the category at once and put the cursor on "Reset": the filters do not move under it. Go down to the titles, wait two minutes, go up: "Language" offers all languages. 3. Hold Right in the cinema view and Down in the grid through a long list: posters load ahead as before. 4. Portal playlist: go to the end of a category, more titles load. 5. Open a title, go back: cursor on the title, all filters there; a genre or country that only this title has is offered.
+
+### B-848 Live TV follows the time and the guide; the cursor returns to the last channel (T-568)
+
+- Expected: with the cursor resting in Live TV, the rows on screen and the large panel change to the next show within a minute after a show has ended, and the progress line moves on. Rows without a programme fill when the TV guide is loaded later or the channel is tied to a guide channel. While the app is in the background nothing is asked for. Back in the player leads to the last channel in the category it was started from, also from a genre row that is not ready yet and when another quality version of the row was played; a key pressed meanwhile keeps the cursor where the user moved it. Up on the first and Down on the last row lead to the other end (channels, categories, TV guide). The recordings in Settings > Live TV are read in the background.
+- Marker: `val shows by liveShows(item, clock, restMs = 150)` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `val shows by liveShows(c, clock)` in `app/src/main/java/com/ipvio/stream/LiveNow.kt`
+- Marker: `owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED)` in `app/src/main/java/com/ipvio/stream/LiveClock.kt`
+- Marker: `val i = LiveListLogic.rowOf(list, variantsOf, id) { it.id }` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `if (restore.sel in names) { hot = restore.sel; sel = restore.sel }` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `if (focusOk(req)) return@launch   // T-568` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `if (focusGranted(req)) return@launch` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `val ownItems = remember(IdentityKey(live))` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `value = withContext(Dispatchers.IO) { Recorder.list(ctx) }` in `app/src/main/java/com/ipvio/stream/LiveSettingsUi.kt`
+- Test steps (**not device tested**, Fire TV first): 1. Live TV, cursor on a channel whose show ends in a few minutes, press nothing: rows and panel change to the next show. 2. Clear the app cache, start the app and open "All channels" at once: the rows fill when the guide is loaded, without a key. 3. Large playlist: start a channel from "Movies" or "Sports" in Live TV, press Back: the cursor is on that channel in that category. 4. Hold OK on a channel with several versions, start another quality, press Back: the cursor is on its row. 5. Up on the first channel, then Down; the same in the categories and in the TV guide. 6. TV guide, move far away, press "Now": the cursor is on the running channel. 7. Settings > Live TV with recordings: the list is there; delete one. 8. Press Home in Live TV, come back after a few minutes: the shows are right.
+
+### B-825 Series information from the provider stays the same with a small index over its series list (T-545)
+
+- Expected: without TMDB (or for a title TMDB does not know) a series of an Xtream playlist shows the same description, cover, background, rating, genres, year and trailer as before: those of the first entry of the provider's list with the same name (language tag, accents and punctuation ignored). The list is loaded once a day per account, one request at a time.
+- Marker: `val index = list.index ?: SeriesIndexLogic().also { list.index = it }` in `app/src/main/java/com/ipvio/stream/ProviderInfo.kt`
+- Marker: `if (ok) { if (StoredFileLogic.replace(tmp, file)) list.index = null } else tmp.delete()` in `app/src/main/java/com/ipvio/stream/ProviderInfo.kt`
+- Marker: `return if (ProviderLogic.sameName(title, e.name)) e.info() else compareAll(title, open)` in `app/src/main/java/com/ipvio/stream/SeriesIndexLogic.kt`
+- Marker: `runCatching { ProviderInfo.trim() }` in `app/src/main/java/com/ipvio/stream/Mem.kt`
+- Test steps (**not device tested**): Xtream playlist, no TMDB key (Fire TV first). 1. Open a series from the start and one from the end of the list: description and cover appear. 2. Open several more series one after the other: each shows its own information, the later ones sooner than before. 3. Open a series, go back at once, open another one while the first is still loading: both show their information when opened again after two minutes at most. 4. Press Home, return to the app and open another series: its information appears.
+
+### B-847 Guide search and "Choose TV guide …": same hits, quick typing, right programme in each row (T-567)
+
+- Expected: the search in the TV guide lists up to 150 channels and then up to 60 shows by start time, as before. Typing on ends the search before it. A channel row shows what runs on this channel, never the programme of the channel that stood there before. In the guide the rows of channels with a guide file are filled at once; while Up or Down is held they stay empty. "Choose TV guide …" lists the guide channel with the same name first, then the others by name, at most 300; typing filters by name and ID.
+- Marker: `titles = titles, check = { ensureActive() })` in `app/src/main/java/com/ipvio/stream/GuideSearch.kt`
+- Marker: `val nowShow by key(h.channel.id, e == null, h.now) {` in `app/src/main/java/com/ipvio/stream/GuideSearch.kt`
+- Marker: `takeIf { EpgFullLogic.enough(it, days, nowMs / 1000) }` in `app/src/main/java/com/ipvio/stream/EpgFull.kt`
+- Marker: `s.search(query, check = { ensureActive() })` in `app/src/main/java/com/ipvio/stream/EpgPicker.kt`
+- Test steps (**not device tested**, Fire TV with a large playlist and a loaded guide): 1. Player > TV guide > search: type a rare word quickly, letter by letter: the keys react, the hits belong to the whole word. 2. Type a channel name with one letter more each time: the programme in each row belongs to its channel. 3. Close and open the search again: same hits. 4. TV guide with a guide file: the rows are filled at once, also after changing the category; hold Down: rows stay empty and fill when the key is let go. 5. Hold OK on a channel > "Choose TV guide …": type a name quickly, delete it again: the list follows, the channel with the same name is first; choose one: its programme appears after the reload.
+- Status: **not device tested**. JVM `GuideSearchLogicTest`.
+
+### B-855 Recordings: end, free space, awake, names (T-575)
+
+- Expected (end): a recording ends at its end time or on "stop" also when no data comes. What the live buffer had reached at that moment is still copied, for 10 s at most. The player's reads from the buffer wait without a limit as before.
+- Expected (storage): a recording ends when less than 300 MB are free; its file is complete up to there and can be played, and it is not copied to Google Drive by itself. With less than 400 MB free the live buffer does not grow any more.
+- Expected (awake): one wake lock and one Wi-Fi lock while something is recorded, none afterwards: after the end, "stop", an error, Android's time limit and the end of the service, at the latest 70 s after the planned end.
+- Expected (files): an existing recording is never overwritten; a new one of the same name gets " (2)". Deleting a running recording removes its file and its info file.
+- Expected (service): it ends itself; `stopService` is not called. When Android refuses the foreground, the recording goes on as long as the app lives.
+- Marker: `tap.read(at, buf, 0, len, raf, idx, READ_WAIT_MS)` in `app/src/main/java/com/ipvio/stream/RecordLogic.kt`
+- Marker: `if (free() < RESERVE) return NO_SPACE` in `app/src/main/java/com/ipvio/stream/RecordLogic.kt`
+- Marker: `limit = TapLogic.limit(maxBytes, pos - start, dir.usableSpace)` in `app/src/main/java/com/ipvio/stream/LiveTap.kt`
+- Marker: `r.stopByte = r.tap.written` in `app/src/main/java/com/ipvio/stream/Recorder.kt`
+- Marker: `if (r.deleted) removeFiles(r.file)` in `app/src/main/java/com/ipvio/stream/Recorder.kt`
+- Marker: `stopSelf(lastStart)` in `app/src/main/java/com/ipvio/stream/Recorder.kt`
+- Marker: `if (open.isEmpty() || !ok) stopNow() else keepAwake(` in `app/src/main/java/com/ipvio/stream/Recorder.kt`
+- Test steps (**not device tested**, Fire TV first): 1. Record a channel, leave the player, switch the TV off for 20 minutes: the recording is complete, without gaps. 2. Record a show that ends in a few minutes, unplug the network: the recording is over at its end time (plus overrun), the notification is gone. 3. "Rewind live TV" on, watch for 10 minutes, record, stop after 2 seconds: the recording begins at the start of the show or of the buffer and reaches to the stop. 4. Record, stop, record again within the same minute: two entries, both play. 5. Delete a running recording in Settings > Live TV: it is gone and does not come back. 6. Storage with about 1 GB free: the recording ends by itself, plays, and the app still saves settings.
+- Marker: `trim()   // what the last limit no longer allows goes first` in `app/src/main/java/com/ipvio/stream/LiveTap.kt`
+- Status: JVM tests for the copy loop and the buffer size; wake lock checked once with a temporary test, Wi-Fi lock by reading; **not device tested**.
+
+### B-867 Metadata is read in the background, asked for once and kept (T-587)
+
+- Expected: posters, descriptions, ratings, seasons, cast and person pages show the same as before. Answers of TMDB and OMDb are read off the main thread; what is in memory shows at once. Leaving a title ends its requests; it is then not "not found", not complete without its details, and the cast shows no error because of it. A title browsed and then opened asks OMDb once, twice only when TMDB has no age rating. After 401 or 429 OMDb rests for 10 minutes, a new key is asked at once. Without a TMDB key, sorting by rating keeps every title looked at, also after a memory shortage. The genre index is replaced in one step and never after a read error.
+- Marker: `private suspend fun <T> offMain(block: suspend () -> T): T =` in `app/src/main/java/com/ipvio/stream/Meta.kt`
+- Marker: `if (!StoredFileLogic.replace(tmp, File(dir(c), "_slim.idx"))) dirty = true` in `app/src/main/java/com/ipvio/stream/Meta.kt`
+- Marker: `throw e   // T-587: left half-way: not stored as complete` in `app/src/main/java/com/ipvio/stream/Meta.kt`
+- Marker: `provMem["P|$k"] ?: provSlim["P|$k"]` in `app/src/main/java/com/ipvio/stream/Meta.kt`
+- Marker: `cont.invokeOnCancellation { cancel() }` in `app/src/main/java/com/ipvio/stream/CallLogic.kt`
+- Marker: `fun refused(code: Int): Boolean = code == 401 || code == 429` in `app/src/main/java/com/ipvio/stream/OmdbLogic.kt`
+- Test steps (**not device tested**, Fire TV first, TMDB and OMDb key): 1. New playlist: move quickly through rows with titles without posters, then rest on one: poster, description and ratings appear, the cursor does not stick. 2. Open a movie and a series with many episodes, change the season: texts, pictures, IMDb ratings and age rating as before. 3. Open a title, press Back at once, open it again: description and cast appear, no "Cast unavailable". 4. Person page of an actor without a biography in the app's language: English text and filmography. 5. Without a TMDB key (Xtream): look at some movies, sort by rating: they are in order. 6. Let "Detecting genres" run, pull the plug, start again: genres and posters are there.
+- Status: JVM `MetaRepoRequestsTest` (against a local server), `OmdbLogicTest`; **not device tested**.
+
+### B-863 Search: no dead keys, the cursor stays on its title, a cancelled portal search runs again (T-583)
+
+- Expected: Down on a category tile goes to the first card of the results (nothing typed: of "Recently watched"), also when the row is shifted sideways or the list is scrolled down. Down on "Show all" goes to the first card of its row. Up on the number row goes to the first suggestion, else to the first recent search, never to the category tiles. Hits that are added while the cursor is in a row do not change the title under the cursor; a row without the cursor keeps its position. A portal search that was cancelled (Search left, text changed) runs again when the same text is typed again.
+- Marker: `val target = if (!typed && histKey.isEmpty()) hubBtn else (if (selectedEmpty && q.length >= 2) noHitsBtn else firstRes)` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Marker: `if (!focusOk(firstCard) && downJob[0]?.isActive != true) downJob[0] = sc.launch {` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Marker: `onUp = { focusOk(firstSugg) || focusOk(firstHistory); true }` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Marker: `itemsIndexed(cards.items, key = { i, _ -> cards.keys[i] })` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Marker: `value = q to progHits(liveList, q)` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Marker: `return SearchMarkLogic.marked(` in `app/src/main/java/com/ipvio/stream/StalkerFind.kt`
+- Marker: `{ latest == lower && job.isActive }` in `app/src/main/java/com/ipvio/stream/StalkerFind.kt`
+- Test steps (**not device tested**): 1. Search with watched titles, nothing typed: Right to the tiles, Down: the first "Recently watched" card. 2. Type a text with many hits, go far to the right in the first row, Up to "Show all", Down: the first card. 3. Go far to the right again, Back, type another text, Right to the tiles, Down: the first card. 4. Empty field with recent searches, Up on "1": the first recent search. 5. Portal playlist: search a common word and stand on a hit while the portal search runs: the cursor stays on that title, further hits appear. 6. Leave Search while the portal search runs, come back, type the same text again: the portal is searched again. 7. Watch a channel, open Search: it stands first in "Recently watched".
+
+### B-858 Home computes once at a time and only what is seen (T-578)
+
+- Expected (one at a time): when the playlist, the filters or the trending list change while Home is being computed, the old run ends and one new run follows. The rows on screen stay until the new ones are there. The same holds for the Top lists read from the database; leaving Home does not stop those.
+- Expected (hidden): found genres change the rows only while Home, Movies, Series or a hub is on the screen, at most every 45 s and after 8 s without a key. Titles for the big picture are looked up only there.
+- Expected (memory): filtered lists of a playlist selection belong to the shown list only, four at most.
+- Expected (hub rule): with "Show anime only in the Anime hub" or "Show kids titles only in the Kids hub" on, the first full build waits up to 0.5 s for the rule.
+- Marker: `homeBuilds.run { step -> keepLiveLists(buildHome(` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `HomeWorkLogic.seenAndCalm({ rowsSeen }` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `LaunchedEffect(candidates, bigPicture) {` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `if (all !== snap && all.isNotEmpty()) HubRuleWait.once(ctx)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `ByIdCache.clear(); AreaCache.clear() }` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `return builds.runKept(` in `app/src/main/java/com/ipvio/stream/HomeDb.kt`
+- Marker: `it.data.get() === key` in `app/src/main/java/com/ipvio/stream/HomeDb.kt`
+- Marker: `LivePreviewLogic.keyEpoch(if (liveKeys) Billboard.keyTick else 0, liveKeys)` in `app/src/main/java/com/ipvio/stream/LivePreview.kt`
+- Test steps (**not device tested**, Fire TV first): 1. Large playlist: start, move between Home, Movies and Live TV at once: the rows appear and stay in order. 2. While genres are detected, stay on Live TV for two minutes, go to Home: the rows are there at once; new genre rows come only after some seconds without a key, the cursor stays. 3. Start area Live TV, then go to Home: the big picture appears. Home, Settings, Home: the same picture without a gap. 4. Two playlists shown, choose one, then the other on Movies: the titles match each time. 5. "Show anime only in the Anime hub" on, restart: no anime title appears on Home, not even for a moment. 6. Reload a very large playlist, open and close a film meanwhile: the rows of Home stay.
+- Status: JVM `HomeWorkLogicTest`; **not device tested**.
+
+### B-860 Playlist actions are stored in the background, a reload and a language choice are carried out (T-580)
+
+- Expected: rename, switch, "Shown additionally" and delete react at once and are stored right after; adding a playlist and a restore are stored before they go on. "Try again", "Reload" and "Reload playlist from scratch" go on when the screen is left. A language or content choice made during a load is applied after it. When applying it is cancelled or fails, the previous list is on screen again. "Cancel" while a portal loads ends the load at once; a running stream goes on. Category order, episodes and subscription end are asked for with the identifier of the playlist they belong to; a provider that refuses it for the order is asked once more with the browser value.
+- Marker: `private fun persistSoon(c: Context)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `return switchScope.outlive { loadNow(` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `switchScope.outlive { reloadFromScratchNow(c) }` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `runCatching { showOldAgain(c, u) }` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `ProviderCallLogic.endPortalCalls(Net.base.dispatcher, urls)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `if (ProviderCallLogic.refused(got.first) && ua != UA)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `StoreWorkLogic.untilDone(wanted =` in `app/src/main/java/com/ipvio/stream/LangFilter.kt`
+- Marker: `ProviderCallLogic.dropOldParts(vodFile.parentFile)` in `app/src/main/java/com/ipvio/stream/XtreamApi.kt`
+- Test steps (**not device tested**, Fire TV first): 1. Settings > Playlists: rename a playlist, show another one additionally, switch, delete one; each reacts at once. Force-stop the app a second later and start it: everything is as chosen. 2. Reload a large playlist and open the search at once, then a movie: the reload goes on, the new list arrives. The same with "Reload playlist from scratch". 3. No network, "Try again" on Home, network on, "Try again", open "Add playlist" at once and go back: the list is there. 4. Reload a large playlist (over a minute) and hide a language right after the start of the reload: after the load the language is gone from the lists. The same with the content mode. 5. Large playlist, weak device: change the languages and press Back twice on the loading screen: the previous list is on screen, Movies and Series are not empty. Change the languages three times quickly: the last choice counts. 6. Stalker portal: reload, press "Cancel" while it says that categories are loading, best with the portal's network cut: the loading screen goes within about 3 seconds. 7. Xtream playlist with the app's own identifier switched on: categories in the provider's order, episodes load, the subscription end is shown, also when the playlist is only shown additionally. 8. B-828 steps 4 to 8 and B-331 steps 1 to 4.
+- Status: JVM `PlaylistStoreWorkTest`, `StoreWorkLogicTest`, `ProviderCallLogicTest`; **not device tested**.
+
+### B-870 Menu key held, cursor in menus, header tab, language change (T-590)
+
+- Expected (Menu key): one press, however long, does one thing on cards and rows: one title leaves "Continue watching", one favorite changes, one menu opens. Its repeats do nothing.
+- Expected (menus): every menu with rows and the PIN pad have a cursor as soon as they are on screen: on the chosen row, else on the first one; on the last one when the choice is past the end.
+- Expected (header): Back from "All movies", "Top rated", "Recently added" or "Categories" puts the cursor on that tab. When another area was shown in between, the area starts in its content.
+- Expected (language): the choice is stored at once; the texts change when the dictionary was read in the background. Several quick choices: the last one counts. The phone shows the chosen language.
+- Marker: `if (MenuKeyLogic.acts(e.nativeKeyEvent.repeatCount)) onMenu()` in `app/src/main/java/com/ipvio/stream/Keys.kt`
+- Marker: `val startRow = OptionMenuLogic.startRow(selected, options.size)` in `app/src/main/java/com/ipvio/stream/Dropdown.kt`
+- Marker: `LaunchedEffect(Unit) { focusNowOrSoon(start) }` in `app/src/main/java/com/ipvio/stream/KeyPad.kt`
+- Marker: `LaunchedEffect(tab) { HeaderFocus.mark.areaShown(tab) }` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
+- Marker: `langSwitch.start(v, prepare = { I18nCore.prepare(li) })` in `app/src/main/java/com/ipvio/stream/General.kt`
+- Test steps (**not device tested**, Fire TV first, with a remote that has a Menu key): 1. Home, "Continue watching" with at least four titles: hold Menu for three seconds. One title is gone, the cursor is on the next one. 2. Hold Menu on a movie card: it is a favorite once, not flickering. 3. Movies, "All movies", Back: the cursor is on the tab. Again "All movies", then the Home key, open the app, go to Movies with a colour key or the tile: the cursor is in the content. 4. Settings, "Language & region", "App language": choose another language, then a third one quickly: the third one is shown, the cursor stays on the row. 5. Open the sort menu and the PIN pad: the cursor is there at once.
+- Status: JVM tests for the decisions; **not device tested**.
+
+### B-864 Search: the programme search gets past channels without programme, a search ends when typing goes on (T-584)
+
+- Expected: with an Xtream playlist without a loaded guide, every text typed in Search (and every programme search on the phone) asks up to 40 further channels. A channel that answered without shows is left out for two minutes, one that failed for one minute; the guide, the player and the lists ask a failed channel again as before (B-797). Typing on ends the search of the old text; the hits of the last text are the same as without typing in between.
+- Marker: `ProgAskLogic.next(all, { ensureActive() },` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Marker: `val need = ProgAskLogic.next(xt, open = { Epg.peek(it) == null }, resting = EpgNet::resting)` in `app/src/main/java/com/ipvio/stream/RemoteHub.kt`
+- Marker: `return nothing.skip(url, now) || failed.skip("$url&limit=8", now)` in `app/src/main/java/com/ipvio/stream/Epg.kt`
+- Marker: `EpgNet.fetch("$url&limit=8")` in `app/src/main/java/com/ipvio/stream/Epg.kt` (the same address as in the line above)
+- Marker: `val db = SearchDb.find(ctx, q) { ensureActive() }` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Marker: `throw e   // T-584` in `app/src/main/java/com/ipvio/stream/BrowseDb.kt`
+- Test steps (**not device tested**): 1. Xtream playlist without a guide address, the first channels without programme: search for a show that runs now on a channel further down, letter by letter; its channel appears under the live channels after some letters. 2. The same on the phone remote, programme search, several times. 3. Large playlist, weak device: type a long title quickly: the keyboard follows, and the hits are those of the whole text. 4. The same with a playlist in the database mode; the diagnostics show no line "Search database: not read (". 5. Search "ma", wait for the hits: the same titles as before.
+
+### B-859 Home cards and billboard: programme up to date, fades end, Favorites per row (T-579)
+
+- Expected (programme): with the cursor resting on Home or Favorites, the channel cards on screen and the live billboard change to the next show within a minute after a show has ended, and the progress line moves on. Cards without a programme fill when the TV guide is loaded later. Under a detail page and in the background nothing is asked for; on the return the cards catch up.
+- Expected (fade): the fade between two billboard pictures, and between two slides at the top of Home, reaches its end also when the title changes meanwhile. The old picture stays until the next one is ready.
+- Expected (Favorites): only the rows of channel cards near the screen are built. The cursor moves as before. After "Move up", "Move down" and "Move to top" it is on the moved card, also when that card's new row was far away; after "Remove from favorites" on a neighbouring card.
+- Expected (memory): without memory for a baked picture none is shown and the app goes on.
+- Marker: `val shows by cardShows(item)` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
+- Marker: `if (!hidden) time.ticks.collect { page.ticks.value = it }` in `app/src/main/java/com/ipvio/stream/HomeParts.kt`
+- Marker: `val shows by cardShows(c)` in `app/src/main/java/com/ipvio/stream/Billboard.kt`
+- Marker: `val showClock = rememberPageClock(hidden)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `channelDetailItems("favg", favLive, ContentFocus.req, snapOpen, reorder = favLive)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `if (tab == MenuLogic.FAVS) FollowMovedChannel(favLive, states[tab])` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `class BakedDeck : RememberObserver` in `app/src/main/java/com/ipvio/stream/BillboardBake.kt`
+- Marker: `BillboardBakeLogic.orNone(::clear) { bbTrace("bb.bake")` in `app/src/main/java/com/ipvio/stream/BillboardBake.kt`
+- Marker: `BillboardBakeLogic.orNone(::clear) { bbTrace("bb.bakeHero")` in `app/src/main/java/com/ipvio/stream/BillboardBake.kt`
+- Test steps (**not device tested**, Fire TV first): 1. Home, cursor on a card in the "Live TV" row whose show ends in a few minutes, press nothing: card and big preview change to the next show. The same in Favorites. 2. Clear the app cache, start, go to the "Live TV" row at once: the cards fill when the guide is loaded. 3. Home, a movie row: rest until the big picture starts to fade, press Right at once, several times: never a standing mix of two pictures. 4. Favorites with more than 20 channels: down to the end and up again, no jump and no lost cursor. 5. Hold OK on a card far down, "Move to top": the page is at the top, the cursor on that card. "Move up" and "Move down" across a row; "Remove from favorites" on the last card. 6. Open a channel from Favorites, press Back: as before. 7. Open a movie from Home, wait until a show has ended, press Back: the channel cards show the right show.
+- Status: JVM `BakedDeckTest`, `FavRowsLogicTest`; **not device tested**.
+
+### B-861 A damaged playlist database is built again, portal title index with less work (T-581)
+
+- Expected: when the database of the shown playlist turns out to be damaged, it is built again once in the background from the stored whole list, without a download or a message and not while something plays; after that, search and category pages show every title again. The titles in memory, favorites and history stay as they are, and the stored list is never deleted. When it cannot be built, the next start does it. The portal title index finds the same titles as before (at most 500 per search) and writes its state only when it changed.
+- Marker: `DamagedDbLogic.repair(` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `PlaylistStore.repairDb(c, key)` in `app/src/main/java/com/ipvio/stream/Catalog.kt`
+- Marker: `if (damaged.has(f)) { open.remove(f.path)?.catalog?.close(); return null }` in `app/src/main/java/com/ipvio/stream/Catalog.kt`
+- Marker: `!usable && shown && stored && storage && !tried` in `app/src/main/java/com/ipvio/stream/DamagedDbLogic.kt`
+- Marker: `CatalogIndexReadLogic.StateFile { writeState(c, u, it) }` in `app/src/main/java/com/ipvio/stream/CatalogIndex.kt`
+- Marker: `if (max > 0) read { l -> take(l); seen.size < max }` in `app/src/main/java/com/ipvio/stream/CatalogIndexReadLogic.kt`
+- Test steps (**not device tested**): 1. Test build, large playlist: close the app, overwrite some pages in the middle of `pl_<key>.db` (`adb shell run-as`), start the app and open several movie categories. The log says "Playlist database is damaged" and, after a while without playback, "damaged database built again from the stored list". Search and categories then show every title; favorites and history are unchanged. 2. The same with the player open: the build starts after the player is closed. 3. The same, and switch the playlist during the build: the switch is not delayed for long, both playlists work afterwards. 4. Portal playlist with a finished title index: search for a short word (many hits) and for a rare title: same results as before. Restart the app while the index is unfinished: it goes on where it stopped.
+
+### B-866 A device without a working WebView keeps the still picture (T-586)
+
+- Expected: when the WebView of a trailer cannot be created, the picture stays and the app goes on, on Home, on the detail page and in Discover. Diagnostics shows "Trailer: no WebView on this device". No trailer starts by itself for the next 10 minutes. The "Trailer" button still tries and then opens the trailer outside the app. With a working WebView trailers play as before.
+- Marker: `TrailerWebLogic.create(make = { WebView(content.context) }` in `app/src/main/java/com/ipvio/stream/TrailerPreview.kt`
+- Marker: `if (TrailerWebLogic.mayTry(asked, SystemClock.elapsedRealtime(), webViewFailedAt)) started = true else done = true` in `app/src/main/java/com/ipvio/stream/TrailerPreview.kt`
+- Marker: `} catch (e: Throwable) {` in `app/src/main/java/com/ipvio/stream/TrailerWebLogic.kt`
+- Test steps (**not device tested**): 1. Normal device: a trailer plays on Home, on the detail page and with the "Trailer" button, and "Stop trailer" works. 2. Test device only: `adb shell pm disable-user --user 0 com.google.android.webview` (the package name differs, see `adb shell dumpsys webviewupdate`), start the app, rest on a title with a trailer on Home and on its detail page for 5 seconds: the picture stays, the app goes on. 3. Press "Trailer": it opens outside the app, or a message says that no app was found. 4. Switch the package on again (`adb shell pm enable com.google.android.webview`), restart the app: trailers play.
+- Status: JVM `TrailerWebLogicTest`; reproduced and checked in the picture tool with a WebView that throws; **not device tested**.
+
+### B-869 MDBList lists are read one after the other; counts of former favorites are forgotten (T-589)
+
+- Expected (MDBList): every added list gets its category, also when it is added while another one is read or while all lists are refreshed. A list that is removed during a refresh is not stored again.
+- Expected (new episodes): a series that is no longer a favorite of the profile is forgotten at the next check; made a favorite again, it starts without a notice. A favorite of another playlist keeps its count.
+- Expected (memory): loaded episodes are used for 30 minutes as before; older ones leave the memory when the next series is loaded.
+- Marker: `if (!queue.start(only)) return` in `app/src/main/java/com/ipvio/stream/MdbListLists.kt`
+- Marker: `val next = queue.next(refs(app))` in `app/src/main/java/com/ipvio/stream/MdbListLists.kt`
+- Marker: `val write = MdbListQueueLogic.stillStored(found, refs(c))` in `app/src/main/java/com/ipvio/stream/MdbListLists.kt`
+- Marker: `LazyCacheLogic.dropOld(done, now) { it.at }` in `app/src/main/java/com/ipvio/stream/LazySeries.kt`
+- Marker: `val forgot = NewEpisodeLogic.forget(known, Library.favs, favIds)` in `app/src/main/java/com/ipvio/stream/NewEpisodes.kt`
+- Test steps (**not device tested**): 1. Settings > API keys with an MDBList key: add a large list, and at once a second one. Both categories appear under Movies or Series without another refresh. 2. Press "Refresh lists now" and remove a list while "Please wait …" is shown: its category does not come back, also after an app start. 3. Open a series, play an episode for more than half an hour, go back and use "Continue watching": the next episode is right. 4. Make a series a favorite, remove it again, add it again later: no "New episode" notice at once.
+- Status: JVM tests for the decisions; **not device tested**.
+
+### B-865 Discover and smart categories do their work once and give memory back (T-585)
+
+- Expected (same results): the suggestions, their order and the title that "Next" and "Not interested" bring are the same as before; a title shown in this visit does not come again, also not as another language version.
+- Expected (memory): leaving Discover frees the candidate list, also when it is still being built then; coming back shows suggestions again. The results of the smart categories and hubs do not hold the movie and series lists of an earlier playlist; the short rows stay on Home during a reload.
+- Expected (focus): when a page of Discover opens, its main button gets the cursor, also when it appears a moment later.
+- Marker: `.map { score(it, req, taste, liked) }` in `app/src/main/java/com/ipvio/stream/DiscoverLogic.kt`
+- Marker: `val s = S.replacement(ranked, cards, index, tried) { F.notShown(it, titles) } ?: return@withContext null` in `app/src/main/java/com/ipvio/stream/DiscoverScreen.kt`
+- Marker: `mem.get(visit, now.first) { keep -> load(app, now.first, now.second, keep) }` in `app/src/main/java/com/ipvio/stream/DiscoverPool.kt`
+- Marker: `fun release() { mem.release() }` in `app/src/main/java/com/ipvio/stream/DiscoverPool.kt`
+- Marker: `private class HubEntry(val madeFor: SmartCatKeepLogic.MadeFor` in `app/src/main/java/com/ipvio/stream/SmartCatTitles.kt`
+- Marker: `private class Entry(val madeFor: SmartCatKeepLogic.MadeFor` in `app/src/main/java/com/ipvio/stream/SmartCatTitles.kt`
+- Test steps (**not device tested**, Fire TV first): 1. Discover, "Let's go", four answers: five titles, the cursor is on "Play". 2. Press "Next" ten times: every time a new title, the cursor stays on "Next". 3. "Not interested" and "More like this": as before. 4. Start the questions, leave Discover while it is loading, come back: suggestions appear. 5. Smart categories on: open Home, Anime and Kids, change the playlist, open them again: rows and hubs show titles of the new playlist only. 6. Reload the playlist while a film is open, go back: the rows are there.
+- Status: JVM `DiscoverRankingWorkTest`, `DiscoverKeepLogicTest`, `SmartCatKeepLogicTest`; **not device tested**.
+
+### B-856 Player: recording after a zap, return to the live buffer, long source list, rest in the background (T-576)
+
+- Expected (record): "Record" records the channel on screen. While a portal is asked for the address of the new channel, or gave none, the button starts nothing; a running recording can be stopped at any time.
+- Expected (return): with the live buffer, a return within 8 s goes to the live picture when the viewer was at most 15 s behind it; otherwise playback goes on at the same place. Without the buffer as before (live picture). After more than 8 s: B-147.
+- Expected (network back after an error): the live buffer opens at the live picture; paused stays paused.
+- Expected ("Video quality"): sources and picture tracks scroll together, the cursor starts on the current source and is always visible. Short lists look as before.
+- Expected ("Open externally"): button and menu hand over the address the portal gave, never `stalker://` once it is known and never the one of the channel before.
+- Expected (background): 8 s after the Home key, when the player is stopped, the timers for the position, the distance to the live picture and the programme stand still; at the return they go on at once.
+- Marker: `else if (!PlayedAddressLogic.fits(cur.url, resolvedFor)) {}` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `resolvedUrl = playUrl; resolvedFor = askedFor` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `LiveReturnLogic.Step.LIVE -> LiveTimeshift.goLive(player)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `else if (!touch && scrollTv) Column(` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
+- Marker: `suspend fun rest() = BackgroundRest.await { BackgroundRest.works(foreground, pState) }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps (**not device tested**, Fire TV first): 1. Portal playlist, "Rewind live TV" on: open the controls, change the channel with Channel up and press "Record" at once, then again when the picture is there: the recording in Settings > Live TV shows and plays the new channel. 2. "Rewind live TV" on, watch a channel for 5 minutes, press Home, return after 3 s: the picture is live, not 5 minutes old. 3. Rewind 2 minutes, press Home, return after 3 s: it goes on 2 minutes behind. 4. Pause, Home, return after 3 s: still paused at the same picture. 5. A movie with more than eight sources, "Settings" > "Video quality": move down to the last source, the cursor stays visible; OK plays it. 6. Portal channel with the button "Open externally" switched on: VLC plays the channel. 7. Movie, Home, wait 30 s, return: position and timeline go on.
+- Status: JVM tests for the decisions; **not device tested**.
+
+### B-868 Detail page and person page keep the cursor and end their loading (T-588)
+
+- Expected: 1. Season info: "loading info" shows only while the shown season loads. 2. "Jump to episode": after "Done" with an empty field or a number that does not exist, and after Back, the cursor is on the button. 3. Person page: a stored person opens on the first title; when loading takes longer than 0.4 s, and without a title of the playlist or an answer, the open tab has the cursor; the first title takes it only if no key was pressed since. 4. Back from a person or similar title: the cursor is on that card; if the card is gone, on "Play" after 5 s, but not when the cursor is already on the page. 5. Long season: when the TMDB seasons arrive while an episode has the cursor, its section opens and the cursor stays on it. 6. MDBList is asked once per title. 7. A downloaded movie plays from the device, also right after the download has ended.
+- Marker: `epLoading = load` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `jumpButton.requestFocus() && jumpButton.requestFocus()` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `if (keepEp >= 0) { anchor = keepEp; targetIdx[0] = keepEp; refocusEp = true; focusTick++ }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `if (openNow && !pageCursor[0]) runCatching { playFocus.requestFocus() }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `remember(item, DownloadStore.version) { DownloadStore.localUrlFor(ctx, item) }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `if (!DetailLoadLogic.askRatings(imdb, tmdb, detailsDone)) return emptyList()` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `DetailLoadLogic.firstTitleTakesCursor(tabPlaced[0], Calm.keyCount)` in `app/src/main/java/com/ipvio/stream/CastUi.kt`
+- Test steps (**not device tested**, Fire TV first, TMDB key): 1. Series with two seasons, first opening: on an episode press Right and at once Left: the episode count shows, not "loading info". 2. "Jump to episode": 999, Done; then an empty Done; then Back: each time the cursor is on the button. 3. Search for a person without a title in the playlist: cursor on "Filmography", Down goes on. 4. Cast member of a movie: cursor on the first title; Back: on that person. 5. Back from a person, move the cursor at once and wait 6 seconds: it stays. 6. One Piece or another season with more than 60 episodes, new to the app, back from the player: the cursor stays on the episode. 7. With an MDBList key: ratings on a title opened for the first time. 8. Download a movie, wait on its page until it has ended, switch off the connection, Play. 9. A trailer still starts by itself after about 3 to 5 seconds without a key and stops on a key press before it shows.
+- Status: JVM `DetailLoadLogicTest`; 1 to 6 checked with the real pages in the picture tool (`DetailFocusTest`); **not device tested**.
+
+### B-871 Phone pages: the right playlist, one attempt per code, server stays up; "Connect VPN" without a crash (T-591)
+
+- Expected (playlists): every button of a playlist on the phone page and "Edit with phone" act on the playlist shown there, also when others were deleted or added since the page was loaded. When that playlist is gone, the phone shows an error and nothing changes.
+- Expected (code): one opening of the page with a wrong code costs one attempt; the code is taken out of the address, so a reload asks for it without a further attempt. The rules of the TV are unchanged (five attempts, one minute).
+- Expected (server): at most 32 connections at a time. A failed connection ends neither the server nor the app.
+- Expected (categories): with a large playlist (database mode) moving a movie or series category on the phone changes only its own place.
+- Expected (QR card): it closes when a phone opens the page or uses it, not by the requests an open page sends by itself. The star of a channel shows the state on the TV.
+- Expected (VPN): "Connect VPN" on a device without Android's permission window shows that the permission was not granted.
+- Marker: `PlaylistNumberLogic.shared.find(q["i"]?.toIntOrNull()` in `app/src/main/java/com/ipvio/stream/RemoteMore.kt`
+- Marker: `if (inDatabase(a)) dbCats(a, c)?.map { it.first.name } ?: return null else providerNames(a)` in `app/src/main/java/com/ipvio/stream/RemoteMore.kt`
+- Marker: `PlaylistNumberLogic.shared.find(s.index` in `app/src/main/java/com/ipvio/stream/PhoneEdit.kt`
+- Marker: `PhoneServerLogic(accept = { ss.accept() }` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Marker: `if(chk)return chk.then(go);` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Marker: `if (RemoteLogic.closesCard(name))` in `app/src/main/java/com/ipvio/stream/RemoteHub.kt`
+- Marker: `a device without Android's VPN window must not close the app` in `app/src/main/java/com/ipvio/stream/VpnSettings.kt`
+- Test steps (**not device tested**, Fire TV first; use playlists you can add again): 1. Four playlists. Phone page, Setup, Playlists: "Delete" on the first, confirm, at once "Delete" on the second, confirm. Exactly these two are gone. 2. Leave the page open, delete a playlist on the TV, then rename another one on the phone: the right one has the new name. 3. Change the login of a playlist on the phone, then rename it without leaving the page. 4. Close the app and open it again, reload the old tab on the phone: the code is asked for once, the new code works. 5. Open the QR card with the Remote tab open on a first phone and wait a minute: the card stays. 6. Large playlist: move a movie category up on the phone, compare with the TV. 7. Tap the star of a channel several times: it matches the TV. 8. "Connect VPN" with a stored file: Android's window comes as before.
+- Status: JVM tests, the phone page tried in Chromium against a stand-in server; **not device tested**.
+
+### B-857 Screens around the player: programme, archive requests, cursor, screen (T-577)
+
+- Expected (channel list): rows and info window show the next show within a minute after the running one has ended; empty rows fill when the guide arrives.
+- Expected (archive panel): a cached programme shows at once. While Up or Down is held no request starts; the channel the cursor rests on loads after a short pause. Days and shows are as before.
+- Expected (guide): Back from the channels, and Left, go to the chosen category, also when it is scrolled out of view. Right on a channel moves to the running show, or to a visible one when that is not in the grid.
+- Expected (removal by long OK): recent channels: next chip, else the one before, else the keys. Last favorite in the channel list: the row above; the only one: the pill "Favorites".
+- Expected (multi view): the screen stays on while it is open.
+- Marker: `val shows by liveShows(item, clock, restMs = 150)` in `app/src/main/java/com/ipvio/stream/PlayerLive.kt`
+- Marker: `if (ch != null && ch.id != current?.id && EpgFull.peek(ch) == null) {` in `app/src/main/java/com/ipvio/stream/PlayerArchive.kt`
+- Marker: `ArchiveDaysLogic.group(progs.orEmpty(), epgZone())` in `app/src/main/java/com/ipvio/stream/PlayerArchive.kt`
+- Marker: `!inCats -> if (!toCategories()) onClose()` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `r != null && focusGranted(r)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `.favKeys { if (f) beforeRemove(); removeRecent(ctx, item) }` in `app/src/main/java/com/ipvio/stream/PlayerLive.kt`
+- Marker: `if (!on && f) beforeUnfav()` in `app/src/main/java/com/ipvio/stream/PlayerLive.kt`
+- Marker: `KeepScreenOn("multi", true)` in `app/src/main/java/com/ipvio/stream/MultiView.kt`
+- Test steps (**not device tested**, Fire TV first): 1. Live channel, Left: the channel list; rest on a channel whose show ends in a few minutes: row and info window change. 2. Channel with archive, player menu, Archive, Left twice, hold Down over many channels, release: days and shows of that channel load, the stream does not stutter. 3. TV guide: go far to the right in the shows, Back, Right at once: the cursor moves; Back twice: category, then closed. 4. Controls, Up to "Recently watched", hold OK on a chip in the middle and on the last one: the cursor stays beside it. 5. Channel list, "Favorites" (without own channel lists), hold OK on the last one: the cursor is on the row above. 6. General setting for keeping the screen on while browsing off, open the multi view, wait longer than the screensaver time: the screen stays on.
+- Status: JVM tests for the rules, steps 1 to 5 passed on simulated screens; **not device tested**.
+
+### B-875 List import keeps the lists after a wrong file, private titles stay out of imported lists, team games on the phone (T-595)
+
+- Expected (wrong file): a file without a readable title, or an import while no playlist is loaded, changes no imported list and shows why.
+- Expected (private): titles of private categories do not show in the imported lists or behind their header buttons, and get no watched mark from Trakt. They come back when the category is no longer private. A title that also exists in a normal category shows there.
+- Expected (import): the app stays usable while a list is imported. A picked file is known by its shown name.
+- Expected (phone): "Today" on the phone lists today's games of the switched-on team leagues and the events of the other sports.
+- Marker: `when (ListImportLogic.outcome(rows.size, hits.size, compared))` in `app/src/main/java/com/ipvio/stream/ListImportApply.kt`
+- Marker: `.filter { it.kind == kind }.let(PrivateCats::filter)` in `app/src/main/java/com/ipvio/stream/ListImportApply.kt`
+- Marker: `val marks = plan.marks.filterKeys { it !in hidden }` in `app/src/main/java/com/ipvio/stream/TraktSync.kt`
+- Marker: `if (PrivateCats.active) PrivateCats::isPrivate else null` in `app/src/main/java/com/ipvio/stream/MdbListLists.kt`
+- Marker: `remember(tab, byIdKey, PrivateCats.version)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `if (l.kind == SportData.KIND_TEAM) SportData.fetch(l, SportData.ymd(0, zone)) else SportData.fetchCurrent(l)` in `app/src/main/java/com/ipvio/stream/RemoteMore.kt`
+- Test steps (**not device tested**, Fire TV first): 1. Import a Letterboxd ZIP, then import a photo: a message, the lists are still there. 2. Make a category private that holds a title of an imported list: the title is gone from the list and the header button; make it public: it is back. 3. "Sync now" for Trakt with a private category: the title has no check mark and is not in the list. 4. Pick a single `watchlist.csv` from Downloads: it lands in the watchlist. 5. Open "Import & Trakt" while connected: "Sync now" is there at once. 6. Phone page, Sports, "Today" on a match day: football games are listed.
+- Status: JVM tests of the logic; **not device tested**.
+
+### B-873 Sports Hub data and notifications: one channel search, games past midnight (T-593)
+
+- Expected (same results): every game shows the same channels in the same order as before. Hub, Home and notifications use one search over the channels when their lists are equal. On the UI thread the channel names are never searched without the word index; the alert card shows "OK jumps to the game" as soon as the index is ready.
+- Expected (cursor): when the TV guide moves on, the channel button of a game page, a game with several channels in "All sports channels" and its open channel window stay as they are until the new channels are found.
+- Expected (notifications): a running game of a favorite team or a picked game keeps its score window and alerts after midnight until it ends; a picked game that ended yesterday is removed. Channels assigned by hand come first for an alert, also when the hub was not opened since the start. Several kick-offs show one after the other and hold up nothing. A new reminder is kept, also in a full list of 40.
+- Expected (memory): a few seconds after a new channel list, no channel of the earlier list is kept; a game still finds its channel from the TV guide without opening the hub again.
+- Marker: `private fun sigOf(live: List<Item>): Int = SigOnce.sigOf(System.identityHashCode(lists.of(live)), live.size)` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
+- Marker: `if (named == null) { matchTick; return out.distinctBy { it.ch.id } }` in `app/src/main/java/com/ipvio/stream/SportWatch.kt`
+- Marker: `set(v) { field = v; SportWatch.listChanged(v) }` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
+- Marker: `if (days.asksYesterday(l, ymd, yesterday, picked, mine.map { it.key }, allOk))` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
+- Marker: `launch { for (a in kickOffs) post(a, 0) }` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
+- Marker: `SportFix.init(c)   // T-593` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
+- Marker: `value = withContext(Dispatchers.Default) { sportShowsOf(all, nowSec, filter.sports, filter.favOnly) }` in `app/src/main/java/com/ipvio/stream/SportChannels.kt`
+- Marker: `stored(key, maxAgeMs) ?: flight.get(key) { stored(key, maxAgeMs) ?: request(l, key, ymd) }` in `app/src/main/java/com/ipvio/stream/SportData.kt`
+- Test steps (**not device tested**, Fire TV first, large playlist): 1. Open the Sports Hub, wait for the play icons, leave it and play a channel. When a favorite team kicks off or scores, the picture and the remote stay smooth, the card shows the hint and OK opens the channel. 2. Open a running game with several channels, put the cursor on the button with the channel names and wait 3 minutes: it stays there. 3. "All sports channels", a game with several channels, open its channel window and wait 2 minutes: it stays open. 4. Assign a channel to a game by hand, close the app completely, start it and wait for the alert without opening the hub: OK opens the assigned channel. 5. Pick a game that runs past midnight for the score window: the window stays after midnight, score alerts come, and after the end the game is gone. 6. Channels tab: choose a sport and "Favorites" there and back: the same shows as before. 7. Reload the playlist, wait for an alert without opening the hub: OK still opens the channel. 8. A reminder for a show in a full list of 40: "Reminder set".
+- Status: JVM `SportSameListLogicTest`, `SportLoadLogicTest`, `SportAlertDayLogicTest`, `SportShowsOfTest`, `SportReminderLogicTest`; **not device tested**.
+
+### B-872 Moving, repeating and starting downloads keeps every file (T-592)
+
+- Expected: "Move and restart" goes on when the page is left or Home is pressed, and the restart comes at the latest when the app is back in front. A film started meanwhile plays to its end first. The old files go only after the new place is stored. After a failed move all downloads are at the old place and new ones work at once. A target with other downloads stops the move. "Retry" on a single file goes on where it stopped; HLS and DASH start again. "Pick episodes" and "Pick season" count the queued episodes; with none the reason stays.
+- Marker: `suspend fun moveAndRestart(c: Context, base: File): String?` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
+- Marker: `if (!DownloadKeepLogic.prepareTarget(from, to)) return failed()` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
+- Marker: `withContext(Dispatchers.Main) { DownloadService.clearDownloadManagerHelpers() }` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
+- Marker: `if (DownloadKeepLogic.keepsPart(request.uri.toString(), failedCode[id])) { add(); return }` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
+- Marker: `if (queued > 0) announceQueued(c, queued)` in `app/src/main/java/com/ipvio/stream/DownloadUi.kt`
+- Test steps (**not device tested**, Fire TV with a USB stick): 1. Two finished downloads, Settings > Downloads, choose the stick, "Move and restart", go back at once: the app restarts by itself; both play without internet. 2. The same back to the internal storage, press Home during the copy, open the app after some minutes: it restarts; both play. Start a new download, close the app, open it: all three are there. 3. Pull the stick during a move to it: the message appears (when the page is open), the downloads play, a new one loads. 4. Switch the network off at 50 % of a movie until it says "Failed", network on, "Retry": it goes on at about 50 %. 5. Start the app once without the stick while the downloads are on it, plug it in, restart, move to the internal storage: all are there.
+- Status: moves, retry and profile folder played with the Media3 engine on the build machine (`docs/redesign/tools/DownloadMoveTest.kt.txt`); not device tested. JVM `DownloadKeepLogicTest`.
+
+### B-876 A specific text is not replaced by a general pattern
+
+- Behaviour: when a search finds nothing, the whole sentence is shown in the app language.
+- Marker: `private fun specialCasesFirst() {` in `app/src/main/java/com/ipvio/stream/I18nCore.kt`
+- Test steps (**not device tested**): 1. Set the app language to English. 2. Search for a word that finds nothing: "No results for ...".
+  3. Choose the category "Movies" for a word that only finds channels: "No Movies for ...".
 
 ### B-810 "Last modified" of series also sorts in the database mode (T-528, #479)
 
@@ -5373,3 +5999,399 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `PlaylistRefresh.markRules(c, u)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Test steps: 1. Install the old build, add a playlist with such categories, update, reload the playlist on Home: the languages appear in the language filter of Movies. 2. Reload again: the list is not read a second time (Settings > Diagnostics: "list unchanged since the last load"). 3. Hide "Untagged" on the old build, update: the new languages are hidden too.
 - Status: steps 1 to 3 emulator tested (Android TV, mock M3U list, 24 Dec 2026; the hidden "?" was written into the settings file); a real device **not tested**.
+
+### B-874 Sports Hub: the cursor stays on its game, the channel window survives a refresh (T-594)
+
+- Expected (cursor): on Live, Overview, Schedule and Archive the cursor stays on its game when games are added or leave above it, and stays in sight. In the menu of a game it stays on its action when a channel is found.
+- Expected (channel window): a playlist refresh during a search shows the hits of the new list.
+- Expected (archive): a search without any guide is repeated when a guide is loaded. The league page follows running scores. "Try again" on a team page moves the cursor to the tabs and shows the loading line.
+- Marker: `value?.of(p.ordered) == null` in `app/src/main/java/com/ipvio/stream/SportChannelPicker.kt`
+- Marker: `SportListLogic.holdRow(it, rows, HubCellFocus.held, key)` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
+- Marker: `if (read) SportArchiveMemory.finish(day)` in `app/src/main/java/com/ipvio/stream/SportSchedule.kt`
+- Marker: `GameCell(g, hub, mod, archive = archive)` in `app/src/main/java/com/ipvio/stream/SportSchedule.kt`
+- Marker: `val games = loaded?.let { current(it) }` in `app/src/main/java/com/ipvio/stream/SportLeague.kt`
+- Expected: the league page reloads running scores only while it is on top and the app is seen.
+- Marker: `SportGamePageLogic.reloadNow(pages, l.path, state.isAtLeast(Lifecycle.State.STARTED))` in `app/src/main/java/com/ipvio/stream/SportLeague.kt`
+- Test step (not device tested): open the page of a league with a running game, press Home for a minute and return: the score updates at once; the page asks for no scores while away or covered by a game page.
+- Test steps (**not device tested**): 1. Archive tab: move into the list while it is still searching; the cursor stays on its game. 2. Live with running games: wait for a start or an end; the cursor stays. 3. Schedule, yesterday: the cursor stays when the archive mark appears. 4. Hold OK on a game right after the start of the app: the cursor stays on its row when "Watch live" appears. 5. "Assign channel": search, refresh the playlist from the phone, search again. 6. League page with a running game: the score changes. 7. Team page without internet: "Try again".
+- Status: JVM tests for the rules; **not device tested**.
+
+### B-878 Settings pages keep the data and the cursor (T-598)
+
+- Expected: "Clear" on the playlist cache frees it without touching the database of the shown playlist or the files of a running load. The filter tabs and the adult count cover the whole playlist. A button that removes itself leaves the cursor in the page.
+- Marker: `private fun playlistFileInUse(c: Context): (String) -> Boolean {` in `app/src/main/java/com/ipvio/stream/General.kt`
+- Marker: `private fun <T> fromDatabase(c: Context, raw: List<Item>, kind: Kind, read: (Catalog) -> T): T? {` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `private fun CategoryRow(title: String, note: String, on: Boolean, draftKey: String, draft: State<IgnoreDraft>) {` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `private fun rememberStepOff(` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps (**not device tested**, Fire TV, large playlist): 1. Settings > Memory, "Clear" on the playlist cache, then open Movies, an old category and the search: everything is there. 2. Restart the app: it starts, at most with one download. 3. Filter page, categories: a category with only old films is listed; "All off" for Movies hides all. Switch a few rows in a long list: the cursor stays, no stutter. 4. "Apply", "Discard", "Turn all back on", "Remove start channel", "Show all content", "Remove keys", "Not private anymore": the cursor stays in the page. 5. "Reset" on Design: default background.
+- Status: JVM `StorageClearLogicTest`, `FilterCountLogicTest`, `AwakeReportLogicTest`; **not device tested**.
+
+### B-877 Playlist settings and choices survive adding and editing
+- Expected: "Add" with a saved address keeps backup servers and identifier unless changed in the form. A new address of the
+  same playlist keeps the content choice. Content types and address saved together are both applied. A login file on another
+  list does not change what is shown. The edit window stays with its playlist.
+- Marker: `PlaylistFormLogic.writesBackups(fresh` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt`
+- Marker: `PlaylistFormLogic.samePlaylist(old, u` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `ContentChoiceStore.carry(c, old, u)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `if (typesChanged && !(failed == null` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `fun loginFileSet(c: Context, url: String)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `PlaylistFormLogic.follow(held[0]` in `app/src/main/java/com/ipvio/stream/PlaylistEditDialog.kt`
+- Marker: `XtreamFirstLogic.triesListAfterBlock(e.status` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `removeLeftCopies(c)` in `app/src/main/java/com/ipvio/stream/ImportFiles.kt`
+- Test steps: see `docs/tasks/T-597-playlist-store-and-forms.md`. Not device tested.
+
+### B-883 Sports Hub: game page follows kick-off, cursor stays on Live (T-603)
+
+- Expected: a game page open before the start gets the statistics and event tabs after the start. A covered or invisible page asks the service for nothing. On Live the cursor moves to the next game when its game ends.
+- Marker: `LaunchedEffect(g.key, g.state, onScreen, owner)` in `app/src/main/java/com/ipvio/stream/SportMatch.kt`
+- Marker: `SportGamePageLogic.heir(cursor.games, keys, cursor.game)` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
+- Marker: `SportCategoryMemo.of(s.prog.title, s.ch.title + " " + s.ch.group)` in `app/src/main/java/com/ipvio/stream/SportChannels.kt`
+- Test steps (**not device tested**): 1. Open a game page shortly before the start and wait: the tabs appear. 2. Live: stay on a game until it ends: the cursor is on a neighbour, not in the sidebar. 3. Channels tab and "All sports channels": same entries as before.
+- Status: JVM tests for the rules; **not device tested**.
+
+### B-882 Phone "Play" is not started late, downloaded update is cleaned up (T-602)
+
+- Expected: a "Play" from the phone that the TV cannot take up within a minute is dropped. After an update the downloaded file is gone at the next start. The QR code shows the address of the home network, also with a VPN on a cabled box.
+- Marker: `PlayRequestLogic.tooLate(android.os.SystemClock.elapsedRealtime() - r.at)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `UpdateCacheLogic.done(code, currentCode(c))` in `app/src/main/java/com/ipvio/stream/AppUpdate.kt`
+- Marker: `LanAddressLogic.pick(` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Test steps (**not device tested**): 1. Press Home on the TV, send "Play" from the phone, open the app after two minutes: nothing starts. 2. Send "Play" with the app in front: it starts. 3. VPN on, open the QR code. 4. Install an update, start twice, check the storage use.
+- Status: JVM tests for the rules; **not device tested**.
+
+### B-880 Guide requests use the playlist's identifier; reminders are not lost (T-600)
+
+- Expected: guide, catch-up and title information requests to a playlist's server carry that playlist's identifier, and are asked once more without it when refused. A subscription reminder counts as sent only when it could be shown. A show reminder due while the app is open does not loop the alarm, and still comes as a notification when the app is left first.
+- Marker: `fun client(base: okhttp3.OkHttpClient): okhttp3.OkHttpClient = base.newBuilder().addInterceptor(identify).build()` in `app/src/main/java/com/ipvio/stream/Epg.kt`
+- Marker: `val step = ExpiryMarkLogic.send(left, sent) { notify(c, url, left) } ?: continue` in `app/src/main/java/com/ipvio/stream/PlaylistExpiry.kt`
+- Marker: `ReminderAlarmLogic.next(pruned.filter { it.key !in done }, now, leadMin * 60L, foreground)` in `app/src/main/java/com/ipvio/stream/Live.kt`
+- Test steps (**not device tested**): 1. A playlist with the app identifier switched on: guide, archive and the plot of a title load. 2. A second shown playlist with the other choice: its guide loads too. 3. Set a reminder, stay in the app until it is due: the card comes once. Set another, leave the app just before: the notification comes within about a minute.
+- Status: JVM `ProviderUaLogicTest`, `ExpiryMarkLogicTest`, `ReminderAlarmLogicTest`; **not device tested**.
+
+### B-879 Portal: one login at a time, no requests after a start was left
+- Expected: callers that need a session at the same time share one login. A start that was left asks nothing more. At the
+  stream limit of the account a channel start asks no second time.
+- Marker: `return logIn(src, until)` in `app/src/main/java/com/ipvio/stream/StalkerApi.kt`
+- Marker: `if (live && stopped && !gone && !limited) break` in `app/src/main/java/com/ipvio/stream/StalkerApi.kt`
+- Test steps (**not device tested**): see `docs/tasks/T-599-portal-login-and-link.md`.
+
+### B-884 The download list updates its changed rows (T-604)
+- Expected: percent, size and state of a running or paused download keep changing; a waiting row shows what it waits for; a failed row shows the reason; Delete moves the cursor to the neighbour row, also inside a series.
+- Marker: `data class Entry(val id: String` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
+- Marker: `doneMemo.decode(` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
+- Marker: `rememberSame(rows.map` in `app/src/main/java/com/ipvio/stream/DownloadUi.kt`
+- Device test: run two downloads and watch the percent; pause one; switch Wi-Fi off with "Wi-Fi only" on and check the waiting text; delete a row and an episode.
+- **not device tested**
+
+### B-885 Category counts follow titles loaded later (T-605)
+- Expected: with a Stalker portal the number beside a category and on a tile shows the portal total, and stays right after more titles were loaded or the playlist was loaded again.
+- Marker: `var changes by mutableStateOf(0, CountUp)` in `app/src/main/java/com/ipvio/stream/StalkerMore.kt`
+- Marker: `rememberPortalTotal(` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
+- Marker: `remember(IdentityKey(live), version)` in `app/src/main/java/com/ipvio/stream/ArchivePage.kt`
+- Device test: on a portal open Movies, stay on a large category until more titles load, compare the numbers in list and tile view, reload the playlist.
+- **not device tested**
+
+### B-886 Freed memory is loaded again when needed (T-606)
+- Expected: after a memory shortage or a new list, an opened series shows its episodes and Resume works; Watch Next and the recommendation row are updated when leaving the app.
+- Marker: `LazySeries.trim()` in `app/src/main/java/com/ipvio/stream/Mem.kt`
+- Marker: `SeriesMod.trim()` in `app/src/main/java/com/ipvio/stream/Mem.kt`
+- Marker: `if (DiscoverSession.profile < 0) DiscoverPool.release()` in `app/src/main/java/com/ipvio/stream/PreviewRow.kt`
+- Device test: play an episode, press Home, check Watch Next and the recommendation row, return and resume; sort series by "Last modified".
+- **not device tested**
+
+### B-890 A new sort or filter replaces the running one (T-610)
+- Expected: after several quick choices in Movies or Series the list shows the last choice, in the same order as when it is chosen alone.
+- Marker: `val stop: () -> Unit = { ensureActive() }` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `passOf(key, req.db?.category == null, stop)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Device test: open "All movies" on a large list, change the sort several times quickly, then set and remove a filter.
+- **not device tested**
+
+### B-881 Windows keep the cursor and give it back (T-601)
+
+- Expected: on TV the cursor stays inside "Phone search", "Choose TV guide", the list name window and the profile picker; after closing, it is where it was before (also after the reminder card). Phone and tablet as before. A paused live channel stays paused after a reconnect.
+- Marker: `internal fun PageWindow(onClose: () -> Unit` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `PageWindow(::close)` in `app/src/main/java/com/ipvio/stream/RemoteUi.kt`
+- Marker: `PageWindow(::close)` in `app/src/main/java/com/ipvio/stream/EpgPicker.kt`
+- Marker: `focusProperties { onExit = { cancelFocusChange() } }.focusGroup()` in `app/src/main/java/com/ipvio/stream/Profiles.kt`
+- Marker: `if (held) place.giveBack()` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `FollowMovedCard(favLive.size, byId, states[tab])` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `keepingPlay({ player.playWhenReady }` in `app/src/main/java/com/ipvio/stream/LiveTimeshift.kt`
+- Test steps (**not device tested**, Fire TV first): 1. Live TV, cursor on a channel: menu > "Phone search", press arrows and OK, then Back: only the window reacts, the cursor returns. 2. Channel menu > "Choose TV guide", Back: same channel. 3. "New channel list": keyboard, "Save" and "Cancel" work, Back closes with one press. 4. The same three over the player. 5. Two profiles, header > "Profiles": arrows stay in the picker, Back returns to the button; a profile with a PIN still asks. 6. Set a reminder, wait for the card: "Close" and Back return the cursor. 7. Favorites with many movies, a far one, long OK > "Move to top". 8. Player, live channel with "Rewind live TV", pause, Home, return after 20 s: still paused. 9. Phone: the windows open and close by touch as before.
+
+### B-891 A recording that broke off is marked
+- Expected: the info file gets `err`; Settings > Live TV shows "Broke off: <reason>" in red; Live TV > Recordings adds
+  "Broke off" to the title; a message appears when it happens. Older and complete recordings show nothing.
+- Marker: `o.put("err", RecordLogic.storedReason(it))` in `app/src/main/java/com/ipvio/stream/Recorder.kt`
+- Marker: `fun brokenReason` in `app/src/main/java/com/ipvio/stream/RecordLogic.kt`
+- Marker: `RecordLogic.reasonText(it)` in `app/src/main/java/com/ipvio/stream/LiveSettingsUi.kt`
+- Device test: steps 2 to 4 below. **not device tested**
+
+### B-892 A refused recording says why
+- Expected: with too little free space the record button shows for 5 s which storage is too full (internal under 450 MB,
+  storage location under 300 MB).
+- Marker: `am Speicherort sind weniger als 300 MB frei` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Device test: step 1. **not device tested**
+
+### B-893 Warning about the 4 GB limit of FAT32
+- Expected: with a stick or card as storage location, a hint under the setting and a message at the start of a recording.
+- Marker: `fun onRemovable` in `app/src/main/java/com/ipvio/stream/Recorder.kt`
+- Marker: `endet eine Aufnahme bei 4 GB` in `app/src/main/java/com/ipvio/stream/LiveSettingsUi.kt`
+- Device test: step 5. **not device tested**
+
+### B-894 Back on Downloads goes to the menu, then Home (T-614)
+- Expected: on TV, Back on "Downloads" puts the cursor into the menu; Back there opens Home. On phone and tablet Back opens Home at once. With a series' episodes open, the first Back still closes them (B-244).
+- Marker: `SidePageBack(inSidebar, sideFocus, onTab)   // T-614: first, so an open series closes before` in `app/src/main/java/com/ipvio/stream/DownloadUi.kt`
+- Device test: see T-614, manual test steps 1 to 3.
+- **not device tested**
+
+### B-895 Back leaving Discover goes to the menu, then Home (T-614)
+- Expected: on the welcome screen, on the results with the mood choice off, and in the states without a key, switched off or showing the intro, Back goes to the menu and then to Home (touch: Home at once). No single Back closes the app.
+- Marker: `SidePageBack(inSidebar, sideFocus, onTab)   // T-614: first, so the flow, "My profile" and a trailer come before` in `app/src/main/java/com/ipvio/stream/DiscoverScreen.kt`
+- Marker: `fun step(touch: Boolean, inSidebar: Boolean): Step` in `app/src/main/java/com/ipvio/stream/SidePageBackLogic.kt`
+- Device test: see T-614, manual test steps 4 and 5.
+- **not device tested**
+
+### B-896 Inner Back steps of Downloads and Discover come first (T-614)
+- Expected: open episodes, the Discover questions and results (backwards), "My profile" and a trailer close or step back before the page is left.
+- Marker: `BackHandler(enabled = back != null && !ses.showProfile)` in `app/src/main/java/com/ipvio/stream/DiscoverScreen.kt`
+- Device test: see T-614, manual test step 6.
+- **not device tested**
+
+### B-897 Search: the result rows keep their order while the cursor moves (T-615)
+- Expected: the row of the best hit of the typed text is on top; moving through the results never reorders the rows, so
+  Down reaches Movies, Series, Live TV, Sport and People (those that have hits).
+- Marker: `val rowOrder = SearchRowLogic.order(` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Marker: `fun order(movies: Boolean, series: Boolean, live: Boolean, liveInSport: Boolean, sport: Boolean)` in `app/src/main/java/com/ipvio/stream/SearchRowLogic.kt`
+- Device test: see "Manual test steps" 1 and 2.
+- **not device tested**
+
+### B-898 Search: Down on the category tiles goes to the top result row (T-615)
+- Expected: Down on the tiles focuses the first card of the row shown at the top.
+- Marker: `val firstKey = SearchRowLogic.firstRow(rowOrder, filledRows)` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Device test: see "Manual test steps" 3.
+- **not device tested**
+
+(B-899 is not used.)
+
+### B-915 "Reset this page" resets the whole page (T-616)
+- Expected: every setting of the open page goes back to its default; other pages and user data stay; start channel, VPN and DNS server stay.
+- Marker: `ALL_PAGES` in `app/src/main/java/com/ipvio/stream/SettingsResetLogic.kt`
+- Marker: `resetGuideSwitches` in `app/src/main/java/com/ipvio/stream/SettingsReset.kt`
+- Marker: `DevicePerf.set(ctx, DevicePerfLogic.AUTO)` in `app/src/main/java/com/ipvio/stream/SettingsReset.kt`
+- Device test: T-616 manual steps 1 to 3. **not device tested**
+
+### B-916 "Reset all settings" covers every settings page (T-616)
+- Expected: Customize home included; followed sports, favourites, history, PINs, private categories, DNS server and sign-ins stay.
+- Marker: `resetOtherPages` in `app/src/main/java/com/ipvio/stream/SettingsReset.kt`
+- Marker: `fun resetSettings` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
+- Marker: `fun resetSettings` in `app/src/main/java/com/ipvio/stream/DiscoverStore.kt`
+- Device test: T-616 manual step 4. **not device tested**
+
+### B-917 "Reset all settings" keeps "Combine seasons" (T-616)
+- Expected: series ids do not change.
+- Marker: `putBoolean("merge_seasons", merge)` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Device test: T-616 manual step 5. **not device tested**
+
+
+### B-928 The language question names the real menu path (T-617)
+- Expected: the text for very large playlists names Settings > Playlists > Content languages in every UI language.
+- Marker: `Einstellungen > Playlists > Sprachen der Inhalte.` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
+- Device test: load a very large playlist, then open the named path. **not device tested**
+
+### B-929 The storage tile is "Storage", the RAM line "Memory" (T-617)
+- Expected: English UI: the settings tile is "Storage", the diagnostics RAM line is "Memory".
+- Marker: `"Arbeitsspeicher" to (Mem.totalMb` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Device test: look at Settings and Settings > Diagnostics. **not device tested**
+
+
+### B-918 No score requests from the sports notifications while "Live results" is off (T-618)
+- Expected: no kick-off or score notification and no score window; reminders still show.
+- Marker: `SportAlertLeagueLogic.asks(General.sportLive` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
+- Steps: manual test 1.
+- Status: **not device tested**. JVM `SportAlertLeagueLogicTest`.
+
+### B-919 Switched-off competitions do not notify (T-618)
+- Expected: only switched-on competitions, the own league of a favorite team and picked games notify.
+- Marker: `val leagues = SportAlertLeagueLogic.leagues(` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
+- Marker: `SportAlertLeagueLogic.favCounts(on, l.path,` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
+- Steps: manual tests 2 to 4.
+- Status: **not device tested**. JVM `SportAlertLeagueLogicTest`.
+
+### B-920 A competition that never answers is asked less often (T-618)
+- Expected: after 3 failures in a row every 5 minutes; every round while a watched game runs or is near.
+- Marker: `fails in 1 until QUICK_TRIES` in `app/src/main/java/com/ipvio/stream/SportAlertPlanLogic.kt`
+- Steps: not testable by hand.
+- Status: JVM `SportAlertPlanLogicTest`.
+
+### B-900 A playlist can be deleted on the "Edit with phone" page (T-619)
+
+- Expected: every playlist on the page has "Delete playlist". It first shows a question with name and host; "Cancel" returns to the list, "Delete" removes exactly this playlist, the same way as "Delete" in the edit window of the TV. A playlist that is gone meanwhile gives an error and nothing changes.
+- Marker: `"POST /edit/delete" ->` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Marker: `if (i >= 0) PlaylistStore.removeAsync(ctx, i)` in `app/src/main/java/com/ipvio/stream/PhoneEdit.kt`
+- Test steps: see B-900 to B-902 under "Manual test steps" of this task (**not device tested**).
+- Status: JVM `PhoneEditLogicTest`; **not device tested**.
+
+### B-901 Deleting on the phone page needs the question to be answered (T-619)
+
+- Expected: only a request with `confirm=1`, which the question page sends, deletes.
+- Marker: `if (field(body, "confirm") == "1") DeleteStep.Delete(index)` in `app/src/main/java/com/ipvio/stream/PhoneEditLogic.kt`
+- Status: JVM `PhoneEditLogicTest`; **not device tested**.
+
+### B-902 Deleting on the phone page needs the code (T-619)
+
+- Expected: a missing or wrong code deletes nothing and counts towards the lock, like the other steps of the page. The question page shows no login data.
+- Marker: `T-619: delete a playlist on the same page: same code rules` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Status: the code check is the existing one and not covered by a new test; **not device tested**.
+
+**Required with the merge:** in B-417 change the marker ``const val VERSION = 2`` to ``const val VERSION = 3``; behaviour-check fails until then.
+
+### B-909 Search finds titles written in decorative letters (T-620)
+
+- Expected: a movie, series or channel whose name uses full width, mathematical bold or italic, raised letters, ligatures, letters in a circle or square, small capitals or white letters on a dark square is found by typing the plain letters, and by its copied name. Look-alike letters of other alphabets are not folded.
+- Marker: `private fun darkLetter(low: Char): Char? = when (low) {` in `app/src/main/java/com/ipvio/stream/SearchLogic.kt`
+- Marker: `java.text.Normalizer.Form.NFKD)` in `app/src/main/java/com/ipvio/stream/SearchLogic.kt`
+- Test steps (**not device tested**): 1. Use a test M3U with the titles "Ｐｒｏｘｉｅｓ", "𝐏𝐫𝐨𝐱𝐢𝐞𝐬" and "ᴘʀᴏxɪᴇꜱ" as movies. 2. Search "proxies": all three are found. 3. Repeat with the list in memory mode (small list) and with a large list in database mode.
+
+### B-910 Old search keys are made again once after the update (T-620)
+
+- Expected: after an update from a version with key file version 1 or 2, the first search of a database playlist makes the keys again (a few seconds on a large list); later searches are as fast as before. Playlists, favourites and progress are not touched.
+- Marker: `const val VERSION = 3` in `app/src/main/java/com/ipvio/stream/SearchKeysLogic.kt`
+- Test steps (**not device tested**): 1. Install over the previous version with a large playlist. 2. Search a movie: found, the first search may wait a few seconds. 3. Search again: at once. 4. Close and start the app, search: at once. 5. Settings > Diagnostics shows no "Search keys not made again" line.
+
+### B-911 What the search ignores stays ignored (T-620)
+
+- Expected: a trademark or numero sign, an ellipsis, a small raised digit and a circled digit in a title do not get in the way: "title 2" finds "Title™ 2", "alien 1992" finds "Alien³ 1992". Accented and non-Latin titles are found as before.
+- Marker: `if (java.text.Normalizer.isNormalized(key, java.text.Normalizer.Form.NFKD)) return key` in `app/src/main/java/com/ipvio/stream/SearchLogic.kt`
+- Test steps (**not device tested**): 1. Search a title with an accent ("amelie") and a Russian or Arabic title: found. 2. With the test list, search "title 2" for "Title™ 2": found.
+
+### B-903 Live sync and the daily Drive backup switch separately (T-621)
+- Expected: switching "Live sync" does not change the daily automatic backup, and the daily backup switch does not change
+  live sync, also after leaving and reopening the page and after a restart.
+- Marker: `DriveSwitches.setLive(drivePrefs(c), on, fav, hist)` in `app/src/main/java/com/ipvio/stream/LiveSync.kt`
+- Marker: `DriveSwitches.setDaily(prefs(c), on)` in `app/src/main/java/com/ipvio/stream/DriveSync.kt`
+- Device test: manual test steps 2 and 3 of T-621. **Not device tested.**
+
+### B-904 The update keeps both Drive switches as they were (T-621)
+- Expected: a device with the old shared switch on shows both on, with it off or never used shows both off.
+- Marker: `if (!p.contains(DAILY))` in `app/src/main/java/com/ipvio/stream/DriveSwitches.kt`
+- Device test: manual test step 1 of T-621. **Not device tested.**
+
+### B-905 The daily backup runs by its own switch (T-621)
+- Expected: with the daily backup on and live sync off, the daily job stays planned and the backup is made.
+- Marker: `fun autoBackup(c: Context): Boolean = DriveSwitches.daily(prefs(c))` in `app/src/main/java/com/ipvio/stream/DriveSync.kt`
+- Device test: manual test step 4 of T-621. **Not device tested.**
+
+### B-921 Backups and live sync carry no resume address (T-622)
+- Expected: file backup, Wi-Fi transfer, Drive backup and live-sync file contain resume points without stream address; the
+  stored list on the device is unchanged.
+- Marker: `PortableResumeLogic.exportable(n, stored)` in `app/src/main/java/com/ipvio/stream/Backup.kt`
+- Marker: `PortableResumeLogic.strip(log)` in `app/src/main/java/com/ipvio/stream/LiveMergeLogic.kt`
+- Test: create a backup with something in "Continue watching", open the file, search for your user name: not found.
+
+### B-922 Resume works without a stored address (T-622)
+- Expected: a resume point from a backup or another device starts at its position, a series after loading its episodes.
+- Marker: `item.url.ifBlank { e.url }` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Marker: `LazySeries.full(item0)` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Marker: `LazySeries.load(ctx, item)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Test: steps 2 to 4 below. **Not device tested.**
+
+### B-923 An entry without address never empties a local one (T-622)
+- Expected: restore and live merge keep the address stored on the device for the same episode.
+- Marker: `PortableResumeLogic.keepAddresses` in `app/src/main/java/com/ipvio/stream/Backup.kt`
+- Marker: `PortableResumeLogic.fill` in `app/src/main/java/com/ipvio/stream/LiveMergeLogic.kt`
+- Test: `PortableResumeLogicTest`; restore a fresh backup on the same device and resume.
+
+### B-924 Nothing to play is said, the entry stays (T-622)
+- Expected: no address and no episode in the list: a message, no empty player, the entry stays in "Continue watching".
+- Marker: `PortableResumeLogic.missing` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Test: step 5 below. **Not device tested.**
+
+### B-912 The live buffer is released after 5 minutes in the background (T-623)
+- Expected: after 5 minutes in the background the live buffer no longer downloads or writes; on return the channel plays
+  at the live picture and can be rewound from there on.
+- Marker: `relH.postDelayed(bufferRun, BackgroundReleaseLogic.BUFFER_DELAY_MS)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `if (c == null || !start(c, player, back))` in `app/src/main/java/com/ipvio/stream/LiveTimeshift.kt`
+- Device test: manual test steps 2 and 5 of T-623. **Not device tested.**
+
+### B-913 A short time away keeps what can be rewound (T-623)
+- Expected: back within 5 minutes, the part from before can still be rewound.
+- Marker: `const val BUFFER_DELAY_MS = 5 * 60_000L` in `app/src/main/java/com/ipvio/stream/BackgroundReleaseLogic.kt`
+- Device test: manual test step 1 of T-623. **Not device tested.**
+
+### B-914 A recording goes on when the buffer is released (T-623)
+- Expected: a running recording is complete after more than 5 minutes in the background, and on return the player joins
+  its buffer without a second connection.
+- Marker: `if (t == null && parkedUrl?.let { LiveTaps.holds(it) } == true) return PortalRetryLogic.Buffer.SHARED` in `app/src/main/java/com/ipvio/stream/LiveTimeshift.kt`
+- Device test: manual test steps 3 and 4 of T-623. **Not device tested.**
+
+### B-906 A long copy of a recording to Google Drive runs in the foreground (T-624)
+
+- Expected: while a recording is copied to Google Drive, a notification "Copying recording to Google Drive" with the title of the recording is shown; it goes away when the copy ends. Android does not stop the copy after 10 minutes, and "In Drive" appears when it is done. When Android refuses the foreground, the copy runs anyway, nothing crashes and the copy stays queued.
+- Marker: `android:name="androidx.work.impl.foreground.SystemForegroundService"` in `app/src/main/AndroidManifest.xml`
+- Marker: `ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else ForegroundInfo(id, n)` in `app/src/main/java/com/ipvio/stream/DriveRecUpload.kt`
+- Marker: `val foreground = goForeground(c, path, rec.title)` in `app/src/main/java/com/ipvio/stream/DriveRecUpload.kt`
+- Test steps (**not device tested**): the manual test steps 1 to 3 of `docs/tasks/T-624-long-drive-upload.md`.
+
+### B-907 A stopped copy to Google Drive sends nothing more (T-624)
+
+- Expected: when the copy is stopped (connection lost or metered, time limit of Android), no further piece is sent and the running one is broken off. The copy starts again later, only once at a time. A copy that Drive has finished is marked "In Drive" even when it is stopped in that moment.
+- Marker: `val client = StoppableCalls(DriveSync.client)` in `app/src/main/java/com/ipvio/stream/DriveSync.kt`
+- Marker: `if (job.isCancelled) client.cancel()` in `app/src/main/java/com/ipvio/stream/DriveSync.kt`
+- Marker: `onDone()` in `app/src/main/java/com/ipvio/stream/DriveSync.kt`
+- Test steps (**not device tested**): the manual test step 4.
+
+### B-908 A copy without foreground never goes on over a metered connection (T-624)
+
+- Expected: copies of recordings use only a connection that is not metered (B-199), also when Android refused the foreground.
+- Marker: `DriveRecUploadLogic.stopForNetwork(foreground` in `app/src/main/java/com/ipvio/stream/DriveRecUpload.kt`
+- Test steps (**not device tested**): the manual test step 5. The refused case cannot be forced by hand; `DriveRecUploadLogicTest` covers the rule.
+
+(For `docs/TESTING.md`: `DriveRecUploadLogicTest` (5): no piece after a stop, nothing sent when stopped at the start, cancel breaks off the running request, metered rule, notification id. Exists; run with Gradle in the cloud session; not device tested.)
+
+### B-930 The TV guide switches are in the backup (T-625)
+- Expected: "own guide first" and "guide logos" are carried by every backup. An older backup without them changes nothing.
+- Marker: `"ipvio_epg"` in `app/src/main/java/com/ipvio/stream/Backup.kt`
+- Marker: `"ipvio_epg" to flags("own_first", "guide_logos")` in `app/src/main/java/com/ipvio/stream/BackupCheckLogic.kt`
+- Test steps (**not device tested**): manual test steps 1 and 4.
+
+### B-931 The own guide address is never in a readable backup (T-625)
+- Expected: the address is only in the encrypted part of a Google Drive backup.
+- Marker: `"ipvio_epg" to setOf("custom")` in `app/src/main/java/com/ipvio/stream/SyncLogic.kt`
+- Marker: `.put("guide", guide` in `app/src/main/java/com/ipvio/stream/Backup.kt`
+- Test steps (**not device tested**): manual test step 2.
+
+### B-932 A restore keeps the guide address of the device (T-625)
+- Expected: no restore or undo removes or replaces an address; a device without one gets it from the encrypted part.
+- Marker: `private fun fillMissingGuide(` in `app/src/main/java/com/ipvio/stream/Backup.kt`
+- Test steps (**not device tested**): manual test steps 1 and 3.
+
+(For `docs/TESTING.md`: `GuideSettingsBackupTest` (9): switches in every backup, no readable address, safety copies, old backup, restore,
+passphrase and playlists choice, made-up plain address, undo. Exists; run with Gradle in the cloud session.)
+
+### B-925 A new download belongs to its profile (T-626)
+- Expected: a waiting, running, paused or failed download is listed only in the profile that started it and loads only there. After switching back it is there again and goes on once a download is started or continued. A pause stays a pause. The same title can be downloaded in two profiles; deleting in one keeps the other.
+- Marker: `DownloadOwnerLogic.engineId(id, Profiles.active)` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
+- Marker: `holdOthers(m)` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
+- Status: Media3 engine test and JVM `DownloadOwnerLogicTest`; **not device tested**
+
+### B-926 Downloads from before the update stay where they were (T-626)
+- Expected: finished downloads are in the profile that had them and play without internet. Unfinished ones without a mark are listed in every profile, as before. The stored list of finished downloads is unchanged.
+- Marker: `fun visible(engineId: String, profile: Int): Boolean` in `app/src/main/java/com/ipvio/stream/DownloadOwnerLogic.kt`
+- Status: Media3 engine test; **not device tested**
+
+### B-927 Messages and automatic deletion see only the own downloads (T-626)
+- Expected: no failure message, progress or menu state for a download of another profile; automatic deletion removes only downloads of the active profile's folder, also when another profile has the same title.
+- Marker: `val index = readIndex(m).let { mine(it) }` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
+- Status: **not device tested**
+
+B-601: its sentence "Queued downloads still go on after a restart of the app" is now true through B-933.
+
+### B-933 Waiting downloads go on after a start of the app (T-613)
+- Expected: queued and interrupted downloads of the active profile (and old ones without a mark) load again after a restart, a profile switch or an update, without a press, also in Simple Mode. With "Wi-Fi only" they load once there is Wi-Fi. Paused ones stay paused. Downloads of another profile do not start.
+- Marker: `resumeQueued(c, m)` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
+- Marker: `runCatching { DownloadStore.hasAny(ctx) }` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Status: Media3 engine test and JVM `DownloadResumeLogicTest`; **not device tested**
+
+### B-934 The automatic start waits and never crashes (T-613)
+- Expected: nothing starts by itself while something plays; it starts after the playback has ended. The service is started only with the app in front; a refusal of Android is logged and does not end the app.
+- Marker: `DownloadResumeLogic.mayStart(Reminders.foreground, AppNav.playing, held)` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
+- Status: Media3 engine test and JVM; **not device tested**

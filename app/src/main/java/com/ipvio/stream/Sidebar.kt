@@ -41,11 +41,14 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -270,11 +273,16 @@ private fun SidebarBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activ
     val labelStyle = TextStyle(fontSize = spx(19), fontWeight = FontWeight.Bold)
     // Issue #331: right-to-left languages show translated labels, so their translations are measured (see SidebarWidthLogic)
     val langCode = Lang.code()
+    val fonts = LocalFontFamilyResolver.current
     val longestLabelDp = remember(textMeasurer, density, Design.k, langCode) {
-        val labels = SidebarWidthLogic.labelsToMeasure(MENU_LABELS + "Handy-Suche", langCode) { Lang.tr(it) }
-        val px = labels.maxOf { textMeasurer.measure(it, labelStyle, maxLines = 1).size.width }
-        with(density) { px.toDp().value }
+        // T-590: every screen has a sidebar of its own; the labels are measured once for all of them
+        longestLabel.get(LabelKey(density.density, density.fontScale, labelStyle.fontSize, langCode, fonts)) {
+            val labels = SidebarWidthLogic.labelsToMeasure(MENU_LABELS + "Handy-Suche", langCode) { Lang.tr(it) }
+            val px = labels.maxOf { textMeasurer.measure(it, labelStyle, maxLines = 1).size.width }
+            with(density) { px.toDp().value }
+        }
     }
+    LaunchedEffect(tab) { HeaderFocus.mark.areaShown(tab) }   // T-590
     LaunchedEffect(longestLabelDp, Design.k) {
         SidebarPrefs.updateOpenW(SidebarWidthLogic.openWidthDp(longestLabelDp, Design.k).dp)
     }
@@ -415,6 +423,10 @@ private fun SidebarBar(tab: Int, onTab: (Int) -> Unit, modifier: Modifier, activ
         }
     }
 }
+
+/** What the width of the sidebar's labels depends on. [fonts] is a new object when the system's font setting changes. */
+private data class LabelKey(val density: Float, val fontScale: Float, val size: TextUnit, val lang: String, val fonts: FontFamily.Resolver)
+private val longestLabel = LastValueLogic<LabelKey, Float>()
 
 /** T-394: design size of the names below the icons on touch; the smallest text size of the device applies ([Design.minSp]). */
 private const val RAIL_TEXT = 20f

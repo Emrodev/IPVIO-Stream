@@ -8,12 +8,16 @@ object WatchNextLogic {
     /** A card was selected on the home screen but the title did not show up in the list within this time: forget the request. */
     const val REQUEST_TTL_MS = 5 * 60_000L
 
-    /** The started titles that are in the list, newest first; [noAdult]: adult titles stay off the home pages. */
-    fun row(entries: List<Entry>, byId: Map<String, Item>, noAdult: Boolean): List<Pair<Entry, Item>> =
-        visible(entries.mapNotNull { e -> byId[e.itemId]?.let { e to it } }, noAdult)
+    /**
+     * The started titles that are in the list, newest first; [noAdult]: adult titles stay off the home pages. [hidden]: titles of
+     * private categories (T-563): they can arrive from another device where the category is not private. They are only left out here;
+     * the stored entry stays, or the live sync would delete it on the other device.
+     */
+    fun row(entries: List<Entry>, byId: Map<String, Item>, noAdult: Boolean, hidden: (Item) -> Boolean = { false }): List<Pair<Entry, Item>> =
+        visible(entries.mapNotNull { e -> byId[e.itemId]?.let { e to it } }, noAdult, hidden)
 
-    fun visible(joined: List<Pair<Entry, Item>>, noAdult: Boolean): List<Pair<Entry, Item>> =
-        if (!noAdult) joined else joined.filterNot { ParentalLogic.isAdult(it.second.group, it.second.title) }
+    fun visible(joined: List<Pair<Entry, Item>>, noAdult: Boolean, hidden: (Item) -> Boolean = { false }): List<Pair<Entry, Item>> =
+        joined.filterNot { (_, i) -> (noAdult && ParentalLogic.isAdult(i.group, i.title)) || hidden(i) }
 
     /** One card of the home screen. [season] and [episode] are 0 for movies and when unknown. */
     data class Card(

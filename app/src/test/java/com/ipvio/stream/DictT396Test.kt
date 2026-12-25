@@ -21,7 +21,7 @@ class DictT396Test {
     }
 
     @Test fun everyKeyIsUsed() {
-        val dir = java.io.File("src/main/java/com/ipvio/stream").takeIf { it.exists() } ?: return
+        val dir = java.io.File("src/main/java/com/ipvio/stream").takeIf { it.exists() } ?: error("source not found")
         val code = listOf("DownloadUi", "ListImportUi", "SettingsHub", "SearchScreen").joinToString("") { java.io.File(dir, "$it.kt").readText() }
         rows.forEach { assertTrue("not used: " + it[0], code.contains("\"" + it[0] + "\"")) }
     }

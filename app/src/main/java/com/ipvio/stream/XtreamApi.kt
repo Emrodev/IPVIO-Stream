@@ -13,7 +13,9 @@ import java.io.Writer
  * Loads an Xtream login via player_api.php and writes a list in get.php format from it (see [XtreamLogic]).
  * Large responses (tens of thousands of movies) are read entry by entry and written immediately, never completely in memory.
  */
-class XtreamApi(private val client: OkHttpClient, private val ua: String) {
+class XtreamApi(private val client: OkHttpClient, private val uaOf: (String) -> String) {
+    /** The same identifier for every request (a load of one playlist). T-580: otherwise [uaOf] gives the one for an address. */
+    constructor(client: OkHttpClient, ua: String) : this(client, { ua })
 
     private companion object {
         /** T-109d: up to this many chosen categories of one kind are asked for one by one; more: the whole list is read and filtered. */
@@ -48,7 +50,7 @@ class XtreamApi(private val client: OkHttpClient, private val ua: String) {
     var onTempBytes: (Long) -> Unit = {}
 
     private fun req(url: String) = Request.Builder().url(url)
-        .header("User-Agent", ua)
+        .header("User-Agent", uaOf(url))
         .header("Accept", "*/*")
         .header("Accept-Language", "en-US,en;q=0.9,de;q=0.8")
         .header("Connection", "keep-alive")
@@ -421,8 +423,9 @@ class XtreamApi(private val client: OkHttpClient, private val ua: String) {
         var n = 0
         out.write(XtreamLogic.header(a)); out.write("\n")
 
-        val vodFile = java.io.File.createTempFile("ipvio_vod", ".part")
-        val serFile = java.io.File.createTempFile("ipvio_ser", ".part")
+        val vodFile = java.io.File.createTempFile(ProviderCallLogic.MOVIES, ProviderCallLogic.PART)
+        val serFile = java.io.File.createTempFile(ProviderCallLogic.SERIES, ProviderCallLogic.PART)
+        runCatching { ProviderCallLogic.dropOldParts(vodFile.parentFile) }   // T-580 (S4-24): left by an app that was ended during a load
         // T-273: parallel requests follow the account limit (1 to 3, 3 when unknown). The channels run on this thread, movies and
         // series on the pool: with one connection nothing runs in parallel, with two one of them runs next to the channels.
         val w = XtreamWorkersLogic.workers(maxConnections)

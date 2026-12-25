@@ -177,14 +177,38 @@ fun ChannelOverlay(
     LaunchedEffect(chanCat) { ls.scrollToItem(maxOf(startIdx - 2, 0)) }
     val fc = focusedCh ?: curItem
     // Program of the highlighted channel: only after a short pause and not while Up/Down is held (before, every step started a request)
-    val fe by produceState(emptyList<EpgEntry>(), fc?.id) {
-        value = emptyList()
+    // T-577: rows and info window follow the time and a guide that arrives later, as in Live TV (T-568)
+    val clock = rememberLiveClock()
+    val shows by produceState(LiveShows(emptyList()), fc?.id) {
+        value = LiveShows(emptyList())
         if (fc == null) return@produceState
-        EpgFull.peek(fc)?.let { value = it; return@produceState }
-        kotlinx.coroutines.delay(250)
-        while (LiveHold.active()) kotlinx.coroutines.delay(100)
-        value = EpgFull.get(fc)
+        var at = clock.ticks.value
+        var guide = Xmltv.logoVersion
+        val cached = EpgFull.peek(fc)
+        if (cached != null) value = LiveShows(cached)
+        else {
+            kotlinx.coroutines.delay(250)
+            while (LiveHold.active()) kotlinx.coroutines.delay(100)
+            value = LiveShows(EpgFull.get(fc))
+        }
+        var inGuide = Xmltv.hasItem(fc)
+        var due = PlayerListLogic.dueAt(value.list.orEmpty(), System.currentTimeMillis() / 1000)
+        clock.ticks.collect { tick ->
+            if (tick == at) return@collect
+            at = tick
+            while (LiveHold.active()) kotlinx.coroutines.delay(100)
+            val old = value.list.orEmpty()
+            val nowSec = System.currentTimeMillis() / 1000
+            val version = Xmltv.logoVersion
+            val has = Xmltv.hasItem(fc)
+            val why = LiveProgramLogic.why(old, due, nowSec, version != guide, has, inGuide)
+            guide = version; inGuide = has
+            val now = if (why == LiveProgramLogic.Why.NONE) old else LiveProgramLogic.shown(old, EpgFull.get(fc), why, nowSec)
+            if (why != LiveProgramLogic.Why.NONE) due = PlayerListLogic.dueAt(now, nowSec)
+            if (now.isNotEmpty() || old.isNotEmpty()) value = LiveShows(now)   // a new object: the running show is worked out again
+        }
     }
+    val fe = shows.list.orEmpty()
     val panelShape = RoundedCornerShape(topEnd = DS.RadiusCapsule, bottomEnd = DS.RadiusCapsule)
 
     Row(Modifier.fillMaxSize()) {
@@ -261,6 +285,8 @@ fun ChannelOverlay(
             }
             if (!touchList) Text("OK = ansehen  ·  halten = Favorit  ·  Links = Kategorien", color = PT.T2, fontSize = DS.TextSmall)
             val jumpScope = androidx.compose.runtime.rememberCoroutineScope()
+            // T-577 (S7-24): the list has no keys, so only the last favorite takes the cursor with it when it is removed
+            val rowFocus = rememberFocusRemove(slotKeeps = true)
             LazyColumn(
                 state = ls,
                 // Held Up/Down: at most ~9 steps per second and no scroll animation per step (as in Live TV)
@@ -274,9 +300,11 @@ fun ChannelOverlay(
             ) {
                 itemsIndexed(chanList, contentType = { _, _ -> "ch" }) { i, it ->
                     ChannelRow(
-                        it, it.id == curId,
-                        if (i == startIdx || (startIdx < 0 && i == 0)) Modifier.focusRequester(chanFocus) else Modifier,
-                        onFocus = { onFocusedCh(it); jumpScope.launch { holdJump(ls, i) } }
+                        it, it.id == curId, clock,
+                        (if (i == startIdx || (startIdx < 0 && i == 0)) Modifier.focusRequester(chanFocus) else Modifier)
+                            .then(if (chanCat == FAV_CAT) rowFocus.target(it.id) else Modifier),
+                        onFocus = { onFocusedCh(it); jumpScope.launch { holdJump(ls, i) } },
+                        beforeUnfav = { if (chanCat == FAV_CAT) rowFocus.before(chanList.map { c -> c.id }, it.id) { headerFocus.takeFocus() } }
                     ) { onPick(it, chanList) }
                 }
             }
@@ -352,28 +380,24 @@ private fun PCatRow(
 }
 
 @Composable
-private fun ChannelRow(item: Item, current: Boolean, modifier: Modifier, onFocus: () -> Unit, onClick: () -> Unit) {
+private fun ChannelRow(item: Item, current: Boolean, clock: LiveClock, modifier: Modifier, onFocus: () -> Unit, beforeUnfav: () -> Unit, onClick: () -> Unit) {
     val ctx = LocalContext.current
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusKey)
     // Cached program at once; otherwise wait briefly and not while Up/Down is held (rows that fly past load nothing)
-    val epg by produceState(Epg.peek(item) ?: emptyList(), item.id) {
-        val cached = Epg.peek(item)
-        value = cached ?: emptyList()
-        if (cached != null) return@produceState
-        kotlinx.coroutines.delay(150)
-        while (LiveHold.active()) kotlinx.coroutines.delay(120)
-        value = Epg.now(item)
-    }
+    // T-577: read again when the running show ends or the guide arrives later ([liveShows], as in Live TV)
+    val shows by liveShows(item, clock, restMs = 150)
+    val epg = shows.list.orEmpty()
     val nowE = Epg.current(epg)
     // Menu key (if present): favorite and own channel lists. Holding OK = favorite immediately (user's wish).
     var menu by remember { mutableStateOf(false) }
-    if (menu) Box { ChannelMenu(item, null, null) { menu = false } }
+    if (menu) Box { ChannelMenu(item, null, null, beforeUnfav = beforeUnfav) { menu = false } }
     // With own channel lists: choice (favorites or a list); otherwise favorite on/off immediately
     val onLong: () -> Unit = {
         if (ChannelLists.lists.isNotEmpty()) menu = true
         else {
             val on = !Library.isFav(item.id)
+            if (!on && f) beforeUnfav()
             Library.toggleFav(ctx, item.id)
             AppToast.show(ctx, Lang.tr(if (on) "Zu Favoriten hinzugefügt" else "Aus Favoriten entfernt"))
         }
@@ -425,31 +449,38 @@ fun RecentChannelsRow(liveAll: List<Item>, curId: String, onPick: (Item) -> Unit
             want.forEachIndexed { i, id -> pos.putIfAbsent(id, i) }
             val out = arrayOfNulls<Item>(want.size)
             for (x in liveAll) { val p = pos[x.id] ?: continue; if (out[p] == null) out[p] = x }
-            out.filterNotNull().take(10)
+            PrivateCats.filter(out.filterNotNull()).take(10)   // T-563
         }
     }
+    // T-577 (S7-24): the row has keys, a removed chip takes the cursor with it: to the neighbour first, from the only chip to the keys
+    val chipFocus = rememberFocusRemove()
+    val fm = androidx.compose.ui.platform.LocalFocusManager.current
     if (recent.isEmpty()) return
     Column(Modifier.fillMaxWidth().padding(bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("Zuletzt gesehen", color = PT.T2, fontSize = DS.TextHint)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(recent, key = { it.id }) { ch -> RecentChannelChip(ch) { onPick(ch) } }
+            items(recent, key = { it.id }) { ch ->
+                RecentChannelChip(ch, chipFocus.target(ch.id), {
+                    chipFocus.before(recent.map { it.id }, ch.id) { fm.moveAway(androidx.compose.ui.focus.FocusDirection.Down) }
+                }) { onPick(ch) }
+            }
         }
     }
 }
 
 @Composable
-private fun RecentChannelChip(item: Item, onClick: () -> Unit) {
+private fun RecentChannelChip(item: Item, modifier: Modifier, beforeRemove: () -> Unit, onClick: () -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     var f by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(DS.RadiusKey)
     FocusInkScope(f) {
         Row(
             // T-495: with the cursor the chip is wide enough for the whole name (before: repeated in a line below the keys)
-            Modifier.height(touchHeight(46.dp)).widthIn(max = if (f) 420.dp else 240.dp).clip(shape)
+            modifier.height(touchHeight(46.dp)).widthIn(max = if (f) 420.dp else 240.dp).clip(shape)
                 .background(focusFill(f, Surf2)).focusOutline(f, shape)
                 .onFocusChanged { f = it.isFocused }
                 // W-009: long OK removes the channel from "Recently watched"
-                .favKeys { removeRecent(ctx, item) }
+                .favKeys { if (f) beforeRemove(); removeRecent(ctx, item) }
                 .tapOrHold(onLong = { removeRecent(ctx, item) }, onClick = onClick)   // T-224m (V8): long press on touch = long OK
                 .padding(horizontal = 10.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)

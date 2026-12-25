@@ -46,6 +46,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import androidx.compose.foundation.rememberScrollState
@@ -61,9 +63,15 @@ data class BrowseReq(val title: String, val items: List<Item>, val sort: Int = 0
     /** T-369 (#430): [sort] is the user's category sort choice and wins over the global "Default sort". */
     val sortFixed: Boolean = false)
 
-/** #27: the categories currently shown on the Categories page; read when a category is picked (set while that page is composed). */
+/**
+ * #27: the categories currently shown on the Categories page; read when a category is picked (set while that page is composed).
+ * T-569: held weakly. The page itself remembers the list while it is open, and an opened category has it in its [BrowseReq].
+ */
 object BrowseSiblings {
-    @Volatile var entries: List<Pair<String, List<Item>>> = emptyList()
+    @Volatile private var shown = java.lang.ref.WeakReference<List<Pair<String, List<Item>>>>(null)
+    var entries: List<Pair<String, List<Item>>>
+        get() = shown.get() ?: emptyList()
+        set(v) { shown = java.lang.ref.WeakReference(v) }
 }
 
 class BrowseState(req0: BrowseReq) {
@@ -91,12 +99,17 @@ class BrowseState(req0: BrowseReq) {
     internal var lastList: List<Item>? = null
     /** T-108: the request [lastList] was built for (the Category pill changes the request but not the key). */
     internal var lastReq: BrowseReq? = null
-    internal var lastFacets: Pair<Int, Facets>? = null
+    internal var lastFacets: KeptFacets? = null
     /** T-069: language choices of [req]'s titles (counted in the background, kept for the return from the detail page) */
     internal var lastLangs: Pair<List<Item>, List<String>>? = null
+    /** T-553: [lastLangs] was counted with the language index ([LangVersions.ready]); without it only the shown versions count. */
+    internal var lastLangsFull = false
 }
 
 internal data class BrowseKey(val sort: Int, val minRi: Int, val year: String, val genre: String?, val country: String?, val ver: Int, val source: Int = -1, val lang: String? = null)
+
+/** T-553: the last filter choices with the genre version and everything else they were made from. */
+internal class KeptFacets(val ver: Int, val made: FacetsMade, val facets: Facets)
 
 /** Choices for the filters (genres, countries, years) – from the titles of the list. */
 internal class Facets(val genres: List<String>, val countries: List<Pair<String, String>>, val years: List<String>)
@@ -124,7 +137,8 @@ internal fun defaultSort(tabSort: Int): Int =
     if (AppSettings.browseSort in SORTS.indices) AppSettings.browseSort else tabSort.coerceIn(0, SORTS.lastIndex)
 
 /** T-369: a fixed category sort wins over the global default. */
-internal fun defaultSort(req: BrowseReq): Int = if (req.sortFixed) req.sort.coerceIn(0, SORTS.lastIndex) else defaultSort(req.sort)
+internal fun defaultSort(req: BrowseReq): Int = if (req.sortFixed) req.sort.coerceIn(0, SORTS.lastIndex)
+    else SeriesModLogic.sortFor(defaultSort(req.sort), hasDates = req.items.firstOrNull().let { it == null || it.kind == Kind.SERIES })
 
 /** Index of "Zuletzt geändert" in [SORTS]: appended at the end so stored sort indexes (browse_sort, fixed indexes in Home and Search) keep their meaning. */
 internal const val SORT_LAST_MODIFIED = SeriesModLogic.SORT_INDEX
@@ -159,14 +173,18 @@ private fun facetsOf(items: List<Item>): Facets {
     )
 }
 
+/** T-553: everything [facetsOf] and [BrowseFacetsDb] depend on. Read before the pass over the titles. Background thread only. */
+private fun facetsMade(c: Context, req: BrowseReq, ver: Int): FacetsMade {
+    val db = req.db != null && PlaylistStore.dbKey != null
+    val seen = listOf(ver, MetaRepo.choiceChanges, Lang.code())
+    return if (!db) FacetsMade(req, seen, null)
+    else FacetsMade(req, seen + listOf(PlaylistStore.dbKey, PlaylistStore.hiddenNow, Parental.version, DeadLinks.hide, DeadLinks.version, IgnoredGroups.version), PlaylistStore.catalog(c))
+}
+
 /** Key of the year range for [BrowseKey]: "from-to", 0 = no limit. */
 private fun yearKey(from: Int, to: Int): String = "$from-$to"
 
 private fun yearText(from: Int, to: Int): String = FilterRangeLogic.label(from, to, Lang.tr("Von"), Lang.tr("Bis"))
-
-/** Does the year [y] lie in the range key "from-to"? */
-private fun inYearKey(key: String, y: Int): Boolean =
-    FilterRangeLogic.inRange(key.substringBefore('-').toIntOrNull() ?: 0, key.substringAfter('-').toIntOrNull() ?: 0, y)
 
 /** Only titles of one source; duplicate movies are replaced by the version of this source. */
 private fun ofSource(items: List<Item>, k: Int): List<Item> {
@@ -197,35 +215,27 @@ private fun browseWant(c: Context, req: BrowseReq, k: BrowseKey): BrowseDbLogic.
 }
 
 /** The filter of a view (rating, year, genre, country, language); shared by the old path and the database mode (T-108e). */
-private fun keepOf(k: BrowseKey): (Item) -> Boolean {
-    val minR = RATING_VALUES[k.minRi]
-    return { i ->
-        val m = MetaRepo.cached(i)
-        val r = m?.score() ?: 0.0
-        r >= minR &&
-            inYearKey(k.year, yearOf(i)) &&
-            (k.genre == null || (m != null && Genres.categoriesOf(m).contains(k.genre))) &&
-            (k.country == null || (m != null && m.countries.contains(k.country))) &&
-            (k.lang == null || i.lang == k.lang)
-    }
-}
+private fun keepOf(k: BrowseKey): (Item) -> Boolean =
+    BrowseFilterLogic.keep(RATING_VALUES[k.minRi], k.year, k.genre, k.country, k.lang) { MetaRepo.cached(it) }
 
-private fun filterAndSort(items: List<Item>, k: BrowseKey): List<Item> {
+private fun filterAndSort(items: List<Item>, k: BrowseKey, stop: () -> Unit = {}): List<Item> {
+    val ticker = StopTicker(stop)
     // T-099: lists show one language version per title; a language filter takes the version in that language
     val keep = keepOf(k)
     // T-108e (E16): a category placeholder of the database mode is never a card
-    val f = inLanguage(ofSource(items, k.source), k.lang).filter { !CatPlaceholder.isPlaceholder(it) && keep(it) }
+    val f = inLanguage(ofSource(items, k.source), k.lang).filter { ticker.tick(); !CatPlaceholder.isPlaceholder(it) && keep(it) }
+    stop()   // T-610: not into the sort for a choice that is already replaced
     return when (k.sort) {
         0 -> RecentSortLogic.newestFirst(f) { it.added }   // #22: provider's added date, playlist order without dates
-        1 -> f.sortedByCached(true) { MetaRepo.cached(it)?.votes ?: -1 }
-        2 -> f.sortedByCached(true) { MetaRepo.cached(it)?.score() ?: -1.0 }
-        3 -> f.sortedByCached(false) { MetaRepo.cached(it)?.score() ?: 99.0 }
-        4 -> f.sortedByCached(true) { yearOf(it) }
-        5 -> f.sortedByCached(false) { if (yearOf(it) == 0) 9999 else yearOf(it) }
-        6 -> f.sortedByCached(false) { it.title.lowercase() }
-        7 -> f.sortedByCached(true) { it.title.lowercase() }
+        1 -> f.sortedByCached(true) { ticker.tick(); MetaRepo.cached(it)?.votes ?: -1 }
+        2 -> f.sortedByCached(true) { ticker.tick(); MetaRepo.cached(it)?.score() ?: -1.0 }
+        3 -> f.sortedByCached(false) { ticker.tick(); MetaRepo.cached(it)?.score() ?: 99.0 }
+        4 -> f.sortedByCached(true) { ticker.tick(); yearOf(it) }
+        5 -> f.sortedByCached(false) { ticker.tick(); if (yearOf(it) == 0) 9999 else yearOf(it) }
+        6 -> f.sortedByCached(false) { ticker.tick(); it.title.lowercase() }
+        7 -> f.sortedByCached(true) { ticker.tick(); it.title.lowercase() }
         // Series with new episodes first (Xtream "last_modified"); titles without a value keep the "recently added" order
-        SORT_LAST_MODIFIED -> SeriesModLogic.sortNewestFirst(f, { it.added }) { SeriesModLogic.sortDate(SeriesMod.of(it), it.added) }
+        SORT_LAST_MODIFIED -> SeriesModLogic.sortNewestFirst(f, { it.added }) { ticker.tick(); SeriesModLogic.sortDate(SeriesMod.of(it), it.added) }
         else -> f
     }
 }
@@ -235,11 +245,15 @@ private fun filterAndSort(items: List<Item>, k: BrowseKey): List<Item> {
  * already applied ([PlaylistStore.channels]: parental control, broken titles, ignored categories; private categories for a
  * whole kind), and the TMDB sort keys of [filterAndSort] (sorts 1–5; the others come from the index).
  */
-private fun passOf(k: BrowseKey, whole: Boolean): BrowseDb.Pass {
+private fun passOf(k: BrowseKey, whole: Boolean, stop: () -> Unit = {}): BrowseDb.Pass {
     val keep = keepOf(k)
     val shown = PlaylistStore.shownFilter()
     val priv = whole && PrivateCats.active
-    val all: (Item) -> Boolean = { i -> keep(i) && shown(i) && !HubHide.hides(i) && !(priv && PrivateCats.filter(listOf(i)).isEmpty()) }
+    val privKeys = PrivateCats.keys
+    val privParental = PrivateCats.parental
+    // T-610: asked once per block of cards; the sort keys follow their card at once
+    val ticker = StopTicker(stop)
+    val all: (Item) -> Boolean = { i -> ticker.tick(); keep(i) && shown(i) && !HubHide.hides(i) && !(priv && PrivateLogic.isPrivate(i, privKeys, privParental)) }
     return when (k.sort) {
         1 -> BrowseDb.Pass(all, { (MetaRepo.cached(it)?.votes ?: -1).toDouble() }, true)
         2 -> BrowseDb.Pass(all, { MetaRepo.cached(it)?.score() ?: -1.0 }, true)
@@ -310,13 +324,20 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
     BackHandler(enabled = BrowseTouchLogic.backFocusesFilter(isTouch(), inFilters, inSidebar)) { runCatching { filterFocus.requestFocus() } }   // T-224f (M5): Back leaves at once on touch
 
     // Filter choices and result list are computed in the background ("All movies" can have 60,000 titles)
-    val facets by produceState(state.lastFacets?.takeIf { it.first == ver }?.second, req, ver) {
-        value = withContext(Dispatchers.Default) {
+    val facets by produceState(state.lastFacets?.takeIf { it.ver == ver }?.facets, req, ver) {
+        val kept = state.lastFacets
+        val now = withContext(Dispatchers.Default) {
+            // T-553: nothing they are made from has changed (return from a detail page): the same choices again
+            val made = facetsMade(ctx, req, ver)
+            if (kept != null && kept.made.sameAs(made)) return@withContext kept
             // T-108 (R6): database mode: the choices of the whole list, not only of the titles in memory
             val db = req.db?.let { d -> runCatching { BrowseFacetsDb.read(ctx, d) }.getOrNull() }
-            if (db != null) facetsOf(db.items).let { f -> Facets(f.genres, f.countries, (f.years.mapNotNull { it.toIntOrNull() } + db.years).distinct().sortedDescending().map { it.toString() }) }
+            val f = if (db != null) facetsOf(db.items).let { f -> Facets(f.genres, f.countries, (f.years.mapNotNull { it.toIntOrNull() } + db.years).distinct().sortedDescending().map { it.toString() }) }
             else facetsOf(req.items)
-        }.also { state.lastFacets = ver to it }
+            KeptFacets(ver, made, f)
+        }
+        state.lastFacets = now
+        value = now.facets
     }
     val genres = facets?.genres.orEmpty()
     // #27: opened from an IPVIO genre category: show it in the Genre pill. The list already is that genre, so it does not change.
@@ -334,15 +355,22 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
     // Restore the saved language once, before the first list is computed
     remember(state) { if (!state.langInit) { state.langInit = true; state.lang = BrowseLangPrefs.get(ctx, browseKind) }; 0 }
     // T-069: counted in the background ("All movies" can have 60,000 titles), like the other filter choices; the pill appears with the result
-    val langOptions by produceState(state.lastLangs?.takeIf { it.first === req.items }?.second ?: emptyList(), req) {
+    // T-553: counted once more when the language index arrives while the list is open (the database mode counts without it)
+    val langIndex = LangVersions.ready && (req.db == null || PlaylistStore.dbKey == null)
+    val langOptions by produceState(state.lastLangs?.takeIf { it.first === req.items }?.second ?: emptyList(), req, langIndex) {
         val items = req.items
-        state.lastLangs?.takeIf { it.first === items }?.let { value = it.second; return@produceState }
+        val kept = state.lastLangs?.takeIf { it.first === items }
+        if (kept != null && BrowseLangLogic.keepChoices(state.lastLangsFull, langIndex)) { value = kept.second; return@produceState }
         // T-099: also the languages of the versions the list does not show
-        value = withContext(Dispatchers.Default) {
+        val counted = withContext(Dispatchers.Default) {
             // T-108 (R6): database mode: every language of the whole list
             req.db?.let { d -> runCatching { BrowseFacetsDb.read(ctx, d) }.getOrNull()?.langs?.takeIf { it.isNotEmpty() } }
                 ?: BrowseLangPrefs.availableOf(items.flatMap { LangVersions.langsOf(it) })
-        }.also { state.lastLangs = items to it }
+        }
+        state.lastLangs = items to counted; state.lastLangsFull = langIndex
+        // T-553: a second count never adds the pill while the cursor is in the filter row (the pills behind it would move)
+        if (kept != null && counted != kept.second) snapshotFlow { inFilters }.first { !it }
+        value = counted
     }
     val key = BrowseKey(state.sort, state.minRi, yearKey(state.yearFrom, state.yearTo), state.genre, state.country, ver, state.source, state.lang)
     // T-108e: a database page could not be read (playlist reloaded meanwhile): compute the list on the old path again
@@ -353,13 +381,16 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
         // T-108e: the paged list of the return from the detail page is kept with its page cache (S6); only for the same request
         if (dbRetry == 0 && state.lastKey == key && state.lastReq === req && (state.lastList as? BrowsePaged)?.broken == false) { shownKey = key; return@produceState }
         value = withContext(Dispatchers.Default) {
+            // T-610: a new choice ends this pass (before, it ran to its end beside the new one)
+            val stop: () -> Unit = { ensureActive() }
             // T-108 (F46): the database mode opens the list from the (new) database again after a page failed
             val paged = if (BrowseDbLogic.openFromDb(dbRetry, PlaylistStore.dbKey != null)) BrowseDb.open(ctx, req.db, key.sort, browseWant(ctx, req, key), state.focused, {
-                filterAndSort(req.items, key).map { it.id }
-            }, pass = { passOf(key, req.db?.category == null) }, lang = key.lang) else null
+                filterAndSort(req.items, key, stop).map { it.id }
+            }, pass = { passOf(key, req.db?.category == null, stop) }, lang = key.lang) else null
             paged ?: run {
+                if (key.lang != null) LangVersions.ensure()   // T-553: a language filter needs the other versions of the titles
                 val t0 = SpeedLog.now()
-                filterAndSort(req.items, key).also { SpeedLog.since("S2", "category list filtered and sorted", t0, it.size) }   // T-108b
+                filterAndSort(req.items, key, stop).also { SpeedLog.since("S2", "category list filtered and sorted", t0, it.size) }   // T-108b
             }
         }.also { state.lastKey = key; state.lastList = it; state.lastReq = req }
         shownKey = key
@@ -369,19 +400,17 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
     // T-400: titles the open year window shows; null while the list for the new choice is still computed
     val hits = if (ready && shownKey == key) list.size else null
     val paged = list as? BrowsePaged
-    // T-108e: read ahead around the focus (pages of the database list); back to the old path when a page fails
-    // T-224f (M1): on touch nothing is focused while the finger scrolls, so the pages and the Stalker "load more" follow the visible range
-    val touch = isTouch()
-    val seen by remember(touch) {
-        derivedStateOf {
-            if (!touch) -1 to -1
-            else if (BrowsePrefs.cinema) listState.layoutInfo.visibleItemsInfo.let { (it.firstOrNull()?.index ?: -1) to (it.lastOrNull()?.index ?: -1) }
-            else gridState.layoutInfo.visibleItemsInfo.let { (it.firstOrNull()?.index ?: -1) to (it.lastOrNull()?.index ?: -1) }
-        }
-    }
-    val readRange = BrowseDbLogic.readRange(touch, state.focused, seen.first, seen.second, list.size)
-    LaunchedEffect(paged, readRange) { paged?.want(readRange.first, readRange.last) }
+    ReadAhead(state, list, ready, gridState, listState)
+    // T-108e: back to the old path when a page fails
     LaunchedEffect(paged?.broken) { if (paged?.broken == true) { state.lastKey = null; state.lastList = null; dbRetry++ } }
+
+    // T-550: the list became shorter than the cursor position: without a card at the cursor no title could be reached again
+    LaunchedEffect(ready, list.size) {
+        if (!ready) return@LaunchedEffect
+        restoreIdx = BrowseCursorLogic.inList(restoreIdx, list.size)
+        val at = BrowseCursorLogic.inList(state.focused, list.size)
+        if (at != state.focused) { state.focused = at; jumpTick++ }
+    }
 
     LaunchedEffect(ready) {
         if (!ready) return@LaunchedEffect
@@ -397,13 +426,9 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
         }
     }
 
-    // Stalker portal: near the end of the list fetch the next titles of the category (like IPTVnator when scrolling)
-    LaunchedEffect(readRange.last, list.size) {
-        if (ready && list.isNotEmpty() && BrowseDbLogic.nearEnd(readRange.last, list.size, StalkerMore.AHEAD)) StalkerMore.wantMore(state)
-    }
-
     // T-079: a changed filter or sort starts the list at the first title again (the focus stays on the filters)
-    val filterSig = listOf(state.sort, state.minRi, state.yearFrom, state.yearTo, state.genre, state.country, state.source, state.lang)
+    // T-550: another category as well; by its name, because the portal's "load more" also replaces the request
+    val filterSig = BrowseCursorLogic.signature(req.category, state.sort, state.minRi, state.yearFrom, state.yearTo, state.genre, state.country, state.source, state.lang)
     var sigSeen by remember { mutableStateOf(filterSig) }
     LaunchedEffect(filterSig) {
         if (sigSeen == filterSig) return@LaunchedEffect
@@ -676,6 +701,32 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
 }
 
 /**
+ * Pages and portal titles that are loaded ahead of the cursor. Own composable (T-553), like [FocusCounter]: the focused index
+ * changes on every step, and read in the body of [BrowseScreen] it recomposed the whole screen on every step.
+ */
+@Composable
+private fun ReadAhead(state: BrowseState, list: List<Item>, ready: Boolean, gridState: LazyGridState, listState: androidx.compose.foundation.lazy.LazyListState) {
+    val paged = list as? BrowsePaged
+    // T-108e: read ahead around the focus (pages of the database list)
+    // T-224f (M1): on touch nothing is focused while the finger scrolls, so the pages and the Stalker "load more" follow the visible range
+    val touch = isTouch()
+    val seen by remember(touch) {
+        derivedStateOf {
+            if (!touch) -1 to -1
+            else if (BrowsePrefs.cinema) listState.layoutInfo.visibleItemsInfo.let { (it.firstOrNull()?.index ?: -1) to (it.lastOrNull()?.index ?: -1) }
+            else gridState.layoutInfo.visibleItemsInfo.let { (it.firstOrNull()?.index ?: -1) to (it.lastOrNull()?.index ?: -1) }
+        }
+    }
+    val readRange = BrowseDbLogic.readRange(touch, state.focused, seen.first, seen.second, list.size)
+    LaunchedEffect(paged, readRange) { paged?.want(readRange.first, readRange.last) }
+
+    // Stalker portal: near the end of the list fetch the next titles of the category (like IPTVnator when scrolling)
+    LaunchedEffect(readRange.last, list.size) {
+        if (ready && list.isNotEmpty() && BrowseDbLogic.nearEnd(readRange.last, list.size, StalkerMore.AHEAD)) StalkerMore.wantMore(state)
+    }
+}
+
+/**
  * Position "12 / 3400" in the header. Own composable: the focused index changes on every step, and read in the header it
  * recomposed the whole screen including the grid on every step.
  */
@@ -781,7 +832,8 @@ private fun CinemaView(
             ) {
                 itemsIndexed(list, contentType = { _, _ -> "poster" }) { idx, item ->
                     // Only the card that gains or loses "current" recomposes (before every visible card did on every step)
-                    val isCur by remember(idx) { androidx.compose.runtime.derivedStateOf { idx == cur } }
+                    // T-550: [jumpTick] makes a new [cur]; a card that stayed on the screen must follow the new one, or none takes the focus
+                    val isCur by remember(idx, jumpTick) { androidx.compose.runtime.derivedStateOf { idx == cur } }
                     // T-108e: card of a database page not read yet (see the grid)
                     if (list is BrowsePaged && list.at(idx) == null) {
                         SkeletonBox(Modifier.onFocusChanged { st -> if (st.hasFocus) { cur = idx; state.focused = idx } }

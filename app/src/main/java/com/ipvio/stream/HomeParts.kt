@@ -37,6 +37,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -44,7 +45,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -94,6 +98,22 @@ class CardGrid(val land: Dp, val poster: Dp, val chan: Dp, val gap: Dp, val wide
 val LocalScrollTop = compositionLocalOf<(suspend () -> Unit)?> { null }
 
 val LocalCardGrid = compositionLocalOf { CardGrid(183.dp, 141.dp, 183.dp, 16.dp, 330.dp, 12.dp) }
+
+/** T-579: the clock the channel cards and the live billboard of a page follow (see [cardShows]); null = no page gives one. */
+internal val LocalShowClock = staticCompositionLocalOf<LiveClock?> { null }
+
+/** T-579: one clock for the page. While the page is [hidden] under another one it stands still, so nothing is asked for; then it catches up. */
+@Composable
+internal fun rememberPageClock(hidden: Boolean): LiveClock {
+    val time = rememberLiveClock()
+    val page = remember { LiveClock() }
+    LaunchedEffect(hidden) { if (!hidden) time.ticks.collect { page.ticks.value = it } }
+    return page
+}
+
+/** T-579: programme of a channel card, kept up to date like the rows of Live TV (T-568). Before, it was read once per card. */
+@Composable
+internal fun cardShows(item: Item): State<LiveShows> = liveShows(item, LocalShowClock.current ?: rememberLiveClock())
 
 /** Cards per row on this screen: [per] in landscape and on TV, fewer on a phone held upright (T-394). */
 fun cardCols(per: Int): Int = TouchLayoutLogic.columns(per, Design.narrow)
@@ -392,8 +412,8 @@ fun ChannelNowCard(item: Item, modifier: Modifier, cardHeight: Dp = dpx(110), on
     val s by animateFloatAsState(if (f) focusScale(1.06f) else 1f, focusTween(), label = "chnow")
     val shape = RoundedCornerShape(DS.RadiusKey)
     val soft = if (f) Color.White else null
-    val epg by produceState(emptyList<EpgEntry>(), item.id) { value = Epg.now(item) }
-    val nowE = Epg.current(epg)
+    val shows by cardShows(item)
+    val nowE = Epg.current(shows.list.orEmpty())
     // T-460: narrow cards (style "Compact") put the name above logo and programme, so long names stay readable
     val stacked = CardSizeLogic.stacksChannelName(LocalCardGrid.current.chan.value, Design.k)
     FocusInkScope(f) {
@@ -866,6 +886,25 @@ fun CardGridRows(list: List<Item>, style: Int, firstReq: FocusRequester?, onOpen
     }
 }
 
+/** T-601: as [FollowMovedChannel], for the favorite movies and series below the channels. */
+@Composable
+fun FollowMovedCard(channels: Int, byId: Map<String, Item>, state: LazyListState) {
+    val count by rememberUpdatedState(channels)
+    val all by rememberUpdatedState(byId)
+    LaunchedEffect(state) {
+        snapshotFlow { FavFocus.id }.collect { id ->
+            if (id == null || !FavFocus.isFresh()) return@collect
+            withFrameNanos { }   // the page has the new order
+            val favs = Library.favs.mapNotNull { all[it] }
+            val perRow = CardSizeLogic.perRow(if (General.cardArt == 1) CardSizeLogic.Card.LAND else CardSizeLogic.Card.POSTER, General.cardSize, Design.narrow)
+            FavCardRowLogic.scrollTo(
+                FavRowsLogic.rows(count, channelDetailPerRow()), favs.filter { it.kind == Kind.MOVIE }.map { it.id },
+                favs.filter { it.kind == Kind.SERIES }.map { it.id }, perRow, id, state.layoutInfo.visibleItemsInfo.map { it.index }
+            )?.let { state.scrollToItem(it) }
+        }
+    }
+}
+
 /**
  * Grid of cards as lazy rows of a LazyColumn: only the rows on screen are composed. [CardGridRows] composed every card of
  * the list at once inside one list item (hundreds of cards for a long history or list: slow and memory hungry).
@@ -908,7 +947,8 @@ fun ChannelDetailCard(item: Item, modifier: Modifier, reorder: List<Item>? = nul
     val s by animateFloatAsState(if (f) focusScale(1.04f) else 1f, focusTween(), label = "chd")
     val shape = RoundedCornerShape(DS.RadiusKey)
     val soft = if (f) Color.White else null
-    val epg by produceState<List<EpgEntry>?>(null, item.id) { value = Epg.now(item) }
+    val shows by cardShows(item)
+    val epg = shows.list
     val nowE = epg?.let { Epg.current(it) }
     FocusInkScope(f) {
         Column(
@@ -950,19 +990,35 @@ fun ChannelDetailCard(item: Item, modifier: Modifier, reorder: List<Item>? = nul
     }
 }
 
-/** Favorites > Channels: three wide cards per row (two for "Large"). */
-@Composable
-fun ChannelDetailRows(list: List<Item>, firstReq: FocusRequester?, onOpen: (Item) -> Unit, reorder: List<Item>? = null) {
-    val perRow = CardSizeLogic.perRow(CardSizeLogic.Card.CHANNEL_DETAIL, General.cardSize, Design.narrow)
-    Column(Modifier.padding(start = RowPadX, end = RowPadX, top = dpx(12)), verticalArrangement = Arrangement.spacedBy(dpx(16))) {
-        list.chunked(perRow).forEachIndexed { r, row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(dpx(16))) {
-                row.forEachIndexed { c, it ->
-                    ChannelDetailCard(it, Modifier.weight(1f).then(if (r == 0 && c == 0 && firstReq != null) Modifier.focusRequester(firstReq) else Modifier), reorder) { onOpen(it) }
-                }
-                // fill missing slots so all cards stay equally wide
-                repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
+private fun channelDetailPerRow() = CardSizeLogic.perRow(CardSizeLogic.Card.CHANNEL_DETAIL, General.cardSize, Design.narrow)
+
+/**
+ * Favorites > Channels: three wide cards per row (two for "Large"). T-579: one list entry per row, so only the rows near the screen are
+ * built (before: all favorites at once, each with its own programme look-up and logo). The rows are counted by [FavRowsLogic].
+ */
+fun LazyListScope.channelDetailItems(key: String, list: List<Item>, firstReq: FocusRequester?, onOpen: (Item) -> Unit, reorder: List<Item>? = null) {
+    val perRow = channelDetailPerRow()
+    items(FavRowsLogic.rows(list.size, perRow), key = { "$key#$it" }, contentType = { "chdetail" }) { r ->
+        Row(Modifier.padding(start = RowPadX, end = RowPadX, top = if (r == 0) dpx(12) else dpx(16)), horizontalArrangement = Arrangement.spacedBy(dpx(16))) {
+            val row = list.subList(r * perRow, minOf(list.size, (r + 1) * perRow))
+            row.forEachIndexed { c, it ->
+                ChannelDetailCard(it, Modifier.weight(1f).then(if (r == 0 && c == 0 && firstReq != null) Modifier.focusRequester(firstReq) else Modifier), reorder) { onOpen(it) }
             }
+            // fill missing slots so all cards stay equally wide
+            repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
+        }
+    }
+}
+
+/** T-579: "Move to top" of a far card: its new row is not built yet, so [state] goes there first and the card takes the cursor ([followFav]). */
+@Composable
+fun FollowMovedChannel(list: List<Item>, state: LazyListState) {
+    val shown by rememberUpdatedState(list)
+    LaunchedEffect(state) {
+        snapshotFlow { FavFocus.id }.collect { id ->
+            if (id == null || !FavFocus.isFresh()) return@collect
+            withFrameNanos { }   // the page has the new order
+            FavRowsLogic.scrollTo(shown.map { it.id }, id, channelDetailPerRow(), state.layoutInfo.visibleItemsInfo.map { it.index })?.let { state.scrollToItem(it) }
         }
     }
 }

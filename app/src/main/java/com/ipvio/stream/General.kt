@@ -91,7 +91,6 @@ object General {
     /** Adjust screen (1.2): margin in percent left/right and top/bottom so nothing is cut off at the TV edge. */
     var fitX by mutableIntStateOf(0)
     var fitY by mutableIntStateOf(0)
-    val FIT_STEPS = listOf(0, 1, 2, 3, 4, 5, 6, 8, 10)
 
     fun plan() = UpdatePlan(refreshMode, refreshInterval, refreshHour, refreshMinute, refreshDow)
     fun zone(): java.util.TimeZone = SettingsLogic.zoneOf(tzId)
@@ -173,6 +172,7 @@ object General {
         refreshMinute = p.getInt("refresh_minute", 0).coerceIn(0, 59)
         refreshDow = p.getInt("refresh_dow", java.util.Calendar.MONDAY).coerceIn(1, 7)
         lastRefresh = p.getLong("last_refresh", 0L)
+        langSwitch.cancel()
         lang = p.getString("lang", "") ?: ""
         tzId = p.getString("tz_id", "") ?: ""
         timeFmt = p.getInt("time_fmt", 0).coerceIn(0, 2)
@@ -225,7 +225,18 @@ object General {
             .putInt("refresh_minute", refreshMinute).putInt("refresh_dow", refreshDow).apply()
         Updater.apply(c)
     }
-    fun setLang(c: Context, v: String) { lang = v; prefs(c).edit().putString("lang", v).apply(); PlayerLocale.locale = Lang.locale() }
+    /** The chosen language, also while [lang] still waits for its dictionary ([setLang]). */
+    val langChosen: String get() = langSwitch.waiting ?: lang
+    private val langSwitch = LangSwitchLogic(
+        background = { block -> kotlin.concurrent.thread(name = "lang-switch") { block() } },
+        main = { block -> android.os.Handler(android.os.Looper.getMainLooper()).post { block() } }
+    )
+    /** Stores the language at once; the texts change when its dictionary was read in the background (T-590). */
+    fun setLang(c: Context, v: String) {
+        prefs(c).edit().putString("lang", v).apply()
+        val li = if (v.isBlank()) I18nCore.indexForSystem(java.util.Locale.getDefault().language) else I18nCore.CODES.indexOf(v)
+        langSwitch.start(v, prepare = { I18nCore.prepare(li) }) { lang = v; PlayerLocale.locale = Lang.locale() }
+    }
     fun setTz(c: Context, id: String) { tzId = id; prefs(c).edit().putString("tz_id", id).apply() }
     fun setTimeFmt(c: Context, v: Int) { timeFmt = v.coerceIn(0, 2); prefs(c).edit().putInt("time_fmt", timeFmt).apply() }
     fun setFont(c: Context, v: Int) { fontIdx = v.coerceIn(0, FONTS.lastIndex); prefs(c).edit().putInt("font2", fontIdx).apply() }
@@ -273,12 +284,13 @@ object General {
     // ---- Storage ----
     fun sizeOf(f: File): Long = if (!f.exists()) 0L else if (f.isFile) f.length() else (f.listFiles()?.sumOf { sizeOf(it) } ?: 0L)
 
-    class Area(val name: String, val note: String, val files: (Context) -> List<File>)
+    /** [inUse] = files that [clearArea] leaves because the running app reads or writes them. */
+    class Area(val name: String, val note: String, val inUse: (Context) -> (String) -> Boolean = { { false } }, val files: (Context) -> List<File>)
 
     val AREAS = listOf(
         Area("Titel-Infos", "Cover, Beschreibungen, Bewertungen") { listOf(File(it.filesDir, "meta3")) },
         Area("Besetzung", "Schauspieler, Regie, ähnliche Titel") { listOf(File(it.filesDir, "credits1")) },
-        Area("Playlist-Zwischenspeicher", "Schneller Start ohne Wartezeit") { c -> c.filesDir.listFiles { f -> f.name.startsWith("pl_") }?.toList() ?: emptyList() },
+        Area("Playlist-Zwischenspeicher", "Schneller Start ohne Wartezeit", ::playlistFileInUse) { c -> c.filesDir.listFiles { f -> f.name.startsWith("pl_") }?.toList() ?: emptyList() },
         Area("Bilder", "Zwischengespeicherte Cover und Hintergründe") { listOf(File(it.cacheDir, "image_cache")) }
     )
 
@@ -291,7 +303,17 @@ object General {
     }
 
     fun areaSize(c: Context, a: Area): Long = a.files(c).sumOf { sizeOf(it) }
-    fun clearArea(c: Context, a: Area) { a.files(c).forEach { runCatching { it.deleteRecursively() } } }
+    fun clearArea(c: Context, a: Area) {
+        val inUse = a.inUse(c)
+        a.files(c).forEach { if (!inUse(it.name)) runCatching { it.deleteRecursively() } }
+    }
+
+    /** S14-01: the database of the shown playlist stays while the app runs, and the files of a running load. Background thread. */
+    private fun playlistFileInUse(c: Context): (String) -> Boolean {
+        val keys = setOfNotNull(PlaylistStore.dbKey, PlaylistStore.savedUrl(c)?.let { PlaylistStore.key(it) })
+        val loading = PlaylistStore.loadRunning
+        return { StorageClearLogic.inUse(it, keys, loading) }
+    }
 
     fun clearHistory(c: Context) {
         History.ids.clear()

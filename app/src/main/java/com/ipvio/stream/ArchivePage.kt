@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -39,7 +39,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import kotlinx.coroutines.delay
 
-/** What the Archive page remembers while the app runs (not stored): the last channel and day. */
+/** What the Archive page remembers while the app runs (not stored): the last channel (its row key) and day. */
 private object ArchiveMemory {
     var channel: String? = null
     var day: Long? = null
@@ -55,14 +55,17 @@ fun ArchivePage(live: List<Item>, onPlay: (Item, EpgEntry, List<Item>) -> Unit) 
     SideEffect { ContentFocus.tab = MenuLogic.ARCHIVE }
     // Catchup.version changes when the archive details of the playlist arrive
     val version = Catchup.version
-    val channels = remember(live, version) { live.filter { Catchup.has(it) } }
-    var selId by remember { mutableStateOf(ArchiveMemory.channel) }
-    var focusedId by remember { mutableStateOf<String?>(null) }
-    val ch = channels.firstOrNull { it.id == selId } ?: channels.firstOrNull()
+    val channels = remember(IdentityKey(live), version) { live.filter { Catchup.has(it) } }
+    // T-565: the row key, not the id, says which row is chosen: an address listed twice has two rows with the same id
+    val keys = remember(channels) { ArchiveLogic.channelKeys(channels.map { it.id }) }
+    var selKey by remember { mutableStateOf(ArchiveMemory.channel) }
+    var focusedKey by remember { mutableStateOf<String?>(null) }
+    val sel = ArchiveLogic.startChannel(keys, selKey)
+    val ch = channels.getOrNull(sel)
     // The shown channel follows the focus after a short pause, so that scrolling the list does not load every channel
-    LaunchedEffect(focusedId) {
-        val f = focusedId
-        if (f != null && f != selId) { delay(250); selId = f; ArchiveMemory.channel = f }
+    LaunchedEffect(focusedKey) {
+        val f = focusedKey
+        if (f != null && f != selKey) { delay(250); selKey = f; ArchiveMemory.channel = f }
     }
     val showsReq = remember { FocusRequester() }
 
@@ -84,12 +87,12 @@ fun ArchivePage(live: List<Item>, onPlay: (Item, EpgEntry, List<Item>) -> Unit) 
             Column(Modifier.width(dpx(440))) {
                 Text("Sender", color = Tok.TextMid, fontSize = DS.TextHint, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(bottom = dpx(8)))
                 LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(dpx(4))) {
-                    items(channels, key = { it.id }) { c ->
-                        ChannelRow(c, c.id == ch.id,
-                            if (c.id == ch.id) Modifier.trackFocus(ContentFocus.req) else Modifier.trackFocus(),
-                            onFocus = { if (it) focusedId = c.id },
+                    itemsIndexed(channels, key = { i, _ -> keys[i] }) { i, c ->
+                        ChannelRow(c, i == sel,
+                            if (i == sel) Modifier.trackFocus(ContentFocus.req) else Modifier.trackFocus(),
+                            onFocus = { if (it) focusedKey = keys[i] },
                             // T-224l (M22): on touch a tap selects the channel at once (nothing is focused); the shows follow
-                            onSelect = if (RestTouchLogic.archiveTapSelects(isTouch())) ({ selId = c.id; ArchiveMemory.channel = c.id }) else null,
+                            onSelect = if (RestTouchLogic.archiveTapSelects(isTouch())) ({ selKey = keys[i]; ArchiveMemory.channel = keys[i] }) else null,
                             toShows = { runCatching { showsReq.requestFocus() }.getOrDefault(false) })
                     }
                 }
@@ -128,9 +131,10 @@ private fun ChannelRow(c: Item, selected: Boolean, modifier: Modifier, onFocus: 
 private fun ChannelShows(ch: Item, channels: List<Item>, showsReq: FocusRequester, onPlay: (Item, EpgEntry, List<Item>) -> Unit, modifier: Modifier) {
     val progs by produceState<List<EpgEntry>?>(null, ch.id) { value = null; value = EpgFull.archive(ch) }
     val now = System.currentTimeMillis() / 1000
-    val offset = epgZone().getOffset(now * 1000) / 1000
-    val days = remember(progs, offset) { ArchiveLogic.days(progs.orEmpty(), offset) }
-    val today = ArchiveLogic.dayIndex(now, offset)
+    val zone = epgZone()
+    val offsetAt = { sec: Long -> zone.getOffset(sec * 1000) / 1000 }
+    val days = remember(progs, zone.id) { ArchiveLogic.days(progs.orEmpty(), offsetAt) }
+    val today = ArchiveLogic.dayIndex(now, offsetAt(now))
     var dayIdx by remember(ch.id, days) { mutableIntStateOf(ArchiveLogic.startDay(days, ArchiveMemory.day)) }
     val shown = dayIdx.coerceIn(0, (days.size - 1).coerceAtLeast(0))
     val names = days.map {
@@ -146,11 +150,12 @@ private fun ChannelShows(ch: Item, channels: List<Item>, showsReq: FocusRequeste
             days.isEmpty() -> HubEmpty(AIcon.Catchup, "Kein Programm bekannt", "Für diesen Sender liefert dein Anbieter kein Programm für vergangene Tage. Wähle links einen anderen Sender.")
             else -> {
                 SettingsTabBar(names, shown, selectOnFocus = true) { dayIdx = it; ArchiveMemory.day = days.getOrNull(it)?.index }
-                val shows = days[shown].shows
+                val day = days[shown]
+                val shows = day.shows
                 LazyColumn(Modifier.weight(1f).padding(top = dpx(10)), verticalArrangement = Arrangement.spacedBy(dpx(2))) {
-                    items(shows, key = { it.start }) { e ->
+                    itemsIndexed(shows, key = { i, _ -> day.keys[i] }) { i, e ->
                         ShowRow(e,
-                            if (e === shows.first()) Modifier.trackFocus(showsReq) else Modifier.trackFocus(),
+                            if (i == 0) Modifier.trackFocus(showsReq) else Modifier.trackFocus(),
                             onFocus = { if (it) focusedShow = e },
                             // T-224l (M22): a long press shows the description of the show (touch has no focus); a tap plays it
                             onHold = if (RestTouchLogic.archiveHoldShowsInfo(isTouch())) ({ focusedShow = e }) else null) { onPlay(ch, e, channels) }

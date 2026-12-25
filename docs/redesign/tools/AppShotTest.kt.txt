@@ -51,7 +51,7 @@ abstract class AppShotBase {
     @Suppress("UNCHECKED_CAST")
     private fun seed() {
         val art = "file://" + java.io.File("../shot-art/art").canonicalPath
-        val prov = MetaRepo::class.java.getDeclaredField("provMem").apply { isAccessible = true }.get(MetaRepo) as MutableMap<String, Meta>
+        val prov = MetaRepo::class.java.getDeclaredField("provMem").apply { isAccessible = true }.get(MetaRepo) as LruCache<String, Meta>
         val plot = "Eine Lotsin meldet ein Schiff, das im Hafen niemand erwartet. An Bord brennt Licht, aber niemand antwortet auf den Funk."
         val shows = listOf("Nebel über Halvern", "Küche ohne Strom", "Lage am Abend", "Wer zuletzt kocht", "Suppe um Mitternacht")
         val epg = Epg::class.java.getDeclaredField("cache").apply { isAccessible = true }.get(Epg) as LruCache<String, Pair<Long, List<EpgEntry>>>

@@ -16,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -53,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -77,8 +79,20 @@ internal object SearchCache {
     private val live = LastResults<List<Item>>(max = 1)
     private val sug = LastResults<WordSuggest>(max = 1)
 
+    /** T-583: the live channels of the last list, kept as the same object when a new list only added movies and series. */
+    @Volatile private var lastLive: List<Item> = emptyList()
+
     private fun targetOf(all: List<Item>): List<Item> =
-        if (PlaylistStore.dbKey == null) all else live.get(all) { all.filter { it.kind == Kind.LIVE } }
+        if (PlaylistStore.dbKey == null) all else live.get(all) { liveOf(all, lastLive).also { lastLive = it } }
+
+    /** The live channels of [all]; [old] itself when they are the same channels. Background thread. */
+    private fun liveOf(all: List<Item>, old: List<Item>): List<Item> = SearchRowLogic.keepSame(old, all.filter { it.kind == Kind.LIVE })
+
+    /**
+     * T-583: the live channels of [all] for the programme search; the same object as before ([old]) when only movies or series were added.
+     * In the memory mode nothing is kept here, so no list of an earlier playlist stays behind.
+     */
+    fun live(all: List<Item>, old: List<Item>): List<Item> = if (PlaylistStore.dbKey == null) liveOf(all, old) else targetOf(all)
 
     /** The built index for [all], or null. Never builds and never waits for a build: safe on the main thread. */
     fun get(all: List<Item>): SearchIndex? {
@@ -98,7 +112,7 @@ internal object SearchCache {
     private val buildLock = Any()
 
     /** T-108: releases the index and the word suggestions (before a database-mode reload, to make room). */
-    fun clear() { idx.clear(); sug.clear(); live.clear() }
+    fun clear() { idx.clear(); sug.clear(); live.clear(); lastLive = emptyList() }
 
     fun suggest(all: List<Item>): WordSuggest = sug.peek(all) ?: synchronized(buildLock) { sug.get(all) { WordSuggest(all) } }
 }
@@ -120,8 +134,8 @@ private suspend fun progHits(all: List<Item>, q: String): ProgState {
     // T-069: both passes over all channels run off the main thread (before, they ran on it after every typing pause).
     // The guide caches read here are thread safe (ConcurrentHashMap, LruCache, volatile maps).
     val xt = withContext(Dispatchers.Default) {
-        all.asSequence().filter { it.kind == Kind.LIVE && !Xmltv.hasItem(it) && Epg.supported(it) && Epg.peek(it) == null }
-            .take(ProgSearchLogic.XTREAM_FETCH_PER_REQUEST).toList()
+        // T-584: channels that were empty or failed a moment ago are left out, so the later ones get their turn
+        ProgAskLogic.next(all, { ensureActive() }, { it.kind == Kind.LIVE && !Xmltv.hasItem(it) && Epg.supported(it) && Epg.peek(it) == null }, EpgNet::resting)
     }
     if (xt.isNotEmpty()) withTimeoutOrNull(9_000) { coroutineScope { xt.map { async { Epg.now(it) } }.awaitAll() } }
     return withContext(Dispatchers.Default) { progMatch(all, q) }
@@ -191,7 +205,7 @@ fun SearchScreen(
             if (Mem.heapTight(0.6)) Mem.trim(ctx)
             // T-108b: S4 timing line, only when the index is really built (not when the kept one is reused)
             val t0 = if (SearchCache.get(all) == null) SpeedLog.now() else -1L
-            try { SearchCache.build(all).also { if (t0 >= 0) SpeedLog.since("S4", "search index built", t0, all.size) } } catch (e: OutOfMemoryError) {
+            try { SearchCache.build(all).also { if (t0 >= 0 && it !== value) SpeedLog.since("S4", "search index built", t0, all.size) } } catch (e: OutOfMemoryError) {
                 Mem.trim(ctx)
                 try { SearchCache.build(all) } catch (e2: OutOfMemoryError) { null }
             }
@@ -206,8 +220,9 @@ fun SearchScreen(
     }
     val firstSugg = remember { FocusRequester() }
     // Recently watched: resolved in one pass over the playlist in the background (order of the history is kept)
-    val hist by produceState(emptyList<Item>(), all, History.ids.size) {
-        val want = History.ids.toList()
+    // T-583: made again when the history itself changes, not only its length (a full history keeps its length)
+    val want = History.ids.toList()
+    val hist by produceState(emptyList<Item>(), all, want) {
         value = withContext(Dispatchers.Default) {
             val pos = HashMap<String, Int>(want.size * 2)
             want.forEachIndexed { i, id -> pos.putIfAbsent(id, i) }
@@ -255,7 +270,8 @@ fun SearchScreen(
     val none = Triple(emptyList<Item>(), emptyList<Item>(), emptyList<Item>())
     // A result always belongs to exactly one input: while still searching it says "Searching …" instead of "No hits"
     LaunchedEffect(SmartCatSettings.version, Profiles.active) { HubHide.refresh(ctx) }
-    val found by produceState("" to none, q, index, HubHide.version) {
+    // T-583: in the database mode the index of the live channels stays when only movies and series are added: then the list starts the search
+    val found by produceState("" to none, q, index, HubHide.version, if (PlaylistStore.dbKey != null) all else null) {
         val idx = index
         // T-290: in the database mode movies and series do not wait for the in-memory index of the live channels
         if (!SearchStartLogic.canSearch(idx != null, PlaylistStore.dbKey != null)) return@produceState
@@ -267,17 +283,19 @@ fun SearchScreen(
             val t0 = SpeedLog.now()
             // T-099: and one hit per movie or series across languages (the app language first)
             // T-108e (E18): database mode: movies and series from the database's search keys (memory holds the window)
-            val db = SearchDb.find(ctx, q)
+            // T-584: ensureActive ends the pass when the typing went on (the result was not shown before either)
+            val db = SearchDb.find(ctx, q) { ensureActive() }
             if (SearchStartLogic.waitsForIndex(idx != null, db != null)) return@withContext null
             // Without the index (T-290) only the database hits show; the live channels follow when the index is ready
-            (idx?.find(q) ?: Triple(emptyList<Item>(), emptyList<Item>(), emptyList<Item>())).let { (m0, s0, l) ->
+            (idx?.find(q) { ensureActive() } ?: Triple(emptyList<Item>(), emptyList<Item>(), emptyList<Item>())).let { (m0, s0, l) ->
                 // T-358: titles that came from the portal later are in memory only: add them to the database's hits
                 // (the in-memory index holds only live channels then, so the later titles are matched on their own)
                 val later = if (db == null) emptySet() else LangVersions.foundIds() + StalkerMore.addedIds()
                 val (lm, ls, _) = StalkerFindLogic.laterHits(all, later, q)
                 // T-509: the exact titles of both before the typo matches of the database
-                val m = SearchIndex.exactFirst(StalkerFindLogic.withLater(db?.first, if (db == null) m0 else lm, later) { it.id }, q)
-                val s = SearchIndex.exactFirst(StalkerFindLogic.withLater(db?.second, if (db == null) s0 else ls, later) { it.id }, q)
+                val m = SearchIndex.exactFirst(StalkerFindLogic.withLater(db?.first, if (db == null) m0 else lm, later) { it.id }, q) { ensureActive() }
+                val s = SearchIndex.exactFirst(StalkerFindLogic.withLater(db?.second, if (db == null) s0 else ls, later) { it.id }, q) { ensureActive() }
+                ensureActive()
                 // T-276i: hidden hub titles are not found here
                 Triple(LangVersions.merge(PlaylistLogic.firstPerKey(HubHide.filter(m)) { it.mk + "|" + it.lang }), LangVersions.merge(HubHide.filter(s)), l)
             }
@@ -329,10 +347,12 @@ fun SearchScreen(
     // Word suggestions for the word being typed
     val sugg = remember(SearchState.query, suggestIdx) { suggestIdx?.suggest(WordSuggest.lastWord(SearchState.query)).orEmpty() }
     // Programme hits (running shows, sport shows); the result is kept only for the query it was made for
-    val progFor by produceState(q to ProgState(emptyList(), emptyList()), q, all) {
+    // T-583: only for other live channels: movies and series added from the portal do not start it again
+    val liveList by produceState(emptyList<Item>(), all) { value = withContext(Dispatchers.Default) { SearchCache.live(all, value) } }
+    val progFor by produceState(q to ProgState(emptyList(), emptyList()), q, liveList) {
         if (q.length < 2) { value = q to ProgState(emptyList(), emptyList()); return@produceState }
         delay(250)
-        value = q to progHits(all, q)
+        value = q to progHits(liveList, q)
     }
     val prog = if (progFor.first == q && !searching) progFor.second else ProgState(emptyList(), emptyList())
     // Sport: channel name hits that look like sports channels (sport filter), and the sport shows
@@ -351,7 +371,14 @@ fun SearchScreen(
     val rs = if (fl == 0 || fl == 2) rs0 else emptyList()
     val liveCards: List<HitCard> = when (fl) { 0, 3 -> liveAll; 4 -> rlSport.map { HitCard(it, null) }; else -> emptyList() }
     val sportCards: List<HitCard> = if (fl == 0 || fl == 4) sportAll else emptyList()
-    val firstKey = when { rm.isNotEmpty() -> "rm"; rs.isNotEmpty() -> "rs"; liveCards.isNotEmpty() -> "rl"; sportCards.isNotEmpty() -> "sp"; pe.isNotEmpty() -> "pe"; else -> "" }   // people last, like in rowOrder: with only people hits Down must still reach them
+    // Result rows: the row of the best hit comes first. T-615: only the hits decide, not the focused card (the rows swapped under the cursor)
+    val liveFirst = liveCards.firstOrNull()?.item?.id
+    val rowOrder = SearchRowLogic.order(rm.isNotEmpty(), rs.isNotEmpty(), liveFirst != null, sportAll.any { it.item.id == liveFirst }, sportCards.isNotEmpty())
+    val filledRows = buildSet {
+        if (rm.isNotEmpty()) add("rm"); if (rs.isNotEmpty()) add("rs"); if (liveCards.isNotEmpty()) add("rl")
+        if (sportCards.isNotEmpty()) add("sp"); if (pe.isNotEmpty()) add("pe")
+    }
+    val firstKey = SearchRowLogic.firstRow(rowOrder, filledRows)
     // Back: from a hit (or any other element) first to the input (field or app keyboard); from the input to the sidebar
     BackHandler(enabled = !inSidebar) {
         // T-224i (M20): on touch Back leaves the search at once
@@ -373,14 +400,6 @@ fun SearchScreen(
         Triple(1, AIcon.Categories, rm0.size),
         Triple(5, AIcon.Person, people.size)
     )
-    // Result rows: the category of the best match comes first
-    val bestKey = when {
-        preview != null && sportAll.any { it.item.id == preview.id } -> "sp"
-        preview?.kind == Kind.SERIES -> "rs"
-        preview?.kind == Kind.LIVE -> "rl"
-        else -> "rm"
-    }
-    val rowOrder = listOf(bestKey) + listOf("rm", "rs", "rl", "sp", "pe").filter { it != bestKey }
     // Suggestions: titles of the hits that match the typed text
     val suggItems = remember(rm0, rs0, rl0, q, searching) {
         if (q.length < 2 || searching) emptyList() else (rm0 + rs0 + rl0).distinctBy { it.title }.take(3)
@@ -392,6 +411,33 @@ fun SearchScreen(
         4 -> liveCards.isEmpty() && sportCards.isEmpty()
         5 -> people.isEmpty()
         else -> rm.isEmpty() && rs.isEmpty() && liveCards.isEmpty() && sportCards.isEmpty()
+    }
+
+    // T-583: Down on the category tiles. requestFocus returns false (no exception) when its target is not on screen: the list or the row stands
+    // further on (another text before), so both go to their start first. The key stays taken: without a target the cursor stays on the tile.
+    val hubBtn = remember { FocusRequester() }
+    val peopleState = remember { arrayOfNulls<LazyListState>(1) }
+    val downJob = remember { arrayOfNulls<Job>(1) }
+    val histKey = when { hist.any { it.kind == Kind.MOVIE } -> "hm"; hist.any { it.kind == Kind.SERIES } -> "hs"; hist.isNotEmpty() -> "hl"; else -> "" }
+    fun toResults(): Boolean {
+        val typed = q.length >= 2
+        val target = if (!typed && histKey.isEmpty()) hubBtn else (if (selectedEmpty && q.length >= 2) noHitsBtn else firstRes)
+        if (focusOk(target)) return true
+        if (downJob[0]?.isActive == true) return true
+        val key = if (typed) firstKey else histKey
+        val places = if (typed && target === firstRes) SearchRowLogic.places(rowOrder, filledRows, key, if (fl == 4) 1 else 0) else listOf(0)
+        val row = if (target !== firstRes) null else if (key == "pe") peopleState[0] else ROW_TITLES[key]?.let { RowStates.get("${NavState.tab}|$it") }
+        downJob[0] = scope.launch {
+            for (at in places) {
+                state.scrollToItem(at)
+                repeat(2) { withFrameNanos { } }
+                // A row that was never drawn does not scroll: do not wait for it
+                if (row != null) withTimeoutOrNull(300) { row.scrollToItem(0) }
+                repeat(3) { withFrameNanos { } }
+                if (focusOk(target)) return@launch
+            }
+        }
+        return true
     }
 
     Box(Modifier.fillMaxSize()) {
@@ -537,9 +583,10 @@ fun SearchScreen(
                     onVoice = if (canVoice) ({ runCatching { voice.launch(VoiceSearch.intent()) }.onFailure { canVoice = false } }) else null,
                     firstKey = ContentFocus.req,
                     onFocusChange = { fieldFocused = it },
-                    onRight = { runCatching { tilesFirst.requestFocus() }.isSuccess },
+                    onRight = { focusOk(tilesFirst) },
                     // T-079: Up from the number row: first suggestion if any are shown, else the first recent search
-                    onUp = { runCatching { firstSugg.requestFocus() }.isSuccess || runCatching { firstHistory.requestFocus() }.isSuccess }
+                    // T-583: with neither of them the key stays taken: the normal focus search would jump to the category tiles (B-013)
+                    onUp = { focusOk(firstSugg) || focusOk(firstHistory); true }
                 )
                 }
             }
@@ -564,7 +611,7 @@ fun SearchScreen(
                         if (e.type != KeyEventType.KeyDown) false
                         else when (e.key) {
                             Key.DirectionUp -> runCatching { heroFirst.requestFocus() }.isSuccess
-                            Key.DirectionDown -> runCatching { (if (selectedEmpty && q.length >= 2) noHitsBtn else firstRes).requestFocus() }.isSuccess
+                            Key.DirectionDown -> toResults()
                             else -> false
                         }
                     },
@@ -583,7 +630,7 @@ fun SearchScreen(
                     LazyColumn(Modifier.returnLevel().fillMaxWidth(), state = state, contentPadding = PaddingValues(bottom = sk(48))) {   // T-228: levels for Right from the sidebar
                 if (fl == 4) item(key = "hubbtn") {
                     Row(Modifier.padding(start = sk(64), end = sk(64), top = sk(24))) {
-                        PillButton("Sports Hub öffnen", icon = AIcon.Pulse) { onTab(MenuLogic.SPORT) }
+                        PillButton("Sports Hub öffnen", Modifier.focusRequester(hubBtn), icon = AIcon.Pulse) { onTab(MenuLogic.SPORT) }
                     }
                 }
                 if (q.length < 2) {
@@ -591,17 +638,17 @@ fun SearchScreen(
                     val hs = hist.filter { it.kind == Kind.SERIES }
                     val hl = hist.filter { it.kind == Kind.LIVE }
                     if (hm.isNotEmpty()) item(key = "hm") {
-                        SearchRow("Zuletzt geschaut · Filme", hm.take(30), onOpen) {
+                        SearchRow("Zuletzt geschaut · Filme", hm.take(30), onOpen, if (histKey == "hm") firstRes else null) {
                             onBrowse(BrowseReq("Zuletzt geschaut · Filme", hm, S_SORT_PLAYLIST))
                         }
                     }
                     if (hs.isNotEmpty()) item(key = "hs") {
-                        SearchRow("Zuletzt geschaut · Serien", hs.take(30), onOpen) {
+                        SearchRow("Zuletzt geschaut · Serien", hs.take(30), onOpen, if (histKey == "hs") firstRes else null) {
                             onBrowse(BrowseReq("Zuletzt geschaut · Serien", hs, S_SORT_PLAYLIST))
                         }
                     }
                     if (hl.isNotEmpty()) item(key = "hl") {
-                        SearchRow("Zuletzt geschaut · Live TV", hl.take(30), onOpen) {
+                        SearchRow("Zuletzt geschaut · Live TV", hl.take(30), onOpen, if (histKey == "hl") firstRes else null) {
                             onBrowse(BrowseReq("Zuletzt geschaut · Live TV", hl, S_SORT_PLAYLIST))
                         }
                     }
@@ -647,7 +694,7 @@ fun SearchScreen(
                                     AppSettings.addSearch(ctx, q); onBrowse(BrowseReq("Suche „$q“ · Live TV", liveCards.map { it.item }, S_SORT_AZ))
                                 }
                             }
-                            "pe" -> if (pe.isNotEmpty()) item(key = "pe") { PeopleRow(pe, if (firstKey == "pe") firstRes else null, onPerson) }
+                            "pe" -> if (pe.isNotEmpty()) item(key = "pe") { PeopleRow(pe, if (firstKey == "pe") firstRes else null, { peopleState[0] = it }, onPerson) }
                             "sp" -> if (sportCards.isNotEmpty()) item(key = "sp") {
                                 HitRow("Sport", sportCards, true, openS, if (firstKey == "sp") firstRes else null) {
                                     AppSettings.addSearch(ctx, q); onBrowse(BrowseReq("Suche „$q“ · Sport", sportCards.map { it.item }, S_SORT_AZ))
@@ -684,6 +731,15 @@ private fun suggestLabel(i: Item): String = when (i.kind) {
     Kind.SERIES -> "TV-Serie"   // T-483: own key; "Serie" is the winning or losing streak of the sports tables
     Kind.LIVE -> if (SearchSport.isSport(i)) "Sport" else "Live TV"
 }
+
+/** True when the cursor is on the element: "not on screen" is false, not an exception. */
+private fun focusOk(r: FocusRequester): Boolean = runCatching { r.requestFocus() }.getOrDefault(false)
+
+/** T-583: titles of the rows by their list key; the position of a row is kept under its title ([RowStates]). */
+private val ROW_TITLES = mapOf(
+    "hm" to "Zuletzt geschaut · Filme", "hs" to "Zuletzt geschaut · Serien", "hl" to "Zuletzt geschaut · Live TV",
+    "rm" to "Filme", "rs" to "Serien", "rl" to "Live TV", "sp" to "Sport"
+)
 
 /** Height of the two buttons below the title, and the line under them for the name of the icon key (design pixels). */
 private const val HERO_KEY = 52
@@ -786,6 +842,7 @@ private fun SearchLink(label: String, modifier: Modifier = Modifier, trailing: A
 @Composable
 private fun SearchRowHeader(title: String, count: Int, headerReq: FocusRequester, firstCard: FocusRequester, rowState: androidx.compose.foundation.lazy.LazyListState, onAll: () -> Unit) {
     val sc = rememberCoroutineScope()
+    val downJob = remember { arrayOfNulls<Job>(1) }
     val key = NavState.tab.toString() + "|" + title
     LaunchedEffect(Unit) {
         if (PillMemory.key == key) {
@@ -802,16 +859,32 @@ private fun SearchRowHeader(title: String, count: Int, headerReq: FocusRequester
         SearchLink("Alle anzeigen", Modifier.focusRequester(headerReq).onPreviewKeyEvent { ev ->
             if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionDown) {
                 // First card not in view (row shifted sideways) or not yet composed: first to the start, then highlight.
-                // Before, the focus got stuck here because the failure was swallowed.
-                if (runCatching { firstCard.requestFocus() }.isFailure) sc.launch {
+                // T-583: requestFocus says so with false, not with an exception; one try at a time while the key is held
+                if (!focusOk(firstCard) && downJob[0]?.isActive != true) downJob[0] = sc.launch {
                     rowState.scrollToItem(0)
                     repeat(3) { withFrameNanos { } }
-                    runCatching { firstCard.requestFocus() }
+                    focusOk(firstCard)
                 }
                 true
             } else false
         }, trailing = AIcon.Right, showAll = true) { PillMemory.key = key; onAll() }
     }
+}
+
+/** T-583: the card of a result row that has the cursor, and the keys the row was last drawn with. Main thread only, no Compose state. */
+private class RowHold { var held: SearchRowLogic.Held? = null; var keys: List<String>? = null }
+
+/** T-583: the cards of a result row. With the cursor in the row its card stays where it is when hits are added; otherwise the row keeps its place, as without keys. */
+@Composable
+private fun <T> rowCards(list: List<T>, hold: RowHold, rowState: LazyListState, idOf: (T) -> String): SearchRowLogic.Cards<T> {
+    val cards = remember(list) { SearchRowLogic.cards(list, hold.held, idOf).also { hold.held = it.held } }
+    SideEffect {
+        if (cards.keys != hold.keys) {
+            hold.keys = cards.keys
+            if (hold.held == null && !rowState.isScrollInProgress) rowState.requestScrollToItem(rowState.firstVisibleItemIndex, rowState.firstVisibleItemScrollOffset)
+        }
+    }
+    return cards
 }
 
 /** Row of movies or series (sketch: posters 168 px wide, 22 px apart). */
@@ -821,6 +894,8 @@ private fun SearchRow(
     firstReq: FocusRequester? = null, onAll: () -> Unit
 ) {
     val rowState = RowStates.get("${NavState.tab}|$title")
+    val hold = remember { RowHold() }
+    val cards = rowCards(list, hold, rowState) { it.id }
     val headerReq = remember { FocusRequester() }
     val firstCard = firstReq ?: remember { FocusRequester() }
     val report = LocalSearchFocus.current
@@ -832,7 +907,7 @@ private fun SearchRow(
     Column(Modifier.bringIntoViewRequester(bring)) {
         SearchRowHeader(title, list.size, headerReq, firstCard, rowState, onAll)
         Box(
-            Modifier.onPreviewKeyEvent { e ->
+            Modifier.onFocusChanged { if (!it.hasFocus) hold.held = null }.onPreviewKeyEvent { e ->
                 if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionUp && e.nativeKeyEvent.repeatCount == 0) {
                     runCatching { headerReq.requestFocus() }.isSuccess
                 } else false
@@ -844,8 +919,8 @@ private fun SearchRow(
                 contentPadding = PaddingValues(horizontal = sk(64), vertical = sk(16)),
                 horizontalArrangement = Arrangement.spacedBy(sk(22))
             ) {
-                itemsIndexed(list.take(60)) { i, x ->
-                    val fr = (if (i == 0) Modifier.focusRequester(firstCard) else Modifier).onFocusChanged { if (it.hasFocus) { report(x); showRow() } }
+                itemsIndexed(cards.items, key = { i, _ -> cards.keys[i] }) { i, x ->
+                    val fr = (if (i == 0) Modifier.focusRequester(firstCard) else Modifier).onFocusChanged { if (it.hasFocus) { hold.held = SearchRowLogic.Held(cards.keys[i], x.id, i); report(x); showRow() } }
                     if (x.kind == Kind.LIVE) LiveCard(x, { onOpen(x) }, Modifier.width(sk(300)).then(fr))
                     else PosterCard(x, { onOpen(x) }, Modifier.width(sk(168)).restoreFocus(x.id).then(fr), kindBadge = false)
                 }
@@ -861,6 +936,10 @@ private fun HitRow(
     firstReq: FocusRequester? = null, onAll: () -> Unit
 ) {
     val rowState = RowStates.get("${NavState.tab}|$title")
+    // A channel can have several shows in the sport row
+    val idOf: (HitCard) -> String = { if (sport) it.item.id + "|" + it.program?.start else it.item.id }
+    val hold = remember { RowHold() }
+    val cards = rowCards(list, hold, rowState, idOf)
     val headerReq = remember { FocusRequester() }
     val firstCard = firstReq ?: remember { FocusRequester() }
     val report = LocalSearchFocus.current
@@ -872,7 +951,7 @@ private fun HitRow(
     Column(Modifier.bringIntoViewRequester(bring)) {
         SearchRowHeader(title, list.size, headerReq, firstCard, rowState, onAll)
         Box(
-            Modifier.onPreviewKeyEvent { e ->
+            Modifier.onFocusChanged { if (!it.hasFocus) hold.held = null }.onPreviewKeyEvent { e ->
                 if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionUp && e.nativeKeyEvent.repeatCount == 0) {
                     runCatching { headerReq.requestFocus() }.isSuccess
                 } else false
@@ -884,8 +963,8 @@ private fun HitRow(
                 contentPadding = PaddingValues(horizontal = sk(64), vertical = sk(16)),
                 horizontalArrangement = Arrangement.spacedBy(sk(22))
             ) {
-                itemsIndexed(list.take(60)) { i, c ->
-                    val fr = (if (i == 0) Modifier.focusRequester(firstCard) else Modifier).onFocusChanged { if (it.hasFocus) { report(c.item); showRow() } }
+                itemsIndexed(cards.items, key = { i, _ -> cards.keys[i] }) { i, c ->
+                    val fr = (if (i == 0) Modifier.focusRequester(firstCard) else Modifier).onFocusChanged { if (it.hasFocus) { hold.held = SearchRowLogic.Held(cards.keys[i], idOf(c), i); report(c.item); showRow() } }
                     val w = Modifier.width(sk(300)).then(fr)
                     if (sport) SportCard(c, { onOpen(c.item) }, w)
                     else LiveCard(c.item, { onOpen(c.item) }, w, nowTitle = c.program?.title, progress = c.program?.let { progressOf(it) })
@@ -1130,11 +1209,14 @@ private fun MiniChip(label: String, selected: Boolean, modifier: Modifier = Modi
 
 /** Row of people found by the search (T-053c): round photo and name; a tap opens the person page. */
 @Composable
-private fun PeopleRow(list: List<PersonRef>, first: FocusRequester?, onPerson: (PersonRef) -> Unit) {
+private fun PeopleRow(list: List<PersonRef>, first: FocusRequester?, onState: (LazyListState) -> Unit, onPerson: (PersonRef) -> Unit) {
+    val rowState = rememberLazyListState()
+    SideEffect { onState(rowState) }
     Column(Modifier.padding(top = sk(32))) {
         Text(Lang.tr("Personen"), color = Color.White, fontSize = skf(26), fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = sk(64)))
         LazyRow(
             Modifier.returnLevel(),   // T-228
+            state = rowState,
             contentPadding = PaddingValues(horizontal = sk(64), vertical = sk(16)),
             horizontalArrangement = Arrangement.spacedBy(sk(22))
         ) {

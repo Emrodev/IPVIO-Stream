@@ -119,7 +119,7 @@ internal fun Modifier.remoteDigits(onDigit: (Char) -> Unit): Modifier = onPrevie
 internal fun PinPad(title: String, hint: String?, error: String?, onSubmit: (String) -> Unit, onCancel: () -> Unit) {
     var pin by remember { mutableStateOf("") }
     val start = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { start.requestFocus() } }
+    LaunchedEffect(Unit) { focusNowOrSoon(start) }
     // T-502: a PIN is typed with the remote only; the phone keyboard is off meanwhile
     DisposableEffect(Unit) { RemoteHub.fields.block(); onDispose { RemoteHub.fields.unblock() } }
     LaunchedEffect(pin) { if (pin.length == KeyPadLogic.LENGTH) { val p = pin; pin = ""; onSubmit(p) } }

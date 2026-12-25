@@ -101,8 +101,6 @@ object Tok {
     /** Card/row at rest, marked row */
     val Card: Color get() = lerp(Look.surf, Color.White, 0.03f)
     val Line = Color(0x26FFFFFF)
-    /** Shadow for raised (selected) cards */
-    val Lift = Color(0xE6000000)
 }
 
 /**
@@ -117,12 +115,10 @@ object Tok {
  */
 object DS {
     // Spacing (dp)
-    val SpaceXs = 4.dp
     /** Side margin of the content (TV-safe area). */
     val PageX: Dp get() = if (Design.narrow) 20.dp else 48.dp   // T-394: a phone held upright has no room to give away
     /** Top/bottom margin: at least 27 dp (Android TV guideline against overscan). */
     val PageY = 28.dp
-    /** Width of the sidebar (always with texts as in the design: 230 of 1658 design pixels). */
     /** Space of the collapsed sidebar (round 14: icons only, expands over the content when entered). */
     val SidebarW: Dp get() = if (SidebarPrefs.labels) SidebarOpenW else SidebarCollapsedW
     /** Collapsed sidebar (icons only). */
@@ -211,12 +207,6 @@ object DS {
     /** T-212c: icon colour of a quick tile under the active style: its own hue, or the theme's highlight (Minimal and Modern dark). */
     fun tileTone(hue: Color): Color = if (Look.style.neutralTiles) Look.accent2 else hue
 
-    /**
-     * T-140: smallest touch target on tablet and phone (48 dp). Not applied on TV, the focus ring marks the target there.
-     * T-224a: this is 48 *app* dp, about 35 real dp on a phone; for real 48 dp use [touchMin] / [touchHeight] / [touchTarget].
-     */
-    val TouchMin = SizeClassLogic.TOUCH_MIN_DP.dp
-
     // Layers above the background (white with opacity)
     val Overlay1 = Color(0x14FFFFFF)
     val Overlay2 = Color(0x22FFFFFF)
@@ -245,8 +235,6 @@ object DS {
     val FieldEdge = Color.White.copy(alpha = FieldLogic.EDGE_ALPHA / 255f)
     /** T-115: brand colour of the Rotten Tomatoes score icon. */
     val TomatoRed = Color(0xFFFA320A)
-    /** T-115: faint warning surface (hidden block in the home edit mode). */
-    val GoldSoft = Color(0x22FFD166)
 
     // Focus for buttons
     val FocusFill = Color.White
@@ -625,20 +613,14 @@ fun rememberItemShimmerAlpha(): State<Float> =
     if (LoopAnimLogic.mode(Look.motion, DevicePerf.profile.smallImages) == LoopAnimLogic.Mode.SMOOTH) rememberShimmerAlpha()
     else remember { androidx.compose.runtime.mutableFloatStateOf(LoopAnimLogic.shimmerAlpha(LoopAnimLogic.Mode.OFF, 0f)) }
 
-/** Placeholder color that pulses gently (loading skeleton instead of a spinner). Calm with "Motion: off". */
+/**
+ * White of a placeholder that pulses gently (loading skeleton instead of a spinner), for one or more [SkeletonBox]. Calm with "Motion: off".
+ * T-590: the state itself, not a colour read here: that composed the caller again in every frame.
+ */
 @Composable
-fun shimmerColor(): Color {
-    val a by rememberShimmerAlpha()
-    return Color.White.copy(alpha = a)
-}
+fun shimmerColor(): State<Float> = rememberShimmerAlpha()
 
-/** Gray placeholder in the shape of the later content. */
-@Composable
-fun SkeletonBox(modifier: Modifier, color: Color = shimmerColor(), shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(DS.RadiusXs)) {
-    Box(modifier.clip(shape).background(color))
-}
-
-/** T-310: placeholder that reads the shared [alpha] only while drawing (no recomposition per frame, one animation for many boxes). */
+/** Gray placeholder in the shape of the later content. T-310: a placeholder that reads the shared [alpha] only while drawing (no recomposition per frame, one animation for many boxes). */
 @Composable
 fun SkeletonBox(modifier: Modifier, alpha: State<Float>, shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(DS.RadiusXs)) {
     Box(modifier.clip(shape).drawBehind { drawRect(Color.White, alpha = alpha.value) })

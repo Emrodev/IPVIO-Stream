@@ -38,23 +38,38 @@ Faults are read from <state>/config.json on every request (edit it while the app
   {"stalker_no_all_channels": true} get_all_channels is empty; channels only page by page
   {"stalker_page": 14}           Stalker page size (max_page_items)
   {"rate_limit_rps": 5}          more than 5 API requests per second answer 429 with Retry-After: 1
+  {"epg_cut": true}              xmltv.php promises the whole guide and closes the connection half way (T-611)
+  {"list_cut": true}             playlist and catalogue answers (get.php, playlist.m3u, get_*_streams, get_series,
+                                 get_all_channels) are cut off half way
+  {"net_down": true}             dropout: running streams end at once, every new request is closed without an answer
+  {"max_streams": 1}             stream limit: a video request while this many streams run answers 403
+  {"stalker_expire": 1}          all portal tokens given out before this value changed are dead ("Authorization failed.")
 Every video request is logged with its User-Agent.
-Usage: python3 mock_iptv.py [--port 8098] [--state DIR]
+Usage: python3 mock_iptv.py [--port 8098] [--state DIR] [--media DIR] [--make-media]
+Without ffmpeg, live channels are a ready-made file played in a loop (tsloop.py); make the files once with
+--make-media on a machine that has ffmpeg.
 """
 import argparse, hashlib, html, json, os, re, struct, subprocess, sys, threading, time, zlib
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs, unquote
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import shutil  # noqa: E402
+
 import mockdata  # noqa: E402
+import tsloop  # noqa: E402
 import replica  # noqa: E402
 
 ap = argparse.ArgumentParser()
 ap.add_argument("--port", type=int, default=8098)
 ap.add_argument("--state", default=os.path.join(os.path.dirname(os.path.abspath(__file__)), ".state"))
+ap.add_argument("--media", help="folder with the videos (default: <state>/media)")
+ap.add_argument("--make-media", action="store_true", help="make every video, then stop (needs ffmpeg)")
 ARGS = ap.parse_args()
 STATE = os.path.abspath(ARGS.state)
-os.makedirs(os.path.join(STATE, "media"), exist_ok=True)
+MEDIA = os.path.abspath(ARGS.media or os.path.join(STATE, "media"))
+os.makedirs(MEDIA, exist_ok=True)
+os.makedirs(STATE, exist_ok=True)
 FFMPEG = "ffmpeg"
 PER = 14   # Stalker page size
 
@@ -125,7 +140,7 @@ def ensure_lang_videos():
     """T-357: one test video per audio language, its track tagged like a provider's file ("fre" as on the real portal).
     Each language has its own tone (en 440 Hz, fr 660 Hz, hi 880 Hz, untagged 550 Hz), so the language is audible too."""
     for lang, (tag, hz) in LANG_MEDIA.items():
-        p = os.path.join(STATE, "media", "lang_%s.mp4" % lang)
+        p = os.path.join(MEDIA, "lang_%s.mp4" % lang)
         if os.path.exists(p):
             continue
         print("making", os.path.basename(p), flush=True)
@@ -139,7 +154,7 @@ def long_video(path, c):
     """[path], or with "vod_long" a 10 minute video (made at the first use)."""
     if not c.get("vod_long"):
         return path
-    p = os.path.join(STATE, "media", "long.mp4")
+    p = os.path.join(MEDIA, "long.mp4")
     with LONG_LOCK:
         if not os.path.exists(p):
             tmp = p + ".part"
@@ -155,7 +170,7 @@ def ensure_videos():
     """Makes the movie files once (60 s test pattern with a tone, H.264/AAC). Takes about a minute the first time."""
     for name, (w, h) in VIDEOS.items():
         for ext in ("mp4", "mkv"):
-            p = os.path.join(STATE, "media", "%s.%s" % (name, ext))
+            p = os.path.join(MEDIA, "%s.%s" % (name, ext))
             if os.path.exists(p):
                 continue
             print("making", os.path.basename(p), flush=True)
@@ -401,10 +416,21 @@ def s_series(base, s):
             "cmd": "", "series": []}
 
 
+_expire = {"value": None, "dead_until": 0}
+
+
 def session_ok(c, mac, auth_header):
     """False when the portal would answer "Authorization failed" for this request (see the config switches)."""
     if c.get("stalker_auth_failed"):
         return False
+    with TOKENS_LOCK:
+        if c.get("stalker_expire") != _expire["value"]:
+            _expire.update(value=c.get("stalker_expire"), dead_until=_token_no[0] if c.get("stalker_expire") else 0)
+        dead = _expire["dead_until"]
+    if dead:
+        given = re.search(r"mocktoken(\d+)", auth_header or "")
+        if not given or int(given.group(1)) <= dead:
+            return False
     if c.get("stalker_single_device"):
         token = (auth_header or "").replace("Bearer", "").strip()
         with TOKENS_LOCK:
@@ -522,6 +548,30 @@ def media_for(kind, ident):
     return "hd", "mp4"
 
 
+HAVE_FFMPEG = shutil.which(FFMPEG) is not None and not os.environ.get("MOCK_NO_FFMPEG")
+STREAMS_LOCK = threading.Lock()
+_streams = 0
+_live_cache = {}
+LIVE_LOCK = threading.Lock()
+
+
+def live_file(w, h):
+    """The live stream of size w x h as a ready-made file (made with ffmpeg at the first use when there is ffmpeg)."""
+    p = os.path.join(MEDIA, "live_%dx%d.ts" % (w, h))
+    with LIVE_LOCK:
+        if not os.path.exists(p):
+            rate = 15 if w > 3000 else 25
+            subprocess.run([FFMPEG, "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=%dx%d:rate=%d:duration=30" % (w, h, rate),
+                            "-f", "lavfi", "-i", "sine=frequency=440:duration=30", "-af", "volume=%s" % TONE_VOLUME, "-c:v", "libx264",
+                            "-preset", "veryfast", "-g", str(rate * 2), "-pix_fmt", "yuv420p", "-b:v", "6M" if w > 3000 else "2M",
+                            "-c:a", "aac", "-shortest", "-f", "mpegts", p + ".part"], check=True)
+            os.replace(p + ".part", p)
+        if p not in _live_cache:
+            with open(p, "rb") as f:
+                _live_cache[p] = tsloop.parse(f.read())
+        return _live_cache[p]
+
+
 class H(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -553,6 +603,9 @@ class H(BaseHTTPRequestHandler):
                     _flight["now"] -= 1
 
     def route2(self, u, q, c, base, path, api, body):
+        if c.get("net_down"):
+            self.close_connection = True
+            return
         if api and c.get("down"):
             return self.send(503, b"down", "text/plain", body)
         if api and c.get("slow_ms"):
@@ -566,22 +619,25 @@ class H(BaseHTTPRequestHandler):
         if path.startswith("/img/"):
             parts = path.split("/")
             return self.send(200, image(parts[2], parts[3].split(".")[0]), "image/png", body)
+        cut = bool(c.get("list_cut"))
         if path == "/player_api.php":
-            return self.json(player_api(base, q), body)
+            big = q.get("action", [""])[0] in ("get_live_streams", "get_vod_streams", "get_series")
+            return self.json(player_api(base, q), body, cut and big)
         if path == "/get.php":
-            return self.send(200, cached("m3u_x" + base, lambda: m3u(base, True).encode()), "audio/x-mpegurl", body)
+            return self.send(200, cached("m3u_x" + base, lambda: m3u(base, True).encode()), "audio/x-mpegurl", body, cut)
         if path == "/playlist.m3u":
-            return self.send(200, cached("m3u_p" + base, lambda: m3u(base, False).encode()), "audio/x-mpegurl", body)
+            return self.send(200, cached("m3u_p" + base, lambda: m3u(base, False).encode()), "audio/x-mpegurl", body, cut)
         if path == "/xmltv.php":
             if c.get("epg") is False:
                 return self.send(404, b"no guide", "text/plain", body)
-            return self.send(200, cached("xmltv%d" % (int(time.time()) // 600), lambda: xmltv().encode()), "application/xml", body)
+            return self.send(200, cached("xmltv%d" % (int(time.time()) // 600), lambda: xmltv().encode()), "application/xml", body,
+                             bool(c.get("epg_cut")))
         if path.endswith("load.php") or path.endswith("portal.php"):
             mac = re.search(r"mac=([^;]+)", self.headers.get("Cookie") or "")
             ans = stalker(base, q, unquote(mac.group(1)) if mac else "", self.headers.get("Authorization") or "")
             if ans is AUTH_FAILED:
                 return self.send(200, b"Authorization failed.", "text/html", body)
-            return self.json({"js": ans}, body)
+            return self.json({"js": ans}, body, cut and q.get("action", [""])[0] == "get_all_channels")
         if path in ("/c/", "/c", "/stalker_portal/c/"):
             return self.send(200, b"<html>mock portal</html>", "text/html", body)
         m = re.match(r"^/replica/(live|movie)/(?:(\w+)/)?(\w+)\.(\w+)$", path)   # T-357: streams of the replica profile
@@ -589,7 +645,7 @@ class H(BaseHTTPRequestHandler):
             print("    UA:", self.headers.get("User-Agent") or "(none)", "| Range:", self.headers.get("Range") or "-", flush=True)
             if m.group(1) == "live":
                 return self.live(int(m.group(3)) % 1000, body, replica=True)
-            return self.file(long_video(os.path.join(STATE, "media", "lang_%s.mp4" % m.group(2)), c), body,
+            return self.file(long_video(os.path.join(MEDIA, "lang_%s.mp4" % m.group(2)), c), body,
                              c.get("vod_stall_after_kb"), bool(c.get("vod_trickle")), c.get("vod_dead_after_kb"))
         m = re.match(r"^/(live|movie|series|timeshift)/(.+)/(\d+)\.(\w+)$", path)
         if m:
@@ -601,23 +657,40 @@ class H(BaseHTTPRequestHandler):
                 return self.send(403, b"forbidden user agent", "text/plain", body)
             if c.get("refuse_ua") and c["refuse_ua"] in ua:
                 return self.send(403, b"refused user agent", "text/plain", body)
+            global _streams
+            with STREAMS_LOCK:
+                if c.get("max_streams") and body and _streams >= int(c["max_streams"]):
+                    print("    STREAM LIMIT: %d running" % _streams, flush=True)
+                    return self.send(403, b"too many connections", "text/plain", body)
+                _streams += 1
+            try:
+                return self.video(kind, ident, m.group(4), c, body)
+            finally:
+                with STREAMS_LOCK:
+                    _streams -= 1
+        self.send(404, b"not found", "text/plain", body)
+
+    def video(self, kind, ident, asked, c, body):
             if kind in ("live", "timeshift"):
                 return self.live(ident, body)
             name, ext = media_for(kind, ident)
-            return self.file(long_video(os.path.join(STATE, "media", "%s.%s" % (name, "mkv" if m.group(4) == "mkv" else ext)), c), body,
+            return self.file(long_video(os.path.join(MEDIA, "%s.%s" % (name, "mkv" if asked == "mkv" else ext)), c), body,
                              c.get("vod_stall_after_kb"), bool(c.get("vod_trickle")), c.get("vod_dead_after_kb"))
-        self.send(404, b"not found", "text/plain", body)
 
-    def json(self, obj, body):
-        self.send(200, json.dumps(obj, ensure_ascii=False).encode(), "application/json", body)
+    def json(self, obj, body, cut=False):
+        self.send(200, json.dumps(obj, ensure_ascii=False).encode(), "application/json", body, cut)
 
-    def send(self, status, data, ctype, body):
+    def send(self, status, data, ctype, body, cut=False):
         self.send_response(status)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
         if body:
             try:
+                if cut:   # the length above promises everything: the client sees a transfer that broke off
+                    print("    CUT after %d of %d bytes" % (len(data) // 2, len(data)), flush=True)
+                    data = data[:len(data) // 2]
+                    self.close_connection = True
                 self.wfile.write(data)
             except (BrokenPipeError, ConnectionResetError):
                 pass
@@ -642,6 +715,14 @@ class H(BaseHTTPRequestHandler):
             return
         w, h = LIVE_SIZE.get(ch.quality, LIVE_SIZE[None])
         rate = 15 if w > 3000 else 25
+        if not HAVE_FFMPEG:
+            def write(b):
+                self.wfile.write(b)
+            try:
+                tsloop.stream(live_file(w, h), write, stop=lambda: bool(cfg().get("net_down")))
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                pass
+            return
         cmd = [FFMPEG, "-v", "error", "-re", "-f", "lavfi", "-i", "testsrc2=size=%dx%d:rate=%d" % (w, h, rate),
                "-f", "lavfi", "-i", "sine=frequency=%d" % (300 + ident % 500), "-af", "volume=%s" % TONE_VOLUME, "-c:v", "libx264", "-preset", "ultrafast",
                "-tune", "zerolatency", "-g", str(rate * 2), "-pix_fmt", "yuv420p", "-b:v", "3M", "-c:a", "aac", "-f", "mpegts", "pipe:1"]
@@ -649,7 +730,7 @@ class H(BaseHTTPRequestHandler):
         try:
             while True:
                 b = proc.stdout.read(65536)
-                if not b:
+                if not b or cfg().get("net_down"):
                     break
                 self.wfile.write(b)
         except (BrokenPipeError, ConnectionResetError):
@@ -690,6 +771,9 @@ class H(BaseHTTPRequestHandler):
             sent = 0
             try:
                 while left > 0:
+                    if cfg().get("net_down"):
+                        self.close_connection = True
+                        return
                     if stall_at is not None and sent >= stall_at:
                         print("    %s after %d KB: %s" % ("TRICKLE" if trickle else "STALL", sent // 1024, self.path), flush=True)
                         if not trickle:
@@ -720,6 +804,15 @@ class H(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     ensure_videos()
     ensure_lang_videos()
+    if ARGS.make_media:
+        long_video("", {"vod_long": True})
+        for size in sorted(set(LIVE_SIZE.values())):
+            live_file(*size)
+        print("media ready in", MEDIA)
+        sys.exit(0)
+    if not HAVE_FFMPEG:
+        for size in sorted(set(LIVE_SIZE.values())):
+            live_file(*size)
     ch, mv, se = mockdata.build()
     print("mock IPTV on port %d: %d channels, %d movies, %d series (%d episodes)" % (
         ARGS.port, len(ch), len(mv), len(se), sum(len(v) for s in se for v in s.seasons.values())), flush=True)

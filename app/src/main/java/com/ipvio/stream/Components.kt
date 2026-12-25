@@ -185,7 +185,7 @@ fun KeySign(text: String, icon: AIcon? = null, fill: Color = DS.SignFill, ink: C
 
 /** Rating as a badge: star symbol + number. */
 @Composable
-fun RatingBadge(r: Double, bg: Color = DS.Scrim) = Badge(String.format("%.1f", r), bg, DS.Gold, AIcon.Star)
+fun RatingBadge(r: Double, bg: Color = DS.Scrim) = Badge(remember(r) { String.format("%.1f", r) }, bg, DS.Gold, AIcon.Star)
 
 @Composable
 fun QualityBadge(q: String) {

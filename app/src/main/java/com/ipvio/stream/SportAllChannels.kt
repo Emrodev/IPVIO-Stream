@@ -39,6 +39,9 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 
+/** T-603: the sport a channel name and its category stand for; they do not change with a new reading of the guide. */
+private val channelNameSports = SportTextMemo<String, String>(40_000) { SportFilterLogic.sportKeyOfCat(SportLogic.catName(SportLogic.categoryOf("", it))) }
+
 /** A sports channel of the list: the show that runs (or the next one), and the sports it stands under. */
 private class ListChannel(val ch: Item, val sports: Set<String>)
 
@@ -61,12 +64,13 @@ internal fun AllChannelsPage(hub: HubCtx) {
         value = if (chs == null || all == null) null else withContext(Dispatchers.Default) {
             val bySlot = all.groupBy({ it.s.ch.id }, { it.sport })
             chs.distinctBy { it.id }.map { c ->
-                val name = SportFilterLogic.sportKeyOfCat(SportLogic.catName(SportLogic.categoryOf("", c.title + " " + c.group)))
-                ListChannel(c, SportHubLogic.channelSports(name, bySlot[c.id].orEmpty(), SPORT_OTHER))
+                ListChannel(c, SportHubLogic.channelSports(channelNameSports[c.title + " " + c.group], bySlot[c.id].orEmpty(), SPORT_OTHER))
             }
         }
     }
     val mine = remember(shows.all) { shows.all.orEmpty().filter { it.fav }.map { it.s }.sortedBy { it.prog.start }.distinctBy { it.ch.id } }
+    val mineChannels = remember(mine) { mine.map { it.ch } }
+    val minePrograms = remember(mine) { mine.associate { it.ch.id to it.prog } }
     val counts = remember(list) { list.orEmpty().flatMap { it.sports }.groupingBy { it }.eachCount() }
     val groups = SportHubPrefs.SPORT_KEYS.filter { (counts[it] ?: 0) > 0 }
     val cur = group.takeIf { it == CAL || it == TEAMS || it in groups }.orEmpty()
@@ -85,11 +89,11 @@ internal fun AllChannelsPage(hub: HubCtx) {
             Box(m) {
                 when (cur) {
                     CAL -> CalendarList(hub, calendar)
-                    TEAMS -> ChannelList(hub, mine.map { it.ch }, shows, mine.associate { it.ch.id to it.prog }, nowSec, teams = true)
+                    TEAMS -> ChannelList(hub, mineChannels, shows, minePrograms, nowSec, teams = true)
                     else -> {
                         val l = list
                         if (l == null) HubLoading("Lade …")
-                        else ChannelList(hub, l.filter { cur.isEmpty() || cur in it.sports }.map { it.ch }, shows, emptyMap(), nowSec, teams = false)
+                        else ChannelList(hub, remember(l, cur) { l.filter { cur.isEmpty() || cur in it.sports }.map { it.ch } }, shows, emptyMap(), nowSec, teams = false)
                     }
                 }
             }

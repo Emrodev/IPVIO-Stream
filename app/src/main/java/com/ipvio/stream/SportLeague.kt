@@ -28,6 +28,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -43,10 +44,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import okhttp3.Request
 import org.json.JSONArray
@@ -411,13 +417,30 @@ internal fun LeagueCenterPage(l: SportData.League, hub: HubCtx, start: String? =
     val cur = if (tab in tabs) tab else "Übersicht"
     // Fixtures and results: team leagues day by day (7 days), event sports from the current events
     val window = when (cur) { "Spielplan" -> 0..7; "Ergebnisse" -> -7..0; "Übersicht" -> 0..0; else -> null }
-    val games by produceState<List<SportData.Game>?>(null, l.path, window) {
+    val owner = LocalLifecycleOwner.current
+    val loaded by produceState<List<SportData.Game>?>(null, l.path, window) {
         value = null
         if (window == null) return@produceState
-        value = if (team) coroutineScope {
-            window.map { d -> async { SportData.fetch(l, SportData.ymd(d, General.zone()), if (d == 0) 40_000 else 300_000) } }.awaitAll()
-        }.flatten().distinctBy { it.key } else SportData.fetchCurrent(l)
+        // T-594: a running game is loaded again while the page is open (a league that is switched off is not in the feed of the hub)
+        var running = emptySet<Int>()   // days with a running game: also yesterday, after midnight
+        while (true) {
+            fun age(d: Int) = if (d in running) 15_000L else if (d == 0) 40_000L else 300_000L
+            val days = if (team) coroutineScope {
+                window.map { d -> async { d to SportData.fetch(l, SportData.ymd(d, General.zone()), age(d)) } }.awaitAll()
+            } else listOf(0 to SportData.fetchCurrent(l, age(0)))
+            val got = days.flatMap { it.second }.let { all -> if (team) all.distinctBy { it.key } else all }
+            SportFeed.put(got)
+            value = got
+            running = days.filter { (_, games) -> games.any { it.state == 1 } }.map { it.first }.toSet()
+            if (running.isEmpty()) break
+            delay(SportFeed.interval(l, got))
+            // the next reload waits until the page is on top again and the app is seen
+            combine(snapshotFlow { hub.nav.stack.map { (it as? HubPage.League)?.l?.path } }, owner.lifecycle.currentStateFlow) { pages, state ->
+                SportGamePageLogic.reloadNow(pages, l.path, state.isAtLeast(Lifecycle.State.STARTED))
+            }.first { it }
+        }
     }
+    val games = loaded?.let { current(it) }   // the newest scores of the feed
     val per = hubColumns()
     val first = remember { FocusRequester() }
     HubPageFrame(l.name, Lang.tr(SportData.sportLabel(l.sport)), { hub.nav.pop() }, first, end = {
@@ -437,7 +460,7 @@ internal fun LeagueCenterPage(l: SportData.League, hub: HubCtx, start: String? =
                     item(key = "tt") { HubSectionTitle(if (team) "Heute" else "Aktuell") }
                     if (games == null) item(key = "tl") { HubLoading() }
                     else if (today.isEmpty()) item(key = "te") { Text(if (team) "Heute keine Spiele." else "Gerade keine Ereignisse.", color = Tok.TextLow, fontSize = 13.sp, modifier = Modifier.padding(start = 12.dp)) }
-                    hubCells(today.take(20), per, { "g" + it.key }) { g, mod -> GameCell(g, hub, mod, comp = false) }
+                    hubCells(today.take(20), per, { "o" + it.key }) { g, mod -> GameCell(g, hub, mod, comp = false) }
                     standings.orEmpty().firstOrNull()?.let { grp ->
                         item(key = "st") { HubSectionTitle("Tabelle", action = "Alle anzeigen") { tab = "Tabelle" } }
                         hubStandingsItems(SportStandings.Group(grp.name, grp.cols, grp.rows.take(5)), standings.orEmpty().size, onTeam, wide = true)
@@ -458,7 +481,8 @@ private fun LazyListScope.gameList(games: List<SportData.Game>?, hub: HubCtx, up
     if (list.isEmpty()) { item(key = "e") { HubEmpty(AIcon.Info, if (upcoming) "Keine Spiele geplant" else "Keine Ergebnisse", "In diesem Zeitraum liefert ESPN keine Spiele.") }; return }
     list.groupBy { dayLabel(it.start) }.forEach { (d, day) ->
         item(key = "d$d") { HubGroupTitle(d) }
-        hubCells(day, per, { "g" + it.key }) { g, mod -> GameCell(g, hub, mod, comp = false) }
+        // T-594: the day belongs to the key, the service can send the same game on two days
+        hubCells(day, per, { "g" + d + "|" + it.key }) { g, mod -> GameCell(g, hub, mod, comp = false) }
     }
 }
 
@@ -504,6 +528,7 @@ internal fun TeamCenterPage(l: SportData.League, t: SportData.Team, hub: HubCtx)
     var tab by remember { mutableStateOf("Übersicht") }
     val cur = if (tab in tabs) tab else "Übersicht"
     val first = remember { FocusRequester() }
+    val touch = isTouch()
     val logo = t.logo ?: myGroup?.rows?.firstOrNull { it.team.id == t.id }?.team?.logo
     HubPageFrame(t.name, l.name, { hub.nav.pop() }, first, heading = false, end = {
         LiveCrest(logo, t.abbr.ifBlank { t.short }, 44.dp)
@@ -545,7 +570,11 @@ internal fun TeamCenterPage(l: SportData.League, t: SportData.Team, hub: HubCtx)
                 }
                 else -> {
                     if (det == null) item(key = "x") {
-                        if (done) HubEmpty(AIcon.Warning, "Keine Details verfügbar.", "ESPN hat für dieses Team gerade keine Daten geliefert.", "Erneut versuchen") { retry++ }
+                        if (done) HubEmpty(AIcon.Warning, "Keine Details verfügbar.", "ESPN hat für dieses Team gerade keine Daten geliefert.", "Erneut versuchen") {
+                            // T-594: the button goes, so the cursor moves to the tabs first; then the page says that it is loading
+                            if (!touch) runCatching { first.requestFocus() }
+                            done = false; retry++
+                        }
                         else HubLoading("Lade Details …")
                     } else {
                         item(key = "panels") {

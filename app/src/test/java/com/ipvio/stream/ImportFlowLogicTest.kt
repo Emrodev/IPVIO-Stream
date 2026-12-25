@@ -23,7 +23,7 @@ class ImportFlowLogicTest {
 
     /** The phases are written in the sources of the load: when one is renamed there, the lines on the loading screen would stop. */
     @Test fun thePhaseTextsExistInTheLoad() {
-        val dir = java.io.File("src/main/java/com/ipvio/stream").takeIf { it.exists() } ?: return
+        val dir = java.io.File("src/main/java/com/ipvio/stream").takeIf { it.exists() } ?: error("source not found")
         val code = listOf("XtreamApi.kt", "StalkerApi.kt", "PlaylistStore.kt").joinToString("") { java.io.File(dir, it).readText() }
         for (p in listOf("Zugang wird geprüft", "Sender werden geladen", "Filme werden geladen", "Serien werden geladen", "Kategorien werden geladen", "Kategorien werden erneut versucht", "Kategorien werden sortiert", "Playlist wird gespeichert"))
             assertTrue(p, code.contains("\"$p"))
