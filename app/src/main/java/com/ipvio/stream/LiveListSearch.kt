@@ -70,6 +70,8 @@ internal fun LiveListSearchBar(
 ) {
     val on = find.on(sel)
     fun keys(leftmost: Boolean) = Modifier.onPreviewKeyEvent { e ->
+        // The release is noted as in the list, so remotes that send a held key as new presses count as held here too
+        if (e.type == KeyEventType.KeyUp && HeldKeyLogic.isDpad(e.nativeKeyEvent.keyCode)) liveChanHeld.release(e.nativeKeyEvent.keyCode, android.os.SystemClock.uptimeMillis())
         if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
         // A held key stops here and does not run on to the other end of the list
         val held = liveChanHeld.isRepeat(e.nativeKeyEvent.keyCode, e.nativeKeyEvent.repeatCount, android.os.SystemClock.uptimeMillis())

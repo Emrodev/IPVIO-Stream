@@ -34,7 +34,8 @@ CHANGELOG, BEHAVIOUR-REGISTER B-961, TESTING T511, WEBSITE.
 
 ## Test results
 - behaviour-check (2302 markers, 0 missing), ui-check, focus-check, untranslated-check, protected-check: clean (25 Dec 2026).
-- `testDebugUnitTest assembleDebug`: result pending at the time of this commit.
+- `testDebugUnitTest assembleDebug` (JDK 25; a session-local Gradle init script used the Google mirror of Maven Central, not committed):
+  successful, 4,743 tests, 0 failed, 3 skipped, debug APK built.
 - **Not device tested.**
 
 ## Status
