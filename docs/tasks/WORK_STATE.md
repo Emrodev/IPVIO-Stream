@@ -1,3 +1,10 @@
+## UPDATE 2026-12-25 - issues for 1.6 and contributor PRs #534 to #543
+
+- In `dev`, none device tested: T-628 (#507, own User-Agent), T-630 (#525, TV guide without data), T-631 (#513, hide episode pictures), T-632 (#512, "New" channels). Each has its task file.
+- #526 is done by a contributor (T-629 cancelled). #510 stays open.
+- Taken in: #534, #535, #536 (fixes) and #538, #539, #541, #543 (tests).
+- Still open for 1.6: more points from the maintainer, then release preparation. #515 and #528 are not closed yet.
+
 ## UPDATE 2026-12-25 - after the audit merge: PRs #516, #518, #520, #522, #524, #527 taken into dev
 
 - The audit branch is in `dev` (#532). Then the six pull requests above, renumbered where `dev` had the number already: B-935, TESTING T492 to T497.
