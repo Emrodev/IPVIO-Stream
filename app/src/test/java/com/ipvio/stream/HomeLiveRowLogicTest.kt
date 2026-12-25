@@ -26,4 +26,14 @@ class HomeLiveRowLogicTest {
         assertEquals(20, HomeLiveRowLogic.first(live, true).size)
         assertEquals((1..20).map { "c$it" }, HomeLiveRowLogic.first(live, false).map { it.id })
     }
+
+    @Test fun aGenreRowIsGroupedBeforeItIsCut() {
+        val live = (0 until 120).map { ch("c$it", "Channel ${it / 3}x " + listOf("HD", "FHD", "4K")[it % 3]) }
+        val row = HomeLiveRowLogic.genre(live, true)
+        assertEquals((0 until 40).map { "c${it * 3 + 2}" }, row.map { it.id })   // 40 different channels, each as 4K
+        assertEquals((0 until 40).map { "c$it" }, HomeLiveRowLogic.genre(live, false).map { it.id })
+    }
+
+    @Test fun regionsStayApartInAGenreRow() =
+        assertEquals(listOf("uk", "us"), HomeLiveRowLogic.genre(listOf(ch("uk", "UK: Channel HD"), ch("us", "US: Channel FHD")), true).map { it.id })
 }
