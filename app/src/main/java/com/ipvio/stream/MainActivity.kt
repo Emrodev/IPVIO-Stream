@@ -565,6 +565,7 @@ private fun AppContent() {
         runCatching { LiveSync.start(ctx) }
         Diag.note(LateInitLogic.line(t1 - t0, android.os.SystemClock.uptimeMillis() - t1))
     }
+    LaunchedEffect(Unit) { TrailerWarm.run(ctx) }   // T-634: the browser engine for trailers, before a trailer needs it
     // T-376d: one-time note after a restore (Home, or Add playlist when the backup had no playlist); an existing toast pill
     LaunchedEffect(Unit) {
         val code = AppNav.restoreNote ?: return@LaunchedEffect

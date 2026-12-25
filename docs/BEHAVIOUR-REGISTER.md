@@ -6585,3 +6585,10 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `.then(if (onHold != null) Modifier.favKeys(onHold) else Modifier)` in `app/src/main/java/com/ipvio/stream/Dropdown.kt`
 - Test steps (**not device tested**, Fire TV, phone): 1. M3U series in several languages: "Language", hold OK on another language: nothing plays, Play names it, the episode rows play it. 2. Open the list again: "Automatic" on top; OK: Play is back on the preferred language. 3. Series listed once per language: hold OK: the other version's page opens without playing. 4. A short OK still plays. 5. "Playback options" offers no "Language".
 - Status: JVM test for "Automatic" only; **not device tested**.
+### B-959 Trailers: the web player is prepared at a quiet moment, and none starts while keys are pressed (T-634)
+
+- Expected: once per start, 1.5 seconds or more after Home showed its rows and after 1.5 seconds without a key, the browser engine for trailers is started: nothing is visible, nothing is loaded from the network. Not during playback, not in the background, not with both trailer switches off, without a TMDB key or on a weak device. A trailer that starts by itself also waits until no key was pressed for one second (at most 30 seconds); one started by its button starts at once.
+- Marker: `TrailerWarm.run(ctx)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `if (!asked) Calm.await(TrailerWarmLogic.KEY_REST_MS` in `app/src/main/java/com/ipvio/stream/TrailerPreview.kt`
+- Test steps: 1. Start the app, wait 10 seconds: Settings > Diagnostics has the line "Trailer: web player prepared". 2. Home: rest on a movie, the trailer starts after about 2 seconds. 3. Move on at once in a row: no trailer starts in between, the cursor follows every key. 4. Detail page: the "Trailer" button starts at once. 5. Both trailer switches off, restart: the line is missing.
+- Status: step 1 (by its log line) and automatic trailers on Home tested on a Shield (Android 11, 25 Dec 2026); steps 3 to 5, phone and a Fire TV **not tested**.
