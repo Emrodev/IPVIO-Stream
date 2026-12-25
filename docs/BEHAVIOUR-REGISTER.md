@@ -6593,3 +6593,11 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `if (askDelete) AskDialog("Liste löschen?", curList.name` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Test steps (**not device tested**, Fire TV, phone upright and sideways, tablet): 1. Live TV > "New channel list": open the empty list. Name and three buttons as above, none reduced to "×". 2. Right from the list name: the cursor is on "Add channels"; Right twice: "Delete list"; OK: the question, cursor on "Cancel"; Cancel: back on "Delete list". 3. Add channels and check the same header. 4. App language Arabic: the header is mirrored.
 - Status: screenshots and remote keys under Robolectric (not a device); no JVM test, because the change is layout only and has no logic of its own.
+
+### B-960 Live TV has a plain background that does not change with the channel (T-635)
+
+- Expected: the whole Live TV tab (categories, channel list, "Start" page, search) stands on the plain page colour. Stepping through channels changes the row under the cursor and the panel on the right only: no colour wash, no large faint logo, no fade of the background. The panel, the row logos, focus and layout are as before.
+- Marker: `no background of its own; the window already paints the calm page colour` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `the full-screen tint and faint` in `app/src/main/java/com/ipvio/stream/LiveNow.kt`
+- Test steps (**not device tested**, Fire TV stick, a playlist with many channels): 1. Live TV, "All channels": press Down ten times, one press per second: the background stays still. 2. Hold Down, release: the panel follows the channel, the background stays. 3. "Start" page and "Search channels": same background, text readable. 4. Another background colour and a light accent in Appearance: Live TV matches the other pages. 5. Phone or tablet: Live TV looks right.
+- Status: **not device tested**.
