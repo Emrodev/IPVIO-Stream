@@ -8,16 +8,20 @@ I am the maintainer of IPVIO Stream. The Fire TV stick at 10.0.0.150 is mine, AD
 provider account whose login I give you next is mine too. I am asking you to run a speed test on my stick.
 Please talk to me in German.
 
+I have decided that my installed app com.ipvio.stream is to be uninstalled before the test. It holds nothing I need.
+I know this cannot be undone: its playlists, favourites, history and settings are deleted. This also frees space on the
+stick. Uninstall nothing else.
+
 Question to answer: is the app faster or slower than before, and how does it feel? "Before" is main, "after" is the
 branch claude/amazing-hamilton-vmsji1. The script tools/device-test/speed_compare.py does all building, installing,
 measuring, the report and the push. You only prepare and watch; do not measure or judge anything by hand, and do not
 change app code.
 
 What the script does, so you know what you are starting: it builds both versions as release builds with my key,
-installs them next to my app as com.ipvio.stream.speeda and .speedb, adds my playlist to both, loads everything,
+uninstalls my app com.ipvio.stream once (step 6, --remove-installed-app),
+installs the two builds as com.ipvio.stream.speeda and .speedb, adds my playlist to both, loads everything,
 measures with the sound muted, removes the two test apps, puts volume and screen settings back, and pushes one report
-with numbers only to the branch test/speed-compare-results. My app com.ipvio.stream is only force-stopped. Never
-uninstall, clear or overwrite it, and never push to dev or main or open a pull request.
+with numbers only to the branch test/speed-compare-results. Never push to dev or main or open a pull request.
 
 Steps:
 1. Check: git, Python 3.8 or newer ("py -3" if "python" opens the Store), the Android SDK and Android Studio.
@@ -35,7 +39,8 @@ Steps:
    argument, not in a file, not repeated in your answers. The run takes hours, so start it detached (or in its own
    window) so that no time limit of your tools ends it, send the output to
    %USERPROFILE%\ipvio-speed-work\run.log, and look at that file every 10 to 15 minutes.
-   python -u -X utf8 tools/device-test/speed_compare.py --signing-from "<that folder>"
+   python -u -X utf8 tools/device-test/speed_compare.py --remove-installed-app --signing-from "<that folder>"
+   Tell me in one sentence, when you start it, that my installed app is now being uninstalled.
 7. On the first connection the TV asks to allow this computer: tell me to allow it.
 8. Tell me not to use the TV and not to use the provider account elsewhere until the run is over.
 9. If it stops: read the STOPPED line, fix only what it names, and start the same command again; it goes on where it
@@ -49,6 +54,11 @@ together.
 ```
 
 ## What you need to know
+
+- **Your installed app is uninstalled.** Step 6 removes `com.ipvio.stream` from the stick with all its data, and the test
+  apps are removed at the end, so no IPVIO app is left on the stick. Install the release again afterwards. To keep your
+  data, create a backup in the app first (Settings > Storage), or delete the paragraph about uninstalling and
+  `--remove-installed-app` from the text.
 
 - **The login in Claude Code.** If Claude runs step 6 itself, the command with your login stays in Claude Code's own
   history on this PC and was sent to Claude with your message. Neither the script, the repository nor the report gets it.

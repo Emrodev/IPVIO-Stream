@@ -20,8 +20,12 @@ No app code, no workflow, no dependency changed. The website is not affected.
   Ids `com.ipvio.stream.speeda` and `.speedb`, injected into a temporary git worktree, never committed. Both are signed
   with the PC's `keystore.properties` and get the same `secrets.properties`. Without a keystore the script stops; it does
   not fall back to another key.
-- **The installed app** is only force-stopped. The script refuses every uninstall, clear or install that is not one of
-  the two test ids. A leftover `com.ipvio.stream.test` from older tests is not touched either.
+- **The installed app:** first rule was never to uninstall it. Changed the same day: the coordinator session passed on the
+  maintainer's decision that `com.ipvio.stream` holds nothing important and is to be uninstalled before the test. Because
+  that cannot be undone and reached this task second-hand, it needs `--remove-installed-app`, which stands only in the
+  paste text together with a plain statement of what is lost, so the maintainer's own paste is the consent. It runs once,
+  after both builds exist. Without the flag the app is only force-stopped. Every other uninstall, clear or install outside
+  the two test ids is refused; a leftover `com.ipvio.stream.test` is not touched.
 - **Measured from outside only** (`am start -W`, `gfxinfo`, `uiautomator`, `/proc`, `dumpsys audio`). The app's own
   `StartPerf` log lines and test hooks are off in release builds, so they are not used.
 - **Storage:** the free space after the first install and playlist import decides between both installs side by side
@@ -59,7 +63,7 @@ No app code, no workflow, no dependency changed. The website is not affected.
 
 Run in the cloud container on 25 Dec 2026:
 
-- `test_speed_compare.py`: 12 of 12 pass (simulated TV: side by side, one at a time, full stick, safety of the installed
+- `test_speed_compare.py`: 13 of 13 pass (simulated TV: side by side, one at a time, full stick, safety of the installed
   app, no login in stored files or commands, report refusal, push to a local test repository).
 - The existing tests in `tools/device-test/full/` still pass.
 - `speed_compare.py --build-only` with a throwaway key: both builds compile and are signed with that one key, ids

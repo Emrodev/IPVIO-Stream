@@ -2,8 +2,9 @@
 """T-627: is the app faster or slower than before? Compares two builds on one Fire TV stick over adb.
 
 "Before" is origin/main (what users have), "after" is the audit branch. Both are built here with the same release build
-type, the same signing key and the same secrets, and installed under their own application ids next to the installed app
-com.ipvio.stream, which is only ever force-stopped. Everything is measured from outside with adb, so both builds are
+type, the same signing key and the same secrets, and installed under their own application ids. The installed app
+com.ipvio.stream is only force-stopped, unless --remove-installed-app is given: then it is uninstalled once, with all its
+data, before the test. Everything is measured from outside with adb, so both builds are
 measured the same way. The report holds numbers only and is pushed to the branch test/speed-compare-results.
 
   python tools/device-test/speed_compare.py --signing-from <folder with keystore.properties>
@@ -81,9 +82,10 @@ class Stick(e2e.Tv):
     def __init__(self, serial, out):
         super().__init__(serial, out, "127.0.0.1")
         self.pkg = PKGS["A"]
+        self.may_remove_installed = False     # only remove_installed_app() sets it, for its one command
 
     def adb(self, *args, **kw):
-        check_allowed(args)
+        check_allowed(args, self.may_remove_installed)
         return super().adb(*args, **kw)
 
     def use(self, app):
@@ -99,10 +101,11 @@ class Stick(e2e.Tv):
         return self.sh("am start -W -n %s/%s" % (self.pkg, ACTIVITY), timeout=120)
 
 
-def check_allowed(args):
-    """The maintainer's app (and every other app) is never removed, cleared or installed over."""
+def check_allowed(args, may_remove_installed=False):
+    """Only the two test ids are removed or installed. The one exception, on request only: uninstalling the installed app."""
     words = " ".join(args)
-    if args[0] == "uninstall" and args[-1] not in PKGS.values():
+    removal = may_remove_installed and tuple(args) == ("uninstall", NORMAL)
+    if args[0] == "uninstall" and args[-1] not in PKGS.values() and not removal:
         raise safeset.Forbidden("uninstall of %s" % args[-1])
     if args[0] == "install" and not apk_app(args[-1]):
         raise safeset.Forbidden("this APK does not carry a test id: %s" % os.path.basename(args[-1]))
@@ -140,6 +143,23 @@ def installed(tv, pkg):
 def uninstall(tv, app):
     if installed(tv, PKGS[app]):
         tv.adb("uninstall", PKGS[app], timeout=180)
+
+
+def remove_installed_app(tv, state, save):
+    """--remove-installed-app: the normal app and all its data go, once per run. Cannot be undone."""
+    if state.get("removed_installed") or not installed(tv, NORMAL):
+        say("The installed app com.ipvio.stream is not on the stick (any more): nothing to remove.")
+        return
+    say("UNINSTALLING the installed app com.ipvio.stream and all its data from the stick (--remove-installed-app).")
+    tv.may_remove_installed = True
+    try:
+        out = tv.adb("uninstall", NORMAL, timeout=180)
+    finally:
+        tv.may_remove_installed = False
+    if "Success" not in out:
+        raise Stop("The installed app could not be uninstalled: %s" % out.strip()[-200:])
+    state["removed_installed"] = True
+    save()
 
 
 def install(tv, app, apk):
@@ -861,6 +881,8 @@ def parse_args(argv=None):
     ap.add_argument("--work", default=os.path.join(os.path.expanduser("~"), "ipvio-speed-work"))
     ap.add_argument("--adb", help="adb to use (default: PATH or the Android SDK)")
     ap.add_argument("--manual-playlist", action="store_true", help="you add the playlist on the TV by phone import")
+    ap.add_argument("--remove-installed-app", action="store_true",
+                    help="uninstall com.ipvio.stream WITH ALL ITS DATA once before the test; cannot be undone")
     ap.add_argument("--build-only", action="store_true", help="build both apps and stop (no stick needed)")
     ap.add_argument("--restart", action="store_true", help="forget an earlier, unfinished run")
     ap.add_argument("--keep", action="store_true", help="leave the two test apps on the stick at the end")
@@ -924,6 +946,8 @@ def main(argv=None):
         size = re.findall(r"(\d+)x(\d+)", tv.sh("wm size"))
         for w in walkers.values():
             w.size = tuple(int(x) for x in size[-1]) if size else (1920, 1080)
+        if o.remove_installed_app:      # after both builds exist, before the free space is judged
+            remove_installed_app(tv, state, state.save)
         try:
             measure(walkers, apks, "" if o.manual_playlist else playlist, state, log, secrets, state.save)
         except e2e.Fail as e:

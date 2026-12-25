@@ -266,7 +266,7 @@ and a screenshot while the same keys are pressed in both builds, or by hand), `D
 ## Speed comparison of two builds on a Fire TV stick (T-627)
 
 `tools/device-test/speed_compare.py` builds `main` and the audit branch as release builds with the same key, installs both
-next to the normal app under their own test ids, measures them from outside with adb and pushes a report with numbers only
+under their own test ids (with `--remove-installed-app` it uninstalls the normal app first), measures them from outside with adb and pushes a report with numbers only
 to the branch `test/speed-compare-results`. Start: the text in `docs/testing/speed/PASTE.md`. Tests without a stick:
 `python3 -m unittest test_speed_compare` in `tools/device-test`. Not yet run on a stick.
 

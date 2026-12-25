@@ -251,6 +251,23 @@ class Simulated(unittest.TestCase):
         self.assertRaises(safeset.Forbidden, sc.check_allowed, ("install", "-r", other))
         sc.check_allowed(("install", "-r", self.apks["A"]))
         sc.check_allowed(("uninstall", sc.PKGS["B"]))
+        sc.check_allowed(("uninstall", sc.NORMAL), True)
+        for args in (("uninstall", sc.NORMAL + ".test"), ("shell", "pm clear " + sc.NORMAL)):
+            self.assertRaises(safeset.Forbidden, sc.check_allowed, args, True)
+
+    def test_the_installed_app_is_removed_once_and_only_on_request(self):
+        fake = FakeStick()
+        e2e.Tv.adb = lambda tv, *a, **k: fake.adb(tv, *a, **k)
+        tv, state, said = sc.Stick("x", self.work), {}, []
+        self.assertRaises(safeset.Forbidden, tv.adb, "uninstall", sc.NORMAL)
+        with mock.patch.object(sc, "say", said.append):
+            sc.remove_installed_app(tv, state, lambda: None)
+            sc.remove_installed_app(tv, state, lambda: None)
+        self.assertNotIn(sc.NORMAL, fake.apps)
+        self.assertEqual([("uninstall", sc.NORMAL)], [a for a in fake.calls if a[0] == "uninstall"])
+        self.assertIn("UNINSTALLING", said[0])
+        self.assertFalse(tv.may_remove_installed)
+        self.assertFalse(sc.parse_args([]).remove_installed_app)
 
 
 class Pieces(unittest.TestCase):
