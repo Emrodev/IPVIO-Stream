@@ -5,6 +5,9 @@
 - Live TV: a "Search channels" button above the channel list searches inside the shown category. Every word must be in the channel or category
   name, in any order (for example "4K UK"). Back or "Close" shows the full list again. Up on the first channel now goes to this button; a
   second Up goes to the last channel. The channel menu (hold OK) has the same search as its last entry (T-636, B-961). Not device tested.
+- Fixed: in your own channel list on the TV, the name was missing and "Delete list" was only a small "×" (T-634). The name now has its own
+  line, and "Add channels", "Rename" and "Delete list" stand below it as three small buttons of one size; "Delete list" is red. They move to
+  the next line when there is no room, also on phone and tablet (before: they scrolled sideways there). Not device tested.
 - Live TV: the background no longer changes colour with the highlighted channel, and the large faint channel logo behind the panel is gone.
   The page has a plain, calm background. The old one was redrawn over the whole screen on every frame of a fade after each step through the
   channels (T-635, B-960). The effect on smoothness is not measured on a device.
