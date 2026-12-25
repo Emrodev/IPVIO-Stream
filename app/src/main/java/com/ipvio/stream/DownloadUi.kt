@@ -482,6 +482,8 @@ fun announceQueued(c: Context, count: Int) {
 fun DownloadsTab(tab: Int, onTab: (Int) -> Unit, onPlay: (DownloadStore.Entry) -> Unit) {
     val ctx = LocalContext.current
     val sideFocus = remember { FocusRequester() }
+    var inSidebar by remember { mutableStateOf(false) }
+    SidePageBack(inSidebar, sideFocus, onTab)   // T-614: first, so an open series closes before
     // The sidebar padding goes on the content only; on the box it would also push the sidebar to the right.
     Box(Modifier.fillMaxSize()) {
         Column(
@@ -495,7 +497,7 @@ fun DownloadsTab(tab: Int, onTab: (Int) -> Unit, onPlay: (DownloadStore.Entry) -
             }
             DownloadList(ctx, onPlay, onFind = { onTab(1) })
         }
-        Sidebar(tab, onTab, Modifier.align(SidebarPrefs.align()), sideFocus) { }
+        Sidebar(tab, onTab, Modifier.align(SidebarPrefs.align()), sideFocus) { inSidebar = it }
     }
 }
 

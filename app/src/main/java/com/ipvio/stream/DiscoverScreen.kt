@@ -156,6 +156,8 @@ object DiscoverSession {
 fun DiscoverScreen(tab: Int, onTab: (Int) -> Unit, onPlay: (Item) -> Unit, onOpen: (Item) -> Unit) {
     val ctx = LocalContext.current
     val sideFocus = remember { FocusRequester() }
+    var inSidebar by remember { mutableStateOf(false) }
+    SidePageBack(inSidebar, sideFocus, onTab)   // T-614: first, so the flow, "My profile" and a trailer come before
     SideEffect { ContentFocus.tab = MenuLogic.DISCOVER }
     val keyWorks = remember { MetaRepo.enabled() }
     val version = DiscoverGate.version
@@ -242,7 +244,7 @@ fun DiscoverScreen(tab: Int, onTab: (Int) -> Unit, onPlay: (Item) -> Unit, onOpe
                 }
             }
         }
-        Sidebar(tab, onTab, Modifier.align(SidebarPrefs.align()).graphicsLayer { alpha = if (trailerOpen) 0f else 1f }, sideFocus) { }
+        Sidebar(tab, onTab, Modifier.align(SidebarPrefs.align()).graphicsLayer { alpha = if (trailerOpen) 0f else 1f }, sideFocus) { inSidebar = it }
         PageTrailerControls(trailer)
     }
 }
@@ -316,7 +318,7 @@ private fun DiscoverReady(settings: DiscoverPrefsLogic.Settings, on: Boolean, tr
         }
     }
     // T-377: Back walks the flow backwards (results > last question > ... > first question > welcome); on the welcome
-    // screen, and on the results with the picker off, Back leaves Discover as before. A running request is dropped.
+    // screen, and on the results with the picker off, Back leaves Discover (menu, then Home: T-614). A running request is dropped.
     val back = F.back(ses.stage, ses.step, settings.picker)
     BackHandler(enabled = back != null && !ses.showProfile) {
         back?.let { t ->
