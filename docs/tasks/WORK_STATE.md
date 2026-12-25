@@ -64,6 +64,11 @@
 - Not started: T-544 to T-546, T-549, T-553, T-555, T-559 to T-563, T-567 to T-569, T-571 to T-573. Not read: stages 7 and 11 to 21.
 - To continue: `/app-audit night` goes on from the state file.
 - Next free: T-575, B-855, TESTING T455.
+## UPDATE 2026-12-24 - T-539 Matching names with Arabic letters (branch fix/373-arabic-title-matching, from dev)
+
+- Issue #373 point 3, asked for by the maintainer. `docs/tasks/T-539-arabic-title-matching.md`, B-821, TESTING T426.
+- Done in code and unit tested. Run once on an Android TV: 1,463 more titles found, no existing match changed; numbers and the wrong matches seen are in the task file. Not tried on a Fire TV.
+- Next free: T-540, B-822, TESTING T427.
 
 ## UPDATE 2026-12-23 - issues from #466 on, T-528 and T-529 (branch claude/issues-478-479-xtream)
 
