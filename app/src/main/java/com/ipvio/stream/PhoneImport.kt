@@ -535,6 +535,24 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
                     else -> html(c, PhoneEditLogic.failedPage("Too many attempts. Restart the edit on the TV."))
                 }
             }
+            // T-619: delete a playlist on the same page: same code rules, and a question before anything happens
+            "POST /edit/delete" -> {
+                val f = readSmall(ins, h.len) ?: ""
+                val code = PhoneEditLogic.field(f, "code")
+                val b = playlistEdit
+                when (val c = codeOk(code)) {
+                    200 -> if (b == null) html(404, PhoneEditLogic.failedPage("Not available on the TV.")) else {
+                        when (val step = PhoneEditLogic.deleteStep(f, b.rows())) {
+                            is PhoneEditLogic.DeleteStep.Ask -> html(200, PhoneEditLogic.confirmDeletePage(step.row, code))
+                            is PhoneEditLogic.DeleteStep.Delete ->
+                                b.delete(step.index)?.let { html(400, PhoneEditLogic.failedPage(it)) } ?: html(200, PhoneEditLogic.deletedPage(code))
+                            PhoneEditLogic.DeleteStep.Gone -> html(400, PhoneEditLogic.failedPage("Not available on the TV."))
+                        }
+                    }
+                    403 -> html(403, PhoneEditLogic.failedPage("Wrong code. Go back and try again."))
+                    else -> html(c, PhoneEditLogic.failedPage("Too many attempts. Restart the edit on the TV."))
+                }
+            }
             // T-324: choose the groups of a new playlist on the phone (the code is checked on every step)
             "GET /choose" -> {
                 val b = choice

@@ -27,6 +27,8 @@ interface PhoneEditBridge {
     fun rows(): List<PhoneEditLogic.Row>
     /** Applies a checked save request. Returns null when it was accepted (the TV applies it on its main thread). */
     fun save(s: PhoneEditLogic.Save): String?
+    /** T-619: deletes the playlist with the number [index]. Returns null when it was accepted. */
+    fun delete(index: Int): String?
 }
 
 /** The bridge used on the TV: applies the phone's changes on the main thread, like the edit dialog does. */
@@ -62,6 +64,15 @@ internal fun phoneEditBridge(ctx: Context): PhoneEditBridge = object : PhoneEdit
                 PlaylistNumberLogic.shared.moving(old, newUrl)
                 PlaylistStore.replaceAddressAsync(ctx, i, newUrl, typesChanged)
             }
+        }
+        return null
+    }
+
+    override fun delete(index: Int): String? {
+        val url = PlaylistNumberLogic.shared.find(index, PlaylistStore.lists.toList().map { it.url }) ?: return "Not available on the TV."
+        Handler(Looper.getMainLooper()).post {
+            val i = PlaylistStore.lists.indexOfFirst { it.url == url }
+            if (i >= 0) PlaylistStore.removeAsync(ctx, i)   // the TV's own delete: stored files and settings of the playlist go too
         }
         return null
     }
