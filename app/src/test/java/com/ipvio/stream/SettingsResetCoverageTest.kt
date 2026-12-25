@@ -55,7 +55,7 @@ class SettingsResetCoverageTest {
      * brings it back to the default.
      */
     private val handled = mapOf(
-        "DevicePerf.set" to "DevicePerf.set(", "AppDns.set" to "AppDns.set(", "MobilePrefs.set" to "MobilePrefs.set(",
+        "DevicePerf.set" to "DevicePerf.set(", "MobilePrefs.set" to "MobilePrefs.set(",
         "BrowsePrefs.set" to "BrowsePrefs.set(", "CatPrefs.set" to "CatPrefs.set(", "SidebarPrefs.set" to "SidebarPrefs.set(",
         "DualPrefs.set" to "DualPrefs.set(", "DeadLinks.setHide" to "DeadLinks.setHide(",
         "PlaybackPrefs.setQuality" to "PlaybackPrefs.setQuality(", "PlaybackPrefs.setFallback" to "PlaybackPrefs.setFallback(",
@@ -85,6 +85,7 @@ class SettingsResetCoverageTest {
         "SportLeagues.setSport",                                   // what the user follows, like favorites
         "SportAlerts.setTeamMute", "SportAlerts.setGameMute",      // chosen per team and game
         "Xmltv.setCustom", "AppUpdate.setUrl",                     // own addresses
+        "AppDns.set",                                              // DNS server: kept by both resets (maintainer decision)
         "Parental.setHide", "Parental.setHomeHide", "Parental.setPin", "Parental.setPinFor", "PrivateCats.setParental",   // child protection
         "Profiles.setAsk",                                         // part of the profile setup
         "PlaylistRefresh.set", "PlaylistMode.set"                  // per playlist
@@ -102,6 +103,10 @@ class SettingsResetCoverageTest {
         assertTrue(used.containsAll(listOf("DevicePerf.set", "Xmltv.setOwnFirst", "AudioLevel.setMode")))
         assertEquals("new setting: reset it in SettingsReset or list why it stays", emptySet<String>(), used - handled.keys - kept)
         for ((setter, resetCall) in handled) assertTrue("$setter: $resetCall is not in SettingsReset", resetCall in reset)
+    }
+
+    @Test fun noReset_touchesTheDnsServer() {
+        assertTrue("AppDns." !in reset)
     }
 
     @Test fun resetAll_runsEveryPage_customizeHomeIncluded() {

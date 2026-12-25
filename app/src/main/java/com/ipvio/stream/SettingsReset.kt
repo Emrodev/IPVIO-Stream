@@ -10,7 +10,7 @@ import androidx.compose.runtime.setValue
 /**
  * Resets settings to their defaults, either for one settings tab or for all of them.
  * Only preferences are reset. Playlists, favorites, history, saved positions, API keys, sign-ins (Drive, VPN), the parental PIN,
- * private categories, the custom XMLTV and update addresses and the reminder lists stay as they are.
+ * private categories, the DNS server, the custom XMLTV and update addresses and the reminder lists stay as they are.
  * Which keys belong to which tab is defined in [SettingsResetLogic].
  */
 object SettingsReset {
@@ -31,7 +31,6 @@ object SettingsReset {
             SettingsResetLogic.DESIGN -> AppSettings.setLook(ctx, Look.accentIdx, Look.custom, Look.DEFAULT_BG, Look.motionChoice, Look.uiScale, Look.custom2)
             SettingsResetLogic.GENERAL -> {
                 DevicePerf.set(ctx, DevicePerfLogic.AUTO)
-                AppDns.set(ctx, "")
                 resetPhoneOrientation(ctx)
                 PreviewRow.publish(ctx)   // the recommendations row of the TV home screen follows its switch at once
             }
