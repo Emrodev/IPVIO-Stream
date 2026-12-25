@@ -120,6 +120,9 @@ the list, host only as an 8-digit tag). `LiveTap` (OkHttp) and downloads do not 
   visit. Title, guide and history stay those of the chosen channel.
 - Network back (`ConnectivityManager` callback) or return from the background after an error: prepare again.
 - Background: playback pauses; after 8 s in the background the decoder is released and prepared again on return (T-157).
+  After 5 minutes the player also gives up the live buffer (`LiveTimeshift.park`, T-623), so nothing more is downloaded or
+  written; a recording keeps its own hold. On return a new buffer is started (or the recording's buffer is joined), at the live
+  picture. Until then no background event starts it again (`BackgroundReleaseLogic.mayReconnect`).
 
 ## Progress and resume
 

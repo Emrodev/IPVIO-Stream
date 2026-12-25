@@ -846,7 +846,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
      * with the pauses and the number of a playback error (a stall: with the next round of the watchdog).
      */
     fun reconnect(round: Int, fault: LiveRecoverLogic.Fault, e: PlaybackException? = null, restart: Boolean = false, direct: () -> Unit) {
-        if (opening[0]) return
+        if (opening[0] || !BackgroundReleaseLogic.mayReconnect(LiveTimeshift.parked, foreground)) return
         if (!PortalRetryLogic.renew(StalkerLogic.isItem(cur.url), LiveTimeshift.buffer, round)) { linkOpened(); direct(); return }
         val forUrl = cur.url; val forTick = openTick
         buffering = true
@@ -1140,10 +1140,20 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 runCatching { saveProgress(); renewal.cancel(); player.stop(); released = true; Diag.note(BackgroundReleaseLogic.releasedNote()) }
             }
         }
+        // T-623 (S6-04): later the live buffer goes as well, it would download and write on for hours
+        val bufferRun = Runnable {
+            if (BackgroundReleaseLogic.shouldReleaseBuffer(stopped, released)) {
+                runCatching { renewal.cancel(); if (LiveTimeshift.park(ctx)) Diag.note(BackgroundReleaseLogic.bufferReleasedNote()) }
+            }
+        }
         val obs = LifecycleEventObserver { _, ev ->
             when (ev) {
-                Lifecycle.Event.ON_START -> { foreground = true; stopped = false; relH.removeCallbacks(releaseRun) }
-                Lifecycle.Event.ON_STOP -> { foreground = false; stopped = true; relH.postDelayed(releaseRun, BackgroundReleaseLogic.DELAY_MS) }
+                Lifecycle.Event.ON_START -> { foreground = true; stopped = false; relH.removeCallbacks(releaseRun); relH.removeCallbacks(bufferRun) }
+                Lifecycle.Event.ON_STOP -> {
+                    foreground = false; stopped = true
+                    relH.postDelayed(releaseRun, BackgroundReleaseLogic.DELAY_MS)
+                    relH.postDelayed(bufferRun, BackgroundReleaseLogic.BUFFER_DELAY_MS)
+                }
                 Lifecycle.Event.ON_PAUSE -> {
                     resumeAfter = player.playWhenReady
                     player.pause()
@@ -1176,7 +1186,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             }
         }
         lifecycle?.addObserver(obs)
-        onDispose { lifecycle?.removeObserver(obs); relH.removeCallbacks(releaseRun) }
+        onDispose { lifecycle?.removeObserver(obs); relH.removeCallbacks(releaseRun); relH.removeCallbacks(bufferRun) }
     }
 
     // Network is back (Wi-Fi drop, router restart): if the player hangs in an error, reconnect immediately

@@ -169,6 +169,10 @@ object LiveTimeshift {
     var tap: LiveTap? = null
         private set
     private var baseMs = 0L
+    /** T-623: the address of a buffer given up in the background; it is started again on return. */
+    private var parkedUrl: String? = null
+    private var appCtx: Context? = null
+    val parked: Boolean get() = parkedUrl != null
     /** Changes with every start/stop (UI). */
     var version by mutableIntStateOf(0)
         private set
@@ -184,6 +188,7 @@ object LiveTimeshift {
      * joined shortly before the live picture. false = buffer not possible (too little memory) → play directly.
      */
     fun start(c: Context, player: ExoPlayer, url: String): Boolean {
+        parkedUrl = null
         val old = tap
         if (old != null && old.url == url && !old.closed) { goLive(player); return true }
         // T-054: release the previous channel's buffer before the new one is opened, so only one buffer fills at a time
@@ -200,10 +205,25 @@ object LiveTimeshift {
 
     /** Release the buffer (another channel without buffer, player closed). A running recording keeps it. */
     fun stop() {
+        parkedUrl = null
         val t = tap ?: return
         tap = null
         t.release()
         version++
+    }
+
+    /**
+     * T-623: after a while in the background: the player gives up the buffer, so nothing more is downloaded or written. A running
+     * recording keeps its own hold. A buffer that failed does not download and stays. true = released.
+     */
+    fun park(c: Context): Boolean {
+        val t = tap ?: return false
+        if (t.closed || t.failure != null) return false
+        val url = t.url
+        appCtx = c.applicationContext
+        stop()
+        parkedUrl = url
+        return true
     }
 
     private fun openAt(player: ExoPlayer, t: LiveTap, byte: Long): Boolean {
@@ -247,7 +267,13 @@ object LiveTimeshift {
     /** Reconnect: with buffer to the live picture, without buffer as before. */
     fun reconnect(player: ExoPlayer) = keepingPlay({ player.playWhenReady }, { player.playWhenReady = it }) {
         val t = tap
+        val back = parkedUrl
         when {
+            // T-623: given up in the background: a new buffer (or the one of a recording), directly from the server if it cannot be made
+            back != null -> {
+                val c = appCtx
+                if (c == null || !start(c, player, back)) { stop(); openStream(player, back, 0L) }
+            }
             t != null && !t.closed && t.failure == null -> { t.kick(); goLive(player) }
             // Buffer failed (e.g. login rejected): continue directly from the server, without buffer
             t != null -> { val u = t.url; stop(); openStream(player, u, 0L) }
@@ -261,6 +287,8 @@ object LiveTimeshift {
     /** T-543: what the player reads from right now, for the rule when a portal channel gets a new address. */
     val buffer: PortalRetryLogic.Buffer get() {
         val t = tap
+        // T-623: a recording still holds the channel: its one connection counts, as before the release
+        if (t == null && parkedUrl?.let { LiveTaps.holds(it) } == true) return PortalRetryLogic.Buffer.SHARED
         return when {
             t == null || t.closed || t.failure != null -> PortalRetryLogic.Buffer.NONE
             t.users() > 1 -> PortalRetryLogic.Buffer.SHARED
@@ -273,7 +301,13 @@ object LiveTimeshift {
      * is replaced by a new one. false = the player has to open [url] itself: no buffer, or it failed (as in [reconnect]).
      */
     fun reconnectAt(c: Context, player: ExoPlayer, url: String): Boolean {
-        val t = tap ?: return false
+        val t = tap
+        if (t == null) {
+            // T-623: the buffer given up in the background starts again at the new address
+            val again = parked && TapLogic.tappable(url)
+            parkedUrl = null
+            return again && start(c, player, url)
+        }
         if (t.url == url) { reconnect(player); return true }
         var opened = false
         keepingPlay({ player.playWhenReady }, { player.playWhenReady = it }) {
