@@ -44,7 +44,9 @@ enum class AIcon {
     // Redesign: film strip (trailer), arrow back to the start (play from the start), stop square (stop the trailer)
     Film, Restart, Stop,
     // T-395: arrow that turns back (undo in the Appearance studio); a full circle there looked like "Reset"
-    Undo
+    Undo,
+    // T-631: a picture struck through (hide the episode pictures of a series); not the eye, which is "Watched"
+    PictureOff
 }
 
 @Composable
@@ -296,6 +298,11 @@ private fun DrawScope.drawAIcon(icon: AIcon, c: Color) {
         AIcon.FastForward -> { fillPoly(c, u, 3f, 6f, 3f, 18f, 12f, 12f); fillPoly(c, u, 12f, 6f, 12f, 18f, 21f, 12f) }
         AIcon.Eye -> eye(c, u)
         AIcon.EyeOff -> { eye(c, u); l(c, u, 4f, 4f, 20f, 20f, 2.2f) }
+        AIcon.PictureOff -> {
+            poly(c, u, 2f, true, 3f, 5f, 21f, 5f, 21f, 19f, 3f, 19f)
+            poly(c, u, 2f, false, 5f, 17f, 10f, 11f, 13f, 14.5f, 15.5f, 12f, 19f, 16f)
+            l(c, u, 3f, 2.5f, 21f, 21.5f, 2.2f)
+        }
         AIcon.Globe -> {
             ring(c, u, 12f, 12f, 9f)
             drawOval(c, Offset(8f * u, 3f * u), Size(8f * u, 18f * u), style = Stroke(width = 1.8f * u))

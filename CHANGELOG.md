@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- New on the series page: "Hide episode pictures". It replaces the episode pictures of this series with a plain black surface;
+  "Show episode pictures" brings them back. Titles and descriptions stay visible. Remembered per series and profile and part of
+  backup and restore (T-631, issue #513, B-946). Not device tested.
 - TV guide: when no channel of a category has guide data, one panel with "Set up guide" replaces "No guide data available" in every
   row. In Settings > Live TV & guide, "No EPG address found" is shown as a warning with the next step (T-630, issue #525, B-944, B-945).
   Not device tested.
