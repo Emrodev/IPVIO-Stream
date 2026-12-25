@@ -506,3 +506,4 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T506 | Rewind bar of the live player (T-527): `TimeshiftBarLogicTest`, `DictT527cTest`. Focus, keys, touch and the jump are Compose code: device only, B-952 | exists; run with Gradle; not device tested |
 | T507 | Rewind settings (T-527): `SettingsResetCoverageTest`, `BackupCheckLogicTest`, `SettingsSearchIndexTest` (reset, backup types, settings search). Device steps: B-949 | exists; run with Gradle |
 | T508 | Small usability points (T-633): `ResumeUndoLogicTest`, `EmptyHomeLogicTest`, `HomeLiveRowLogicTest`, `PlayLangLogicTest`, `AddPlaylistStepLogicTest`. Device steps: B-953 to B-957, B-944 | exists; run with Gradle; emulator tested |
+| T509 | Trailer web player prepared at a quiet moment (T-634): `TrailerWarmLogicTest`. Device steps: B-958 | exists; run with Gradle; measured on a Shield |

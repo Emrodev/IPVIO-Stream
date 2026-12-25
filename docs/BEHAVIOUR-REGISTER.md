@@ -6574,3 +6574,11 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `ResumeUndoLogic.restore(entries, e, behind)` in `app/src/main/java/com/ipvio/stream/Store.kt`
 - Test steps: 1. Two titles in the row: hold OK on the first, Up, OK: it is back in front, same position. 2. The same on the last card. 3. Remove and wait 8 seconds: "Undo" is gone, also after a restart the title stays away. 4. Only one title: the cursor is on "Undo". 5. Phone: long press, tap "Undo". 6. Trailers on: remove a title just before its trailer starts, wait 5 seconds, press Up once: the cursor is on "Undo".
 - Status: steps 1 to 4 on Home emulator tested (Android TV, mock playlist, 25 Dec 2026); steps 1 and 6 on Home tested on a Shield (Android 11, 25 Dec 2026); Movies, Series, Kids and Anime pages and phone **not tested**.
+
+### B-958 Trailers: the web player is prepared at a quiet moment, and none starts while keys are pressed (T-634)
+
+- Expected: once per start, 1.5 seconds or more after Home showed its rows and after 1.5 seconds without a key, the browser engine for trailers is started: nothing is visible, nothing is loaded from the network. Not during playback, not in the background, not with both trailer switches off, without a TMDB key or on a weak device. A trailer that starts by itself also waits until no key was pressed for one second (at most 30 seconds); one started by its button starts at once.
+- Marker: `TrailerWarm.run(ctx)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `if (!asked) Calm.await(TrailerWarmLogic.KEY_REST_MS` in `app/src/main/java/com/ipvio/stream/TrailerPreview.kt`
+- Test steps: 1. Start the app, wait 10 seconds: Settings > Diagnostics has the line "Trailer: web player prepared". 2. Home: rest on a movie, the trailer starts after about 2 seconds. 3. Move on at once in a row: no trailer starts in between, the cursor follows every key. 4. Detail page: the "Trailer" button starts at once. 5. Both trailer switches off, restart: the line is missing.
+- Status: step 1 (by its log line) and automatic trailers on Home tested on a Shield (Android 11, 25 Dec 2026); steps 3 to 5, phone and a Fire TV **not tested**.

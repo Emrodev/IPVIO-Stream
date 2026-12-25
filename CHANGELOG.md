@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Smoother moving through Home: the web player of the trailers is prepared at a quiet moment after the start, so the first trailer no longer
+  holds the screen while it is created. An automatic trailer also waits until no key was pressed for one second (T-634).
 - "Continue watching": after a title was removed (hold OK), "Undo" stands beside the row heading for 8 seconds and brings it back in its
   place with its position. Up goes there from the row (T-633, #526).
 - Home without channels: besides "Add playlist" there are now "Restore backup" and, with several profiles, "Switch profile" (T-633, #526).

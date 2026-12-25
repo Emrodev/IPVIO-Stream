@@ -1,3 +1,8 @@
+## UPDATE 2026-12-25 - T-634 first trailer holds the screen, branch `fix/trailer-freeze`
+
+- The web player is prepared at a quiet moment; automatic trailers wait for one second without a key. B-958, TESTING T509. Measurements in the task file.
+- Open: about 0.3 s once per start when YouTube's player draws its first picture. Next: review and merge into `dev` by the maintainer.
+
 ## UPDATE 2026-12-25 - T-633 small usability points (issue #526), branch `fix/T-633-small-usability-points`
 
 - All seven approved points and the line of the current time behind the "no guide data" panel (T-630). B-953 to B-957, TESTING T508.

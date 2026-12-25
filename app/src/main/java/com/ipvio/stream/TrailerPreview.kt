@@ -149,6 +149,8 @@ fun TrailerPreview(
     LaunchedEffect(key, run) {
         if (!run || done) return@LaunchedEffect
         delay(delayMs)
+        // T-634: not in the middle of key presses, creating the web player holds the screen for a moment
+        if (!asked) Calm.await(TrailerWarmLogic.KEY_REST_MS, TrailerWarmLogic.KEY_WAIT_MAX_MS)
         // T-586: no WebView on this device a moment ago: the still picture stays
         if (TrailerWebLogic.mayTry(asked, SystemClock.elapsedRealtime(), webViewFailedAt)) started = true else done = true
     }
@@ -198,6 +200,7 @@ fun TrailerPreview(
                 }
                 // T-586: without a working WebView package the constructor throws; the trailer ends like one that does not play
                 val w = holder[0] ?: TrailerWebLogic.create(make = { WebView(content.context) }, prepare = { it.apply {
+                    TrailerWarm.done = true
                     isFocusable = false
                     isFocusableInTouchMode = false
                     setBackgroundColor(android.graphics.Color.BLACK)
