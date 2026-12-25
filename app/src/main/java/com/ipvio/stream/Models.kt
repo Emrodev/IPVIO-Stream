@@ -463,9 +463,10 @@ object M3uParser {
      */
     fun parseStream(
         reader: java.io.Reader, hidden: Set<String> = emptySet(), check: (() -> Unit)? = null,
-        keep: ((Item) -> Boolean)? = null, allLangs: Boolean = false, spill: SpillCtl? = null, sink: ((Item) -> Unit)? = null
+        keep: ((Item) -> Boolean)? = null, allLangs: Boolean = false, spill: SpillCtl? = null,
+        live: NewChannelsLogic.Collector? = null, sink: ((Item) -> Unit)? = null
     ): ParsedPlaylist =
-        LinePump(reader).use { parseLines(it.lines(), hidden, check, keep, allLangs, spill, sink) }
+        LinePump(reader).use { parseLines(it.lines(), hidden, check, keep, allLangs, spill, live, sink) }
 
     /** Quick pass without creating titles: how many titles and how much data per language (for the language selection). */
     fun scanStream(reader: java.io.Reader, check: (() -> Unit)? = null): PlaylistScan =
@@ -719,7 +720,9 @@ object M3uParser {
     fun parseLines(
         lines: Sequence<String>, hidden: Set<String> = emptySet(), check: (() -> Unit)? = null,
         // T-108 (F10): [allLangs] stays before [sink], so a trailing lambda of existing callers still means [sink]
-        keep: ((Item) -> Boolean)? = null, allLangs: Boolean = false, spill: SpillCtl? = null, sink: ((Item) -> Unit)? = null
+        keep: ((Item) -> Boolean)? = null, allLangs: Boolean = false, spill: SpillCtl? = null,
+        // T-632: [live] gets every channel of the list, also the ones the language or content choice leaves out
+        live: NewChannelsLogic.Collector? = null, sink: ((Item) -> Unit)? = null
     ): ParsedPlaylist {
         // T-108 (F10): [allLangs] (database mode): entries of hidden languages are not left out but handed on as well (the
         // database keeps every language, the caller's window drops them). Their series are grouped per language ("partition"),
@@ -765,6 +768,7 @@ object M3uParser {
         entries(lines, chk, onHeader = { header = it; headCu = CatchupLogic.fromInfo(it, "") }) { e ->
             nEntries++
             val kd = classify(e, st, langOf) ?: run { nSep++; return@entries }
+            if (kd.kind == Kind.LIVE) live?.add(TitleText.decode(e.title()), e.url)
             // T-109c: a category the user left out is not read further (it stays counted in the language numbers above)
             if (cut != null && e.group in cut) { nMode++; return@entries }
             var part = ""

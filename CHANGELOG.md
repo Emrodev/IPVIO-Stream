@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Live TV has a new category "New" with the channels your provider added. It appears only when there are new ones, and a channel stays in it
+  for 7 days. It starts counting with the first update of a playlist after this version (T-632, issue #512). Not device tested.
+
 - New on the series page: "Hide episode pictures". It replaces the episode pictures of this series with a plain black surface;
   "Show episode pictures" brings them back. Titles and descriptions stay visible. Remembered per series and profile and part of
   backup and restore (T-631, issue #513, B-946). Not device tested.
