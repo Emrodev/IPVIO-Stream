@@ -2,6 +2,41 @@
 
 ## Unreleased
 
+- A recording that broke off (storage almost full, connection ended, system time limit, 4 GB limit of FAT32, app ended) is
+  marked in the recordings lists with its reason, and a short message appears when it happens (T-612).
+- A refused recording now says why, long enough to read. Recording to a stick or card warns about the 4 GB limit of FAT32.
+- Back on the Downloads page and in Discover no longer closes the app: it goes to the menu and then to Home (on phone and
+  tablet straight to Home).
+- Fixed: in Search, the result rows no longer swap places while you move down, so all categories can be reached.
+- Fixed: "Reset this page" now resets every setting of the General, Audio and Live TV pages; several switches stayed as
+  they were before.
+- Fixed: "Reset all settings" now also restores the order and hidden rows of Customize home and the settings of Sports,
+  Discover, downloads, updates and Boomer mode, and takes over the device performance choice without a restart.
+  Playlists, favourites, history, PIN, DNS server and sign-ins are kept. "Combine seasons" is no longer changed by it.
+- The language question for very large playlists names the real place to change the choice later: Settings > Playlists > Content languages.
+- The storage page in Settings is called "Storage" again (it was "Memory"). The diagnostics line about working memory keeps "Memory".
+- Sports notifications and the score window stop while "Live results" is switched off.
+- Sports notifications no longer come from switched-off competitions. The own league of a favorite team and picked games still
+  count. Cups that are off by default must be switched on to get their notifications.
+- A competition that does not answer is asked less often.
+- "Edit with phone": a playlist can now be deleted on the phone page, after a confirmation.
+- Search: titles written in decorative letters (full width, bold or italic, raised letters, circled or boxed letters, small capitals) are now found with normal letters. After the update the first search of a large playlist takes a few seconds longer once (T-620). Not device tested.
+- Google Drive: "Live sync" and the daily automatic backup are now separate switches. Before, switching one also switched
+  the other, so turning live sync off ended the daily backup without a message. Both keep their current state after the
+  update; if you only wanted one of them, switch the other off once.
+- Backups and the Google Drive live sync no longer contain the stream addresses of "Continue watching", which for Xtream
+  include your user name and password. The address is taken from your playlist when you resume. Backup files made before
+  this update still contain them.
+- Live TV with "Rewind live TV": when the app stays in the background for 5 minutes, the live buffer is now released, so it
+  no longer downloads and writes to storage. On return the channel starts at the live picture with a new buffer; what ran
+  before cannot be rewound any more. A short switch away keeps everything, and a running recording is not affected.
+- Recordings: a long copy to Google Drive runs in the foreground with a notification, so Android no longer stops it after about 10 minutes and starts it over. A stopped copy also stops sending. Not tested on a device (T-624, B-906 to B-908).
+- The steps for bringing a backup over with the phone name the settings page as it is written on screen.
+- Backups now include the two TV guide switches ("own guide first", "prefer guide logos"). Your own guide address can contain a login,
+  so it is only included in the encrypted part of a Google Drive backup. A restore never removes or replaces an address already entered.
+- Downloads belong to their profile: a download you start is listed, loaded, paused and deleted only in the profile that started it, and the
+  same title can be downloaded in two profiles. Unfinished downloads from before the update stay visible in every profile (T-626, B-925 to
+  B-927). Not device tested.
 - Changing the sort or a filter in Movies and Series several times in a row no longer lets the earlier calculations run on.
 - Internal changes: more tests for backup, sports data and settings; the test and picture tools were repaired.
 - TV: "Phone search", "Choose TV guide" and the list name window now keep the cursor; OK no longer acts on what is behind them. After closing, the cursor is back where it was (T-601, B-881). Not device tested.

@@ -52,5 +52,15 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 | T-531 | `categories-languages` | More languages are recognized from category names (Urdu, Bengali, Malayalam, Portuguese and others); check any list of languages |
 | Redesign | home page, all guides with pictures | New screenshots in the new look |
 | T-543 | `channel-not-playing`, `buffering` | A channel that does not start offers "Try again" after about 30 to 50 seconds; the app keeps trying behind it. Stalker portals: each retry asks for a new address |
+| T-612 | `rewind-record`, `error-messages` | A broken-off recording shows its reason; a refused recording says which storage is too full; 4 GB limit on FAT32 sticks and cards |
+| T-616 | pages that describe the reset buttons | They now cover all settings of the page or all settings pages |
+| T-617 | pages that name "Memory" or a languages page | The tile is "Storage"; content languages are under Settings > Playlists > Content languages |
+| T-618 | sports notifications | They need "Live results"; a competition must be switched on (except the own league of a favorite team) |
+| T-619 | `phone-setup`, `phone-page` | A playlist can be deleted on the "Edit with phone" page |
+| T-621 | `google-drive` | "Live sync" and the daily backup are separate switches; after the update switch the daily backup on again if it stopped |
+| T-622 | `backup-transfer`, `privacy` | "Continue watching" is backed up and synced without stream addresses; older backup files still contain them |
+| T-623 | `rewind-record` | The live buffer is released after 5 minutes in the background; recordings go on |
+| T-624 | `google-drive` | A notification shows while a recording is copied; Android 15 limits the time for long copies |
+| T-625 | `backup-transfer` | TV guide switches are backed up; the own guide address only in the encrypted Drive backup |
 
 The list was started on 2026-12-23 from the CHANGELOG since 1.5.8. The page texts were searched for these topics, not read line by line. Only the English source was searched.

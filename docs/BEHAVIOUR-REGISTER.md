@@ -6116,3 +6116,269 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `FollowMovedCard(favLive.size, byId, states[tab])` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `keepingPlay({ player.playWhenReady }` in `app/src/main/java/com/ipvio/stream/LiveTimeshift.kt`
 - Test steps (**not device tested**, Fire TV first): 1. Live TV, cursor on a channel: menu > "Phone search", press arrows and OK, then Back: only the window reacts, the cursor returns. 2. Channel menu > "Choose TV guide", Back: same channel. 3. "New channel list": keyboard, "Save" and "Cancel" work, Back closes with one press. 4. The same three over the player. 5. Two profiles, header > "Profiles": arrows stay in the picker, Back returns to the button; a profile with a PIN still asks. 6. Set a reminder, wait for the card: "Close" and Back return the cursor. 7. Favorites with many movies, a far one, long OK > "Move to top". 8. Player, live channel with "Rewind live TV", pause, Home, return after 20 s: still paused. 9. Phone: the windows open and close by touch as before.
+
+### B-891 A recording that broke off is marked
+- Expected: the info file gets `err`; Settings > Live TV shows "Broke off: <reason>" in red; Live TV > Recordings adds
+  "Broke off" to the title; a message appears when it happens. Older and complete recordings show nothing.
+- Marker: `o.put("err", RecordLogic.storedReason(it))` in `app/src/main/java/com/ipvio/stream/Recorder.kt`
+- Marker: `fun brokenReason` in `app/src/main/java/com/ipvio/stream/RecordLogic.kt`
+- Marker: `RecordLogic.reasonText(it)` in `app/src/main/java/com/ipvio/stream/LiveSettingsUi.kt`
+- Device test: steps 2 to 4 below. **not device tested**
+
+### B-892 A refused recording says why
+- Expected: with too little free space the record button shows for 5 s which storage is too full (internal under 450 MB,
+  storage location under 300 MB).
+- Marker: `am Speicherort sind weniger als 300 MB frei` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Device test: step 1. **not device tested**
+
+### B-893 Warning about the 4 GB limit of FAT32
+- Expected: with a stick or card as storage location, a hint under the setting and a message at the start of a recording.
+- Marker: `fun onRemovable` in `app/src/main/java/com/ipvio/stream/Recorder.kt`
+- Marker: `endet eine Aufnahme bei 4 GB` in `app/src/main/java/com/ipvio/stream/LiveSettingsUi.kt`
+- Device test: step 5. **not device tested**
+
+### B-894 Back on Downloads goes to the menu, then Home (T-614)
+- Expected: on TV, Back on "Downloads" puts the cursor into the menu; Back there opens Home. On phone and tablet Back opens Home at once. With a series' episodes open, the first Back still closes them (B-244).
+- Marker: `SidePageBack(inSidebar, sideFocus, onTab)   // T-614: first, so an open series closes before` in `app/src/main/java/com/ipvio/stream/DownloadUi.kt`
+- Device test: see T-614, manual test steps 1 to 3.
+- **not device tested**
+
+### B-895 Back leaving Discover goes to the menu, then Home (T-614)
+- Expected: on the welcome screen, on the results with the mood choice off, and in the states without a key, switched off or showing the intro, Back goes to the menu and then to Home (touch: Home at once). No single Back closes the app.
+- Marker: `SidePageBack(inSidebar, sideFocus, onTab)   // T-614: first, so the flow, "My profile" and a trailer come before` in `app/src/main/java/com/ipvio/stream/DiscoverScreen.kt`
+- Marker: `fun step(touch: Boolean, inSidebar: Boolean): Step` in `app/src/main/java/com/ipvio/stream/SidePageBackLogic.kt`
+- Device test: see T-614, manual test steps 4 and 5.
+- **not device tested**
+
+### B-896 Inner Back steps of Downloads and Discover come first (T-614)
+- Expected: open episodes, the Discover questions and results (backwards), "My profile" and a trailer close or step back before the page is left.
+- Marker: `BackHandler(enabled = back != null && !ses.showProfile)` in `app/src/main/java/com/ipvio/stream/DiscoverScreen.kt`
+- Device test: see T-614, manual test step 6.
+- **not device tested**
+
+### B-897 Search: the result rows keep their order while the cursor moves (T-615)
+- Expected: the row of the best hit of the typed text is on top; moving through the results never reorders the rows, so
+  Down reaches Movies, Series, Live TV, Sport and People (those that have hits).
+- Marker: `val rowOrder = SearchRowLogic.order(` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Marker: `fun order(movies: Boolean, series: Boolean, live: Boolean, liveInSport: Boolean, sport: Boolean)` in `app/src/main/java/com/ipvio/stream/SearchRowLogic.kt`
+- Device test: see "Manual test steps" 1 and 2.
+- **not device tested**
+
+### B-898 Search: Down on the category tiles goes to the top result row (T-615)
+- Expected: Down on the tiles focuses the first card of the row shown at the top.
+- Marker: `val firstKey = SearchRowLogic.firstRow(rowOrder, filledRows)` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Device test: see "Manual test steps" 3.
+- **not device tested**
+
+(B-899 is not used.)
+
+### B-915 "Reset this page" resets the whole page (T-616)
+- Expected: every setting of the open page goes back to its default; other pages and user data stay; start channel, VPN and DNS server stay.
+- Marker: `ALL_PAGES` in `app/src/main/java/com/ipvio/stream/SettingsResetLogic.kt`
+- Marker: `resetGuideSwitches` in `app/src/main/java/com/ipvio/stream/SettingsReset.kt`
+- Marker: `DevicePerf.set(ctx, DevicePerfLogic.AUTO)` in `app/src/main/java/com/ipvio/stream/SettingsReset.kt`
+- Device test: T-616 manual steps 1 to 3. **not device tested**
+
+### B-916 "Reset all settings" covers every settings page (T-616)
+- Expected: Customize home included; followed sports, favourites, history, PINs, private categories, DNS server and sign-ins stay.
+- Marker: `resetOtherPages` in `app/src/main/java/com/ipvio/stream/SettingsReset.kt`
+- Marker: `fun resetSettings` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
+- Marker: `fun resetSettings` in `app/src/main/java/com/ipvio/stream/DiscoverStore.kt`
+- Device test: T-616 manual step 4. **not device tested**
+
+### B-917 "Reset all settings" keeps "Combine seasons" (T-616)
+- Expected: series ids do not change.
+- Marker: `putBoolean("merge_seasons", merge)` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Device test: T-616 manual step 5. **not device tested**
+
+
+### B-928 The language question names the real menu path (T-617)
+- Expected: the text for very large playlists names Settings > Playlists > Content languages in every UI language.
+- Marker: `Einstellungen > Playlists > Sprachen der Inhalte.` in `app/src/main/java/com/ipvio/stream/LoadingOverlay.kt`
+- Device test: load a very large playlist, then open the named path. **not device tested**
+
+### B-929 The storage tile is "Storage", the RAM line "Memory" (T-617)
+- Expected: English UI: the settings tile is "Storage", the diagnostics RAM line is "Memory".
+- Marker: `"Arbeitsspeicher" to (Mem.totalMb` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Device test: look at Settings and Settings > Diagnostics. **not device tested**
+
+
+### B-918 No score requests from the sports notifications while "Live results" is off (T-618)
+- Expected: no kick-off or score notification and no score window; reminders still show.
+- Marker: `SportAlertLeagueLogic.asks(General.sportLive` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
+- Steps: manual test 1.
+- Status: **not device tested**. JVM `SportAlertLeagueLogicTest`.
+
+### B-919 Switched-off competitions do not notify (T-618)
+- Expected: only switched-on competitions, the own league of a favorite team and picked games notify.
+- Marker: `val leagues = SportAlertLeagueLogic.leagues(` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
+- Marker: `SportAlertLeagueLogic.favCounts(on, l.path,` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
+- Steps: manual tests 2 to 4.
+- Status: **not device tested**. JVM `SportAlertLeagueLogicTest`.
+
+### B-920 A competition that never answers is asked less often (T-618)
+- Expected: after 3 failures in a row every 5 minutes; every round while a watched game runs or is near.
+- Marker: `fails in 1 until QUICK_TRIES` in `app/src/main/java/com/ipvio/stream/SportAlertPlanLogic.kt`
+- Steps: not testable by hand.
+- Status: JVM `SportAlertPlanLogicTest`.
+
+### B-900 A playlist can be deleted on the "Edit with phone" page (T-619)
+
+- Expected: every playlist on the page has "Delete playlist". It first shows a question with name and host; "Cancel" returns to the list, "Delete" removes exactly this playlist, the same way as "Delete" in the edit window of the TV. A playlist that is gone meanwhile gives an error and nothing changes.
+- Marker: `"POST /edit/delete" ->` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Marker: `if (i >= 0) PlaylistStore.removeAsync(ctx, i)` in `app/src/main/java/com/ipvio/stream/PhoneEdit.kt`
+- Test steps: see B-900 to B-902 under "Manual test steps" of this task (**not device tested**).
+- Status: JVM `PhoneEditLogicTest`; **not device tested**.
+
+### B-901 Deleting on the phone page needs the question to be answered (T-619)
+
+- Expected: only a request with `confirm=1`, which the question page sends, deletes.
+- Marker: `if (field(body, "confirm") == "1") DeleteStep.Delete(index)` in `app/src/main/java/com/ipvio/stream/PhoneEditLogic.kt`
+- Status: JVM `PhoneEditLogicTest`; **not device tested**.
+
+### B-902 Deleting on the phone page needs the code (T-619)
+
+- Expected: a missing or wrong code deletes nothing and counts towards the lock, like the other steps of the page. The question page shows no login data.
+- Marker: `T-619: delete a playlist on the same page: same code rules` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Status: the code check is the existing one and not covered by a new test; **not device tested**.
+
+**Required with the merge:** in B-417 change the marker ``const val VERSION = 2`` to ``const val VERSION = 3``; behaviour-check fails until then.
+
+### B-909 Search finds titles written in decorative letters (T-620)
+
+- Expected: a movie, series or channel whose name uses full width, mathematical bold or italic, raised letters, ligatures, letters in a circle or square, small capitals or white letters on a dark square is found by typing the plain letters, and by its copied name. Look-alike letters of other alphabets are not folded.
+- Marker: `private fun darkLetter(low: Char): Char? = when (low) {` in `app/src/main/java/com/ipvio/stream/SearchLogic.kt`
+- Marker: `java.text.Normalizer.Form.NFKD)` in `app/src/main/java/com/ipvio/stream/SearchLogic.kt`
+- Test steps (**not device tested**): 1. Use a test M3U with the titles "Ｐｒｏｘｉｅｓ", "𝐏𝐫𝐨𝐱𝐢𝐞𝐬" and "ᴘʀᴏxɪᴇꜱ" as movies. 2. Search "proxies": all three are found. 3. Repeat with the list in memory mode (small list) and with a large list in database mode.
+
+### B-910 Old search keys are made again once after the update (T-620)
+
+- Expected: after an update from a version with key file version 1 or 2, the first search of a database playlist makes the keys again (a few seconds on a large list); later searches are as fast as before. Playlists, favourites and progress are not touched.
+- Marker: `const val VERSION = 3` in `app/src/main/java/com/ipvio/stream/SearchKeysLogic.kt`
+- Test steps (**not device tested**): 1. Install over the previous version with a large playlist. 2. Search a movie: found, the first search may wait a few seconds. 3. Search again: at once. 4. Close and start the app, search: at once. 5. Settings > Diagnostics shows no "Search keys not made again" line.
+
+### B-911 What the search ignores stays ignored (T-620)
+
+- Expected: a trademark or numero sign, an ellipsis, a small raised digit and a circled digit in a title do not get in the way: "title 2" finds "Title™ 2", "alien 1992" finds "Alien³ 1992". Accented and non-Latin titles are found as before.
+- Marker: `if (java.text.Normalizer.isNormalized(key, java.text.Normalizer.Form.NFKD)) return key` in `app/src/main/java/com/ipvio/stream/SearchLogic.kt`
+- Test steps (**not device tested**): 1. Search a title with an accent ("amelie") and a Russian or Arabic title: found. 2. With the test list, search "title 2" for "Title™ 2": found.
+
+### B-903 Live sync and the daily Drive backup switch separately (T-621)
+- Expected: switching "Live sync" does not change the daily automatic backup, and the daily backup switch does not change
+  live sync, also after leaving and reopening the page and after a restart.
+- Marker: `DriveSwitches.setLive(drivePrefs(c), on, fav, hist)` in `app/src/main/java/com/ipvio/stream/LiveSync.kt`
+- Marker: `DriveSwitches.setDaily(prefs(c), on)` in `app/src/main/java/com/ipvio/stream/DriveSync.kt`
+- Device test: manual test steps 2 and 3 of T-621. **Not device tested.**
+
+### B-904 The update keeps both Drive switches as they were (T-621)
+- Expected: a device with the old shared switch on shows both on, with it off or never used shows both off.
+- Marker: `if (!p.contains(DAILY))` in `app/src/main/java/com/ipvio/stream/DriveSwitches.kt`
+- Device test: manual test step 1 of T-621. **Not device tested.**
+
+### B-905 The daily backup runs by its own switch (T-621)
+- Expected: with the daily backup on and live sync off, the daily job stays planned and the backup is made.
+- Marker: `fun autoBackup(c: Context): Boolean = DriveSwitches.daily(prefs(c))` in `app/src/main/java/com/ipvio/stream/DriveSync.kt`
+- Device test: manual test step 4 of T-621. **Not device tested.**
+
+### B-921 Backups and live sync carry no resume address (T-622)
+- Expected: file backup, Wi-Fi transfer, Drive backup and live-sync file contain resume points without stream address; the
+  stored list on the device is unchanged.
+- Marker: `PortableResumeLogic.exportable(n, stored)` in `app/src/main/java/com/ipvio/stream/Backup.kt`
+- Marker: `PortableResumeLogic.strip(log)` in `app/src/main/java/com/ipvio/stream/LiveMergeLogic.kt`
+- Test: create a backup with something in "Continue watching", open the file, search for your user name: not found.
+
+### B-922 Resume works without a stored address (T-622)
+- Expected: a resume point from a backup or another device starts at its position, a series after loading its episodes.
+- Marker: `item.url.ifBlank { e.url }` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Marker: `LazySeries.full(item0)` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Marker: `LazySeries.load(ctx, item)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Test: steps 2 to 4 below. **Not device tested.**
+
+### B-923 An entry without address never empties a local one (T-622)
+- Expected: restore and live merge keep the address stored on the device for the same episode.
+- Marker: `PortableResumeLogic.keepAddresses` in `app/src/main/java/com/ipvio/stream/Backup.kt`
+- Marker: `PortableResumeLogic.fill` in `app/src/main/java/com/ipvio/stream/LiveMergeLogic.kt`
+- Test: `PortableResumeLogicTest`; restore a fresh backup on the same device and resume.
+
+### B-924 Nothing to play is said, the entry stays (T-622)
+- Expected: no address and no episode in the list: a message, no empty player, the entry stays in "Continue watching".
+- Marker: `PortableResumeLogic.missing` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Test: step 5 below. **Not device tested.**
+
+### B-912 The live buffer is released after 5 minutes in the background (T-623)
+- Expected: after 5 minutes in the background the live buffer no longer downloads or writes; on return the channel plays
+  at the live picture and can be rewound from there on.
+- Marker: `relH.postDelayed(bufferRun, BackgroundReleaseLogic.BUFFER_DELAY_MS)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `if (c == null || !start(c, player, back))` in `app/src/main/java/com/ipvio/stream/LiveTimeshift.kt`
+- Device test: manual test steps 2 and 5 of T-623. **Not device tested.**
+
+### B-913 A short time away keeps what can be rewound (T-623)
+- Expected: back within 5 minutes, the part from before can still be rewound.
+- Marker: `const val BUFFER_DELAY_MS = 5 * 60_000L` in `app/src/main/java/com/ipvio/stream/BackgroundReleaseLogic.kt`
+- Device test: manual test step 1 of T-623. **Not device tested.**
+
+### B-914 A recording goes on when the buffer is released (T-623)
+- Expected: a running recording is complete after more than 5 minutes in the background, and on return the player joins
+  its buffer without a second connection.
+- Marker: `if (t == null && parkedUrl?.let { LiveTaps.holds(it) } == true) return PortalRetryLogic.Buffer.SHARED` in `app/src/main/java/com/ipvio/stream/LiveTimeshift.kt`
+- Device test: manual test steps 3 and 4 of T-623. **Not device tested.**
+
+### B-906 A long copy of a recording to Google Drive runs in the foreground (T-624)
+
+- Expected: while a recording is copied to Google Drive, a notification "Copying recording to Google Drive" with the title of the recording is shown; it goes away when the copy ends. Android does not stop the copy after 10 minutes, and "In Drive" appears when it is done. When Android refuses the foreground, the copy runs anyway, nothing crashes and the copy stays queued.
+- Marker: `android:name="androidx.work.impl.foreground.SystemForegroundService"` in `app/src/main/AndroidManifest.xml`
+- Marker: `ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else ForegroundInfo(id, n)` in `app/src/main/java/com/ipvio/stream/DriveRecUpload.kt`
+- Marker: `val foreground = goForeground(c, path, rec.title)` in `app/src/main/java/com/ipvio/stream/DriveRecUpload.kt`
+- Test steps (**not device tested**): the manual test steps 1 to 3 of `docs/tasks/T-624-long-drive-upload.md`.
+
+### B-907 A stopped copy to Google Drive sends nothing more (T-624)
+
+- Expected: when the copy is stopped (connection lost or metered, time limit of Android), no further piece is sent and the running one is broken off. The copy starts again later, only once at a time. A copy that Drive has finished is marked "In Drive" even when it is stopped in that moment.
+- Marker: `val client = StoppableCalls(DriveSync.client)` in `app/src/main/java/com/ipvio/stream/DriveSync.kt`
+- Marker: `if (job.isCancelled) client.cancel()` in `app/src/main/java/com/ipvio/stream/DriveSync.kt`
+- Marker: `onDone()` in `app/src/main/java/com/ipvio/stream/DriveSync.kt`
+- Test steps (**not device tested**): the manual test step 4.
+
+### B-908 A copy without foreground never goes on over a metered connection (T-624)
+
+- Expected: copies of recordings use only a connection that is not metered (B-199), also when Android refused the foreground.
+- Marker: `DriveRecUploadLogic.stopForNetwork(foreground` in `app/src/main/java/com/ipvio/stream/DriveRecUpload.kt`
+- Test steps (**not device tested**): the manual test step 5. The refused case cannot be forced by hand; `DriveRecUploadLogicTest` covers the rule.
+
+(For `docs/TESTING.md`: `DriveRecUploadLogicTest` (5): no piece after a stop, nothing sent when stopped at the start, cancel breaks off the running request, metered rule, notification id. Exists; run with Gradle in the cloud session; not device tested.)
+
+### B-930 The TV guide switches are in the backup (T-625)
+- Expected: "own guide first" and "guide logos" are carried by every backup. An older backup without them changes nothing.
+- Marker: `"ipvio_epg"` in `app/src/main/java/com/ipvio/stream/Backup.kt`
+- Marker: `"ipvio_epg" to flags("own_first", "guide_logos")` in `app/src/main/java/com/ipvio/stream/BackupCheckLogic.kt`
+- Test steps (**not device tested**): manual test steps 1 and 4.
+
+### B-931 The own guide address is never in a readable backup (T-625)
+- Expected: the address is only in the encrypted part of a Google Drive backup.
+- Marker: `"ipvio_epg" to setOf("custom")` in `app/src/main/java/com/ipvio/stream/SyncLogic.kt`
+- Marker: `.put("guide", guide` in `app/src/main/java/com/ipvio/stream/Backup.kt`
+- Test steps (**not device tested**): manual test step 2.
+
+### B-932 A restore keeps the guide address of the device (T-625)
+- Expected: no restore or undo removes or replaces an address; a device without one gets it from the encrypted part.
+- Marker: `private fun fillMissingGuide(` in `app/src/main/java/com/ipvio/stream/Backup.kt`
+- Test steps (**not device tested**): manual test steps 1 and 3.
+
+(For `docs/TESTING.md`: `GuideSettingsBackupTest` (9): switches in every backup, no readable address, safety copies, old backup, restore,
+passphrase and playlists choice, made-up plain address, undo. Exists; run with Gradle in the cloud session.)
+
+### B-925 A new download belongs to its profile (T-626)
+- Expected: a waiting, running, paused or failed download is listed only in the profile that started it and loads only there. After switching back it is there again and goes on once a download is started or continued. A pause stays a pause. The same title can be downloaded in two profiles; deleting in one keeps the other.
+- Marker: `DownloadOwnerLogic.engineId(id, Profiles.active)` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
+- Marker: `holdOthers(m)` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
+- Status: Media3 engine test and JVM `DownloadOwnerLogicTest`; **not device tested**
+
+### B-926 Downloads from before the update stay where they were (T-626)
+- Expected: finished downloads are in the profile that had them and play without internet. Unfinished ones without a mark are listed in every profile, as before. The stored list of finished downloads is unchanged.
+- Marker: `fun visible(engineId: String, profile: Int): Boolean` in `app/src/main/java/com/ipvio/stream/DownloadOwnerLogic.kt`
+- Status: Media3 engine test; **not device tested**
+
+### B-927 Messages and automatic deletion see only the own downloads (T-626)
+- Expected: no failure message, progress or menu state for a download of another profile; automatic deletion removes only downloads of the active profile's folder, also when another profile has the same title.
+- Marker: `val index = readIndex(m).let { mine(it) }` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
+- Status: **not device tested**
