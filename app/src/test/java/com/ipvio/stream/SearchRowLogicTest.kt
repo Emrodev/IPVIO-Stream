@@ -80,4 +80,28 @@ class SearchRowLogicTest {
         val more = liveOf(movies + live.drop(1))
         assertSame(more, o.keepSame(old, more))
     }
+
+    @Test
+    fun theRowOfTheBestHitComesFirst() {
+        assertEquals(listOf("rm", "rs", "rl", "sp", "pe"), SearchRowLogic.order(true, true, true, false, true))
+        assertEquals(listOf("rs", "rm", "rl", "sp", "pe"), SearchRowLogic.order(false, true, true, false, true))
+        assertEquals(listOf("rl", "rm", "rs", "sp", "pe"), SearchRowLogic.order(false, false, true, false, true))
+        assertEquals(listOf("sp", "rm", "rs", "rl", "pe"), SearchRowLogic.order(false, false, true, true, true))
+        assertEquals(listOf("sp", "rm", "rs", "rl", "pe"), SearchRowLogic.order(false, false, false, false, true))
+        assertEquals(listOf("rm", "rs", "rl", "sp", "pe"), SearchRowLogic.order(false, false, false, false, false))
+    }
+
+    @Test
+    fun aSportHitBehindMoviesDoesNotMoveTheRows() {
+        assertEquals("rm", SearchRowLogic.order(true, false, true, true, true).first())
+        assertEquals("rs", SearchRowLogic.order(false, true, true, true, true).first())
+    }
+
+    @Test
+    fun downOnTheTilesGoesToTheTopRowWithHits() {
+        val sportFirst = SearchRowLogic.order(false, false, true, true, true)
+        assertEquals("sp", SearchRowLogic.firstRow(sportFirst, setOf("rl", "sp", "pe")))
+        assertEquals("pe", SearchRowLogic.firstRow(SearchRowLogic.order(false, false, false, false, false), setOf("pe")))
+        assertEquals("", SearchRowLogic.firstRow(sportFirst, emptySet()))
+    }
 }

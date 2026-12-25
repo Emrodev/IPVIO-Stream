@@ -8,6 +8,28 @@ internal object SearchRowLogic {
     /** Cards after the one under the cursor when added hits moved it behind [MAX], so Right still goes on. */
     private const val AHEAD = 10
 
+    /** The result rows from top to bottom when no row has the best hit. */
+    private val ROWS = listOf("rm", "rs", "rl", "sp", "pe")
+
+    /**
+     * T-615: the order of the result rows. The row of the best hit of the current text comes first: the first movie, else the first series,
+     * else the first live channel (its sport row, when the channel is a sport hit too: [liveInSport]), else sport. Only the hits decide, never
+     * the card under the cursor: rows that move with the cursor made Down swap the same two rows again and again.
+     */
+    fun order(movies: Boolean, series: Boolean, live: Boolean, liveInSport: Boolean, sport: Boolean): List<String> {
+        val best = when {
+            movies -> "rm"
+            series -> "rs"
+            live -> if (liveInSport) "sp" else "rl"
+            sport -> "sp"
+            else -> "rm"
+        }
+        return listOf(best) + ROWS.filter { it != best }
+    }
+
+    /** T-615: the top row with hits, "" without one: Down on the category tiles goes there. */
+    fun firstRow(order: List<String>, filled: Set<String>): String = order.firstOrNull { it in filled }.orEmpty()
+
     /**
      * Places of the result list to look for the target row when it is not on screen: the start, then the row itself. [order] = the rows from top to
      * bottom, [filled] = those with hits, [target] = the row the cursor goes to, [above] = other entries above the rows.

@@ -371,7 +371,14 @@ fun SearchScreen(
     val rs = if (fl == 0 || fl == 2) rs0 else emptyList()
     val liveCards: List<HitCard> = when (fl) { 0, 3 -> liveAll; 4 -> rlSport.map { HitCard(it, null) }; else -> emptyList() }
     val sportCards: List<HitCard> = if (fl == 0 || fl == 4) sportAll else emptyList()
-    val firstKey = when { rm.isNotEmpty() -> "rm"; rs.isNotEmpty() -> "rs"; liveCards.isNotEmpty() -> "rl"; sportCards.isNotEmpty() -> "sp"; pe.isNotEmpty() -> "pe"; else -> "" }   // people last, like in rowOrder: with only people hits Down must still reach them
+    // Result rows: the row of the best hit comes first. T-615: only the hits decide, not the focused card (the rows swapped under the cursor)
+    val liveFirst = liveCards.firstOrNull()?.item?.id
+    val rowOrder = SearchRowLogic.order(rm.isNotEmpty(), rs.isNotEmpty(), liveFirst != null, sportAll.any { it.item.id == liveFirst }, sportCards.isNotEmpty())
+    val filledRows = buildSet {
+        if (rm.isNotEmpty()) add("rm"); if (rs.isNotEmpty()) add("rs"); if (liveCards.isNotEmpty()) add("rl")
+        if (sportCards.isNotEmpty()) add("sp"); if (pe.isNotEmpty()) add("pe")
+    }
+    val firstKey = SearchRowLogic.firstRow(rowOrder, filledRows)
     // Back: from a hit (or any other element) first to the input (field or app keyboard); from the input to the sidebar
     BackHandler(enabled = !inSidebar) {
         // T-224i (M20): on touch Back leaves the search at once
@@ -393,14 +400,6 @@ fun SearchScreen(
         Triple(1, AIcon.Categories, rm0.size),
         Triple(5, AIcon.Person, people.size)
     )
-    // Result rows: the category of the best match comes first
-    val bestKey = when {
-        preview != null && sportAll.any { it.item.id == preview.id } -> "sp"
-        preview?.kind == Kind.SERIES -> "rs"
-        preview?.kind == Kind.LIVE -> "rl"
-        else -> "rm"
-    }
-    val rowOrder = listOf(bestKey) + listOf("rm", "rs", "rl", "sp", "pe").filter { it != bestKey }
     // Suggestions: titles of the hits that match the typed text
     val suggItems = remember(rm0, rs0, rl0, q, searching) {
         if (q.length < 2 || searching) emptyList() else (rm0 + rs0 + rl0).distinctBy { it.title }.take(3)
@@ -426,11 +425,7 @@ fun SearchScreen(
         if (focusOk(target)) return true
         if (downJob[0]?.isActive == true) return true
         val key = if (typed) firstKey else histKey
-        val filled = buildSet {
-            if (rm.isNotEmpty()) add("rm"); if (rs.isNotEmpty()) add("rs"); if (liveCards.isNotEmpty()) add("rl")
-            if (sportCards.isNotEmpty()) add("sp"); if (pe.isNotEmpty()) add("pe")
-        }
-        val places = if (typed && target === firstRes) SearchRowLogic.places(rowOrder, filled, key, if (fl == 4) 1 else 0) else listOf(0)
+        val places = if (typed && target === firstRes) SearchRowLogic.places(rowOrder, filledRows, key, if (fl == 4) 1 else 0) else listOf(0)
         val row = if (target !== firstRes) null else if (key == "pe") peopleState[0] else ROW_TITLES[key]?.let { RowStates.get("${NavState.tab}|$it") }
         downJob[0] = scope.launch {
             for (at in places) {
