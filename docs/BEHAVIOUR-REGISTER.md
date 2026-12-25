@@ -6586,6 +6586,20 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Test steps (**not device tested**, Fire TV, phone): 1. M3U series in several languages: "Language", hold OK on another language: nothing plays, Play names it, the episode rows play it. 2. Open the list again: "Automatic" on top; OK: Play is back on the preferred language. 3. Series listed once per language: hold OK: the other version's page opens without playing. 4. A short OK still plays. 5. "Playback options" offers no "Language".
 - Status: JVM test for "Automatic" only; **not device tested**.
 
+### B-961 Live TV: search inside the shown category (T-636)
+
+- Expected: above the channel list of a category (also "All channels", "Favorites", genre rows, "New", recordings and own lists) stands the button "Search channels". Not on "Home", not in the "Search channels" entry of the category column, not above an empty list. OK opens the keyboard on the right (phone and tablet: the device keyboard) and the list narrows while typing. Every word must match the channel name or its category name, in any order. Only the shown category is searched; private categories stay out of "All channels", and channels of hidden categories are no hits there and in the genre rows. At most 300 hits, best name matches first.
+- Expected (keys): Up on the first channel goes to the button, Up there goes to the last channel (the wrap of #107 takes one press more; an own list: Up there goes to its buttons). Down on the button goes to the first channel, Left to the category. The channel menu (hold OK) has "Search channels" as its last entry, from any row.
+- Expected (end): Back, "Close" beside the button, or another category ends the search; after Back or "Close" the list is complete and the cursor is on the channel that had it last. "Clear all" on the keyboard empties the text and shows the full list. A started channel zaps within the hits; after Back from the player the list is complete again.
+- Marker: `val rawList = find.hits(sel, catList, hiddenNow)` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `if (findBar) LiveListSearchBar(` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `findBar && chanFocusIdx == 0` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `BackHandler(enabled = inFind) { find.close() }` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `if (onSearch != null) acts.add(Triple("Sender suchen", AIcon.Search, onSearch))` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `return ChannelSearch.filter(pool, query, check)` in `app/src/main/java/com/ipvio/stream/LiveListSearchLogic.kt`
+- Test steps (**not device tested**, Fire TV with a large playlist, phone): 1. Live TV > a category, Right, Up: the cursor is on "Search channels". OK: the keyboard opens. 2. "All channels": type "4K UK": only channels with both words in name or category; typing does not lag. 3. Left to the hits, Back: full list, cursor on that channel; Back again: the category. 4. Up, Up from the first channel: last channel. Hold Up from further down: no jump to the end. 5. A channel far down: hold OK, last entry "Search channels". 6. Own list: the search hides the three list buttons; "Close" brings them back. 7. A hidden category's channels are no hits under "All channels". 8. Phone: tap the button, type, tap "Close". Large text and Arabic: nothing cut.
+- Status: JVM test of the matching only; **not device tested**.
+
 ### B-962 Categories: the button above the posters sorts one category only (T-637)
 
 - Expected: in Movies and Series > Categories the button above the posters reads "This category: …" and changes the order of the shown category only: its posters, and the list it opens (list view, tile view, the "Category" button of an opened list, a remote colour key set to that category). The choice is kept per category, separately for movies and series and for provider categories and automatic genres, per profile (key `cat_sort_own`), survives a restart and is in the backup. "Like everywhere", the first entry of its list, removes the choice.
