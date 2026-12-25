@@ -6395,3 +6395,10 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Expected: nothing starts by itself while something plays; it starts after the playback has ended. The service is started only with the app in front; a refusal of Android is logged and does not end the app.
 - Marker: `DownloadResumeLogic.mayStart(Reminders.foreground, AppNav.playing, held)` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
 - Status: Media3 engine test and JVM; **not device tested**
+
+### B-819 No "Download" on a series that cannot be downloaded (T-537)
+
+- Expected: The series page shows "Download" only when at least one episode of the shown season has an address the app can download, as the movie page does. A Stalker portal gives none, so its series have no such button; Xtream and M3U series have it.
+- Marker: `DownloadLogic.anySupported(eps.map { pick(it).url })` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Test steps: 1. Series of a Stalker portal: no "Download". 2. Series of an Xtream or M3U playlist: "Download" opens "Pick episodes" and "Pick season", and an episode downloads.
+- Status: emulator tested (Android TV, mock playlist, 24 Dec 2026); a real device **not tested**.

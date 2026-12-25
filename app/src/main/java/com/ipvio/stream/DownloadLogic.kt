@@ -24,6 +24,9 @@ object DownloadLogic {
         return u.startsWith("http") || (u.isNotEmpty() && u.endsWith(".mpd"))
     }
 
+    /** T-537: true when at least one of the addresses can be downloaded. */
+    fun anySupported(urls: List<String>): Boolean = urls.any { supported(it) }
+
     /** True when the address is a DASH manifest. */
     fun isDash(url: String): Boolean = StreamHeaderLogic.clean(url).substringBefore('?').lowercase().endsWith(".mpd")
 

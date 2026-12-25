@@ -759,7 +759,9 @@ private fun DetailScreenFull(
     val pickDlBtns: @Composable () -> Unit = {
                                 // T-052a / T-055 (polish P1): season download sits with the episode picker and the watched buttons.
                                 // Shown for every series, also before the first play. T-402: one button for both, with a small menu.
-                                if (item.kind == Kind.SERIES && eps.isNotEmpty()) SeriesDownloadButton(item, eps, { ep -> pick(ep).url }, bh)
+                                // T-537: as on a movie, no button when nothing can be downloaded (a Stalker portal gives no lasting address)
+                                val canDownload = remember(eps) { DownloadLogic.anySupported(eps.map { pick(it).url }) }
+                                if (item.kind == Kind.SERIES && canDownload) SeriesDownloadButton(item, eps, { ep -> pick(ep).url }, bh)
     }
     val watchedBtn: @Composable () -> Unit = {
                                 // A finished resume point would otherwise keep offering "Continue"
