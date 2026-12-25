@@ -9,8 +9,8 @@ package com.ipvio.stream
  */
 object PlayerUaLogic {
 
-    /** A shown playlist: its stored address and whether it opted into the app identifier. */
-    data class Source(val url: String, val native: Boolean)
+    /** A shown playlist: its stored address, whether it opted into the app identifier, and its own identifier (#507). */
+    data class Source(val url: String, val native: Boolean, val custom: String = "")
 
     private val HOST = Regex("^[a-zA-Z][a-zA-Z0-9+.-]*://(?:[^/?#@]*@)?([^/:?#\\[\\]]+)")
 
@@ -29,7 +29,7 @@ object PlayerUaLogic {
         val extra = groups.flatMap { g ->
             val main = g.firstOrNull()?.let { hostOf(it) } ?: return@flatMap emptyList()
             val src = sources.firstOrNull { hostOf(it.url) == main } ?: return@flatMap emptyList()
-            g.drop(1).map { Source(it, src.native) }
+            g.drop(1).map { Source(it, src.native, src.custom) }
         }
         return sources + extra
     }
@@ -37,8 +37,11 @@ object PlayerUaLogic {
     /** User-Agent for one stream request [streamUrl], given the shown playlists [sources] (first match wins). */
     fun forStream(streamUrl: String, sources: List<Source>, appVersion: String): String {
         val host = hostOf(streamUrl) ?: return PlaylistUaLogic.VLC
-        val src = sources.firstOrNull { hostOf(it.url) == host } ?: return PlaylistUaLogic.VLC
+        // T-628: an M3U list often streams from other hosts than its own. They get the own identifier when the shown
+        // playlists name exactly one; with two different ones it is not clear whose stream it is.
+        val src = sources.firstOrNull { hostOf(it.url) == host }
+            ?: return sources.map { it.custom }.filter { it.isNotEmpty() }.distinct().singleOrNull() ?: PlaylistUaLogic.VLC
         if (StalkerLogic.isSource(src.url)) return StalkerLogic.UA
-        return PlaylistUaLogic.pick(src.native, appVersion)
+        return PlaylistUaLogic.pick(src.native, appVersion, src.custom)
     }
 }

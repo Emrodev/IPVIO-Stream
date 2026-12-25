@@ -1164,7 +1164,10 @@ object PlaylistStore {
     /** #90: this playlist address sends the app's own user-agent (the user opted in when adding it). */
     fun nativeUa(c: Context, url: String): Boolean = prefs(c).getBoolean(PlaylistUaLogic.prefKey(key(url)), false)
     fun setNativeUa(c: Context, url: String, on: Boolean) { prefs(c).edit().putBoolean(PlaylistUaLogic.prefKey(key(url)), on).apply() }
-    private fun uaFor(c: Context, url: String): String = PlaylistUaLogic.pick(nativeUa(c, url), BuildConfig.VERSION_NAME)
+    /** #507: the playlist's own identifier, "" = none. */
+    fun customUa(c: Context, url: String): String = PlaylistUaLogic.clean(prefs(c).getString(PlaylistUaLogic.customKey(key(url)), "").orEmpty())
+    fun setCustomUa(c: Context, url: String, ua: String) { prefs(c).edit().putString(PlaylistUaLogic.customKey(key(url)), PlaylistUaLogic.clean(ua)).apply() }
+    private fun uaFor(c: Context, url: String): String = PlaylistUaLogic.pick(nativeUa(c, url), BuildConfig.VERSION_NAME, customUa(c, url))
 
     /** #111: number of live channels, movies and series of a loaded playlist (stored at load time). */
     fun saveTypeCounts(c: Context, url: String, items: List<Item>) {
@@ -2970,6 +2973,7 @@ object PlaylistStore {
         val refresh = PlaylistRefresh.get(c, old)
         val backups = backups(c, old)
         val ua = nativeUa(c, old)
+        val ownUa = customUa(c, old)
         val shown = key(old) in multi
         val subs = SublistStore.allFor(c, key(old))
         val subActive = SublistStore.active(c, key(old))
@@ -2978,6 +2982,7 @@ object PlaylistStore {
         PlaylistRefresh.set(c, u, refresh)
         PlaylistRefresh.markFor(c, u)   // just downloaded
         setNativeUa(c, u, ua)
+        setCustomUa(c, u, ownUa)
         if (backups.isNotEmpty()) setBackups(c, u, backups)
         SublistStore.saveFor(c, key(u), subs)
         SublistStore.setActive(c, key(u), subActive)
