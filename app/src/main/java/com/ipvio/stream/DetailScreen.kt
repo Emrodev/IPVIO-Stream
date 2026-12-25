@@ -244,7 +244,6 @@ private fun DetailScreenFull(
     var prefLabel by remember(item.id) { mutableStateOf(saved.third) }
     val allVars = remember(item) { item.episodes.flatMap { it.variants } }
     val qualities = remember(item) { QORDER.filter { q -> allVars.any { it.quality == q } } }
-    val langs = remember(item) { allVars.mapNotNull { it.lang }.distinct().sorted() }
     val labels = remember(item) { allVars.map { it.label }.filter { it.isNotBlank() }.distinct() }
     val multi = item.kind == Kind.SERIES && item.episodes.any { it.variants.size > 1 }
     // Movies: the same movie in other qualities (own entries of the provider)
@@ -581,7 +580,8 @@ private fun DetailScreenFull(
     // T-364: with "Always show playback options" on, a title with choices opens with its trailer held: the trailer hides the
     // choices while it plays. "Resume trailer" still starts it; once the user starts or stops it, the page leaves it alone.
     var trailerByUser by remember(item.id) { mutableStateOf(false) }
-    val hasChoices = (item.kind == Kind.MOVIE && movieAlts.size > 1) || multi || seriesLangs.isNotEmpty()
+    // T-633: a series in other languages is no playback option any more (the "Language" button reaches it)
+    val hasChoices = (item.kind == Kind.MOVIE && movieAlts.size > 1) || DetailOptionsLogic.showOptionsRow(multi, qualities.size, labels.size)
     LaunchedEffect(item.id, hasChoices) {
         if (DetailOptionsLogic.holdTrailer(AppSettings.playOptsOpen, hasChoices, trailerByUser)) trailerPaused = true
     }
@@ -656,7 +656,7 @@ private fun DetailScreenFull(
     // Watched movie: "Play again" instead of "Play"
     val seenMovie = item.kind == Kind.MOVIE && progress[ResumeLogic.key(0, 0)]?.done == true
     val playLabel = resumeLabel ?: if (seenMovie) "Erneut abspielen" else "Abspielen"
-    // T-530: one Play button per language. Lead = what the single button would play: the version watched last (movie), the
+    // T-530, T-633: the languages of the "Language" button. Lead = what Play starts: the version watched last (movie), the
     // chosen language, otherwise a preferred one
     val srcLangs = remember(item) { allVars.distinctBy { it.lang to it.label }.map { PlayLangLogic.sourceLang(it) }.distinct().takeIf { it.size > 1 } ?: listOf(item.lang) }
     val leadLang = when {
@@ -670,6 +670,22 @@ private fun DetailScreenFull(
         leadLang, listOfNotNull(origLang) + prefLangs, subLangs
     )
     fun langName(l: String) = if (l == LangTagLogic.UNKNOWN) Lang.tr("Ohne Kennung") else LangTagLogic.name(l)
+    // the languages are sources of every episode: remember the choice for all of them; a choice that already leads to [lang] stays
+    fun keepLang(lang: String, at: Episode?) {
+        val kept = (prefLang != null || prefLabel != null) && at != null && PlayLangLogic.sourceLang(pick(at)) == lang
+        if (srcLangs.size > 1 && !kept) PlayLangLogic.seriesChoice(at?.variants.orEmpty().ifEmpty { allVars }, lang, prefQ, qCap)
+            ?.let { (tag, label) -> prefLang = tag; prefLabel = label; save() }
+    }
+    // T-633: long OK in the list of a series: choose without playing, as the language choice of the playback options did
+    fun chooseIn(lang: String) {
+        val other = if (lang !in srcLangs) seriesLangs.firstOrNull { it.lang == lang } else null
+        if (other != null) { LangVersions.choose(other); onOpenItem(other); return }
+        if (srcLangs.size < 2) return   // the version this page already shows
+        val at = resume?.let { resumeSE }?.let { r -> item.episodes.firstOrNull { it.season == r.first && it.num == r.second } } ?: eps.firstOrNull()
+        keepLang(lang, at)
+        // T-346 (#389): the language chosen here also replaces the audio track remembered in the player
+        at?.let { pick(it).lang }?.let { TrackMemory.setAudio(ctx, item.id, it) }
+    }
     fun playIn(lang: String, fromStart: Boolean = false) {
         val from = if (fromStart) null else resume
         val other = if (item.kind == Kind.SERIES && lang !in srcLangs) seriesLangs.firstOrNull { it.lang == lang } else null
@@ -688,11 +704,8 @@ private fun DetailScreenFull(
                 onPlay(url, item.title, from?.pos ?: 0L)
             }
             else -> {
-                // the languages are sources of every episode: the choice stays for the next episodes, like the one in the options
                 val at = from?.let { resumeSE }?.let { r -> item.episodes.firstOrNull { it.season == r.first && it.num == r.second } } ?: eps.firstOrNull()
-                val kept = (prefLang != null || prefLabel != null) && at != null && PlayLangLogic.sourceLang(pick(at)) == lang
-                if (srcLangs.size > 1 && !kept) PlayLangLogic.seriesChoice(at?.variants.orEmpty().ifEmpty { allVars }, lang, prefQ, qCap)
-                    ?.let { (tag, label) -> prefLang = tag; prefLabel = label; save() }
+                keepLang(lang, at)
                 TrackMemory.ask(item.id, lang)
                 if (from != null) { val t = WatchStore.target(ctx, item, from); onPlay(t.second, t.first, from.pos) }
                 else eps.firstOrNull()?.let { ep -> onPlay(pick(ep).url, item.title + " S" + ep.season + "E" + ep.num, 0L) }
@@ -715,19 +728,31 @@ private fun DetailScreenFull(
         if (i >= 0) item.episodes[i].let { ep -> onPlay(pick(ep).url, item.title + " S" + ep.season + "E" + ep.num, r.posMs) }
         else playMain()
     }
-    // The other languages of a movie arrive a moment after the page: Play then moves to a line of its own and keeps the cursor
-    val hadPlay = remember(item.id, playLangs.isEmpty()) { playFocused }
-    LaunchedEffect(playLangs.isEmpty()) { if (hadPlay) focusSoon(600) { runCatching { playFocus.requestFocus() }.getOrDefault(false) } }
     val leadLabel = if (playLangs.isEmpty()) playLabel else PlayLangLogic.mainLabel(Lang.tr(playLabel), leadLang, langName(leadLang))
     val playBtns: @Composable () -> Unit = {
                                 val play = Modifier.focusRequester(playFocus).onFocusChanged { playFocused = it.isFocused }
                                 HeroButton(leadLabel, if (resume == null && seenMovie) AIcon.Rewind else AIcon.Play, true, play, bh, raw = playLangs.isNotEmpty()) { playMain() }
-                                val (own, more) = PlayLangLogic.split(playLangs)
-                                for (l in own.drop(1)) key(l) { HeroButton(langName(l), AIcon.Play, false, Modifier, bh, showText = true, raw = true) { playIn(l) } }
-                                if (more.isNotEmpty()) Box {
+                                // T-633: one "Language" button with a list of all languages, the one Play starts is marked. It stands after
+                                // "Play" in the same row, so languages that arrive late do not move the button with the cursor
+                                if (playLangs.isNotEmpty()) Box {
                                     var langMenu by remember { mutableStateOf(false) }
-                                    HeroButton(MORE_LANGUAGES, AIcon.Down, false, Modifier, bh, showText = true) { langMenu = true }
-                                    if (langMenu) OptionPopup(more.map { langName(it) }, -1, { langMenu = false }) { i -> langMenu = false; playIn(more[i]) }
+                                    HeroButton("Sprache", AIcon.Globe, false, Modifier, bh, showText = true) { langMenu = true }
+                                    if (langMenu) {
+                                        val auto = PlayLangLogic.offersAutomatic(item.kind == Kind.SERIES, srcLangs.size, prefLang, prefLabel)
+                                        val entries: List<String?> = (if (auto) listOf(null) else emptyList<String?>()) + playLangs
+                                        // "Automatic" forgets the choice and plays nothing
+                                        fun act(i: Int, play: Boolean) {
+                                            langMenu = false
+                                            val l = entries[i]
+                                            if (l == null) { prefLang = null; prefLabel = null; save() } else if (play) playIn(l) else chooseIn(l)
+                                        }
+                                        val series = item.kind == Kind.SERIES
+                                        OptionPopup(
+                                            entries.map { if (it == null) Lang.tr("Automatisch") else langName(it) }, entries.indexOf(leadLang), { langMenu = false },
+                                            onHold = if (series) ({ i -> act(i, false) }) else null,
+                                            hint = if (!series) null else if (isTouch()) "Lange berühren: wählen, ohne abzuspielen" else "OK halten: wählen, ohne abzuspielen"
+                                        ) { i -> act(i, true) }
+                                    }
                                 }
     }
     val fromStartBtn: @Composable () -> Unit = {
@@ -1210,11 +1235,10 @@ private fun DetailScreenFull(
                                 // T-402: a series has every button in one row that scrolls sideways when it does not fit; never a second row.
                                 // The movie page wraps as before (TV: icons only; phone and tablet: with text).
                                 // T-474: the order is fixed in [DetailButtonLogic]: the black title buttons together, right after "Play"
-                                // T-530: the buttons of several languages have a line of their own above the others
                                 val playSlot: @Composable () -> Unit = { playBtns(); if (trailerAsked && !trailerVisible) LoadingCircle(dpx(bh)) }
                                 val buttons: @Composable () -> Unit = {
                                     for (slot in DetailButtonLogic.ORDER) when (slot) {
-                                        DetailButtonLogic.Slot.PLAY -> if (playLangs.isEmpty()) playSlot()
+                                        DetailButtonLogic.Slot.PLAY -> playSlot()
                                         DetailButtonLogic.Slot.LIST_FAVORITE -> listFavBtns()
                                         DetailButtonLogic.Slot.WATCHED -> watchedBtn()
                                         DetailButtonLogic.Slot.TRAILER -> trailerBtns()
@@ -1227,17 +1251,12 @@ private fun DetailScreenFull(
                                     }
                                 }
                                 val topRow = Modifier.onFocusChanged { topRowFocused = it.hasFocus }
-                                if (playLangs.isNotEmpty()) {
-                                    if (item.kind == Kind.SERIES) KeyRow(topRow, dpx(if (twoCol) 8 else 12)) { playSlot() }
-                                    else ActionRow(topRow, dpx(12), wrap = true) { playSlot() }
-                                }
-                                val rowFocus = if (playLangs.isEmpty()) topRow else Modifier
-                                if (item.kind == Kind.SERIES) KeyRow(rowFocus, dpx(if (twoCol) 8 else 12)) { buttons() }
-                                else ActionRow(rowFocus, dpx(12), wrap = true) { buttons() }
+                                if (item.kind == Kind.SERIES) KeyRow(topRow, dpx(if (twoCol) 8 else 12)) { buttons() }
+                                else ActionRow(topRow, dpx(12), wrap = true) { buttons() }
                             }
                         }
                         // Serien-Detail (B-135): the playback options are one button, opened on demand
-                        if ((item.kind == Kind.MOVIE && movieAlts.size > 1 || multi || seriesLangs.isNotEmpty()))
+                        if (hasChoices)
                             DetailPill(if (showOptions) "Optionen ausblenden" else "Wiedergabe-Optionen") { showOptions = !showOptions }
                         if (showOptions && item.kind == Kind.MOVIE && movieAlts.size > 1) ActionRow(Modifier, 10.dp, centered = true, wrap = twoCol) {
                             // Choose the source explicitly (takes precedence over quality) or automatically to suit the device
@@ -1261,20 +1280,11 @@ private fun DetailScreenFull(
                             DS.Warning, 14.sp, iconSize = 16.dp, maxLines = 3
                         )
                         // T-216: only with at least one dropdown, so "applies to all episodes" never stands alone
-                        if (showOptions && DetailOptionsLogic.showOptionsRow(multi, qualities.size, langs.size, labels.size)) ActionRow(Modifier, 10.dp, centered = true, wrap = twoCol) {
+                        if (showOptions && DetailOptionsLogic.showOptionsRow(multi, qualities.size, labels.size)) ActionRow(Modifier, 10.dp, centered = true, wrap = twoCol) {
                             if (qualities.size > 1) {
                                 val qo = listOf("Automatisch (passend zum Gerät)") + qualities
                                 DropdownPill("Qualität", prefQ ?: "Automatisch", qo, qo.indexOf(prefQ).coerceAtLeast(0), active = prefQ != null) {
                                     prefQ = if (it == 0) null else qo[it]; save()
-                                }
-                            }
-                            if (langs.size > 1) {
-                                val lo = listOf("Automatisch") + langs
-                                DropdownPill("Sprache", prefLang ?: "Automatisch", lo, lo.indexOf(prefLang).coerceAtLeast(0), active = prefLang != null) {
-                                    val chosen = if (it == 0) null else lo[it]
-                                    prefLang = chosen; save()
-                                    // T-346 (#389): the language chosen here also replaces the audio track remembered in the player
-                                    chosen?.let { c -> TrackMemory.setAudio(ctx, item.id, c) }
                                 }
                             }
                             if (labels.size > 1) {
@@ -1284,12 +1294,6 @@ private fun DetailScreenFull(
                                 }
                             }
                             Text("gilt für alle Folgen", color = Muted, fontSize = 15.sp)
-                        }
-                        if (showOptions && seriesLangs.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                            val versions = listOf(item) + seriesLangs
-                            val names = versions.map { LangTagLogic.name(it.lang) }
-                            // T-356: a version picked here is kept (never switched to the preferred language)
-                            DropdownPill("Sprache", names[0], names, 0) { if (it > 0) { LangVersions.choose(versions[it]); onOpenItem(versions[it]) } }
                         }
                         credits?.directors?.takeIf { it.isNotEmpty() }?.let { ds ->
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {

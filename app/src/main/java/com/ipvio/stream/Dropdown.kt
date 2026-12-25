@@ -168,7 +168,9 @@ internal suspend fun focusNowOrSoon(target: FocusRequester) {
 
 /** Menu or list of choices on an element. The cursor starts on [selected]. A question that removes something is an [AskDialog], not a menu. */
 @Composable
-fun OptionPopup(options: List<String>, selected: Int, onDismiss: () -> Unit, icons: List<AIcon?>? = null, closeOnSide: Boolean = false, rest: Color = Color.Transparent, onMark: ((Int) -> Unit)? = null, onPick: (Int) -> Unit) {
+fun OptionPopup(options: List<String>, selected: Int, onDismiss: () -> Unit, icons: List<AIcon?>? = null, closeOnSide: Boolean = false, rest: Color = Color.Transparent, onMark: ((Int) -> Unit)? = null,
+    /** T-633: long OK (touch: long press) on a row. [hint] below the list says what it does. */
+    onHold: ((Int) -> Unit)? = null, hint: String? = null, onPick: (Int) -> Unit) {
     AppPopup(belowAnchor, onDismiss) {
         val fr = remember { FocusRequester() }
         val startRow = OptionMenuLogic.startRow(selected, options.size)
@@ -182,19 +184,21 @@ fun OptionPopup(options: List<String>, selected: Int, onDismiss: () -> Unit, ico
                 } else Modifier)
         ) {
             // T-401: rows with a surface of their own ([rest], buttons of a menu) stand apart
-            LazyColumn(state = state, verticalArrangement = Arrangement.spacedBy(if (rest == Color.Transparent) 0.dp else 6.dp)) {
+            LazyColumn(Modifier.weight(1f, fill = false), state = state, verticalArrangement = Arrangement.spacedBy(if (rest == Color.Transparent) 0.dp else 6.dp)) {
                 itemsIndexed(options) { i, o ->
                     val start = if (i == startRow) Modifier.focusRequester(fr) else Modifier
                     // T-430: [onMark] hears which row the cursor is on (a preview of the value)
-                    OptionRow(o, i == selected, if (onMark != null) start.onFocusChanged { if (it.isFocused) onMark(i) } else start, icons?.getOrNull(i), rest) { onPick(i) }
+                    OptionRow(o, i == selected, if (onMark != null) start.onFocusChanged { if (it.isFocused) onMark(i) } else start, icons?.getOrNull(i), rest,
+                        onHold?.let { hold -> { hold(i) } }) { onPick(i) }
                 }
             }
+            if (hint != null) Text(hint, color = Muted, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp))
         }
     }
 }
 
 @Composable
-fun OptionRow(text: String, selected: Boolean, modifier: Modifier = Modifier, icon: AIcon? = null, rest: Color = Color.Transparent, onClick: () -> Unit) {
+fun OptionRow(text: String, selected: Boolean, modifier: Modifier = Modifier, icon: AIcon? = null, rest: Color = Color.Transparent, onHold: (() -> Unit)? = null, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     // T-113: the focus fill on focus, like every focused row and button (before: highlight frame)
     val focus = focusColors()
@@ -204,7 +208,8 @@ fun OptionRow(text: String, selected: Boolean, modifier: Modifier = Modifier, ic
             modifier.fillMaxWidth().clip(shape)
                 .background(focusFill(f, rest)).focusOutline(f, shape)
                 .onFocusChanged { f = it.isFocused }
-                .clickable(onClick = onClick)
+                .then(if (onHold != null) Modifier.favKeys(onHold) else Modifier)
+                .tapOrHold(onHold, onClick)
                 .touchTarget()   // T-224a
                 .padding(horizontal = 14.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically

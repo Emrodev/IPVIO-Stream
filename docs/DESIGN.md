@@ -131,7 +131,7 @@ Parts of the key look (all in `KeyLook.kt` unless named). A new page gets it by 
 | Tiles and rows that are a surface | solid `Surf`, no line, focus fills the whole surface | `keySurface`, `Modifier.keyClip`, `Modifier.focusOutline` |
 | No glass (T-398) | every surface is opaque; no translucent capsule or pill anywhere. **Exception (maintainer, 23.12.2026, T-501):** the pill of the header icons is see-through, because the shape and look from before the redesign were preferred. Nothing else, and never a blur | |
 | Header icons (T-501, maintainer, 23.12.2026) | one round pill: see-through (`DS.PillFill`, 3 : 1 for white icons even on a white picture) with a fine light edge (`DS.GlassLine`), no lower key edge, no blur, the same on a weak device. In it reload, notifications, profile and, last, quick settings: white icons, round, filled by the focus look only with the cursor | `HeaderBar`, `QuickSettings(grouped = true)`, `HeaderPillLogic.kt` |
-| Title lists (T-474) | the quick settings button is the last element of the filter row. Detail pages: "Play", then the black title buttons together, then the blue ones | `BrowseScreen.kt`, `DetailButtonLogic` |
+| Title lists (T-474) | the quick settings button is the last element of the filter row. Detail pages: "Play" (with several languages the "Language" button beside it, T-633), then the black title buttons together, then the blue ones | `BrowseScreen.kt`, `DetailButtonLogic` |
 | Tabs in the header, "Show all" | each a solid key of its own; "Show all" small and calm | `Modifier.solidKey` |
 | Clock | plain text without a container, with a shade behind the letters (`DS.TextShade`) | `ClockPill` |
 | Menu (sidebar) | no logo; on TV only as wide as the icon and its focus fill | `TouchLayoutLogic.RAIL_TV`, `SidebarWidthLogic` |
@@ -383,7 +383,7 @@ All files are in `app/src/main/java/com/ipvio/stream/`.
 | Tabs | `TopTab` (header), `SettingsTabBar` (inside settings) | `TopTab.kt`, `SettingsTabs.kt` |
 | Switch in the header (Anime hub: all, movies, series) | `HeaderTab` with `selected`: the chosen key has the accent outline and accent text, and its label stays in a narrow header | `Header.kt` |
 | Filters | `FilterPill`, `FilterTile`, `DropdownTile`, `ActiveChip`; Sports Hub `HubFilterButton` | `Dropdown.kt`, `SportBar.kt` |
-| List of choices (menu) | `OptionPopup`, `OptionRow` | `Dropdown.kt` |
+| List of choices (menu); a second action on a row is long OK / long press (`onHold`), named by the line below the list (`hint`) | `OptionPopup`, `OptionRow` | `Dropdown.kt` |
 | Window | `AppDialog` with `WindowCard`, `WindowTitle`, `WindowText`, `WindowButtons`, `rememberStartFocus` | `AppWindow.kt` |
 | Window hosted by a page or the player that brings its own scrim (phone search, TV guide choice, list name) | `PageWindow` (T-601): on TV an `AppDialog` without extra dimming or animation, so the cursor cannot leave it; on touch the content stays in the page | `LiveTab.kt` |
 | Yes / no question | `AskDialog` | `AppWindow.kt` |

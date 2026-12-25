@@ -159,24 +159,33 @@ def press(r, label):
     raise e2e.Fail("no focus on the button " + label)
 
 
-@scenario("L1", "A movie has one Play button per language and resumes in the one watched")
+def pick_language(r, label):
+    """Opens the "Language" list beside "Play" and presses [label] in it; the cursor starts on the marked language."""
+    press(r, r"^Language$")
+    for _ in range(12):
+        if any(re.search(label, t or "") for t in r.tv.focus()):
+            r.tv.key("DPAD_CENTER", pause=1.5)
+            return
+        r.tv.key("DPAD_DOWN", pause=0.8)
+    raise e2e.Fail("no focus on the language " + label)
+
+
+@scenario("L1", "A movie has one Language button and resumes in the language watched")
 def movie_languages(r):
     r.mock.fault(vod_long=True)
     r.tv.search("seven tongues", "Seven Tongues")
     r.tv.wait(r"^Play \u00b7 English$", 20)
-    more = r.tv.wait(r"^More languages$", 5)
-    check(more, "no menu with the other languages")
+    check(r.tv.wait(r"^Language$", 5), "no Language button")
     time.sleep(2)
     check(any("Play" in (t or "") for t in r.tv.focus()), "the focus is not on Play but on %s" % r.tv.focus())
     r.tv.shot("L1-buttons")
-    press(r, r"^More languages$")
+    press(r, r"^Language$")
     r.tv.wait(r"^Espa\u00f1ol$", 5)
     r.tv.shot("L1-menu")
     r.tv.key("BACK", pause=1.5)
-    check(any("More languages" in (t or "") for t in r.tv.focus()), "the focus is not back on More languages")
-    r.tv.key("DPAD_LEFT", "DPAD_LEFT", pause=0.8)
+    check(any("Language" in (t or "") for t in r.tv.focus()), "the focus is not back on Language")
     m = r.mock.mark()
-    press(r, r"^Deutsch$|^Fran\u00e7ais$")
+    pick_language(r, r"^Deutsch$|^Fran\u00e7ais$")
     check(r.tv.plays(30), "the other language does not play")
     asked = played_groups(r, m, "movie")   # the page also reads the header of the English file
     first = [g for g in asked if not g.startswith("EN")]
@@ -203,29 +212,33 @@ def movie_languages(r):
     return "%s, resumed in the same" % first[0]
 
 
-@scenario("L2", "A series listed once per language plays the pressed language")
+@scenario("L2", "A series listed once per language plays the picked language")
 def series_entries(r):
     r.tv.search("border radio", "Border Radio")
     r.tv.wait(r"^Play \u00b7 English$", 30)
     r.tv.shot("L2-buttons")
     m = r.mock.mark()
-    press(r, r"^Deutsch$")
+    pick_language(r, r"^Deutsch$")
     check(r.tv.plays(40), "the German version does not play")
     got = played_groups(r, m, "series")
     check(got and got[-1].startswith("DE"), "played: %s" % got)
     return got[-1]
 
 
-@scenario("L3", "A series with the languages inside each episode plays the pressed language", "m3u")
+@scenario("L3", "A series with the languages inside each episode plays the picked language", "m3u")
 def series_sources(r):
     series_entries(r)
 
 
 def play_buttons(r):
-    """Texts of the row with the Play buttons, from left to right."""
-    lead = r.tv.wait(r"^(Play|Resume.*|Play again) \u00b7 ", 20)
-    row = [n for n in r.tv.nodes() if n.text and abs(n.center[1] - lead.center[1]) < 25 and n.box[0] >= lead.box[0]]
-    return [n.text for n in sorted(row, key=lambda n: n.box[0])]
+    """The language on Play, then the entries of the "Language" list from top to bottom; the cursor ends on Play."""
+    lead = r.tv.wait(r"^(Play|Resume.*|Play again) \u00b7 ", 20).text
+    press(r, r"^Language$")
+    r.tv.wait(r"^Espa\u00f1ol$", 5)
+    names = [n.text for n in sorted((n for n in r.tv.nodes() if n.text), key=lambda n: n.box[1])]
+    r.tv.key("BACK", pause=1.5)
+    r.tv.key("DPAD_LEFT", pause=0.8)
+    return [lead] + names
 
 
 @scenario("L4", "With 'Original language first' a movie starts in its original language")
@@ -260,7 +273,7 @@ def original_first(r):
     r.tv.home()
     r.tv.search("seven tongues", "Seven Tongues")
     on = play_buttons(r)
-    check(on[0].endswith("Espa\u00f1ol") and on[1] == "English", "switch on: %s" % on)
+    check(on[0].endswith("Espa\u00f1ol") and on[1:3] == ["Espa\u00f1ol", "English"], "switch on: %s" % on)
     time.sleep(2)
     r.tv.shot("L4-buttons")
     m = r.mock.mark()
@@ -273,12 +286,12 @@ def original_first(r):
     r.tv.search("seven tongues", "Seven Tongues")
     play_buttons(r)
     time.sleep(2)
-    press(r, r"^English$")
+    pick_language(r, r"^English$")
     check(r.tv.plays(30), "English does not play")
     time.sleep(45)   # a place is kept from 30 s on
     r.tv.home()
     r.tv.search("seven tongues", "Seven Tongues")
     again = play_buttons(r)
-    check(again[0].startswith("Resume") and again[0].endswith("English") and again[1] == "Espa\u00f1ol", "after watching English: %s" % again)
+    check(again[0].startswith("Resume") and again[0].endswith("English") and again[1:3] == ["English", "Espa\u00f1ol"], "after watching English: %s" % again)
     r.tv.shot("L4-resume")
     return "off: %s, on: %s, started in English: %s" % (before[0], on[0], again[0])

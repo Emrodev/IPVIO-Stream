@@ -34,8 +34,8 @@ class TrailerHoldTest {
         val detail = src("DetailScreen.kt") ?: error("source not found")
         assertTrue(detail.contains("if (DetailOptionsLogic.holdTrailer(AppSettings.playOptsOpen, hasChoices, trailerByUser)) trailerPaused = true"))
         // The same condition as the "Playback options" button, so a title without choices keeps its trailer
-        assertTrue(detail.contains("val hasChoices = (item.kind == Kind.MOVIE && movieAlts.size > 1) || multi || seriesLangs.isNotEmpty()"))
-        assertTrue(detail.contains("(item.kind == Kind.MOVIE && movieAlts.size > 1 || multi || seriesLangs.isNotEmpty())"))
+        assertTrue(detail.contains("val hasChoices = (item.kind == Kind.MOVIE && movieAlts.size > 1) || DetailOptionsLogic.showOptionsRow(multi, qualities.size, labels.size)"))
+        assertTrue(detail.contains("if (hasChoices)"))
     }
 
     @Test

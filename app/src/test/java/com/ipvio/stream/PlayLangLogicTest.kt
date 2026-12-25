@@ -6,12 +6,12 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** T-530: one Play button per language on the detail page. */
+/** T-530, T-633: "Play" and the "Language" list on the detail page. */
 class PlayLangLogicTest {
     private val L = PlayLangLogic
     private fun v(url: String, q: String?, lang: String, label: String = url) = Variant(url, label, q, lang)
 
-    @Test fun oneLanguageKeepsTheSingleButton() {
+    @Test fun oneLanguageHasNoLanguageList() {
         assertTrue(L.langs(listOf("en", "en"), "en", listOf("en"), emptyList()).isEmpty())
         assertTrue(L.langs(emptyList(), "en", listOf("en"), emptyList()).isEmpty())
     }
@@ -29,13 +29,18 @@ class PlayLangLogicTest {
         assertEquals(listOf("en", "fr"), L.langs(listOf("fr", "en"), "es", listOf("en"), emptyList()))
     }
 
-    @Test fun atMostFourButtonsTheRestIsInTheMenu() {
-        // T-633: one more than the row takes: a button too, not a menu with a single entry
-        assertEquals(listOf("a", "b", "c", "d", "e") to emptyList<String>(), L.split(listOf("a", "b", "c", "d", "e")))
-        val (four, none) = L.split(listOf("a", "b", "c", "d"))
-        assertEquals(listOf("a", "b", "c", "d"), four); assertTrue(none.isEmpty())
-        val (shown, more) = L.split(listOf("a", "b", "c", "d", "e", "f"))
-        assertEquals(listOf("a", "b", "c", "d"), shown); assertEquals(listOf("e", "f"), more)
+    @Test fun everyLanguageIsInTheList() {
+        val found = listOf("de", "en", "el", "it", "fr", "es", "tr")
+        assertEquals(found.toSet(), L.langs(found, "de", emptyList(), emptyList()).toSet())
+    }
+
+    @Test fun automaticIsOfferedOnceASeriesRemembersAChoice() {
+        assertTrue(L.offersAutomatic(true, 2, "DE", null))
+        assertTrue(L.offersAutomatic(true, 2, null, "HD · DE | SERIEN"))
+        assertFalse(L.offersAutomatic(true, 2, null, null))
+        // one entry per language, and movies: there was no "Automatic" language before either
+        assertFalse(L.offersAutomatic(true, 1, "DE", null))
+        assertFalse(L.offersAutomatic(false, 2, "DE", null))
     }
 
     @Test fun bestVersionOfALanguageFitsTheDevice() {
@@ -100,9 +105,10 @@ class PlayLangLogicTest {
         assertFalse(L.answers(null, "s1", "en", 0L))
     }
 
-    @Test fun menuTextIsTranslatedInEveryLanguage() {
-        assertEquals(16, DictT530.trim().lines().single().split("¦").onEach { assertTrue(it.isNotBlank()) }.size)
-        assertEquals(MORE_LANGUAGES, DictT530.trim().substringBefore("¦"))
+    @Test fun theHintsOfTheListAreTranslatedInEveryLanguage() {
+        val rows = DictT633.trim().lines().filter { "abzuspielen" in it.substringBefore("¦") }
+        assertEquals(2, rows.size)
+        for (row in rows) assertEquals(16, row.split("¦").onEach { assertTrue(it.isNotBlank()) }.size)
     }
 
     /** T-633: the main button names the language, but not "Untagged". */
