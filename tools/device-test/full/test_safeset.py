@@ -140,6 +140,14 @@ class SafeSet(unittest.TestCase):
         self.assertFalse(self.walk.in_menu(container))
         self.assertTrue(self.walk.in_menu(leaf))
 
+    def test_the_category_column_of_live_tv_is_not_the_menu(self):
+        import xml.etree.ElementTree as ET
+        def node(box):
+            return e2e.Node(ET.fromstring("<node text='Movies' content-desc='' bounds='%s'/>" % box))
+        self.assertTrue(self.walk.in_menu(node("[12,315][67,379]")))        # icon rail
+        self.assertFalse(self.walk.in_menu(node("[110,690][436,750]")))     # column beside it
+        self.assertFalse(self.walk.in_menu(node("[110,40][436,100]")))      # its first entry, at the top
+
     def test_a_missing_menu_entry_is_reported_as_missing(self):
         self.assertRaises(safeset.NotHere, self.walk.menu, "Sports Hub Extra")
 

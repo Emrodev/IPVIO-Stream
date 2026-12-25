@@ -180,7 +180,12 @@ class Walk:
         if sum(1 for w in self.words(node) if w in MENU) != 1:
             return False
         l, u, r, d = node.box
-        edge = r <= self.size[0] * 0.22 or l >= self.size[0] * 0.78 or d <= self.size[1] * 0.15
+        # A side bar starts at the screen's edge. The category column of Live TV stands right of the icon rail and carries
+        # menu names too ("Start", "Filme", "Sport"): it was taken for the menu on the stick.
+        w = self.size[0]
+        side = (l <= w * 0.045 and r <= w * 0.35) or (r >= w * 0.955 and l >= w * 0.65)
+        top = d <= self.size[1] * 0.15 and not w * 0.045 < l < w * 0.22
+        edge = side or top
         return edge and any(w in MENU for w in self.words(node))
 
     def safe(self, node):

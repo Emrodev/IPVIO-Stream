@@ -87,16 +87,21 @@ FEATURES = [("F01", "Rewind after 90 s of live TV", long_rewind), ("F02", "'New'
 
 def run_rounds(w, out, end, state):
     """Rounds of all steps until [end]; a step that started is finished, no new one begins after it."""
-    steps = safeset.STEPS + FEATURES
-    safeset.STEPS = steps
+    # The new functions first, so a run that is stopped early has tried them. A09 and A10 (movie page) are left out: on
+    # the stick an OK meant for a card landed on a button of that page ("My list").
+    safeset.STEPS = FEATURES + [s for s in safeset.STEPS if s[0] not in ("A09", "A10")]
     n = 0
     while time.time() < end:
         n += 1
         sc.say("Round %d (%d minutes left)" % (n, max(0, (end - time.time()) // 60)))
-        done = {}
-        safeset.walk(w, done, out, "r%d" % n, sc.say, lambda: None, deadline=end)
-        for ident, r in done.items():
-            state.setdefault(ident, []).append(r)
+        done, kept = {}, {k: list(v) for k, v in state.items()}
+
+        def save():      # after every step: a run that is interrupted still has its result
+            for ident, r in done.items():
+                state[ident] = kept.get(ident, []) + [r]
+            report(state, out, n)
+
+        safeset.walk(w, done, out, "r%d" % n, sc.say, save, deadline=end)
         mb = sc.memory_mb(w.tv)
         if mb:
             state.setdefault("memory", []).append(mb)
