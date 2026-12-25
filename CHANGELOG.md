@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Live TV: the panel on the right changes to the next channel at once, without a cross-fade, and the list of coming shows appears
+  0.3 seconds after the rest of the panel, so stepping through channels does not build it at every step (T-638, B-963). The effect on
+  smoothness is not measured on a device.
 - Live TV: the background no longer changes colour with the highlighted channel, and the large faint channel logo behind the panel is gone.
   The page has a plain, calm background. The old one was redrawn over the whole screen on every frame of a fade after each step through the
   channels (T-635, B-960). The effect on smoothness is not measured on a device.

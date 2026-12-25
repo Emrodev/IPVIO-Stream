@@ -289,6 +289,7 @@ A button that exists for touch or TV only is an exception, not the rule: same pa
 | Screen | Rule |
 |---|---|
 | Home banner | fade from the bottom plus a reading shade behind the text (`sideGradient`, T-220); the far side of the picture stays free |
+| Live TV | plain page; the panel of the highlighted channel changes without a fade, its list of coming shows follows 300 ms later (T-638) |
 | Sidebar | entries centred vertically, no logo, focus look; the open page has a faint accent tint |
 | Settings overview | tiles of equal height: icon and name on one line, description below, never cut off |
 | Appearance and "customize" pages | the studio: a rail with the settings, the real app next to it |

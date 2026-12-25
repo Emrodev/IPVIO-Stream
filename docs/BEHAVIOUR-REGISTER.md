@@ -4485,7 +4485,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-580 Live TV: the coming shows stand one below the other (T-472)
 
-- Expected: below the running show of the panel on the right, the coming shows are flat rows over the whole width of the panel: start time at the left, title beside it on one line, the first one marked "Danach" (translated). As many rows as fit completely are shown, never a cut one; the number follows the screen, the font size and the length of the description. The first show of another day than the one above it (for the first row: than today) has the day written above it. All times use the chosen clock format and time zone. Only data that is already loaded is used (at most the seven shows after the running one), so moving through the channel list asks the network for nothing more. Nothing in the panel can be focused. Without coming shows there are no rows; without any guide data the panel says so, as before. The channel search shows no rows, as before.
+- Expected: below the running show of the panel on the right, the coming shows are flat rows over the whole width of the panel: start time at the left, title beside it on one line, the first one marked "Danach" (translated). As many rows as fit completely are shown, never a cut one; the number follows the screen, the font size and the length of the description. The first show of another day than the one above it (for the first row: than today) has the day written above it. All times use the chosen clock format and time zone. Only data that is already loaded is used (at most the seven shows after the running one), so moving through the channel list asks the network for nothing more. They appear 300 ms after the rest of the panel (T-638, B-963). Nothing in the panel can be focused. Without coming shows there are no rows; without any guide data the panel says so, as before. The channel search shows no rows, as before.
 - Marker: `private fun UpcomingList(epg: List<EpgEntry>, nowE: EpgEntry?, modifier: Modifier)` in `app/src/main/java/com/ipvio/stream/LiveNow.kt`
 - Marker: `val count = UpcomingLogic.fit(` in `app/src/main/java/com/ipvio/stream/LiveNow.kt`
 - Test steps (**not device tested**, Fire TV): 1. Live TV > "All channels": rows below the running show, the first marked, none cut at the bottom. 2. A channel with a long show title, one with little or no guide data. 3. In the evening: the day is written above the first show after midnight. 4. 12-hour clock and the largest font size: times stay in one line, titles stay aligned. 5. Left and Right behave as before; the rows never get the focus. 6. Phone in landscape.
@@ -5654,7 +5654,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 - Expected: with the cursor resting in Live TV, the rows on screen and the large panel change to the next show within a minute after a show has ended, and the progress line moves on. Rows without a programme fill when the TV guide is loaded later or the channel is tied to a guide channel. While the app is in the background nothing is asked for. Back in the player leads to the last channel in the category it was started from, also from a genre row that is not ready yet and when another quality version of the row was played; a key pressed meanwhile keeps the cursor where the user moved it. Up on the first and Down on the last row lead to the other end (channels, categories, TV guide). The recordings in Settings > Live TV are read in the background.
 - Marker: `val shows by liveShows(item, clock, restMs = 150)` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
-- Marker: `val shows by liveShows(c, clock)` in `app/src/main/java/com/ipvio/stream/LiveNow.kt`
+- Marker: `val shows by key(c.id) { liveShows(c, clock) }` in `app/src/main/java/com/ipvio/stream/LiveNow.kt`
 - Marker: `owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED)` in `app/src/main/java/com/ipvio/stream/LiveClock.kt`
 - Marker: `val i = LiveListLogic.rowOf(list, variantsOf, id) { it.id }` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Marker: `if (restore.sel in names) { hot = restore.sel; sel = restore.sel }` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
@@ -6588,8 +6588,18 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 
 ### B-960 Live TV has a plain background that does not change with the channel (T-635)
 
-- Expected: the whole Live TV tab (categories, channel list, "Start" page, search) stands on the plain page colour. Stepping through channels changes the row under the cursor and the panel on the right only: no colour wash, no large faint logo, no fade of the background. The panel, the row logos, focus and layout are as before.
+- Expected: the whole Live TV tab (categories, channel list, "Start" page, search) stands on the plain page colour. Stepping through channels changes the row under the cursor and the panel on the right only: no colour wash, no large faint logo, no fade of the background or of the panel (T-638, B-963). The panel, the row logos, focus and layout are as before.
 - Marker: `no background of its own; the window already paints the calm page colour` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Marker: `the full-screen tint and faint` in `app/src/main/java/com/ipvio/stream/LiveNow.kt`
 - Test steps (**not device tested**, Fire TV stick, a playlist with many channels): 1. Live TV, "All channels": press Down ten times, one press per second: the background stays still. 2. Hold Down, release: the panel follows the channel, the background stays. 3. "Start" page and "Search channels": same background, text readable. 4. Another background colour and a light accent in Appearance: Live TV matches the other pages. 5. Phone or tablet: Live TV looks right.
 - Status: **not device tested**.
+
+### B-963 Live TV: the panel changes without a fade, the coming shows follow (T-638)
+
+- Expected: after the cursor has rested on a channel for 200 ms (as before), the panel on the right shows it at once: no cross-fade. The list of coming shows appears 300 ms later (about half a second after the last key press) and only in the panel; nothing above it moves. While stepping through channels the shows of the channel before never stand under the new name. A held key leaves the panel as it was, as before. The channel search panel has no list, as before.
+- Marker: `val shows by key(c.id) { liveShows(c, clock) }` in `app/src/main/java/com/ipvio/stream/LiveNow.kt`
+- Marker: `var listDue by remember(c.id)` in `app/src/main/java/com/ipvio/stream/LiveNow.kt`
+- Marker: `delay(UpcomingLogic.LIST_DELAY_MS); listDue = true` in `app/src/main/java/com/ipvio/stream/LiveNow.kt`
+- Marker: `const val LIST_DELAY_MS = 300L` in `app/src/main/java/com/ipvio/stream/UpcomingLogic.kt`
+- Test steps (**not device tested**, Fire TV stick, a playlist with guide data): 1. Live TV, "All channels": press Down once per second: the panel changes in one step, the coming shows follow shortly after, nothing else moves. 2. Press Down about three times per second: no coming shows of an earlier channel appear. 3. Rest on a channel: the list is there without waiting for it. 4. Hold Down, release: panel, then list. 5. A channel without guide data: the text "There is no programme guide for this channel." stands as before. 6. "Search channels": the panel has no list, as before.
+- Status: JVM `UpcomingLogicTest` (delay value only); **not device tested**.
