@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- "Continue watching": after a title was removed (hold OK), "Undo" stands beside the row heading for 8 seconds and brings it back in its
+  place with its position. Up goes there from the row (T-633, #526).
+- Home without channels: besides "Add playlist" there are now "Restore backup" and, with several profiles, "Switch profile" (T-633, #526).
+- Home, "Live TV" row: HD, FHD and 4K of one channel are one card, as in the Live TV list. It opens your favorite of them, otherwise the one
+  watched last. "Bundle channel qualities" switches it off, as before (T-633, #526).
+- Home: the link of "Top 10 today" is called "Trending", after the page it opens (T-633, #526).
+- Movie and series page: the main button no longer says "Untagged" when the version has no known language, a fifth language gets its own
+  button instead of a menu with one entry, and an arrow shows that more seasons follow (T-633, #526).
+- Fixed: in the TV guide without data, the line of the current time no longer runs through the text and the button (T-633, #525).
 - Live TV rewind by time (T-527, issue #495): with "Rewind live TV" on, Settings > Live TV has "Rewind time": 30 minutes, 1, 2, 3 or 4 hours.
   The default stays "By buffer size", so nothing changes for anyone who does not choose a time. The free storage is watched while the channel
   plays: when it gets short, the buffer gets shorter and the picture goes on. One hour needs about 2 to 7 GB, so many devices cannot hold

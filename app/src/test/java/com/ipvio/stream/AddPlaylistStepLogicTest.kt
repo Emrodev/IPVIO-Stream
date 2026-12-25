@@ -14,6 +14,9 @@ class AddPlaylistStepLogicTest {
         assertFalse(AddPlaylistStepLogic.startsManual(false))
         assertEquals(Step.MANUAL, AddPlaylistStepLogic.start(true))
         assertEquals(Step.WAYS, AddPlaylistStepLogic.start(false))
+        // T-633: "Restore backup" on the start page wins over an interrupted entry
+        assertEquals(Step.RESTORE, AddPlaylistStepLogic.start(false, restore = true))
+        assertEquals(Step.RESTORE, AddPlaylistStepLogic.start(true, restore = true))
     }
 
     @Test fun manualAndRestoreStepsGoBackToStepOne() {

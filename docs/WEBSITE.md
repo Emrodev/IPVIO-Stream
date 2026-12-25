@@ -49,7 +49,7 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 | T-490 | home page | Sports Hub: several channels per game, channel search |
 | T-276 | `profiles-parental`, `categories-languages`, home page | Kids hub, Anime hub and smart categories: check what is described |
 | T-526 | `profiles-parental`, `privacy` | Trakt is connected per profile; an existing connection stays with the main profile. Deleting a profile removes all its data |
-| T-530 | `categories-languages`, home page | A movie or series in several languages has one Play button per language; more than four are behind "More languages" |
+| T-530 | `categories-languages`, home page | A movie or series in several languages has one Play button per language; up to five; from six on, four and the rest behind "More languages" (T-633) |
 | T-533 | `categories-languages`, `playback` guides if they list the settings | New switch "Original language first" in Settings > Audio & subtitles |
 | T-532 | `buffering` | With "Live TV: other quality on stutter" the player also switches after a 5 s hang or a failed start; up to 3 own fallback channels per channel (channel menu: "Choose fallback channel", then "Use as fallback for …" on the other channel) |
 | T-531 | `categories-languages` | More languages are recognized from category names (Urdu, Bengali, Malayalam, Portuguese and others); check any list of languages |
@@ -66,6 +66,7 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 | T-624 | `google-drive` | A notification shows while a recording is copied; Android 15 limits the time for long copies |
 | T-625 | `backup-transfer` | TV guide switches are backed up; the own guide address only in the encrypted Drive backup |
 | T-632 | home page, `playback` guides about Live TV | New category "New" in Live TV: the channels the provider added in the last 7 days |
+| T-633 | `backup-transfer`, home page | Home without channels offers "Restore backup" and "Switch profile"; "Undo" after removing a title from "Continue watching" |
 | T-631 | `categories-languages` or home page (maintainer picks) | New button on the series page: "Hide episode pictures" / "Show episode pictures", per series and profile |
 | T-630 | guide pages about the TV guide / EPG | The TV guide without data now shows one panel with "Set up guide"; a missing EPG address is a warning in Settings > Live TV & guide |
 | T-628 | `add-playlist`, `channel-not-playing`, `backup-transfer` | A playlist can have its own identifier (User-Agent): "Advanced" when adding, or "Edit playlist"; for providers that accept only a certain one |

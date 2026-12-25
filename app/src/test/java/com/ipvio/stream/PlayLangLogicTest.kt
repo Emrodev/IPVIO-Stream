@@ -30,6 +30,8 @@ class PlayLangLogicTest {
     }
 
     @Test fun atMostFourButtonsTheRestIsInTheMenu() {
+        // T-633: one more than the row takes: a button too, not a menu with a single entry
+        assertEquals(listOf("a", "b", "c", "d", "e") to emptyList<String>(), L.split(listOf("a", "b", "c", "d", "e")))
         val (four, none) = L.split(listOf("a", "b", "c", "d"))
         assertEquals(listOf("a", "b", "c", "d"), four); assertTrue(none.isEmpty())
         val (shown, more) = L.split(listOf("a", "b", "c", "d", "e", "f"))
@@ -101,5 +103,11 @@ class PlayLangLogicTest {
     @Test fun menuTextIsTranslatedInEveryLanguage() {
         assertEquals(16, DictT530.trim().lines().single().split("¦").onEach { assertTrue(it.isNotBlank()) }.size)
         assertEquals(MORE_LANGUAGES, DictT530.trim().substringBefore("¦"))
+    }
+
+    /** T-633: the main button names the language, but not "Untagged". */
+    @Test fun theMainButtonLeavesUntaggedOut() {
+        assertEquals("Resume · 10 min · German", L.mainLabel("Resume · 10 min", "de", "German"))
+        assertEquals("Resume · 10 min", L.mainLabel("Resume · 10 min", LangTagLogic.UNKNOWN, "Untagged"))
     }
 }

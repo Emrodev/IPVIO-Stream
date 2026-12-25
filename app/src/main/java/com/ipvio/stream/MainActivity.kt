@@ -576,6 +576,7 @@ private fun AppContent() {
     // Interrupted in the middle of adding last time (crash, power loss): the add screen automatically continues loading
     val resumeAdd = remember { PlaylistStore.pending(ctx)?.autoResume == true }
     var adding by remember { mutableStateOf(PlaylistStore.savedUrl(ctx) == null || resumeAdd) }
+    var addRestore by remember { mutableStateOf(false) }   // T-633: the add screen opens with the ways to restore a backup
     var wasAdding by remember { mutableStateOf(adding) }   // for the step after the add screen closed (below)
     // T-285a: true from the first frame until the start-up load returns (cleared on every way out of the effect below)
     var startupPending by remember { mutableStateOf(StartupLogic.startupPending(PlaylistStore.savedUrl(ctx) != null, resumeAdd)) }
@@ -1172,7 +1173,8 @@ private fun AppContent() {
                 },
                 onBrowse = { browse = BrowseState(it) },
                 onCategories = { cats = it },
-                onAdd = { DemoMode.exit(); adding = true },
+                onAdd = { DemoMode.exit(); addRestore = false; adding = true },
+                onRestore = { DemoMode.exit(); addRestore = true; adding = true },
                 hidden = homeHidden,
                 startupPending = startupPending
             ) }
@@ -1265,7 +1267,7 @@ private fun AppContent() {
                     if (it != MenuLogic.EPG) cats = null; goTab(it)
                 }
             ) }
-            adding -> Box(Modifier.fillMaxSize().screenEnter()) { AddPlaylistScreen { firstLoaded ->
+            adding -> Box(Modifier.fillMaxSize().screenEnter()) { AddPlaylistScreen(addRestore) { firstLoaded ->
                 adding = false
                 // T-494: after the first playlist the start page, also when the add screen was opened elsewhere (all lists deleted, demo)
                 if (firstLoaded) tab = SettingsLogic.resolveStartTab(General.startTab, AppSettings.menuOrder.toList(), AppSettings.menuHidden.toList())

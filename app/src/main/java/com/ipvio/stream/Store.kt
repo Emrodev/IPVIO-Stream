@@ -747,6 +747,14 @@ object WatchStore {
         if (entries.removeAll { it.itemId == itemId }) persist(c)
     }
 
+    /** T-633: "Undo" of [remove]: the entry with its position, [behind] entries before the end. */
+    fun restore(c: Context, e: Entry, behind: Int) {
+        if (PrivateCats.isPrivateId(e.itemId)) return
+        val l = ResumeUndoLogic.restore(entries, e, behind) ?: return
+        entries.clear(); entries.addAll(l)
+        persist(c)
+    }
+
     /** Removes several titles at once (a category was made private). */
     fun removeAll(c: Context, ids: Set<String>) {
         init(c)

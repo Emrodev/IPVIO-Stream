@@ -718,7 +718,7 @@ private fun DetailScreenFull(
     // The other languages of a movie arrive a moment after the page: Play then moves to a line of its own and keeps the cursor
     val hadPlay = remember(item.id, playLangs.isEmpty()) { playFocused }
     LaunchedEffect(playLangs.isEmpty()) { if (hadPlay) focusSoon(600) { runCatching { playFocus.requestFocus() }.getOrDefault(false) } }
-    val leadLabel = if (playLangs.isEmpty()) playLabel else Lang.tr(playLabel) + " · " + langName(leadLang)
+    val leadLabel = if (playLangs.isEmpty()) playLabel else PlayLangLogic.mainLabel(Lang.tr(playLabel), leadLang, langName(leadLang))
     val playBtns: @Composable () -> Unit = {
                                 val play = Modifier.focusRequester(playFocus).onFocusChanged { playFocused = it.isFocused }
                                 HeroButton(leadLabel, if (resume == null && seenMovie) AIcon.Rewind else AIcon.Play, true, play, bh, raw = playLangs.isNotEmpty()) { playMain() }
@@ -1000,9 +1000,10 @@ private fun DetailScreenFull(
             .focusGroup()
         if (twoCol) {
             Column(paneMark) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                 LazyRow(
                     // T-496: cinema view: the season buttons are the top edge of this column, Up closes the view (not on a held key)
-                    modifier = if (onTopUp == null) Modifier else Modifier.onPreviewKeyEvent { ev ->
+                    modifier = if (onTopUp == null) Modifier.weight(1f, fill = false) else Modifier.weight(1f, fill = false).onPreviewKeyEvent { ev ->
                         if (ev.type != KeyEventType.KeyDown || ev.key != Key.DirectionUp) false
                         else { if (ev.nativeKeyEvent.repeatCount == 0) onTopUp(); true }
                     },
@@ -1018,6 +1019,12 @@ private fun DetailScreenFull(
                             onSelect = { selectSeason(sn) }
                         )
                     }
+                }
+                // T-633: more seasons follow. Beside the row, not on it: the keys are as dark as a circle would be. The place stays while
+                // the row scrolls, so nothing jumps at the last season
+                if (seasonRowState.canScrollForward || seasonRowState.canScrollBackward) Box(Modifier.width(dpx(34)), contentAlignment = Alignment.Center) {
+                    if (seasonRowState.canScrollForward) AppIcon(AIcon.Right, Tok.TextHi, size = dpx(24))
+                }
                 }
                 // The "Up next" card, below it the episodes as solid rows; the area runs down to the bottom edge of the screen.
                 Column(Modifier.weight(1f).fillMaxWidth()) {

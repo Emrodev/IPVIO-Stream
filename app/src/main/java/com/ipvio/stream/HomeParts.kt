@@ -265,6 +265,8 @@ fun RowTitle(
     rowState: LazyListState? = null,
     /** Key look: number of titles "Show all" opens; null = not known, only the text is shown. */
     total: Int? = null,
+    /** T-633: text of the link when it opens something else than "all of this row". */
+    link: String = "Alle anzeigen",
     onAll: (() -> Unit)?
 ) {
     val focus = focusColors()
@@ -340,7 +342,7 @@ fun RowTitle(
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(8))
                 ) {
                     val ink = if (f) focus.text else Tok.TextMid
-                    Text("Alle anzeigen", color = ink, fontSize = spx(16))
+                    Text(link, color = ink, fontSize = spx(16))
                     if (total != null) Text("$total", color = Color.White, fontSize = spx(16), fontWeight = FontWeight.SemiBold, raw = true)
                     AppIcon(AIcon.Right, ink, size = dpx(15))
                 }
@@ -620,7 +622,7 @@ const val CARD_TOP10 = 2
 fun CardRow(
     title: String, list: List<Item>, style: Int, onOpen: (Item) -> Unit, onAll: (() -> Unit)?,
     state: LazyListState, linkReq: FocusRequester = remember { FocusRequester() }, firstCard: FocusRequester = remember { FocusRequester() },
-    raw: Boolean = false, upReq: FocusRequester? = null, leftReq: FocusRequester? = null, total: Int? = null
+    raw: Boolean = false, upReq: FocusRequester? = null, leftReq: FocusRequester? = null, total: Int? = null, link: String = "Alle anzeigen"
 ) {
     val g = LocalCardGrid.current
     val live = list.firstOrNull()?.kind == Kind.LIVE
@@ -629,7 +631,7 @@ fun CardRow(
     CenterFollow(state, cur)
     val shownList = remember(list) { list.take(60) }   // same list object across recompositions
     Column {
-        RowTitle(title, linkReq, firstCard, raw = raw, upReq = upReq, leftReq = leftReq, rowState = state, total = total, onAll = onAll)
+        RowTitle(title, linkReq, firstCard, raw = raw, upReq = upReq, leftReq = leftReq, rowState = state, total = total, link = link, onAll = onAll)
         // Enough space above/below for the enlargement on highlight (otherwise the cover is cropped)
         // If the row has focus, the other
         // cards step back (LocalRowFocus); sideways the calm scrolling (SmoothSpec) applies, not the holding of the home screen.
