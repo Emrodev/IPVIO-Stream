@@ -118,8 +118,9 @@ fun PillButton(text: String, modifier: Modifier = Modifier, light: Boolean = fal
     }
 }
 
+/** [danger] = a button that removes something: red edge and text, as on [PillButton]. */
 @Composable
-fun SmallPill(text: String, modifier: Modifier = Modifier, icon: AIcon? = null, trailing: AIcon? = null, compact: Boolean = false, onClick: () -> Unit) {
+fun SmallPill(text: String, modifier: Modifier = Modifier, icon: AIcon? = null, trailing: AIcon? = null, compact: Boolean = false, danger: Boolean = false, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val pulse = rememberPulse()
     val s by animateFloatAsState(if (f) focusScale(1.07f) else 1f, focusTween(), label = "small")
@@ -137,12 +138,12 @@ fun SmallPill(text: String, modifier: Modifier = Modifier, icon: AIcon? = null, 
                 .defaultMinSize(minHeight = touchHeight(if (compact) 0.dp else settingsMetrics().smallButtonHeight.dp))
                 .background(c.bg)
                 .keyEdge()
-                .border(DS.Line, c.line, shape).focusOutline(KeyGroupLogic.outline(f, false, inGroup), shape)
+                .border(DS.Line, if (danger) DS.Danger else c.line, shape).focusOutline(KeyGroupLogic.outline(f, false, inGroup), shape)
                 .onFocusChanged { f = it.isFocused }
                 .clickable(onClick = { pulse.pulse(); onClick() })
                 .padding(horizontal = 16.dp, vertical = if (compact) 7.dp else settingsMetrics().smallButtonPadV.dp),
             contentAlignment = Alignment.Center
-        ) { IconLabel(icon, text, c.text, if (compact) DS.TextSmall else DS.TextHint, FontWeight.SemiBold, iconSize = 15.dp, trailing = trailing) }
+        ) { IconLabel(icon, text, if (KeyGroupLogic.redInk(danger, f, FocusLogic.darkInk(Look.focusStyle))) DS.Danger else c.text, if (compact) DS.TextSmall else DS.TextHint, FontWeight.SemiBold, iconSize = 15.dp, trailing = trailing) }
     }
 }
 

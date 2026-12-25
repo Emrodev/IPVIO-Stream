@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Fixed: in your own channel list on the TV, the name was missing and "Delete list" was only a small "×" (T-634). The name now has its own
+  line, and "Add channels", "Rename" and "Delete list" stand below it as three small buttons of one size; "Delete list" is red. They move to
+  the next line when there is no room, also on phone and tablet (before: they scrolled sideways there). Not device tested.
 - Movie and series page: instead of one Play button per language there are now "Play" and one "Language" button with a list of all languages.
   The playback options no longer have a second language choice. In the list of a series, hold OK (long press on touch) to choose a language
   without playing; "Automatic" undoes the choice (T-633, B-812, B-958). Not device tested.
