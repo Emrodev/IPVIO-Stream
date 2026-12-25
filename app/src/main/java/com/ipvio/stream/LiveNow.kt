@@ -1,12 +1,9 @@
 package com.ipvio.stream
 
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,21 +12,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -41,63 +30,12 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.Layout
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.unit.sp
-import coil.compose.AsyncImage
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.launch
 
 /*
- * Round 17b – Live TV in "Cinematic" style (design image 3): background in the color of the highlighted channel with a large,
- * faint logo; on the right, large, what is on now (LIVE, title, description, timeline) and what comes next (T-472: one row each).
+ * Round 17b – Live TV in "Cinematic" style (design image 3): on the right, large, what is on now (LIVE, title, description,
+ * timeline) and what comes next (T-472: one row each). T-635: the page has the plain background; the full-screen tint and faint
+ * logo of the highlighted channel were removed because they were redrawn on every frame of a fade while stepping through channels.
  */
-
-/** Background of the live page: color and logo of the highlighted channel, softly cross-faded. */
-@Composable
-fun LiveBackdrop(ch: Item?, modifier: Modifier = Modifier) {
-    // Offscreen: the background (color, two radial gradients, logo, two gradients) is drawn once into a layer and only
-    // copied on each frame while the channel list scrolls, instead of filling the full screen six times per frame
-    if (DevicePerf.reduceVisuals) { Box(modifier.background(Bg)); return }   // weak device: plain page, no glow and no layer
-    Box(modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }.background(Bg)) {
-        // Own cross-fade instead of Crossfade: Crossfade fades each child with a default layer, which renders every child
-        // into an extra full-screen offscreen buffer on each frame of the 700 ms fade. ModulateAlpha applies the alpha to
-        // the draw calls directly (no extra buffer). Timing and easing are the same as before.
-        val layers = remember { mutableStateListOf<BackdropFade>().apply { if (ch != null) add(BackdropFade(ch, Animatable(1f))) } }
-        LaunchedEffect(ch) {
-            if (ch == layers.lastOrNull()?.item && ch != null) return@LaunchedEffect
-            if (ch == null && layers.isEmpty()) return@LaunchedEffect
-            val fresh = ch?.let { BackdropFade(it, Animatable(0f)) }
-            if (fresh != null) layers.add(fresh)
-            val spec = tween<Float>(if (Look.motion == 0) 0 else 700)
-            coroutineScope {
-                for (l in layers.toList()) launch { l.alpha.animateTo(if (l === fresh) 1f else 0f, spec) }
-            }
-            layers.removeAll { it !== fresh }
-        }
-        for (l in layers) key(l) {
-            BackdropTint(l.item, Modifier.fillMaxSize().graphicsLayer { alpha = l.alpha.value; compositingStrategy = CompositingStrategy.ModulateAlpha })
-        }
-        Box(Modifier.fillMaxSize().background(sideGradient(0f to Bg, 0.3f to Bg.copy(alpha = .9f), 0.55f to Bg.copy(alpha = .35f), 1f to Bg.copy(alpha = .15f))))
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to Bg.copy(alpha = .9f))))
-    }
-}
-
-/** One channel in the backdrop cross-fade (identity matters: the same channel may fade in again while it still fades out). */
-private class BackdropFade(val item: Item, val alpha: Animatable<Float, AnimationVector1D>)
-
-/** Color glow and faint logo of one channel (the part of the backdrop that cross-fades). */
-@Composable
-private fun BackdropTint(c: Item, modifier: Modifier) {
-    Box(modifier) {
-        val col = colorFor(c)
-        Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(col.copy(alpha = 0.55f), Color.Transparent), radius = 1400f, center = androidx.compose.ui.geometry.Offset(1500f, 380f))))
-        Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(lerp(col, Color.White, 0.2f).copy(alpha = 0.22f), Color.Transparent), radius = 900f, center = androidx.compose.ui.geometry.Offset(1900f, 900f))))
-        val lg = Xmltv.logoFor(c)   // T-153: guide logo as fallback
-        if (lg != null) AsyncImage(
-            lg, null,
-            Modifier.align(Alignment.TopEnd).padding(top = dpx(60), end = dpx(80)).size(dpx(360)).graphicsLayer { alpha = 0.12f },
-            contentScale = ContentScale.Fit
-        )
-    }
-}
 
 /** What is on the highlighted channel: large, with timeline and the next shows. */
 @Composable

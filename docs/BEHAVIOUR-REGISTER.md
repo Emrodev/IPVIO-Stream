@@ -6585,3 +6585,11 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `.then(if (onHold != null) Modifier.favKeys(onHold) else Modifier)` in `app/src/main/java/com/ipvio/stream/Dropdown.kt`
 - Test steps (**not device tested**, Fire TV, phone): 1. M3U series in several languages: "Language", hold OK on another language: nothing plays, Play names it, the episode rows play it. 2. Open the list again: "Automatic" on top; OK: Play is back on the preferred language. 3. Series listed once per language: hold OK: the other version's page opens without playing. 4. A short OK still plays. 5. "Playback options" offers no "Language".
 - Status: JVM test for "Automatic" only; **not device tested**.
+
+### B-960 Live TV has a plain background that does not change with the channel (T-635)
+
+- Expected: the whole Live TV tab (categories, channel list, "Start" page, search) stands on the plain page colour. Stepping through channels changes the row under the cursor and the panel on the right only: no colour wash, no large faint logo, no fade of the background. The panel, the row logos, focus and layout are as before.
+- Marker: `no background of its own; the window already paints the calm page colour` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `the full-screen tint and faint` in `app/src/main/java/com/ipvio/stream/LiveNow.kt`
+- Test steps (**not device tested**, Fire TV stick, a playlist with many channels): 1. Live TV, "All channels": press Down ten times, one press per second: the background stays still. 2. Hold Down, release: the panel follows the channel, the background stays. 3. "Start" page and "Search channels": same background, text readable. 4. Another background colour and a light accent in Appearance: Live TV matches the other pages. 5. Phone or tablet: Live TV looks right.
+- Status: **not device tested**.
