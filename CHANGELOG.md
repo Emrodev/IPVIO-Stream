@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- TV guide: when no channel of a category has guide data, one panel with "Set up guide" replaces "No guide data available" in every
+  row. In Settings > Live TV & guide, "No EPG address found" is shown as a warning with the next step (T-630, issue #525, B-944, B-945).
+  Not device tested.
 - Queued and interrupted downloads go on again after the app is restarted, after a profile switch and after an update; before, they stayed at
   "Waiting". They wait while something is playing, paused downloads stay paused, and "Wi-Fi only" still applies (T-613, B-933, B-934). Not
   device tested.

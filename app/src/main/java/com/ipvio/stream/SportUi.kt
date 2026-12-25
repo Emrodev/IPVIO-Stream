@@ -745,14 +745,16 @@ internal fun HubLoading(text: String = "Lade Daten …") {
  * below it (next games, sports on TV). [code] = short technical reason of a failure.
  */
 @Composable
-internal fun HubEmpty(icon: AIcon, title: String, text: String, action: String? = null, code: String? = null, onAction: (() -> Unit)? = null) {
+internal fun HubEmpty(icon: AIcon, title: String, text: String, action: String? = null, code: String? = null,
+    /** T-630: focus and keys of the action button. */
+    actionModifier: Modifier = Modifier, onAction: (() -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Box(Modifier.size(36.dp).clip(RoundedCornerShape(DS.RadiusKey)).background(Surf), contentAlignment = Alignment.Center) { AppIcon(icon, if (icon == AIcon.Warning) DS.Warning else Accent2, size = 19.dp) }
         Column(Modifier.widthIn(max = 640.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(title, color = Tok.TextHi, fontSize = 17.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold)
             if (text.isNotBlank()) Text(text, color = Tok.TextMid, fontSize = 13.5.sp, lineHeight = 17.sp)
             if (!code.isNullOrBlank()) Text(raw = true, text = code, color = Tok.TextLow, fontSize = 12.5.sp)
-            if (action != null && onAction != null) Box(Modifier.padding(top = 6.dp)) { HeroButton(action, AIcon.Right, true, h = HUB_KEY) { onAction() } }
+            if (action != null && onAction != null) Box(Modifier.padding(top = 6.dp)) { HeroButton(action, AIcon.Right, true, actionModifier, h = HUB_KEY) { onAction() } }
         }
     }
 }
