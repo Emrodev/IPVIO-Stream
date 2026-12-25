@@ -754,18 +754,20 @@ object WatchStore {
     /**
      * What "Resume" plays: title and a CURRENT address from the loaded playlist
      * (providers change addresses on refresh; the stored one would then be dead).
+     * T-622: an entry from a backup or another device has no stored address. A series must have its episodes loaded before;
+     * an empty address means there is nothing to play, and the start of playback says why.
      */
     fun target(c: Context, item0: Item, e: Entry): Pair<String, String> {
         // Series with a placeholder: if the episodes are already loaded (series opened), Resume uses them
         val item = LazySeries.full(item0)
-        if (item.kind == Kind.MOVIE && item.url.isNotBlank() && e.url != item.url)
+        if (item.kind == Kind.MOVIE && item.url.isNotBlank() && e.url.isNotBlank() && e.url != item.url)
             // T-530: watched in another language: resume in that language
             return e.title to PlayLangLogic.resumeUrl(item.url, item.lang, e.url, Sources.asVariants(Sources.withLanguages(item, PlaylistStore.channels)))
         if (item.kind != Kind.SERIES) return e.title to item.url.ifBlank { e.url }
         var s = e.season; var n = e.ep
         if (s == 0 && n == 0) ResumeLogic.seasonEp(e.title)?.let { s = it.first; n = it.second }
         val ep = item.episodes.firstOrNull { it.season == s && it.num == n }
-        ResumeLog.add(c, "Resume #" + item.id.takeLast(4) + ": entry S" + e.season + "E" + e.ep + (if (e.next) " (next)" else "") + " at " + (e.pos / 1000) + "s → " + (if (ep != null) "plays S" + s + "E" + n else "episode not found, stored address"))
+        ResumeLog.add(c, "Resume #" + item.id.takeLast(4) + ": entry S" + e.season + "E" + e.ep + (if (e.next) " (next)" else "") + " at " + (e.pos / 1000) + "s → " + (if (ep != null) "plays S" + s + "E" + n else if (e.url.isNotBlank()) "episode not found, stored address" else "episode not found"))
         if (ep == null) return e.title to e.url
         val pref = VariantPref.get(c, item.id)
         return (item.title + " S" + s + "E" + n) to pickVariant(ep, pref.first, pref.second, pref.third, PlaybackPrefs.cap(c)).url

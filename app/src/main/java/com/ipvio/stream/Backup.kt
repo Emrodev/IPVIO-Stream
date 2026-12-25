@@ -16,7 +16,7 @@ import java.util.UUID
  * Format version 1: file backup, Wi-Fi transfer (playlists optional, plain text, only between own devices).
  * Format version 2 (W-010 device sync): adds device info; playlists and own API keys only in an encrypted part
  * ("secure") that needs the user's sync passphrase. Device-only data (parental control PIN, update state) never
- * travels, see [SyncLogic].
+ * travels, see [SyncLogic]. T-622: resume points leave without their stream address ([PortableResumeLogic]).
  *
  * Every restore first writes a safety copy of the current data, so the last restore can be undone.
  * T-558: a backup is read and checked completely before anything is written ([BackupCheckLogic]).
@@ -129,16 +129,20 @@ object Backup {
     /** T-335: only the [chosen] parts; the default (all) gives the same text as before. A part left out is not in the file. */
     fun exportText(c: Context, withPlaylists: Boolean, chosen: Set<SyncLogic.Category>): String? = exportText(c, withPlaylists, false, chosen)
 
-    /** [includeEmpty] = also empty files, so restoring this text clears what was empty (safety copy for undo). */
+    /**
+     * [safetyCopy] = the copy for undo, which stays on this device: it keeps the addresses of the resume points (T-622) and
+     * also lists empty files, so restoring this text clears what was empty.
+     */
     private fun exportText(
-        c: Context, withPlaylists: Boolean, includeEmpty: Boolean, chosen: Set<SyncLogic.Category> = BackupSelectLogic.ALL,
+        c: Context, withPlaylists: Boolean, safetyCopy: Boolean, chosen: Set<SyncLogic.Category> = BackupSelectLogic.ALL,
     ): String? = runCatching {
         val root = JSONObject().put("v", 1).put("at", System.currentTimeMillis())
         val files = JSONObject()
         for (n in fileNames(c)) {
             if (!BackupSelectLogic.includes(chosen, n)) continue
-            val all = c.applicationContext.getSharedPreferences(n, Context.MODE_PRIVATE).all
-            if (all.isEmpty() && !includeEmpty) continue
+            val stored = c.applicationContext.getSharedPreferences(n, Context.MODE_PRIVATE).all
+            val all = if (safetyCopy) stored else PortableResumeLogic.exportable(n, stored)   // T-622
+            if (all.isEmpty() && !safetyCopy) continue
             // T-482: the parental PIN check value stays on the device; four digits could be found from it
             // T-276h: neither is the consent to TMDB requests part of a backup (SyncLogic.exportable leaves out both)
             files.put(n, prefsToJson(SyncLogic.exportable(n, all)))
@@ -161,7 +165,7 @@ object Backup {
         for (n in fileNames(c)) {
             if (!SyncLogic.travels(n) || !BackupSelectLogic.includes(chosen, n)) continue
             val all = c.applicationContext.getSharedPreferences(n, Context.MODE_PRIVATE).all
-            val o = prefsToJson(SyncLogic.exportable(n, all))
+            val o = prefsToJson(PortableResumeLogic.exportable(n, SyncLogic.exportable(n, all)))
             if (o.length() > 0) files.put(n, o)
         }
         root.put("files", files)
@@ -308,7 +312,9 @@ object Backup {
         val e = sp.edit().clear()
         for ((k, v) in values) {
             if (SyncLogic.deviceOnlyKey(n, k)) continue
-            put(e, k, v)
+            // T-622: an entry without address keeps the one stored here
+            if (SyncLogic.baseName(n) == "ipvio_watch" && k == "e" && v is String) put(e, k, PortableResumeLogic.keepAddresses(v, before[k] as? String))
+            else put(e, k, v)
         }
         // Device-only keys keep their local value
         if (!write(e, before.filterKeys { SyncLogic.deviceOnlyKey(n, it) })) return false

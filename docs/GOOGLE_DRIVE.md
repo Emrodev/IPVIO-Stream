@@ -15,6 +15,15 @@ What travels:
   user (AES-256-GCM, key from PBKDF2-HMAC-SHA256). Without the password nobody can read them, not even Google.
 - Never: the parental control PIN and the update state stay on the device.
 
+Stream addresses of "Continue watching" are not uploaded (T-622): for Xtream they contain the user name and password. The
+backup and the live-sync file carry each resume point (title, position, episode) with an empty address, and playback looks
+the address up from the playlist by the title's id. A series loads its episodes first. So a resumed title needs the same
+playlist on the other device; if the episode is not in it, the app says so and keeps the entry. A movie that was watched in
+another language version and arrives on a new device resumes in the language of the title itself. Restoring and merging
+never replace an address stored on the device with an empty one for the same episode. Backup files made by earlier versions
+still contain the addresses and can be restored as before; delete them in Drive if the login in them matters. Every synced
+device needs the update, because an older version still writes addresses into its own live file.
+
 Before every restore the app saves the current data on the device; "Undo last restore" brings it back.
 
 Sign-in works like on other TV apps: the TV shows a code (and a QR code for the page), you confirm it on your phone
