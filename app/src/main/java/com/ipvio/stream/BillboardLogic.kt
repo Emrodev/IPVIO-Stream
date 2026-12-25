@@ -4,6 +4,9 @@ package com.ipvio.stream
  * T-103: rules of the big preview on the home screen (billboard). Pure logic, no Android imports, covered by JVM tests.
  */
 object BillboardLogic {
+    /** The home trailer plays only while its picture is fully there and the home screen is not hidden under a page. */
+    fun trailerOn(setting: Boolean, full: Boolean, stopped: Boolean, hidden: Boolean): Boolean = setting && full && !stopped && !hidden
+
     /**
      * T-220: reading shade of the banner (position across the width, 0 = left edge, and the opacity of the theme background there).
      * Darkest behind title, meta line and description at the left, gone before the right edge, so that part of the picture stays
