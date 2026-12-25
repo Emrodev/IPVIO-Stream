@@ -6401,4 +6401,10 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Expected: The series page shows "Download" only when at least one episode of the shown season has an address the app can download, as the movie page does. A Stalker portal gives none, so its series have no such button; Xtream and M3U series have it.
 - Marker: `DownloadLogic.anySupported(eps.map { pick(it).url })` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Test steps: 1. Series of a Stalker portal: no "Download". 2. Series of an Xtream or M3U playlist: "Download" opens "Pick episodes" and "Pick season", and an episode downloads.
+
+### B-818 The genre detection card no longer covers the buttons of Discover (T-536)
+
+- Expected: While the genre detection card shows at the top right, the header buttons of Discover ("Discover settings", profile) end left of it and stay visible. Without the card they stand at the right edge.
+- Marker: `HeaderRoomLogic.reserveDp(MetaBadgeWidth.value, MetaBadgeEnd.value, DS.PageX.value)` in `app/src/main/java/com/ipvio/stream/DiscoverScreen.kt`
+- Test steps: 1. With a TMDB key, reload a playlist and open Discover while "Detecting genres" shows: both buttons are visible left of the card and can be focused. 2. When the card goes, they move back to the edge.
 - Status: emulator tested (Android TV, mock playlist, 24 Dec 2026); a real device **not tested**.
