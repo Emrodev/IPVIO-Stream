@@ -716,7 +716,7 @@ private fun DetailScreenFull(
     // The other languages of a movie arrive a moment after the page: Play then moves to a line of its own and keeps the cursor
     val hadPlay = remember(item.id, playLangs.isEmpty()) { playFocused }
     LaunchedEffect(playLangs.isEmpty()) { if (hadPlay) focusSoon(600) { runCatching { playFocus.requestFocus() }.getOrDefault(false) } }
-    val leadLabel = if (playLangs.isEmpty()) playLabel else PlayLangLogic.leadLabel(Lang.tr(playLabel), leadLang, langName(leadLang))
+    val leadLabel = if (playLangs.isEmpty()) playLabel else Lang.tr(playLabel) + " · " + langName(leadLang)
     val playBtns: @Composable () -> Unit = {
                                 val play = Modifier.focusRequester(playFocus).onFocusChanged { playFocused = it.isFocused }
                                 HeroButton(leadLabel, if (resume == null && seenMovie) AIcon.Rewind else AIcon.Play, true, play, bh, raw = playLangs.isNotEmpty()) { playMain() }
@@ -993,10 +993,10 @@ private fun DetailScreenFull(
             Column(paneMark) {
                 LazyRow(
                     // T-496: cinema view: the season buttons are the top edge of this column, Up closes the view (not on a held key)
-                    modifier = Modifier.fadeMore(seasonRowState.canScrollForward).then(if (onTopUp == null) Modifier else Modifier.onPreviewKeyEvent { ev ->
+                    modifier = if (onTopUp == null) Modifier else Modifier.onPreviewKeyEvent { ev ->
                         if (ev.type != KeyEventType.KeyDown || ev.key != Key.DirectionUp) false
                         else { if (ev.nativeKeyEvent.repeatCount == 0) onTopUp(); true }
-                    }),
+                    },
                     state = seasonRowState,
                     horizontalArrangement = Arrangement.spacedBy(dpx(10)),
                     contentPadding = PaddingValues(horizontal = dpx(6), vertical = dpx(8))
@@ -1654,22 +1654,4 @@ private fun rememberMdbRatings(meta: Meta?, detailsDone: Boolean, enabled: Boole
         value = MdbListApi.ratings(ctx, imdb, tmdb, tv)
     }
     return ratings
-}
-
-/** T-629 (#526): the end of a row fades out while there is more to the right, so a cut season button reads as "it goes on". */
-@Composable
-private fun Modifier.fadeMore(more: Boolean): Modifier {
-    if (!more) return this
-    val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
-    val width = dpx(56)
-    return graphicsLayer(compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen).drawWithContent {
-        drawContent()
-        val w = width.toPx()
-        val from = if (rtl) w else size.width - w
-        val to = if (rtl) 0f else size.width
-        drawRect(
-            androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), startX = from, endX = to),
-            blendMode = androidx.compose.ui.graphics.BlendMode.DstIn
-        )
-    }
 }

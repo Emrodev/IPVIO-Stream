@@ -32,14 +32,7 @@ object PlayLangLogic {
     private val TMDB_CODES = mapOf("cn" to "zh", "no" to "nb", "nn" to "nb")
 
     /** The languages with a button of their own, and those in the menu. */
-    fun split(langs: List<String>): Pair<List<String>, List<String>> {
-        // T-629 (#526): "More languages" with a single entry is a detour; that one gets its button
-        val own = if (langs.size == MAX_BUTTONS + 1) langs.size else MAX_BUTTONS
-        return langs.take(own) to langs.drop(own)
-    }
-
-    /** T-629 (#526): the main button names its language only when it is known. */
-    fun leadLabel(action: String, lang: String, name: String): String = if (lang == LangTagLogic.UNKNOWN) action else "$action · $name"
+    fun split(langs: List<String>): Pair<List<String>, List<String>> = langs.take(MAX_BUTTONS) to langs.drop(MAX_BUTTONS)
 
     /**
      * What the button of [lang] plays: the source chosen by hand ([label]) or a source in the chosen quality ([quality]) when

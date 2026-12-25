@@ -877,10 +877,8 @@ fun HomeScreen(
             showSearch = tab != MenuLogic.SETTINGS
         )
     }
-    val nowChannels = remember(favLiveHome, histHome, live, General.bundleLive) {
-        // T-629 (#526): HD, FHD and 4K of one channel are one card, the first one of them in the row
-        fun oneEach(l: List<Item>) = if (General.bundleLive) LiveBundleLogic.firstOfEach(l) else l
-        oneEach((favLiveHome + histHome.filter { it.kind == Kind.LIVE }).distinctBy { it.id }).ifEmpty { oneEach(homeSafe(live.take(40), noAdult)).take(20) }
+    val nowChannels = remember(favLiveHome, histHome, live) {
+        (favLiveHome + histHome.filter { it.kind == Kind.LIVE }).distinctBy { it.id }.ifEmpty { homeSafe(live.take(40), noAdult).take(20) }
     }
     val favVod by remember(byIdKey) { derivedStateOf { Library.favs.mapNotNull { byId[it] }.filter { it.kind != Kind.LIVE } } }
     // #109: after playback the list is rebuilt and briefly empty; show the last count while it loads instead of 0
@@ -1276,11 +1274,6 @@ fun HomeScreen(
                                 if (allHidden) PillButton("Alle Sprachen zeigen", light = true) { LangFilter.setAndApply(ctx, emptySet()) }
                                 if (err != null) PillButton("Erneut versuchen", light = true) { reload() }
                                 PillButton("Playlist hinzufügen", light = err == null && !allHidden) { onAdd() }
-                                // T-629 (#526): somebody who comes from another device or profile
-                                if (err == null && !allHidden) {
-                                    PillButton("Sicherung wiederherstellen") { SettingsNav.openPage = SettingsNav.BACKUP; onTab(MenuLogic.SETTINGS) }
-                                    if (Profiles.list.size > 1) PillButton("Profil wechseln") { picker = true }
-                                }
                                 if (help != null && isTouch()) PillButton("Hilfe") { openHelp(ctx, help) }
                             }
                         }
@@ -1344,12 +1337,12 @@ fun HomeScreen(
                                     "tiles" -> { item(key = "tiles") { QuickTiles(tiles) } }
                                     "clock" -> { item(key = "clock") { ClockWidget() } }
                                     // Continue watching directly under the tiles: whoever watches a lot wants to continue in few clicks
-                                    "resume" -> { if (resumeList.isNotEmpty() || RemovedEntry.last != null) item(key = "resume") { ResumeRow(resumeList, cardW, snapResume) } }
+                                    "resume" -> { if (resumeList.isNotEmpty()) item(key = "resume") { ResumeRow(resumeList, cardW, snapResume) } }
                                     "favch" -> { if (favLiveHome.isNotEmpty()) item(key = "favch") { ItemsRow("Meine Sender", favLiveHome, cardW, snapOpen) { onTab(3) } } }
                                     "chnow" -> { if (nowChannels.isNotEmpty()) item(key = "chnow") { ChannelNowRow("Live TV", nowChannels, snapOpen) { onTab(3) } } }
                                     // Top 10 always as whole covers (independent of the picture setting)
                                     "trend" -> { if (trendItems.size >= 3) item(key = "trend") {
-                                        ItemsRow("Top 10 heute", trendTop, cardW, snapOpen, style = CARD_TOP10, total = trendItems.size, moreLabel = "Im Trend") { snapBrowse(BrowseReq("Im Trend", trendItems, SORT_PLAYLIST)) }
+                                        ItemsRow("Top 10 heute", trendTop, cardW, snapOpen, style = CARD_TOP10, total = trendItems.size) { snapBrowse(BrowseReq("Im Trend", trendItems, SORT_PLAYLIST)) }
                                     } }
                                     "because" -> { because?.let { (src, l) ->
                                         item(key = "because") { ItemsRow("Weil du „" + src.title + "“ geschaut hast", l, cardW, snapOpen, total = l.size) { snapBrowse(BrowseReq("Ähnlich wie " + src.title, l, SORT_PLAYLIST)) } }
@@ -1617,7 +1610,7 @@ object PillMemory {
 private fun ItemsRow(
     title: String, list: List<Item>, cardW: Int, onOpen: (Item) -> Unit,
     firstReq: FocusRequester? = null, style: Int = -1,
-    upReq: FocusRequester? = null, leftReq: FocusRequester? = null, total: Int? = null, moreLabel: String = "Alle anzeigen", onAll: () -> Unit
+    upReq: FocusRequester? = null, leftReq: FocusRequester? = null, total: Int? = null, onAll: () -> Unit
 ) {
     // After "Show all" and back: focus the link of this row again
     val key = NavState.tab.toString() + "|" + title
@@ -1632,13 +1625,7 @@ private fun ItemsRow(
     // Picture type from "View" (default: cover); Top 10 always cover
     val st = if (style >= 0) style else if (General.cardArt == 1) CARD_LAND else CARD_POSTER
     CardRow(title, list, st, onOpen, { PillMemory.key = key; onAll() }, RowStates.get("${NavState.tab}|$title"), headerReq, firstCard,
-        upReq = upReq, leftReq = leftReq, total = total, moreLabel = moreLabel)
-}
-
-/** T-629: the entry removed last from "Continue watching" and its place, while it can be brought back. */
-private object RemovedEntry {
-    const val SECONDS = 10
-    var last by mutableStateOf<Pair<Entry, Int>?>(null)
+        upReq = upReq, leftReq = leftReq, total = total)
 }
 
 @Composable
@@ -1655,11 +1642,6 @@ private fun ResumeRow(list: List<Pair<Entry, Item>>, cardW: Int, onResume: (Entr
             // Typeset: row heading 26 sp, as the other row headings (was 23 sp)
             Text("Weiterschauen", color = Color.White, fontSize = spx(26), fontWeight = FontWeight.Bold)
             Text(if (isTouch()) "Lange berühren = entfernen" else "OK lange drücken = entfernen", color = Muted, fontSize = DS.TextHint, modifier = Modifier.padding(bottom = dpx(3)))
-            // T-629 (#526): a removal by mistake can be taken back for a few seconds
-            RemovedEntry.last?.let { (entry, at) ->
-                LaunchedEffect(entry) { delay(RemovedEntry.SECONDS * 1000L); RemovedEntry.last = null }
-                PillButton("Rückgängig", icon = AIcon.Undo) { WatchStore.restore(ctx, entry, at); RemovedEntry.last = null }
-            }
         }
         LazyRow(
             state = RowStates.get("${NavState.tab}|resume"),
@@ -1683,7 +1665,6 @@ private fun ResumeRow(list: List<Pair<Entry, Item>>, cardW: Int, onResume: (Entr
                     cardFocus.before(ids, item.id) {
                         fm.moveAway(androidx.compose.ui.focus.FocusDirection.Down, androidx.compose.ui.focus.FocusDirection.Up)
                     }
-                    RemovedEntry.last = e to WatchStore.entries.indexOfFirst { it.itemId == e.itemId }
                     WatchStore.remove(ctx, e.itemId)
                     AppToast.show(ctx, Lang.tr("Aus „Weiterschauen“ entfernt"))
                 }
