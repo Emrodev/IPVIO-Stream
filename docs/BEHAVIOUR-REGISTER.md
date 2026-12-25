@@ -6382,3 +6382,16 @@ passphrase and playlists choice, made-up plain address, undo. Exists; run with G
 - Expected: no failure message, progress or menu state for a download of another profile; automatic deletion removes only downloads of the active profile's folder, also when another profile has the same title.
 - Marker: `val index = readIndex(m).let { mine(it) }` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
 - Status: **not device tested**
+
+B-601: its sentence "Queued downloads still go on after a restart of the app" is now true through B-933.
+
+### B-933 Waiting downloads go on after a start of the app (T-613)
+- Expected: queued and interrupted downloads of the active profile (and old ones without a mark) load again after a restart, a profile switch or an update, without a press, also in Simple Mode. With "Wi-Fi only" they load once there is Wi-Fi. Paused ones stay paused. Downloads of another profile do not start.
+- Marker: `resumeQueued(c, m)` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
+- Marker: `runCatching { DownloadStore.hasAny(ctx) }` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Status: Media3 engine test and JVM `DownloadResumeLogicTest`; **not device tested**
+
+### B-934 The automatic start waits and never crashes (T-613)
+- Expected: nothing starts by itself while something plays; it starts after the playback has ended. The service is started only with the app in front; a refusal of Android is logged and does not end the app.
+- Marker: `DownloadResumeLogic.mayStart(Reminders.foreground, AppNav.playing, held)` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
+- Status: Media3 engine test and JVM; **not device tested**

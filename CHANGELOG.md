@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Queued and interrupted downloads go on again after the app is restarted, after a profile switch and after an update; before, they stayed at
+  "Waiting". They wait while something is playing, paused downloads stay paused, and "Wi-Fi only" still applies (T-613, B-933, B-934). Not
+  device tested.
 - A recording that broke off (storage almost full, connection ended, system time limit, 4 GB limit of FAT32, app ended) is
   marked in the recordings lists with its reason, and a short message appears when it happens (T-612).
 - A refused recording now says why, long enough to read. Recording to a stick or card warns about the 4 GB limit of FAT32.
