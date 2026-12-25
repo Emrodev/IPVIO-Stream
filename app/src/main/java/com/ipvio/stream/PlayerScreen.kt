@@ -1942,7 +1942,11 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                                             val ok = LiveTimeshift.active || LiveTimeshift.start(ctx, player, resolvedUrl.ifEmpty { cur.url })
                                             val t = LiveTimeshift.tap
                                             val r = if (ok && t != null) Recorder.start(ctx, ch, Epg.current(epg), t) else null
-                                            flash = Flash(null, if (r != null) "Aufnahme gestartet" else "Zu wenig freier Speicher")
+                                            // T-612: a refusal and the FAT32 limit stay readable (the flash is gone after 0.9 s)
+                                            if (r == null) notice = if (!ok) "Aufnahme nicht möglich: im internen Speicher sind weniger als 450 MB frei"
+                                                else "Aufnahme nicht möglich: am Speicherort sind weniger als 300 MB frei"
+                                            else if (Recorder.onRemovable(ctx)) notice = "Aufnahme gestartet. Auf einem Stick oder einer Karte mit FAT32 endet sie bei 4 GB."
+                                            else flash = Flash(null, "Aufnahme gestartet")
                                         }
                                     }) { c -> Box(Modifier.size(20.dp).clip(CircleShape).background(if (recOn) DS.Error else c)) }
                                 }

@@ -33,10 +33,52 @@ object RecordLogic {
     const val RESERVE = 300L * 1024 * 1024
     const val SPACE_EVERY = 16L * 1024 * 1024
 
-    // Reasons for a recording that broke off. Not shown anywhere yet (S7-13)
+    // Reasons for a recording that broke off. T-612 (S7-13): stored as written here in the info file (key "err") and never changed
     const val NO_SPACE = "Storage almost full"
     const val TIME_LIMIT = "Time limit"
     const val ENDED = "Connection ended"
+    const val FILE_LIMIT = "File size limit"
+    const val WRITE_FAILED = "Write failed"
+    /** Not stored: the info file never got an end (the app or the device was ended, or the file could not be written any more). */
+    const val UNFINISHED = "Unfinished"
+    private val STORED = setOf(NO_SPACE, TIME_LIMIT, ENDED, FILE_LIMIT, WRITE_FAILED)
+
+    /** T-612 (S7-03): the largest file of a FAT32 storage is one byte less than 4 GB. */
+    const val FAT32_MAX = 4L * 1024 * 1024 * 1024 - 1
+
+    /** T-612: why writing failed, from the system's [message] and the [bytes] already in the file. */
+    fun failReason(message: String?, bytes: Long): String {
+        val m = message.orEmpty()
+        return when {
+            m.contains("EFBIG") || m.contains("File too large") || bytes >= FAT32_MAX - SPACE_EVERY -> FILE_LIMIT
+            m.contains("ENOSPC") || m.contains("No space left") -> NO_SPACE
+            else -> WRITE_FAILED
+        }
+    }
+
+    /** T-612: the value for the info file. Anything else that ended the copy came from the live buffer: the connection. */
+    fun storedReason(error: String): String = if (error in STORED) error else ENDED
+
+    /**
+     * T-612: why the recording in the list broke off, null = it did not. [stored] = key "err" ("" = none, also in older files),
+     * [end] = key "end" (null = no info file or no such key), [active] = it is still being recorded or finished.
+     */
+    fun brokenReason(stored: String?, end: Long?, active: Boolean): String? = when {
+        active -> null
+        !stored.isNullOrEmpty() -> storedReason(stored)
+        end == 0L -> UNFINISHED
+        else -> null
+    }
+
+    /** T-612: the text of a reason (German = translation key). */
+    fun reasonText(reason: String): String = when (reason) {
+        NO_SPACE -> "Speicher fast voll"
+        TIME_LIMIT -> "Zeitlimit des Systems erreicht"
+        FILE_LIMIT -> "Datei an der 4-GB-Grenze (FAT32)"
+        WRITE_FAILED -> "Fehler beim Speichern"
+        UNFINISHED -> "nicht fertig gespeichert (App oder Gerät beendet?)"
+        else -> "Verbindung beendet"
+    }
 
     /**
      * Copies from byte [from] of [tap] to [out] until the recording is over. [free] = free space of the storage in bytes.
