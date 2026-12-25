@@ -89,7 +89,7 @@ object MatchLogic {
         return rest
     }
 
-    /** T-533: one more search for a title TMDB does not know by its full name; [half] = one side of a two-language name. */
+    /** T-539: one more search for a title TMDB does not know by its full name; [half] = one side of a two-language name. */
     data class Retry(val title: String, val year: Int?, val half: Boolean = false)
 
     private fun isArabic(c: Char) = c in '\u0621'..'\u064A' || c in '\u066E'..'\u06D3'
@@ -130,7 +130,7 @@ object MatchLogic {
     }
 
     /**
-     * T-533 (#373): what to search after the full title found nothing, in this order: the name without its dubbed or subtitled
+     * T-539 (#373): what to search after the full title found nothing, in this order: the name without its dubbed or subtitled
      * note, then each side of a two-language name. Only for names with Arabic letters.
      */
     fun retries(title: String): List<Retry> {

@@ -5374,7 +5374,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Test steps: 1. Install the old build, add a playlist with such categories, update, reload the playlist on Home: the languages appear in the language filter of Movies. 2. Reload again: the list is not read a second time (Settings > Diagnostics: "list unchanged since the last load"). 3. Hide "Untagged" on the old build, update: the new languages are hidden too.
 - Status: steps 1 to 3 emulator tested (Android TV, mock M3U list, 24 Dec 2026; the hidden "?" was written into the settings file); a real device **not tested**.
 
-### B-815 Metadata: names with Arabic letters get a second search when the full name finds nothing (T-533, issue #373)
+### B-821 Metadata: names with Arabic letters get a second search when the full name finds nothing (T-539, issue #373)
 
 - Expected: only when the search for the full name (and the retry of B-194) finds nothing, a name with Arabic letters is searched again: without its "dubbed" or "subtitled" note ("squid game - مترجم بالانجليزية" as "squid game"), then, when the name has one Latin and one Arabic part, each part on its own, Latin first. For one part alone only a hit called like one of the two parts counts. A year in the name goes with every retry. Names TMDB finds at once, and names without Arabic letters, are searched as before. A stored "not found" from before is searched again only when the name has such a retry.
 - Marker: `fun retries(title: String): List<Retry>` in `app/src/main/java/com/ipvio/stream/MatchLogic.kt`

@@ -108,7 +108,7 @@ class MatchLogicTest {
         assertEquals(238, MatchLogic.pick("The Godfather DE", null, res)!!.id)
     }
 
-    // T-533 (#373): names with Arabic letters that TMDB does not know as a whole
+    // T-539 (#373): names with Arabic letters that TMDB does not know as a whole
 
     private fun names(t: String) = MatchLogic.retries(t).map { it.title }
 

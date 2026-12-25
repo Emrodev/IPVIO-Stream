@@ -1,4 +1,4 @@
-# T-533 - Matching names with Arabic letters
+# T-539 - Matching names with Arabic letters
 
 Issue #373, point 3. The maintainer asked for the pull request on 2026-12-22.
 
@@ -34,7 +34,7 @@ Spelling variants of Arabic letters, names only in Arabic, season or part number
 
 ## Tests
 
-`MatchLogicTest` (new cases for T-533). Full `testDebugUnitTest`: 3815 tests, 0 failed, 2 skipped; `assembleDebug` builds.
+`MatchLogicTest` (new cases for T-539). Full `testDebugUnitTest`: 3815 tests, 0 failed, 2 skipped; `assembleDebug` builds.
 
 ## Device run (2026-12-24)
 
