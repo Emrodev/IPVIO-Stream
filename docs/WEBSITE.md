@@ -67,6 +67,7 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 | T-625 | `backup-transfer` | TV guide switches are backed up; the own guide address only in the encrypted Drive backup |
 | T-632 | home page, `playback` guides about Live TV | New category "New" in Live TV: the channels the provider added in the last 7 days |
 | T-633 | `backup-transfer`, home page | Home without channels offers "Restore backup" and "Switch profile"; "Undo" after removing a title from "Continue watching" |
+| T-636 | guide pages about Live TV and search | Live TV channel list: new button "Search channels" (also the last entry of the channel menu) searches inside the shown category, e.g. "4K UK"; Back or "Close" shows the full list again |
 | T-631 | `categories-languages` or home page (maintainer picks) | New button on the series page: "Hide episode pictures" / "Show episode pictures", per series and profile |
 | T-630 | guide pages about the TV guide / EPG | The TV guide without data now shows one panel with "Set up guide"; a missing EPG address is a warning in Settings > Live TV & guide |
 | T-628 | `add-playlist`, `channel-not-playing`, `backup-transfer` | A playlist can have its own identifier (User-Agent): "Advanced" when adding, or "Edit playlist"; for providers that accept only a certain one |

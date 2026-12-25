@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Live TV: a "Search channels" button above the channel list searches inside the shown category. Every word must be in the channel or category
+  name, in any order (for example "4K UK"). Back or "Close" shows the full list again. Up on the first channel now goes to this button; a
+  second Up goes to the last channel. The channel menu (hold OK) has the same search as its last entry (T-636, B-961). Not device tested.
 - Movie and series page: instead of one Play button per language there are now "Play" and one "Language" button with a list of all languages.
   The playback options no longer have a second language choice. In the list of a series, hold OK (long press on touch) to choose a language
   without playing; "Automatic" undoes the choice (T-633, B-812, B-958). Not device tested.
