@@ -1,3 +1,9 @@
+## UPDATE 2026-12-25 - T-356 issue helper, reply part as a draft (branch claude/clever-fermat-wo5md5)
+
+- Done in files, **not active, not run on GitHub**: `.github/workflows/issue-helper.yml` (new CI workflow, off unless the variable `ISSUE_HELPER_ENABLED` is `true`), `.github/scripts/issue_helper_logic.py` (pure rules), `.github/scripts/issue_helper_post.py` (the only writer), `.github/scripts/test_issue_helper_logic.py` (23 tests, `python3 -m unittest discover -s .github/scripts -p 'test_*.py'`: 23/23 OK here). Task `docs/tasks/T-356-issue-helper-reply-draft.md`. Source idea: VesperTV issue helper (reply part only; no auto-fix, no log relay).
+- Open before activation: pin `anthropics/claude-code-action` to a SHA (now `@v1`), choose the model (now `claude-sonnet-5-6`), secret `CLAUDE_CODE_OAUTH_TOKEN`, approval of the workflow (CLAUDE.md 6 and 12), unit tests into `pr-checks.yml` (needs approval).
+- Next free: T-357, B-407, TESTING T226.
+
 ## UPDATE 2026-12-18 (77) - Release 1.5.8 preparation: version, release notes, translation gaps
 
 - Done: `versionCode` 24 / `versionName` "1.5.8" (1.5.7 was already published from main); CHANGELOG `## 1.5.8`, `docs/release-notes/v1.5.8.md` (highlights 263 of 300 characters, `check-release-notes.sh` OK); FEATURES.md names 1.5.8.
