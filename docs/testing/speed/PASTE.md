@@ -27,7 +27,7 @@ Steps:
 1. Check: git, Python 3.8 or newer ("py -3" if "python" opens the Store), the Android SDK and Android Studio.
 2. Get the tool in a folder of its own, so my working copy is not touched:
    git clone https://github.com/Emrodev/IPVIO-Stream "%USERPROFILE%\ipvio-speed"
-   then in that folder: git switch claude/amazing-hamilton-vmsji1-t627
+   then in that folder: git switch claude/amazing-hamilton-vmsji1
    (If the folder is already there: git pull.)
 3. Find the folder on this PC that holds keystore.properties (usually my Android Studio copy of the project).
    Ask me if you cannot find it. Do not open or print that file or secrets.properties.
