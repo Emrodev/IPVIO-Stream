@@ -31,6 +31,7 @@ object DeviceUaLogic {
     fun shouldTry(status: Int, host: String?, streamHost: String?, ownUa: Boolean, sources: List<PlayerUaLogic.Source>, nowMs: Long): Boolean {
         if (status != 403 || ownUa || host == null || BrowserUa.get(host) != null) return false
         if (!providerHost(host, sources) && !providerHost(streamHost, sources)) return false
+        if (PlayerUaLogic.usesCustom("http://$host", sources)) return false   // T-628: the user's own identifier counts
         val last = refusedAt[host.lowercase()] ?: return true
         return nowMs - last >= PAUSE_MS
     }

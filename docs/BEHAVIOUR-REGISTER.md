@@ -6457,3 +6457,14 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `GuideSetupLogic.addressMissing(Xmltv.status)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps: 1. A playlist without any guide address: the line is orange, with the next step below. 2. Add an address and load: the line is in the accent colour again, the next step is gone.
 - Status: **not device tested**.
+
+### B-936 Own User-Agent per playlist (T-628, issue #507)
+
+- Expected: a playlist with an own identifier sends it to load the list and for its stream requests. Edit playlist shows and clears it. It moves with a new address, travels in transfer and encrypted Drive backup, and is removed with the playlist. Another shown provider never receives it, and no automatic other identifier replaces it after a 403. Without one, everything is sent as before.
+- Marker: `fun customKey(urlKey: Int)` in `app/src/main/java/com/ipvio/stream/PlaylistUaLogic.kt`
+- Marker: `o.put("ua", it)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `setCustomUa(c, u, o.optString("ua"))` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `PlaylistStore.setCustomUa(ctx, url, ownUa)` in `app/src/main/java/com/ipvio/stream/PlaylistEditDialog.kt`
+- Marker: `PlayerUaLogic.usesCustom("http://$host", sources)` in `app/src/main/java/com/ipvio/stream/DeviceUaLogic.kt`
+- Marker: `!typedUa && StreamAccessLogic.shouldBrowserRetry(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps (**not device tested**): the manual test steps in `docs/tasks/T-628-custom-user-agent.md`.

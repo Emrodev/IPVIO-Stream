@@ -970,7 +970,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 val providerHost = PortalRetryLogic.ownProvider(cur.url, PlayerUaHttp.sources(ctx))
                 fun again() { if (liveNow) LiveTimeshift.reconnect(player) else player.prepare() }
                 val listUa = listHeaders.containsKey("User-Agent")
-                if (StreamAccessLogic.shouldBrowserRetry(status, providerHost, listUa, streamHost, browserTried == cur.url) && streamHost != null) {
+                val typedUa = PlayerUaLogic.usesCustom(cleanUrl, PlayerUaHttp.sources(ctx))   // T-628: the user's own identifier counts
+                if (!typedUa && StreamAccessLogic.shouldBrowserRetry(status, providerHost, listUa, streamHost, browserTried == cur.url) && streamHost != null) {
                     browserTried = cur.url
                     BrowserUa.set(streamHost, StreamAccessLogic.BROWSER_UA)
                     Diag.note("HTTP 403 on a third-party host (" + StreamAccessLogic.hostTag(streamHost) + "): one retry with a browser User-Agent")
