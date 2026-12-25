@@ -25,6 +25,12 @@ object LiveSettings {
         private set
     var bufferMb by mutableIntStateOf(512)
         private set
+    /** T-527a: rewind time in minutes ([TapLogic.REWIND_MIN]); 0 = the buffer is limited by size only. */
+    var rewindMin by mutableIntStateOf(0)
+        private set
+    /** T-527b: place of the live buffer: index into [LiveTaps.places], 0 = internal storage. */
+    var bufferDir by mutableIntStateOf(0)
+        private set
     /** Storage location of the recordings: index into [Recorder.dirs]. */
     var recDir by mutableIntStateOf(0)
         private set
@@ -48,22 +54,28 @@ object LiveSettings {
         val p = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         timeshift = p.getBoolean("ts", false)
         bufferMb = p.getInt("mb", 512).takeIf { it in BUFFER_MB } ?: 512
+        rewindMin = TapLogic.rewindMin(p.getInt("ts_min", 0))
+        bufferDir = p.getInt("ts_dir", 0).coerceAtLeast(0)
         recDir = p.getInt("dir", 0).coerceAtLeast(0)
         recPad = p.getInt("pad", 3).coerceIn(0, 30)
         upIsNext = p.getBoolean("up_next", false)
         genres = p.getBoolean("genres", true)
         guidePreview = p.getBoolean("guide_preview", false)
+        LiveTaps.clearLeftovers(c)
     }
 
     private fun save(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
         .putBoolean("ts", timeshift).putInt("mb", bufferMb).putInt("dir", recDir).putInt("pad", recPad)
-        .putBoolean("up_next", upIsNext).putBoolean("genres", genres).putBoolean("guide_preview", guidePreview).apply()
+        .putBoolean("up_next", upIsNext).putBoolean("genres", genres).putBoolean("guide_preview", guidePreview)
+        .putInt("ts_min", rewindMin).putInt("ts_dir", bufferDir).apply()
 
     fun setUpIsNext(c: Context, v: Boolean) { upIsNext = v; save(c) }
     fun setGenres(c: Context, v: Boolean) { genres = v; save(c) }
     fun setGuidePreview(c: Context, v: Boolean) { guidePreview = v; save(c) }
     fun setTimeshift(c: Context, v: Boolean) { timeshift = v; save(c) }
     fun setBufferMb(c: Context, v: Int) { bufferMb = v; save(c) }
+    fun setRewindMin(c: Context, v: Int) { rewindMin = v; save(c) }
+    fun setBufferDir(c: Context, v: Int) { bufferDir = v; save(c) }
     fun setRecDir(c: Context, v: Int) { recDir = v; save(c) }
     fun setRecPad(c: Context, v: Int) { recPad = v; save(c) }
 }
@@ -242,7 +254,11 @@ object LiveTimeshift {
     }
 
     /** Current position in buffer time. */
-    fun posMs(player: ExoPlayer): Long = baseMs + player.currentPosition.coerceAtLeast(0)
+    fun posMs(player: ExoPlayer): Long {
+        val at = baseMs + player.currentPosition.coerceAtLeast(0)
+        // T-527: a paused position that the buffer has passed reads on from the oldest data
+        return maxOf(at, tap?.oldestMs() ?: at)
+    }
 
     /** Distance to the live picture in ms. */
     fun behindMs(player: ExoPlayer): Long {
@@ -252,6 +268,12 @@ object LiveTimeshift {
 
     /** How far back the buffer reaches (ms). */
     fun spanMs(): Long { val t = tap ?: return 0; return (t.nowMs() - t.oldestMs()).coerceAtLeast(0) }
+
+    /** T-527a: chosen rewind time in ms, 0 = by size. */
+    fun limitMs(): Long = (tap?.rewindMin ?: LiveSettings.rewindMin) * 60_000L
+
+    /** T-527a: true when the free space, not the chosen time, cuts the buffer. */
+    val spaceLimited: Boolean get() = tap?.spaceLimited == true
 
     /** Jump by [deltaMs] (negative = back). Not beyond the live picture, not before the buffer. */
     fun seekBy(player: ExoPlayer, deltaMs: Long) {

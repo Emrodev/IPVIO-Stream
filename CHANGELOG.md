@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+- Live TV rewind by time (T-527, issue #495): with "Rewind live TV" on, Settings > Live TV has "Rewind time": 30 minutes, 1, 2, 3 or 4 hours.
+  The default stays "By buffer size", so nothing changes for anyone who does not choose a time. The free storage is watched while the channel
+  plays: when it gets short, the buffer gets shorter and the picture goes on. One hour needs about 2 to 7 GB, so many devices cannot hold
+  4 hours. Not device tested.
+- Live TV rewind (T-527): the live controls show a bar with how far back you can go and where you are. Press Up to the bar and hold Left or
+  Right; the picture jumps once, when you press OK or stop for a moment. On a phone or tablet, tap or drag the bar. Not device tested.
+- Live TV rewind (T-527): with a USB stick or SD card the buffer can be put there ("Storage for the buffer"). Without it, or when it is
+  missing, the internal storage is used. Not device tested.
+- Live TV rewind (T-527): when a write fails because the storage is full, the oldest part of the buffer goes first; only when nothing is left
+  the buffer stops with the message. A pause longer than the buffer shows the right position again. Not device tested.
 - A playlist shown next to the main one now leaves the screen when it is deleted, and shows the titles of its new address
   right after the address was changed (#534).
 - "Rewind live TV" with full or unusable storage stops with a message instead of connecting again and again (#535).

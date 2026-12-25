@@ -1870,7 +1870,9 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 ) {
                     if (cur.live) {
                         // Recently watched channels (Up from the buttons): switch back with one press
-                        RecentChannelsRow(liveAll, cur.itemId) { switchTo(it, zapSrc) }
+                        TimeshiftSection(player, curItem, { epg }, limitMs = LiveTimeshift.limitMs(), spaceLimited = { LiveTimeshift.spaceLimited }, catchup = cur.archive != null, open = { controls }) {
+                            RecentChannelsRow(liveAll, cur.itemId) { switchTo(it, zapSrc) }
+                        }
                         val fav = Library.isFav(cur.itemId)
                         val keyPad = if (touchUi) PT.CaptionExtra / 2 else 6.dp
                         Row(
