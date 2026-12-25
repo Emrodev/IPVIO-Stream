@@ -5,8 +5,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.FormBody
 import okhttp3.MediaType.Companion.toMediaType
@@ -340,9 +344,21 @@ object DriveSync {
      * #280: uploads the file [file] into the app folder as [name] with a resumable upload in pieces of [DriveLogic.CHUNK];
      * [onProgress] gets the bytes sent and the total. The local file is not touched. A failure starts the upload again from the
      * beginning (no resume after an error yet).
+     *
+     * T-624: when the caller is cancelled or [stop] turns true, no further request is sent and the running one is broken off.
+     * [onDone] is called as soon as Drive has the complete file, also when the caller is cancelled in that moment.
      */
-    suspend fun uploadFile(c: Context, file: java.io.File, name: String, onProgress: (Long, Long) -> Unit = { _, _ -> }): Result<Unit> =
-        withContext(Dispatchers.IO) {
+    suspend fun uploadFile(
+        c: Context, file: java.io.File, name: String, stop: () -> Boolean = { false }, onDone: () -> Unit = {},
+        onProgress: (Long, Long) -> Unit = { _, _ -> }
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        val job = coroutineContext.job
+        val client = StoppableCalls(DriveSync.client) { !job.isActive || stop() }
+        // Runs from the start, so that a cancellation reaches the request that is on the way
+        val breakOff = launch(start = CoroutineStart.UNDISPATCHED) {
+            try { awaitCancellation() } finally { if (job.isCancelled) client.cancel() }
+        }
+        try {
             runCatching {
                 net {
                     val t = token(c)
@@ -359,9 +375,13 @@ object DriveSync {
                         r.header("Location") ?: throw DriveException(Reason.GOOGLE, 0, "no upload address")
                     }
                     DriveUploadLogic.send(client, loc, file, total, onProgress = onProgress)
+                    onDone()
                 }
             }
+        } finally {
+            breakOff.cancel()
         }
+    }
 
     /** #279: the daily automatic backup is on (off by default). Stored in the Drive settings file of this device only. */
     fun autoBackup(c: Context): Boolean = DriveSwitches.daily(prefs(c))

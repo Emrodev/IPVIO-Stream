@@ -1,7 +1,7 @@
 package com.ipvio.stream
 
+import okhttp3.Call
 import okhttp3.MediaType.Companion.toMediaType
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.File
@@ -28,7 +28,7 @@ object DriveUploadLogic {
 
     /** Uploads [total] bytes of [file] to the upload [address]; returns only when Drive has finished the file, otherwise it throws. */
     fun send(
-        client: OkHttpClient, address: String, file: File, total: Long, chunk: Int = DriveLogic.CHUNK,
+        client: Call.Factory, address: String, file: File, total: Long, chunk: Int = DriveLogic.CHUNK,
         pause: (Long) -> Unit = Thread::sleep, onProgress: (Long, Long) -> Unit = { _, _ -> }
     ) {
         var offset = 0L
