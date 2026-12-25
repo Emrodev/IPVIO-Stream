@@ -20,6 +20,8 @@
 - Movie and series page: instead of one Play button per language there are now "Play" and one "Language" button with a list of all languages.
   The playback options no longer have a second language choice. In the list of a series, hold OK (long press on touch) to choose a language
   without playing; "Automatic" undoes the choice (T-633, B-812, B-958). Not device tested.
+- Smoother moving through Home: the web player of the trailers is prepared at a quiet moment after the start, so the first trailer no longer
+  holds the screen while it is created. An automatic trailer also waits until no key was pressed for one second (T-636).
 - "Continue watching": after a title was removed (hold OK), "Undo" stands beside the row heading for 8 seconds and brings it back in its
   place with its position. Up goes there from the row (T-633, #526).
 - Home without channels: besides "Add playlist" there are now "Restore backup" and, with several profiles, "Switch profile" (T-633, #526).
