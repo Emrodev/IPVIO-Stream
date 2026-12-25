@@ -72,6 +72,19 @@ Run in the cloud container on 25 Dec 2026:
 
 Not run: anything on a stick or emulator, Windows, the phone page of a release build, the push to GitHub.
 
+First run on the stick (25 Dec 2026, Fire TV AFTKM, Android 11, 3 rounds per build, stopped early on request): no
+reliable difference. Not measured: switching screens, search, movie start. From `details.log`:
+
+- Search: the entry is hidden in the side menu by default. Fixed: the script uses the search field at the top of Home.
+- Switching screens: "no menu entry 'Movies'" after Live TV was open. Cause unverified. Changed: every screen is opened
+  from a fresh Home, and one failure no longer drops the other screens.
+- Movie start: something already plays on the movie page (likely a trailer), so "OK until sound" cannot be taken. Open.
+- A Discover setup window can lie over the menu after the first import. The script now answers "Skip for now".
+- `--rounds` added, so the number of rounds needs no change of the file.
+- With 3 values per build the verdict rule is too generous (marked differences had overlapping ranges). Unchanged.
+
+The fixes are tested against the simulated TV only (14 of 14), not on the stick.
+
 ## Status
 
 Ready for the run on the stick.

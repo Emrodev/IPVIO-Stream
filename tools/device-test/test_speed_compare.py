@@ -16,7 +16,7 @@ import tv_e2e as e2e                # noqa: E402
 DICTS = os.path.join(HERE, "..", "..", "app", "src", "main", "java", "com", "ipvio", "stream")
 GRADLE = os.path.join(HERE, "..", "..", "app", "build.gradle.kts")
 LOGIN = "http://provider-host.example.com:8080/get.php?username=someuser77&password=S3cretPass&type=m3u_plus"
-MENU = ["Home", "Live TV", "Movies", "Series", "EPG", "Search", "Sports"]
+MENU = ["Home", "Live TV", "Movies", "Series", "EPG", "Sports"]      # Search is hidden by default
 CHANNELS = ["Secret Channel HD", "News 24", "Films One", "Kids Two"]
 
 
@@ -41,13 +41,16 @@ class FakeStick:
             return [("Scan the code", 600, 300, False, False), ("4711", 600, 500, False, False)]
         if a.get("step") == "choice":
             return [("Load", 600, 300, True, False), ("Load everything", 1000, 300, False, False)]
+        if a.get("step") == "discover":
+            return [("Turn on Discover", 600, 300, True, False), ("Skip for now", 1000, 300, False, False)]
         menu = [(n, 20, 150 + 90 * i, self.column == 0 and self.row == i, True) for i, n in enumerate(MENU)]
         if self.page == "Sports" and self.loads:
             self.loads -= 1
             return menu + [("Loading games …", 600, 300, False, False)]
         content = {"detail": ["Play", "About this film", "Cast"], "Search": ["a", "n", "Suggested"] + (["A hit", "Another hit"] if len(self.typed) > 1 else [])}
         labels = content.get(self.page, CHANNELS)
-        return menu + [(n, 600, 300 + 130 * i, self.column == 1 and self.row == i, False) for i, n in enumerate(labels)]
+        field = [("Search...", 600, 40, False, False)] if self.page == "Home" else []
+        return menu + field + [(n, 600, 300 + 130 * i, self.column == 1 and self.row == i, False) for i, n in enumerate(labels)]
 
     def xml(self):
         out = []
@@ -87,7 +90,11 @@ class FakeStick:
         for text, nx, ny, *_ in self.screen():
             if nx <= x <= nx + 200 and ny <= y <= ny + 70:
                 if text == "Load everything":
+                    self.app()["step"] = "discover"
+                elif text == "Skip for now":
                     self.app()["step"] = "home"
+                elif text == "Search...":
+                    self.page, self.typed = "Search", ""
                 elif self.page == "Search" and len(text) == 1:
                     self.typed += text
 
@@ -236,6 +243,10 @@ class Simulated(unittest.TestCase):
         self.assertLessEqual(len([p for p in fake.apps if p != sc.NORMAL]), 1)
         self.assertEqual(4, len(sent))      # A, B, A, B
         self.check_the_maintainers_app_is_left_alone(fake)
+
+    def test_the_number_of_rounds_can_be_chosen(self):
+        self.assertEqual(6, len(sc.schedule("side by side", sc.parse_args(["--rounds", "3"]).rounds)))
+        self.assertEqual(2 * sc.ROUNDS, len(sc.schedule("side by side")))
 
     def test_a_full_stick_stops_with_a_message(self):
         with self.assertRaisesRegex(sc.Stop, "Only 300 MB are free"):
