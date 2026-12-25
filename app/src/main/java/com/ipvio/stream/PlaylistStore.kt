@@ -99,7 +99,7 @@ object PlaylistStore {
         freeTitleIndex()
         val none = listFor(emptyList())
         own.set(url, emptyList()) {
-            merged = MultiLogic.Merged(emptyList(), emptySet(), emptyMap()); sourceNames = emptyList()
+            merged = MultiLogic.Merged(emptyList(), emptySet(), emptyMap()); sourceNames = emptyList(); sourceUrls = emptyList()
             shownNow = none
         }
     }
@@ -405,6 +405,9 @@ object PlaylistStore {
         private set
     /** Names of the shown sources: 0 = active playlist, then the others. */
     var sourceNames by mutableStateOf<List<String>>(emptyList())
+        private set
+    /** T-632: the addresses behind [sourceNames], by the source number of a title. */
+    var sourceUrls by mutableStateOf<List<String>>(emptyList())
         private set
     /** Notice when a further playlist could not be loaded. */
     var extraError by mutableStateOf<String?>(null)
@@ -1214,6 +1217,7 @@ object PlaylistStore {
         homeSnap = null; homeSig = 0L   // T-285c
         SeriesMod.delete(c, key(url))   // T-547: the series dates go with the playlist
         CatalogIndex.delete(c, url)   // T-385: the title index of a Stalker portal goes with the playlist
+        NewChannels.delete(c, url)   // T-632
     }
 
     /**
@@ -1892,6 +1896,10 @@ object PlaylistStore {
             ContentChoiceStore.get(c, u)?.mapTo(HashSet()) { LoadLogic.normGroup(XtreamLogic.attr(it)) }
         else null
 
+    /** T-632: which part of the playlist a download holds: 0 = all of it, otherwise the content choice made before it. */
+    private fun downloadScope(c: Context, u: String): Long =
+        chosenCut(c, u)?.let { NewChannelsLogic.nameKey(it.sorted().joinToString("\n")) } ?: 0L
+
     /** A finished raw list of this login is still fresh and is used again instead of a new API load (never for a [cut] choice). */
     private fun rawReusable(c: Context, u: String, cut: Set<String>?): Boolean {
         val raw = rawFile(c, u)
@@ -2165,7 +2173,7 @@ object PlaylistStore {
      * question of that path, so a streamed load can only be as good as the old one. A started database write is dropped
      * first (its `.tmp` file is removed, the old database stays). Cancel passes on.
      */
-    private suspend fun buildStreamed(c: Context, u: String, ask: Boolean, gzTmp: File, forceAsk: Boolean, questionPending: Boolean): Built? {
+    private suspend fun buildStreamed(c: Context, u: String, ask: Boolean, gzTmp: File, forceAsk: Boolean, questionPending: Boolean, newch: NewChannelsLogic.Collector): Built? {
         if (!XtreamPipe.ENABLED || !CatalogSwitch.dbMode || u.startsWith("file://") || StalkerLogic.parse(u) != null) return null
         val acct = XtreamLogic.fromUrl(u) ?: return null
         val cut = chosenCut(c, u)
@@ -2222,7 +2230,7 @@ object PlaylistStore {
         ) {
             val b = buildOnce(
                 c, u, NO_FILE, false, Charsets.UTF_8, ask, gzTmp, forceAsk, dbAllowed = true,
-                pipe = pipe, pipeSize = XtreamPipe.sizeEstimate(gzLen)
+                pipe = pipe, pipeSize = XtreamPipe.sizeEstimate(gzLen), newch = newch
             )
             Diag.note(XtreamPipe.note(entries.get(), pipe.chars, System.currentTimeMillis() - t0))
             b
@@ -2239,18 +2247,19 @@ object PlaylistStore {
      */
     private suspend fun build(
         c: Context, url: String, src: File, gz: Boolean, cs: Charset, ask: Boolean, teeTo: File?, forceAsk: Boolean = false,
-        db: Boolean = true, storedBytes: Map<String, Long>? = null, memoryFallback: Boolean = true
+        db: Boolean = true, storedBytes: Map<String, Long>? = null, memoryFallback: Boolean = true,
+        newch: NewChannelsLogic.Collector? = null   // T-632: only for a freshly downloaded list
     ): Built {
         var force = forceAsk
         // T-108f: the database mode is allowed ([db] = false for further shown playlists and previews: old path only)
         var dbAllowed = db && CatalogSwitch.dbMode
         while (true) {
             try {
-                return buildOnce(c, url, src, gz, cs, ask, teeTo, force, dbAllowed, storedBytes = storedBytes)
+                return buildOnce(c, url, src, gz, cs, ask, teeTo, force, dbAllowed, storedBytes = storedBytes, newch = newch)
             } catch (e: AllLangsFull) {
                 // F10: every language did not fit while parsing: the database keeps the shown languages (as before F10)
                 Diag.note("Database mode: memory tight with every language, database written with the shown languages")
-                return buildOnce(c, url, src, gz, cs, ask = false, teeTo = teeTo, forceAsk = false, dbAllowed = true, dbNow = true, allLangs = false)
+                return buildOnce(c, url, src, gz, cs, ask = false, teeTo = teeTo, forceAsk = false, dbAllowed = true, dbNow = true, allLangs = false, newch = newch)
             } catch (e: AskAgain) {
                 if (!ask) throw PlaylistError(MSG_TOO_BIG)
                 force = true
@@ -2270,10 +2279,10 @@ object PlaylistStore {
                 if (e is OutOfMemoryError) Diag.note("Database mode: memory ran out while reading into memory, read again into the database")
                 try {
                     return try {
-                        buildOnce(c, url, src, gz, cs, ask = false, teeTo = teeTo, forceAsk = false, dbAllowed = true, dbNow = true)
+                        buildOnce(c, url, src, gz, cs, ask = false, teeTo = teeTo, forceAsk = false, dbAllowed = true, dbNow = true, newch = newch)
                     } catch (e3: AllLangsFull) {
                         Diag.note("Database mode: memory tight with every language, database written with the shown languages")
-                        buildOnce(c, url, src, gz, cs, ask = false, teeTo = teeTo, forceAsk = false, dbAllowed = true, dbNow = true, allLangs = false)
+                        buildOnce(c, url, src, gz, cs, ask = false, teeTo = teeTo, forceAsk = false, dbAllowed = true, dbNow = true, allLangs = false, newch = newch)
                     }
                 } catch (e2: DbFailed) {
                     Diag.note("Database mode stopped (" + (e2.message ?: "?") + "), old path")
@@ -2286,7 +2295,7 @@ object PlaylistStore {
     private suspend fun buildOnce(
         c: Context, url: String, src: File, gz: Boolean, cs: Charset, ask: Boolean, teeTo: File?, forceAsk: Boolean,
         dbAllowed: Boolean = false, dbNow: Boolean = false, allLangs: Boolean = true, storedBytes: Map<String, Long>? = null,
-        pipe: LinePipe? = null, pipeSize: Long = 0L
+        pipe: LinePipe? = null, pipeSize: Long = 0L, newch: NewChannelsLogic.Collector? = null
     ): Built {
         // T-274: a streamed load ([pipe], no file) never asks and never counts first: those cases keep the file path
         // ([buildStreamed] turns [PipeUnfit] into the file path before any request was made). [rawSize] stands in for src.length().
@@ -2413,9 +2422,10 @@ object PlaylistStore {
         val keep: ((Item) -> Boolean)? = if (window != null) keepNone else null
         val t0 = SpeedLog.now()
         val prof = LoadProfile.start("parse")   // T-135: test builds only
+        newch?.clear()   // T-632: the list can be parsed a second time
         val parsed = try {
             val parse: (Reader) -> ParsedPlaylist = { r ->
-                M3uParser.parseStream(r, hidden, if (window != null) dbGuard(window, spill, gate, askable = ask) { releaseCaches(c) } else guard(), keep = keep, sink = sink, allLangs = all, spill = spill).also { ps ->
+                M3uParser.parseStream(r, hidden, if (window != null) dbGuard(window, spill, gate, askable = ask) { releaseCaches(c) } else guard(), keep = keep, sink = sink, allLangs = all, spill = spill, live = newch).also { ps ->
                     // #151: tells whether the provider's series names have a season marker at all
                     if (LangTagLogic.MERGE_SEASONS in hidden) Diag.note(SeasonMergeLogic.note(M3uParser.lastSeasonJoins))
                 }
@@ -2947,12 +2957,13 @@ object PlaylistStore {
         if (oldAcct != null && newAcct != null) IdAlias.setMemory(IdAliasLogic.extend(aliasBefore, oldAcct, newAcct))
         // S16-14: the categories left out go along when it is certainly the same playlist; before the new list is read
         val choiceBack = if (PlaylistFormLogic.samePlaylist(old, u, RemoteConfig.get(c, old) != null)) ContentChoiceStore.carry(c, old, u) else null
+        if (choiceBack != null || PlaylistFormLogic.samePlaylist(old, u, RemoteConfig.get(c, old) != null)) withContext(Dispatchers.IO) { NewChannels.carry(c, old, u) }   // T-632
         var loaded = false
         // Check the new address: downloads and caches its list (nothing else changes if this fails)
         try {
             loaded = refreshCacheOnly(c, u, db = lists.getOrNull(active)?.url == old)
         } finally {
-            if (!loaded) choiceBack?.invoke()
+            if (!loaded) { choiceBack?.invoke(); NewChannels.delete(c, u) }
         }
         if (!loaded) {
             IdAlias.setMemory(aliasBefore)
@@ -3163,6 +3174,7 @@ object PlaylistStore {
             twins = hiddenTwins
             merged = m
             sourceNames = names
+            sourceUrls = listOf(u) + ex.map { it.first }
             epgUrls = epg
             catOrder = order
             dbEarly = false   // T-287: the key below is the real one
@@ -3252,7 +3264,8 @@ object PlaylistStore {
         }
         val (src, cs) = downloadWithRetry(c, u)
         val gzTmp = tmp(gzFile(c, u))
-        val b = build(c, u, src, false, cs, false, gzTmp, db = false)
+        val newch = NewChannelsLogic.Collector()   // T-632
+        val b = build(c, u, src, false, cs, false, gzTmp, db = false, newch = newch)
         val p = b.parsed
         if (p.counts.isEmpty()) throw PlaylistError("Keine Sender in der Playlist gefunden.")
         val urls = epgFor(u, p.epgUrls)
@@ -3260,6 +3273,7 @@ object PlaylistStore {
         writeCache(c, u, p.items, urls, order, p.counts, p.bytes, b.hidden)
         Catchup.saveParsed(c, u, p.catchup)
         commitGz(c, u, gzTmp)
+        NewChannels.commit(c, u, newch, downloadScope(c, u))   // T-632
         PlaylistRefresh.markForExtra(c, u)   // T-316: this list was downloaded now
         return Extra(p.items, urls, order)
     }
@@ -3734,8 +3748,9 @@ object PlaylistStore {
                 // T-109e: an Xtream login that was just added asks at once (categories from the API), while the list downloads
                 val xt = if (chooseFor == u && StalkerLogic.parse(u) == null && !u.startsWith("file://")) XtreamLogic.fromUrl(u) else null
                 val gzTmp = tmp(gzFile(c, u))
+                val newch = NewChannelsLogic.Collector()   // T-632
                 // T-274: a plain Xtream API load streams into the parse; null = the file path below (every question and retry is there)
-                val b = buildStreamed(c, u, ask, gzTmp, forceAsk, questionPending = xt != null) ?: run {
+                val b = buildStreamed(c, u, ask, gzTmp, forceAsk, questionPending = xt != null, newch = newch) ?: run {
                     val (src, cs) = if (xt != null) downloadAsking(c, u, xt) else downloadWithRetry(c, u)
                     // T-303: the same text as the stored list, same languages: nothing to parse or to write again
                     val shown = usedCache || (primaryUrl == u && rawChannels.isNotEmpty())
@@ -3750,7 +3765,7 @@ object PlaylistStore {
                         refreshError = null
                         return@withContext true
                     }
-                    build(c, u, src, false, cs, ask, gzTmp, forceAsk)
+                    build(c, u, src, false, cs, ask, gzTmp, forceAsk, newch = newch)
                 }
                 val parsed = b.parsed
                 PlaylistDiag.log("parsed", PlaylistDiag.summary(parsed.items) + " languages=${parsed.counts.size} hidden=${b.hidden.sorted()}")
@@ -3765,6 +3780,7 @@ object PlaylistStore {
                 Catchup.saveParsed(c, u, parsed.catchup)
                 commitGz(c, u, gzTmp)
                 afterStore(c, u, b)   // T-108f: mode marker, real type counts, clean-up (after the whole list is in place)
+                NewChannels.commit(c, u, newch, downloadScope(c, u))   // T-632
                 val list = parsed.items
                 // F44: a list reduced for the reload (F36) is always replaced, even when the new list has the same ids as before
                 if (CatalogModeLogic.showAfterLoad(sig(list) == before, usedCache, b.hidden == shownHidden, (b.db != null) == (dbKey != null), slimmed == u)) show(c, u, list, urls, order, parsed.counts, parsed.bytes, b.hidden)
@@ -3977,7 +3993,8 @@ object PlaylistStore {
                     try {
                         val (src, cs) = downloadWithRetry(c, u)
                         val gzTmp = tmp(gzFile(c, u))
-                        val b = build(c, u, src, false, cs, false, gzTmp, db = db)
+                        val newch = NewChannelsLogic.Collector()   // T-632
+                        val b = build(c, u, src, false, cs, false, gzTmp, db = db, newch = newch)
                         if (b.parsed.counts.isEmpty()) return@launch
                         val order = fetchOrder(c, u)
                         // T-548: stopped meanwhile: the order can be cut short, and the stored copy keeps its own
@@ -3987,6 +4004,7 @@ object PlaylistStore {
                         Catchup.saveParsed(c, u, b.parsed.catchup)
                         commitGz(c, u, gzTmp)
                         afterStore(c, u, b)   // T-108f
+                        NewChannels.commit(c, u, newch, downloadScope(c, u))   // T-632
                         stored = true
                     } catch (e: CancellationException) {
                         throw e

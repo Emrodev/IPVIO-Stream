@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Live TV has a new category "New" with the channels your provider added. It appears only when there are new ones, and a channel stays in it
+  for 7 days. It starts counting with the first update of a playlist after this version (T-632, issue #512). Not device tested.
+
 - Queued and interrupted downloads go on again after the app is restarted, after a profile switch and after an update; before, they stayed at
   "Waiting". They wait while something is playing, paused downloads stay paused, and "Wi-Fi only" still applies (T-613, B-933, B-934). Not
   device tested.
