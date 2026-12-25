@@ -767,6 +767,14 @@ private fun AppContent() {
 
     fun start(item: Item, title: String, url: String, startMs: Long = 0L) {
         if (DemoMode.active) return   // sample entries have no stream address
+        // T-622: a resume point without stored address, and the list has no address for it either
+        if (url.isBlank()) {
+            Diag.note("Playback not started: no address for this title in the list")
+            val why = PortableResumeLogic.missing(LazySeries.loaded(item))
+            AppToast.show(ctx, if (why == PortableResumeLogic.Missing.EPISODES_NOT_LOADED) Lang.tr("Die Folgen konnten nicht geladen werden. Verbindung oder Zugang prüfen.")
+                else Lang.tr("Dieser Titel ist beim Anbieter nicht mehr vorhanden."))
+            return
+        }
         // #104: the placeholder of a series is no stream (the provider refuses it with 405): never start it
         if (XtreamLogic.isPlaceholderUrl(url)) {
             Diag.note("Playback not started: the series has no loaded episode")
@@ -836,7 +844,7 @@ private fun AppContent() {
         val page = top
         scope.launch {
             Sources.prepareResume(item, e)   // T-530
-            if (!LazySeries.loaded(item)) LazySeries.load(ctx, item)   // if it fails, play() still has the stored address of every other episode
+            if (!LazySeries.loaded(item)) LazySeries.load(ctx, item)   // if it fails, play() has the stored address of this device, or says so (T-622)
             if (ResumeLogic.startAfterLoad(startsBefore, starts[0], top === page)) play()
         }
     }
