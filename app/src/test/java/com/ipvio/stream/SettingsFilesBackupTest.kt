@@ -30,7 +30,6 @@ class SettingsFilesBackupTest {
 
     /** Not carried today although a viewer sets something there: open, the backup keys are the maintainer's decision. */
     private val open = mapOf(
-        "ipvio_epg" to "own guide address and switches (S21-01)",
         "ipvio_audio" to "sound levelling of a profile",
         "ipvio_playback" to "playback options",
         "ipvio_plmode" to "content mode per playlist",

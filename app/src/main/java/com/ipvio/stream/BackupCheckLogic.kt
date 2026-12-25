@@ -58,6 +58,7 @@ object BackupCheckLogic {
         "ipvio_cat" to flags("list") + ints("cat_sort"),
         "ipvio_catorder" to ints("m_live", "m_movie", "m_series"),
         "ipvio_chlists" to ints("lead"),
+        "ipvio_epg" to flags("own_first", "guide_logos"),
         "ipvio_discover" to flags("on", "menuOff", "picker", "personal", "learn", "explain", "autoUpdate", "useHistory"),
         "ipvio_dual" to flags("audio") + ints("split", "size", "corner"),
         "ipvio_guide" to flags("past") + ints("ver", "zoom", "row"),
