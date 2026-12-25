@@ -21,4 +21,14 @@ object HomeLiveRowLogic {
 
     /** [live]: the start of the playlist. Nobody chose a version here, so it is the best one, as in the Live TV list. */
     fun first(live: List<Item>, bundle: Boolean): List<Item> = (if (bundle) LiveBundleLogic.bundle(live.take(MAX)).list else live).take(FIRST)
+
+    /** Cards of a row on the Home page of Live TV. */
+    const val GENRE = 40
+
+    /** Channels looked at for them: four versions of each, so a row stays cheap enough for the main thread. */
+    const val GENRE_LOOK = GENRE * 4
+
+    /** T-640: the start of a genre row of Live TV: grouped before it is cut, each channel as its best version, as in the list. */
+    fun genre(channels: List<Item>, bundle: Boolean): List<Item> =
+        (if (bundle) LiveBundleLogic.bundle(channels.take(GENRE_LOOK)).list else channels).take(GENRE)
 }

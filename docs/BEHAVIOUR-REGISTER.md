@@ -6647,3 +6647,10 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `const val LIST_DELAY_MS = 300L` in `app/src/main/java/com/ipvio/stream/UpcomingLogic.kt`
 - Test steps (**not device tested**, Fire TV stick, a playlist with guide data): 1. Live TV, "All channels": press Down once per second: the panel changes in one step, the coming shows follow shortly after, nothing else moves. 2. Press Down about three times per second: no coming shows of an earlier channel appear. 3. Rest on a channel: the list is there without waiting for it. 4. Hold Down, release: panel, then list. 5. A channel without guide data: the text "There is no programme guide for this channel." stands as before. 6. "Search channels": the panel has no list, as before.
 - Status: JVM `UpcomingLogicTest` (delay value only); **not device tested**.
+
+### B-965 Live TV > Home: a channel stands once in a genre row (T-640)
+
+- Expected: with "Bundle channel qualities" on, each genre row on the Home page of Live TV (and the row "All channels" of a list without genres) shows the qualities of one channel as one card, the best version, by the same rule as the channel list: regions stay apart. The channels are grouped before the row is cut to 40 cards; the first 160 channels of the genre are looked at. Channel up and down in the player follow the cards of the row; the other qualities stay in the player's quality menu. With the setting off every channel has its card. "Recently watched" and "Favorites" are not grouped: they show what was watched or chosen.
+- Marker: `HomeLiveRowLogic.genre(r.second, bundle)` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Test steps (Fire TV or Android TV, a playlist with HD, FHD and 4K versions): 1. Live TV > Home: no channel stands twice in a genre row, UK and US versions stand apart. 2. OK on a card: the best version plays; the quality menu offers the others. 3. Move quickly down through all rows and back: no jump, no lost cursor. 4. Settings: switch "Bundle channel qualities" off: every version has its card again.
+- Status: JVM tests; emulator tested; **not tested on a device**.
