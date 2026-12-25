@@ -5,6 +5,9 @@
 - Movies and series, category page: the sort button above the posters now sorts only the shown category and is called "This category".
   The choice is remembered per category and profile and is part of the backup; "Like everywhere" goes back to the default. The title sort
   in the quick settings stays and sets the default for all other categories (T-637, B-962). Not device tested.
+- Live TV: the background no longer changes colour with the highlighted channel, and the large faint channel logo behind the panel is gone.
+  The page has a plain, calm background. The old one was redrawn over the whole screen on every frame of a fade after each step through the
+  channels (T-635, B-960). The effect on smoothness is not measured on a device.
 - Movie and series page: instead of one Play button per language there are now "Play" and one "Language" button with a list of all languages.
   The playback options no longer have a second language choice. In the list of a series, hold OK (long press on touch) to choose a language
   without playing; "Automatic" undoes the choice (T-633, B-812, B-958). Not device tested.

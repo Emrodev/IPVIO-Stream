@@ -6600,3 +6600,11 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `CatPrefs.clearOwnSorts(ctx)` in `app/src/main/java/com/ipvio/stream/SettingsReset.kt`
 - Test steps (**not device tested**, Fire TV): 1. Movies > Categories: on one category choose "This category: A–Z"; its posters reorder, the neighbour category keeps the default. 2. OK on both: the same orders. 3. Quick settings > "Title sort" > "Year: newest first": the neighbour changes, the first category stays A–Z. 4. Restart the app: still so. 5. "Like everywhere": it follows the default again. 6. Series: a category with the same name is independent. 7. In an opened list use the "Category" button to switch between the two: each opens in its own order. 8. Second profile: no own choices. Backup and restore keeps them. 9. Large playlist on a weak stick: moving down through the categories is as fluent as before.
 - Status: rules by JVM test (`CatSortPerCategoryTest`), texts by `DictT637Test`; **not device tested**.
+
+### B-960 Live TV has a plain background that does not change with the channel (T-635)
+
+- Expected: the whole Live TV tab (categories, channel list, "Start" page, search) stands on the plain page colour. Stepping through channels changes the row under the cursor and the panel on the right only: no colour wash, no large faint logo, no fade of the background. The panel, the row logos, focus and layout are as before.
+- Marker: `no background of its own; the window already paints the calm page colour` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `the full-screen tint and faint` in `app/src/main/java/com/ipvio/stream/LiveNow.kt`
+- Test steps (**not device tested**, Fire TV stick, a playlist with many channels): 1. Live TV, "All channels": press Down ten times, one press per second: the background stays still. 2. Hold Down, release: the panel follows the channel, the background stays. 3. "Start" page and "Search channels": same background, text readable. 4. Another background colour and a light accent in Appearance: Live TV matches the other pages. 5. Phone or tablet: Live TV looks right.
+- Status: **not device tested**.
