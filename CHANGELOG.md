@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Internal: a script that compares the speed of two builds on a Fire TV stick (T-627).
 - A recording that broke off (storage almost full, connection ended, system time limit, 4 GB limit of FAT32, app ended) is
   marked in the recordings lists with its reason, and a short message appears when it happens (T-612).
 - A refused recording now says why, long enough to read. Recording to a stick or card warns about the 4 GB limit of FAT32.
