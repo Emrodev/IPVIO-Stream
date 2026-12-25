@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- A playlist shown next to the main one now leaves the screen when it is deleted, and shows the titles of its new address
+  right after the address was changed (#534).
+- "Rewind live TV" with full or unusable storage stops with a message instead of connecting again and again (#535).
+- A title no longer shows the poster, plot and rating of another one whose stored details happened to share a file name (#536).
 - Live TV has a new category "New" with the channels your provider added. It appears only when there are new ones, and a channel stays in it
   for 7 days. It starts counting with the first update of a playlist after this version (T-632, issue #512). Not device tested.
 

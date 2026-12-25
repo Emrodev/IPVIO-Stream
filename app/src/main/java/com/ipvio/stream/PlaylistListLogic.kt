@@ -64,6 +64,9 @@ object PlaylistListLogic {
         return if (at >= 0) at else (if (current.isNotEmpty()) active else storedActive).coerceIn(0, maxOf(merged.size - 1, 0))
     }
 
+    /** Is playlist [i] on screen next to the main one? Then the screen has to be rebuilt when it changes or goes. */
+    fun <K> shownBesideMain(i: Int, active: Int, key: K, shown: Set<K>): Boolean = i != active && key in shown
+
     /**
      * T-548: index of the active playlist after entry [removed] was taken out and [left] playlists are left. The same playlist stays
      * active; when it was the removed one, the next one follows (the last one when there is none).

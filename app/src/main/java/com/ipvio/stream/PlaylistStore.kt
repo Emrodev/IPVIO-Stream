@@ -1117,13 +1117,24 @@ object PlaylistStore {
         PlaylistExpiry.clear(c, lists[i].url)   // T-210
         setCustomUa(c, lists[i].url, "")   // T-628
         if (adding == lists[i].url) adding = null
-        extras.remove(lists[i].url)
+        // Shown next to the main list: its entry stays until applyMulti below has rebuilt the screen without it
+        val wasShown = PlaylistListLogic.shownBesideMain(i, active, key(lists[i].url), multi)
+        if (!wasShown) extras.remove(lists[i].url)
         multi = multi - key(lists[i].url)
         lists.removeAt(i)
         active = PlaylistListLogic.activeAfterRemoval(active, i, lists.size)   // T-548: before, removing one above it made the next one active
         persistSoon(c)
         syncFailover(c)
         if (lists.isEmpty()) emptyShown()
+        else if (wasShown) {
+            val app = c.applicationContext
+            switchScope.launch {
+                repeat(30) {
+                    if (applyMulti(app)) return@launch   // false while a load runs: try again
+                    delay(1000)
+                }
+            }
+        }
     }
 
     /**
@@ -3026,6 +3037,7 @@ object PlaylistStore {
         prefs(c).edit().remove(backupKey(old)).apply()
         persistSoon(c)
         if (at == active) switchTo(c, at)
+        else if (shown) applyMulti(c)   // shown next to the main list: its titles come from the new address
         return null
     }
 

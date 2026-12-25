@@ -311,10 +311,12 @@ object DownloadStore {
     /** Stops the engine and its cache (the next [manager] call starts them again). */
     @Synchronized
     private fun release() {
-        runCatching { manager?.release() }
-        runCatching { store?.release() }
-        runCatching { pool?.shutdown() }
-        runCatching { dbProvider?.close() }
+        DownloadReleaseLogic.releaseAll(
+            { manager?.release() },
+            { store?.release() },
+            { pool?.shutdown() },
+            { dbProvider?.close() }
+        )
         manager = null
         store = null
         pool = null

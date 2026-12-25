@@ -207,7 +207,13 @@ class LiveTap(
                             val n = ins.read(buf)
                             if (n < 0) break   // server ended the stream: reconnect
                             if (n > 0) {
-                                append(buf, n)
+                                try { append(buf, n) } catch (e: IOException) {
+                                    // Not the network: the buffer cannot be written, connecting again would not help
+                                    if (closed) return
+                                    Diag.note("Live buffer stopped: " + e.javaClass.simpleName)
+                                    failure = "Zu wenig freier Speicher für den Live-Puffer"
+                                    return
+                                }
                                 receiving = true
                                 refusals = 0
                                 if (LiveTapLogic.good(nowMs() - since, written - from)) failures = 0   // T-546 (S6-14)
@@ -274,7 +280,9 @@ class LiveTap(
         if (rafIdx[0] != idx || raf[0] == null) {
             runCatching { raf[0]?.close() }
             raf[0] = try { RandomAccessFile(chunkFile(idx), "r") } catch (e: IOException) {
-                // Piece just deleted: jump to the oldest position
+                // Piece just deleted: jump to the oldest position. When that one is gone too (cache cleared by the system),
+                // wait a moment instead of asking again at once, and let the player stop the read
+                if (pos <= start) try { Thread.sleep(20) } catch (x: InterruptedException) { Thread.currentThread().interrupt(); throw InterruptedIOException() }
                 at[0] = start; rafIdx[0] = -1; return 0.also { if (closed) return -1 }
             }
             rafIdx[0] = idx

@@ -414,6 +414,7 @@ object MetaRepo {
         try {
             val j = JSONObject()
             j.put("ts", System.currentTimeMillis())
+            j.put("k", k)
             j.put("tmdbId", m.tmdbId); j.put("isTv", m.isTv)
             j.put("poster", m.poster); j.put("backdrop", m.backdrop); j.put("overview", m.overview)
             j.put("rating", m.rating); j.put("year", m.year)
@@ -434,6 +435,8 @@ object MetaRepo {
             val f = File(dir(c), k.hashCode().toString())
             if (!f.exists()) return@withContext null
             val j = JSONObject(f.readText())
+            // The file name is only a 32-bit hash: in a large library two titles can share it (older files carry no title and are used)
+            if (!MetaFileLogic.belongs(if (j.has("k")) j.getString("k") else null, k)) return@withContext null
             // Not found earlier (often because of "DE - " before the title): try again with the improved search
             if (j.getInt("tmdbId") == -1 && !MatchLogic.missStands(k, j.optInt("v"), MATCH_V)) return@withContext null
             // T-511: the time of the fetch comes back with the entry
