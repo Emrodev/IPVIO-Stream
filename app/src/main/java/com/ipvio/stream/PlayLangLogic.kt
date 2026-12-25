@@ -1,16 +1,13 @@
 package com.ipvio.stream
 
 /**
- * T-530: one Play button per language on the detail page of a movie or series that the provider has in several languages.
- * Which buttons, in which order, and what each one plays. Pure logic (no Android), covered by PlayLangLogicTest.
+ * T-530, T-633: the languages of a movie or series that the provider has in several languages: "Play" and a "Language" button
+ * with a list on the detail page. Which languages, in which order, and what each one plays. Pure logic (no Android), covered by PlayLangLogicTest.
  */
 object PlayLangLogic {
-    /** Buttons in the row; further languages are in the menu behind them. One more gets its button too (see [split]). */
-    const val MAX_BUTTONS = 4
-
     /**
-     * Languages with a button: [lead] first (the one a plain "Play" would start), then the audio languages, the subtitle
-     * languages and the rest in playlist order, untagged versions last. Empty with fewer than two: the single button stays.
+     * Languages of the list: [lead] first (the one "Play" starts), then the audio languages, the subtitle
+     * languages and the rest in playlist order, untagged versions last. Empty with fewer than two: no "Language" button.
      */
     fun langs(found: List<String>, lead: String, audio: List<String>, subs: List<String>): List<String> {
         val l = found.filter { it.isNotBlank() && it != LangTagLogic.ADULT && !LangTagLogic.isPseudo(it) }.distinct()
@@ -31,15 +28,18 @@ object PlayLangLogic {
     /** TMDB codes that differ from the ones of [LangTagLogic]: Cantonese, Norwegian. */
     private val TMDB_CODES = mapOf("cn" to "zh", "no" to "nb", "nn" to "nb")
 
-    /** The languages with a button of their own, and those in the menu. T-633: never a menu with a single entry. */
-    fun split(langs: List<String>): Pair<List<String>, List<String>> =
-        if (langs.size <= MAX_BUTTONS + 1) langs to emptyList() else langs.take(MAX_BUTTONS) to langs.drop(MAX_BUTTONS)
+    /**
+     * T-633: "Automatic" leads the list of a series whose languages are sources of each episode ([sourceLangs] > 1) once a
+     * language or source is remembered. It forgets that choice.
+     */
+    fun offersAutomatic(series: Boolean, sourceLangs: Int, lang: String?, label: String?): Boolean =
+        series && sourceLangs > 1 && (lang != null || label != null)
 
     /** T-633: text of the main button ([play], translated) with the language, but without "Untagged": that says nothing there. */
     fun mainLabel(play: String, lang: String, name: String): String = if (lang == LangTagLogic.UNKNOWN) play else "$play · $name"
 
     /**
-     * What the button of [lang] plays: the source chosen by hand ([label]) or a source in the chosen quality ([quality]) when
+     * What [lang] plays: the source chosen by hand ([label]) or a source in the chosen quality ([quality]) when
      * this language has it, otherwise the best one for the device ([cap]). Broken sources only when there is no other.
      */
     fun best(vars: List<Variant>, lang: String, quality: String?, label: String?, cap: Int, dead: (String) -> Boolean): Variant? {
@@ -58,7 +58,7 @@ object PlayLangLogic {
     fun sourceLang(v: Variant): String = v.lang?.let { LangTagLogic.detect(it) } ?: LangTagLogic.of(v.label, "", false)
 
     /**
-     * What is remembered for a series when the button of [lang] is pressed: the language tag of its sources, or, without a
+     * What is remembered for a series when [lang] is picked: the language tag of its sources, or, without a
      * tag, the label of the best one. Null when no source has the language.
      */
     fun seriesChoice(vars: List<Variant>, lang: String, quality: String?, cap: Int): Pair<String?, String?>? {
@@ -78,7 +78,7 @@ object PlayLangLogic {
     fun episodeIndex(episodes: List<Pair<Int, Int>>, wanted: Pair<Int, Int>?): Int = if (wanted == null) -1 else episodes.indexOf(wanted)
 
     /**
-     * A series can be one entry per language. Its button opens the page of that version, which then plays by itself:
+     * A series can be one entry per language. Picking its language opens the page of that version, which then plays by itself:
      * [episode] at [posMs] when the version has it, otherwise what its own Play button does.
      */
     data class Request(val id: String, val lang: String, val episode: Pair<Int, Int>?, val posMs: Long, val at: Long)

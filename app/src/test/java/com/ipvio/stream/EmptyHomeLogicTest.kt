@@ -23,7 +23,7 @@ class EmptyHomeLogicTest {
     }
 
     @Test fun theNewTextIsTranslated() {
-        assertEquals(16, DictT633.trim().lines().single().split("¦").onEach { assertTrue(it.isNotBlank()) }.size)
+        assertEquals(16, DictT633.trim().lines().single { it.startsWith("Profil wechseln¦") }.split("¦").onEach { assertTrue(it.isNotBlank()) }.size)
         loadT633Texts()
         assertEquals("Switch profile", I18nCore.translate("Profil wechseln", I18nCore.CODES.indexOf("en")))
     }

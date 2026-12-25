@@ -296,8 +296,8 @@ is stopped, not changed. The volume is 0 during the run. Result: a table, `resul
 | S1 | Stalker | a channel without an address does not keep the channel before running (T-489) |
 | F2 | big portal | exact titles first in the search (T-509) |
 | F3 | big portal | a title found by the portal search is in "Continue watching" after a restart (T-511) |
-| L1 | Xtream | a movie in several languages: focus on the first button, another language plays, resumed from Home in that language (T-530) |
-| L2 | Xtream | a series listed once per language plays the pressed language (T-530) |
+| L1 | Xtream | a movie in several languages: focus on the first button, another language from the "Language" list plays, resumed from Home in that language (T-530, T-633) |
+| L2 | Xtream | a series listed once per language plays the picked language (T-530) |
 | L3 | M3U | the same when the languages are sources of each episode (T-530) |
 
 F2 and F3 need the git-ignored `portal_snapshot.json` (see `docs/testing/mock/README.md`) and are left out without it. New
@@ -473,7 +473,7 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T476 | Order of text patterns (T-596): `PatternOrderTest` (empty search in English and Dutch, other categories, retry counters, partly overlapping patterns) | automatic |
 | T415 | "Last modified" in the database mode (T-528): `SeriesModLogicTest` (sort date falls back to the added date). Device steps: B-810 | exists; not device tested |
 | T416 | Xtream API answering 401/403 (T-529): `XtreamFirstLogicTest` (falls back to get.php, a provider-reported refusal does not). Device steps: B-811 | exists; not device tested |
-| T417 | Play button per language (T-530): `PlayLangLogicTest` (order, four buttons and menu, best source, chosen source, resume address, language of an M3U source, request for another version). On screen: `tv_e2e.py` L1 to L3. Device steps: B-812 | exists; run on an emulator, not on a device |
+| T417 | Languages of a title (T-530, T-633): `PlayLangLogicTest` (order, "Automatic" in the list, best source, chosen source, resume address, language of an M3U source, request for another version). On screen: `tv_e2e.py` L1 to L3. Device steps: B-812 | exists; run on an emulator, not on a device |
 | T419 | Live fallback (T-532): `LiveFallbackLogicTest` (failed start, order and limit of own fallbacks); `DiscoverBackupTest` (backup list). Timers and menu are device only: steps in B-814 | exists; see the pull request for the run state |
 | T497 | Matching names with Arabic letters (T-539): `MatchLogicTest` (dubbed or subtitled note, two-language names, year, names that get no retry, which hit counts for one side, which stored "not found" is searched again). The requests are Android code: device only, B-821 (one run on an Android TV, 24 Dec 2026) | JVM tests in `testDebugUnitTest` |
 | T502 | New channels category (T-632): `NewChannelsLogicTest` (first load, 7 days, changed login and server, rename and renumbering, partly failed update, content choice, another list, forgetting, stored form without text, parser with a hidden language, place of the row). Loading, storing and the screen are device only: B-947 | JVM tests in `testDebugUnitTest` |
@@ -505,4 +505,4 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T505 | Live buffer on USB or SD card (T-527): `LiveRewindLogicTest` (choice of the place, leftover folders). The Android storage calls are device only: B-951 | exists; not device tested |
 | T506 | Rewind bar of the live player (T-527): `TimeshiftBarLogicTest`, `DictT527cTest`. Focus, keys, touch and the jump are Compose code: device only, B-952 | exists; run with Gradle; not device tested |
 | T507 | Rewind settings (T-527): `SettingsResetCoverageTest`, `BackupCheckLogicTest`, `SettingsSearchIndexTest` (reset, backup types, settings search). Device steps: B-949 | exists; run with Gradle |
-| T508 | Small usability points (T-633): `ResumeUndoLogicTest`, `EmptyHomeLogicTest`, `HomeLiveRowLogicTest`, `PlayLangLogicTest`, `AddPlaylistStepLogicTest`. Device steps: B-953 to B-957, B-944 | exists; run with Gradle; emulator tested |
+| T508 | Small usability points (T-633): `ResumeUndoLogicTest`, `EmptyHomeLogicTest`, `HomeLiveRowLogicTest`, `PlayLangLogicTest`, `AddPlaylistStepLogicTest`. One language button: `PlayLangLogicTest`, `DetailOptionsLogicTest`, `TrailerHoldTest`; on screen `tv_e2e.py` L1 to L4. Device steps: B-812, B-953 to B-958, B-944 | exists; run with Gradle; emulator tested without the "Language" button, that part not tested on screen |

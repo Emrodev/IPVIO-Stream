@@ -61,10 +61,10 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 
 ### B-401 Resume: the language chosen on the detail page is played (T-346, issue #389)
 
-- Expected: on the detail page the "Sprache" pill chooses the source of that language. The language also replaces the audio track remembered for this title in the player, so "Fortsetzen" plays the language chosen last. Subtitles remembered for the title stay as they were. "Automatisch" changes nothing.
+- Expected: on the page of a series whose languages are sources of each episode, a long OK (touch: long press) on a language in the list of the "Language" button chooses it without playing (T-633, B-958). The language also replaces the audio track remembered for this title in the player, so "Fortsetzen" plays the language chosen last. Subtitles remembered for the title stay as they were. "Automatic" in that list forgets the chosen language and source and changes no track.
 - Marker: `fun withAudio(old: Pair<String?, String?>?, audio: String)` in `app/src/main/java/com/ipvio/stream/PlaybackLogic.kt`
-- Marker: `chosen?.let { c -> TrackMemory.setAudio(ctx, item.id, c) }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
-- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Play a title in language A, switch to language B in the player. 2. Leave, open the title, set "Sprache" to A, press "Fortsetzen": playback is in A. 3. Set "Sprache" to B and resume: B. 4. Subtitles chosen earlier for the title are still on or off as before.
+- Marker: `at?.let { pick(it).lang }?.let { TrackMemory.setAudio(ctx, item.id, it) }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Play a title in language A, switch to language B in the player. 2. Leave, open the series, hold OK on A in the "Language" list, press "Resume": playback is in A. 3. Hold OK on B and resume: B. 4. Subtitles chosen earlier for the title are still on or off as before.
 - Status: not device tested. JVM test `PlaybackLogicTest` (3 new asserts) written, not run here.
 
 ### B-398 A thin progress line while a playlist reloads (T-347, T-398, issue #387)
@@ -1876,8 +1876,8 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 ### B-214 Series page: options row only with a choice (T-216, finding F9 of the styles plan)
 
 - Expected: on a series page the row with "Quality", "Language", "Source" and the hint "applies to all episodes" appears only when at least one of the three dropdowns has more than one choice. A series whose episodes have several versions but one quality, one language and one source shows no row and no lonely hint. With a choice the row looks and works as before.
-- Marker: `DetailOptionsLogic.showOptionsRow(multi, qualities.size, langs.size, labels.size)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
-- Marker: `multi && (qualityCount > 1 || langCount > 1 || sourceCount > 1)` in `app/src/main/java/com/ipvio/stream/DetailOptionsLogic.kt`
+- Marker: `DetailOptionsLogic.showOptionsRow(multi, qualities.size, labels.size)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `multi && (qualityCount > 1 || sourceCount > 1)` in `app/src/main/java/com/ipvio/stream/DetailOptionsLogic.kt`
 - Test steps (**not device tested**, TV and Fire TV): 1. A series with episodes in two qualities: dropdowns and the hint show as before. 2. A series with several versions per episode that all have the same quality, language and source label: no row, no hint; Down from the action row reaches the seasons. 3. A series with one version per episode: no row (as before). 4. No detail page shows "Right = next season · Left = seasons" (finding F10; the text is no longer used in the code).
 - Status: not device tested. JVM test `DetailOptionsLogicTest` 3/3 run with kotlinc 2.0.21.
 
@@ -2055,7 +2055,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 
 - Expected: on a phone or tablet (not on TV) 1. The trailer behind the header does **not** start by itself (decision D6); the buttons stay visible. The "Trailer" button asks "Play in app" or "Open with YouTube" (also when the automatic trailer setting is on) (audit M9). 2. The button rows of the movie page (on a series one line that scrolls sideways, T-402; Play / Continue, My list, Favorite, Trailer, External, episode picker, season download, Watched, movie download, "Remove from Continue watching") and the option rows (quality, language, source) wrap onto the next line instead of being cut off at the right edge (M10). 3. A long press on an episode opens a small menu with "Mark as watched" / "Mark as unwatched" and "Download"; the first episode of the list shows the hint "Touch and hold an episode = watched or download"; a tap still plays (M11). 4. On the person page the left column (photo, name, facts, biography, "Read more") scrolls, so the biography is never cut off (M23). TV and Fire TV: unchanged (the trailer starts after 2 s when the setting is on, the "Trailer" button always asks (see B-262), single-line button rows, long OK marks an episode watched and the Menu key starts its download, the person column does not scroll).
 - Marker: `val trailerAuto = trailerOk && DetailTouchLogic.autoTrailer(touchDevice)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
-- Marker: `else ActionRow(rowFocus, dpx(12), wrap = true) { buttons() }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `else ActionRow(topRow, dpx(12), wrap = true) { buttons() }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `.tapOrHold(if (touchMenu != null) ({ menuOpen = true }) else null, onClick)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `if (DetailTouchLogic.trailerButtonAsks()) trailerMenu = true else openTrailer(ctx, meta?.trailerKey, item.title)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `if (DetailTouchLogic.profileScrolls(isTouch())) Modifier.verticalScroll(profileScroll) else Modifier` in `app/src/main/java/com/ipvio/stream/CastUi.kt`
@@ -3624,7 +3624,7 @@ _Look superseded by B-621 (T-387: shared panel, key look, 35 percent dim); rows,
 - Marker: `val shownV = rememberShownVersion(it0)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Marker: `val shown = rememberShownVersion(d)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Marker: `private fun ck(i: Item) = LangMergeLogic.versionKey(i.id, i.lang)` in `app/src/main/java/com/ipvio/stream/LazySeries.kt`
-- Marker: `LangVersions.choose(versions[it])` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `if (other != null) { LangVersions.choose(other); onOpenItem(other); return }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Test steps (emulator with the replica mock: `tools/device-test/eval-language-versions.sh`; real device: **not device tested**): 1. Stalker portal where a title exists in English deep in its category and in French on page 1. Audio language English. 2. Search "Michael": the card appears. 3. Open it: "Playback options > Source" lists the English and the French version. 4. Play: English audio. 5. Set audio language French, open the title again: French plays. 6. A title that exists only in French shows "FR" in the header. 7. An Xtream list: search and detail page as before. 8. Open a French category in the Cinema view and move across a row with the remote: no portal look-ups until a title is opened with OK. 9. Series: audio language English; open a series whose French version is on page 1 and whose English version is deep in an English category: after the look-up the header loses "FR", Play and any episode from the list play English, "Playback options > Language" lists English and Français. 10. Pick Français there: the page shows "FR" and Play starts French.
 - Status: emulator tested 2026-12-16 with the replica mock (L1, L5, L6, L9 pass; release 1.5.7 fails L1 and L5). Steps 1 to 4 and 8 to 10 device tested 2026-12-17 on an NVIDIA Shield against the replica mock (series fixture "The Cage"). Not tested against the real portal. JVM tests `StalkerFindLogicTest`, `LangMergeLogicTest`, `LangTagLogicTest` run and green.
 
@@ -3919,7 +3919,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 - Expected: on a TV or Fire TV the left column shows kind, title, meta chips, tracks, description, **one** button row and the director; the right side shows the season buttons, the "Watch now" card, "Jump to episode" and the episode list. The series picture is only the background (no framed copy). The first screen ends so that the heading "Cast" and part of its tiles show at the bottom edge; cast and similar titles use the whole width below. Button row (order: B-592): "Play" or "Resume", "My list", "Favorite", "Watched", "Stop trailer"/"Resume trailer", "Trailer", "From start", "External", one "Download" and, when it applies, "Remove from Recently watched"; never a second line and no "Show more"; when it does not fit (large display size) it scrolls sideways and the name of the last button is not cut off. "Download" opens "Pick episodes" (episodes of the shown season) and "Pick season" (list of the seasons, one press downloads one). Top right: "Hold OK: watched · Right: next season" ("next section" for a long season, nothing about Right for one season); hidden while the trailer plays. The "Watch now" card has no button of its own; OK on it plays that episode from the stored position. Season buttons are black with a fine edge, the shown one with an accent line.
 - Marker: `val twoCol = DetailTouchLogic.twoColumn(item.kind == Kind.SERIES, showActions, isTouch())` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
-- Marker: `if (item.kind == Kind.SERIES) KeyRow(rowFocus, dpx(if (twoCol) 8 else 12)) { buttons() }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `if (item.kind == Kind.SERIES) KeyRow(topRow, dpx(if (twoCol) 8 else 12)) { buttons() }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `fun SeriesDownloadButton(item: Item, eps: List<Episode>, urlOf: (Episode) -> String, h: Int)` in `app/src/main/java/com/ipvio/stream/DownloadUi.kt`
 - Marker: `KeyHint(EpisodeNavLogic.rightHint(groups.size, seasons.size)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `private fun NextUpCard(ep: Episode, em: EpMeta?, hidePicture: Boolean, modifier: Modifier, onClick: () -> Unit) {` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
@@ -5977,16 +5977,18 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Test steps: 1. Xtream login on a provider that blocks the API: the playlist loads. 2. Settings > Diagnostics > Log shows "the API did not deliver" and then the get.php load. 3. Wrong password: the error appears as before.
 - Status: not device tested (no such provider here).
 
-### B-812 One Play button per language (T-530)
+### B-812 One Play button and one "Language" button (T-530, T-633)
 
-- Expected: a movie or series that the provider has in two or more languages shows one Play button per language on its page, in a line of its own above the other buttons. The first one ("Play · English", with a place kept "Resume · 12 min · English") is the language the single button would start: the one watched last (movie), the one chosen for the series, otherwise a preferred one (audio language, second audio language, app language, then subtitle languages). It has the cursor. The others show the language in its own name. Up to five buttons; from six languages on four, the rest is in the menu "More languages" (B-953). Every button continues at the kept place; "From start" uses the first language. A button plays the best source of its language for the device; a source or quality chosen in the playback options counts within its language. Titles in one language look and work as before.
-- Expected: a movie watched in another language is resumed in that language, on its page and from "Continue watching". A series whose languages are sources of each episode keeps the pressed language for the next episodes. A series listed once per language opens the page of that version and plays the same episode there. When a file has several audio tracks, the pressed language is preferred until another track is picked in the player.
+- Expected: a movie or series that the provider has in two or more languages shows one Play button ("Play · English", with a place kept "Resume · 12 min · English") and beside it one "Language" button, both in the normal button row. No line of its own, no line of language buttons. Play starts the version watched last (movie), the one chosen for the series, otherwise a preferred one (audio language, second audio language, app language, then subtitle languages) and has the cursor. "Language" opens a list of all languages in their own names; the one Play starts is marked and has the cursor. Picking one plays it and continues at the kept place. A title in one language has no "Language" button.
+- Expected: a movie watched in another language is resumed in that language, on its page and from "Continue watching". A series whose languages are sources of each episode keeps the picked language for the next episodes. A series listed once per language opens the page of that version and plays the same episode there. When a file has several audio tracks, the picked language is preferred until another track is picked in the player. A language plays its best source for the device; a source or quality chosen in the playback options counts within its language.
+- Expected: languages that arrive a moment after the page add the "Language" button and the suffix of Play; the cursor stays where it is.
 - Marker: `val playLangs = if (item.kind == Kind.LIVE) emptyList() else PlayLangLogic.langs(` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
-- Marker: `else ActionRow(topRow, dpx(12), wrap = true) { playSlot() }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `HeroButton("Sprache", AIcon.Globe, false, Modifier, bh, showText = true) { langMenu = true }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `DetailButtonLogic.Slot.PLAY -> playSlot()` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `PlayLangLogic.resumeUrl(item.url, item.lang, e.url,` in `app/src/main/java/com/ipvio/stream/Store.kt`
 - Marker: `TrackMemory.audio(ctx, cur.itemId)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
-- Test steps: 1. Movie in several languages: the cursor is on the first button, press another language: it plays in that language. Leave after a minute, start it from "Continue watching": the same language. 2. Series listed once per language: another language opens that version and plays; with a kept place, the same episode. 3. M3U list with one series in several categories: the pressed language plays, the next episode too. 4. More than four languages: "More languages" lists the rest. 5. Title in one language: a single "Play".
-- Status: see T-530.
+- Test steps: 1. Movie in several languages: the cursor is on Play; Right, OK: the list, the leading language marked. Pick another: it plays. Back: the cursor is on "Language". Leave after a minute, start it from "Continue watching": the same language. 2. Series listed once per language: another language opens that version and plays; with a kept place, the same episode. 3. M3U list with one series in several categories: the picked language plays, the next episode too. 4. Title in one language: "Play" only. 5. Phone and tablet, and the cinema view: both buttons in the row.
+- Status: see T-633 (one language button); not device tested.
 
 ### B-814 Live TV: fallback channels and switching on hangs or failed start (T-532)
 
@@ -6001,10 +6003,10 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-815 A movie starts in its original language (T-533)
 
-- Expected: with "Original language first" on (Settings > Audio & subtitles, off by default), the first button of a movie in several languages is its original language (from TMDB), before the audio language, the second audio language and the app language, which follow in that order. Without a version in the original language, without TMDB data, or with the switch off, the order is the one of B-812 and B-407. A started movie keeps "Resume" in the language watched last; the original follows. A source chosen under "Playback options" still wins. Series are not affected.
+- Expected: with "Original language first" on (Settings > Audio & subtitles, off by default), Play on a movie in several languages starts its original language (from TMDB), before the audio language, the second audio language and the app language, which follow in that order. Without a version in the original language, without TMDB data, or with the switch off, the order is the one of B-812 and B-407. A started movie keeps "Resume" in the language watched last; the original follows in the "Language" list. A source chosen under "Playback options" still wins. Series are not affected.
 - Marker: `PlayLangLogic.original(AppSettings.originalFirst, meta?.lang,` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `originalFirst = p.getBoolean("original_first", false)` in `app/src/main/java/com/ipvio/stream/Store.kt`
-- Test steps: 1. Switch off: open a movie in several languages whose original is not your audio language: the audio language is first. 2. Switch on: the original is first and OK plays it. 3. Watch another language for a minute, open the page again: "Resume" in that language is first, the original second. 4. Movie without a version in its original language: as with the switch off.
+- Test steps: 1. Switch off: open a movie in several languages whose original is not your audio language: Play names the audio language. 2. Switch on: Play names the original and OK plays it. 3. Watch another language for a minute, open the page again: "Resume" in that language, the original second in the "Language" list. 4. Movie without a version in its original language: as with the switch off.
 - Status: see T-533.
 
 ### B-813 Languages written out in category names (T-531)
@@ -6534,13 +6536,12 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Test steps (**not device tested**, Fire TV or Android TV, Settings > Live TV rewind switched on): 1. Open a channel, wait a few minutes, press OK: the bar shows, the focus is on the first button. 2. Up: recent channels. Up: the bar. Down: recent channels. Down: the keys. Down: the controls close. With no recent channels, Up goes to the bar directly. 3. On the bar press Left several times: only the handle and the time move; after about a second the picture jumps once. 4. Hold Left: hours are passed in a few seconds; OK jumps at once. 5. Hold Right to the end, OK: live picture. Pressing Right while live does not reload. 6. Move on the bar, then press Down or Back before the jump: the picture does not jump. 7. Move on the bar and change the channel (channel keys): no jump on the new channel. 8. Pause, move back, OK: it plays from there. 9. Rewind switch off (no recording): no bar. Simple mode, a movie, a catch-up show: no bar. 10. Phone: tap the bar; drag it: one jump on release. 11. App language Arabic or Hebrew: time still runs from left to right.
 - Status: **not device tested**. JVM `TimeshiftBarLogicTest`, `DictT527cTest`.
 
-### B-953 Movie and series page: main button without "Untagged", five language buttons (T-633, issue #526)
+### B-953 Movie and series page: main button without "Untagged" (T-633, issue #526)
 
-- Expected: the main button names the language it plays ("Resume · 10 min · English"), but never "Untagged". A version without a known language keeps its own button "Untagged" beside the others and its entry in the playback options. Up to five languages all have a button; from six on, four have one and the rest is behind "More languages", so that menu never has a single entry.
-- Marker: `if (langs.size <= MAX_BUTTONS + 1) langs to emptyList()` in `app/src/main/java/com/ipvio/stream/PlayLangLogic.kt`
+- Expected: the main button names the language it plays ("Resume · 10 min · English"), but never "Untagged": then it reads only "Play" or the resume text. A version without a known language stays an entry "Untagged" in the "Language" list (B-812).
 - Marker: `PlayLangLogic.mainLabel(Lang.tr(playLabel), leadLang, langName(leadLang))` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
-- Test steps: 1. A movie in five languages: five buttons, no "More languages". 2. One in six: four buttons and "More languages" with two. 3. Play the "Untagged" version for a few minutes, go back: the main button reads "Resume · n min".
-- Status: steps 1 and 3 emulator tested (Android TV, mock playlist, 25 Dec 2026); step 2 by JVM test only; a real device **not tested**.
+- Test steps: 1. A movie with an "Untagged" version and others: play the "Untagged" one for a few minutes, go back: the main button reads "Resume · n min", the list still has "Untagged".
+- Status: the label was emulator tested (Android TV, mock playlist, 25 Dec 2026) before the "Language" button; a real device **not tested**.
 
 ### B-954 Series page: an arrow shows that more seasons follow (T-633, issue #526)
 
@@ -6574,3 +6575,13 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `ResumeUndoLogic.restore(entries, e, behind)` in `app/src/main/java/com/ipvio/stream/Store.kt`
 - Test steps: 1. Two titles in the row: hold OK on the first, Up, OK: it is back in front, same position. 2. The same on the last card. 3. Remove and wait 8 seconds: "Undo" is gone, also after a restart the title stays away. 4. Only one title: the cursor is on "Undo". 5. Phone: long press, tap "Undo". 6. Trailers on: remove a title just before its trailer starts, wait 5 seconds, press Up once: the cursor is on "Undo".
 - Status: steps 1 to 4 on Home emulator tested (Android TV, mock playlist, 25 Dec 2026); steps 1 and 6 on Home tested on a Shield (Android 11, 25 Dec 2026); Movies, Series, Kids and Anime pages and phone **not tested**.
+
+### B-958 The "Language" list keeps what the language choice of the playback options did (T-633)
+
+- Expected: the playback options have no language choice any more, only quality and source; without either there is no "Playback options" button (a series listed once per language has none).
+- Expected (series only): in the "Language" list, a long OK (touch: long press) chooses a language without playing; the line below the list says so. With one entry per language it opens the page of that version, which then stays. With the languages inside each episode it is remembered for all episodes and replaces the remembered audio track. "Automatic" leads that list once a language or source is remembered; it forgets the choice and plays nothing.
+- Marker: `fun offersAutomatic(series: Boolean, sourceLangs: Int, lang: String?, label: String?)` in `app/src/main/java/com/ipvio/stream/PlayLangLogic.kt`
+- Marker: `onHold = if (series) ({ i -> act(i, false) }) else null,` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `.then(if (onHold != null) Modifier.favKeys(onHold) else Modifier)` in `app/src/main/java/com/ipvio/stream/Dropdown.kt`
+- Test steps (**not device tested**, Fire TV, phone): 1. M3U series in several languages: "Language", hold OK on another language: nothing plays, Play names it, the episode rows play it. 2. Open the list again: "Automatic" on top; OK: Play is back on the preferred language. 3. Series listed once per language: hold OK: the other version's page opens without playing. 4. A short OK still plays. 5. "Playback options" offers no "Language".
+- Status: JVM test for "Automatic" only; **not device tested**.

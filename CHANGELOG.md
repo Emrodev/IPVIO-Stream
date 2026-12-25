@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Movie and series page: instead of one Play button per language there are now "Play" and one "Language" button with a list of all languages.
+  The playback options no longer have a second language choice. In the list of a series, hold OK (long press on touch) to choose a language
+  without playing; "Automatic" undoes the choice (T-633, B-812, B-958). Not device tested.
 - "Continue watching": after a title was removed (hold OK), "Undo" stands beside the row heading for 8 seconds and brings it back in its
   place with its position. Up goes there from the row (T-633, #526).
 - Home without channels: besides "Add playlist" there are now "Restore backup" and, with several profiles, "Switch profile" (T-633, #526).
@@ -266,7 +269,9 @@
 - TMDB matching of Arabic names (T-539, B-935, issue #373): when a name finds nothing, it is searched again without "dubbed" or "subtitled", and then by its Latin or Arabic part alone. Titles that were already found are not touched.
 - Series, "Last modified" (T-528, B-810, issue #479): with large playlists loaded through the provider's API, choosing "Last modified" changed nothing, because the titles read from the database carry no series ID. The sort now falls back to the provider's date stored with each series. Reload the playlist once after the update. Not device tested.
 - Xtream login refused by the API with HTTP 401 or 403 (T-529, B-811, issue #478): since 1.5.8 a playlist loads through the provider's API first. If a provider blocks that but still delivers the playlist file, the app now loads the file, as 1.5.7 did, and remembers it. A wrong username or password that the provider reports itself still ends with the message at once. Not device tested.
-- Movies and series in several languages now have one Play button per language instead of a single "Play" (T-530, B-812). The preferred language comes first; more than four languages are behind "More languages". A movie resumes in the language you watched last, also from "Continue watching". Tested on an emulator, not on a real TV.
+- Movies and series in several languages now have "Play" and a "Language" button that lists all their languages (T-530, T-633, B-812). Play
+  names the language it starts, the preferred one; a movie resumes in the language you watched last, also from "Continue watching". Not tested
+  on a real TV.
 - New switch "Original language first" in Settings > Audio & subtitles (T-533, B-815): a movie starts in the language it was made in when the provider has that version, even before your audio language. Off by default. A movie you have started continues in the language watched last. The original language comes from TMDB.
 - Live TV: with "Live TV: other quality on stutter" on, the player also moves on when a channel does not start (10 seconds or 3 failed attempts) or the picture stands for 5 seconds, not only after repeated stutter (T-532). Not device tested.
 - Live TV: up to 3 fallback channels of your own per channel, chosen in the channel menu ("Choose fallback channel", then open the menu on the other channel). They are used first and are part of the backup (T-532). Not device tested.
