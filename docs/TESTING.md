@@ -263,6 +263,13 @@ guide, favorite from the database, reload, cancelled reload, restart) and writes
 and a screenshot while the same keys are pressed in both builds, or by hand), `Dev` (puts the `dev` build on the stick), `Report`. It never pushes. Run on 2026-12-23 on Windows with a Fire TV stick.
 
 `tools/device-test/weak1-autotest.cmd` (PowerShell script `weak1-autotest.ps1`, Windows) wraps the same in-app autotest for the weak-device chain (T-300 to T-307): starts the AVD (default `weak1`), installs the newest green CI debug APK, runs phase 1, restart, phase 2, samples memory every 30 s, collects logcat and exit info and writes the folder `weak1-report-<date>` with `SUMMARY.txt` (PASS/FAIL per rule). `weak1-quick.cmd` (or `-Quick`) runs only the important part: in-app phase `a` adds the playlist and waits for the TV guide, phase `b` checks the restart from the stored list, then the idle check; no database steps and no reloads. Both runs measure the cold start to the first frame (`am start -W`) and responsiveness: for `-KeySeconds` (default 60) the script presses only arrow keys on Home right after the restart (`early`) and again once everything is loaded (`settled`), and reads frame count, janky share and frame-time percentiles from `dumpsys gfxinfo` (`gfxinfo-keys-*.txt`, SUMMARY section "Start and responsiveness"). `-Restarts` (default 2) measures that many restarts one after the other (`autotest-b-restart<N>.txt`). adb calls that can hang have a time limit, and the script wakes the screen before each start. `start-test.cmd` (`-StartOnly`) skips the add and keeps the test app's stored playlist: only the restarts with start time and key test. With `-NoEmulatorStart -KeepAvdConfig` it runs on a real device connected with adb (the test APK installs next to the normal app). **Not run yet** (written without Windows or an Android SDK); the first run may need small fixes.
+## Speed comparison of two builds on a Fire TV stick (T-627)
+
+`tools/device-test/speed_compare.py` builds `main` and the audit branch as release builds with the same key, installs both
+next to the normal app under their own test ids, measures them from outside with adb and pushes a report with numbers only
+to the branch `test/speed-compare-results`. Start: the text in `docs/testing/speed/PASTE.md`. Tests without a stick:
+`python3 -m unittest test_speed_compare` in `tools/device-test`. Not yet run on a stick.
+
 ## End-to-end test on a TV or emulator (T-512)
 
 `tools/device-test/tv_e2e.py` installs a debug build, adds the mock provider through the phone page, drives the app with the
