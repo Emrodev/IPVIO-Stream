@@ -167,17 +167,31 @@ fun Guide(
     val wrapStartReq = remember { FocusRequester() }
     val wrapEndReq = remember { FocusRequester() }
 
+    // T-630: no channel of the shown list has a show: one panel with the way to the settings instead of a line in every row
+    var noData by remember { mutableStateOf(false) }
+    var noDataFocus by remember { mutableStateOf(false) }
+    val setupReq = remember { FocusRequester() }
+    // The panel goes away when data arrives: the cursor on its button returns to the channel row
+    LaunchedEffect(noData) { if (!noData && noDataFocus) { noDataFocus = false; rowReq?.let { focusGranted(it) } } }
+
     // Preload program data: first the channels around the current one. T-525: the rows on screen first, 8 at a time, then the
     // rest of the 80 nearest, 3 at a time
-    LaunchedEffect(shown) {
+    LaunchedEffect(shown, Xmltv.status) {
+        noData = false
         if (shown.isEmpty()) return@LaunchedEffect
         val visible = androidx.compose.runtime.snapshotFlow { ls.layoutInfo.visibleItemsInfo.size }.first { it > 0 }
         val order = GuideWindowLogic.nearestFirst(shown.size, idx, GuideWindowLogic.PRELOAD_TOTAL).map { shown[it] }
+        var found = false
         for (chunk in GuideWindowLogic.preloadSteps(order, visible)) {
             // No preloading while Up/Down is held: network and parsing would compete with scrolling
             while (LiveHold.active()) delay(150)
-            coroutineScope { chunk.map { async { EpgFull.get(it) } }.awaitAll() }
+            val got = coroutineScope { chunk.map { async { EpgFull.get(it) } }.awaitAll() }
+            if (got.any { it.isNotEmpty() }) found = true
         }
+        // T-630: not while the guide still loads; channels beyond the preload count through the loaded guide
+        while (GuideSetupLogic.loading(Xmltv.busy, Xmltv.status)) delay(500)
+        if (!found) found = withContext(Dispatchers.Default) { shown.any { Xmltv.hasItem(it) } }
+        noData = GuideSetupLogic.showPanel(shown.size, false, found)
     }
 
     fun shiftFor(e: EpgEntry) {
@@ -392,10 +406,11 @@ fun Guide(
                             }
                         }
                     }
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
                     LazyColumn(
                         state = ls,
                         // Held Up/Down: at most ~9 steps per second (as in the Live TV list), and rows wait with loading
-                        modifier = Modifier.weight(1f).onPreviewKeyEvent { e ->
+                        modifier = Modifier.fillMaxSize().onPreviewKeyEvent { e ->
                             if (e.type == KeyEventType.KeyDown && (e.key == Key.DirectionDown || e.key == Key.DirectionUp) && e.nativeKeyEvent.repeatCount == 0) {
                                 val target = GuideWrapLogic.wrapTarget(focusedIdx, shown.size, e.key == Key.DirectionDown)
                                 if (target != null) { wrapTo(target); return@onPreviewKeyEvent true }
@@ -426,6 +441,8 @@ fun Guide(
                                 // Left from the channel column: to the categories (before: close)
                                 onClose = { if (!toCategories()) onClose() },
                                 onArchive = { e -> onArchive(ch, e) },
+                                setup = if (noData) setupReq else null,
+                                onData = { noData = false },
                                 onPick = {
                                     if (GuidePreviewLogic.onOk(previewOn, previewItem?.id, ch.id, curId) == GuidePreviewLogic.Action.PREVIEW) previewItem = ch
                                     else {
@@ -435,6 +452,23 @@ fun Guide(
                                 }
                             )
                         }
+                    }
+                    // T-630: beside the channel column, so the channels stay usable; Right on a channel goes to the button
+                    if (noData) Box(Modifier.fillMaxSize().padding(start = 216.dp)) {
+                        HubEmpty(
+                            AIcon.Live, "Kein TV-Programm für diese Sender",
+                            "Die Sender kannst du trotzdem öffnen. Prüfe die EPG-Adresse in den Einstellungen.",
+                            action = "TV-Guide einrichten",
+                            actionModifier = Modifier.focusRequester(setupReq)
+                                .onFocusChanged { if (it.isFocused) { noDataFocus = true; inBlock = false; inCats = false } else if (noData) noDataFocus = false }
+                                .onPreviewKeyEvent { ev ->
+                                    if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionLeft) {
+                                        if (rowReq?.let { focusGranted(it) } != true) toCategories()
+                                        true
+                                    } else false
+                                }
+                        ) { LivePreviewHub.stopNow(); previewItem = null; onSettings() }
+                    }
                     }
                 }
             }
@@ -663,7 +697,11 @@ private fun GuideRow(
     cellReq: FocusRequester, ink: GuideInk, onInfo: (EpgEntry?) -> Unit, onShift: (EpgEntry) -> Unit, onRowFocus: (EpgEntry?) -> Unit,
     onBlock: (Boolean, FocusRequester) -> Unit, onClose: () -> Unit, onArchive: (EpgEntry) -> Unit, onPick: () -> Unit,
     /** Focus is on this row (channel cell or one of its shows); used for the Up/Down wrap-around (#107) */
-    onRowHasFocus: () -> Unit
+    onRowHasFocus: () -> Unit,
+    /** T-630: the button of the "no guide data" panel while it shows; the row then has no line of its own. */
+    setup: FocusRequester? = null,
+    /** T-630: this row has a show after all. */
+    onData: () -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
     val ctx = LocalContext.current
@@ -680,6 +718,7 @@ private fun GuideRow(
         while (LiveHold.active()) delay(120)
         value = withContext(Dispatchers.Default) { cleanEpg(EpgFull.get(ch)) }
     }
+    LaunchedEffect(clean) { if (!clean.isNullOrEmpty()) onData() }
     // "Hide past" leaves shows in the archive: they can still be watched
     val entries = remember(clean, hidePast, cu) {
         clean.orEmpty().let { l -> if (hidePast) l.filter { it.end > nowSec || CatchupLogic.canPlay(cu, it.start, it.end, nowSec) } else l }
@@ -714,7 +753,7 @@ private fun GuideRow(
                         else if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionRight) {
                             val target = Epg.current(entries) ?: entries.firstOrNull { it.end > nowSec }
                             val r = target?.let { blockReqs[it.start] }
-                            r != null && focusGranted(r)
+                            r != null && focusGranted(r) || setup != null && focusGranted(setup)   // T-630: without shows, to the panel
                         } else false
                     }
                     .clickable(onClick = onPick)
@@ -734,7 +773,7 @@ private fun GuideRow(
         }
         Box(Modifier.weight(1f).fillMaxHeight().clipToBounds()) {
             val shown = remember(entries, from, to) { entries.filter { it.end > from && it.start < to } }
-            if (shown.isEmpty()) Text(
+            if (shown.isEmpty() && setup == null) Text(
                 if (clean == null) "lädt …" else "Kein Programm verfügbar", color = Tok.TextLow, fontSize = DS.TextSmall,
                 modifier = Modifier.padding(start = 8.dp).align(Alignment.CenterStart)
             )

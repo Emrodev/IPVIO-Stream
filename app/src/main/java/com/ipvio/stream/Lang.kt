@@ -98,6 +98,8 @@ object Lang {
         loadT534Texts()  // T-534: kept places under one minute
         loadT533Texts()  // T-533: original language first
         loadT631Texts()  // T-631: hide the episode pictures of a series
+        loadT630Texts()  // T-630: TV guide without data
+        loadT628Texts()  // T-628: own identifier per playlist
         loadT362Texts()  // T-362: "Always show playback options" switch
         loadT276Texts()  // T-276d: smart categories
         loadT479Texts()  // T-479: settings search words for what came from dev

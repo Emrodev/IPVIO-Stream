@@ -75,7 +75,7 @@ internal object ProviderUa {
         app?.let { c ->
             runCatching {
                 PlayerUaLogic.withBackups(
-                    PlaylistStore.allUrls(c).map { PlayerUaLogic.Source(it, PlaylistStore.nativeUa(c, it)) }, HostFailover.groups()
+                    PlaylistStore.allUrls(c).map { PlayerUaLogic.Source(it, PlaylistStore.nativeUa(c, it), PlaylistStore.customUa(c, it)) }, HostFailover.groups()
                 )
             }.getOrNull()
         }.orEmpty()
@@ -234,7 +234,7 @@ object Xmltv {
         // T-153: several own addresses, and their place before or after the playlist's guide
         val all = EpgOverrideLogic.orderUrls(urls, EpgOverrideLogic.splitUrls(customUrl(c)), ownFirst)
         // T-566: a load that still runs is for other addresses or channels; without an address the old guide goes, too
-        if (all.isEmpty()) { load.stop { if (progs.isNotEmpty()) { clear(); logoVersion++ } }; status = "Keine EPG-Adresse gefunden"; return }
+        if (all.isEmpty()) { load.stop { if (progs.isNotEmpty()) { clear(); logoVersion++ } }; status = GuideSetupLogic.NO_ADDRESS; return }
         // T-067: channels without tvg-id are matched by name, so a list without IDs can still get the program
         // T-315 (PR #376): only the short scan above; the full channel list is prepared on the guide worker below
         if (live.isEmpty()) { load.stop { }; status = "Playlist enthält keine Sender-IDs (tvg-id)"; return }

@@ -6450,3 +6450,31 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `private fun prefs(c: Context) = Profiles.sp(c, "ipvio_variants")` in `app/src/main/java/com/ipvio/stream/Variants.kt`
 - Test steps: 1. Open a series with episode pictures, choose "Hide episode pictures": the "Watch now" card and all rows are black, titles and descriptions stay, the cursor stays on the button. 2. Change season, move along the rows, mark an episode watched: still black, marks and progress visible. 3. Another series shows its pictures. 4. Restart the app: still hidden. 5. Another profile: the same series shows its pictures. 6. Cinema view and a phone: the same. 7. Export a backup, show the pictures again, restore: hidden again. 8. "Show episode pictures": the pictures are back.
 - Status: **not device tested**.
+
+### B-944 TV guide without data: one panel with "Set up guide" (T-630, issue #525)
+
+- Expected: when no channel of the shown category has a show, the program area holds one panel "No guide data for these channels" with the button "Set up guide" instead of "No guide data available" in every row. The channels stay listed and open with OK. Right on a channel reaches the button, Left returns. The button opens Settings > Live TV & guide. No panel while the guide is loading, and none when at least one channel has data.
+- Marker: `fun showPanel(channels: Int, loading: Boolean, anyData: Boolean)` in `app/src/main/java/com/ipvio/stream/GuideSetupLogic.kt`
+- Marker: `noData = GuideSetupLogic.showPanel(shown.size, false, found)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `if (shown.isEmpty() && setup == null) Text(` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Test steps: 1. A playlist without guide data (M3U without tvg-id and EPG address): open a channel, then the TV guide: after loading, one panel, no line in the rows. 2. Up/Down through the channels, OK opens one. 3. Right goes to "Set up guide", Left back; OK on it opens Settings > Live TV & guide. 4. A playlist with guide data: no panel, also right after the start while it loads. 5. A category without data beside one with data: the panel comes and goes with the category. 6. Phone in landscape: the panel fits and the button can be tapped.
+- Status: **not device tested**.
+
+### B-945 Settings: a missing guide address is a warning with the next step (T-630, issue #525)
+
+- Expected: Settings > Live TV & guide shows "No EPG address found" in the warning colour, followed by "Add an EPG address below.". Every other status keeps the accent colour.
+- Marker: `fun addressMissing(status: String): Boolean` in `app/src/main/java/com/ipvio/stream/GuideSetupLogic.kt`
+- Marker: `GuideSetupLogic.addressMissing(Xmltv.status)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps: 1. A playlist without any guide address: the line is orange, with the next step below. 2. Add an address and load: the line is in the accent colour again, the next step is gone.
+- Status: **not device tested**.
+
+### B-936 Own User-Agent per playlist (T-628, issue #507)
+
+- Expected: a playlist with an own identifier sends it to load the list and for its stream requests. Edit playlist shows and clears it. It moves with a new address, travels in transfer and encrypted Drive backup, and is removed with the playlist. Another shown provider never receives it, and no automatic other identifier replaces it after a 403. Without one, everything is sent as before.
+- Marker: `fun customKey(urlKey: Int)` in `app/src/main/java/com/ipvio/stream/PlaylistUaLogic.kt`
+- Marker: `o.put("ua", it)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `setCustomUa(c, u, o.optString("ua"))` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `PlaylistStore.setCustomUa(ctx, url, ownUa)` in `app/src/main/java/com/ipvio/stream/PlaylistEditDialog.kt`
+- Marker: `PlayerUaLogic.usesCustom("http://$host", sources)` in `app/src/main/java/com/ipvio/stream/DeviceUaLogic.kt`
+- Marker: `!typedUa && StreamAccessLogic.shouldBrowserRetry(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps (**not device tested**): the manual test steps in `docs/tasks/T-628-custom-user-agent.md`.
