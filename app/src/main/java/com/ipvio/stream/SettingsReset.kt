@@ -114,6 +114,7 @@ object SettingsReset {
         if (DownloadStore.autoDeleteDays(ctx) != 0) DownloadStore.setAutoDeleteDays(ctx, 0)
         AppUpdate.setAuto(ctx, true)
         CatPrefs.setTitleSort(ctx, CatSortLogic.NOT_SET)
+        CatPrefs.clearOwnSorts(ctx)   // T-637: the own sort of single categories
         Boomer.reset(ctx)   // look and areas of the simple mode; the chosen channels and titles stay
     }
 
