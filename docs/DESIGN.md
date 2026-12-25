@@ -178,7 +178,7 @@ Parts of the key look (all in `KeyLook.kt` unless named). A new page gets it by 
 | Role | Colour at rest | Which buttons | Code |
 |---|---|---|---|
 | Main | accent | the one main action: Play, Resume, Watch now | `KeyRole.MAIN` (`HeroButton(primary = true)`) |
-| Title | black (`DS.KeyBlack`) with a fine light edge (`DS.KeyBlackLine`), so it reads as a button on dark and bright pictures | everything about the title itself: My list, Favorite, Trailer, Stop / Resume trailer, Watched | `KeyRole.TITLE` (`HeroButton(title = true)`) |
+| Title | black (`DS.KeyBlack`) with a fine light edge (`DS.KeyBlackLine`), so it reads as a button on dark and bright pictures | everything about the title itself: My list, Favorite, Trailer, Stop / Resume trailer, Watched, Hide / Show episode pictures (T-631) | `KeyRole.TITLE` (`HeroButton(title = true)`) |
 | Action | the theme's key colour `Surf2` (blue in the standard design) | every other button, also the entries of the Trailer menu (`OptionPopup(rest = Surf2)`) | `KeyRole.ACTION` |
 
 A switched-on button (in My list, favorite, watched, reminder set) keeps its colour and gets an accent icon and edge. Focus is the chosen focus look for all roles.

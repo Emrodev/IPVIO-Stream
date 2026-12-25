@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- New on the series page: "Hide episode pictures". It replaces the episode pictures of this series with a plain black surface;
+  "Show episode pictures" brings them back. Titles and descriptions stay visible. Remembered per series and profile and part of
+  backup and restore (T-631, issue #513, B-946). Not device tested.
 - Queued and interrupted downloads go on again after the app is restarted, after a profile switch and after an update; before, they stayed at
   "Waiting". They wait while something is playing, paused downloads stay paused, and "Wi-Fi only" still applies (T-613, B-933, B-934). Not
   device tested.

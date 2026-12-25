@@ -10,11 +10,11 @@ class DetailButtonLogicTest {
         val black = order.filter { it.black }
         assertEquals(Slot.PLAY, order.first())
         assertEquals(black, order.subList(1, 1 + black.size))
-        assertEquals(listOf(Slot.LIST_FAVORITE, Slot.WATCHED, Slot.TRAILER), black)
+        assertEquals(listOf(Slot.LIST_FAVORITE, Slot.WATCHED, Slot.TRAILER, Slot.EPISODE_PICTURES), black)
     }
 
     @Test fun theBlueButtonsFollowStartingWithFromStart() {
-        assertEquals(listOf(Slot.FROM_START, Slot.EXTERN, Slot.DOWNLOAD, Slot.REMOVE_HISTORY, Slot.CATEGORIES), DetailButtonLogic.ORDER.drop(4))
+        assertEquals(listOf(Slot.FROM_START, Slot.EXTERN, Slot.DOWNLOAD, Slot.REMOVE_HISTORY, Slot.CATEGORIES), DetailButtonLogic.ORDER.drop(5))
     }
 
     @Test fun everySlotIsDrawnOnce() {

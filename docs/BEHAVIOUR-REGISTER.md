@@ -3913,7 +3913,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `if (item.kind == Kind.SERIES) KeyRow(rowFocus, dpx(if (twoCol) 8 else 12)) { buttons() }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `fun SeriesDownloadButton(item: Item, eps: List<Episode>, urlOf: (Episode) -> String, h: Int)` in `app/src/main/java/com/ipvio/stream/DownloadUi.kt`
 - Marker: `KeyHint(EpisodeNavLogic.rightHint(groups.size, seasons.size)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
-- Marker: `private fun NextUpCard(ep: Episode, em: EpMeta?, modifier: Modifier, onClick: () -> Unit) {` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `private fun NextUpCard(ep: Episode, em: EpMeta?, hidePicture: Boolean, modifier: Modifier, onClick: () -> Unit) {` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `fun qualityChip(listQualities: List<String>, info: Info?): String?` in `app/src/main/java/com/ipvio/stream/MediaProbeLogic.kt`
 - Marker: `fun twoColumn(isSeries: Boolean, showActions: Boolean, touch: Boolean): Boolean` in `app/src/main/java/com/ipvio/stream/DetailTouchLogic.kt`
 - Test steps (**not device tested**, Fire TV, a series with several seasons and a TMDB key): 1. Open it: one button row, no framed picture, hint top right, "Cast" at the bottom edge. 2. Walk the row: every button shows its name. 3. "Download": both choices work, the toast appears, Back returns to the button. 4. OK on "Watch now": the episode starts at the stored position. 5. Phone: the button row scrolls sideways; long press on an episode as before; no hint top right.
@@ -6440,3 +6440,13 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `MatchLogic.missStands(k, r.version, MATCH_V)` in `app/src/main/java/com/ipvio/stream/Meta.kt`
 - Test steps (needs a TMDB key): 1. A playlist with series and films named "name - مدبلج" and "Latin name - Arabic name": after the genre detection they have a poster and a description. 2. A title that already had a poster keeps it. 3. Restart the app: Settings > Diagnostics shows no new "Genre detection" requests for the titles still not found.
 - Status: steps 1 and 2 checked in the stored data on an Android TV 11 (24 Dec 2026, numbers in the task file); step 3, the screen itself and a Fire TV **not tested**.
+
+### B-946 Series page: the episode pictures of one series can be hidden (T-631, issue #513)
+
+- Expected: the button row of a series page has "Hide episode pictures" (black title button, after "Trailer"). OK replaces every episode picture of this series with a plain black surface ("Watch now" card and episode rows, TV, cinema view, phone and tablet); the button then reads "Show episode pictures" and keeps the cursor. Titles, descriptions, watched mark, progress line, length and play mark stay. Other series keep their pictures. The choice is stored per profile and survives a restart and backup/restore. Movies have no such button.
+- Marker: `if (item.kind == Kind.SERIES && item.episodes.isNotEmpty()) HeroButton(EpisodePicturesLogic.label(hidePics)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `DetailButtonLogic.Slot.EPISODE_PICTURES -> episodePicsBtn()` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `if (hidePicture) Box(Modifier.fillMaxSize().background(Color.Black))` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `private fun prefs(c: Context) = Profiles.sp(c, "ipvio_variants")` in `app/src/main/java/com/ipvio/stream/Variants.kt`
+- Test steps: 1. Open a series with episode pictures, choose "Hide episode pictures": the "Watch now" card and all rows are black, titles and descriptions stay, the cursor stays on the button. 2. Change season, move along the rows, mark an episode watched: still black, marks and progress visible. 3. Another series shows its pictures. 4. Restart the app: still hidden. 5. Another profile: the same series shows its pictures. 6. Cinema view and a phone: the same. 7. Export a backup, show the pictures again, restore: hidden again. 8. "Show episode pictures": the pictures are back.
+- Status: **not device tested**.
