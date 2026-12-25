@@ -192,4 +192,34 @@ class RecordLogicTest {
         fill(12 * TapLogic.CHUNK)
         assertTrue("grew from $held to ${tap.written - tap.start}", tap.written - tap.start <= held + TapLogic.CHUNK)
     }
+
+    // T-612 (S7-13, S7-03)
+
+    @Test fun aFailedWriteNamesItsReason() {
+        assertEquals(RecordLogic.FILE_LIMIT, RecordLogic.failReason("write failed: EFBIG (File too large)", 100))
+        assertEquals(RecordLogic.FILE_LIMIT, RecordLogic.failReason("write failed: EIO", RecordLogic.FAT32_MAX))
+        assertEquals(RecordLogic.NO_SPACE, RecordLogic.failReason("write failed: ENOSPC (No space left on device)", 100))
+        assertEquals(RecordLogic.WRITE_FAILED, RecordLogic.failReason(null, 100))
+    }
+
+    @Test fun onlyKnownReasonsAreStored() {
+        assertEquals(RecordLogic.TIME_LIMIT, RecordLogic.storedReason(RecordLogic.TIME_LIMIT))
+        assertEquals(RecordLogic.ENDED, RecordLogic.storedReason("Invalid address"))
+    }
+
+    @Test fun olderInfoFilesStillReadAsComplete() {
+        assertNull(RecordLogic.brokenReason("", 1_000L, active = false))
+        assertNull(RecordLogic.brokenReason(null, null, active = false))   // no info file
+        assertEquals(RecordLogic.NO_SPACE, RecordLogic.brokenReason(RecordLogic.NO_SPACE, 1_000L, active = false))
+    }
+
+    @Test fun aRecordingWithoutAnEndBrokeOffUnlessItStillRuns() {
+        assertEquals(RecordLogic.UNFINISHED, RecordLogic.brokenReason("", 0L, active = false))
+        assertNull(RecordLogic.brokenReason("", 0L, active = true))
+    }
+
+    @Test fun everyReasonHasItsOwnText() {
+        val all = listOf(RecordLogic.NO_SPACE, RecordLogic.TIME_LIMIT, RecordLogic.ENDED, RecordLogic.FILE_LIMIT, RecordLogic.WRITE_FAILED, RecordLogic.UNFINISHED)
+        assertEquals(all.size, all.map { RecordLogic.reasonText(it) }.toSet().size)
+    }
 }

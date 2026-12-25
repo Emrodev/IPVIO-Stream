@@ -52,6 +52,8 @@ internal fun LiveBufferSection(ctx: Context) {
     SelectRow("Speicherort für Aufnahmen", labels.getOrElse(LiveSettings.recDir) { labels.first() }, labels, LiveSettings.recDir.coerceIn(0, labels.lastIndex), help = listOf("Aufnehmen: im Player bei einem Sender auf den roten Knopf. Die laufende Sendung wird bis zu ihrem Ende laut TV-Guide aufgenommen, beginnt sie schon im Puffer, auch von ihrem Anfang an. Schaust du währenddessen einen anderen Sender, braucht das eine zweite Verbindung zu deinem Anbieter. Aufnahmen liegen im App-Ordner und werden beim Deinstallieren der App gelöscht.")) {
         LiveSettings.setRecDir(ctx, it)
     }
+    // T-612 (S7-03): index 0 is the internal storage, every other one a stick or card, which may use FAT32
+    if (LiveSettings.recDir in 1..dirs.lastIndex) Hint("Auf einem Stick oder einer Karte mit FAT32 endet eine Aufnahme bei 4 GB.")
     val pads = listOf(0, 2, 3, 5, 10, 15)
     SelectRow("Nachlauf nach Sendungsende", "${LiveSettings.recPad} min", pads.map { "$it min" }, pads.indexOf(LiveSettings.recPad).coerceAtLeast(0)) {
         LiveSettings.setRecPad(ctx, pads[it])
@@ -99,6 +101,8 @@ private fun RecordingsList(ctx: Context) {
                         listOf(f.channel, dayLabel(f.startMs / 1000) + " " + hhmm(f.startMs / 1000), (f.bytes / (1024 * 1024)).toString() + " MB").filter { it.isNotBlank() }.joinToString("  ·  "),
                         color = Muted, fontSize = 15.sp, maxLines = 1, raw = true
                     )
+                    // T-612 (S7-13): a recording that broke off does not look complete
+                    f.broken?.let { Text(Lang.tr("Abgebrochen") + ": " + Lang.tr(RecordLogic.reasonText(it)), color = DS.Error, fontSize = 15.sp, maxLines = 2, raw = true) }
                 }
                 // #280: state of the copy in Google Drive
                 val pct = DriveRecUpload.progress[f.file.path]

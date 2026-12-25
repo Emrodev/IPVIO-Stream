@@ -38,8 +38,8 @@ object Recorder {
         @Volatile var error: String? = null
     }
 
-    /** Finished or running recording on the storage. */
-    class RecFile(val file: File, val channel: String, val title: String, val startMs: Long, val endMs: Long, val bytes: Long, val running: Boolean, val uploaded: Boolean = false)
+    /** Finished or running recording on the storage. [broken] = why it broke off ([RecordLogic.brokenReason]), null = it did not. */
+    class RecFile(val file: File, val channel: String, val title: String, val startMs: Long, val endMs: Long, val bytes: Long, val running: Boolean, val uploaded: Boolean = false, val broken: String? = null)
 
     val active = mutableStateListOf<Rec>()
 
@@ -62,6 +62,9 @@ object Recorder {
         val d = dirs(c)
         return (d.getOrNull(LiveSettings.recDir) ?: d.first()).also { it.mkdirs() }
     }
+
+    /** T-612: a stick or card is chosen (index 0 is the internal storage). */
+    fun onRemovable(c: Context): Boolean = LiveSettings.recDir in 1..dirs(c).lastIndex
 
     fun isRecording(channelId: String): Boolean = active.any { it.channelId == channelId && it.running }
 
@@ -119,7 +122,8 @@ object Recorder {
             writeMeta(r.file, r, running = true)   // before the file itself: the list never shows it without its title
             FileOutputStream(r.file).use { out -> RecordLogic.copy(r.tap, fromByte, out, r, free = { r.file.parentFile?.usableSpace ?: 0L })?.let { r.error = it } }
         } catch (e: Exception) {
-            r.error = e.javaClass.simpleName
+            r.error = RecordLogic.failReason(e.message, r.bytes)
+            Diag.note("Recording: writing failed (" + e.javaClass.simpleName + ", " + r.error + ")")
         } finally {
             r.running = false
             if (!r.deleted) writeMeta(r.file, r, running = false)
@@ -139,6 +143,9 @@ object Recorder {
         Handler(Looper.getMainLooper()).post {
             active.remove(r)
             if (c != null) RecordService.update(c)
+            // T-612 (S7-13): a recording that broke off says so at once
+            val why = r.error
+            if (c != null && why != null && !r.deleted) AppToast.show(c, Lang.tr("Aufnahme abgebrochen") + ": " + Lang.tr(RecordLogic.reasonText(RecordLogic.storedReason(why))) + " · " + r.title, long = true)
         }
     }
 
@@ -146,8 +153,18 @@ object Recorder {
 
     private fun writeMeta(f: File, r: Rec, running: Boolean) {
         runCatching {
-            metaFile(f).writeText(JSONObject().put("ch", r.channel).put("chId", r.channelId).put("title", r.title)
-                .put("start", r.startMs).put("end", if (running) 0L else System.currentTimeMillis()).put("bytes", r.bytes).toString())
+            val o = JSONObject().put("ch", r.channel).put("chId", r.channelId).put("title", r.title)
+                .put("start", r.startMs).put("end", if (running) 0L else System.currentTimeMillis()).put("bytes", r.bytes)
+            if (!running) r.error?.let { o.put("err", RecordLogic.storedReason(it)) }   // T-612: new optional key
+            // T-612: written beside the file first: on a full storage the info file of the start stays instead of an empty one
+            val mf = metaFile(f)
+            val tmp = File(mf.path + ".tmp")
+            try {
+                tmp.writeText(o.toString())
+                if (!tmp.renameTo(mf)) mf.writeText(o.toString())
+            } finally {
+                tmp.delete()
+            }
         }
     }
 
@@ -167,9 +184,12 @@ object Recorder {
             val files = d.listFiles { f -> f.isFile && f.name.endsWith(".ts") } ?: continue
             for (f in files) {
                 val m = runCatching { JSONObject(metaFile(f).readText()) }.getOrNull()
-                val running = active.any { it.file == f && it.running }
+                val own = active.firstOrNull { it.file == f }
+                val running = own?.running == true
+                val end = m?.takeIf { it.has("end") }?.optLong("end")
                 out.add(RecFile(f, m?.optString("ch").orEmpty(), m?.optString("title")?.ifBlank { null } ?: f.name.removeSuffix(".ts"),
-                    m?.optLong("start") ?: f.lastModified(), m?.optLong("end") ?: f.lastModified(), f.length(), running, m?.optBoolean("drive") == true))
+                    m?.optLong("start") ?: f.lastModified(), m?.optLong("end") ?: f.lastModified(), f.length(), running, m?.optBoolean("drive") == true,
+                    RecordLogic.brokenReason(m?.optString("err"), end, own != null)))
             }
         }
         return out.sortedByDescending { it.startMs }
@@ -183,10 +203,11 @@ object Recorder {
     private fun removeFiles(f: File) {
         runCatching { f.delete() }
         runCatching { metaFile(f).delete() }
+        runCatching { File(metaFile(f).path + ".tmp").delete() }
     }
 
     /** A recording as an entry to play (like a movie: seekable, progress is remembered). */
-    fun itemOf(f: RecFile): Item = Item("rec:" + f.file.name.hashCode(), Kind.MOVIE, f.title, null, fileUrl(f.file), null, "Aufnahmen")
+    fun itemOf(f: RecFile): Item = Item("rec:" + f.file.name.hashCode(), Kind.MOVIE, if (f.broken == null) f.title else f.title + " · " + Lang.tr("Abgebrochen"), null, fileUrl(f.file), null, "Aufnahmen")
 }
 
 /**
