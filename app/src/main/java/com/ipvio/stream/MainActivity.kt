@@ -1162,7 +1162,10 @@ private fun AppContent() {
             KeepAliveBox(homeHidden, Modifier.fillMaxSize().onFocusChanged { homeFocus[0] = it.hasFocus }.screenEnter(tab)) { HomeScreen(
                 tab = tab, onTab = { goTab(it) }, states = states,
                 onOpen = open,
-                onPlayNow = { i -> LastFocus.pending = i.id; if (i.kind == Kind.SERIES) pushTop(i) else { if (i.kind != Kind.LIVE && !i.id.startsWith("rec:")) pushTop(i); start(i, i.title, i.url) } },
+                onPlayNow = { i -> LastFocus.pending = i.id
+                    // T-534: a started movie goes on at its kept place instead of overwriting it
+                    val kept = ResumeTextLogic.startEntry(i, WatchStore.entries)
+                    if (kept != null) resume(i, kept) else if (i.kind == Kind.SERIES) pushTop(i) else { if (i.kind != Kind.LIVE && !i.id.startsWith("rec:")) pushTop(i); start(i, i.title, i.url) } },
                 onResume = { e, i ->
                     LastFocus.pending = i.id
                     resume(i, e)

@@ -643,7 +643,7 @@ private fun DetailScreenFull(
     val resumeLabel = resume?.let { r ->
         val oneSeason = seasons.size <= 1
         when {
-            item.kind != Kind.SERIES -> "Fortsetzen · " + (r.pos / 60000) + " Min"
+            item.kind != Kind.SERIES -> ResumeTextLogic.button(r.pos)
             resumeSE == null -> "Fortsetzen"
             r.next -> "Weiter mit " + (if (oneSeason) "Folge ${resumeSE.second}" else "S${resumeSE.first} · Folge ${resumeSE.second}")
             else -> "Fortsetzen · " + (if (oneSeason) "Folge ${resumeSE.second}" else "S${resumeSE.first} · Folge ${resumeSE.second}")

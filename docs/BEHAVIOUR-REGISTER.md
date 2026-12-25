@@ -6414,4 +6414,12 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `for (g in groups.values.flatMap { byCountry(it, countries) })` in `app/src/main/java/com/ipvio/stream/LiveBundle.kt`
 - Marker: `val same = LiveBundleLogic.qualities(me, liveAll)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps: 1. Live TV with a playlist that has the same channel for two countries, bundling on: two rows. 2. Open one, look at its qualities: only the same country. 3. A German channel in SD, HD and FHD: still one row.
+
+### B-816 "Watch now" continues a started movie, and short places show seconds (T-534)
+
+- Expected: "Watch now" in the big picture of Home, Movies and Series (also over the calm trailer) continues a movie that has a saved place, with the same path as "Continue watching" (stored language and address), and the button reads "Resume". Without a saved place it starts at the beginning and reads "Watch now"; series still open their page. A saved place under one minute is written in seconds ("Resume · 35 sec", "at 35 sec").
+- Marker: `val kept = ResumeTextLogic.startEntry(i, WatchStore.entries)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `ResumeTextLogic.button(r.pos)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `ResumeTextLogic.card(e.pos)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Test steps: 1. Play a movie for about 40 seconds, go back: its page shows "Resume · 40 sec", Home "at 40 sec". 2. Play it for a few minutes, go Home and wait until it is in the big picture: the button reads "Resume" and continues there. 3. "Watch now" on another movie: starts at 0:00. 4. On a series: its page opens.
 - Status: emulator tested (Android TV, mock playlist, 24 Dec 2026); a real device **not tested**.

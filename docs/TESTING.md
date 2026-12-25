@@ -493,3 +493,4 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T424 | Series download button (T-537): `DownloadLogicTest` (one episode that can be downloaded is enough). Device steps: B-819 | exists; run on an emulator, not on a device |
 | T423 | Discover header beside the genre card (T-536): the room is covered by `HeaderRoomLogicTest`; the layout is device only. Device steps: B-818 | exists; run on an emulator, not on a device |
 | T422 | Channel groups per country (T-535): `LiveBundleCountryTest` (two countries, category as country, untagged channels, player list), `Round25Test` (qualities as before). Device steps: B-817 | exists; run on an emulator, not on a device |
+| T421 | Saved place on the start pages (T-534): `ResumeTextLogicTest` (seconds and minutes, which titles continue, translation). Device steps: B-816 | exists; run on an emulator, not on a device |
