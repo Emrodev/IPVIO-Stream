@@ -2,6 +2,10 @@
 
 - The web player is prepared at a quiet moment; automatic trailers wait for one second without a key. B-961, TESTING T511. Measurements in the task file.
 - Open: about 0.3 s once per start when YouTube's player draws its first picture. Next: review and merge into `dev` by the maintainer.
+## UPDATE 2026-12-25 - T-637 title sort per category, branch `claude/t637-sort-per-category` (from dev)
+
+- The sort button above the posters sorts one category only; the quick settings set the default. Task file, B-962, TESTING T512.
+- 4,749 tests, 0 failed, 3 skipped; debug build ok; check scripts clean. **Not device tested.** Next: device test, merge into `dev`.
 
 ## UPDATE 2026-12-25 - T-633 small usability points (issue #526), branch `fix/T-633-small-usability-points`
 

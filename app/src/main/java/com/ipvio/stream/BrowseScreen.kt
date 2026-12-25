@@ -61,13 +61,17 @@ data class BrowseReq(val title: String, val items: List<Item>, val sort: Int = 0
     /** T-108e: set when [items] is exactly a provider category or a whole kind; the test build then pages from the database. */
     val db: BrowseDbReq? = null,
     /** T-369 (#430): [sort] is the user's category sort choice and wins over the global "Default sort". */
-    val sortFixed: Boolean = false)
+    val sortFixed: Boolean = false,
+    /** T-637: set with [siblings]: [CatSortLogic.scope] of the categories page, for the sort of the picked category. */
+    val sortScope: String? = null)
 
 /**
  * #27: the categories currently shown on the Categories page; read when a category is picked (set while that page is composed).
  * T-569: held weakly. The page itself remembers the list while it is open, and an opened category has it in its [BrowseReq].
  */
 object BrowseSiblings {
+    /** T-637: [CatSortLogic.scope] of the shown categories. */
+    var scope: String? = null
     @Volatile private var shown = java.lang.ref.WeakReference<List<Pair<String, List<Item>>>>(null)
     var entries: List<Pair<String, List<Item>>>
         get() = shown.get() ?: emptyList()
@@ -552,7 +556,13 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                     req.siblings?.let { sibs -> item {
                         val names = sibs.map { it.first }
                         DropdownPill("Kategorie", req.category ?: "", names, names.indexOf(req.category).coerceAtLeast(0), active = true, modifier = pill("category"), icon = FIcon.Genre) { i ->
-                            state.req = req.copy(title = names[i], items = sibs[i].second, category = names[i], siblings = sibs, db = req.db?.copy(category = names[i]))
+                            var next = req.copy(title = names[i], items = sibs[i].second, category = names[i], siblings = sibs, db = req.db?.copy(category = names[i]))
+                            // T-637: the picked category opens with its own sort, else the default
+                            req.sortScope?.let { sc ->
+                                next = next.copy(sort = CatPrefs.sortOf(sc, names[i]), sortFixed = true)
+                                state.sort = CatSortLogic.afterSwitch(state.sort, defaultSort(req), next.sort)
+                            }
+                            state.req = next
                             state.genre = null
                         }
                     } }
