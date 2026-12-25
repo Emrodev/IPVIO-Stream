@@ -115,10 +115,7 @@ private object LiveNewCache {
     @Volatile var last: Result? = null
 }
 
-/** Reads the focused channel only here, so a focus change recomposes the backdrop and not the whole Live TV tab. */
-@Composable
-private fun FocusedBackdrop(focused: State<Item?>, modifier: Modifier) { LiveBackdrop(focused.value, modifier) }
-
+/** Reads the focused channel only here, so a focus change recomposes the panel and not the whole Live TV tab. */
 @Composable
 private fun FocusedNowPanel(focused: State<Item?>, fallback: Item?, clock: LiveClock, compact: Boolean = false) { LiveNowPanel(focused.value ?: fallback, clock, compact = compact) }
 
@@ -412,8 +409,8 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
         if (first == null) AppToast.show(ctx, Lang.tr("Liste angelegt. Mit „Sender hinzufügen“ füllen."))
     }
 
-    // Round 17b: the selected channel determines the background and the big display on the right ("What is on now")
-    // Kept as State and read only in FocusedBackdrop / FocusedNowPanel (see there)
+    // Round 17b: the selected channel determines the big display on the right ("What is on now")
+    // Kept as State and read only in FocusedNowPanel (see there)
     val focusedState = remember { mutableStateOf<Item?>(null) }
     val clock = rememberLiveClock()   // T-568: one clock for the rows on screen and the panel
     // 17c: switch only after a short dwell (no loading of logo and program while paging quickly)
@@ -428,7 +425,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     val homeState = remember { LazyListState() }
     val quickOnTop by remember { derivedStateOf { homeState.firstVisibleItemIndex == 0 && homeState.firstVisibleItemScrollOffset < 24 } }
     Box(Modifier.fillMaxSize()) {
-        FocusedBackdrop(focusedState, Modifier.fillMaxSize())
+        // T-635: no background of its own; the window already paints the calm page colour (before: a full-screen tint and logo per channel)
         Row(Modifier.fillMaxSize().padding(top = 20.dp)) {
             // Up on the first category goes to the last one and Down on the last goes to the first (like the channel list, #107).
             // Same pattern as the channel list: one key handler on the list, the focused row index is tracked.
