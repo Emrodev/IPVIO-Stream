@@ -98,6 +98,7 @@ object DownloadStore {
     /** Addresses of finished downloads (address → download id): the player reads these from the cache (cache key = address). */
     private val doneIds: MutableMap<String, String> = ConcurrentHashMap()
     private val bg = CoroutineScope(SupervisorJob() + Dispatchers.IO + BgWork.guard)   // T-093: errors logged, no app crash
+    private val ui = CoroutineScope(SupervisorJob() + Dispatchers.Main + BgWork.guard)
 
     /** T-478: one automatic deletion at a time. */
     private val cleanupLock = Mutex()
@@ -109,6 +110,8 @@ object DownloadStore {
     /** T-592: how long a move waits for the end of a paused download, and how often it looks whether the playback has ended. */
     private const val IDLE_WAIT_MS = 30_000L
     private const val PLAYING_WAIT_MS = 1_000L
+    /** T-613: how often it looks whether the download service may be started for the waiting downloads. */
+    private const val RESUME_WAIT_MS = 2_000L
 
     /**
      * T-084: the places the downloads can be stored: the app folder on the internal storage and on each SD card or USB stick
@@ -440,6 +443,24 @@ object DownloadStore {
         // completed ones also go into the app's own list, as on a change (T-086)
         recordFinished(c, done)
         version++
+        resumeQueued(c, m)
+    }
+
+    /**
+     * T-613: queued and interrupted downloads go on after a start of the app. The engine starts paused and only the service
+     * lifts that; before, nothing started it until the user started, paused or continued a download.
+     */
+    private fun resumeQueued(app: Context, m: DownloadManager) {
+        ui.launch {
+            while (manager === m && m.downloadsPaused && mine(m.currentDownloads).any { DownloadResumeLogic.waiting(it.state, it.stopReason) }) {
+                if (DownloadResumeLogic.mayStart(Reminders.foreground, AppNav.playing, held)) {
+                    val started = runCatching { DownloadService.start(app, VodDownloadService::class.java) }
+                        .onFailure { Diag.note("Waiting downloads not started, ${it.javaClass.simpleName}") }.isSuccess
+                    if (started) break
+                }
+                delay(RESUME_WAIT_MS)
+            }
+        }
     }
 
     private fun readIndex(m: DownloadManager, vararg states: Int): List<Download> =

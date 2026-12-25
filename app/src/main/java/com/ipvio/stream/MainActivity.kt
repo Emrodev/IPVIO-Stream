@@ -560,6 +560,7 @@ private fun AppContent() {
         val t1 = android.os.SystemClock.uptimeMillis()
         runCatching { Reminders.init(ctx); Reminders.schedule(ctx) }
         runCatching { AudioLevel.init(ctx) }
+        runCatching { DownloadStore.hasAny(ctx) }   // T-613: waiting downloads go on also without the sidebar (Simple Mode)
         while (!LateInitLogic.liveSyncMayStart(Reminders.foreground)) delay(500)
         runCatching { LiveSync.start(ctx) }
         Diag.note(LateInitLogic.line(t1 - t0, android.os.SystemClock.uptimeMillis() - t1))
