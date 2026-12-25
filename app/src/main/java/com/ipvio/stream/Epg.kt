@@ -75,7 +75,7 @@ internal object ProviderUa {
         app?.let { c ->
             runCatching {
                 PlayerUaLogic.withBackups(
-                    PlaylistStore.allUrls(c).map { PlayerUaLogic.Source(it, PlaylistStore.nativeUa(c, it)) }, HostFailover.groups()
+                    PlaylistStore.allUrls(c).map { PlayerUaLogic.Source(it, PlaylistStore.nativeUa(c, it), PlaylistStore.customUa(c, it)) }, HostFailover.groups()
                 )
             }.getOrNull()
         }.orEmpty()

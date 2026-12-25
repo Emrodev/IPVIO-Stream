@@ -15,7 +15,7 @@ object PlayerUaHttp {
 
     /** The shown playlists with their identifier choice and their backup servers (HostFailover), read now. */
     fun sources(ctx: Context): List<PlayerUaLogic.Source> = PlayerUaLogic.withBackups(
-        PlaylistStore.shownUrls(ctx).map { PlayerUaLogic.Source(it, PlaylistStore.nativeUa(ctx, it)) },
+        PlaylistStore.shownUrls(ctx).map { PlayerUaLogic.Source(it, PlaylistStore.nativeUa(ctx, it), PlaylistStore.customUa(ctx, it)) },
         HostFailover.groups()
     )
 

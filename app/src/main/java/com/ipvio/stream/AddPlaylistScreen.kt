@@ -183,13 +183,17 @@ fun AddPlaylistScreen(onDone: (firstPlaylistLoaded: Boolean) -> Unit) {
     // S16-20: after an interrupted entry the form starts with the stored identifier and box model, not with the standard ones
     val startNativeUa = remember { pend?.url?.let { PlaylistStore.nativeUa(ctx, it) } ?: false }
     var nativeUa by remember { mutableStateOf(startNativeUa) }
+    // #507: own identifier; the third choice of the identifier button
+    val startCustomUa = remember { pend?.url?.let { PlaylistStore.customUa(ctx, it) }.orEmpty() }
+    var customOn by remember { mutableStateOf(startCustomUa.isNotEmpty()) }
+    var customUa by remember { mutableStateOf(startCustomUa) }
     val startModel = remember { StalkerModelLogic.clean(pendS?.model) }
     // T-371 (#440): content types of the new playlist (all on = nothing stored)
     // T-395: an interrupted playlist keeps the types chosen for it, so "Try again" after an app start loads the same
     var types by remember { mutableStateOf(pend?.let { PlaylistMode.types(ctx, it.url) } ?: PlaylistModeLogic.ALL) }
     var typesErr by remember { mutableStateOf<String?>(null) }
     // T-376c: the rarely needed fields (and the content type switches, problem 5) sit behind "Advanced", on TV and touch
-    var advanced by remember { mutableStateOf(backups.any { it.isNotBlank() } || sn.isNotBlank() || devId.isNotBlank() || devId2.isNotBlank() || startNativeUa || startModel != StalkerModelLogic.DEFAULT) }
+    var advanced by remember { mutableStateOf(backups.any { it.isNotBlank() } || sn.isNotBlank() || devId.isNotBlank() || devId2.isNotBlank() || startNativeUa || startCustomUa.isNotEmpty() || startModel != StalkerModelLogic.DEFAULT) }
     // #75: box model for portals that accept only certain models (pressed again for the next one)
     var stbModel by remember { mutableStateOf(startModel) }
     if (PlaylistStore.loading) { PlaylistLoadingOverlay(); return }
@@ -207,6 +211,8 @@ fun AddPlaylistScreen(onDone: (firstPlaylistLoaded: Boolean) -> Unit) {
             val fresh = isNew(finalUrl)
             if (xtream && !stalker && PlaylistFormLogic.writesBackups(fresh, backups, startBackups)) PlaylistStore.setBackups(ctx, finalUrl, backups.toList())
             if (PlaylistFormLogic.writesIdentifier(fresh, nativeUa, startNativeUa)) PlaylistStore.setNativeUa(ctx, finalUrl, !stalker && nativeUa)
+            val own = if (!stalker && customOn) PlaylistUaLogic.clean(customUa) else ""
+            if (fresh || own != startCustomUa) PlaylistStore.setCustomUa(ctx, finalUrl, own)
             // T-371: before the load reads it. T-392: a type switched on again after a failed try is stored too; a playlist that is already there keeps its own setting,
             // except after "Change selection" ([reset])
             if (ImportFlowLogic.storesTypes(types, PlaylistMode.types(ctx, finalUrl), fresh, reset)) PlaylistMode.setTypes(ctx, finalUrl, types)
@@ -348,7 +354,14 @@ fun AddPlaylistScreen(onDone: (firstPlaylistLoaded: Boolean) -> Unit) {
                                     Text("Seriennummer und Device IDs nur eintragen, wenn dein Anbieter sie verlangt (wie bei TiviMate oder STB Emu). Leer = die App erzeugt eigene Werte.", color = Tok.TextMid, fontSize = DS.TextHint, lineHeight = 21.sp)
                                     ListButton("STB $stbModel", Modifier.fillMaxWidth(), chevron = false) { stbModel = StalkerModelLogic.next(stbModel) }
                                 } else {
-                                    ListButton(Lang.tr(if (nativeUa) "Kennung: IPVIO" else "Kennung: VLC"), Modifier.fillMaxWidth(), chevron = false) { nativeUa = !nativeUa }
+                                    ListButton(Lang.tr(if (customOn) "Kennung: eigene" else if (nativeUa) "Kennung: IPVIO" else "Kennung: VLC"), Modifier.fillMaxWidth(), chevron = false) {
+                                        // VLC -> IPVIO -> own -> VLC
+                                        if (customOn) customOn = false else if (nativeUa) { nativeUa = false; customOn = true } else nativeUa = true
+                                    }
+                                    if (customOn) {
+                                        Field(customUa, { customUa = it }, "Eigene Kennung (User-Agent)", height = FieldH)
+                                        Text(CUSTOM_UA_HINT, color = Tok.TextMid, fontSize = DS.TextHint, lineHeight = 21.sp)
+                                    }
                                 }
                                 if (xtream && !stalker) {
                                     BackupFields(backups)
@@ -393,6 +406,7 @@ private const val MODE_M3U = "Eine einzelne Adresse. Oft steht am Ende .m3u oder
 private const val MODE_XTREAM = "Drei Angaben: Server, Benutzername und Passwort."
 private const val MODE_STALKER = "Eine Portal-Adresse und eine MAC-Adresse, die mit 00:1A:79 beginnt."
 private const val TYPES_NEW_HINT = "IPVIO behält nur, was hier eingeschaltet ist. Der Download wird dadurch nicht immer kürzer."
+private const val CUSTOM_UA_HINT = "Nur eintragen, wenn dein Anbieter eine bestimmte Kennung verlangt. Leer = VLC."
 private const val NO_PHONE = "Die Übertragung vom Handy ist gerade nicht verfügbar. Das Gerät muss mit dem WLAN verbunden sein."
 private const val BIG_QR = "Handy und dieses Gerät müssen im selben WLAN sein. Halte die Kamera auf das Bild. Es klappt auch aus einiger Entfernung."
 private const val SEND_IT = "Zugangsdaten eintragen oder eine M3U-Datei hochladen und senden. Die Playlist wird danach automatisch geladen."
