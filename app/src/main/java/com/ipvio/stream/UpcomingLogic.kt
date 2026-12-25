@@ -2,6 +2,9 @@ package com.ipvio.stream
 
 /** T-472: the coming shows below the preview in Live TV. Pure logic, no Android imports. */
 object UpcomingLogic {
+    /** T-638: the list follows the rest of the panel by this long, so stepping through channels does not build it each time. */
+    const val LIST_DELAY_MS = 300L
+
     /** The shows after the running one; without a running show, those that are not over yet. */
     fun shows(epg: List<EpgEntry>, running: EpgEntry?, nowSec: Long): List<EpgEntry> =
         epg.filter { if (running != null) it.start >= running.end else it.end > nowSec }

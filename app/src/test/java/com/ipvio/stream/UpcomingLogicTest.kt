@@ -1,6 +1,7 @@
 package com.ipvio.stream
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** T-472: which coming shows stand below the preview, and how many of them. */
@@ -22,6 +23,12 @@ class UpcomingLogicTest {
     @Test fun theDayStandsOnlyAboveItsFirstShow() {
         assertEquals(listOf(null, null, "Wed", null, "Thu"), UpcomingLogic.dayHeads("Tue", listOf("Tue", "Tue", "Wed", "Wed", "Thu")))
         assertEquals(listOf("Wed", null), UpcomingLogic.dayHeads("Tue", listOf("Wed", "Wed")))
+    }
+
+    /** T-638: later than the panel (200 ms rest in Live TV), but there well under a second after the cursor rests. */
+    @Test fun theListFollowsThePanelShortly() {
+        assertTrue(UpcomingLogic.LIST_DELAY_MS in 300L..400L)
+        assertTrue(200L + UpcomingLogic.LIST_DELAY_MS < 1000L)
     }
 
     @Test fun onlyRowsThatFitCompletely() {
