@@ -11,7 +11,8 @@ object ProviderUaLogic {
     /** The identifier for [url], given the stored playlists and their backup servers [sources]; null = none of them. */
     fun uaFor(url: String, sources: List<PlayerUaLogic.Source>, appVersion: String): String? {
         val playlist = ProviderCallLogic.playlistOf(url, sources.map { it.url }) ?: return null
-        return PlaylistUaLogic.pick(sources.first { it.url == playlist }.native, appVersion)
+        val src = sources.first { it.url == playlist }
+        return PlaylistUaLogic.pick(src.native, appVersion, src.custom)
     }
 
     /** A provider that refuses the identifier is asked once more as before (without one, so with OkHttp's own). */

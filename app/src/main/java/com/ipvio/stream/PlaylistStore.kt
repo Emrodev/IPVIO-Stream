@@ -933,6 +933,7 @@ object PlaylistStore {
             val o = JSONObject().put("name", l.name).put("url", l.url)
             backups(c, l.url).takeIf { it.isNotEmpty() }?.let { o.put("backups", JSONArray(it)) }
             PlaylistExpiry.get(c, l.url)?.let { o.put("expiry", it) }   // T-210 (optional, older versions ignore it)
+            customUa(c, l.url).takeIf { it.isNotEmpty() }?.let { o.put("ua", it) }   // T-628 (optional, older versions ignore it)
             a.put(o)
         }
         return a
@@ -949,6 +950,7 @@ object PlaylistStore {
                 lists.add(PL(o.optString("name").ifBlank { hostOf(u) }, u))
                 o.optJSONArray("backups")?.let { b -> setBackups(c, u, (0 until b.length()).map { b.optString(it) }) }
                 if (o.has("expiry")) PlaylistExpiry.set(c, u, o.optLong("expiry"))   // T-210
+                setCustomUa(c, u, o.optString("ua"))   // T-628: cleaned there; "" removes what an earlier playlist left
             }
         }
         active = active.coerceIn(0, maxOf(lists.size - 1, 0))
@@ -1113,6 +1115,7 @@ object PlaylistStore {
         RemoteConfig.set(c, lists[i].url, null)   // T-169 (#226)
         prefs(c).edit().remove(backupKey(lists[i].url)).apply()
         PlaylistExpiry.clear(c, lists[i].url)   // T-210
+        setCustomUa(c, lists[i].url, "")   // T-628
         if (adding == lists[i].url) adding = null
         extras.remove(lists[i].url)
         multi = multi - key(lists[i].url)
@@ -1167,7 +1170,19 @@ object PlaylistStore {
     /** #90: this playlist address sends the app's own user-agent (the user opted in when adding it). */
     fun nativeUa(c: Context, url: String): Boolean = prefs(c).getBoolean(PlaylistUaLogic.prefKey(key(url)), false)
     fun setNativeUa(c: Context, url: String, on: Boolean) { prefs(c).edit().putBoolean(PlaylistUaLogic.prefKey(key(url)), on).apply() }
-    private fun uaFor(c: Context, url: String): String = PlaylistUaLogic.pick(nativeUa(c, url), BuildConfig.VERSION_NAME)
+    /** #507: the playlist's own identifier, "" = none. */
+    fun customUa(c: Context, url: String): String = PlaylistUaLogic.clean(prefs(c).getString(PlaylistUaLogic.customKey(key(url)), "").orEmpty())
+    fun setCustomUa(c: Context, url: String, ua: String) {
+        val v = PlaylistUaLogic.clean(ua)
+        if (v == customUa(c, url)) return
+        val e = prefs(c).edit()
+        if (v.isEmpty()) e.remove(PlaylistUaLogic.customKey(key(url))) else e.putString(PlaylistUaLogic.customKey(key(url)), v)
+        e.apply()
+        // An identifier an automatic retry after a 403 kept for a host would win over the new one until the app ends
+        BrowserUa.clearAll()
+        DeviceUaLogic.clear()
+    }
+    private fun uaFor(c: Context, url: String): String = PlaylistUaLogic.pick(nativeUa(c, url), BuildConfig.VERSION_NAME, customUa(c, url))
 
     /** #111: number of live channels, movies and series of a loaded playlist (stored at load time). */
     fun saveTypeCounts(c: Context, url: String, items: List<Item>) {
@@ -2959,11 +2974,14 @@ object PlaylistStore {
         val choiceBack = if (PlaylistFormLogic.samePlaylist(old, u, RemoteConfig.get(c, old) != null)) ContentChoiceStore.carry(c, old, u) else null
         if (choiceBack != null || PlaylistFormLogic.samePlaylist(old, u, RemoteConfig.get(c, old) != null)) withContext(Dispatchers.IO) { NewChannels.carry(c, old, u) }   // T-632
         var loaded = false
+        // T-628: the own identifier goes along before the check, the provider may answer only to it
+        val ownUa = customUa(c, old)
+        setCustomUa(c, u, ownUa)
         // Check the new address: downloads and caches its list (nothing else changes if this fails)
         try {
             loaded = refreshCacheOnly(c, u, db = lists.getOrNull(active)?.url == old)
         } finally {
-            if (!loaded) { choiceBack?.invoke(); NewChannels.delete(c, u) }
+            if (!loaded) { choiceBack?.invoke(); NewChannels.delete(c, u); setCustomUa(c, u, "") }
         }
         if (!loaded) {
             IdAlias.setMemory(aliasBefore)
@@ -2973,6 +2991,7 @@ object PlaylistStore {
             IdAlias.setMemory(aliasBefore)
             deleteFiles(c, u)
             choiceBack?.invoke()
+            setCustomUa(c, u, "")
             return "Diese Playlist gibt es nicht mehr."
         }
         if (oldAcct != null && newAcct != null) IdAlias.save(c)
@@ -2989,6 +3008,8 @@ object PlaylistStore {
         PlaylistRefresh.set(c, u, refresh)
         PlaylistRefresh.markFor(c, u)   // just downloaded
         setNativeUa(c, u, ua)
+        setCustomUa(c, u, customUa(c, old))   // again: it may have been edited while the address was checked
+        setCustomUa(c, old, "")
         if (backups.isNotEmpty()) setBackups(c, u, backups)
         SublistStore.saveFor(c, key(u), subs)
         SublistStore.setActive(c, key(u), subActive)
@@ -4063,7 +4084,7 @@ object PlaylistStore {
 
     fun clear(c: Context) {
         ensure(c)
-        lists.forEach { deleteFiles(c, it.url) }
+        lists.forEach { deleteFiles(c, it.url); setCustomUa(c, it.url, "") }
         extras.clear(); multi = emptySet()
         emptyShown()
         lists.clear(); persist(c); langCounts = emptyMap(); langBytes = emptyMap()

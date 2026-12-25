@@ -1584,7 +1584,10 @@ private fun LivePage(ctx: Context) {
     // Typeset: section heading like the others (26 sp, SectionTitle), was a 20 sp text
     SectionTitle("TV-Programm (EPG)")
     Text("Programm bei $xtream von ${counts.first} Sendern möglich", color = Muted, fontSize = 15.sp)
-    Text("XMLTV: ${Xmltv.status}", color = Accent2, fontSize = 15.sp)
+    // T-630: without an address the status is a warning, with the next step
+    val noAddress = GuideSetupLogic.addressMissing(Xmltv.status)
+    Text("XMLTV: ${Xmltv.status}", color = if (noAddress) DS.Warning else Accent2, fontSize = 15.sp)
+    if (noAddress) Text("Trage unten eine EPG-Adresse ein.", color = Muted, fontSize = 15.sp)
     ToggleRow(
         "Vorschau im TV-Guide", "OK auf einem Sender im TV-Guide zeigt ihn erst in einem kleinen Fenster ohne Ton, der Guide bleibt offen. Ein zweites OK öffnet den Sender im Vollbild. Braucht eine zweite Verbindung deines Anbieters und ist auf schwachen Geräten aus. Standard: aus.", LiveSettings.guidePreview,
         more = if (DevicePerf.reduceVisuals) "Auf diesem Gerät aus, damit die App flüssig läuft. Ändern: Einstellungen > Allgemein > Geräteleistung." else null

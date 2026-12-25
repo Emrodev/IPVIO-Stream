@@ -13,6 +13,8 @@ object DetailButtonLogic {
         WATCHED(true),
         /** "Stop trailer" / "Resume trailer" and "Trailer". */
         TRAILER(true),
+        /** T-631: "Hide episode pictures" / "Show episode pictures" (series only). */
+        EPISODE_PICTURES(true),
         FROM_START(false),
         EXTERN(false),
         DOWNLOAD(false),

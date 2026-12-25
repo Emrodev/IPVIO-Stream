@@ -232,6 +232,8 @@ private fun DetailScreenFull(
     // T-496: in the cinema view the closed strip has no episodes yet; they choose the season when they are there
     var season by remember(item.id, seasons.isEmpty()) { mutableIntStateOf(startSE?.first?.takeIf { it in seasons } ?: seasons.firstOrNull() ?: 1) }
     val eps = remember(item, season) { item.episodes.filter { it.season == season } }
+    // T-631: the episode pictures of this series are hidden (a plain black surface instead)
+    var hidePics by remember(item.id) { mutableStateOf(EpisodePicturesPref.hidden(ctx, item.id)) }
     // Counter: raised after marking by hand so that checkmarks and buttons redraw
     var progVer by remember(item.id) { mutableIntStateOf(0) }
     val progress = remember(item.id, progVer) { EpProgress.of(ctx, item.id).toMap() }
@@ -751,6 +753,13 @@ private fun DetailScreenFull(
                                     if (i == 0 && TrailerLogic.validKey(meta?.trailerKey)) askTrailer() else openTrailer(ctx, meta?.trailerKey, item.title)
                                 }
     }
+    // T-631: a series only; the button keeps the cursor, its label says what OK does next
+    val episodePicsBtn: @Composable () -> Unit = {
+                                if (item.kind == Kind.SERIES && item.episodes.isNotEmpty()) HeroButton(EpisodePicturesLogic.label(hidePics), AIcon.PictureOff, false, Modifier, bh, title = true, on = hidePics) {
+                                    hidePics = !hidePics
+                                    EpisodePicturesPref.set(ctx, item.id, hidePics)
+                                }
+    }
     // T-276h: add the title to a hub or a smart category by hand, or remove it
     val marksBtn: @Composable () -> Unit = {
         SmartCatMarks(ctx, item) { label, onClick -> HeroButton(label, AIcon.Categories, false, Modifier, bh) { onClick() } }
@@ -962,7 +971,7 @@ private fun DetailScreenFull(
                                         }
                                     },
                                     touchHint = DetailTouchLogic.showEpisodeHint(touchDevice, j),
-                                    compact = twoCol
+                                    compact = twoCol, hidePicture = hidePics
                                 ) {
                                     // a finished download plays from the device, otherwise the stream as before
                                     val local = DownloadStore.localUrlFor(ctx, episodeDownloadItem(item, ep))
@@ -1014,7 +1023,7 @@ private fun DetailScreenFull(
                 Column(Modifier.weight(1f).fillMaxWidth()) {
                     nextEp?.let { ep ->
                         NextUpCard(
-                            ep, metaOf(ep),
+                            ep, metaOf(ep), hidePics,
                             Modifier.onPreviewKeyEvent { ev -> if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionUp) { focusActiveSeason(); true } else false }
                         ) { playNext(ep) }
                     }
@@ -1202,6 +1211,7 @@ private fun DetailScreenFull(
                                         DetailButtonLogic.Slot.LIST_FAVORITE -> listFavBtns()
                                         DetailButtonLogic.Slot.WATCHED -> watchedBtn()
                                         DetailButtonLogic.Slot.TRAILER -> trailerBtns()
+                                        DetailButtonLogic.Slot.EPISODE_PICTURES -> episodePicsBtn()
                                         DetailButtonLogic.Slot.FROM_START -> fromStartBtn()
                                         DetailButtonLogic.Slot.EXTERN -> externBtn()
                                         DetailButtonLogic.Slot.DOWNLOAD -> { pickDlBtns(); vodDlBtn() }
@@ -1364,7 +1374,7 @@ private val StillSpec = object : BringIntoViewSpec {
 }
 
 @Composable
-private fun EpisodeRow(ep: Episode, em: EpMeta?, v: Variant, prog: ResumeLogic.EpPos?, modifier: Modifier, onFocus: () -> Unit, onToggleSeen: () -> Unit, dlState: Int? = null, onMenu: (() -> Unit)? = null, touchMenu: List<String>? = null, onTouchMenu: (Int) -> Unit = {}, touchHint: Boolean = false, compact: Boolean = false, held: Boolean = false, onClick: () -> Unit) {
+private fun EpisodeRow(ep: Episode, em: EpMeta?, v: Variant, prog: ResumeLogic.EpPos?, modifier: Modifier, onFocus: () -> Unit, onToggleSeen: () -> Unit, dlState: Int? = null, onMenu: (() -> Unit)? = null, touchMenu: List<String>? = null, onTouchMenu: (Int) -> Unit = {}, touchHint: Boolean = false, compact: Boolean = false, held: Boolean = false, hidePicture: Boolean = false, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     // T-224g (M11): on touch a long press opens the menu (watched, download) that long OK and the Menu key reach on TV
     var menuOpen by remember { mutableStateOf(false) }
@@ -1394,7 +1404,9 @@ private fun EpisodeRow(ep: Episode, em: EpMeta?, v: Variant, prog: ResumeLogic.E
                     .background(Brush.linearGradient(listOf(lerp(Surf2, Accent1, 0.22f), Surf2))),
                 contentAlignment = Alignment.Center
             ) {
-                if (em?.still != null) AsyncImage(em.still, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                // T-631: hidden = plain black, the picture is not even loaded; the marks on top of it stay
+                if (hidePicture) Box(Modifier.fillMaxSize().background(Color.Black))
+                else if (em?.still != null) AsyncImage(em.still, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                 else FocusInkScope(false) { Text("E${ep.num}", color = Color.White, fontSize = if (compact) 16.sp else 26.sp, fontWeight = FontWeight.ExtraBold) }
                 // Selected: round play button in the middle
                 if (f) Box(Modifier.align(Alignment.Center).size(dpx(if (compact) 30 else 58)).clip(RoundedCornerShape(DS.RadiusPillPercent)).background(Color.White.copy(alpha = 0.92f)), contentAlignment = Alignment.Center) {
@@ -1535,7 +1547,7 @@ private fun TextLinkButton(text: String, icon: AIcon, modifier: Modifier, ink: C
  * T-402: the label reads "WATCH NOW" (before: "UP NEXT" plus a button). The whole band is one focus target: OK plays it, like OK on the episode row below.
  */
 @Composable
-private fun NextUpCard(ep: Episode, em: EpMeta?, modifier: Modifier, onClick: () -> Unit) {
+private fun NextUpCard(ep: Episode, em: EpMeta?, hidePicture: Boolean, modifier: Modifier, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     val card = RoundedCornerShape(DS.RadiusKey)
     val quiet = if (f) Tok.TextHi else Tok.TextMid
@@ -1564,7 +1576,8 @@ private fun NextUpCard(ep: Episode, em: EpMeta?, modifier: Modifier, onClick: ()
                         .background(Brush.linearGradient(listOf(lerp(Surf2, Accent1, 0.22f), Surf2))),
                     contentAlignment = Alignment.Center
                 ) {
-                    if (em?.still != null) AsyncImage(em.still, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                    if (hidePicture) Box(Modifier.fillMaxSize().background(Color.Black))   // T-631
+                    else if (em?.still != null) AsyncImage(em.still, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                     else FocusInkScope(false) { Text("E${ep.num}", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.ExtraBold) }
                     em?.runtime?.let { Box(Modifier.align(Alignment.BottomEnd).padding(6.dp)) { Badge("$it Min", DS.Scrim, Tok.TextHi, AIcon.Play) } }
                 }

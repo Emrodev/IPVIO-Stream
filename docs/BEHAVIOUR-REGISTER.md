@@ -3922,7 +3922,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `if (item.kind == Kind.SERIES) KeyRow(rowFocus, dpx(if (twoCol) 8 else 12)) { buttons() }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `fun SeriesDownloadButton(item: Item, eps: List<Episode>, urlOf: (Episode) -> String, h: Int)` in `app/src/main/java/com/ipvio/stream/DownloadUi.kt`
 - Marker: `KeyHint(EpisodeNavLogic.rightHint(groups.size, seasons.size)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
-- Marker: `private fun NextUpCard(ep: Episode, em: EpMeta?, modifier: Modifier, onClick: () -> Unit) {` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `private fun NextUpCard(ep: Episode, em: EpMeta?, hidePicture: Boolean, modifier: Modifier, onClick: () -> Unit) {` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `fun qualityChip(listQualities: List<String>, info: Info?): String?` in `app/src/main/java/com/ipvio/stream/MediaProbeLogic.kt`
 - Marker: `fun twoColumn(isSeries: Boolean, showActions: Boolean, touch: Boolean): Boolean` in `app/src/main/java/com/ipvio/stream/DetailTouchLogic.kt`
 - Test steps (**not device tested**, Fire TV, a series with several seasons and a TMDB key): 1. Open it: one button row, no framed picture, hint top right, "Cast" at the bottom edge. 2. Walk the row: every button shows its name. 3. "Download": both choices work, the toast appears, Back returns to the button. 4. OK on "Watch now": the episode starts at the stored position. 5. Phone: the button row scrolls sideways; long press on an episode as before; no hint top right.
@@ -6449,3 +6449,41 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `MatchLogic.missStands(k, r.version, MATCH_V)` in `app/src/main/java/com/ipvio/stream/Meta.kt`
 - Test steps (needs a TMDB key): 1. A playlist with series and films named "name - مدبلج" and "Latin name - Arabic name": after the genre detection they have a poster and a description. 2. A title that already had a poster keeps it. 3. Restart the app: Settings > Diagnostics shows no new "Genre detection" requests for the titles still not found.
 - Status: steps 1 and 2 checked in the stored data on an Android TV 11 (24 Dec 2026, numbers in the task file); step 3, the screen itself and a Fire TV **not tested**.
+
+### B-946 Series page: the episode pictures of one series can be hidden (T-631, issue #513)
+
+- Expected: the button row of a series page has "Hide episode pictures" (black title button, after "Trailer"). OK replaces every episode picture of this series with a plain black surface ("Watch now" card and episode rows, TV, cinema view, phone and tablet); the button then reads "Show episode pictures" and keeps the cursor. Titles, descriptions, watched mark, progress line, length and play mark stay. Other series keep their pictures. The choice is stored per profile and survives a restart and backup/restore. Movies have no such button.
+- Marker: `if (item.kind == Kind.SERIES && item.episodes.isNotEmpty()) HeroButton(EpisodePicturesLogic.label(hidePics)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `DetailButtonLogic.Slot.EPISODE_PICTURES -> episodePicsBtn()` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `if (hidePicture) Box(Modifier.fillMaxSize().background(Color.Black))` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `private fun prefs(c: Context) = Profiles.sp(c, "ipvio_variants")` in `app/src/main/java/com/ipvio/stream/Variants.kt`
+- Test steps: 1. Open a series with episode pictures, choose "Hide episode pictures": the "Watch now" card and all rows are black, titles and descriptions stay, the cursor stays on the button. 2. Change season, move along the rows, mark an episode watched: still black, marks and progress visible. 3. Another series shows its pictures. 4. Restart the app: still hidden. 5. Another profile: the same series shows its pictures. 6. Cinema view and a phone: the same. 7. Export a backup, show the pictures again, restore: hidden again. 8. "Show episode pictures": the pictures are back.
+- Status: **not device tested**.
+
+### B-944 TV guide without data: one panel with "Set up guide" (T-630, issue #525)
+
+- Expected: when no channel of the shown category has a show, the program area holds one panel "No guide data for these channels" with the button "Set up guide" instead of "No guide data available" in every row. The channels stay listed and open with OK. Right on a channel reaches the button, Left returns. The button opens Settings > Live TV & guide. No panel while the guide is loading, and none when at least one channel has data.
+- Marker: `fun showPanel(channels: Int, loading: Boolean, anyData: Boolean)` in `app/src/main/java/com/ipvio/stream/GuideSetupLogic.kt`
+- Marker: `noData = GuideSetupLogic.showPanel(shown.size, false, found)` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `if (shown.isEmpty() && setup == null) Text(` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Test steps: 1. A playlist without guide data (M3U without tvg-id and EPG address): open a channel, then the TV guide: after loading, one panel, no line in the rows. 2. Up/Down through the channels, OK opens one. 3. Right goes to "Set up guide", Left back; OK on it opens Settings > Live TV & guide. 4. A playlist with guide data: no panel, also right after the start while it loads. 5. A category without data beside one with data: the panel comes and goes with the category. 6. Phone in landscape: the panel fits and the button can be tapped.
+- Status: **not device tested**.
+
+### B-945 Settings: a missing guide address is a warning with the next step (T-630, issue #525)
+
+- Expected: Settings > Live TV & guide shows "No EPG address found" in the warning colour, followed by "Add an EPG address below.". Every other status keeps the accent colour.
+- Marker: `fun addressMissing(status: String): Boolean` in `app/src/main/java/com/ipvio/stream/GuideSetupLogic.kt`
+- Marker: `GuideSetupLogic.addressMissing(Xmltv.status)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps: 1. A playlist without any guide address: the line is orange, with the next step below. 2. Add an address and load: the line is in the accent colour again, the next step is gone.
+- Status: **not device tested**.
+
+### B-936 Own User-Agent per playlist (T-628, issue #507)
+
+- Expected: a playlist with an own identifier sends it to load the list and for its stream requests. Edit playlist shows and clears it. It moves with a new address, travels in transfer and encrypted Drive backup, and is removed with the playlist. Another shown provider never receives it, and no automatic other identifier replaces it after a 403. Without one, everything is sent as before.
+- Marker: `fun customKey(urlKey: Int)` in `app/src/main/java/com/ipvio/stream/PlaylistUaLogic.kt`
+- Marker: `o.put("ua", it)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `setCustomUa(c, u, o.optString("ua"))` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `PlaylistStore.setCustomUa(ctx, url, ownUa)` in `app/src/main/java/com/ipvio/stream/PlaylistEditDialog.kt`
+- Marker: `PlayerUaLogic.usesCustom("http://$host", sources)` in `app/src/main/java/com/ipvio/stream/DeviceUaLogic.kt`
+- Marker: `!typedUa && StreamAccessLogic.shouldBrowserRetry(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps (**not device tested**): the manual test steps in `docs/tasks/T-628-custom-user-agent.md`.
