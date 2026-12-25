@@ -220,7 +220,7 @@ private fun LangIntro(ask: PlaylistStore.LangAsk, onSelect: () -> Unit) {
             color = Accent2, fontSize = 18.sp
         )
         Text(
-            "Wähle die Sprachen, die du sprichst – dann zeigt dir die App nur Filme, Serien und Sender in diesen Sprachen. Das Laden geht deutlich schneller und braucht weniger Speicher. Ändern kannst du das jederzeit unter Einstellungen > Sprachen.",
+            "Wähle die Sprachen, die du sprichst – dann zeigt dir die App nur Filme, Serien und Sender in diesen Sprachen. Das Laden geht deutlich schneller und braucht weniger Speicher. Ändern kannst du das jederzeit unter Einstellungen > Playlists > Sprachen der Inhalte.",
             color = DS.TextSoft, fontSize = 17.sp, lineHeight = 25.sp
         )
         KeyGroup { group ->

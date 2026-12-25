@@ -76,6 +76,7 @@ object Lang {
         loadT506Texts()  // T-506: colour key player actions
         loadT532Texts()  // T-532: own fallback channels
         loadT612Texts()  // T-612: recordings that broke off
+        loadT617Texts()  // T-617: working memory label (the storage page is called "Storage" again)
         loadT371Texts()  // T-371: content type switch texts
         loadT375Texts()  // T-375: quick menu hints of the Categories screen
         loadT376Texts()  // T-376: backup and restore flow texts
