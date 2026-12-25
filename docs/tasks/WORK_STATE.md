@@ -1,3 +1,8 @@
+## UPDATE 2026-12-25 - T-527 Live TV rewind up to 4 hours (issue #495), branch `claude/t527-live-rewind-4h`
+
+- The old branch `claude/admiring-brahmagupta-m0avih` merged into `dev` and reviewed again; details and decisions in the plan file. Behaviour B-948 to B-952, TESTING T503 to T507.
+- **Not device tested.** Next: device tests (plan file), pull request into `dev` by the coordinating session.
+
 ## UPDATE 2026-12-25 - issues for 1.6 and contributor PRs #534 to #543
 
 - In `dev`, none device tested: T-628 (#507, own User-Agent), T-630 (#525, TV guide without data), T-631 (#513, hide episode pictures), T-632 (#512, "New" channels). Each has its task file.

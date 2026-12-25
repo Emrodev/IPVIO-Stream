@@ -64,7 +64,7 @@ object BackupCheckLogic {
         "ipvio_guide" to flags("past") + ints("ver", "zoom", "row"),
         "ipvio_importedlists" to longs("MDBList|@sync"),
         "ipvio_lang" to flags("all", "script_migrated", "words_migrated"),
-        "ipvio_livetv" to flags("ts", "up_next", "genres", "guide_preview") + ints("mb", "dir", "pad"),
+        "ipvio_livetv" to flags("ts", "up_next", "genres", "guide_preview") + ints("mb", "dir", "pad", "ts_min", "ts_dir"),
         "ipvio_mobile" to flags("landscape"),
         "ipvio_privatecats" to flags("parental"),
         "ipvio_side" to flags("labels") + ints("pos"),
