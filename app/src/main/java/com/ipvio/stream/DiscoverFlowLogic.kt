@@ -24,7 +24,7 @@ object DiscoverFlowLogic {
 
     /**
      * Back from [stage] on question [step]. Results go back to the last question (the answers stay), a question to the one
-     * before it, the first question to the welcome screen. Null = Back leaves Discover (the app handles it as before): on the
+     * before it, the first question to the welcome screen. Null = Back leaves Discover ([SidePageBackLogic], T-614): on the
      * welcome screen, and on the results when the picker is switched off ("Mood choice (MoodPicker)").
      */
     fun back(stage: Stage, step: Int, picker: Boolean): Target? = when (stage) {
