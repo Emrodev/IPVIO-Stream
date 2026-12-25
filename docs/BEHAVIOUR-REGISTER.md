@@ -6407,4 +6407,11 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Expected: While the genre detection card shows at the top right, the header buttons of Discover ("Discover settings", profile) end left of it and stay visible. Without the card they stand at the right edge.
 - Marker: `HeaderRoomLogic.reserveDp(MetaBadgeWidth.value, MetaBadgeEnd.value, DS.PageX.value)` in `app/src/main/java/com/ipvio/stream/DiscoverScreen.kt`
 - Test steps: 1. With a TMDB key, reload a playlist and open Discover while "Detecting genres" shows: both buttons are visible left of the card and can be focused. 2. When the card goes, they move back to the edge.
+
+### B-817 Channels of different countries are no longer one channel (T-535)
+
+- Expected: Quality variants of a channel (HD, FHD, 4K) share one row, but never across two countries: "UK: ESPN HD" and "US: ESPN HD" are two rows. The country comes from the tag in the channel name, otherwise from the category. A channel without a country joins the others while they name at most one country. The player's list of other qualities and the automatic change follow the same rule.
+- Marker: `for (g in groups.values.flatMap { byCountry(it, countries) })` in `app/src/main/java/com/ipvio/stream/LiveBundle.kt`
+- Marker: `val same = LiveBundleLogic.qualities(me, liveAll)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps: 1. Live TV with a playlist that has the same channel for two countries, bundling on: two rows. 2. Open one, look at its qualities: only the same country. 3. A German channel in SD, HD and FHD: still one row.
 - Status: emulator tested (Android TV, mock playlist, 24 Dec 2026); a real device **not tested**.

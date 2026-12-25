@@ -377,10 +377,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         val me = liveAll.firstOrNull { it.id == cur.itemId } ?: return@produceState
         val ownIds = if (liveSwitch) LiveFallbacks.of(ctx, me.id) else emptyList()
         value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-            val base = LiveBundleLogic.baseName(me.title)
-            val same = if (base.isEmpty()) listOf(me)
-            else liveAll.filter { it.lang == me.lang && LiveBundleLogic.baseName(it.title) == base }
-                .sortedByDescending { LiveBundleLogic.rank(it.title, it.quality) }
+            val same = LiveBundleLogic.qualities(me, liveAll)
             val variants = same.map { v ->
                 val q = when (LiveBundleLogic.rank(v.title, v.quality)) { 8 -> "8K"; 7 -> "4K"; 5 -> "Full HD"; 4 -> "HD"; 2 -> "SD"; else -> "Standard" }
                 Variant(v.url, q + "  ·  " + v.title, v.quality ?: q, v.lang)
