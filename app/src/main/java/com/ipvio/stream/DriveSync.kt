@@ -364,8 +364,8 @@ object DriveSync {
         }
 
     /** #279: the daily automatic backup is on (off by default). Stored in the Drive settings file of this device only. */
-    fun autoBackup(c: Context): Boolean = prefs(c).getBoolean("auto", false)
-    fun setAutoBackup(c: Context, on: Boolean) { prefs(c).edit().putBoolean("auto", on).apply() }
+    fun autoBackup(c: Context): Boolean = DriveSwitches.daily(prefs(c))
+    fun setAutoBackup(c: Context, on: Boolean) = DriveSwitches.setDaily(prefs(c), on)
     /** Short result of the last automatic backup that failed ("" = none or it worked). */
     fun autoError(c: Context): String = prefs(c).getString("auto_err", "") ?: ""
     fun setAutoError(c: Context, s: String) { prefs(c).edit().putString("auto_err", s).apply() }
