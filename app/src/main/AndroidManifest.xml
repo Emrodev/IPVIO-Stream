@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Detects when the network is back after a drop, so the stream reconnects immediately -->
@@ -84,6 +85,11 @@
             android:name=".RecordService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+        <!-- T-624: WorkManager's own service; a long copy of a recording to Google Drive runs in it as a data transfer -->
+        <service
+            android:name="androidx.work.impl.foreground.SystemForegroundService"
+            android:foregroundServiceType="dataSync"
+            tools:node="merge" />
         <receiver android:name=".BootReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
