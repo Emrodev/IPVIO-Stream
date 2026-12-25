@@ -182,7 +182,7 @@ def stop_all(tv):
 
 # ---- labels ----
 
-EXTRA = ("Load everything", "Choose on the TV", "Start watching", "Recently added", "Live now", "Main profile", "Sports Hub")
+EXTRA = ("Load everything", "Choose on the TV", "Start watching", "Recently added", "Live now", "Main profile", "Sports Hub", "Skip for now")
 
 
 def label_table(dict_dir):
@@ -352,7 +352,7 @@ def add_playlist(w, playlist, app, minutes=45):
             raise Stop("No Home page %d minutes after adding the playlist ('%s' build)." % (minutes, SIDES[app]))
         nodes = w.nodes()
         # A tap, not OK: an OK too many would press "Load" on the next page, which keeps only a part
-        button = next((n for name in ("Choose on the TV", "Load everything", "Start watching", "Later", "Main profile")
+        button = next((n for name in ("Choose on the TV", "Load everything", "Start watching", "Skip for now", "Later", "Main profile")
                        for n in nodes if w.en(n.label) == name), None)
         if button:
             chose = chose or w.en(button.label) == "Load everything"
@@ -458,17 +458,32 @@ def m_library(page, key):
 
 
 def m_screens(w):
-    fresh(w)
-    got = {}
-    for key, names in (("open_live", ["Live TV"]), ("open_movies", ["Movies"]), ("open_series", ["Series"]),
-                       ("open_epg", ["EPG"]), ("open_home", ["Home"])):
-        got[key] = open_screen(w, names)
+    """Every screen from a fresh Home: from the Live TV page the menu was not found again on the stick. One screen that
+    fails does not take the others with it."""
+    got, why = {}, []
+    for key, first, name in (("open_live", None, "Live TV"), ("open_movies", None, "Movies"), ("open_series", None, "Series"),
+                             ("open_epg", None, "EPG"), ("open_home", "Movies", "Home")):
+        w.tv.limit(120)
+        try:
+            fresh(w)
+            if first:
+                open_screen(w, [first])
+            got[key] = open_screen(w, [name])
+        except (e2e.Fail, safeset.NotHere) as e:
+            why.append("%s: %s" % (name, e))
+    if why:
+        got["why"] = "; ".join(why)
     return got
 
 
 def m_search(w):
     fresh(w)
-    w.menu("Search")
+    # Search is hidden in the side menu by default; the field at the top of Home is how a viewer gets there
+    field = w.has("Search...")
+    if not field:
+        raise safeset.NotHere("the search field at the top of Home was not found")
+    w.tv.sh("input tap %d %d" % field.center)
+    time.sleep(1)
     wait_content(w, stable=True)
     keys = w.nodes()
     before = sorted(content_labels(w, keys))
@@ -533,6 +548,8 @@ def one_round(w, app, state, log, secrets):
             say("  %s: not measured this time (%s)" % (title, type(e).__name__))
         finally:
             tv.deadline = None
+        if got.get("why"):
+            log("%s (%s): %s" % (title, SIDES[app], scrub(got["why"], secrets)))
         for metric in metrics:
             values = got.get(metric)
             if values is None or values == [None, None]:
@@ -548,10 +565,10 @@ def one_round(w, app, state, log, secrets):
 
 # ---- the run ----
 
-def schedule(mode):
+def schedule(mode, rounds=ROUNDS):
     """[(slot id, app)] in the order they are measured."""
     if mode == "side by side":
-        return [("r%d-%s" % (r, a), a) for r in range(1, ROUNDS + 1) for a in (("A", "B") if r % 2 else ("B", "A"))]
+        return [("r%d-%s" % (r, a), a) for r in range(1, rounds + 1) for a in (("A", "B") if r % 2 else ("B", "A"))]
     return [("b%d-r%d-%s" % (b, r, a), a) for b, a in enumerate("ABAB") for r in range(1, BLOCK_ROUNDS + 1)]
 
 
@@ -598,7 +615,7 @@ def set_up(walkers, apks, playlist, state, save):
 def measure(walkers, apks, playlist, state, log, secrets, save):
     if not state.get("mode"):
         set_up(walkers, apks, playlist, state, save)
-    slots = schedule(state["mode"])
+    slots = schedule(state["mode"], state.get("rounds", ROUNDS))
     state["planned"] = len(slots)
     for n, (slot, app) in enumerate(slots, 1):
         if slot in state["done"]:
@@ -883,6 +900,8 @@ def parse_args(argv=None):
     ap.add_argument("--manual-playlist", action="store_true", help="you add the playlist on the TV by phone import")
     ap.add_argument("--remove-installed-app", action="store_true",
                     help="uninstall com.ipvio.stream WITH ALL ITS DATA once before the test; cannot be undone")
+    ap.add_argument("--rounds", type=int, choices=range(3, 11), metavar="3-10",
+                    help="rounds per build when both fit on the stick (default %d)" % ROUNDS)
     ap.add_argument("--build-only", action="store_true", help="build both apps and stop (no stick needed)")
     ap.add_argument("--restart", action="store_true", help="forget an earlier, unfinished run")
     ap.add_argument("--keep", action="store_true", help="leave the two test apps on the stick at the end")
@@ -903,6 +922,8 @@ def main(argv=None):
         with open(os.path.join(o.work, "details.log"), "a", encoding="utf-8") as f:
             f.write(time.strftime("%H:%M:%S ") + scrub(text, secrets) + "\n")
 
+    if o.rounds:
+        state["rounds"] = o.rounds
     if o.push_only:
         name = push_report(o.work, report_path, state["date"], secrets)
         say("Pushed: branch %s, file %s" % (RESULT_BRANCH, name))
