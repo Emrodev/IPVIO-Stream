@@ -1,6 +1,6 @@
 # IPVIO Stream design rules
 
-**Status: binding. The redesign is the standard of the app** (maintainer decision, December 2026). These rules apply to **every new and every changed element** on screen, on TV, phone and tablet. A new element has to fit them. If it cannot, do not deviate: ask the maintainer first (section 8).
+**Status: binding. The redesign is the standard of the app** (maintainer decision, December 2026). These rules apply to **every new and every changed element** on screen, on TV, phone and tablet, **whoever writes it**: maintainer, contributor or AI assistant. A new element has to fit them. If it cannot, do not deviate: ask the maintainer first (section 8).
 
 This file is the single source for how the UI looks and behaves. Sources of the rules: the maintainer's picks (`docs/redesign/STATUS.md`) and both rounds of device feedback (`docs/redesign/FEEDBACK-1.md`, `FEEDBACK-2.md`), checked against the code of the `redesign` branch. Where the code still differs, section 9 says so; do not copy those places.
 

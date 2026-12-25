@@ -13,10 +13,12 @@
 
 ## UI changes
 
-<!-- Only if anything on screen changes. Otherwise write "none". -->
+<!-- Only if anything on screen changes. Otherwise write "none".
+     The design standard is binding for every contributor. A deviation needs the maintainer's decision before the merge. -->
 
 - [ ] Follows [docs/DESIGN.md](../blob/HEAD/docs/DESIGN.md) (checklist in section 8)
 - [ ] Shared components used (section 7); a new one is listed there
+- [ ] No deviation from the design, **or** the maintainer's decision is linked here
 - [ ] `.claude/scripts/ui-check.sh` and `focus-check.py` are clean
 - [ ] Screenshots or device test steps are attached
 

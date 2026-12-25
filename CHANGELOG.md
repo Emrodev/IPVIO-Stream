@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Internal: the rules now say that the design standard binds every contributor, and that Claude reminds of it before UI work and in reviews
+  (T-638).
 - Fixed: in your own channel list on the TV, the name was missing and "Delete list" was only a small "×" (T-634). The name now has its own
   line, and "Add channels", "Rename" and "Delete list" stand below it as three small buttons of one size; "Delete list" is red. They move to
   the next line when there is no room, also on phone and tablet (before: they scrolled sideways there). Not device tested.

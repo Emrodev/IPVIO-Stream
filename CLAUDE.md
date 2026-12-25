@@ -187,7 +187,7 @@ The assistant does not publish releases; the maintainer does.
 
 ## 19. Design system (mandatory)
 
-The redesign is the standard of the app (maintainer decision, December 2026). `docs/DESIGN.md` is that standard and applies to **every visible change**, new or changed, on TV, phone and tablet.
+The redesign is the standard of the app (maintainer decision, December 2026). `docs/DESIGN.md` is that standard and applies to **every visible change**, new or changed, on TV, phone and tablet. It binds **everyone**: the maintainer's sessions, contributors and every AI assistant they use.
 
 - Run the skill `/ui-system` **before** writing UI code. Use the component from DESIGN.md section 7; go through the checklist in section 8.
 - Run `.claude/scripts/ui-check.sh` and `.claude/scripts/focus-check.py` before reporting a UI change.
@@ -195,6 +195,12 @@ The redesign is the standard of the app (maintainer decision, December 2026). `d
 - A new shared component or rule is documented in DESIGN.md in the same change.
 - **CI blocks** pull requests into `dev` and `main` on `ui-check.sh`, `focus-check.py` and `untranslated-check.py`. When one fails, fix the code: use the shared component or token, fix the focus chain, add the missing English column. **Never raise the ui-check baseline.**
 - The checks do not catch everything (for example a named colour such as `Color.Red` used for focus). A green CI does not replace the checklist.
+- **Claude reminds, without being asked (T-638).** Whoever asks for the change, a contributor included:
+  - **Before UI work:** say in one or two sentences that `docs/DESIGN.md` is binding, and name the component from section 7 that fits.
+  - **When a request, plan or issue does not fit the design:** say so before any code is written, name the rule, and offer the way that fits. Only the maintainer decides on an exception; a contributor's wish is not a decision.
+  - **When reviewing a pull request that changes something on screen:** check it against sections 7 and 8, also when the CI is green, and list every deviation with the rule and the component to use instead. An unresolved deviation means: not ready to merge.
+  - **When reporting a UI change:** say which component was used and which points of the checklist are still open.
+  - Post a reminder on GitHub only when the maintainer asks for the review or comment; otherwise report it in the chat.
 
 ## 20. Website (mandatory)
 

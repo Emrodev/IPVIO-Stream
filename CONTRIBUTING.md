@@ -18,7 +18,7 @@ A change in `app/src/main` comes with a test in `app/src/test/java/com/ipvio/str
 
 ## Design standard
 
-**[docs/DESIGN.md](docs/DESIGN.md) is binding for everything on screen.** Every new or changed element has to fit it:
+**[docs/DESIGN.md](docs/DESIGN.md) is binding for everything on screen.** The new design is the standard of the app, for every contributor and for every AI assistant used for a change. Every new or changed element has to fit it:
 
 - use the shared component listed in section 7 ("Which component for what"),
 - go through the checklist in section 8 ("Adding a new element"),
@@ -34,4 +34,6 @@ CI runs these three scripts on every pull request into `dev` or `main` and **blo
 
 They do not catch everything, so the checklist still applies.
 
-If your idea does not fit the design, open an issue and ask before building it.
+If your idea does not fit the design, open an issue and ask before building it. Only the maintainer decides on an exception. A pull request that deviates without that decision is not merged, even when the CI is green.
+
+**Working with Claude or another AI assistant?** Let it read [CLAUDE.md](CLAUDE.md) (section 19) and [docs/DESIGN.md](docs/DESIGN.md) before it writes UI code. Claude Code reads CLAUDE.md by itself, has the skill `/ui-system` for this, and is told to remind you when a change does not fit.

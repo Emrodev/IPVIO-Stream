@@ -1,3 +1,9 @@
+## UPDATE 2026-12-25 - T-638 design standard binds contributors, Claude reminds, branch `claude/festive-meitner-pp9qfp`
+
+- Documentation only: CLAUDE.md section 19, CONTRIBUTING.md, pull request template, skill `/ui-system`, DESIGN.md (status line). No app code, no workflow.
+- Issue #555 collects six ideas for later (planned recordings, frozen picture, connection limit answers, guide offset per channel, "Still watching?", DVB subtitle clock). Not planned yet.
+- Next: review and merge into `dev` by the maintainer.
+
 ## UPDATE 2026-12-25 - T-633 small usability points (issue #526), branch `fix/T-633-small-usability-points`
 
 - All seven approved points and the line of the current time behind the "no guide data" panel (T-630). B-953 to B-957, TESTING T508.

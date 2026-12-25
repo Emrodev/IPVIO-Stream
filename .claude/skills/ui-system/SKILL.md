@@ -1,6 +1,6 @@
 ---
 name: ui-system
-description: Keep the IPVIO Stream UI consistent with docs/DESIGN.md (colours, type, corner radius, spacing, focus, motion, components, logo). Use for any change that adds or changes something on screen (a Composable, a screen, a button, a card, a dialog, an icon), when the maintainer says "design", "UI", "look", "make over", or asks how something should look, and before reporting a UI change as done.
+description: Keep the IPVIO Stream UI consistent with docs/DESIGN.md (colours, type, corner radius, spacing, focus, motion, components, logo). Use for any change that adds or changes something on screen (a Composable, a screen, a button, a card, a dialog, an icon), when the maintainer says "design", "UI", "look", "make over", or asks how something should look, when reviewing a pull request or contributor change that touches the UI, and before reporting a UI change as done.
 ---
 
 # UI system
@@ -33,6 +33,10 @@ The redesign is the standard of the app (CLAUDE.md section 19). `docs/DESIGN.md`
    - When a clean-up lowered the counts, run `.claude/scripts/ui-check.sh --update` and commit the lower baseline with the change.
 2. Run `.claude/scripts/focus-check.py`, `.claude/scripts/untranslated-check.py` and `.claude/scripts/behaviour-check.sh`.
 3. Report: which component was used or added, the check results, what was seen in screenshots, and the device test steps (what to look at, which element to focus). Passing scripts are not a device test.
+
+## Remind and review
+
+The design binds contributors too. Remind them as CLAUDE.md section 19 says: before UI work, when a request does not fit, and in a review. For a review, go through DESIGN.md sections 7 and 8 and list each deviation as file and line, rule, component to use instead. A green CI is not enough.
 
 ## Changing the rules
 
