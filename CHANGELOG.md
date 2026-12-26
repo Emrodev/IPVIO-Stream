@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Phone remote: scanning the QR code is no longer enough on its own. The first time, the phone asks for the code shown on the TV; it
+  then keeps it until the app on the TV is started again (T-655, B-156). Not device tested.
+- Phone remote: "API keys" now opens the API keys page on the TV too, and the phone does not ask for the code again. Fixed: the code
+  shown by "Enter on phone" on the TV could be refused as wrong while the phone remote was running, because there were two codes; the
+  phone pages now use the code of the remote. Keys sent from the remote appear on the open TV page at once (T-655, B-980). Not device
+  tested.
 - Settings (T-656, B-985): the long pages General, Audio & subtitles, Live TV & guide, Playlists and API keys are split into tabs.
   Trailers have a tab of their own (General > "Trailer"). A tab row that does not fit on the screen shows a small arrow where more
   tabs follow, for example before "Clean up titles". Settings search opens the right tab. The trailer texts now say that Xtream

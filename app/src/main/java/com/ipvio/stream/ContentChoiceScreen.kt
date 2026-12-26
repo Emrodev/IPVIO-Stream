@@ -76,7 +76,7 @@ fun ContentPicker(ask: PlaylistStore.ContentAsk) {
     SideEffect { latest.set(excluded) }
     val tv = !isTouch()
     val ip = remember { PhoneImport.localIp() }
-    val server = remember(ask) { if (tv && ip != null) PhoneImport { } else null }
+    val server = remember(ask) { if (tv && ip != null) PhoneImport(gate = PhoneGate()) { } else null }
     var phoneUp by remember(ask) { mutableStateOf(false) }       // the server runs
     var phoneOpen by remember(ask) { mutableStateOf(false) }     // the phone page was opened
     var phoneCard by remember(ask) { mutableStateOf(false) }     // the card with address and code is shown

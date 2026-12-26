@@ -420,7 +420,7 @@ close:'${js(t("Schließen", "Close"))}',schCh:'${js(t("Sender suchen", "Search c
 kbNew:'${js(t("Was du hier tippst, ersetzt den Inhalt am Fernseher.", "What you type here replaces the content on the TV."))}',kbGone:'${js(t("Am Fernseher ist inzwischen ein anderes Feld markiert.", "Another field is selected on the TV now."))}',kbOk:'${js(t("Übernommen.", "Applied."))}',
 cRed:'${js(t("Rot", "Red"))}',cGreen:'${js(t("Grün", "Green"))}',cYellow:'${js(t("Gelb", "Yellow"))}',cBlue:'${js(t("Blau", "Blue"))}'};
 var P=$icons,ACT=$actions,SIMPLE=$simple;
-var code='';try{code=new URLSearchParams(location.search).get('code')||sessionStorage.getItem('ipvio_code')||''}catch(e){}
+var code='';try{code=new URLSearchParams(location.search).get('code')||localStorage.getItem('ipvio_code')||sessionStorage.getItem('ipvio_code')||''}catch(e){}
 var kind='m',data={m:[],s:[],l:[]},cat=null,tm=null,seq=0,pane='s',bseq=0,dseq=0;
 var qEl=document.getElementById('q'),list=document.getElementById('list'),toastEl=document.getElementById('toast'),hd=document.getElementById('hd'),pr=document.getElementById('pr');
 var sheet=document.getElementById('sheet'),shb=document.getElementById('shb');
@@ -439,8 +439,10 @@ function ask(wrong){if(askP){if(wrong&&askMsg)askMsg.textContent=L.codeBad;retur
 var okCode='',badCode=null,chk=null;
 document.addEventListener('visibilitychange',function(){if(!document.hidden)okCode=''});
 function req(u){var c=code,end=null;if(c!==okCode)chk=new Promise(function(res){end=function(){chk=null;res()}});
- return fetch(u).then(function(r){if(r.status==403){badCode=c;if(okCode===c)okCode=''}else if(r.status!=429)okCode=c;if(end)end();return r},function(e){if(end)end();throw e})}
-function dropCode(){code='';try{sessionStorage.removeItem('ipvio_code');var s=new URLSearchParams(location.search);
+ return fetch(u).then(function(r){if(r.status==403){badCode=c;if(okCode===c)okCode=''}else if(r.status!=429){okCode=c;keepCode(c)}if(end)end();return r},function(e){if(end)end();throw e})}
+/* T-655: a code the TV accepted stays on this phone, so it is typed once (until the app on the TV makes a new code). */
+function keepCode(c){try{localStorage.setItem('ipvio_code',c)}catch(e){}}
+function dropCode(){code='';try{if(localStorage.getItem('ipvio_code')===badCode)localStorage.removeItem('ipvio_code');sessionStorage.removeItem('ipvio_code');var s=new URLSearchParams(location.search);
  if(s.has('code')){s.delete('code');s=s.toString();history.replaceState(null,'',location.pathname+(s?'?'+s:''))}}catch(e){}}
 function api(p,o){function go(){if(code&&code===badCode){dropCode();return ask(true).then(go)}
   if(!code)return ask(false).then(go);
@@ -576,10 +578,13 @@ function sb(label,fn,on){var b=el('button','sb'+(on?' on':''),label);b.onclick=f
 function card(title,sub,badge){var c=el('div','card');var b=el('b',null,title);if(badge){var x=el('span',badge==L.live?'bd live':'bd',badge);x.style.marginLeft='8px';b.appendChild(x)}c.appendChild(b);if(sub)c.appendChild(el('small',null,sub));return c}
 function head(title,backFn){list.innerHTML='';if(backFn)list.appendChild(backBtn(backFn));if(title)list.appendChild(el('div','sec',title))}
 function fail(e){if(e!==0)toast(L.err)}
+/* T-655: the keys form gets the code this page holds (checked by api('state') first), so the phone is not asked again. */
+function openKeys(){var f=document.createElement('form');f.method='post';f.action='/keys/open';var i=document.createElement('input');
+ i.type='hidden';i.name='code';i.value=code;f.appendChild(i);document.body.appendChild(f);f.submit()}
 function settings(){head(L.set,null);
  [[L.pls,plView],[L.ckeys,ckView],[L.cLive,function(){catView('live')}],[L.cMov,function(){catView('movie')}],[L.cSer,function(){catView('series')}],
   [L.imp,importList],[L.teams,function(){teamsView(false)}],[L.adult,adultView],[L.lang,langView]].forEach(function(x){var r=row(x[0],null,null,x[1]);r.appendChild(ic('right'));list.appendChild(r)});
- var ky=row(L.keys,null,null,function(){location.href='/keys'});ky.appendChild(ic('out'));list.appendChild(ky);
+ var ky=row(L.keys,null,null,function(){api('state').then(openKeys).catch(fail)});ky.appendChild(ic('out'));list.appendChild(ky);
  var st=row(L.stalker,null,null,function(){location.href='/'});st.appendChild(ic('out'));list.appendChild(st)}
 function plView(){msg(L.load);api('pls').then(function(a){head(L.pls,settings);
  a.forEach(function(p){var c=card(p.n,p.h,p.a?L.main:null),acts=el('div','acts');

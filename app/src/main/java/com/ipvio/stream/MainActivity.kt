@@ -1087,6 +1087,19 @@ private fun AppContent() {
             else listOf(PlaylistStore.channels.size, PlaylistStore.loading, General.watchNext, WatchStore.entries.toList())
         }.distinctUntilChanged().collectLatest { if (it != null) { delay(2_000); WatchNext.publish(ctx) } }
     }
+    // T-655: "API keys" on the phone remote opens the same page on the TV (not in the simple mode, which has no settings)
+    val keysReqBefore = remember { RemoteHub.openKeysReq }
+    LaunchedEffect(RemoteHub.openKeysReq) {
+        if (RemoteHub.openKeysReq == keysReqBefore || Boomer.enabled) return@LaunchedEffect
+        RemoteUi.show = false
+        // Already there: the cursor and a running "Enter on phone" stay as they are
+        if (RemoteHub.keysPageShown && playing == null) return@LaunchedEffect
+        General.startupHandled = true
+        playing = null; top = null; trail.clear(); browse = null; cats = null; adding = false
+        ViewLive.close()
+        SettingsNav.openPage = SettingsNav.API_KEYS
+        goTab(MenuLogic.SETTINGS)
+    }
     // "Stop" on the phone: close the player
     LaunchedEffect(RemoteHub.closeTick) { if (RemoteHub.closeTick > 0 && playing != null) playing = null }
     // Reminders while the app is open: card with "Switch" (instead of a notification)
