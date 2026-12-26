@@ -148,7 +148,10 @@ object General {
         val trailerMig = TrailerDefaultLogic.resolve(p.getBoolean(TrailerDefaultLogic.DONE_KEY, false), p.all.isEmpty())
         if (trailerMig.keepOn || trailerMig.markDone) {
             val e = p.edit()
-            if (trailerMig.keepOn) TrailerDefaultLogic.KEEP_ON_KEYS.filter { !p.contains(it) }.forEach { e.putBoolean(it, true) }
+            if (trailerMig.keepOn) {
+                if (!p.contains("trailer_preview")) e.putBoolean("trailer_preview", true)
+                if (!p.contains("trailer_home")) e.putBoolean("trailer_home", true)
+            }
             e.putBoolean(TrailerDefaultLogic.DONE_KEY, true).apply()
         }
         // T-339: on for everyone once (new key marks it done), a later choice of the user stays

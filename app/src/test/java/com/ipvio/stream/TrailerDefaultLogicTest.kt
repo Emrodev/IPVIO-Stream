@@ -1,6 +1,5 @@
 package com.ipvio.stream
 
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,10 +25,5 @@ class TrailerDefaultLogicTest {
         val r = TrailerDefaultLogic.resolve(done = true, freshFile = false)
         assertFalse(r.keepOn)
         assertFalse(r.markDone)
-    }
-
-    @Test
-    fun keepOnCoversBothTrailerSwitches() {
-        assertEquals(listOf("trailer_preview", "trailer_home"), TrailerDefaultLogic.KEEP_ON_KEYS)
     }
 }

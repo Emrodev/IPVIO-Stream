@@ -8,10 +8,7 @@ object TrailerDefaultLogic {
     /** Marker in the general settings file: the migration of [resolve] has run. */
     const val DONE_KEY = "trailer_defaults_v2"
 
-    /** The settings that existing installs keep on when they have no stored value yet. */
-    val KEEP_ON_KEYS = listOf("trailer_preview", "trailer_home")
-
-    /** [keepOn]: write "on" for [KEEP_ON_KEYS] that have no stored value. [markDone]: write [DONE_KEY]. */
+    /** [keepOn]: write "on" for the two trailer switches that have no stored value. [markDone]: write [DONE_KEY]. */
     class Result(val keepOn: Boolean, val markDone: Boolean)
 
     /** [done] = marker present; [freshFile] = the general settings file held nothing before this start. */
