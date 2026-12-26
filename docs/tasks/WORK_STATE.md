@@ -1,3 +1,9 @@
+## UPDATE 2026-12-26 - T-647 channel search filters and T-648 Sports Hub icon, branch `claude/t639-phone-forward`
+
+- "Categories only" / "Catch-up only", lower field; menu icon of the Sports Hub is a cup. B-974, B-975, TESTING T524.
+- 4,806 tests, 0 failed; debug build ok. **Not device tested.** Next: device steps of T-647; maintainer decides on cleaning titles.
+- Next free: T-649, B-976, TESTING T525.
+
 ## UPDATE 2026-12-26 - T-639 (phone) the phone page follows to the content choice, branch `claude/t639-phone-forward`
 
 - Waiting page after `/send`, `GET /send/status`, one handover per sent playlist. B-973, TESTING T523, task file

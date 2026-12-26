@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Live TV > "Search channels": two filters above the input field. "Categories only" searches the category names and lists the matching
+  categories with their channel count; OK opens one. "Catch-up only" keeps the channels with catch-up (with "Categories only": the
+  categories that have them). The input field is lower and has a magnifier (T-647, B-974). Not device tested.
+- The Sports Hub has a new menu icon: a cup (T-648, B-975). Not device tested.
 - Add playlist from the phone: after "Send to TV" the phone page stays, says that the playlist is loading and moves by itself to the
   content choice as soon as the TV asks, without scanning or typing a code again. The QR card on the TV closes when the page arrives.
   When nothing is asked ("Choose content before loading" off, a failed load, a stored choice, phone or tablet as the main device) the

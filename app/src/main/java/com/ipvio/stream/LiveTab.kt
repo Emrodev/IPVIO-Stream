@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
@@ -186,6 +187,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     var showMulti by remember { mutableStateOf(false) }
     if (showMulti) MultiViewScreen(live) { showMulti = false }
     val searchReq = remember { FocusRequester() }
+    val filters = remember { LiveSearchFilterState() }   // T-647
     // First key of the on-screen keyboard shown in the search (right side)
     val kbFirst = remember { FocusRequester() }
     val myLists = ChannelLists.lists.toList()
@@ -251,18 +253,36 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     LaunchedEffect(addFocusTick) { if (addFocusTick > 0) { kotlinx.coroutines.delay(300); runCatching { kbFirst.requestFocus() } } }
     // Name search in the background: typing stays smooth, the previous hits stay visible until the new ones are there
     val searchOn = sel == "SEARCH"
-    val searchRes by produceState(if (addTo != null && query.isBlank()) live else emptyList(), IdentityKey(live), query, addTo, searchOn) {
+    // T-647: the filters of the search. "Categories only" lists categories instead of channels (not while a list is filled)
+    val catsOnly = searchOn && filters.categoriesOnly && addTo == null
+    val catchupOnly = searchOn && filters.catchupOnly
+    val catchupVer = if (catchupOnly) Catchup.version else 0
+    val searchRes by produceState(if (addTo != null && query.isBlank()) live else emptyList(), IdentityKey(live), query, addTo, searchOn, catchupOnly, catchupVer) {
         if (!searchOn) return@produceState
         // Short pause while typing: a new letter cancels the pending search instead of queueing a full pass over all channels
         if (query.isNotBlank()) kotlinx.coroutines.delay(120)
-        value = if (addTo != null && query.isBlank()) live
-            else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { ChannelSearch.filter(live, query) }
+        value = if (addTo != null && query.isBlank() && !catchupOnly) live
+            else kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                LiveSearchFilterLogic.channels(live, query, addTo != null, catchupOnly, { Catchup.has(it) }) { ensureActive() }
+            }
+    }
+    // The categories of the column (provider and genre rows) that match; hidden ones are not in [names]
+    val catHits by produceState<List<LiveSearchFilterLogic.Category>?>(null, names, IdentityKey(groups), IdentityKey(genres), query, catsOnly, catchupOnly, catchupVer) {
+        if (!catsOnly) { value = null; return@produceState }
+        if (query.isNotBlank()) kotlinx.coroutines.delay(120)
+        val keys = names.filter { LiveGenre.isGenreKey(it) || groups.containsKey(it) }
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            LiveSearchFilterLogic.categories(
+                keys, { k -> if (LiveGenre.isGenreKey(k)) Lang.tr(LiveGenre.byKey(k)?.label ?: k) else k },
+                { k -> (if (LiveGenre.isGenreKey(k)) genres[k] else groups[k]).orEmpty() }, query, catchupOnly, { Catchup.has(it) }
+            ) { ensureActive() }
+        }
     }
     val catList = when {
         sel == NEW_CAT -> newChannels
         sel == FAV_CAT -> favs
         sel == "ALL" -> live
-        sel == "SEARCH" -> searchRes
+        sel == "SEARCH" -> if (catsOnly) emptyList() else searchRes
         sel == "HOME" -> emptyList()
         LiveGenre.isGenreKey(sel) -> genres[sel].orEmpty()
         sel == "REC" -> recs
@@ -413,6 +433,16 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
         if (j >= 0 && catState.layoutInfo.visibleItemsInfo.none { it.index == j }) runCatching { catState.scrollToItem(maxOf(j - 3, 0)) }
     }
     fun openFind() { find.open(sel); addFocusTick++ }
+    // T-647: OK on a category found by the search shows it in the column and puts the cursor on its channels
+    var openCatTick by remember { mutableIntStateOf(0) }
+    fun openCat(key: String) { hot = key; sel = key; openCatTick++ }
+    LaunchedEffect(openCatTick) {
+        if (openCatTick == 0) return@LaunchedEffect
+        val i = names.indexOf(sel)
+        if (i >= 0) runCatching { catState.scrollToItem(maxOf(i - 3, 0)) }
+        kotlinx.coroutines.delay(40)
+        enterChannels()
+    }
     // T-636: the search was ended: back into the full list, on the channel that had the cursor last
     LaunchedEffect(find.returnTick) { if (find.returnTick > 0) { kotlinx.coroutines.delay(40); enterChannels() } }
     var ask by remember { mutableStateOf<NameAsk?>(null) }
@@ -723,14 +753,31 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                     onDown = { list.isNotEmpty() && run { wrapChan(0); true } },
                     onLeft = { backToCategory() }
                 )
-                if (Design.narrow && searching) Field(
-                    query, { query = it.take(40) }, "Sender suchen", Modifier.fillMaxWidth().padding(bottom = 12.dp), inner = Modifier.focusRequester(kbFirst),
-                    phone = PhoneKeyboardLogic.Mode.SHARED_ON_SCREEN
-                )
-                if (list.isEmpty()) EmptyState(
+                if (Design.narrow && searching) {
+                    if (searchOn) LiveSearchFilterRow(filters, addList == null, Modifier.padding(bottom = 8.dp))
+                    LiveSearchField(query, { query = it.take(40) }, searchHint(catsOnly), Modifier.fillMaxWidth().padding(bottom = 12.dp), Modifier.focusRequester(kbFirst))
+                }
+                if (catsOnly) catHits?.let { hits ->
+                    if (hits.isEmpty()) EmptyState(AIcon.Categories, "Keine Treffer", "Gesucht wird nur in den Kategorienamen.")
+                    else LazyColumn(
+                        Modifier.onPreviewKeyEvent { e ->
+                            e.type == KeyEventType.KeyDown && e.key == Key.DirectionLeft && e.nativeKeyEvent.repeatCount == 0 && backToCategory()
+                        },
+                        verticalArrangement = Arrangement.spacedBy(4.dp), contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 40.dp)
+                    ) {
+                        itemsIndexed(hits, key = { _, h -> h.key }) { i, h ->
+                            CatRow(
+                                h.name, h.count, false, if (i == 0) Modifier.focusRequester(firstChan) else Modifier,
+                                onFocus = { inChannels = true; chanFocusIdx = -1 }, onRight = { runCatching { kbFirst.requestFocus() } },
+                                onFav = {}, icon = if (LiveGenre.isGenreKey(h.key)) AIcon.Live else null, raw = true
+                            ) { openCat(h.key) }
+                        }
+                    }
+                } else if (list.isEmpty()) EmptyState(
                     if (sel == FAV_CAT) AIcon.Heart else AIcon.Live,
                     if (sel == FAV_CAT) "Noch keine Favoriten" else if (searching) (if (query.isBlank()) "Sender suchen" else "Keine Treffer") else if (curList != null) "Diese Liste ist noch leer" else "Keine Sender",
                     when {
+                        catchupOnly -> "Gezeigt werden nur Sender mit Catch-up."
                         searching -> if (isTouch()) "Gesucht wird im Sendernamen und in der Kategorie." else "Tippe rechts mit der Tastatur. Gesucht wird im Sendernamen und in der Kategorie."
                         // T-224e (L1): touch wording ("touch and hold" instead of "hold OK")
                         sel == FAV_CAT -> if (isTouch()) "Einen Sender lange berühren und „Zu Favoriten“ wählen." else "Auf einem Sender OK gedrückt halten und „Zu Favoriten“ wählen."
@@ -794,16 +841,14 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                     // Compact info on top, then the input field directly above the keyboard (the field has room, the info is smaller)
                     Box(Modifier.weight(1f).fillMaxWidth()) { FocusedNowPanel(focusedState, list.firstOrNull(), clock, compact = true) }
                     Spacer(Modifier.height(10.dp))
+                    // T-647: the filters stand above the field
+                    if (searchOn) LiveSearchFilterRow(filters, addList == null, Modifier.fillMaxWidth().padding(bottom = 8.dp))
                     // Setting "device keyboard" (Wishbox): a normal text field opens Gboard & co. (all languages, voice input)
                     // T-224e (L6): on touch always the device keyboard, so the TV keyboard does not take the column
-                    if (LiveTouchLogic.deviceKeyboard(AppSettings.systemKeyboard, isTouch())) Field(
-                        query, { query = it.take(40) }, "Sender suchen",
-                        Modifier.fillMaxWidth().padding(bottom = dpx(24)), inner = Modifier.focusRequester(kbFirst), phone = PhoneKeyboardLogic.Mode.SHARED_ON_SCREEN
+                    if (LiveTouchLogic.deviceKeyboard(AppSettings.systemKeyboard, isTouch())) LiveSearchField(
+                        query, { query = it.take(40) }, searchHint(catsOnly), Modifier.fillMaxWidth().padding(bottom = dpx(24)), Modifier.focusRequester(kbFirst)
                     ) else {
-                        Field(
-                            query, { query = it.take(40) }, "Sender suchen",
-                            Modifier.fillMaxWidth().padding(bottom = 8.dp), inner = Modifier.focusRequester(searchReq), phone = PhoneKeyboardLogic.Mode.SHARED_ON_SCREEN
-                        )
+                        LiveSearchField(query, { query = it.take(40) }, searchHint(catsOnly), Modifier.fillMaxWidth().padding(bottom = 8.dp), Modifier.focusRequester(searchReq))
                         SearchKeyboard(
                             Modifier.fillMaxWidth().padding(bottom = dpx(24)),
                             onKey = { query = (query + it).take(40) },
@@ -829,7 +874,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                         if (e.type != KeyEventType.KeyDown || (e.key != Key.DirectionLeft && e.key != Key.DirectionDown)) false
                         else if (sel == "HOME") focusOk(firstChan)
                         else if (searching && e.key == Key.DirectionDown) focusOk(kbFirst)
-                        else if (list.isEmpty()) backToCategory()
+                        else if (list.isEmpty() && catHits.isNullOrEmpty()) backToCategory()
                         else { enterChannels(); true }
                     },
                 text = !Design.narrow
@@ -899,6 +944,9 @@ private fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, on
         }
     } } }
 }
+
+/** T-647: what the field of the search asks for. */
+private fun searchHint(categoriesOnly: Boolean): String = if (categoriesOnly) "Kategorien suchen, z. B. EU | DE" else "Sender suchen"
 
 @Composable
 private fun CatRow(

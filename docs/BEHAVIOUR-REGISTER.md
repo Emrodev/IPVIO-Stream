@@ -2029,7 +2029,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 - Marker: `val catKeep = LiveTouchLogic.menuIndices(catAll.size, 3, isTouch())` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Marker: `fun menuIndices(size: Int, floatIndex: Int, touch: Boolean): List<Int> =` in `app/src/main/java/com/ipvio/stream/LiveTouchLogic.kt`
 - Marker: `FlowRow(group, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
-- Marker: `if (LiveTouchLogic.deviceKeyboard(AppSettings.systemKeyboard, isTouch())) Field(` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `if (LiveTouchLogic.deviceKeyboard(AppSettings.systemKeyboard, isTouch())) LiveSearchField(` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Marker: `BackHandler(enabled = LiveTouchLogic.backToCategory(isTouch(), inChannels, addTo != null))` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Marker: `.touchScrim { close() }` in `app/src/main/java/com/ipvio/stream/EpgPicker.kt`
 - Test steps (**not device tested**, phone in landscape, then Fire TV): 1. Live TV, long press a channel: the menu opens; choose "Add to favorites"; a short tap on a channel still starts it. 2. Open Favorites with no favorite: the hint says to touch and hold a channel. 3. Long press a category (for example one of the provider categories): the menu opens, there is no "Move with Up/Down"; "Move up" changes the place. 4. Create a list ("New channel list"), open it: the name is on its own line, swipe the buttons row sideways to reach "Delete list". 5. "Add channels", then tap channels: the bar says "tap a channel"; "Done" ends it. 6. Open "Search channels": the device keyboard opens on a tap into the field, no TV keyboard, results are visible below the field. 7. Channel menu > "Choose TV guide": tap next to the card closes it; the "Close" button closes it; tap a row inside: it is chosen. 8. Rename a list: tap next to the dialog closes it. 9. After tapping a category and a channel list: one Back gesture leaves Live TV. 10. Fire TV: long OK or Menu opens the same menus, "Move with Up/Down" is in the menu, the TV keyboard is shown, Back from the channel list goes to the category column, no "Close" button in the guide picker.
@@ -6714,4 +6714,20 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `if (server != null && PhoneHandover.shared.delivered(server.port)) phoneCard = false` in `app/src/main/java/com/ipvio/stream/ContentChoiceScreen.kt`
 - Test steps (**not device tested**): see `docs/tasks/T-639-phone-follows-content-choice.md`.
 - Status: JVM test `PhoneHandoverLogicTest` (states and the real server); **not device tested**.
+
+### B-974 Live TV: the channel search can search categories and keep catch-up only (T-647)
+
+- Expected: in the "Search channels" entry of the category column two filters stand above the input field: "Categories only" and "Catch-up only". "Categories only" lists the categories of the column (provider and genre rows, not hidden ones) whose name holds every typed word, each with its number of channels; a blank field lists all. OK shows the category in the column with the cursor on its channels. "Catch-up only" searches only channels with catch-up (a blank field shows them all); together with "Categories only" the count is those channels and categories without one are left out. While an own list is filled only "Catch-up only" is offered. Both stay as long as the Live TV tab is open and are off at first; off, the search is as before. The input field is as high as a button.
+- Marker: `if (categories) FilterPill("Nur Kategorien"` in `app/src/main/java/com/ipvio/stream/LiveSearchFilters.kt`
+- Marker: `LiveSearchFilterLogic.categories(` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `if (searchOn) LiveSearchFilterRow(filters, addList == null, Modifier.fillMaxWidth().padding(bottom = 8.dp))` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Test steps (**not device tested**): see `docs/tasks/T-647-channel-search-filters.md`.
+- Status: JVM tests `LiveSearchFilterLogicTest`, `DictT647Test`; **not device tested**.
+
+### B-975 Menu icon of the Sports Hub is a cup (T-648)
+
+- Expected: the menu entry of the Sports Hub shows a cup with two handles (before: a ball with seams), in every menu position and focus style.
+- Marker: `10 -> { // Sport: cup with two handles` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
+- Test steps (**not device tested**): 1. Open the menu: the Sports Hub shows the cup, also with the cursor on it and while it is the chosen page.
+- Status: **not device tested**.
 
