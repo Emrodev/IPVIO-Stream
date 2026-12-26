@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Fixed: channels of M3U lists whose address is a relay script, such as `proxy5.php?src=….m3u8`, were not recognised as HLS and did
+  not play. The public list `languages/ron.m3u` of iptv-org has about 20 such channels (T-657, B-986). Not device tested.
+
 ## 1.6 (versionCode 25)
 
 The version after 1.5.8 is 1.6; there is no 1.5.9.

@@ -6792,3 +6792,11 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `SettingsTabs(SettingsTabLogic.LIVE, "live")` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps (**not device tested**): see `docs/tasks/T-656-settings-tabs.md`.
 - Status: JVM tests `SettingsTabLogicTest`, `DictT656Test`; **not device tested**.
+
+### B-986 A relay script address with an HLS playlist in a parameter plays as HLS (T-657)
+
+- Expected: an address whose path ends in ".php" and that has a parameter with a web address ending in ".m3u8" is opened as HLS, in the player, the live preview and the second picture. Addresses ending in ".m3u8" and all other addresses behave as before.
+- Marker: `private fun forwardsPlaylist(query: String)` in `app/src/main/java/com/ipvio/stream/HlsLogic.kt`
+- Marker: `val hlsType = if (HlsLogic.isHls(clean))` in `app/src/main/java/com/ipvio/stream/PlayerStream.kt`
+- Test steps: 1. Add `https://iptv-org.github.io/iptv/languages/ron.m3u`. 2. Start a channel whose address is `rundle.tv/proxy5.php?src=….m3u8` (the diagnostics or the list file show the address): it plays if the server is up. 3. A normal `.m3u8` channel and an Xtream channel still play.
+- Status: JVM test `HlsLogicTest`; **not device tested**.
