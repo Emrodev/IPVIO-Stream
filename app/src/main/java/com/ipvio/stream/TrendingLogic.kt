@@ -15,6 +15,9 @@ object TrendingLogic {
     /** Wait after the start before that background fetch (the first screens get the network and CPU first). */
     const val REFRESH_DELAY_MS = 15_000L
 
+    /** T-645: wait after the list is there before the title index is searched for trending titles. */
+    const val INDEX_DELAY_MS = 8_000L
+
     fun encode(savedAt: Long, titles: Set<String>): String =
         buildString {
             append(HEADER).append('\t').append(savedAt).append('\n')

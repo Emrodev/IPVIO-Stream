@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- "Popular movies", "Popular series" and "Top 10 today" of a Stalker portal now also show trending titles that only the title index knows,
+  not only those loaded at the start. They are added a few seconds after the start, without a request to the portal (T-645, B-970).
 - Trailers on Home and on the detail page are off for new installs (T-642, B-967). An existing install keeps them on, so nothing changes
   for it. "Reset settings" turns them off again, like the other defaults.
 - Home: a long OK on a title (or the menu key) opens the card menu; its last entry "Trailer" plays that title's trailer in the big

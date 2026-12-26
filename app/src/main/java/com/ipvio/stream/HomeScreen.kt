@@ -678,7 +678,16 @@ fun HomeScreen(
     val histVod = remember(histHome) { histHome.filter { it.kind != Kind.LIVE } }
     val histTop = remember(histVod) { histVod.take(30) }
     val histLiveRow = remember(histHome) { histHome.filter { it.kind == Kind.LIVE }.take(30) }
-    val trendItems = dbLists?.trend ?: data.trendItems
+    // T-645: titles found in the title index are only in the in-memory list, not in the database
+    val trendItems = remember(dbLists, data) { HomeDbLogic.joinTrend(dbLists?.trend, data.trendItems) }
+    // T-645: trending titles outside the loaded part of a Stalker portal come from the title index, in a calm moment (the rows change)
+    LaunchedEffect(data.partial, data.byId.isEmpty(), trend) {
+        if (data.partial || data.byId.isEmpty() || trend.isEmpty()) return@LaunchedEffect
+        delay(TrendingLogic.INDEX_DELAY_MS)
+        while (AppNav.playing) delay(10_000)
+        Calm.await()
+        StalkerFind.trending(ctx, trend)
+    }
     val trendTop = remember(trendItems) { trendItems.take(10) }
     val wlVod = remember(watchHome) { watchHome.filter { it.kind != Kind.LIVE } }
     // Live TV opens faster: genres and quality bundling of all channels are prepared in the background (both keep their result)

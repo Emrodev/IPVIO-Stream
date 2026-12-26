@@ -124,6 +124,20 @@ object StalkerFind {
         return SearchMarkLogic.marked({ synchronized(lock) { done.remove("s|$u|$lower") } }) { searchMarked(c, u, src, text, lower, onStart) }
     }
 
+    /**
+     * T-645: adds the trending titles ([names], normalised) that only the title index knows to the list, so "Popular movies" and
+     * the other trending rows show them. Reads the index file only, no portal request. Once per app start and list of names.
+     */
+    suspend fun trending(c: Context, names: Set<String>): Int {
+        val u = PlaylistStore.shownUrl ?: return 0
+        if (names.isEmpty() || StalkerLogic.parse(u) == null) return 0
+        val key = "w|$u|${names.hashCode()}"
+        if (!once(key)) return 0
+        return SearchMarkLogic.marked({ synchronized(lock) { done.remove(key) } }) {
+            lookupWith(c, u) { parse(CatalogIndex.findTitles(c, u, names)).filter { LibMatch.norm(it.title) in names } }
+        }.also { Diag.note("T-645 trending titles from the title index: $it new") }
+    }
+
     /** [search] for a text that was just marked as looked up. */
     private suspend fun searchMarked(c: Context, u: String, src: StalkerLogic.Source, text: String, lower: String, onStart: () -> Unit): SearchResult {
         // T-385: titles of the slow index first: found at once, without a request. A complete, fresh index needs no portal search

@@ -6683,3 +6683,11 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `delayMs = BillboardLogic.trailerDelayMs(Billboard.askedId == item.id), asked = Billboard.askedId == item.id,` in `app/src/main/java/com/ipvio/stream/Billboard.kt`
 - Test steps (Fire TV or Android TV, TMDB key, home trailer switch off): 1. Home: rest on a movie, long OK: the card menu ends with "Trailer". 2. "Trailer": the trailer plays in the big preview at once. 3. Back: it stops. 4. Long OK on the same title again, "Trailer": it plays again. 5. Move the focus to another title while it plays: the trailer of the other title does not start (switch off). 6. Live channel: long OK shows no "Trailer" entry. 7. Settings: the home switch on: a title's trailer starts after 2 seconds as before.
 - Status: JVM test for the rules only; **not device tested**.
+
+### B-970 Trending rows of a Stalker portal also use the title index (T-645)
+
+- Expected: some seconds after the start (8 seconds after the list is there, not while something plays, in a moment without key presses) the trending titles that only the title index knows join the list, so "Popular movies", "Popular series" and "Top 10 today" show them. The index file is read once per app start; the portal gets no request. A title counts only when its whole name matches. Other playlists are unchanged, and without a TMDB key nothing happens.
+- Marker: `StalkerFind.trending(ctx, trend)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `HomeDbLogic.joinTrend(dbLists?.trend, data.trendItems)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Test steps (Stalker portal, title index complete or well under way, own TMDB key): 1. Start the app, note the number at "Popular movies" on the Movies page. 2. Wait about 20 seconds without a key: the number grows. 3. Open one of the new titles and play it. 4. Press keys during the first 20 seconds: the cursor stays where it is.
+- Status: JVM tests; emulator tested; **not tested on a device**.

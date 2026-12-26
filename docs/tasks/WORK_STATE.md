@@ -1,3 +1,8 @@
+## UPDATE 2026-12-25 - T-645 trending rows use the title index, branch `feat/T-645-popular-from-index`
+
+- Trending titles that only the title index of a Stalker portal knows join the list in a calm moment. B-970, TESTING T520.
+- 4,783 tests, 0 failed; emulator tested. **Not device tested.** Next: review by the maintainer (visible change).
+
 ## UPDATE 2026-12-26 - T-642 trailers off for new installs, branch `claude/trailer-defaults-off`
 
 - Defaults off; existing installs keep trailers on once (`TrailerDefaultLogic`). B-967, TESTING T517. Task file `T-642-trailer-defaults.md`.
