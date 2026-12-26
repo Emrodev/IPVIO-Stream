@@ -100,6 +100,9 @@ object Lang {
         loadT533Texts()  // T-533: original language first
         loadT633Texts()  // T-633: start page without channels, language list
         loadT637Texts()  // T-637: title sort per category
+        loadT648Texts()  // T-648: waiting page of the phone
+        loadT649Texts()  // T-649: filters of the channel search
+        loadT652Texts()  // T-652: hide prefixes before titles
         loadT632Texts()  // T-632: new channels category
         loadT631Texts()  // T-631: hide the episode pictures of a series
         loadT630Texts()  // T-630: TV guide without data

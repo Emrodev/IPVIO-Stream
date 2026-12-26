@@ -284,7 +284,7 @@ fun PosterCard(
                 Box(Modifier.align(Alignment.BottomStart).fillMaxWidth(progress.coerceIn(0f, 1f)).height(DS.ProgressHeight).background(Accent2))
             }
         }
-        Text(raw = true, text = item.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = titleLines,
+        Text(raw = true, text = item.shownTitle, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = titleLines,
             overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
         val sub = subtitle ?: when (item.kind) {
             Kind.SERIES -> seriesInfo(item)
@@ -313,7 +313,7 @@ fun LiveCard(item: Item, onClick: () -> Unit, modifier: Modifier = Modifier, onL
         ) {
             LogoPlate(Modifier.fillMaxWidth().height(110.dp), DS.Overlay1) {
                 if (item.logo != null) ArtImage(item.logo, item.title, Modifier.fillMaxSize().padding(20.dp), contentScale = ContentScale.Fit)
-                else Text(raw = true, text = item.title.take(2).uppercase(), color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
+                else Text(raw = true, text = item.shownTitle.take(2).uppercase(), color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold)
                 // T-113: outline badge like every mark (before: red surface)
                 Box(Modifier.align(Alignment.TopStart).padding(10.dp)) { Badge("LIVE", DS.Scrim, DS.LiveRed) }
                 if (Library.isFav(item.id)) AppIcon(AIcon.Star, DS.Gold, Modifier.align(Alignment.TopEnd).padding(10.dp), 20.dp)
@@ -321,7 +321,7 @@ fun LiveCard(item: Item, onClick: () -> Unit, modifier: Modifier = Modifier, onL
                 if (DeadLinks.isDead(item.url)) AppIcon(AIcon.Warning, DS.Warning, Modifier.align(Alignment.BottomEnd).padding(8.dp), 20.dp)
             }
             Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                Text(raw = true, text = item.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(raw = true, text = item.shownTitle, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 // Search (T-051b): the running show and a progress bar; otherwise the channel group
                 if (nowTitle != null) Text(raw = true, text = nowTitle, color = if (f) Color.White else Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 else Text(raw = true, text = item.group, color = if (f) Color.White else Muted, fontSize = 15.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)

@@ -135,11 +135,22 @@ fun MenuIcon(id: Int, color: Color, modifier: Modifier = Modifier) {
                 line(.5f, .5f, .5f, .28f)
                 line(.5f, .5f, .66f, .6f)
             }
-            10 -> { // Sport: ball with seams
-                val c = Offset(.5f * s, .5f * s)
-                drawCircle(color, radius = .36f * s, center = c, style = sw)
-                drawArc(color, 200f, 140f, false, topLeft = Offset(.14f * s, .02f * s), size = Size(.72f * s, .5f * s), style = sw)
-                drawArc(color, 20f, 140f, false, topLeft = Offset(.14f * s, .48f * s), size = Size(.72f * s, .5f * s), style = sw)
+            10 -> { // Sport: cup with two handles (maintainer's choice, 26 Dec 2026)
+                val p = Path().apply {
+                    // bowl
+                    moveTo(.3f * s, .14f * s); lineTo(.7f * s, .14f * s); lineTo(.7f * s, .36f * s)
+                    cubicTo(.7f * s, .5f * s, .61f * s, .6f * s, .5f * s, .6f * s)
+                    cubicTo(.39f * s, .6f * s, .3f * s, .5f * s, .3f * s, .36f * s)
+                    close()
+                    // handles
+                    moveTo(.3f * s, .22f * s); lineTo(.15f * s, .22f * s)
+                    cubicTo(.15f * s, .37f * s, .21f * s, .43f * s, .33f * s, .45f * s)
+                    moveTo(.7f * s, .22f * s); lineTo(.85f * s, .22f * s)
+                    cubicTo(.85f * s, .37f * s, .79f * s, .43f * s, .67f * s, .45f * s)
+                }
+                drawPath(p, color, style = sw)
+                line(.5f, .6f, .5f, .84f)
+                line(.32f, .86f, .68f, .86f)
             }
             11 -> { // Downloads: arrow down into a tray
                 line(.5f, .12f, .5f, .6f)

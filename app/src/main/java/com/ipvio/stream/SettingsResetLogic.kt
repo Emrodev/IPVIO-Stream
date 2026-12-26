@@ -48,7 +48,7 @@ object SettingsResetLogic {
             "audio_lang", "audio_lang2", "sub_lang", "sub_mode", "cc_pref", "sub_langs_extra", "sub_only_chosen", "play_opts_open", "original_first",
             "sub_size", "sub_color", "sub_bg", "sub_edge"
         ),
-        GENRES to setOf("ipvio_filter")
+        GENRES to setOf("ipvio_filter", "hide_title_prefixes", "title_prefixes")
     )
 
     /** Keys in the preference file `ipvio_general` (object `General`), per tab. */
