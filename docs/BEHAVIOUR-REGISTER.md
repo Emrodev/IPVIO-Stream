@@ -445,7 +445,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 - Expected: while the focus is in a movie or series row (also Continue watching, My list, Recently watched), the big preview shows the focused title with a smaller title (64 / 52 / 42 design points), the meta line and up to three description lines. Without TMDB pictures the provider's cover is shown. The trailer plays after 2 s unless "Trailer on the home screen" is switched off. The slideshow at the top keeps its buttons; quick tiles show no preview (Live TV row: see B-042).
 - Marker: `BillboardLogic.showsFor(row.key as? String, General.homeClassic)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `val tsz = BillboardLogic.titleSp(c.title.length)` in `app/src/main/java/com/ipvio/stream/Billboard.kt`
-- Marker: `trailerHome = p.getBoolean("trailer_home", true)` in `app/src/main/java/com/ipvio/stream/General.kt`
+- Marker: `trailerHome = p.getBoolean("trailer_home", false)` in `app/src/main/java/com/ipvio/stream/General.kt` (default off since B-967)
 - Test steps: see `docs/tasks/T-103-home-preview-stage-1.md`.
 - Status: not device tested.
 
@@ -6668,6 +6668,13 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Test steps (Fire TV or Android TV): 1. Open a channel in the category News, press Back. 2. Start page, row "Live TV": open a channel that is not in News, press Back: the category News is shown and has the cursor; Down goes to the category below it. 3. Live TV, "Search channels": search and open a channel, press Back, then repeat step 2: the cursor is on "Search channels". 4. Open a channel from a category that has it, press Back: the cursor is on the channel. 5. Press Down at once after Back: the cursor does not jump back.
 - Status: JVM tests; emulator tested; **not tested on a device**.
 
+### B-967 Trailers are off for new installs; existing installs keep them on (T-642)
+
+- Expected: on a new install the trailer on the detail page ("Trailer automatisch abspielen") and on Home ("Trailer auf der Startseite") is off. An install that already had the settings file keeps both on, once, with its own choices. After "Reset settings" both are off. A trailer started by a button is not affected.
+- Marker: `TrailerDefaultLogic.resolve(p.getBoolean(TrailerDefaultLogic.DONE_KEY, false), p.all.isEmpty())` in `app/src/main/java/com/ipvio/stream/General.kt`
+- Marker: `var trailerHome by mutableStateOf(false)` in `app/src/main/java/com/ipvio/stream/General.kt`
+- Test steps (Fire TV or Android TV): 1. Fresh install (or clear the app data): Home shows no trailer behind the big picture; a detail page shows no trailer after 2 seconds. 2. Settings: both trailer switches are off. 3. Switch both on: the trailers start as before. 4. Upgrade from the version before (data kept): both switches are on as before. 5. Settings > Reset settings: both switches are off.
+- Status: JVM test for the migration rule only; **not device tested**.
 ### B-968 Home: "Trailer" in the card menu plays the trailer of the title in the big preview (T-643)
 
 - Expected: on Home a long OK (or the menu key, or a long press on touch) on a movie or series opens the card menu. Its last entry "Trailer" starts the trailer of that title in the big preview at once, also when "Trailer auf der Startseite" is off. The trailer ends with Back or "Stop trailer" (the next title plays again only with the home switch on). Moving the focus to another title ends it. Live channels have no entry. Without a TMDB key there is no entry.

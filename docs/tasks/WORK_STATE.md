@@ -1,3 +1,7 @@
+## UPDATE 2026-12-26 - T-642 trailers off for new installs, branch `claude/trailer-defaults-off`
+
+- Defaults off; existing installs keep trailers on once (`TrailerDefaultLogic`). B-967, TESTING T517. Task file `T-642-trailer-defaults.md`.
+- Part 2 done in T-643. Open: device test of B-967.
 ## UPDATE 2026-12-26 - T-643 "Trailer" in the Home card menu, branch `claude/trailer-long-ok-menu`
 
 - Long OK on a Home title opens the card menu; last entry "Trailer" plays its trailer in the big preview. B-968, TESTING T518, task file `T-643-trailer-card-menu.md`.

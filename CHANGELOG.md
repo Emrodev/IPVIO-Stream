@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Trailers on Home and on the detail page are off for new installs (T-642, B-967). An existing install keeps them on, so nothing changes
+  for it. "Reset settings" turns them off again, like the other defaults.
 - Home: a long OK on a title (or the menu key) opens the card menu; its last entry "Trailer" plays that title's trailer in the big
   preview, also when the trailer on the home screen is off (T-643, B-968). Not device tested.
 - Fixed: a live channel now enters "Recently watched" only once it plays. Before, channels that did not start were listed too, and "Last
