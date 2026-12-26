@@ -26,9 +26,9 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** Settings > Live TV: rewind (buffer on the device) and recordings. */
+/** Settings > Live TV: the Up and Down keys of the player. */
 @Composable
-internal fun LiveBufferSection(ctx: Context) {
+internal fun ChannelKeysSection(ctx: Context) {
     LiveSettings.init(ctx)
     SectionTitle("Kanaltasten")
     ToggleRow(
@@ -36,7 +36,12 @@ internal fun LiveBufferSection(ctx: Context) {
         "Aus: Hoch = voriger Sender, Runter = nächster Sender. An: Hoch = nächster Sender, Runter = voriger Sender. Gilt im Live-TV-Player.",
         LiveSettings.upIsNext
     ) { LiveSettings.setUpIsNext(ctx, it) }
-    SectionTitle("Zurückspulen und Aufnehmen")
+}
+
+/** Settings > Live TV: rewind (buffer on the device) and recordings. */
+@Composable
+internal fun LiveBufferSection(ctx: Context) {
+    LiveSettings.init(ctx)
     ToggleRow(
         "Live TV zurückspulen",
         "Speichert den laufenden Sender auf dem Gerät. Dann kannst du pausieren, ohne etwas zu verpassen, mit den Spultasten zurückspringen und mit „Zurück zu Live“ wieder aufholen. Gilt für normale Live-Streams (nicht HLS).",

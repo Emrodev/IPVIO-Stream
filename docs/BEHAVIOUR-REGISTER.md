@@ -15,6 +15,9 @@ Left-key regression (25 Nov 2026): a change to one screen silently broke a behav
 
 ## Entries
 
+Menu paths since T-656: older steps that say "Settings > General / Audio & subtitles / Live TV & guide / Playlists / API keys > X"
+now go through a tab of that page. The tabs and their contents are listed in B-985.
+
 Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` per marker. The path is relative to the repository root.
 
 ### B-947 Live TV has a "New" category with the channels the provider added (T-632, issue #512)
@@ -1167,11 +1170,11 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-130 Settings pages: one heading size, the reset buttons in danger style, profile actions on their own line, error messages in the warning colour, German hints (impeccable critique of the settings pages)
 
-- Expected: the section headings "Untertitel-Stil" (Audio) and "TV-Programm (EPG)" (Live TV) are 26 sp like the other section headings. "Alle Einstellungen zurücksetzen" (Reset) has the red outline at rest. In Profiles, each profile shows its name on one line and its actions on a line underneath, which scrolls sideways when they do not fit. A failed key check on the API page is shown in the warning colour; a valid key stays in the accent colour. The three hints of the filter page, the reset hint and the language hint of the playlist page, and one sentence of the Trakt sign-in are German (they were English).
-- Marker: `// Typeset: section heading like the others (26 sp, SectionTitle)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Expected: the section heading "TV-Programm (EPG)" (Live TV) is 26 sp like the other section headings; "Untertitel-Stil" is a tab of the audio page since T-656. "Alle Einstellungen zurücksetzen" (Reset) has the red outline at rest. In Profiles, each profile shows its name on one line and its actions on a line underneath, which scrolls sideways when they do not fit. A failed key check on the API page is shown in the warning colour; a valid key stays in the accent colour. The three hints of the filter page, the reset hint and the language hint of the playlist page, and one sentence of the Trakt sign-in are German (they were English).
+- Marker: `SectionTitle("TV-Programm (EPG)")` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `// Layout: the name on its own line, the actions underneath` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Marker: `// Polish: the hints of this page were English in a German screen` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
-- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Settings > Audio: "Untertitel-Stil" is a section heading. 2. Settings > Live TV: "TV-Programm (EPG)" is a section heading. 3. Settings > Reset: the reset button has a red outline; OK opens the confirmation. 4. Settings > Profiles: each profile shows the name, the buttons underneath; on a narrow screen they scroll sideways. 5. Settings > API keys: enter a wrong key and check it: the message is red, a valid key shows the accent colour. 6. Settings > Filter: all three hints are German.
+- Test steps (**not device tested**, Fire TV, tablet, phone): 1. Settings > Audio: "Untertitel-Stil" is a tab. 2. Settings > Live TV: "TV-Programm (EPG)" is a section heading. 3. Settings > Reset: the reset button has a red outline; OK opens the confirmation. 4. Settings > Profiles: each profile shows the name, the buttons underneath; on a narrow screen they scroll sideways. 5. Settings > API keys: enter a wrong key and check it: the message is red, a valid key shows the accent colour. 6. Settings > Filter: all three hints are German.
 - Status: not device tested. Code only; no build here. The small pills (`SmallPill`) are now 48 dp high with 15 sp text by default (see B-131); the player guide and multi view keep the old look.
 
 ### B-131 Small pills: 48 dp touch height and 15 sp text by default; the player keeps the old look (decision of the maintainer, delegated)
@@ -1587,7 +1590,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 ### B-180 Settings tab bar: one row (T-167)
 
 - Expected: all tabs of a settings page sit in one row that scrolls sideways; Left/Right reaches every tab (for example Source & Quality on the Player page). When the focus goes up from the page into the tab bar it lands on the nearest tab. Landing on the open tab was tried (T-225) and taken out, because on a real Fire TV the other tabs could not be reached any more (commit 27d5d8bc).
-- Marker: `horizontalScroll(rememberScrollState())` in `app/src/main/java/com/ipvio/stream/SettingsTabs.kt`
+- Marker: `Row(Modifier.weight(1f).returnLevel().horizontalScroll(scroll)` in `app/src/main/java/com/ipvio/stream/SettingsTabs.kt`
 - Test steps: Settings > Player: all six tabs are in one row; Right from the first tab reaches the last one, the row scrolls. Open "Extra picture", go down into its settings, press Up: the focus is on a tab, and Left and Right still reach every tab. Archive page (tabs switch on focus) switches when you move along the tabs.
 - Status: **not device tested** since 27d5d8bc. T-395 removed the rest of the enter rule, which had no effect any more.
 ### B-177 Phone remote: colour key popup on a plain press (T-165)
@@ -2243,7 +2246,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `fun Modifier.returnLevel(): Modifier` in `app/src/main/java/com/ipvio/stream/Nav.kt`
 - Marker: `fun onKey() { lastKeyMs = SystemClock.uptimeMillis(); keyCount++ }` in `app/src/main/java/com/ipvio/stream/Calm.kt`
 - Marker: `{ LazyColumn(Modifier.returnLevel().fillMaxSize()` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
-- Marker: `Row(Modifier.fillMaxWidth().returnLevel().horizontalScroll(rememberScrollState())` in `app/src/main/java/com/ipvio/stream/SettingsTabs.kt`   // second returnLevel removed in 27d5d8bc (Fire TV)
+- Marker: `Row(Modifier.weight(1f).returnLevel().horizontalScroll(scroll)` in `app/src/main/java/com/ipvio/stream/SettingsTabs.kt`   // second returnLevel removed in 27d5d8bc (Fire TV)
 - Marker: `modifier = Modifier.returnLevel().fillMaxSize()   // T-228: Right from the sidebar back to the card` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Marker: `modifier = Modifier.returnLevel().fillMaxSize()   // T-228: Right from the sidebar back to the title` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Marker: `LazyColumn(Modifier.returnLevel().width(if (Design.narrow) 150.dp else 250.dp).fillMaxHeight(), state = catState,` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
@@ -4885,7 +4888,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-616 Settings search finds what came from dev and opens the right tab (T-479)
 
 - Expected: "anime", "smart categories" and "recommendations" find their setting; a hit of the smart categories or the Anime section opens "Genres & categories" on the tab "Smart categories".
-- Marker: `if (p == 7 && row != null) SettingsNav.openTab = row` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `if (row != null) SettingsNav.openTab = row` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps (**not device tested**): search "anime", press OK on the hit.
 
 ### B-617 Anime hub has the quick settings button (T-479)
@@ -6547,7 +6550,7 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 ### B-954 Series page: an arrow shows that more seasons follow (T-633, issue #526)
 
 - Expected: on the two-column series page (TV) an arrow stands to the right of the season row while more seasons follow. It covers no button, is gone at the last season and takes no cursor.
-- Marker: `if (seasonRowState.canScrollForward) AppIcon(AIcon.Right` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Marker: `MoreArrow(seasonRowState.canScrollForward, AIcon.Right)` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Test steps: 1. A series with ten or more seasons: arrow at the right. 2. Right to the last season: the arrow goes. 3. A series with two seasons: no arrow.
 - Status: steps 1 and 2 emulator tested (Android TV, mock playlist, 25 Dec 2026); step 3 and a real device **not tested**.
 
@@ -6765,3 +6768,13 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `SportExtraSources.around(l, rounds = true)` in `app/src/main/java/com/ipvio/stream/SportLeague.kt`
 - Test steps: 1. Switch on EuroLeague: the league tile, the game cards and the table show abbreviations. 2. Open the league page: fixtures and results each list a whole round, not one game. 3. An ESPN league still shows its crests.
 - Status: not device tested.
+
+### B-985 Settings: long pages are split into tabs, and an arrow shows that more tabs follow (T-656)
+
+- Expected: the tabs are: General = "At startup", "Controls", "Trailer", "DNS & VPN"; Audio & subtitles = "Audio", "Subtitles", "Subtitle style"; Live TV & guide = "TV guide", "Channels", "Controls" (channel keys and player buttons), "Rewind and record" (with catch-up), "Reminders"; Playlists = "Playlists" (with series), "Content languages" (with the content choice switches), "Update automatically"; API keys = "TMDB & OMDb", "Subtitles", "MDBList". Both trailer switches are on the "Trailer" tab. A tab bar that is wider than the screen has a small arrow on each side where tabs follow (none when all fit); the open tab is scrolled into view. A hit of the settings search opens the tab the setting is on. Back from a tab goes to the settings overview; setting keys, defaults and "Reset this page" are unchanged.
+- Marker: `if (overflow) MoreArrow(scroll.value < scroll.maxValue, AIcon.Right)` in `app/src/main/java/com/ipvio/stream/SettingsTabs.kt`
+- Marker: `if (overflow) MoreArrow(scroll.value > 0, AIcon.Left)` in `app/src/main/java/com/ipvio/stream/SettingsTabs.kt`
+- Marker: `// T-656: all trailer switches on a tab of their own` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `SettingsTabs(SettingsTabLogic.LIVE, "live")` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps (**not device tested**): see `docs/tasks/T-656-settings-tabs.md`.
+- Status: JVM tests `SettingsTabLogicTest`, `DictT656Test`; **not device tested**.

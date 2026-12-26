@@ -1053,9 +1053,7 @@ private fun DetailScreenFull(
                 }
                 // T-633: more seasons follow. Beside the row, not on it: the keys are as dark as a circle would be. The place stays while
                 // the row scrolls, so nothing jumps at the last season
-                if (seasonRowState.canScrollForward || seasonRowState.canScrollBackward) Box(Modifier.width(dpx(34)), contentAlignment = Alignment.Center) {
-                    if (seasonRowState.canScrollForward) AppIcon(AIcon.Right, Tok.TextHi, size = dpx(24))
-                }
+                if (seasonRowState.canScrollForward || seasonRowState.canScrollBackward) MoreArrow(seasonRowState.canScrollForward, AIcon.Right)
                 }
                 // The "Up next" card, below it the episodes as solid rows; the area runs down to the bottom edge of the screen.
                 Column(Modifier.weight(1f).fillMaxWidth()) {
