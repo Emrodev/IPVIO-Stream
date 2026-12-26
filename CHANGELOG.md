@@ -5,6 +5,9 @@
 - Fixed: a live channel now enters "Recently watched" only once it plays. Before, channels that did not start were listed too, and "Last
   channel" and "Play last channel" at the start could lead to them. Back from a channel that did not start still returns to that channel in the
   list (T-639, B-964).
+- Live TV > Home: in the rows by genre, HD, FHD and 4K of one channel are one card, as in the channel list, so a row shows more different
+  channels. The best version opens; the player still offers the others. "Bundle channel qualities" switches it off, as before
+  (T-640, B-965).
 
 - Live TV: the panel on the right changes to the next channel at once, without a cross-fade, and the list of coming shows appears
   0.3 seconds after the rest of the panel, so stepping through channels does not build it at every step (T-638, B-963). The effect on

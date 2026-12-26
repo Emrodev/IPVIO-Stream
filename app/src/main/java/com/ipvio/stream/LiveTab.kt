@@ -1171,22 +1171,27 @@ private fun LiveHome(live: List<Item>, genres: Map<String, List<Item>>, favs: Li
     val rows = ArrayList<Pair<String, List<Item>>>()
     if (recent.isNotEmpty()) rows.add("Zuletzt gesehen" to recent)
     if (favs.isNotEmpty()) rows.add("Favoriten" to favs.take(40))
-    for ((k, l) in genres) rows.add((LiveGenre.byKey(k)?.label ?: k) to l.take(40))
-    if (rows.isEmpty()) rows.add("Alle Sender" to live.take(40))
+    // T-640: these rows are the start of a genre; each is grouped when it is composed. Recent channels and favorites stay as they are
+    val whole = HashSet<Int>()
+    for ((k, l) in genres) { whole.add(rows.size); rows.add((LiveGenre.byKey(k)?.label ?: k) to l) }
+    if (rows.isEmpty()) { whole.add(0); rows.add("Alle Sender" to live) }
     // T-266: row titles can repeat (a genre label equal to "Favoriten"): unique keys, a duplicate key would crash the list
     val rowKeys = LazyKeysLogic.unique(rows.map { it.first })
     LazyColumn(Modifier.fillMaxSize(), state = state, contentPadding = PaddingValues(bottom = 48.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         itemsIndexed(rows, key = { i, _ -> rowKeys[i] }, contentType = { _, _ -> "row" }) { ri, r ->
+            val bundle = General.bundleLive
+            val genre = ri in whole
+            val cards = remember(IdentityKey(r.second), genre, bundle) { if (genre) HomeLiveRowLogic.genre(r.second, bundle) else r.second }
             Column {
                 Text(r.first, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 8.dp, top = 12.dp))
                 androidx.compose.foundation.lazy.LazyRow(
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 14.dp),
                     horizontalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    itemsIndexed(r.second, key = { i, c -> c.id + "#" + i }, contentType = { _, _ -> "ch" }) { i, c ->
+                    itemsIndexed(cards, key = { i, c -> c.id + "#" + i }, contentType = { _, _ -> "ch" }) { i, c ->
                         // W-009: in "Recently watched" a long OK removes the channel from the history (e.g. adult channels)
                         val onLong: (() -> Unit)? = if (r.second === recent) ({ removeRecent(ctx, c) }) else null
-                        LiveCard(c, { onOpen(c, r.second) }, Modifier.width(260.dp).then(if (ri == 0 && i == 0) Modifier.focusRequester(firstReq) else Modifier), onLong)
+                        LiveCard(c, { onOpen(c, cards) }, Modifier.width(260.dp).then(if (ri == 0 && i == 0) Modifier.focusRequester(firstReq) else Modifier), onLong)
                     }
                 }
             }

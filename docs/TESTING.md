@@ -512,4 +512,5 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T510 | Plain Live TV background (T-635): no JVM logic (a Compose background was removed). Marker check B-960, device steps: B-960 | manual; not device tested |
 | T513 | Lighter Live TV panel (T-638): `UpcomingLogicTest` (delay of the coming shows). No cross-fade and no shows of the channel before are Compose code: marker check B-963, device steps: B-963 | exists; run with Gradle; not device tested |
 | T514 | Only a channel that plays enters the history (T-639): `LiveHistoryLogicTest` (played, rebuffer, zap before the portal has answered, archive, failed channel between two others, channel to return to). The player itself: device steps B-964 | exists; run with Gradle; emulator tested |
+| T515 | Genre rows of Live TV > Home grouped (T-640): `HomeLiveRowLogicTest` (grouped before the row is cut, best version, regions apart, setting off). On screen: device steps B-965 | exists; run with Gradle; emulator tested |
 | T511 | Trailer web player prepared at a quiet moment (T-636): `TrailerWarmLogicTest`. Device steps: B-961 | exists; run with Gradle; measured on a Shield |
