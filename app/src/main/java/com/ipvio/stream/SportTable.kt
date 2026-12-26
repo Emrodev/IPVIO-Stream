@@ -88,6 +88,10 @@ object SportTable {
         val now = System.currentTimeMillis()
         val hit = synchronized(cache) { cache[l.path] }
         if (hit != null && now - hit.first < 300_000) return@withContext hit.second
+        if (!l.espn) return@withContext SportExtraSources.table(l).flatMap { it.rows }.map { r ->
+            fun s(k: String) = r.stats[k].orEmpty()
+            Row(r.rank, r.team.name, r.team.logo, s("gamesPlayed"), s("wins"), s("ties"), s("losses"), s("pointDifferential"), s("points"))
+        }
         try {
             val req = Request.Builder().url("https://site.api.espn.com/apis/v2/sports/${l.path}/standings").header("User-Agent", "IPVIO-Stream").build()
             Net.withTimeouts(8, 10).newCall(req).execute().use { r ->

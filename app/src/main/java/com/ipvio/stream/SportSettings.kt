@@ -23,6 +23,7 @@ internal fun SportSettingsPage(ctx: Context) {
     if (overlay) ScoreOverlayDialog { overlay = false }
 
     Hint("Wähle, was der Sports Hub zeigt. Ausgeschaltete Sportarten und Wettbewerbe erscheinen nicht und werden nicht abgefragt. Die Ergebnisse kommen von ESPN (inoffizielle Quelle).")
+    Hint("Weitere Wettbewerbe kommen von TheSportsDB und der CFL und sind zunächst aus. TheSportsDB liefert keine Live-Minute und lädt bei vielen Ligen langsam.")
     ToggleRow("Live-Ergebnisse", "Ergebnisse, Tabellen und Spielpläne von ESPN", General.sportLive) { General.setSportLive(ctx, it) }
 
     SettingsTabs(listOf("Sportarten", "Wettbewerbe", "Hinweise", "Bereiche des Sports Hub"), "sportsettings") { tab ->

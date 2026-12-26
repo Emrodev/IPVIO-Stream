@@ -3549,3 +3549,12 @@ _Layout superseded by B-373 (T-321h: panel width, dim, row sizes, description li
 - Marker: `fun apiAfterNoData(e: java.io.IOException, hasData: Boolean)` in `app/src/main/java/com/ipvio/stream/PlaylistLogic.kt`
 - Marker: `if (!PlaylistLogic.apiAfterNoData(e, lastHasData)) throw e` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Test steps: 1. Add a get.php address with one extra parameter whose get.php resets: the list loads; Diagnostics shows "get.php delivered nothing". 2. Reload: it loads through the API at once. 3. A normal login loads as before. 4. Back during a download: it stops, no API load starts. 5. Network off: the usual error, no hang.
+
+### B-407 Sports Hub: competitions from TheSportsDB and CFL (T-356)
+
+- Expected: they are off after an update and can be switched on in Settings; switched off, nothing asks their servers (except team pages or favorites that name them). A switched-on league shows its games; a failed or limited request keeps the last data. ESPN leagues and existing favorites behave as before. Score alerts ask them only for leagues of favorite teams and picked games.
+- Marker: `fun alertLeagues(favTeamPaths` in `app/src/main/java/com/ipvio/stream/SportSourceLogic.kt`
+- Marker: `if (prefs(c).getInt("seed", 0) < 2)` in `app/src/main/java/com/ipvio/stream/SportData.kt`
+- Marker: `if (!l.espn) return@withContext SportExtraSources.day(l, ymd, maxAgeMs)` in `app/src/main/java/com/ipvio/stream/SportData.kt`
+- Test steps: 1. Update over the old version: favorites and league switches unchanged, new leagues off. 2. Switch on CFL and EuroLeague: games and table appear. 3. Switch on Boxing, WWE, MotoGP, PDC Darts: cards appear under the new sports. 4. Open a team page of such a league. 5. Switch on 20 leagues: the hub stays usable while they load. 6. Favorite a team there and check the alerts around a game. 7. Network off: last data stays.
+- Status: not device tested.

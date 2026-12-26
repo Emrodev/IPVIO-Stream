@@ -178,6 +178,8 @@ object SportAlerts {
     suspend fun run(c: Context) {
         init(c)
         SportFavs.init(c)
+        SportLeagues.init(c)
+        SportHubFavs.init(c)
         val last = HashMap<String, Snap>()
         val soonDone = HashSet<String>()
         coroutineScope {
@@ -195,7 +197,11 @@ object SportAlerts {
                     val ymd = SportData.ymd(0, General.zone())
                     val favOn = SportFavs.keys.isNotEmpty()
                     // Leagues of your teams plus the leagues of the games picked by hand
-                    val leagues = ((if (favOn) SportData.LEAGUES.filter { it.kind == SportData.KIND_TEAM } else emptyList()) +
+                    val leagues = ((if (favOn) SportData.LEAGUES.filter { it.espn && it.kind == SportData.KIND_TEAM } else emptyList()) +
+                        // T-356: TheSportsDB has a small limit: only the leagues of your favorite teams there
+                        SportSourceLogic.alertLeagues(
+                            if (favOn) SportHubFavs.teamList().map { it.path } else emptyList(), emptyList(), SportLeagues.off
+                        ).mapNotNull { SportData.league(it) } +
                         pinned.mapNotNull { SportData.league(it.substringBefore('|')) }).distinct()
                     val games = leagues.flatMap { l -> SportData.fetch(l, ymd) }.distinctBy { it.key }
                         .filter { (favOn && SportFavs.isFavGame(it)) || it.key in pinned }
@@ -216,6 +222,11 @@ object SportAlerts {
                             post(Alert(Lang.tr("Dein Team spielt gleich"), g.home.short + " – " + g.away.short + "  ·  " + hhmm(g.start)), 0)
                         }
                         if (prev == null) continue
+                        // T-356: TheSportsDB often jumps from "not started" to the result (no live data on the free key)
+                        if (g.state == 2 && prev.state == 0 && statusKind(g) == 2 && SportData.leagueOf(g)?.source == SportSourceLogic.SPORTSDB && h != null && a != null) {
+                            launch { post(Alert(Lang.tr("Endstand"), line, g), delaySec) }
+                            continue
+                        }
                         if (prev.state == 0 && g.state == 1) {
                             post(Alert(Lang.tr("Dein Team spielt jetzt"), g.home.short + " – " + g.away.short + "  ·  " + g.league, g), 0)
                         } else if (g.state == 1 && prev.state == 1 && (prev.h != h || prev.a != a)) {

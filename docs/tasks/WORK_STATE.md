@@ -1,3 +1,9 @@
+## UPDATE 2026-12-26 - T-356 TheSportsDB and CFL implemented (B-407, T226)
+
+- Code and docs on branch claude/focused-johnson-uuk7fk; 14 pure logic tests pass. Android files not compiled, not device tested.
+- Open: CI/Android Studio build, device steps of B-407, read the terms of TheSportsDB and CFL, translations not checked by native speakers.
+- Next free: T-357, B-408, TESTING T227.
+
 ## UPDATE 2026-12-26 - T-356 TheSportsDB and CFL for the Sports Hub: plan only
 
 - `docs/tasks/T-356-sports-thesportsdb-cfl.md` written (branch claude/focused-johnson-uuk7fk). No code changed; waiting for the maintainer's approval and two decisions.

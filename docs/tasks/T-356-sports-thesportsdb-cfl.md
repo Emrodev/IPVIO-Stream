@@ -2,7 +2,14 @@
 
 ## Status
 
-Plan written, **waiting for the maintainer's approval**. No code changed.
+Implemented (maintainer: all leagues, all sports, adapt the score alerts). **Android files not compiled, not device tested.**
+
+Differences to the plan: team pages show last and next games for the new sources; TheSportsDB league pages use the last/next
+addresses instead of eight single days; boxing card-round completion and racing results from free text are not ported.
+Favorite teams saved without a league (channel page filter) get no alerts for the new sources.
+
+Open: terms of use of TheSportsDB and CFL not read (hosts blocked here). Web search results (secondary, unverified) say an
+app-store release needs a paid TheSportsDB key and that the free limit is 30 requests a minute.
 
 ## Goal
 
@@ -63,4 +70,4 @@ table with 5 rows, `eventsday` returns at most 3 games per league and day, HTTP 
 
 ## Test results
 
-None (no code yet).
+`SportsDbLogicTest` and `CflLogicTest`: 14/14 (kotlinc 2.0.21, JUnit 4.13.2). No Gradle, no device, no live call.

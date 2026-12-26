@@ -14,6 +14,7 @@ C4Context
   System_Ext(provider, "Playlist provider", "Xtream, Stalker/Ministra portal or M3U source; chosen by the user")
   System_Ext(meta, "TMDB / OMDb", "Metadata; only with the user's own API keys")
   System_Ext(espn, "ESPN", "Data for the sports hub")
+  System_Ext(sportsdb, "TheSportsDB and CFL", "More competitions, off by default")
   System_Ext(github, "GitHub Releases", "App updates")
   System_Ext(lists, "Letterboxd / MAL / Trakt", "Source for list import")
   System_Ext(drive, "Google Drive", "Planned for 1.4 (LiveSync). Not in the code since 1.2")
@@ -24,6 +25,7 @@ C4Context
   Rel(app, provider, "Loads playlists, EPG and streams")
   Rel(app, meta, "Looks up metadata")
   Rel(app, espn, "Loads sports data")
+  Rel(app, sportsdb, "Loads sports data")
   Rel(app, github, "Checks for updates, downloads APK")
   Rel(app, lists, "Imports lists")
   Rel(app, drive, "Backup / sync (planned)")
@@ -41,6 +43,7 @@ C4Container
   System_Ext(provider, "Playlist provider", "Xtream, Stalker, M3U")
   System_Ext(meta, "TMDB / OMDb", "Metadata")
   System_Ext(espn, "ESPN", "Sports data")
+  System_Ext(sportsdb, "TheSportsDB and CFL", "Sports data")
   System_Ext(github, "GitHub Releases", "Updates")
 
   Container_Boundary(app, "IPVIO Stream (:app, com.ipvio.stream)") {
@@ -72,5 +75,6 @@ C4Container
   Rel(player, provider, "Streams")
   Rel(guide, meta, "Lookups")
   Rel(sports, espn, "Fetches")
+  Rel(sports, sportsdb, "Fetches")
   Rel(update, github, "Release check, APK download")
 ```

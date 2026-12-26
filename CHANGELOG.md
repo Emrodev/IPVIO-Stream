@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Sports Hub (T-356, B-407): 57 more competitions. CFL comes from the official CFL feeds; 56 others (boxing, BKFC, WWE, AEW, MotoGP, darts, Super League and RFL Championship, EuroLeague, more basketball, baseball, ice hockey and football leagues) come from TheSportsDB. New sports in the sport bar: Boxing, Wrestling, Rugby, MotoGP, Darts. All of them are switched off until you switch them on in Settings. Limits of the free TheSportsDB key: no live minute, only the top of a table, slow loading with many leagues. No statistics, news or match details for these competitions. Score alerts ask them only for leagues of your favorite teams and picked games, and report a "Final score" when no live state arrived. Ported from VesperTV (GPL-3.0). Not device tested; the two services were not called during development.
+
 ## 1.5.8 (versionCode 24)
 
 - Release check (translations): the four texts of "Choose on the phone" and "Choose on the TV" (and their two hints) are translated into all 14 languages; before, every language showed English. The ten texts of "Automatic retries", "Live preview on the home screen" and "Live TV: other quality on stutter" and the two reconnect messages are translated into Ukrainian. Four Sports Hub texts ("Your leagues", "{0} live · {1} today", "No channel", "Other competitions") are translated into Dutch, Arabic, Polish, Chinese, Portuguese, Hebrew and Ukrainian. Turkish no longer shows the German words for "Watchlist", "On your watchlist" and "Combine seasons"; Polish no longer shows "Menü". Written by the assistant, not checked by native speakers.

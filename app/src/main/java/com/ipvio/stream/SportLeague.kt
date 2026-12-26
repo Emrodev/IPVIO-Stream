@@ -84,7 +84,7 @@ object SportStandings {
     private val cache = HashMap<String, Pair<Long, List<Group>>>()
 
     private fun wanted(path: String): List<Pair<String, String>> = when {
-        path.startsWith("soccer/") -> listOf("gamesPlayed" to "Sp", "wins" to "S", "ties" to "U", "losses" to "N", "pointDifferential" to "TD", "points" to "Pkt")
+        path.startsWith("soccer/") || path.startsWith("rugby/") -> listOf("gamesPlayed" to "Sp", "wins" to "S", "ties" to "U", "losses" to "N", "pointDifferential" to "TD", "points" to "Pkt")
         path.startsWith("basketball/") -> listOf("wins" to "S", "losses" to "N", "winPercent" to "PCT", "gamesBehind" to "GB", "streak" to "Serie")
         path.startsWith("hockey/") -> listOf("gamesPlayed" to "Sp", "wins" to "S", "losses" to "N", "otLosses" to "OTN", "points" to "Pkt", "pointDifferential" to "TD")
         path.startsWith("baseball/") -> listOf("wins" to "S", "losses" to "N", "winPercent" to "PCT", "gamesBehind" to "GB", "streak" to "Serie")
@@ -134,7 +134,16 @@ object SportStandings {
         }.filter { it.rows.isNotEmpty() }
     }
 
+    /** T-356: the same columns for the tables of the extra sources. */
+    private fun extra(groups: List<SportExtraLogic.Group>, l: SportData.League): List<Group> = groups.map { g ->
+        val cols = wanted(l.path).filter { w -> g.rows.any { !it.stats[w.first].isNullOrBlank() } }
+        Group(g.name, cols.map { it.second }, g.rows.map { r ->
+            Row(SportExtraSources.team(r.team), r.rank.toString(), cols.map { r.stats[it.first]?.ifBlank { null } ?: "–" })
+        })
+    }
+
     suspend fun fetch(l: SportData.League): List<Group> = withContext(Dispatchers.IO) {
+        if (!l.espn) return@withContext extra(SportExtraSources.table(l), l)
         if (l.kind == SportData.KIND_CRICKET) return@withContext emptyList()
         val now = System.currentTimeMillis()
         val hit = synchronized(cache) { cache[l.path] }
@@ -157,7 +166,7 @@ object SportLeaders {
     private val cache = HashMap<String, Pair<Long, List<Category>>>()
 
     suspend fun fetch(l: SportData.League): List<Category> = withContext(Dispatchers.IO) {
-        if (l.kind != SportData.KIND_TEAM) return@withContext emptyList()
+        if (l.kind != SportData.KIND_TEAM || !l.espn) return@withContext emptyList()
         val now = System.currentTimeMillis()
         val hit = synchronized(cache) { cache[l.path] }
         if (hit != null && now - hit.first < 600_000) return@withContext hit.second
@@ -217,6 +226,15 @@ object SportTeamData {
         val now = System.currentTimeMillis()
         val hit = synchronized(cache) { cache[key] }
         if (hit != null && now - hit.first < 120_000) return@withContext hit.second
+        if (!l.espn) {
+            // T-356: only games; record, roster and statistics are not offered by these sources
+            val games = SportExtraSources.teamGames(l, t.id)
+            if (games.isEmpty()) return@withContext hit?.second
+            val d = Detail("", "", "", "", "", games.filter { it.state == 2 }.sortedByDescending { it.start }.take(10),
+                games.filter { it.state != 2 }.take(10), emptyList(), "", emptyList(), "")
+            synchronized(cache) { cache[key] = now to d }
+            return@withContext d
+        }
         val base = "https://site.api.espn.com/apis/site/v2/sports/${l.path}/teams/${t.id}"
         val soccer = l.path.startsWith("soccer/")
         val parts = coroutineScope {
@@ -274,6 +292,7 @@ object SportPlayer {
         val key = l.path + "|" + id
         val now = System.currentTimeMillis()
         synchronized(cache) { cache[key]?.let { if (now - it.first < 600_000) return@withContext it.second } }
+        if (!l.espn) return@withContext null
         val a = J.get("https://site.api.espn.com/apis/common/v3/sports/${l.path}/athletes/$id")?.optJSONObject("athlete") ?: return@withContext null
         val t = a.optJSONObject("team")
         val facts = listOf(
@@ -378,7 +397,7 @@ object SportNews {
     private val cache = HashMap<String, Pair<Long, List<Article>>>()
 
     suspend fun fetch(l: SportData.League): List<Article> = withContext(Dispatchers.IO) {
-        if (l.kind == SportData.KIND_CRICKET) return@withContext emptyList()
+        if (l.kind == SportData.KIND_CRICKET || !l.espn) return@withContext emptyList()
         val now = System.currentTimeMillis()
         val hit = synchronized(cache) { cache[l.path] }
         if (hit != null && now - hit.first < 600_000) return@withContext hit.second
@@ -549,16 +568,22 @@ internal fun HubFavorites(
         val ls = HashSet<String>()
         ls.addAll(SportHubFavs.leagues)
         favTeams.forEach { if (it.path.isNotBlank()) ls.add(it.path) else SportLeagues.enabled().filter { l -> l.kind == SportData.KIND_TEAM }.forEach { l -> ls.add(l.path) } }
-        SportData.LEAGUES.filter { SportHubFavs.sports.contains(it.sport) }.forEach { ls.add(it.path) }
+        SportData.LEAGUES.filter { SportHubFavs.sports.contains(it.sport) && (it.espn || SportLeagues.on(it)) }.forEach { ls.add(it.path) }
         ls.toList().sorted()
     }
     val around by produceState<List<SportData.Game>?>(null, paths) {
         value = null
         val ls = SportData.LEAGUES.filter { it.path in paths }
         val out = ArrayList<SportData.Game>()
+        // T-356: the extra sources answer with one "last and next" request instead of nine days
+        val (extra, espn) = ls.partition { !it.espn }
         for (d in listOf(0, 1, -1, 2, 3, -2, 4, 5, 6)) {
             val ymd = SportData.ymd(d, General.zone())
-            out.addAll(coroutineScope { ls.map { l -> async { SportData.fetch(l, ymd, if (d == 0) 40_000 else 300_000) } }.awaitAll() }.flatten())
+            out.addAll(coroutineScope { espn.map { l -> async { SportData.fetch(l, ymd, if (d == 0) 40_000 else 300_000) } }.awaitAll() }.flatten())
+            value = out.filter { SportHubFavs.isFavGame(it) }.distinctBy { it.key }
+        }
+        for (l in extra) {
+            out.addAll(SportExtraSources.around(l))
             value = out.filter { SportHubFavs.isFavGame(it) }.distinctBy { it.key }
         }
         value = out.filter { SportHubFavs.isFavGame(it) }.distinctBy { it.key }
@@ -756,7 +781,15 @@ internal fun LeagueCenterPage(l: SportData.League, hub: HubCtx) {
     val games by produceState<List<SportData.Game>?>(null, l.path, window) {
         value = null
         if (window == null) return@produceState
-        value = if (team) coroutineScope {
+        value = if (!l.espn) {
+            val (from, _) = SportData.dayRange(SportData.ymd(window.first, General.zone()), General.zone())
+            val (_, until) = SportData.dayRange(SportData.ymd(window.last, General.zone()), General.zone())
+            val near = SportExtraSources.around(l)
+            // Today comes from the day feed; a window without today's games keeps the nearest ones
+            if (window.first == 0 && window.last == 0) SportData.fetch(l, SportData.ymd(0, General.zone()))
+            else near.filter { g -> if (window.first < 0) g.state == 2 && g.start < until else g.start >= from }
+                .let { if (window.first < 0) it.filter { g -> g.start >= from - 30 * 86_400 } else it }
+        } else if (team) coroutineScope {
             window.map { d -> async { SportData.fetch(l, SportData.ymd(d, General.zone()), if (d == 0) 40_000 else 300_000) } }.awaitAll()
         }.flatten().distinctBy { it.key } else SportData.fetchCurrent(l)
     }
