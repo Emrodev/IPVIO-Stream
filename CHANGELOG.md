@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Trailers on Home and on the detail page are off for new installs (T-642, B-967). An existing install keeps them on, so nothing changes
+  for it. "Reset settings" turns them off again, like the other defaults.
 - Fixed: a live channel now enters "Recently watched" only once it plays. Before, channels that did not start were listed too, and "Last
   channel" and "Play last channel" at the start could lead to them. Back from a channel that did not start still returns to that channel in the
   list (T-639, B-964).

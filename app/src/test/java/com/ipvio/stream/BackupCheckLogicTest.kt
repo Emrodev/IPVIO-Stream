@@ -126,7 +126,7 @@ class BackupCheckLogicTest {
     @Test fun everyKeyThatIsNotTextIsInTheList() {
         val call = Regex("""\.(?:get|put)(Int|Long|Boolean|Float|StringSet)\(([^,()\n]+),""")
         val constant = Regex("""const val (\w+)(?:: String)? = "([^"]+)"""")
-        val consts = listOf("DiscoverPrefsLogic.kt", "SmartCatPrefsLogic.kt", "StyleLogic.kt", "KeepAwakeDefaultLogic.kt")
+        val consts = listOf("DiscoverPrefsLogic.kt", "SmartCatPrefsLogic.kt", "StyleLogic.kt", "KeepAwakeDefaultLogic.kt", "TrailerDefaultLogic.kt")
             .associateWith { f -> constant.findAll(File(dir, f).readText()).associate { it.groupValues[1] to it.groupValues[2] } }
         val files = names.filter { SyncLogic.travels(it) } + "ipvio_profiles"
         var checked = 0
