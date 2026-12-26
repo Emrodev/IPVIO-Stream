@@ -11,7 +11,7 @@ Screens without a screenshot, and tabs without any screen, are left out."""
 TABS = [
  ("home", ["01", "02"]), ("live", ["03"]), ("guide", ["04"]), ("player", ["05", "21", "22", "23"]),
  ("movies", ["06", "30", "07"]), ("series", ["08", "09"]), ("search", ["10"]), ("discover", ["12", "13"]),
- ("smart", ["14", "15"]), ("sports", ["16", "17"]), ("boomer", ["18"]), ("downloads", ["19"]),
+ ("smart", ["14", "15"]), ("sports", ["16", "31", "32", "34", "35", "36", "37"]), ("boomer", ["18"]), ("downloads", ["19"]),
  ("settings", ["11", "20", "24", "25a", "25b", "25c", "26"]),
 ]
 

@@ -264,7 +264,7 @@ def check(allarts):
             if k in H.T[c] and set(H.T["en"][k]) != set(H.T[c][k]): bad.append(f"{c}: {k} keys differ")
         if set(KEYS[c]) != set(KEYS["en"]) or set(KN[c]) != set(KN["en"]) or [x[0] for x in FEATS[c]] != [x[0] for x in FEATS["en"]]: bad.append(f"{c}: remote keys, feature list or their order differ from English")
         if any(len(KEYS[c][k]) != 3 for k in KEYS[c]): bad.append(f"{c}: a remote key needs three texts")
-        for k in ("hi", "topics", "steps", "faq", "top"):
+        for k in ("hi", "sh", "topics", "steps", "faq", "top"):
             if len(H.T[c][k]) != len(H.T["en"][k]): bad.append(f"{c}: {k} has {len(H.T[c][k])} entries, English {len(H.T['en'][k])}")
         if [x[1] for x in H.T[c]["hi"]] != [x[1] for x in H.T["en"]["hi"]] or [x[0] for x in H.T[c]["hi"]] != [x[0] for x in H.T["en"]["hi"]]:
             bad.append(f"{c}: highlights differ in order or screenshots")

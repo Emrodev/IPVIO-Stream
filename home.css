@@ -42,6 +42,7 @@
 .hl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:20px 44px;align-items:center;padding:44px 0;border-bottom:1px solid var(--line);scroll-margin-top:12px}.hl:last-child{border-bottom:0;padding-bottom:0}
 .hl:nth-of-type(even):not(.pair){grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.hl:nth-of-type(even):not(.pair) .txt{order:1}
 .hl .txt p{color:var(--mid)}.hl .txt p:last-child{margin:0}.hl .txt a{display:inline-block;padding:8px 0}
+.sh-list{margin:0 0 18px;padding-inline-start:1.25em;color:var(--mid)}.sh-list li{margin:0 0 8px}
 .hl.pair{grid-template-columns:minmax(0,1fr)}.pair .txt{max-width:46em}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
 .three{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
