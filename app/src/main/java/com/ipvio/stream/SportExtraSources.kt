@@ -8,7 +8,7 @@ import kotlinx.coroutines.withContext
 import okhttp3.Request
 
 /**
- * Network and cache of the sports sources next to ESPN (T-356): TheSportsDB and the CFL feeds. A failed or limited request keeps
+ * Network and cache of the sports sources next to ESPN (T-647): TheSportsDB and the CFL feeds. A failed or limited request keeps
  * the last answer and is not repeated for a while. These sources do not set [SportData.lastOk] (that state is ESPN's).
  */
 object SportExtraSources {
@@ -79,7 +79,9 @@ object SportExtraSources {
     suspend fun day(l: SportData.League, ymd: String, maxAgeMs: Long): List<SportData.Game> = withContext(Dispatchers.IO) {
         val (from, until) = SportData.dayRange(ymd, General.zone())
         val games = if (l.source == SportSourceLogic.CFL) {
-            cfl()?.games.orEmpty().map { convert(it, l) }
+            val season = cfl()
+            SportData.note(l, season != null && answers[CflLogic.ROUNDS_URL]?.failed == false)
+            season?.games.orEmpty().map { convert(it, l) }
         } else {
             val now = System.currentTimeMillis() / 1000
             val today = now in from until until
@@ -87,8 +89,12 @@ object SportExtraSources {
             // The free key is small: a short age only while something runs today
             val ttl = maxOf(maxAgeMs, if (today && running) 150_000L else if (today) 1_200_000L else 3_600_000L)
             val out = ArrayList<SportExtraLogic.Game>()
+            var failed = false
             for (date in SportExtraLogic.utcDates(from, until)) {
-                val b = body(SportsDbLogic.dayUrl(l.dbId, date), ttl) ?: continue
+                val url0 = SportsDbLogic.dayUrl(l.dbId, date)
+                val b = body(url0, ttl)
+                if (b == null || answers[url0]?.failed != false) failed = true
+                if (b == null) continue
                 val dayGames = parseDb(b, l)
                 out.addAll(dayGames)
                 for (url in SportsDbLogic.roundUrls(l.dbId, b)) {
@@ -96,6 +102,7 @@ object SportExtraSources {
                     out.addAll(parseDb(round, l).filter { SportExtraLogic.utcDate(it.start) == date })
                 }
             }
+            SportData.note(l, !failed)
             out.map { convert(it, l) }
         }
         val onDay = games.distinctBy { it.id }.filter { SportData.onDay(it, ymd, General.zone()) }.sortedBy { it.start }

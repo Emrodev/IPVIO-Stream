@@ -1,7 +1,7 @@
 package com.ipvio.stream
 
 /**
- * Plain results of the extra sports sources (T-356); [SportExtraSources] turns them into the hub's types. Pure Kotlin.
+ * Plain results of the extra sports sources (T-647); [SportExtraSources] turns them into the hub's types. Pure Kotlin.
  * [state] as in the hub: 0 = not started, 1 = running, 2 = finished.
  */
 object SportExtraLogic {

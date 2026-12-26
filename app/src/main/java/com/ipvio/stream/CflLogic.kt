@@ -5,7 +5,7 @@ import org.json.JSONObject
 import java.util.Locale
 
 /**
- * The public feeds of the CFL scoreboard and stats pages (T-356). Ported from VesperTV `lib/services/cfl_source.dart`
+ * The public feeds of the CFL scoreboard and stats pages (T-647). Ported from VesperTV `lib/services/cfl_source.dart`
  * (https://github.com/NoXqc/VesperTV, GPL-3.0-only). Pure Kotlin. The team id is the abbreviation: it is the same in both feeds.
  */
 object CflLogic {

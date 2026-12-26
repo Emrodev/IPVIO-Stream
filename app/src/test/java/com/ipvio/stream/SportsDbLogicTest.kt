@@ -90,10 +90,10 @@ class SportsDbLogicTest {
     }
 
     @Test
-    fun alertsAskOnlyFavoriteAndPickedLeagues() {
-        val favs = listOf("basketball/sportsdb.4546")
-        assertEquals(listOf("EuroLeague"), SportSourceLogic.alertLeagues(favs, emptyList(), emptyList()))
-        assertTrue(SportSourceLogic.alertLeagues(favs, emptyList(), listOf("EuroLeague")).isEmpty())
-        assertEquals(listOf("CFL"), SportSourceLogic.alertLeagues(emptyList(), listOf("CFL|12"), listOf("CFL")))
+    fun alertsAskExtraLeaguesOnlyForFavoritesAndPickedGames() {
+        // (name, comes from ESPN); all switched on
+        val all = listOf("espn" to true, "extraFav" to false, "extra" to false, "picked" to false)
+        val got = SportAlertLeagueLogic.leagues(all, true, { it.second }, { it.first == "extraFav" }, listOf(all[3]))
+        assertEquals(listOf("espn", "extraFav", "picked"), got.map { it.first })
     }
 }

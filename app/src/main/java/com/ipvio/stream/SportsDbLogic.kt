@@ -5,7 +5,7 @@ import org.json.JSONObject
 import java.net.URLEncoder
 
 /**
- * TheSportsDB (thesportsdb.com): addresses, parsing and the request limit (T-356). Ported from VesperTV
+ * TheSportsDB (thesportsdb.com): addresses, parsing and the request limit (T-647). Ported from VesperTV
  * `lib/services/sports_db_source.dart` (https://github.com/NoXqc/VesperTV, GPL-3.0-only). Pure Kotlin.
  *
  * Free public key "123": no live minute, the top 5 of a table, at most [DAY_CAP] games per league and day (more come from

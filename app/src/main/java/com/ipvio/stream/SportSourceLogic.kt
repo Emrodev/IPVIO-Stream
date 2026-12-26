@@ -1,7 +1,7 @@
 package com.ipvio.stream
 
 /**
- * Sports sources next to ESPN (T-356): the competitions TheSportsDB and the CFL feeds deliver. Pure Kotlin (no Android imports).
+ * Sports sources next to ESPN (T-647): the competitions TheSportsDB and the CFL feeds deliver. Pure Kotlin (no Android imports).
  * League list taken from VesperTV `lib/models/sports.dart` (https://github.com/NoXqc/VesperTV, GPL-3.0-only).
  * [Extra.path] is stored with favorites: never change it for an existing entry. It starts with the sport, because tables pick
  * their columns by that part.
@@ -82,13 +82,4 @@ object SportSourceLogic {
         row("RFL Championship", "rugby", "4589", "Rugby & Cricket", "rugby", TEAM, "t5nqmu1765970321.png"),
         row("PDC Darts", "darts", "4554", "Darts & Snooker", "darts", FIGHT, "isf07m1555602216.png")
     )
-
-    /**
-     * Leagues of the extra sources the score alerts ask (names). ESPN is asked for every team league as before; TheSportsDB has a
-     * small free limit, so only switched-on leagues with a favorite team ([favTeamPaths]) and leagues of a picked game.
-     */
-    fun alertLeagues(favTeamPaths: Collection<String>, pinnedKeys: Collection<String>, offNames: Collection<String>): List<String> {
-        val pinned = pinnedKeys.map { it.substringBefore('|') }.toSet()
-        return LEAGUES.filter { it.name in pinned || (it.path in favTeamPaths && it.name !in offNames) }.map { it.name }
-    }
 }
