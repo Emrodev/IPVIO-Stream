@@ -1,4 +1,4 @@
-# T-647: Filters of the channel search, lower input field
+# T-649: Filters of the channel search, lower input field
 
 Status: implemented, **not device tested**. Asked for by the maintainer on 26 Dec 2026 with a photo of the TV screen.
 
@@ -16,7 +16,7 @@ The input field was too high.
 
 ## Affected files
 
-- New: `LiveSearchFilterLogic.kt`, `LiveSearchFilters.kt`, `DictT647.kt`, two tests. Changed: `LiveTab.kt`, `Lang.kt`.
+- New: `LiveSearchFilterLogic.kt`, `LiveSearchFilters.kt`, `DictT649.kt`, two tests. Changed: `LiveTab.kt`, `Lang.kt`.
 
 ## Manual test steps (Fire TV or Android TV, playlist with catch-up)
 

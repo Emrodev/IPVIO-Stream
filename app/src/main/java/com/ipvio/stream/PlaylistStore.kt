@@ -683,7 +683,7 @@ object PlaylistStore {
         val initial: Set<String>? = null,
         /** Categories of the earlier choice's scan; those not in it are new (empty = none known). */
         val known: Set<String> = emptySet(),
-        /** T-639: the playlist of a first choice (null = opened from the settings): a waiting phone page is matched with it. */
+        /** T-648: the playlist of a first choice (null = opened from the settings): a waiting phone page is matched with it. */
         val url: String? = null
     ) {
         internal val answer = CompletableDeferred<Set<String>?>()

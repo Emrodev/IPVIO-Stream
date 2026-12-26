@@ -1,6 +1,6 @@
 package com.ipvio.stream
 
-/** T-647: the two filters of "Search channels" in Live TV (pure logic, no Android). Matching as in [ChannelSearch]. */
+/** T-649: the two filters of "Search channels" in Live TV (pure logic, no Android). Matching as in [ChannelSearch]. */
 object LiveSearchFilterLogic {
     /** A category found by "Categories only": its key in the category column, its shown name and how many channels it has. */
     data class Category(val key: String, val name: String, val count: Int)

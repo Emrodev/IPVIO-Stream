@@ -1,6 +1,6 @@
 package com.ipvio.stream
 
-/** T-650: the shown form of a title with the settings of "Clean up titles". Reading it in a composition redraws on a change. */
+/** T-652: the shown form of a title with the settings of "Clean up titles". Reading it in a composition redraws on a change. */
 object TitlePrefix {
     private class Cache(val own: String) {
         val list = TitlePrefixLogic.own(own)

@@ -1,7 +1,7 @@
 package com.ipvio.stream
 
 /**
- * T-650: hides provider prefixes in front of a title ("DE | ", "NF - ", "DE-DV - ") for the screen only; the stored title,
+ * T-652: hides provider prefixes in front of a title ("DE | ", "NF - ", "DE-DV - ") for the screen only; the stored title,
  * ids, search and favorites keep the full one. Pure logic, no Android.
  *
  * A prefix is one to four tags in capital letters and a separator. Before a bar ("|", "┃", "▎") any tag counts; before ":",

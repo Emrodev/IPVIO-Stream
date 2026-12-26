@@ -1,4 +1,4 @@
-# T-650: Hide prefixes before titles
+# T-652: Hide prefixes before titles
 
 Status: implemented, **not device tested**. Approved by the maintainer on 26 Dec 2026 ("only the prefixes in front of titles").
 
@@ -20,7 +20,7 @@ separate decision.
 
 ## Affected files
 
-New: `TitlePrefixLogic.kt`, `TitlePrefix.kt`, `DictT650.kt`, two tests. Changed: `Store.kt`, `SettingsHub.kt`,
+New: `TitlePrefixLogic.kt`, `TitlePrefix.kt`, `DictT652.kt`, two tests. Changed: `Store.kt`, `SettingsHub.kt`,
 `SettingsResetLogic.kt`, `BackupCheckLogic.kt`, `Lang.kt` and the screens that draw a title.
 
 ## Manual test steps (Fire TV or Android TV)

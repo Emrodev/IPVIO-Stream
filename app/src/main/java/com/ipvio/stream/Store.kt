@@ -45,9 +45,9 @@ object AppSettings {
     var chooseContent by mutableStateOf(true)
     /** T-109d: Xtream logins download only the chosen categories through the provider's API (needs [chooseContent]). Off by default. */
     var chooseOnlyDownload by mutableStateOf(false)
-    /** T-650: hide provider prefixes in front of titles (display only). Off by default. */
+    /** T-652: hide provider prefixes in front of titles (display only). Off by default. */
     var hidePrefixes by mutableStateOf(false)
-    /** T-650: further prefixes typed by the user, separated by commas. */
+    /** T-652: further prefixes typed by the user, separated by commas. */
     var ownPrefixes by mutableStateOf("")
     var gridCols by mutableIntStateOf(4)
     var gridRows by mutableIntStateOf(3)

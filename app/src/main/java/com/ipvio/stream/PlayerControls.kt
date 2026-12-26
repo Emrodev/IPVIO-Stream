@@ -87,7 +87,7 @@ import androidx.compose.ui.unit.sp
 /**
  * The player button of the live and the film bar (T-420, T-450): a round black key with a fine edge, the name below while it
  * has the focus (on touch always). [main] is the accent key, [on] marks a thing that is switched on.
- * H11 (T-500): only the key with the cursor is filled (T-651: no ring around it); on a remote the [main] key steps back to a
+ * H11 (T-500): only the key with the cursor is filled (T-653: no ring around it); on a remote the [main] key steps back to a
  * dark key with accent icon and edge while the cursor is anywhere else, the timeline too ([KeyGroupLogic.playerStepsBack]).
  * T-471: a [compact] key (film bar) is drawn smaller; its content is scaled with it and on touch the target stays at least
  * 48 real dp.
@@ -129,7 +129,7 @@ fun PDiscButton(
                 // T-231 (focus audit B5): zoom drawn inside the focus node, so the focus search sees the real size (see FocusZoom.kt)
                 .focusZoom { sc }
             val look = Modifier
-                // T-651: the filled key alone shows the cursor; the ring stays only with "Outline only", where it is the whole focus look
+                // T-653: the filled key alone shows the cursor; the ring stays only with "Outline only", where it is the whole focus look
                 .keyRing(f && FocusLogic.ring(Look.focusStyle), radius)
                 .size(h)
                 .keyClip(shape) { f }

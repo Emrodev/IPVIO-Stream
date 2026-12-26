@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.Socket
 
-/** T-639: the waiting phone page after `/send` and the handover to the content choice. */
+/** T-648: the waiting phone page after `/send` and the handover to the content choice. */
 class PhoneHandoverLogicTest {
     private var now = 1_000L
     private var n = 0

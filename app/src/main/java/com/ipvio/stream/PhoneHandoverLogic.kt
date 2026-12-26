@@ -3,7 +3,7 @@ package com.ipvio.stream
 import java.security.SecureRandom
 
 /**
- * T-639: the phone page of `POST /send` stays open and moves to the content choice (`/choose`) of the TV. No Android imports.
+ * T-648: the phone page of `POST /send` stays open and moves to the content choice (`/choose`) of the TV. No Android imports.
  *
  * One handover exists at a time, for the load the phone itself started:
  * 1. [start] when the playlist is accepted: the phone page gets a random ticket.

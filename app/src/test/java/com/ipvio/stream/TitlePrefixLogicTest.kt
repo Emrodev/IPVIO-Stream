@@ -3,7 +3,7 @@ package com.ipvio.stream
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** T-650: which prefixes "Clean up titles" hides. */
+/** T-652: which prefixes "Clean up titles" hides. */
 class TitlePrefixLogicTest {
     private fun s(t: String, own: String = "") = TitlePrefixLogic.strip(t, TitlePrefixLogic.own(own))
 

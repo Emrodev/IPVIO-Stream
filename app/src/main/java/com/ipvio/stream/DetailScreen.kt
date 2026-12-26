@@ -907,7 +907,7 @@ private fun DetailScreenFull(
                         }
                         // Long season: sections (TMDB seasons or blocks of 50 episodes) instead of an endless list
                         if (groups.size > 1) {
-                            // T-649: the sections follow the cursor at once
+                            // T-651: the sections follow the cursor at once
                             CompositionLocalProvider(LocalBringIntoViewSpec provides InstantSpec) {
                                 LazyRow(
                                     Modifier.offset(x = (-10).dp),
@@ -1029,7 +1029,7 @@ private fun DetailScreenFull(
         if (twoCol) {
             Column(paneMark) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                // T-649: the seasons follow the cursor at once
+                // T-651: the seasons follow the cursor at once
                 CompositionLocalProvider(LocalBringIntoViewSpec provides InstantSpec) {
                     LazyRow(
                         // T-496: cinema view: the season buttons are the top edge of this column, Up closes the view (not on a held key)

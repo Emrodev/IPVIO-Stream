@@ -1,9 +1,6 @@
-# T-639: The phone moves to the content choice by itself
+# T-648: The phone moves to the content choice by itself
 
 Status: implemented, **not device tested**. Branch `claude/t639-phone-forward`.
-
-The ID T-639 is also used by `T-639-live-history-after-start.md`; the maintainer should decide whether to renumber one of them.
-
 ## Goal
 
 After a playlist is sent from the phone (`/send`), the phone page stays, says the playlist is loading and opens the content choice

@@ -187,7 +187,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     var showMulti by remember { mutableStateOf(false) }
     if (showMulti) MultiViewScreen(live) { showMulti = false }
     val searchReq = remember { FocusRequester() }
-    val filters = remember { LiveSearchFilterState() }   // T-647
+    val filters = remember { LiveSearchFilterState() }   // T-649
     // First key of the on-screen keyboard shown in the search (right side)
     val kbFirst = remember { FocusRequester() }
     val myLists = ChannelLists.lists.toList()
@@ -253,7 +253,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     LaunchedEffect(addFocusTick) { if (addFocusTick > 0) { kotlinx.coroutines.delay(300); runCatching { kbFirst.requestFocus() } } }
     // Name search in the background: typing stays smooth, the previous hits stay visible until the new ones are there
     val searchOn = sel == "SEARCH"
-    // T-647: the filters of the search. "Categories only" lists categories instead of channels (not while a list is filled)
+    // T-649: the filters of the search. "Categories only" lists categories instead of channels (not while a list is filled)
     val catsOnly = searchOn && filters.categoriesOnly && addTo == null
     val catchupOnly = searchOn && filters.catchupOnly
     val catchupVer = if (catchupOnly) Catchup.version else 0
@@ -433,7 +433,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
         if (j >= 0 && catState.layoutInfo.visibleItemsInfo.none { it.index == j }) runCatching { catState.scrollToItem(maxOf(j - 3, 0)) }
     }
     fun openFind() { find.open(sel); addFocusTick++ }
-    // T-647: OK on a category found by the search shows it in the column and puts the cursor on its channels
+    // T-649: OK on a category found by the search shows it in the column and puts the cursor on its channels
     var openCatTick by remember { mutableIntStateOf(0) }
     fun openCat(key: String) { hot = key; sel = key; openCatTick++ }
     LaunchedEffect(openCatTick) {
@@ -841,7 +841,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                     // Compact info on top, then the input field directly above the keyboard (the field has room, the info is smaller)
                     Box(Modifier.weight(1f).fillMaxWidth()) { FocusedNowPanel(focusedState, list.firstOrNull(), clock, compact = true) }
                     Spacer(Modifier.height(10.dp))
-                    // T-647: the filters stand above the field
+                    // T-649: the filters stand above the field
                     if (searchOn) LiveSearchFilterRow(filters, addList == null, Modifier.fillMaxWidth().padding(bottom = 8.dp))
                     // Setting "device keyboard" (Wishbox): a normal text field opens Gboard & co. (all languages, voice input)
                     // T-224e (L6): on touch always the device keyboard, so the TV keyboard does not take the column
@@ -945,7 +945,7 @@ private fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, on
     } } }
 }
 
-/** T-647: what the field of the search asks for. */
+/** T-649: what the field of the search asks for. */
 private fun searchHint(categoriesOnly: Boolean): String = if (categoriesOnly) "Kategorien suchen, z. B. EU | DE" else "Sender suchen"
 
 @Composable

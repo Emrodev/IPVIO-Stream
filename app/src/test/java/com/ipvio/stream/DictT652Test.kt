@@ -4,9 +4,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** T-650: the texts of "Clean up titles" in every language. */
-class DictT650Test {
-    private val rows = DictT650.lineSequence().filter { it.isNotBlank() }.map { it.split("¦") }.toList()
+/** T-652: the texts of "Clean up titles" in every language. */
+class DictT652Test {
+    private val rows = DictT652.lineSequence().filter { it.isNotBlank() }.map { it.split("¦") }.toList()
 
     @Test fun everyRowHasAllLanguages() {
         rows.forEach { r ->

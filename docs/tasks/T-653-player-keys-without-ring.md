@@ -1,4 +1,4 @@
-# T-651: Player keys: filled, without the ring
+# T-653: Player keys: filled, without the ring
 
 Status: implemented, **not device tested**.
 

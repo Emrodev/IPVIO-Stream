@@ -6,7 +6,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** T-647: which filters of "Search channels" are on; kept like the typed text while the Live TV tab is open. */
+/** T-649: which filters of "Search channels" are on; kept like the typed text while the Live TV tab is open. */
 internal class LiveSearchFilterState {
     var categoriesOnly by mutableStateOf(false)
     var catchupOnly by mutableStateOf(false)

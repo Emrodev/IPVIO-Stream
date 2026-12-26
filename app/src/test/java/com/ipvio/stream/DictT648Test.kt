@@ -4,9 +4,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** T-647: the texts of the channel search filters in every language. */
-class DictT647Test {
-    private val rows = DictT647.lineSequence().filter { it.isNotBlank() }.map { it.split("¦") }.toList()
+/** T-648: the text of the waiting phone page in every language. */
+class DictT648Test {
+    private val rows = DictT648.lineSequence().filter { it.isNotBlank() }.map { it.split("¦") }.toList()
 
     @Test fun everyRowHasAllLanguages() {
         rows.forEach { r ->
@@ -16,7 +16,8 @@ class DictT647Test {
     }
 
     @Test fun lookupInEnglish() {
-        I18nCore.load(DictT647)
-        assertEquals("Categories only", I18nCore.translate("Nur Kategorien", I18nCore.CODES.indexOf("en")))
+        I18nCore.load(DictT648)
+        val en = I18nCore.CODES.indexOf("en")
+        assertEquals(rows[0][en], I18nCore.translate(rows[0][0], en))
     }
 }

@@ -3,7 +3,7 @@ package com.ipvio.stream
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** T-647: the filters "Categories only" and "Catch-up only" of the channel search. */
+/** T-649: the filters "Categories only" and "Catch-up only" of the channel search. */
 class LiveSearchFilterLogicTest {
     private fun ch(title: String, group: String) = Item(title, Kind.LIVE, title, null, "http://x/$title", null, group)
     private val live = listOf(ch("RTL HD", "DE| SPORT"), ch("RTL Crime", "DE| KRIMI"), ch("Sky Sport", "DE| SPORT"))
