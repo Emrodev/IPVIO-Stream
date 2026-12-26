@@ -307,10 +307,12 @@ class PhoneChoiceBridge(
  * for transfer to another device) and read the last crash report ([crash]). What is not set
  * does not appear on the page.
  */
-class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
+class PhoneImport(
+    /** T-655: code and lock; shared with the phone remote while that runs. A screen whose QR code carries the code passes its own. */
+    val gate: PhoneGate = PhoneGate.forNewServer(),
+    private val onReceive: (PhoneInput) -> Unit
+) {
     @Volatile private var server: ServerSocket? = null
-    /** T-655: code and lock; shared with the phone remote while that runs. */
-    val gate: PhoneGate = PhoneGate.forNewServer()
     val code: String get() = gate.code
     @Volatile var port: Int = 0
         private set

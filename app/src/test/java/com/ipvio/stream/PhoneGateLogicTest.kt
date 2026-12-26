@@ -78,6 +78,20 @@ class PhoneGateLogicTest {
         } finally { pi.stop() }
     }
 
+    @Test fun aServerWithItsOwnGateNeverCarriesTheRemotesGate() {
+        // the content choice screen puts its code into the QR code, so it must not be the remote's
+        val remote = PhoneGate("1234")
+        PhoneGate.remote = remote
+        val own = PhoneImport(gate = PhoneGate("5678")) { }
+        assertEquals("5678", own.code)
+    }
+
+    @Test fun remotePageKeepsAnAcceptedCodeOnThePhone() {
+        val page = RemoteLogic.page(1)
+        assertTrue(page.contains("{okCode=c;keepCode(c)}"))
+        assertTrue(page.contains("localStorage.getItem('ipvio_code')||sessionStorage"))
+    }
+
     @Test fun remotePageSendsItsCodeToTheKeysForm() {
         val page = RemoteLogic.page(1)
         assertTrue(page.contains("f.action='/keys/open'"))

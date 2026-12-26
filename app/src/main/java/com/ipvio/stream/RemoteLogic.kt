@@ -420,7 +420,7 @@ close:'${js(t("Schließen", "Close"))}',schCh:'${js(t("Sender suchen", "Search c
 kbNew:'${js(t("Was du hier tippst, ersetzt den Inhalt am Fernseher.", "What you type here replaces the content on the TV."))}',kbGone:'${js(t("Am Fernseher ist inzwischen ein anderes Feld markiert.", "Another field is selected on the TV now."))}',kbOk:'${js(t("Übernommen.", "Applied."))}',
 cRed:'${js(t("Rot", "Red"))}',cGreen:'${js(t("Grün", "Green"))}',cYellow:'${js(t("Gelb", "Yellow"))}',cBlue:'${js(t("Blau", "Blue"))}'};
 var P=$icons,ACT=$actions,SIMPLE=$simple;
-var code='';try{code=new URLSearchParams(location.search).get('code')||sessionStorage.getItem('ipvio_code')||''}catch(e){}
+var code='';try{code=new URLSearchParams(location.search).get('code')||localStorage.getItem('ipvio_code')||sessionStorage.getItem('ipvio_code')||''}catch(e){}
 var kind='m',data={m:[],s:[],l:[]},cat=null,tm=null,seq=0,pane='s',bseq=0,dseq=0;
 var qEl=document.getElementById('q'),list=document.getElementById('list'),toastEl=document.getElementById('toast'),hd=document.getElementById('hd'),pr=document.getElementById('pr');
 var sheet=document.getElementById('sheet'),shb=document.getElementById('shb');
@@ -439,8 +439,10 @@ function ask(wrong){if(askP){if(wrong&&askMsg)askMsg.textContent=L.codeBad;retur
 var okCode='',badCode=null,chk=null;
 document.addEventListener('visibilitychange',function(){if(!document.hidden)okCode=''});
 function req(u){var c=code,end=null;if(c!==okCode)chk=new Promise(function(res){end=function(){chk=null;res()}});
- return fetch(u).then(function(r){if(r.status==403){badCode=c;if(okCode===c)okCode=''}else if(r.status!=429)okCode=c;if(end)end();return r},function(e){if(end)end();throw e})}
-function dropCode(){code='';try{sessionStorage.removeItem('ipvio_code');var s=new URLSearchParams(location.search);
+ return fetch(u).then(function(r){if(r.status==403){badCode=c;if(okCode===c)okCode=''}else if(r.status!=429){okCode=c;keepCode(c)}if(end)end();return r},function(e){if(end)end();throw e})}
+/* T-655: a code the TV accepted stays on this phone, so it is typed once (until the app on the TV makes a new code). */
+function keepCode(c){try{localStorage.setItem('ipvio_code',c)}catch(e){}}
+function dropCode(){code='';try{if(localStorage.getItem('ipvio_code')===badCode)localStorage.removeItem('ipvio_code');sessionStorage.removeItem('ipvio_code');var s=new URLSearchParams(location.search);
  if(s.has('code')){s.delete('code');s=s.toString();history.replaceState(null,'',location.pathname+(s?'?'+s:''))}}catch(e){}}
 function api(p,o){function go(){if(code&&code===badCode){dropCode();return ask(true).then(go)}
   if(!code)return ask(false).then(go);

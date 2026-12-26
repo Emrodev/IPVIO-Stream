@@ -1469,10 +1469,10 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 
 ### B-156 Phone page: access code dialog (no request without a code)
 
-- Expected: opening `/r` without `?code=` shows a dialog "Code from the TV:" with a 4-digit field before any request goes out. After the right code the page loads on its own. A wrong code shows "Wrong code. Enter the 4 digits shown on the TV." and asks again. Scanning the QR code (code in the address) shows no dialog. After 5 wrong tries the page says "Too many attempts. Wait one minute." The server rules are unchanged.
+- Expected: opening `/r` without `?code=` shows a dialog "Code from the TV:" with a 4-digit field before any request goes out. After the right code the page loads on its own. A wrong code shows "Wrong code. Enter the 4 digits shown on the TV." and asks again. Since T-655 the QR code carries no code, so the first opening on a phone shows the dialog too; a code the TV accepted stays on that phone (browser storage) and is not asked again until the TV app makes a new one. An address with `?code=` still works. After 5 wrong tries the page says "Too many attempts. Wait one minute." The server rules are unchanged.
 - Marker: `function ask(wrong)` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
 - Marker: `return code?go():ask(false).then(go)` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
-- Test steps (**not device tested**): 1. Open the shown address without the code in a desktop browser: the dialog appears once. 2. Wrong code: message, dialog stays; right code: the page loads. 3. Reload in the same tab: no dialog. 4. Scan the QR code: no dialog.
+- Test steps (**not device tested**): 1. Open the shown address without the code in a desktop browser: the dialog appears once. 2. Wrong code: message, dialog stays; right code: the page loads. 3. Reload in the same tab: no dialog. 4. Scan the QR code on a phone that never connected: dialog. Scan it again after the right code: no dialog. 5. Restart the app, scan again: the dialog appears once.
 
 ### B-157 Phone remote: Sports Hub button, bottom bar on the Stalker page, Back outside the player
 
@@ -6768,7 +6768,10 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 
 ### B-980 Phone remote "API keys": the TV opens its API keys page, the phone is not asked again, one code (T-655)
 
-- Expected: on the remote page (opened with the QR code) Setup > "API keys" opens the keys form on the phone without asking for the code, and the TV shows Settings > API keys (not in Simple mode, not while the app is in the background; a running video is closed). While the phone remote runs, the other phone pages of the TV ("Enter on phone" and the like) show the same code as the remote, so a code read from the TV is also accepted by a page the phone already has open. Keys sent to the remote's server appear in the fields of the open TV page. A request without the right code is refused; five wrong codes lock for one minute, counted together for all servers with the same code. Stored keys are never sent to the phone.
+- Expected: scanning the remote's QR code is not enough: the first time a phone asks for the code shown on the TV (B-156). After that, Setup > "API keys" opens the keys form on the phone without asking for the code, and the TV shows Settings > API keys (not in Simple mode, not while the app is in the background; a running video is closed). While the phone remote runs, the other phone pages of the TV ("Enter on phone" and the like) show the same code as the remote, so a code read from the TV is also accepted by a page the phone already has open. Keys sent to the remote's server appear in the fields of the open TV page. The content choice screen ("Choose on the phone") keeps a code of its own, because its QR code contains it. A request without the right code is refused; five wrong codes lock for one minute, counted together for all servers with the same code. Stored keys are never sent to the phone.
+- Marker: `val addr = "http://$ip:${server.port}/r"` in `app/src/main/java/com/ipvio/stream/RemoteUi.kt`
+- Marker: `function keepCode(c)` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Marker: `PhoneImport(gate = PhoneGate()) { }` in `app/src/main/java/com/ipvio/stream/ContentChoiceScreen.kt`
 - Marker: `fun forNewServer(): PhoneGate = remote ?: PhoneGate()` in `app/src/main/java/com/ipvio/stream/PhoneGateLogic.kt`
 - Marker: `PhoneGate.remote = s.gate` in `app/src/main/java/com/ipvio/stream/RemoteHub.kt`
 - Marker: `function openKeys(){` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`

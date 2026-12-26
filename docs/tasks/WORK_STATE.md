@@ -1,7 +1,7 @@
 ## UPDATE 2026-12-26 - T-655 phone remote "API keys", branch `claude/t655-remote-api-keys` (release 1.6)
 
 - The TV opens its API keys page, the phone keeps its code, one code while the remote runs. B-980, TESTING T530, task file
-  `T-655-remote-api-keys.md`. 4,832 tests, 0 failed; debug build ok; check scripts clean. **Not device tested.** Next: device steps.
+  `T-655-remote-api-keys.md`. 4,834 tests, 0 failed; debug build ok; check scripts clean. The QR code of the remote carries no code; the phone asks once per app start. **Not device tested.** Next: device steps.
 - Open: "Stalker portal and more" on the remote still asks for the code on each form (T-326a: the code is typed). Maintainer decides.
 - Next free: T-656, B-981, TESTING T531.
 
