@@ -94,7 +94,12 @@ fun AddPlaylistScreen(restore: Boolean = false, onDone: (firstPlaylistLoaded: Bo
                 if (inp.isXtream) { xtream = true; host = inp.host; user = inp.user; pass = inp.pass } else { xtream = false; url = inp.url }
                 if (u == null) PlaylistStore.error = "Angaben unvollständig: Server, Benutzername und Passwort nötig."
                 else {
-                    scope.launch { if (PlaylistStore.load(ctx, u, true)) loaded(u) }
+                    // T-639: the waiting phone page is told when this load is over without a question
+                    val ticket = PlaylistLogic.normalizeUrl(u)?.let { PhoneHandover.shared.ticketFor(it) }
+                    scope.launch {
+                        val ok = try { PlaylistStore.load(ctx, u, true) } finally { PhoneHandover.shared.finish(ticket) }
+                        if (ok) loaded(u)
+                    }
                 }
             }
         }
@@ -120,8 +125,14 @@ fun AddPlaylistScreen(restore: Boolean = false, onDone: (firstPlaylistLoaded: Bo
         receiver.onList = { name, bytes ->
             Handler(Looper.getMainLooper()).post { ListImportApply.run(ctx, name, bytes) }
         }
+        // T-639: the phone page stays and moves on to the content choice. Only where the TV asks and serves that choice
+        // ([ContentPicker]): on a TV, with the switch on, for a playlist without a stored choice
+        receiver.follow = { inp ->
+            val u = (if (inp.isXtream) PlaylistStore.xtreamUrl(inp.host, inp.user, inp.pass) else inp.url)?.let { PlaylistLogic.normalizeUrl(it) }
+            if (u != null && tv && AppSettings.chooseContent && ContentChoiceStore.get(ctx, u) == null) PhoneHandover.shared.start(u) else null
+        }
         serving = receiver.start()
-        onDispose { receiver.stop() }
+        onDispose { receiver.stop(); PhoneHandover.shared.clear() }
     }
     val canCancel = PlaylistStore.lists.isNotEmpty() || PlaylistStore.channels.isNotEmpty()
     val pickFile = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.OpenDocument()) { uri ->

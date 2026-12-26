@@ -265,6 +265,16 @@ button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:10px;backg
         TraktAuth.Outcome.WRONG_STATE -> "This text belongs to an older sign-in. Tap Try again, sign in to Trakt once more and send the new text."
     }
 
+    /** T-639: the page after `/send` while the TV loads the playlist and may ask for the content ([PhoneHandover.page]). */
+    fun waitingPage(li: Int, code: String, ticket: String): String = PhoneHandover.page(
+        I18nCore.CODES.getOrElse(li) { "en" },
+        tr(li, "Playlist wird geladen", "Loading playlist"),
+        tr(li, "Lass diese Seite offen. Fragt der Fernseher nach den Inhalten, kannst du sie gleich hier wählen.",
+            "Keep this page open. When the TV asks for the content, you can choose it right here."),
+        tr(li, "Gesendet. Schau jetzt auf den Fernseher.", "Sent. Now look at the TV."),
+        code, ticket
+    )
+
     fun message(li: Int, kind: String): String {
         val txt = when (kind) {
             "ok" -> tr(li, "Gesendet. Schau jetzt auf den Fernseher.", "Sent. Now look at the TV.")
@@ -305,6 +315,14 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
     val code: String = PhoneImportLogic.newCode(SecureRandom())
     @Volatile var port: Int = 0
         private set
+
+    /**
+     * T-639: a playlist arrived (`/send`, `/upload`): returns a ticket of [handover] when the TV will ask this phone for the content,
+     * null = the plain "Sent" page. Runs on the server thread, before the playlist is handed to the TV.
+     */
+    var follow: ((PhoneInput) -> String?)? = null
+    /** T-639: the handover the phone page asks about under `/send/status`. */
+    var handover: PhoneHandover = PhoneHandover.shared
 
     /** Store an uploaded playlist file: (file name, content) → address "file://…" or null. */
     var saveUpload: ((String, java.io.File) -> String?)? = null
@@ -434,6 +452,24 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
         else -> { fails.set(0); 200 }
     }
 
+    /**
+     * T-639: the check of the waiting page, which asks every two seconds. A right code with the page's ticket does not reset the
+     * failed attempts (else the asking would lift the lock for someone guessing); everything else counts as on every page.
+     */
+    private fun waitCodeOk(given: String?, ticket: String?): Int = when {
+        fails.get() >= 5 && System.currentTimeMillis() - lockedAt < 60_000 -> 429
+        given.orEmpty().trim() == code && handover.knows(ticket) -> 200
+        else -> codeOk(given)
+    }
+
+    /** A playlist from the phone goes to the TV; the answer is the waiting page (T-639) or "Sent". */
+    private fun received(li: Int, input: PhoneInput): Reply {
+        val ticket = follow?.invoke(input)
+        onReceive(input)
+        if (ticket == null) return html(200, PhoneImportLogic.message(li, "ok"))
+        return html(200, PhoneImportLogic.waitingPage(li, code, ticket))
+    }
+
     /** Input stream that counts the bytes read, so [handle] knows how much of the body is still unread. */
     private class CountingInput(private val inner: InputStream) : InputStream() {
         var count = 0L
@@ -476,11 +512,17 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
                     200 -> {
                         val input = PhoneImportLogic.toInput(f)
                         if (input == null) html(400, PhoneImportLogic.message(li, "bad"))
-                        else { onReceive(input); html(200, PhoneImportLogic.message(li, "ok")) }
+                        else received(li, input)
                     }
                     403 -> html(403, PhoneImportLogic.message(li, "code"))
                     else -> html(c, PhoneImportLogic.message(li, "lock"))
                 }
+            }
+            // T-639: the waiting page after /send asks whether the TV wants the content choice
+            "GET /send/status" -> {
+                val c = waitCodeOk(h.query["code"], h.query["t"])
+                val body = if (c == 200) PhoneHandover.json(handover.poll(h.query["t"])) else "{}"
+                Reply(c, body.toByteArray(Charsets.UTF_8), "application/json; charset=utf-8")
             }
             // TV guide (XMLTV) address typed on the phone
             "POST /epg" -> {
@@ -623,7 +665,7 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
                     val url = if (ok) save(h.query["name"].orEmpty(), tmp) else null
                     tmp.delete()
                     if (url == null) html(400, PhoneImportLogic.message(li, "file"))
-                    else { onReceive(PhoneInput(url, "", "", "")); html(200, PhoneImportLogic.message(li, "ok")) }
+                    else received(li, PhoneInput(url, "", "", ""))
                 }
             }
             // WireGuard configuration (body = the .conf file); checked here, so the phone shows an error at once

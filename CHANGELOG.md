@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Add playlist from the phone: after "Send to TV" the phone page stays, says that the playlist is loading and moves by itself to the
+  content choice as soon as the TV asks, without scanning or typing a code again. The QR card on the TV closes when the page arrives.
+  When nothing is asked ("Choose content before loading" off, a failed load, a stored choice, phone or tablet as the main device) the
+  page says to look at the TV (T-639, B-973). Not device tested.
 - Player: the term of "Search subtitles online" can be changed. A field above the hits shows what is searched; edit it and confirm with
   "Done" on the keyboard, for example to search another episode (`S02E05` or `2x05`) or another name when the subtitle service lists the
   title differently (issue #557, T-646, B-972). The chosen subtitle is still remembered for the title that plays. Not device tested.

@@ -682,7 +682,9 @@ object PlaylistStore {
         /** The categories left out by an earlier choice of this playlist (null = first choice: the languages decide). */
         val initial: Set<String>? = null,
         /** Categories of the earlier choice's scan; those not in it are new (empty = none known). */
-        val known: Set<String> = emptySet()
+        val known: Set<String> = emptySet(),
+        /** T-639: the playlist of a first choice (null = opened from the settings): a waiting phone page is matched with it. */
+        val url: String? = null
     ) {
         internal val answer = CompletableDeferred<Set<String>?>()
         fun choose(excluded: Set<String>?) { answer.complete(excluded) }
@@ -2608,7 +2610,7 @@ object PlaylistStore {
 
     /** The question itself: shows it, waits for the answer, stores the choice. Cancel throws like the language question. */
     private suspend fun askWith(c: Context, url: String, cats: List<ContentChoiceLogic.Category>, onlyChosen: Boolean) {
-        val a = ContentAsk(cats, systemLang())
+        val a = ContentAsk(cats, systemLang(), url = url)
         contentAsk = a
         phase = "Inhalte auswählen"
         val excluded = try { a.answer.await() } finally { contentAsk = null }

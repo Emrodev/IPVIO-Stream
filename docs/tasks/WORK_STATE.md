@@ -1,3 +1,10 @@
+## UPDATE 2026-12-26 - T-639 (phone) the phone page follows to the content choice, branch `claude/t639-phone-forward`
+
+- Waiting page after `/send`, `GET /send/status`, one handover per sent playlist. B-973, TESTING T523, task file
+  `T-639-phone-follows-content-choice.md` (the ID T-639 is also the live history fix below).
+- 4,800 tests, 0 failed; debug build ok; check scripts clean. **Not device tested.** Next: device steps of the task file.
+- Open, unverified: a playlist added from the remote page while a list is shown may wait for a content question no screen shows.
+
 ## UPDATE 2026-12-26 - T-646 subtitle search term can be changed (issue #557), branch `claude/wonderful-maxwell-0texe7`
 
 - Field above the hits of "Search subtitles online". B-972, TESTING T522, task file `T-646-subtitle-search-term.md`.
