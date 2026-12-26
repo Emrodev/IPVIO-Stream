@@ -67,6 +67,16 @@ object RemoteHub {
     private val subGetLimit = RemoteKeyLogic.Limiter(perSecond = 0.2, burst = 2.0)
     private val subLimit = RemoteKeyLogic.Limiter(perSecond = 0.5, burst = 3.0)
 
+    /** T-655: counts up when the phone opened the API keys form; MainActivity then shows Settings > API keys. */
+    var openKeysReq by mutableIntStateOf(0)
+    /** T-655: the API keys page of the TV is on screen (main thread only). */
+    var keysPageShown = false
+    /** T-655: counts up when keys arrived through the remote's server; [keysIn] names them (memory only, never logged). */
+    var keysRev by mutableIntStateOf(0)
+        private set
+    var keysIn: Map<String, String> = emptyMap()
+        private set
+
     private val main = Handler(Looper.getMainLooper())
     @Volatile private var appCtx: Context? = null
 
@@ -92,7 +102,9 @@ object RemoteHub {
         }
         s.onList = { name, bytes -> main.post { appCtx?.let { ListImportApply.run(it, name, bytes) } } }
         // T-219: API keys from the phone remote (Setup > "API keys" opens /keys; the code is checked as on every page)
-        s.onKeys = { keys -> main.post { appCtx?.let { Config.savePhoneKeys(it, keys) } } }
+        s.onKeys = { keys -> main.post { appCtx?.let { Config.savePhoneKeys(it, keys); keysIn = keys; keysRev++ } } }
+        // T-655: the TV opens the same page; not while the app is in the background (it would jump there much later)
+        s.onKeysOpened = { main.post { if (RemoteNav.current() != null) openKeysReq++ } }
         // Trakt sign-in from the phone page (T-031): the TV keeps the verifier and exchanges the code
         s.traktStart = { TraktSignIn.start() }
         s.traktFinish = { code, state -> appCtx?.let { TraktSignIn.finish(it, code, state) } ?: TraktAuth.Outcome.REJECTED }
@@ -108,6 +120,7 @@ object RemoteHub {
         s.onEnd = { main.post { if (server === s) stop() } }
         if (!s.start()) return null
         server = s
+        PhoneGate.remote = s.gate   // T-655
         active = true
         return s
     }
@@ -115,6 +128,7 @@ object RemoteHub {
     fun stop() {
         server?.stop()
         server = null
+        PhoneGate.remote = null
         active = false
     }
 

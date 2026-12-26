@@ -1905,13 +1905,13 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 
 ### B-218 Phone remote: API keys under Setup (T-219)
 
-- Expected (T-326a): on the phone remote page, the Setup tab has a row "API keys". It opens a page that asks only for the 4-digit code shown on the TV; the keys form for the TMDB, OMDb, OpenSubtitles and SubDL keys appears only after the code is typed (the code is not pre-filled from the browser). A wrong code shows "Wrong code" and no form; five wrong codes lock the page for one minute. "Send to TV" stores the keys on the TV; empty fields keep the stored key, keys the phone did not send stay as they are. The keys are never shown on the phone. Settings > API keys > "Enter on phone" works as before.
-- Marker: `s.onKeys = { keys -> main.post { appCtx?.let { Config.savePhoneKeys(it, keys) } } }` in `app/src/main/java/com/ipvio/stream/RemoteHub.kt`
-- Marker: `var ky=row(L.keys,null,null,function(){location.href='/keys'})` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Expected (T-326a): on the phone remote page, the Setup tab has a row "API keys". It opens a page that asks only for the 4-digit code shown on the TV; the keys form for the TMDB, OMDb, OpenSubtitles and SubDL keys appears only after the code is typed (the code is not pre-filled from the browser; since T-655 the "API keys" row of the remote page sends the code it already holds, B-980). A wrong code shows "Wrong code" and no form; five wrong codes lock the page for one minute. "Send to TV" stores the keys on the TV; empty fields keep the stored key, keys the phone did not send stay as they are. The keys are never shown on the phone. Settings > API keys > "Enter on phone" works as before.
+- Marker: `s.onKeys = { keys -> main.post { appCtx?.let { Config.savePhoneKeys(it, keys)` in `app/src/main/java/com/ipvio/stream/RemoteHub.kt`
+- Marker: `var ky=row(L.keys,null,null,function(){api('state').then(openKeys)` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
 - Marker: `"POST /keys/open" -> {` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
 - Marker: `fun keysLoginPage(li: Int): String =` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
 - Marker: `fun mergeKeys(stored: Map<String, String>, got: Map<String, String>)` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
-- Test steps (**not device tested**, TV and phone in the same Wi-Fi): 1. Open the phone remote (QR on the TV), enter the code. 2. Setup > "API keys": the page opens and shows only the code field, no key fields (T-326a). 3. Type the code: the keys form appears. 4. Paste a TMDB key only, "Send to TV": the phone shows the success message; on the TV, Settings > API keys shows the new TMDB key, OMDb and the subtitle keys are unchanged. 5. Posters and descriptions load (after a restart, as the hint says). 6. Wrong code (five times): the phone shows "Wrong code", then the page is locked for one minute; nothing changes.
+- Test steps (**not device tested**, TV and phone in the same Wi-Fi): 1. Open the phone remote (QR on the TV), enter the code. 2. Open `/keys` directly in a private tab: the page shows only the code field, no key fields (T-326a). Then Setup > "API keys" on the remote page. 3. The keys form appears without typing the code (T-655; before, the code was typed here). 4. Paste a TMDB key only, "Send to TV": the phone shows the success message; on the TV, Settings > API keys shows the new TMDB key, OMDb and the subtitle keys are unchanged. 5. Posters and descriptions load (after a restart, as the hint says). 6. Wrong code (five times): the phone shows "Wrong code", then the page is locked for one minute; nothing changes.
 - Status: not device tested. JVM tests: `RemoteLogicTest` 20/20 run with kotlinc 2.0.21; the new `PhoneImportTest` cases need Android classes in their compile path and run in CI.
 
 ### B-219 Home banner: reading shade behind the text (T-220)
@@ -6765,3 +6765,14 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `SportExtraSources.around(l, rounds = true)` in `app/src/main/java/com/ipvio/stream/SportLeague.kt`
 - Test steps: 1. Switch on EuroLeague: the league tile, the game cards and the table show abbreviations. 2. Open the league page: fixtures and results each list a whole round, not one game. 3. An ESPN league still shows its crests.
 - Status: not device tested.
+
+### B-980 Phone remote "API keys": the TV opens its API keys page, the phone is not asked again, one code (T-655)
+
+- Expected: on the remote page (opened with the QR code) Setup > "API keys" opens the keys form on the phone without asking for the code, and the TV shows Settings > API keys (not in Simple mode, not while the app is in the background; a running video is closed). While the phone remote runs, the other phone pages of the TV ("Enter on phone" and the like) show the same code as the remote, so a code read from the TV is also accepted by a page the phone already has open. Keys sent to the remote's server appear in the fields of the open TV page. A request without the right code is refused; five wrong codes lock for one minute, counted together for all servers with the same code. Stored keys are never sent to the phone.
+- Marker: `fun forNewServer(): PhoneGate = remote ?: PhoneGate()` in `app/src/main/java/com/ipvio/stream/PhoneGateLogic.kt`
+- Marker: `PhoneGate.remote = s.gate` in `app/src/main/java/com/ipvio/stream/RemoteHub.kt`
+- Marker: `function openKeys(){` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Marker: `SettingsNav.openPage = SettingsNav.API_KEYS` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `val keysBefore = remember { RemoteHub.keysRev }` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps (**not device tested**): see `docs/tasks/T-655-remote-api-keys.md`.
+- Status: JVM test `PhoneGateLogicTest`; **not device tested**.

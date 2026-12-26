@@ -75,6 +75,7 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 | T-649 | guide pages about Live TV search (page names not checked) | "Search channels": filters "Categories only" and "Catch-up only" above the input field |
 | T-648 | `add-playlist` and guide pages about sending from the phone (page names not checked) | After "Send to TV" the phone page stays and moves to the content choice by itself; no second scan |
 | T-646 | guide pages about subtitles (page names not checked) | "Search subtitles online": the search term above the hits can be changed |
+| T-655 | guide pages about the phone remote and API keys (page names not checked) | "API keys" on the phone remote opens the page on the TV as well, without asking for the code; the other phone pages show the same code as the remote while it runs |
 | T-647 | guide pages about the Sports Hub (page names not checked) | More competitions from TheSportsDB and CFL (boxing, wrestling, MotoGP, darts, rugby and more), off until switched on; no live minute from TheSportsDB; abbreviations instead of crests for TheSportsDB (T-654) |
 | T-628 | `add-playlist`, `channel-not-playing`, `backup-transfer` | A playlist can have its own identifier (User-Agent): "Advanced" when adding, or "Edit playlist"; for providers that accept only a certain one |
 | T-642, T-643 | guide pages that tell about trailers (page names not checked) | Trailers are off for new installs; on Home a long OK on a title opens a menu with "Trailer" |

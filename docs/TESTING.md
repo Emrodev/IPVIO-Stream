@@ -527,3 +527,4 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T526 | Title page rows without scroll animation and "Language" as an icon button (T-651): device only, B-977 and B-812 | not device tested |
 | T527 | Hiding prefixes before titles (T-652): `TitlePrefixLogicTest` (provider prefixes, real titles that stay, own prefixes), `DictT652Test`. Screens: device only, B-978 | exists; run with Gradle; not device tested |
 | T528 | Player keys without the ring around the cursor (T-653): device only, B-740 | not device tested |
+| T530 | Phone remote "API keys" (T-655): `PhoneGateLogicTest` (code check and lock, one code on two ports over real sockets, refused without code, scripts in the page). TV navigation, page script in a phone browser and fields: device only, B-980 | exists; run with Gradle; not device tested |

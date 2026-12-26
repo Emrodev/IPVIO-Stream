@@ -576,10 +576,13 @@ function sb(label,fn,on){var b=el('button','sb'+(on?' on':''),label);b.onclick=f
 function card(title,sub,badge){var c=el('div','card');var b=el('b',null,title);if(badge){var x=el('span',badge==L.live?'bd live':'bd',badge);x.style.marginLeft='8px';b.appendChild(x)}c.appendChild(b);if(sub)c.appendChild(el('small',null,sub));return c}
 function head(title,backFn){list.innerHTML='';if(backFn)list.appendChild(backBtn(backFn));if(title)list.appendChild(el('div','sec',title))}
 function fail(e){if(e!==0)toast(L.err)}
+/* T-655: the keys form gets the code this page holds (checked by api('state') first), so the phone is not asked again. */
+function openKeys(){var f=document.createElement('form');f.method='post';f.action='/keys/open';var i=document.createElement('input');
+ i.type='hidden';i.name='code';i.value=code;f.appendChild(i);document.body.appendChild(f);f.submit()}
 function settings(){head(L.set,null);
  [[L.pls,plView],[L.ckeys,ckView],[L.cLive,function(){catView('live')}],[L.cMov,function(){catView('movie')}],[L.cSer,function(){catView('series')}],
   [L.imp,importList],[L.teams,function(){teamsView(false)}],[L.adult,adultView],[L.lang,langView]].forEach(function(x){var r=row(x[0],null,null,x[1]);r.appendChild(ic('right'));list.appendChild(r)});
- var ky=row(L.keys,null,null,function(){location.href='/keys'});ky.appendChild(ic('out'));list.appendChild(ky);
+ var ky=row(L.keys,null,null,function(){api('state').then(openKeys).catch(fail)});ky.appendChild(ic('out'));list.appendChild(ky);
  var st=row(L.stalker,null,null,function(){location.href='/'});st.appendChild(ic('out'));list.appendChild(st)}
 function plView(){msg(L.load);api('pls').then(function(a){head(L.pls,settings);
  a.forEach(function(p){var c=card(p.n,p.h,p.a?L.main:null),acts=el('div','acts');

@@ -7,7 +7,6 @@ import java.net.NetworkInterface
 import java.net.ServerSocket
 import java.net.Socket
 import java.net.URLDecoder
-import java.security.SecureRandom
 import kotlin.concurrent.thread
 
 /** A playlist sent from the phone: either an M3U link or Xtream login data. */
@@ -310,9 +309,9 @@ class PhoneChoiceBridge(
  */
 class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
     @Volatile private var server: ServerSocket? = null
-    private val fails = java.util.concurrent.atomic.AtomicInteger(0)
-    @Volatile private var lockedAt = 0L
-    val code: String = PhoneImportLogic.newCode(SecureRandom())
+    /** T-655: code and lock; shared with the phone remote while that runs. */
+    val gate: PhoneGate = PhoneGate.forNewServer()
+    val code: String get() = gate.code
     @Volatile var port: Int = 0
         private set
 
@@ -336,6 +335,8 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
     var onEpg: ((String) -> Unit)? = null
     /** Receives API keys typed on the phone (keys "tmdb", "omdb", "os", "sd"; only non-blank ones); set = the /keys page is active. Runs on the server thread, so the callback must post to the main thread itself. */
     var onKeys: ((Map<String, String>) -> Unit)? = null
+    /** T-655: the phone opened the keys form with the right code; set = the TV shows its API keys page. Runs on the server thread. */
+    var onKeysOpened: (() -> Unit)? = null
     /** Last crash report as text, null = none. */
     var crash: (() -> String?)? = null
     /** Phone search: answer a request under /api/<name> (JSON) or null = unknown. Set = the /r page is active. */
@@ -441,23 +442,14 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
         return out
     }
 
-    private fun codeOk(given: String?): Int = when {
-        fails.get() >= 5 && System.currentTimeMillis() - lockedAt < 60_000 -> 429
-        given.orEmpty().trim() != code -> {
-            // thread-safe counter; the lock ends after one minute without new attempts
-            if (fails.get() >= 5) fails.set(0)
-            if (fails.incrementAndGet() >= 5) lockedAt = System.currentTimeMillis()
-            403
-        }
-        else -> { fails.set(0); 200 }
-    }
+    private fun codeOk(given: String?): Int = gate.check(given)
 
     /**
      * T-648: the check of the waiting page, which asks every two seconds. A right code with the page's ticket does not reset the
      * failed attempts (else the asking would lift the lock for someone guessing); everything else counts as on every page.
      */
     private fun waitCodeOk(given: String?, ticket: String?): Int = when {
-        fails.get() >= 5 && System.currentTimeMillis() - lockedAt < 60_000 -> 429
+        gate.locked() -> 429
         given.orEmpty().trim() == code && handover.knows(ticket) -> 200
         else -> codeOk(given)
     }
@@ -544,7 +536,7 @@ class PhoneImport(private val onReceive: (PhoneInput) -> Unit) {
                 val f = PhoneImportLogic.parseForm(readSmall(ins, h.len) ?: "")
                 if (onKeys == null) html(404, PhoneImportLogic.message(li, "bad"))
                 else when (val c = codeOk(f["code"])) {
-                    200 -> html(200, PhoneImportLogic.keysPage(li, f["code"].orEmpty()))
+                    200 -> { onKeysOpened?.invoke(); html(200, PhoneImportLogic.keysPage(li, f["code"].orEmpty())) }
                     403 -> html(403, PhoneImportLogic.message(li, "code"))
                     else -> html(c, PhoneImportLogic.message(li, "lock"))
                 }

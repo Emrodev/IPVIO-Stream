@@ -1934,6 +1934,19 @@ private fun ApiKeysPage(ctx: Context) {
         }
         rev++
     }
+    // T-655: keys that arrive through the phone remote show up here at once, else "Save and check" would write the old fields back
+    val keysBefore = remember { RemoteHub.keysRev }
+    LaunchedEffect(RemoteHub.keysRev) {
+        if (RemoteHub.keysRev == keysBefore) return@LaunchedEffect
+        val got = RemoteHub.keysIn
+        if ("tmdb" in got) { tmdb = Config.ownTmdb(ctx); tmdbStatus = "" }
+        if ("omdb" in got) { omdb = Config.ownOmdb(ctx); omdbStatus = "" }
+        if ("os" in got) { osKey = Config.OS_KEY; osStatus = "" }
+        if ("sd" in got) { sdKey = Config.SD_KEY; sdStatus = "" }
+        got["mdb"]?.let { mdbKey = it; mdbStatus = "" }   // stored on its own thread
+        rev++
+    }
+    DisposableEffect(Unit) { RemoteHub.keysPageShown = true; onDispose { RemoteHub.keysPageShown = false } }
     // Phone entry first: the button must be visible without scrolling (its QR block appears right below it)
     // T-475: it shares the first line with what the keys are for, so that all services stay on one screen
     ApiKeysPhoneEntry(ctx, "Die App enthält keine eigenen Schlüssel. Mit deinen eigenen, kostenlosen Schlüsseln zeigt sie Poster, Beschreibungen, Besetzung, Trailer, automatische Genres sowie IMDb- und Rotten-Tomatoes-Wertungen. Ohne Schlüssel übernimmt sie Beschreibung, Cover und Bewertung von deinem Anbieter (bei Xtream-Zugängen).") { got ->
