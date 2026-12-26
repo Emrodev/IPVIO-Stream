@@ -1,3 +1,8 @@
+## UPDATE 2026-12-25 - T-639 only a channel that plays enters the history, branch `fix/T-639-live-history`
+
+- Written when the player is ready, not when the channel is opened; Back still returns to a failed channel. B-964, TESTING T514.
+- 4,767 tests, 0 failed; emulator tested. **Not device tested.** Next: review by the maintainer (player code).
+
 ## UPDATE 2026-12-25 - T-636 first trailer holds the screen, branch `fix/trailer-freeze`
 
 - The web player is prepared at a quiet moment; automatic trailers wait for one second without a key. B-961, TESTING T511. Measurements in the task file.
