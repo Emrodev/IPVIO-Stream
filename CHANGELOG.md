@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Documentation: the README links the website, the help guides and the Reddit community at the top.
+
 ## 1.6 (versionCode 25)
 
 The version after 1.5.8 is 1.6; there is no 1.5.9.
