@@ -447,7 +447,7 @@ internal fun LeagueCenterPage(l: SportData.League, hub: HubCtx, start: String? =
             val days = if (!l.espn && window != 0..0) {
                 // T-647: TheSportsDB and the CFL answer with "last and next" instead of eight single days
                 val (from, until) = SportData.dayRange(SportData.ymd(0, General.zone()), General.zone())
-                val near = SportExtraSources.around(l)
+                val near = SportExtraSources.around(l, rounds = true)
                 listOf(0 to if (window.first < 0) near.filter { it.state == 2 && it.start < until } else near.filter { it.start >= from })
             } else if (team) coroutineScope {
                 window.map { d -> async { d to SportData.fetch(l, SportData.ymd(d, General.zone()), age(d)) } }.awaitAll()

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Sports Hub (T-654, B-979): pictures from TheSportsDB (team crests and competition badges) are not shown, because their licence is
+  not cleared; abbreviations stand in their place. The page of a team league from TheSportsDB now loads the whole rounds of the last
+  and the next game, so results and fixtures are no longer a single game each. Not device tested.
 - Player: the key with the cursor is only filled (white in the standard look), the white ring around it is gone. "Outline only" keeps
   its ring (T-653, B-740). Not device tested.
 - New: Settings > Genres & categories > "Clean up titles". "Hide prefixes before titles" hides tags such as `DE |`, `NF -` or `DE-DV -`

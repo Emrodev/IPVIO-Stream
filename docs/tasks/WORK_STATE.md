@@ -1,3 +1,9 @@
+## UPDATE 2026-12-26 - T-654 TheSportsDB without pictures, rounds on the league page (B-979, T529)
+
+- Done: see `docs/tasks/T-654-sportsdb-pictures-and-rounds.md`. Not device tested.
+- Open: maintainer decision on a TheSportsDB subscription (terms).
+- Next free: T-655, B-980, TESTING T530.
+
 ## UPDATE 2026-12-26 - T-653 player keys without the ring, branch `claude/t639-phone-forward`
 
 - Cursor = filled key; ring only with "Outline only". TESTING T528. **Not device tested.**

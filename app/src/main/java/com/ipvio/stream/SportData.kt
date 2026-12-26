@@ -153,7 +153,7 @@ object SportData {
 
     /** League logos as delivered by the scoreboard (path → URL). No URL is built by hand. */
     val leagueLogos = java.util.concurrent.ConcurrentHashMap<String, String>().apply {
-        SportSourceLogic.LEAGUES.forEach { put(it.path, it.logo) }
+        SportSourceLogic.LEAGUES.filter { it.logo.isNotBlank() }.forEach { put(it.path, it.logo) }
     }
 
     /** Did the last fetch work? (For the hint in the sports area.) */

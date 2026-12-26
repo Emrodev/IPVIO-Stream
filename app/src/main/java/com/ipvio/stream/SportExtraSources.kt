@@ -73,7 +73,7 @@ object SportExtraSources {
     fun peek(l: SportData.League, ymd: String): List<SportData.Game>? = dayCache[l.path + "|" + ymd]
 
     private fun parseDb(body: String, l: SportData.League) =
-        SportsDbLogic.parse(body, l.sport, l.kind, l.logo, System.currentTimeMillis() / 1000)
+        SportsDbLogic.parse(body, l.sport, l.kind, System.currentTimeMillis() / 1000)
 
     /** The games of [l] on the local day [ymd]. */
     suspend fun day(l: SportData.League, ymd: String, maxAgeMs: Long): List<SportData.Game> = withContext(Dispatchers.IO) {
@@ -111,11 +111,17 @@ object SportExtraSources {
         onDay
     }
 
-    /** The games around now without a day: last and next (TheSportsDB), the whole season (CFL). */
-    suspend fun around(l: SportData.League): List<SportData.Game> = withContext(Dispatchers.IO) {
+    /**
+     * The games around now without a day: last and next (TheSportsDB), the whole season (CFL). [rounds] adds the whole rounds
+     * of those two games for team leagues (the free key gives only one game each); two more requests.
+     */
+    suspend fun around(l: SportData.League, rounds: Boolean = false): List<SportData.Game> = withContext(Dispatchers.IO) {
         val games = if (l.source == SportSourceLogic.CFL) cfl()?.games.orEmpty()
-        else listOf(SportsDbLogic.pastUrl(l.dbId), SportsDbLogic.nextUrl(l.dbId)).flatMap { url ->
-            body(url, 1_800_000)?.let { parseDb(it, l) }.orEmpty()
+        else {
+            val answers = listOf(SportsDbLogic.pastUrl(l.dbId), SportsDbLogic.nextUrl(l.dbId)).mapNotNull { body(it, 1_800_000) }
+            val urls = if (rounds && l.kind == SportData.KIND_TEAM) answers.flatMap { SportsDbLogic.roundUrls(l.dbId, it, 1) } else emptyList()
+            // The round first: it holds the same games with the newer state
+            (urls.distinct().mapNotNull { body(it, 1_800_000) } + answers).flatMap { parseDb(it, l) }
         }
         games.map { convert(it, l) }.distinctBy { it.id }.sortedBy { it.start }
     }

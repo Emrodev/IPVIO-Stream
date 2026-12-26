@@ -6757,3 +6757,11 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `text = item.shownTitle, color = titleInk` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Test steps (**not device tested**): see `docs/tasks/T-652-hide-title-prefixes.md`.
 - Status: JVM tests `TitlePrefixLogicTest`, `DictT652Test`; **not device tested**.
+
+### B-979 Sports Hub: no TheSportsDB pictures, whole rounds on the league page (T-654)
+
+- Expected: competitions from TheSportsDB show abbreviations instead of crests and badges; no picture is loaded from that service. The league page of such a team league lists the games of the last and the next round. ESPN and CFL pictures are unchanged.
+- Marker: `SPORTSDB, id, "")` in `app/src/main/java/com/ipvio/stream/SportSourceLogic.kt`
+- Marker: `SportExtraSources.around(l, rounds = true)` in `app/src/main/java/com/ipvio/stream/SportLeague.kt`
+- Test steps: 1. Switch on EuroLeague: the league tile, the game cards and the table show abbreviations. 2. Open the league page: fixtures and results each list a whole round, not one game. 3. An ESPN league still shows its crests.
+- Status: not device tested.
