@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Fixed: "Popular movies", "Popular series" and "Top 10 today" missed trending titles that the provider lists under their English name,
+  for example Korean or Spanish films: TMDB was asked for the German and the original title only. English titles are asked for as well
+  (T-644, B-969). A list already stored on the device is used until its next refresh (after 6 hours, at the following start).
 - Trailers on Home and on the detail page are off for new installs (T-642, B-967). An existing install keeps them on, so nothing changes
   for it. "Reset settings" turns them off again, like the other defaults.
 - Home: a long OK on a title (or the menu key) opens the card menu; its last entry "Trailer" plays that title's trailer in the big

@@ -1,3 +1,8 @@
+## UPDATE 2026-12-25 - T-644 trending titles also in English, branch `fix/T-644-trending-english`
+
+- TMDB is asked for German and English titles (12 requests instead of 6). B-969, TESTING T519.
+- 4,780 tests, 0 failed. **Not tested with real TMDB answers or on a device.** Next: review by the maintainer.
+
 ## UPDATE 2026-12-26 - T-642 trailers off for new installs, branch `claude/trailer-defaults-off`
 
 - Defaults off; existing installs keep trailers on once (`TrailerDefaultLogic`). B-967, TESTING T517. Task file `T-642-trailer-defaults.md`.
