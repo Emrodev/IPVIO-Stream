@@ -6799,4 +6799,4 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `listOf("vendor.display-size", "sys.display-size")` in `app/src/main/java/com/ipvio/stream/Playback.kt`
 - Marker: `QualityLogic.screenHeight(modes, tv, panel)` in `app/src/main/java/com/ipvio/stream/Playback.kt`
 - Test steps (4K TV): 1. Settings > Player > Source & quality: the line "This device:" says "4K screen". 2. Play a movie that has a 4K and another source: no notice at the start, the stream info shows 4K.
-- Status: JVM tests `PlaybackLogicTest`; **not device tested**.
+- Status: JVM tests `PlaybackLogicTest`; step 1 checked on an Android TV 11 with a 4K panel, step 2 (4K playback) **not tested**.

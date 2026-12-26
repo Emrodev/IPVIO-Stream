@@ -1,6 +1,6 @@
 ## UPDATE 2026-12-26 - T-660 4K TV with Full HD menus (branch fix/4k-panel-on-1080p-tv, from dev)
 
-- `docs/tasks/T-660-4k-panel-full-hd-menus.md`, B-988, TESTING T539. Unit tests and debug build passed; 1080p emulator unchanged.
+- `docs/tasks/T-660-4k-panel-full-hd-menus.md`, B-988, TESTING T539. Unit tests and debug build passed; 1080p emulator unchanged. A 4K TV shows "4K screen" (release 1.6 there: "Full HD screen"); 4K playback not tried.
 - Open: test on a 4K TV (can the app read `sys.display-size`, does 4K play), maintainer approval for the visible effect.
 - Next free: T-661, B-989, TESTING T540.
 

@@ -23,12 +23,13 @@ empty, `sys.display-size` = 3840x2160, HEVC decoder up to 4096x2176.
 - Visible effect (CLAUDE.md section 6, needs the maintainer's approval): "Automatic" now starts 4K sources on such TVs. A provider
   connection that is too slow for 4K then stutters; the existing fallback and the learned limit apply.
 - A box that states a fixed 4K size while a 1080p screen is connected would get 4K too.
-- **Unverified:** that the app itself may read `sys.display-size` on that TV (it was read as the adb shell user).
+- **Unverified:** smoothness of real 4K playback on such a TV.
 
 ## Test results
 - `testDebugUnitTest` 4844 tests, 0 failed, 3 skipped; `assembleDebug` builds.
 - Android TV 34 emulator (1080p, property cannot be set there): "This device: Full HD screen · 4K decoder: yes", as before.
-- Not tested on a 4K TV.
+- Android TV 11 with a 4K panel: release 1.6 shows "This device: Full HD screen · 4K decoder: yes", a debug build of this
+  branch "This device: 4K screen · 4K decoder: yes". So the app itself can read the value. 4K playback was not tried.
 
 ## Status
-Done in code. Device test open.
+Done. Screen detection checked on a 4K TV; 4K playback not tried.

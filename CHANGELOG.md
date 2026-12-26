@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Movies with several qualities: a 4K TV that draws its menus in Full HD is no longer taken for a Full HD screen, so "Automatic (suits this device)" can start the 4K source (T-660, B-988). The 4K decoder is still required. Not tried on such a TV yet.
+- Movies with several qualities: a 4K TV that draws its menus in Full HD is no longer taken for a Full HD screen, so "Automatic (suits this device)" can start the 4K source (T-660, B-988). The 4K decoder is still required.
 
 ## 1.6 (versionCode 25)
 
