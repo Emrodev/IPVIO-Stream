@@ -292,7 +292,8 @@ private val LocalKeyRowEnd = compositionLocalOf<State<Float>?> { null }
 @Composable
 fun KeyRow(modifier: Modifier, gap: Dp, content: @Composable () -> Unit) {
     val end = remember { mutableStateOf(Float.MAX_VALUE) }
-    CompositionLocalProvider(LocalKeyRowEnd provides end) {
+    // T-649: the line follows the cursor at once; with the app's soft scrolling it trailed behind on Right and Left
+    CompositionLocalProvider(LocalKeyRowEnd provides end, androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides InstantSpec) {
         KeyGroup { group ->
             Row(
                 modifier.then(group).fillMaxWidth().onGloballyPositioned { end.value = it.positionInWindow().x + it.size.width }

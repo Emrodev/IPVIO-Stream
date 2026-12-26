@@ -5983,7 +5983,8 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Expected: a movie watched in another language is resumed in that language, on its page and from "Continue watching". A series whose languages are sources of each episode keeps the picked language for the next episodes. A series listed once per language opens the page of that version and plays the same episode there. When a file has several audio tracks, the picked language is preferred until another track is picked in the player. A language plays its best source for the device; a source or quality chosen in the playback options counts within its language.
 - Expected: languages that arrive a moment after the page add the "Language" button and the suffix of Play; the cursor stays where it is.
 - Marker: `val playLangs = if (item.kind == Kind.LIVE) emptyList() else PlayLangLogic.langs(` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
-- Marker: `HeroButton("Sprache", AIcon.Globe, false, Modifier, bh, showText = true) { langMenu = true }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Expected: on a TV the "Language" button shows the globe only, its name appears below it with the cursor, like the other icon buttons (T-649). Phone and tablet keep the text.
+- Marker: `HeroButton("Sprache", AIcon.Globe, false, Modifier, bh) { langMenu = true }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `DetailButtonLogic.Slot.PLAY -> playSlot()` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `PlayLangLogic.resumeUrl(item.url, item.lang, e.url,` in `app/src/main/java/com/ipvio/stream/Store.kt`
 - Marker: `TrackMemory.audio(ctx, cur.itemId)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
@@ -6729,5 +6730,13 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Expected: the menu entry of the Sports Hub shows a cup with two handles (before: a ball with seams), in every menu position and focus style.
 - Marker: `10 -> { // Sport: cup with two handles` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
 - Test steps (**not device tested**): 1. Open the menu: the Sports Hub shows the cup, also with the cursor on it and while it is the chosen page.
+- Status: **not device tested**.
+
+### B-976 Detail page: the rows follow the cursor at once on Right and Left (T-649)
+
+- Expected: on the page of a title the button row, the season row and the episode sections scroll without animation when the cursor moves to an element outside the view. Scrolling up and down the page is unchanged.
+- Marker: `LocalKeyRowEnd provides end, androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides InstantSpec` in `app/src/main/java/com/ipvio/stream/KeyLook.kt`
+- Marker: `// T-649: the seasons follow the cursor at once` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Test steps (**not device tested**, Fire TV): 1. A series with many seasons: hold and tap Right through the button row, then through the seasons: the cursor stays in view and nothing trails behind. 2. A very long season: the same in the sections row. 3. The label below the focused icon button is not cut off at the right end.
 - Status: **not device tested**.
 

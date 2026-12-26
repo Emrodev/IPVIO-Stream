@@ -736,7 +736,7 @@ private fun DetailScreenFull(
                                 // "Play" in the same row, so languages that arrive late do not move the button with the cursor
                                 if (playLangs.isNotEmpty()) Box {
                                     var langMenu by remember { mutableStateOf(false) }
-                                    HeroButton("Sprache", AIcon.Globe, false, Modifier, bh, showText = true) { langMenu = true }
+                                    HeroButton("Sprache", AIcon.Globe, false, Modifier, bh) { langMenu = true }
                                     if (langMenu) {
                                         val auto = PlayLangLogic.offersAutomatic(item.kind == Kind.SERIES, srcLangs.size, prefLang, prefLabel)
                                         val entries: List<String?> = (if (auto) listOf(null) else emptyList<String?>()) + playLangs
@@ -907,18 +907,21 @@ private fun DetailScreenFull(
                         }
                         // Long season: sections (TMDB seasons or blocks of 50 episodes) instead of an endless list
                         if (groups.size > 1) {
-                            LazyRow(
-                                Modifier.offset(x = (-10).dp),
-                                state = groupRowState,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
-                            ) {
-                                itemsIndexed(groups) { k, g ->
-                                    DetailPill(
-                                        EpisodeLogic.label(g),
-                                        if (k == gi) Modifier.focusRequester(groupReq) else Modifier,
-                                        light = k == gi
-                                    ) { anchor = g.from; epFocusIdx[0] = g.from }
+                            // T-649: the sections follow the cursor at once
+                            CompositionLocalProvider(LocalBringIntoViewSpec provides InstantSpec) {
+                                LazyRow(
+                                    Modifier.offset(x = (-10).dp),
+                                    state = groupRowState,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
+                                ) {
+                                    itemsIndexed(groups) { k, g ->
+                                        DetailPill(
+                                            EpisodeLogic.label(g),
+                                            if (k == gi) Modifier.focusRequester(groupReq) else Modifier,
+                                            light = k == gi
+                                        ) { anchor = g.from; epFocusIdx[0] = g.from }
+                                    }
                                 }
                             }
                         }
@@ -1026,23 +1029,26 @@ private fun DetailScreenFull(
         if (twoCol) {
             Column(paneMark) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                LazyRow(
-                    // T-496: cinema view: the season buttons are the top edge of this column, Up closes the view (not on a held key)
-                    modifier = if (onTopUp == null) Modifier.weight(1f, fill = false) else Modifier.weight(1f, fill = false).onPreviewKeyEvent { ev ->
-                        if (ev.type != KeyEventType.KeyDown || ev.key != Key.DirectionUp) false
-                        else { if (ev.nativeKeyEvent.repeatCount == 0) onTopUp(); true }
-                    },
-                    state = seasonRowState,
-                    horizontalArrangement = Arrangement.spacedBy(dpx(10)),
-                    contentPadding = PaddingValues(horizontal = dpx(6), vertical = dpx(8))
-                ) {
-                    items(seasons, key = { it }) { sn ->
-                        SeasonChip(
-                            sn, sn == season, item.episodes.count { it.season == sn },
-                            item.episodes.count { it.season == sn && progress[ResumeLogic.key(it.season, it.num)]?.done == true },
-                            if (sn == season) Modifier.focusRequester(seasonReq) else Modifier,
-                            onSelect = { selectSeason(sn) }
-                        )
+                // T-649: the seasons follow the cursor at once
+                CompositionLocalProvider(LocalBringIntoViewSpec provides InstantSpec) {
+                    LazyRow(
+                        // T-496: cinema view: the season buttons are the top edge of this column, Up closes the view (not on a held key)
+                        modifier = if (onTopUp == null) Modifier.weight(1f, fill = false) else Modifier.weight(1f, fill = false).onPreviewKeyEvent { ev ->
+                            if (ev.type != KeyEventType.KeyDown || ev.key != Key.DirectionUp) false
+                            else { if (ev.nativeKeyEvent.repeatCount == 0) onTopUp(); true }
+                        },
+                        state = seasonRowState,
+                        horizontalArrangement = Arrangement.spacedBy(dpx(10)),
+                        contentPadding = PaddingValues(horizontal = dpx(6), vertical = dpx(8))
+                    ) {
+                        items(seasons, key = { it }) { sn ->
+                            SeasonChip(
+                                sn, sn == season, item.episodes.count { it.season == sn },
+                                item.episodes.count { it.season == sn && progress[ResumeLogic.key(it.season, it.num)]?.done == true },
+                                if (sn == season) Modifier.focusRequester(seasonReq) else Modifier,
+                                onSelect = { selectSeason(sn) }
+                            )
+                        }
                     }
                 }
                 // T-633: more seasons follow. Beside the row, not on it: the keys are as dark as a circle would be. The place stays while

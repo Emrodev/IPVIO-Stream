@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Title page: moving Right or Left through the buttons, seasons and episode sections scrolls at once, without the slow animation (T-649,
+  B-976). The "Language" button shows the globe only on a TV; its name appears below it with the cursor. Not device tested.
 - Live TV > "Search channels": two filters above the input field. "Categories only" searches the category names and lists the matching
   categories with their channel count; OK opens one. "Catch-up only" keeps the channels with catch-up (with "Categories only": the
   categories that have them). The input field is lower and has a magnifier (T-647, B-974). Not device tested.

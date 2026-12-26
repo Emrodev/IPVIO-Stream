@@ -1,3 +1,8 @@
+## UPDATE 2026-12-26 - T-649 title page scroll and "Language" icon, branch `claude/t639-phone-forward`
+
+- Button row, seasons and sections scroll at once; "Language" is an icon button on TV. B-976, TESTING T525. **Not device tested.**
+- Next free: T-650, B-977, TESTING T526.
+
 ## UPDATE 2026-12-26 - T-647 channel search filters and T-648 Sports Hub icon, branch `claude/t639-phone-forward`
 
 - "Categories only" / "Catch-up only", lower field; menu icon of the Sports Hub is a cup. B-974, B-975, TESTING T524.
