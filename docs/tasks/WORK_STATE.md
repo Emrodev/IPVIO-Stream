@@ -1,3 +1,8 @@
+## UPDATE 2026-12-26 - T-658 phone remote at normal size, branch `claude/brave-albattani-sgaa64` (PR #577)
+
+- T-506 shrinking removed. B-786, TESTING T537. Looked at in Chromium with a stand-in page only. **Not device tested.**
+- Next free: T-659, B-987, TESTING T538.
+
 ## UPDATE 2026-12-26 - T-657 relay script addresses as HLS, branch `claude/brave-albattani-sgaa64`
 
 - `proxy5.php?src=….m3u8` is opened as HLS (iptv-org `ron.m3u`). B-986, TESTING T536, task file `T-657-relay-script-hls.md`.

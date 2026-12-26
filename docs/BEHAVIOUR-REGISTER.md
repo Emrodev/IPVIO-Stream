@@ -5182,12 +5182,12 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Test steps (**not device tested**, needs an API key): start a film, open the sheet on the phone, search, pick a hit; restart the film: the subtitle is on again. During Live TV the entry is not there.
 - Status: **not device tested**. JVM `SubPickLogicTest`.
 
-### B-786 Phone: the remote tab fits on one screen (T-506)
+### B-786 Phone: the remote tab keeps its normal size (T-658, replaces "fits on one screen" of T-506)
 
-- Expected: the "Remote" tab needs no scrolling on a usual phone (tested 381 × 750 and 360 × 640 in Chromium); short screens get smaller parts.
-- Marker: `.mid,.dpad{max-width:min(248px,31vh)}` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
-- Test steps (**not device tested**): open the page on the phone with nothing playing, with a film and with a channel.
-- Status: **not device tested**. Seen in Chromium.
+- Expected: the parts of the "Remote" tab have the same size on every phone height; on a short screen the tab scrolls instead of shrinking.
+- Marker: `.mid{position:relative;width:100%;max-width:248px;justify-self:center}` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Test steps (**not device tested**): open the page on the phone with nothing playing, with a film and with a channel; the arrow pad and buttons are full size and everything is reachable by scrolling above the bottom bar.
+- Status: **not device tested**.
 
 ### B-635 Phone remote: now playing card, tracks on the phone, quick start bar, touchpad (T-382)
 

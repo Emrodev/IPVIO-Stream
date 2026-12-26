@@ -530,3 +530,4 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T530 | Phone remote "API keys" (T-655): `PhoneGateLogicTest` (code check and lock, one code on two ports over real sockets, refused without code, scripts in the page). TV navigation, page script in a phone browser and fields: device only, B-980 | exists; run with Gradle; not device tested |
 | T535 | Settings tabs, the trailer tab and the arrows of a tab row that is too wide (T-656): `SettingsTabLogicTest` (every search hit names a tab of its page, trailer hits, scroll to the open tab, when arrows show), `DictT656Test`. Screens and focus: device only, B-985 | run with Gradle; screens not device tested |
 | T536 | Relay script addresses are opened as HLS (T-657): `HlsLogicTest`. Playback: device only, B-986 | run with JUnit on the two logic files; not device tested |
+| T537 | Phone remote keeps its normal size (T-658): device or phone browser only, B-786 | not device tested |
