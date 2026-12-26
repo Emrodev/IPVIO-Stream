@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Player: the key with the cursor is only filled (white in the standard look), the white ring around it is gone. "Outline only" keeps
+  its ring (T-651, B-740). Not device tested.
 - New: Settings > Genres & categories > "Clean up titles". "Hide prefixes before titles" hides tags such as `DE |`, `NF -` or `DE-DV -`
   in front of movie, series and channel names, with a field for own prefixes. Off by default; only the display changes, the player
   still shows the full name (T-650, B-977). Not device tested.

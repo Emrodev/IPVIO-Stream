@@ -524,3 +524,4 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T524 | Filters of the channel search (T-647): `LiveSearchFilterLogicTest` (categories by name only, catch-up channels and counts, unfiltered search as before), `DictT647Test`. Screen and focus: device only, B-974 | exists; run with Gradle; not device tested |
 | T525 | Title page rows without scroll animation and "Language" as an icon button (T-649): device only, B-976 and B-812 | not device tested |
 | T526 | Hiding prefixes before titles (T-650): `TitlePrefixLogicTest` (provider prefixes, real titles that stay, own prefixes), `DictT650Test`. Screens: device only, B-977 | exists; run with Gradle; not device tested |
+| T527 | Player keys without the ring around the cursor (T-651): device only, B-740 | not device tested |

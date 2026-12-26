@@ -1,3 +1,7 @@
+## UPDATE 2026-12-26 - T-651 player keys without the ring, branch `claude/t639-phone-forward`
+
+- Cursor = filled key; ring only with "Outline only". TESTING T527. **Not device tested.** Next free: T-652, B-978, TESTING T528.
+
 ## UPDATE 2026-12-26 - T-650 hide prefixes before titles, branch `claude/t639-phone-forward`
 
 - Display only, off by default, own prefixes. B-977, TESTING T526, task file `T-650-hide-title-prefixes.md`.

@@ -5087,10 +5087,10 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-740 The cursor among the round keys of the player (T-500)
 
-- Expected: in the players for films, series and Live TV only the key with the cursor is filled (in the look "Outline only" it has the thick white ring instead, and Play / Pause keeps its accent fill there), with a white ring with a gap and a little larger (no motion with motion off). With a remote, Play / Pause without the cursor is dark with an accent icon and edge, also while the cursor is on the timeline, and stays the larger middle key. A switched-on key (recording, extra picture, favorite) keeps its accent icon or edge and the red dot of a running recording; it has no ring and no fill. On touch without a cursor Play / Pause stays filled. Place and size of the keys, the hint plate (B-690), playback, keys of the remote and focus paths are unchanged.
+- Expected: in the players for films, series and Live TV only the key with the cursor is filled (white in the standard look) and a little larger (no motion with motion off), without a ring around it (T-651). Only in the look "Outline only" it has the thick white ring instead, and Play / Pause keeps its accent fill there. With a remote, Play / Pause without the cursor is dark with an accent icon and edge, also while the cursor is on the timeline, and stays the larger middle key. A switched-on key (recording, extra picture, favorite) keeps its accent icon or edge and the red dot of a running recording; it has no ring and no fill. On touch without a cursor Play / Pause stays filled. Place and size of the keys, the hint plate (B-690), playback, keys of the remote and focus paths are unchanged.
 - Marker: `fun playerStepsBack(main: Boolean, focused: Boolean, touch: Boolean, groupStepsBack: Boolean): Boolean` in `app/src/main/java/com/ipvio/stream/KeyGroupLogic.kt`
 - Marker: `val back = KeyGroupLogic.playerStepsBack(main, hot && enabled, touch, keyStepsBack(hot && enabled, main))` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
-- Marker: `.keyRing(f, radius)` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
+- Marker: `.keyRing(f && FocusLogic.ring(Look.focusStyle), radius)` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
 - Marker: `KeyGroup { keys -> Column(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps (**not device tested**): `docs/tasks/T-500-player-key-focus.md`, "Device test steps".
 - Status: **not device tested**. Seen in pictures only. JVM `KeyGroupLogicTest`.
