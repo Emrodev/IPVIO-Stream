@@ -23,10 +23,10 @@ Showing a small empty page, or one with moving content and a video, before the f
 - A key in the moment of the preparation waits about 50 ms.
 
 ## Acceptance criteria
-The test steps of B-961 pass.
+The test steps of B-971 pass.
 
 ## Documentation
-CHANGELOG, B-961, TESTING T511.
+CHANGELOG, B-971, TESTING T521.
 
 ## Test results (25 December 2026)
 Shield (Android 11, real playlist, optimized build), same keys in every run, freezes over 100 ms when the first trailer starts:

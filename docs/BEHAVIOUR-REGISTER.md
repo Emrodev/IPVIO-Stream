@@ -6585,7 +6585,7 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `.then(if (onHold != null) Modifier.favKeys(onHold) else Modifier)` in `app/src/main/java/com/ipvio/stream/Dropdown.kt`
 - Test steps (**not device tested**, Fire TV, phone): 1. M3U series in several languages: "Language", hold OK on another language: nothing plays, Play names it, the episode rows play it. 2. Open the list again: "Automatic" on top; OK: Play is back on the preferred language. 3. Series listed once per language: hold OK: the other version's page opens without playing. 4. A short OK still plays. 5. "Playback options" offers no "Language".
 - Status: JVM test for "Automatic" only; **not device tested**.
-### B-961 Trailers: the web player is prepared at a quiet moment, and none starts while keys are pressed (T-636)
+### B-971 Trailers: the web player is prepared at a quiet moment, and none starts while keys are pressed (T-636)
 
 - Expected: once per start, 1.5 seconds or more after Home showed its rows and after 1.5 seconds without a key, the browser engine for trailers is started: nothing is visible, nothing is loaded from the network. Not during playback, not in the background, not with both trailer switches off, without a TMDB key or on a weak device. A trailer that starts by itself also waits until no key was pressed for one second (at most 30 seconds); one started by its button starts at once.
 - Marker: `TrailerWarm.run(ctx)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
@@ -6691,3 +6691,10 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `private val LANGUAGES = listOf("de-DE", "en-US")` in `app/src/main/java/com/ipvio/stream/TrendingLogic.kt`
 - Test steps (own TMDB key, playlist with English names): 1. Start the app, wait one minute, close it and start it again. 2. Movies: "Popular movies" also shows trending films that are not in English or German originally, when the playlist has them under their English name. 3. Open two of them: it is the right film.
 - Status: JVM tests; **not tested on a device**, nor with real answers of TMDB.
+### B-970 Trending rows of a Stalker portal also use the title index (T-645)
+
+- Expected: some seconds after the start (8 seconds after the list is there, not while something plays, in a moment without key presses) the trending titles that only the title index knows join the list, so "Popular movies", "Popular series" and "Top 10 today" show them. The index file is read once per app start; the portal gets no request. A title counts only when its whole name matches. Other playlists are unchanged, and without a TMDB key nothing happens.
+- Marker: `StalkerFind.trending(ctx, trend)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `HomeDbLogic.joinTrend(dbLists?.trend, data.trendItems)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Test steps (Stalker portal, title index complete or well under way, own TMDB key): 1. Start the app, note the number at "Popular movies" on the Movies page. 2. Wait about 20 seconds without a key: the number grows. 3. Open one of the new titles and play it. 4. Press keys during the first 20 seconds: the cursor stays where it is.
+- Status: JVM tests; emulator tested; **not tested on a device**.

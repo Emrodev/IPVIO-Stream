@@ -294,4 +294,8 @@ object CatalogIndex {
 
     /** Titles of playlist [u] in the index whose name contains [text], as M3U lines (at most [CatalogIndexLogic.FIND_MAX]). */
     fun find(c: Context, u: String, text: String): String = CatalogIndexReadLogic.find(text) { each -> linesWhile(file(c, u), each) }
+
+    /** T-645: titles of playlist [u] in the index whose name contains one of [names] (normalised), as M3U lines. */
+    fun findTitles(c: Context, u: String, names: Set<String>): String =
+        CatalogIndexReadLogic.findTitles(CatalogIndexReadLogic.TitleNames(names)) { each -> linesWhile(file(c, u), each) }
 }
