@@ -384,6 +384,22 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
         }
         return true
     }
+    // T-641: back from the player, but the channel has no row here (Home, the search, a category without it): the cursor goes to the
+    // first card or to the shown category. A list that comes later still moves it to the channel (see the step above) until a key is pressed.
+    LaunchedEffect(IdentityKey(list), IdentityKey(genres)) {
+        val id = restoreId ?: return@LaunchedEffect
+        kotlinx.coroutines.delay(LiveRestore.FALLBACK_WAIT_MS)
+        val row = LiveListLogic.rowOf(list, variantsOf, id) { it.id }
+        repeat(15) {
+            val ok = when (restore.fallback(sel, row, live.isNotEmpty(), restoreTouch, Calm.keyCount, android.os.SystemClock.uptimeMillis())) {
+                LiveRestore.Fallback.NONE -> return@LaunchedEffect
+                LiveRestore.Fallback.FIRST_CARD -> focusOk(firstChan)
+                LiveRestore.Fallback.CATEGORY -> backToCategory()
+            }
+            if (ok) { LastFocus.pending = null; return@LaunchedEffect }
+            kotlinx.coroutines.delay(80)
+        }
+    }
     // Focus is in the channel list: BACK goes to the chosen category like Left does, instead of opening the sidebar.
     // Not while an own list is being filled (there BACK finishes adding, see BackHandler below).
     // T-224e (L8): on touch there is no focus to move, so Back leaves the Live tab at once

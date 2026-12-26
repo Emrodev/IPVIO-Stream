@@ -1,3 +1,9 @@
+## UPDATE 2026-12-25 - T-641 Live TV has a cursor after Back, branch `fix/T-641-live-home-cursor`
+
+- When the shown page has no row for the channel, the cursor goes to the first card of Home or to the shown category. B-966, TESTING T516.
+- 4,772 tests, 0 failed; emulator tested. **Not device tested.** Next: review by the maintainer.
+- `LiveMergeLogicTest.theRaceLosesChangesWithoutTheComparison` (T-559) failed once on a busy computer and passed on the rerun: it needs a chance collision of two threads.
+
 ## UPDATE 2026-12-25 - T-639 only a channel that plays enters the history, branch `fix/T-639-live-history`
 
 - Written when the player is ready, not when the channel is opened; Back still returns to a failed channel. B-964, TESTING T514.

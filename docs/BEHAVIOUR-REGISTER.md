@@ -6660,3 +6660,10 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `HomeLiveRowLogic.genre(r.second, bundle)` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Test steps (Fire TV or Android TV, a playlist with HD, FHD and 4K versions): 1. Live TV > Home: no channel stands twice in a genre row, UK and US versions stand apart. 2. OK on a card: the best version plays; the quality menu offers the others. 3. Move quickly down through all rows and back: no jump, no lost cursor. 4. Settings: switch "Bundle channel qualities" off: every version has its card again.
 - Status: JVM tests; emulator tested; **not tested on a device**.
+
+### B-966 Live TV always has a cursor after Back from the player (T-641)
+
+- Expected: Back from a live channel opens Live TV on the category used last, with the cursor on the channel. When that page has no row for the channel, the cursor is on the first card (Live TV > Home) or on the shown category in the left column ("Search channels", a category without the channel), after about 0.3 seconds. A channel list that arrives later still moves the cursor to the channel, as long as no key was pressed. Nothing moves the cursor after a key press, and nothing is focused on touch.
+- Marker: `restore.fallback(sel, row, live.isNotEmpty(), restoreTouch` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Test steps (Fire TV or Android TV): 1. Open a channel in the category News, press Back. 2. Start page, row "Live TV": open a channel that is not in News, press Back: the category News is shown and has the cursor; Down goes to the category below it. 3. Live TV, "Search channels": search and open a channel, press Back, then repeat step 2: the cursor is on "Search channels". 4. Open a channel from a category that has it, press Back: the cursor is on the channel. 5. Press Down at once after Back: the cursor does not jump back.
+- Status: JVM tests; emulator tested; **not tested on a device**.

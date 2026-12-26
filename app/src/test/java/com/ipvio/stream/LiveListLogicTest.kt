@@ -72,4 +72,28 @@ class LiveListLogicTest {
         assertEquals(true, t.next(true, 0, 10))
         assertEquals(false, t.next(true, 0, 20))
     }
+
+    // T-641: back from the player to a page without a row for the channel
+    private fun at(r: LiveRestore, sel: String, row: Int = -1, cards: Boolean = true, touch: Boolean = false, keys: Long = 3, now: Long = 500) =
+        r.fallback(sel, row, cards, touch, keys, now)
+
+    @Test fun channelWithoutRow_cursorGoesToTheFirstCardOnHome() {
+        assertEquals(LiveRestore.Fallback.FIRST_CARD, at(LiveRestore("HOME", 3, 0), "HOME"))
+        assertEquals(LiveRestore.Fallback.CATEGORY, at(LiveRestore("HOME", 3, 0), "HOME", cards = false))
+    }
+
+    @Test fun channelWithoutRow_cursorGoesToTheShownCategory() {
+        for (sel in listOf("SEARCH", "GEN:news", "ALL")) assertEquals(LiveRestore.Fallback.CATEGORY, at(LiveRestore(sel, 3, 0), sel))
+    }
+
+    @Test fun fallback_neverMovesTheCursorAwayFromTheViewer() {
+        val r = LiveRestore("GEN:news", 3, 0)
+        assertEquals("the channel has a row", LiveRestore.Fallback.NONE, at(r, "GEN:news", row = 0))
+        assertEquals("a key was pressed", LiveRestore.Fallback.NONE, at(r, "GEN:news", keys = 4))
+        assertEquals("another category", LiveRestore.Fallback.NONE, at(r, "ALL"))
+        assertEquals("touch has no cursor", LiveRestore.Fallback.NONE, at(r, "GEN:news", touch = true))
+        assertEquals("too late", LiveRestore.Fallback.NONE, at(r, "GEN:news", now = LiveRestore.MAX_MS))
+        r.done = true
+        assertEquals("already placed", LiveRestore.Fallback.NONE, at(r, "GEN:news"))
+    }
 }
