@@ -38,6 +38,7 @@ internal fun SportSettingsPage(ctx: Context) {
             1 -> {
         SectionTitle("Wettbewerbe")
         Hint("Später hinzugefügte Wettbewerbe (britische Ligen und Pokale, weitere europäische und Weltwettbewerbe, WNBA, College Basketball, LPGA, DP World Tour) sind zunächst aus. Manche zeigen vielleicht keine Spiele: ihre ESPN-Adressen sind nicht geprüft.")
+        Hint("Weitere Wettbewerbe kommen von TheSportsDB und der CFL und sind zunächst aus. TheSportsDB liefert keine Live-Minute und lädt bei vielen Ligen langsam.")
         for (s in SportData.SPORTS) {
             val ls = SportData.LEAGUES.filter { it.sport == s.key }
             for (l in ls) ToggleRow(l.name + "  ·  " + Lang.tr(s.label), null, SportLeagues.on(l)) { SportLeagues.toggle(ctx, l) }

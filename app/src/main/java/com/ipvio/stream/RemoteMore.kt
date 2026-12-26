@@ -232,7 +232,7 @@ internal object RemoteMore {
                             if (f.path.isNotBlank()) paths.add(f.path)
                             else SportLeagues.enabled().filter { it.kind == SportData.KIND_TEAM }.forEach { paths.add(it.path) }
                         }
-                        SportData.LEAGUES.filter { SportHubFavs.sports.contains(it.sport) }.forEach { paths.add(it.path) }
+                        SportData.LEAGUES.filter { SportHubFavs.sports.contains(it.sport) && (it.espn || SportLeagues.on(it)) }.forEach { paths.add(it.path) }
                         val ls = SportData.LEAGUES.filter { it.path in paths }
                         coroutineScope {
                             (0..3).flatMap { d -> ls.map { l -> async { SportData.fetch(l, SportData.ymd(d, zone), if (d == 0) 40_000 else 300_000) } } }.awaitAll()

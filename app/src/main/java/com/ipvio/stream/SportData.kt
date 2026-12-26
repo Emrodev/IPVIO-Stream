@@ -52,16 +52,24 @@ object SportData {
     const val KIND_CRICKET = 5
 
     /** [sport] = key of [SPORTS]; [kind] decides how the scoreboard is read. */
-    class League(val name: String, val path: String, val catName: String, val sport: String = "soccer", val kind: Int = KIND_TEAM)
+    class League(
+        val name: String, val path: String, val catName: String, val sport: String = "soccer", val kind: Int = KIND_TEAM,
+        /** T-647: [SportSourceLogic.ESPN], or one of the extra sources with its league id and logo. */
+        val source: Int = SportSourceLogic.ESPN, val dbId: String = "", val logo: String = ""
+    ) {
+        val espn: Boolean get() = source == SportSourceLogic.ESPN
+    }
 
-    /** The ten sports of the hub in display order (key, German label). */
+    /** The sports of the hub in display order (key, German label). */
     class Sport(val key: String, val label: String)
 
     val SPORTS = listOf(
         Sport("soccer", "Fußball"), Sport("basketball", "Basketball"), Sport("nfl", "NFL"), Sport("nhl", "NHL"),
         Sport("tennis", "Tennis"), Sport("f1", "Formel 1"), Sport("mlb", "MLB"), Sport("ufc", "UFC"),
         Sport("cricket", "Cricket"), Sport("golf", "Golf"),
-        Sport("tabletennis", "Tischtennis"), Sport("rally", "Rallye")
+        Sport("tabletennis", "Tischtennis"), Sport("rally", "Rallye"),
+        // T-647: sports of the extra sources
+        Sport("boxing", "Boxen"), Sport("wrestling", "Wrestling"), Sport("rugby", "Rugby"), Sport("motogp", "MotoGP"), Sport("darts", "Darts")
     )
 
     /**
@@ -125,7 +133,9 @@ object SportData {
         League("UFC", "mma/ufc", "Kampfsport", "ufc", KIND_FIGHT),
         League("PGA Tour", "golf/pga", "Golf", "golf", KIND_GOLF),
         League("Cricket", "cricket", "Rugby & Cricket", "cricket", KIND_CRICKET)
-    ) + EXTRA_LEAGUES
+    ) + EXTRA_LEAGUES + SportSourceLogic.LEAGUES.map {
+        League(it.name, it.path, it.catName, it.sport, it.kind, it.source, it.dbId, it.logo)
+    }
 
     /** Names of the leagues that start switched off. */
     val EXTRA_NAMES: List<String> get() = EXTRA_LEAGUES.map { it.name }
@@ -142,7 +152,9 @@ object SportData {
     fun sportLabel(key: String): String = SPORTS.firstOrNull { it.key == key }?.label ?: key
 
     /** League logos as delivered by the scoreboard (path → URL). No URL is built by hand. */
-    val leagueLogos = java.util.concurrent.ConcurrentHashMap<String, String>()
+    val leagueLogos = java.util.concurrent.ConcurrentHashMap<String, String>().apply {
+        SportSourceLogic.LEAGUES.forEach { put(it.path, it.logo) }
+    }
 
     /** Did the last fetch work? (For the hint in the sports area.) */
     @Volatile var lastOk = true
@@ -437,6 +449,7 @@ object SportData {
      * Event sports (tennis, F1, UFC, golf, cricket) have no day parameter: their current events are filtered by day.
      */
     suspend fun fetch(l: League, ymd: String, maxAgeMs: Long = 40_000): List<Game> = withContext(Dispatchers.IO) {
+        if (!l.espn) return@withContext SportExtraSources.day(l, ymd, maxAgeMs)
         val dayParam = l.kind == KIND_TEAM
         val key = l.path + "|" + (if (dayParam) ymd else "now")
         val all = load(l, key, if (dayParam) ymd else null, maxAgeMs)
@@ -445,6 +458,7 @@ object SportData {
 
     /** Last loaded games of [l] for [ymd] regardless of their age (null = never loaded): shown at once while fresh data loads. */
     fun peek(l: League, ymd: String): List<Game>? {
+        if (!l.espn) return SportExtraSources.peek(l, ymd)
         val dayParam = l.kind == KIND_TEAM
         val key = l.path + "|" + (if (dayParam) ymd else "now")
         val all = synchronized(cache) { cache[key] }?.second ?: return null
@@ -453,13 +467,15 @@ object SportData {
 
     /** Current events of an event sport without day filter (fight card, tournament, race weekend). */
     suspend fun fetchCurrent(l: League, maxAgeMs: Long = 40_000): List<Game> = withContext(Dispatchers.IO) {
-        if (l.kind == KIND_TEAM) emptyList() else load(l, l.path + "|now", null, maxAgeMs)
+        if (l.kind == KIND_TEAM) emptyList()
+        else if (!l.espn) SportExtraSources.around(l).filter { it.state != 2 || it.start > System.currentTimeMillis() / 1000 - 7 * 86_400 }
+        else load(l, l.path + "|now", null, maxAgeMs)
     }
 
     /** T-390: last answer and last failure per league (path), so one league that answers does not hide a service that is down. */
     private val states = java.util.concurrent.ConcurrentHashMap<String, SportStateLogic.LeagueState>()
     fun state(l: League): SportStateLogic.LeagueState = states[l.path] ?: SportStateLogic.LeagueState(0, 0)
-    private fun note(l: League, ok: Boolean) {
+    internal fun note(l: League, ok: Boolean) {
         val now = System.currentTimeMillis()
         val old = state(l)
         states[l.path] = if (ok) SportStateLogic.LeagueState(now, 0) else SportStateLogic.LeagueState(old.okAt, now)
@@ -686,12 +702,19 @@ object SportLeagues {
             SportData.EXTRA_NAMES.forEach { if (it !in off) off.add(it) }
             prefs(c).edit().putString("off", off.joinToString("|")).putInt("seed", 1).apply()
         }
+        // T-647: the leagues of the extra sources start switched off too (once)
+        if (prefs(c).getInt("seed", 0) < 2) {
+            SportSourceLogic.LEAGUES.forEach { if (it.name !in off) off.add(it.name) }
+            prefs(c).edit().putString("off", off.joinToString("|")).putInt("seed", 2).apply()
+        }
     }
 
     /** Switch all leagues of one sport on or off at once (Settings > Sports Hub). */
     fun setSport(c: Context, sport: String, on: Boolean) {
         init(c)
-        val names = SportData.LEAGUES.filter { it.sport == sport }.map { it.name }
+        // T-647: switching a sport on leaves the extra sources off where ESPN has leagues of it
+        val all = SportData.LEAGUES.filter { it.sport == sport }
+        val names = (if (on) all.filter { it.espn }.ifEmpty { all } else all).map { it.name }
         if (on) off.removeAll(names.toSet()) else names.forEach { if (it !in off) off.add(it) }
         prefs(c).edit().putString("off", off.joinToString("|")).apply()
     }

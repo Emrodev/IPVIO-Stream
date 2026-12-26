@@ -6706,6 +6706,15 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `val next = SubSearchLogic.typed(term, q)` in `app/src/main/java/com/ipvio/stream/SubSearchUi.kt`
 - Test steps (**not device tested**, Fire TV or Android TV, phone): 1. Play an episode, subtitle menu, "Search subtitles online": hits as before, cursor on the first one, the field above them. 2. Up, OK, change the episode number, "Done": hits of that episode; choose one: it shows and is still there after playing the title again. 3. Type another series name: hits of that series. 4. Empty the field, "Done": the field shows the title again with the first hits. 5. Back closes the keyboard, then the panel. 6. With a phone connected, type into the field from the phone.
 
+### B-973 Sports Hub: competitions from TheSportsDB and CFL (T-647)
+
+- Expected: off after an update; switched off, nothing asks their servers (except team pages or favorites that name them). A switched-on league shows its games; a failed or limited request keeps the last data. Switching on a whole sport leaves them off where ESPN has leagues of that sport. ESPN leagues and existing favorites behave as before. Score alerts ask them only for leagues of favorite teams and picked games.
+- Marker: `it.espn && SportLeagues.on(it)` in `app/src/main/java/com/ipvio/stream/SportAlerts.kt`
+- Marker: `if (prefs(c).getInt("seed", 0) < 2)` in `app/src/main/java/com/ipvio/stream/SportData.kt`
+- Marker: `if (!l.espn) return@withContext SportExtraSources.day(l, ymd, maxAgeMs)` in `app/src/main/java/com/ipvio/stream/SportData.kt`
+- Test steps: 1. Update: favorites and league switches unchanged, new leagues off. 2. Switch on CFL and EuroLeague: games and table appear. 3. Switch on Boxing, WWE, MotoGP, PDC Darts: cards appear. 4. Switch the sport Football off and on: the TheSportsDB leagues stay off. 5. Open a team page of a new league. 6. Network off: last data stays.
+- Status: not device tested.
+
 ### B-974 The phone moves to the content choice by itself after sending a playlist (T-648)
 
 - Expected: on a TV with "Choose content before loading" on, the answer to "Send to TV" (and to a playlist file upload) on the "Add playlist" phone page stays open and says the playlist is loading. As soon as the TV asks for the content, the same page opens `/choose` on the port of the choice server, without a new scan or code, and the QR card on the TV closes. The address is given out once, only to the page that sent this playlist and only within 15 minutes. It needs the 4-digit code, and asking does not reset the failed attempts. The page says "Sent. Now look at the TV." when the load ends without a question, fails, is cancelled or answered on the TV first, after 15 minutes, or when the TV stops answering. No waiting page: the switch is off, the playlist has a stored choice, the main device is a phone or tablet, or the playlist was sent from the remote page (`/r`). The choice on the TV and scanning its QR code work as before (B-379).
@@ -6748,4 +6757,3 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `text = item.shownTitle, color = titleInk` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Test steps (**not device tested**): see `docs/tasks/T-652-hide-title-prefixes.md`.
 - Status: JVM tests `TitlePrefixLogicTest`, `DictT652Test`; **not device tested**.
-

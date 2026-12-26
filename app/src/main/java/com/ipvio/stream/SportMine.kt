@@ -51,16 +51,22 @@ internal fun HubMine(feed: SportFeed.State, hub: HubCtx, filter: HubFilter) {
         val ls = HashSet<String>()
         ls.addAll(SportHubFavs.leagues)
         favTeams.forEach { if (it.path.isNotBlank()) ls.add(it.path) else SportLeagues.enabled().filter { l -> l.kind == SportData.KIND_TEAM }.forEach { l -> ls.add(l.path) } }
-        SportData.LEAGUES.filter { SportHubFavs.sports.contains(it.sport) }.forEach { ls.add(it.path) }
+        SportData.LEAGUES.filter { SportHubFavs.sports.contains(it.sport) && (it.espn || SportLeagues.on(it)) }.forEach { ls.add(it.path) }
         ls.toList().sorted()
     }
     val around by produceState<List<SportData.Game>?>(null, paths) {
         value = null
         val ls = SportData.LEAGUES.filter { it.path in paths }
         val out = ArrayList<SportData.Game>()
+        // T-647: the extra sources answer with one "last and next" request instead of nine days
+        val (extra, espn) = ls.partition { !it.espn }
         for (d in listOf(0, 1, -1, 2, 3, -2, 4, 5, 6)) {
             val ymd = SportData.ymd(d, General.zone())
-            out.addAll(coroutineScope { ls.map { l -> async { SportData.fetch(l, ymd, if (d == 0) 40_000 else 300_000) } }.awaitAll() }.flatten())
+            out.addAll(coroutineScope { espn.map { l -> async { SportData.fetch(l, ymd, if (d == 0) 40_000 else 300_000) } }.awaitAll() }.flatten())
+            value = out.filter { SportHubFavs.isFavGame(it) }.distinctBy { it.key }
+        }
+        for (l in extra) {
+            out.addAll(SportExtraSources.around(l))
             value = out.filter { SportHubFavs.isFavGame(it) }.distinctBy { it.key }
         }
         value = out.filter { SportHubFavs.isFavGame(it) }.distinctBy { it.key }

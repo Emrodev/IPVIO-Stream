@@ -17,6 +17,8 @@
   content choice as soon as the TV asks, without scanning or typing a code again. The QR card on the TV closes when the page arrives.
   When nothing is asked ("Choose content before loading" off, a failed load, a stored choice, phone or tablet as the main device) the
   page says to look at the TV (T-648, B-974). Not device tested.
+- Sports Hub (T-647, B-973): 57 more competitions. CFL comes from the official CFL feeds; 56 others (boxing, BKFC, WWE, AEW, MotoGP, darts, Super League and RFL Championship, EuroLeague, more basketball, baseball, ice hockey and football leagues) come from TheSportsDB. New sports: Boxing, Wrestling, Rugby, MotoGP, Darts. All of them are switched off until you switch them on. Limits of the free TheSportsDB key: no live minute, only the top of a table, slow loading with many leagues. No statistics, news or match details for these competitions. Score alerts ask them only for the leagues of your favorite teams and picked games. Ported from VesperTV (GPL-3.0). Not device tested.
+
 - Player: the term of "Search subtitles online" can be changed. A field above the hits shows what is searched; edit it and confirm with
   "Done" on the keyboard, for example to search another episode (`S02E05` or `2x05`) or another name when the subtitle service lists the
   title differently (issue #557, T-646, B-972). The chosen subtitle is still remembered for the title that plays. Not device tested.
