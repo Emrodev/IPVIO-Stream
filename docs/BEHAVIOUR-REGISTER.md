@@ -6675,3 +6675,11 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `var trailerHome by mutableStateOf(false)` in `app/src/main/java/com/ipvio/stream/General.kt`
 - Test steps (Fire TV or Android TV): 1. Fresh install (or clear the app data): Home shows no trailer behind the big picture; a detail page shows no trailer after 2 seconds. 2. Settings: both trailer switches are off. 3. Switch both on: the trailers start as before. 4. Upgrade from the version before (data kept): both switches are on as before. 5. Settings > Reset settings: both switches are off.
 - Status: JVM test for the migration rule only; **not device tested**.
+### B-968 Home: "Trailer" in the card menu plays the trailer of the title in the big preview (T-643)
+
+- Expected: on Home a long OK (or the menu key, or a long press on touch) on a movie or series opens the card menu. Its last entry "Trailer" starts the trailer of that title in the big preview at once, also when "Trailer auf der Startseite" is off. The trailer ends with Back or "Stop trailer" (the next title plays again only with the home switch on). Moving the focus to another title ends it. Live channels have no entry. Without a TMDB key there is no entry.
+- Marker: `listOf(Triple("Trailer", AIcon.Play) { Billboard.ask(item) })` in `app/src/main/java/com/ipvio/stream/HomeQuickMenu.kt`
+- Marker: `BillboardLogic.trailerSetting(General.trailerHome, Billboard.askedId, Billboard.focused?.id)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `delayMs = BillboardLogic.trailerDelayMs(Billboard.askedId == item.id), asked = Billboard.askedId == item.id,` in `app/src/main/java/com/ipvio/stream/Billboard.kt`
+- Test steps (Fire TV or Android TV, TMDB key, home trailer switch off): 1. Home: rest on a movie, long OK: the card menu ends with "Trailer". 2. "Trailer": the trailer plays in the big preview at once. 3. Back: it stops. 4. Long OK on the same title again, "Trailer": it plays again. 5. Move the focus to another title while it plays: the trailer of the other title does not start (switch off). 6. Live channel: long OK shows no "Trailer" entry. 7. Settings: the home switch on: a title's trailer starts after 2 seconds as before.
+- Status: JVM test for the rules only; **not device tested**.

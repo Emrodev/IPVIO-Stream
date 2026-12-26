@@ -7,6 +7,12 @@ object BillboardLogic {
     /** The home trailer plays only while its picture is fully there and the home screen is not hidden under a page. */
     fun trailerOn(setting: Boolean, full: Boolean, stopped: Boolean, hidden: Boolean): Boolean = setting && full && !stopped && !hidden
 
+    /** T-643: the setting the big preview reads: the home switch, or a trailer asked for on the focused title ("Trailer" in the card menu). */
+    fun trailerSetting(home: Boolean, askedId: String?, focusedId: String?): Boolean = home || (askedId != null && askedId == focusedId)
+
+    /** T-643: a trailer asked for starts at once; the home trailer after the usual delay. */
+    fun trailerDelayMs(asked: Boolean): Long = if (asked) 0L else TrailerLogic.PREVIEW_DELAY_MS
+
     /**
      * T-220: reading shade of the banner (position across the width, 0 = left edge, and the opacity of the theme background there).
      * Darkest behind title, meta line and description at the left, gone before the right edge, so that part of the picture stays

@@ -39,5 +39,6 @@ object TrailerWarm {
         while (!TrailerWarmLogic.mayRun(SystemClock.uptimeMillis(), StartGate.homeShownAtMs, Calm.lastKeyUptime(), Reminders.foreground, AppNav.playing)) delay(250)
     }
 
-    private fun wanted(c: Context) = TrailerWarmLogic.wanted(General.trailerHome, General.trailerPreview, MetaRepo.enabled(), Mem.tier(c) == 0 || DevicePerf.reduceVisuals)
+    // T-643: "Trailer" in the card menu can ask for a trailer at any time, so the engine is prepared whenever a key is there
+    private fun wanted(c: Context) = TrailerWarmLogic.wanted(true, General.trailerPreview, MetaRepo.enabled(), Mem.tier(c) == 0 || DevicePerf.reduceVisuals)
 }

@@ -1,7 +1,11 @@
 ## UPDATE 2026-12-26 - T-642 trailers off for new installs, branch `claude/trailer-defaults-off`
 
 - Defaults off; existing installs keep trailers on once (`TrailerDefaultLogic`). B-967, TESTING T517. Task file `T-642-trailer-defaults.md`.
-- Open: part 2 (long OK on a Home title opens "Play trailer", menu design), StyleLogic presets, device test of B-967.
+- Part 2 done in T-643. Open: device test of B-967.
+## UPDATE 2026-12-26 - T-643 "Trailer" in the Home card menu, branch `claude/trailer-long-ok-menu`
+
+- Long OK on a Home title opens the card menu; last entry "Trailer" plays its trailer in the big preview. B-968, TESTING T518, task file `T-643-trailer-card-menu.md`.
+- Open: device test of B-968 and B-967 (T-642, PR #563); warm-up now runs for every TMDB device (memory, see task file).
 
 ## UPDATE 2026-12-25 - T-641 Live TV has a cursor after Back, branch `fix/T-641-live-home-cursor`
 
