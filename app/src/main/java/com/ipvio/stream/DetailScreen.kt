@@ -148,7 +148,7 @@ fun DetailScreen(
                     LoadingCircle(48.dp)
                     Text("Folgen werden geladen …", color = Tok.TextMid, fontSize = 18.sp)
                 } else {
-                    Text(item.title, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                    Text(item.shownTitle, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                     Text("Die Folgen konnten nicht geladen werden. Verbindung oder Zugang prüfen.", color = Muted, fontSize = 17.sp)
                     // Stalker portal: what the portal answered (masked), so the cause can be found
                     if (StalkerLogic.isLazy(item) && StalkerApi.lastSeriesDetail.isNotEmpty()) {
@@ -1177,7 +1177,7 @@ private fun DetailScreenFull(
                             if (!wide) qualityOf(item)?.let { PreviewQualityBadge(it) }
                             if (!wide) foreignLang?.let { PreviewQualityBadge(it) }   // "FR", "HI": the language code like "4K"
                         }
-                        Text(raw = true, text = item.title, color = Tok.TextHi, fontSize = spx(if (wide) 64 else 84), lineHeight = spx(if (wide) 70 else 84), fontWeight = FontWeight.ExtraBold,
+                        Text(raw = true, text = item.shownTitle, color = Tok.TextHi, fontSize = spx(if (wide) 64 else 84), lineHeight = spx(if (wide) 70 else 84), fontWeight = FontWeight.ExtraBold,
                             letterSpacing = (-1.5).sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         // T-240 (issue #338): MDBList ratings join the IMDb and Rotten Tomatoes row (T-211 phase A, B-207)
                         val mdbChips = MdbListLogic.chips(rememberMdbRatings(meta, metaDone, enabled = showActions && item.kind != Kind.LIVE))

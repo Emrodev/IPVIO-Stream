@@ -430,7 +430,7 @@ fun ChannelNowCard(item: Item, modifier: Modifier, cardHeight: Dp = dpx(110), on
                 .padding(start = dpx(if (stacked) 10 else 14), end = dpx(if (stacked) 10 else 14), top = dpx(if (stacked) 8 else 12), bottom = dpx(if (stacked) 8 else 10))
         ) {
             if (stacked) Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.Center) {
-                Text(raw = true, text = item.title, color = Color.White, fontSize = 15.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(raw = true, text = item.shownTitle, color = Color.White, fontSize = 15.sp, lineHeight = 17.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(6))) {
                     if (item.logo != null) LogoPlate(Modifier.size(dpx(40), dpx(26)).clip(RoundedCornerShape(DS.RadiusBadge))) {
                         AsyncImage(item.logo, item.title, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
@@ -452,11 +452,11 @@ fun ChannelNowCard(item: Item, modifier: Modifier, cardHeight: Dp = dpx(110), on
                     if (Library.isFav(item.id)) AppIcon(AIcon.Star, DS.Gold, Modifier.align(Alignment.TopEnd).padding(dpx(3)), dpx(14))
                 } } else LogoPlate(Modifier.size(dpx(68)).clip(RoundedCornerShape(DS.RadiusCard))) {
                     if (item.logo != null) AsyncImage(item.logo, item.title, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-                    else Text(raw = true, text = item.title.take(3).uppercase(), color = Color.White, fontSize = spx(22), fontWeight = FontWeight.ExtraBold)
+                    else Text(raw = true, text = item.shownTitle.take(3).uppercase(), color = Color.White, fontSize = spx(22), fontWeight = FontWeight.ExtraBold)
                     if (Library.isFav(item.id)) AppIcon(AIcon.Star, DS.Gold, Modifier.align(Alignment.TopEnd), dpx(14))
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dpx(2))) {
-                    Text(raw = true, text = item.title, color = Color.White, fontSize = spx(15), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(raw = true, text = item.shownTitle, color = Color.White, fontSize = spx(15), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     if (nowE != null) {
                         Text(raw = true, text = nowE.title, color = soft ?: Tok.TextMid, fontSize = DS.TextHint, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(raw = true, text = hhmm(nowE.start) + " – " + hhmm(nowE.end), color = soft ?: Tok.TextLow, fontSize = DS.TextHint, maxLines = 1)
@@ -587,7 +587,7 @@ fun LandscapeCard(item: Item, modifier: Modifier, reorder: List<Item>? = null, q
         Box(Modifier.fillMaxSize().captionShade(0.35f, 0.44f, Color.Black.copy(alpha = 0.96f)))
         if (item.kind != Kind.SERIES && DeadLinks.isDead(item.url)) AppIcon(AIcon.Warning, DS.Warning, Modifier.align(Alignment.TopStart).padding(dpx(8)), dpx(18))
         Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = dpx(12), end = dpx(12), bottom = dpx(10))) {
-            Text(raw = true, text = item.title, color = Color.White, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(raw = true, text = item.shownTitle, color = Color.White, fontSize = spx(16), fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             m?.genres?.firstOrNull()?.let { Text(raw = true, text = it, color = SoftInk, fontSize = DS.TextHint, maxLines = 1) }
             val countSeasons = item.kind == Kind.SERIES && episodesKnown(item)   // T-510: otherwise the year, as for a movie
             Row(Modifier.padding(top = dpx(4)), verticalAlignment = Alignment.CenterVertically) {
@@ -827,7 +827,7 @@ private fun PosterInfo(item: Item, base: Meta, load: Boolean, baseW: Dp, modifie
     val k = (baseW.value / 150f).coerceIn(0.85f, 1.6f)
     val soft = Tok.TextMid
     Column(modifier, verticalArrangement = Arrangement.spacedBy((4f * k).dp)) {
-        Text(raw = true, text = item.title, color = Color.White, fontSize = (16f * k).sp, lineHeight = (19f * k).sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(raw = true, text = item.shownTitle, color = Color.White, fontSize = (16f * k).sp, lineHeight = (19f * k).sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((8f * k).dp)) {
             ScoreRow(m, (11f * k).toInt().coerceAtLeast(10))
             (m.year ?: item.year?.toString())?.let { Text(raw = true, text = it, color = soft, fontSize = (12f * k).sp, maxLines = 1) }
@@ -842,7 +842,7 @@ private fun PreviewInfo(item: Item, base: Meta, load: Boolean, modifier: Modifie
     val m = rememberFullMeta(item, base, load) ?: base
     val soft = Tok.TextMid
     Column(modifier, verticalArrangement = Arrangement.spacedBy(dpx(8))) {
-        Text(raw = true, text = item.title, color = Color.White, fontSize = spx(28), fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(raw = true, text = item.shownTitle, color = Color.White, fontSize = spx(28), fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(14))) {
             ScoreRow(m, 18)
             (m.year ?: item.year?.toString())?.let { Text(raw = true, text = it, color = soft, fontSize = spx(19), fontWeight = FontWeight.Medium) }
@@ -968,12 +968,12 @@ fun ChannelDetailCard(item: Item, modifier: Modifier, reorder: List<Item>? = nul
                 LogoPlate(Modifier.size(dpx(78)).clip(RoundedCornerShape(DS.RadiusCard)), DS.Overlay2) {
                   Box(Modifier.padding(dpx(8)).fillMaxSize(), contentAlignment = Alignment.Center) {
                     if (item.logo != null) AsyncImage(item.logo, item.title, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-                    else Text(raw = true, text = item.title.take(3).uppercase(), color = Color.White, fontSize = spx(22), fontWeight = FontWeight.ExtraBold)
+                    else Text(raw = true, text = item.shownTitle.take(3).uppercase(), color = Color.White, fontSize = spx(22), fontWeight = FontWeight.ExtraBold)
                   }
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(dpx(4))) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(dpx(8))) {
-                        Text(raw = true, text = item.title, color = soft ?: Tok.TextLow, fontSize = spx(15), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                        Text(raw = true, text = item.shownTitle, color = soft ?: Tok.TextLow, fontSize = spx(15), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                         // Typeset: status badge 12 sp (was 11 sp); same badge exception as LIVE
                         if (nowE != null) Text("JETZT", color = soft ?: AccentMark, fontSize = spx(12), fontWeight = FontWeight.ExtraBold,
                             modifier = Modifier.clip(RoundedCornerShape(DS.RadiusBadge)).border(DS.Line, (soft ?: AccentMark).copy(alpha = 0.6f), RoundedCornerShape(DS.RadiusBadge)).padding(horizontal = dpx(6), vertical = dpx(1)))

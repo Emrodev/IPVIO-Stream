@@ -444,7 +444,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 
 - Expected: while the focus is in a movie or series row (also Continue watching, My list, Recently watched), the big preview shows the focused title with a smaller title (64 / 52 / 42 design points), the meta line and up to three description lines. Without TMDB pictures the provider's cover is shown. The trailer plays after 2 s unless "Trailer on the home screen" is switched off. The slideshow at the top keeps its buttons; quick tiles show no preview (Live TV row: see B-042).
 - Marker: `BillboardLogic.showsFor(row.key as? String, General.homeClassic)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
-- Marker: `val tsz = BillboardLogic.titleSp(c.title.length)` in `app/src/main/java/com/ipvio/stream/Billboard.kt`
+- Marker: `val tsz = BillboardLogic.titleSp(c.shownTitle.length)` in `app/src/main/java/com/ipvio/stream/Billboard.kt`
 - Marker: `trailerHome = p.getBoolean("trailer_home", false)` in `app/src/main/java/com/ipvio/stream/General.kt` (default off since B-967)
 - Test steps: see `docs/tasks/T-103-home-preview-stage-1.md`.
 - Status: not device tested.
@@ -6739,4 +6739,13 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `// T-649: the seasons follow the cursor at once` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Test steps (**not device tested**, Fire TV): 1. A series with many seasons: hold and tap Right through the button row, then through the seasons: the cursor stays in view and nothing trails behind. 2. A very long season: the same in the sections row. 3. The label below the focused icon button is not cut off at the right end.
 - Status: **not device tested**.
+
+### B-977 Prefixes in front of titles can be hidden (T-650)
+
+- Expected: Settings > Genres & categories > "Clean up titles" > "Hide prefixes before titles" (off at first) shows names without provider prefixes such as "DE |", "NF -", "DE-DV -" or "[DE]" on Home, in the poster and channel lists, on the Live TV panel, on the title page, in search and in the Simple mode series page. Titles like "CSI: Miami", "IT - Welcome to Derry" or "WALL-E" stay. Own prefixes, separated by commas, are hidden as well. Only the display changes: ids, favorites, history, sorting, search and TMDB matching use the stored name. The player, the TV guide and downloads still show the full name. The two values are in the backup and are reset with the "Genres & categories" page.
+- Marker: `val Item.shownTitle: String get() = TitlePrefix.shown(title)` in `app/src/main/java/com/ipvio/stream/TitlePrefix.kt`
+- Marker: `else -> TitleCleanBlock(ctx)   // T-650` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `text = item.shownTitle, color = titleInk` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Test steps (**not device tested**): see `docs/tasks/T-650-hide-title-prefixes.md`.
+- Status: JVM tests `TitlePrefixLogicTest`, `DictT650Test`; **not device tested**.
 

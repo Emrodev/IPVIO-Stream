@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- New: Settings > Genres & categories > "Clean up titles". "Hide prefixes before titles" hides tags such as `DE |`, `NF -` or `DE-DV -`
+  in front of movie, series and channel names, with a field for own prefixes. Off by default; only the display changes, the player
+  still shows the full name (T-650, B-977). Not device tested.
 - Title page: moving Right or Left through the buttons, seasons and episode sections scrolls at once, without the slow animation (T-649,
   B-976). The "Language" button shows the globe only on a TV; its name appears below it with the cursor. Not device tested.
 - Live TV > "Search channels": two filters above the input field. "Categories only" searches the category names and lists the matching

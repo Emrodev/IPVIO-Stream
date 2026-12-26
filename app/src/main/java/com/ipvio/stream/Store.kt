@@ -45,6 +45,10 @@ object AppSettings {
     var chooseContent by mutableStateOf(true)
     /** T-109d: Xtream logins download only the chosen categories through the provider's API (needs [chooseContent]). Off by default. */
     var chooseOnlyDownload by mutableStateOf(false)
+    /** T-650: hide provider prefixes in front of titles (display only). Off by default. */
+    var hidePrefixes by mutableStateOf(false)
+    /** T-650: further prefixes typed by the user, separated by commas. */
+    var ownPrefixes by mutableStateOf("")
     var gridCols by mutableIntStateOf(4)
     var gridRows by mutableIntStateOf(3)
     var cardW by mutableIntStateOf(150)
@@ -129,6 +133,8 @@ object AppSettings {
         // An earlier build stored "choose_content" = false for users with a saved playlist; that value is ignored.
         chooseContent = if (p.getBoolean("choose_content_set", false)) p.getBoolean("choose_content", true) else true
         chooseOnlyDownload = p.getBoolean("choose_only_download", false)
+        hidePrefixes = p.getBoolean("hide_title_prefixes", false)
+        ownPrefixes = p.getString("title_prefixes", "").orEmpty()
         gridCols = p.getInt("grid_cols", 6).coerceIn(3, 10)
         gridRows = p.getInt("grid_rows", 3).coerceIn(2, 8)
         cardW = p.getInt("card_w", 150).coerceIn(110, 220)
@@ -339,6 +345,16 @@ object AppSettings {
     fun setChooseContent(c: Context, v: Boolean) {
         chooseContent = v
         prefs(c).edit().putBoolean("choose_content", v).putBoolean("choose_content_set", true).apply()
+    }
+
+    fun setHidePrefixes(c: Context, v: Boolean) {
+        hidePrefixes = v
+        prefs(c).edit().putBoolean("hide_title_prefixes", v).apply()
+    }
+
+    fun setOwnPrefixes(c: Context, v: String) {
+        ownPrefixes = v.take(200)
+        prefs(c).edit().putString("title_prefixes", ownPrefixes).apply()
     }
 
     fun setMergeSeasons(c: Context, v: Boolean) {

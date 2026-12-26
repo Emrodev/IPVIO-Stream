@@ -1,3 +1,8 @@
+## UPDATE 2026-12-26 - T-650 hide prefixes before titles, branch `claude/t639-phone-forward`
+
+- Display only, off by default, own prefixes. B-977, TESTING T526, task file `T-650-hide-title-prefixes.md`.
+- **Not device tested.** Open: player and TV guide still show the full name (maintainer decides). Next free: T-651, B-978, TESTING T527.
+
 ## UPDATE 2026-12-26 - T-649 title page scroll and "Language" icon, branch `claude/t639-phone-forward`
 
 - Button row, seasons and sections scroll at once; "Language" is an icon button on TV. B-976, TESTING T525. **Not device tested.**

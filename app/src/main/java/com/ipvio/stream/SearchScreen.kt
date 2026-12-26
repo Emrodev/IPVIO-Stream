@@ -997,9 +997,9 @@ private fun SportCard(c: HitCard, onClick: () -> Unit, modifier: Modifier) {
                 maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.TopStart))
         }
         Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-            Text(raw = true, text = p?.title ?: c.item.title, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+            Text(raw = true, text = p?.title ?: c.item.shownTitle, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                 maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            Text(raw = true, text = (if (p != null) hhmm(p.start) + " – " + hhmm(p.end) + "  ·  " else "") + c.item.title, color = Muted, fontSize = 15.sp,
+            Text(raw = true, text = (if (p != null) hhmm(p.start) + " – " + hhmm(p.end) + "  ·  " else "") + c.item.shownTitle, color = Muted, fontSize = 15.sp,
                 maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
     }
@@ -1169,7 +1169,7 @@ private fun SearchHeroInfo(item: Item?, modifier: Modifier) {
                 qualityOf(item)?.let { Text(it.uppercase(), color = Tok.TextMid, fontSize = skf(20), maxLines = 1, raw = true) }
             }
             Text(
-                raw = true, text = item.title, color = Tok.TextHi,
+                raw = true, text = item.shownTitle, color = Tok.TextHi,
                 fontSize = skf(if (item.title.length <= 28) 72 else if (item.title.length <= 40) 60 else 50), lineHeight = skf(80),
                 fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
             )

@@ -137,6 +137,7 @@ internal val SETTING_HITS = listOf(
     SettingHit("Untertitel-Stil", 6, "untertitel subtitles cc"),
     SettingHit("Ton und Sprachen der Spur", 6, "audio ton sprache"),
     SettingHit("Automatische Genres", 7, "genre kategorien"),
+    SettingHit("Präfixe vor Titeln ausblenden", 7, "titel bereinigen prefix kürzel netflix", "Titel bereinigen"),   // T-650
     SettingHit(SmartCatTexts.TAB, 7, "smart categories slasher sammlung netflix anime", SmartCatTexts.TAB),
     SettingHit(SmartCatTexts.ANIME_HUB, 7, "anime bereich menü", SmartCatTexts.TAB),   // T-479
     SettingHit(SmartCatTexts.KIDS_HUB, 7, "kids kinder fsk alter menü", SmartCatTexts.TAB),   // T-276g
@@ -1238,7 +1239,7 @@ private fun FilterPage(ctx: Context) {
         onDispose { val (b, dr) = latest; IgnoredGroups.applyDraft(ctx, dr - b, b - dr) }
     }
     // One place for everything that filters the playlist. The tabs, from the biggest cut to the smallest:
-    SettingsTabs(listOf("Sprachen der Inhalte", "Gruppen ignorieren", "Kategorien ein- und ausblenden", "Automatische Genres", SmartCatTexts.TAB), "filter") { tab ->
+    SettingsTabs(listOf("Sprachen der Inhalte", "Gruppen ignorieren", "Kategorien ein- und ausblenden", "Automatische Genres", SmartCatTexts.TAB, TITLE_TAB), "filter") { tab ->
         when (tab) {
             0 -> {
                 // Polish: the hints of this page were English in a German screen; now German like the rest of the app
@@ -1254,8 +1255,23 @@ private fun FilterPage(ctx: Context) {
                 CategoryFilterSection(d)
             }
             3 -> GenresFilterBlock(ctx)
-            else -> SmartCatSettingsBlock(ctx)   // T-276d
+            4 -> SmartCatSettingsBlock(ctx)   // T-276d
+            else -> TitleCleanBlock(ctx)   // T-650
         }
+    }
+}
+
+private const val TITLE_TAB = "Titel bereinigen"
+
+/** T-650: hide provider prefixes in front of titles, with own prefixes for what the app does not recognise. */
+@Composable
+private fun TitleCleanBlock(ctx: Context) {
+    ToggleRow("Präfixe vor Titeln ausblenden", "Blendet Kürzel wie „DE |“, „NF -“ oder „DE-DV -“ vor Namen von Filmen, Serien und Sendern aus. Nur die Anzeige ändert sich: Favoriten, Verlauf und Suche bleiben, wie sie sind. Im Player steht weiter der volle Name.", AppSettings.hidePrefixes) {
+        AppSettings.setHidePrefixes(ctx, it)
+    }
+    if (AppSettings.hidePrefixes) SettingBox {
+        Hint("Erkennt die App ein Präfix nicht, trag es hier ein. Mehrere mit Komma trennen.")
+        Field(AppSettings.ownPrefixes, { AppSettings.setOwnPrefixes(ctx, it) }, "Eigene Präfixe, z. B. VIP |, TOP -", phone = PhoneKeyboardLogic.Mode.SHARED)
     }
 }
 

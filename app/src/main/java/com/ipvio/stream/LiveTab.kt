@@ -1031,7 +1031,7 @@ private fun ChannelLine(item: Item, clock: LiveClock, modifier: Modifier, inList
 @Composable
 private fun RowScope.KeyChannelContent(item: Item, epg: List<EpgEntry>, nowE: EpgEntry?, variantCount: Int, d: ChannelRowLogic.Dims, f: Boolean) {
     val soft = if (f) Color.White else Muted
-    KeyChannelLogo(Xmltv.logoFor(item), item.title, d.logo.dp)
+    KeyChannelLogo(Xmltv.logoFor(item), item.shownTitle, d.logo.dp)
     // the space at the bottom belongs to the progress line
     ChannelRowLines(item, epg, nowE, d, Color.White, soft, Modifier.weight(1f).padding(bottom = DS.EdgeProgress)) {
         val lq = remember(item.id, LiveQuality.version) { LiveQuality.get(item.id) ?: item.quality }
@@ -1062,7 +1062,7 @@ internal fun ChannelRowLines(
     val time = remember(nowE, General.timeFmt, General.sys24, General.tzId) { nowE?.let { ChannelRowLogic.time(hhmm(it.start), hhmm(it.end)) }.orEmpty() }
     val next = remember(nextE, General.timeFmt, General.sys24, General.tzId) { nextE?.let { "${hhmm(it.start)}  ${it.title}" }.orEmpty() }
     Column(modifier) {
-        Text(raw = true, text = item.title, color = titleInk, fontSize = d.title.sp, fontWeight = weight, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(raw = true, text = item.shownTitle, color = titleInk, fontSize = d.title.sp, fontWeight = weight, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 raw = true, text = nowE?.title ?: item.group, color = if (nowE != null) titleInk else soft, fontSize = d.epg.sp,
