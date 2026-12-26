@@ -51,6 +51,10 @@ The share picture `img/share.jpg` comes from `node _src/render/views.js` (needs 
 Settings > Pages > Source "Deploy from a branch" > branch `gh-pages`, folder `/ (root)` > Save.
 Address: https://emrodev.github.io/IPVIO-Stream/
 
+## Google Search Console
+
+The tag `google-site-verification` on the English start page (`GOOGLE` in `_src/build.py`) proves the ownership. Keep it, otherwise the access is lost. The sitemap to submit is `sitemap.xml`.
+
 ## Links from the app (QR code)
 
 `https://emrodev.github.io/IPVIO-Stream/go/?t=<page>&e=<error code>&l=<language>&v=<app version>&d=<device>`

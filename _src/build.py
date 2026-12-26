@@ -170,6 +170,9 @@ def prefix(lang):
     """The folder of a language: none for English (the root), "de/" for German, and so on."""
     return "" if lang == "en" else lang + "/"
 
+# Google Search Console checks this tag on the English start page again and again: do not remove it.
+GOOGLE = "fXbWIhH-gA2EYxLnR8zZNVFg6bIhhineamjY35WWMis"
+
 def page(lang, path, title, desc, main, root, alt=True, index=True, css="", crumbs=()):
     t = T[lang]; pre = prefix(lang)
     if index:
@@ -179,6 +182,7 @@ def page(lang, path, title, desc, main, root, alt=True, index=True, css="", crum
     extra = js = ""
     if css == "home":
         extra = f'<link rel="stylesheet" href="{root}home.css">'; js = f'<script src="{root}app.js" defer></script>'
+    if lang == "en" and path == "" and index: extra += f'\n<meta name="google-site-verification" content="{GOOGLE}">'
     if crumbs: extra += '\n<script type="application/ld+json">' + json.dumps({"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": i+1, "name": n, "item": BASE + pre + u} for i, (n, u) in enumerate(crumbs)]}, ensure_ascii=False).replace("<", "\\u003c") + "</script>"
     def item(c):
         tag = T[c]["tag"]; cur = ' aria-current="page"' if c == lang else ""
