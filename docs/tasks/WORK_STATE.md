@@ -4,6 +4,11 @@
   `T-655-remote-api-keys.md`. 4,834 tests, 0 failed; debug build ok; check scripts clean. The QR code of the remote carries no code; the phone asks once per app start. **Not device tested.** Next: device steps.
 - Open: "Stalker portal and more" on the remote still asks for the code on each form (T-326a: the code is typed). Maintainer decides.
 - Next free: T-656, B-981, TESTING T531.
+## UPDATE 2026-12-26 - T-656 settings tabs and "more tabs" arrows, branch `claude/t656-settings-tabs`
+
+- General, Audio & subtitles, Live TV & guide, Playlists and API keys have tabs; trailers have one; arrows beside tab rows that do
+  not fit. B-985, TESTING T535, task file `T-656-settings-tabs.md`.
+- 4,834 tests, 0 failed; debug build ok; check scripts clean. **Not device tested.** Next: device steps of the task file.
 
 ## UPDATE 2026-12-26 - T-654 TheSportsDB without pictures, rounds on the league page (B-979, T529)
 

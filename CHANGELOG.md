@@ -8,6 +8,10 @@
   shown by "Enter on phone" on the TV could be refused as wrong while the phone remote was running, because there were two codes; the
   phone pages now use the code of the remote. Keys sent from the remote appear on the open TV page at once (T-655, B-980). Not device
   tested.
+- Settings (T-656, B-985): the long pages General, Audio & subtitles, Live TV & guide, Playlists and API keys are split into tabs.
+  Trailers have a tab of their own (General > "Trailer"). A tab row that does not fit on the screen shows a small arrow where more
+  tabs follow, for example before "Clean up titles". Settings search opens the right tab. The trailer texts now say that Xtream
+  providers with a YouTube trailer need no TMDB key. No setting is changed. Not device tested.
 - Sports Hub (T-654, B-979): pictures from TheSportsDB (team crests and competition badges) are not shown, because their licence is
   not cleared; abbreviations stand in their place. The page of a team league from TheSportsDB now loads the whole rounds of the last
   and the next game, so results and fixtures are no longer a single game each. Not device tested.

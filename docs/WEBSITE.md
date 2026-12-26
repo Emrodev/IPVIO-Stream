@@ -72,6 +72,7 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 | T-631 | `categories-languages` or home page (maintainer picks) | New button on the series page: "Hide episode pictures" / "Show episode pictures", per series and profile |
 | T-630 | guide pages about the TV guide / EPG | The TV guide without data now shows one panel with "Set up guide"; a missing EPG address is a warning in Settings > Live TV & guide |
 | T-652 | a guide page about settings or categories (page names not checked) | New: "Clean up titles" hides prefixes such as "DE |" or "NF -" in front of names |
+| T-656 | every guide page that names a path into Settings > General, Audio & subtitles, Live TV & guide, Playlists or API keys, and pages about trailers (page names not checked) | These pages now have tabs, so paths need the tab name; trailer switches: Settings > General > "Trailer"; without a TMDB key trailers work with Xtream providers that send a YouTube trailer |
 | T-649 | guide pages about Live TV search (page names not checked) | "Search channels": filters "Categories only" and "Catch-up only" above the input field |
 | T-648 | `add-playlist` and guide pages about sending from the phone (page names not checked) | After "Send to TV" the phone page stays and moves to the content choice by itself; no second scan |
 | T-646 | guide pages about subtitles (page names not checked) | "Search subtitles online": the search term above the hits can be changed |
