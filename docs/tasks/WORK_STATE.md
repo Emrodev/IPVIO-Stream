@@ -1,3 +1,8 @@
+## UPDATE 2026-12-26 - T-356 TheSportsDB and CFL for the Sports Hub: plan only
+
+- `docs/tasks/T-356-sports-thesportsdb-cfl.md` written (branch claude/focused-johnson-uuk7fk). No code changed; waiting for the maintainer's approval and two decisions.
+- Next free: T-357.
+
 ## UPDATE 2026-12-18 (77) - Release 1.5.8 preparation: version, release notes, translation gaps
 
 - Done: `versionCode` 24 / `versionName` "1.5.8" (1.5.7 was already published from main); CHANGELOG `## 1.5.8`, `docs/release-notes/v1.5.8.md` (highlights 263 of 300 characters, `check-release-notes.sh` OK); FEATURES.md names 1.5.8.
