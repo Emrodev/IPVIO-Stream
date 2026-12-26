@@ -1,3 +1,12 @@
+## UPDATE 2026-12-26 - T-646 subtitle search term can be changed (issue #557), branch `claude/wonderful-maxwell-0texe7`
+
+- Field above the hits of "Search subtitles online". B-972, TESTING T522, task file `T-646-subtitle-search-term.md`.
+- `SubSearchLogicTest` 20/20 with kotlinc. `SubSearchUi.kt` **not compiled**, not device tested. Next: CI and device steps of B-972.
+- Issue #558, decisions proposed to the maintainer (nothing built, nothing posted on the issue): A yes (two requests, pages committed in
+  order, back to one after 429 or no answer; measure before and after). B deferred until A is measured. C1 yes, first (weekly retry, only
+  marked channels, capped per run, stops when playback starts). C2 no (recent channels have played anyway, a probe uses the connection).
+- Next free: T-647, B-973, TESTING T523.
+
 ## UPDATE 2026-12-25 - T-644 trending titles also in English, branch `fix/T-644-trending-english`
 
 - TMDB is asked for German and English titles (12 requests instead of 6). B-969, TESTING T519.

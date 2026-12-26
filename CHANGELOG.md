@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Player: the term of "Search subtitles online" can be changed. A field above the hits shows what is searched; edit it and confirm with
+  "Done" on the keyboard, for example to search another episode (`S02E05` or `2x05`) or another name when the subtitle service lists the
+  title differently (issue #557, T-646, B-972). The chosen subtitle is still remembered for the title that plays. Not device tested.
 - Fixed: "Popular movies", "Popular series" and "Top 10 today" missed trending titles that the provider lists under their English name,
   for example Korean or Spanish films: TMDB was asked for the German and the original title only. English titles are asked for as well
   (T-644, B-969). A list already stored on the device is used until its next refresh (after 6 hours, at the following start).
