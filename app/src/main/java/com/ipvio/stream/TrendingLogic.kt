@@ -15,6 +15,14 @@ object TrendingLogic {
     /** Wait after the start before that background fetch (the first screens get the network and CPU first). */
     const val REFRESH_DELAY_MS = 15_000L
 
+    /** Languages the titles are asked in; TMDB adds the original title to each answer. T-644: English, as many providers name films in it. */
+    private val LANGUAGES = listOf("de-DE", "en-US")
+    private const val PAGES = 3
+
+    /** Path and query of every request for one list: movies and series, [PAGES] pages in each of [LANGUAGES]. */
+    fun requests(): List<String> =
+        listOf("movie", "tv").flatMap { type -> (1..PAGES).flatMap { page -> LANGUAGES.map { "$type/week?language=$it&page=$page" } } }
+
     fun encode(savedAt: Long, titles: Set<String>): String =
         buildString {
             append(HEADER).append('\t').append(savedAt).append('\n')

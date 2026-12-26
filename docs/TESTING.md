@@ -516,4 +516,5 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T516 | Cursor of Live TV after the player when the page has no row for the channel (T-641): `LiveListLogicTest` (first card, shown category, never after a key press, not on touch). On screen: device steps B-966 | exists; run with Gradle; emulator tested |
 | T517 | Trailers off for new installs (T-642): `TrailerDefaultLogicTest` (new install, existing install kept on once, nothing after the migration). Device steps: B-967 | exists; run with Gradle; not device tested |
 | T518 | "Trailer" in the Home card menu (T-643): `TrailerAskLogicTest` (asked title plays with the home switch off, other titles do not, asked trailer starts at once). Device steps: B-968 | exists; run with Gradle; not device tested |
+| T519 | Trending titles asked in German and English (T-644): `TrendingLogicTest` (12 different requests, both languages). On screen: device steps B-969 | exists; run with Gradle |
 | T511 | Trailer web player prepared at a quiet moment (T-636): `TrailerWarmLogicTest`. Device steps: B-961 | exists; run with Gradle; measured on a Shield |

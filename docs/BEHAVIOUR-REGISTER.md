@@ -6683,3 +6683,11 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `delayMs = BillboardLogic.trailerDelayMs(Billboard.askedId == item.id), asked = Billboard.askedId == item.id,` in `app/src/main/java/com/ipvio/stream/Billboard.kt`
 - Test steps (Fire TV or Android TV, TMDB key, home trailer switch off): 1. Home: rest on a movie, long OK: the card menu ends with "Trailer". 2. "Trailer": the trailer plays in the big preview at once. 3. Back: it stops. 4. Long OK on the same title again, "Trailer": it plays again. 5. Move the focus to another title while it plays: the trailer of the other title does not start (switch off). 6. Live channel: long OK shows no "Trailer" entry. 7. Settings: the home switch on: a title's trailer starts after 2 seconds as before.
 - Status: JVM test for the rules only; **not device tested**.
+
+### B-969 Trending titles are also found under their English name (T-644)
+
+- Expected: "Popular movies", "Popular series" and "Top 10 today" show a trending title of TMDB when the playlist lists it under its German, English or original name. The titles are fetched with 12 requests to TMDB (before: 6), only when the stored list is older than 6 hours, once per start.
+- Marker: `for (request in TrendingLogic.requests()) {` in `app/src/main/java/com/ipvio/stream/Trending.kt`
+- Marker: `private val LANGUAGES = listOf("de-DE", "en-US")` in `app/src/main/java/com/ipvio/stream/TrendingLogic.kt`
+- Test steps (own TMDB key, playlist with English names): 1. Start the app, wait one minute, close it and start it again. 2. Movies: "Popular movies" also shows trending films that are not in English or German originally, when the playlist has them under their English name. 3. Open two of them: it is the right film.
+- Status: JVM tests; **not tested on a device**, nor with real answers of TMDB.
