@@ -29,7 +29,7 @@ object BackupCheckLogic {
         "ipvio_general" to
             flags(
                 "auto_start", "resume_live", "resume_vod", "watch_next", "recommend_row", "confirm_exit",
-                "keep_awake_browse_on_v1", "keep_awake_browse", "trailer_preview", "trailer_home", "home_classic",
+                "keep_awake_browse_on_v1", "keep_awake_browse", "trailer_preview", "trailer_home", "trailer_defaults_v2", "home_classic",
                 "home_tiles", "vod_cats", "bundle_live", "refresh_daily_v2", "show_clock", "sport_live", "parental_hide",
                 "parental_home_hide",
             ) +
