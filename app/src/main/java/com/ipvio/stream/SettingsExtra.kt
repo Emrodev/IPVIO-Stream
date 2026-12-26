@@ -18,14 +18,9 @@ import androidx.compose.ui.unit.sp
 
 /** Sound & subtitles: first and second audio language, when subtitles appear, language, CC. */
 @Composable
-fun TrackSettingsSection(ctx: Context) {
+fun AudioTrackSection(ctx: Context) {
     val ai = Langs.AUDIO.indexOfFirst { it.first == AppSettings.audioLang }.coerceAtLeast(0)
     val a2 = Langs.AUDIO2.indexOfFirst { it.first == AppSettings.audioLang2 }.coerceAtLeast(0)
-    // T-238: every language of the subtitle services, named in the app language, apart from the app language itself
-    val named = remember(Lang.code()) { SubLangLogic.named(Lang.locale()) }
-    val subs = listOf("" to Lang.tr("Wie die App-Sprache")) + named
-    val none = listOf("" to Lang.tr("Keine"))
-    val si = subs.indexOfFirst { it.first == AppSettings.subLang }.coerceAtLeast(0)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SelectRow("Tonspur", Langs.AUDIO[ai].second, Langs.AUDIO.map { it.second }, ai) {
             AppSettings.setLangs(ctx, Langs.AUDIO[it].first, AppSettings.subLang)
@@ -41,6 +36,18 @@ fun TrackSettingsSection(ctx: Context) {
             "Titelseiten zeigen Sprache, Qualität und Quelle gleich an, wenn ein Titel mehrere hat. So wählst du vor jedem Abspielen.",
             AppSettings.playOptsOpen
         ) { AppSettings.setPlayOptsOpen(ctx, it) }
+    }
+}
+
+/** T-656: the subtitle half of [AudioTrackSection], on a tab of its own. */
+@Composable
+fun SubtitleTrackSection(ctx: Context) {
+    // T-238: every language of the subtitle services, named in the app language, apart from the app language itself
+    val named = remember(Lang.code()) { SubLangLogic.named(Lang.locale()) }
+    val subs = listOf("" to Lang.tr("Wie die App-Sprache")) + named
+    val none = listOf("" to Lang.tr("Keine"))
+    val si = subs.indexOfFirst { it.first == AppSettings.subLang }.coerceAtLeast(0)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SelectRow("Untertitel", Langs.SUB_MODES[AppSettings.subMode], Langs.SUB_MODES, AppSettings.subMode, help = listOf("„Nur bei fremder Tonspur“: Läuft ein Titel in einer Sprache, die du nicht eingestellt hast (z. B. Japanisch), " +
             "erscheinen Untertitel automatisch; bei deiner Sprache bleiben sie aus. Wählst du im Player unter Audio & Untertitel " +
             "von Hand, merkt sich die App das für diese Serie bzw. diesen Film – die nächste Folge startet gleich richtig.")) {
@@ -149,7 +156,6 @@ fun ChannelListsSection(ctx: Context) {
 @Composable
 fun ReminderSettingsSection(ctx: Context) {
     Reminders.init(ctx)
-    SectionTitle("Erinnerungen")
     val leads = ReminderLogic.LEADS
     val li = leads.indexOf(Reminders.leadMin).coerceAtLeast(0)
     SelectRow("Erinnern", if (Reminders.leadMin == 0) "Zum Beginn" else "${Reminders.leadMin} Min vorher",

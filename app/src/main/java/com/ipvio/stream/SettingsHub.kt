@@ -87,23 +87,26 @@ internal val CATS = listOf(
     Cat(AIcon.Refresh, "Updates", "Version und neue Updates")
 )
 
-/** Settings search (B-140): one setting, the page it is on (index into [CATS]) and the words that find it. [row] = row of the studio to go to (T-388). */
+/**
+ * Settings search (B-140): one setting, the page it is on (index into [CATS]) and the words that find it. [row] = row of the
+ * studio to go to (T-388), or the tab the page opens on (T-479, T-656: [SettingsTabLogic]).
+ */
 internal class SettingHit(val label: String, val page: Int, val words: String = "", val row: String? = null)
 
 internal val SETTING_HITS = listOf(
-    SettingHit("Startseite (Starttab, Autostart)", 0, "start tab beim start"),
-    SettingHit("Letzten Sender beim Start abspielen", 0, "autostart live sender"),
-    SettingHit("Letzten Film oder Serie beim Start fortsetzen", 0, "weiterschauen resume"),
-    SettingHit("Weiterschauen auf dem TV-Startbildschirm", 0, "watch next android google tv"),
-    SettingHit("Filme und Serien direkt zu den Kategorien", 0, "kategorien menü"),
-    SettingHit("Tastatur des Geräts in der Suche", 0, "suche tastatur keyboard"),
-    SettingHit("Beenden bestätigen", 0, "zurück beenden exit"),
-    SettingHit("Bildschirm beim Stöbern wach halten", 0, "bildschirmschoner ruhezustand"),
-    SettingHit("Geräteleistung", 0, "performance schwaches gerät"),
-    SettingHit("Trailer automatisch abspielen", 0, "trailer detail"),
-    SettingHit("Trailer auf der Startseite", 0, "trailer startseite"),
-    SettingHit("Auf dem Handy im Querformat", 0, "handy querformat landscape"),
-    SettingHit("Empfehlungen auf dem TV-Startbildschirm", 0, "empfehlung vorschlag startbildschirm android google tv"),   // T-479
+    SettingHit("Startseite (Starttab, Autostart)", 0, "start tab beim start", SettingsTabLogic.AT_START),
+    SettingHit("Letzten Sender beim Start abspielen", 0, "autostart live sender", SettingsTabLogic.AT_START),
+    SettingHit("Letzten Film oder Serie beim Start fortsetzen", 0, "weiterschauen resume", SettingsTabLogic.AT_START),
+    SettingHit("Weiterschauen auf dem TV-Startbildschirm", 0, "watch next android google tv", SettingsTabLogic.AT_START),
+    SettingHit("Filme und Serien direkt zu den Kategorien", 0, "kategorien menü", SettingsTabLogic.AT_START),
+    SettingHit("Tastatur des Geräts in der Suche", 0, "suche tastatur keyboard", SettingsTabLogic.CONTROLS),
+    SettingHit("Beenden bestätigen", 0, "zurück beenden exit", SettingsTabLogic.CONTROLS),
+    SettingHit("Bildschirm beim Stöbern wach halten", 0, "bildschirmschoner ruhezustand", SettingsTabLogic.CONTROLS),
+    SettingHit("Geräteleistung", 0, "performance schwaches gerät", SettingsTabLogic.CONTROLS),
+    SettingHit("Trailer automatisch abspielen", 0, "trailer detail", SettingsTabLogic.TRAILER),
+    SettingHit("Trailer auf der Startseite", 0, "trailer startseite", SettingsTabLogic.TRAILER),
+    SettingHit("Auf dem Handy im Querformat", 0, "handy querformat landscape", SettingsTabLogic.CONTROLS),
+    SettingHit("Empfehlungen auf dem TV-Startbildschirm", 0, "empfehlung vorschlag startbildschirm android google tv", SettingsTabLogic.AT_START),   // T-479
     SettingHit("Sprache der App", 1, "language deutsch englisch"),
     SettingHit("Zeitformat", 1, "uhr 24 stunden 12"),
     SettingHit("Zeitzone", 1, "uhr zone region"),
@@ -125,42 +128,42 @@ internal val SETTING_HITS = listOf(
     SettingHit("Bildschirmrand einstellen (Kalibrierung)", 3, "kalibrieren overscan rand", "Bildschirmrand einstellen"),
     SettingHit("Uhr anzeigen", 3, "uhr clock", "Uhr anzeigen"),
     SettingHit("Reihenfolge des Menüs", 4, "menü reihenfolge sidebar"),
-    SettingHit("Sprung links und rechts (Spulen)", 5, "player spulen seek"),
-    SettingHit("Standard-Bildformat", 5, "player format aspect"),
-    SettingHit("Steuerleiste ausblenden", 5, "player controls"),
-    SettingHit("Stream-Info am Start", 5, "player info technik"),
-    SettingHit("Intro überspringen", 5, "serie intro"),
-    SettingHit("Nächste Folge automatisch", 5, "serie autoplay folge"),
-    SettingHit("Uhrzeit im Bild (Player)", 5, "player clock"),
-    SettingHit("Puffer bei langsamem Internet", 5, "buffer netz"),
-    SettingHit("Bildrate anpassen", 5, "fps framerate"),
-    SettingHit("Untertitel-Stil", 6, "untertitel subtitles cc"),
-    SettingHit("Ton und Sprachen der Spur", 6, "audio ton sprache"),
+    SettingHit("Sprung links und rechts (Spulen)", 5, "player spulen seek", SettingsTabLogic.PLAYBACK),
+    SettingHit("Standard-Bildformat", 5, "player format aspect", SettingsTabLogic.PLAYBACK),
+    SettingHit("Steuerleiste ausblenden", 5, "player controls", SettingsTabLogic.PLAYBACK),
+    SettingHit("Stream-Info am Start", 5, "player info technik", SettingsTabLogic.PLAYBACK),
+    SettingHit("Intro überspringen", 5, "serie intro", SettingsTabLogic.INTRO),
+    SettingHit("Nächste Folge automatisch", 5, "serie autoplay folge", SettingsTabLogic.INTRO),
+    SettingHit("Uhrzeit im Bild (Player)", 5, "player clock", SettingsTabLogic.CLOCK),
+    SettingHit("Puffer bei langsamem Internet", 5, "buffer netz", SettingsTabLogic.BUFFER),
+    SettingHit("Bildrate anpassen", 5, "fps framerate", SettingsTabLogic.BUFFER),
+    SettingHit("Untertitel-Stil", 6, "untertitel subtitles cc", SettingsTabLogic.SUB_STYLE),
+    SettingHit("Ton und Sprachen der Spur", 6, "audio ton sprache", SettingsTabLogic.SOUND),
     SettingHit("Automatische Genres", 7, "genre kategorien"),
     SettingHit("Präfixe vor Titeln ausblenden", 7, "titel bereinigen prefix kürzel netflix", "Titel bereinigen"),   // T-652
     SettingHit(SmartCatTexts.TAB, 7, "smart categories slasher sammlung netflix anime", SmartCatTexts.TAB),
     SettingHit(SmartCatTexts.ANIME_HUB, 7, "anime bereich menü", SmartCatTexts.TAB),   // T-479
     SettingHit(SmartCatTexts.KIDS_HUB, 7, "kids kinder fsk alter menü", SmartCatTexts.TAB),   // T-276g
-    SettingHit("TV-Programm (EPG)", 8, "live guide programm epg"),
-    SettingHit("Genre-Kategorien in Live TV", 8, "live tv kategorie"),
-    SettingHit("Senderzeilen", 8, "live sender zeilen"),
-    SettingHit("Rückspulzeit", 8, "timeshift puffer stunden usb speicher"),   // T-527
-    SettingHit("Player-Tasten (Live TV)", 8, "player tasten knöpfe buttons live score overlay reihenfolge"),
-    SettingHit("Playlists verwalten", 9, "playlist liste"),
-    SettingHit("Staffeln zusammenfassen", 9, "serien staffel"),
-    SettingHit("Playlists automatisch aktualisieren", 9, "refresh update aktualisieren"),
-    SettingHit("Sprachen der Inhalte", 9, "sprache inhalte filter"),
+    SettingHit("TV-Programm (EPG)", 8, "live guide programm epg", SettingsTabLogic.GUIDE),
+    SettingHit("Genre-Kategorien in Live TV", 8, "live tv kategorie", SettingsTabLogic.CHANNELS),
+    SettingHit("Senderzeilen", 8, "live sender zeilen", SettingsTabLogic.CHANNELS),
+    SettingHit("Rückspulzeit", 8, "timeshift puffer stunden usb speicher", SettingsTabLogic.REWIND),   // T-527
+    SettingHit("Player-Tasten (Live TV)", 8, "player tasten knöpfe buttons live score overlay reihenfolge", SettingsTabLogic.CONTROLS),
+    SettingHit("Playlists verwalten", 9, "playlist liste", SettingsTabLogic.LISTS),
+    SettingHit("Staffeln zusammenfassen", 9, "serien staffel", SettingsTabLogic.LISTS),
+    SettingHit("Playlists automatisch aktualisieren", 9, "refresh update aktualisieren", SettingsTabLogic.REFRESH),
+    SettingHit("Sprachen der Inhalte", 9, "sprache inhalte filter", SettingsTabLogic.LANGUAGES),
     SettingHit("Profile", 10, "profil konto"),
     SettingHit("Beim Start fragen: Wer schaut?", 10, "profil start"),
-    SettingHit("TMDB-Schlüssel", 11, "api key tmdb schlüssel"),
-    SettingHit("OMDb (IMDb, Rotten Tomatoes)", 11, "imdb rotten api"),
+    SettingHit("TMDB-Schlüssel", 11, "api key tmdb schlüssel", SettingsTabLogic.FILM_KEYS),
+    SettingHit("OMDb (IMDb, Rotten Tomatoes)", 11, "imdb rotten api", SettingsTabLogic.FILM_KEYS),
     SettingHit("PIN", 12, "pin passwort jugendschutz"),
     SettingHit("Inhalte ab 18", 12, "adult erwachsene jugendschutz"),
     SettingHit("Cache und Speicher", 13, "cache speicher storage"),
     SettingHit("Sicherung erstellen", SettingsNav.BACKUP, "backup sicherung"),
     SettingHit("Sicherung wiederherstellen", SettingsNav.BACKUP, "backup restore einspielen"),
-    SettingHit("Google Drive", SettingsNav.BACKUP, "drive cloud google sync"),
-    SettingHit("Auf ein anderes Gerät übertragen", SettingsNav.BACKUP, "transfer handy wlan wifi"),
+    SettingHit("Google Drive", SettingsNav.BACKUP, "drive cloud google sync", BackupFlowLogic.TAB_DRIVE),
+    SettingHit("Auf ein anderes Gerät übertragen", SettingsNav.BACKUP, "transfer handy wlan wifi", BackupFlowLogic.TAB_PHONE),
     SettingHit("Hilfe am Handy", SettingsNav.HELP, "faq anleitung problem qr support"),
     SettingHit("Diagnose und Bericht", 14, "log bericht fehler status"),
     SettingHit("Import von Letterboxd, Trakt, MyAnimeList", 15, "import trakt letterboxd"),
@@ -279,7 +282,7 @@ fun SettingsHub(onAdd: () -> Unit, reload: () -> Unit) {
         if (StudioLogic.isStudio(p)) { keepSearch(); ViewLive.open(p, MenuLogic.SETTINGS, row); return }
         // T-389: the simple mode opens there too; protected by the PIN it is a page of this list until the PIN is right
         if (p == StudioLogic.BOOMER && !BoomerExitLogic.lockShown(Parental.pinSet, Boomer.lock)) { keepSearch(); ViewLive.open(p, MenuLogic.SETTINGS); return }
-        if (p == 7 && row != null) SettingsNav.openTab = row   // T-479: a hit of a tab opens that tab
+        if (row != null) SettingsNav.openTab = row   // T-479, T-656: a hit opens the tab it is on
         if (FocusSwapLogic.swapParks(page, p)) park.park()
         page = p
     }
@@ -788,7 +791,8 @@ private fun ParentalPage(ctx: Context, onExit: () -> Unit) {
 @Composable
 private fun GeneralPage(ctx: Context) {
     var tick by remember { mutableIntStateOf(0) }
-    SectionTitle("Start")
+    SettingsTabs(SettingsTabLogic.GENERAL, "general") { tab ->
+    if (tab == 0) {
     ToggleRow(
         "Beim Einschalten des Geräts öffnen",
         "IPVIO Stream startet automatisch, sobald der Fernseher oder die Box hochgefahren ist.",
@@ -835,8 +839,8 @@ private fun GeneralPage(ctx: Context) {
     // T-383: the Discover picks as the recommendations row of the TV home screen
     if (remember { PreviewRow.supported(ctx) }) ToggleRow("Empfehlungen auf dem TV-Startbildschirm", "Vorschläge aus Discover erscheinen auf der Empfehlungsseite des TV-Startbildschirms. Benötigt Discover und einen TMDB-Schlüssel. Auswählen öffnet die Detailseite.", General.recommendRow) { General.setRecommendRow(ctx, it); PreviewRow.publish(ctx) }
     ToggleRow("Filme und Serien direkt zu den Kategorien", "„Filme“ und „Serien“ im Menü öffnen sofort die Kategorien statt der Startseite des Bereichs. Zurück führt zur Startseite des Bereichs.", General.vodCats) { General.setVodCats(ctx, it) }
-
-    SectionTitle("Bedienung")
+    }
+    if (tab == 1) {
     ToggleRow("Tastatur des Geräts in der Suche", "Aus: die eingebaute Tastatur der App. An: die Tastatur deines Geräts (z. B. Gboard) mit allen Sprachen, Sprachfunktion und Einfügen. Mit OK auf das Suchfeld wird sie geöffnet.", AppSettings.systemKeyboard) { AppSettings.setSystemKeyboard(ctx, it) }
     ToggleRow("Beenden bestätigen", "Auf der Startseite muss „Zurück“ zweimal gedrückt werden, damit die App nicht aus Versehen schließt.", General.confirmExit) { General.setConfirmExit(ctx, it) }
     // #95: the device's screensaver or sleep timer is blocked while the app is open (window flag, see ScreenAwake)
@@ -849,8 +853,6 @@ private fun GeneralPage(ctx: Context) {
         DevicePerf.set(ctx, it)
         if (DevicePerfLogic.switchesToGrid(was, it)) { BrowsePrefs.init(ctx); BrowsePrefs.set(ctx, false) }
     }
-    ToggleRow("Trailer automatisch abspielen", "Auf der Detailseite startet der Trailer nach 2 Sekunden hinter dem Titel, solange die Knöpfe oben ausgewählt sind. Braucht einen TMDB-Schlüssel.", General.trailerPreview) { General.setTrailerPreview(ctx, it) }
-    ToggleRow("Trailer auf der Startseite", "Auf der Startseite startet der Trailer des ausgewählten Titels nach 2 Sekunden hinter dem großen Bild. Braucht einen TMDB-Schlüssel.", General.trailerHome) { General.setTrailerHome(ctx, it) }
     // Phone/tablet: landscape (the UI is built for the TV)
     if (MobilePrefs.isMobile(ctx)) {
         val act = generateSequence<Context>(ctx) { (it as? android.content.ContextWrapper)?.baseContext }.filterIsInstance<android.app.Activity>().firstOrNull()
@@ -858,8 +860,17 @@ private fun GeneralPage(ctx: Context) {
             if (act != null) MobilePrefs.set(act, it)
         }
     }
+    }
+    // T-656: all trailer switches on a tab of their own
+    if (tab == 2) {
+    ToggleRow("Trailer automatisch abspielen", "Auf der Detailseite startet der Trailer nach 2 Sekunden hinter dem Titel, solange die Knöpfe oben ausgewählt sind. Ohne TMDB-Schlüssel nur bei Xtream-Playlists, deren Anbieter einen YouTube-Trailer mitliefert.", General.trailerPreview) { General.setTrailerPreview(ctx, it) }
+    ToggleRow("Trailer auf der Startseite", "Auf der Startseite startet der Trailer des ausgewählten Titels nach 2 Sekunden hinter dem großen Bild. Ohne TMDB-Schlüssel nur bei Xtream-Playlists, deren Anbieter einen YouTube-Trailer mitliefert.", General.trailerHome) { General.setTrailerHome(ctx, it) }
+    }
+    if (tab == 3) {
     DnsSection(ctx)
     VpnSection(ctx)
+    }
+    }
 }
 
 @Composable
@@ -904,7 +915,7 @@ private fun StoragePage(ctx: Context, openDownloads: () -> Unit) {
 
 @Composable
 private fun PlayerPage(ctx: Context) {
-    SettingsTabs(listOf("Wiedergabe", "Intro und nächste Folge", "Uhr im Bild", "Netzwerk und Bildrate", "Zusatzbild", "Quelle & Qualität"), "player") { tab ->
+    SettingsTabs(SettingsTabLogic.PLAYER, "player") { tab ->
     if (tab == 0) {
     val steps = listOf(5, 10, 15, 30, 60)
     val hides = listOf(3, 4, 5, 6, 8, 10, 15)
@@ -1163,11 +1174,14 @@ internal fun phoneDiagReport(ctx: Context): String {
 
 @Composable
 private fun AudioPage(ctx: Context) {
-    TrackSettingsSection(ctx)
+    SettingsTabs(SettingsTabLogic.AUDIO, "audio") { tab ->
+    if (tab == 0) {
+    AudioTrackSection(ctx)
     AudioLevelSettingsSection(ctx)
+    }
+    if (tab == 1) SubtitleTrackSection(ctx)
+    if (tab == 2) {
     // Round 14: subtitle style with live preview. Highlighting shows the effect immediately in the picture above, OK adopts it.
-    // Typeset: section heading like the others (26 sp, SectionTitle), was a 20 sp text
-    SectionTitle("Untertitel-Stil")
     var pSize by remember { mutableStateOf<Int?>(null) }
     var pColor by remember { mutableStateOf<Int?>(null) }
     var pBg by remember { mutableStateOf<Int?>(null) }
@@ -1179,6 +1193,8 @@ private fun AudioPage(ctx: Context) {
     SubChoiceRow("Farbe", SubStyle.COLORS.map { it.first }, AppSettings.subColor, { i -> pColor = i }) { setSub(color = it) }
     SubChoiceRow("Hintergrund", SubStyle.BGS.map { it.first }, AppSettings.subBg, { i -> pBg = i }) { setSub(bg = it) }
     SubChoiceRow("Rand", SubStyle.EDGES, AppSettings.subEdge, { i -> pEdge = i }, help = "Rand: „Schatten“ legt einen weichen dunklen Schatten unter die Schrift, „Kontur“ zeichnet einen schwarzen Rand rundherum (besser lesbar auf hellem Bild), „Kein“ lässt die Schrift pur.") { setSub(edge = it) }
+    }
+    }
 }
 
 /** A box with the name and the choice fields of one subtitle setting; [onProbe] gets the highlighted entry (null = none highlighted). */
@@ -1598,7 +1614,8 @@ private fun LivePage(ctx: Context) {
         value = withContext(Dispatchers.Default) { val live = all.filter { it.kind == Kind.LIVE }; live.size to live.count { Epg.supported(it) } }
     }
     val xtream = counts.second
-    // Typeset: section heading like the others (26 sp, SectionTitle), was a 20 sp text
+    SettingsTabs(SettingsTabLogic.LIVE, "live") { tab ->
+    if (tab == 0) {
     SectionTitle("TV-Programm (EPG)")
     Text("Programm bei $xtream von ${counts.first} Sendern möglich", color = Muted, fontSize = 15.sp)
     // T-630: without an address the status is a warning, with the next step
@@ -1609,10 +1626,6 @@ private fun LivePage(ctx: Context) {
         "Vorschau im TV-Guide", "OK auf einem Sender im TV-Guide zeigt ihn erst in einem kleinen Fenster ohne Ton, der Guide bleibt offen. Ein zweites OK öffnet den Sender im Vollbild. Braucht eine zweite Verbindung deines Anbieters und ist auf schwachen Geräten aus. Standard: aus.", LiveSettings.guidePreview,
         more = if (DevicePerf.reduceVisuals) "Auf diesem Gerät aus, damit die App flüssig läuft. Ändern: Einstellungen > Allgemein > Geräteleistung." else null
     ) { LiveSettings.setGuidePreview(ctx, it) }
-    ToggleRow("Genre-Kategorien in Live TV", "Sport, Filme, Dokumentationen, Kinder, Nachrichten und Musik stehen vor den Kategorien deines Anbieters. Aus = nur die Kategorien deines Anbieters, in seiner Reihenfolge, direkt nach „Alle Sender“.", LiveSettings.genres) { LiveSettings.setGenres(ctx, it) }
-    ToggleRow("Sender-Qualitäten bündeln", SettingsTouchLogic.hint(isTouch(), SettingsTouchLogic.BUNDLE_TV), General.bundleLive) { General.setBundleLive(ctx, it) }
-    val rowSizes = listOf("Klein", "Normal", "Groß")
-    SelectRow("Senderzeilen", rowSizes[General.channelRowSize], rowSizes, General.channelRowSize, help = listOf("Kleinere Zeilen zeigen mehr Sender auf einmal, das hilft auf großen Fernsehern. Größere Zeilen lassen sich aus der Ferne leichter lesen.")) { General.setChannelRowSize(ctx, it) }
     SettingBox {
         Hint("Die App sucht die Programmdaten automatisch (Xtream-Schnittstelle oder XMLTV-Adresse aus der Playlist). Wenn dein Anbieter eine eigene XMLTV-Adresse nennt, trage sie hier ein.")
         Field(url, { url = it }, "https://…/xmltv.php?username=…&password=…")
@@ -1636,15 +1649,28 @@ private fun LivePage(ctx: Context) {
     ToggleRow("Logos aus dem TV-Guide bevorzugen", "Aus: Logos aus dem TV-Guide nur für Sender ohne eigenes Logo. An: immer das Logo aus dem TV-Guide, wenn es eines gibt.", Xmltv.preferGuideLogos) { Xmltv.setPreferGuideLogos(ctx, it) }
     // Both texts are about single channels, not about a switch above: each has a box of its own (T-475)
     SettingBox { Hint(SettingsTouchLogic.hint(isTouch(), SettingsTouchLogic.GUIDE_FIX_TV)) }
+    }
+    if (tab == 1) {
+    ToggleRow("Genre-Kategorien in Live TV", "Sport, Filme, Dokumentationen, Kinder, Nachrichten und Musik stehen vor den Kategorien deines Anbieters. Aus = nur die Kategorien deines Anbieters, in seiner Reihenfolge, direkt nach „Alle Sender“.", LiveSettings.genres) { LiveSettings.setGenres(ctx, it) }
+    ToggleRow("Sender-Qualitäten bündeln", SettingsTouchLogic.hint(isTouch(), SettingsTouchLogic.BUNDLE_TV), General.bundleLive) { General.setBundleLive(ctx, it) }
+    val rowSizes = listOf("Klein", "Normal", "Groß")
+    SelectRow("Senderzeilen", rowSizes[General.channelRowSize], rowSizes, General.channelRowSize, help = listOf("Kleinere Zeilen zeigen mehr Sender auf einmal, das hilft auf großen Fernsehern. Größere Zeilen lassen sich aus der Ferne leichter lesen.")) { General.setChannelRowSize(ctx, it) }
     SettingBox {
         Text("Favoriten: ${Library.favs.size} Sender · ${CatFavs.list.size} Kategorien", color = Color.White, fontSize = settingsMetrics().rowTitle.sp, fontWeight = FontWeight.SemiBold)
         Hint(SettingsTouchLogic.hint(isTouch(), SettingsTouchLogic.FAVS_TV))
     }
     ChannelListsSection(ctx)
+    }
+    if (tab == 2) {
+    ChannelKeysSection(ctx)
+    PlayerButtonsSection(ctx)   // T-062
+    }
+    if (tab == 3) {
     CatchupSection()
     LiveBufferSection(ctx)
-    PlayerButtonsSection(ctx)   // T-062
-    ReminderSettingsSection(ctx)
+    }
+    if (tab == 4) ReminderSettingsSection(ctx)
+    }
 }
 
 @Composable
@@ -1653,6 +1679,10 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
     // Index of the playlist in the edit window (-1 = closed)
     var editing by remember { mutableIntStateOf(-1) }
     PlaylistStore.savedUrl(ctx)
+    // T-082: edit the playlists (name, main server, backup servers, content) on the phone
+    var phoneEdit by remember { mutableStateOf(false) }
+    SettingsTabs(SettingsTabLogic.PLAYLISTS, "playlists") { tab ->
+    if (tab == 0) {
     Text("Meine Playlists (${PlaylistStore.lists.size})", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
     // T-475: what is about all playlists stands directly under the heading
     if (Secrets.plainFallback) Hint("Dieses Gerät hat keinen sicheren Schlüsselspeicher: Playlist-Adressen mit Zugangsdaten werden unverschlüsselt gespeichert.")
@@ -1719,8 +1749,6 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
     }
     PlaylistStore.extraError?.let { Text(it, color = DS.Error, fontSize = 15.sp) }
     if (editing in PlaylistStore.lists.indices) PlaylistEditDialog(ctx, editing, scope, onAdd) { editing = -1 }
-    // T-082: edit the playlists (name, main server, backup servers, content) on the phone
-    var phoneEdit by remember { mutableStateOf(false) }
     PillRow {
         PillButton("+ Weitere Playlist hinzufügen", light = true) { onAdd() }
         PillButton("Aktive Playlist neu laden", icon = AIcon.Refresh) { reload() }
@@ -1737,8 +1765,14 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
         }
     }
     if (phoneEdit) PhoneEditDialog { phoneEdit = false }
+    SectionTitle("Serien")
+    ToggleRow("Staffeln zusammenfassen", "Manche Anbieter führen jede Staffel als eigene Serie („Show S01“, „Show S02“). Ein: diese Staffeln erscheinen als eine Serie. Gilt für Xtream-Playlists. Verlauf und „Meine Liste“ dieser Serien beginnen neu; die alten Einträge bleiben erhalten, wenn du es wieder ausschaltest.", AppSettings.mergeSeasons) {
+        AppSettings.setMergeSeasons(ctx, it)
+        LangFilter.setAndApply(ctx, LangFilter.hidden)   // read the stored list again with the new option
+    }
+    }
+    if (tab == 1) {
     // The language filter lives on the filter page now (Genres & categories), together with the other filters
-    SectionTitle("Sprachen der Inhalte")
     // The button stands with the text that explains where it leads (T-475)
     SettingBox {
         Hint("Welche Sprachen geladen werden und welche Gruppen und Kategorien ausgeblendet sind, stellst du auf der Seite Genres & Kategorien ein.")
@@ -1752,12 +1786,8 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
     if (AppSettings.chooseContent) ToggleRow("Nur gewählte Kategorien herunterladen", "Ein (nur Xtream): Die Frage kommt sofort nach „Hinzufügen“, und der Download holt über die Schnittstelle des Anbieters nur die gewählten Kategorien. Das ist kleiner und schneller. Serien laden ihre Episoden erst beim Öffnen. Aus: die komplette Liste wird geladen, während du auswählst.", AppSettings.chooseOnlyDownload) {
         AppSettings.setChooseOnlyDownload(ctx, it)
     }
-    SectionTitle("Serien")
-    ToggleRow("Staffeln zusammenfassen", "Manche Anbieter führen jede Staffel als eigene Serie („Show S01“, „Show S02“). Ein: diese Staffeln erscheinen als eine Serie. Gilt für Xtream-Playlists. Verlauf und „Meine Liste“ dieser Serien beginnen neu; die alten Einträge bleiben erhalten, wenn du es wieder ausschaltest.", AppSettings.mergeSeasons) {
-        AppSettings.setMergeSeasons(ctx, it)
-        LangFilter.setAndApply(ctx, LangFilter.hidden)   // read the stored list again with the new option
     }
-    SectionTitle("Automatisch aktualisieren")
+    if (tab == 2) {
     Hint("Gilt für alle Playlists ohne eigenen Plan. Einen eigenen Plan stellst du bei „Bearbeiten“ einer Playlist ein.")
     val modes = listOf("Bei jedem Start", "Alle paar Stunden", "Täglich", "Wöchentlich", "Nur von Hand")
     // T-475: when it last ran and runs next belongs to this row; a text under the last row could not be scrolled to
@@ -1789,6 +1819,8 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
         SelectRow("Minute", String.format("%02d", General.refreshMinute), mins.map { String.format("%02d", it) }, mins.indexOf(General.refreshMinute).coerceAtLeast(0)) {
             General.setPlan(ctx, minute = mins[it])
         }
+    }
+    }
     }
 }
 
@@ -1950,6 +1982,8 @@ private fun ApiKeysPage(ctx: Context) {
         rev++
     }
 
+    SettingsTabs(SettingsTabLogic.API_KEYS, "apikeys") { tab ->
+    if (tab == 0) {
     KeyEntry(
         "TMDB (Film-Infos)",
         "TMDB", ask(ApiKeyLogic.TMDB),
@@ -1965,6 +1999,8 @@ private fun ApiKeysPage(ctx: Context) {
         { Field(omdb, { omdb = it; omdbStatus = "" }, "OMDb API-Schlüssel", height = keyFieldHeight(), inner = Modifier.focusRequester(fieldFocus.getValue(ApiKeyLogic.OMDB))) },
         "Kostenlos unter omdbapi.com > API Key (FREE). Danach den Aktivierungslink in der E-Mail anklicken, sonst funktioniert der Schlüssel nicht. Geht auch ohne TMDB-Schlüssel.",
     ) { KeyStatus(omdbStatus) }
+    }
+    if (tab == 1) {
     // Two services, one box each (T-475): the name says which one
     KeyEntry(
         Lang.tr("Untertitel online suchen") + " · OpenSubtitles",
@@ -1979,6 +2015,8 @@ private fun ApiKeysPage(ctx: Context) {
         "Kostenlos unter subdl.com > Konto > API. Im Player unter „Audio & Untertitel“ > „Untertitel online suchen“ werden beide Dienste gefragt.",
     ) { KeyStatus(sdStatus) }
 
+    }
+    if (tab == 2) {
     // T-211 (B-206): MDBList key; saving or removing it does not change the TMDB or OMDb keys
     KeyEntry(
         "MDBList (weitere Wertungen)",
@@ -1991,6 +2029,8 @@ private fun ApiKeysPage(ctx: Context) {
     }
     // T-211 (B-208): MDBList lists as categories in Movies and Series (only with a key)
     if (MdbListApi.hasKey) MdbListListsSection(ctx)
+    }
+    }
 
     // Keys, restart and the two buttons in one box: the text says what happens after saving
     SettingBox(padV = KEY_BOX_PAD) {

@@ -1,3 +1,9 @@
+## UPDATE 2026-12-26 - T-656 settings tabs and "more tabs" arrows, branch `claude/t656-settings-tabs`
+
+- General, Audio & subtitles, Live TV & guide, Playlists and API keys have tabs; trailers have one; arrows beside tab rows that do
+  not fit. B-985, TESTING T535, task file `T-656-settings-tabs.md`.
+- 4,834 tests, 0 failed; debug build ok; check scripts clean. **Not device tested.** Next: device steps of the task file.
+
 ## UPDATE 2026-12-26 - T-654 TheSportsDB without pictures, rounds on the league page (B-979, T529)
 
 - Done: see `docs/tasks/T-654-sportsdb-pictures-and-rounds.md`. Not device tested.

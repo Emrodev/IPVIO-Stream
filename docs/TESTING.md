@@ -527,3 +527,4 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T526 | Title page rows without scroll animation and "Language" as an icon button (T-651): device only, B-977 and B-812 | not device tested |
 | T527 | Hiding prefixes before titles (T-652): `TitlePrefixLogicTest` (provider prefixes, real titles that stay, own prefixes), `DictT652Test`. Screens: device only, B-978 | exists; run with Gradle; not device tested |
 | T528 | Player keys without the ring around the cursor (T-653): device only, B-740 | not device tested |
+| T535 | Settings tabs, the trailer tab and the arrows of a tab row that is too wide (T-656): `SettingsTabLogicTest` (every search hit names a tab of its page, trailer hits, scroll to the open tab, when arrows show), `DictT656Test`. Screens and focus: device only, B-985 | run with Gradle; screens not device tested |
