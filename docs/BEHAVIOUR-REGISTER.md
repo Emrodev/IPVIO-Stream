@@ -6667,3 +6667,12 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `restore.fallback(sel, row, live.isNotEmpty(), restoreTouch` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Test steps (Fire TV or Android TV): 1. Open a channel in the category News, press Back. 2. Start page, row "Live TV": open a channel that is not in News, press Back: the category News is shown and has the cursor; Down goes to the category below it. 3. Live TV, "Search channels": search and open a channel, press Back, then repeat step 2: the cursor is on "Search channels". 4. Open a channel from a category that has it, press Back: the cursor is on the channel. 5. Press Down at once after Back: the cursor does not jump back.
 - Status: JVM tests; emulator tested; **not tested on a device**.
+
+### B-968 Home: "Trailer" in the card menu plays the trailer of the title in the big preview (T-643)
+
+- Expected: on Home a long OK (or the menu key, or a long press on touch) on a movie or series opens the card menu. Its last entry "Trailer" starts the trailer of that title in the big preview at once, also when "Trailer auf der Startseite" is off. The trailer ends with Back or "Stop trailer" (the next title plays again only with the home switch on). Moving the focus to another title ends it. Live channels have no entry. Without a TMDB key there is no entry.
+- Marker: `listOf(Triple("Trailer", AIcon.Play) { Billboard.ask(item) })` in `app/src/main/java/com/ipvio/stream/HomeQuickMenu.kt`
+- Marker: `BillboardLogic.trailerSetting(General.trailerHome, Billboard.askedId, Billboard.focused?.id)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `delayMs = BillboardLogic.trailerDelayMs(Billboard.askedId == item.id), asked = Billboard.askedId == item.id,` in `app/src/main/java/com/ipvio/stream/Billboard.kt`
+- Test steps (Fire TV or Android TV, TMDB key, home trailer switch off): 1. Home: rest on a movie, long OK: the card menu ends with "Trailer". 2. "Trailer": the trailer plays in the big preview at once. 3. Back: it stops. 4. Long OK on the same title again, "Trailer": it plays again. 5. Move the focus to another title while it plays: the trailer of the other title does not start (switch off). 6. Live channel: long OK shows no "Trailer" entry. 7. Settings: the home switch on: a title's trailer starts after 2 seconds as before.
+- Status: JVM test for the rules only; **not device tested**.

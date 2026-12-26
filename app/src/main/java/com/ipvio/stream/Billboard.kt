@@ -64,11 +64,18 @@ object Billboard {
     var calmSel by mutableStateOf(BillboardLogic.CALM_PLAY)
     /** T-107: the user stopped the trailer of the title in [focused]; the next title plays again. */
     var trailerStopped by mutableStateOf(false)
+    /** T-643: id of the title whose trailer was asked for from the card menu; it ends when the focus moves to another title. */
+    var askedId by mutableStateOf<String?>(null)
     fun mark(item: Item) {
         // T-104: live channels too (channel info and a muted preview in the big picture); not in the classic home (T-106)
         if (item.kind == Kind.LIVE && !BillboardLogic.liveInPreview(General.homeClassic)) return
         cardFocus = true
-        if (focused?.id != item.id) { focused = item; trailerStopped = false }
+        if (focused?.id != item.id) { focused = item; trailerStopped = false; askedId = null }
+    }
+    /** T-643: "Trailer" in the card menu: the trailer of [item] plays in the big preview, also with the home switch off. */
+    fun ask(item: Item) {
+        mark(item)
+        askedId = item.id; trailerStopped = false; keyTick++
     }
 }
 
@@ -167,6 +174,7 @@ private fun LegacyBackdrop(item: Item?, modifier: Modifier, dim: Float, trailerO
         if (trailerOn && !BbSwitch.off(BillboardPerfLogic.NO_TRAILER) && item != null && item.kind != Kind.LIVE) {
             val m = rememberFullMeta(item, rememberMeta(item))
             TrailerPreview(m?.trailerKey, active = true, trailerLang = m?.trailerLang,
+                delayMs = BillboardLogic.trailerDelayMs(Billboard.askedId == item.id), asked = Billboard.askedId == item.id,
                 // T-107: the trailer uses the whole screen, centred and not cut (largest 16:9 picture that fits)
                 modifier = Modifier.align(Alignment.Center).fillMaxSize().aspectRatio(16f / 9f))
         }

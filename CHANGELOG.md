@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Home: a long OK on a title (or the menu key) opens the card menu; its last entry "Trailer" plays that title's trailer in the big
+  preview, also when the trailer on the home screen is off (T-643, B-968). Not device tested.
 - Fixed: a live channel now enters "Recently watched" only once it plays. Before, channels that did not start were listed too, and "Last
   channel" and "Play last channel" at the start could lead to them. Back from a channel that did not start still returns to that channel in the
   list (T-639, B-964).
