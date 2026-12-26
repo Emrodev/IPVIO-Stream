@@ -52,5 +52,18 @@ internal class LiveRestore(val sel: String, private val keys: Long, private val 
         return !done && !touch && keysNow == keys && nowMs - sinceMs < MAX_MS
     }
 
-    companion object { const val MAX_MS = 20_000L }
+    /** T-641: the channel has no row in the list shown ([row] < 0): where the cursor goes instead. */
+    fun fallback(selNow: String, row: Int, hasCards: Boolean, touch: Boolean, keysNow: Long, nowMs: Long): Fallback = when {
+        row >= 0 || selNow != sel || done || touch || keysNow != keys || nowMs - sinceMs >= MAX_MS -> Fallback.NONE
+        selNow == "HOME" && hasCards -> Fallback.FIRST_CARD
+        else -> Fallback.CATEGORY
+    }
+
+    enum class Fallback { NONE, FIRST_CARD, CATEGORY }
+
+    companion object {
+        const val MAX_MS = 20_000L
+        /** T-641: a list still coming from the background gets this long before the cursor goes elsewhere. */
+        const val FALLBACK_WAIT_MS = 300L
+    }
 }

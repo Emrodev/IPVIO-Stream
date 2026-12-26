@@ -5,6 +5,9 @@
 - Fixed: a live channel now enters "Recently watched" only once it plays. Before, channels that did not start were listed too, and "Last
   channel" and "Play last channel" at the start could lead to them. Back from a channel that did not start still returns to that channel in the
   list (T-639, B-964).
+- Fixed: Live TV had no cursor after Back from a channel that was opened somewhere else (start page, search) when the shown page has no row
+  for it: Live TV > Home, "Search channels" or another category. The cursor is now on the first card of Home or on the shown category
+  (T-641, B-966).
 - Live TV > Home: in the rows by genre, HD, FHD and 4K of one channel are one card, as in the channel list, so a row shows more different
   channels. The best version opens; the player still offers the others. "Bundle channel qualities" switches it off, as before
   (T-640, B-965).
