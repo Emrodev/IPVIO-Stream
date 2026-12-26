@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Kids hub: its titles no longer wait until every list of the smart categories is fully loaded. The age ratings are asked after the first pages of each list and the complete "adult animation" list (T-661, B-989).
+
 ## 1.6 (versionCode 25)
 
 The version after 1.5.8 is 1.6; there is no 1.5.9.
