@@ -22,6 +22,8 @@ object TrendingLogic {
     /** Path and query of every request for one list: movies and series, [PAGES] pages in each of [LANGUAGES]. */
     fun requests(): List<String> =
         listOf("movie", "tv").flatMap { type -> (1..PAGES).flatMap { page -> LANGUAGES.map { "$type/week?language=$it&page=$page" } } }
+    /** T-645: wait after the list is there before the title index is searched for trending titles. */
+    const val INDEX_DELAY_MS = 8_000L
 
     fun encode(savedAt: Long, titles: Set<String>): String =
         buildString {

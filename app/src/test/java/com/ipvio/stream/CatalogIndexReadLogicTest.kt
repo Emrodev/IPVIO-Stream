@@ -124,4 +124,32 @@ class CatalogIndexReadLogicTest {
         s.save(cats, 100)
         assertEquals(2, written.size)
     }
+
+    // T-645: trending titles in the names of the portal
+    private fun hits(titles: Set<String>, vararg names: String) =
+        CatalogIndexReadLogic.TitleNames(titles).let { t -> names.filter { t.anyIn(it) } }
+
+    @Test fun aTrendingTitleIsFoundWithLanguageYearAndQualityAroundIt() {
+        val names = arrayOf("EN - Dune: Part Two (2024) 4K", "|DE| DUNE PART TWO", "Dune.Part.Two", "Dune: Part Two")
+        assertEquals(names.toList(), hits(setOf("duneparttwo"), *names))
+        assertEquals(listOf("KR - \uAE30\uC0DD\uCDA9 (2019)"), hits(setOf("\uAE30\uC0DD\uCDA9"), "KR - \uAE30\uC0DD\uCDA9 (2019)", "Parasite"))
+    }
+
+    @Test fun aTrendingTitleInsideAWordIsNotFound() {
+        assertEquals(listOf("It (2017)", "EN | It"), hits(setOf("it"), "It (2017)", "Titanic", "EN | It", "Exit", "Italy"))
+        assertEquals(listOf("M (1931)"), hits(setOf("m"), "M (1931)", "Mandy", "Alarm"))
+        assertEquals(emptyList<String>(), hits(setOf("dune"), "Dunes", "", "---", "Sand-dunen"))
+        assertEquals(emptyList<String>(), hits(emptySet(), "Dune"))
+        assertEquals(emptyList<String>(), hits(setOf(""), "Dune", ""))
+    }
+
+    @Test fun findTitlesGivesEachTitleOnceAndStopsAtTheLimit() {
+        val f = File(dir.root, "trend.gz")
+        val rows = listOf(row("1", "a", "EN - Dune (2021)"), row("1", "b", "EN - Dune (2021)"), row("2", "a", "Other"), row("3", "a", "Dune 4K"))
+        assertTrue(CatalogIndexFileLogic(f).append(rows.asSequence().map(CatalogIndexLogic::encode)))
+        fun find(max: Int) = CatalogIndexReadLogic.findTitles(CatalogIndexReadLogic.TitleNames(setOf("dune")), max) { CatalogIndexReadLogic.lines(f.inputStream(), it) }
+        assertEquals(listOf(rows[0], rows[3]).joinToString("") { it.entry + "\n" }, find(100))
+        assertEquals(rows[0].entry + "\n", find(1))
+        assertEquals("", find(0))
+    }
 }

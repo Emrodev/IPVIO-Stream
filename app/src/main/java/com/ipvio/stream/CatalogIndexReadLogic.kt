@@ -36,6 +36,54 @@ object CatalogIndexReadLogic {
     }
 
     /**
+     * T-645: titles whose name contains one of [names] as whole words, as M3U lines, each title once. The portal's names carry a
+     * language, year or quality ("EN - Dune (2021) 4K"), so this only narrows the file down; the caller compares the parsed title.
+     */
+    fun findTitles(names: TitleNames, max: Int = TITLES_MAX, read: ((String) -> Boolean) -> Unit): String {
+        val sb = StringBuilder()
+        val seen = HashSet<String>()
+        if (max > 0) read { l ->
+            val name = l.split('\t', limit = 7).getOrNull(5)
+            if (name != null && names.anyIn(name)) CatalogIndexLogic.decode(l)?.let { if (seen.add(it.type + "\t" + it.id)) sb.append(it.entry).append('\n') }
+            seen.size < max
+        }
+        return sb.toString()
+    }
+
+    /** Most titles [findTitles] hands over to be parsed; a short name such as "It" fits many. */
+    const val TITLES_MAX = 3_000
+
+    /** Normalised titles ([LibMatch.norm]), looked up by their first two characters: the index can hold 200,000 names. */
+    class TitleNames(names: Set<String>) {
+        private val byStart = names.filter { it.isNotEmpty() }.groupBy { key(it[0], it.getOrNull(1)) }
+
+        private fun key(a: Char, b: Char?): Int = (a.code shl 16) or (b?.code ?: 0)
+
+        /** True when [name] contains one of the titles, beginning and ending at a word boundary. */
+        fun anyIn(name: String): Boolean {
+            val low = name.lowercase()
+            val norm = StringBuilder(low.length)
+            val starts = java.util.BitSet(low.length)
+            val ends = java.util.BitSet(low.length)
+            for (i in low.indices) {
+                if (!low[i].isLetterOrDigit()) continue
+                if (i == 0 || !low[i - 1].isLetterOrDigit()) starts.set(norm.length)
+                if (i == low.lastIndex || !low[i + 1].isLetterOrDigit()) ends.set(norm.length)
+                norm.append(low[i])
+            }
+            fun fits(t: String, at: Int) = norm.startsWith(t, at) && ends.get(at + t.length - 1)
+            var at = starts.nextSetBit(0)
+            while (at >= 0) {
+                val next = norm.getOrNull(at + 1)
+                if (byStart[key(norm[at], next)]?.any { fits(it, at) } == true) return true
+                if (next != null && byStart[key(norm[at], null)]?.any { fits(it, at) } == true) return true
+                at = starts.nextSetBit(at + 1)
+            }
+            return false
+        }
+    }
+
+    /**
      * S5-09: the title ids of the index per category, kept while the index runs. Portal ids are numbers: 8 bytes each instead of a
      * text with type, category and id. An id that is not a plain number stays a text, so the answers are the same as with texts.
      */
