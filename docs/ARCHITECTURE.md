@@ -31,6 +31,7 @@ External actors and systems (details in [DIAGRAMS.md](DIAGRAMS.md)):
 - **TV device**: Android TV, Google TV or Fire TV; runs the app.
 - **Playlist providers**: Xtream, Stalker/Ministra portals, M3U URLs or files. Provided by the user.
 - **TMDB and OMDb**: metadata, only with the user's own API keys.
+- **TheSportsDB** and **CFL feeds**: additional competitions of the sports hub, off by default (T-647).
 - **ESPN**: data for the sports hub.
 - **GitHub Releases**: source of app updates.
 - **List import sources**: Letterboxd, MAL, Trakt (`ListImport.kt`).

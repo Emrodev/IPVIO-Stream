@@ -192,7 +192,7 @@ object SportMatch {
     }
 
     suspend fun fetch(l: SportData.League, g: SportData.Game): Detail? = withContext(Dispatchers.IO) {
-        if (l.kind != SportData.KIND_TEAM) return@withContext null
+        if (l.kind != SportData.KIND_TEAM || !l.espn) return@withContext null
         val key = l.path + "|" + g.id
         val now = System.currentTimeMillis()
         val hit = synchronized(cache) { cache[key] }

@@ -220,7 +220,8 @@ object SportAlerts {
                     // T-618: switched-on leagues, the own leagues of your teams and the leagues of the games picked by hand
                     val homes = SportHubFavs.teamList().map { it.path }.toSet()
                     val leagues = SportAlertLeagueLogic.leagues(SportData.LEAGUES.filter { it.kind == SportData.KIND_TEAM }, favOn,
-                        { SportLeagues.on(it) }, { it.path in homes }, pinned.mapNotNull { SportData.league(it.substringBefore('|')) })
+                        // T-647: the extra sources have a small limit: only a favorite team's own league and picked games
+                        { it.espn && SportLeagues.on(it) }, { it.path in homes }, pinned.mapNotNull { SportData.league(it.substringBefore('|')) })
                     // T-513: not every league in every round, see SportAlertPlanLogic
                     val stamp = ymd + "|" + SportFavs.keys.joinToString("|") + "|" + pinned.joinToString("|") + "|" + leagues.joinToString("|") { it.name }
                     val games = plan.next(leagues, stamp, System.currentTimeMillis()).flatMap { l ->
@@ -260,6 +261,11 @@ object SportAlerts {
                             kickOffs.trySend(Alert(Lang.tr("Dein Team spielt gleich"), g.home.short + " – " + g.away.short + "  ·  " + hhmm(g.start)))
                         }
                         if (prev == null) continue
+                        // T-647: TheSportsDB often jumps from "not started" to the result (no live data on the free key)
+                        if (g.state == 2 && prev.state == 0 && statusKind(g) == 2 && SportData.leagueOf(g)?.source == SportSourceLogic.SPORTSDB && h != null && a != null) {
+                            launch { post(Alert(Lang.tr("Endstand"), line, g), delaySec) }
+                            continue
+                        }
                         if (prev.state == 0 && g.state == 1) {
                             kickOffs.trySend(Alert(Lang.tr("Dein Team spielt jetzt"), g.home.short + " – " + g.away.short + "  ·  " + g.league, g))
                         } else if (g.state == 1 && prev.state == 1 && (prev.h != h || prev.a != a)) {
