@@ -1,3 +1,9 @@
+## UPDATE 2026-12-26 - T-648 TheSportsDB without pictures, rounds on the league page (B-974, T524)
+
+- Done: see `docs/tasks/T-648-sportsdb-pictures-and-rounds.md`. Not device tested.
+- Open: maintainer decision on a TheSportsDB subscription (terms).
+- Next free: T-649, B-975, TESTING T525.
+
 ## UPDATE 2026-12-26 - T-647 TheSportsDB and CFL in the Sports Hub (B-973, T523)
 
 - Built on dev, branch claude/focused-johnson-uuk7fk. Not device tested.

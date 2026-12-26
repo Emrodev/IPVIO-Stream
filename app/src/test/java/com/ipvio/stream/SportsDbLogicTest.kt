@@ -8,7 +8,7 @@ import org.junit.Test
 
 class SportsDbLogicTest {
     private fun parse(event: String, sport: String = "soccer", kind: Int = SportSourceLogic.TEAM) =
-        SportsDbLogic.parse("""{"events":[$event]}""", sport, kind, "logo", 1_900_000_000L)
+        SportsDbLogic.parse("""{"events":[$event]}""", sport, kind, 1_900_000_000L)
 
     private val match = """{"idEvent":"1","strHomeTeam":"Hapoel Tel Aviv BC","strAwayTeam":"Virtus","strTimestamp":"2026-10-18T13:00:00",
         "strStatus":"FT","intHomeScore":"2","intAwayScore":"1","idHomeTeam":"7"}"""
@@ -32,8 +32,8 @@ class SportsDbLogicTest {
 
     @Test
     fun brokenAnswersGiveNothing() {
-        assertTrue(SportsDbLogic.parse("<html>", "soccer", 0, "", 0).isEmpty())
-        assertTrue(SportsDbLogic.parse("""{"events":null}""", "soccer", 0, "", 0).isEmpty())
+        assertTrue(SportsDbLogic.parse("<html>", "soccer", 0, 0).isEmpty())
+        assertTrue(SportsDbLogic.parse("""{"events":null}""", "soccer", 0, 0).isEmpty())
         assertTrue(parse("""{"idEvent":"1"}""").isEmpty())
     }
 
@@ -58,6 +58,21 @@ class SportsDbLogicTest {
         val e = """{"intRound":"5","strSeason":"2026-2027"}"""
         assertEquals(1, SportsDbLogic.roundUrls("4546", """{"events":[$e,$e,$e]}""").size)
         assertTrue(SportsDbLogic.roundUrls("4546", """{"events":[$e]}""").isEmpty())
+    }
+
+    @Test
+    fun oneGameIsEnoughForTheLeaguePageRound() {
+        val body = """{"events":[{"intRound":"20","strSeason":"2026-2027"}]}"""
+        assertTrue(SportsDbLogic.roundUrls("4546", body, 1).single().endsWith("eventsround.php?id=4546&r=20&s=2026-2027"))
+    }
+
+    @Test
+    fun noPicturesAreTakenButAnAbbreviation() {
+        val g = parse(match.replace("\"idHomeTeam\"", "\"strHomeTeamBadge\":\"https://x/a.png\",\"idHomeTeam\"")).single()
+        assertNull(g.home.logo)
+        assertEquals("HTA", g.home.abbr)
+        assertEquals("VIR", g.away.abbr)
+        assertTrue(SportSourceLogic.LEAGUES.none { "thesportsdb" in it.logo })
     }
 
     @Test

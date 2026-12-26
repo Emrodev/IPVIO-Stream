@@ -55,10 +55,13 @@ object SportsDbLogic {
         return (0 until a.length()).mapNotNull { a.optJSONObject(it) }
     }
 
-    /** For a day answer at [DAY_CAP]: the addresses of the rounds its games belong to (a whole round is not capped). */
-    fun roundUrls(id: String, dayBody: String): List<String> {
-        val events = list(dayBody, "events")
-        if (events.size < DAY_CAP) return emptyList()
+    /**
+     * The addresses of the rounds the games of a `events` answer belong to (a whole round is not capped). For a day answer
+     * only at [DAY_CAP] games; the league page asks from one game on, because last and next give one game each.
+     */
+    fun roundUrls(id: String, body: String, min: Int = DAY_CAP): List<String> {
+        val events = list(body, "events")
+        if (events.size < min) return emptyList()
         return events.mapNotNull { e ->
             val round = e.text("intRound")
             val season = e.text("strSeason")
@@ -68,8 +71,8 @@ object SportsDbLogic {
     }
 
     /** Games of a `events` (day, round, next, past) or `results` (team's last) answer. Unusable entries are skipped. */
-    fun parse(body: String, sport: String, kind: Int, leagueLogo: String, nowSec: Long): List<SportExtraLogic.Game> =
-        list(body, "events", "results").mapNotNull { e -> event(e, sport, kind, leagueLogo, nowSec) }
+    fun parse(body: String, sport: String, kind: Int, nowSec: Long): List<SportExtraLogic.Game> =
+        list(body, "events", "results").mapNotNull { e -> event(e, sport, kind, nowSec) }
 
     private fun status(s: String, postponed: Boolean, sport: String, kind: Int): Triple<Int, String, String> {
         if (postponed) return Triple(2, "Postponed", "STATUS_POSTPONED")
@@ -122,10 +125,17 @@ object SportsDbLogic {
         return if (short.length >= 4) short else name
     }
 
+    /** Placeholder for the crest: the initials of up to three words, else the first three letters. */
+    fun abbr(name: String): String {
+        val words = name.split(" ").filter { w -> w.firstOrNull()?.isLetterOrDigit() == true }
+        val a = if (words.size >= 2) words.take(3).joinToString("") { it.take(1) } else words.firstOrNull().orEmpty().take(3)
+        return a.uppercase(java.util.Locale.ROOT)
+    }
+
     private val VERSUS = Regex("""\s+(?:vs\.?|v\.)\s+""", RegexOption.IGNORE_CASE)
     private val BKFC_HEADLINE = Regex("""(\p{L}[\p{L}'.-]*)\s+vs\.?\s+(\p{L}[\p{L}'.-]*)\s*$""", RegexOption.IGNORE_CASE)
 
-    private fun event(e: JSONObject, sport: String, kind: Int, leagueLogo: String, nowSec: Long): SportExtraLogic.Game? {
+    private fun event(e: JSONObject, sport: String, kind: Int, nowSec: Long): SportExtraLogic.Game? {
         val id = e.text("idEvent")
         if (id.isEmpty()) return null
         var start = start(e) ?: return null
@@ -136,7 +146,7 @@ object SportsDbLogic {
         var end = 0L
         if ((sport == "motogp" || sport == "darts") && start % 86_400 == 0L) { start += 4 * 3600; end = start }
         return when (kind) {
-            SportSourceLogic.FIGHT -> fight(e, sport, id, start, end, state, detail, statusName, venue, leagueLogo)
+            SportSourceLogic.FIGHT -> fight(e, sport, id, start, end, state, detail, statusName, venue)
             SportSourceLogic.RACE -> {
                 val (place, session) = racingSession(e.text("strEvent")) ?: return null
                 // Old MotoGP events keep an empty status: finished once well past the start (never "running" from the clock)
@@ -153,8 +163,7 @@ object SportsDbLogic {
                     if (name.isEmpty()) return null
                     val score = e.text("int${side}Score").takeIf { state != 0 && it.isNotEmpty() }
                     return SportExtraLogic.Team(
-                        e.text("id${side}Team").ifEmpty { name }, name, shortName(name),
-                        logo = e.text("str${side}TeamBadge").ifEmpty { null }, score = score
+                        e.text("id${side}Team").ifEmpty { name }, name, shortName(name), abbr(shortName(name)), score = score
                     )
                 }
                 val home = team("Home") ?: return null
@@ -166,7 +175,7 @@ object SportsDbLogic {
 
     private fun fight(
         e: JSONObject, sport: String, id: String, start: Long, end: Long, state: Int, detail: String, status: String,
-        venue: String, leagueLogo: String
+        venue: String
     ): SportExtraLogic.Game? {
         val title = e.text("strEvent")
         if (title.isEmpty()) return null
@@ -184,13 +193,9 @@ object SportsDbLogic {
                 }
             }
         }
-        fun fighter(name: String, badgeKey: String) = SportExtraLogic.Team(
-            if (name.isEmpty()) "" else "$sport:$name", name, name,
-            name.split(" ").filter { it.isNotEmpty() }.take(2).joinToString("") { it.take(1) }.uppercase(java.util.Locale.ROOT),
-            logo = if (name.isEmpty()) leagueLogo else e.text(badgeKey).ifEmpty { null }
-        )
+        fun fighter(name: String) = SportExtraLogic.Team(if (name.isEmpty()) "" else "$sport:$name", name, name, abbr(name))
         return SportExtraLogic.Game(
-            id, start, state, detail, fighter(first, "strHomeTeamBadge"), fighter(second, "strAwayTeamBadge"), status, venue,
+            id, start, state, detail, fighter(first), fighter(second), status, venue,
             solo = first.isEmpty(), title = title, end = end
         )
     }
@@ -235,12 +240,11 @@ object SportsDbLogic {
         for (r in list(body, "table")) {
             val name = r.text("strTeam")
             if (name.isEmpty()) continue
-            val badge = r.text("strBadge").removeSuffix("/tiny").ifEmpty { null }
             val gd = r.text("intGoalDifference").toIntOrNull()
             val rank = r.text("intRank").toIntOrNull() ?: 0
             byGroup.getOrPut(r.text("strGroup")) { ArrayList() }.add(
                 SportExtraLogic.Row(
-                    SportExtraLogic.Team(r.text("idTeam").ifEmpty { name }, name, shortName(name), logo = badge), rank,
+                    SportExtraLogic.Team(r.text("idTeam").ifEmpty { name }, name, shortName(name), abbr(shortName(name))), rank,
                     mapOf(
                         "gamesPlayed" to r.text("intPlayed"), "wins" to r.text("intWin"), "ties" to r.text("intDraw"),
                         "losses" to r.text("intLoss"), "pointDifferential" to (if (gd == null) "" else if (gd > 0) "+$gd" else "$gd"),

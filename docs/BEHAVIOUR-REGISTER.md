@@ -6713,3 +6713,11 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `if (!l.espn) return@withContext SportExtraSources.day(l, ymd, maxAgeMs)` in `app/src/main/java/com/ipvio/stream/SportData.kt`
 - Test steps: 1. Update: favorites and league switches unchanged, new leagues off. 2. Switch on CFL and EuroLeague: games and table appear. 3. Switch on Boxing, WWE, MotoGP, PDC Darts: cards appear. 4. Switch the sport Football off and on: the TheSportsDB leagues stay off. 5. Open a team page of a new league. 6. Network off: last data stays.
 - Status: not device tested.
+
+### B-974 Sports Hub: no TheSportsDB pictures, whole rounds on the league page (T-648)
+
+- Expected: competitions from TheSportsDB show abbreviations instead of crests and badges; no picture is loaded from that service. The league page of such a team league lists the games of the last and the next round. ESPN and CFL pictures are unchanged.
+- Marker: `SPORTSDB, id, "")` in `app/src/main/java/com/ipvio/stream/SportSourceLogic.kt`
+- Marker: `SportExtraSources.around(l, rounds = true)` in `app/src/main/java/com/ipvio/stream/SportLeague.kt`
+- Test steps: 1. Switch on EuroLeague: the league tile, the game cards and the table show abbreviations. 2. Open the league page: fixtures and results each list a whole round, not one game. 3. An ESPN league still shows its crests.
+- Status: not device tested.

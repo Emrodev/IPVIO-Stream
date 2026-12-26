@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Sports Hub (T-648, B-974): pictures from TheSportsDB (team crests and competition badges) are not shown, because their licence is
+  not cleared; abbreviations stand in their place. The page of a team league from TheSportsDB now loads the whole rounds of the last
+  and the next game, so results and fixtures are no longer a single game each. Not device tested.
 - Sports Hub (T-647, B-973): 57 more competitions. CFL comes from the official CFL feeds; 56 others (boxing, BKFC, WWE, AEW, MotoGP, darts, Super League and RFL Championship, EuroLeague, more basketball, baseball, ice hockey and football leagues) come from TheSportsDB. New sports: Boxing, Wrestling, Rugby, MotoGP, Darts. All of them are switched off until you switch them on. Limits of the free TheSportsDB key: no live minute, only the top of a table, slow loading with many leagues. No statistics, news or match details for these competitions. Score alerts ask them only for the leagues of your favorite teams and picked games. Ported from VesperTV (GPL-3.0). Not device tested.
 
 - Player: the term of "Search subtitles online" can be changed. A field above the hits shows what is searched; edit it and confirm with
