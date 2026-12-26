@@ -204,9 +204,9 @@ fun BillboardInfo(item: Item, modifier: Modifier = Modifier) {
             // description at most two lines. Otherwise it runs into the row title.
             // T-103: smaller than before (84 / 66 / 54), like the maintainer's reference picture; same font as the rest of the app
             val classic = General.homeClassic   // T-106
-            val tsz = BillboardLogic.titleSp(c.title.length, classic)
+            val tsz = BillboardLogic.titleSp(c.shownTitle.length, classic)
             Text(
-                raw = true, text = c.title, color = Tok.TextHi, fontSize = spx(tsz), lineHeight = spx(BillboardLogic.titleLineSp(tsz, classic)),
+                raw = true, text = c.shownTitle, color = Tok.TextHi, fontSize = spx(tsz), lineHeight = spx(BillboardLogic.titleLineSp(tsz, classic)),
                 fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.5).sp, maxLines = 1, overflow = TextOverflow.Ellipsis
             )
             HeroMetaLine(c, m, dots = false)
@@ -230,9 +230,9 @@ private fun LiveBillboardInfo(c: Item) {
     val next = nowE?.let { n -> epg.firstOrNull { it.start >= n.end } }
     Column(Modifier.widthIn(max = dpx(980)), verticalArrangement = Arrangement.spacedBy(dpx(14))) {
         Kicker("LIVE" + (qualityOf(c)?.let { "  ·  " + it.uppercase() } ?: ""))
-        val tsz = BillboardLogic.titleSp(c.title.length)
+        val tsz = BillboardLogic.titleSp(c.shownTitle.length)
         Text(
-            raw = true, text = c.title, color = Tok.TextHi, fontSize = spx(tsz), lineHeight = spx(BillboardLogic.titleLineSp(tsz)),
+            raw = true, text = c.shownTitle, color = Tok.TextHi, fontSize = spx(tsz), lineHeight = spx(BillboardLogic.titleLineSp(tsz)),
             fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.5).sp, maxLines = 1, overflow = TextOverflow.Ellipsis
         )
         if (nowE != null) {

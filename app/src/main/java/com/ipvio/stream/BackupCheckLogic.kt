@@ -42,7 +42,7 @@ object BackupCheckLogic {
             mapOf("refresh_minute" to "i"),   // a pair: untranslated-check.py takes the word "minute" in a call for German text
         "ipvio_settings" to
             flags(
-                "ipvio_filter", "merge_seasons", "choose_content_set", "choose_content", "choose_only_download",
+                "ipvio_filter", "merge_seasons", "choose_content_set", "choose_content", "choose_only_download", "hide_title_prefixes",
                 "sub_only_chosen", "play_opts_open", "original_first", "cc_pref", "skip_intro", "show_info", "sys_kb", "auto_next", "show_end",
                 "auto_skip", "auto_outro", "clock_on", "auto_fps", "clock_bg", "endov_on", "endov_bg", "endov_label",
             ) +

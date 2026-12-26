@@ -1724,7 +1724,7 @@ private fun WideCard(item: Item, sub: String?, progress: Float, modifier: Modifi
             if (img != null) ArtImage(img, item.title, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             Box(Modifier.fillMaxSize().captionShade(0.45f, 0.72f, Color.Black.copy(alpha = 0.87f)))
             AppIcon(AIcon.Play, Color.White, Modifier.align(Alignment.Center), 30.dp)
-            Text(raw = true, text = item.title, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            Text(raw = true, text = item.shownTitle, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.align(Alignment.BottomStart).padding(start = 12.dp, end = 12.dp, bottom = if (progress > 0f) 14.dp else 10.dp))
             if (progress > 0f) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(DS.ProgressHeight)) {
                 Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(Accent2))
@@ -1823,9 +1823,9 @@ private fun Hero(
                     qualityOf(c)?.let { Kicker(it.uppercase()) }
                     // T-107: the home slideshow uses the size of the big preview (one line), Classic keeps 80
                     val big = home && !General.homeClassic
-                    val hsz = if (big) BillboardLogic.titleSp(c.title.length) else if (home) 80 else 72
+                    val hsz = if (big) BillboardLogic.titleSp(c.shownTitle.length) else if (home) 80 else 72
                     Text(
-                        raw = true, text = c.title, color = Tok.TextHi, fontSize = spx(hsz), lineHeight = spx(if (big) BillboardLogic.titleLineSp(hsz) else hsz),
+                        raw = true, text = c.shownTitle, color = Tok.TextHi, fontSize = spx(hsz), lineHeight = spx(if (big) BillboardLogic.titleLineSp(hsz) else hsz),
                         fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.5).sp, maxLines = if (big) 1 else 2, overflow = TextOverflow.Ellipsis
                     )
                     HeroMetaLine(c, m, dots = !home)

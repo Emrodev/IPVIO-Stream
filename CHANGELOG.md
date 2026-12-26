@@ -2,9 +2,24 @@
 
 ## Unreleased
 
-- Sports Hub (T-648, B-974): pictures from TheSportsDB (team crests and competition badges) are not shown, because their licence is
+- Sports Hub (T-654, B-979): pictures from TheSportsDB (team crests and competition badges) are not shown, because their licence is
   not cleared; abbreviations stand in their place. The page of a team league from TheSportsDB now loads the whole rounds of the last
   and the next game, so results and fixtures are no longer a single game each. Not device tested.
+- Player: the key with the cursor is only filled (white in the standard look), the white ring around it is gone. "Outline only" keeps
+  its ring (T-653, B-740). Not device tested.
+- New: Settings > Genres & categories > "Clean up titles". "Hide prefixes before titles" hides tags such as `DE |`, `NF -` or `DE-DV -`
+  in front of movie, series and channel names, with a field for own prefixes. Off by default; only the display changes, the player
+  still shows the full name (T-652, B-978). Not device tested.
+- Title page: moving Right or Left through the buttons, seasons and episode sections scrolls at once, without the slow animation (T-651,
+  B-977). The "Language" button shows the globe only on a TV; its name appears below it with the cursor. Not device tested.
+- Live TV > "Search channels": two filters above the input field. "Categories only" searches the category names and lists the matching
+  categories with their channel count; OK opens one. "Catch-up only" keeps the channels with catch-up (with "Categories only": the
+  categories that have them). The input field is lower and has a magnifier (T-649, B-975). Not device tested.
+- The Sports Hub has a new menu icon: a cup (T-650, B-976). Not device tested.
+- Add playlist from the phone: after "Send to TV" the phone page stays, says that the playlist is loading and moves by itself to the
+  content choice as soon as the TV asks, without scanning or typing a code again. The QR card on the TV closes when the page arrives.
+  When nothing is asked ("Choose content before loading" off, a failed load, a stored choice, phone or tablet as the main device) the
+  page says to look at the TV (T-648, B-974). Not device tested.
 - Sports Hub (T-647, B-973): 57 more competitions. CFL comes from the official CFL feeds; 56 others (boxing, BKFC, WWE, AEW, MotoGP, darts, Super League and RFL Championship, EuroLeague, more basketball, baseball, ice hockey and football leagues) come from TheSportsDB. New sports: Boxing, Wrestling, Rugby, MotoGP, Darts. All of them are switched off until you switch them on. Limits of the free TheSportsDB key: no live minute, only the top of a table, slow loading with many leagues. No statistics, news or match details for these competitions. Score alerts ask them only for the leagues of your favorite teams and picked games. Ported from VesperTV (GPL-3.0). Not device tested.
 
 - Player: the term of "Search subtitles online" can be changed. A field above the hits shows what is searched; edit it and confirm with

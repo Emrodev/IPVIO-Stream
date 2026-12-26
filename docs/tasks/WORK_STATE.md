@@ -1,8 +1,35 @@
-## UPDATE 2026-12-26 - T-648 TheSportsDB without pictures, rounds on the league page (B-974, T524)
+## UPDATE 2026-12-26 - T-654 TheSportsDB without pictures, rounds on the league page (B-979, T529)
 
-- Done: see `docs/tasks/T-648-sportsdb-pictures-and-rounds.md`. Not device tested.
+- Done: see `docs/tasks/T-654-sportsdb-pictures-and-rounds.md`. Not device tested.
 - Open: maintainer decision on a TheSportsDB subscription (terms).
-- Next free: T-649, B-975, TESTING T525.
+- Next free: T-655, B-980, TESTING T530.
+
+## UPDATE 2026-12-26 - T-653 player keys without the ring, branch `claude/t639-phone-forward`
+
+- Cursor = filled key; ring only with "Outline only". TESTING T528. **Not device tested.**
+- IDs renumbered when dev was merged (dev took T-647, B-973, T523); older commit messages keep the old task IDs.
+- Next free: T-654, B-979, TESTING T529.
+
+## UPDATE 2026-12-26 - T-652 hide prefixes before titles, branch `claude/t639-phone-forward`
+
+- Display only, off by default, own prefixes. B-978, TESTING T527, task file `T-652-hide-title-prefixes.md`.
+- **Not device tested.** Open: player and TV guide still show the full name (maintainer decides).
+
+## UPDATE 2026-12-26 - T-651 title page scroll and "Language" icon, branch `claude/t639-phone-forward`
+
+- Button row, seasons and sections scroll at once; "Language" is an icon button on TV. B-977, TESTING T526. **Not device tested.**
+
+## UPDATE 2026-12-26 - T-649 channel search filters and T-650 Sports Hub icon, branch `claude/t639-phone-forward`
+
+- "Categories only" / "Catch-up only", lower field; menu icon of the Sports Hub is a cup. B-975, B-976, TESTING T525.
+- 4,806 tests, 0 failed; debug build ok. **Not device tested.** Next: device steps of T-649; maintainer decides on cleaning titles.
+
+## UPDATE 2026-12-26 - T-648 the phone page follows to the content choice, branch `claude/t639-phone-forward`
+
+- Waiting page after `/send`, `GET /send/status`, one handover per sent playlist. B-974, TESTING T524, task file
+  `T-648-phone-follows-content-choice.md`.
+- 4,800 tests, 0 failed; debug build ok; check scripts clean. **Not device tested.** Next: device steps of the task file.
+- Open, unverified: a playlist added from the remote page while a list is shown may wait for a content question no screen shows.
 
 ## UPDATE 2026-12-26 - T-647 TheSportsDB and CFL in the Sports Hub (B-973, T523)
 

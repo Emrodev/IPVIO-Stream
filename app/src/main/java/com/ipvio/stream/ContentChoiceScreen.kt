@@ -84,12 +84,18 @@ fun ContentPicker(ask: PlaylistStore.ContentAsk) {
         server?.choice = PhoneChoiceBridge(
             names, cats.map { it.count }, cats.map { it.lang },
             current = { PhoneContentLogic.keepFromExcluded(names, latest.get()) },
-            opened = { Handler(Looper.getMainLooper()).post { phoneOpen = true } },
+            opened = { Handler(Looper.getMainLooper()).post {
+                phoneOpen = true
+                // T-648: the phone came here by itself (after /send): the card with the QR code is not needed any more
+                if (server != null && PhoneHandover.shared.delivered(server.port)) phoneCard = false
+            } },
             done = { keep -> Handler(Looper.getMainLooper()).post { ask.choose(PhoneContentLogic.excludedFromKeep(names, keep)) } }
         )
         phoneUp = server?.start() == true
         if (phoneUp && !changing) phoneCard = true
-        onDispose { server?.stop() }
+        // T-648: the phone that sent this playlist waits for this address
+        if (phoneUp && server != null) PhoneHandover.shared.offer(ask.url, server.port, server.code)
+        onDispose { server?.let { PhoneHandover.shared.withdraw(it.port) }; server?.stop() }
     }
     Box(Modifier.fillMaxSize().setupPage().aboveKeyboard(), contentAlignment = Alignment.TopCenter) {
         if (step == 0) ContentCountries(

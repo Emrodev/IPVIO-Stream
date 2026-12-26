@@ -5,7 +5,7 @@ package com.ipvio.stream
  * League list taken from VesperTV `lib/models/sports.dart` (https://github.com/NoXqc/VesperTV, GPL-3.0-only).
  * [Extra.path] is stored with favorites: never change it for an existing entry. It starts with the sport, because tables pick
  * their columns by that part.
- * TheSportsDB pictures are not used (their licence is not cleared, T-648): the hub shows abbreviations instead.
+ * TheSportsDB pictures are not used (their licence is not cleared, T-654): the hub shows abbreviations instead.
  */
 object SportSourceLogic {
     const val ESPN = 0

@@ -1,4 +1,4 @@
-# T-648: TheSportsDB without pictures, whole rounds on the league page
+# T-654: TheSportsDB without pictures, whole rounds on the league page
 
 ## Goal
 1. Show no crests or badges from TheSportsDB. Its terms (https://www.thesportsdb.com/docs_terms_of_use.php, updated 14 December
@@ -9,7 +9,7 @@
 `SportSourceLogic.kt`, `SportsDbLogic.kt`, `SportExtraSources.kt`, `SportData.kt`, `SportLeague.kt`, `SportsDbLogicTest.kt`.
 
 ## Acceptance criteria
-B-974.
+B-979.
 
 ## Risks
 - `eventsround.php` was not found in the documentation read on 26 December 2026; it answered with a whole round (10 games) in a test
@@ -19,7 +19,7 @@ B-974.
   the maintainer, not part of this task.
 
 ## Documentation
-CHANGELOG, B-974, TESTING T524, WEBSITE row T-647.
+CHANGELOG, B-979, TESTING T529, WEBSITE row T-647.
 
 ## Test results
 16/16 logic tests (kotlinc 2.0.21, JUnit 4.13.2). behaviour-check, ui-check, focus-check, untranslated-check without findings.

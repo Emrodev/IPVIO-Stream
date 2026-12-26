@@ -435,7 +435,7 @@ internal fun BoomerSeries(item: Item, onPlay: (title: String, url: String, pos: 
             Column(group.fillMaxSize().padding(start = g.pad.dp, end = g.pad.dp, top = 24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                     BoomerButton("Zurück", AIcon.Left, g, onClick = onBack)
-                    Text(item.title, raw = true, color = Color.White, fontSize = g.title.sp, lineHeight = (g.title * 1.15f).sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Text(item.shownTitle, raw = true, color = Color.White, fontSize = g.title.sp, lineHeight = (g.title * 1.15f).sp, fontWeight = FontWeight.ExtraBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                 }
                 val r = result
                 if (r == null) Text("Folgen werden geladen …", color = Color.White, fontSize = g.label.sp, fontWeight = FontWeight.Bold)

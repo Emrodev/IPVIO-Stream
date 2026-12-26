@@ -444,7 +444,7 @@ Format used by `behaviour-check.sh`: one line `- Marker: \`text\` in \`path\`` p
 
 - Expected: while the focus is in a movie or series row (also Continue watching, My list, Recently watched), the big preview shows the focused title with a smaller title (64 / 52 / 42 design points), the meta line and up to three description lines. Without TMDB pictures the provider's cover is shown. The trailer plays after 2 s unless "Trailer on the home screen" is switched off. The slideshow at the top keeps its buttons; quick tiles show no preview (Live TV row: see B-042).
 - Marker: `BillboardLogic.showsFor(row.key as? String, General.homeClassic)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
-- Marker: `val tsz = BillboardLogic.titleSp(c.title.length)` in `app/src/main/java/com/ipvio/stream/Billboard.kt`
+- Marker: `val tsz = BillboardLogic.titleSp(c.shownTitle.length)` in `app/src/main/java/com/ipvio/stream/Billboard.kt`
 - Marker: `trailerHome = p.getBoolean("trailer_home", false)` in `app/src/main/java/com/ipvio/stream/General.kt` (default off since B-967)
 - Test steps: see `docs/tasks/T-103-home-preview-stage-1.md`.
 - Status: not device tested.
@@ -2029,7 +2029,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 - Marker: `val catKeep = LiveTouchLogic.menuIndices(catAll.size, 3, isTouch())` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Marker: `fun menuIndices(size: Int, floatIndex: Int, touch: Boolean): List<Int> =` in `app/src/main/java/com/ipvio/stream/LiveTouchLogic.kt`
 - Marker: `FlowRow(group, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
-- Marker: `if (LiveTouchLogic.deviceKeyboard(AppSettings.systemKeyboard, isTouch())) Field(` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `if (LiveTouchLogic.deviceKeyboard(AppSettings.systemKeyboard, isTouch())) LiveSearchField(` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Marker: `BackHandler(enabled = LiveTouchLogic.backToCategory(isTouch(), inChannels, addTo != null))` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Marker: `.touchScrim { close() }` in `app/src/main/java/com/ipvio/stream/EpgPicker.kt`
 - Test steps (**not device tested**, phone in landscape, then Fire TV): 1. Live TV, long press a channel: the menu opens; choose "Add to favorites"; a short tap on a channel still starts it. 2. Open Favorites with no favorite: the hint says to touch and hold a channel. 3. Long press a category (for example one of the provider categories): the menu opens, there is no "Move with Up/Down"; "Move up" changes the place. 4. Create a list ("New channel list"), open it: the name is on its own line, swipe the buttons row sideways to reach "Delete list". 5. "Add channels", then tap channels: the bar says "tap a channel"; "Done" ends it. 6. Open "Search channels": the device keyboard opens on a tap into the field, no TV keyboard, results are visible below the field. 7. Channel menu > "Choose TV guide": tap next to the card closes it; the "Close" button closes it; tap a row inside: it is chosen. 8. Rename a list: tap next to the dialog closes it. 9. After tapping a category and a channel list: one Back gesture leaves Live TV. 10. Fire TV: long OK or Menu opens the same menus, "Move with Up/Down" is in the menu, the TV keyboard is shown, Back from the channel list goes to the category column, no "Close" button in the guide picker.
@@ -5087,10 +5087,10 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-740 The cursor among the round keys of the player (T-500)
 
-- Expected: in the players for films, series and Live TV only the key with the cursor is filled (in the look "Outline only" it has the thick white ring instead, and Play / Pause keeps its accent fill there), with a white ring with a gap and a little larger (no motion with motion off). With a remote, Play / Pause without the cursor is dark with an accent icon and edge, also while the cursor is on the timeline, and stays the larger middle key. A switched-on key (recording, extra picture, favorite) keeps its accent icon or edge and the red dot of a running recording; it has no ring and no fill. On touch without a cursor Play / Pause stays filled. Place and size of the keys, the hint plate (B-690), playback, keys of the remote and focus paths are unchanged.
+- Expected: in the players for films, series and Live TV only the key with the cursor is filled (white in the standard look) and a little larger (no motion with motion off), without a ring around it (T-653). Only in the look "Outline only" it has the thick white ring instead, and Play / Pause keeps its accent fill there. With a remote, Play / Pause without the cursor is dark with an accent icon and edge, also while the cursor is on the timeline, and stays the larger middle key. A switched-on key (recording, extra picture, favorite) keeps its accent icon or edge and the red dot of a running recording; it has no ring and no fill. On touch without a cursor Play / Pause stays filled. Place and size of the keys, the hint plate (B-690), playback, keys of the remote and focus paths are unchanged.
 - Marker: `fun playerStepsBack(main: Boolean, focused: Boolean, touch: Boolean, groupStepsBack: Boolean): Boolean` in `app/src/main/java/com/ipvio/stream/KeyGroupLogic.kt`
 - Marker: `val back = KeyGroupLogic.playerStepsBack(main, hot && enabled, touch, keyStepsBack(hot && enabled, main))` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
-- Marker: `.keyRing(f, radius)` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
+- Marker: `.keyRing(f && FocusLogic.ring(Look.focusStyle), radius)` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
 - Marker: `KeyGroup { keys -> Column(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps (**not device tested**): `docs/tasks/T-500-player-key-focus.md`, "Device test steps".
 - Status: **not device tested**. Seen in pictures only. JVM `KeyGroupLogicTest`.
@@ -5983,7 +5983,8 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Expected: a movie watched in another language is resumed in that language, on its page and from "Continue watching". A series whose languages are sources of each episode keeps the picked language for the next episodes. A series listed once per language opens the page of that version and plays the same episode there. When a file has several audio tracks, the picked language is preferred until another track is picked in the player. A language plays its best source for the device; a source or quality chosen in the playback options counts within its language.
 - Expected: languages that arrive a moment after the page add the "Language" button and the suffix of Play; the cursor stays where it is.
 - Marker: `val playLangs = if (item.kind == Kind.LIVE) emptyList() else PlayLangLogic.langs(` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
-- Marker: `HeroButton("Sprache", AIcon.Globe, false, Modifier, bh, showText = true) { langMenu = true }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Expected: on a TV the "Language" button shows the globe only, its name appears below it with the cursor, like the other icon buttons (T-651). Phone and tablet keep the text.
+- Marker: `HeroButton("Sprache", AIcon.Globe, false, Modifier, bh) { langMenu = true }` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `DetailButtonLogic.Slot.PLAY -> playSlot()` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
 - Marker: `PlayLangLogic.resumeUrl(item.url, item.lang, e.url,` in `app/src/main/java/com/ipvio/stream/Store.kt`
 - Marker: `TrackMemory.audio(ctx, cur.itemId)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
@@ -6714,7 +6715,50 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Test steps: 1. Update: favorites and league switches unchanged, new leagues off. 2. Switch on CFL and EuroLeague: games and table appear. 3. Switch on Boxing, WWE, MotoGP, PDC Darts: cards appear. 4. Switch the sport Football off and on: the TheSportsDB leagues stay off. 5. Open a team page of a new league. 6. Network off: last data stays.
 - Status: not device tested.
 
-### B-974 Sports Hub: no TheSportsDB pictures, whole rounds on the league page (T-648)
+### B-974 The phone moves to the content choice by itself after sending a playlist (T-648)
+
+- Expected: on a TV with "Choose content before loading" on, the answer to "Send to TV" (and to a playlist file upload) on the "Add playlist" phone page stays open and says the playlist is loading. As soon as the TV asks for the content, the same page opens `/choose` on the port of the choice server, without a new scan or code, and the QR card on the TV closes. The address is given out once, only to the page that sent this playlist and only within 15 minutes. It needs the 4-digit code, and asking does not reset the failed attempts. The page says "Sent. Now look at the TV." when the load ends without a question, fails, is cancelled or answered on the TV first, after 15 minutes, or when the TV stops answering. No waiting page: the switch is off, the playlist has a stored choice, the main device is a phone or tablet, or the playlist was sent from the remote page (`/r`). The choice on the TV and scanning its QR code work as before (B-379).
+- Marker: `"GET /send/status" -> {` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Marker: `receiver.follow = { inp ->` in `app/src/main/java/com/ipvio/stream/AddPlaylistScreen.kt`
+- Marker: `PhoneHandover.shared.offer(ask.url, server.port, server.code)` in `app/src/main/java/com/ipvio/stream/ContentChoiceScreen.kt`
+- Marker: `if (server != null && PhoneHandover.shared.delivered(server.port)) phoneCard = false` in `app/src/main/java/com/ipvio/stream/ContentChoiceScreen.kt`
+- Test steps (**not device tested**): see `docs/tasks/T-648-phone-follows-content-choice.md`.
+- Status: JVM test `PhoneHandoverLogicTest` (states and the real server); **not device tested**.
+
+### B-975 Live TV: the channel search can search categories and keep catch-up only (T-649)
+
+- Expected: in the "Search channels" entry of the category column two filters stand above the input field: "Categories only" and "Catch-up only". "Categories only" lists the categories of the column (provider and genre rows, not hidden ones) whose name holds every typed word, each with its number of channels; a blank field lists all. OK shows the category in the column with the cursor on its channels. "Catch-up only" searches only channels with catch-up (a blank field shows them all); together with "Categories only" the count is those channels and categories without one are left out. While an own list is filled only "Catch-up only" is offered. Both stay as long as the Live TV tab is open and are off at first; off, the search is as before. The input field is as high as a button.
+- Marker: `if (categories) FilterPill("Nur Kategorien"` in `app/src/main/java/com/ipvio/stream/LiveSearchFilters.kt`
+- Marker: `LiveSearchFilterLogic.categories(` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `if (searchOn) LiveSearchFilterRow(filters, addList == null, Modifier.fillMaxWidth().padding(bottom = 8.dp))` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Test steps (**not device tested**): see `docs/tasks/T-649-channel-search-filters.md`.
+- Status: JVM tests `LiveSearchFilterLogicTest`, `DictT649Test`; **not device tested**.
+
+### B-976 Menu icon of the Sports Hub is a cup (T-650)
+
+- Expected: the menu entry of the Sports Hub shows a cup with two handles (before: a ball with seams), in every menu position and focus style.
+- Marker: `10 -> { // Sport: cup with two handles` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
+- Test steps (**not device tested**): 1. Open the menu: the Sports Hub shows the cup, also with the cursor on it and while it is the chosen page.
+- Status: **not device tested**.
+
+### B-977 Detail page: the rows follow the cursor at once on Right and Left (T-651)
+
+- Expected: on the page of a title the button row, the season row and the episode sections scroll without animation when the cursor moves to an element outside the view. Scrolling up and down the page is unchanged.
+- Marker: `LocalKeyRowEnd provides end, androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides InstantSpec` in `app/src/main/java/com/ipvio/stream/KeyLook.kt`
+- Marker: `// T-651: the seasons follow the cursor at once` in `app/src/main/java/com/ipvio/stream/DetailScreen.kt`
+- Test steps (**not device tested**, Fire TV): 1. A series with many seasons: hold and tap Right through the button row, then through the seasons: the cursor stays in view and nothing trails behind. 2. A very long season: the same in the sections row. 3. The label below the focused icon button is not cut off at the right end.
+- Status: **not device tested**.
+
+### B-978 Prefixes in front of titles can be hidden (T-652)
+
+- Expected: Settings > Genres & categories > "Clean up titles" > "Hide prefixes before titles" (off at first) shows names without provider prefixes such as "DE |", "NF -", "DE-DV -" or "[DE]" on Home, in the poster and channel lists, on the Live TV panel, on the title page, in search and in the Simple mode series page. Titles like "CSI: Miami", "IT - Welcome to Derry" or "WALL-E" stay. Own prefixes, separated by commas, are hidden as well. Only the display changes: ids, favorites, history, sorting, search and TMDB matching use the stored name. The player, the TV guide and downloads still show the full name. The two values are in the backup and are reset with the "Genres & categories" page.
+- Marker: `val Item.shownTitle: String get() = TitlePrefix.shown(title)` in `app/src/main/java/com/ipvio/stream/TitlePrefix.kt`
+- Marker: `else -> TitleCleanBlock(ctx)   // T-652` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `text = item.shownTitle, color = titleInk` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Test steps (**not device tested**): see `docs/tasks/T-652-hide-title-prefixes.md`.
+- Status: JVM tests `TitlePrefixLogicTest`, `DictT652Test`; **not device tested**.
+
+### B-979 Sports Hub: no TheSportsDB pictures, whole rounds on the league page (T-654)
 
 - Expected: competitions from TheSportsDB show abbreviations instead of crests and badges; no picture is loaded from that service. The league page of such a team league lists the games of the last and the next round. ESPN and CFL pictures are unchanged.
 - Marker: `SPORTSDB, id, "")` in `app/src/main/java/com/ipvio/stream/SportSourceLogic.kt`
