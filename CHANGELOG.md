@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Fixed: the categories page of Movies and Series could show only the main playlist's categories after returning from a title
+  or the player, although further playlists were ticked. It happened when a playlist was ticked or finished loading while the
+  page was open (T-659, B-987). Not device tested.
 - Kids hub: its titles no longer wait until every list of the smart categories is fully loaded. The age ratings are asked after the first pages of each list and the complete "adult animation" list (T-661, B-989).
 - Phone remote: the "Remote" tab has its normal size again. Since 1.6 it shrank the buttons so that everything fit on one screen; on a
   short screen it now scrolls instead (T-658, B-786). Not device tested.

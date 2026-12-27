@@ -54,7 +54,9 @@ data class CatReq(
     /** T-108e (E16): database mode: kind of the provider categories; the preview of a category is read from the database. */
     val dbKind: Kind? = null,
     /** T-276f: the categories are [ipvio] and nothing else (Anime hub): no other source to choose, no provider category behind a name. */
-    val fixed: Boolean = false
+    val fixed: Boolean = false,
+    /** T-659: the playlist choice and shown playlists this request was built from; null = built without them (hubs). */
+    val builtFor: CatStamp? = null
 )
 
 /**
@@ -174,7 +176,9 @@ fun CategoriesScreen(
     start: CatReq, tab: Int,
     /** The last argument is the genre when an IPVIO genre category was opened, otherwise null (#27). */
     onPick: (String, List<Item>, Int, String?) -> Unit, onOpen: (Item) -> Unit,
-    onBack: () -> Unit, onGoTab: (Int) -> Unit
+    onBack: () -> Unit, onGoTab: (Int) -> Unit,
+    /** T-659: a new request for this page; the caller keeps it, so it is still there after leaving the page and coming back. */
+    onRebuilt: (CatReq) -> Unit
 ) {
     val ctx = LocalContext.current
     CatPrefs.init(ctx)
@@ -182,13 +186,13 @@ fun CategoriesScreen(
     // T-098: playlist selection on this page (same selection as the movies/series home screen). A change rebuilds the
     // categories for the selected playlists; until then the page keeps showing the previous ones.
     val section = when (start.area) { CatOrder.MOVIE -> 1; CatOrder.SERIES -> 2; else -> 0 }
-    var cur by remember(start) { mutableStateOf(start) }
-    val req = cur
+    val req = start
     val areaVer = AreaSource.version
     val srcNames = PlaylistStore.sourceNames
-    val openedWith = remember(start) { areaVer to srcNames }
-    LaunchedEffect(areaVer, srcNames) {
-        if (section != 0 && (areaVer to srcNames) != openedWith) runCatching { cur = catReqFor(ctx, section) }
+    // T-659: compared with what the request was built from, not with what was there when the page opened: the page is left for a
+    // title or the player and opened again with the same request
+    LaunchedEffect(start, areaVer, srcNames) {
+        if (section != 0 && CatRebuildLogic.stale(start.builtFor, areaVer, srcNames)) runCatching { onRebuilt(catReqFor(ctx, section)) }
     }
     var mode by remember { mutableIntStateOf(if (req.fixed || (AppSettings.ipvioFilter && req.ipvio.isNotEmpty())) 0 else 1) }
     var az by remember { mutableStateOf(false) }

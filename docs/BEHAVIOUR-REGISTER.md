@@ -6809,6 +6809,14 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Test steps: 1. Add `https://iptv-org.github.io/iptv/languages/ron.m3u`. 2. Start a channel whose address is `rundle.tv/proxy5.php?src=….m3u8` (the diagnostics or the list file show the address): it plays if the server is up. 3. A normal `.m3u8` channel and an Xtream channel still play.
 - Status: JVM test `HlsLogicTest`; **not device tested**.
 
+### B-987 Categories page: further playlists stay after leaving and returning (T-659)
+
+- Expected: the categories of Movies and Series show every ticked playlist, also after a title page, a title list or the player, and when a playlist was ticked or finished loading while the page was open or left.
+- Marker: `CatRebuildLogic.stale(start.builtFor, areaVer, srcNames)` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
+- Marker: `onRebuilt = { cats = it }` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Test steps (**not device tested**): see `docs/tasks/T-659-categories-lose-further-playlist.md`.
+- Status: JVM test `CatRebuildLogicTest`; **not device tested**.
+
 ### B-988 Player: a 4K TV with Full HD menus counts as a 4K screen (T-660)
 
 - Expected: on a TV whose display modes end at 1080p but whose system states a 4K panel, "This device:" (Settings > Player > Source & quality) says "4K screen", and with a 4K decoder "Automatic (suits this device)" starts the 4K source of a movie. Phones, tablets and Full HD TVs behave as before.

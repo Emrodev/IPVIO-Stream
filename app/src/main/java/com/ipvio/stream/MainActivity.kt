@@ -1284,7 +1284,8 @@ private fun AppContent() {
                 onGoTab = {
                     if (it == MenuLogic.SETTINGS && StudioLogic.isStudio(SettingsNav.openPage)) studioCats = c
                     if (it != MenuLogic.EPG) cats = null; goTab(it)
-                }
+                },
+                onRebuilt = { cats = it }
             ) }
             adding -> Box(Modifier.fillMaxSize().screenEnter()) { AddPlaylistScreen(addRestore) { firstLoaded ->
                 adding = false

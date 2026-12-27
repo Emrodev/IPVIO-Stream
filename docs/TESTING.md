@@ -532,4 +532,5 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T540 | Age ratings of the Kids hub do not wait for all list pages (T-661): `SmartCatLogicTest` (first pages of every list and the whole blocklist, then the rest). Order with real requests: device only, B-989 | run with Gradle; not device tested |
 | T536 | Relay script addresses are opened as HLS (T-657): `HlsLogicTest`. Playback: device only, B-986 | run with JUnit on the two logic files; not device tested |
 | T537 | Phone remote keeps its normal size (T-658): device or phone browser only, B-786 | not device tested |
+| T538 | Categories page keeps further playlists after leaving and returning (T-659): `CatRebuildLogicTest` (when the page is built again). Return from the player: device only, B-987 | run with Gradle; not device tested |
 | T539 | 4K panel behind Full HD menus (T-660): `PlaybackLogicTest` (stated panel size only raises and only on a TV, unreadable values). Reading the value on a real TV: device only, B-988 | run with Gradle; "4K screen" seen on an Android TV 11 with a 4K panel; 4K playback not tried |
