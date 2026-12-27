@@ -10,6 +10,9 @@
   short screen it now scrolls instead (T-658, B-786). Not device tested.
 - Fixed: channels of M3U lists whose address is a relay script, such as `proxy5.php?src=….m3u8`, were not recognised as HLS and did
   not play. The public list `languages/ron.m3u` of iptv-org has 21 such channels (T-657, B-986). Not device tested.
+- Internal (CI): the bench APK is built only on manual runs, and "Build APK" no longer runs on a push to `main`, where the release
+  workflow already tests and builds (T-662).
+- Documentation: the README describes version 1.6 and shows the current screenshots from the website (T-662).
 - Documentation: the README links the website, the help guides and the Reddit community at the top.
 - Movies with several qualities: a 4K TV that draws its menus in Full HD is no longer taken for a Full HD screen, so "Automatic (suits this device)" can start the 4K source (T-660, B-988). The 4K decoder is still required.
 

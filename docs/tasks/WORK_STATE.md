@@ -1,3 +1,8 @@
+## UPDATE 2026-12-27 - T-662 README for 1.6, branch `claude/funny-darwin-f541uj`
+
+- README text and screenshots updated from the website. No app code changed. Pull request into `dev`.
+- Next free: T-663, B-990, TESTING T541.
+
 ## UPDATE 2026-12-27 - T-661 Kids hub stays empty while the lists load (branch fix/kids-age-ratings-wait, from dev)
 
 - `docs/tasks/T-661-kids-ratings-before-list-tails.md`, B-989, TESTING T540. 4,843 unit tests, 0 failed, 3 skipped; debug build passed; not device tested.

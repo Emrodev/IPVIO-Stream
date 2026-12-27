@@ -11,7 +11,7 @@ Run in Android Studio, terminal in the project folder (Windows):
 | `gradlew.bat testDebugUnitTest` | all unit tests |
 | `gradlew.bat lintDebug` | Android Lint; report `app/build/reports/lint-results-debug.html` |
 
-CI: `build.yml` runs unit tests and a debug build (`assembleDebug`) on push to `main` and `dev` and on pull requests. `release.yml` runs the tests again before it publishes a release from `main`, checks the release notes file (`.claude/scripts/check-release-notes.sh`) and checks the signing certificate. `pr-checks.yml` runs the behaviour register check and the protected-identifier check (both block), the German-word check (report only), a warning when app code changes without test changes (CLAUDE.md section 17), and mobsfscan (report only, T-252). The fast test APK was removed (T-257). Status of the runs: PENDING (check the Actions tab on GitHub).
+CI: `build.yml` runs unit tests and a debug build (`assembleDebug`) on push to `dev` and on pull requests. `release.yml` runs the tests again before it publishes a release from `main`, checks the release notes file (`.claude/scripts/check-release-notes.sh`) and checks the signing certificate. `pr-checks.yml` runs the behaviour register check and the protected-identifier check (both block), the German-word check (report only), a warning when app code changes without test changes (CLAUDE.md section 17), and mobsfscan (report only, T-252). The fast test APK was removed (T-257). Status of the runs: PENDING (check the Actions tab on GitHub).
 
 ## Test list
 
