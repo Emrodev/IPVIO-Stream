@@ -1,3 +1,9 @@
+## UPDATE 2026-12-27 - T-661 Kids hub stays empty while the lists load (branch fix/kids-age-ratings-wait, from dev)
+
+- `docs/tasks/T-661-kids-ratings-before-list-tails.md`, B-989, TESTING T540. 4,843 unit tests, 0 failed, 3 skipped; debug build passed; not device tested.
+- Open: needs the maintainer's approval (visible order of loading). The empty page still says there are no kids titles while
+  ratings are pending.
+
 ## UPDATE 2026-12-26 - T-658 phone remote at normal size, branch `claude/brave-albattani-sgaa64` (PR #577)
 
 - T-506 shrinking removed. B-786, TESTING T537. Looked at in Chromium with a stand-in page only. **Not device tested.**

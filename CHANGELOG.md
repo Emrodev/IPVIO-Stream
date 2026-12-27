@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Kids hub: its titles no longer wait until every list of the smart categories is fully loaded. The age ratings are asked after the first pages of each list and the complete "adult animation" list (T-661, B-989).
 - Phone remote: the "Remote" tab has its normal size again. Since 1.6 it shrank the buttons so that everything fit on one screen; on a
   short screen it now scrolls instead (T-658, B-786). Not device tested.
 - Fixed: channels of M3U lists whose address is a relay script, such as `proxy5.php?src=….m3u8`, were not recognised as HLS and did
