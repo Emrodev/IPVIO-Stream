@@ -274,7 +274,7 @@ private fun snapshotTitle(id: String): Item? {
 }
 
 /** The categories page of movies (tab 1) or series (tab 2) from the computed home data. */
-private suspend fun catReqOf(ctx: Context, tab: Int, data: HomeData): CatReq {
+private suspend fun catReqOf(ctx: Context, tab: Int, data: HomeData, builtFor: CatStamp = catStamp()): CatReq {
     val vodBase = if (tab == 1) data.movies else data.series
     // T-287: over the home snapshot (a part of the playlist) neither the genres nor the imported lists are built: they would show only those titles
     val g: Map<String, List<Item>> = if (!data.genresOk || data.partial) emptyMap()
@@ -296,8 +296,11 @@ private suspend fun catReqOf(ctx: Context, tab: Int, data: HomeData): CatReq {
     val colls = if (data.partial) emptyMap() else SmartCatTitles.get(ctx, data, data.rowMovies, data.rowSeries, Parental.adultOffHome).of(kind)
         .mapKeys { SmartCatTexts.name(it.key) }
     return CatReq("$vodNoun · Kategorien", imported + g + colls, imported + prov, SORT_NEW, area = if (tab == 1) CatOrder.MOVIE else CatOrder.SERIES,
-        counts = db?.second ?: emptyMap(), dbKind = if (db != null) kind else null)
+        counts = db?.second ?: emptyMap(), dbKind = if (db != null) kind else null, builtFor = builtFor)
 }
+
+/** T-657: what a categories page is built from now. Read before building, so a change meanwhile builds it again. */
+private fun catStamp() = CatStamp(AreaSource.version, PlaylistStore.sourceNames)
 
 /**
  * T-108e (E16): the provider categories of [kind] in the database mode: every category of the database in the provider's
@@ -323,13 +326,14 @@ private fun dbProvider(ctx: Context, kind: Kind, window: Map<String, List<Item>>
  * selection is changed on the categories page itself (the home screen is not composed then). Same steps as the home screen.
  */
 internal suspend fun catReqFor(ctx: Context, tab: Int): CatReq {
+    val stamp = catStamp()
     val data = withContext(Dispatchers.Default) {
         val raw = PlaylistStore.channels
         val ks = AreaSource.sources(ctx, tab)
         val all = AreaCache.get(raw, tab, ks)
         homeBuilds.run { step -> buildHome(all, AppSettings.ipvioFilter, HomeVer.trend, Parental.adultOffHome, PlaylistStore.dbVodTotal, liveCached = false, step = step) }
     }
-    return catReqOf(ctx, tab, data)
+    return catReqOf(ctx, tab, data, stamp)
 }
 
 /**

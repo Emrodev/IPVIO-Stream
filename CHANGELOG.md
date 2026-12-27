@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Fixed: the categories page of Movies and Series could show only the main playlist's categories after returning from a title
+  or the player, although further playlists were ticked. It happened when a playlist was ticked or finished loading while the
+  page was open (T-657, B-986). Not device tested.
+
 ## 1.6 (versionCode 25)
 
 The version after 1.5.8 is 1.6; there is no 1.5.9.

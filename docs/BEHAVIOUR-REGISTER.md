@@ -6792,3 +6792,11 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `SettingsTabs(SettingsTabLogic.LIVE, "live")` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps (**not device tested**): see `docs/tasks/T-656-settings-tabs.md`.
 - Status: JVM tests `SettingsTabLogicTest`, `DictT656Test`; **not device tested**.
+
+### B-986 Categories page: further playlists stay after leaving and returning (T-657)
+
+- Expected: the categories of Movies and Series show every ticked playlist, also after a title page, a title list or the player, and when a playlist was ticked or finished loading while the page was open or left.
+- Marker: `CatRebuildLogic.stale(start.builtFor, areaVer, srcNames)` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
+- Marker: `onRebuilt = { cats = it }` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Test steps (**not device tested**): see `docs/tasks/T-657-categories-lose-further-playlist.md`.
+- Status: JVM test `CatRebuildLogicTest`; **not device tested**.
