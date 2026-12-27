@@ -81,7 +81,7 @@ You can add free keys yourself: TMDB and OMDb for posters, descriptions, cast an
 
 ### Simple Mode
 
-A very simple interface for people who just want to watch (also known as Boomer Mode): at most three big areas (TV, Continue watching, Movies and series), no menu and no search. Set it up under **Settings > Simple Mode**. In the player, Up and Down change the channel. Leave it with **Exit Simple Mode** or by holding Back for 10 seconds; the PIN is optional.
+A very simple interface for people who just want to watch: at most three big areas (TV, Continue watching, Movies and series), no menu and no search. Set it up under **Settings > Simple Mode**. In the player, Up and Down change the channel. Leave it with **Exit Simple Mode** or by holding Back for 10 seconds; the PIN is optional.
 
 ![Simple Mode](docs/screenshots/simple-mode.jpg)
 
