@@ -2,6 +2,8 @@
 
 **A free, open-source IPTV player for Android TV, Google TV and Amazon Fire TV.** Built for the TV remote: live TV with TV guide and rewind, movies, series, sports and favourites, from your own playlists.
 
+**[Website and app preview](https://emrodev.github.io/IPVIO-Stream/)** · **[Help guides in 10 languages](https://emrodev.github.io/IPVIO-Stream/help/)** · **[Community on Reddit: r/ipvio](https://www.reddit.com/r/ipvio)**
+
 ![IPVIO Stream home screen](docs/screenshots/home-hero.jpg)
 
 > **IPVIO Stream is free and open source, and it stays free.** No ads, no subscription, no paid unlock. Donations are voluntary (see [Support the project](#support-the-project)).
@@ -283,6 +285,7 @@ Releases published before the attestation step was added have no attestation.
 
 ## Community
 
+- **Website:** [emrodev.github.io/IPVIO-Stream](https://emrodev.github.io/IPVIO-Stream/). App preview, installation and step-by-step help.
 - **Reddit:** [r/ipvio](https://www.reddit.com/r/ipvio). Questions, news, tips and feedback from other users.
 - **GitHub:** [Emrodev/IPVIO-Stream](https://github.com/Emrodev/IPVIO-Stream). Source code, releases and issues.
 
