@@ -341,19 +341,6 @@ padding:10px 18px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;t
 #cd b{display:block;font-size:18px;margin-bottom:8px}#cd small{display:block;color:var(--warn);min-height:18px;margin-bottom:6px}
 #cd input{width:100%;padding:12px;border-radius:14px;border:1px solid var(--line);background:var(--s2);color:var(--tx);text-align:center;font-size:28px;letter-spacing:8px}
 #cd button{width:100%;height:46px;margin-top:12px;border-radius:999px;border:0;background:var(--tx);color:var(--bg);font-size:16px;font-weight:700}
-/* T-506: the remote tab fits on one screen; short phones get smaller parts */
-.mid,.dpad{max-width:min(248px,31vh)}
-@media (max-height:900px){
-#pr{padding-top:8px}
-.qn{margin:0;gap:4px}.qn button{flex:1 0 auto;height:34px;padding:0 6px;font-size:12px}
-.quick{margin-top:8px}.quick button{width:68px;gap:2px}.quick .lg{width:56px;height:36px}
-.pad{margin:8px 0 6px}.col button{height:46px}.col span{padding:0}
-.trio{margin:0}.rb{width:48px;height:48px}
-h3{display:none}.ck{margin-top:8px}.ck button{gap:2px}.ck i{width:34px;height:34px;font-size:20px}.ck b{font-size:12px;min-height:0}.ck small{display:none}
-.now{margin:8px 0 6px;padding:8px 12px;gap:8px}#nowi{width:40px;height:56px}#nowi.tv{width:52px;height:38px}.now .rb{width:40px;height:40px}#nowe small{-webkit-line-clamp:1}
-#seek{height:28px;margin:0 0 4px}#btns button{height:38px}
-}
-@media (max-height:700px){.qn{flex-wrap:nowrap;overflow-x:auto}.quick small{display:none}.quick .lg{height:30px}.quick{margin-top:6px}.col button{height:32px}.mid,.dpad{max-width:min(220px,26vh)}.rb{width:42px;height:42px}.ck{margin-top:4px}.ck i{width:28px;height:28px}.pad{margin:4px 0 2px}#nowx{display:none}.now{margin:4px 0;padding:6px 10px}#btns button{height:34px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* C18: follow the phone's system theme; dark stays the default, the accent buttons keep their colours */
 @media (prefers-color-scheme: light){

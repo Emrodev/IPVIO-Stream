@@ -1,6 +1,7 @@
 package com.ipvio.stream
 
 import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
 
 /**
  * Open a stream. Media3 throws an IllegalStateException on setting if no source is built in for the format
@@ -12,12 +13,15 @@ internal fun openStream(player: androidx.media3.exoplayer.ExoPlayer, url: String
     val (clean, headers) = StreamHeaderLogic.split(url)
     StreamHeaders.apply(player, headers, PlayerUaLogic.hostOf(clean))
     val itemUri = item?.localConfiguration?.uri?.toString()
+    // T-657: Media3 reads the format from the path only; an HLS address that does not end in ".m3u8" has to say so
+    val hlsType = if (HlsLogic.isHls(clean)) MimeTypes.APPLICATION_M3U8 else null
     val media = when {
         // T-379e: a live channel with repeated stalls near the live edge opens with a larger target offset (only when given, only without an item)
-        item == null && liveOffsetMs > 0L -> MediaItem.Builder().setUri(clean)
+        item == null && liveOffsetMs > 0L -> MediaItem.Builder().setUri(clean).setMimeType(hlsType)
             .setLiveConfiguration(MediaItem.LiveConfiguration.Builder().setTargetOffsetMs(liveOffsetMs).build()).build()
-        item == null -> MediaItem.fromUri(clean)
-        itemUri != null && StreamHeaderLogic.clean(itemUri).length != itemUri.length -> item.buildUpon().setUri(StreamHeaderLogic.clean(itemUri)).build()
+        item == null -> MediaItem.Builder().setUri(clean).setMimeType(hlsType).build()
+        itemUri != null && StreamHeaderLogic.clean(itemUri).length != itemUri.length -> item.buildUpon().setUri(StreamHeaderLogic.clean(itemUri)).setMimeType(hlsType).build()
+        hlsType != null -> item.buildUpon().setMimeType(hlsType).build()
         else -> item
     }
     player.setMediaItem(media, startMs)

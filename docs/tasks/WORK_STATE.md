@@ -1,3 +1,15 @@
+## UPDATE 2026-12-26 - T-658 phone remote at normal size, branch `claude/brave-albattani-sgaa64` (PR #577)
+
+- T-506 shrinking removed. B-786, TESTING T537. Looked at in Chromium with a stand-in page only. **Not device tested.**
+- Next free: T-659, B-987, TESTING T538.
+
+## UPDATE 2026-12-26 - T-657 relay script addresses as HLS, branch `claude/brave-albattani-sgaa64`
+
+- `proxy5.php?src=….m3u8` is opened as HLS (iptv-org `ron.m3u`). B-986, TESTING T536, task file `T-657-relay-script-hls.md`.
+- Run here: `HlsLogicTest` on a standalone Kotlin JVM build; no Android compile, no full test run. **Not device tested.**
+- Open: which channels the reporter means; `.htm` and `/manifest` entries of the list are not covered.
+- Next free: T-658, B-987, TESTING T537.
+
 ## UPDATE 2026-12-26 - T-660 4K TV with Full HD menus (branch fix/4k-panel-on-1080p-tv, from dev)
 
 - `docs/tasks/T-660-4k-panel-full-hd-menus.md`, B-988, TESTING T539. Unit tests and debug build passed; 1080p emulator unchanged. A 4K TV shows "4K screen" (release 1.6 there: "Full HD screen"); 4K playback not tried.
