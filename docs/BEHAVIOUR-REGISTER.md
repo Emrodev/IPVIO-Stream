@@ -5182,12 +5182,12 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Test steps (**not device tested**, needs an API key): start a film, open the sheet on the phone, search, pick a hit; restart the film: the subtitle is on again. During Live TV the entry is not there.
 - Status: **not device tested**. JVM `SubPickLogicTest`.
 
-### B-786 Phone: the remote tab fits on one screen (T-506)
+### B-786 Phone: the remote tab keeps its normal size (T-658, replaces "fits on one screen" of T-506)
 
-- Expected: the "Remote" tab needs no scrolling on a usual phone (tested 381 × 750 and 360 × 640 in Chromium); short screens get smaller parts.
-- Marker: `.mid,.dpad{max-width:min(248px,31vh)}` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
-- Test steps (**not device tested**): open the page on the phone with nothing playing, with a film and with a channel.
-- Status: **not device tested**. Seen in Chromium.
+- Expected: the parts of the "Remote" tab have the same size on every phone height; on a short screen the tab scrolls instead of shrinking.
+- Marker: `.mid{position:relative;width:100%;max-width:248px;justify-self:center}` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Test steps (**not device tested**): open the page on the phone with nothing playing, with a film and with a channel; the arrow pad and buttons are full size and everything is reachable by scrolling above the bottom bar.
+- Status: **not device tested**.
 
 ### B-635 Phone remote: now playing card, tracks on the phone, quick start bar, touchpad (T-382)
 
@@ -6793,6 +6793,14 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Test steps (**not device tested**): see `docs/tasks/T-656-settings-tabs.md`.
 - Status: JVM tests `SettingsTabLogicTest`, `DictT656Test`; **not device tested**.
 
+### B-986 A relay script address with an HLS playlist in a parameter plays as HLS (T-657)
+
+- Expected: an address whose path ends in ".php" and that has a parameter with a web address ending in ".m3u8" is opened as HLS, in the player, the live preview and the second picture. Addresses ending in ".m3u8" and all other addresses behave as before.
+- Marker: `private fun forwardsPlaylist(query: String)` in `app/src/main/java/com/ipvio/stream/HlsLogic.kt`
+- Marker: `val hlsType = if (HlsLogic.isHls(clean))` in `app/src/main/java/com/ipvio/stream/PlayerStream.kt`
+- Test steps: 1. Add `https://iptv-org.github.io/iptv/languages/ron.m3u`. 2. Start a channel whose address is `rundle.tv/proxy5.php?src=….m3u8` (the diagnostics or the list file show the address): it plays if the server is up. 3. A normal `.m3u8` channel and an Xtream channel still play.
+- Status: JVM test `HlsLogicTest`; **not device tested**.
+
 ### B-989 Kids hub: age ratings come before the rest of the lists (T-661)
 
 - Expected: with the Kids hub on, the age ratings are asked as soon as every list has its first pages and the "adult animation" list is complete; the hub fills while the remaining list pages wait. With the hub off, the lists load as before.
@@ -6800,4 +6808,3 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `run(store, s.lists(), false, skip)` in `app/src/main/java/com/ipvio/stream/SmartCatFetch.kt`
 - Test steps: 1. Switch the Kids hub on with a fresh install and a TMDB key, leave the app idle. 2. The line "n of m age ratings have been requested" appears in Settings > Genres & categories > "Smart categories" long before all list pages are loaded, and "Kids" shows titles. 3. No adult animation appears in "Kids".
 - Status: JVM `SmartCatLogicTest`; **not device tested**.
-
