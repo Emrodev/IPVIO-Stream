@@ -1,3 +1,8 @@
+## UPDATE 2026-12-27 - T-659 README for 1.6, branch `claude/funny-darwin-f541uj`
+
+- README text and screenshots updated from the website. No app code changed. No pull request yet.
+- Next free: T-660, B-987, TESTING T538.
+
 ## UPDATE 2026-12-26 - T-658 phone remote at normal size, branch `claude/brave-albattani-sgaa64` (PR #577)
 
 - T-506 shrinking removed. B-786, TESTING T537. Looked at in Chromium with a stand-in page only. **Not device tested.**
