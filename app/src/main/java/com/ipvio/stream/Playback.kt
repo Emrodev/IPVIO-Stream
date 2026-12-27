@@ -5,10 +5,13 @@ import android.media.MediaCodecList
 import android.net.ConnectivityManager
 import android.os.Build
 import android.view.WindowManager
+import androidx.annotation.OptIn
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.common.util.Util
 
 /**
  * What this device can do (determined once): largest screen resolution and whether a hardware decoder handles 4K (HEVC).
@@ -29,15 +32,21 @@ object DeviceCaps {
     }
 
     /** Blocking; waits for a running [initAsync]. */
+    @OptIn(UnstableApi::class)
     @Synchronized
     fun init(c: Context) {
         if (done) return
-        displayHeight = runCatching {
+        val modes = runCatching {
             @Suppress("DEPRECATION")
             val d = (c.applicationContext.getSystemService(Context.WINDOW_SERVICE) as WindowManager).defaultDisplay
-            val modes = d.supportedModes.map { maxOf(it.physicalHeight, it.physicalWidth * 9 / 16) }
-            (modes + maxOf(d.mode.physicalHeight, d.mode.physicalWidth * 9 / 16)).maxOrNull() ?: 0
-        }.getOrDefault(0)
+            d.supportedModes.map { maxOf(it.physicalHeight, it.physicalWidth * 9 / 16) } +
+                maxOf(d.mode.physicalHeight, d.mode.physicalWidth * 9 / 16)
+        }.getOrDefault(emptyList())
+        // The panel of a TV, when its menus run below it. Both names are read: a TV may fill only one, whatever its Android version.
+        val tv = runCatching { Util.isTv(c.applicationContext) }.getOrDefault(false)
+        val panel = if (tv) listOf("vendor.display-size", "sys.display-size").map { runCatching { Util.getSystemProperty(it) }.getOrNull() }
+        else emptyList()
+        displayHeight = QualityLogic.screenHeight(modes, tv, panel)
         hevc4k = runCatching {
             MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.any { ci ->
                 if (ci.isEncoder) return@any false

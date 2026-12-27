@@ -1,4 +1,4 @@
-# T-659 README for version 1.6
+# T-662 README for version 1.6
 
 - Goal: the README describes version 1.6 and shows the current screenshots.
 - Affected files: `README.md`, `docs/screenshots/`, `CHANGELOG.md`.

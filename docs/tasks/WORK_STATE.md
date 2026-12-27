@@ -1,7 +1,13 @@
-## UPDATE 2026-12-27 - T-659 README for 1.6, branch `claude/funny-darwin-f541uj`
+## UPDATE 2026-12-27 - T-662 README for 1.6, branch `claude/funny-darwin-f541uj`
 
-- README text and screenshots updated from the website. No app code changed. No pull request yet.
-- Next free: T-660, B-987, TESTING T538.
+- README text and screenshots updated from the website. No app code changed. Pull request into `dev`.
+- Next free: T-663, B-990, TESTING T541.
+
+## UPDATE 2026-12-27 - T-661 Kids hub stays empty while the lists load (branch fix/kids-age-ratings-wait, from dev)
+
+- `docs/tasks/T-661-kids-ratings-before-list-tails.md`, B-989, TESTING T540. 4,843 unit tests, 0 failed, 3 skipped; debug build passed; not device tested.
+- Open: needs the maintainer's approval (visible order of loading). The empty page still says there are no kids titles while
+  ratings are pending.
 
 ## UPDATE 2026-12-26 - T-658 phone remote at normal size, branch `claude/brave-albattani-sgaa64` (PR #577)
 
@@ -14,6 +20,12 @@
 - Run here: `HlsLogicTest` on a standalone Kotlin JVM build; no Android compile, no full test run. **Not device tested.**
 - Open: which channels the reporter means; `.htm` and `/manifest` entries of the list are not covered.
 - Next free: T-658, B-987, TESTING T537.
+
+## UPDATE 2026-12-26 - T-660 4K TV with Full HD menus (branch fix/4k-panel-on-1080p-tv, from dev)
+
+- `docs/tasks/T-660-4k-panel-full-hd-menus.md`, B-988, TESTING T539. Unit tests and debug build passed; 1080p emulator unchanged. A 4K TV shows "4K screen" (release 1.6 there: "Full HD screen"); 4K playback not tried.
+- Open: test on a 4K TV (can the app read `sys.display-size`, does 4K play), maintainer approval for the visible effect.
+- Next free: T-661, B-989, TESTING T540.
 
 ## UPDATE 2026-12-26 - release 1.6 prepared, branch `claude/release-1.6` (from `dev` ac1244da)
 
@@ -3566,3 +3578,9 @@ Everything is in `docs/tasks/RECAP-2026-12-10.md` (code changes, decisions, rele
 - Done: `DetailScreen.kt` (two columns on TV only, buttons moved into lambdas, second row behind "Show more", compact episode rows, season chips), `DetailTouchLogic.twoColumn` + test, B-433, CHANGELOG, TESTING T243.
 - Checks: behaviour-check 0 missing; ui-check 0 over baseline; protected-check no change; brace balance only. Not compiled, JVM test not run, not device tested.
 - Open: compile in Android Studio, device test of B-433 (focus order season chips and episodes, trailer, long seasons); cast and similar rows are now in the left column (compact); check on the device that everything fits on one screen. Pushed to dev (e86e1b92); the cast change follows.
+
+## UPDATE 2026-12-27 - T-659 categories page lost a further playlist, branch `claude/great-allen-tbl945`
+
+- A rebuilt categories page was forgotten on leaving it; the request now carries what it was built from. B-987, TESTING T538.
+  4,847 tests, 0 failed. No row for `docs/WEBSITE.md` (no page affected). **Not device tested.** Next: steps of the task file.
+- Next free: T-662, B-990, TESTING T541.

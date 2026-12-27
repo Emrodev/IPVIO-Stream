@@ -83,7 +83,16 @@ object SmartCatFetch {
             val s = SmartCatSettings.settings(app)
             if (s.mayLoad(MetaRepo.enabled())) {
                 val store = SmartCatStore.get(app)
-                if (run(store, s.lists(), refresh) && s.kidsHub(true)) ages(store)
+                val skip = HashSet<Pair<String, Boolean>>()
+                if (!s.kidsHub(true)) {
+                    run(store, s.lists(), refresh, skip)
+                } else if (run(store, s.lists(), refresh, skip, beforeAges = true)) {
+                    // T-661: the age ratings do not wait for the rest of the lists (up to 2,950 requests): the Kids hub is
+                    // empty until they come
+                    ages(store)
+                    // also after the ratings gave up: one title that always fails must not leave the lists unfinished for good
+                    run(store, s.lists(), false, skip)
+                }
             }
         }
     }
@@ -93,9 +102,11 @@ object SmartCatFetch {
     fun stop() { job?.cancel() }
 
     /** False when the pass was stopped (no connection, key refused), so nothing else should be asked. */
-    private suspend fun run(store: SmartCatStore, lists: List<CollectionRules.Coll>, refresh: Boolean): Boolean {
+    private suspend fun run(
+        store: SmartCatStore, lists: List<CollectionRules.Coll>, refresh: Boolean, skip: MutableSet<Pair<String, Boolean>>,
+        beforeAges: Boolean = false
+    ): Boolean {
         val t0 = System.currentTimeMillis()
-        val skip = HashSet<Pair<String, Boolean>>()
         var stopped = false
         pages = 0
         val steps = SmartCatRefreshLogic.Steps(SmartCatFetchLogic.PAGES_PER_STEP)
@@ -108,7 +119,7 @@ object SmartCatFetch {
             while (true) {
                 while (AppNav.playing) delay(2_000)
                 Calm.await(CalmLogic.QUIET_MS, CalmLogic.PAUSE_MAX_MS)
-                val step = SmartCatLogic.next(store.states(), System.currentTimeMillis(), lists, skip) ?: break
+                val step = SmartCatLogic.next(store.states(), System.currentTimeMillis(), lists, skip, beforeAges) ?: break
                 val coll = lists.first { it.key == step.key }
                 val rule = coll.rule(step.isTv)
                 val path = rule?.let { CollectionRules.discoverPath(it, step.isTv, step.page) }
