@@ -4804,7 +4804,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `fun kidsHub(keyWorks: Boolean): Boolean = mayLoad(keyWorks) && kids && consentKids` in `app/src/main/java/com/ipvio/stream/SmartCatPrefsLogic.kt`
 - Marker: `if (v && !s.consentKids) askKids = true` in `app/src/main/java/com/ipvio/stream/SmartCatSettingsBlock.kt`
 - Marker: `if (SmartCatPrefsLogic.loosensKids(s, after) && Parental.hasPinFor(ctx, Profiles.active))` in `app/src/main/java/com/ipvio/stream/SmartCatSettingsBlock.kt`
-- Marker: `if (run(store, s.lists(), refresh) && s.kidsHub(true)) ages(store)` in `app/src/main/java/com/ipvio/stream/SmartCatFetch.kt`
+- Marker: `} else if (run(store, s.lists(), refresh, skip, beforeAges = true)) {` in `app/src/main/java/com/ipvio/stream/SmartCatFetch.kt`
 - Marker: `): Boolean = stored != null && SmartCatLogic.isKids(genres, stored.age, limit, showUnrated && adultListLoaded, blocked)` in `app/src/main/java/com/ipvio/stream/KidsHubLogic.kt`
 - Marker: `val pageHero = if (hub) heroItems.filter(hubFilter) else heroItems` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Test steps (**not device tested**): 1. Update with the smart categories on: the menu is as before; no new requests. 2. Settings > "Smart categories" > "Kids hub": "Counting requests" and then a dialog with a number; "Cancel": still off. 3. Agree: "Kids" appears after "Anime"/"Series"; the line "n of m age ratings have been requested" counts up and the hub fills. 4. Every row, the big picture, "All kids titles" and "Categories" hold only suitable titles; spot-check ratings of 20 titles on their title page. 5. Set "Highest age" to FSK 0: titles rated 6 and higher are gone. 6. Set a profile PIN, then raise the age or switch unrated titles on: the PIN is asked; a wrong PIN changes nothing; lowering needs no PIN. 7. "Reset this page" with a PIN and age 0: the age stays 0. 8. An adult category and a private category are nowhere in the hub. 9. Play something while ratings load: the counter stands still. 10. Large playlist (database mode): older kids titles appear. 11. Switch the hub off: the entry is gone.
@@ -6793,6 +6793,14 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Test steps (**not device tested**): see `docs/tasks/T-656-settings-tabs.md`.
 - Status: JVM tests `SettingsTabLogicTest`, `DictT656Test`; **not device tested**.
 
+### B-989 Kids hub: age ratings come before the rest of the lists (T-661)
+
+- Expected: with the Kids hub on, the age ratings are asked as soon as every list has its first pages and the "adult animation" list is complete; the hub fills while the remaining list pages wait. With the hub off, the lists load as before.
+- Marker: `if (beforeAges && limit == MAX_PAGES && c.key != CollectionRules.ADULT_ANIMATION_LIST) continue` in `app/src/main/java/com/ipvio/stream/SmartCatLogic.kt`
+- Marker: `run(store, s.lists(), false, skip)` in `app/src/main/java/com/ipvio/stream/SmartCatFetch.kt`
+- Test steps: 1. Switch the Kids hub on with a fresh install and a TMDB key, leave the app idle. 2. The line "n of m age ratings have been requested" appears in Settings > Genres & categories > "Smart categories" long before all list pages are loaded, and "Kids" shows titles. 3. No adult animation appears in "Kids".
+- Status: JVM `SmartCatLogicTest`; **not device tested**.
+
 ### B-986 A relay script address with an HLS playlist in a parameter plays as HLS (T-657)
 
 - Expected: an address whose path ends in ".php" and that has a parameter with a web address ending in ".m3u8" is opened as HLS, in the player, the live preview and the second picture. Addresses ending in ".m3u8" and all other addresses behave as before.
@@ -6808,3 +6816,11 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `onRebuilt = { cats = it }` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Test steps (**not device tested**): see `docs/tasks/T-659-categories-lose-further-playlist.md`.
 - Status: JVM test `CatRebuildLogicTest`; **not device tested**.
+
+### B-988 Player: a 4K TV with Full HD menus counts as a 4K screen (T-660)
+
+- Expected: on a TV whose display modes end at 1080p but whose system states a 4K panel, "This device:" (Settings > Player > Source & quality) says "4K screen", and with a 4K decoder "Automatic (suits this device)" starts the 4K source of a movie. Phones, tablets and Full HD TVs behave as before.
+- Marker: `listOf("vendor.display-size", "sys.display-size")` in `app/src/main/java/com/ipvio/stream/Playback.kt`
+- Marker: `QualityLogic.screenHeight(modes, tv, panel)` in `app/src/main/java/com/ipvio/stream/Playback.kt`
+- Test steps (4K TV): 1. Settings > Player > Source & quality: the line "This device:" says "4K screen". 2. Play a movie that has a 4K and another source: no notice at the start, the stream info shows 4K.
+- Status: JVM tests `PlaybackLogicTest`; step 1 checked on an Android TV 11 with a 4K panel, step 2 (4K playback) **not tested**.

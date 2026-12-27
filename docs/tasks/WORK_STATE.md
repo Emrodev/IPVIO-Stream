@@ -1,3 +1,9 @@
+## UPDATE 2026-12-27 - T-661 Kids hub stays empty while the lists load (branch fix/kids-age-ratings-wait, from dev)
+
+- `docs/tasks/T-661-kids-ratings-before-list-tails.md`, B-989, TESTING T540. 4,843 unit tests, 0 failed, 3 skipped; debug build passed; not device tested.
+- Open: needs the maintainer's approval (visible order of loading). The empty page still says there are no kids titles while
+  ratings are pending.
+
 ## UPDATE 2026-12-26 - T-658 phone remote at normal size, branch `claude/brave-albattani-sgaa64` (PR #577)
 
 - T-506 shrinking removed. B-786, TESTING T537. Looked at in Chromium with a stand-in page only. **Not device tested.**
@@ -9,6 +15,12 @@
 - Run here: `HlsLogicTest` on a standalone Kotlin JVM build; no Android compile, no full test run. **Not device tested.**
 - Open: which channels the reporter means; `.htm` and `/manifest` entries of the list are not covered.
 - Next free: T-658, B-987, TESTING T537.
+
+## UPDATE 2026-12-26 - T-660 4K TV with Full HD menus (branch fix/4k-panel-on-1080p-tv, from dev)
+
+- `docs/tasks/T-660-4k-panel-full-hd-menus.md`, B-988, TESTING T539. Unit tests and debug build passed; 1080p emulator unchanged. A 4K TV shows "4K screen" (release 1.6 there: "Full HD screen"); 4K playback not tried.
+- Open: test on a 4K TV (can the app read `sys.display-size`, does 4K play), maintainer approval for the visible effect.
+- Next free: T-661, B-989, TESTING T540.
 
 ## UPDATE 2026-12-26 - release 1.6 prepared, branch `claude/release-1.6` (from `dev` ac1244da)
 
@@ -3566,4 +3578,4 @@ Everything is in `docs/tasks/RECAP-2026-12-10.md` (code changes, decisions, rele
 
 - A rebuilt categories page was forgotten on leaving it; the request now carries what it was built from. B-987, TESTING T538.
   4,847 tests, 0 failed. No row for `docs/WEBSITE.md` (no page affected). **Not device tested.** Next: steps of the task file.
-- Next free: T-660, B-988, TESTING T539.
+- Next free: T-662, B-990, TESTING T541.
