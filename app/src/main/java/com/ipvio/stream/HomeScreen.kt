@@ -299,7 +299,7 @@ private suspend fun catReqOf(ctx: Context, tab: Int, data: HomeData, builtFor: C
         counts = db?.second ?: emptyMap(), dbKind = if (db != null) kind else null, builtFor = builtFor)
 }
 
-/** T-657: what a categories page is built from now. Read before building, so a change meanwhile builds it again. */
+/** T-659: what a categories page is built from now. Read before building, so a change meanwhile builds it again. */
 private fun catStamp() = CatStamp(AreaSource.version, PlaylistStore.sourceNames)
 
 /**

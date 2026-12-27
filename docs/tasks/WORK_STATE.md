@@ -1,3 +1,15 @@
+## UPDATE 2026-12-26 - T-658 phone remote at normal size, branch `claude/brave-albattani-sgaa64` (PR #577)
+
+- T-506 shrinking removed. B-786, TESTING T537. Looked at in Chromium with a stand-in page only. **Not device tested.**
+- Next free: T-659, B-987, TESTING T538.
+
+## UPDATE 2026-12-26 - T-657 relay script addresses as HLS, branch `claude/brave-albattani-sgaa64`
+
+- `proxy5.php?src=….m3u8` is opened as HLS (iptv-org `ron.m3u`). B-986, TESTING T536, task file `T-657-relay-script-hls.md`.
+- Run here: `HlsLogicTest` on a standalone Kotlin JVM build; no Android compile, no full test run. **Not device tested.**
+- Open: which channels the reporter means; `.htm` and `/manifest` entries of the list are not covered.
+- Next free: T-658, B-987, TESTING T537.
+
 ## UPDATE 2026-12-26 - release 1.6 prepared, branch `claude/release-1.6` (from `dev` ac1244da)
 
 - `versionName` 1.6, `versionCode` 25, CHANGELOG `## 1.6`, `docs/release-notes/v1.6.md` (highlights 269 of 300 characters).
@@ -3550,8 +3562,8 @@ Everything is in `docs/tasks/RECAP-2026-12-10.md` (code changes, decisions, rele
 - Checks: behaviour-check 0 missing; ui-check 0 over baseline; protected-check no change; brace balance only. Not compiled, JVM test not run, not device tested.
 - Open: compile in Android Studio, device test of B-433 (focus order season chips and episodes, trailer, long seasons); cast and similar rows are now in the left column (compact); check on the device that everything fits on one screen. Pushed to dev (e86e1b92); the cast change follows.
 
-## UPDATE 2026-12-27 - T-657 categories page lost a further playlist, branch `claude/great-allen-tbl945`
+## UPDATE 2026-12-27 - T-659 categories page lost a further playlist, branch `claude/great-allen-tbl945`
 
-- A rebuilt categories page was forgotten on leaving it; the request now carries what it was built from. B-986, TESTING T536.
+- A rebuilt categories page was forgotten on leaving it; the request now carries what it was built from. B-987, TESTING T538.
   4,847 tests, 0 failed. No row for `docs/WEBSITE.md` (no page affected). **Not device tested.** Next: steps of the task file.
-- Next free: T-658, B-987, TESTING T537.
+- Next free: T-660, B-988, TESTING T539.

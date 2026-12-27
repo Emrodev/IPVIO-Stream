@@ -55,7 +55,7 @@ data class CatReq(
     val dbKind: Kind? = null,
     /** T-276f: the categories are [ipvio] and nothing else (Anime hub): no other source to choose, no provider category behind a name. */
     val fixed: Boolean = false,
-    /** T-657: the playlist choice and shown playlists this request was built from; null = built without them (hubs). */
+    /** T-659: the playlist choice and shown playlists this request was built from; null = built without them (hubs). */
     val builtFor: CatStamp? = null
 )
 
@@ -177,7 +177,7 @@ fun CategoriesScreen(
     /** The last argument is the genre when an IPVIO genre category was opened, otherwise null (#27). */
     onPick: (String, List<Item>, Int, String?) -> Unit, onOpen: (Item) -> Unit,
     onBack: () -> Unit, onGoTab: (Int) -> Unit,
-    /** T-657: a new request for this page; the caller keeps it, so it is still there after leaving the page and coming back. */
+    /** T-659: a new request for this page; the caller keeps it, so it is still there after leaving the page and coming back. */
     onRebuilt: (CatReq) -> Unit
 ) {
     val ctx = LocalContext.current
@@ -189,7 +189,7 @@ fun CategoriesScreen(
     val req = start
     val areaVer = AreaSource.version
     val srcNames = PlaylistStore.sourceNames
-    // T-657: compared with what the request was built from, not with what was there when the page opened: the page is left for a
+    // T-659: compared with what the request was built from, not with what was there when the page opened: the page is left for a
     // title or the player and opened again with the same request
     LaunchedEffect(start, areaVer, srcNames) {
         if (section != 0 && CatRebuildLogic.stale(start.builtFor, areaVer, srcNames)) runCatching { onRebuilt(catReqFor(ctx, section)) }

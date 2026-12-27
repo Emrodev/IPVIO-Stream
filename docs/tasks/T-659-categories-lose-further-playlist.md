@@ -1,4 +1,4 @@
-# T-657: Categories page loses a further playlist after playback
+# T-659: Categories page loses a further playlist after playback
 
 Status: implemented, **not device tested**. Reported by the maintainer.
 
