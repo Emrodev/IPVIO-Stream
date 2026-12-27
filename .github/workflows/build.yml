@@ -2,7 +2,8 @@ name: Build APK
 
 on:
   push:
-    branches: [ main, dev ]
+    # main is covered by release.yml, which tests and builds there (T-662)
+    branches: [ dev ]
   pull_request:
   workflow_dispatch:
 
@@ -35,14 +36,14 @@ jobs:
           name: ipvio-stream-debug
           path: app/build/outputs/apk/debug/*.apk
       # T-318a: bench build (optimized like a release, debug key, test app ID) to measure the real start time
-      # T-484: only on dev and by hand; it took about 5 of 12 minutes of every pull request run
+      # Only by hand (Actions > Build APK > Run workflow): it takes about 5 of 12 minutes and is only needed for measuring (T-662)
       - name: Build bench APK
-        if: github.ref == 'refs/heads/dev' || github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch'
         env:
           TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
         run: ./gradlew --no-daemon assembleBench
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.ref == 'refs/heads/dev' || github.event_name == 'workflow_dispatch'
+        if: github.event_name == 'workflow_dispatch'
         with:
           name: ipvio-stream-bench
           path: app/build/outputs/apk/bench/*.apk
