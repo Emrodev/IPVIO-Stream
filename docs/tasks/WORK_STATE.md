@@ -15,6 +15,18 @@
 - `docs/tasks/T-664-espn-address-refused.md`, B-991, TESTING T542. Unit tests run; games, tables and the game page checked on an Android 14 TV.
 - Open: team page, player page and top scorers on a device. The league page still says "No games today." when the service does not answer.
 - T-663, B-990 and T541 are used by another branch. Next free: T-665, B-992, TESTING T543.
+## UPDATE 2026-12-28 - website guides `quick-start-tv` and `best-setup`
+
+- Website sources: branch `claude/adoring-einstein-fcc5a7` (contains `website/iptv-guides-phone-pc`, based on `gh-pages`). `python3 _src/build.py`
+  passes (340 pages). Published on `gh-pages` as 157660b0 with the maintainer's approval; the Pages deployment succeeded.
+- New page `best-setup`: recommended setup in ten steps, ten languages. `add-playlist` links to it. Looked at in Chromium (German, Arabic, English at
+  phone width). `quick-start-pc`: bullet of step 7 and the `adb` command were shown with raw signs, fixed.
+- `quick-start-pc` rewritten on the website branch: the normal way on the TV with the remote, no PC and no emulator (maintainer's correction). Renamed to
+  `quick-start-tv` on the maintainer's request; the old address forwards. Published on `gh-pages` as 6e474c5b.
+- Open: picture of the 404 message (now step 6); native-speaker check; device check of the steps, the
+  country options and the menu paths of `best-setup`.
+- Found, not changed: `DictPt6.kt` has a Spanish text for "Show and hide categories"; the live sync texts in `DriveUi.kt` are English in every language.
+- No app code changed. Next free IDs unchanged: T-663, B-990, TESTING T541.
 
 ## UPDATE 2026-12-27 - T-662 README for 1.6, branch `claude/funny-darwin-f541uj`
 
