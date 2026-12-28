@@ -1,3 +1,8 @@
+## UPDATE 2026-12-28 - T-680 ClearKey DRM from M3U (#347, branch claude/issue-347-clearkey)
+
+- `docs/tasks/T-680-clearkey-drm.md`, B-1050, TESTING T610 (reserved IDs; other sessions run in parallel). Pull request into `dev`, not merged.
+- Open: device steps of B-1050; website row; Widevine would be its own task.
+
 ## UPDATE 2026-12-28 - T-668 backup with playlists is encrypted (implemented)
 
 - Approved with D1 to D3 as recommended. `docs/tasks/T-668-protect-full-backup.md`, B-995, TESTING T546. Unit tests run in CI only; not device tested.

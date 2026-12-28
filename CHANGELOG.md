@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- M3U lists: channels protected with ClearKey can be played (`inputstream.adaptive.drm` and `drm_legacy`, keys in the list or a
+  ClearKey license server). Widevine, PlayReady and the old `license_type`/`license_key` properties are not supported. Such streams
+  cannot be downloaded. Each playlist is read again once at its next refresh (T-680, B-1050, #347). Not device tested.
 - A backup with playlists is now encrypted with a password of at least 8 characters that you type on the TV, both as a file and over Wi-Fi ("Release playlists with a password"). Restoring it asks for that password. Older app versions do not restore the playlists from such a file; backups written before still restore.
 
 - Phone pages: the code on the TV now has 6 digits instead of 4. A web page other than the TV's own can no longer send anything to the TV through the phone's browser, and the lock after five wrong codes also holds for requests sent at the same time. A phone that remembered the old code asks once more (T-667, B-994). Not device tested.

@@ -6874,3 +6874,14 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `fun RestorePasswordDialog(` in `app/src/main/java/com/ipvio/stream/BackupPasswordUi.kt`
 - Test steps (TV; second device or clean install): 1. Settings > Backup > File: save with playlists, set a password, open the file on a computer: no server address, user or password readable. 2. Restore it: wrong password (nothing changes), then the right one (playlists are there). 3. Wi-Fi tab: start, try the download with playlists before and after releasing on the TV. 4. Upload that file from the phone on the "Add playlist" screen: the TV asks for the password. 5. Restore a backup made with the previous version. 6. D-pad: the focus starts in the first field and reaches both buttons; check on a phone too.
 - Status: JVM `BackupPasswordLogicTest`, `BackupRoundTripTest`, `PhoneImportTest`, `DictT668Test`; **not device tested**.
+
+### B-1050 ClearKey channels of M3U lists play (T-680)
+
+- Expected: an M3U entry with `inputstream.adaptive.drm` or `drm_legacy` for `org.w3.clearkey` plays in the player, the previews and the second picture. Its headers still apply and favourites and history stay. Entries of other DRM systems behave as before. Such a stream offers no download. No key appears in Settings > Diagnostics.
+- Marker: `drm = ClearKeyLogic.parseDrm(` in `app/src/main/java/com/ipvio/stream/StreamHeaderLogic.kt`
+- Marker: `ClearKeyLogic.of(url)` in `app/src/main/java/com/ipvio/stream/PlayerStream.kt`
+- Marker: `setDrmSessionManagerProvider(ClearKeyDrm())` in `app/src/main/java/com/ipvio/stream/PlayerBuild.kt`
+- Marker: `const val RULES = 3` in `app/src/main/java/com/ipvio/stream/LangTagLogic.kt`
+- Test steps: 1. Add https://github.com/LITUATUI/M3UPT/blob/main/M3U/M3UPT.m3u (raw address), open the DRM group: a `drm` and a `drm_legacy` channel show picture and sound (they may need a Portuguese connection). 2. Highlight one in Live TV: the preview plays. 3. Picture-in-picture with one of them. 4. Zap to a normal channel and back. 5. Settings > Diagnostics report: no key.
+- Status: JVM `ClearKeyLogicTest`; **not device tested**.
+

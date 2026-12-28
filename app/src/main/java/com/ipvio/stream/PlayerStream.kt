@@ -24,7 +24,9 @@ internal fun openStream(player: androidx.media3.exoplayer.ExoPlayer, url: String
         hlsType != null -> item.buildUpon().setMimeType(hlsType).build()
         else -> item
     }
-    player.setMediaItem(media, startMs)
+    // T-680: the playlist's ClearKey travels as the tag of the item, read by [ClearKeyDrm]
+    val drm = ClearKeyLogic.of(url)
+    player.setMediaItem(if (drm == null) media else media.buildUpon().setTag(drm).build(), startMs)
     player.prepare()
     player.playWhenReady = true
     true

@@ -63,7 +63,7 @@ fun buildMainPlayer(ctx: Context): BuiltPlayer {
                 { dsf -> DefaultMediaSourceFactory(ctx, TsSpliceExtractor.Factory(CuelessMkvExtractor.Factory(), tsSplice)).setDataSourceFactory(dsf) },
                 // Short network hiccups are retried inside the player (several times) instead of ending in an error
                 IptvLoadErrorPolicy()
-            )
+            ).setDrmSessionManagerProvider(ClearKeyDrm())   // T-680
         )
         .build()
         .also {
