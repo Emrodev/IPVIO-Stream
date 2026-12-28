@@ -4052,7 +4052,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `private fun HoldButton(` in `app/src/main/java/com/ipvio/stream/BoomerExit.kt`
 - Marker: `internal fun BoomerRail(` in `app/src/main/java/com/ipvio/stream/BoomerSettings.kt`
 - Marker: `Boomer.enabled && d?.kind == Kind.SERIES -> key(d!!.id) {` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
-- Marker: `if (Boomer.enabled) when (BoomerPlayerLogic.act(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `if (SimplePlayer.on) when (BoomerPlayerLogic.act(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps (**not device tested**, Fire TV or Android TV, then a phone in landscape): 1. Update over an installation with Simple Mode set up: channels, order, titles and PIN are as before. 2. Settings > Simple Mode: change the size, move an area, hide "Continue watching": the picture follows; Undo. 3. "PIN when leaving" without a PIN: enter a new one twice. 4. Start the mode, restart the app: it starts in the mode; switch the TV off and on. 5. Press Back several times: nothing closes. Go to the very end, OK: "No, stay here" has the focus. 6. "Yes, exit": wrong PIN refused, right PIN ends the mode. 7. "Forgot the PIN?": hold OK, let go after 5 seconds (nothing), then 10 seconds: the mode ends, Settings > Parental controls still asks for the PIN. 8. Hold Back for 10 seconds: PIN. 9. Channel: all arrow keys, P+ and P-, OK, volume keys, Back: the cursor is on the channel watched last. 10. Movie: OK, OK, Left, Right, Back: tiles. 11. Series: "Continue watching", an episode, Back twice. 12. Network off: message and "Try again". 13. Restore a backup with the mode on, on a device without a PIN: the exit works without a PIN. 14. Weak device: moves without delay. 15. Phone: buttons in the player, long press on the title, hold with the finger; upright the tiles run down.
 - Status: not device tested. JVM `BoomerLogicTest`, `BoomerExitLogicTest`, `DictT389Test`. Pictures from the picture tool (TV, phone landscape and upright) looked at.
 
@@ -5319,7 +5319,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 - Expected: a movie or episode that buffers on after the last automatic reconnect shows "The provider has stopped sending data." with "Try again", "Other source" (only with more than one source) and "Back". Final playback errors, an unavailable archive show and a portal that gives no address show the same buttons; live channels also "Previous channel" when there is one. The focus is on "Try again"; it opens the title anew at the place reached (live: the live picture). Left and Right move between the buttons; at the two ends, and with Up and Down, the keys keep their meaning in the player. When data arrives after all, the message disappears by itself. Live channels go on reconnecting without limit. When a Stalker portal gives no address for a channel, the channel before stops. In Boomer mode there are no buttons. Since T-543 a live channel that never starts shows the buttons while the reconnects go on (B-823).
 - Marker: `PlayerRecoveryLogic.Stall.GIVE_UP -> if (!stuck) {` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
-- Marker: `stuck && !Boomer.enabled -> stuckFocus.requestFocus()` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `stuck && !SimplePlayer.on -> stuckFocus.requestFocus()` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `fun choices(live: Boolean, sources: Int, previousChannel: Boolean): List<Choice>` in `app/src/main/java/com/ipvio/stream/PlayerRecoveryLogic.kt`
 - Test steps: 1. Movie, then cut the provider for good: after the retries the message with the buttons appears. Restore the provider, OK: the movie goes on where it was. 2. Channel that no longer exists: message with buttons, nothing plays, Back leaves. 3. Stalker portal, zap to a channel for which the portal gives no address: message, the channel before is silent. 4. Left at "Try again" on a live channel: channel list; Right at the last button: TV guide.
 - Status: steps 1 to 3 emulator tested (Android TV, mock provider, 23 Dec 2026); step 4, "Other source", "Previous channel" and a real device **not tested**.
@@ -6874,3 +6874,61 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `fun RestorePasswordDialog(` in `app/src/main/java/com/ipvio/stream/BackupPasswordUi.kt`
 - Test steps (TV; second device or clean install): 1. Settings > Backup > File: save with playlists, set a password, open the file on a computer: no server address, user or password readable. 2. Restore it: wrong password (nothing changes), then the right one (playlists are there). 3. Wi-Fi tab: start, try the download with playlists before and after releasing on the TV. 4. Upload that file from the phone on the "Add playlist" screen: the TV asks for the password. 5. Restore a backup made with the previous version. 6. D-pad: the focus starts in the first field and reaches both buttons; check on a phone too.
 - Status: JVM `BackupPasswordLogicTest`, `BackupRoundTripTest`, `PhoneImportTest`, `DictT668Test`; **not device tested**.
+
+### B-1090 Kids profile: own screen with kids titles and picked channels only (T-688)
+
+- Expected: A Kids profile shows "Movies", "Series", "Search", "Continue watching" (once something was watched) and "Live TV" (only with picked channels). No sidebar, settings, detail page, trailer, download or recording list. Only movies and series within the highest age; adult titles never.
+- Marker: `else if (Kids.active) Box(Modifier.fillMaxSize()) { KidsRoot(); AppToastHost() }` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `SmartCatTitles.hub(` in `app/src/main/java/com/ipvio/stream/KidsScreen.kt`
+- Test steps: (TV and phone) 1. With a TMDB key and a main PIN: add a Kids profile, age 6, pick two channels, allow age ratings. 2. Switch to it, wait for the ratings. 3. Browse every tab; no title above the age. 4. Search for an adult film: nothing. 5. Play a movie, a series episode and a channel.
+- Status: JVM `KidsLogicTest`; **not device tested**.
+
+### B-1091 Kids profile: leaving asks for the main PIN, choosing it asks for none (T-688)
+
+- Expected: "Leave Kids profile" and choosing another profile on "Who's watching?" ask for the PIN of the main profile; choosing a Kids profile asks for none. No 10-second hold, no "forgot PIN". Back and Home leave the app, not the profile; after an app or device restart the Kids profile is still the profile.
+- Marker: `if (from in kids) {` in `app/src/main/java/com/ipvio/stream/KidsLogic.kt`
+- Marker: `Kids.mainHasPin(ctx)) leaving = true` in `app/src/main/java/com/ipvio/stream/KidsScreen.kt`
+- Test steps: 1. Switch into the Kids profile from the Profiles page: no PIN. 2. "Leave": wrong PIN, five times (locked one minute), then the right one. 3. Force stop, restart the device: Kids profile again. 4. "Ask at start" on: choose the main profile on the picker: PIN. 5. Hold Back for 10 seconds: no way out.
+- Status: JVM `KidsLogicTest`; **not device tested**.
+
+### B-1092 Kids profile: nothing from outside opens the app around it (T-688)
+
+- Expected: In a Kids profile the phone remote is not started, colour keys do nothing, the "Watch Next" and recommendation rows on the TV home screen are cleared, and reminder or other notifications only bring up the Kids screen. No update dialog and no sports alerts.
+- Marker: `if (colour >= 0 && (Kids.active ||` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `General.watchNext && !Kids.active` in `app/src/main/java/com/ipvio/stream/WatchNext.kt`
+- Marker: `General.recommendRow && !Kids.active` in `app/src/main/java/com/ipvio/stream/PreviewRow.kt`
+- Test steps: 1. With "Continue watching" and recommendations on the TV home screen: switch to the Kids profile and press Home: the rows are gone. 2. Set a reminder in the adult profile, switch to Kids, tap the notification: the Kids screen. 3. Colour keys: nothing. 4. Open the phone remote address of earlier: not reachable.
+- Status: JVM `KidsLogicTest`; **not device tested**.
+
+### B-1093 Kids profile: the player has no menus (T-688)
+
+- Expected: The player of a Kids profile behaves like the one of Simple Mode: no control bar, guide, channel list or menu; Left and Right switch only among the picked channels.
+- Marker: `val on: Boolean get() = Boomer.enabled || Kids.active` in `app/src/main/java/com/ipvio/stream/Kids.kt`
+- Marker: `mutableStateOf(!Kids.active)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps: 1. Play a channel: OK, Menu, Info, Up, Down, digits, long OK: no menu opens. 2. Zap past the last picked channel: it wraps among them. 3. Play a movie: OK pauses, Left and Right jump. 4. On a phone: tap and double tap open no bar.
+- Status: JVM `KidsLogicTest`; **not device tested**.
+
+### B-1094 Kids profile: creation warns and offers a main PIN (T-688)
+
+- Expected: Adding a Kids profile explains it, says that a forgotten PIN has no way out in the app, and without a main PIN says that the lock cannot work and offers to set one (only the PIN; "Hide adult content" of the main profile is not changed). With a main PIN, every change to a Kids profile asks for it, and deleting it too.
+- Marker: `Parental.setPinOnly(ctx, 0, p)` in `app/src/main/java/com/ipvio/stream/KidsSettings.kt`
+- Marker: `class KidsGate(` in `app/src/main/java/com/ipvio/stream/KidsSettings.kt`
+- Marker: `if (isKids) gate.run(remove) else remove()` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps: 1. Main profile without PIN: add a Kids profile, both ways. 2. With PIN: from another unlocked profile change the age and delete the Kids profile: PIN asked. 3. D-pad through both windows.
+- Status: JVM `KidsLogicTest`; **not device tested**.
+
+### B-1095 Ask for the PIN at start, also for the last used profile (T-688)
+
+- Expected: Off by default. On: at app start "Who's watching?" shows and a profile with a PIN asks for it, also the one used last; a Kids profile needs none. Off: as before.
+- Marker: `askAdultPin = m.getBoolean("strict", false)` in `app/src/main/java/com/ipvio/stream/Profiles.kt`
+- Marker: `atStart && strict && hasPin(to)` in `app/src/main/java/com/ipvio/stream/KidsLogic.kt`
+- Test steps: 1. Setting off: start as before. 2. On: close the app completely, start, choose the main profile: PIN. 3. "Ask at start" off and setting on: still asked.
+- Status: JVM `KidsLogicTest`; **not device tested**.
+
+### B-1096 A restore never locks a device in a Kids profile (T-688)
+
+- Expected: The PIN is never in a backup. A restore keeps the device out of a Kids profile even if the backup was made in one; the mark, picked channels and age come back. Without a main PIN nothing is locked. The consent for age ratings has to be given again on a new device.
+- Marker: `KidsLogic.activeAfterRestore(` in `app/src/main/java/com/ipvio/stream/Backup.kt`
+- Marker: `"ipvio_kidslive"` in `app/src/main/java/com/ipvio/stream/Backup.kt`
+- Test steps: 1. Back up, clear app data, restore: no PIN is asked, the Kids profile is there, the parent allows the age ratings again. 2. Restore on a device with its own main PIN.
+- Status: JVM `KidsLogicTest`, `BackupRoundTripTest`; **not device tested**.

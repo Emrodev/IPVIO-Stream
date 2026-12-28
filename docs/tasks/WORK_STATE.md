@@ -1,3 +1,9 @@
+## UPDATE 2026-12-28 - T-688 Kids profile (issue #581), branch `claude/issue-581-kids-profile`
+
+- `docs/tasks/T-688-kids-profile.md`, B-1090 to B-1096, TESTING T650 to T653. Pull request into `dev`; not merged. 4,885 unit tests, 0 failed; debug build passed. **Not device tested.**
+- Open: device steps of B-1090 to B-1096; the four open choices in the task file; website row (T-688); translations not checked by native speakers.
+- Reserved for this task: B-1097 to B-1099, T654 to T659 (unused). Other issue sessions run in parallel.
+
 ## UPDATE 2026-12-28 - T-668 backup with playlists is encrypted (implemented)
 
 - Approved with D1 to D3 as recommended. `docs/tasks/T-668-protect-full-backup.md`, B-995, TESTING T546. Unit tests run in CI only; not device tested.

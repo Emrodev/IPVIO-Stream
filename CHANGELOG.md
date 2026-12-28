@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- New: a Kids profile (Settings > Profiles > "Add Kids profile"). It shows only movies and series up to the chosen age, Live TV only with the channels you pick, a search in these titles and nothing else: no menu, no settings, no phone remote. Choosing it needs no PIN; leaving it needs the PIN of the main profile, also after a restart. There is no way out without that PIN. It needs your own TMDB key for the age ratings. Not device tested (issue #581, T-688).
+- New setting on the Profiles page, off by default: "Always ask for the PIN at start", also for the profile used last (T-688).
+
 - A backup with playlists is now encrypted with a password of at least 8 characters that you type on the TV, both as a file and over Wi-Fi ("Release playlists with a password"). Restoring it asks for that password. Older app versions do not restore the playlists from such a file; backups written before still restore.
 
 - Phone pages: the code on the TV now has 6 digits instead of 4. A web page other than the TV's own can no longer send anything to the TV through the phone's browser, and the lock after five wrong codes also holds for requests sent at the same time. A phone that remembered the old code asks once more (T-667, B-994). Not device tested.

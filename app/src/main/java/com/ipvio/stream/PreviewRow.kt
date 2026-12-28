@@ -80,7 +80,7 @@ object PreviewRow {
             val settings = DiscoverStore.settings(app)
             val discoverOn = DiscoverSettingsLogic.effectiveOn(settings.on, MetaRepo.enabled())
             val action = PreviewRowLogic.action(
-                enabled = General.recommendRow, discoverOn = discoverOn, hasPlaylist = PlaylistStore.savedUrl(app) != null,
+                enabled = General.recommendRow && !Kids.active, discoverOn = discoverOn, hasPlaylist = PlaylistStore.savedUrl(app) != null,
                 listLoaded = PlaylistStore.channels.isNotEmpty() && !PlaylistStore.loading,
                 otherProfile = prefs.getInt(KEY_PROFILE, profile) != profile
             )

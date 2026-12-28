@@ -1856,8 +1856,13 @@ private fun ProfilesPage(ctx: Context, onExit: () -> Unit) {
     // the cursor does not stay on the slot of the removed profile
     val profileFocus = rememberFocusRemove()
     val profileKeys = Profiles.list.map { it.id.toString() }
+    // T-688: Kids profiles; with a main PIN every change to them asks for it
+    val gate = remember { KidsGate(ctx) }
+    var kidsNew by remember { mutableStateOf(false) }
+    var kidsOptions by remember { mutableIntStateOf(-1) }
     Profiles.list.toList().forEach { p -> androidx.compose.runtime.key(p.id) {
         val isActive = p.id == Profiles.active
+        val isKids = p.id in Profiles.kids
         // Layout: the name on its own line, the actions underneath (scrolls sideways when they do not fit, e.g. on a phone)
         Column(
             Modifier.fillMaxWidth().settingsPanel().padding(settingsMetrics().panelPad.dp),
@@ -1870,17 +1875,25 @@ private fun ProfilesPage(ctx: Context, onExit: () -> Unit) {
                     style = androidx.compose.ui.text.TextStyle(color = if (isActive) Accent2 else Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold),
                     maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
+                if (isKids) Badge("Kinderprofil")
                 if (Parental.hasPinFor(ctx, p.id)) AppIcon(AIcon.Lock, Accent2, size = 22.dp)
             }
+            if (isKids && !Kids.mainHasPin(ctx)) Hint("Das Hauptprofil hat keine PIN. Ohne PIN lässt sich das Kinderprofil nicht abschließen.")
             Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (!isActive) SmallPill("Wechseln") { if (Parental.hasPinFor(ctx, p.id)) { enterFor = p.id; enterMsg = null } else Profiles.switchTo(ctx, p.id) }
-                SmallPill("Umbenennen", profileFocus.target(p.id.toString())) { editing = p.id; name = p.name }
-                SmallPill(if (Parental.hasPinFor(ctx, p.id)) "PIN ändern" else "PIN hinzufügen") {
+                // T-688: a Kids profile opens without a PIN
+                if (!isActive) SmallPill("Wechseln") { if (!isKids && Parental.hasPinFor(ctx, p.id)) { enterFor = p.id; enterMsg = null } else Profiles.switchTo(ctx, p.id) }
+                SmallPill("Umbenennen", profileFocus.target(p.id.toString())) { val edit = { editing = p.id; name = p.name }; if (isKids) gate.run(edit) else edit() }
+                if (isKids) SmallPill("Einstellungen") { gate.run { kidsOptions = p.id } }
+                else SmallPill(if (Parental.hasPinFor(ctx, p.id)) "PIN ändern" else "PIN hinzufügen") {
                     pinFor = p.id; pinStep = if (Parental.hasPinFor(ctx, p.id)) 0 else 1; firstPin = null; pinMsg = null
                 }
                 if (!isActive && p.id != 0) ConfirmPill("Löschen") {
-                    profileFocus.before(profileKeys, p.id.toString())
-                    Profiles.remove(ctx, p.id)
+                    val remove = {
+                        profileFocus.before(profileKeys, p.id.toString())
+                        Profiles.remove(ctx, p.id)
+                        Unit
+                    }
+                    if (isKids) gate.run(remove) else remove()
                 }
             }
         }
@@ -1891,6 +1904,10 @@ private fun ProfilesPage(ctx: Context, onExit: () -> Unit) {
     }
     // T-079: the PIN is set per profile with its own button (not right after "Add profile")
     if (Profiles.list.size < Profiles.MAX) PillButton("Profil hinzufügen") { Profiles.add(ctx) }
+    if (Profiles.list.size < Profiles.MAX) PillButton("Kinderprofil hinzufügen") { kidsNew = true }
+    if (kidsNew) KidsCreate(ctx, { id -> kidsNew = false; if (id >= 0) kidsOptions = id }) { kidsNew = false }
+    if (kidsOptions >= 0) KidsOptions(ctx, kidsOptions, gate) { kidsOptions = -1 }
+    KidsGatePin(ctx, gate)
     if (pinFor >= 0) {
         val pinName = Profiles.list.firstOrNull { it.id == pinFor }?.let { Profiles.displayName(it) } ?: ""
         val title = when (pinStep) {
@@ -1927,6 +1944,12 @@ private fun ProfilesPage(ctx: Context, onExit: () -> Unit) {
         }
     }
     ToggleRow("Beim Start fragen: Wer schaut?", "Zeigt beim Öffnen der App die Profilauswahl, sobald es mehr als ein Profil gibt.", Profiles.askAtStart) { Profiles.setAsk(ctx, it) }
+    // T-688
+    if (Profiles.askAdultPin || Profiles.list.any { Parental.hasPinFor(ctx, it.id) }) {
+        ToggleRow("Beim Start immer nach der PIN fragen", "Ein Profil mit PIN fragt beim Start auch dann danach, wenn es zuletzt genutzt wurde.", Profiles.askAdultPin) { v ->
+            gate.run { Profiles.setAskAdultPin(ctx, v) }
+        }
+    }
 }
 
 /**

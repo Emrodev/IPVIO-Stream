@@ -53,6 +53,8 @@ This file is the contract for what the app must keep doing. A feature is removed
 | Search and voice search | `SearchScreen.kt`, `SearchLogic.kt`, `VoiceSearch.kt` | yes | unknown | |
 | Recently added | `RecentSortLogic.kt` | yes | unknown | |
 | Profiles (max. 5) | `Profiles.kt` | yes | unknown | |
+| Kids profile: kids titles up to an age, picked channels, leaving needs the main PIN | `Kids.kt`, `KidsLogic.kt`, `KidsScreen.kt`, `KidsSettings.kt` | yes (`KidsLogicTest`) | no | T-688, B-1090 to B-1096. Needs a TMDB key |
+| "Always ask for the PIN at start" (off by default) | `Profiles.kt`, `KidsLogic.kt` | yes (`KidsLogicTest`) | no | T-688, B-1095 |
 | Parental control | `Parental.kt`, `ParentalLogic.kt` | yes | unknown | 4-digit PIN, SHA-256 with salt, lock after 5 failed attempts for 60 s |
 | Simple mode (simplified interface) | `Boomer.kt`, `BoomerExit.kt`, `BoomerSettings.kt`, `BoomerLogic.kt` | yes | unknown | |
 | Styles: IPVIO, Minimal, Modern dark, Cinema, Compact, Soft, Weak device (background, menu, start page and cards in one step; colour theme stays) | `StyleLogic.kt`, `SettingsHub.kt` (`DesignPage`), `Store.kt` (`AppSettings.applyStyle`) | yes | no | T-212, issue #300; `docs/DESIGN.md` 2.6 |
