@@ -58,6 +58,10 @@ missing anything, jump back with the rewind keys or "30 s back", and return with
 player records the current show until its end in the TV guide (from its beginning if it is still in the buffer).
 Recordings are listed under *Live TV > Recordings* and in the settings, where you can also choose internal storage or a USB stick.
 
+## Event times from channel names
+
+Settings > Live TV, off by default. For channels without a guide: a name such as `NCAAB 001 | TEAM A @ TEAM B | 12.18 11:00 AM` is shown as a programme (3 hours assumed) and listed under "Events by time". "Time zone of channel names" applies to names without one (default: the app's time zone). Numeric dates that could be read both ways are read month first with AM/PM or a US zone, else day first.
+
 ## Transfer to another device
 *Backup > Phone (Wi-Fi) > Start transfer over Wi-Fi* shows an address and a code. On the old device download the backup on your phone
 (optionally with playlists), on the new device start the transfer as well and upload the file. Optional: Google Drive

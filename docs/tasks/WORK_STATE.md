@@ -1,3 +1,8 @@
+## UPDATE 2026-12-28 - T-700 events from channel names (#613, branch claude/issue-613-event-names)
+
+- Session implementing #613 to #624 one after another (maintainer instruction); IDs from T-700, B-1110, T700 upwards.
+- `docs/tasks/T-700-events-from-channel-names.md`. Off by default. Open: device steps of B-1110; website row; "hide event channels with nothing on" not built.
+
 ## UPDATE 2026-12-28 - T-690 live sync for playlists, lists, hidden items, order, TV guide, profiles and settings (#576, branch claude/issue-576-live-sync, from dev)
 
 - `docs/tasks/T-690-live-sync-all-areas.md`, B-1100 to B-1107, TESTING T660 to T662. Merge logic tests run; built in CI,

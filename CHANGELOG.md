@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Live TV can read events and start times from channel names, for pay-per-view and sports channels without a guide (#613). Switch "Event times from channel names" under Settings > Live TV, off by default. The event shows as a programme, the new category "Events by time" lists what is on or coming up, and the Sports Hub can find it. A real guide entry always wins; channel names and favorites do not change. Not device tested.
+
 - Google Drive live sync can now carry more than favorites and history (#576). Under "Sync more areas" there are seven
   switches, all off by default: "Playlists and logins" (encrypted with your sync password), "Your own lists and groups",
   "Hidden categories and channels", "Order of categories, channels and favorites", "TV guide and channel mapping",

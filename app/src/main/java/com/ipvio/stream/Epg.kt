@@ -142,6 +142,7 @@ object Xmltv {
     fun loadSettings(c: Context) {
         if (settingsRead) return
         settingsRead = true
+        EventNames.init(c)
         val p = prefs(c)
         ownFirst = p.getBoolean("own_first", false)
         preferGuideLogos = p.getBoolean("guide_logos", false)
@@ -190,8 +191,14 @@ object Xmltv {
     fun has(id: String?): Boolean = id != null && onScreen.let { it.progs.containsKey(it.keyOf(id)) }
     fun forChannel(id: String?): List<EpgEntry> = if (id == null) emptyList() else onScreen.let { it.progs[it.keyOf(id)] } ?: emptyList()
 
+    /** [realForItem], and without one the event written in the channel name (T-700, off by default). */
+    fun forItem(i: Item): List<EpgEntry> = realForItem(i).ifEmpty { EventNames.entries(i) }
+
+    /** T-700: the guide or a setting that changes what channels show changed: rows and the sports scan read again. */
+    fun guideChanged() { logoVersion++ }
+
     /** Program of a channel: by its tvg-id, or (T-067) by the guide channel its name was matched with. */
-    fun forItem(i: Item): List<EpgEntry> {
+    fun realForItem(i: Item): List<EpgEntry> {
         val g = onScreen
         val k = guideKey(i, g) ?: return emptyList()
         return g.progs[k] ?: emptyList()
@@ -646,7 +653,7 @@ object Epg {
     }
 
     private suspend fun nowFresh(item: Item, nowMs: Long, nowSec: Long): List<EpgEntry> {
-        val local = Xmltv.forItem(item).filter { it.end > nowSec }
+        val local = Xmltv.realForItem(item).filter { it.end > nowSec }
         if (local.isNotEmpty() && current(local) != null) return local.take(8).also { cache[item.id] = nowMs to it }
         val url = xtreamApi(item, "get_short_epg")
         if (url != null && !EpgNet.nothing.skip(url, nowMs)) {
@@ -657,7 +664,8 @@ object Epg {
                 EpgNet.nothing.empty(url, System.currentTimeMillis())
             }
         }
-        return local.take(8)
+        // T-700: a real guide entry always wins over the channel name
+        return local.take(8).ifEmpty { EventNames.entries(item).filter { it.end > nowSec } }
     }
 
     /** Cached result of [now] if it is still fresh, without any lookup or network (cheap enough for composition). */

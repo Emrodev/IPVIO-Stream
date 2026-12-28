@@ -38,6 +38,22 @@ internal fun ChannelKeysSection(ctx: Context) {
     ) { LiveSettings.setUpIsNext(ctx, it) }
 }
 
+/** T-700 (#613): events written in channel names, for channels without a guide. */
+@Composable
+internal fun EventNamesSection(ctx: Context) {
+    EventNames.init(ctx)
+    ToggleRow(
+        "Uhrzeiten aus Sendernamen lesen",
+        "Für Event-Sender ohne TV-Guide: Steht im Sendernamen ein Spiel mit Uhrzeit, zeigt die App es als Sendung und sammelt es in der Kategorie „Events nach Uhrzeit“. Ein echter Guide-Eintrag gewinnt immer. Die Sendernamen bleiben unverändert.",
+        EventNames.on
+    ) { EventNames.setOn(ctx, it) }
+    if (EventNames.on) {
+        val zones = listOf("App-Zeitzone", "USA Ostküste", "USA Zentral", "USA Gebirge", "USA Westküste", "Großbritannien", "Mitteleuropa", "UTC")
+        val zone = EventNames.zoneChoice.coerceIn(0, zones.lastIndex)
+        SelectRow("Zeitzone der Sendernamen", zones[zone], zones, zone, help = listOf("Gilt für Namen ohne eigene Zeitzone. „App-Zeitzone“ ist die Zeitzone, die in der App eingestellt ist.")) { EventNames.setZone(ctx, it) }
+    }
+}
+
 /** Settings > Live TV: rewind (buffer on the device) and recordings. */
 @Composable
 internal fun LiveBufferSection(ctx: Context) {
