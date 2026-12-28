@@ -148,6 +148,9 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     var showChannels by remember { mutableStateOf(false) }
     // Second stream (round 22): live player with a second picture; splitMode 0 = picture-in-picture, 1 = split
     var second by remember { mutableStateOf<Item?>(null) }
+    // T-672 (#585): another app holds the audio focus (short loss / taken over); the extra picture is silent then
+    var focusPaused by remember { mutableStateOf(false) }
+    var focusTaken by remember { mutableStateOf(false) }
     var pickSecond by remember { mutableStateOf(false) }
     // Quick access to the score overlay (switch off, corner, arrangement) without leaving the stream
     var scoreDlg by remember { mutableStateOf(false) }
@@ -1072,7 +1075,13 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 if (reason == Player.DISCONTINUITY_REASON_SEEK || reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT) lastSeekT = System.currentTimeMillis()
             }
             override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying }
-            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) { pWhenReady = playWhenReady; if (playWhenReady) sleepExpired = false }
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                pWhenReady = playWhenReady; if (playWhenReady) sleepExpired = false
+                focusTaken = !playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS
+            }
+            override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
+                focusPaused = playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS
+            }
             override fun onTracksChanged(tracks: Tracks) {
                 tracksVer++
                 ensureAudio()
@@ -1662,7 +1671,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             SecondStream(
                 s2, dualSplit, audioOnSecond,
                 if (dualSplit) Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(0.5f)
-                else pipModifier()
+                else pipModifier(),
+                muted = !PlayerFocusBufferLogic.secondStreamAudible(audioOnSecond, focusPaused, focusTaken)
             )
         }
         // Phone/tablet (round 20): tap shows or hides the control bar, double-tap left/right seeks,

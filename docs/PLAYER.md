@@ -60,6 +60,18 @@ the list, host only as an 8-digit tag). `LiveTap` (OkHttp) and downloads do not 
   split without an own limit. PiP and split on tier 0 fill their minimum (4 s) before the byte limit counts
   (`secondStreamTimeFirst`), so a high bitrate does not leave a 2-second cushion; the main player keeps "size first".
 
+- Back buffer (T-672, B-1010): `PlayerFocusBufferLogic.backBufferMs` per RAM tier (0 / 15 s / 30 s), kept from the keyframe.
+  Media3 reads the length once when the player is built, so for live channels `BackBufferSourceFactory` drops played video
+  again in `discardBuffer`. With the byte limit of the 1 GB to 3 GB tier the back buffer shares that limit; the T-379e raise
+  counts it so that the minimum ahead is still reached where the heap cap allows.
+
+## Audio focus (T-672)
+
+Only the player of the player screen requests it (`PlayerHandover.obtain`, Media3 handling, default attributes); the kept
+player and the Home preview do not. Short loss: paused by Media3 with suppression reason "transient audio focus loss",
+resumed by itself. Ducking: 20 % volume. Permanent loss: `playWhenReady` false. The extra picture is muted while paused
+for this. It is not lowered during ducking, and the multi view has no audio focus handling.
+
 ## Errors, retries and stalls
 
 - Playback error (`onPlayerError`): an audio decoder error first switches the audio track. Otherwise the player retries the

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Movies, episodes and catch-up: the player keeps the last seconds in memory (15 s with 1.5 to 3 GB RAM, 30 s above, none below), so a short jump back starts without loading again. Live channels are unchanged (T-672, B-1010). Not device tested.
+- The player asks Android for the audio focus: when another app or a voice assistant plays sound, it pauses (or plays quieter for a short notice) and goes on by itself; if another app takes the sound over, it stays paused until you press play. This also applies to live TV; running recordings go on. Previews, picture-in-picture and multi view do not ask for the focus (T-672, B-1010). Not device tested.
 - A backup with playlists is now encrypted with a password of at least 8 characters that you type on the TV, both as a file and over Wi-Fi ("Release playlists with a password"). Restoring it asks for that password. Older app versions do not restore the playlists from such a file; backups written before still restore.
 
 - Phone pages: the code on the TV now has 6 digits instead of 4. A web page other than the TV's own can no longer send anything to the TV through the phone's browser, and the lock after five wrong codes also holds for requests sent at the same time. A phone that remembered the old code asks once more (T-667, B-994). Not device tested.

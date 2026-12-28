@@ -54,7 +54,7 @@ import kotlinx.coroutines.ensureActive
  * T-557: in the background it pauses and is released like the main player; an ended stream is opened again ([SecondStreamState]).
  */
 @Composable
-internal fun SecondStream(item: Item, split: Boolean, audioOn: Boolean, modifier: Modifier, small: Boolean = false, grid: Boolean = false, startDelayMs: Long = 0L) {
+internal fun SecondStream(item: Item, split: Boolean, audioOn: Boolean, modifier: Modifier, small: Boolean = false, grid: Boolean = false, startDelayMs: Long = 0L, muted: Boolean = false) {
     val ctx = LocalContext.current
     var failed by remember { mutableStateOf(false) }
     // Hint for the user: why it failed and what to try (shown below the message)
@@ -150,7 +150,7 @@ internal fun SecondStream(item: Item, split: Boolean, audioOn: Boolean, modifier
         if (!state.mayOpen()) return@LaunchedEffect
         if (p == null || playUrl == null || !openStream(p, playUrl, C.TIME_UNSET)) failed = true
     }
-    LaunchedEffect(audioOn) { runCatching { p?.volume = if (audioOn) 1f else 0f } }
+    LaunchedEffect(audioOn, muted) { runCatching { p?.volume = if (audioOn && !muted) 1f else 0f } }
     val shape = RoundedCornerShape(if (split) 0.dp else DS.RadiusCard)
     Box(modifier.clip(shape).background(Color.Black).border(if (split) 0.dp else 2.dp, if (audioOn) Accent2 else DS.GlassLine, shape)) {
         AndroidView(
