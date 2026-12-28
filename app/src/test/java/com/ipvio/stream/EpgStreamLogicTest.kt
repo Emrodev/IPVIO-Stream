@@ -12,6 +12,7 @@ import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.util.Base64
+import java.util.zip.CRC32
 import java.util.zip.GZIPOutputStream
 
 class EpgStreamLogicTest {
@@ -20,8 +21,23 @@ class EpgStreamLogicTest {
 
     private fun gz(s: String) = ByteArrayOutputStream().also { o -> GZIPOutputStream(o).use { it.write(s.toByteArray()) } }.toByteArray()
 
-    private fun xz(s: String, preset: Int = 6) =
-        ByteArrayOutputStream().also { o -> XZOutputStream(o, LZMA2Options(preset)).use { it.write(s.toByteArray()) } }.toByteArray()
+    private fun xz(s: String) =
+        ByteArrayOutputStream().also { o -> XZOutputStream(o, LZMA2Options()).use { it.write(s.toByteArray()) } }.toByteArray()
+
+    /**
+     * A file that names the 64 MiB dictionary of `xz -9`. Only the header is changed: really packing with `-9` needs about
+     * 700 MiB, more than the test JVM has. The first block header starts at byte 12 and is 12 bytes long here; byte 16 is the
+     * dictionary size, bytes 20 to 23 are its CRC32.
+     */
+    private fun xzWithLargeDictionary(s: String): ByteArray {
+        val b = xz(s)
+        assertEquals(2, b[12].toInt())
+        assertEquals(0x21, b[14].toInt())
+        b[16] = 0x1c
+        val crc = CRC32().apply { update(b, 12, 8) }.value
+        for (i in 0..3) b[20 + i] = (crc shr (8 * i)).toByte()
+        return b
+    }
 
     private fun read(b: ByteArray, maxHeap: Long = heap) = EpgStreamLogic.open(b.inputStream(), maxHeap).readBytes().decodeToString()
 
@@ -60,7 +76,7 @@ class EpgStreamLogicTest {
     }
 
     @Test fun a_dictionary_over_the_limit_is_refused() {
-        val big = xz(xml, 9)   // 64 MiB dictionary
+        val big = xzWithLargeDictionary(xml)   // 64 MiB
         assertThrows(MemoryLimitException::class.java) { read(big, 128L shl 20) }
         assertEquals(xml, read(xz(xml), 128L shl 20))   // the default preset fits
         assertEquals(xml, read(big, 256L shl 20))
