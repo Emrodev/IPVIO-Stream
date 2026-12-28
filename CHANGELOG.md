@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Internal: Android Gradle plugin 9.5.3 and WorkManager 2.12.0.
 - Movies, Series and Home: the category and genre rows now show their newest titles first, in the same order as their "Show all"
   page. Before, a row started with the first titles of the provider's list, often the oldest ones, so new titles were only seen
   behind "Show all". Without dates from the provider, the last titles of the list come first, as on that page (T-663, B-990).
@@ -24,6 +25,7 @@
   not play. The public list `languages/ron.m3u` of iptv-org has 21 such channels (T-657, B-986). Not device tested.
 - Internal (CI): the bench APK is built only on manual runs, and "Build APK" no longer runs on a push to `main`, where the release
   workflow already tests and builds (T-662).
+- Website: two new guides in ten languages, "Quick start on your TV" and "Get the most out of IPVIO".
 - Documentation: the README describes version 1.6 and shows the current screenshots from the website (T-662).
 - Documentation: the README links the website, the help guides and the Reddit community at the top.
 - Movies with several qualities: a 4K TV that draws its menus in Full HD is no longer taken for a Full HD screen, so "Automatic (suits this device)" can start the 4K source (T-660, B-988). The 4K decoder is still required.
