@@ -1,7 +1,7 @@
 ## UPDATE 2026-12-28 - pull requests #579, #580 and #592 to #595 merged into dev together
 
 - The maintainer approved the merge, including the visible changes of T-663, T-665 and T-666. The older "needs approval" notes below are done.
-- Open: the anime hub rows of T-663 still start in playlist order. Device tests as listed per task.
+- Open: device tests as listed per task.
 - Next free: T-667, B-994, TESTING T545.
 
 ## UPDATE 2026-12-28 - T-666 late kids titles rated in the same loading (branch fix/kids-age-ratings-tail, from dev)
