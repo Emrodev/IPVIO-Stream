@@ -16,6 +16,7 @@ class SettingsFilesBackupTest {
         "ipvio_drive" to "Google account of this device",
         "ipvio_sync" to "sync identity of this device",
         "ipvio_livesync" to "bookkeeping of the live sync",
+        "ipvio_livesync_ext" to "bookkeeping of the further live sync areas (T-690)",
         "ipvio_trakt" to "Trakt sign-in of this device",
         "ipvio_keys" to "API keys: only sealed with a passphrase, see Backup.exportSync",
         "ipvio_mdblist" to "MDBList key, deliberately not carried (see MdbListApi)",

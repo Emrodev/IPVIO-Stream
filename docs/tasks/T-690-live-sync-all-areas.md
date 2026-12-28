@@ -85,4 +85,5 @@ Behaviour entries B-1100 to B-1109, tests T660 to T669.
 
 - 2026-12-28: `ExtSyncLogicTest` and `LiveSyncLogicTest`, 53 tests, passed (kotlinc 2.0.21 and JUnit, small stubs for
   Android classes). `ui-check`, `focus-check`, `untranslated-check`, `behaviour-check` clean.
-- Not run: Gradle build, the other unit tests (CI), any device test. Translations not checked by native speakers.
+- 2026-12-28 CI on PR #608: the app compiled; 4,890 unit tests, 2 failed (the lists in `RestoreRunLogicTest` and `SettingsFilesBackupTest` needed the new restart button and settings file), fixed.
+- Not run: any device test. Translations not checked by native speakers.
