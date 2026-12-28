@@ -97,3 +97,9 @@ Task status is tracked in `docs/REFACTORING-PROGRESS.md` and `docs/tasks/WORK_ST
 - Logins in playlist addresses and portal MAC addresses are removed before Claude sees the text (`prepare_issue.py`), and the reporter is warned.
 - A second job without Claude and without its secret posts the answer. `post_issue_reply.py` allows only labels from a fixed list and links to this project, removes HTML, pings nobody, and refuses an answer that looks like it holds a token.
 - Left over: a wrong or odd answer is possible. It is marked as automatic.
+
+## ClearKey keys from playlists (T-680)
+
+ClearKey keys come from the playlist and are stored in plain text on the device, like the playlist itself (`IPTV.md`). They are not
+logged, not shown, and not part of backups or sync. A ClearKey license server named by a playlist gets a request with the key IDs and
+the headers the playlist gives for it; playlist input is untrusted, only `http` and `https` addresses are accepted.

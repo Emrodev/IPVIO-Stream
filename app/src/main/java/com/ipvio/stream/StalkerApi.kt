@@ -2,6 +2,9 @@ package com.ipvio.stream
 
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -621,9 +624,27 @@ object StalkerApi {
         var ans = SearchAnswer(null, 0)
         for (attempt in 0 until 2) {
             val s = runCatching { login(src, force = attempt > 0) }.getOrNull() ?: break
-            ans = searchRequest(src, s, StalkerLogic.api(s.endpoint, type, "get_ordered_list", catExtra(cid) + "&p=$p"))
+            ans = searchRequest(src, s, indexUrl(s, type, cid, p))
             if (ans.obj != null || ans.code == 429) break
         }
+        return indexRows(src, type, cid, cname, ans)
+    }
+
+    /**
+     * T-684: the pages [pages] of a category at the same time, in the given order, all with one session. No login in between
+     * (a second one would end the token the other request uses); a page without an answer is left to [indexPage] later.
+     */
+    suspend fun indexPages(src: StalkerLogic.Source, type: String, cid: String, cname: String, pages: List<Int>): List<IndexPage> {
+        val s = withContext(Dispatchers.IO) { runCatching { login(src) }.getOrNull() } ?: return pages.map { IndexPage(null, 0, 0) }
+        return coroutineScope {
+            pages.map { p -> async(Dispatchers.IO) { indexRows(src, type, cid, cname, searchRequest(src, s, indexUrl(s, type, cid, p))) } }.awaitAll()
+        }
+    }
+
+    private fun indexUrl(s: Session, type: String, cid: String, p: Int) =
+        StalkerLogic.api(s.endpoint, type, "get_ordered_list", catExtra(cid) + "&p=$p")
+
+    private fun indexRows(src: StalkerLogic.Source, type: String, cid: String, cname: String, ans: SearchAnswer): IndexPage {
         val obj = ans.obj ?: return IndexPage(null, 0, 0, limited = ans.code == 429)
         val a = obj.optJSONArray("data")
         val list = if (a == null) emptyList() else (0 until a.length()).mapNotNull { a.optJSONObject(it) }

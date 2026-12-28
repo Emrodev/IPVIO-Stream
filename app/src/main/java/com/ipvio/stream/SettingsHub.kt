@@ -134,6 +134,7 @@ internal val SETTING_HITS = listOf(
     SettingHit("Stream-Info am Start", 5, "player info technik", SettingsTabLogic.PLAYBACK),
     SettingHit("Intro überspringen", 5, "serie intro", SettingsTabLogic.INTRO),
     SettingHit("Nächste Folge automatisch", 5, "serie autoplay folge", SettingsTabLogic.INTRO),
+    SettingHit("Nächste Folge vorab laden", 5, "serie folge preload", SettingsTabLogic.INTRO),
     SettingHit("Uhrzeit im Bild (Player)", 5, "player clock", SettingsTabLogic.CLOCK),
     SettingHit("Puffer bei langsamem Internet", 5, "buffer netz", SettingsTabLogic.BUFFER),
     SettingHit("Bildrate anpassen", 5, "fps framerate", SettingsTabLogic.BUFFER),
@@ -147,6 +148,7 @@ internal val SETTING_HITS = listOf(
     SettingHit("TV-Programm (EPG)", 8, "live guide programm epg", SettingsTabLogic.GUIDE),
     SettingHit("Genre-Kategorien in Live TV", 8, "live tv kategorie", SettingsTabLogic.CHANNELS),
     SettingHit("Senderzeilen", 8, "live sender zeilen", SettingsTabLogic.CHANNELS),
+    SettingHit("Kartenstil", 8, "live sender karten farbe", SettingsTabLogic.CHANNELS),   // T-682
     SettingHit("Rückspulzeit", 8, "timeshift puffer stunden usb speicher", SettingsTabLogic.REWIND),   // T-527
     SettingHit("Player-Tasten (Live TV)", 8, "player tasten knöpfe buttons live score overlay reihenfolge", SettingsTabLogic.CONTROLS),
     SettingHit("Playlists verwalten", 9, "playlist liste", SettingsTabLogic.LISTS),
@@ -945,6 +947,9 @@ private fun PlayerPage(ctx: Context) {
     ToggleRow("Nächste Folge automatisch", "Startet die nächste Folge nach dem Abspann von selbst.", AppSettings.autoNext) {
         AppSettings.setPlayerExtra(ctx, it, AppSettings.hideSec, AppSettings.showEndTime, AppSettings.autoSkipIntro)
     }
+    ToggleRow("Nächste Folge vorab laden", "Lädt die nächste Folge kurz vor dem Ende, sobald die laufende vollständig geladen ist. Dann startet sie fast ohne Wartezeit. Nicht bei Portal-Zugängen (Stalker).", AppSettings.preloadNext) {
+        AppSettings.setPreloadNext(ctx, it)
+    }
     ToggleRow("Abspann automatisch überspringen", "Startet die nächste Folge, sobald der Abspann beginnt. Geht nur, wenn für die Serie Abspann-Zeiten bekannt sind (TheIntroDB); sonst bleibt es beim Hinweis in den letzten 30 Sekunden.", AppSettings.autoSkipOutro) {
         AppSettings.setAutoOutro(ctx, it)
     }
@@ -1655,6 +1660,9 @@ private fun LivePage(ctx: Context) {
     ToggleRow("Sender-Qualitäten bündeln", SettingsTouchLogic.hint(isTouch(), SettingsTouchLogic.BUNDLE_TV), General.bundleLive) { General.setBundleLive(ctx, it) }
     val rowSizes = listOf("Klein", "Normal", "Groß")
     SelectRow("Senderzeilen", rowSizes[General.channelRowSize], rowSizes, General.channelRowSize, help = listOf("Kleinere Zeilen zeigen mehr Sender auf einmal, das hilft auf großen Fernsehern. Größere Zeilen lassen sich aus der Ferne leichter lesen.")) { General.setChannelRowSize(ctx, it) }
+    val cardStyles = listOf("Normal", "Farbig")
+    val cardStyle = if (LiveSettings.cardColors) 1 else 0
+    SelectRow("Kartenstil", cardStyles[cardStyle], cardStyles, cardStyle, help = listOf("Farbig: Jede Senderkarte auf der Startseite von Live TV hat hinter dem Logo eine eigene Farbe. Normal: schlichte Karten.")) { LiveSettings.setCardColors(ctx, it == 1) }
     SettingBox {
         Text("Favoriten: ${Library.favs.size} Sender · ${CatFavs.list.size} Kategorien", color = Color.White, fontSize = settingsMetrics().rowTitle.sp, fontWeight = FontWeight.SemiBold)
         Hint(SettingsTouchLogic.hint(isTouch(), SettingsTouchLogic.FAVS_TV))

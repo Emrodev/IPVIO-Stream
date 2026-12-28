@@ -29,3 +29,28 @@ the address, then the tag lines, then the `#EXTINF` attributes. Only User-Agent,
 control characters, at most 512 characters, at most 4 headers). They are stored with the address as a normalized suffix
 `url|User-Agent=<encoded>&Referer=<encoded>` (also in the playlist cache and in history). The item id is the hash of the address as the
 playlist wrote it, before the suffix is added, so favourites and history stay. Xtream and Stalker lists carry no such tags.
+
+## ClearKey DRM in M3U lists (T-680, #347)
+
+Read from `#KODIPROP:inputstream.adaptive.drm=` (JSON) and `...drm_legacy=` (`org.w3.clearkey|second|headers`), following the
+[Kodi DRM guide](https://github.com/xbmc/inputstream.adaptive/wiki/Integration-DRM). `drm` wins over `drm_legacy`. Code:
+`ClearKeyLogic.kt` (parser, pure Kotlin), `ClearKeyDrm.kt` (Media3).
+
+| Given | Supported |
+|---|---|
+| `license.keyids`, or `kid:key[,kid:key]` (32 hex digits each, a KID also with dashes) | yes |
+| `data:` URI with a W3C Clear Key license (`server_url` or second legacy field) | yes |
+| ClearKey license server (`http`/`https`), with `req_headers` or the third legacy field | yes |
+| No keys and no server (address named in the DASH manifest) | passed on to Media3, untested |
+| Widevine, PlayReady, WisePlay | no; the entry plays as before |
+| `req_params`, `req_data`, `init_data`, `priority`, `force_single_session` and other `drm` fields | ignored |
+| Old `license_type` / `license_key` properties | no |
+| ClearKey with HLS | no (Media3 has no HLS ClearKey; plain HLS AES-128 works as before) |
+
+The data is stored with the address as further suffix parameters `x-ipvio-clearkey=...` (also `-url`, `-headers`), in the same
+places as the header suffix: playlist cache, playlist database and the resume points on this device. No new key, file or column.
+Older app versions cut these parameters off. Backups and sync carry resume points without their address (T-622), so the keys do
+not leave the device through them. The stored whole list (`pl_<key>.m3u.gz`) holds the playlist text as before, keys included.
+`LangTagLogic.RULES` was raised to 3, so every playlist is read again once at its next refresh.
+
+Keys are not written to logs or diagnostics. Encrypted entries cannot be downloaded. An external player gets the address without keys.
