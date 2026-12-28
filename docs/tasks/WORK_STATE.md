@@ -1,3 +1,9 @@
+## UPDATE 2026-12-28 - T-666 late kids titles rated in the same loading (branch fix/kids-age-ratings-tail, from dev)
+
+- `docs/tasks/T-666-kids-late-genre-ratings.md`, B-993, TESTING T544. Unit tests and debug build passed; not device tested.
+- Open: needs the maintainer's approval (visible effect). T-663 to T-665 are used by open pull requests.
+- Next free: T-667, B-994, TESTING T545.
+
 ## UPDATE 2026-12-27 - T-662 README for 1.6, branch `claude/funny-darwin-f541uj`
 
 - README text and screenshots updated from the website. No app code changed. Pull request into `dev`.

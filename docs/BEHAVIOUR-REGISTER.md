@@ -6841,3 +6841,10 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `fun shows(touch: Boolean, kind: Kind?): Boolean = !touch && (kind == Kind.MOVIE || kind == Kind.SERIES)` in `app/src/main/java/com/ipvio/stream/GridInfoLogic.kt`
 - Test steps (TV): 1. Movies > a category > "Show all", quick settings at the end of the filter row: "View" = "Grid". The strip shows the first title. 2. Move right and down: the strip follows after a short rest, the posters do not jump. 3. Hold Down: scrolling stays smooth, the strip changes when the cursor rests. 4. OK, then Back: the same card. 5. Up from the first row: the filters; Down: the same title. 6. "Titles per row" = 5, 8 and 10: at least one full row is visible. 7. The same on Series. 8. A title without a description or picture: no gap, no error. 9. "View" = "Cinema": as before.
 - Status: JVM test `GridInfoLogicTest`; steps 1 to 5 and 7 device tested on a Smart TV Pro (27 Dec 2026, 8 titles per row, focus on the filters with "Sort"); steps 6, 8 and 9 **not device tested**.
+### B-993 Kids hub: titles recognised late are rated in the same loading (T-666)
+
+- Expected: with the Kids hub on, after the remaining list pages the loading waits until the genre detection of the current playlist has ended and then asks the age ratings of the titles that are new since. It does not wait for the daily metadata refresh. Titles that already have a fresh rating are not asked again.
+- Marker: `Classifier.awaitDetection()` in `app/src/main/java/com/ipvio/stream/SmartCatFetch.kt`
+- Marker: `run(app, items, vod, dbTotal) { pass.complete(Unit) }` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Test steps: 1. Kids hub on, add a playlist whose genres are not detected yet, leave the app idle. 2. After the genre detection badge is gone, the line "n of m age ratings have been requested" in Settings > Genres & categories > "Smart categories" starts again with the number of the late titles and reaches it; those titles appear in "Kids" without a restart of the app.
+- Status: JVM `PassSignalTest`; **not device tested**.
