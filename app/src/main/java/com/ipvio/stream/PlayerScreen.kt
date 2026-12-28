@@ -115,6 +115,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     val player = built.player
     val loadControl = built.loadControl
     val tsSplice = built.tsSplice
+    val nextPreload = remember { NextPreload(player) }   // T-686 (#584)
+    val tracksAgain = remember { arrayOfNulls<() -> Unit>(1) }
     val h = remember { Handler(Looper.getMainLooper()) }
     // State for keeping the screen awake: applies while playing, buffering or paused by the user
     // (not after the sleep timer, at the end, on error or in the background).
@@ -585,7 +587,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     }
 
     /** Key under which an online subtitle is remembered: the title, or the episode of a series. */
-    fun subKey() = if (cur.season > 0 && cur.episode > 0) cur.itemId + "#S" + cur.season + "E" + cur.episode else cur.itemId
+    fun subKey(s: Int = cur.season, e: Int = cur.episode) = if (s > 0 && e > 0) cur.itemId + "#S" + s + "E" + e else cur.itemId
 
     /** Chosen by hand in the menu: remember for this title and set as default for the next episode. */
     fun rememberTracks() {
@@ -710,8 +712,24 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         History.add(ctx, si.id)
         scrubTarget = -1L
         cur = PlayReq(si.title + " S" + ep.season + "E" + ep.num, v.url, si.id, false, 0L, cur.tmdbId, ep.season, ep.num)
-        if (!openStream(player, v.url, 0L, SubSearch.item(ctx, v.url, subKey()))) { msg = PlayerLogic.MSG_FORMAT; buffering = false; return }
+        val item = SubSearch.item(ctx, v.url, subKey())
+        if (nextPreload.play(v.url, item)) tookPending = true
+        else if (!openStream(player, v.url, 0L, item)) { msg = PlayerLogic.MSG_FORMAT; buffering = false; return }
         ping()
+    }
+
+    /** T-686 (#584): queues the next episode once the running one is completely loaded and near its end. */
+    fun preloadNext() {
+        val si = seriesItem ?: return
+        if (cur.live || cur.archive != null) return
+        if (!NextPreloadLogic.due(AppSettings.preloadNext, player.playWhenReady, player.playbackState == Player.STATE_READY, player.isLoading,
+                player.currentPosition, player.bufferedPosition, player.duration)) return
+        val i = epList.indexOfFirst { it.season == cur.season && it.num == cur.episode }
+        if (i < 0 || i >= epList.lastIndex) return
+        val nx = epList[i + 1]
+        val saved = VariantPref.get(ctx, si.id)
+        val url = pickVariant(nx, saved.first, saved.second, saved.third, PlaybackPrefs.cap(ctx)).url
+        if (NextPreloadLogic.allowed(cur.url, url)) nextPreload.queue(url, SubSearch.item(ctx, url, subKey(nx.season, nx.num)))
     }
 
     // ---------------------------------------------------------------- Archive (catchup)
@@ -877,6 +895,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         val tick = object : Runnable {
             override fun run() {
                 saveProgress(fromTick = true)
+                preloadNext()
                 val nowT = System.currentTimeMillis()
                 // T-543: a portal that does not answer a reconnect is a stall as well; the player itself is stopped then
                 val asking = renewal.running
@@ -1072,7 +1091,12 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 if (reason == Player.DISCONTINUITY_REASON_SEEK || reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT) lastSeekT = System.currentTimeMillis()
             }
             override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying }
-            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) { pWhenReady = playWhenReady; if (playWhenReady) sleepExpired = false }
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                pWhenReady = playWhenReady
+                if (playWhenReady) sleepExpired = false
+                // T-686: with a queued episode the player pauses at the end instead of reporting STATE_ENDED
+                else if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) onEnded()
+            }
             override fun onTracksChanged(tracks: Tracks) {
                 tracksVer++
                 ensureAudio()
@@ -1104,6 +1128,9 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         // T-267: a copy of the playing live channel waits as the next item, so a server-side end continues without a gap
         val liveCopy = LiveCopy(player, h) { LiveCopyLogic.Channel(cur.live, cur.archive != null, StalkerLogic.isItem(cur.url)) }
         player.addListener(liveCopy)
+        player.addListener(nextPreload)
+        player.addAnalyticsListener(nextPreload.loads)
+        tracksAgain[0] = { l.onTracksChanged(player.currentTracks) }
         applyTrackPrefs()
         h.postDelayed(tick, 5000)
         AppNav.playing = true
@@ -1119,6 +1146,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             h.removeCallbacksAndMessages(null)
             liveCopy.release()
             player.removeListener(liveCopy)
+            player.removeListener(nextPreload)
+            player.removeAnalyticsListener(nextPreload.loads)
             player.removeListener(l)
             player.removeAnalyticsListener(audioLog)
             // Stop first: the sound ends at once, even if the release takes a moment (T-051)
@@ -1296,6 +1325,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             }
         }
         tookPending = false
+        // T-686: the queued episode brings no new track or size events of its own: audio, subtitles and stream info as for a new stream
+        if (nextPreload.takeSwitched()) tracksAgain[0]?.invoke()
         linkOpened()
         if (readyOnce) link[1] = 1L   // taken from the Home preview: it plays already
     }

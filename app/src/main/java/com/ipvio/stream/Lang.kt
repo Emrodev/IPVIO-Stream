@@ -105,6 +105,7 @@ object Lang {
         loadT652Texts()  // T-652: hide prefixes before titles
         loadT656Texts()  // T-656: settings tabs, trailer hint
         loadT668Texts()  // T-668: password of a backup with playlists
+        loadT686Texts()  // T-686: preload the next episode
         loadT632Texts()  // T-632: new channels category
         loadT631Texts()  // T-631: hide the episode pictures of a series
         loadT630Texts()  // T-630: TV guide without data

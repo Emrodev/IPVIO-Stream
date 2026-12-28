@@ -134,6 +134,7 @@ internal val SETTING_HITS = listOf(
     SettingHit("Stream-Info am Start", 5, "player info technik", SettingsTabLogic.PLAYBACK),
     SettingHit("Intro überspringen", 5, "serie intro", SettingsTabLogic.INTRO),
     SettingHit("Nächste Folge automatisch", 5, "serie autoplay folge", SettingsTabLogic.INTRO),
+    SettingHit("Nächste Folge vorab laden", 5, "serie folge preload", SettingsTabLogic.INTRO),
     SettingHit("Uhrzeit im Bild (Player)", 5, "player clock", SettingsTabLogic.CLOCK),
     SettingHit("Puffer bei langsamem Internet", 5, "buffer netz", SettingsTabLogic.BUFFER),
     SettingHit("Bildrate anpassen", 5, "fps framerate", SettingsTabLogic.BUFFER),
@@ -944,6 +945,9 @@ private fun PlayerPage(ctx: Context) {
     }
     ToggleRow("Nächste Folge automatisch", "Startet die nächste Folge nach dem Abspann von selbst.", AppSettings.autoNext) {
         AppSettings.setPlayerExtra(ctx, it, AppSettings.hideSec, AppSettings.showEndTime, AppSettings.autoSkipIntro)
+    }
+    ToggleRow("Nächste Folge vorab laden", "Lädt die nächste Folge kurz vor dem Ende, sobald die laufende vollständig geladen ist. Dann startet sie fast ohne Wartezeit. Nicht bei Portal-Zugängen (Stalker).", AppSettings.preloadNext) {
+        AppSettings.setPreloadNext(ctx, it)
     }
     ToggleRow("Abspann automatisch überspringen", "Startet die nächste Folge, sobald der Abspann beginnt. Geht nur, wenn für die Serie Abspann-Zeiten bekannt sind (TheIntroDB); sonst bleibt es beim Hinweis in den letzten 30 Sekunden.", AppSettings.autoSkipOutro) {
         AppSettings.setAutoOutro(ctx, it)

@@ -44,7 +44,7 @@ object BackupCheckLogic {
             flags(
                 "ipvio_filter", "merge_seasons", "choose_content_set", "choose_content", "choose_only_download", "hide_title_prefixes",
                 "sub_only_chosen", "play_opts_open", "original_first", "cc_pref", "skip_intro", "show_info", "sys_kb", "auto_next", "show_end",
-                "auto_skip", "auto_outro", "clock_on", "auto_fps", "clock_bg", "endov_on", "endov_bg", "endov_label",
+                "auto_skip", "auto_outro", "preload_next", "clock_on", "auto_fps", "clock_bg", "endov_on", "endov_bg", "endov_label",
             ) +
             ints(
                 "grid_cols", "grid_rows", "card_w", "browse_sort", "sub_size", "sub_color", "sub_bg", "sub_edge", "sub_mode",

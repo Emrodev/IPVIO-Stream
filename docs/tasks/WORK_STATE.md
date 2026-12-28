@@ -1,3 +1,8 @@
+## UPDATE 2026-12-28 - T-686 preload the next episode (#584, branch claude/issue-584-next-episode)
+
+- `docs/tasks/T-686-preload-next-episode.md`, B-1080, TESTING T640. Not device tested.
+- Open: maintainer to confirm the open choices in the task file; device steps of B-1080; website row; translations not checked.
+
 ## UPDATE 2026-12-28 - T-668 backup with playlists is encrypted (implemented)
 
 - Approved with D1 to D3 as recommended. `docs/tasks/T-668-protect-full-backup.md`, B-995, TESTING T546. Unit tests run in CI only; not device tested.
