@@ -63,7 +63,7 @@ there are further areas, each **off by default**:
 | Hidden categories and channels | hidden, ignored and private categories, hidden languages, language filter |
 | Order of categories, channels and favorites | order and sort of categories, order of favorites and the watch list |
 | TV guide and channel mapping | own guide switches, own choice of guide channel, fallback channels, chosen channels of games. The address of an own guide only with a sync password, encrypted |
-| Profiles | new profiles and their names |
+| Profiles | new profiles and their names; Kids profiles stay on their device |
 | App and playback settings | a fixed list of settings (start, language, clock, subtitles, audio language, design colors, sidebar, home layout, Sports Hub and more) |
 
 Rules:

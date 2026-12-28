@@ -218,19 +218,31 @@ object ExtSyncLogic {
         }
     }
 
-    /** Profile numbers and names (`ipvio_profiles`). Never removes a profile. */
+    /**
+     * The Kids profiles of this device (`ipvio_profiles`, key "kids": "2,3"; T-688, absent in versions without them). They take no
+     * part in the sync: another device would show one as a normal profile without limits, and a normal profile with the same
+     * number must not change it.
+     */
+    fun kidsIds(stored: String?): Set<Int> = stored.orEmpty().split(",").mapNotNullTo(HashSet()) { it.trim().toIntOrNull() }
+
+    /** The profiles whose areas are synced: all of [ids] but the Kids profiles. */
+    fun syncedProfiles(ids: List<Int>, kids: String?): List<Int> = kidsIds(kids).let { k -> ids.filter { it !in k } }
+
+    /** Profile numbers and names (`ipvio_profiles`) without the Kids profiles. Never removes a profile. */
     class ProfileNames : Codec {
         override fun read(all: Map<String, Any?>): LinkedHashMap<String, String> {
             val out = LinkedHashMap<String, String>()
-            for (id in ProfileFilesLogic.ids(all["ids"] as? String)) out[id.toString()] = all["name_$id"] as? String ?: ""
+            val kids = kidsIds(all["kids"] as? String)
+            for (id in ProfileFilesLogic.ids(all["ids"] as? String)) if (id !in kids) out[id.toString()] = all["name_$id"] as? String ?: ""
             return out
         }
 
         override fun write(all: Map<String, Any?>, want: Map<String, String>): Map<String, Any?> {
             val out = LinkedHashMap<String, Any?>()
             val ids = ProfileFilesLogic.ids(all["ids"] as? String).toMutableList()
+            val kids = kidsIds(all["kids"] as? String)
             for ((k, name) in want.entries.sortedBy { it.key }) {
-                val id = k.toIntOrNull()?.takeIf { it in 0..MAX_ID } ?: continue
+                val id = k.toIntOrNull()?.takeIf { it in 0..MAX_ID && it !in kids } ?: continue
                 if (id !in ids) {
                     if (ids.size >= MAX_PROFILES) continue
                     ids += id

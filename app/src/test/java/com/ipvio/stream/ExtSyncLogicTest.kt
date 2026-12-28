@@ -240,6 +240,35 @@ class ExtSyncLogicTest {
         assertEquals("0", a.get("ipvio_profiles", "ids"))
     }
 
+    @Test fun aKidsProfileNeitherLeavesNorIsChanged() {
+        val ids = listOf(0, 1, 2)
+        assertEquals(listOf(0, 1), ExtSyncLogic.syncedProfiles(ids, "2"))
+        assertEquals(ids, ExtSyncLogic.syncedProfiles(ids, null))
+        assertEquals(ids, ExtSyncLogic.syncedProfiles(ids, ""))
+        // A: profile 1 is a Kids profile. B: profile 1 is a normal one, profile 2 only exists there
+        val a = Device(ExtSyncLogic.syncedProfiles(listOf(0, 1), "1")).apply {
+            put("ipvio_profiles", "ids", "0,1"); put("ipvio_profiles", "name_1", "Kids"); put("ipvio_profiles", "kids", "1")
+            put("ipvio_hidecats_p1", "k", "LIVE\tNews")
+        }
+        val c = Device().apply { put("ipvio_profiles", "ids", "0") }
+        a.record(all, 100)
+        assertTrue(a.published.keys.none { "_p1/" in it })
+        assertEquals(setOf("0"), a.published.getValue("ipvio_profiles/x.profiles").items.keys)
+        c.start(all, 200, a)
+        assertEquals("0", c.get("ipvio_profiles", "ids"))
+        val b = Device(ids).apply {
+            put("ipvio_profiles", "ids", "0,1,2"); put("ipvio_profiles", "name_1", "Kim"); put("ipvio_profiles", "name_2", "Alex")
+            put("ipvio_hidecats_p1", "k", "LIVE\tSport")
+        }
+        b.record(all, 300)
+        a.start(all, 400, b)
+        assertEquals("0,1,2", a.get("ipvio_profiles", "ids"))   // the normal profile 2 still arrives
+        assertEquals("Alex", a.get("ipvio_profiles", "name_2"))
+        assertEquals("Kids", a.get("ipvio_profiles", "name_1"))
+        assertEquals("1", a.get("ipvio_profiles", "kids"))
+        assertEquals("LIVE\tNews", a.get("ipvio_hidecats_p1", "k"))
+    }
+
     @Test fun privateCategoriesOfAProfileWithPinStayPrivate() {
         val a = Device().apply { put("ipvio_privatecats", "k", "LIVE\tAdult") }
         val b = Device()

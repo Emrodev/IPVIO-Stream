@@ -2,6 +2,7 @@
 
 - `docs/tasks/T-690-live-sync-all-areas.md`, B-1100 to B-1107, TESTING T660 to T662. Merge logic tests run; built in CI,
   not device tested. Contains dev with #600 (its crypto is reused).
+- Kids profiles (T-688, own pull request) are left out of the new areas. Test: `ExtSyncLogicTest.aKidsProfileNeitherLeavesNorIsChanged`.
 - Open: CI, device steps of B-1100 to B-1107, website rows, native check of the 17 new texts. The older live sync texts
   ("Live sync", "Favorites and lists", ...) are still English in every language.
 

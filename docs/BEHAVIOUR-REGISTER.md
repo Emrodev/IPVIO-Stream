@@ -6917,11 +6917,12 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 
 ### B-1105 Profiles are added and renamed, never removed by the sync (T-690)
 
-- Expected: With "Profiles", a new profile and a new name reach the other device at its next start. Removing a profile affects only that device.
+- Expected: With "Profiles", a new profile and a new name reach the other device at its next start. Removing a profile affects only that device. A Kids profile (T-688) takes no part in these areas: it is not sent to other devices, and a normal profile with the same number does not change it.
+- Marker: `fun syncedProfiles(` in `app/src/main/java/com/ipvio/stream/ExtSyncLogic.kt`
 - Marker: `class ProfileNames : Codec` in `app/src/main/java/com/ipvio/stream/ExtSyncLogic.kt`
 - Marker: `fun reload(c: Context)` in `app/src/main/java/com/ipvio/stream/Profiles.kt`
-- Test steps: Two TVs A and B with the same Google account and sync password, live sync on. 1. Add a profile on A, restart B: it is in the picker. 2. Remove it on A, restart B: B still has it.
-- Status: JVM `ExtSyncLogicTest.profilesAreAddedAndRenamedButNeverRemoved`; **not device tested**.
+- Test steps: Two TVs A and B with the same Google account and sync password, live sync on. 1. Add a profile on A, restart B: it is in the picker. 2. Remove it on A, restart B: B still has it. 3. Once Kids profiles exist (T-688): add one on A, restart B: it is not in the picker of B.
+- Status: JVM `ExtSyncLogicTest.profilesAreAddedAndRenamedButNeverRemoved`, `ExtSyncLogicTest.aKidsProfileNeitherLeavesNorIsChanged`; **not device tested**.
 
 ### B-1106 Older app versions keep working with the same live files (T-690)
 

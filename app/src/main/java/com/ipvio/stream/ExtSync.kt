@@ -172,7 +172,8 @@ object ExtSync {
 
     private fun profileIds(c: Context): List<Int> {
         Profiles.init(c)
-        return Profiles.list.map { it.id }
+        val kids = c.applicationContext.getSharedPreferences(Profiles.META, Context.MODE_PRIVATE).all["kids"] as? String
+        return ExtSyncLogic.syncedProfiles(Profiles.list.map { it.id }, kids)
     }
 
     /** Private categories of a profile with a PIN are not made public by another device. */

@@ -39,7 +39,7 @@ including the authentication and storage changes.
 | Hidden categories and channels | `ipvio_hidecats`, `ipvio_ignored`, `ipvio_lang`, `ipvio_browselang`, `ipvio_privatecats` | all |
 | Order | `ipvio_catorder`, `ipvio_cat`, order of favorites | all |
 | TV guide | `ipvio_epg` (own address sealed), `ipvio_epgmap`, `ipvio_fallbacks`, `ipvio_sportfix` | all / global |
-| Profiles | profile numbers and names | global |
+| Profiles | profile numbers and names, without Kids profiles | global |
 | App and playback settings | settings files without device-specific keys | all / global |
 
 Never synced: parental PIN and its switches, TMDB consent, smart categories, VPN, DNS, TLS exceptions, Drive sign-in,
@@ -73,6 +73,9 @@ D2 and D3 are also used for settings: a removed or reset setting stays on its de
   for unreadable playlists, the safety copy and tests.
 - Known limits: numbers identify profiles (two profiles created independently with the same number become one); a process
   started by a background job may have read a store before the apply; undo does not cover playback engine settings and sublists.
+- Kids profiles (T-688, own pull request) are left out by their mark `kids` in `ipvio_profiles`: a device without the mark would show
+  one as a normal profile without limits. A normal profile of another device with the same number does not arrive then.
+  Favorites and history (the older live sync) still go by the profile number.
 - Stale data in memory would be written back; therefore changes are applied only at start.
 - The device clocks are trusted (as today).
 - Not device tested; the assistant cannot run Gradle.
