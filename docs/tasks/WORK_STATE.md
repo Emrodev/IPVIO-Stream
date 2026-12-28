@@ -15,6 +15,7 @@
 - `docs/tasks/T-664-espn-address-refused.md`, B-991, TESTING T542. Unit tests run; games, tables and the game page checked on an Android 14 TV.
 - Open: team page, player page and top scorers on a device. The league page still says "No games today." when the service does not answer.
 - T-663, B-990 and T541 are used by another branch. Next free: T-665, B-992, TESTING T543.
+
 ## UPDATE 2026-12-28 - website guides `quick-start-tv` and `best-setup`
 
 - Website sources: branch `claude/adoring-einstein-fcc5a7` (contains `website/iptv-guides-phone-pc`, based on `gh-pages`). `python3 _src/build.py`
