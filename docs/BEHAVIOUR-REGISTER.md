@@ -6824,3 +6824,11 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `QualityLogic.screenHeight(modes, tv, panel)` in `app/src/main/java/com/ipvio/stream/Playback.kt`
 - Test steps (4K TV): 1. Settings > Player > Source & quality: the line "This device:" says "4K screen". 2. Play a movie that has a 4K and another source: no notice at the start, the stream info shows 4K.
 - Status: JVM tests `PlaybackLogicTest`; step 1 checked on an Android TV 11 with a 4K panel, step 2 (4K playback) **not tested**.
+
+### B-991 Sports Hub: all ESPN leagues load, not only cricket (T-664)
+
+- Expected: games, tables, match details, teams, players and news of the ESPN leagues load from the address that answers. The league page asks for top players only for soccer.
+- Marker: `private const val BASE = "https://site.web.api.espn.com/apis"` in `app/src/main/java/com/ipvio/stream/EspnLogic.kt`
+- Marker: `!EspnLogic.hasLeaders(l.path)` in `app/src/main/java/com/ipvio/stream/SportLeague.kt`
+- Test steps: see `docs/tasks/T-664-espn-address-refused.md`.
+- Status: JVM test `EspnLogicTest`; **not device tested**.
