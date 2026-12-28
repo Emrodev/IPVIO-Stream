@@ -5,6 +5,9 @@
 - Movies, Series and Home: the category and genre rows now show their newest titles first, in the same order as their "Show all"
   page. Before, a row started with the first titles of the provider's list, often the oldest ones, so new titles were only seen
   behind "Show all". Without dates from the provider, the last titles of the list come first, as on that page (T-663, B-990).
+- Movies and Series, title lists in the "Grid" view on TV: a small strip above the posters shows the title, year, genre, length,
+  ratings and the beginning of the description of the highlighted title. The filters stay on top, OK opens the title as before. The "Cinema"
+  view, phones and tablets are unchanged (T-665, B-992).
 - Fixed: the categories page of Movies and Series could show only the main playlist's categories after returning from a title
   or the player, although further playlists were ticked. It happened when a playlist was ticked or finished loading while the
   page was open (T-659, B-987). Not device tested.
