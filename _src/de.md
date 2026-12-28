@@ -598,12 +598,12 @@ Beide Geräte müssen im selben Heimnetzwerk sein.
 ## 4. QR-Code scannen
 Öffne die App auf dem TV und wähle [[Add playlist]]. Scanne den QR-Code neben dem Formular mit der Handy-Kamera. Das Handy öffnet eine Seite. Wenn sie einen Code verlangt, gib den vierstelligen Code ein, der auf dem TV steht.
 ## 5. Playlist auf dem Handy eingeben
-Wähle [[Enter manually]], dann [[M3U link]] (oder [[Xtream-Login]]). Gib die Adresse oder die Zugangsdaten ein. Wähle [[Send to TV]]. Die Handy-Seite bleibt offen.
-## 6. Inhalt wählen und Sender laden
-Die App lädt die Playlist auf dem TV. Wenn sie fragt, wähle [[Choose content]] und nimm nur die Kategorien und Sprachen, die du brauchst. Dann warte, bis die Senderliste erscheint.
+Gib auf dem Handy die Adresse oder die Zugangsdaten ein und sende sie. Der TV macht dann von selbst weiter. Du musst auf dem TV keinen Knopf drücken.
+## 6. Länder wählen und Sender laden
+Der TV zeigt den Bildschirm "Which countries do you want to watch?". Wähle [[Load everything]] oder [[Choose single categories]], um nur die Länder zu nehmen, die du brauchst. Weniger Länder laden schneller. Dann warte, bis die Senderliste erscheint.
 ## 7. Wenn nichts passiert
 * **„Not found (404) or server not found"**: Die Adresse ist falsch, oder der TV erreicht den Server nicht. Prüfe die Adresse Buchstabe für Buchstabe und das WLAN. Details: [Die Playlist lädt nicht](playlist-not-loading).
-* **„No channels found"**: Die Playlist ist geladen, aber in deiner Auswahl bleiben keine Sender. Öffne [[Choose content]] und prüfe die Auswahl.
+* **„No channels found"**: Die Playlist ist geladen, aber in deiner Auswahl bleiben keine Sender. Öffne den Länderbildschirm erneut und prüfe deine Auswahl.
 Nutze die Handy-Seite nur zu Hause im eigenen WLAN. Sie ist nicht verschlüsselt.
 
 === quick-start-pc | start | pc,computer,ohne handy,emulator,tastatur,android studio,windows,mac,linux,anfänger,einrichten
@@ -621,9 +621,9 @@ Lade die Datei IPVIO-Stream.apk aus dem neuesten Release der Projektseite. Insta
 ## 4. Add playlist öffnen
 Starte IPVIO Stream im Emulator und wähle [[Add playlist]].
 ## 5. Playlist mit der Tastatur eingeben
-Wähle [[Enter manually]], dann [[M3U link]] (oder [[Xtream-Login]]). Tippe Adresse oder Zugangsdaten mit der PC-Tastatur ein. Wähle [[Add]].
-## 6. Inhalt wählen und Sender laden
-Wenn die App fragt, wähle [[Choose content]] und nimm nur die Kategorien und Sprachen, die du brauchst. Dann warte, bis die Senderliste erscheint.
+Wähle [[Enter it here]], dann [[M3U link]] (oder [[Xtream-Login]]). Tippe Adresse oder Zugangsdaten mit der PC-Tastatur ein. Wähle [[Add]].
+## 6. Länder wählen und Sender laden
+Der TV zeigt den Bildschirm "Which countries do you want to watch?". Wähle [[Load everything]] oder [[Choose single categories]], um nur die Länder zu nehmen, die du brauchst. Dann warte, bis die Senderliste erscheint.
 ## 7. Wenn nichts passiert
 * **„Not found (404) or server not found"**: Die Adresse ist falsch, oder der Emulator erreicht den Server nicht. Prüfe die Adresse Buchstabe für Buchstabe. Details: [Die Playlist lädt nicht](playlist-not-loading).
-* **„No channels found"**: Die Playlist ist geladen, aber in deiner Auswahl bleiben keine Sender. Öffne [[Choose content]] und prüfe die Auswahl.
+* **„No channels found"**: Die Playlist ist geladen, aber in deiner Auswahl bleiben keine Sender. Öffne den Länderbildschirm erneut und prüfe deine Auswahl.
