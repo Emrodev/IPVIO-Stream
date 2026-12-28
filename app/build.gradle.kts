@@ -131,6 +131,8 @@ dependencies {
 
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("io.coil-kt:coil-compose:2.7.0")
+    // T-678: XZ for Java (0BSD), unpacks .xz TV guides (EpgStreamLogic.kt)
+    implementation("org.tukaani:xz:1.13")
 
     implementation("androidx.work:work-runtime-ktx:2.12.0")
 

@@ -27,6 +27,7 @@ import androidx.media3.exoplayer.upstream.Allocator
  * @param byteLimit byte limit given to the delegate, or -1 when it has none.
  * @param minBufferUs T-379e: the delegate's minimum buffer (playout time); 0 = no byte limit raise.
  * @param maxHeapBytes T-379e: the Java heap limit, caps the raise ([BufferTuneLogic.heapCap]).
+ * @param backBufferUs T-672: the delegate's back buffer; live channels do not keep one ([BackBufferSourceFactory]).
  */
 @OptIn(UnstableApi::class)
 class OnDemandLoadControl(
@@ -34,7 +35,8 @@ class OnDemandLoadControl(
     private val maxBufferUs: Long,
     private val byteLimit: Int,
     private val minBufferUs: Long = 0L,
-    private val maxHeapBytes: Long = 0L
+    private val maxHeapBytes: Long = 0L,
+    val backBufferUs: Long = 0L
 ) : LoadControl {
     /** T-379e: bitrate the selected audio and video tracks announce (0 = none); set per stream by [onTracksSelected]. */
     @Volatile private var announcedBps = 0L
@@ -60,6 +62,8 @@ class OnDemandLoadControl(
         previewMaxBytes = maxBytes
         preview = on
     }
+
+    val isOnDemand: Boolean get() = onDemand
 
     /** Movie, episode or catch-up show (true) or live channel (false). Set before the stream is opened. */
     fun setOnDemand(on: Boolean) {
@@ -102,8 +106,10 @@ class OnDemandLoadControl(
         if (load || preview || minBufferUs <= 0L || byteLimit <= 0) return load
         // T-379e: the delegate stopped at its byte limit; a high bitrate stream may not have its minimum seconds yet, so loading goes on up to the raised limit
         val allocated = delegate.getAllocator(parameters.playerId).totalBytesAllocated.toLong()
-        val bps = BufferTuneLogic.bitrateBps(announcedBps, BufferTuneLogic.measuredBps(allocated, parameters.bufferedDurationUs))
-        val limit = BufferTuneLogic.limit(byteLimit, minBufferUs, bps, maxHeapBytes)
+        // T-672: the allocated bytes include the back buffer, and the raise must not take the minimum ahead away from it
+        val back = PlayerFocusBufferLogic.heldBackUs(onDemand, backBufferUs, parameters.playbackPositionUs)
+        val bps = BufferTuneLogic.bitrateBps(announcedBps, BufferTuneLogic.measuredBps(allocated, parameters.bufferedDurationUs + back))
+        val limit = BufferTuneLogic.limit(byteLimit, minBufferUs + back, bps, maxHeapBytes)
         val go = BufferTuneLogic.keepLoading(false, parameters.bufferedDurationUs, minBufferUs, allocated, limit)
         if (go && !raiseNoted && limit > byteLimit) { raiseNoted = true; Diag.note(BufferTuneLogic.line(limit, bps)) }
         return go
