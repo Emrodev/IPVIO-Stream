@@ -1,3 +1,9 @@
+## UPDATE 2026-12-28 - T-668 protect the logins in the full backup: plan written
+
+- `docs/tasks/T-668-protect-full-backup.md`. Waiting for the maintainer's approval (decisions D1 to D3). No code changed.
+- #377 and #380 were closed with thanks; #529 (OkHttp 5) stays open until after the next release.
+- Next free: T-669, B-995, TESTING T546.
+
 ## UPDATE 2026-12-28 - T-667 phone pairing: 6-digit code, foreign requests refused
 
 - `docs/tasks/T-667-phone-pairing-hardening.md`, B-994, TESTING T545. Port of #381. Unit tests run in CI only; not device tested.
