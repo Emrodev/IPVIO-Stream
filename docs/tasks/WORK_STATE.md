@@ -1,3 +1,10 @@
+## UPDATE 2026-12-28 - T-690 live sync for playlists, lists, hidden items, order, TV guide, profiles and settings (#576, branch claude/issue-576-live-sync, from dev)
+
+- `docs/tasks/T-690-live-sync-all-areas.md`, B-1100 to B-1107, TESTING T660 to T662. Merge logic tests run; not built with
+  Gradle, not device tested. Contains dev with #600 (its crypto is reused).
+- Open: CI, device steps of B-1100 to B-1107, website rows, native check of the 17 new texts. The older live sync texts
+  ("Live sync", "Favorites and lists", ...) are still English in every language.
+
 ## UPDATE 2026-12-28 - T-668 backup with playlists is encrypted (implemented)
 
 - Approved with D1 to D3 as recommended. `docs/tasks/T-668-protect-full-backup.md`, B-995, TESTING T546. Unit tests run in CI only; not device tested.

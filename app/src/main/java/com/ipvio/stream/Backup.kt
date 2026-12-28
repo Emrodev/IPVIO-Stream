@@ -312,6 +312,7 @@ object Backup {
                     secure?.optJSONObject("keys")?.let { fillMissingKeys(c, it) } != false
             }
             val done = BackupCheckLogic.runAll(steps)
+            if (done) ExtSync.afterRestore(c, data)
             SmartCatSettings.restored()
             if (done) data.size else ERR_SAFETY
         }
@@ -416,6 +417,22 @@ object Backup {
         val f = autoSafetyFile(c)
         if (!f.exists() || f.length() > MAX_BYTES) return ERR_INVALID
         restoreText(c, f.readText(), safety = false)
+    }.getOrDefault(ERR_INVALID)
+
+    /** T-690: copy of the data right before the live sync writes settings and lists of other devices at a start. */
+    private fun syncSafetyFile(c: Context): File = File(c.filesDir, "ipvio_before_extsync.json")
+
+    fun saveSyncSafety(c: Context): Boolean = runCatching { store(syncSafetyFile(c), build(c, false, true) ?: return false) }.getOrDefault(false)
+
+    fun syncUndoAvailableAt(c: Context): Long = syncSafetyFile(c).let { if (it.exists()) it.lastModified() else 0L }
+
+    /** Puts back the data from right before the last such write. Returns the number of files, below zero on error. */
+    fun undoLastSync(c: Context): Int = runCatching {
+        val f = syncSafetyFile(c)
+        if (!f.exists() || f.length() > MAX_BYTES) return ERR_INVALID
+        val n = restoreText(c, f.readText(), safety = false)
+        if (n >= 0) f.delete()
+        n
     }.getOrDefault(ERR_INVALID)
 
     /** Time of the safety copy from the last restore (ms), 0 = none. */

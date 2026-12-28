@@ -962,6 +962,30 @@ object PlaylistStore {
         prefs(c).edit().commit()
     }
 
+    /**
+     * T-690: playlists of other devices, as merged by the live sync at the start of the app: new addresses are added, known
+     * ones get name, backup servers, expiry date and identifier. Nothing is removed.
+     */
+    fun applySynced(c: Context, a: JSONArray) {
+        ensure(c)
+        for (i in 0 until a.length()) {
+            val o = a.optJSONObject(i) ?: continue
+            val url = o.optString("url")
+            val at = lists.indexOfFirst { it.url == url }
+            if (at < 0) continue
+            val name = o.optString("name").trim()
+            if (name.isNotEmpty() && name != lists[at].name) lists[at] = PL(name, url)
+            val backups = o.optJSONArray("backups")?.let { b -> (0 until b.length()).map { b.optString(it) } }.orEmpty()
+            if (backups != backups(c, url)) {
+                setBackups(c, url, backups)
+                adding = null
+            }
+            PlaylistExpiry.set(c, url, o.optLong("expiry"))   // 0 = no date any more
+            setCustomUa(c, url, o.optString("ua"))
+        }
+        importLists(c, a)   // the new ones, and stores the list
+    }
+
     fun hostOf(url: String): String {
         if (url.startsWith("file://")) return url.substringAfterLast('/').substringBeforeLast('.').ifBlank { "Playlist" }
         return try {
