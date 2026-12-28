@@ -603,7 +603,6 @@ Type the address or the login on the phone and send it. The TV then continues by
 The TV shows the screen "Which countries do you want to watch?". Choose one of the options: [[Download]], [[Choose on the phone]], [[Choose single categories]] or [[Load everything]]. To pick only the countries you need, choose [[Choose single categories]]. Fewer countries load faster. Then wait until the channel list appears.
 ## 7. If nothing happens
 * **"Not found (404) or server not found"**: the address is wrong, or the TV cannot reach the server. Check the address letter by letter and check the Wi-Fi. Details: [The playlist does not load](playlist-not-loading).
-* **"No channels found"**: the playlist loaded, but no channels are left in your selection. Open the country screen again and check your selection. Still nothing: [The playlist does not load](playlist-not-loading).
 Use the phone page only at home, on your own Wi-Fi. It is not encrypted.
 
 === quick-start-pc | start | pc,computer,no phone,emulator,keyboard,android studio,windows,mac,linux,beginner,setup
@@ -626,4 +625,3 @@ Choose [[Enter it here]], then [[M3U link]] (or [[Xtream-Login]]). Type the addr
 The TV shows the screen "Which countries do you want to watch?". Choose [[Load everything]], or [[Choose single categories]] to pick only the countries you need. Then wait until the channel list appears.
 ## 7. If nothing happens
 * **"Not found (404) or server not found"**: the address is wrong, or the emulator cannot reach the server. Check the address letter by letter. Details: [The playlist does not load](playlist-not-loading).
-* **"No channels found"**: the playlist loaded, but no channels are left in your selection. Open the country screen again and check your selection.

@@ -603,7 +603,6 @@ Gib auf dem Handy die Adresse oder die Zugangsdaten ein und sende sie. Der TV ma
 Der TV zeigt den Bildschirm "Which countries do you want to watch?". Wähle eine der Optionen: [[Download]], [[Choose on the phone]], [[Choose single categories]] oder [[Load everything]]. Um nur die Länder zu nehmen, die du brauchst, wähle [[Choose single categories]]. Weniger Länder laden schneller. Dann warte, bis die Senderliste erscheint.
 ## 7. Wenn nichts passiert
 * **„Not found (404) or server not found"**: Die Adresse ist falsch, oder der TV erreicht den Server nicht. Prüfe die Adresse Buchstabe für Buchstabe und das WLAN. Details: [Die Playlist lädt nicht](playlist-not-loading).
-* **„No channels found"**: Die Playlist ist geladen, aber in deiner Auswahl bleiben keine Sender. Öffne den Länderbildschirm erneut und prüfe deine Auswahl.
 Nutze die Handy-Seite nur zu Hause im eigenen WLAN. Sie ist nicht verschlüsselt.
 
 === quick-start-pc | start | pc,computer,ohne handy,emulator,tastatur,android studio,windows,mac,linux,anfänger,einrichten
@@ -626,4 +625,3 @@ Wähle [[Enter it here]], dann [[M3U link]] (oder [[Xtream-Login]]). Tippe Adres
 Der TV zeigt den Bildschirm "Which countries do you want to watch?". Wähle [[Load everything]] oder [[Choose single categories]], um nur die Länder zu nehmen, die du brauchst. Dann warte, bis die Senderliste erscheint.
 ## 7. Wenn nichts passiert
 * **„Not found (404) or server not found"**: Die Adresse ist falsch, oder der Emulator erreicht den Server nicht. Prüfe die Adresse Buchstabe für Buchstabe. Details: [Die Playlist lädt nicht](playlist-not-loading).
-* **„No channels found"**: Die Playlist ist geladen, aber in deiner Auswahl bleiben keine Sender. Öffne den Länderbildschirm erneut und prüfe deine Auswahl.
