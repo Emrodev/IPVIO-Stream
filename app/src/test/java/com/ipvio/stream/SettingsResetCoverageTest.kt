@@ -71,6 +71,7 @@ class SettingsResetCoverageTest {
         "LiveSettings.setUpIsNext" to "LiveSettings.setUpIsNext(", "LiveSettings.setGenres" to "LiveSettings.setGenres(",
         "LiveSettings.setGuidePreview" to "LiveSettings.setGuidePreview(",
         "LiveSettings.setCardColors" to "LiveSettings.setCardColors(",
+        "EventNames.setOn" to "EventNames.setOn(", "EventNames.setZone" to "EventNames.setZone(",   // T-700
         "Reminders.setLead" to "Reminders.setLead(", "DriveSync.setAutoRecordings" to "DriveSync.setAutoRecordings(",
         "Xmltv.setOwnFirst" to "Xmltv.setOwnFirst(", "Xmltv.setPreferGuideLogos" to "Xmltv.setPreferGuideLogos(",
         "AudioLevel.setMode" to "AudioLevel.reset(", "AudioLevel.setCustom" to "AudioLevel.reset(",
