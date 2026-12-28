@@ -179,7 +179,7 @@ button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:10px;backg
     /** API keys, step 2: one form with the four keys. Served only after the code was checked; the verified code travels as a hidden field (digits only), like the edit pages. */
     fun keysPage(li: Int, code: String): String {
         fun t(a: String, b: String) = tr(li, a, b)
-        val verified = code.filter { it.isDigit() }.take(4)
+        val verified = code.filter { it.isDigit() }.take(6)
         return """<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>IPVIO Stream</title><style>$CSS</style></head><body>
 <h1>${t("API-Schlüssel", "API keys")}</h1>
 <p>${t("Füge die Schlüssel hier ein, z. B. aus der Zwischenablage. Leere Felder lassen den gespeicherten Schlüssel unverändert.", "Paste the keys here, e.g. from the clipboard. Empty fields keep the stored key.")}</p>
