@@ -14,7 +14,7 @@ import java.util.Locale
 import java.util.TimeZone
 
 /**
- * Results for the sports area. Source: the public but unofficial ESPN addresses (site.api.espn.com).
+ * Results for the sports area. Source: the public but unofficial ESPN addresses (see [EspnLogic]).
  * No key needed. The addresses can change without notice: on an error the sports area keeps the last
  * data or shows an error state. Fetched only while the sports area is open (and by the score alerts).
  */
@@ -431,10 +431,10 @@ object SportData {
     }
 
     private fun urlFor(l: League, ymd: String?): String = when (l.kind) {
-        KIND_CRICKET -> "https://site.web.api.espn.com/apis/v2/scoreboard/header?sport=cricket"
-        KIND_TEAM -> "https://site.api.espn.com/apis/site/v2/sports/${l.path}/scoreboard?dates=$ymd"
+        KIND_CRICKET -> EspnLogic.CRICKET
+        KIND_TEAM -> EspnLogic.scoreboard(l.path, ymd)
         // Tennis, F1, UFC, golf: the scoreboard shows the current events; days are filtered afterwards
-        else -> "https://site.api.espn.com/apis/site/v2/sports/${l.path}/scoreboard"
+        else -> EspnLogic.scoreboard(l.path)
     }
 
     /** Is the game on day [ymd]? Multi-day events (golf, cricket tests) count on every day they cover. */

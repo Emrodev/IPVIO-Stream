@@ -6848,3 +6848,10 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `run(app, items, vod, dbTotal) { pass.complete(Unit) }` in `app/src/main/java/com/ipvio/stream/Store.kt`
 - Test steps: 1. Kids hub on, add a playlist whose genres are not detected yet, leave the app idle. 2. After the genre detection badge is gone, the line "n of m age ratings have been requested" in Settings > Genres & categories > "Smart categories" starts again with the number of the late titles and reaches it; those titles appear in "Kids" without a restart of the app.
 - Status: JVM `PassSignalTest`; **not device tested**.
+### B-991 Sports Hub: all ESPN leagues load, not only cricket (T-664)
+
+- Expected: games, tables, match details, teams, players and news of the ESPN leagues load from the address that answers. The league page asks for top players only for soccer.
+- Marker: `private const val BASE = "https://site.web.api.espn.com/apis"` in `app/src/main/java/com/ipvio/stream/EspnLogic.kt`
+- Marker: `!EspnLogic.hasLeaders(l.path)` in `app/src/main/java/com/ipvio/stream/SportLeague.kt`
+- Test steps: see `docs/tasks/T-664-espn-address-refused.md`.
+- Status: JVM test `EspnLogicTest`; games, tables and the game page checked on an Android 14 TV; team page, player page and top scorers **not device tested**.
