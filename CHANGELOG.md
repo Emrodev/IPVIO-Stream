@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Live TV: when you change channels, the last picture of the old channel stays with a loading circle until the new channel shows its first picture, for at most 8 seconds, instead of a black screen. New switch "Keep last picture when changing channels" under Settings > Player, on by default. With tunneled playback the screen stays black as before (T-676, B-1030). Not device tested.
+
 - TV guide: guide files compressed with XZ (`.xml.xz`) can be used, besides gzip and plain XML. The app recognizes the format from the content, not from the address. A file that needs more memory to unpack than the device can give is skipped and noted in Diagnostics; other guide files still load (T-678, B-1040, #346). Not device tested.
 - Live TV: new setting "Card style" (quick settings of Live TV, and Settings > Live TV). "Colored" gives every channel card on
   the start page its own colour behind the logo again, without animation. The default "Normal" keeps the plain cards (#582, T-682,

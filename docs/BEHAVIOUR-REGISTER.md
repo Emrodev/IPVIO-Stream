@@ -6875,6 +6875,16 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Test steps (TV; second device or clean install): 1. Settings > Backup > File: save with playlists, set a password, open the file on a computer: no server address, user or password readable. 2. Restore it: wrong password (nothing changes), then the right one (playlists are there). 3. Wi-Fi tab: start, try the download with playlists before and after releasing on the TV. 4. Upload that file from the phone on the "Add playlist" screen: the TV asks for the password. 5. Restore a backup made with the previous version. 6. D-pad: the focus starts in the first field and reaches both buttons; check on a phone too.
 - Status: JVM `BackupPasswordLogicTest`, `BackupRoundTripTest`, `PhoneImportTest`, `DictT668Test`; **not device tested**.
 
+### B-1030 Changing the live channel keeps the last picture of the old one (T-676, #583)
+
+- Expected: while the next live channel loads, the last picture of the old one stays, the loading circle appears on it and the banner shows the new name at once. The picture goes with the first picture of the new channel, at an error, for a channel without video, and after 8 seconds at the latest (counted from when it appeared, further channel keys do not restart it). The switch "Keep last picture when changing channels" (Settings > Player > Source & quality) is on by default; "Reset" of the player settings turns it on. With tunneled playback on, with two pictures side by side, from a movie or the archive, or when the surface cannot be copied, the screen is black as before. One picture is held in memory only: 640x360 on devices with 1 GB of RAM, 960x540 otherwise.
+- Marker: `zapFrame.hold(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `onRenderedFirstFrame() { zapFrame.onNewPicture() }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `const val MAX_MS = 8_000L` in `app/src/main/java/com/ipvio/stream/ZapFrameLogic.kt`
+- Marker: `getBoolean("keep_frame", true)` in `app/src/main/java/com/ipvio/stream/Playback.kt`
+- Test steps (TV, ideally also a Fire TV stick with 1 GB, and a phone): 1. Play a live channel, press up or down: no black picture, the new name shows at once, the circle appears after a moment, then the new picture. 2. Zap quickly through ten channels: no black flashes, no wrong or stretched picture, no crash. 3. Zap to a dead channel: the old picture goes and the message is readable. 4. Zap to a slow channel: after 8 seconds black with the circle. 5. Change between a 4:3 and a 16:9 channel, and try zoom "Stretch" and "Crop". 6. Zap from the channel list, the TV guide, with number keys and "last channel". 7. Zap to a radio channel. 8. Live buffer (rewind) on: zap. 9. Switch off the new setting, then tunneling on: black as before.
+- Status: JVM `ZapFrameLogicTest`; **not device tested**.
+
 ### B-1040 A TV guide may be plain XML, gzip or XZ (T-678, #346)
 
 - Expected: the format is read from the first bytes of the file; address and content type play no part. An XZ file that needs more memory than a third of the heap (at least 10 MiB, at most 68 MiB) is refused without a crash, Diagnostics shows "Guide: .xz file needs …", and other guide files still load.
