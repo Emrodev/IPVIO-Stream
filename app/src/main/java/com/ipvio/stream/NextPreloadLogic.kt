@@ -21,9 +21,11 @@ object NextPreloadLogic {
     /**
      * Not for portal addresses (valid only briefly), not for one file that holds both episodes, and not for addresses with
      * their own headers or another host: the player holds these for one stream at a time.
+     * Not for encrypted addresses either (T-680): their key is attached when the stream is opened.
      */
     fun allowed(currentUrl: String, nextUrl: String): Boolean =
         currentUrl != nextUrl && !StalkerLogic.isItem(currentUrl) && !StalkerLogic.isItem(nextUrl) &&
+            ClearKeyLogic.of(currentUrl) == null && ClearKeyLogic.of(nextUrl) == null &&
             StreamHeaderLogic.split(currentUrl).second.isEmpty() && StreamHeaderLogic.split(nextUrl).second.isEmpty() &&
             PlayerUaLogic.hostOf(currentUrl) == PlayerUaLogic.hostOf(nextUrl)
 }

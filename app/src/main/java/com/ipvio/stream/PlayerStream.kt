@@ -12,7 +12,10 @@ internal fun openStream(player: androidx.media3.exoplayer.ExoPlayer, url: String
     // T-379a: the playlist's headers go to the player's holder; the player only ever sees the address without them
     val (clean, headers) = StreamHeaderLogic.split(url)
     StreamHeaders.apply(player, headers, PlayerUaLogic.hostOf(clean))
-    player.setMediaItem(streamItem(clean, item, liveOffsetMs), startMs)
+    val media = streamItem(clean, item, liveOffsetMs)
+    // T-680: the playlist's ClearKey travels as the tag of the item, read by [ClearKeyDrm]
+    val drm = ClearKeyLogic.of(url)
+    player.setMediaItem(if (drm == null) media else media.buildUpon().setTag(drm).build(), startMs)
     player.prepare()
     player.playWhenReady = true
     true

@@ -5,6 +5,18 @@
 - Series: the next episode is queued shortly before the end, once the running one is completely loaded, so it starts almost without a wait,
   by itself or with the button. New switch "Preload the next episode" (Settings > Player, on by default). Not for portal (Stalker)
   playlists or for streams that need their own headers (T-686, B-1080). Not device tested.
+- M3U lists: channels protected with ClearKey can be played (`inputstream.adaptive.drm` and `drm_legacy`, keys in the list or a
+  ClearKey license server). Widevine, PlayReady and the old `license_type`/`license_key` properties are not supported. Such streams
+  cannot be downloaded. Each playlist is read again once at its next refresh (T-680, B-1050, #347). Not device tested.
+- Movies, episodes and catch-up: the player keeps the last seconds in memory (15 s with 1.5 to 3 GB RAM, 30 s above, none below), so a short jump back starts without loading again. Live channels are unchanged (T-672, B-1010). Not device tested.
+- The player asks Android for the audio focus: when another app or a voice assistant plays sound, it pauses (or plays quieter for a short notice) and goes on by itself; if another app takes the sound over, it stays paused until you press play. This also applies to live TV; running recordings go on. Previews, picture-in-picture and multi view do not ask for the focus (T-672, B-1010). Not device tested.
+- Live TV: when you change channels, the last picture of the old channel stays with a loading circle until the new channel shows its first picture, for at most 8 seconds, instead of a black screen. New switch "Keep last picture when changing channels" under Settings > Player, on by default. With tunneled playback the screen stays black as before (T-676, B-1030). Not device tested.
+
+- TV guide: guide files compressed with XZ (`.xml.xz`) can be used, besides gzip and plain XML. The app recognizes the format from the content, not from the address. A file that needs more memory to unpack than the device can give is skipped and noted in Diagnostics; other guide files still load (T-678, B-1040, #346). Not device tested.
+- Live TV: new setting "Card style" (quick settings of Live TV, and Settings > Live TV). "Colored" gives every channel card on
+  the start page its own colour behind the logo again, without animation. The default "Normal" keeps the plain cards (#582, T-682,
+  B-1060). Not device tested.
+- Fixed: on boxes that do not identify themselves as Android TV (the app then uses its touch layout), the side menu could not be reached with the remote since 1.6: the cursor jumped back to the search field (issue #591, T-670, B-1000). Not device tested.
 - A backup with playlists is now encrypted with a password of at least 8 characters that you type on the TV, both as a file and over Wi-Fi ("Release playlists with a password"). Restoring it asks for that password. Older app versions do not restore the playlists from such a file; backups written before still restore.
 
 - Phone pages: the code on the TV now has 6 digits instead of 4. A web page other than the TV's own can no longer send anything to the TV through the phone's browser, and the lock after five wrong codes also holds for requests sent at the same time. A phone that remembered the old code asks once more (T-667, B-994). Not device tested.

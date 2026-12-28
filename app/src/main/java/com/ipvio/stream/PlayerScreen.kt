@@ -12,6 +12,7 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -30,6 +31,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -59,6 +61,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -150,6 +153,9 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     var showChannels by remember { mutableStateOf(false) }
     // Second stream (round 22): live player with a second picture; splitMode 0 = picture-in-picture, 1 = split
     var second by remember { mutableStateOf<Item?>(null) }
+    // T-672 (#585): another app holds the audio focus (short loss / taken over); the extra picture is silent then
+    var focusPaused by remember { mutableStateOf(false) }
+    var focusTaken by remember { mutableStateOf(false) }
     var pickSecond by remember { mutableStateOf(false) }
     // Quick access to the score overlay (switch off, corner, arrangement) without leaving the stream
     var scoreDlg by remember { mutableStateOf(false) }
@@ -241,6 +247,10 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     var limitWait by remember { mutableStateOf(false) }   // T-532: waiting for the provider after a live 401/403
     var stalls by remember { mutableStateOf(emptyList<Long>()) }
     var readyOnce by remember { mutableStateOf(false) }
+    val stillView = remember { arrayOfNulls<PlayerView>(1) }   // T-105: the player view, for stills of the picture
+    // T-676 (#583): the last picture of the old channel stays until the new one draws its first frame
+    val zapFrame = remember { ZapFrame(ZapFrameLogic.width(Mem.tier(ctx)), ZapFrameLogic.height(Mem.tier(ctx))) }
+    LaunchedEffect(zapFrame.serial) { if (zapFrame.shown) { delay(ZapFrameLogic.MAX_MS); zapFrame.clear() } }
     // T-069e: first "ready" of this player and whether stutter raised the buffer meanwhile (clean playbacks lower it again)
     val bufSession = remember { LongArray(2) }   // [0] = time of the first ready (0 = never), [1] = 1 after stutter
     var lastSeekT by remember { mutableLongStateOf(0L) }
@@ -334,6 +344,13 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     fun switchTo(it: Item, src: List<Item>) {
         if ((cur.live || cur.archive != null) && cur.itemId != it.id) lastChId = cur.itemId
         PrivateCats.noteStarted(it); LastFocus.channel = it.id   // T-639: the history follows once it plays, see noteHistory
+        zapFrame.hold(
+            stillView[0]?.videoSurfaceView as? android.view.SurfaceView, videoAr, videoPx,
+            ZapFrameLogic.mayCapture(
+                PlaybackPrefs.keepFrame, cur.live && cur.archive == null, readyOnce && msg == null, cur.url == it.url,
+                TunnelingLogic.wanted(PlaybackPrefs.tunneling, cur.live, second != null), dualSplit
+            )
+        )
         cur = PlayReq(it.title, it.url, it.id, true, 0L)
         zapSrc = src
         showChannels = false
@@ -966,6 +983,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         val l = object : Player.Listener {
             override fun onPlayerError(e: PlaybackException) {
                 pError = true
+                zapFrame.clear()   // T-676: the message of the failed channel has to be readable
                 val readyBefore = readySince   // R-05: the stable-start time, needed to count ends
                 readySince = 0L
                 val status = httpStatusOf(e)
@@ -1087,17 +1105,23 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     } else onEnded()
                 }
             }
+            override fun onRenderedFirstFrame() { zapFrame.onNewPicture() }
             override fun onPositionDiscontinuity(oldPosition: Player.PositionInfo, newPosition: Player.PositionInfo, reason: Int) {
                 if (reason == Player.DISCONTINUITY_REASON_SEEK || reason == Player.DISCONTINUITY_REASON_SEEK_ADJUSTMENT) lastSeekT = System.currentTimeMillis()
             }
             override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying }
             override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                 pWhenReady = playWhenReady
+                focusTaken = !playWhenReady && reason == Player.PLAY_WHEN_READY_CHANGE_REASON_AUDIO_FOCUS_LOSS
                 if (playWhenReady) sleepExpired = false
                 // T-686: with a queued episode the player pauses at the end instead of reporting STATE_ENDED
                 else if (reason == Player.PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) onEnded()
             }
+            override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
+                focusPaused = playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_TRANSIENT_AUDIO_FOCUS_LOSS
+            }
             override fun onTracksChanged(tracks: Tracks) {
+                if (ZapFrameLogic.hasNoPicture(!tracks.isEmpty, tracks.isTypeSelected(C.TRACK_TYPE_VIDEO))) zapFrame.onNewPicture()
                 tracksVer++
                 ensureAudio()
                 silentAudioCheck()
@@ -1296,9 +1320,11 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             // T-489: the stream before must not go on under the name of this title
             LiveTimeshift.stop(); player.stop(); player.clearMediaItems()
             msg = STALKER_NO_ADDRESS; buffering = false; stuck = true
+            zapFrame.clear()
             return@LaunchedEffect
         }
         resolvedUrl = playUrl; resolvedFor = askedFor
+        zapFrame.awaitCapture()   // T-676: the old picture is copied before the player lets go of it
         ChannelOpenPerf.mark(ChannelOpenPerfLogic.RESOLVED)   // T-342b (b1): test builds only
         if (cur.live && cur.archive == null && (LiveTimeshift.wanted(playUrl) || Recorder.isRecording(cur.itemId))) {
             // Live via the buffer on the device (rewind; with a running recording the same connection)
@@ -1324,6 +1350,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 noteHistory()
             }
         }
+        // T-676: nothing new was opened or it failed at once: no first frame will follow
+        if (msg != null || loaded == playUrl) zapFrame.clear() else zapFrame.opened()
         tookPending = false
         // T-686: the queued episode brings no new track or size events of its own: audio, subtitles and stream info as for a new stream
         if (nextPreload.takeSwitched()) tracksAgain[0]?.invoke()
@@ -1332,7 +1360,6 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     }
     // T-105: a small still picture of a live channel now and then (home "Live TV" cards show the last picture seen).
     // Only copies the picture on screen; playback is not touched. Not for archive (catch-up) playback.
-    val stillView = remember { arrayOfNulls<PlayerView>(1) }
     // T-270: display frame rate from the first frames' timestamps when the stream's format reports none
     remember(player) { FrameRateProbe.install(player) { stillView[0] } }
     LaunchedEffect(cur.itemId, cur.live, cur.archive) {
@@ -1635,7 +1662,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         // Aspect ratio (in the shrunken guide picture always "Fit"). Zoom: picture area larger than the screen, centered;
         // 4:3: area in 4:3 aspect ratio, centered.
         val am = if (showGuide) 0 else aspect
-        val videoMod = if (showGuide) Modifier.align(Alignment.TopEnd).padding(top = 20.dp, end = 24.dp).size(width = 400.dp, height = 225.dp).clip(RoundedCornerShape(DS.RadiusM))
+        // T-676: also used for the still picture of the channel before, with the shape of that picture
+        fun videoArea(videoAr: Float, videoPx: Triple<Int, Int, Float>): Modifier = if (showGuide) Modifier.align(Alignment.TopEnd).padding(top = 20.dp, end = 24.dp).size(width = 400.dp, height = 225.dp).clip(RoundedCornerShape(DS.RadiusM))
         else when (am) {
             3, 4 -> {
                 val z = if (am == 3) 1.15f else 1.33f
@@ -1662,6 +1690,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             } else Modifier.fillMaxSize()
             else -> Modifier.fillMaxSize()
         }
+        val videoMod = videoArea(videoAr, videoPx)
         // Area sized by the layout above: the view fills it exactly
         val sized = !showGuide && am in 0..2 && videoAr > 0f
         AndroidView(
@@ -1688,12 +1717,18 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             },
             modifier = if (dualSplit) Modifier.align(Alignment.CenterStart).fillMaxHeight().fillMaxWidth(0.5f) else videoMod
         )
+        // T-676 (#583): over the video, under everything else; the loading circle and the channel name stay on top
+        zapFrame.bitmap?.takeIf { zapFrame.shown && msg == null && !dualSplit }?.let { still ->
+            val picture = remember(zapFrame.serial) { still.asImageBitmap() }
+            Image(picture, null, videoArea(zapFrame.ar, zapFrame.px), contentScale = ContentScale.FillBounds)
+        }
         if (scoreDlg) ScoreOverlayDialog { scoreDlg = false }
         second?.let { s2 ->
             SecondStream(
                 s2, dualSplit, audioOnSecond,
                 if (dualSplit) Modifier.align(Alignment.CenterEnd).fillMaxHeight().fillMaxWidth(0.5f)
-                else pipModifier()
+                else pipModifier(),
+                muted = !PlayerFocusBufferLogic.secondStreamAudible(audioOnSecond, focusPaused, focusTaken)
             )
         }
         // Phone/tablet (round 20): tap shows or hides the control bar, double-tap left/right seeks,

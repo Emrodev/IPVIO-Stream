@@ -394,7 +394,7 @@ All files are in `app/src/main/java/com/ipvio/stream/`.
 | Quick settings of a page | `QuickSettings`, `QuickPanel`; rows decided in `QuickPanelLogic` | `QuickPanel.kt`, `QuickPanelLogic.kt` |
 | Row poster | `RowPosterCard` | `HomeParts.kt` |
 | Other home cards | `PosterTile`, `LandscapeCard`, `ChannelNowCard`, `ChannelDetailCard` | `HomeParts.kt` |
-| Poster card with title, live tile | `PosterCard`, `LiveCard` | `Components.kt` |
+| Poster card with title, live tile | `PosterCard`, `LiveCard`; the live tile has the card style "Colored" (T-682, maintainer, 28.12.2026): a still gradient in the channel's colour (`colorFor` to `Surf2`) on the logo field only, off by default, never a page background or an animation | `Components.kt` |
 | Cards per row (small, normal, large) | `CardSizeLogic.perRow` | `CardSizeLogic.kt` |
 | Channel row | `ChannelRowLines` + `Modifier.edgeProgress`, measures in `ChannelRowLogic` | `LiveTab.kt`, `KeyLook.kt`, `ChannelRowLogic.kt` |
 | Episode row | `EpisodeRow` (private: extend it there) | `DetailScreen.kt` |

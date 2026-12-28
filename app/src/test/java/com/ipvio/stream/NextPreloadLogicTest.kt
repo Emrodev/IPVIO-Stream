@@ -38,4 +38,14 @@ class NextPreloadLogicTest {
         assertFalse(NextPreloadLogic.allowed(a, "http://other.example/series/u/p/2.mkv"))
         assertFalse(NextPreloadLogic.allowed(a, "http://host.example/2.mkv|User-Agent=x"))
     }
+
+    @Test fun encryptedEpisodesOpenTheUsualWay() {   // T-680: the key is attached when the stream is opened
+        val key = "0123456789abcdef0123456789abcdef"
+        val a = "http://host.example/series/1.mpd"
+        val b = "http://host.example/series/2.mpd"
+        val drm = "|" + ClearKeyLogic.params(ClearKeyLogic.Config(listOf(ClearKeyLogic.Key(key, key)), null, emptyMap()))
+        assertTrue(NextPreloadLogic.allowed(a, b))
+        assertFalse(NextPreloadLogic.allowed(a, b + drm))
+        assertFalse(NextPreloadLogic.allowed(a + drm, b))
+    }
 }
