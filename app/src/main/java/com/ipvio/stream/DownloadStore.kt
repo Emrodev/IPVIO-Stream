@@ -80,6 +80,9 @@ object DownloadStore {
     /** T-592: true while the files are moved: the engine stays open but starts nothing. */
     @Volatile private var held = false
 
+    /** T-684: a download is loading from the provider now (main thread; does not start the engine). */
+    fun downloading(): Boolean = manager?.currentDownloads?.any { it.state == Download.STATE_DOWNLOADING } == true
+
     /** The reason as shown text, or null when none is known. */
     fun whyFailed(id: String): String? = failedWhy[id]
 

@@ -141,7 +141,9 @@ fun LivePreview(item: Item, active: Boolean, modifier: Modifier = Modifier, star
     }
     DisposableEffect(player) {
         LivePreviewHub.player = player
+        AppNav.smallPlayers.incrementAndGet()   // T-684: no retry of broken channels while a preview streams
         onDispose {
+            AppNav.smallPlayers.decrementAndGet()
             // T-342b (b3): a player the player screen took over runs on; it is not the preview's any more
             if (handEntry != null && PlayerHandover.isTaken(player)) return@onDispose
             handEntry?.let { PlayerHandover.previewEnded(it) }

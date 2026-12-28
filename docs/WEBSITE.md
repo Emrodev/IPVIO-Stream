@@ -84,5 +84,6 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 | T-665 | pages that describe the lists of Movies and Series | On TV the "Grid" view shows the details of the highlighted title above the posters |
 | T-667 | `phone-setup`, `phone-page`, `privacy`, and every page that names the code | The code on the TV has 6 digits, not 4 |
 | T-668 | `phone-setup`, `privacy`, and every page about backup and restore | A backup with playlists needs a password (at least 8 characters), typed on the TV; new button "Release playlists with a password" on the Wi-Fi tab; older versions do not restore the playlists from such a file |
+| T-684 | pages about broken or hidden channels (`channel-not-playing`, page text not checked) | A Live TV channel marked as broken is tried again once a week and shows again when it answers |
 
 The list was started on 2026-12-23 from the CHANGELOG since 1.5.8. The page texts were searched for these topics, not read line by line. Only the English source was searched.

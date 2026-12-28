@@ -103,7 +103,10 @@ internal fun SecondStream(item: Item, split: Boolean, audioOn: Boolean, modifier
         }.getOrNull()
     }
     // Stop first: the second picture's sound ends at once when it leaves (T-051)
-    DisposableEffect(Unit) { onDispose { runCatching { p?.stop() }; runCatching { p?.release() } } }
+    DisposableEffect(Unit) {
+        AppNav.smallPlayers.incrementAndGet()   // T-684: no retry of broken channels while a second picture streams
+        onDispose { AppNav.smallPlayers.decrementAndGet(); runCatching { p?.stop() }; runCatching { p?.release() } }
+    }
     // T-557: Home key, standby, other app: like the main player (T-157) paused at once, decoder and connection released after a while
     val lifecycle = remember(ctx) { findActivity(ctx)?.lifecycle }
     DisposableEffect(lifecycle) {

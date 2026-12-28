@@ -211,6 +211,8 @@ object TrackMemory {
  * Broken links: addresses that reported "no longer available" when playing or failed several times.
  * The app does NOT check thousands of addresses by itself (the provider would treat that as abuse) – it only remembers
  * what went wrong during playback. If a link plays again, it is released immediately.
+ * T-684: marked Live TV channels are tried again once a week, one at a time and only while nothing plays ([DeadRetry]).
+ * The time of a try is stored as "_try_<hash>", the last run as "_retry_at" (keys with "_" are no broken links).
  */
 object DeadLinks {
     private const val MAX = 3000
@@ -256,7 +258,7 @@ object DeadLinks {
         val n = Triple((old?.first ?: 0) + 1, System.currentTimeMillis(), permanent || old?.third == true)
         map[k] = n
         val e = prefs(c).edit().putString(k.toString(), DeadLinkLogic.encode(n.first, n.second, n.third))
-        if (map.size > MAX) map.entries.sortedBy { it.value.second }.take(map.size - MAX).toList().forEach { map.remove(it.key); e.remove(it.key.toString()) }
+        if (map.size > MAX) map.entries.sortedBy { it.value.second }.take(map.size - MAX).toList().forEach { map.remove(it.key); e.remove(it.key.toString()).remove(TRY + it.key) }
         e.apply()
         count = map.values.count { DeadLinkLogic.dead(it.first, it.third) }
     }
@@ -265,7 +267,7 @@ object DeadLinks {
     fun ok(c: Context, url: String) {
         init(c)
         if (map.remove(url.hashCode()) != null) {
-            prefs(c).edit().remove(url.hashCode().toString()).apply()
+            prefs(c).edit().remove(url.hashCode().toString()).remove(TRY + url.hashCode()).apply()
             count = map.values.count { DeadLinkLogic.dead(it.first, it.third) }
         }
     }
@@ -283,6 +285,42 @@ object DeadLinks {
         prefs(c).edit().clear().putBoolean("_hide", hide).apply()
         count = 0
         version++
+    }
+
+    /** T-684: hash and last failure of every address that counts as broken. */
+    @Synchronized
+    fun marked(): Map<Int, Long> = map.filterValues { DeadLinkLogic.dead(it.first, it.third) }.mapValues { it.value.second }
+
+    /** T-684: last weekly retry per hash. */
+    @Synchronized
+    fun triedAt(c: Context): Map<Int, Long> = prefs(c).all.entries.mapNotNull { (k, v) ->
+        val hash = k.removePrefix(TRY).takeIf { k.startsWith(TRY) }?.toIntOrNull() ?: return@mapNotNull null
+        (v as? Long)?.let { hash to it }
+    }.toMap()
+
+    @Synchronized
+    fun tried(c: Context, url: String) {
+        if (url.hashCode() in map) prefs(c).edit().putLong(TRY + url.hashCode(), System.currentTimeMillis()).apply()
+    }
+
+    fun retryRunAt(c: Context): Long = prefs(c).getLong(RUN_AT, 0L)
+
+    fun setRetryRunAt(c: Context, at: Long) = prefs(c).edit().putLong(RUN_AT, at).apply()
+
+    private var revived = false
+
+    /** T-684: the channel answered the weekly retry. */
+    @Synchronized
+    fun revive(c: Context, url: String) {
+        ok(c, url)
+        revived = true
+    }
+
+    /** T-684: after a retry run: the shown list is filtered again when a hidden channel answered ([ok] alone keeps it). */
+    @Synchronized
+    fun refreshShown() {
+        if (revived && hide) version++
+        revived = false
     }
 
     /** List without broken movies and channels (series stay: there it concerns single episodes). */

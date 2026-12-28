@@ -1,3 +1,9 @@
+## UPDATE 2026-12-28 - T-684 retry of broken Live TV channels and faster portal title index (#558, branch claude/issue-558-retry-index, from dev)
+
+- `docs/tasks/T-684-retry-broken-channels-faster-index.md`, B-1070, TESTING T630. C1 and A implemented; B and C2 not.
+- Open: device steps of B-1070; time per page with one and two requests (diagnostics log); website row.
+- IDs T-684, B-1070, T630 were reserved for this task; other sessions run in parallel.
+
 ## UPDATE 2026-12-28 - T-668 backup with playlists is encrypted (implemented)
 
 - Approved with D1 to D3 as recommended. `docs/tasks/T-668-protect-full-backup.md`, B-995, TESTING T546. Unit tests run in CI only; not device tested.

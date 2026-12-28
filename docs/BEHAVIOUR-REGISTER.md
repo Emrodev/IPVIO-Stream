@@ -6874,3 +6874,16 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `fun RestorePasswordDialog(` in `app/src/main/java/com/ipvio/stream/BackupPasswordUi.kt`
 - Test steps (TV; second device or clean install): 1. Settings > Backup > File: save with playlists, set a password, open the file on a computer: no server address, user or password readable. 2. Restore it: wrong password (nothing changes), then the right one (playlists are there). 3. Wi-Fi tab: start, try the download with playlists before and after releasing on the TV. 4. Upload that file from the phone on the "Add playlist" screen: the TV asks for the password. 5. Restore a backup made with the previous version. 6. D-pad: the focus starts in the first field and reaches both buttons; check on a phone too.
 - Status: JVM `BackupPasswordLogicTest`, `BackupRoundTripTest`, `PhoneImportTest`, `DictT668Test`; **not device tested**.
+
+### B-1070 Broken Live TV channels get a weekly retry; the portal title index asks two pages at once (T-684)
+
+- Expected (retry): only Live TV channels of the loaded list that are marked as broken, each at most once a week, one at a time, at most 20 per run, at most one finished run a day. A channel that answers loses its mark and shows again with "Hide broken titles" on. A failed try never changes the mark. Nothing is tried while something plays (player, preview, second picture, recording, live buffer, download), a list loads, a portal search runs, the app is not in front or the device is offline; a running try stops when one of these starts. 429, 458 or 509 end the run, as do three refused (401, 403) or unanswered tries in a row.
+- Expected (index): two pages of one category at once, kept in page order, with one portal session; after "429" or a missing answer one at a time for the rest of the run. The first 40 pages of a run are read one at a time, and the diagnostics log shows the time per page for both.
+- Marker: `DeadRetry.start(ctx)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `AppNav.playing || AppNav.smallPlayers.get() > 0` in `app/src/main/java/com/ipvio/stream/DeadRetry.kt`
+- Marker: `AppNav.smallPlayers.incrementAndGet()` in `app/src/main/java/com/ipvio/stream/LivePreview.kt`
+- Marker: `AppNav.smallPlayers.incrementAndGet()` in `app/src/main/java/com/ipvio/stream/DualView.kt`
+- Marker: `StalkerApi.indexPages(` in `app/src/main/java/com/ipvio/stream/CatalogIndex.kt`
+- Marker: `if (state.done) break` in `app/src/main/java/com/ipvio/stream/CatalogIndexPaceLogic.kt`
+- Test steps: 1. A list with a channel that fails: open it twice (or once for a 404) until it has the warning sign; repair the channel; a week later (or with the device clock 8 days ahead) start the app and wait 3 minutes on a page without a preview: the sign is gone, the log in Settings > Diagnostics names "T-684 retry". 2. Same with "Hide broken titles" on: the channel is back in the list. 3. Start a channel while the retry runs, on an account with one connection: it plays. 4. Portal list: the log shows "one at a time" after 40 pages and "two at a time" after 100 more; Settings shows the index progress; search finds titles of a finished category once.
+- Status: JVM `DeadRetryLogicTest`, `DeadRetryProbeTest`, `CatalogIndexPaceLogicTest`, `StalkerIndexPagesTest`; **not device tested**, speed not measured.
