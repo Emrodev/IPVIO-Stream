@@ -582,3 +582,48 @@ gh attestation verify IPVIO-Stream.apk --repo Emrodev/IPVIO-Stream
 ```
 Releases von vor der Einführung dieses Schritts haben keinen Nachweis.
 Nächster Schritt: [App installieren](install).
+
+=== quick-start-phone | start | handy,schnellstart,erste schritte,schritt für schritt,qr-code,m3u,xtream,testliste,anfänger,einrichten,smartphone
+# Schnellstart mit dem Handy
+! IPVIO Stream liefert keinen Inhalt. Ohne IPTV-Anbieter gibt es keine Sender, Filme oder Serien. Die App ist nur ein Abspielprogramm.
+Diese Anleitung dauert etwa zehn Minuten. Du brauchst den TV (Fire TV oder Android TV) mit installierter IPVIO-Stream-App, dein Handy und beide Geräte im selben WLAN.
+## 1. Playlist-Adresse besorgen
+Dein Anbieter gibt dir eine Internetadresse (M3U) oder einen Server, Benutzernamen und ein Passwort (Xtream). Ohne eins davon zeigt die App keine Sender.
+Nur ausprobieren? Nimm die öffentliche Testliste: https://iptv-org.github.io/iptv/index.m3u
+Das ist eine freie öffentliche Liste aus einem Community-Projekt. Sie enthält rund 11.000 Sender aus dem Internet, nicht nur Beispiele. Wir betreiben sie nicht, und viele Sender funktionieren nicht mehr oder ändern sich. Nutze sie nur, um die App zu testen.
+## 2. App auf dem TV installieren
+Folge [App auf Fire TV oder Android TV installieren](install).
+## 3. TV und Handy ins selbe WLAN
+Beide Geräte müssen im selben Heimnetzwerk sein.
+## 4. QR-Code scannen
+Öffne die App auf dem TV und wähle [[Add playlist]]. Scanne den QR-Code neben dem Formular mit der Handy-Kamera. Das Handy öffnet eine Seite. Wenn sie einen Code verlangt, gib den vierstelligen Code ein, der auf dem TV steht.
+## 5. Playlist auf dem Handy eingeben
+Wähle [[Enter manually]], dann [[M3U link]] (oder [[Xtream-Login]]). Gib die Adresse oder die Zugangsdaten ein. Wähle [[Send to TV]]. Die Handy-Seite bleibt offen.
+## 6. Inhalt wählen und Sender laden
+Die App lädt die Playlist auf dem TV. Wenn sie fragt, wähle [[Choose content]] und nimm nur die Kategorien und Sprachen, die du brauchst. Dann warte, bis die Senderliste erscheint.
+## 7. Wenn nichts passiert
+* **„Not found (404) or server not found"**: Die Adresse ist falsch, oder der TV erreicht den Server nicht. Prüfe die Adresse Buchstabe für Buchstabe und das WLAN. Details: [Die Playlist lädt nicht](playlist-not-loading).
+* **„No channels found"**: Die Playlist ist geladen, aber in deiner Auswahl bleiben keine Sender. Öffne [[Choose content]] und prüfe die Auswahl.
+Nutze die Handy-Seite nur zu Hause im eigenen WLAN. Sie ist nicht verschlüsselt.
+
+=== quick-start-pc | start | pc,computer,ohne handy,emulator,tastatur,android studio,windows,mac,linux,anfänger,einrichten
+# Schnellstart am PC (ohne Handy)
+! IPVIO Stream liefert keinen Inhalt. Ohne IPTV-Anbieter gibt es keine Sender, Filme oder Serien. Die App ist nur ein Abspielprogramm.
+Diese Anleitung ist für dich, wenn du gerade kein Handy zur Hand hast. Alles tippst du mit der PC-Tastatur ein. Die App läuft auf einem Android-TV-Emulator auf deinem PC. Wir haben nicht jeden Emulator getestet, Einzelheiten können auf deinem abweichen.
+## 1. Playlist-Adresse besorgen
+Dein Anbieter gibt dir eine Internetadresse (M3U) oder einen Server, Benutzernamen und ein Passwort (Xtream). Ohne eins davon zeigt die App keine Sender.
+Nur ausprobieren? Nimm die öffentliche Testliste: https://iptv-org.github.io/iptv/index.m3u
+Das ist eine freie öffentliche Liste aus einem Community-Projekt. Sie enthält rund 11.000 Sender aus dem Internet, nicht nur Beispiele. Wir betreiben sie nicht, und viele Sender funktionieren nicht mehr oder ändern sich. Nutze sie nur, um die App zu testen.
+## 2. Android-TV-Emulator starten
+Starte auf deinem PC einen Android-TV-Emulator, über die Kommandozeile oder über Android Studio. Lass ihn laufen.
+## 3. App auf dem Emulator installieren
+Lade die Datei IPVIO-Stream.apk aus dem neuesten Release der Projektseite. Installiere sie mit dem Befehl `adb install IPVIO-Stream.apk` auf dem Emulator.
+## 4. Add playlist öffnen
+Starte IPVIO Stream im Emulator und wähle [[Add playlist]].
+## 5. Playlist mit der Tastatur eingeben
+Wähle [[Enter manually]], dann [[M3U link]] (oder [[Xtream-Login]]). Tippe Adresse oder Zugangsdaten mit der PC-Tastatur ein. Wähle [[Add]].
+## 6. Inhalt wählen und Sender laden
+Wenn die App fragt, wähle [[Choose content]] und nimm nur die Kategorien und Sprachen, die du brauchst. Dann warte, bis die Senderliste erscheint.
+## 7. Wenn nichts passiert
+* **„Not found (404) or server not found"**: Die Adresse ist falsch, oder der Emulator erreicht den Server nicht. Prüfe die Adresse Buchstabe für Buchstabe. Details: [Die Playlist lädt nicht](playlist-not-loading).
+* **„No channels found"**: Die Playlist ist geladen, aber in deiner Auswahl bleiben keine Sender. Öffne [[Choose content]] und prüfe die Auswahl.

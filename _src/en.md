@@ -582,3 +582,48 @@ gh attestation verify IPVIO-Stream.apk --repo Emrodev/IPVIO-Stream
 ```
 Releases published before the attestation step was added have no attestation.
 Next step: [install the app](install).
+
+=== quick-start-phone | start | phone,quick start,first time,step by step,qr code,m3u,xtream,test list,beginner,setup,smartphone
+# Quick start with your phone
+! IPVIO Stream does not provide any content. Without an IPTV provider there are no channels, movies or series. The app is only a player.
+This guide takes about ten minutes. You need the TV (Fire TV or Android TV) with IPVIO Stream installed, your phone, and both devices on the same Wi-Fi.
+## 1. Get your playlist address
+Your provider gives you a web address (M3U), or a server, user name and password (Xtream). Without one of them the app shows no channels.
+Just trying it out? Use the public test list: https://iptv-org.github.io/iptv/index.m3u
+This is a free public list from a community project. It holds about 11,000 channels from the internet, not only examples. We do not run them, and many of them stop working or change. Use it only to try the app.
+## 2. Install the app on the TV
+Follow [Install the app on Fire TV or Android TV](install).
+## 3. Put the TV and the phone on the same Wi-Fi
+Both devices must be in the same home network.
+## 4. Scan the QR code
+Open the app on the TV and choose [[Add playlist]]. Scan the QR code next to the form with your phone camera. The phone opens a page. If it asks for a code, type the 4-digit code shown on the TV.
+## 5. Enter the playlist on the phone
+Choose [[Enter manually]], then [[M3U link]] (or [[Xtream-Login]]). Type the address or the login. Choose [[Send to TV]]. The phone page stays open.
+## 6. Choose content and load the channels
+The app loads the playlist on the TV. If it asks, choose [[Choose content]] and pick only the categories and languages you need. Then wait until the channel list appears.
+## 7. If nothing happens
+* **"Not found (404) or server not found"**: the address is wrong, or the TV cannot reach the server. Check the address letter by letter and check the Wi-Fi. Details: [The playlist does not load](playlist-not-loading).
+* **"No channels found"**: the playlist loaded, but no channels are left in your selection. Open [[Choose content]] and check it. Still nothing: [The playlist does not load](playlist-not-loading).
+Use the phone page only at home, on your own Wi-Fi. It is not encrypted.
+
+=== quick-start-pc | start | pc,computer,no phone,emulator,keyboard,android studio,windows,mac,linux,beginner,setup
+# Quick start on a PC (no phone)
+! IPVIO Stream does not provide any content. Without an IPTV provider there are no channels, movies or series. The app is only a player.
+Use this guide if you have no phone at hand. Everything is typed on your PC keyboard. The app runs on an Android TV emulator on your PC. We have not tested every emulator, so details may differ on yours.
+## 1. Get your playlist address
+Your provider gives you a web address (M3U), or a server, user name and password (Xtream). Without one of them the app shows no channels.
+Just trying it out? Use the public test list: https://iptv-org.github.io/iptv/index.m3u
+This is a free public list from a community project. It holds about 11,000 channels from the internet, not only examples. We do not run them, and many of them stop working or change. Use it only to try the app.
+## 2. Start an Android TV emulator
+Start an Android TV emulator on your PC, from the command line or from Android Studio. Keep it running.
+## 3. Install the app on the emulator
+Get the file IPVIO-Stream.apk from the latest release on the project page. Install it on the emulator with the command `adb install IPVIO-Stream.apk`.
+## 4. Open Add playlist
+Start IPVIO Stream in the emulator and choose [[Add playlist]].
+## 5. Enter the playlist with the keyboard
+Choose [[Enter manually]], then [[M3U link]] (or [[Xtream-Login]]). Type the address or the login with your PC keyboard. Choose [[Add]].
+## 6. Choose content and load the channels
+If the app asks, choose [[Choose content]] and pick only the categories and languages you need. Then wait until the channel list appears.
+## 7. If nothing happens
+* **"Not found (404) or server not found"**: the address is wrong, or the emulator cannot reach the server. Check the address letter by letter. Details: [The playlist does not load](playlist-not-loading).
+* **"No channels found"**: the playlist loaded, but no channels are left in your selection. Open [[Choose content]] and check it.
