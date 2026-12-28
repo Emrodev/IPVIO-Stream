@@ -946,6 +946,10 @@ object Classifier {
     // T-093: background priority (the detection runs for minutes on large lists; the screens come first)
     private val scope = CoroutineScope(SupervisorJob() + BgWork.io + BgWork.guard)
     private var job: Job? = null
+    private val detection = PassSignal()
+
+    /** T-666: returns when the detection of the current list has ended or given up (the daily refresh after it is not waited for). */
+    suspend fun awaitDetection() = detection.await()
 
     /**
      * Starts the detection for a (new) list. A running pass is first ended cleanly,
@@ -955,6 +959,7 @@ object Classifier {
     fun restart(ctx: Context, all: List<Item>) {
         val app = ctx.applicationContext
         val old = job
+        val pass = detection.begin()
         job = scope.launch {
             old?.cancelAndJoin()
             if (!MetaRepo.enabled() || all.isEmpty()) return@launch
@@ -967,8 +972,8 @@ object Classifier {
                 { it.id }, { it.added }, { if (it.kind == Kind.SERIES) 0 else 1 })
             if (ClassifierLogic.bounded(dbTotal, MAX_TITLES) && dbTotal != null)
                 note(ClassifierLogic.targetLine(dbTotal, items.size, MetaRepo.tmdbRequests.get()))
-            run(app, items, vod, dbTotal)
-        }
+            run(app, items, vod, dbTotal) { pass.complete(Unit) }
+        }.also { it.invokeOnCompletion { pass.complete(Unit) } }   // also when it ended early, failed or was cancelled
     }
 
     private fun stateOf(i: Item): ClassifierLogic.State {
@@ -983,7 +988,7 @@ object Classifier {
     }
 
     /** [items] = what the detection works on; [library] = every movie and series of the list in hand. */
-    private suspend fun run(ctx: Context, items: List<Item>, library: List<Item>, dbTotal: Int?) {
+    private suspend fun run(ctx: Context, items: List<Item>, library: List<Item>, dbTotal: Int?, detected: () -> Unit) {
         if (!MetaRepo.enabled() || !supported(items.size)) return
         running = true
         try {
@@ -1052,6 +1057,7 @@ object Classifier {
                 MetaRepo.tmdbRequests.get() - req0, System.currentTimeMillis() - t0))
             // T-511: then today's slice of the old entries, without the badge
             running = false
+            detected()
             // first forget what left the playlist, so it is not fetched again
             if (MetaRefreshLogic.wholeList(library.size, dbTotal)) {
                 val dropped = MetaRepo.dropGone(library.mapTo(HashSet(library.size)) { it.mk }, System.currentTimeMillis())

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Kids hub: titles whose genre is recognised while the age ratings are already being asked get their rating in the same loading,
+  no longer only at the next start of the app (T-666, B-993). Not device tested.
 - Fixed: the categories page of Movies and Series could show only the main playlist's categories after returning from a title
   or the player, although further playlists were ticked. It happened when a playlist was ticked or finished loading while the
   page was open (T-659, B-987). Not device tested.

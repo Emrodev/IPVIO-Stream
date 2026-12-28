@@ -6824,3 +6824,11 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `QualityLogic.screenHeight(modes, tv, panel)` in `app/src/main/java/com/ipvio/stream/Playback.kt`
 - Test steps (4K TV): 1. Settings > Player > Source & quality: the line "This device:" says "4K screen". 2. Play a movie that has a 4K and another source: no notice at the start, the stream info shows 4K.
 - Status: JVM tests `PlaybackLogicTest`; step 1 checked on an Android TV 11 with a 4K panel, step 2 (4K playback) **not tested**.
+
+### B-993 Kids hub: titles recognised late are rated in the same loading (T-666)
+
+- Expected: with the Kids hub on, after the remaining list pages the loading waits until the genre detection of the current playlist has ended and then asks the age ratings of the titles that are new since. It does not wait for the daily metadata refresh. Titles that already have a fresh rating are not asked again.
+- Marker: `Classifier.awaitDetection()` in `app/src/main/java/com/ipvio/stream/SmartCatFetch.kt`
+- Marker: `run(app, items, vod, dbTotal) { pass.complete(Unit) }` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Test steps: 1. Kids hub on, add a playlist whose genres are not detected yet, leave the app idle. 2. After the genre detection badge is gone, the line "n of m age ratings have been requested" in Settings > Genres & categories > "Smart categories" starts again with the number of the late titles and reaches it; those titles appear in "Kids" without a restart of the app.
+- Status: JVM `PassSignalTest`; **not device tested**.
