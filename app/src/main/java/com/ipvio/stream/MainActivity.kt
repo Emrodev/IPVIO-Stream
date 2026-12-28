@@ -654,6 +654,8 @@ private fun AppContent() {
             }
         }
     }
+    // T-684: once a list is there, marked Live TV channels are tried again (weekly each; waits while anything streams)
+    LaunchedEffect(hasChannels) { if (hasChannels) DeadRetry.start(ctx) }
     // New app version on GitHub? Check silently once a day; a find appears in the bell at the top right.
     LaunchedEffect(Unit) {
         delay(StartupLogic.UPDATE_CHECK_DELAY_MS)   // only after the start, the playlist takes priority (T-096: 15 s, before 3 s)

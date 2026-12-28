@@ -85,6 +85,9 @@ for this. It is not lowered during ducking, and the multi view has no audio focu
   50 live). Live retries are quiet for the first two tries and start at once (`LiveRecoverLogic`). A retry is planned on the
   handler and runs only if the same stream still plays (T-222). After the last retry: the link may be marked as broken
   (`DeadLinks`), another source is tried (`switchSource`), or the error text shows.
+- With "Retry broken channels" on (off by default), marked Live TV channels are tried again outside the player, once a week each (T-684, `DeadRetry`): one at a time, only
+  while nothing streams; only the start of the stream is read (`DeadRetryProbe`, HLS down to the newest part). A channel
+  that answers loses its mark; a failed try changes nothing.
 - Stuck buffering (5-second tick): buffering longer than 10 s (live) or 30 s (movies) reconnects; live without limit, movies
   and episodes up to `PlaybackTuningLogic.watchdogTries` (normal 2). Movies, episodes and catch-up reconnect through
   `reconnectStalled` (T-235): Media3 ignores `prepare()` unless the player is IDLE, so a buffering player is stopped and

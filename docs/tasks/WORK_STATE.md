@@ -1,3 +1,9 @@
+## UPDATE 2026-12-28 - T-684 retry of broken Live TV channels and faster portal title index (#558, branch claude/issue-558-retry-index, from dev)
+
+- `docs/tasks/T-684-retry-broken-channels-faster-index.md`, B-1070, TESTING T630. C1 and A implemented; B and C2 not. C1 has the switch "Retry broken channels", off by default.
+- Open: device steps of B-1070; time per page with one and two requests (diagnostics log); website row.
+- IDs T-684, B-1070, T630 were reserved for this task; other sessions run in parallel.
+
 ## UPDATE 2026-12-28 - T-674 frozen picture and connection limit (#555 points 2 and 3, branch claude/issue-555-playback)
 
 - `docs/tasks/T-674-frozen-picture-connection-limit.md`, B-1020, TESTING T580. Pull request into `dev`; #555 stays open (points 1, 4, 5, 6).

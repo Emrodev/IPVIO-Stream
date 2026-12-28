@@ -57,6 +57,7 @@ object SettingsReset {
                 PlaybackPrefs.setFpsAlways(ctx, false)   // T-379f
                 PlaybackPrefs.setHomePreview(ctx, PlaybackPrefs.homePreviewDefault(ctx)) // T-307g: off on a weak device
                 DeadLinks.setHide(ctx, false)
+                DeadLinks.setRetry(ctx, false)   // T-684
             }
             SettingsResetLogic.GENRES -> {
                 IgnoredGroups.init(ctx)

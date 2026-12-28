@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- New switch "Retry broken channels" under Settings > Player, off by default: Live TV channels marked as broken are tried again once a week, one at a time, only while nothing plays on this device. Each try briefly uses a connection to the provider, which can disturb another device on a login with only one connection. A channel that answers loses the warning sign and shows again when "Hide broken titles" is on (T-684, B-1070, #558). Not device tested.
+- Portal playlists: the title index asks two pages at once and goes back to one after "429 Too Many Requests" or a missing answer. The diagnostics log shows the time per page; how much faster it is has not been measured (T-684, #558).
+
 - Player: when the picture freezes while the sound goes on, the video now restarts by itself, and with the device's software decoder if it happens again (#555, T-674, B-1020). Not device tested.
 - Live TV: HTTP 407, 429, 458 and 509 are treated as a possible connection limit, like 401 and 403: longer pauses between the tries, and the player says that another device may be using the connection (#555, T-674). Not device tested.
 - Series: the next episode is queued shortly before the end, once the running one is completely loaded, so it starts almost without a wait,
