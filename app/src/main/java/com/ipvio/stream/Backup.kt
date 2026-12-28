@@ -53,7 +53,9 @@ object Backup {
         // T-532: own fallback channels of live channels
         "ipvio_fallbacks",
         // T-625: switches of the own TV guide; its address can hold a login and only travels sealed (GUIDE)
-        "ipvio_epg"
+        "ipvio_epg",
+        // T-688: live channels of the Kids profile
+        "ipvio_kidslive"
     )
 
     /** Own API keys (TMDB, OMDb); not profile-scoped. Only travel inside the encrypted part of a sync. */
@@ -335,6 +337,7 @@ object Backup {
     /** Replaces the content of the preference file [n] with [values] from a backup. false = not stored. */
     private fun restoreFile(c: Context, n: String, sp: SharedPreferences, values: Map<String, Any>): Boolean {
         val before = sp.all
+        if (n == Profiles.META) return write(restoreProfiles(sp, values, before), emptyMap<String, Any>())
         // T-276h: on a profile with a PIN a restore must not open the Kids hub
         val kidsBefore = if (SyncLogic.baseName(n) == SmartCatPrefsLogic.FILE && Parental.hasPinFor(c, profileOf(n))) before else null
         val e = sp.edit().clear()
@@ -347,6 +350,17 @@ object Backup {
         // Device-only keys keep their local value
         if (!write(e, before.filterKeys { SyncLogic.deviceOnlyKey(n, it) })) return false
         return if (kidsBefore != null) keepKidsLimits(sp, kidsBefore) else true
+    }
+
+    /** T-688: the list of profiles from a backup; it never makes a Kids profile the active one of this device. */
+    private fun restoreProfiles(sp: SharedPreferences, values: Map<String, Any>, before: Map<String, *>): SharedPreferences.Editor {
+        val e = sp.edit().clear()
+        for ((k, v) in values) put(e, k, v)
+        val restored = values["active"] as? Int ?: 0
+        val kids = KidsLogic.ids(values["kids"] as? String, ProfileFilesLogic.ids(values["ids"] as? String))
+        val active = KidsLogic.activeAfterRestore(before["active"] as? Int ?: 0, restored, kids)
+        if (active != restored) e.putInt("active", active)
+        return e
     }
 
     /** Adds [values] to the edit and stores it. false = not stored. */

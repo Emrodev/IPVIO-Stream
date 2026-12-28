@@ -25,7 +25,7 @@ object BackupCheckLogic {
      * are text. A new key that is not text belongs here; `BackupCheckLogicTest` compares the list with the source code.
      */
     private val NOT_TEXT: Map<String, Map<String, String>> = mapOf(
-        "ipvio_profiles" to flags("ask", "skip") + ints("active"),
+        "ipvio_profiles" to flags("ask", "skip", "strict") + ints("active"),
         "ipvio_general" to
             flags(
                 "auto_start", "resume_live", "resume_vod", "watch_next", "recommend_row", "confirm_exit",
@@ -44,7 +44,7 @@ object BackupCheckLogic {
             flags(
                 "ipvio_filter", "merge_seasons", "choose_content_set", "choose_content", "choose_only_download", "hide_title_prefixes",
                 "sub_only_chosen", "play_opts_open", "original_first", "cc_pref", "skip_intro", "show_info", "sys_kb", "auto_next", "show_end",
-                "auto_skip", "auto_outro", "clock_on", "auto_fps", "clock_bg", "endov_on", "endov_bg", "endov_label",
+                "auto_skip", "auto_outro", "preload_next", "clock_on", "auto_fps", "clock_bg", "endov_on", "endov_bg", "endov_label",
             ) +
             ints(
                 "grid_cols", "grid_rows", "card_w", "browse_sort", "sub_size", "sub_color", "sub_bg", "sub_edge", "sub_mode",

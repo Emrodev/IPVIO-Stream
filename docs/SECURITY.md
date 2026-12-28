@@ -46,6 +46,10 @@ The repository root has no `SECURITY.md` yet, so there is no documented reportin
 | 19 | Phone as keyboard for input fields (T-502) | accepted (maintainer request, 23 Dec 2026) | With the 6-digit code, the phone page can write into the input field that has the cursor on the TV (or the search field on screen). Same code check and lock as every page; `POST /api/type` sends the text in the body, at most 8 KB, at most about 12 requests per second; the TV cuts it to 500 characters and removes control and direction characters; typed text is never logged or stored by the server. Each field has its own id, so late input is refused. The content of address, login, key and password fields is never sent to the phone (only search texts, names and numbers are); PIN entry is not a text field and blocks phone typing. **The page runs over plain HTTP in the home network (item 1):** someone on the same network can read what is typed, including passwords and keys, and the code | none planned | `PhoneKeyboardLogic.kt`, `Ui.kt` (`Field`), `RemoteHub.kt` (`input`, `type`), `PhoneImport.kt` (`/api/type`) |
 | 20 | Stream addresses of resume points (with the Xtream login) in backups and the live sync (audit S3-05) | partly fixed (T-622) | Fixed for everything written from now on: file backup, Wi-Fi transfer, Drive backup (manual and daily) and the live-sync file carry resume points with an empty address; playback looks it up from the list by id. Remains: the addresses stay in the app's own storage on the device and in the two local safety copies (before restore, before an automatic merge); backup files made earlier (on the device, shared, or in Drive) still contain them until they are deleted; a device on an older version still writes them into its own live file. Favourites and history hold ids only (a hash of the address), no addresses. Not device tested | delete old backup files; update all synced devices | `PortableResumeLogic.kt`, `Backup.kt`, `LiveMergeLogic.kt` |
 
+Kids profile (T-688, #581): an app-level lock. It does not lock the TV (Home button, other apps) and clearing the app data removes
+it together with all data. The lock uses the main profile's 4-digit PIN (item 12); its five-attempt lock is held in memory, so an
+app restart resets the one-minute wait. Without a main PIN there is no lock, and the app says so.
+
 ## 4. Follow-ups found in T-002 (not in the audit)
 
 Source: project note `t002_stand.md`.
@@ -110,3 +114,9 @@ Task status is tracked in `docs/REFACTORING-PROGRESS.md` and `docs/tasks/WORK_ST
 - Logins in playlist addresses and portal MAC addresses are removed before Claude sees the text (`prepare_issue.py`), and the reporter is warned.
 - A second job without Claude and without its secret posts the answer. `post_issue_reply.py` allows only labels from a fixed list and links to this project, removes HTML, pings nobody, and refuses an answer that looks like it holds a token.
 - Left over: a wrong or odd answer is possible. It is marked as automatic.
+
+## ClearKey keys from playlists (T-680)
+
+ClearKey keys come from the playlist and are stored in plain text on the device, like the playlist itself (`IPTV.md`). They are not
+logged, not shown, and not part of backups or sync. A ClearKey license server named by a playlist gets a request with the key IDs and
+the headers the playlist gives for it; playlist input is untrusted, only `http` and `https` addresses are accepted.

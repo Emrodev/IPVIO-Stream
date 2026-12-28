@@ -49,6 +49,7 @@ object SettingsReset {
                 PlaybackPrefs.setFallback(ctx, true)
                 PlaybackPrefs.setProbe(ctx, true)
                 PlaybackPrefs.setTunneling(ctx, false)
+                PlaybackPrefs.setKeepFrame(ctx, true)   // T-676
                 // T-222: playback tuning back to the defaults (the old behaviour)
                 PlaybackPrefs.setRetryLevel(ctx, PlaybackTuningLogic.NORMAL)
                 PlaybackPrefs.setLiveFallback(ctx, false)
@@ -56,6 +57,7 @@ object SettingsReset {
                 PlaybackPrefs.setFpsAlways(ctx, false)   // T-379f
                 PlaybackPrefs.setHomePreview(ctx, PlaybackPrefs.homePreviewDefault(ctx)) // T-307g: off on a weak device
                 DeadLinks.setHide(ctx, false)
+                DeadLinks.setRetry(ctx, false)   // T-684
             }
             SettingsResetLogic.GENRES -> {
                 IgnoredGroups.init(ctx)

@@ -80,6 +80,9 @@ object DownloadStore {
     /** T-592: true while the files are moved: the engine stays open but starts nothing. */
     @Volatile private var held = false
 
+    /** T-684: a download is loading from the provider now (main thread; does not start the engine). */
+    fun downloading(): Boolean = manager?.currentDownloads?.any { it.state == Download.STATE_DOWNLOADING } == true
+
     /** The reason as shown text, or null when none is known. */
     fun whyFailed(id: String): String? = failedWhy[id]
 
@@ -504,7 +507,7 @@ object DownloadStore {
     fun enqueue(c: Context, item: Item, url: String, variantUrl: String? = null): String? {
         // T-379a: the address without a playlist header suffix (the cache key is the address the player plays); downloads send no playlist headers
         val src = StreamHeaderLogic.clean(variantUrl ?: url)
-        if (!DownloadLogic.supported(src)) return DownloadFailureLogic.NOT_STARTED
+        if (ClearKeyLogic.of(url) != null || !DownloadLogic.supported(src)) return DownloadFailureLogic.NOT_STARTED
         if (!DownloadLogic.hasRoom(freeBytes(c))) return DownloadFailureLogic.NO_SPACE
         val id = DownloadLogic.keyFor(item)
         progress[id] = 0

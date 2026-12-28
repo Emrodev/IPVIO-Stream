@@ -60,13 +60,34 @@ the list, host only as an 8-digit tag). `LiveTap` (OkHttp) and downloads do not 
   split without an own limit. PiP and split on tier 0 fill their minimum (4 s) before the byte limit counts
   (`secondStreamTimeFirst`), so a high bitrate does not leave a 2-second cushion; the main player keeps "size first".
 
+- Back buffer (T-672, B-1010): `PlayerFocusBufferLogic.backBufferMs` per RAM tier (0 / 15 s / 30 s), kept from the keyframe.
+  Media3 reads the length once when the player is built, so for live channels `BackBufferSourceFactory` drops played video
+  again in `discardBuffer`. With the byte limit of the 1 GB to 3 GB tier the back buffer shares that limit; the T-379e raise
+  counts it so that the minimum ahead is still reached where the heap cap allows.
+
+## Audio focus (T-672)
+
+Only the player of the player screen requests it (`PlayerHandover.obtain`, Media3 handling, default attributes); the kept
+player and the Home preview do not. Short loss: paused by Media3 with suppression reason "transient audio focus loss",
+resumed by itself. Ducking: 20 % volume. Permanent loss: `playWhenReady` false. The extra picture is muted while paused
+for this. It is not lowered during ducking, and the multi view has no audio focus handling.
+
 ## Errors, retries and stalls
+
+- Connection limit (T-674): `LiveRecoverLogic.BUSY_STATUSES` (407, 429, 458, 509) of the provider's server are waited out like 401/403,
+  with pauses of 5, 10, 15, then 20 s, also in the live buffer (`LiveTapLogic`), and `MSG_IN_USE` is shown.
+- Frozen picture (T-674): `FrozenPictureWatch` reads `renderedOutputBufferCount` every 2 s. No new frame for 8 s while the position
+  moves, after frames had flowed (at least 5 per second): the player is stopped and reconnected; from the second time on a title
+  `VideoDecoderSwitch` puts the software video decoders first. At most 3 times per title; not with tunneling; main player only.
 
 - Playback error (`onPlayerError`): an audio decoder error first switches the audio track. Otherwise the player retries the
   same stream up to the limit of "Automatic retries" (`PlaybackTuningLogic.errorRetries`; normal: 3 for movies and episodes,
   50 live). Live retries are quiet for the first two tries and start at once (`LiveRecoverLogic`). A retry is planned on the
   handler and runs only if the same stream still plays (T-222). After the last retry: the link may be marked as broken
   (`DeadLinks`), another source is tried (`switchSource`), or the error text shows.
+- With "Retry broken channels" on (off by default), marked Live TV channels are tried again outside the player, once a week each (T-684, `DeadRetry`): one at a time, only
+  while nothing streams; only the start of the stream is read (`DeadRetryProbe`, HLS down to the newest part). A channel
+  that answers loses its mark; a failed try changes nothing.
 - Stuck buffering (5-second tick): buffering longer than 10 s (live) or 30 s (movies) reconnects; live without limit, movies
   and episodes up to `PlaybackTuningLogic.watchdogTries` (normal 2). Movies, episodes and catch-up reconnect through
   `reconnectStalled` (T-235): Media3 ignores `prepare()` unless the player is IDLE, so a buffering player is stopped and
@@ -130,6 +151,14 @@ the list, host only as an 8-digit tag). `LiveTap` (OkHttp) and downloads do not 
 (`ipvio_eprog`). It runs every 5 s while a movie or episode plays, on pause, in the background, before the next episode and
 when the player closes. The 5-second tick skips the save when stream, position and duration did not change
 (`ProgressSaveLogic`, T-222). Live and archive playback store no resume point.
+
+## Preloading the next episode (T-686)
+
+`preloadNext()` (5-second tick) queues the next episode as the second playlist item (`NextPreload`, rules in `NextPreloadLogic`) once
+the running episode is completely loaded, plays and has at most 3 minutes left. `pauseAtEndOfMediaItems` is on meanwhile, so the
+player never moves on by itself: the end arrives as `END_OF_MEDIA_ITEM` and goes through `onEnded` and `playEpisode` as before,
+which then seeks to the queued item. Every `setMediaItem` drops it; a load error of the queued item drops it too, and the episode
+opens as usual. Switch: `preload_next` in `ipvio_settings`.
 
 ## Recomposition
 
@@ -241,6 +270,10 @@ package `com.ipvio.stream`; the moved declarations are `internal`.
 The other player menus and parts are in `PlayerPanels.kt` (`PChoiceList`, `TracksPanel`, `EpisodesPanel`, `SyncRows`),
 `PlayerControls.kt` (`PSimplePanel`, `PPanelRow`, control bar parts) and `SubSearchUi.kt`. What stayed in
 `PlayerScreen.kt` and why is listed in the task file (phase 3).
+
+## Still picture on channel change (T-676)
+
+`switchTo` copies the surface of the old live channel (`ZapFrame.hold`, PixelCopy) before the new address reaches the player; the open effect waits at most 150 ms for it. The picture is drawn over the video area with the shape of the old video and removed by `onRenderedFirstFrame`, a player error, a channel without video, a failed open, or after 8 s. Rules in `ZapFrameLogic`. DRM is not set up by the player; a surface that cannot be copied gives no picture.
 
 ## Menu levels (T-393)
 

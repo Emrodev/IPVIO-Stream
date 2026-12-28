@@ -29,6 +29,7 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 
 | Task | Page | What to change |
 |---|---|---|
+| T-680 | `add-playlist`, `channel-not-playing` | ClearKey channels of M3U lists play; Widevine and PlayReady do not; no download of such streams |
 | T-493 | `boomer-mode`, home page | The name on screen is now "Simple Mode". Keep the page name in the address |
 | T-493 | `autostart` | What to do when "Open setting" opens nothing: the app shows the way by hand, with the adb command |
 | T-483, T-492 | `google-drive`, `backup-transfer`, `app-slow` | Check the paths that start with "Settings > Memory": backup and Google Drive have moved |
@@ -83,8 +84,15 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 | T-478 | guide pages about downloads (page names not checked) | "Delete automatically" (14, 30 or 90 days) now really deletes finished downloads, also for a choice made before 1.6; downloads never played count from the first start after the update |
 | T-665 | pages that describe the lists of Movies and Series | On TV the "Grid" view shows the details of the highlighted title above the posters |
 | T-667 | `phone-setup`, `phone-page`, `privacy`, and every page that names the code | The code on the TV has 6 digits, not 4 |
+| T-674 | `channel-not-playing` and the error pages 429, 458, 509 and 407 (page names not checked) | New player message "Another device may be using the connection – retrying …"; a frozen picture restarts by itself |
 | T-668 | `phone-setup`, `privacy`, and every page about backup and restore | A backup with playlists needs a password (at least 8 characters), typed on the TV; new button "Release playlists with a password" on the Wi-Fi tab; older versions do not restore the playlists from such a file |
 | T-690 | `privacy`, and every page about live sync, backup and a second TV | Live sync has seven further switches under "Sync more areas" (playlists encrypted with the sync password); changes apply at the next start; buttons "Restart now" and "Undo last applied changes" |
+| T-688 | `profiles` / parental control pages, `best-setup`, `privacy`, every page that suggests a child's profile with the Kids hub | New Kids profile: how to add it, the main PIN, what a child sees, no way out without the PIN (only clearing app data), "Always ask for the PIN at start", a TMDB key is needed |
+| T-684 | pages about broken or hidden channels (`channel-not-playing`, page text not checked) | New switch "Retry broken channels" (Settings > Player, off by default): a Live TV channel marked as broken is tried again once a week and shows again when it answers; leave it off with a login that allows only one connection and several devices |
+| T-686 | pages about series and player settings (page names not checked) | The next episode is preloaded near the end; new switch "Preload the next episode" under Settings > Player, on by default; not for portal (Stalker) playlists |
+| T-672 | pages about movie and series playback and about sound problems | A short jump back needs no reload (not below 1.5 GB RAM); the player pauses when another app or a voice assistant takes the sound |
+| T-676 | pages about changing channels and the player settings (page names not checked) | New setting "Keep last picture when changing channels" (on by default): no black picture between two channels |
+| T-678 | pages about the TV guide (page text not checked) | A TV guide address may also deliver an XZ file (`.xml.xz`), besides `.gz` and plain XML |
 | T-682 | pages that describe Live TV or its quick settings | New setting "Card style" with "Colored" and "Normal" for the channel cards of Live TV |
 
 The list was started on 2026-12-23 from the CHANGELOG since 1.5.8. The page texts were searched for these topics, not read line by line. Only the English source was searched.

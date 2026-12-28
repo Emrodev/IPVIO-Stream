@@ -58,11 +58,13 @@ class SettingsResetCoverageTest {
         "DevicePerf.set" to "DevicePerf.set(", "MobilePrefs.set" to "MobilePrefs.set(",
         "BrowsePrefs.set" to "BrowsePrefs.set(", "CatPrefs.set" to "CatPrefs.set(", "SidebarPrefs.set" to "SidebarPrefs.set(",
         "DualPrefs.set" to "DualPrefs.set(", "DeadLinks.setHide" to "DeadLinks.setHide(",
+        "DeadLinks.setRetry" to "DeadLinks.setRetry(",
         "PlaybackPrefs.setQuality" to "PlaybackPrefs.setQuality(", "PlaybackPrefs.setFallback" to "PlaybackPrefs.setFallback(",
         "PlaybackPrefs.setProbe" to "PlaybackPrefs.setProbe(", "PlaybackPrefs.setTunneling" to "PlaybackPrefs.setTunneling(",
         "PlaybackPrefs.setRetryLevel" to "PlaybackPrefs.setRetryLevel(", "PlaybackPrefs.setLiveFallback" to "PlaybackPrefs.setLiveFallback(",
         "PlaybackPrefs.setSoundMode" to "PlaybackPrefs.setSoundMode(", "PlaybackPrefs.setFpsAlways" to "PlaybackPrefs.setFpsAlways(",
         "PlaybackPrefs.setHomePreview" to "PlaybackPrefs.setHomePreview(",
+        "PlaybackPrefs.setKeepFrame" to "PlaybackPrefs.setKeepFrame(",
         "LiveSettings.setTimeshift" to "LiveSettings.setTimeshift(", "LiveSettings.setBufferMb" to "LiveSettings.setBufferMb(",
         "LiveSettings.setRewindMin" to "LiveSettings.setRewindMin(", "LiveSettings.setBufferDir" to "LiveSettings.setBufferDir(",
         "LiveSettings.setRecDir" to "LiveSettings.setRecDir(", "LiveSettings.setRecPad" to "LiveSettings.setRecPad(",
@@ -90,6 +92,9 @@ class SettingsResetCoverageTest {
         "AppDns.set",                                              // DNS server: kept by both resets (maintainer decision)
         "Parental.setHide", "Parental.setHomeHide", "Parental.setPin", "Parental.setPinFor", "PrivateCats.setParental",   // child protection
         "Profiles.setAsk",                                         // part of the profile setup
+        "Profiles.setAskAdultPin",                                 // T-688: child protection, only with the main PIN
+        "Parental.setPinOnly",
+        "Kids.setAge", "Kids.setUnrated", "Kids.setLiveIds",       // T-688: settings of the Kids profile
         "PlaylistRefresh.set", "PlaylistMode.set"                  // per playlist
     )
 

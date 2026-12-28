@@ -2464,7 +2464,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Expected: in a movie, an episode or a catch-up (archive) show, after a seek that leaves no buffer the picture resumes only once about 5 s are buffered, and after the buffer ran empty during playback (spinner) only once about 10 s are buffered (both in playback time: at 2x speed twice as much media). The wait never goes beyond the buffer's byte limit: on a high-bitrate stream with a small buffer (tier 0 box, 4K remux) playback resumes when the byte limit is full, as before. The first start of every stream is not changed (still the short start threshold), also the first start of the next episode, the next movie or a catch-up show opened from a live channel on a player that is already running (R-01: "started" is kept per stream, not per `prepare`), nor a seek while paused (the picture shows as before). Live channels and the extra players (home preview, second picture, multi view) are unchanged.
 - Marker: `val reserve = VodBufferLogic.reserveUs(onDemand, started, parameters.playWhenReady, parameters.rebuffering, maxBufferUs)` in `app/src/main/java/com/ipvio/stream/OnDemandLoadControl.kt`
 - Marker: `loadControl.setOnDemand(!cur.live || cur.archive != null)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
-- Marker: `return OnDemandLoadControl(b.build(), p[1] * 1000L, bytes, p[0] * 1000L, Runtime.getRuntime().maxMemory())` in `app/src/main/java/com/ipvio/stream/Mem.kt`
+- Marker: `return OnDemandLoadControl(b.build(), p[1] * 1000L, bytes, p[0] * 1000L, Runtime.getRuntime().maxMemory(), backMs * 1000L)` in `app/src/main/java/com/ipvio/stream/Mem.kt`
 - Test steps (**not device tested**, Fire TV and Android TV): 1. Play a movie, seek forward 10 minutes with the remote: the spinner may stay a moment longer than before, then the picture runs without a new stall in the following 30 s. 2. Repeat on a slow line (or a distant source): after the seek the picture runs smoothly instead of "play 1 s, stall, play 1 s". 3. Pause, seek, stay paused: the picture appears as quickly as before. 4. Start a movie: the start time is the same as before the change. 5. Play a live channel and a catch-up show: live starts and zaps as before; a seek inside the catch-up show behaves like a movie. 5a. (R-01) Play a movie, then the next episode or another movie without leaving the player, and a catch-up show from a live channel: each starts as fast as on `dev` (no 5 s wait). 6. 4K remux on a 1 GB stick: after a seek playback resumes (no endless spinner). 7. Playback speed 2x: seek, the picture resumes without a long wait.
 - Status: not device tested. JVM test `VodBufferLogicTest` 15/15 run with the bundled Kotlin 2.0.21 compiler and JUnit 4.13.2. `OnDemandLoadControl` is not compiled or run here (no Android SDK, no Gradle): see CI.
 
@@ -3562,7 +3562,7 @@ _Look superseded by B-621 (T-387: shared panel, key look, 35 percent dim); rows,
 - Marker: `fun buildMainPlayer(ctx: Context): BuiltPlayer` in `app/src/main/java/com/ipvio/stream/PlayerBuild.kt`
 - Marker: `class BuiltPlayer(` in `app/src/main/java/com/ipvio/stream/PlayerBuild.kt`
 - Marker: `NonIdrHlsMediaSourceFactory(` in `app/src/main/java/com/ipvio/stream/PlayerBuild.kt`
-- Marker: `PlayerSync.wrap(SoftAudio.factory(ctx))` in `app/src/main/java/com/ipvio/stream/PlayerBuild.kt`
+- Marker: `PlayerSync.wrap(SoftAudio.factory(ctx)` in `app/src/main/java/com/ipvio/stream/PlayerBuild.kt`
 - Marker: `val built = remember { PlayerHandover.obtain(ctx, req) }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps (**not device tested**): see `docs/tasks/T-342b-timing-and-player-build.md`, "Test steps" (part B).
 - Status: not device tested. Pure move; CI compiles it. Since b3/b4 `buildMainPlayer` also stores the fresh track selection and a settings signature in `BuiltPlayer` and `PlayerScreen` gets its player from `PlayerHandover.obtain` (B-394, B-395); the build itself is unchanged.
@@ -3598,8 +3598,8 @@ _Look superseded by B-621 (T-387: shared panel, key look, 35 percent dim); rows,
 
 ### B-396 Live 401 or 403 is retried a few times (#392)
 
-- Expected (since T-379b only for a stream on the provider's own server, see B-434): a live channel (not catch-up) that answers HTTP 401 or 403 is retried 4 times with pauses of 3, 5, 8 and 12 seconds (the loading circle shows first, "Connection lost - retry" appears from the third try). If the 4th try fails too, the error text and the source switch work as before. Movies, episodes and other HTTP codes keep their rules (401, 403, 404, 410, 451 are not retried there). Since T-543 this also holds for a Stalker portal, with a new address for each try (B-823). Since T-546 the live buffer waits as well (B-826).
-- Marker: `if (limitTry) LiveRecoverLogic.limitDelayMs(retries)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Expected (since T-379b only for a stream on the provider's own server, see B-434): a live channel (not catch-up) that answers HTTP 401 or 403 is retried 4 times with pauses of 3, 5, 8 and 12 seconds (the loading circle shows first, "Connection lost - retry" appears from the third try). If the 4th try fails too, the error text and the source switch work as before. Movies, episodes and other HTTP codes keep their rules (401, 403, 404, 410, 451 are not retried there). Since T-543 this also holds for a Stalker portal, with a new address for each try (B-823). Since T-546 the live buffer waits as well (B-826). Since T-674 HTTP 407, 429, 458 and 509 count as a possible connection limit too, and the message names another device (B-1020).
+- Marker: `LiveRecoverLogic.errorDelayMs(liveNow, retries` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `fun limitRetry(live: Boolean, status: Int, retries: Int, providerHost: Boolean): Boolean` in `app/src/main/java/com/ipvio/stream/LiveRecoverLogic.kt`
 - Marker: `val limitTry = LiveRecoverLogic.limitRetry(liveNow, status, retries, providerHost)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps (**not device tested**): on an account with 1 connection, play a channel on a second device, then open a channel here (picture should start after the other device stops, within about 30 s, without a manual retry); wrong password (error text after about 30 s); a movie with a wrong password (error at once as before).
@@ -3955,7 +3955,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Expected: on devices with a byte limit in the buffer plan (memory tiers 0 and 1), a stream whose announced or measured bitrate would fill the byte limit before the minimum seconds are buffered keeps loading past the limit until the minimum is buffered, up to the larger of the plan and a fifth of the Java heap (at most 64 MB); report line "Buffer: byte limit raised to N MB for X Mbit/s". Streams that fit the plan, and tier 2 (no byte limit), are unchanged. An HLS live channel that stalled twice near the live edge during the running session (not after a seek) opens with a larger target live offset (15 s at least, observed offset plus 6 s per 2 stalls, at most 40 s) on its next opens; report line "Live: target offset N s for this channel ...". Memory only: restarting the app forgets it. Other channels, TS streams and on demand titles are unchanged.
 - Marker: `object BufferTuneLogic` in `app/src/main/java/com/ipvio/stream/BufferTuneLogic.kt`
 - Marker: `object LiveEdgeLogic` in `app/src/main/java/com/ipvio/stream/BufferTuneLogic.kt`
-- Marker: `val limit = BufferTuneLogic.limit(byteLimit, minBufferUs, bps, maxHeapBytes)` in `app/src/main/java/com/ipvio/stream/OnDemandLoadControl.kt`
+- Marker: `val limit = BufferTuneLogic.limit(byteLimit, minBufferUs + back, bps, maxHeapBytes)` in `app/src/main/java/com/ipvio/stream/OnDemandLoadControl.kt`
 - Marker: `LiveEdgeLogic.memory.offsetFor(PlaybackSummaryLogic.tagOf(cur.itemId))` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps (**not device tested**): 1. On a 1 to 2 GB box play a 4K or very high bitrate channel for 2 minutes: the report has the "Buffer: byte limit raised" line, and the picture does not stall on a short network gap more than before; memory stays stable (no app restart). 2. A normal HD channel: no such line. 3. On an HLS channel that stalls near the live edge (stalls twice), switch away and back: the report shows the "Live: target offset" line and the channel starts a few seconds further behind live. 4. Rewind and seek on a live channel: no offset line from that. 5. Restart the app: the offset is gone.
 - Status: **not device tested**, **not compiled**. No device data exists for the thresholds (headroom 120 %, 6 s steps): they are cautious guesses; check them against the T-379d lines before and after on one Fire TV and one Android TV box. JVM `BufferTuneLogicTest` run with kotlinc.
@@ -4052,7 +4052,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `private fun HoldButton(` in `app/src/main/java/com/ipvio/stream/BoomerExit.kt`
 - Marker: `internal fun BoomerRail(` in `app/src/main/java/com/ipvio/stream/BoomerSettings.kt`
 - Marker: `Boomer.enabled && d?.kind == Kind.SERIES -> key(d!!.id) {` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
-- Marker: `if (Boomer.enabled) when (BoomerPlayerLogic.act(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `if (SimplePlayer.on) when (BoomerPlayerLogic.act(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps (**not device tested**, Fire TV or Android TV, then a phone in landscape): 1. Update over an installation with Simple Mode set up: channels, order, titles and PIN are as before. 2. Settings > Simple Mode: change the size, move an area, hide "Continue watching": the picture follows; Undo. 3. "PIN when leaving" without a PIN: enter a new one twice. 4. Start the mode, restart the app: it starts in the mode; switch the TV off and on. 5. Press Back several times: nothing closes. Go to the very end, OK: "No, stay here" has the focus. 6. "Yes, exit": wrong PIN refused, right PIN ends the mode. 7. "Forgot the PIN?": hold OK, let go after 5 seconds (nothing), then 10 seconds: the mode ends, Settings > Parental controls still asks for the PIN. 8. Hold Back for 10 seconds: PIN. 9. Channel: all arrow keys, P+ and P-, OK, volume keys, Back: the cursor is on the channel watched last. 10. Movie: OK, OK, Left, Right, Back: tiles. 11. Series: "Continue watching", an episode, Back twice. 12. Network off: message and "Try again". 13. Restore a backup with the mode on, on a device without a PIN: the exit works without a PIN. 14. Weak device: moves without delay. 15. Phone: buttons in the player, long press on the title, hold with the finger; upright the tiles run down.
 - Status: not device tested. JVM `BoomerLogicTest`, `BoomerExitLogicTest`, `DictT389Test`. Pictures from the picture tool (TV, phone landscape and upright) looked at.
 
@@ -5319,7 +5319,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 - Expected: a movie or episode that buffers on after the last automatic reconnect shows "The provider has stopped sending data." with "Try again", "Other source" (only with more than one source) and "Back". Final playback errors, an unavailable archive show and a portal that gives no address show the same buttons; live channels also "Previous channel" when there is one. The focus is on "Try again"; it opens the title anew at the place reached (live: the live picture). Left and Right move between the buttons; at the two ends, and with Up and Down, the keys keep their meaning in the player. When data arrives after all, the message disappears by itself. Live channels go on reconnecting without limit. When a Stalker portal gives no address for a channel, the channel before stops. In Boomer mode there are no buttons. Since T-543 a live channel that never starts shows the buttons while the reconnects go on (B-823).
 - Marker: `PlayerRecoveryLogic.Stall.GIVE_UP -> if (!stuck) {` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
-- Marker: `stuck && !Boomer.enabled -> stuckFocus.requestFocus()` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `stuck && !SimplePlayer.on -> stuckFocus.requestFocus()` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `fun choices(live: Boolean, sources: Int, previousChannel: Boolean): List<Choice>` in `app/src/main/java/com/ipvio/stream/PlayerRecoveryLogic.kt`
 - Test steps: 1. Movie, then cut the provider for good: after the retries the message with the buttons appears. Restore the provider, OK: the movie goes on where it was. 2. Channel that no longer exists: message with buttons, nothing plays, Back leaves. 3. Stalker portal, zap to a channel for which the portal gives no address: message, the channel before is silent. 4. Left at "Try again" on a live channel: channel list; Right at the last button: TV guide.
 - Status: steps 1 to 3 emulator tested (Android TV, mock provider, 23 Dec 2026); step 4, "Other source", "Previous channel" and a real device **not tested**.
@@ -6937,6 +6937,141 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `ExtSync.afterRestore(c, data)` in `app/src/main/java/com/ipvio/stream/Backup.kt`
 - Test steps: Two TVs A and B with the same Google account and sync password, live sync on. Areas on. Restore an older backup on A, restart B: B lost nothing.
 - Status: JVM `ExtSyncLogicTest.restoreNeverRemovesOnOtherDevicesAndTheRestoredValueCounts`; **not device tested**.
+
+### B-1090 Kids profile: own screen with kids titles and picked channels only (T-688)
+
+- Expected: A Kids profile shows "Movies", "Series", "Search", "Continue watching" (once something was watched) and "Live TV" (only with picked channels). No sidebar, settings, detail page, trailer, download or recording list. Only movies and series within the highest age; adult titles never.
+- Marker: `else if (Kids.active) Box(Modifier.fillMaxSize()) { KidsRoot(); AppToastHost() }` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `SmartCatTitles.hub(` in `app/src/main/java/com/ipvio/stream/KidsScreen.kt`
+- Test steps: (TV and phone) 1. With a TMDB key and a main PIN: add a Kids profile, age 6, pick two channels, allow age ratings. 2. Switch to it, wait for the ratings. 3. Browse every tab; no title above the age. 4. Search for an adult film: nothing. 5. Play a movie, a series episode and a channel.
+- Status: JVM `KidsLogicTest`; **not device tested**.
+
+### B-1091 Kids profile: leaving asks for the main PIN, choosing it asks for none (T-688)
+
+- Expected: "Leave Kids profile" and choosing another profile on "Who's watching?" ask for the PIN of the main profile; choosing a Kids profile asks for none. No 10-second hold, no "forgot PIN". Back and Home leave the app, not the profile; after an app or device restart the Kids profile is still the profile.
+- Marker: `if (from in kids) {` in `app/src/main/java/com/ipvio/stream/KidsLogic.kt`
+- Marker: `Kids.mainHasPin(ctx)) leaving = true` in `app/src/main/java/com/ipvio/stream/KidsScreen.kt`
+- Test steps: 1. Switch into the Kids profile from the Profiles page: no PIN. 2. "Leave": wrong PIN, five times (locked one minute), then the right one. 3. Force stop, restart the device: Kids profile again. 4. "Ask at start" on: choose the main profile on the picker: PIN. 5. Hold Back for 10 seconds: no way out.
+- Status: JVM `KidsLogicTest`; **not device tested**.
+
+### B-1092 Kids profile: nothing from outside opens the app around it (T-688)
+
+- Expected: In a Kids profile the phone remote is not started, colour keys do nothing, the "Watch Next" and recommendation rows on the TV home screen are cleared, and reminder or other notifications only bring up the Kids screen. No update dialog and no sports alerts.
+- Marker: `if (colour >= 0 && (Kids.active ||` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `General.watchNext && !Kids.active` in `app/src/main/java/com/ipvio/stream/WatchNext.kt`
+- Marker: `General.recommendRow && !Kids.active` in `app/src/main/java/com/ipvio/stream/PreviewRow.kt`
+- Test steps: 1. With "Continue watching" and recommendations on the TV home screen: switch to the Kids profile and press Home: the rows are gone. 2. Set a reminder in the adult profile, switch to Kids, tap the notification: the Kids screen. 3. Colour keys: nothing. 4. Open the phone remote address of earlier: not reachable.
+- Status: JVM `KidsLogicTest`; **not device tested**.
+
+### B-1093 Kids profile: the player has no menus (T-688)
+
+- Expected: The player of a Kids profile behaves like the one of Simple Mode: no control bar, guide, channel list or menu; Left and Right switch only among the picked channels.
+- Marker: `val on: Boolean get() = Boomer.enabled || Kids.active` in `app/src/main/java/com/ipvio/stream/Kids.kt`
+- Marker: `mutableStateOf(!Kids.active)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps: 1. Play a channel: OK, Menu, Info, Up, Down, digits, long OK: no menu opens. 2. Zap past the last picked channel: it wraps among them. 3. Play a movie: OK pauses, Left and Right jump. 4. On a phone: tap and double tap open no bar.
+- Status: JVM `KidsLogicTest`; **not device tested**.
+
+### B-1094 Kids profile: creation warns and offers a main PIN (T-688)
+
+- Expected: Adding a Kids profile explains it, says that a forgotten PIN has no way out in the app, and without a main PIN says that the lock cannot work and offers to set one (only the PIN; "Hide adult content" of the main profile is not changed). With a main PIN, every change to a Kids profile asks for it, and deleting it too.
+- Marker: `Parental.setPinOnly(ctx, 0, p)` in `app/src/main/java/com/ipvio/stream/KidsSettings.kt`
+- Marker: `class KidsGate(` in `app/src/main/java/com/ipvio/stream/KidsSettings.kt`
+- Marker: `if (isKids) gate.run(remove) else remove()` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps: 1. Main profile without PIN: add a Kids profile, both ways. 2. With PIN: from another unlocked profile change the age and delete the Kids profile: PIN asked. 3. D-pad through both windows.
+- Status: JVM `KidsLogicTest`; **not device tested**.
+
+### B-1095 Ask for the PIN at start, also for the last used profile (T-688)
+
+- Expected: Off by default. On: at app start "Who's watching?" shows and a profile with a PIN asks for it, also the one used last; a Kids profile needs none. Off: as before.
+- Marker: `askAdultPin = m.getBoolean("strict", false)` in `app/src/main/java/com/ipvio/stream/Profiles.kt`
+- Marker: `atStart && strict && hasPin(to)` in `app/src/main/java/com/ipvio/stream/KidsLogic.kt`
+- Test steps: 1. Setting off: start as before. 2. On: close the app completely, start, choose the main profile: PIN. 3. "Ask at start" off and setting on: still asked.
+- Status: JVM `KidsLogicTest`; **not device tested**.
+
+### B-1096 A restore never locks a device in a Kids profile (T-688)
+
+- Expected: The PIN is never in a backup. A restore keeps the device out of a Kids profile even if the backup was made in one; the mark, picked channels and age come back. Without a main PIN nothing is locked. The consent for age ratings has to be given again on a new device.
+- Marker: `KidsLogic.activeAfterRestore(` in `app/src/main/java/com/ipvio/stream/Backup.kt`
+- Marker: `"ipvio_kidslive"` in `app/src/main/java/com/ipvio/stream/Backup.kt`
+- Test steps: 1. Back up, clear app data, restore: no PIN is asked, the Kids profile is there, the parent allows the age ratings again. 2. Restore on a device with its own main PIN.
+- Status: JVM `KidsLogicTest`, `BackupRoundTripTest`; **not device tested**.
+
+### B-1070 Broken Live TV channels get a weekly retry; the portal title index asks two pages at once (T-684)
+
+- Expected (switch): "Retry broken channels" under Settings > Player is off by default; while it is off nothing is tried, and switching it off stops a running try. "Clear list" keeps the switch, the page reset turns it off.
+- Expected (retry, switch on): only Live TV channels of the loaded list that are marked as broken, each at most once a week, one at a time, at most 20 per run, at most one finished run a day. A channel that answers loses its mark and shows again with "Hide broken titles" on. A failed try never changes the mark. Nothing is tried while something plays (player, preview, second picture, recording, live buffer, download), a list loads, a portal search runs, the app is not in front or the device is offline; a running try stops when one of these starts. 429, 458 or 509 end the run, as do three refused (401, 403) or unanswered tries in a row.
+- Expected (index): two pages of one category at once, kept in page order, with one portal session; after "429" or a missing answer one at a time for the rest of the run. The first 40 pages of a run are read one at a time, and the diagnostics log shows the time per page for both.
+- Marker: `DeadRetry.start(ctx)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `if (!DeadLinks.retry) return` in `app/src/main/java/com/ipvio/stream/DeadRetry.kt`
+- Marker: `AppNav.playing || AppNav.smallPlayers.get() > 0` in `app/src/main/java/com/ipvio/stream/DeadRetry.kt`
+- Marker: `AppNav.smallPlayers.incrementAndGet()` in `app/src/main/java/com/ipvio/stream/LivePreview.kt`
+- Marker: `AppNav.smallPlayers.incrementAndGet()` in `app/src/main/java/com/ipvio/stream/DualView.kt`
+- Marker: `StalkerApi.indexPages(` in `app/src/main/java/com/ipvio/stream/CatalogIndex.kt`
+- Marker: `if (state.done) break` in `app/src/main/java/com/ipvio/stream/CatalogIndexPaceLogic.kt`
+- Test steps: 0. After the update the switch is off and the log never names "T-684 retry"; the D-pad reaches the switch. Switch it on for the next steps. 1. A list with a channel that fails: open it twice (or once for a 404) until it has the warning sign; repair the channel; a week later (or with the device clock 8 days ahead) start the app and wait 3 minutes on a page without a preview: the sign is gone, the log in Settings > Diagnostics names "T-684 retry". 2. Same with "Hide broken titles" on: the channel is back in the list. 3. Start a channel while the retry runs, on an account with one connection: it plays. 4. Portal list: the log shows "one at a time" after 40 pages and "two at a time" after 100 more; Settings shows the index progress; search finds titles of a finished category once.
+- Status: JVM `DictT684Test`, `DeadRetryLogicTest`, `DeadRetryProbeTest`, `CatalogIndexPaceLogicTest`, `StalkerIndexPagesTest`; **not device tested**, speed not measured.
+
+### B-1020 A frozen picture restarts; a used-up connection is named (T-674, #555)
+
+- Expected: (a) When the picture stands for about 8 to 10 s while playback time goes on (sound continues), the video restarts by itself; if it happens again on the same title, the software video decoder of the device is preferred until another title opens. At most 3 restarts per title. Nothing happens on audio-only channels, on still-picture channels, while paused, buffering or in the background, or with tunneled playback. (b) A live channel of the provider's own server that answers HTTP 407, 429, 458 or 509 is retried with pauses of 5, 10, 15, then 20 s and shows "Another device may be using the connection – retrying …" from the first try; 401 and 403 keep their pauses and show this text from the third try. The live buffer waits and shows the same text.
+- Marker: `class FrozenPictureWatch` in `app/src/main/java/com/ipvio/stream/FrozenPictureLogic.kt`
+- Marker: `leaveSoftwareDecoder()   // here, not only in the effect below` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `frozen.sample(eligible` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `.setMediaCodecSelector(videoDecoders)` in `app/src/main/java/com/ipvio/stream/PlayerBuild.kt`
+- Marker: `val BUSY_STATUSES = setOf(407, 429, 458, 509)` in `app/src/main/java/com/ipvio/stream/LiveRecoverLogic.kt`
+- Marker: `LiveTimeshift.limited) msg = LiveRecoverLogic.MSG_IN_USE` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps (TV): 1. Watch live channels, a movie and an episode for some minutes, with pause, seek, zap, Home and back: no unexpected restart. 2. A radio channel (also one with a still picture): no restart. 3. On a channel known to freeze: the picture comes back; the report says "Picture frozen while playback went on". 4. Account with one connection: play on a second device, open a channel here: the message names another device; after stopping the other device the picture starts within about 20 s; with the live buffer on and off. 5. An episode that froze twice (the report names the software decoder): the next episode, by itself and with the button, starts and plays.
+- Status: JVM `FrozenPictureLogicTest`, `VideoDecoderSwitchTest`, `LiveRecoverLogicTest`, `LiveTapLogicTest`, `DictT674Test`; **not device tested**.
+
+### B-1080 The next episode is preloaded near the end of the current one (T-686)
+
+- Expected: with "Preload the next episode" on (default), a series episode that is completely loaded, is playing and has at most 3 minutes left queues the next episode. It starts almost without a wait: automatically, with the next button, or with skip credits. The player never moves on by itself: with automatic next episode off, or after the next card was dismissed, the end leads back to the page as before. Progress, watched state and subtitles stay with their own episode; audio and subtitle choice and the sleep timer behave as before. A failed preload, a portal (Stalker) playlist, own stream headers or a switched-off setting: the next episode starts as before.
+- Marker: `if (nextPreload.play(v.url, item)) tookPending = true` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `PLAY_WHEN_READY_CHANGE_REASON_END_OF_MEDIA_ITEM) onEnded()` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `if (!channel().live) return` in `app/src/main/java/com/ipvio/stream/LiveCopy.kt`
+- Marker: `fun allowed(currentUrl: String, nextUrl: String)` in `app/src/main/java/com/ipvio/stream/NextPreloadLogic.kt`
+- Test steps (TV and a weak device, Xtream or M3U series): 1. Watch to the end: the next episode starts at once, with sound, subtitles (as chosen), stream info and badges. 2. Repeat with the next button, the next card, the media key and "Skip credits automatically". 3. Old episode is marked watched; "Continue watching" shows the new one at its own position; leave after 1 minute and resume. 4. Automatic next episode off: the end goes back to the page. Same after closing the next card with Back. 5. Sleep timer ending shortly before and after the end: pauses, nothing starts. 6. Seek back in the last 3 minutes, change audio track and source, then let it end. 7. With a provider that allows one connection: no error at the change. 8. Switch off: as before. 9. Watch a live channel: the seamless reconnect still works.
+- Status: JVM `NextPreloadLogicTest`, `DictT686Test`; **not device tested**.
+
+### B-1050 ClearKey channels of M3U lists play (T-680)
+
+- Expected: an M3U entry with `inputstream.adaptive.drm` or `drm_legacy` for `org.w3.clearkey` plays in the player, the previews and the second picture. Its headers still apply and favourites and history stay. Entries of other DRM systems behave as before. Such a stream offers no download. No key appears in Settings > Diagnostics.
+- Marker: `drm = ClearKeyLogic.parseDrm(` in `app/src/main/java/com/ipvio/stream/StreamHeaderLogic.kt`
+- Marker: `ClearKeyLogic.of(url)` in `app/src/main/java/com/ipvio/stream/PlayerStream.kt`
+- Marker: `setDrmSessionManagerProvider(ClearKeyDrm())` in `app/src/main/java/com/ipvio/stream/PlayerBuild.kt`
+- Marker: `const val RULES = 3` in `app/src/main/java/com/ipvio/stream/LangTagLogic.kt`
+- Test steps: 1. Add https://github.com/LITUATUI/M3UPT/blob/main/M3U/M3UPT.m3u (raw address), open the DRM group: a `drm` and a `drm_legacy` channel show picture and sound (they may need a Portuguese connection). 2. Highlight one in Live TV: the preview plays. 3. Picture-in-picture with one of them. 4. Zap to a normal channel and back. 5. Settings > Diagnostics report: no key.
+- Status: JVM `ClearKeyLogicTest`; **not device tested**.
+
+
+### B-1010 Audio focus of the main player and instant short rewind (T-672)
+
+- Expected: the player of the player screen requests the audio focus. Short loss (voice assistant, call): it pauses and resumes by itself. Short notice that allows ducking: it plays at lower volume. Another app takes the sound over: it stays paused until play is pressed. Same for live TV; a running recording goes on. While the focus is away, the extra picture (picture-in-picture, split) is silent. The muted previews and the multi view never request the focus. Movies, episodes and catch-up keep 15 s (1.5 to 3 GB RAM) or 30 s (above) of played video in memory, none below 1.5 GB; live channels keep none.
+- Marker: `audioFocus(it.player, true)` in `app/src/main/java/com/ipvio/stream/PlayerHandover.kt`
+- Marker: `audioFocus(p, false)` in `app/src/main/java/com/ipvio/stream/PlayerHandover.kt`
+- Marker: `b.setBackBuffer(backMs, true)` in `app/src/main/java/com/ipvio/stream/Mem.kt`
+- Marker: `PlayerFocusBufferLogic.discardUpToUs(` in `app/src/main/java/com/ipvio/stream/BackBufferSource.kt`
+- Marker: `secondStreamAudible(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps (Fire TV and Google TV or Android TV): 1. Play a movie for a minute, press Left once: the picture comes at once, no loading circle. Also an episode and a catch-up show, also after 20 minutes of playing. 2. Ask the voice assistant something during a movie and during live TV: sound and picture stop, then go on by themselves. 3. Start music in another app or cast to the device: the player stays paused afterwards until play. 4. Live TV with a running recording: step 2 again, the recording has no gap. 5. Picture-in-picture with sound on the extra picture: step 2, both are silent, then the sound returns. 6. Home preview, live preview and multi view while music plays in the background: the music is not stopped by the preview. 7. Open a channel from the Home preview: it has sound and step 2 works. 8. Play a movie, go Back, open a live channel (kept player): zapping and a long stay on one channel behave as before. 9. A 1 GB stick: movies play and seek as before.
+- Status: JVM `PlayerFocusBufferLogicTest`; **not device tested**.
+
+### B-1030 Changing the live channel keeps the last picture of the old one (T-676, #583)
+
+- Expected: while the next live channel loads, the last picture of the old one stays, the loading circle appears on it and the banner shows the new name at once. The picture goes with the first picture of the new channel, at an error, for a channel without video, and after 8 seconds at the latest (counted from when it appeared, further channel keys do not restart it). The switch "Keep last picture when changing channels" (Settings > Player > Source & quality) is on by default; "Reset" of the player settings turns it on. With tunneled playback on, with two pictures side by side, from a movie or the archive, or when the surface cannot be copied, the screen is black as before. One picture is held in memory only: 640x360 on devices with 1 GB of RAM, 960x540 otherwise.
+- Marker: `zapFrame.hold(` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `onRenderedFirstFrame() { zapFrame.onNewPicture() }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `const val MAX_MS = 8_000L` in `app/src/main/java/com/ipvio/stream/ZapFrameLogic.kt`
+- Marker: `getBoolean("keep_frame", true)` in `app/src/main/java/com/ipvio/stream/Playback.kt`
+- Test steps (TV, ideally also a Fire TV stick with 1 GB, and a phone): 1. Play a live channel, press up or down: no black picture, the new name shows at once, the circle appears after a moment, then the new picture. 2. Zap quickly through ten channels: no black flashes, no wrong or stretched picture, no crash. 3. Zap to a dead channel: the old picture goes and the message is readable. 4. Zap to a slow channel: after 8 seconds black with the circle. 5. Change between a 4:3 and a 16:9 channel, and try zoom "Stretch" and "Crop". 6. Zap from the channel list, the TV guide, with number keys and "last channel". 7. Zap to a radio channel. 8. Live buffer (rewind) on: zap. 9. Switch off the new setting, then tunneling on: black as before.
+- Status: JVM `ZapFrameLogicTest`; **not device tested**.
+
+### B-1040 A TV guide may be plain XML, gzip or XZ (T-678, #346)
+
+- Expected: the format is read from the first bytes of the file; address and content type play no part. An XZ file that needs more memory than a third of the heap (at least 10 MiB, at most 68 MiB) is refused without a crash, Diagnostics shows "Guide: .xz file needs …", and other guide files still load.
+- Marker: `EpgStreamLogic.open(` in `app/src/main/java/com/ipvio/stream/Epg.kt`
+- Marker: `fun xzLimitKiB(maxHeapBytes: Long): Int` in `app/src/main/java/com/ipvio/stream/EpgStreamLogic.kt`
+- Test steps: 1. Settings > TV guide: enter an own address ending in `.xml.xz`, "Reload": the status shows the number of channels with a programme. 2. The same with `.xml.gz` and plain `.xml`. 3. Two addresses together, one of them `.xz`: both load. 4. Weak device, large guide packed with `xz -9`: no crash; if it is refused, Diagnostics says why.
+- Status: JVM `EpgStreamLogicTest`; **not device tested**.
 
 ### B-1060 Live TV: card style "Colored" or "Normal" (T-682)
 

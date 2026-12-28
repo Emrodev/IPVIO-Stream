@@ -175,7 +175,8 @@ class MainActivity : ComponentActivity() {
         if (event.action == android.view.KeyEvent.ACTION_DOWN) { Calm.onKey(); StartKeys.onKey(event.keyCode) }   // T-285g: first key opens the sidebar
         // T-160c: colour keys run the shortcut chosen in Settings (press and hold); keys without an action pass on as before
         val colour = RemoteNav.colourOf(event.keyCode)
-        if (colour >= 0 && !BoomerLogic.allows(BoomerLogic.Notice.COLOUR_KEYS, Boomer.enabled)) return true
+        // T-688: no shortcuts in the Kids profile
+        if (colour >= 0 && (Kids.active || !BoomerLogic.allows(BoomerLogic.Notice.COLOUR_KEYS, Boomer.enabled))) return true
         if (colour >= 0) {
             val acts = General.colourKeys
             val press = acts[ColourKeyLogic.slot(colour, false)]
@@ -191,7 +192,7 @@ class MainActivity : ComponentActivity() {
             }
         }
         val ok = event.keyCode == android.view.KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == android.view.KeyEvent.KEYCODE_ENTER
-        if (ok && !Boomer.enabled && SportAlerts.current?.game != null && SportAlerts.jumpTarget(SportAlerts.current) != null) {
+        if (ok && !SimplePlayer.on && SportAlerts.current?.game != null && SportAlerts.jumpTarget(SportAlerts.current) != null) {
             if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) SportAlerts.jump()
             return true
         }
@@ -422,12 +423,14 @@ fun App(pick: Boolean = false) {
     ) {
         val c = LocalContext.current
         var picked by remember { mutableStateOf(!pick) }
-        if (!picked) ProfilePicker { id ->
+        if (!picked) ProfilePicker(atStart = true) { id ->
             // T-526: another profile needs a restart. Memory may still hold the previous profile's lists and settings (the
             // process lives on after Back), and they would be shown and saved as the new profile's.
             if (id != Profiles.active) Profiles.switchTo(c, id)
             else { AppSettings.init(c); Parental.init(c); LangFilter.init(c); Boomer.init(c); HomeLayout.init(c); BoomerLayout.init(c); StartKeys.reset(); picked = true }
         }
+        // T-688: the Kids profile has its own screen; the app (and with it every way into it from outside) is not composed
+        else if (Kids.active) Box(Modifier.fillMaxSize()) { KidsRoot(); AppToastHost() }
         else {
             // after the start: the playlist and the home screen come first (T-096: and a moment without keys)
             LaunchedEffect(Unit) { delay(StartupLogic.SPORT_ALERTS_DELAY_MS); StartQueue.runSettled(StartQueueLogic.RANK_SPORT) { runCatching { SportAlerts.run(c.applicationContext) } } }   // T-318c: the loop never ends: only its start is queued
@@ -438,7 +441,7 @@ fun App(pick: Boolean = false) {
             }
         }
         // New version available: dialog with one button (above every screen)
-        if (BoomerLogic.allows(BoomerLogic.Notice.UPDATE, Boomer.enabled)) UpdatePromptHost()
+        if (!Kids.active && BoomerLogic.allows(BoomerLogic.Notice.UPDATE, Boomer.enabled)) UpdatePromptHost()
         // Provider certificate does not match its address: ask once per host before an unencrypted connection (#69)
         TlsConsentDialog()
         // #95: keep the screen awake while the app is open, if the user switched it on (default off)
@@ -656,6 +659,8 @@ private fun AppContent() {
             }
         }
     }
+    // T-684: once a list is there, marked Live TV channels are tried again (weekly each; waits while anything streams)
+    LaunchedEffect(hasChannels) { if (hasChannels) DeadRetry.start(ctx) }
     // New app version on GitHub? Check silently once a day; a find appears in the bell at the top right.
     LaunchedEffect(Unit) {
         delay(StartupLogic.UPDATE_CHECK_DELAY_MS)   // only after the start, the playlist takes priority (T-096: 15 s, before 3 s)
