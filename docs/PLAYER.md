@@ -62,6 +62,12 @@ the list, host only as an 8-digit tag). `LiveTap` (OkHttp) and downloads do not 
 
 ## Errors, retries and stalls
 
+- Connection limit (T-674): `LiveRecoverLogic.BUSY_STATUSES` (407, 429, 458, 509) of the provider's server are waited out like 401/403,
+  with pauses of 5, 10, 15, then 20 s, also in the live buffer (`LiveTapLogic`), and `MSG_IN_USE` is shown.
+- Frozen picture (T-674): `FrozenPictureWatch` reads `renderedOutputBufferCount` every 2 s. No new frame for 8 s while the position
+  moves, after frames had flowed (at least 5 per second): the player is stopped and reconnected; from the second time on a title
+  `VideoDecoderSwitch` puts the software video decoders first. At most 3 times per title; not with tunneling; main player only.
+
 - Playback error (`onPlayerError`): an audio decoder error first switches the audio track. Otherwise the player retries the
   same stream up to the limit of "Automatic retries" (`PlaybackTuningLogic.errorRetries`; normal: 3 for movies and episodes,
   50 live). Live retries are quiet for the first two tries and start at once (`LiveRecoverLogic`). A retry is planned on the

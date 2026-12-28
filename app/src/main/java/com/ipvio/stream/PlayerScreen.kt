@@ -236,7 +236,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     var manualTracks by remember { mutableStateOf(false) }
     // Sources that already failed for this title; rebuffering pauses (stutter); last seek
     val triedUrls = remember { HashSet<String>() }
-    var limitWait by remember { mutableStateOf(false) }   // T-532: waiting for the provider after a live 401/403
+    var limitWait by remember { mutableStateOf(false) }   // T-532: waiting for the provider after a live connection-limit refusal (T-674)
     var stalls by remember { mutableStateOf(emptyList<Long>()) }
     var readyOnce by remember { mutableStateOf(false) }
     // T-069e: first "ready" of this player and whether stutter raised the buffer meanwhile (clean playbacks lower it again)
@@ -909,6 +909,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                             }
                         }
                     }
+                    // T-674: with the live buffer the player only stalls; the refusal reaches the buffer's connection
+                    if (cur.live && cur.archive == null && LiveTimeshift.limited) msg = LiveRecoverLogic.MSG_IN_USE
                 } else {
                     stallWatch[0] = 0L
                     if (player.playbackState == Player.STATE_READY) stallWatch[1] = 0L
@@ -996,15 +998,16 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     // T-093: live hiccups are first retried quietly and at once (only the loading circle shows); the message
                     // appears only when the break lasts. Falling behind the live window jumps back to the live picture at once.
                     // T-379b: "Connection lost" only for network errors; an answer with an HTTP status gets a neutral text
-                    if (LiveRecoverLogic.showMessage(liveNow, retries, e.errorCode)) {
-                        msg = if (status > 0) "Serverfehler ($status) – neuer Versuch ($retries)"
+                    val inUse = LiveRecoverLogic.inUseHint(liveNow, status, retries, providerHost, limitTry)   // T-674
+                    if (inUse || LiveRecoverLogic.showMessage(liveNow, retries, e.errorCode)) {
+                        msg = if (inUse) LiveRecoverLogic.MSG_IN_USE else if (status > 0) "Serverfehler ($status) – neuer Versuch ($retries)"
                             else if (liveNow) "Verbindung unterbrochen – neuer Versuch ($retries)" else "Verbindung unterbrochen – neuer Versuch ($retries/$maxTries)"
                         // T-543 (S6-03): a channel that never started offers the buttons with the first message; the retries go on
                         if (PlayerRecoveryLogic.offerEarly(liveNow, readyOnce, retries, maxTries)) stuck = true
                     }
                     // Live: keep trying with a growing pause (at most 10 s), and back to the live picture.
                     // T-222: only for the stream that failed; after a zap or a source change in the meantime it does nothing.
-                    planReconnect(if (limitTry) LiveRecoverLogic.limitDelayMs(retries) else LiveRecoverLogic.retryDelayMs(liveNow, retries, e.errorCode), LiveRecoverLogic.Fault.ERROR, e) {
+                    planReconnect(LiveRecoverLogic.errorDelayMs(liveNow, retries, e.errorCode, status, providerHost, limitTry), LiveRecoverLogic.Fault.ERROR, e) {
                         reconnect(retries, LiveRecoverLogic.Fault.ERROR, e) { again() }
                     }
                 } else {
@@ -1254,6 +1257,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         if (cur.live) bannerTick++
         scrubTarget = -1L
         liveEnds = 0; readySince = 0L
+        // T-674: another title starts with the device's usual video decoder again
+        if (built.videoDecoders.leave("${cur.itemId}|${cur.season}|${cur.episode}|${cur.archive}")) player.stop()
         // Recording of another channel keeps running: this needs a second connection to the provider
         if (cur.live && Recorder.active.any { it.running && it.channelId != cur.itemId }) notice = "Aufnahme läuft weiter – dafür braucht dein Anbieter 2 gleichzeitige Verbindungen"
         val loaded = player.currentMediaItem?.localConfiguration?.uri?.toString()
@@ -1304,6 +1309,29 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     val stillView = remember { arrayOfNulls<PlayerView>(1) }
     // T-270: display frame rate from the first frames' timestamps when the stream's format reports none
     remember(player) { FrameRateProbe.install(player) { stillView[0] } }
+    // T-674 (#555): the picture stands while the sound goes on. Restart; if it happens again on this title, with the software decoder.
+    val frozen = remember { FrozenPictureWatch() }
+    val frozenTitle = "${cur.itemId}|${cur.season}|${cur.episode}|${cur.archive}"
+    LaunchedEffect(frozenTitle, cur.url, openTick) { frozen.newStream(frozenTitle) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(FrozenPictureLogic.SAMPLE_MS)
+            val surface = (stillView[0]?.videoSurfaceView as? android.view.SurfaceView)?.holder?.surface
+            // Tunneled playback hands the frames to the hardware, the counter is not reliable there
+            val tunneled = (player.trackSelectionParameters as? androidx.media3.exoplayer.trackselection.DefaultTrackSelector.Parameters)?.tunnelingEnabled == true
+            val counters = player.videoDecoderCounters?.also { it.ensureUpdated() }
+            val eligible = player.isPlaying && foreground && !tunneled && !opening[0] && !renewal.running && surface?.isValid == true &&
+                player.currentTracks.isTypeSelected(C.TRACK_TYPE_VIDEO)
+            if (!frozen.sample(eligible, counters?.renderedOutputBufferCount ?: -1, player.currentPosition, System.currentTimeMillis())) continue
+            val step = frozen.nextStep()
+            if (step == null) continue
+            val software = step == FrozenPictureLogic.Step.RESTART_SOFTWARE
+            Diag.note(FrozenPictureLogic.reportLine(software))
+            if (software) built.videoDecoders.software = true
+            player.stop()   // releases the video decoder, the restart makes a new one
+            reconnect(1, LiveRecoverLogic.Fault.STOPPED) { if (cur.live && cur.archive == null) LiveTimeshift.reconnect(player) else player.prepare() }
+        }
+    }
     LaunchedEffect(cur.itemId, cur.live, cur.archive) {
         if (!cur.live || cur.archive != null) return@LaunchedEffect
         delay(LiveStillLogic.CAPTURE_FIRST_MS)

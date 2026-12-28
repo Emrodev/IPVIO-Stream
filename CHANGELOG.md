@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Player: when the picture freezes while the sound goes on, the video now restarts by itself, and with the device's software decoder if it happens again (#555, T-674, B-1020). Not device tested.
+- Live TV: HTTP 407, 429, 458 and 509 are treated as a possible connection limit, like 401 and 403: longer pauses between the tries, and the player says that another device may be using the connection (#555, T-674). Not device tested.
 - A backup with playlists is now encrypted with a password of at least 8 characters that you type on the TV, both as a file and over Wi-Fi ("Release playlists with a password"). Restoring it asks for that password. Older app versions do not restore the playlists from such a file; backups written before still restore.
 
 - Phone pages: the code on the TV now has 6 digits instead of 4. A web page other than the TV's own can no longer send anything to the TV through the phone's browser, and the lock after five wrong codes also holds for requests sent at the same time. A phone that remembered the old code asks once more (T-667, B-994). Not device tested.

@@ -55,6 +55,8 @@ class LiveTap(
         private set
     /** T-527a: true while the free space, not the chosen rewind time, cuts the buffer. */
     @Volatile var spaceLimited = false
+    /** T-674: the last answer was a refusal that may be a used-up connection limit (the player then says so). */
+    @Volatile var limited = false
         private set
     private var limit = maxBytes
     val index = TapLogic.TimeIndex()
@@ -247,6 +249,7 @@ class LiveTap(
                             if (r.code != noted) { noted = r.code; Diag.note("Live buffer: the server answers HTTP " + r.code + " (" + StreamAccessLogic.hostTag(host) + ")") }
                             // T-546 (S6-09): many providers refuse while they still count the old connection of the login (B-396)
                             refused = LiveTapLogic.refusedPauseMs(r.code, refusals, item != null || StreamAccessLogic.isProviderHost(reqUrl, sources()), recording(this))
+                            limited = refused >= 0
                             if (refused < 0 && isPermanentHttp(r.code)) { failure = PlaylistLogic.httpError(r.code); return }
                             throw IOException("HTTP " + r.code)
                         }
@@ -263,6 +266,7 @@ class LiveTap(
                                 }
                                 receiving = true
                                 refusals = 0
+                                limited = false
                                 if (LiveTapLogic.good(nowMs() - since, written - from)) failures = 0   // T-546 (S6-14)
                             }
                         }

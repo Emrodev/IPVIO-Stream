@@ -275,6 +275,9 @@ object LiveTimeshift {
     /** T-527a: true when the free space, not the chosen time, cuts the buffer. */
     val spaceLimited: Boolean get() = tap?.spaceLimited == true
 
+    /** T-674: the server refuses the buffer's connection, possibly because another device uses it. */
+    val limited: Boolean get() = tap?.limited == true
+
     /** Jump by [deltaMs] (negative = back). Not beyond the live picture, not before the buffer. */
     fun seekBy(player: ExoPlayer, deltaMs: Long) {
         val t = tap ?: return
