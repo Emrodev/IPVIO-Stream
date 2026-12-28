@@ -254,6 +254,10 @@ The other player menus and parts are in `PlayerPanels.kt` (`PChoiceList`, `Track
 `PlayerControls.kt` (`PSimplePanel`, `PPanelRow`, control bar parts) and `SubSearchUi.kt`. What stayed in
 `PlayerScreen.kt` and why is listed in the task file (phase 3).
 
+## Still picture on channel change (T-676)
+
+`switchTo` copies the surface of the old live channel (`ZapFrame.hold`, PixelCopy) before the new address reaches the player; the open effect waits at most 150 ms for it. The picture is drawn over the video area with the shape of the old video and removed by `onRenderedFirstFrame`, a player error, a channel without video, a failed open, or after 8 s. Rules in `ZapFrameLogic`. DRM is not set up by the player; a surface that cannot be copied gives no picture.
+
 ## Menu levels (T-393)
 
 `Panel.MENU` (first level), `Panel.MORE` and `Panel.SECOND` (running second picture) are drawn by one branch in `PlayerScreen.kt`; the rows come from
