@@ -651,7 +651,7 @@ gh attestation verify IPVIO-Stream.apk --repo Emrodev/IPVIO-Stream
 Releases die zijn gepubliceerd voordat de attestatiestap is toegevoegd, hebben geen attestatie.
 Volgende stap: [installeer de app](install).
 
-=== quick-start-pc | start | tv,eerste start,afstandsbediening,beginner,instellen,testlijst,fire tv,google tv,android tv
+=== quick-start-tv | start | tv,eerste start,afstandsbediening,beginner,instellen,testlijst,fire tv,google tv,android tv
 # Snelstart op je tv
 Van de installatie tot de eerste zender, stap voor stap. Je hebt alleen je tv en de afstandsbediening nodig.
 ! IPVIO Stream levert geen inhoud. Zonder IPTV-aanbieder zijn er geen zenders, films of series. De app is alleen een afspeelprogramma.

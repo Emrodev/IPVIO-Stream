@@ -239,6 +239,11 @@ try{for(const k of["v","d","e"])sessionStorage.setItem("ipvio-"+k,(p.get(k)||"")
 location.replace("../"+d+"help/"+(s.includes(t)?t+"/"+(/^[a-z0-9]{1,12}$/.test(e)?"?e="+e:""):""))}</script></head><body><main><p><a href="../help/">Open the help</a></p><ul>LINKS</ul></main></body></html>
 """
 
+# Guides that got a new page name: old name -> new name. The old address forwards, so shared links keep working.
+MOVED = {"quick-start-pc": "quick-start-tv"}
+FORWARD = """<!DOCTYPE html><html lang="LANG"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>IPVIO</title><link rel="canonical" href="URL"><meta http-equiv="refresh" content="0; url=../NEW/"></head><body><p><a href="../NEW/">TITLE</a></p></body></html>
+"""
+
 def sig(a):
     """What a translated guide must keep from English: its headings, option lines, error codes, pictures and boxes."""
     L = [x.strip() for x in a["body"]]
@@ -307,6 +312,8 @@ def main():
             write(f'{pre}help/{a["slug"]}/index.html', page(lang, f'help/{a["slug"]}/', f'{a["title"]} · IPVIO', a["sum"], m + tpl, r, css="art", crumbs=((t["home"], ""), (t["help"], "help/"), (a["title"], f'help/{a["slug"]}/')))); urls.append(f'{pre}help/{a["slug"]}/')
         plain = lambda a: re.sub(r"\{[a-z0-9 ]+\}|[\[\]*|#{}]|\([a-z-]+\)|```|^[=?!] ", " ", " ".join(a["body"]))
         write(f"{pre}search.json", json.dumps([dict(s=a["slug"], t=a["title"], d=a["sum"], k=a["kw"], b=re.sub(r"\s+", " ", plain(a))) for a in arts.values()], ensure_ascii=False))
+        for o, n in MOVED.items():
+            write(f"{pre}help/{o}/index.html", FORWARD.replace("LANG", t["tag"]).replace("URL", f"{BASE}{pre}help/{n}/").replace("NEW", n).replace("TITLE", e(arts[n]["title"])))
     # QR target: go/?t=<slug>&e=<error code>&l=<lang>&v=<app version>&d=<device>
     slugs = json.dumps(sorted(allarts["en"]))
     prefixes = json.dumps({c: prefix(c) for c in ORDER})
