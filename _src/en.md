@@ -600,7 +600,7 @@ Open the app on the TV and choose [[Add playlist]]. Scan the QR code next to the
 ## 5. Enter the playlist on the phone
 Type the address or the login on the phone and send it. The TV then continues by itself. Do not wait for a button on the TV.
 ## 6. Choose countries and load the channels
-The TV shows the screen "Which countries do you want to watch?". Choose [[Load everything]], or [[Choose single categories]] to pick only the countries you need. Fewer countries load faster. Then wait until the channel list appears.
+The TV shows the screen "Which countries do you want to watch?". Choose one of the options: [[Download]], [[Choose on the phone]], [[Choose single categories]] or [[Load everything]]. To pick only the countries you need, choose [[Choose single categories]]. Fewer countries load faster. Then wait until the channel list appears.
 ## 7. If nothing happens
 * **"Not found (404) or server not found"**: the address is wrong, or the TV cannot reach the server. Check the address letter by letter and check the Wi-Fi. Details: [The playlist does not load](playlist-not-loading).
 * **"No channels found"**: the playlist loaded, but no channels are left in your selection. Open the country screen again and check your selection. Still nothing: [The playlist does not load](playlist-not-loading).

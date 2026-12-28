@@ -600,7 +600,7 @@ Beide Geräte müssen im selben Heimnetzwerk sein.
 ## 5. Playlist auf dem Handy eingeben
 Gib auf dem Handy die Adresse oder die Zugangsdaten ein und sende sie. Der TV macht dann von selbst weiter. Du musst auf dem TV keinen Knopf drücken.
 ## 6. Länder wählen und Sender laden
-Der TV zeigt den Bildschirm "Which countries do you want to watch?". Wähle [[Load everything]] oder [[Choose single categories]], um nur die Länder zu nehmen, die du brauchst. Weniger Länder laden schneller. Dann warte, bis die Senderliste erscheint.
+Der TV zeigt den Bildschirm "Which countries do you want to watch?". Wähle eine der Optionen: [[Download]], [[Choose on the phone]], [[Choose single categories]] oder [[Load everything]]. Um nur die Länder zu nehmen, die du brauchst, wähle [[Choose single categories]]. Weniger Länder laden schneller. Dann warte, bis die Senderliste erscheint.
 ## 7. Wenn nichts passiert
 * **„Not found (404) or server not found"**: Die Adresse ist falsch, oder der TV erreicht den Server nicht. Prüfe die Adresse Buchstabe für Buchstabe und das WLAN. Details: [Die Playlist lädt nicht](playlist-not-loading).
 * **„No channels found"**: Die Playlist ist geladen, aber in deiner Auswahl bleiben keine Sender. Öffne den Länderbildschirm erneut und prüfe deine Auswahl.
