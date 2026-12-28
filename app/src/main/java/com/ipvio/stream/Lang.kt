@@ -105,6 +105,7 @@ object Lang {
         loadT652Texts()  // T-652: hide prefixes before titles
         loadT656Texts()  // T-656: settings tabs, trailer hint
         loadT668Texts()  // T-668: password of a backup with playlists
+        loadT674Texts()  // T-674: connection possibly used by another device
         loadT686Texts()  // T-686: preload the next episode
         loadT676Texts()  // T-676: last picture when changing channels
         loadT682Texts()  // T-682: card style of the Live TV channel cards

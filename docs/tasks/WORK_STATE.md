@@ -1,3 +1,8 @@
+## UPDATE 2026-12-28 - T-674 frozen picture and connection limit (#555 points 2 and 3, branch claude/issue-555-playback)
+
+- `docs/tasks/T-674-frozen-picture-connection-limit.md`, B-1020, TESTING T580. Pull request into `dev`; #555 stays open (points 1, 4, 5, 6).
+- Open: device steps of B-1020; website row; the choices listed in the task file.
+
 ## UPDATE 2026-12-28 - T-686 preload the next episode (#584, branch claude/issue-584-next-episode)
 
 - `docs/tasks/T-686-preload-next-episode.md`, B-1080, TESTING T640. Not device tested.

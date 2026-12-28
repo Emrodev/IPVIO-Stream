@@ -23,10 +23,12 @@ class BuiltPlayer(
     val baseTrackParams: TrackSelectionParameters,
     /** T-342b (b4): what the player read when it was built ([PlayerHandoverLogic.signature]). */
     val signature: String,
+    /** T-674: which video decoder the player takes. */
+    val videoDecoders: VideoDecoderSwitch,
     /** T-342b: `new`, `handover` or `kept` ([PlayerHandoverLogic]); written into the timing line. */
     val path: String = PlayerHandoverLogic.PATH_NEW
 ) {
-    fun withPath(p: String) = BuiltPlayer(player, loadControl, tsSplice, baseTrackParams, signature, p)
+    fun withPath(p: String) = BuiltPlayer(player, loadControl, tsSplice, baseTrackParams, signature, videoDecoders, p)
 }
 
 /**
@@ -51,7 +53,8 @@ fun buildMainPlayer(ctx: Context): BuiltPlayer {
     val headerHolder = StreamHeaderHolder()
     val http = PlayerUaHttp.wrap(ctx, plainHttp, headerHolder)
     // W-005/W-007: renderers wrapped for the subtitle and audio delay (no change while both are 0)
-    val player = ExoPlayer.Builder(ctx, PlayerSync.wrap(SoftAudio.factory(ctx)))
+    val videoDecoders = VideoDecoderSwitch()
+    val player = ExoPlayer.Builder(ctx, PlayerSync.wrap(SoftAudio.factory(ctx).setMediaCodecSelector(videoDecoders)))
         .setLoadControl(loadControl)
         .setWakeMode(C.WAKE_MODE_NETWORK)
         // "tap://" = live buffer on the device (rewind, recording), everything else as before
@@ -75,7 +78,7 @@ fun buildMainPlayer(ctx: Context): BuiltPlayer {
     StreamHeaders.bind(player, headerHolder)
     ChannelOpenPerf.watch(player)   // T-342b (b1): test builds only
     PlaybackSummary.attach(player)   // T-379d: quality line per playback and summary in the report
-    return BuiltPlayer(player, loadControl, tsSplice, player.trackSelectionParameters, PlayerHandover.signature(ctx))
+    return BuiltPlayer(player, loadControl, tsSplice, player.trackSelectionParameters, PlayerHandover.signature(ctx), videoDecoders)
 }
 
 /** T-672 (#585): with a back buffer, live channels drop played video at once as before; without one nothing is wrapped. */

@@ -3562,7 +3562,7 @@ _Look superseded by B-621 (T-387: shared panel, key look, 35 percent dim); rows,
 - Marker: `fun buildMainPlayer(ctx: Context): BuiltPlayer` in `app/src/main/java/com/ipvio/stream/PlayerBuild.kt`
 - Marker: `class BuiltPlayer(` in `app/src/main/java/com/ipvio/stream/PlayerBuild.kt`
 - Marker: `NonIdrHlsMediaSourceFactory(` in `app/src/main/java/com/ipvio/stream/PlayerBuild.kt`
-- Marker: `PlayerSync.wrap(SoftAudio.factory(ctx))` in `app/src/main/java/com/ipvio/stream/PlayerBuild.kt`
+- Marker: `PlayerSync.wrap(SoftAudio.factory(ctx)` in `app/src/main/java/com/ipvio/stream/PlayerBuild.kt`
 - Marker: `val built = remember { PlayerHandover.obtain(ctx, req) }` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps (**not device tested**): see `docs/tasks/T-342b-timing-and-player-build.md`, "Test steps" (part B).
 - Status: not device tested. Pure move; CI compiles it. Since b3/b4 `buildMainPlayer` also stores the fresh track selection and a settings signature in `BuiltPlayer` and `PlayerScreen` gets its player from `PlayerHandover.obtain` (B-394, B-395); the build itself is unchanged.
@@ -3598,8 +3598,8 @@ _Look superseded by B-621 (T-387: shared panel, key look, 35 percent dim); rows,
 
 ### B-396 Live 401 or 403 is retried a few times (#392)
 
-- Expected (since T-379b only for a stream on the provider's own server, see B-434): a live channel (not catch-up) that answers HTTP 401 or 403 is retried 4 times with pauses of 3, 5, 8 and 12 seconds (the loading circle shows first, "Connection lost - retry" appears from the third try). If the 4th try fails too, the error text and the source switch work as before. Movies, episodes and other HTTP codes keep their rules (401, 403, 404, 410, 451 are not retried there). Since T-543 this also holds for a Stalker portal, with a new address for each try (B-823). Since T-546 the live buffer waits as well (B-826).
-- Marker: `if (limitTry) LiveRecoverLogic.limitDelayMs(retries)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Expected (since T-379b only for a stream on the provider's own server, see B-434): a live channel (not catch-up) that answers HTTP 401 or 403 is retried 4 times with pauses of 3, 5, 8 and 12 seconds (the loading circle shows first, "Connection lost - retry" appears from the third try). If the 4th try fails too, the error text and the source switch work as before. Movies, episodes and other HTTP codes keep their rules (401, 403, 404, 410, 451 are not retried there). Since T-543 this also holds for a Stalker portal, with a new address for each try (B-823). Since T-546 the live buffer waits as well (B-826). Since T-674 HTTP 407, 429, 458 and 509 count as a possible connection limit too, and the message names another device (B-1020).
+- Marker: `LiveRecoverLogic.errorDelayMs(liveNow, retries` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `fun limitRetry(live: Boolean, status: Int, retries: Int, providerHost: Boolean): Boolean` in `app/src/main/java/com/ipvio/stream/LiveRecoverLogic.kt`
 - Marker: `val limitTry = LiveRecoverLogic.limitRetry(liveNow, status, retries, providerHost)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps (**not device tested**): on an account with 1 connection, play a channel on a second device, then open a channel here (picture should start after the other device stops, within about 30 s, without a manual retry); wrong password (error text after about 30 s); a movie with a wrong password (error at once as before).
@@ -6874,6 +6874,18 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `fun RestorePasswordDialog(` in `app/src/main/java/com/ipvio/stream/BackupPasswordUi.kt`
 - Test steps (TV; second device or clean install): 1. Settings > Backup > File: save with playlists, set a password, open the file on a computer: no server address, user or password readable. 2. Restore it: wrong password (nothing changes), then the right one (playlists are there). 3. Wi-Fi tab: start, try the download with playlists before and after releasing on the TV. 4. Upload that file from the phone on the "Add playlist" screen: the TV asks for the password. 5. Restore a backup made with the previous version. 6. D-pad: the focus starts in the first field and reaches both buttons; check on a phone too.
 - Status: JVM `BackupPasswordLogicTest`, `BackupRoundTripTest`, `PhoneImportTest`, `DictT668Test`; **not device tested**.
+
+### B-1020 A frozen picture restarts; a used-up connection is named (T-674, #555)
+
+- Expected: (a) When the picture stands for about 8 to 10 s while playback time goes on (sound continues), the video restarts by itself; if it happens again on the same title, the software video decoder of the device is preferred until another title opens. At most 3 restarts per title. Nothing happens on audio-only channels, on still-picture channels, while paused, buffering or in the background, or with tunneled playback. (b) A live channel of the provider's own server that answers HTTP 407, 429, 458 or 509 is retried with pauses of 5, 10, 15, then 20 s and shows "Another device may be using the connection – retrying …" from the first try; 401 and 403 keep their pauses and show this text from the third try. The live buffer waits and shows the same text.
+- Marker: `class FrozenPictureWatch` in `app/src/main/java/com/ipvio/stream/FrozenPictureLogic.kt`
+- Marker: `leaveSoftwareDecoder()   // here, not only in the effect below` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `frozen.sample(eligible` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `.setMediaCodecSelector(videoDecoders)` in `app/src/main/java/com/ipvio/stream/PlayerBuild.kt`
+- Marker: `val BUSY_STATUSES = setOf(407, 429, 458, 509)` in `app/src/main/java/com/ipvio/stream/LiveRecoverLogic.kt`
+- Marker: `LiveTimeshift.limited) msg = LiveRecoverLogic.MSG_IN_USE` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps (TV): 1. Watch live channels, a movie and an episode for some minutes, with pause, seek, zap, Home and back: no unexpected restart. 2. A radio channel (also one with a still picture): no restart. 3. On a channel known to freeze: the picture comes back; the report says "Picture frozen while playback went on". 4. Account with one connection: play on a second device, open a channel here: the message names another device; after stopping the other device the picture starts within about 20 s; with the live buffer on and off. 5. An episode that froze twice (the report names the software decoder): the next episode, by itself and with the button, starts and plays.
+- Status: JVM `FrozenPictureLogicTest`, `VideoDecoderSwitchTest`, `LiveRecoverLogicTest`, `LiveTapLogicTest`, `DictT674Test`; **not device tested**.
 
 ### B-1080 The next episode is preloaded near the end of the current one (T-686)
 

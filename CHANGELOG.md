@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Player: when the picture freezes while the sound goes on, the video now restarts by itself, and with the device's software decoder if it happens again (#555, T-674, B-1020). Not device tested.
+- Live TV: HTTP 407, 429, 458 and 509 are treated as a possible connection limit, like 401 and 403: longer pauses between the tries, and the player says that another device may be using the connection (#555, T-674). Not device tested.
 - Series: the next episode is queued shortly before the end, once the running one is completely loaded, so it starts almost without a wait,
   by itself or with the button. New switch "Preload the next episode" (Settings > Player, on by default). Not for portal (Stalker)
   playlists or for streams that need their own headers (T-686, B-1080). Not device tested.

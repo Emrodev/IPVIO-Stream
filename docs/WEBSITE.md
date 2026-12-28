@@ -84,6 +84,7 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 | T-478 | guide pages about downloads (page names not checked) | "Delete automatically" (14, 30 or 90 days) now really deletes finished downloads, also for a choice made before 1.6; downloads never played count from the first start after the update |
 | T-665 | pages that describe the lists of Movies and Series | On TV the "Grid" view shows the details of the highlighted title above the posters |
 | T-667 | `phone-setup`, `phone-page`, `privacy`, and every page that names the code | The code on the TV has 6 digits, not 4 |
+| T-674 | `channel-not-playing` and the error pages 429, 458, 509 and 407 (page names not checked) | New player message "Another device may be using the connection – retrying …"; a frozen picture restarts by itself |
 | T-668 | `phone-setup`, `privacy`, and every page about backup and restore | A backup with playlists needs a password (at least 8 characters), typed on the TV; new button "Release playlists with a password" on the Wi-Fi tab; older versions do not restore the playlists from such a file |
 | T-686 | pages about series and player settings (page names not checked) | The next episode is preloaded near the end; new switch "Preload the next episode" under Settings > Player, on by default; not for portal (Stalker) playlists |
 | T-672 | pages about movie and series playback and about sound problems | A short jump back needs no reload (not below 1.5 GB RAM); the player pauses when another app or a voice assistant takes the sound |
