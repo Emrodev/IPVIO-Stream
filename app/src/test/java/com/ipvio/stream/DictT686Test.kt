@@ -9,7 +9,7 @@ class DictT686Test {
     private val rows = DictT686.lineSequence().filter { it.isNotBlank() }.map { it.split("¦") }.toList()
 
     @Test fun everyRowHasAllLanguages() {
-        assertEquals(2, rows.size)
+        assertEquals(3, rows.size)
         rows.forEach { r ->
             assertEquals("row: " + r[0], I18nCore.CODES.size, r.size)
             assertTrue("empty text in row: " + r[0], r.all { it.isNotBlank() })
