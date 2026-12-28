@@ -1,7 +1,7 @@
 # T-664 Sports Hub: only cricket, no games, no tables
 
 - Goal: the Sports Hub shows the games, tables and pages of all ESPN leagues again.
-- Cause: `site.api.espn.com` answers every request with "403 Access Denied" (checked 2026-12-27; other projects report it since about 2 December 2026). Cricket was the only sport on `site.web.api.espn.com`, which still answers and has the same paths. The refused requests became empty lists, so the league page said "No games today.".
+- Cause: `site.api.espn.com` answered every request of the contributor with "403 Access Denied" (checked 2026-12-27; other projects report it since about 2 December 2026). On 2026-12-28 both hosts answered identically from another network, so the refusal does not happen everywhere. Cricket was the only sport on `site.web.api.espn.com`, which still answers and has the same paths. The refused requests became empty lists, so the league page said "No games today.".
 - Affected files: `EspnLogic.kt` (new, all ESPN addresses), `SportData.kt`, `SportLeague.kt`, `SportMatch.kt`, `EspnLogicTest.kt`, docs.
 - Change: all ESPN requests use `site.web.api.espn.com`. The leader lists ("statistics") are asked for soccer only: for the NFL, the NHL and college football the answer is 12 to 28 MB in a form the app does not read; NBA and MLB have no lists there.
 - Acceptance criteria: today's games, tables, match details, team, player and news pages load for the ESPN leagues; cricket is unchanged.

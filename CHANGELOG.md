@@ -10,7 +10,8 @@
   view, phones and tablets are unchanged (T-665, B-992).
 - Kids hub: titles whose genre is recognised while the age ratings are already being asked get their rating in the same loading,
   no longer only at the next start of the app (T-666, B-993). Not device tested.
-- Fixed: the Sports Hub showed only cricket, "No games today." and "No table available.", because ESPN refuses the address the app used. All
+- Fixed: the Sports Hub showed only cricket, "No games today." and "No table available.", because ESPN refused requests to the address the app used (reported by several
+  users and projects, not seen from every network). All
   ESPN requests now use the address that still answers. Top players are asked for soccer only; for the other sports the answer has no
   usable lists and can be up to 28 MB (T-664, B-991). Checked on an Android 14 TV; team and player pages not device tested.
 - Fixed: the categories page of Movies and Series could show only the main playlist's categories after returning from a title

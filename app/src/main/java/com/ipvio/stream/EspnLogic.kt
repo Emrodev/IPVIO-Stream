@@ -2,7 +2,7 @@ package com.ipvio.stream
 
 /**
  * T-664: the ESPN addresses of the Sports Hub in one place (public but unofficial). Pure logic, no Android, covered by EspnLogicTest.
- * `site.api.espn.com` answers every request with "403 Access Denied" since December 2026; this host has the same paths and answers.
+ * `site.api.espn.com` answers "403 Access Denied" on some networks since December 2026; this host has the same paths and answers.
  */
 object EspnLogic {
     private const val BASE = "https://site.web.api.espn.com/apis"
