@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Movies and Series, title lists in the "Grid" view on TV: a small strip above the posters shows the title, year, genre, length,
+  ratings and the beginning of the description of the highlighted title. The filters stay on top, OK opens the title as before. The "Cinema"
+  view, phones and tablets are unchanged (T-665, B-992).
 - Fixed: the categories page of Movies and Series could show only the main playlist's categories after returning from a title
   or the player, although further playlists were ticked. It happened when a playlist was ticked or finished loading while the
   page was open (T-659, B-987). Not device tested.

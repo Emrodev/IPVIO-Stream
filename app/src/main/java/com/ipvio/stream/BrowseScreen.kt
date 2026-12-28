@@ -671,14 +671,16 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                     val ncols = if (!land && General.perRow > 0) cardCols(General.perRow) else CardSizeLogic.perRow(if (land) CardSizeLogic.Card.LAND else CardSizeLogic.Card.POSTER, General.cardSize, Design.narrow)
                     val gap = if (land) g.gap else g.posterGap
                     val cardW = (maxWidth - gap * (ncols - 1)) / ncols
-                    Box(Modifier.fillMaxSize()) {
+                    Column(Modifier.fillMaxSize()) {
+                    // T-665: details of the highlighted title above the grid
+                    if (GridInfoLogic.shows(isTouch(), browseKind) && list.isNotEmpty()) GridInfo(state, list)
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(ncols),
                         state = gridState,
                         horizontalArrangement = Arrangement.spacedBy(gap),
                         verticalArrangement = Arrangement.spacedBy(dpx(18)),
                         contentPadding = PaddingValues(top = dpx(14), bottom = dpx(60)),
-                        modifier = Modifier.returnLevel().fillMaxSize()   // T-228: Right from the sidebar back to the card
+                        modifier = Modifier.weight(1f).returnLevel().fillMaxSize()   // T-228: Right from the sidebar back to the card
                     ) {
                         itemsIndexed(list, contentType = { _, x -> if (x.kind == Kind.LIVE) 0 else if (land) 1 else 2 }) { idx, item ->
                             val isLast by remember(idx) { derivedStateOf { idx == state.focused } }

@@ -2247,7 +2247,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `fun onKey() { lastKeyMs = SystemClock.uptimeMillis(); keyCount++ }` in `app/src/main/java/com/ipvio/stream/Calm.kt`
 - Marker: `{ LazyColumn(Modifier.returnLevel().fillMaxSize()` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `Row(Modifier.weight(1f).returnLevel().horizontalScroll(scroll)` in `app/src/main/java/com/ipvio/stream/SettingsTabs.kt`   // second returnLevel removed in 27d5d8bc (Fire TV)
-- Marker: `modifier = Modifier.returnLevel().fillMaxSize()   // T-228: Right from the sidebar back to the card` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `modifier = Modifier.weight(1f).returnLevel().fillMaxSize()   // T-228: Right from the sidebar back to the card` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Marker: `modifier = Modifier.returnLevel().fillMaxSize()   // T-228: Right from the sidebar back to the title` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Marker: `LazyColumn(Modifier.returnLevel().width(if (Design.narrow) 150.dp else 250.dp).fillMaxHeight(), state = catState,` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
 - Marker: `LazyColumn(Modifier.returnLevel().fillMaxWidth(), state = state, contentPadding = PaddingValues(bottom = sk(48)))` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
@@ -6824,3 +6824,11 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `QualityLogic.screenHeight(modes, tv, panel)` in `app/src/main/java/com/ipvio/stream/Playback.kt`
 - Test steps (4K TV): 1. Settings > Player > Source & quality: the line "This device:" says "4K screen". 2. Play a movie that has a 4K and another source: no notice at the start, the stream info shows 4K.
 - Status: JVM tests `PlaybackLogicTest`; step 1 checked on an Android TV 11 with a 4K panel, step 2 (4K playback) **not tested**.
+
+### B-992 Grid view of the title lists: details strip above the posters (T-665)
+
+- Expected: on TV, a list of movies or series in the "Grid" view shows between the filters and the posters a strip of fixed height with the title, the facts (year, genre, length or seasons, age rating, ratings) and two lines of the description of the highlighted title, its picture at the end (no picture with "Weak device"). The strip follows the cursor after a rest of 0.3 seconds, takes no focus and does not scroll. The number of posters per row follows "Titles per row", as before. OK opens the title, Back returns to its card, Up from the first row reaches the filters. No strip in the "Cinema" view, for channels, and on phones and tablets.
+- Marker: `if (GridInfoLogic.shows(isTouch(), browseKind) && list.isNotEmpty()) GridInfo(state, list)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `fun shows(touch: Boolean, kind: Kind?): Boolean = !touch && (kind == Kind.MOVIE || kind == Kind.SERIES)` in `app/src/main/java/com/ipvio/stream/GridInfoLogic.kt`
+- Test steps (TV): 1. Movies > a category > "Show all", quick settings at the end of the filter row: "View" = "Grid". The strip shows the first title. 2. Move right and down: the strip follows after a short rest, the posters do not jump. 3. Hold Down: scrolling stays smooth, the strip changes when the cursor rests. 4. OK, then Back: the same card. 5. Up from the first row: the filters; Down: the same title. 6. "Titles per row" = 5, 8 and 10: at least one full row is visible. 7. The same on Series. 8. A title without a description or picture: no gap, no error. 9. "View" = "Cinema": as before.
+- Status: JVM test `GridInfoLogicTest`; steps 1 to 5 and 7 device tested on a Smart TV Pro (27 Dec 2026, 8 titles per row, focus on the filters with "Sort"); steps 6, 8 and 9 **not device tested**.
