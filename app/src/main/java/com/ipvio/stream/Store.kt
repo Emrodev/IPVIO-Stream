@@ -81,6 +81,8 @@ object AppSettings {
     var systemKeyboard by mutableStateOf(false)
     var seekStep by mutableIntStateOf(10)
     var autoNext by mutableStateOf(true)
+    /** T-686 (#584): queue the next episode near the end of the running one. */
+    var preloadNext by mutableStateOf(true)
     var hideSec by mutableIntStateOf(4)
     var showEndTime by mutableStateOf(true)
     /** Time zone for program times: 0 = Germany (Berlin), 1 = time zone of the device. Many TVs are set to UTC. */
@@ -159,6 +161,7 @@ object AppSettings {
         systemKeyboard = p.getBoolean("sys_kb", false)
         seekStep = p.getInt("seek_step", 10).coerceIn(5, 120)
         autoNext = p.getBoolean("auto_next", true)
+        preloadNext = p.getBoolean("preload_next", true)
         hideSec = p.getInt("hide_sec", 4).coerceIn(3, 15)
         showEndTime = p.getBoolean("show_end", true)
         tzMode = p.getInt("tz_mode", 0).coerceIn(0, 1)
@@ -384,6 +387,11 @@ object AppSettings {
         autoSkipIntro = autoSkip
         prefs(c).edit().putBoolean("auto_next", autoNext).putInt("hide_sec", this.hideSec)
             .putBoolean("show_end", endTime).putBoolean("auto_skip", autoSkip).apply()
+    }
+
+    fun setPreloadNext(c: Context, on: Boolean) {
+        preloadNext = on
+        prefs(c).edit().putBoolean("preload_next", on).apply()
     }
 
     fun setAutoOutro(c: Context, on: Boolean) {

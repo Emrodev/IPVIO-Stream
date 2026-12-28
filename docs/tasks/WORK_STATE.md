@@ -4,6 +4,37 @@
 - Open: device steps of B-1070; time per page with one and two requests (diagnostics log); website row.
 - IDs T-684, B-1070, T630 were reserved for this task; other sessions run in parallel.
 
+## UPDATE 2026-12-28 - T-674 frozen picture and connection limit (#555 points 2 and 3, branch claude/issue-555-playback)
+
+- `docs/tasks/T-674-frozen-picture-connection-limit.md`, B-1020, TESTING T580. Pull request into `dev`; #555 stays open (points 1, 4, 5, 6).
+- Open: device steps of B-1020; website row; the choices listed in the task file.
+
+## UPDATE 2026-12-28 - T-686 preload the next episode (#584, branch claude/issue-584-next-episode)
+
+- `docs/tasks/T-686-preload-next-episode.md`, B-1080, TESTING T640. Not device tested.
+- Open: maintainer to confirm the open choices in the task file; device steps of B-1080; website row; translations not checked.
+
+## UPDATE 2026-12-28 - T-680 ClearKey DRM from M3U (#347, branch claude/issue-347-clearkey)
+
+- `docs/tasks/T-680-clearkey-drm.md`, B-1050, TESTING T610 (reserved IDs; other sessions run in parallel). Pull request into `dev`, not merged.
+- Open: device steps of B-1050; website row; Widevine would be its own task.
+
+## UPDATE 2026-12-28 - T-672 audio focus and back buffer (#585, branch claude/issue-585-audio-focus-rewind, from dev)
+
+- `docs/tasks/T-672-audio-focus-back-buffer.md`, B-1010, TESTING T570. Unit tests and build run in CI only; not device tested.
+- Open: device steps of B-1010; website row. Do not merge without the maintainer.
+
+## UPDATE 2026-12-28 - T-676 keep the last picture while changing channels (#583, branch claude/issue-583-last-frame, from dev)
+
+- `docs/tasks/T-676-last-picture-on-channel-change.md`, B-1030, TESTING T590. Approved player change; pull request into `dev`, not merged.
+- Open: device steps of B-1030, above all on a Fire TV stick with 1 GB; website row; translations not checked by native speakers.
+- T-676, B-1030 and T590 were reserved for this session; other sessions run in parallel.
+
+## UPDATE 2026-12-28 - T-678 TV guides compressed with XZ (#346, branch claude/issue-346-xz-epg)
+
+- `docs/tasks/T-678-xz-tv-guide.md`, B-1040, TESTING T600. Pull request into `dev`. Unit tests run in CI; not device tested.
+- Open: device steps of B-1040; a release (R8) build with the new library; website row.
+
 ## UPDATE 2026-12-28 - T-682 Live TV card style (issue #582, branch claude/issue-582-card-style)
 
 - `docs/tasks/T-682-live-card-style.md`, B-1060, TESTING T620. Pull request into `dev`, not merged.

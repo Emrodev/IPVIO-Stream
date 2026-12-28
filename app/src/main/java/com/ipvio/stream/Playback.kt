@@ -91,6 +91,9 @@ object PlaybackPrefs {
     /** #146: tunneled playback for Live TV (video and audio through one hardware path). Off by default. */
     var tunneling by mutableStateOf(false)
         private set
+    /** T-676 (#583): the last picture of the old channel stays while the next live channel starts. On by default. */
+    var keepFrame by mutableStateOf(true)
+        private set
     /** T-222: automatic retries after errors, [PlaybackTuningLogic.FEWER] … [PlaybackTuningLogic.MORE]; NORMAL = the old limits. */
     var retryLevel by mutableIntStateOf(PlaybackTuningLogic.NORMAL)
         private set
@@ -123,6 +126,7 @@ object PlaybackPrefs {
         autoFallback = p.getBoolean("fallback", true)
         probe = p.getBoolean("probe", true)
         tunneling = p.getBoolean("tunneling", false)
+        keepFrame = p.getBoolean("keep_frame", true)
         retryLevel = PlaybackTuningLogic.clamp(p.getInt("retry_level", PlaybackTuningLogic.NORMAL))
         liveFallback = p.getBoolean("live_fallback", false)
         // T-307g: no stored value yet -> the default of the device (off on a weak device); a stored value always wins
@@ -153,6 +157,7 @@ object PlaybackPrefs {
     fun setFallback(c: Context, v: Boolean) { autoFallback = v; prefs(c).edit().putBoolean("fallback", v).apply() }
     fun setProbe(c: Context, v: Boolean) { probe = v; prefs(c).edit().putBoolean("probe", v).apply() }
     fun setTunneling(c: Context, v: Boolean) { tunneling = v; prefs(c).edit().putBoolean("tunneling", v).apply() }
+    fun setKeepFrame(c: Context, v: Boolean) { keepFrame = v; prefs(c).edit().putBoolean("keep_frame", v).apply() }
     fun setRetryLevel(c: Context, v: Int) { retryLevel = PlaybackTuningLogic.clamp(v); prefs(c).edit().putInt("retry_level", retryLevel).apply() }
     fun setLiveFallback(c: Context, v: Boolean) { liveFallback = v; prefs(c).edit().putBoolean("live_fallback", v).apply() }
     fun setFpsAlways(c: Context, v: Boolean) { fpsAlways = v; prefs(c).edit().putBoolean("fps_always", v).apply() }

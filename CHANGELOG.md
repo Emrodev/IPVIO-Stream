@@ -5,6 +5,19 @@
 - New switch "Retry broken channels" under Settings > Player, off by default: Live TV channels marked as broken are tried again once a week, one at a time, only while nothing plays on this device. Each try briefly uses a connection to the provider, which can disturb another device on a login with only one connection. A channel that answers loses the warning sign and shows again when "Hide broken titles" is on (T-684, B-1070, #558). Not device tested.
 - Portal playlists: the title index asks two pages at once and goes back to one after "429 Too Many Requests" or a missing answer. The diagnostics log shows the time per page; how much faster it is has not been measured (T-684, #558).
 
+- Player: when the picture freezes while the sound goes on, the video now restarts by itself, and with the device's software decoder if it happens again (#555, T-674, B-1020). Not device tested.
+- Live TV: HTTP 407, 429, 458 and 509 are treated as a possible connection limit, like 401 and 403: longer pauses between the tries, and the player says that another device may be using the connection (#555, T-674). Not device tested.
+- Series: the next episode is queued shortly before the end, once the running one is completely loaded, so it starts almost without a wait,
+  by itself or with the button. New switch "Preload the next episode" (Settings > Player, on by default). Not for portal (Stalker)
+  playlists or for streams that need their own headers (T-686, B-1080). Not device tested.
+- M3U lists: channels protected with ClearKey can be played (`inputstream.adaptive.drm` and `drm_legacy`, keys in the list or a
+  ClearKey license server). Widevine, PlayReady and the old `license_type`/`license_key` properties are not supported. Such streams
+  cannot be downloaded. Each playlist is read again once at its next refresh (T-680, B-1050, #347). Not device tested.
+- Movies, episodes and catch-up: the player keeps the last seconds in memory (15 s with 1.5 to 3 GB RAM, 30 s above, none below), so a short jump back starts without loading again. Live channels are unchanged (T-672, B-1010). Not device tested.
+- The player asks Android for the audio focus: when another app or a voice assistant plays sound, it pauses (or plays quieter for a short notice) and goes on by itself; if another app takes the sound over, it stays paused until you press play. This also applies to live TV; running recordings go on. Previews, picture-in-picture and multi view do not ask for the focus (T-672, B-1010). Not device tested.
+- Live TV: when you change channels, the last picture of the old channel stays with a loading circle until the new channel shows its first picture, for at most 8 seconds, instead of a black screen. New switch "Keep last picture when changing channels" under Settings > Player, on by default. With tunneled playback the screen stays black as before (T-676, B-1030). Not device tested.
+
+- TV guide: guide files compressed with XZ (`.xml.xz`) can be used, besides gzip and plain XML. The app recognizes the format from the content, not from the address. A file that needs more memory to unpack than the device can give is skipped and noted in Diagnostics; other guide files still load (T-678, B-1040, #346). Not device tested.
 - Live TV: new setting "Card style" (quick settings of Live TV, and Settings > Live TV). "Colored" gives every channel card on
   the start page its own colour behind the logo again, without animation. The default "Normal" keeps the plain cards (#582, T-682,
   B-1060). Not device tested.

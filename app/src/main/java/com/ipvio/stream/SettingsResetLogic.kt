@@ -39,7 +39,7 @@ object SettingsResetLogic {
         DESIGN to setOf("look_accent", "look_custom", "look_custom2", "look_bg", "look_motion", "look_scale", "look_focus", StyleLogic.KEY),
         MENU to setOf("menu_order", "menu_hidden"),
         PLAYER to setOf(
-            "seek_step", "skip_intro", "show_info", "auto_next", "hide_sec", "show_end", "auto_skip", "auto_outro",
+            "seek_step", "skip_intro", "show_info", "auto_next", "hide_sec", "show_end", "auto_skip", "auto_outro", "preload_next",
             "clock_on", "clock_pos", "clock_opacity", "clock_size", "clock_bg", "clock_bg_op",
             "endov_on", "endov_pos", "endov_opacity", "endov_size", "endov_bg", "endov_bg_op", "endov_label",
             "buf_mode", "buf_learned", "auto_fps"
