@@ -216,6 +216,8 @@ object TrackMemory {
  */
 object DeadLinks {
     private const val MAX = 3000
+    private const val TRY = "_try_"
+    private const val RUN_AT = "_retry_at"
     private val map = HashMap<Int, Triple<Int, Long, Boolean>>()
     @Volatile private var inited = false
     /** Changes only when toggling "hide" and when clearing – not with every new error (otherwise the whole list would be recomputed). */
