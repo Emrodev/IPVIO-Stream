@@ -2655,7 +2655,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-293 Start-up focus: the sidebar stays closed until the first key; no focus move after it (T-285g)
 
 - Expected: at a start the sidebar does not open by itself: until the first D-pad, OK or Back key (volume, media and colour keys do not count; the OK on the start-up profile picker does not count) a focused sidebar entry stays in the closed bar, filled white, without the dark shade over the content. The first such key opens it as before. The start-up step moves the focus to "Watch now" as soon as the big picture is drawn (also the one picked from the stored covers), only until the first such key; after it nothing is moved again in this app run. Never on touch. "Always show labels" and the bar at the top are unchanged. The cached home rows wait at most 0.3 s for the stored covers, so rows, info and the big picture come in one frame.
-- Marker: `val opened = (focusIn && StartKeys.pressed && !ViewLive.active) ||` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
+- Marker: `val opened = TouchLayoutLogic.barOpens(focusIn, StartKeys.pressed, ViewLive.active,` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
 - Marker: `if (opened && !SidebarPrefs.labels && !DevicePerf.reduceVisuals) Box(` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
 - Marker: `if (StartKeys.pressed) { HomeFlags.heroDone = true; return@LaunchedEffect }` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `if (hidden || tab != 0 || touch || HomeFlags.heroDone || LastFocus.pending != null) return@LaunchedEffect` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
@@ -6883,3 +6883,11 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `"guide_preview", "card_colors"` in `app/src/main/java/com/ipvio/stream/BackupCheckLogic.kt`
 - Test steps (TV): 1. After the update the cards are plain. 2. Live TV > quick settings > "Card style" > "Colored": the cards get colours at once. 3. Move through the rows with each focus look ("White", "Accent colour", "Outline only"): title, logo and "LIVE" stay readable. 4. Restart the app: still "Colored". 5. Save a backup, set "Normal", restore: "Colored" again. 6. Fire TV Stick, large playlist: hold Right and Down with both styles and compare the scrolling. 7. Once on a phone.
 - Status: JVM `DictT682Test`, `SettingsResetCoverageTest`; **not device tested**.
+
+### B-1000 The side menu is reachable with a remote on a box that counts as touch (T-670, issue #591)
+
+- Expected: on a device without the Android TV mark (Leanback) but with a declared touchscreen, the app shows the touch layout. A remote still reaches the side menu with Left from every area: the cursor stays on the menu entry, the bar stays closed (names below the icons), Up and Down move in it, OK opens an area, Right goes back into the page. On touch the bar never opens over the content, also not with a keyboard or remote on a phone or tablet. On TV and Fire TV nothing changes: the bar opens with the focus.
+- Marker: `val opened = TouchLayoutLogic.barOpens(focusIn, StartKeys.pressed, ViewLive.active,` in `app/src/main/java/com/ipvio/stream/Sidebar.kt`
+- Marker: `demo || (focusIn && keyPressed && !preview && !touch)` in `app/src/main/java/com/ipvio/stream/TouchLayoutLogic.kt`
+- Test steps (the affected box; otherwise a tablet with a remote or keyboard): 1. Home: rest on the first card of a row, press Left: the cursor is in the menu and stays there. 2. Up to the search field, Left: the same. 3. Down, OK on Live TV, Movies, Series, Sports and Settings; from each, Left (several times if needed) reaches the menu. 4. Right: back into the page. 5. Android TV: the menu opens with its names as before. 6. Phone by touch: the menu entries open their areas as before.
+- Status: JVM `TouchLayoutLogicTest`; reproduced and checked in a local Robolectric run with sample titles (TV and touch); **not device tested**.
