@@ -1,3 +1,9 @@
+## UPDATE 2026-12-28 - T-676 keep the last picture while changing channels (#583, branch claude/issue-583-last-frame, from dev)
+
+- `docs/tasks/T-676-last-picture-on-channel-change.md`, B-1030, TESTING T590. Approved player change; pull request into `dev`, not merged.
+- Open: device steps of B-1030, above all on a Fire TV stick with 1 GB; website row; translations not checked by native speakers.
+- T-676, B-1030 and T590 were reserved for this session; other sessions run in parallel.
+
 ## UPDATE 2026-12-28 - T-668 backup with playlists is encrypted (implemented)
 
 - Approved with D1 to D3 as recommended. `docs/tasks/T-668-protect-full-backup.md`, B-995, TESTING T546. Unit tests run in CI only; not device tested.

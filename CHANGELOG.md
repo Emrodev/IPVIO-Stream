@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Live TV: when you change channels, the last picture of the old channel stays with a loading circle until the new channel shows its first picture, for at most 8 seconds, instead of a black screen. New switch "Keep last picture when changing channels" under Settings > Player, on by default. With tunneled playback the screen stays black as before (T-676, B-1030). Not device tested.
+
 - A backup with playlists is now encrypted with a password of at least 8 characters that you type on the TV, both as a file and over Wi-Fi ("Release playlists with a password"). Restoring it asks for that password. Older app versions do not restore the playlists from such a file; backups written before still restore.
 
 - Phone pages: the code on the TV now has 6 digits instead of 4. A web page other than the TV's own can no longer send anything to the TV through the phone's browser, and the lock after five wrong codes also holds for requests sent at the same time. A phone that remembered the old code asks once more (T-667, B-994). Not device tested.

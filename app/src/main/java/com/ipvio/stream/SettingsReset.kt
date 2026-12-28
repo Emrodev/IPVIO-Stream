@@ -49,6 +49,7 @@ object SettingsReset {
                 PlaybackPrefs.setFallback(ctx, true)
                 PlaybackPrefs.setProbe(ctx, true)
                 PlaybackPrefs.setTunneling(ctx, false)
+                PlaybackPrefs.setKeepFrame(ctx, true)   // T-676
                 // T-222: playback tuning back to the defaults (the old behaviour)
                 PlaybackPrefs.setRetryLevel(ctx, PlaybackTuningLogic.NORMAL)
                 PlaybackPrefs.setLiveFallback(ctx, false)
