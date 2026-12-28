@@ -6,6 +6,17 @@
 - Open: CI, device steps of B-1100 to B-1107, website rows, native check of the 17 new texts. The older live sync texts
   ("Live sync", "Favorites and lists", ...) are still English in every language.
 
+## UPDATE 2026-12-28 - T-682 Live TV card style (issue #582, branch claude/issue-582-card-style)
+
+- `docs/tasks/T-682-live-card-style.md`, B-1060, TESTING T620. Pull request into `dev`, not merged.
+- Open: CI; device steps of B-1060 including scrolling speed on a Fire TV Stick; website row; translations not checked by native speakers.
+- IDs T-682, B-1060, T620 were reserved for this task; other sessions use other reserved IDs.
+
+## UPDATE 2026-12-28 - T-670 side menu unreachable with the remote on boxes counted as touch (branch claude/issue-591-left-menu)
+
+- `docs/tasks/T-670-side-menu-remote-touch-box.md`, B-1000, TESTING T560 (IDs reserved; parallel issue sessions). Unit tests 4,874 run, 0 failed, 3 skipped; not device tested.
+- Open: device steps of B-1000; the reporter's diagnostics report; decision whether such boxes should get the TV layout.
+
 ## UPDATE 2026-12-28 - T-668 backup with playlists is encrypted (implemented)
 
 - Approved with D1 to D3 as recommended. `docs/tasks/T-668-protect-full-backup.md`, B-995, TESTING T546. Unit tests run in CI only; not device tested.

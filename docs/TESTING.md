@@ -543,3 +543,5 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T660 | Further live sync areas (T-690): `ExtSyncLogicTest` (join, removals, never-removed areas, device settings, lists, order, profiles, PIN, restore, old versions, sealed block) | logic tests run with kotlinc and JUnit; run by CI |
 | T661 | Texts of the further areas (T-690): `DictT690Test` | run by CI |
 | T662 | Upload, download, apply at start, switches and focus of the further areas (T-690): device only, B-1100 to B-1107 | not device tested |
+| T620 | Card style of the Live TV channel cards (T-682): `DictT682Test` (all languages, row in the quick settings, key in the backup list), `SettingsResetCoverageTest` (reset). Look, focus and scrolling speed: device only, B-1060 | run by CI; not device tested |
+| T560 | The side menu never opens over the content on touch, so a remote on a box counted as touch keeps the cursor there (T-670): `TouchLayoutLogicTest`. Cursor on the real box: device only, B-1000 | run with Gradle; not device tested |
