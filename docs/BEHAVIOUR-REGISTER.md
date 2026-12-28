@@ -6875,6 +6875,69 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Test steps (TV; second device or clean install): 1. Settings > Backup > File: save with playlists, set a password, open the file on a computer: no server address, user or password readable. 2. Restore it: wrong password (nothing changes), then the right one (playlists are there). 3. Wi-Fi tab: start, try the download with playlists before and after releasing on the TV. 4. Upload that file from the phone on the "Add playlist" screen: the TV asks for the password. 5. Restore a backup made with the previous version. 6. D-pad: the focus starts in the first field and reaches both buttons; check on a phone too.
 - Status: JVM `BackupPasswordLogicTest`, `BackupRoundTripTest`, `PhoneImportTest`, `DictT668Test`; **not device tested**.
 
+### B-1100 The further live sync areas are off until switched on (T-690)
+
+- Expected: Seven switches under "Sync more areas" in Settings > System > Backup > Google Drive, all off. With all off the live sync behaves as before.
+- Marker: `val ext = ExtSync.record(c, false)` in `app/src/main/java/com/ipvio/stream/LiveSync.kt`
+- Marker: `PLAYLISTS("auto_x_playlists")` in `app/src/main/java/com/ipvio/stream/ExtSyncLogic.kt`
+- Test steps: 1. Update a device with live sync on: the switches are off, favorites and history sync as before. 2. D-pad: the focus reaches every switch and leaves the list up and down.
+- Status: JVM `ExtSyncLogicTest`, `DictT690Test`; **not device tested**.
+
+### B-1101 Changes of other devices are written at the next start, never while the app runs (T-690)
+
+- Expected: In the areas of B-1100 the app only records and uploads while running. The Drive tab says "Changes from other devices are waiting." with "Restart now"; after the start they are there. A safety copy is written first; "Undo last applied changes" puts it back.
+- Marker: `ExtSync.applyAtStart(this)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `fun saveSyncSafety(` in `app/src/main/java/com/ipvio/stream/Backup.kt`
+- Test steps: Two TVs A and B with the same Google account and sync password, live sync on. 1. Switch "Hidden categories and channels" on on both. 2. Hide a category on A. 3. Within two minutes B shows the note; "Restart now": the category is hidden. 4. "Undo last applied changes": it is shown again, on A too after A restarts.
+- Status: JVM `ExtSyncLogicTest.recordingWritesNothing`; **not device tested**.
+
+### B-1102 Playlists and logins travel only encrypted and are never removed by the sync (T-690)
+
+- Expected: With "Playlists and logins" and a sync password, added and renamed playlists reach the other device. Removing one removes it only there. Without a password or with another one, nothing of them is read or changed and the Drive tab says why.
+- Marker: `secret = true` in `app/src/main/java/com/ipvio/stream/ExtSyncLogic.kt`
+- Marker: `fun applySynced(` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps: Two TVs A and B with the same Google account and sync password, live sync on. 1. Add an Xtream playlist on A, restart B: it is there and loads. 2. Open the live file in Drive: no server, user or password readable. 3. Remove it on A, restart B: B keeps it; A does not get it back. 4. Set another password on B: the note about the password appears, nothing changes.
+- Status: JVM `ExtSyncLogicTest`; **not device tested**.
+
+### B-1103 Hidden items and own lists of two devices are joined; removing travels (T-690)
+
+- Expected: Entries made on different devices are all kept. An entry removed on one device is removed on the other after its next start. Private categories stay private on a profile with a PIN.
+- Marker: `class ChannelLists : Codec` in `app/src/main/java/com/ipvio/stream/ExtSyncLogic.kt`
+- Marker: `private fun keepRemovals(` in `app/src/main/java/com/ipvio/stream/ExtSync.kt`
+- Test steps: Two TVs A and B with the same Google account and sync password, live sync on. 1. Hide different categories on A and B, restart both: both are hidden on both. 2. Show one again on A: after restarts it is shown on B. 3. The same with an own channel list. 4. Profile with PIN on B: make a private category public on A: it stays private on B.
+- Status: JVM `ExtSyncLogicTest`; **not device tested**.
+
+### B-1104 Order, TV guide choices and settings follow; device settings stay (T-690)
+
+- Expected: The newer change wins. A device switching an area on takes the values of the others. Screen fit, text size, cards per row, sound and decoder settings and autostart never change by sync.
+- Marker: `private val GENERAL_KEYS` in `app/src/main/java/com/ipvio/stream/ExtSyncLogic.kt`
+- Marker: `class Order(private val key: String)` in `app/src/main/java/com/ipvio/stream/ExtSyncLogic.kt`
+- Test steps: Two TVs A and B with the same Google account and sync password, live sync on. 1. Set screen fit and text size differently. 2. Change subtitle language and category order on A, restart B: both follow; screen fit and text size on B are unchanged. 3. Choose a guide channel on A: B shows it after a restart.
+- Status: JVM `ExtSyncLogicTest`; **not device tested**.
+
+### B-1105 Profiles are added and renamed, never removed by the sync (T-690)
+
+- Expected: With "Profiles", a new profile and a new name reach the other device at its next start. Removing a profile affects only that device. A Kids profile (T-688) takes no part in these areas: it is not sent to other devices, and a normal profile with the same number does not change it.
+- Marker: `fun syncedProfiles(` in `app/src/main/java/com/ipvio/stream/ExtSyncLogic.kt`
+- Marker: `class ProfileNames : Codec` in `app/src/main/java/com/ipvio/stream/ExtSyncLogic.kt`
+- Marker: `fun reload(c: Context)` in `app/src/main/java/com/ipvio/stream/Profiles.kt`
+- Test steps: Two TVs A and B with the same Google account and sync password, live sync on. 1. Add a profile on A, restart B: it is in the picker. 2. Remove it on A, restart B: B still has it. 3. Once Kids profiles exist (T-688): add one on A, restart B: it is not in the picker of B.
+- Status: JVM `ExtSyncLogicTest.profilesAreAddedAndRenamedButNeverRemoved`, `ExtSyncLogicTest.aKidsProfileNeitherLeavesNorIsChanged`; **not device tested**.
+
+### B-1106 Older app versions keep working with the same live files (T-690)
+
+- Expected: The new data is in the fields "ext" and "secure"; "logs" is unchanged.
+- Marker: `.put("ext", ext.ext).put("secure", ext.secure)` in `app/src/main/java/com/ipvio/stream/LiveSync.kt`
+- Test steps: One TV with the previous release, one with this one, live sync on: favorites and history still travel both ways; the old TV shows no error.
+- Status: JVM `ExtSyncLogicTest.olderVersionsAndUnknownAreasAreIgnored`; **not device tested**.
+
+### B-1107 Restoring a backup never removes anything on other devices through the new areas (T-690)
+
+- Expected: After a restore the other devices keep their entries; the restored values count as new.
+- Marker: `ExtSync.afterRestore(c, data)` in `app/src/main/java/com/ipvio/stream/Backup.kt`
+- Test steps: Two TVs A and B with the same Google account and sync password, live sync on. Areas on. Restore an older backup on A, restart B: B lost nothing.
+- Status: JVM `ExtSyncLogicTest.restoreNeverRemovesOnOtherDevicesAndTheRestoredValueCounts`; **not device tested**.
+
 ### B-1090 Kids profile: own screen with kids titles and picked channels only (T-688)
 
 - Expected: A Kids profile shows "Movies", "Series", "Search", "Continue watching" (once something was watched) and "Live TV" (only with picked channels). No sidebar, settings, detail page, trailer, download or recording list. Only movies and series within the highest age; adult titles never.

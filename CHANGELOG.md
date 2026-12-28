@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Google Drive live sync can now carry more than favorites and history (#576). Under "Sync more areas" there are seven
+  switches, all off by default: "Playlists and logins" (encrypted with your sync password), "Your own lists and groups",
+  "Hidden categories and channels", "Order of categories, channels and favorites", "TV guide and channel mapping",
+  "Profiles" and "App and playback settings". Changes from other devices in these areas are applied at the next start of the
+  app. The sync never removes playlists or profiles; settings that only suit one device stay on it. Older app versions keep
+  syncing favorites and history. Not device tested.
+
 - New: a Kids profile (Settings > Profiles > "Add Kids profile"). It shows only movies and series up to the chosen age, Live TV only with the channels you pick, a search in these titles and nothing else: no menu, no settings, no phone remote. Choosing it needs no PIN; leaving it needs the PIN of the main profile, also after a restart. There is no way out without that PIN. It needs your own TMDB key for the age ratings. Not device tested (issue #581, T-688).
 - New setting on the Profiles page, off by default: "Always ask for the PIN at start", also for the profile used last (T-688).
 

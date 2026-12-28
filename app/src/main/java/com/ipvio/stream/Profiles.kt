@@ -69,6 +69,8 @@ object Profiles {
 
     /** The logs of [LiveSync], one file for all profiles (`PREFS` there; `ProfileStoredDataTest` compares the names). */
     private const val LIVE_LOGS = "ipvio_livesync"
+    /** T-690: the logs of the other synced areas (`PREFS` in [ExtSync]). */
+    private const val EXT_LOGS = "ipvio_livesync_ext"
 
     val list = mutableStateListOf<Profile>()
     /** The profile of this process. It never changes while the process runs: a switch restarts the app. */
@@ -102,6 +104,12 @@ object Profiles {
         askAtStart = m.getBoolean("ask", true)
         kids = KidsLogic.ids(m.getString("kids", null), ids)
         askAdultPin = m.getBoolean("strict", false)
+    }
+
+    /** T-690: reads the stored profile list again after the live sync added or renamed one (at the start of the app). */
+    fun reload(c: Context) {
+        ready = false
+        init(c)
     }
 
     fun defaultName(id: Int) = if (id == 0) "Hauptprofil" else "Profil ${id + 1}"
@@ -221,6 +229,9 @@ object Profiles {
         val live = app.getSharedPreferences(LIVE_LOGS, Context.MODE_PRIVATE)
         val logs = ProfileFilesLogic.liveLogKeys(live.all.keys, id)
         if (logs.isNotEmpty()) { live.edit().also { e -> logs.forEach { e.remove(it) } }.apply(); emptied += live }
+        val ext = app.getSharedPreferences(EXT_LOGS, Context.MODE_PRIVATE)
+        val extLogs = ext.all.keys.filter { it.substringBefore('/').endsWith("_p$id") }
+        if (extLogs.isNotEmpty()) { ext.edit().also { e -> extLogs.forEach { e.remove(it) } }.apply(); emptied += ext }
         // T-285c: the id is given to the next new profile; its home snapshot must not show this profile's rows
         runCatching { PlaylistStore.deleteProfileHomeFiles(c.applicationContext, id) }
     }

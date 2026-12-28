@@ -82,6 +82,23 @@ Source: project note `t002_stand.md`.
 
 Task status is tracked in `docs/REFACTORING-PROGRESS.md` and `docs/tasks/WORK_STATE.md`.
 
+## Live sync of playlists and settings (T-690, #576)
+
+- Each new area is off until the user switches it on, per device.
+- Playlists (with logins and backup servers), own API keys and the address of an own TV guide travel only in the `secure`
+  block of the live file: the crypto of the backups (`BackupPasswordLogic.block`: AES-256-GCM, key from PBKDF2-HMAC-SHA256,
+  100,000 rounds) with the sync password. The ids of these entries (addresses) are inside the block too. No password, no
+  keystore or an unreadable playlist list: nothing secret is sent or read.
+- On the device, merge bases of the secret areas and the cached secret data of other devices are encrypted with the Android
+  keystore (`ipvio_livesync_ext`, `files/livesync_ext.json`). Switching live sync off or disconnecting removes them.
+- Readable in Drive (file of the app's own folder): names of hidden categories, list names, channel ids, settings values and
+  profile names, as the unencrypted part of the backups already holds them.
+- A wrong password is never read as "removed". The parental control PIN never travels; private categories of a profile with a
+  PIN are not made public by another device.
+- Limits: the eight-character minimum of the sync password is the only protection of the block against guessing by someone who
+  can read the Drive account. Data from Drive is written into app settings only for a fixed list of files and keys.
+- Not device tested.
+
 ## VPN and DNS (T-049e, T-049f)
 - VPN: the WireGuard configuration (it contains a private key) is stored encrypted with the Android key store in `ipvio_vpn` and is refused when no key store exists. It is not part of the backup and never shown or logged. No kill switch: if the tunnel drops, traffic continues unprotected (open item). The tunnel library is `com.wireguard.android:tunnel`.
 - Own DNS: plain DNS over UDP sends the names of the visited hosts unencrypted to the chosen server; the https form (DNS over HTTPS) encrypts them. If the server does not answer, the device DNS is used (so the setting cannot lock the app out, but it also does not guarantee the DNS is used). The setting covers the app's OkHttp traffic, not the video stream.

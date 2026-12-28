@@ -1,3 +1,11 @@
+## UPDATE 2026-12-28 - T-690 live sync for playlists, lists, hidden items, order, TV guide, profiles and settings (#576, branch claude/issue-576-live-sync, from dev)
+
+- `docs/tasks/T-690-live-sync-all-areas.md`, B-1100 to B-1107, TESTING T660 to T662. Merge logic tests run; built in CI,
+  not device tested. Contains dev with #600 (its crypto is reused).
+- Kids profiles (T-688, own pull request) are left out of the new areas. Test: `ExtSyncLogicTest.aKidsProfileNeitherLeavesNorIsChanged`.
+- Open: CI, device steps of B-1100 to B-1107, website rows, native check of the 17 new texts. The older live sync texts
+  ("Live sync", "Favorites and lists", ...) are still English in every language.
+
 ## UPDATE 2026-12-28 - T-688 Kids profile (issue #581), branch `claude/issue-581-kids-profile`
 
 - `docs/tasks/T-688-kids-profile.md`, B-1090 to B-1096, TESTING T650 to T653. Pull request into `dev`; not merged. 4,885 unit tests, 0 failed; debug build passed. **Not device tested.**

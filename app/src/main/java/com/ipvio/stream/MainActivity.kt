@@ -63,6 +63,8 @@ class MainActivity : ComponentActivity() {
         BbSwitch.onChange = { applyWindowBackground(); BillboardSurface.sync(this) }   // a changed measurement mask takes effect at once
         // Load settings early so colors and size are right in the very first frame.
         Profiles.init(this); StartPerf.step("Profiles.init")
+        // T-690: changes of other devices are written before any store reads its file
+        ExtSync.applyAtStart(this); StartPerf.step("ExtSync.applyAtStart")
         SublistStore.clearActiveOnce(this)   // T-035: the sublist tab is gone; drop active filters once
         StartPerf.step("SublistStore.clearActiveOnce")
         Profiles.prewarm(this); StartPerf.step("Profiles.prewarm")
