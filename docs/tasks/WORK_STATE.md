@@ -1,3 +1,9 @@
+## UPDATE 2026-12-28 - T-682 Live TV card style (issue #582, branch claude/issue-582-card-style)
+
+- `docs/tasks/T-682-live-card-style.md`, B-1060, TESTING T620. Pull request into `dev`, not merged.
+- Open: CI; device steps of B-1060 including scrolling speed on a Fire TV Stick; website row; translations not checked by native speakers.
+- IDs T-682, B-1060, T620 were reserved for this task; other sessions use other reserved IDs.
+
 ## UPDATE 2026-12-28 - T-670 side menu unreachable with the remote on boxes counted as touch (branch claude/issue-591-left-menu)
 
 - `docs/tasks/T-670-side-menu-remote-touch-box.md`, B-1000, TESTING T560 (IDs reserved; parallel issue sessions). Unit tests 4,874 run, 0 failed, 3 skipped; not device tested.
