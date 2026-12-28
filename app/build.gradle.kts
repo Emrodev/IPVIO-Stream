@@ -129,7 +129,7 @@ dependencies {
     // T-049e: VPN with WireGuard (official tunnel library, Apache-2.0; runs the Go backend and the VpnService). See AppVpn.kt
     implementation("com.wireguard.android:tunnel:1.0.20260102")
 
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+    implementation("com.squareup.okhttp3:okhttp:5.5.1")
     implementation("io.coil-kt:coil-compose:2.7.0")
     // T-678: XZ for Java (0BSD), unpacks .xz TV guides (EpgStreamLogic.kt)
     implementation("org.tukaani:xz:1.13")
