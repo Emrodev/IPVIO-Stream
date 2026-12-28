@@ -596,10 +596,13 @@ Bu, bir topluluk projesinden ücretsiz ve herkese açık bir listedir. İnternet
 İki cihaz da aynı ev ağında olmalıdır.
 ## 4. QR kodu tarayın
 TV'de uygulamayı açın ve [[Add playlist]] seçin. Telefon kamerasıyla tarayın ya da kodun yanındaki adresi tarayıcıda açın. Telefonda bir sayfa açılır. Kod isterse, TV'de görünen 4 haneli kodu girin.
+{img:quick-add-playlist|Add playlist, with the QR code next to the form}
 ## 5. Listeyi telefondan girin
 Adresi veya giriş bilgilerini telefonda yazıp gönderin. Ardından TV kendi kendine devam eder. TV'de bir düğmeye basmanız gerekmez.
+{img:quick-m3u-form|M3U link form on the TV}
 ## 6. Ülkeleri seçin ve kanalları yükleyin
 TV "Which countries do you want to watch?" ekranını gösterir. Seçeneklerden birini seçin: [[Download]], [[Choose on the phone]], [[Choose single categories]] veya [[Load everything]]. Yalnızca ihtiyacınız olan ülkeleri seçmek için [[Choose single categories]] seçin. Daha az ülke daha hızlı yüklenir. Sonra kanal listesinin görünmesini bekleyin.
+{img:quick-countries|The country screen}
 ## 7. Bir şey olmazsa
 * **"Not found (404) or server not found"**: Adres yanlış olabilir ya da TV sunucuya ulaşamıyordur. Adresi harf harf ve Wi-Fi'yi kontrol edin. Ayrıntılar: [Liste yüklenmiyor](playlist-not-loading).
 Telefon sayfasını yalnızca evde, kendi Wi-Fi ağınızda kullanın. Şifreli değildir.
@@ -618,9 +621,14 @@ Bilgisayarınızda komut satırından ya da Android Studio'dan bir Android TV em
 Proje sayfasındaki en son sürümden IPVIO-Stream.apk dosyasını indirin. `adb install IPVIO-Stream.apk` komutuyla emülatöre kurun.
 ## 4. Add playlist'i açın
 Emülatörde IPVIO Stream'i başlatın ve [[Add playlist]] seçin.
+{img:quick-add-playlist|Add playlist, choosing Enter it here}
 ## 5. Listeyi klavyeyle girin
 [[Enter it here]], sonra [[M3U link]] (veya [[Xtream-Login]]) seçin. Adresi veya giriş bilgilerini bilgisayar klavyesiyle yazın. [[Add]] seçin. Ardından TV, QR kodlu "Choose on the phone" penceresini gösterir. Burada telefona gerek yok: pencereyi kapatıp devam etmek için [[Choose on the TV]] seçin.
+{img:quick-m3u-form|M3U link form on the TV}
+{img:quick-url-typed|Address typed into the field, then Add}
+{img:quick-choose-on-phone|Choose on the phone dialog, closed with Choose on the TV}
 ## 6. Ülkeleri seçin ve kanalları yükleyin
 TV "Which countries do you want to watch?" ekranını gösterir. Seçeneklerden birini seçin: [[Download]], [[Choose on the phone]], [[Choose single categories]] veya [[Load everything]]. Yalnızca ihtiyacınız olan ülkeleri seçmek için [[Choose single categories]] seçin. Daha az ülke daha hızlı yüklenir. Sonra kanal listesinin görünmesini bekleyin.
+{img:quick-countries|The country screen}
 ## 7. Bir şey olmazsa
 * **"Not found (404) or server not found"**: Adres yanlış olabilir ya da emülatör sunucuya ulaşamıyordur. Adresi harf harf kontrol edin. Ayrıntılar: [Liste yüklenmiyor](playlist-not-loading).

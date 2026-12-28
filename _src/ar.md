@@ -596,10 +596,13 @@ gh attestation verify IPVIO-Stream.apk --repo Emrodev/IPVIO-Stream
 يجب أن يكون الجهازان على الشبكة المنزلية نفسها.
 ## 4. امسح رمز QR
 افتح التطبيق على التلفاز واختر [[Add playlist]]. امسح الرمز بكاميرا الهاتف، أو افتح العنوان الظاهر بجوار الرمز في المتصفح. يفتح الهاتف صفحة. إذا طلبت رمزًا، فأدخل الرمز المكوّن من 4 أرقام الظاهر على التلفاز.
+{img:quick-add-playlist|Add playlist, with the QR code next to the form}
 ## 5. أدخل القائمة من الهاتف
 اكتب العنوان أو بيانات الدخول في الهاتف ثم أرسلها. بعد ذلك يتابع التلفاز تلقائيًا. لا تحتاج إلى الضغط على أي زر في التلفاز.
+{img:quick-m3u-form|M3U link form on the TV}
 ## 6. اختر الدول وحمّل القنوات
 يعرض التلفاز الشاشة "Which countries do you want to watch?". اختر أحد الخيارات: [[Download]] أو [[Choose on the phone]] أو [[Choose single categories]] أو [[Load everything]]. لاختيار الدول التي تحتاجها فقط، اختر [[Choose single categories]]. كلما قلّ عدد الدول كان التحميل أسرع. ثم انتظر حتى تظهر قائمة القنوات.
+{img:quick-countries|The country screen}
 ## 7. إذا لم يحدث شيء
 * **"Not found (404) or server not found"**: العنوان غير صحيح، أو أن التلفاز لا يصل إلى الخادم. تحقق من العنوان حرفًا بحرف ومن شبكة Wi-Fi. التفاصيل: [القائمة لا تُحمَّل](playlist-not-loading).
 استخدم صفحة الهاتف في المنزل فقط، على شبكة Wi-Fi الخاصة بك. إنها غير مشفّرة.
@@ -618,9 +621,14 @@ gh attestation verify IPVIO-Stream.apk --repo Emrodev/IPVIO-Stream
 نزّل الملف IPVIO-Stream.apk من أحدث إصدار في صفحة المشروع. ثبّته على المحاكي بالأمر `adb install IPVIO-Stream.apk`.
 ## 4. افتح Add playlist
 شغّل IPVIO Stream في المحاكي واختر [[Add playlist]].
+{img:quick-add-playlist|Add playlist, choosing Enter it here}
 ## 5. أدخل القائمة بلوحة المفاتيح
 اختر [[Enter it here]]، ثم [[M3U link]] (أو [[Xtream-Login]]). اكتب العنوان أو بيانات الدخول بلوحة مفاتيح الحاسوب. اختر [[Add]]. بعد ذلك يعرض التلفاز نافذة "Choose on the phone" فيها رمز QR. لا تحتاج هنا إلى الهاتف: اختر [[Choose on the TV]] لإغلاق النافذة والمتابعة.
+{img:quick-m3u-form|M3U link form on the TV}
+{img:quick-url-typed|Address typed into the field, then Add}
+{img:quick-choose-on-phone|Choose on the phone dialog, closed with Choose on the TV}
 ## 6. اختر الدول وحمّل القنوات
 يعرض التلفاز الشاشة "Which countries do you want to watch?". اختر أحد الخيارات: [[Download]] أو [[Choose on the phone]] أو [[Choose single categories]] أو [[Load everything]]. لاختيار الدول التي تحتاجها فقط، اختر [[Choose single categories]]. كلما قلّ عدد الدول كان التحميل أسرع. ثم انتظر حتى تظهر قائمة القنوات.
+{img:quick-countries|The country screen}
 ## 7. إذا لم يحدث شيء
 * **"Not found (404) or server not found"**: العنوان غير صحيح، أو أن المحاكي لا يصل إلى الخادم. تحقق من العنوان حرفًا بحرف. التفاصيل: [القائمة لا تُحمَّل](playlist-not-loading).

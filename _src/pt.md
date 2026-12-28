@@ -596,10 +596,13 @@ Siga [Instalar o app no Fire TV ou Android TV](install).
 Os dois aparelhos precisam estar na mesma rede doméstica.
 ## 4. Escaneie o QR code
 Abra o app na TV e escolha [[Add playlist]]. Escaneie com a câmera do celular, ou abra no navegador o endereço mostrado ao lado do código. O celular abre uma página. Se ela pedir um código, digite o código de 4 dígitos que aparece na TV.
+{img:quick-add-playlist|Add playlist, with the QR code next to the form}
 ## 5. Digite a lista no celular
 Digite o endereço ou os dados de acesso no celular e envie. Depois a TV continua sozinha. Você não precisa apertar nenhum botão na TV.
+{img:quick-m3u-form|M3U link form on the TV}
 ## 6. Escolha os países e carregue os canais
 A TV mostra a tela "Which countries do you want to watch?". Escolha uma das opções: [[Download]], [[Choose on the phone]], [[Choose single categories]] ou [[Load everything]]. Para escolher só os países de que precisa, escolha [[Choose single categories]]. Com menos países, o carregamento é mais rápido. Depois, espere a lista de canais aparecer.
+{img:quick-countries|The country screen}
 ## 7. Se nada acontecer
 * **"Not found (404) or server not found"**: o endereço está errado, ou a TV não alcança o servidor. Confira o endereço letra por letra e a Wi-Fi. Detalhes: [A lista não carrega](playlist-not-loading).
 Use a página do celular somente em casa, na sua própria Wi-Fi. Ela não é criptografada.
@@ -618,9 +621,14 @@ Inicie um emulador de Android TV no seu PC, pela linha de comando ou pelo Androi
 Baixe o arquivo IPVIO-Stream.apk da versão mais recente na página do projeto. Instale-o no emulador com o comando `adb install IPVIO-Stream.apk`.
 ## 4. Abra o Add playlist
 Inicie o IPVIO Stream no emulador e escolha [[Add playlist]].
+{img:quick-add-playlist|Add playlist, choosing Enter it here}
 ## 5. Digite a lista com o teclado
 Escolha [[Enter it here]], depois [[M3U link]] (ou [[Xtream-Login]]). Digite o endereço ou os dados de acesso com o teclado do PC. Escolha [[Add]]. Depois a TV mostra uma janela "Choose on the phone" com um QR code. O celular não é necessário aqui: escolha [[Choose on the TV]] para fechar a janela e continuar.
+{img:quick-m3u-form|M3U link form on the TV}
+{img:quick-url-typed|Address typed into the field, then Add}
+{img:quick-choose-on-phone|Choose on the phone dialog, closed with Choose on the TV}
 ## 6. Escolha os países e carregue os canais
 A TV mostra a tela "Which countries do you want to watch?". Escolha uma das opções: [[Download]], [[Choose on the phone]], [[Choose single categories]] ou [[Load everything]]. Para escolher só os países de que precisa, escolha [[Choose single categories]]. Com menos países, o carregamento é mais rápido. Depois, espere a lista de canais aparecer.
+{img:quick-countries|The country screen}
 ## 7. Se nada acontecer
 * **"Not found (404) or server not found"**: o endereço está errado, ou o emulador não alcança o servidor. Confira o endereço letra por letra. Detalhes: [A lista não carrega](playlist-not-loading).

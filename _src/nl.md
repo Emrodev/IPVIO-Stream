@@ -596,10 +596,13 @@ Volg [De app installeren op Fire TV of Android TV](install).
 Beide apparaten moeten in hetzelfde thuisnetwerk zitten.
 ## 4. Scan de QR-code
 Open de app op de tv en kies [[Add playlist]]. Scan met de camera van je telefoon, of open het adres naast de code in de browser. De telefoon opent een pagina. Vraagt die om een code, voer dan de viercijferige code in die op de tv staat.
+{img:quick-add-playlist|Add playlist, with the QR code next to the form}
 ## 5. Voer de lijst op de telefoon in
 Typ het adres of de inloggegevens op de telefoon en verstuur ze. De tv gaat daarna vanzelf verder. Je hoeft op de tv geen knop in te drukken.
+{img:quick-m3u-form|M3U link form on the TV}
 ## 6. Kies landen en laad de zenders
 De tv toont het scherm "Which countries do you want to watch?". Kies een van de opties: [[Download]], [[Choose on the phone]], [[Choose single categories]] of [[Load everything]]. Om alleen de landen te kiezen die je nodig hebt, kies je [[Choose single categories]]. Minder landen laden sneller. Wacht daarna tot de zenderlijst verschijnt.
+{img:quick-countries|The country screen}
 ## 7. Als er niets gebeurt
 * **"Not found (404) or server not found"**: het adres is fout, of de tv bereikt de server niet. Controleer het adres letter voor letter en het wifi-netwerk. Details: [De lijst laadt niet](playlist-not-loading).
 Gebruik de telefoonpagina alleen thuis, op je eigen wifi-netwerk. Ze is niet versleuteld.
@@ -618,9 +621,14 @@ Start op je pc een Android TV-emulator, via de opdrachtregel of via Android Stud
 Download het bestand IPVIO-Stream.apk van de nieuwste release op de projectpagina. Installeer het op de emulator met de opdracht `adb install IPVIO-Stream.apk`.
 ## 4. Open Add playlist
 Start IPVIO Stream in de emulator en kies [[Add playlist]].
+{img:quick-add-playlist|Add playlist, choosing Enter it here}
 ## 5. Voer de lijst in met het toetsenbord
 Kies [[Enter it here]], dan [[M3U link]] (of [[Xtream-Login]]). Typ het adres of de inloggegevens met het toetsenbord van de pc. Kies [[Add]]. Daarna toont de tv een venster "Choose on the phone" met een QR-code. Je hebt hier geen telefoon nodig: kies [[Choose on the TV]] om het venster te sluiten en verder te gaan.
+{img:quick-m3u-form|M3U link form on the TV}
+{img:quick-url-typed|Address typed into the field, then Add}
+{img:quick-choose-on-phone|Choose on the phone dialog, closed with Choose on the TV}
 ## 6. Kies landen en laad de zenders
 De tv toont het scherm "Which countries do you want to watch?". Kies een van de opties: [[Download]], [[Choose on the phone]], [[Choose single categories]] of [[Load everything]]. Om alleen de landen te kiezen die je nodig hebt, kies je [[Choose single categories]]. Minder landen laden sneller. Wacht daarna tot de zenderlijst verschijnt.
+{img:quick-countries|The country screen}
 ## 7. Als er niets gebeurt
 * **"Not found (404) or server not found"**: het adres is fout, of de emulator bereikt de server niet. Controleer het adres letter voor letter. Details: [De lijst laadt niet](playlist-not-loading).
