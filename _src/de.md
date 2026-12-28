@@ -596,7 +596,7 @@ Folge [App auf Fire TV oder Android TV installieren](install).
 ## 3. TV und Handy ins selbe WLAN
 Beide Geräte müssen im selben Heimnetzwerk sein.
 ## 4. QR-Code scannen
-Öffne die App auf dem TV und wähle [[Add playlist]]. Scanne den QR-Code neben dem Formular mit der Handy-Kamera. Das Handy öffnet eine Seite. Wenn sie einen Code verlangt, gib den vierstelligen Code ein, der auf dem TV steht.
+Öffne die App auf dem TV und wähle [[Add playlist]]. Scanne mit der Handy-Kamera oder öffne die Adresse neben dem Code im Browser. Das Handy öffnet eine Seite. Wenn sie einen Code verlangt, gib den vierstelligen Code ein, der auf dem TV steht.
 ## 5. Playlist auf dem Handy eingeben
 Gib auf dem Handy die Adresse oder die Zugangsdaten ein und sende sie. Der TV macht dann von selbst weiter. Du musst auf dem TV keinen Knopf drücken.
 ## 6. Länder wählen und Sender laden
@@ -621,7 +621,7 @@ Lade die Datei IPVIO-Stream.apk aus dem neuesten Release der Projektseite. Insta
 ## 4. Add playlist öffnen
 Starte IPVIO Stream im Emulator und wähle [[Add playlist]].
 ## 5. Playlist mit der Tastatur eingeben
-Wähle [[Enter it here]], dann [[M3U link]] (oder [[Xtream-Login]]). Tippe Adresse oder Zugangsdaten mit der PC-Tastatur ein. Wähle [[Add]].
+Wähle [[Enter it here]], dann [[M3U link]] (oder [[Xtream-Login]]). Tippe Adresse oder Zugangsdaten mit der PC-Tastatur ein. Wähle [[Add]]. Dann zeigt der TV einen Dialog "Choose on the phone" mit QR-Code. Das Handy brauchst du hier nicht: Wähle [[Choose on the TV]], um den Dialog zu schließen und weiterzumachen.
 ## 6. Länder wählen und Sender laden
 Der TV zeigt den Bildschirm "Which countries do you want to watch?". Wähle [[Load everything]] oder [[Choose single categories]], um nur die Länder zu nehmen, die du brauchst. Dann warte, bis die Senderliste erscheint.
 ## 7. Wenn nichts passiert
