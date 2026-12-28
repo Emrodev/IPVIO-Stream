@@ -123,6 +123,20 @@ class ProfileStoredDataTest {
         assertEquals(2, c.mem(live).size)
     }
 
+    /** T-688: the Kids mark is stored, goes with the profile, and a new profile with the same number does not get it. */
+    @Test
+    fun theKidsMarkBelongsToItsProfile() {
+        file("ipvio_profiles", "ids" to "0", "active" to 0)
+        val c = start()
+        assertEquals(1, Profiles.addKids(c, "Kids"))
+        assertEquals("1", storage.getValue("ipvio_profiles")["kids"])
+        assertTrue(Profiles.remove(c, 1))
+        assertFalse("kids" in storage.getValue("ipvio_profiles"))
+        Profiles.add(c)
+        assertEquals(emptySet<Int>(), Profiles.kids)
+        assertFalse("strict" in storage.getValue("ipvio_profiles"))
+    }
+
     /** S3-15: one write that the click waits for, not one per file. */
     @Test
     fun deletingWaitsForTheProfileListOnly() {

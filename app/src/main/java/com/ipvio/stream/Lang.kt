@@ -105,6 +105,7 @@ object Lang {
         loadT652Texts()  // T-652: hide prefixes before titles
         loadT656Texts()  // T-656: settings tabs, trailer hint
         loadT668Texts()  // T-668: password of a backup with playlists
+        loadT688Texts()  // T-688: Kids profile
         loadT684Texts()  // T-684: retry broken channels
         loadT674Texts()  // T-674: connection possibly used by another device
         loadT686Texts()  // T-686: preload the next episode

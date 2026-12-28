@@ -128,6 +128,17 @@ class BackupRoundTripTest {
         assertSame(before, c.snapshot() - "ipvio_livesync")
     }
 
+    /** T-688: a backup made in a Kids profile does not put the device into it; the mark itself comes back. */
+    @Test fun aRestoreNeverEntersAKidsProfile() {
+        val c = device("one")
+        c.mem(Profiles.META).putAll(mapOf("kids" to "3", "active" to 3))
+        val text = Backup.exportText(c, false)!!
+        c.mem(Profiles.META)["active"] = 0
+        Backup.restoreText(c, text)
+        assertEquals("3", c.mem(Profiles.META)["kids"])
+        assertEquals(0, c.mem(Profiles.META)["active"])
+    }
+
     @Test fun onAnotherDeviceItsOwnPinStays() {
         val from = device("one")
         val text = Backup.exportText(from, false)!!

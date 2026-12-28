@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- New: a Kids profile (Settings > Profiles > "Add Kids profile"). It shows only movies and series up to the chosen age, Live TV only with the channels you pick, a search in these titles and nothing else: no menu, no settings, no phone remote. Choosing it needs no PIN; leaving it needs the PIN of the main profile, also after a restart. There is no way out without that PIN. It needs your own TMDB key for the age ratings. Not device tested (issue #581, T-688).
+- New setting on the Profiles page, off by default: "Always ask for the PIN at start", also for the profile used last (T-688).
+
 - New switch "Retry broken channels" under Settings > Player, off by default: Live TV channels marked as broken are tried again once a week, one at a time, only while nothing plays on this device. Each try briefly uses a connection to the provider, which can disturb another device on a login with only one connection. A channel that answers loses the warning sign and shows again when "Hide broken titles" is on (T-684, B-1070, #558). Not device tested.
 - Portal playlists: the title index asks two pages at once and goes back to one after "429 Too Many Requests" or a missing answer. The diagnostics log shows the time per page; how much faster it is has not been measured (T-684, #558).
 

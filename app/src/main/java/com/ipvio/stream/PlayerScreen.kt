@@ -138,7 +138,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     var buffering by remember { mutableStateOf(true) }
     var playing by remember { mutableStateOf(true) }
     // Live (round 14): open straight with the control bar showing channel and show instead of the short info box
-    var controls by remember { mutableStateOf(true) }
+    // T-688: never a control bar in the Kids profile (its keys open menus)
+    var controls by remember { mutableStateOf(!Kids.active) }
     var focusSeek by remember { mutableStateOf(false) }
     var panel by remember { mutableStateOf(Panel.NONE) }
     // Technical info and subtitle search (OpenSubtitles)
@@ -293,7 +294,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     val hasDur by remember { derivedStateOf { dur > 0 } }
     val activeSeg by remember { derivedStateOf { val p = pos; segs.firstOrNull { p >= it.start && p < it.end - 1000 } } }
     val showNextCard by remember(hasNext) {
-        derivedStateOf { hasNext && !Boomer.enabled && !cur.live && dur > 0 && dur - pos < 30_000 && !nextDismissed }
+        derivedStateOf { hasNext && !SimplePlayer.on && !cur.live && dur > 0 && dur - pos < 30_000 && !nextDismissed }
     }
 
     // Lambdas for timelines etc.: read only when drawing, not when composing.
@@ -1061,7 +1062,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     if (cur.archive == null && DeadLinkLogic.counts(status, decoder, DeviceCaps.online(ctx))) DeadLinks.fail(ctx, cur.url, DeadLinkLogic.permanent(status))
                     if (switchSource(if (decoder) "Format nicht abspielbar" else "Quelle gestört", sameFirst = !decoder)) { pError = false; msg = null }
                     else if (cur.archive != null) { msg = "Diese Sendung ist im Archiv des Anbieters nicht abrufbar.  Zurück = Live-Sender."; stuck = true }
-                    else { msg = Lang.tr(playbackErrorText(e.errorCode, status, cur.live, TlsFallback.isHostMismatch(e), thirdParty = !providerHost)) + "  " + Lang.tr("Zurück mit der Zurück-Taste."); failed = msg.orEmpty() to HelpLinkLogic.playerCode(e.errorCode, status, TlsFallback.isHostMismatch(e), thirdParty = !providerHost); if (Boomer.enabled) boomerFail = true; stuck = true }
+                    else { msg = Lang.tr(playbackErrorText(e.errorCode, status, cur.live, TlsFallback.isHostMismatch(e), thirdParty = !providerHost)) + "  " + Lang.tr("Zurück mit der Zurück-Taste."); failed = msg.orEmpty() to HelpLinkLogic.playerCode(e.errorCode, status, TlsFallback.isHostMismatch(e), thirdParty = !providerHost); if (SimplePlayer.on) boomerFail = true; stuck = true }
                 }
             }
             override fun onPlaybackStateChanged(state: Int) {
@@ -1500,7 +1501,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     showChannels && showCats -> catsFocus.requestFocus()
                     showChannels -> chanFocus.requestFocus()
                     controls -> (if (lastPanel != Panel.NONE) btn.getValue(lastPanel) else if (focusSeek && !cur.live) seekFocus else firstFocus).requestFocus()
-                    stuck && !Boomer.enabled -> stuckFocus.requestFocus()
+                    stuck && !SimplePlayer.on -> stuckFocus.requestFocus()
                     else -> rootFocus.requestFocus()
                 }
             }.getOrDefault(false)
@@ -1591,7 +1592,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                         val rc = e.nativeKeyEvent.repeatCount
                         if (rc == 0) {
                             okLong = false
-                            okArmed = LongOkLogic.armed(cur.live, cur.archive != null, controls, panel != Panel.NONE, showChannels, showGuide, digitBuf.isNotEmpty(), Boomer.enabled)
+                            okArmed = LongOkLogic.armed(cur.live, cur.archive != null, controls, panel != Panel.NONE, showChannels, showGuide, digitBuf.isNotEmpty(), SimplePlayer.on)
                         } else if (okArmed && LongOkLogic.isLongPress(rc) && !okLong) {
                             okLong = true; controls = false
                         }
@@ -1608,7 +1609,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 }
                 // Boomer mode (T-389): arrows and channel keys switch the channel, OK shows its name; in a movie OK pauses and Left / Right jump.
                 // No menu ever opens, and keys that are not ours (volume) stay with the TV
-                if (Boomer.enabled) when (BoomerPlayerLogic.act(boomerKey(k), cur.live && cur.archive == null, LiveSettings.upIsNext)) {
+                if (SimplePlayer.on) when (BoomerPlayerLogic.act(boomerKey(k), cur.live && cur.archive == null, LiveSettings.upIsNext)) {
                     BoomerPlayerLogic.Act.PREVIOUS -> { zap(-1); return@onKeyEvent true }
                     BoomerPlayerLogic.Act.NEXT -> { zap(1); return@onKeyEvent true }
                     BoomerPlayerLogic.Act.SHOW_NAME -> { bannerTick++; return@onKeyEvent true }
@@ -1659,7 +1660,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                         Key.DirectionCenter, Key.Enter -> {
                             val seg = activeSeg
                             if (showNextCard) { playEpisode(epList[epIdx + 1]); true }
-                            else if (seg != null && segVisible && !Boomer.enabled) { skipSeg(seg); true }
+                            else if (seg != null && segVisible && !SimplePlayer.on) { skipSeg(seg); true }
                             else if (cur.live) { controls = true; true }
                             // Like YouTube, Netflix & co.: during/shortly after seeking, OK confirms the target position and keeps playing
                             // instead of pausing (that happened because one wants to "confirm" the seek).
@@ -1678,7 +1679,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                                 val was = player.isPlaying
                                 togglePlay()
                                 flash = Flash(if (was) PIcon.Pause else PIcon.Play, null)
-                                if (was && !Boomer.enabled) { focusSeek = false; controls = true }
+                                if (was && !SimplePlayer.on) { focusSeek = false; controls = true }
                                 true
                             }
                         }
@@ -1773,7 +1774,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 detectTapGestures(
                     onTap = {
                         interact = System.currentTimeMillis()
-                        when (PlayerTouchLogic.tapAction(touchUi, Boomer.enabled, panel != Panel.NONE, showChannels, showGuide)) {
+                        when (PlayerTouchLogic.tapAction(touchUi, SimplePlayer.on, panel != Panel.NONE, showChannels, showGuide)) {
                             PlayerTouchLogic.TapAction.TOGGLE_CONTROLS -> controls = !controls
                             // T-224h (V5): a tap on the picture closes the open panel or the channel list
                             PlayerTouchLogic.TapAction.CLOSE_PANEL -> { panelParent = Panel.NONE; panel = Panel.NONE }
@@ -1786,7 +1787,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                         val third = size.width / 3f
                         val dir = if (o.x < third) -1 else if (o.x > third * 2) 1 else 0
                         when {
-                            Boomer.enabled -> { if (dir != 0 && cur.live) zap(dir) }
+                            SimplePlayer.on -> { if (dir != 0 && cur.live) zap(dir) }
                             dir == 0 -> togglePlay()
                             !cur.live -> stepSeek(dir)
                             LiveTimeshift.active -> { LiveTimeshift.seekBy(player, dir * step); flash = Flash(if (dir < 0) PIcon.Replay else PIcon.Forward, (if (dir < 0) "−" else "+") + step / 1000 + " s") }
@@ -1804,7 +1805,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
             PlayerLoading(Modifier.align(midAlign)) { flash == null && scrubTarget < 0 }   // the short confirmation has the same place
         }
         // Hidden while the TV guide is open: the error box would sit on top of the guide (it comes back when the guide closes)
-        msg?.takeIf { !Boomer.enabled && !showGuide }?.let { m ->
+        msg?.takeIf { !SimplePlayer.on && !showGuide }?.let { m ->
             // T-481: a final error gets the QR code of the matching help page (TV) or a help button (touch); "retrying" gets neither
             val help = HelpLinkLogic.forPlayer(m, failed)
             // Stalker portal: what the portal answered (masked), so the cause can be found
@@ -1839,7 +1840,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         }
 
         // Episode title when an episode starts
-        if (epBanner && !Boomer.enabled && !controls && panel == Panel.NONE && !showGuide && !cur.live) {
+        if (epBanner && !SimplePlayer.on && !controls && panel == Panel.NONE && !showGuide && !cur.live) {
             Column(
                 Modifier.align(Alignment.TopStart).padding(start = PT.MarginX, top = PT.MarginY)
                     .widthIn(max = 640.dp).playerSurface(DS.RadiusKey).padding(horizontal = 16.dp, vertical = 10.dp)
@@ -1856,7 +1857,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
 
         // Below the title of an open control bar, not across it
         val msgTop = if (!controls) PT.MarginY else if (cur.live) 150.dp else if (touchUi) 176.dp else 196.dp
-        notice?.takeIf { !Boomer.enabled }?.let { n ->
+        notice?.takeIf { !SimplePlayer.on }?.let { n ->
             PlayerMessage(n, Modifier.align(Alignment.TopCenter).padding(top = msgTop + 48.dp), icon = AIcon.Info)
         }
         if (awakeWarn) {
@@ -1872,11 +1873,11 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         }
 
         // Short channel banner when switching
-        if (banner && cur.live && !Boomer.enabled && !controls && !showChannels && !showGuide) {
+        if (banner && cur.live && !SimplePlayer.on && !controls && !showChannels && !showGuide) {
             LiveBanner(curItem, cur.title, if (curIdx >= 0) curIdx + 1 else 0, epg, Modifier.align(Alignment.BottomStart))
         }
         // The two messages without a retry never reach the error handler, so they end the simple player as well
-        if (Boomer.enabled) BoomerPlayerOverlay(
+        if (SimplePlayer.on) BoomerPlayerOverlay(
             cur.title, bannerTick, live = cur.live && cur.archive == null, paused = !pWhenReady, failed = boomerFail || stuck || msg == STALKER_NO_ADDRESS || msg == PlayerLogic.MSG_FORMAT,
             keys = BoomerPlayerKeys({ onBack() }, { togglePlay() }, { d -> if (cur.live) zap(d) else stepSeek(d) })
         )
@@ -1896,7 +1897,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
 
         // ---------------------------------------------------------------- Skip & next episode
         val seg0 = activeSeg?.takeIf { segVisible || controls }
-        if ((seg0 != null || showNextCard) && !Boomer.enabled && panel == Panel.NONE && !showChannels && !showGuide) {
+        if ((seg0 != null || showNextCard) && !SimplePlayer.on && panel == Panel.NONE && !showChannels && !showGuide) {
             Column(
                 Modifier.align(Alignment.BottomEnd).padding(end = PT.MarginX, bottom = if (!controls) 84.dp else if (touchUi) 292.dp else 188.dp),
                 horizontalAlignment = Alignment.End,

@@ -1,3 +1,9 @@
+## UPDATE 2026-12-28 - T-688 Kids profile (issue #581), branch `claude/issue-581-kids-profile`
+
+- `docs/tasks/T-688-kids-profile.md`, B-1090 to B-1096, TESTING T650 to T653. Pull request into `dev`; not merged. 4,885 unit tests, 0 failed; debug build passed. **Not device tested.**
+- Open: device steps of B-1090 to B-1096; the four open choices in the task file; website row (T-688); translations not checked by native speakers.
+- Reserved for this task: B-1097 to B-1099, T654 to T659 (unused). Other issue sessions run in parallel.
+
 ## UPDATE 2026-12-28 - T-684 retry of broken Live TV channels and faster portal title index (#558, branch claude/issue-558-retry-index, from dev)
 
 - `docs/tasks/T-684-retry-broken-channels-faster-index.md`, B-1070, TESTING T630. C1 and A implemented; B and C2 not. C1 has the switch "Retry broken channels", off by default.

@@ -137,6 +137,7 @@ class BackupCheckLogicTest {
             val own = files.filter { "\"$it\"" in s }.toMutableList()
             if (f.name == "DiscoverStore.kt") own += DiscoverPrefsLogic.FILE
             if (f.name == "SmartCatSettings.kt") own += SmartCatPrefsLogic.FILE
+            if (f.name == "Kids.kt") own += SmartCatPrefsLogic.FILE   // T-688: the settings of a Kids profile
             if (own.isEmpty()) continue
             val local = constant.findAll(s).associate { it.groupValues[1] to it.groupValues[2] }
             for (m in call.findAll(s)) {
