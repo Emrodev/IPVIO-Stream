@@ -147,6 +147,7 @@ internal val SETTING_HITS = listOf(
     SettingHit("TV-Programm (EPG)", 8, "live guide programm epg", SettingsTabLogic.GUIDE),
     SettingHit("Genre-Kategorien in Live TV", 8, "live tv kategorie", SettingsTabLogic.CHANNELS),
     SettingHit("Senderzeilen", 8, "live sender zeilen", SettingsTabLogic.CHANNELS),
+    SettingHit("Kartenstil", 8, "live sender karten farbe", SettingsTabLogic.CHANNELS),   // T-682
     SettingHit("Rückspulzeit", 8, "timeshift puffer stunden usb speicher", SettingsTabLogic.REWIND),   // T-527
     SettingHit("Player-Tasten (Live TV)", 8, "player tasten knöpfe buttons live score overlay reihenfolge", SettingsTabLogic.CONTROLS),
     SettingHit("Playlists verwalten", 9, "playlist liste", SettingsTabLogic.LISTS),
@@ -1655,6 +1656,9 @@ private fun LivePage(ctx: Context) {
     ToggleRow("Sender-Qualitäten bündeln", SettingsTouchLogic.hint(isTouch(), SettingsTouchLogic.BUNDLE_TV), General.bundleLive) { General.setBundleLive(ctx, it) }
     val rowSizes = listOf("Klein", "Normal", "Groß")
     SelectRow("Senderzeilen", rowSizes[General.channelRowSize], rowSizes, General.channelRowSize, help = listOf("Kleinere Zeilen zeigen mehr Sender auf einmal, das hilft auf großen Fernsehern. Größere Zeilen lassen sich aus der Ferne leichter lesen.")) { General.setChannelRowSize(ctx, it) }
+    val cardStyles = listOf("Normal", "Farbig")
+    val cardStyle = if (LiveSettings.cardColors) 1 else 0
+    SelectRow("Kartenstil", cardStyles[cardStyle], cardStyles, cardStyle, help = listOf("Farbig: Jede Senderkarte auf der Startseite von Live TV hat hinter dem Logo eine eigene Farbe. Normal: schlichte Karten.")) { LiveSettings.setCardColors(ctx, it == 1) }
     SettingBox {
         Text("Favoriten: ${Library.favs.size} Sender · ${CatFavs.list.size} Kategorien", color = Color.White, fontSize = settingsMetrics().rowTitle.sp, fontWeight = FontWeight.SemiBold)
         Hint(SettingsTouchLogic.hint(isTouch(), SettingsTouchLogic.FAVS_TV))
