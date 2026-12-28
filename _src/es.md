@@ -651,29 +651,27 @@ gh attestation verify IPVIO-Stream.apk --repo Emrodev/IPVIO-Stream
 Las versiones publicadas antes de añadir el paso de atestación no tienen atestación.
 Siguiente paso: [instala la app](install).
 
-=== quick-start-pc | start | pc,ordenador,sin teléfono,emulador,teclado,android studio,windows,mac,linux,principiante,configurar
-# Inicio rápido en el PC (sin teléfono)
+=== quick-start-pc | start | tv,tele,primer inicio,mando,principiante,configurar,lista de prueba,fire tv,google tv,android tv
+# Inicio rápido en la tele
+De la instalación al primer canal, paso a paso. Solo necesitas la tele y el mando.
 ! IPVIO Stream no ofrece contenido. Sin un proveedor de IPTV no hay canales, películas ni series. La app es solo un reproductor.
-Usa esta guía si no tienes el teléfono a mano. Todo se escribe con el teclado del PC. La app funciona en un emulador de Android TV en tu PC. No hemos probado todos los emuladores, así que los detalles pueden variar en el tuyo.
-Con el teléfono en lugar del teclado: en el TV escanea el código QR con el teléfono y escribe allí la dirección. Los demás pasos son iguales.
+Con el móvil es más rápido: escanea con él el código QR de la tele y escribe allí la dirección. Los demás pasos son iguales.
 ## 1. Consigue la dirección de tu lista
 Tu proveedor te da una dirección web (M3U), o un servidor, nombre de usuario y contraseña (Xtream). Sin uno de ellos la app no muestra canales.
 ¿Solo quieres probarlo? Usa la lista pública de prueba: https://iptv-org.github.io/iptv/index.m3u
 Es una lista pública y gratuita de un proyecto de la comunidad. Tiene unos 11.000 canales de internet, no solo ejemplos. No la operamos nosotros, y muchos canales dejan de funcionar o cambian. Úsala solo para probar la app.
-## 2. Inicia un emulador de Android TV
-Inicia un emulador de Android TV en tu PC, desde la línea de comandos o desde Android Studio. Déjalo en marcha.
-## 3. Instala la app en el emulador
-Descarga el archivo IPVIO-Stream.apk de la última versión en la página del proyecto. Instálalo en el emulador con el comando **adb install IPVIO-Stream.apk**.
-## 4. Abre Add playlist
-Inicia IPVIO Stream en el emulador y elige [[Add playlist]].
+## 2. Instala la app en la tele
+IPVIO Stream funciona en Fire TV, Google TV y Android TV. Aquí ves cómo instalarla: [Instalar la app](install).
+## 3. Abre Add playlist
+Abre IPVIO Stream en la tele y elige [[Add playlist]].
 {img:quick-add-playlist|Add playlist, choosing Enter it here}
-## 5. Escribe la lista con el teclado
-Elige [[Enter it here]], luego [[M3U link]] (o [[Xtream-Login]]). Escribe la dirección o los datos con el teclado del PC. Elige [[Add]]. Después el TV muestra un diálogo "Choose on the phone" con un código QR. Aquí no necesitas el teléfono: elige [[Choose on the TV]] para cerrarlo y seguir.
+## 4. Introduce la lista
+Elige [[Enter it here]], luego [[M3U link]] (o [[Xtream-Login]]). Escribe la dirección o los datos de acceso con el mando. Elige [[Add]]. Después la tele muestra un diálogo "Choose on the phone" con un código QR. También puedes seguir sin móvil: elige [[Choose on the TV]] para cerrarlo y continuar.
 {img:quick-m3u-form|M3U link form on the TV}
 {img:quick-url-typed|Address typed into the field, then Add}
 {img:quick-choose-on-phone|Choose on the phone dialog, closed with Choose on the TV}
-## 6. Elige países y carga los canales
+## 5. Elige países y carga los canales
 El TV muestra la pantalla "Which countries do you want to watch?". Elige una de las opciones: [[Download]], [[Choose on the phone]], [[Choose single categories]] o [[Load everything]]. Para elegir solo los países que necesitas, elige [[Choose single categories]]. Con menos países se carga más rápido. Luego espera a que aparezca la lista de canales.
 {img:quick-countries|The country screen}
-## 7. Si no pasa nada
-- **"Not found (404) or server not found"**: la dirección es incorrecta o el emulador no llega al servidor. Revisa la dirección letra por letra. Más información: [La lista no se carga](playlist-not-loading).
+## 6. Si no pasa nada
+- **"Not found (404) or server not found"**: la dirección es incorrecta o la tele no llega al servidor. Revisa la dirección letra por letra. Más información: [La lista no se carga](playlist-not-loading).

@@ -651,29 +651,27 @@ gh attestation verify IPVIO-Stream.apk --repo Emrodev/IPVIO-Stream
 Releases die zijn gepubliceerd voordat de attestatiestap is toegevoegd, hebben geen attestatie.
 Volgende stap: [installeer de app](install).
 
-=== quick-start-pc | start | pc,computer,zonder telefoon,emulator,toetsenbord,android studio,windows,mac,linux,beginner,instellen
-# Snelstart op de pc (zonder telefoon)
+=== quick-start-pc | start | tv,eerste start,afstandsbediening,beginner,instellen,testlijst,fire tv,google tv,android tv
+# Snelstart op je tv
+Van de installatie tot de eerste zender, stap voor stap. Je hebt alleen je tv en de afstandsbediening nodig.
 ! IPVIO Stream levert geen inhoud. Zonder IPTV-aanbieder zijn er geen zenders, films of series. De app is alleen een afspeelprogramma.
-Gebruik deze handleiding als je geen telefoon bij de hand hebt. Alles typ je in met het toetsenbord van de pc. De app draait op een Android TV-emulator op je pc. We hebben niet elke emulator getest, dus details kunnen bij jou anders zijn.
-Met de telefoon in plaats van het toetsenbord: scan op de tv de QR-code met je telefoon en typ daar het adres in. De overige stappen blijven gelijk.
+Met je telefoon gaat het sneller: scan de QR-code op de tv en typ daar het adres in. De overige stappen blijven gelijk.
 ## 1. Haal het adres van je lijst op
 Je aanbieder geeft je een webadres (M3U), of een server, gebruikersnaam en wachtwoord (Xtream). Zonder een van deze toont de app geen zenders.
 Alleen even uitproberen? Gebruik de openbare testlijst: https://iptv-org.github.io/iptv/index.m3u
 Dit is een gratis openbare lijst van een communityproject. Ze bevat ongeveer 11.000 zenders van internet, niet alleen voorbeelden. Wij beheren de lijst niet, en veel zenders werken niet meer of veranderen. Gebruik hem alleen om de app te proberen.
-## 2. Start een Android TV-emulator
-Start op je pc een Android TV-emulator, via de opdrachtregel of via Android Studio. Laat hem draaien.
-## 3. Installeer de app op de emulator
-Download het bestand IPVIO-Stream.apk van de nieuwste release op de projectpagina. Installeer het op de emulator met de opdracht **adb install IPVIO-Stream.apk**.
-## 4. Open Add playlist
-Start IPVIO Stream in de emulator en kies [[Add playlist]].
+## 2. Installeer de app op je tv
+IPVIO Stream werkt op Fire TV, Google TV en Android TV. Zo installeer je de app: [App installeren](install).
+## 3. Open Add playlist
+Open IPVIO Stream op je tv en kies [[Add playlist]].
 {img:quick-add-playlist|Add playlist, choosing Enter it here}
-## 5. Voer de lijst in met het toetsenbord
-Kies [[Enter it here]], dan [[M3U link]] (of [[Xtream-Login]]). Typ het adres of de inloggegevens met het toetsenbord van de pc. Kies [[Add]]. Daarna toont de tv een venster "Choose on the phone" met een QR-code. Je hebt hier geen telefoon nodig: kies [[Choose on the TV]] om het venster te sluiten en verder te gaan.
+## 4. Voer de playlist in
+Kies [[Enter it here]], dan [[M3U link]] (of [[Xtream-Login]]). Typ het adres of de inloggegevens met de afstandsbediening. Kies [[Add]]. Daarna toont de tv een venster "Choose on the phone" met een QR-code. Het kan ook zonder telefoon: kies [[Choose on the TV]] om het venster te sluiten en verder te gaan.
 {img:quick-m3u-form|M3U link form on the TV}
 {img:quick-url-typed|Address typed into the field, then Add}
 {img:quick-choose-on-phone|Choose on the phone dialog, closed with Choose on the TV}
-## 6. Kies landen en laad de zenders
+## 5. Kies landen en laad de zenders
 De tv toont het scherm "Which countries do you want to watch?". Kies een van de opties: [[Download]], [[Choose on the phone]], [[Choose single categories]] of [[Load everything]]. Om alleen de landen te kiezen die je nodig hebt, kies je [[Choose single categories]]. Minder landen laden sneller. Wacht daarna tot de zenderlijst verschijnt.
 {img:quick-countries|The country screen}
-## 7. Als er niets gebeurt
-- **"Not found (404) or server not found"**: het adres is fout, of de emulator bereikt de server niet. Controleer het adres letter voor letter. Details: [De lijst laadt niet](playlist-not-loading).
+## 6. Als er niets gebeurt
+- **"Not found (404) or server not found"**: het adres is fout, of de tv bereikt de server niet. Controleer het adres letter voor letter. Details: [De lijst laadt niet](playlist-not-loading).

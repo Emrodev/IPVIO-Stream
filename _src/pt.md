@@ -651,29 +651,27 @@ gh attestation verify IPVIO-Stream.apk --repo Emrodev/IPVIO-Stream
 As versões publicadas antes da inclusão do passo de atestado não têm atestado.
 Próximo passo: [instale o app](install).
 
-=== quick-start-pc | start | pc,computador,sem celular,emulador,teclado,android studio,windows,mac,linux,iniciante,configurar
-# Início rápido no PC (sem celular)
+=== quick-start-pc | start | tv,primeiro início,controle remoto,iniciante,configurar,lista de teste,fire tv,google tv,android tv
+# Início rápido na TV
+Da instalação ao primeiro canal, passo a passo. Você só precisa da TV e do controle remoto.
 ! O IPVIO Stream não fornece nenhum conteúdo. Sem um provedor de IPTV não há canais, filmes nem séries. O app é apenas um reprodutor.
-Use este guia se não tiver o celular por perto. Tudo é digitado no teclado do PC. O app roda em um emulador de Android TV no seu PC. Não testamos todos os emuladores, então os detalhes podem ser diferentes no seu.
-Com o celular em vez do teclado: na TV, escaneie o QR code com o celular e digite lá o endereço. As demais etapas continuam iguais.
+Com o celular é mais rápido: leia com ele o código QR da TV e digite lá o endereço. Os demais passos continuam iguais.
 ## 1. Obtenha o endereço da lista
 Seu provedor fornece um endereço web (M3U), ou um servidor, nome de usuário e senha (Xtream). Sem um deles, o app não mostra canais.
 Quer apenas testar? Use a lista de teste pública: https://iptv-org.github.io/iptv/index.m3u
 É uma lista pública e gratuita de um projeto da comunidade. Ela tem cerca de 11.000 canais da internet, não apenas exemplos. Não somos nós que a mantemos, e muitos canais deixam de funcionar ou mudam. Use-a apenas para experimentar o app.
-## 2. Inicie um emulador de Android TV
-Inicie um emulador de Android TV no seu PC, pela linha de comando ou pelo Android Studio. Deixe-o rodando.
-## 3. Instale o app no emulador
-Baixe o arquivo IPVIO-Stream.apk da versão mais recente na página do projeto. Instale-o no emulador com o comando **adb install IPVIO-Stream.apk**.
-## 4. Abra o Add playlist
-Inicie o IPVIO Stream no emulador e escolha [[Add playlist]].
+## 2. Instale o app na TV
+O IPVIO Stream funciona em Fire TV, Google TV e Android TV. Veja como instalar: [Instalar o app](install).
+## 3. Abra o Add playlist
+Abra o IPVIO Stream na TV e escolha [[Add playlist]].
 {img:quick-add-playlist|Add playlist, choosing Enter it here}
-## 5. Digite a lista com o teclado
-Escolha [[Enter it here]], depois [[M3U link]] (ou [[Xtream-Login]]). Digite o endereço ou os dados de acesso com o teclado do PC. Escolha [[Add]]. Depois a TV mostra uma janela "Choose on the phone" com um QR code. O celular não é necessário aqui: escolha [[Choose on the TV]] para fechar a janela e continuar.
+## 4. Digite a lista
+Escolha [[Enter it here]], depois [[M3U link]] (ou [[Xtream-Login]]). Digite o endereço ou os dados de acesso com o controle remoto. Escolha [[Add]]. Depois a TV mostra uma janela "Choose on the phone" com um código QR. Dá para continuar sem o celular: escolha [[Choose on the TV]] para fechar a janela e seguir.
 {img:quick-m3u-form|M3U link form on the TV}
 {img:quick-url-typed|Address typed into the field, then Add}
 {img:quick-choose-on-phone|Choose on the phone dialog, closed with Choose on the TV}
-## 6. Escolha os países e carregue os canais
+## 5. Escolha os países e carregue os canais
 A TV mostra a tela "Which countries do you want to watch?". Escolha uma das opções: [[Download]], [[Choose on the phone]], [[Choose single categories]] ou [[Load everything]]. Para escolher só os países de que precisa, escolha [[Choose single categories]]. Com menos países, o carregamento é mais rápido. Depois, espere a lista de canais aparecer.
 {img:quick-countries|The country screen}
-## 7. Se nada acontecer
-- **"Not found (404) or server not found"**: o endereço está errado, ou o emulador não alcança o servidor. Confira o endereço letra por letra. Detalhes: [A lista não carrega](playlist-not-loading).
+## 6. Se nada acontecer
+- **"Not found (404) or server not found"**: o endereço está errado, ou a TV não alcança o servidor. Confira o endereço letra por letra. Detalhes: [A lista não carrega](playlist-not-loading).

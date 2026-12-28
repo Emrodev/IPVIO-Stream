@@ -652,29 +652,27 @@ gh attestation verify IPVIO-Stream.apk --repo Emrodev/IPVIO-Stream
 Releases published before the attestation step was added have no attestation.
 Next step: [install the app](install).
 
-=== quick-start-pc | start | pc,computer,no phone,emulator,keyboard,android studio,windows,mac,linux,beginner,setup
-# Quick start on a PC (no phone)
+=== quick-start-pc | start | tv,first start,remote,beginner,setup,test list,fire tv,google tv,android tv
+# Quick start on your TV
+From the installation to the first channel, step by step. All you need is your TV and the remote.
 ! IPVIO Stream does not provide any content. Without an IPTV provider there are no channels, movies or series. The app is only a player.
-Use this guide if you have no phone at hand. Everything is typed on your PC keyboard. The app runs on an Android TV emulator on your PC. We have not tested every emulator, so details may differ on yours.
-Phone instead of keyboard: on the TV, scan the QR code with your phone and type the address there. The other steps stay the same.
+Faster with your phone: scan the QR code on the TV with your phone and type the address there. The other steps stay the same.
 ## 1. Get your playlist address
 Your provider gives you a web address (M3U), or a server, user name and password (Xtream). Without one of them the app shows no channels.
 Just trying it out? Use the public test list: https://iptv-org.github.io/iptv/index.m3u
 This is a free public list from a community project. It holds about 11,000 channels from the internet, not only examples. We do not run them, and many of them stop working or change. Use it only to try the app.
-## 2. Start an Android TV emulator
-Start an Android TV emulator on your PC, from the command line or from Android Studio. Keep it running.
-## 3. Install the app on the emulator
-Get the file IPVIO-Stream.apk from the latest release on the project page. Install it on the emulator with the command **adb install IPVIO-Stream.apk**.
-## 4. Open Add playlist
-Start IPVIO Stream in the emulator and choose [[Add playlist]].
+## 2. Install the app on your TV
+IPVIO Stream runs on Fire TV, Google TV and Android TV. This guide shows how to install it: [Install the app](install).
+## 3. Open Add playlist
+Open IPVIO Stream on your TV and choose [[Add playlist]].
 {img:quick-add-playlist|Add playlist, choosing Enter it here}
-## 5. Enter the playlist with the keyboard
-Choose [[Enter it here]], then [[M3U link]] (or [[Xtream-Login]]). Type the address or the login with your PC keyboard. Choose [[Add]]. Then the TV shows a dialog "Choose on the phone" with a QR code. You do not need the phone here: choose [[Choose on the TV]] to close it and continue.
+## 4. Enter the playlist
+Choose [[Enter it here]], then [[M3U link]] (or [[Xtream-Login]]). Type the address or the login with the remote. Choose [[Add]]. Then the TV shows a dialog "Choose on the phone" with a QR code. You can do it without a phone: choose [[Choose on the TV]] to close it and continue.
 {img:quick-m3u-form|M3U link form on the TV}
 {img:quick-url-typed|Address typed into the field, then Add}
 {img:quick-choose-on-phone|Choose on the phone dialog, closed with Choose on the TV}
-## 6. Choose countries and load the channels
+## 5. Choose countries and load the channels
 The TV shows the screen "Which countries do you want to watch?". Choose one of the options: [[Download]], [[Choose on the phone]], [[Choose single categories]] or [[Load everything]]. To pick only the countries you need, choose [[Choose single categories]]. Fewer countries load faster. Then wait until the channel list appears.
 {img:quick-countries|The country screen}
-## 7. If nothing happens
-- **"Not found (404) or server not found"**: the address is wrong, or the emulator cannot reach the server. Check the address letter by letter. Details: [The playlist does not load](playlist-not-loading).
+## 6. If nothing happens
+- **"Not found (404) or server not found"**: the address is wrong, or the TV cannot reach the server. Check the address letter by letter. Details: [The playlist does not load](playlist-not-loading).

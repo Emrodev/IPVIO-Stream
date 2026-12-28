@@ -651,29 +651,27 @@ gh attestation verify IPVIO-Stream.apk --repo Emrodev/IPVIO-Stream
 Onay adımı eklenmeden önce yayımlanan sürümlerin onayı yoktur.
 Sonraki adım: [uygulamayı kur](install).
 
-=== quick-start-pc | start | pc,bilgisayar,telefonsuz,emülatör,klavye,android studio,windows,mac,linux,başlangıç,kurulum
-# Bilgisayarda hızlı başlangıç (telefonsuz)
+=== quick-start-pc | start | tv,televizyon,ilk açılış,uzaktan kumanda,başlangıç,kurulum,test listesi,fire tv,google tv,android tv
+# Televizyonda hızlı başlangıç
+Kurulumdan ilk kanala kadar adım adım. Yalnızca televizyonunuz ve kumandanız yeterli.
 ! IPVIO Stream hiçbir içerik sağlamaz. IPTV sağlayıcısı olmadan kanal, film veya dizi yoktur. Uygulama yalnızca bir oynatıcıdır.
-Yanınızda telefon yoksa bu kılavuzu kullanın. Her şey bilgisayar klavyesiyle yazılır. Uygulama bilgisayarınızda bir Android TV emülatöründe çalışır. Tüm emülatörleri test etmedik, bu yüzden ayrıntılar sizinkinde farklı olabilir.
-Klavye yerine telefonla: TV'de QR kodu telefonunuzla tarayın ve adresi orada yazın. Diğer adımlar aynıdır.
+Telefonla daha hızlıdır: televizyondaki QR kodu telefonunuzla okutun ve adresi orada yazın. Diğer adımlar aynıdır.
 ## 1. Liste adresinizi alın
 Sağlayıcınız bir web adresi (M3U) ya da sunucu, kullanıcı adı ve şifre (Xtream) verir. Bunlardan biri olmadan uygulama kanal göstermez.
 Sadece denemek mi istiyorsunuz? Herkese açık test listesini kullanın: https://iptv-org.github.io/iptv/index.m3u
 Bu, bir topluluk projesinden ücretsiz ve herkese açık bir listedir. İnternetten yaklaşık 11.000 kanal içerir, yalnızca örnekler değil. Listeyi biz işletmiyoruz; birçok kanal çalışmayı durdurur veya değişir. Yalnızca uygulamayı denemek için kullanın.
-## 2. Bir Android TV emülatörü başlatın
-Bilgisayarınızda komut satırından ya da Android Studio'dan bir Android TV emülatörü başlatın. Açık bırakın.
-## 3. Uygulamayı emülatöre kurun
-Proje sayfasındaki en son sürümden IPVIO-Stream.apk dosyasını indirin. **adb install IPVIO-Stream.apk** komutuyla emülatöre kurun.
-## 4. Add playlist'i açın
-Emülatörde IPVIO Stream'i başlatın ve [[Add playlist]] seçin.
+## 2. Uygulamayı televizyona kurun
+IPVIO Stream; Fire TV, Google TV ve Android TV'de çalışır. Nasıl kurulacağı burada: [Uygulamayı kurma](install).
+## 3. Add playlist'i açın
+Televizyonda IPVIO Stream'i açın ve [[Add playlist]] seçin.
 {img:quick-add-playlist|Add playlist, choosing Enter it here}
-## 5. Listeyi klavyeyle girin
-[[Enter it here]], sonra [[M3U link]] (veya [[Xtream-Login]]) seçin. Adresi veya giriş bilgilerini bilgisayar klavyesiyle yazın. [[Add]] seçin. Ardından TV, QR kodlu "Choose on the phone" penceresini gösterir. Burada telefona gerek yok: pencereyi kapatıp devam etmek için [[Choose on the TV]] seçin.
+## 4. Listeyi girin
+[[Enter it here]], sonra [[M3U link]] (veya [[Xtream-Login]]) seçin. Adresi veya giriş bilgilerini kumandayla yazın. [[Add]] seçin. Ardından televizyon, QR kodlu "Choose on the phone" penceresini gösterir. Telefonsuz da devam edebilirsiniz: pencereyi kapatıp ilerlemek için [[Choose on the TV]] seçin.
 {img:quick-m3u-form|M3U link form on the TV}
 {img:quick-url-typed|Address typed into the field, then Add}
 {img:quick-choose-on-phone|Choose on the phone dialog, closed with Choose on the TV}
-## 6. Ülkeleri seçin ve kanalları yükleyin
+## 5. Ülkeleri seçin ve kanalları yükleyin
 TV "Which countries do you want to watch?" ekranını gösterir. Seçeneklerden birini seçin: [[Download]], [[Choose on the phone]], [[Choose single categories]] veya [[Load everything]]. Yalnızca ihtiyacınız olan ülkeleri seçmek için [[Choose single categories]] seçin. Daha az ülke daha hızlı yüklenir. Sonra kanal listesinin görünmesini bekleyin.
 {img:quick-countries|The country screen}
-## 7. Bir şey olmazsa
-- **"Not found (404) or server not found"**: Adres yanlış olabilir ya da emülatör sunucuya ulaşamıyordur. Adresi harf harf kontrol edin. Ayrıntılar: [Liste yüklenmiyor](playlist-not-loading).
+## 6. Bir şey olmazsa
+- **"Not found (404) or server not found"**: Adres yanlış olabilir ya da televizyon sunucuya ulaşamıyordur. Adresi harf harf kontrol edin. Ayrıntılar: [Liste yüklenmiyor](playlist-not-loading).
