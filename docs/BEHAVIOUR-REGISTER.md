@@ -6824,3 +6824,13 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `QualityLogic.screenHeight(modes, tv, panel)` in `app/src/main/java/com/ipvio/stream/Playback.kt`
 - Test steps (4K TV): 1. Settings > Player > Source & quality: the line "This device:" says "4K screen". 2. Play a movie that has a 4K and another source: no notice at the start, the stream info shows 4K.
 - Status: JVM tests `PlaybackLogicTest`; step 1 checked on an Android TV 11 with a 4K panel, step 2 (4K playback) **not tested**.
+
+### B-990 Category and genre rows start with the newest titles, like their "Show all" page (T-663)
+
+- Expected: on Movies and Series the rows of the provider categories or automatic genres, and on Home the genre rows of movies and series, show the first 60 titles in the order of the "Recently added" sort: newest first by the provider's added date; without any date the last titles of the list first. With that sort, "Show all" of the row starts with the same titles. The number next to "Show all" is still the size of the whole group. The order of the rows themselves, "Recently added", "Top rated" and the collections are unchanged. With another default sort (Settings > View) "Show all" follows that setting, the row stays newest first.
+- Marker: `fun <T> groupRows(groups: Map<String, List<T>>, n: Int = ROW_CARDS, added: (T) -> Long): Map<String, List<T>> =` in `app/src/main/java/com/ipvio/stream/RecentSortLogic.kt`
+- Marker: `val movieNew = RecentSortLogic.groupRows(movieG) { it.added }` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `val row = p.groupNew[g] ?: l   // T-663` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `val genNewM: Map<String, List<Item>> = RecentSortLogic.groupRows(genM.orEmpty()) { it.added }` in `app/src/main/java/com/ipvio/stream/HomeDb.kt`
+- Test steps (TV): 1. Movies: scroll to a category row, note its first five titles, choose "Show all" (sort "Recently added"): the same titles in the same order. 2. The same on Series. 3. Home with a genre row of movies or series: the same. 4. Open a title from the row, press Back: the same card has the focus. 5. A playlist without added dates (plain M3U): row and "Show all" start with the same titles. 6. A playlist with more than 60,000 movies and series and automatic genres: steps 1 and 3.
+- Status: JVM test `RecentSortLogicTest.groupRows_startLikeTheirShowAllPage`; steps 1, 2 and 4 device tested on a Smart TV Pro (27 Dec 2026, two movie categories and one series category); steps 3, 5 and 6 **not device tested**.

@@ -534,3 +534,4 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T537 | Phone remote keeps its normal size (T-658): device or phone browser only, B-786 | not device tested |
 | T538 | Categories page keeps further playlists after leaving and returning (T-659): `CatRebuildLogicTest` (when the page is built again). Return from the player: device only, B-987 | run with Gradle; not device tested |
 | T539 | 4K panel behind Full HD menus (T-660): `PlaybackLogicTest` (stated panel size only raises and only on a TV, unreadable values). Reading the value on a real TV: device only, B-988 | run with Gradle; "4K screen" seen on an Android TV 11 with a 4K panel; 4K playback not tried |
+| T541 | Category and genre rows start like their "Show all" page (T-663): `RecentSortLogicTest` (dated, undated and partly dated groups; the group itself stays unsorted). Rows on screen: device only, B-990 | run with Gradle; rows of Movies and Series seen on a Smart TV Pro |
