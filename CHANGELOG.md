@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+- Movies, Series and Home: the category and genre rows now show their newest titles first, in the same order as their "Show all"
+  page. Before, a row started with the first titles of the provider's list, often the oldest ones, so new titles were only seen
+  behind "Show all". Without dates from the provider, the last titles of the list come first, as on that page (T-663, B-990).
+- Movies and Series, title lists in the "Grid" view on TV: a small strip above the posters shows the title, year, genre, length,
+  ratings and the beginning of the description of the highlighted title. The filters stay on top, OK opens the title as before. The "Cinema"
+  view, phones and tablets are unchanged (T-665, B-992).
+- Kids hub: titles whose genre is recognised while the age ratings are already being asked get their rating in the same loading,
+  no longer only at the next start of the app (T-666, B-993). Not device tested.
+- Fixed: the Sports Hub showed only cricket, "No games today." and "No table available.", because ESPN refused requests to the address the app used (reported by several
+  users and projects, not seen from every network). All
+  ESPN requests now use the address that still answers. Top players are asked for soccer only; for the other sports the answer has no
+  usable lists and can be up to 28 MB (T-664, B-991). Checked on an Android 14 TV; team and player pages not device tested.
 - Fixed: the categories page of Movies and Series could show only the main playlist's categories after returning from a title
   or the player, although further playlists were ticked. It happened when a playlist was ticked or finished loading while the
   page was open (T-659, B-987). Not device tested.

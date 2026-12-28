@@ -91,7 +91,11 @@ object SmartCatFetch {
                     // empty until they come
                     ages(store)
                     // also after the ratings gave up: one title that always fails must not leave the lists unfinished for good
-                    run(store, s.lists(), false, skip)
+                    if (run(store, s.lists(), false, skip)) {
+                        // T-666: titles whose genre was detected after the ratings had started are asked now, not at the next loading
+                        Classifier.awaitDetection()
+                        ages(store)
+                    }
                 }
             }
         }
@@ -147,7 +151,8 @@ object SmartCatFetch {
 
     /**
      * T-276g: asks TMDB for the age ratings of the titles that could be in the Kids hub, one request per title at the pace of the
-     * lists. Each rating is stored at once. New titles are asked at the next start of the loading.
+     * lists. Each rating is stored at once. Only the titles known when it is called: [restart] calls it again after the genre
+     * detection (T-666).
      */
     private suspend fun ages(store: SmartCatStore) {
         val t0 = System.currentTimeMillis()

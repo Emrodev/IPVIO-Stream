@@ -1,3 +1,21 @@
+## UPDATE 2026-12-28 - pull requests #579, #580 and #592 to #595 merged into dev together
+
+- The maintainer approved the merge, including the visible changes of T-663, T-665 and T-666. The older "needs approval" notes below are done.
+- Open: device tests as listed per task.
+- Next free: T-667, B-994, TESTING T545.
+
+## UPDATE 2026-12-28 - T-666 late kids titles rated in the same loading (branch fix/kids-age-ratings-tail, from dev)
+
+- `docs/tasks/T-666-kids-late-genre-ratings.md`, B-993, TESTING T544. Unit tests and debug build passed; not device tested.
+- Open: needs the maintainer's approval (visible effect). T-663 to T-665 are used by open pull requests.
+- Next free: T-667, B-994, TESTING T545.
+
+## UPDATE 2026-12-27 - T-664 Sports Hub: ESPN address refused (branch fix/sports-espn-address, from dev)
+
+- `docs/tasks/T-664-espn-address-refused.md`, B-991, TESTING T542. Unit tests run; games, tables and the game page checked on an Android 14 TV.
+- Open: team page, player page and top scorers on a device. The league page still says "No games today." when the service does not answer.
+- T-663, B-990 and T541 are used by another branch. Next free: T-665, B-992, TESTING T543.
+
 ## UPDATE 2026-12-27 - T-662 README for 1.6, branch `claude/funny-darwin-f541uj`
 
 - README text and screenshots updated from the website. No app code changed. Pull request into `dev`.
