@@ -651,7 +651,7 @@ gh attestation verify IPVIO-Stream.apk --repo Emrodev/IPVIO-Stream
 Onay adımı eklenmeden önce yayımlanan sürümlerin onayı yoktur.
 Sonraki adım: [uygulamayı kur](install).
 
-=== quick-start-pc | start | tv,televizyon,ilk açılış,uzaktan kumanda,başlangıç,kurulum,test listesi,fire tv,google tv,android tv
+=== quick-start-tv | start | tv,televizyon,ilk açılış,uzaktan kumanda,başlangıç,kurulum,test listesi,fire tv,google tv,android tv
 # Televizyonda hızlı başlangıç
 Kurulumdan ilk kanala kadar adım adım. Yalnızca televizyonunuz ve kumandanız yeterli.
 ! IPVIO Stream hiçbir içerik sağlamaz. IPTV sağlayıcısı olmadan kanal, film veya dizi yoktur. Uygulama yalnızca bir oynatıcıdır.

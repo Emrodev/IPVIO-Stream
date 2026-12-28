@@ -651,7 +651,7 @@ gh attestation verify IPVIO-Stream.apk --repo Emrodev/IPVIO-Stream
 As versões publicadas antes da inclusão do passo de atestado não têm atestado.
 Próximo passo: [instale o app](install).
 
-=== quick-start-pc | start | tv,primeiro início,controle remoto,iniciante,configurar,lista de teste,fire tv,google tv,android tv
+=== quick-start-tv | start | tv,primeiro início,controle remoto,iniciante,configurar,lista de teste,fire tv,google tv,android tv
 # Início rápido na TV
 Da instalação ao primeiro canal, passo a passo. Você só precisa da TV e do controle remoto.
 ! O IPVIO Stream não fornece nenhum conteúdo. Sem um provedor de IPTV não há canais, filmes nem séries. O app é apenas um reprodutor.

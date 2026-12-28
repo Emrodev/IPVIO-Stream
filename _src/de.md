@@ -652,7 +652,7 @@ gh attestation verify IPVIO-Stream.apk --repo Emrodev/IPVIO-Stream
 Releases von vor der Einführung dieses Schritts haben keinen Nachweis.
 Nächster Schritt: [App installieren](install).
 
-=== quick-start-pc | start | tv,fernseher,erster start,fernbedienung,anfänger,einrichten,testliste,fire tv,google tv,android tv
+=== quick-start-tv | start | tv,fernseher,erster start,fernbedienung,anfänger,einrichten,testliste,fire tv,google tv,android tv
 # Schnellstart am Fernseher
 Von der Installation bis zum ersten Sender, Schritt für Schritt. Du brauchst nur deinen Fernseher und die Fernbedienung.
 ! IPVIO Stream liefert keinen Inhalt. Ohne IPTV-Anbieter gibt es keine Sender, Filme oder Serien. Die App ist nur ein Abspielprogramm.
