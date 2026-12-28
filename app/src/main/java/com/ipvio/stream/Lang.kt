@@ -106,6 +106,7 @@ object Lang {
         loadT656Texts()  // T-656: settings tabs, trailer hint
         loadT668Texts()  // T-668: password of a backup with playlists
         loadT684Texts()  // T-684: retry broken channels
+        loadT682Texts()  // T-682: card style of the Live TV channel cards
         loadT632Texts()  // T-632: new channels category
         loadT631Texts()  // T-631: hide the episode pictures of a series
         loadT630Texts()  // T-630: TV guide without data

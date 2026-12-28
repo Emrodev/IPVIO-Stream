@@ -81,6 +81,7 @@ object SettingsReset {
                 LiveSettings.setUpIsNext(ctx, false)
                 LiveSettings.setGenres(ctx, true)
                 LiveSettings.setGuidePreview(ctx, false)
+                LiveSettings.setCardColors(ctx, false)
                 Reminders.setLead(ctx, DEFAULT_REMINDER_LEAD_MIN)
                 PlayerButtonPrefs.reset(ctx)
                 DriveSync.setAutoRecordings(ctx, false)
