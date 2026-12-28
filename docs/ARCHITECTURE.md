@@ -103,6 +103,7 @@ Libraries (all declared with versions in `app/build.gradle.kts`; the version cat
 | Jellyfin media3-ffmpeg-decoder 1.9.0+1 | loaded by reflection | version gap to Media3 1.11.1, not tested on a device |
 | okhttp 4.12.0 | imported in 27 files | |
 | coil-compose 2.7.0 | imported in 24 files | |
+| xz 1.13 (`org.tukaani:xz`) | `EpgStreamLogic.kt`, `Epg.kt` | unpacks `.xz` TV guides (T-678) |
 | work-runtime-ktx 2.10.0 | see "Background work" above | |
 | junit 4.13.2 | tests | |
 | androidx.core (FileProvider), lifecycle | transitive, no own declaration | `AppUpdate.kt:10`, `PlayerScreen.kt:79-80` |

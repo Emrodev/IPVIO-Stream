@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- TV guide: guide files compressed with XZ (`.xml.xz`) can be used, besides gzip and plain XML. The app recognizes the format from the content, not from the address. A file that needs more memory to unpack than the device can give is skipped and noted in Diagnostics; other guide files still load (T-678, B-1040, #346). Not device tested.
 - A backup with playlists is now encrypted with a password of at least 8 characters that you type on the TV, both as a file and over Wi-Fi ("Release playlists with a password"). Restoring it asks for that password. Older app versions do not restore the playlists from such a file; backups written before still restore.
 
 - Phone pages: the code on the TV now has 6 digits instead of 4. A web page other than the TV's own can no longer send anything to the TV through the phone's browser, and the lock after five wrong codes also holds for requests sent at the same time. A phone that remembered the old code asks once more (T-667, B-994). Not device tested.

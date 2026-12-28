@@ -1,3 +1,8 @@
+## UPDATE 2026-12-28 - T-678 TV guides compressed with XZ (#346, branch claude/issue-346-xz-epg)
+
+- `docs/tasks/T-678-xz-tv-guide.md`, B-1040, TESTING T600. Pull request into `dev`. Unit tests run in CI; not device tested.
+- Open: device steps of B-1040; a release (R8) build with the new library; website row.
+
 ## UPDATE 2026-12-28 - T-668 backup with playlists is encrypted (implemented)
 
 - Approved with D1 to D3 as recommended. `docs/tasks/T-668-protect-full-backup.md`, B-995, TESTING T546. Unit tests run in CI only; not device tested.
