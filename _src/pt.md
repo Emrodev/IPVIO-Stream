@@ -582,35 +582,11 @@ gh attestation verify IPVIO-Stream.apk --repo Emrodev/IPVIO-Stream
 As versões publicadas antes da inclusão do passo de atestado não têm atestado.
 Próximo passo: [instale o app](install).
 
-=== quick-start-phone | start | celular,início rápido,primeira vez,passo a passo,qr code,m3u,xtream,lista de teste,iniciante,configurar,smartphone
-# Início rápido com o celular
-! O IPVIO Stream não fornece nenhum conteúdo. Sem um provedor de IPTV não há canais, filmes nem séries. O app é apenas um reprodutor.
-Este guia leva cerca de dez minutos. Você precisa da TV (Fire TV ou Android TV) com o app instalado, do celular e dos dois aparelhos na mesma rede Wi-Fi.
-## 1. Obtenha o endereço da lista
-Seu provedor fornece um endereço web (M3U), ou um servidor, nome de usuário e senha (Xtream). Sem um deles, o app não mostra canais.
-Quer apenas testar? Use a lista de teste pública: https://iptv-org.github.io/iptv/index.m3u
-É uma lista pública e gratuita de um projeto da comunidade. Ela tem cerca de 11.000 canais da internet, não apenas exemplos. Não somos nós que a mantemos, e muitos canais deixam de funcionar ou mudam. Use-a apenas para experimentar o app.
-## 2. Instale o app na TV
-Siga [Instalar o app no Fire TV ou Android TV](install).
-## 3. Coloque a TV e o celular na mesma Wi-Fi
-Os dois aparelhos precisam estar na mesma rede doméstica.
-## 4. Escaneie o QR code
-Abra o app na TV e escolha [[Add playlist]]. Escaneie com a câmera do celular, ou abra no navegador o endereço mostrado ao lado do código. O celular abre uma página. Se ela pedir um código, digite o código de 4 dígitos que aparece na TV.
-{img:quick-add-playlist|Add playlist, with the QR code next to the form}
-## 5. Digite a lista no celular
-Digite o endereço ou os dados de acesso no celular e envie. Depois a TV continua sozinha. Você não precisa apertar nenhum botão na TV.
-{img:quick-m3u-form|M3U link form on the TV}
-## 6. Escolha os países e carregue os canais
-A TV mostra a tela "Which countries do you want to watch?". Escolha uma das opções: [[Download]], [[Choose on the phone]], [[Choose single categories]] ou [[Load everything]]. Para escolher só os países de que precisa, escolha [[Choose single categories]]. Com menos países, o carregamento é mais rápido. Depois, espere a lista de canais aparecer.
-{img:quick-countries|The country screen}
-## 7. Se nada acontecer
-* **"Not found (404) or server not found"**: o endereço está errado, ou a TV não alcança o servidor. Confira o endereço letra por letra e a Wi-Fi. Detalhes: [A lista não carrega](playlist-not-loading).
-Use a página do celular somente em casa, na sua própria Wi-Fi. Ela não é criptografada.
-
 === quick-start-pc | start | pc,computador,sem celular,emulador,teclado,android studio,windows,mac,linux,iniciante,configurar
 # Início rápido no PC (sem celular)
 ! O IPVIO Stream não fornece nenhum conteúdo. Sem um provedor de IPTV não há canais, filmes nem séries. O app é apenas um reprodutor.
 Use este guia se não tiver o celular por perto. Tudo é digitado no teclado do PC. O app roda em um emulador de Android TV no seu PC. Não testamos todos os emuladores, então os detalhes podem ser diferentes no seu.
+Com o celular em vez do teclado: na TV, escaneie o QR code com o celular e digite lá o endereço. As demais etapas continuam iguais.
 ## 1. Obtenha o endereço da lista
 Seu provedor fornece um endereço web (M3U), ou um servidor, nome de usuário e senha (Xtream). Sem um deles, o app não mostra canais.
 Quer apenas testar? Use a lista de teste pública: https://iptv-org.github.io/iptv/index.m3u

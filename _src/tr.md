@@ -582,35 +582,11 @@ gh attestation verify IPVIO-Stream.apk --repo Emrodev/IPVIO-Stream
 Onay adımı eklenmeden önce yayımlanan sürümlerin onayı yoktur.
 Sonraki adım: [uygulamayı kur](install).
 
-=== quick-start-phone | start | telefon,hızlı başlangıç,ilk kez,adım adım,qr kod,m3u,xtream,test listesi,başlangıç,kurulum,akıllı telefon
-# Telefonla hızlı başlangıç
-! IPVIO Stream hiçbir içerik sağlamaz. IPTV sağlayıcısı olmadan kanal, film veya dizi yoktur. Uygulama yalnızca bir oynatıcıdır.
-Bu kılavuz yaklaşık on dakika sürer. TV'nin (Fire TV veya Android TV) uygulamasının kurulu olması, telefonunuzun ve iki cihazın aynı Wi-Fi ağında olması gerekir.
-## 1. Liste adresinizi alın
-Sağlayıcınız bir web adresi (M3U) ya da sunucu, kullanıcı adı ve şifre (Xtream) verir. Bunlardan biri olmadan uygulama kanal göstermez.
-Sadece denemek mi istiyorsunuz? Herkese açık test listesini kullanın: https://iptv-org.github.io/iptv/index.m3u
-Bu, bir topluluk projesinden ücretsiz ve herkese açık bir listedir. İnternetten yaklaşık 11.000 kanal içerir, yalnızca örnekler değil. Listeyi biz işletmiyoruz; birçok kanal çalışmayı durdurur veya değişir. Yalnızca uygulamayı denemek için kullanın.
-## 2. Uygulamayı TV'ye kurun
-[Fire TV veya Android TV'ye uygulama kurma](install) kılavuzunu izleyin.
-## 3. TV ve telefonu aynı Wi-Fi'ye bağlayın
-İki cihaz da aynı ev ağında olmalıdır.
-## 4. QR kodu tarayın
-TV'de uygulamayı açın ve [[Add playlist]] seçin. Telefon kamerasıyla tarayın ya da kodun yanındaki adresi tarayıcıda açın. Telefonda bir sayfa açılır. Kod isterse, TV'de görünen 4 haneli kodu girin.
-{img:quick-add-playlist|Add playlist, with the QR code next to the form}
-## 5. Listeyi telefondan girin
-Adresi veya giriş bilgilerini telefonda yazıp gönderin. Ardından TV kendi kendine devam eder. TV'de bir düğmeye basmanız gerekmez.
-{img:quick-m3u-form|M3U link form on the TV}
-## 6. Ülkeleri seçin ve kanalları yükleyin
-TV "Which countries do you want to watch?" ekranını gösterir. Seçeneklerden birini seçin: [[Download]], [[Choose on the phone]], [[Choose single categories]] veya [[Load everything]]. Yalnızca ihtiyacınız olan ülkeleri seçmek için [[Choose single categories]] seçin. Daha az ülke daha hızlı yüklenir. Sonra kanal listesinin görünmesini bekleyin.
-{img:quick-countries|The country screen}
-## 7. Bir şey olmazsa
-* **"Not found (404) or server not found"**: Adres yanlış olabilir ya da TV sunucuya ulaşamıyordur. Adresi harf harf ve Wi-Fi'yi kontrol edin. Ayrıntılar: [Liste yüklenmiyor](playlist-not-loading).
-Telefon sayfasını yalnızca evde, kendi Wi-Fi ağınızda kullanın. Şifreli değildir.
-
 === quick-start-pc | start | pc,bilgisayar,telefonsuz,emülatör,klavye,android studio,windows,mac,linux,başlangıç,kurulum
 # Bilgisayarda hızlı başlangıç (telefonsuz)
 ! IPVIO Stream hiçbir içerik sağlamaz. IPTV sağlayıcısı olmadan kanal, film veya dizi yoktur. Uygulama yalnızca bir oynatıcıdır.
 Yanınızda telefon yoksa bu kılavuzu kullanın. Her şey bilgisayar klavyesiyle yazılır. Uygulama bilgisayarınızda bir Android TV emülatöründe çalışır. Tüm emülatörleri test etmedik, bu yüzden ayrıntılar sizinkinde farklı olabilir.
+Klavye yerine telefonla: TV'de QR kodu telefonunuzla tarayın ve adresi orada yazın. Diğer adımlar aynıdır.
 ## 1. Liste adresinizi alın
 Sağlayıcınız bir web adresi (M3U) ya da sunucu, kullanıcı adı ve şifre (Xtream) verir. Bunlardan biri olmadan uygulama kanal göstermez.
 Sadece denemek mi istiyorsunuz? Herkese açık test listesini kullanın: https://iptv-org.github.io/iptv/index.m3u

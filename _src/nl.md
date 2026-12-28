@@ -582,35 +582,11 @@ gh attestation verify IPVIO-Stream.apk --repo Emrodev/IPVIO-Stream
 Releases die zijn gepubliceerd voordat de attestatiestap is toegevoegd, hebben geen attestatie.
 Volgende stap: [installeer de app](install).
 
-=== quick-start-phone | start | telefoon,snelstart,eerste keer,stap voor stap,qr-code,m3u,xtream,testlijst,beginner,instellen,smartphone
-# Snelstart met je telefoon
-! IPVIO Stream levert geen inhoud. Zonder IPTV-aanbieder zijn er geen zenders, films of series. De app is alleen een afspeelprogramma.
-Deze handleiding duurt ongeveer tien minuten. Je hebt de tv (Fire TV of Android TV) met de app nodig, je telefoon, en beide apparaten op hetzelfde wifi-netwerk.
-## 1. Haal het adres van je lijst op
-Je aanbieder geeft je een webadres (M3U), of een server, gebruikersnaam en wachtwoord (Xtream). Zonder een van deze toont de app geen zenders.
-Alleen even uitproberen? Gebruik de openbare testlijst: https://iptv-org.github.io/iptv/index.m3u
-Dit is een gratis openbare lijst van een communityproject. Ze bevat ongeveer 11.000 zenders van internet, niet alleen voorbeelden. Wij beheren de lijst niet, en veel zenders werken niet meer of veranderen. Gebruik hem alleen om de app te proberen.
-## 2. Installeer de app op de tv
-Volg [De app installeren op Fire TV of Android TV](install).
-## 3. Zet tv en telefoon op hetzelfde wifi-netwerk
-Beide apparaten moeten in hetzelfde thuisnetwerk zitten.
-## 4. Scan de QR-code
-Open de app op de tv en kies [[Add playlist]]. Scan met de camera van je telefoon, of open het adres naast de code in de browser. De telefoon opent een pagina. Vraagt die om een code, voer dan de viercijferige code in die op de tv staat.
-{img:quick-add-playlist|Add playlist, with the QR code next to the form}
-## 5. Voer de lijst op de telefoon in
-Typ het adres of de inloggegevens op de telefoon en verstuur ze. De tv gaat daarna vanzelf verder. Je hoeft op de tv geen knop in te drukken.
-{img:quick-m3u-form|M3U link form on the TV}
-## 6. Kies landen en laad de zenders
-De tv toont het scherm "Which countries do you want to watch?". Kies een van de opties: [[Download]], [[Choose on the phone]], [[Choose single categories]] of [[Load everything]]. Om alleen de landen te kiezen die je nodig hebt, kies je [[Choose single categories]]. Minder landen laden sneller. Wacht daarna tot de zenderlijst verschijnt.
-{img:quick-countries|The country screen}
-## 7. Als er niets gebeurt
-* **"Not found (404) or server not found"**: het adres is fout, of de tv bereikt de server niet. Controleer het adres letter voor letter en het wifi-netwerk. Details: [De lijst laadt niet](playlist-not-loading).
-Gebruik de telefoonpagina alleen thuis, op je eigen wifi-netwerk. Ze is niet versleuteld.
-
 === quick-start-pc | start | pc,computer,zonder telefoon,emulator,toetsenbord,android studio,windows,mac,linux,beginner,instellen
 # Snelstart op de pc (zonder telefoon)
 ! IPVIO Stream levert geen inhoud. Zonder IPTV-aanbieder zijn er geen zenders, films of series. De app is alleen een afspeelprogramma.
 Gebruik deze handleiding als je geen telefoon bij de hand hebt. Alles typ je in met het toetsenbord van de pc. De app draait op een Android TV-emulator op je pc. We hebben niet elke emulator getest, dus details kunnen bij jou anders zijn.
+Met de telefoon in plaats van het toetsenbord: scan op de tv de QR-code met je telefoon en typ daar het adres in. De overige stappen blijven gelijk.
 ## 1. Haal het adres van je lijst op
 Je aanbieder geeft je een webadres (M3U), of een server, gebruikersnaam en wachtwoord (Xtream). Zonder een van deze toont de app geen zenders.
 Alleen even uitproberen? Gebruik de openbare testlijst: https://iptv-org.github.io/iptv/index.m3u
