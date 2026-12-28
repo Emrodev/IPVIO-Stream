@@ -1,3 +1,8 @@
+## UPDATE 2026-12-28 - T-678 TV guides compressed with XZ (#346, branch claude/issue-346-xz-epg)
+
+- `docs/tasks/T-678-xz-tv-guide.md`, B-1040, TESTING T600. Pull request into `dev`. Unit tests run in CI; not device tested.
+- Open: device steps of B-1040; a release (R8) build with the new library; website row.
+
 ## UPDATE 2026-12-28 - T-682 Live TV card style (issue #582, branch claude/issue-582-card-style)
 
 - `docs/tasks/T-682-live-card-style.md`, B-1060, TESTING T620. Pull request into `dev`, not merged.

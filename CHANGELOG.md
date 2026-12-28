@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- TV guide: guide files compressed with XZ (`.xml.xz`) can be used, besides gzip and plain XML. The app recognizes the format from the content, not from the address. A file that needs more memory to unpack than the device can give is skipped and noted in Diagnostics; other guide files still load (T-678, B-1040, #346). Not device tested.
 - Live TV: new setting "Card style" (quick settings of Live TV, and Settings > Live TV). "Colored" gives every channel card on
   the start page its own colour behind the logo again, without animation. The default "Normal" keeps the plain cards (#582, T-682,
   B-1060). Not device tested.

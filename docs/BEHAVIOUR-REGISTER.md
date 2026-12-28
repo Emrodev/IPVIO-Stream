@@ -6875,6 +6875,14 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Test steps (TV; second device or clean install): 1. Settings > Backup > File: save with playlists, set a password, open the file on a computer: no server address, user or password readable. 2. Restore it: wrong password (nothing changes), then the right one (playlists are there). 3. Wi-Fi tab: start, try the download with playlists before and after releasing on the TV. 4. Upload that file from the phone on the "Add playlist" screen: the TV asks for the password. 5. Restore a backup made with the previous version. 6. D-pad: the focus starts in the first field and reaches both buttons; check on a phone too.
 - Status: JVM `BackupPasswordLogicTest`, `BackupRoundTripTest`, `PhoneImportTest`, `DictT668Test`; **not device tested**.
 
+### B-1040 A TV guide may be plain XML, gzip or XZ (T-678, #346)
+
+- Expected: the format is read from the first bytes of the file; address and content type play no part. An XZ file that needs more memory than a third of the heap (at least 10 MiB, at most 68 MiB) is refused without a crash, Diagnostics shows "Guide: .xz file needs …", and other guide files still load.
+- Marker: `EpgStreamLogic.open(` in `app/src/main/java/com/ipvio/stream/Epg.kt`
+- Marker: `fun xzLimitKiB(maxHeapBytes: Long): Int` in `app/src/main/java/com/ipvio/stream/EpgStreamLogic.kt`
+- Test steps: 1. Settings > TV guide: enter an own address ending in `.xml.xz`, "Reload": the status shows the number of channels with a programme. 2. The same with `.xml.gz` and plain `.xml`. 3. Two addresses together, one of them `.xz`: both load. 4. Weak device, large guide packed with `xz -9`: no crash; if it is refused, Diagnostics says why.
+- Status: JVM `EpgStreamLogicTest`; **not device tested**.
+
 ### B-1060 Live TV: card style "Colored" or "Normal" (T-682)
 
 - Expected: "Card style" is offered in the quick settings of Live TV and in Settings > Live TV (tab with "Channel rows"). The default is "Normal": plain channel cards, as before. "Colored": each channel card of the Live TV start page has a still colour of its own behind the logo, the same colour every time, also with the cursor on it. No animation and no page background. The choice is kept, is part of the backup, and "Reset" of Live TV sets it back to "Normal".
