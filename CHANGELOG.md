@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Series: the next episode is queued shortly before the end, once the running one is completely loaded, so it starts almost without a wait,
+  by itself or with the button. New switch "Preload the next episode" (Settings > Player, on by default). Not for portal (Stalker)
+  playlists or for streams that need their own headers (T-686, B-1080). Not device tested.
 - M3U lists: channels protected with ClearKey can be played (`inputstream.adaptive.drm` and `drm_legacy`, keys in the list or a
   ClearKey license server). Widevine, PlayReady and the old `license_type`/`license_key` properties are not supported. Such streams
   cannot be downloaded. Each playlist is read again once at its next refresh (T-680, B-1050, #347). Not device tested.

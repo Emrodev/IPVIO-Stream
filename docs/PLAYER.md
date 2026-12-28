@@ -143,6 +143,14 @@ for this. It is not lowered during ducking, and the multi view has no audio focu
 when the player closes. The 5-second tick skips the save when stream, position and duration did not change
 (`ProgressSaveLogic`, T-222). Live and archive playback store no resume point.
 
+## Preloading the next episode (T-686)
+
+`preloadNext()` (5-second tick) queues the next episode as the second playlist item (`NextPreload`, rules in `NextPreloadLogic`) once
+the running episode is completely loaded, plays and has at most 3 minutes left. `pauseAtEndOfMediaItems` is on meanwhile, so the
+player never moves on by itself: the end arrives as `END_OF_MEDIA_ITEM` and goes through `onEnded` and `playEpisode` as before,
+which then seeks to the queued item. Every `setMediaItem` drops it; a load error of the queued item drops it too, and the episode
+opens as usual. Switch: `preload_next` in `ipvio_settings`.
+
 ## Recomposition
 
 `pos`, `dur` and `buffered` are written every 500 ms for movies and episodes; they are read only through lambdas

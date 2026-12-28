@@ -1,3 +1,8 @@
+## UPDATE 2026-12-28 - T-686 preload the next episode (#584, branch claude/issue-584-next-episode)
+
+- `docs/tasks/T-686-preload-next-episode.md`, B-1080, TESTING T640. Not device tested.
+- Open: maintainer to confirm the open choices in the task file; device steps of B-1080; website row; translations not checked.
+
 ## UPDATE 2026-12-28 - T-680 ClearKey DRM from M3U (#347, branch claude/issue-347-clearkey)
 
 - `docs/tasks/T-680-clearkey-drm.md`, B-1050, TESTING T610 (reserved IDs; other sessions run in parallel). Pull request into `dev`, not merged.
