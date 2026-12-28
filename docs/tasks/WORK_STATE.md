@@ -1,3 +1,10 @@
+## UPDATE 2026-12-28 - T-667 phone pairing: 6-digit code, foreign requests refused
+
+- `docs/tasks/T-667-phone-pairing-hardening.md`, B-994, TESTING T545. Port of #381. Unit tests run in CI only; not device tested.
+- Merged the same day: #530, #531, #596 (through #598).
+- Open: device steps of B-994; website row for the 6-digit code. #377 and #380 (decoder hint, encrypted backups) are not ported.
+- Next free: T-668, B-995, TESTING T546.
+
 ## UPDATE 2026-12-28 - pull requests #579, #580 and #592 to #595 merged into dev together
 
 - The maintainer approved the merge, including the visible changes of T-663, T-665 and T-666. The older "needs approval" notes below are done.
