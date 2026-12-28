@@ -68,9 +68,7 @@ internal fun RestorePasswordDialog(ctx: Context, text: String, onClose: () -> Un
                     busy = true
                     error = "Wiederherstellen …"
                     scope.launch {
-                        val code = restoreRun.run({ Backup.restoreText(ctx, text, passphrase = password) }) {
-                            Profiles.restart(ctx, BackupFlowLogic.NOTE_RESTORED)
-                        }
+                        val code = restoreRun.run({ Backup.restoreText(ctx, text, passphrase = password) }) { Profiles.restart(ctx, BackupFlowLogic.NOTE_RESTORED) }
                         busy = false
                         error = if (code == Backup.ERR_PASSPHRASE) "Falsches Passwort. Es wurde nichts geändert."
                             else "Diese Sicherung ist ungültig."

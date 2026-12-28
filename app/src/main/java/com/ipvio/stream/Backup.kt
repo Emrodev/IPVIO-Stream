@@ -269,9 +269,6 @@ object Backup {
         if (v != 1 && v != SyncLogic.FORMAT_VERSION) return ERR_INVALID
         val files = root.getJSONObject("files")
 
-        // T-668: playlists that are encrypted are not left out silently when no password was given
-        if (withPlaylists && root.optJSONObject("secure") != null && passphrase == null) return ERR_PASSPHRASE
-
         // Read, check and decrypt first: a damaged backup or a wrong passphrase must not change anything.
         val data = BackupCheckLogic.read(files) { known(it) && SyncLogic.shouldRestore(it, chosen) }
         var secure: JSONObject? = null
@@ -320,9 +317,15 @@ object Backup {
         }
     }.getOrDefault(ERR_INVALID)
 
-    /** T-668: [restoreText] with the stored sync password for an encrypted backup; [ERR_PASSPHRASE] = ask the user. */
-    fun restoreWithStored(c: Context, text: String): Int =
-        restoreText(c, text, passphrase = if (BackupPasswordLogic.needsPassword(text)) DriveSync.passphrase(c) else null)
+    /**
+     * T-668: the restore of the file, first-start and phone ways: the stored sync password is used for an encrypted backup.
+     * Without one the playlists are not left out silently: nothing changes and [ERR_PASSPHRASE] means "ask the user".
+     */
+    fun restoreWithStored(c: Context, text: String): Int {
+        if (!BackupPasswordLogic.needsPassword(text)) return restoreText(c, text)
+        val stored = DriveSync.passphrase(c) ?: return ERR_PASSPHRASE
+        return restoreText(c, text, passphrase = stored)
+    }
 
     /** T-668: true = a password must be typed on this device before [text] can be restored. */
     fun mustAskPassword(c: Context, text: String): Boolean =

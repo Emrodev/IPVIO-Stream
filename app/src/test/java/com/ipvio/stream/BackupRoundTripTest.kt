@@ -193,7 +193,7 @@ class BackupRoundTripTest {
         assertTrue(BackupPasswordLogic.needsPassword(text))
         val to = device("two")
         val before = to.snapshot()
-        assertEquals(Backup.ERR_PASSPHRASE, Backup.restoreText(to, text))
+        assertEquals(Backup.ERR_PASSPHRASE, Backup.restoreWithStored(to, text))
         assertEquals(Backup.ERR_PASSPHRASE, Backup.restoreText(to, text, passphrase = "another passphrase"))
         assertSame(before, to.snapshot())
         assertTrue(Backup.restoreText(to, text, passphrase = phrase) > 0)
