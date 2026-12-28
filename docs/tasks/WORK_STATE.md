@@ -1,3 +1,8 @@
+## UPDATE 2026-12-28 - T-680 ClearKey DRM from M3U (#347, branch claude/issue-347-clearkey)
+
+- `docs/tasks/T-680-clearkey-drm.md`, B-1050, TESTING T610 (reserved IDs; other sessions run in parallel). Pull request into `dev`, not merged.
+- Open: device steps of B-1050; website row; Widevine would be its own task.
+
 ## UPDATE 2026-12-28 - T-672 audio focus and back buffer (#585, branch claude/issue-585-audio-focus-rewind, from dev)
 
 - `docs/tasks/T-672-audio-focus-back-buffer.md`, B-1010, TESTING T570. Unit tests and build run in CI only; not device tested.

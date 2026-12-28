@@ -29,6 +29,7 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 
 | Task | Page | What to change |
 |---|---|---|
+| T-680 | `add-playlist`, `channel-not-playing` | ClearKey channels of M3U lists play; Widevine and PlayReady do not; no download of such streams |
 | T-493 | `boomer-mode`, home page | The name on screen is now "Simple Mode". Keep the page name in the address |
 | T-493 | `autostart` | What to do when "Open setting" opens nothing: the app shows the way by hand, with the adb command |
 | T-483, T-492 | `google-drive`, `backup-transfer`, `app-slow` | Check the paths that start with "Settings > Memory": backup and Google Drive have moved |

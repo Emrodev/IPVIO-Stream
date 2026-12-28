@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- M3U lists: channels protected with ClearKey can be played (`inputstream.adaptive.drm` and `drm_legacy`, keys in the list or a
+  ClearKey license server). Widevine, PlayReady and the old `license_type`/`license_key` properties are not supported. Such streams
+  cannot be downloaded. Each playlist is read again once at its next refresh (T-680, B-1050, #347). Not device tested.
 - Movies, episodes and catch-up: the player keeps the last seconds in memory (15 s with 1.5 to 3 GB RAM, 30 s above, none below), so a short jump back starts without loading again. Live channels are unchanged (T-672, B-1010). Not device tested.
 - The player asks Android for the audio focus: when another app or a voice assistant plays sound, it pauses (or plays quieter for a short notice) and goes on by itself; if another app takes the sound over, it stays paused until you press play. This also applies to live TV; running recordings go on. Previews, picture-in-picture and multi view do not ask for the focus (T-672, B-1010). Not device tested.
 - Live TV: when you change channels, the last picture of the old channel stays with a loading circle until the new channel shows its first picture, for at most 8 seconds, instead of a black screen. New switch "Keep last picture when changing channels" under Settings > Player, on by default. With tunneled playback the screen stays black as before (T-676, B-1030). Not device tested.
