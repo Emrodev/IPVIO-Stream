@@ -56,6 +56,75 @@ Scansiona il codice QR accanto al modulo e [scrivi dal telefono](phone-setup). �
 ## Scegli solo ciò che ti serve
 Le playlist grandi chiedono quali lingue e categorie caricare. Scegli solo le tue: l'app parte più in fretta e usa meno memoria. Puoi cambiarlo più tardi in [[Impostazioni > Playlist > Scegli i contenuti]].
 Non si carica? Vai a [La playlist non si carica](playlist-not-loading).
+[Ottieni il massimo da IPVIO](best-setup)
+
+=== best-setup | start | impostazioni migliori,consigli,trucchi,consigliato,primi passi,configurare,ottimizzare,personalizzare,blog,come usare
+# Ottieni il massimo da IPVIO
+Configura l'app una volta, nell'ordine giusto, e sembrerà fatta apposta per te.
+! IPVIO Stream non fornisce alcun contenuto. Senza un fornitore IPTV non ci sono canali, film o serie. L'app è solo un lettore.
+Non devi fare tutto. Prendi quello che ti piace e salta il resto. Poco tempo? I passi da 1 a 3 fanno la differenza maggiore.
+## 1. Aggiungi la playlist e tieni solo quello che guardi
+Senza playlist non c'è niente da vedere, quindi [aggiungila per prima](add-playlist). Poi fai subito ordine. Quali lingue parli? Quali categorie non aprirai mai? Tutto quello che lasci fuori rende l'app più veloce e ordinata.
+- Hai cambiato idea? Scegli di nuovo con [[Playlist > Scegli i contenuti]] nelle impostazioni.
+- Nascondi singole categorie in [[Impostazioni > Generi e categorie > Mostra e nascondi categorie]].
+- Decidi ogni quanto aggiornare la playlist in [[Impostazioni > Playlist > Aggiorna automaticamente]]. Una volta al giorno è un buon inizio.
+## 2. Usa il telefono, non il telecomando
+Ordinare, scrivere e scegliere i preferiti è molto più veloce sul telefono. Apri [[Ricerca dal telefono]] in fondo al menu e scansiona il codice QR. Non serve nessuna app. [Come collegare il telefono](phone-setup)
+{img:shots/29-phone-setup-s|Configurazione sul telefono: playlist, categorie, squadre preferite e chiavi API}
+## 3. Ti piacciono film e serie? Inserisci le chiavi API
+Le chiavi sono gratuite e portano locandine, descrizioni, valutazioni e sottotitoli. Molti extra più sotto richiedono la chiave TMDB. Inseriscile sul telefono in [[Configurazione > Chiavi API]] o sulla TV in [[Impostazioni > Chiavi API]].
+| Chiave | Cosa ottieni |
+| TMDB | Locandine, descrizioni, cast, trailer, Discover e categorie intelligenti |
+| OMDb | Valutazioni di IMDb e Rotten Tomatoes |
+| OpenSubtitles, SubDL | [Sottotitoli da scaricare](find-subtitles) |
+| MDBList | Altre valutazioni, per esempio Metacritic e Letterboxd |
+Poi riavvia l'app una volta. [Dove trovare le chiavi](posters-ratings)
+## 4. Film e serie come piacciono a te
+- **Discover:** indica il tuo umore e il tempo che hai, e ti propone titoli dalla tua playlist. Ottimo per trovare film che non sapevi di avere. Attivalo in [[Impostazioni > Discover]].
+- **Categorie intelligenti:** rapine, prigione, viaggi nel tempo, slasher e molte altre che i generi normali non hanno. Le trovi in [[Impostazioni > Generi e categorie > Categorie intelligenti]].
+- **Titoli puliti:** [[Impostazioni > Generi e categorie > Pulisci i titoli]] nasconde i prefissi come *DE |* davanti ai nomi.
+- **Ami gli anime?** Attiva la [[Sezione anime]]. Avrà una sua voce nel menu. L'interruttore è nella pagina delle categorie intelligenti.
+- **Bambini in casa?** La [[Sezione bambini]], nella stessa pagina, mostra solo titoli per bambini e famiglie fino all'età che scegli.
+- **Le tue liste:** importa la tua watchlist di Letterboxd o la tua MyAnimeList, oppure collega Trakt, in [[Impostazioni > Importa e Trakt]].
+- **Subito alle categorie:** non ti servono le pagine iniziali di Film e Serie? Attiva [[Film e serie direttamente alle categorie]] in [[Impostazioni > Generale > All’avvio]].
+{img:shots/13-discover-suggestion-s|Discover propone un titolo dalla tua playlist}
+! La sezione bambini non è un blocco. Il resto dell'app rimane aperto. Per bloccare, usa i [profili con PIN](profiles-parental).
+**Lo streaming si ferma di continuo?** Usa il pulsante di download nella pagina di un film o di un episodio e guardalo più tardi senza pause di caricamento. Scarica solo ciò che ti è permesso e controlla le condizioni del tuo fornitore.
+## 5. Metti in ordine la TV in diretta
+1. Sul telefono apri [[Configurazione > Categorie Live TV]]. Sposta in alto le tue categorie e nascondi le altre.
+2. Cerca i tuoi canali sul telefono e tocca la stella. Ora sono nei tuoi [preferiti](favorites). Sulla TV, invece, tieni premuto **OK** sul canale.
+3. Non ti servono le categorie dell'app per sport, film, documentari, bambini, notizie e musica? Disattiva [[Categorie di genere in Live TV]] in [[Impostazioni > TV in diretta e guida > Canali]].
+4. Nella stessa pagina, [[Raggruppa le qualità dei canali]] decide se HD, FHD e 4K di un canale stanno in una sola riga.
+5. Hai un tuo indirizzo XMLTV? Inseriscilo in [[Impostazioni > TV in diretta e guida > Guida TV]]. Riempie i vuoti della guida TV.
+6. Scegli quali pulsanti del player vedere, e in che ordine, in [[Impostazioni > TV in diretta e guida > Controlli]].
+{img:shots/03-live-list-s|L'elenco dei canali nella TV in diretta}
+## 6. Crea il tuo Sports Hub
+Partite in diretta, calendario, campionati e classifiche in un solo posto. Diventa davvero bello quando mostra solo il tuo sport.
+1. In [[Impostazioni > Sports Hub > Sport]] disattiva tutti gli sport che non guardi. [[Competizioni]] fa lo stesso per singoli campionati e coppe.
+2. Apri lo Sports Hub, vai alla tua squadra e scegli [[Aggiungi ai preferiti]]. Sul telefono è in [[Configurazione > Squadre preferite]].
+3. Fai lo stesso con i tuoi campionati preferiti.
+4. Con [[Personalizza Sports Hub]] ordini le schede o le nascondi.
+{img:shots/34-sports-favorites-s|Le tue squadre e i tuoi campionati nello Sports Hub}
+Non guardi affatto lo sport? Nascondi lo Sports Hub nel menu, vedi il passo 8.
+## 7. Imposta audio e sottotitoli una volta sola
+Trovi tutto in [[Impostazioni > Audio e sottotitoli]].
+- Scegli la tua lingua in [[Traccia audio]]. L'app poi la seleziona da sola.
+- Preferisci la versione originale? Attiva [[Prima la lingua originale]].
+- Vuoi sempre i sottotitoli? Imposta [[Sottotitoli]] su [[Sempre attivi]] e scegli la lingua.
+- Scegli dimensione, colore e sfondo in [[Stile sottotitoli]]. Vedi subito il risultato.
+## 8. Rendila bella
+Vedi l'app ogni giorno, quindi scegli qualcosa che ti piace.
+- **Colori e stile:** [[Impostazioni > Design e colore]]. I [[Temi pronti]] cambiano tutto l'aspetto in un colpo solo.
+- **Menu:** nascondi quello che non usi mai e ordina il resto in [[Impostazioni > Menu]].
+- **Schermata iniziale:** scegli le tue righe in [[Impostazioni > Personalizza la home]].
+{img:shots/24-design-colour-s|Design e colore con anteprima dal vivo}
+## 9. Alcune impostazioni che vale la pena guardare
+- **Trailer:** nella schermata iniziale, nella pagina di un film o di una serie, oppure mai. Lo decidi in [[Impostazioni > Generale > Trailer]].
+- **Niente salvaschermo:** [[Tieni lo schermo acceso mentre navighi]], in [[Impostazioni > Generale > Controlli]], tiene accesa la TV finché l'app è aperta. Comodo se esci un attimo dalla stanza. Di solito è già attivo.
+- **DNS:** puoi impostare un tuo server DNS in [[Impostazioni > Generale > DNS & VPN]]. Alla maggior parte delle persone non serve.
+## 10. Più TV? Tienile sincronizzate
+Collega Google Drive in [[Impostazioni > Backup]] e attiva *Live sync* su ogni dispositivo. Preferiti e cronologia saranno uguali ovunque. [Come configurare Google Drive](google-drive)
+È tutto. Buona visione!
 
 === phone-setup | start | telefono,codice qr,telecomando,tastiera,digitare,scansiona,codice a 4 cifre,smartphone,ricerca
 # Usa il telefono per scrivere, cercare e controllare
@@ -594,7 +663,7 @@ Vuoi solo provare? Usa la lista di prova pubblica: https://iptv-org.github.io/ip
 ## 2. Avvia un emulatore Android TV
 Avvia un emulatore Android TV sul tuo PC, dalla riga di comando o da Android Studio. Lascialo attivo.
 ## 3. Installa l'app sull'emulatore
-Scarica il file IPVIO-Stream.apk dall'ultima versione nella pagina del progetto. Installalo sull'emulatore con il comando `adb install IPVIO-Stream.apk`.
+Scarica il file IPVIO-Stream.apk dall'ultima versione nella pagina del progetto. Installalo sull'emulatore con il comando **adb install IPVIO-Stream.apk**.
 ## 4. Apri Add playlist
 Avvia IPVIO Stream nell'emulatore e scegli [[Add playlist]].
 {img:quick-add-playlist|Add playlist, choosing Enter it here}
@@ -607,4 +676,4 @@ Scegli [[Enter it here]], poi [[M3U link]] (o [[Xtream-Login]]). Scrivi indirizz
 La TV mostra la schermata "Which countries do you want to watch?". Scegli una delle opzioni: [[Download]], [[Choose on the phone]], [[Choose single categories]] o [[Load everything]]. Per scegliere solo i paesi che ti servono, scegli [[Choose single categories]]. Con meno paesi il caricamento è più veloce. Poi aspetta che compaia l'elenco dei canali.
 {img:quick-countries|The country screen}
 ## 7. Se non succede nulla
-* **"Not found (404) or server not found"**: l'indirizzo è sbagliato, oppure l'emulatore non raggiunge il server. Controlla l'indirizzo lettera per lettera. Dettagli: [La lista non si carica](playlist-not-loading).
+- **"Not found (404) or server not found"**: l'indirizzo è sbagliato, oppure l'emulatore non raggiunge il server. Controlla l'indirizzo lettera per lettera. Dettagli: [La lista non si carica](playlist-not-loading).

@@ -56,6 +56,75 @@ Formun yanındaki QR kodu okut ve [telefondan yaz](phone-setup). En kolay yol bu
 ## Yalnızca ihtiyacın olanı seç
 Büyük listeler hangi dilleri ve kategorileri yükleyeceğini sorar. Yalnızca kendininkileri seç: uygulama daha hızlı açılır ve daha az bellek kullanır. Bunu sonra [[Ayarlar > Listeler > İçerik seç]] yolundan değiştirebilirsin.
 Yüklenmiyor mu? [Liste yüklenmiyor](playlist-not-loading) sayfasına git.
+[IPVIO'dan en iyi şekilde yararlan](best-setup)
+
+=== best-setup | start | en iyi ayarlar,ipuçları,püf noktaları,önerilen,ilk adımlar,kurulum,özelleştirme,kişiselleştirme,blog,nasıl kullanılır
+# IPVIO'dan en iyi şekilde yararlan
+Uygulamayı bir kez doğru sırayla ayarla, sanki senin için yapılmış gibi olsun.
+! IPVIO Stream hiçbir içerik sağlamaz. IPTV sağlayıcısı olmadan kanal, film veya dizi yoktur. Uygulama yalnızca bir oynatıcıdır.
+Hepsini yapman gerekmez. Hoşuna gideni al, gerisini atla. Zamanın mı az? En büyük farkı 1. ile 3. arasındaki adımlar yaratır.
+## 1. Listeni ekle ve yalnızca izlediklerini tut
+Liste olmadan görülecek bir şey yoktur, bu yüzden [önce onu ekle](add-playlist). Sonra hemen düzenle. Hangi dilleri konuşuyorsun? Hangi kategorileri hiç açmayacaksın? Dışarıda bıraktığın her şey uygulamayı daha hızlı ve düzenli yapar.
+- Fikrini mi değiştirdin? Ayarlarda [[Playlistler > İçerik seç]] ile yeniden seç.
+- Tek tek kategorileri [[Ayarlar > Türler ve kategoriler > Kategorileri göster ve gizle]] altında gizle.
+- Listenin ne sıklıkla yenileneceğini [[Ayarlar > Playlistler > Otomatik güncelle]] altında ayarla. Günde bir kez iyi bir başlangıçtır.
+## 2. Kumanda yerine telefonunu kullan
+Sıralamak, yazmak ve favori seçmek telefonda çok daha hızlıdır. Menünün altındaki [[Telefonla ara]] seçeneğini aç ve QR kodu okut. Uygulama gerekmez. [Telefonunu nasıl bağlarsın](phone-setup)
+{img:shots/29-phone-setup-s|Telefonda kurulum: listeler, kategoriler, favori takımlar ve API anahtarları}
+## 3. Film ve dizi mi seviyorsun? API anahtarlarını gir
+Anahtarlar ücretsizdir; afiş, açıklama, puan ve altyazı getirir. Aşağıdaki birçok ek özellik TMDB anahtarı ister. Telefonda [[Kurulum > API anahtarları]] altında ya da televizyonda [[Ayarlar > API anahtarları]] altında gir.
+| Anahtar | Ne kazanırsın |
+| TMDB | Afişler, açıklamalar, oyuncular, fragmanlar, Discover ve akıllı kategoriler |
+| OMDb | IMDb ve Rotten Tomatoes puanları |
+| OpenSubtitles, SubDL | [İndirilebilir altyazılar](find-subtitles) |
+| MDBList | Daha fazla puan, örneğin Metacritic ve Letterboxd |
+Sonra uygulamayı bir kez yeniden başlat. [Anahtarları nereden alırsın](posters-ratings)
+## 4. Filmleri ve dizileri kendine göre ayarla
+- **Discover:** ruh halini ve ne kadar vaktin olduğunu söyle, sana kendi listenden öneriler sunsun. Listende olduğunu bilmediğin filmleri bulmak için harika. [[Ayarlar > Discover]] altında aç.
+- **Akıllı kategoriler:** soygun, hapishane, zaman yolculuğu, slasher ve normal türlerde olmayan daha birçoğu. [[Ayarlar > Türler ve kategoriler > Akıllı kategoriler]] altında bulunur.
+- **Temiz başlıklar:** [[Ayarlar > Türler ve kategoriler > Başlıkları temizle]] adların önündeki *DE |* gibi ekleri gizler.
+- **Anime mi seviyorsun?** [[Anime bölümü]] seçeneğini aç. Menüde kendi yeri olur. Anahtar, akıllı kategoriler sayfasındadır.
+- **Evde çocuk mu var?** Aynı sayfadaki [[Çocuk bölümü]], yalnızca seçtiğin yaşa kadar olan çocuk ve aile içeriklerini gösterir.
+- **Listelerin:** Letterboxd izleme listeni ya da MyAnimeList listeni al veya Trakt'i bağla: [[Ayarlar > İçe aktar ve Trakt]].
+- **Doğrudan kategorilere:** Filmler ve Diziler bölümlerinin başlangıç sayfalarına ihtiyacın yok mu? [[Ayarlar > Genel > Açılışta]] altında [[Filmler ve diziler doğrudan kategorilere]] seçeneğini aç.
+{img:shots/13-discover-suggestion-s|Discover listenden bir başlık öneriyor}
+! Çocuk bölümü bir kilit değildir. Uygulamanın geri kalanı açık kalır. Kilitlemek için [PIN'li profilleri](profiles-parental) kullan.
+**Yayın sürekli duruyor mu?** Bir filmin ya da bölümün sayfasındaki indirme düğmesini kullan ve sonra yükleme molası olmadan izle. Yalnızca indirmene izin verilenleri indir ve sağlayıcının koşullarına bak.
+## 5. Canlı TV'yi düzenle
+1. Telefonda [[Kurulum > Live TV kategorileri]] bölümünü aç. Kendi kategorilerini en üste taşı, diğerlerini gizle.
+2. Kanallarını telefonda ara ve yıldıza dokun. Artık [favorilerinde](favorites). Televizyonda ise kanalın üzerinde **OK** tuşunu basılı tut.
+3. Uygulamanın spor, film, belgesel, çocuk, haber ve müzik için kendi kategorilerine ihtiyacın yok mu? [[Ayarlar > Canlı TV ve rehber > Kanallar]] altında [[Live TV’de tür kategorileri]] seçeneğini kapat.
+4. Aynı sayfada [[Kanal kalitelerini birleştir]], bir kanalın HD, FHD ve 4K sürümlerinin tek satırda olup olmayacağını belirler.
+5. Kendi XMLTV adresin mi var? [[Ayarlar > Canlı TV ve rehber > TV rehberi]] altında gir. TV rehberindeki boşlukları doldurur.
+6. Hangi oynatıcı düğmelerinin hangi sırayla görüneceğini [[Ayarlar > Canlı TV ve rehber > Kumanda]] altında seç.
+{img:shots/03-live-list-s|Canlı TV'de kanal listesi}
+## 6. Kendi Sports Hub'ını oluştur
+Canlı maçlar, fikstür, ligler ve puan durumu tek yerde. Yalnızca senin sporunu gösterdiğinde gerçekten güzel olur.
+1. [[Ayarlar > Sports Hub > Spor dalları]] altında izlemediğin tüm sporları kapat. [[Turnuvalar]] aynısını tek tek ligler ve kupalar için yapar.
+2. Sports Hub'ı aç, takımına git ve [[Favorilere ekle]] seç. Telefonda [[Kurulum > Favori takımlar]] altındadır.
+3. Sevdiğin ligler için de aynısını yap.
+4. [[Sports Hub’ı özelleştir]] ile sekmeleri sıralar ya da gizlersin.
+{img:shots/34-sports-favorites-s|Sports Hub'da takımların ve liglerin}
+Hiç spor izlemiyor musun? Sports Hub'ı menüde gizle, 8. adıma bak.
+## 7. Sesi ve altyazıyı bir kez ayarla
+Bunların hepsi [[Ayarlar > Ses ve altyazı]] altındadır.
+- Dilini [[Ses parçası]] altında seç. Uygulama sonra onu kendisi seçer.
+- Orijinalini mi tercih ediyorsun? [[Önce orijinal dil]] seçeneğini aç.
+- Her zaman altyazı mı istiyorsun? [[Altyazı]] ayarını [[Her zaman açık]] yap ve dili seç.
+- Boyutu, rengi ve arka planı [[Altyazı stili]] altında seç. Sonucu hemen görürsün.
+## 8. Güzel görünsün
+Uygulamayı her gün görüyorsun, o yüzden hoşuna giden bir şey seç.
+- **Renkler ve stil:** [[Ayarlar > Tasarım ve renk]]. [[Hazır temalar]] tüm görünümü tek adımda değiştirir.
+- **Menü:** hiç kullanmadıklarını gizle ve gerisini [[Ayarlar > Menü]] altında sırala.
+- **Ana sayfa:** istediğin satırları [[Ayarlar > Ana sayfayı özelleştir]] altında seç.
+{img:shots/24-design-colour-s|Canlı önizlemeyle tasarım ve renk}
+## 9. Bakmaya değer birkaç ayar
+- **Fragmanlar:** ana sayfada, bir film ya da dizinin sayfasında veya hiçbir yerde. [[Ayarlar > Genel > Fragman]] altında sen karar verirsin.
+- **Ekran koruyucu yok:** [[Ayarlar > Genel > Kumanda]] altındaki [[Gezinirken ekranı açık tut]], uygulama açıkken televizyonu uyanık tutar. Odadan kısa süreliğine çıktığında kullanışlıdır. Normalde zaten açıktır.
+- **DNS:** [[Ayarlar > Genel > DNS & VPN]] altında kendi DNS sunucunu ayarlayabilirsin. Çoğu kişinin buna ihtiyacı yoktur.
+## 10. Birden çok televizyon mu var? Hepsini eşit tut
+[[Ayarlar > Yedekleme]] altında Google Drive'ı bağla ve her cihazda *Live sync* seçeneğini aç. Favoriler ve geçmiş her yerde aynı olur. [Google Drive nasıl kurulur](google-drive)
+Hepsi bu. İyi seyirler!
 
 === phone-setup | start | telefon,qr kodu,uzaktan kumanda,klavye,yazmak,okutmak,4 haneli kod,akıllı telefon,arama
 # Yazmak, aramak ve kontrol etmek için telefonunu kullan
@@ -594,7 +663,7 @@ Bu, bir topluluk projesinden ücretsiz ve herkese açık bir listedir. İnternet
 ## 2. Bir Android TV emülatörü başlatın
 Bilgisayarınızda komut satırından ya da Android Studio'dan bir Android TV emülatörü başlatın. Açık bırakın.
 ## 3. Uygulamayı emülatöre kurun
-Proje sayfasındaki en son sürümden IPVIO-Stream.apk dosyasını indirin. `adb install IPVIO-Stream.apk` komutuyla emülatöre kurun.
+Proje sayfasındaki en son sürümden IPVIO-Stream.apk dosyasını indirin. **adb install IPVIO-Stream.apk** komutuyla emülatöre kurun.
 ## 4. Add playlist'i açın
 Emülatörde IPVIO Stream'i başlatın ve [[Add playlist]] seçin.
 {img:quick-add-playlist|Add playlist, choosing Enter it here}
@@ -607,4 +676,4 @@ Emülatörde IPVIO Stream'i başlatın ve [[Add playlist]] seçin.
 TV "Which countries do you want to watch?" ekranını gösterir. Seçeneklerden birini seçin: [[Download]], [[Choose on the phone]], [[Choose single categories]] veya [[Load everything]]. Yalnızca ihtiyacınız olan ülkeleri seçmek için [[Choose single categories]] seçin. Daha az ülke daha hızlı yüklenir. Sonra kanal listesinin görünmesini bekleyin.
 {img:quick-countries|The country screen}
 ## 7. Bir şey olmazsa
-* **"Not found (404) or server not found"**: Adres yanlış olabilir ya da emülatör sunucuya ulaşamıyordur. Adresi harf harf kontrol edin. Ayrıntılar: [Liste yüklenmiyor](playlist-not-loading).
+- **"Not found (404) or server not found"**: Adres yanlış olabilir ya da emülatör sunucuya ulaşamıyordur. Adresi harf harf kontrol edin. Ayrıntılar: [Liste yüklenmiyor](playlist-not-loading).

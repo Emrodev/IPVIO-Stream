@@ -56,6 +56,75 @@ Scan de QR-code naast het formulier en [typ op je telefoon](phone-setup). Dat is
 ## Kies alleen wat je nodig hebt
 Grote playlists vragen welke talen en categorieën je wilt laden. Kies alleen je eigen: de app start sneller en heeft minder geheugen nodig. Je kunt dit later wijzigen onder [[Instellingen > Playlists > Inhoud kiezen]].
 Laadt hij niet? Ga naar [De playlist laadt niet](playlist-not-loading).
+[Haal alles uit IPVIO](best-setup)
+
+=== best-setup | start | beste instellingen,tips,trucs,aanbevolen,eerste stappen,instellen,optimaliseren,personaliseren,aanpassen,blog,hoe gebruik
+# Haal alles uit IPVIO
+Stel de app één keer in, in de juiste volgorde, en hij voelt alsof hij voor jou is gemaakt.
+! IPVIO Stream levert geen inhoud. Zonder IPTV-aanbieder zijn er geen zenders, films of series. De app is alleen een afspeelprogramma.
+Je hoeft niet alles te doen. Neem wat je leuk vindt en sla de rest over. Weinig tijd? Stap 1 tot en met 3 maken het grootste verschil.
+## 1. Voeg je playlist toe en hou alleen wat je kijkt
+Zonder playlist is er niets te zien, dus [voeg die eerst toe](add-playlist). Ruim daarna meteen op. Welke talen spreek je? Welke categorieën open je nooit? Alles wat je weglaat, maakt de app sneller en overzichtelijker.
+- Toch van gedachten veranderd? Kies opnieuw met [[Playlists > Inhoud kiezen]] in de instellingen.
+- Verberg losse categorieën onder [[Instellingen > Genres & categorieën > Categorieën tonen en verbergen]].
+- Hoe vaak de playlist wordt vernieuwd, stel je in onder [[Instellingen > Playlists > Automatisch bijwerken]]. Eén keer per dag is een goed begin.
+## 2. Pak je telefoon, niet de afstandsbediening
+Sorteren, typen en favorieten kiezen gaat veel sneller op je telefoon. Open [[Zoeken met je telefoon]] onderaan het menu en scan de QR-code. Je hebt geen app nodig. [Zo verbind je je telefoon](phone-setup)
+{img:shots/29-phone-setup-s|Instellen op de telefoon: playlists, categorieën, favoriete teams en API-sleutels}
+## 3. Hou je van films en series? Voer de API-sleutels in
+De sleutels zijn gratis en geven je posters, beschrijvingen, beoordelingen en ondertitels. Veel extra's hieronder hebben de TMDB-sleutel nodig. Voer ze in op je telefoon onder [[Instellen > API-sleutel]] of op de tv onder [[Instellingen > API-sleutel]].
+| Sleutel | Wat je krijgt |
+| TMDB | Posters, beschrijvingen, cast, trailers, Discover en slimme categorieën |
+| OMDb | Beoordelingen van IMDb en Rotten Tomatoes |
+| OpenSubtitles, SubDL | [Ondertitels om te downloaden](find-subtitles) |
+| MDBList | Meer beoordelingen, bijvoorbeeld van Metacritic en Letterboxd |
+Start de app daarna één keer opnieuw. [Waar je de sleutels krijgt](posters-ratings)
+## 4. Films en series naar jouw smaak
+- **Discover:** geef je stemming en je tijd op, en je krijgt suggesties uit je eigen playlist. Ideaal om films te vinden waarvan je niet wist dat je ze had. Zet het aan onder [[Instellingen > Discover]].
+- **Slimme categorieën:** overvallen, gevangenis, tijdreizen, slashers en nog veel meer die bij gewone genres ontbreken. Je vindt ze onder [[Instellingen > Genres & categorieën > Slimme categorieën]].
+- **Schone titels:** [[Instellingen > Genres & categorieën > Titels opschonen]] verbergt voorvoegsels zoals *DE |* voor de namen.
+- **Animefan?** Zet de [[Animehoek]] aan. Die krijgt een eigen plek in het menu. De schakelaar staat op de pagina van de slimme categorieën.
+- **Kinderen in huis?** De [[Kinderhoek]] op dezelfde pagina toont alleen kinder- en familietitels tot de leeftijd die je kiest.
+- **Je lijsten:** haal je Letterboxd-watchlist of je MyAnimeList binnen, of verbind Trakt, onder [[Instellingen > Lijsten importeren]].
+- **Direct naar de categorieën:** heb je de startpagina's van Films en Series niet nodig? Zet [[Films en series direct naar de categorieën]] aan onder [[Instellingen > Algemeen > Bij het opstarten]].
+{img:shots/13-discover-suggestion-s|Discover stelt een titel uit je playlist voor}
+! De kinderhoek is geen slot. De rest van de app blijft open. Gebruik [profielen met een pincode](profiles-parental) om af te schermen.
+**Stopt de stream steeds?** Gebruik de downloadknop op de pagina van een film of aflevering en kijk later zonder laadpauzes. Download alleen wat je mag downloaden en bekijk de voorwaarden van je provider.
+## 5. Ruim Live-tv op
+1. Open op je telefoon [[Instellen > Live tv-categorieën]]. Zet je eigen categorieën bovenaan en verberg de andere.
+2. Zoek je zenders op de telefoon en tik op de ster. Ze staan nu in je [favorieten](favorites). Op de tv hou je daarvoor **OK** ingedrukt op de zender.
+3. Heb je de eigen categorieën van de app voor sport, films, documentaires, kinderen, nieuws en muziek niet nodig? Zet [[Genrecategorieën in Live tv]] uit onder [[Instellingen > Live-tv & gids > Zenders]].
+4. Op dezelfde pagina bepaalt [[Zenderkwaliteiten bundelen]] of HD, FHD en 4K van een zender op één rij staan.
+5. Heb je een eigen XMLTV-adres? Voer het in onder [[Instellingen > Live-tv & gids > Tv-programma]]. Het vult gaten in de tv-gids.
+6. Welke spelerknoppen je ziet, en in welke volgorde, kies je onder [[Instellingen > Live-tv & gids > Bediening]].
+{img:shots/03-live-list-s|De zenderlijst in Live-tv}
+## 6. Bouw je eigen Sports Hub
+Livewedstrijden, speelschema, competities en ranglijsten op één plek. Hij wordt pas echt goed als hij alleen jouw sport toont.
+1. Zet onder [[Instellingen > Sports Hub > Sporten]] alle sporten uit die je niet kijkt. [[Competities]] doet hetzelfde voor losse competities en bekers.
+2. Open de Sports Hub, ga naar je team en kies [[Aan favorieten toevoegen]]. Op de telefoon staat het onder [[Instellen > Favoriete teams]].
+3. Doe hetzelfde met je favoriete competities.
+4. Met [[Sports Hub aanpassen]] sorteer of verberg je de tabbladen.
+{img:shots/34-sports-favorites-s|Je teams en competities in de Sports Hub}
+Kijk je helemaal geen sport? Verberg de Sports Hub in het menu, zie stap 8.
+## 7. Stel geluid en ondertitels één keer in
+Dit staat allemaal onder [[Instellingen > Geluid & ondertitels]].
+- Kies je taal onder [[Audiospoor]]. De app neemt die dan vanzelf.
+- Kijk je liever in het origineel? Zet [[Originele taal eerst]] aan.
+- Wil je altijd ondertitels? Zet [[Ondertitels]] op [[Altijd aan]] en kies de taal.
+- Grootte, kleur en achtergrond kies je onder [[Ondertitelstijl]]. Je ziet het resultaat meteen.
+## 8. Maak hem mooi
+Je ziet de app elke dag, dus kies iets wat je mooi vindt.
+- **Kleuren en stijl:** [[Instellingen > Ontwerp en kleur]]. [[Kant-en-klare thema's]] veranderen het hele uiterlijk in één keer.
+- **Menu:** verberg wat je nooit gebruikt en sorteer de rest onder [[Instellingen > Menu]].
+- **Startscherm:** kies je rijen onder [[Instellingen > Startpagina aanpassen]].
+{img:shots/24-design-colour-s|Ontwerp en kleur met livevoorbeeld}
+## 9. Een paar instellingen die de moeite waard zijn
+- **Trailers:** op het startscherm, op de pagina van een film of serie, of helemaal niet. Dat bepaal je onder [[Instellingen > Algemeen > Trailer]].
+- **Geen schermbeveiliging:** [[Scherm aan houden tijdens het bladeren]] onder [[Instellingen > Algemeen > Bediening]] houdt de tv wakker zolang de app open is. Handig als je even de kamer uit gaat. Normaal staat het al aan.
+- **DNS:** een eigen DNS-server stel je in onder [[Instellingen > Algemeen > DNS & VPN]]. De meeste mensen hebben dat niet nodig.
+## 10. Meerdere tv's? Hou ze gelijk
+Verbind Google Drive onder [[Instellingen > Back-up]] en zet op elk apparaat *Live sync* aan. Favorieten en geschiedenis zijn dan overal hetzelfde. [Zo stel je Google Drive in](google-drive)
+Dat was het. Veel kijkplezier!
 
 === phone-setup | start | telefoon,qr-code,afstandsbediening,toetsenbord,typen,scannen,4-cijferige code,smartphone,zoeken
 # Gebruik je telefoon om te typen, zoeken en bedienen
@@ -594,7 +663,7 @@ Dit is een gratis openbare lijst van een communityproject. Ze bevat ongeveer 11.
 ## 2. Start een Android TV-emulator
 Start op je pc een Android TV-emulator, via de opdrachtregel of via Android Studio. Laat hem draaien.
 ## 3. Installeer de app op de emulator
-Download het bestand IPVIO-Stream.apk van de nieuwste release op de projectpagina. Installeer het op de emulator met de opdracht `adb install IPVIO-Stream.apk`.
+Download het bestand IPVIO-Stream.apk van de nieuwste release op de projectpagina. Installeer het op de emulator met de opdracht **adb install IPVIO-Stream.apk**.
 ## 4. Open Add playlist
 Start IPVIO Stream in de emulator en kies [[Add playlist]].
 {img:quick-add-playlist|Add playlist, choosing Enter it here}
@@ -607,4 +676,4 @@ Kies [[Enter it here]], dan [[M3U link]] (of [[Xtream-Login]]). Typ het adres of
 De tv toont het scherm "Which countries do you want to watch?". Kies een van de opties: [[Download]], [[Choose on the phone]], [[Choose single categories]] of [[Load everything]]. Om alleen de landen te kiezen die je nodig hebt, kies je [[Choose single categories]]. Minder landen laden sneller. Wacht daarna tot de zenderlijst verschijnt.
 {img:quick-countries|The country screen}
 ## 7. Als er niets gebeurt
-* **"Not found (404) or server not found"**: het adres is fout, of de emulator bereikt de server niet. Controleer het adres letter voor letter. Details: [De lijst laadt niet](playlist-not-loading).
+- **"Not found (404) or server not found"**: het adres is fout, of de emulator bereikt de server niet. Controleer het adres letter voor letter. Details: [De lijst laadt niet](playlist-not-loading).

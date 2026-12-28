@@ -56,6 +56,75 @@ Scan the QR code next to the form and [type on your phone](phone-setup). This is
 ## Choose only what you need
 Large playlists ask which languages and categories to load. Pick only yours: the app starts faster and needs less memory. You can change it later under [[Settings > Playlists > Choose content]].
 Does it not load? Go to [The playlist does not load](playlist-not-loading).
+[Get the most out of IPVIO](best-setup)
+
+=== best-setup | start | best settings,tips,tricks,recommended,get started,first setup,optimize,personalize,customize,blog,how to use
+# Get the most out of IPVIO
+Set the app up once, in the right order, and it feels like it was made for you.
+! IPVIO Stream does not provide any content. Without an IPTV provider there are no channels, movies or series. The app is only a player.
+You do not have to do everything here. Take what you like and skip the rest. Short on time? Steps 1 to 3 make the biggest difference.
+## 1. Add your playlist and keep only what you watch
+Without a playlist there is nothing to see, so [add it first](add-playlist). Then clean up right away. Which languages do you speak? Which categories will you never open? Everything you leave out makes the app faster and tidier.
+- Changed your mind? Choose again with [[Playlists > Choose content]] in the settings.
+- Hide single categories under [[Settings > Genres & categories > Show and hide categories]].
+- Set how often the playlist is refreshed under [[Settings > Playlists > Update automatically]]. Once a day is a good start.
+## 2. Take your phone, not the remote
+Sorting, typing and picking favorites is much quicker on the phone. Open [[Phone search]] at the bottom of the menu and scan the QR code. No app needed. [How to connect your phone](phone-setup)
+{img:shots/29-phone-setup-s|Setup on the phone: playlists, categories, favorite teams and API keys}
+## 3. You like movies and series? Enter the API keys
+The keys are free and bring posters, descriptions, ratings and subtitles. Many of the extras below need the TMDB key. Enter them on the phone under [[Setup > API keys]] or on the TV under [[Settings > API keys]].
+| Key | What you get |
+| TMDB | Posters, descriptions, cast, trailers, Discover and smart categories |
+| OMDb | Ratings from IMDb and Rotten Tomatoes |
+| OpenSubtitles, SubDL | [Subtitles to download](find-subtitles) |
+| MDBList | More ratings, for example Metacritic and Letterboxd |
+Restart the app once afterwards. [Where to get the keys](posters-ratings)
+## 4. Make movies and series yours
+- **Discover:** tell it your mood and your time, and it suggests titles from your own playlist. Great for finding movies you did not know you had. Switch it on under [[Settings > Discover]].
+- **Smart categories:** heists, prison, time travel, slashers and many more that normal genres do not have. You find them under [[Settings > Genres & categories > Smart categories]].
+- **Clean titles:** [[Settings > Genres & categories > Clean up titles]] hides prefixes such as *DE |* in front of the names.
+- **Anime fan?** Switch on the [[Anime hub]]. It gets its own menu entry. The switch is on the smart categories page.
+- **Children at home?** The [[Kids hub]] on the same page shows only children's and family titles up to the age you choose.
+- **Your lists:** bring your Letterboxd watchlist or your MyAnimeList, or connect Trakt, under [[Settings > Import & Trakt]].
+- **Straight to the categories:** you do not need the start pages of Movies and Series? Switch on [[Movies and series straight to categories]] under [[Settings > General > At startup]].
+{img:shots/13-discover-suggestion-s|Discover suggests a title from your playlist}
+! The Kids hub is not a lock. The rest of the app stays open. To lock it, use [profiles with a PIN](profiles-parental).
+**The stream keeps stopping?** Use the download button on the page of a movie or episode and watch it later without loading breaks. Download only what you are allowed to, and check the terms of your provider.
+## 5. Tidy up Live TV
+1. On the phone, open [[Setup > Live TV categories]]. Move your categories to the top and hide the others.
+2. Search for your channels on the phone and tap the star. They are now in your [favorites](favorites). On the TV, hold **OK** on a channel instead.
+3. You do not need the app's own categories for sports, movies, documentaries, kids, news and music? Switch off [[Genre categories in Live TV]] under [[Settings > Live TV & guide > Channels]].
+4. On the same page, [[Bundle channel qualities]] decides whether HD, FHD and 4K of a channel share one row.
+5. You have your own XMLTV address? Enter it under [[Settings > Live TV & guide > TV guide]]. It fills gaps in the TV guide.
+6. Choose the player buttons you want to see, and their order, under [[Settings > Live TV & guide > Controls]].
+{img:shots/03-live-list-s|The channel list in Live TV}
+## 6. Build your own Sports Hub
+Live games, schedule, leagues and tables in one place. It gets really good when it shows only your sport.
+1. Under [[Settings > Sports Hub > Sports]], switch off every sport you do not watch. [[Competitions]] does the same for single leagues and cups.
+2. Open the Sports Hub, go to your team and choose [[Add to favorites]]. On the phone it is [[Setup > Favorite teams]].
+3. Do the same with your favorite leagues.
+4. With [[Customize Sports Hub]] you sort the tabs or hide them.
+{img:shots/34-sports-favorites-s|Your teams and leagues in the Sports Hub}
+You do not watch sports at all? Hide the Sports Hub in the menu, see step 8.
+## 7. Set sound and subtitles once
+All of this is under [[Settings > Audio & subtitles]].
+- Choose your language under [[Audio track]]. The app then picks it by itself.
+- You prefer the original? Switch on [[Original language first]].
+- You always want subtitles? Set [[Subtitles]] to [[Always on]] and choose the language.
+- Pick size, color and background under [[Subtitle style]]. You see the result at once.
+## 8. Make it look good
+You look at the app every day, so choose something you like.
+- **Colors and style:** [[Settings > Design and color]]. [[Ready-made designs]] change the whole look in one step.
+- **Menu:** hide what you never use and sort the rest under [[Settings > Menu]].
+- **Home screen:** choose the rows you want under [[Settings > Customize home]].
+{img:shots/24-design-colour-s|Design and color with a live preview}
+## 9. A few settings that are worth a look
+- **Trailers:** on the home screen, on the page of a movie or series, or not at all. You decide under [[Settings > General > Trailer]].
+- **No screensaver:** [[Keep the screen awake while browsing]] under [[Settings > General > Controls]] keeps the TV awake while the app is open. Handy when you leave the room for a moment. It is normally already on.
+- **DNS:** you can set your own DNS server under [[Settings > General > DNS & VPN]]. Most people do not need it.
+## 10. Several TVs? Keep them in sync
+Connect Google Drive under [[Settings > Backup]] and switch on *Live sync* on every device. Favorites and history are then the same everywhere. [How to set up Google Drive](google-drive)
+That is it. Enjoy watching!
 
 === phone-setup | start | phone,qr code,remote,keyboard,typing,scan,4-digit code,smartphone
 # Use your phone to type, search and control
@@ -595,7 +664,7 @@ This is a free public list from a community project. It holds about 11,000 chann
 ## 2. Start an Android TV emulator
 Start an Android TV emulator on your PC, from the command line or from Android Studio. Keep it running.
 ## 3. Install the app on the emulator
-Get the file IPVIO-Stream.apk from the latest release on the project page. Install it on the emulator with the command `adb install IPVIO-Stream.apk`.
+Get the file IPVIO-Stream.apk from the latest release on the project page. Install it on the emulator with the command **adb install IPVIO-Stream.apk**.
 ## 4. Open Add playlist
 Start IPVIO Stream in the emulator and choose [[Add playlist]].
 {img:quick-add-playlist|Add playlist, choosing Enter it here}
@@ -608,4 +677,4 @@ Choose [[Enter it here]], then [[M3U link]] (or [[Xtream-Login]]). Type the addr
 The TV shows the screen "Which countries do you want to watch?". Choose one of the options: [[Download]], [[Choose on the phone]], [[Choose single categories]] or [[Load everything]]. To pick only the countries you need, choose [[Choose single categories]]. Fewer countries load faster. Then wait until the channel list appears.
 {img:quick-countries|The country screen}
 ## 7. If nothing happens
-* **"Not found (404) or server not found"**: the address is wrong, or the emulator cannot reach the server. Check the address letter by letter. Details: [The playlist does not load](playlist-not-loading).
+- **"Not found (404) or server not found"**: the address is wrong, or the emulator cannot reach the server. Check the address letter by letter. Details: [The playlist does not load](playlist-not-loading).

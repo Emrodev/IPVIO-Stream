@@ -56,6 +56,75 @@ Scannez le code QR à côté du formulaire et [tapez sur votre téléphone](phon
 ## Ne choisissez que ce dont vous avez besoin
 Les grandes playlists demandent quelles langues et catégories charger. Choisissez seulement les vôtres : l'app démarre plus vite et utilise moins de mémoire. Vous pouvez changer cela plus tard dans [[Réglages > Playlists > Choisir le contenu]].
 Ça ne charge pas ? Allez à [La playlist ne se charge pas](playlist-not-loading).
+[Tirez le meilleur parti d'IPVIO](best-setup)
+
+=== best-setup | start | meilleurs réglages,conseils,astuces,recommandé,premiers pas,configurer,optimiser,personnaliser,blog,comment utiliser
+# Tirez le meilleur parti d'IPVIO
+Configurez l'app une fois, dans le bon ordre, et elle semblera faite pour vous.
+! IPVIO Stream ne fournit aucun contenu. Sans fournisseur IPTV, il n'y a ni chaînes, ni films, ni séries. L'application est seulement un lecteur.
+Vous n'avez pas à tout faire. Prenez ce qui vous plaît et sautez le reste. Peu de temps ? Les étapes 1 à 3 changent le plus de choses.
+## 1. Ajoutez votre playlist et ne gardez que ce que vous regardez
+Sans playlist, il n'y a rien à voir, alors [ajoutez-la d'abord](add-playlist). Faites ensuite le tri tout de suite. Quelles langues parlez-vous ? Quelles catégories n'ouvrirez-vous jamais ? Tout ce que vous laissez de côté rend l'app plus rapide et plus claire.
+- Vous avez changé d'avis ? Choisissez à nouveau avec [[Playlists > Choisir le contenu]] dans les réglages.
+- Masquez des catégories une par une sous [[Réglages > Genres et catégories > Afficher et masquer les catégories]].
+- Réglez la fréquence de mise à jour de la playlist sous [[Réglages > Playlists > Mettre à jour automatiquement]]. Une fois par jour est un bon début.
+## 2. Prenez votre téléphone, pas la télécommande
+Trier, écrire et choisir des favoris va beaucoup plus vite sur le téléphone. Ouvrez [[Recherche par téléphone]] en bas du menu et scannez le code QR. Aucune app nécessaire. [Comment connecter votre téléphone](phone-setup)
+{img:shots/29-phone-setup-s|Configuration sur le téléphone : playlists, catégories, équipes préférées et clés API}
+## 3. Vous aimez les films et les séries ? Saisissez les clés API
+Les clés sont gratuites et apportent affiches, descriptions, notes et sous-titres. Beaucoup d'extras plus bas ont besoin de la clé TMDB. Saisissez-les sur le téléphone sous [[Configuration > Clés API]] ou sur la télé sous [[Réglages > Clés API]].
+| Clé | Ce que vous obtenez |
+| TMDB | Affiches, descriptions, distribution, bandes-annonces, Discover et catégories intelligentes |
+| OMDb | Notes d'IMDb et de Rotten Tomatoes |
+| OpenSubtitles, SubDL | [Sous-titres à télécharger](find-subtitles) |
+| MDBList | D'autres notes, par exemple Metacritic et Letterboxd |
+Redémarrez ensuite l'app une fois. [Où obtenir les clés](posters-ratings)
+## 4. Des films et des séries à votre goût
+- **Discover :** indiquez votre humeur et votre temps, et il propose des titres de votre propre playlist. Idéal pour trouver des films que vous ne saviez pas avoir. Activez-le sous [[Réglages > Discover]].
+- **Catégories intelligentes :** braquages, prison, voyages dans le temps, slashers et bien d'autres que les genres habituels n'ont pas. Elles sont sous [[Réglages > Genres et catégories > Catégories intelligentes]].
+- **Titres propres :** [[Réglages > Genres et catégories > Nettoyer les titres]] masque les préfixes comme *DE |* devant les noms.
+- **Fan d'anime ?** Activez l'[[Espace anime]]. Il a sa propre entrée dans le menu. L'interrupteur se trouve sur la page des catégories intelligentes.
+- **Des enfants à la maison ?** L'[[Espace enfants]], sur la même page, ne montre que des titres pour enfants et pour la famille jusqu'à l'âge choisi.
+- **Vos listes :** importez votre watchlist Letterboxd ou votre MyAnimeList, ou connectez Trakt, sous [[Réglages > Import et Trakt]].
+- **Directement aux catégories :** vous n'avez pas besoin des pages d'accueil Films et Séries ? Activez [[Films et séries directement vers les catégories]] sous [[Réglages > Général > Au démarrage]].
+{img:shots/13-discover-suggestion-s|Discover propose un titre de votre playlist}
+! L'espace enfants n'est pas un verrou. Le reste de l'app reste ouvert. Pour verrouiller, utilisez des [profils avec un code PIN](profiles-parental).
+**La lecture s'arrête sans cesse ?** Utilisez le bouton de téléchargement sur la page d'un film ou d'un épisode et regardez-le plus tard sans pause de chargement. Ne téléchargez que ce que vous avez le droit de télécharger et vérifiez les conditions de votre fournisseur.
+## 5. Rangez la TV en direct
+1. Sur le téléphone, ouvrez [[Configuration > Catégories Live TV]]. Placez vos catégories en haut et masquez les autres.
+2. Cherchez vos chaînes sur le téléphone et touchez l'étoile. Elles sont maintenant dans vos [favoris](favorites). Sur la télé, maintenez plutôt **OK** sur la chaîne.
+3. Vous n'avez pas besoin des catégories de l'app pour le sport, les films, les documentaires, les enfants, les infos et la musique ? Désactivez [[Catégories de genre dans Live TV]] sous [[Réglages > TV en direct et guide > Chaînes]].
+4. Sur la même page, [[Regrouper les qualités des chaînes]] décide si HD, FHD et 4K d'une chaîne partagent une seule ligne.
+5. Vous avez votre propre adresse XMLTV ? Saisissez-la sous [[Réglages > TV en direct et guide > Programme TV]]. Elle comble les trous du guide TV.
+6. Choisissez les boutons du lecteur à afficher, et leur ordre, sous [[Réglages > TV en direct et guide > Commandes]].
+{img:shots/03-live-list-s|La liste des chaînes en TV en direct}
+## 6. Composez votre Sports Hub
+Matchs en direct, calendrier, ligues et classements au même endroit. Il devient vraiment bon quand il ne montre que votre sport.
+1. Sous [[Réglages > Sports Hub > Sports]], désactivez tous les sports que vous ne regardez pas. [[Compétitions]] fait de même pour les ligues et les coupes.
+2. Ouvrez le Sports Hub, allez à votre équipe et choisissez [[Ajouter aux favoris]]. Sur le téléphone, c'est sous [[Configuration > Équipes préférées]].
+3. Faites de même avec vos ligues préférées.
+4. Avec [[Personnaliser le Sports Hub]], vous triez les onglets ou les masquez.
+{img:shots/34-sports-favorites-s|Vos équipes et vos ligues dans le Sports Hub}
+Vous ne regardez pas de sport du tout ? Masquez le Sports Hub dans le menu, voir l'étape 8.
+## 7. Réglez le son et les sous-titres une fois pour toutes
+Tout cela se trouve sous [[Réglages > Audio et sous-titres]].
+- Choisissez votre langue sous [[Piste audio]]. L'app la prend ensuite toute seule.
+- Vous préférez la version originale ? Activez [[Langue originale en premier]].
+- Vous voulez toujours des sous-titres ? Mettez [[Sous-titres]] sur [[Toujours activés]] et choisissez la langue.
+- Choisissez la taille, la couleur et le fond sous [[Style des sous-titres]]. Vous voyez le résultat aussitôt.
+## 8. Faites-la belle
+Vous voyez l'app tous les jours, alors choisissez quelque chose qui vous plaît.
+- **Couleurs et style :** [[Réglages > Design et couleur]]. Les [[Thèmes prêts à l'emploi]] changent toute l'apparence d'un coup.
+- **Menu :** masquez ce que vous n'utilisez jamais et triez le reste sous [[Réglages > Menu]].
+- **Page d'accueil :** choisissez vos rangées sous [[Réglages > Personnaliser l’accueil]].
+{img:shots/24-design-colour-s|Design et couleur avec aperçu en direct}
+## 9. Quelques réglages qui valent le détour
+- **Bandes-annonces :** sur la page d'accueil, sur la page d'un film ou d'une série, ou pas du tout. À vous de décider sous [[Réglages > Général > Bande-annonce]].
+- **Pas d'économiseur d'écran :** [[Garder l'écran allumé pendant la navigation]], sous [[Réglages > Général > Commandes]], garde la télé allumée tant que l'app est ouverte. Pratique si vous quittez la pièce un instant. En général, c'est déjà activé.
+- **DNS :** vous pouvez définir votre propre serveur DNS sous [[Réglages > Général > DNS & VPN]]. La plupart des gens n'en ont pas besoin.
+## 10. Plusieurs télés ? Gardez-les synchronisées
+Connectez Google Drive sous [[Réglages > Sauvegarde]] et activez *Live sync* sur chaque appareil. Les favoris et l'historique sont alors les mêmes partout. [Comment configurer Google Drive](google-drive)
+C'est tout. Bon visionnage !
 
 === phone-setup | start | téléphone,code qr,télécommande,clavier,saisie,scanner,code à 4 chiffres,smartphone,recherche
 # Utilisez votre téléphone pour saisir, chercher et commander
@@ -594,7 +663,7 @@ Il s'agit d'une liste publique gratuite issue d'un projet communautaire. Elle co
 ## 2. Démarrez un émulateur Android TV
 Démarrez un émulateur Android TV sur votre PC, depuis la ligne de commande ou Android Studio. Laissez-le tourner.
 ## 3. Installez l'application sur l'émulateur
-Téléchargez le fichier IPVIO-Stream.apk depuis la dernière version sur la page du projet. Installez-le sur l'émulateur avec la commande `adb install IPVIO-Stream.apk`.
+Téléchargez le fichier IPVIO-Stream.apk depuis la dernière version sur la page du projet. Installez-le sur l'émulateur avec la commande **adb install IPVIO-Stream.apk**.
 ## 4. Ouvrez Add playlist
 Lancez IPVIO Stream dans l'émulateur et choisissez [[Add playlist]].
 {img:quick-add-playlist|Add playlist, choosing Enter it here}
@@ -607,4 +676,4 @@ Choisissez [[Enter it here]], puis [[M3U link]] (ou [[Xtream-Login]]). Saisissez
 La TV affiche l'écran "Which countries do you want to watch?". Choisissez une des options : [[Download]], [[Choose on the phone]], [[Choose single categories]] ou [[Load everything]]. Pour ne garder que les pays dont vous avez besoin, choisissez [[Choose single categories]]. Moins de pays se chargent plus vite. Attendez ensuite l'affichage de la liste des chaînes.
 {img:quick-countries|The country screen}
 ## 7. Si rien ne se passe
-* **"Not found (404) or server not found"** : l'adresse est fausse, ou l'émulateur ne joint pas le serveur. Vérifiez l'adresse lettre par lettre. Détails : [La liste ne se charge pas](playlist-not-loading).
+- **"Not found (404) or server not found"** : l'adresse est fausse, ou l'émulateur ne joint pas le serveur. Vérifiez l'adresse lettre par lettre. Détails : [La liste ne se charge pas](playlist-not-loading).
