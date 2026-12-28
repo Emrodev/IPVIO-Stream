@@ -1,3 +1,8 @@
+## UPDATE 2026-12-28 - T-672 audio focus and back buffer (#585, branch claude/issue-585-audio-focus-rewind, from dev)
+
+- `docs/tasks/T-672-audio-focus-back-buffer.md`, B-1010, TESTING T570. Unit tests and build run in CI only; not device tested.
+- Open: device steps of B-1010; website row. Do not merge without the maintainer.
+
 ## UPDATE 2026-12-28 - T-676 keep the last picture while changing channels (#583, branch claude/issue-583-last-frame, from dev)
 
 - `docs/tasks/T-676-last-picture-on-channel-change.md`, B-1030, TESTING T590. Approved player change; pull request into `dev`, not merged.
