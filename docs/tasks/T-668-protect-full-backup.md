@@ -1,6 +1,6 @@
-# T-668 Protect the logins in the full backup (plan)
+# T-668 Protect the logins in the full backup
 
-Status: **plan, waiting for approval**. Nothing is implemented.
+Status: implemented; approved by the maintainer on 2026-12-28 with the recommendations for D1 to D3. **Not device tested.**
 
 ## Goal
 
@@ -49,7 +49,7 @@ A backup that contains playlists with logins never leaves the device as readable
 
 ## Risks
 
-- A forgotten password means the playlists in that file are lost (the rest can be restored only if we allow "restore without playlists"; to be kept).
+- A forgotten password means that file cannot be restored from the file or Wi-Fi screens (a "restore without playlists" choice was not built; only the Drive restore has it).
 - Typing 8 characters on a TV is slow.
 - This does not secure the phone pages: `/send` and `/edit` still carry logins over plain HTTP.
 
@@ -59,4 +59,4 @@ A backup that contains playlists with logins never leaves the device as readable
 
 ## Test results
 
-None (plan only).
+Unit tests run in CI only (see the pull request). Device steps: B-995.

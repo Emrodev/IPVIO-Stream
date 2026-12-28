@@ -125,20 +125,23 @@ object Backup {
     }
 
     /**
-     * Backup as text. [withPlaylists] = also the playlists with login data (only for transfer to another
-     * own device on the Wi-Fi; never in the file on the device). The parental control PIN is never included (T-482).
+     * Backup as text. [withPlaylists] = also the playlists with login data, only encrypted with [password] (T-668; without
+     * a valid one the result is null). The parental control PIN is never included (T-482).
      */
-    fun exportText(c: Context, withPlaylists: Boolean): String? = exportText(c, withPlaylists, false)
+    fun exportText(c: Context, withPlaylists: Boolean, password: String? = null): String? =
+        build(c, withPlaylists, false, password = password)
 
     /** T-335: only the [chosen] parts; the default (all) gives the same text as before. A part left out is not in the file. */
-    fun exportText(c: Context, withPlaylists: Boolean, chosen: Set<SyncLogic.Category>): String? = exportText(c, withPlaylists, false, chosen)
+    fun exportText(c: Context, withPlaylists: Boolean, chosen: Set<SyncLogic.Category>, password: String? = null): String? =
+        build(c, withPlaylists, false, chosen, password)
 
     /**
      * [safetyCopy] = the copy for undo, which stays on this device: it keeps the addresses of the resume points (T-622) and
      * also lists empty files, so restoring this text clears what was empty.
      */
-    private fun exportText(
+    private fun build(
         c: Context, withPlaylists: Boolean, safetyCopy: Boolean, chosen: Set<SyncLogic.Category> = BackupSelectLogic.ALL,
+        password: String? = null,
     ): String? = runCatching {
         val root = JSONObject().put("v", 1).put("at", System.currentTimeMillis())
         val files = JSONObject()
@@ -152,7 +155,10 @@ object Backup {
             files.put(n, prefsToJson(SyncLogic.exportable(n, all)))
         }
         root.put("files", files)
-        if (withPlaylists) root.put("playlists", PlaylistStore.exportLists(c))
+        if (withPlaylists) {
+            require(password != null)   // T-668: the logins never leave the device as readable text
+            root.put("secure", BackupPasswordLogic.block(JSONObject().put("playlists", PlaylistStore.exportLists(c)), password, ::b64))
+        }
         root.toString()
     }.getOrNull()
 
@@ -263,6 +269,9 @@ object Backup {
         if (v != 1 && v != SyncLogic.FORMAT_VERSION) return ERR_INVALID
         val files = root.getJSONObject("files")
 
+        // T-668: playlists that are encrypted are not left out silently when no password was given
+        if (withPlaylists && root.optJSONObject("secure") != null && passphrase == null) return ERR_PASSPHRASE
+
         // Read, check and decrypt first: a damaged backup or a wrong passphrase must not change anything.
         val data = BackupCheckLogic.read(files) { known(it) && SyncLogic.shouldRestore(it, chosen) }
         var secure: JSONObject? = null
@@ -279,7 +288,7 @@ object Backup {
         // T-559: from here on the live sync writes nothing that it worked out from the lists before
         LiveMergeLogic.gate.restore {
             if (safety) {
-                val now = exportText(c, false, true) ?: return ERR_SAFETY
+                val now = build(c, false, true) ?: return ERR_SAFETY
                 if (!store(safetyFile(c), now)) return ERR_SAFETY
             }
 
@@ -310,6 +319,14 @@ object Backup {
             if (done) data.size else ERR_SAFETY
         }
     }.getOrDefault(ERR_INVALID)
+
+    /** T-668: [restoreText] with the stored sync password for an encrypted backup; [ERR_PASSPHRASE] = ask the user. */
+    fun restoreWithStored(c: Context, text: String): Int =
+        restoreText(c, text, passphrase = if (BackupPasswordLogic.needsPassword(text)) DriveSync.passphrase(c) else null)
+
+    /** T-668: true = a password must be typed on this device before [text] can be restored. */
+    fun mustAskPassword(c: Context, text: String): Boolean =
+        BackupPasswordLogic.needsPassword(text) && !BackupPasswordLogic.opens(text, DriveSync.passphrase(c), ::unb64)
 
     /** Replaces the content of the preference file [n] with [values] from a backup. false = not stored. */
     private fun restoreFile(c: Context, n: String, sp: SharedPreferences, values: Map<String, Any>): Boolean {
@@ -385,7 +402,7 @@ object Backup {
     /** Saves the current data before the live sync writes merged data. False = could not save (then nothing is merged). */
     fun saveAutoSafety(c: Context): Boolean = runCatching {
         // Without waiting for the storage: this copy is written up to once a minute while another device plays
-        store(autoSafetyFile(c), exportText(c, false, true) ?: return false, sync = false)
+        store(autoSafetyFile(c), build(c, false, true) ?: return false, sync = false)
     }.getOrDefault(false)
 
     /** Time of the safety copy from the last automatic merge (ms), 0 = none. */

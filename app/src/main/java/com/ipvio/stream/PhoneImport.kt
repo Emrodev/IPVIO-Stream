@@ -292,6 +292,8 @@ button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:10px;backg
             "code" -> tr(li, "Falscher Code. Bitte zurück und erneut versuchen.", "Wrong code. Go back and try again.")
             "bad" -> tr(li, "Eingabe unvollständig oder ungültig.", "Input incomplete or invalid.")
             "file" -> tr(li, "Die Datei konnte nicht verwendet werden.", "The file could not be used.")
+            "tvfirst" -> tr(li, "Gib zuerst am Fernseher ein Passwort für die Playlists ein.", "First enter a password for the playlists on the TV.")
+            "tvpass" -> tr(li, "Gib jetzt am Fernseher das Passwort der Sicherung ein.", "Now enter the password of the backup on the TV.")
             "restored" -> tr(li, "Eingespielt. Die App startet auf dem Fernseher neu.", "Restored. The app restarts on the TV.")
             else -> tr(li, "Zu viele Fehlversuche. Auf dem Fernseher neu starten.", "Too many attempts. Restart on the TV.")
         }
@@ -345,6 +347,10 @@ class PhoneImport(
     var backup: ((Boolean) -> String?)? = null
     /** Restore a backup; true = success. */
     var restore: ((String) -> Boolean)? = null
+    /** T-668: true = the file needs a password, which the device now asks for itself; [restore] is then not called. */
+    var restoreOnDevice: ((String) -> Boolean)? = null
+    /** T-668: true = no password for a backup with playlists was typed on the device yet. */
+    var playlistsLocked: () -> Boolean = { false }
     /** Receives a TV guide (XMLTV) address typed on the phone; set = the field appears on the page. */
     var onEpg: ((String) -> Unit)? = null
     /** Receives API keys typed on the phone (keys "tmdb", "omdb", "os", "sd"; only non-blank ones); set = the /keys page is active. Runs on the server thread, so the callback must post to the main thread itself. */
@@ -700,6 +706,7 @@ class PhoneImport(
                 val c = codeOk(h.query["code"])
                 if (b == null) html(404, PhoneImportLogic.message(li, "bad"))
                 else if (c != 200) html(c, PhoneImportLogic.message(li, if (c == 403) "code" else "lock"))
+                else if (h.query["pl"] == "1" && playlistsLocked()) html(409, PhoneImportLogic.message(li, "tvfirst"))
                 else {
                     val t = b(h.query["pl"] == "1")
                     if (t == null) html(500, PhoneImportLogic.message(li, "bad"))
@@ -716,7 +723,9 @@ class PhoneImport(
                     val bytes = ByteArray(h.len.toInt())
                     var n = 0
                     while (n < bytes.size) { val k = ins.read(bytes, n, bytes.size - n); if (k < 0) break; n += k }
-                    if (rs(String(bytes, 0, n, Charsets.UTF_8))) html(200, PhoneImportLogic.message(li, "restored"))
+                    val text = String(bytes, 0, n, Charsets.UTF_8)
+                    if (restoreOnDevice?.invoke(text) == true) html(200, PhoneImportLogic.message(li, "tvpass"))
+                    else if (rs(text)) html(200, PhoneImportLogic.message(li, "restored"))
                     else html(400, PhoneImportLogic.message(li, "file"))
                 }
             }
@@ -802,7 +811,7 @@ class PhoneImport(
         // still sending, the connection is reset and the browser shows only "Error" instead of the message.
         drain(ins, h.len - (ins.count - afterHead))
         val out = s.getOutputStream()
-        val reason = when (r.status) { 200 -> "OK"; 400 -> "Bad Request"; 403 -> "Forbidden"; 404 -> "Not Found"; 413 -> "Payload Too Large"; 429 -> "Too Many Requests"; else -> "Error" }
+        val reason = when (r.status) { 200 -> "OK"; 400 -> "Bad Request"; 403 -> "Forbidden"; 404 -> "Not Found"; 409 -> "Conflict"; 413 -> "Payload Too Large"; 429 -> "Too Many Requests"; else -> "Error" }
         out.write(("HTTP/1.1 ${r.status} $reason\r\nContent-Type: ${r.type}\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n" +
             "Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; form-action 'self'; img-src ${r.img}; frame-ancestors 'none'\r\n" +
             r.extra + "Content-Length: ${r.body.size}\r\nConnection: close\r\n\r\n").toByteArray())

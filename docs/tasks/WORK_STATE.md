@@ -1,3 +1,9 @@
+## UPDATE 2026-12-28 - T-668 backup with playlists is encrypted (implemented)
+
+- Approved with D1 to D3 as recommended. `docs/tasks/T-668-protect-full-backup.md`, B-995, TESTING T546. Unit tests run in CI only; not device tested.
+- Open: device steps of B-995; website rows (T-667, T-668); translations not checked by native speakers.
+- Next free: T-669, B-996, TESTING T547.
+
 ## UPDATE 2026-12-28 - T-668 protect the logins in the full backup: plan written
 
 - `docs/tasks/T-668-protect-full-backup.md`. Waiting for the maintainer's approval (decisions D1 to D3). No code changed.
