@@ -1,7 +1,7 @@
 ## UPDATE 2026-12-27 - T-664 Sports Hub: ESPN address refused (branch fix/sports-espn-address, from dev)
 
-- `docs/tasks/T-664-espn-address-refused.md`, B-991, TESTING T542. Unit tests run; not device tested.
-- Open: device test. The league page still says "No games today." when the service does not answer.
+- `docs/tasks/T-664-espn-address-refused.md`, B-991, TESTING T542. Unit tests run; games, tables and the game page checked on an Android 14 TV.
+- Open: team page, player page and top scorers on a device. The league page still says "No games today." when the service does not answer.
 - T-663, B-990 and T541 are used by another branch. Next free: T-665, B-992, TESTING T543.
 
 ## UPDATE 2026-12-27 - T-662 README for 1.6, branch `claude/funny-darwin-f541uj`

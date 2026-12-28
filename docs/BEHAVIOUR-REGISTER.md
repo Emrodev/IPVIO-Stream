@@ -6831,4 +6831,4 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `private const val BASE = "https://site.web.api.espn.com/apis"` in `app/src/main/java/com/ipvio/stream/EspnLogic.kt`
 - Marker: `!EspnLogic.hasLeaders(l.path)` in `app/src/main/java/com/ipvio/stream/SportLeague.kt`
 - Test steps: see `docs/tasks/T-664-espn-address-refused.md`.
-- Status: JVM test `EspnLogicTest`; **not device tested**.
+- Status: JVM test `EspnLogicTest`; games, tables and the game page checked on an Android 14 TV; team page, player page and top scorers **not device tested**.

@@ -9,5 +9,5 @@
 - Not part of this task: the league page says "No games today." also when the service does not answer.
 - Documentation: `CHANGELOG.md`, B-991, TESTING T542. No website page is affected.
 - Test steps: 1. Sports > Overview: games of several sports, no line "The results service is not responding right now.". 2. Leagues: the Premier League table is shown. 3. Leagues > NFL on a game day: the games are listed and a table tab is there. 4. Open a game, a team, a player. 5. Premier League: top scorers are shown.
-- Test results: 4,854 unit tests, 0 failed, 3 skipped. Real answers of the new address checked for 13 leagues from a PC. **Not device tested.**
-- Status: done, waiting for the device test and review.
+- Test results: 4,854 unit tests, 0 failed, 3 skipped. Real answers of the new address checked for 13 leagues from a PC. Android 14 TV, bench build: steps 1 to 3 pass (NBA, NHL and cricket on the Overview, the Premier League table, 9 NFL games with a table), and the game page of step 4. **Not device tested:** team page, player page, top scorers.
+- Status: done, waiting for review.
