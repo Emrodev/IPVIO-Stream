@@ -652,29 +652,27 @@ gh attestation verify IPVIO-Stream.apk --repo Emrodev/IPVIO-Stream
 Releases von vor der Einführung dieses Schritts haben keinen Nachweis.
 Nächster Schritt: [App installieren](install).
 
-=== quick-start-pc | start | pc,computer,ohne handy,emulator,tastatur,android studio,windows,mac,linux,anfänger,einrichten
-# Schnellstart am PC (ohne Handy)
+=== quick-start-pc | start | tv,fernseher,erster start,fernbedienung,anfänger,einrichten,testliste,fire tv,google tv,android tv
+# Schnellstart am Fernseher
+Von der Installation bis zum ersten Sender, Schritt für Schritt. Du brauchst nur deinen Fernseher und die Fernbedienung.
 ! IPVIO Stream liefert keinen Inhalt. Ohne IPTV-Anbieter gibt es keine Sender, Filme oder Serien. Die App ist nur ein Abspielprogramm.
-Diese Anleitung ist für dich, wenn du gerade kein Handy zur Hand hast. Alles tippst du mit der PC-Tastatur ein. Die App läuft auf einem Android-TV-Emulator auf deinem PC. Wir haben nicht jeden Emulator getestet, Einzelheiten können auf deinem abweichen.
-Mit dem Handy statt der Tastatur: Scanne auf dem TV den QR-Code mit dem Handy und gib die Adresse dort ein. Die übrigen Schritte bleiben gleich.
+Schneller geht es mit dem Handy: Scanne den QR-Code am Fernseher mit dem Handy und gib die Adresse dort ein. Die übrigen Schritte bleiben gleich.
 ## 1. Playlist-Adresse besorgen
 Dein Anbieter gibt dir eine Internetadresse (M3U) oder Server, Benutzername und Passwort (Xtream). Ohne eins davon zeigt die App keine Sender.
 Nur ausprobieren? Nimm die öffentliche Testliste: https://iptv-org.github.io/iptv/index.m3u
 Das ist eine freie öffentliche Liste aus einem Community-Projekt. Sie enthält rund 11.000 Sender aus dem Internet, nicht nur Beispiele. Wir betreiben sie nicht, und viele Sender funktionieren nicht mehr oder ändern sich. Nutze sie nur, um die App zu testen.
-## 2. Android-TV-Emulator starten
-Starte auf deinem PC einen Android-TV-Emulator, über die Kommandozeile oder über Android Studio. Lass ihn laufen.
-## 3. App auf dem Emulator installieren
-Lade die Datei IPVIO-Stream.apk aus dem neuesten Release der Projektseite. Installiere sie mit dem Befehl **adb install IPVIO-Stream.apk** auf dem Emulator.
-## 4. Add playlist öffnen
-Starte IPVIO Stream im Emulator und wähle [[Add playlist]].
+## 2. App auf dem Fernseher installieren
+IPVIO Stream läuft auf Fire TV, Google TV und Android TV. So installierst du die App: [App installieren](install).
+## 3. Add playlist öffnen
+Öffne IPVIO Stream auf dem Fernseher und wähle [[Add playlist]].
 {img:quick-add-playlist|Add playlist, choosing Enter it here}
-## 5. Playlist mit der Tastatur eingeben
-Wähle [[Enter it here]], dann [[M3U link]] (oder [[Xtream-Login]]). Tippe Adresse oder Zugangsdaten mit der PC-Tastatur ein. Wähle [[Add]]. Dann zeigt der TV einen Dialog "Choose on the phone" mit QR-Code. Das Handy brauchst du hier nicht: Wähle [[Choose on the TV]], um den Dialog zu schließen und weiterzumachen.
+## 4. Playlist eingeben
+Wähle [[Enter it here]], dann [[M3U link]] (oder [[Xtream-Login]]). Gib die Adresse oder die Zugangsdaten mit der Fernbedienung ein. Wähle [[Add]]. Dann zeigt der Fernseher einen Dialog "Choose on the phone" mit QR-Code. Es geht auch ohne Handy: Wähle [[Choose on the TV]], um den Dialog zu schließen und weiterzumachen.
 {img:quick-m3u-form|M3U link form on the TV}
 {img:quick-url-typed|Address typed into the field, then Add}
 {img:quick-choose-on-phone|Choose on the phone dialog, closed with Choose on the TV}
-## 6. Länder wählen und Sender laden
+## 5. Länder wählen und Sender laden
 Der TV zeigt den Bildschirm "Which countries do you want to watch?". Wähle eine der Optionen: [[Download]], [[Choose on the phone]], [[Choose single categories]] oder [[Load everything]]. Um nur die Länder zu nehmen, die du brauchst, wähle [[Choose single categories]]. Weniger Länder laden schneller. Dann warte, bis die Senderliste erscheint.
 {img:quick-countries|The country screen}
-## 7. Wenn nichts passiert
-- **"Not found (404) or server not found"**: Die Adresse ist falsch, oder der Emulator erreicht den Server nicht. Prüfe die Adresse Buchstabe für Buchstabe. Details: [Die Playlist lädt nicht](playlist-not-loading).
+## 6. Wenn nichts passiert
+- **"Not found (404) or server not found"**: Die Adresse ist falsch, oder der Fernseher erreicht den Server nicht. Prüfe die Adresse Buchstabe für Buchstabe. Details: [Die Playlist lädt nicht](playlist-not-loading).

@@ -651,29 +651,27 @@ gh attestation verify IPVIO-Stream.apk --repo Emrodev/IPVIO-Stream
 Wydania opublikowane przed dodaniem kroku atestacji nie mają atestacji.
 Następny krok: [zainstaluj aplikację](install).
 
-=== quick-start-pc | start | pc,komputer,bez telefonu,emulator,klawiatura,android studio,windows,mac,linux,początkujący,konfiguracja
-# Szybki start na PC (bez telefonu)
+=== quick-start-pc | start | tv,telewizor,pierwsze uruchomienie,pilot,początkujący,konfiguracja,lista testowa,fire tv,google tv,android tv
+# Szybki start na telewizorze
+Od instalacji do pierwszego kanału, krok po kroku. Potrzebujesz tylko telewizora i pilota.
 ! IPVIO Stream nie dostarcza żadnych treści. Bez dostawcy IPTV nie ma kanałów, filmów ani seriali. Aplikacja jest tylko odtwarzaczem.
-Skorzystaj z tego przewodnika, jeśli nie masz telefonu pod ręką. Wszystko wpisujesz na klawiaturze komputera. Aplikacja działa w emulatorze Android TV na komputerze. Nie testowaliśmy każdego emulatora, więc szczegóły mogą się różnić.
-Zamiast klawiatury z telefonem: na telewizorze zeskanuj kod QR telefonem i wpisz tam adres. Pozostałe kroki są takie same.
+Z telefonem jest szybciej: zeskanuj nim kod QR z telewizora i wpisz tam adres. Pozostałe kroki są takie same.
 ## 1. Zdobądź adres listy
 Dostawca podaje adres internetowy (M3U) albo serwer, nazwę użytkownika i hasło (Xtream). Bez jednego z nich aplikacja nie pokaże kanałów.
 Chcesz tylko wypróbować? Użyj publicznej listy testowej: https://iptv-org.github.io/iptv/index.m3u
 To publiczna, bezpłatna lista z projektu społecznościowego. Zawiera około 11 000 kanałów z internetu, a nie tylko przykłady. Nie prowadzimy jej, a wiele kanałów przestaje działać lub się zmienia. Używaj jej wyłącznie do testowania aplikacji.
-## 2. Uruchom emulator Android TV
-Uruchom emulator Android TV na komputerze, z wiersza poleceń albo z Android Studio. Zostaw go włączonego.
-## 3. Zainstaluj aplikację w emulatorze
-Pobierz plik IPVIO-Stream.apk z najnowszego wydania na stronie projektu. Zainstaluj go w emulatorze poleceniem **adb install IPVIO-Stream.apk**.
-## 4. Otwórz Add playlist
-Uruchom IPVIO Stream w emulatorze i wybierz [[Add playlist]].
+## 2. Zainstaluj aplikację na telewizorze
+IPVIO Stream działa na Fire TV, Google TV i Android TV. Tu zobaczysz, jak ją zainstalować: [Instalacja aplikacji](install).
+## 3. Otwórz Add playlist
+Otwórz IPVIO Stream na telewizorze i wybierz [[Add playlist]].
 {img:quick-add-playlist|Add playlist, choosing Enter it here}
-## 5. Wpisz listę klawiaturą
-Wybierz [[Enter it here]], potem [[M3U link]] (lub [[Xtream-Login]]). Wpisz adres lub dane logowania klawiaturą komputera. Wybierz [[Add]]. Telewizor pokaże okno "Choose on the phone" z kodem QR. Telefon nie jest tu potrzebny: wybierz [[Choose on the TV]], aby zamknąć okno i iść dalej.
+## 4. Wpisz playlistę
+Wybierz [[Enter it here]], potem [[M3U link]] (lub [[Xtream-Login]]). Wpisz adres lub dane logowania pilotem. Wybierz [[Add]]. Telewizor pokaże okno "Choose on the phone" z kodem QR. Można też iść dalej bez telefonu: wybierz [[Choose on the TV]], aby zamknąć okno i kontynuować.
 {img:quick-m3u-form|M3U link form on the TV}
 {img:quick-url-typed|Address typed into the field, then Add}
 {img:quick-choose-on-phone|Choose on the phone dialog, closed with Choose on the TV}
-## 6. Wybierz kraje i załaduj kanały
+## 5. Wybierz kraje i załaduj kanały
 Telewizor pokazuje ekran "Which countries do you want to watch?". Wybierz jedną z opcji: [[Download]], [[Choose on the phone]], [[Choose single categories]] lub [[Load everything]]. Aby wybrać tylko kraje, których potrzebujesz, wybierz [[Choose single categories]]. Mniej krajów ładuje się szybciej. Następnie poczekaj, aż pojawi się lista kanałów.
 {img:quick-countries|The country screen}
-## 7. Jeśli nic się nie dzieje
-- **"Not found (404) or server not found"**: adres jest błędny albo emulator nie łączy się z serwerem. Sprawdź adres litera po literze. Szczegóły: [Lista się nie ładuje](playlist-not-loading).
+## 6. Jeśli nic się nie dzieje
+- **"Not found (404) or server not found"**: adres jest błędny albo telewizor nie łączy się z serwerem. Sprawdź adres litera po literze. Szczegóły: [Lista się nie ładuje](playlist-not-loading).

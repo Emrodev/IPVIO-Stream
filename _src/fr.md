@@ -651,29 +651,27 @@ gh attestation verify IPVIO-Stream.apk --repo Emrodev/IPVIO-Stream
 Les versions publiées avant l'ajout de l'étape d'attestation n'ont pas d'attestation.
 Étape suivante : [installez l'app](install).
 
-=== quick-start-pc | start | pc,ordinateur,sans téléphone,émulateur,clavier,android studio,windows,mac,linux,débutant,installation
-# Démarrage rapide sur PC (sans téléphone)
+=== quick-start-pc | start | tv,télé,premier démarrage,télécommande,débutant,installation,liste de test,fire tv,google tv,android tv
+# Démarrage rapide sur la télé
+De l'installation à la première chaîne, étape par étape. Il vous faut seulement votre télé et la télécommande.
 ! IPVIO Stream ne fournit aucun contenu. Sans fournisseur IPTV, il n'y a ni chaînes, ni films, ni séries. L'application est seulement un lecteur.
-Suivez ce guide si vous n'avez pas de téléphone sous la main. Tout se saisit au clavier du PC. L'application tourne sur un émulateur Android TV sur votre PC. Nous n'avons pas testé tous les émulateurs, les détails peuvent donc différer sur le vôtre.
-Avec le téléphone au lieu du clavier : sur la TV, scannez le QR code avec votre téléphone et saisissez-y l'adresse. Les autres étapes restent les mêmes.
+Plus rapide avec le téléphone : scannez le code QR affiché sur la télé et saisissez-y l'adresse. Les autres étapes restent les mêmes.
 ## 1. Obtenez l'adresse de votre liste
 Votre fournisseur vous donne une adresse web (M3U), ou un serveur, un nom d'utilisateur et un mot de passe (Xtream). Sans l'un de ces éléments, l'application n'affiche aucune chaîne.
 Vous voulez seulement essayer ? Utilisez la liste de test publique : https://iptv-org.github.io/iptv/index.m3u
 Il s'agit d'une liste publique gratuite issue d'un projet communautaire. Elle contient environ 11 000 chaînes d'internet, pas seulement des exemples. Nous ne l'exploitons pas, et beaucoup de chaînes ne fonctionnent plus ou changent. Utilisez-la uniquement pour tester l'application.
-## 2. Démarrez un émulateur Android TV
-Démarrez un émulateur Android TV sur votre PC, depuis la ligne de commande ou Android Studio. Laissez-le tourner.
-## 3. Installez l'application sur l'émulateur
-Téléchargez le fichier IPVIO-Stream.apk depuis la dernière version sur la page du projet. Installez-le sur l'émulateur avec la commande **adb install IPVIO-Stream.apk**.
-## 4. Ouvrez Add playlist
-Lancez IPVIO Stream dans l'émulateur et choisissez [[Add playlist]].
+## 2. Installez l'app sur la télé
+IPVIO Stream fonctionne sur Fire TV, Google TV et Android TV. Voici comment l'installer : [Installer l'app](install).
+## 3. Ouvrez Add playlist
+Ouvrez IPVIO Stream sur la télé et choisissez [[Add playlist]].
 {img:quick-add-playlist|Add playlist, choosing Enter it here}
-## 5. Saisissez la liste au clavier
-Choisissez [[Enter it here]], puis [[M3U link]] (ou [[Xtream-Login]]). Saisissez l'adresse ou les identifiants au clavier du PC. Choisissez [[Add]]. La TV affiche alors une boîte "Choose on the phone" avec un QR code. Le téléphone n'est pas nécessaire ici : choisissez [[Choose on the TV]] pour fermer la boîte et continuer.
+## 4. Saisissez la playlist
+Choisissez [[Enter it here]], puis [[M3U link]] (ou [[Xtream-Login]]). Saisissez l'adresse ou les identifiants avec la télécommande. Choisissez [[Add]]. La télé affiche alors une boîte "Choose on the phone" avec un code QR. Vous pouvez continuer sans téléphone : choisissez [[Choose on the TV]] pour fermer la boîte et continuer.
 {img:quick-m3u-form|M3U link form on the TV}
 {img:quick-url-typed|Address typed into the field, then Add}
 {img:quick-choose-on-phone|Choose on the phone dialog, closed with Choose on the TV}
-## 6. Choisissez les pays et chargez les chaînes
+## 5. Choisissez les pays et chargez les chaînes
 La TV affiche l'écran "Which countries do you want to watch?". Choisissez une des options : [[Download]], [[Choose on the phone]], [[Choose single categories]] ou [[Load everything]]. Pour ne garder que les pays dont vous avez besoin, choisissez [[Choose single categories]]. Moins de pays se chargent plus vite. Attendez ensuite l'affichage de la liste des chaînes.
 {img:quick-countries|The country screen}
-## 7. Si rien ne se passe
-- **"Not found (404) or server not found"** : l'adresse est fausse, ou l'émulateur ne joint pas le serveur. Vérifiez l'adresse lettre par lettre. Détails : [La liste ne se charge pas](playlist-not-loading).
+## 6. Si rien ne se passe
+- **"Not found (404) or server not found"** : l'adresse est fausse, ou la télé ne joint pas le serveur. Vérifiez l'adresse lettre par lettre. Détails : [La liste ne se charge pas](playlist-not-loading).
