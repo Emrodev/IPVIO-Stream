@@ -4,7 +4,9 @@
   passes (340 pages). Published on `gh-pages` as 157660b0 with the maintainer's approval; the Pages deployment succeeded.
 - New page `best-setup`: recommended setup in ten steps, ten languages. `add-playlist` links to it. Looked at in Chromium (German, Arabic, English at
   phone width). `quick-start-pc`: bullet of step 7 and the `adb` command were shown with raw signs, fixed.
-- Open: picture for step 7 of `quick-start-pc`; native-speaker check; device check of the emulator steps, the
+- `quick-start-pc` rewritten on the website branch: the normal way on the TV with the remote, no PC and no emulator (maintainer's correction). The page
+  name stays. **Not published yet:** `gh-pages` still shows the PC version until the maintainer approves the push.
+- Open: picture of the 404 message (now step 6); native-speaker check; device check of the steps, the
   country options and the menu paths of `best-setup`.
 - Found, not changed: `DictPt6.kt` has a Spanish text for "Show and hide categories"; the live sync texts in `DriveUi.kt` are English in every language.
 - No app code changed. Next free IDs unchanged: T-663, B-990, TESTING T541.
