@@ -1,10 +1,10 @@
 ## UPDATE 2026-12-28 - website guides `quick-start-pc` and `best-setup`
 
 - Website sources: branch `claude/adoring-einstein-fcc5a7` (contains `website/iptv-guides-phone-pc`, based on `gh-pages`). `python3 _src/build.py`
-  passes (340 pages). Generated folders are not committed there; publishing needs a build and a commit of the output.
+  passes (340 pages). Published on `gh-pages` as 157660b0 with the maintainer's approval; the Pages deployment succeeded.
 - New page `best-setup`: recommended setup in ten steps, ten languages. `add-playlist` links to it. Looked at in Chromium (German, Arabic, English at
   phone width). `quick-start-pc`: bullet of step 7 and the `adb` command were shown with raw signs, fixed.
-- Open: maintainer's approval for `gh-pages`; picture for step 7 of `quick-start-pc`; native-speaker check; device check of the emulator steps, the
+- Open: picture for step 7 of `quick-start-pc`; native-speaker check; device check of the emulator steps, the
   country options and the menu paths of `best-setup`.
 - Found, not changed: `DictPt6.kt` has a Spanish text for "Show and hide categories"; the live sync texts in `DriveUi.kt` are English in every language.
 - No app code changed. Next free IDs unchanged: T-663, B-990, TESTING T541.
