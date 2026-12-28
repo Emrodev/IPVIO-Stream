@@ -284,4 +284,35 @@ class PhoneImportTest {
             assertTrue(rawRequest(pi.port, "POST /keys/open", "code=${pi.code}".toByteArray()).startsWith("HTTP/1.1 429"))
         } finally { pi.stop() }
     }
+
+    @Test fun aBackupWithPlaylistsIsServedOnlyAfterAPasswordOnTheDevice() {
+        var locked = true
+        val asked = mutableListOf<Boolean>()
+        val pi = PhoneImport { }
+        pi.backup = { pl -> asked.add(pl); "{}" }
+        pi.playlistsLocked = { locked }
+        assertTrue(pi.start())
+        try {
+            assertTrue(rawRequest(pi.port, "GET /backup?code=${pi.code}&pl=1", ByteArray(0)).startsWith("HTTP/1.1 409"))
+            assertTrue(asked.isEmpty())
+            assertTrue(rawRequest(pi.port, "GET /backup?code=${pi.code}", ByteArray(0)).startsWith("HTTP/1.1 200"))
+            locked = false
+            assertTrue(rawRequest(pi.port, "GET /backup?code=${pi.code}&pl=1", ByteArray(0)).startsWith("HTTP/1.1 200"))
+            assertEquals(listOf(false, true), asked)
+        } finally { pi.stop() }
+    }
+
+    @Test fun anEncryptedUploadIsLeftToTheDevice() {
+        val restored = mutableListOf<String>()
+        val pi = PhoneImport { }
+        pi.restoreOnDevice = { it.contains("secure") }
+        pi.restore = { restored.add(it); true }
+        assertTrue(pi.start())
+        try {
+            assertTrue(rawRequest(pi.port, "POST /restore?code=${pi.code}", "{\"secure\":{}}".toByteArray()).startsWith("HTTP/1.1 200"))
+            assertTrue(restored.isEmpty())
+            rawRequest(pi.port, "POST /restore?code=${pi.code}", "{}".toByteArray())
+            assertEquals(listOf("{}"), restored)
+        } finally { pi.stop() }
+    }
 }

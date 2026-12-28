@@ -6864,3 +6864,13 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `@Synchronized` in `app/src/main/java/com/ipvio/stream/PhoneGateLogic.kt`
 - Test steps (TV and phone, same Wi-Fi): 1. Open the phone remote: the TV shows 6 digits; type them on the phone, search and start a title. 2. "Add playlist": send an M3U link; with "Choose content before loading" on, the page moves on to the content choice. 3. Upload a playlist file and a backup. 4. Settings > API keys > "Enter on phone" and "Edit with phone": save once. 5. Five wrong codes: locked for one minute.
 - Status: JVM `PhoneImportTest`; **not device tested**.
+
+### B-995 A backup with playlists is encrypted with a password typed on the TV (T-668)
+
+- Expected: "Save backup with playlists …" first asks twice for a password of at least 8 characters, then opens the file picker; the file holds no login in readable form. Over Wi-Fi the download with playlists works only after "Release playlists with a password" on the TV, otherwise the phone is told so. Restoring such a file (file picker, "Add playlist" screen, phone upload) asks for the password on the TV; a stored sync password is tried first. A wrong password changes nothing. A backup written before, with plain playlists, still restores without a question. The backup without playlists is unchanged.
+- Marker: `require(password != null)` in `app/src/main/java/com/ipvio/stream/Backup.kt`
+- Marker: `fun restoreWithStored(` in `app/src/main/java/com/ipvio/stream/Backup.kt`
+- Marker: `playlistsLocked()` in `app/src/main/java/com/ipvio/stream/PhoneImport.kt`
+- Marker: `fun RestorePasswordDialog(` in `app/src/main/java/com/ipvio/stream/BackupPasswordUi.kt`
+- Test steps (TV; second device or clean install): 1. Settings > Backup > File: save with playlists, set a password, open the file on a computer: no server address, user or password readable. 2. Restore it: wrong password (nothing changes), then the right one (playlists are there). 3. Wi-Fi tab: start, try the download with playlists before and after releasing on the TV. 4. Upload that file from the phone on the "Add playlist" screen: the TV asks for the password. 5. Restore a backup made with the previous version. 6. D-pad: the focus starts in the first field and reaches both buttons; check on a phone too.
+- Status: JVM `BackupPasswordLogicTest`, `BackupRoundTripTest`, `PhoneImportTest`, `DictT668Test`; **not device tested**.

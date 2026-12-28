@@ -105,14 +105,22 @@ fun AddPlaylistScreen(restore: Boolean = false, onDone: (firstPlaylistLoaded: Bo
         }
     }
     var serving by remember { mutableStateOf(false) }
+    var lockedBackup by remember { mutableStateOf<String?>(null) }
+    lockedBackup?.let { t -> RestorePasswordDialog(ctx, t) { lockedBackup = null } }
     DisposableEffect(Unit) {
         // Round 20: upload a playlist file from the phone, read the crash report on the phone
         receiver.uploadDir = ImportFiles.tmpDir(ctx)
         receiver.saveUpload = { name, f -> ImportFiles.save(ctx, name, f) }
         receiver.crash = { phoneDiagReport(ctx) }
         // Full transfer from another device (settings, history, playlists with logins): also possible from the phone page
+        // T-668: an encrypted backup asks for its password here, not on the phone page
+        receiver.restoreOnDevice = { t ->
+            val ask = Backup.mustAskPassword(ctx, t)
+            if (ask) Handler(Looper.getMainLooper()).post { lockedBackup = t }
+            ask
+        }
         receiver.restore = { t ->
-            val ok = Backup.restoreText(ctx, t) >= 0
+            val ok = Backup.restoreWithStored(ctx, t) >= 0
             if (ok) Handler(Looper.getMainLooper()).postDelayed({ Profiles.restart(ctx, BackupFlowLogic.NOTE_RESTORED) }, 1500)
             ok
         }
@@ -156,13 +164,16 @@ fun AddPlaylistScreen(restore: Boolean = false, onDone: (firstPlaylistLoaded: Bo
             return@rememberLauncherForActivityResult
         }
         scope.launch {
-            restoreRun.run({
+            var text: String? = null
+            val code = restoreRun.run({
                 runCatching {
                     val bytes = ctx.contentResolver.openInputStream(uri)?.use { BackupCheckLogic.readLimited(it) } ?: return@runCatching -1
-                    Backup.restoreText(ctx, String(bytes, Charsets.UTF_8))
+                    val t = String(bytes, Charsets.UTF_8)
+                    text = t
+                    Backup.restoreWithStored(ctx, t)
                 }.getOrDefault(-1)
             }) { Profiles.restart(ctx, BackupFlowLogic.NOTE_RESTORED) }
-            PlaylistStore.error = "Keine gültige Sicherung gefunden."
+            if (code == Backup.ERR_PASSPHRASE) { lockedBackup = text } else { PlaylistStore.error = "Keine gültige Sicherung gefunden." }
         }
     }
     // T-230 (audit B3): switching between step 1 and 2 replaces the focused button; the focus waits on an invisible anchor

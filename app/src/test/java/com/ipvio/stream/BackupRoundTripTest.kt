@@ -184,6 +184,24 @@ class BackupRoundTripTest {
         assertEquals("kept", to.mem("ipvio_keys")["omdb"])
     }
 
+    @Test fun aFullBackupNeedsItsPasswordAndAnOldPlainOneStillRestores() {
+        val from = device("one")
+        assertEquals(null, Backup.exportText(from, true))
+        assertEquals(null, Backup.exportText(from, true, "short"))
+        val phrase = "invented passphrase"
+        val text = Backup.exportText(from, true, phrase)!!
+        assertTrue(BackupPasswordLogic.needsPassword(text))
+        val to = device("two")
+        val before = to.snapshot()
+        assertEquals(Backup.ERR_PASSPHRASE, Backup.restoreWithStored(to, text))
+        assertEquals(Backup.ERR_PASSPHRASE, Backup.restoreText(to, text, passphrase = "another passphrase"))
+        assertSame(before, to.snapshot())
+        assertTrue(Backup.restoreText(to, text, passphrase = phrase) > 0)
+        // A file written before T-668 carries the playlists as plain text and needs no password
+        val old = org.json.JSONObject(Backup.exportText(from, false)!!).put("playlists", org.json.JSONArray()).toString()
+        assertTrue(Backup.restoreText(device("three"), old) > 0)
+    }
+
     @Test fun aDamagedOrForeignTextChangesNothing() {
         val c = device("one")
         val before = c.snapshot()

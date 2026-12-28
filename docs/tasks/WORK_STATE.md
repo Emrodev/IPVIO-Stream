@@ -1,3 +1,15 @@
+## UPDATE 2026-12-28 - T-668 backup with playlists is encrypted (implemented)
+
+- Approved with D1 to D3 as recommended. `docs/tasks/T-668-protect-full-backup.md`, B-995, TESTING T546. Unit tests run in CI only; not device tested.
+- Open: device steps of B-995; website rows (T-667, T-668); translations not checked by native speakers.
+- Next free: T-669, B-996, TESTING T547.
+
+## UPDATE 2026-12-28 - T-668 protect the logins in the full backup: plan written
+
+- `docs/tasks/T-668-protect-full-backup.md`. Waiting for the maintainer's approval (decisions D1 to D3). No code changed.
+- #377 and #380 were closed with thanks; #529 (OkHttp 5) stays open until after the next release.
+- Next free: T-669, B-995, TESTING T546.
+
 ## UPDATE 2026-12-28 - T-667 phone pairing: 6-digit code, foreign requests refused
 
 - `docs/tasks/T-667-phone-pairing-hardening.md`, B-994, TESTING T545. Port of #381. Unit tests run in CI only; not device tested.
