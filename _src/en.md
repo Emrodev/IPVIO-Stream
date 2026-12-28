@@ -622,6 +622,6 @@ Start IPVIO Stream in the emulator and choose [[Add playlist]].
 ## 5. Enter the playlist with the keyboard
 Choose [[Enter it here]], then [[M3U link]] (or [[Xtream-Login]]). Type the address or the login with your PC keyboard. Choose [[Add]]. Then the TV shows a dialog "Choose on the phone" with a QR code. You do not need the phone here: choose [[Choose on the TV]] to close it and continue.
 ## 6. Choose countries and load the channels
-The TV shows the screen "Which countries do you want to watch?". Choose [[Load everything]], or [[Choose single categories]] to pick only the countries you need. Then wait until the channel list appears.
+The TV shows the screen "Which countries do you want to watch?". Choose one of the options: [[Download]], [[Choose on the phone]], [[Choose single categories]] or [[Load everything]]. To pick only the countries you need, choose [[Choose single categories]]. Fewer countries load faster. Then wait until the channel list appears.
 ## 7. If nothing happens
 * **"Not found (404) or server not found"**: the address is wrong, or the emulator cannot reach the server. Check the address letter by letter. Details: [The playlist does not load](playlist-not-loading).
