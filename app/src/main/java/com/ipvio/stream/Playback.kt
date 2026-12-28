@@ -211,7 +211,7 @@ object TrackMemory {
  * Broken links: addresses that reported "no longer available" when playing or failed several times.
  * The app does NOT check thousands of addresses by itself (the provider would treat that as abuse) – it only remembers
  * what went wrong during playback. If a link plays again, it is released immediately.
- * T-684: marked Live TV channels are tried again once a week, one at a time and only while nothing plays ([DeadRetry]).
+ * T-684: when the user switched it on ([retry]), marked Live TV channels are tried again once a week, one at a time and only while nothing plays ([DeadRetry]).
  * The time of a try is stored as "_try_<hash>", the last run as "_retry_at" (keys with "_" are no broken links).
  */
 object DeadLinks {
@@ -227,6 +227,9 @@ object DeadLinks {
         private set
     var count by mutableIntStateOf(0)
         private set
+    /** T-684: "Retry broken channels". Off by default: a try takes a connection to the provider that another device may need. */
+    var retry by mutableStateOf(false)
+        private set
 
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences("ipvio_dead", Context.MODE_PRIVATE)
 
@@ -236,6 +239,7 @@ object DeadLinks {
         inited = true
         val p = prefs(c)
         hide = p.getBoolean("_hide", false)
+        retry = p.getBoolean("_retry_on", false)
         for ((k, v) in p.all) {
             if (k.startsWith("_")) continue
             val d = DeadLinkLogic.decode(v as? String) ?: continue
@@ -281,10 +285,18 @@ object DeadLinks {
         version++
     }
 
+    /** T-684: the weekly retry of marked channels on or off; off also stops a running try. */
+    @Synchronized
+    fun setRetry(c: Context, v: Boolean) {
+        init(c)
+        retry = v
+        prefs(c).edit().putBoolean("_retry_on", v).apply()
+    }
+
     @Synchronized
     fun clear(c: Context) {
         map.clear()
-        prefs(c).edit().clear().putBoolean("_hide", hide).apply()
+        prefs(c).edit().clear().putBoolean("_hide", hide).putBoolean("_retry_on", retry).apply()
         count = 0
         version++
     }

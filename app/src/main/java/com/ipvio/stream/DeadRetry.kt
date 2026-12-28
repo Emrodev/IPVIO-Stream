@@ -13,7 +13,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * T-684 (#558): runs [DeadRetryLogic] while the app is open: it takes the marked channels from the loaded list (DeadLinks
+ * T-684 (#558): runs [DeadRetryLogic] while the app is open and "Retry broken channels" is on ([DeadLinks.retry], off by default): it takes the marked channels from the loaded list (DeadLinks
  * stores only hashes of the addresses) and tries them with the identifier and headers the player would send.
  */
 object DeadRetry {
@@ -41,14 +41,15 @@ object DeadRetry {
         }
     }
 
-    /** Something uses the provider account, the app is not in front, or there is no internet. */
+    /** The switch is off, something uses the provider account, the app is not in front, or there is no internet. */
     private suspend fun blocked(c: Context): Boolean =
-        AppNav.playing || AppNav.smallPlayers.get() > 0 || !Reminders.foreground || DemoMode.active ||
+        !DeadLinks.retry || AppNav.playing || AppNav.smallPlayers.get() > 0 || !Reminders.foreground || DemoMode.active ||
             PlaylistStore.loading || StalkerFind.progress != null || !DeviceCaps.online(c) ||
             withContext(Dispatchers.Main) { LiveTimeshift.active || Recorder.active.any { it.running } || DownloadStore.downloading() }
 
     private suspend fun look(c: Context) {
         DeadLinks.init(c)
+        if (!DeadLinks.retry) return
         val now = System.currentTimeMillis()
         val last = DeadLinks.retryRunAt(c)
         if (now - last < DeadRetryLogic.RUN_EVERY_MS && last <= now) return

@@ -137,6 +137,11 @@ fun DeadLinksSection(ctx: Context) {
             "was beim Abspielen schiefging. Ohne Internet, bei Zugangs- oder Serverproblemen wird nichts gemerkt. Spielt ein Titel wieder, " +
             "ist er sofort freigegeben."
     ) { DeadLinks.setHide(ctx, it) }
+    ToggleRow(
+        "Gestörte Sender erneut prüfen",
+        "Prüft als gestört gemerkte Sender einmal pro Woche einzeln und höchstens 20 am Tag, nur wenn die App offen ist und hier nichts läuft. Antwortet ein Sender, ist er wieder freigegeben. Jede Prüfung belegt kurz eine Verbindung zum Anbieter: Bei Zugängen mit nur einer Verbindung kann das ein anderes Gerät stören.",
+        DeadLinks.retry
+    ) { DeadLinks.setRetry(ctx, it) }
     if (DeadLinks.count > 0) ConfirmPill("Liste leeren") { DeadLinks.clear(ctx) }
 }
 

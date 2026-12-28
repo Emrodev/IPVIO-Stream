@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Live TV channels marked as broken are now tried again once a week, one at a time, only while nothing plays. A channel that answers loses the warning sign and shows again when "Hide broken titles" is on (T-684, B-1070, #558). Not device tested.
+- New switch "Retry broken channels" under Settings > Player, off by default: Live TV channels marked as broken are tried again once a week, one at a time, only while nothing plays on this device. Each try briefly uses a connection to the provider, which can disturb another device on a login with only one connection. A channel that answers loses the warning sign and shows again when "Hide broken titles" is on (T-684, B-1070, #558). Not device tested.
 - Portal playlists: the title index asks two pages at once and goes back to one after "429 Too Many Requests" or a missing answer. The diagnostics log shows the time per page; how much faster it is has not been measured (T-684, #558).
 
 - A backup with playlists is now encrypted with a password of at least 8 characters that you type on the TV, both as a file and over Wi-Fi ("Release playlists with a password"). Restoring it asks for that password. Older app versions do not restore the playlists from such a file; backups written before still restore.
