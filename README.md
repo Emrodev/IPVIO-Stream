@@ -87,7 +87,7 @@ A very simple interface for people who just want to watch: at most three big are
 
 ### Your phone as the remote
 
-Scan a QR code on the TV with your phone (same Wi-Fi). No app needed on the phone. The phone asks once for the 4-digit code shown on the TV, and again after the app was restarted.
+Scan a QR code on the TV with your phone (same Wi-Fi). No app needed on the phone. The phone asks once for the 6-digit code shown on the TV, and again after the app was restarted.
 
 - **Quick setup:** send an M3U link, an Xtream login, a Stalker portal or a playlist file from the phone to the TV.
 - **Phone search:** search movies, series, live channels, sports and the TV guide, and start them on the TV.

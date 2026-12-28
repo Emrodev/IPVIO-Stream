@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Phone pages: the code on the TV now has 6 digits instead of 4. A web page other than the TV's own can no longer send anything to the TV through the phone's browser, and the lock after five wrong codes also holds for requests sent at the same time. A phone that remembered the old code asks once more (T-667, B-994). Not device tested.
 - Internal: Android Gradle plugin 9.5.3 and WorkManager 2.12.0.
 - Movies, Series and Home: the category and genre rows now show their newest titles first, in the same order as their "Show all"
   page. Before, a row started with the first titles of the provider's list, often the oldest ones, so new titles were only seen

@@ -29,7 +29,7 @@ Automatic checks:
 | T6 | Snapshot of SharedPreferences store names and keys against a committed list (protects user data, CLAUDE.md section 5) | open |
 | T7 | Every store name written by a `prefs()` helper is listed in `Backup.NAMES` (ADR 0003) | open |
 | T8 | Playlist parsers for M3U, Xtream and Stalker, including cut-off downloads | partly (`ProviderLogicTest`, `StalkerLinkTest`); cut-off case open |
-| T9 | Phone remote: 4-digit access code and failed-attempt counter | partly (`RemoteLogicTest`); counter test open |
+| T9 | Phone remote: 6-digit access code and failed-attempt counter | partly (`RemoteLogicTest`); counter test open |
 | T10 | Backup JSON round trip (export, then import) | open |
 | T11 | Favorite order, playlist mode switch and settings reset logic | exists (`FavOrderLogicTest`, `AddFlowLogicTest`, `SettingsResetLogicTest`) |
 | T12 | Same-name series split (year, country, placeholders in different categories), parse report (T-067) | exists (`SeriesSplitTest`) |
@@ -538,3 +538,4 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T543 | Details strip above the grid of title lists (T-665): `GridInfoLogicTest` (TV, touch, channels). Look and keys: device only, B-992 | run with Gradle; seen on a Smart TV Pro |
 | T544 | Kids titles recognised late are rated in the same loading (T-666): `PassSignalTest` (waiting for the newest genre detection pass). Order with real requests: device only, B-993 | run with Gradle; not device tested |
 | T542 | ESPN addresses (T-664): `EspnLogicTest` (every address uses the host that answers, no source file names the refused one, top players for soccer only). Real answers: device only, B-991 | run with Gradle; games, tables and the game page seen on an Android 14 TV |
+| T545 | Phone pages (T-667): `PhoneImportTest` (six digits, requests of another page are recognised and neither act nor count; the move to `/choose` on another port stays allowed). Real browsers: device only, B-994 | run by CI; not device tested |
