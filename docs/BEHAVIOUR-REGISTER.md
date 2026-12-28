@@ -6874,3 +6874,12 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `fun RestorePasswordDialog(` in `app/src/main/java/com/ipvio/stream/BackupPasswordUi.kt`
 - Test steps (TV; second device or clean install): 1. Settings > Backup > File: save with playlists, set a password, open the file on a computer: no server address, user or password readable. 2. Restore it: wrong password (nothing changes), then the right one (playlists are there). 3. Wi-Fi tab: start, try the download with playlists before and after releasing on the TV. 4. Upload that file from the phone on the "Add playlist" screen: the TV asks for the password. 5. Restore a backup made with the previous version. 6. D-pad: the focus starts in the first field and reaches both buttons; check on a phone too.
 - Status: JVM `BackupPasswordLogicTest`, `BackupRoundTripTest`, `PhoneImportTest`, `DictT668Test`; **not device tested**.
+
+### B-1060 Live TV: card style "Colored" or "Normal" (T-682)
+
+- Expected: "Card style" is offered in the quick settings of Live TV and in Settings > Live TV (tab with "Channel rows"). The default is "Normal": plain channel cards, as before. "Colored": each channel card of the Live TV start page has a still colour of its own behind the logo, the same colour every time, also with the cursor on it. No animation and no page background. The choice is kept, is part of the backup, and "Reset" of Live TV sets it back to "Normal".
+- Marker: `var cardColors by mutableStateOf(false)` in `app/src/main/java/com/ipvio/stream/LiveTimeshift.kt`
+- Marker: `colored = LiveSettings.cardColors` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `"guide_preview", "card_colors"` in `app/src/main/java/com/ipvio/stream/BackupCheckLogic.kt`
+- Test steps (TV): 1. After the update the cards are plain. 2. Live TV > quick settings > "Card style" > "Colored": the cards get colours at once. 3. Move through the rows with each focus look ("White", "Accent colour", "Outline only"): title, logo and "LIVE" stay readable. 4. Restart the app: still "Colored". 5. Save a backup, set "Normal", restore: "Colored" again. 6. Fire TV Stick, large playlist: hold Right and Down with both styles and compare the scrolling. 7. Once on a phone.
+- Status: JVM `DictT682Test`, `SettingsResetCoverageTest`; **not device tested**.
