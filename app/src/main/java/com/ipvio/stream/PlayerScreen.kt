@@ -702,6 +702,11 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         WatchStore.save(ctx, Entry(cur.itemId, cur.title, cur.url, p, d, now, cur.season, cur.episode), next)
     }
 
+    /** T-674: another title starts with the device's usual video decoder again. Stops the player, so call it before the title is opened. */
+    fun leaveSoftwareDecoder() {
+        if (built.videoDecoders.leave("${cur.itemId}|${cur.season}|${cur.episode}|${cur.archive}")) player.stop()
+    }
+
     fun playEpisode(ep: Episode) {
         val si = seriesItem ?: return
         saveProgress()
@@ -710,6 +715,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         History.add(ctx, si.id)
         scrubTarget = -1L
         cur = PlayReq(si.title + " S" + ep.season + "E" + ep.num, v.url, si.id, false, 0L, cur.tmdbId, ep.season, ep.num)
+        leaveSoftwareDecoder()   // here, not only in the effect below: that one would stop the episode opened next
         if (!openStream(player, v.url, 0L, SubSearch.item(ctx, v.url, subKey()))) { msg = PlayerLogic.MSG_FORMAT; buffering = false; return }
         ping()
     }
@@ -1257,8 +1263,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         if (cur.live) bannerTick++
         scrubTarget = -1L
         liveEnds = 0; readySince = 0L
-        // T-674: another title starts with the device's usual video decoder again
-        if (built.videoDecoders.leave("${cur.itemId}|${cur.season}|${cur.episode}|${cur.archive}")) player.stop()
+        leaveSoftwareDecoder()   // T-674
         // Recording of another channel keeps running: this needs a second connection to the provider
         if (cur.live && Recorder.active.any { it.running && it.channelId != cur.itemId }) notice = "Aufnahme läuft weiter – dafür braucht dein Anbieter 2 gleichzeitige Verbindungen"
         val loaded = player.currentMediaItem?.localConfiguration?.uri?.toString()

@@ -55,6 +55,7 @@ class LiveTap(
         private set
     /** T-527a: true while the free space, not the chosen rewind time, cuts the buffer. */
     @Volatile var spaceLimited = false
+        private set
     /** T-674: the last answer was a refusal that may be a used-up connection limit (the player then says so). */
     @Volatile var limited = false
         private set
