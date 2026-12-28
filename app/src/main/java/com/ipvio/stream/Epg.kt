@@ -18,12 +18,9 @@ import okhttp3.Call
 import okhttp3.Request
 import org.json.JSONObject
 import org.xmlpull.v1.XmlPullParser
-import java.io.BufferedInputStream
-import java.io.InputStream
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.TimeZone
-import java.util.zip.GZIPInputStream
 
 private val FMT = object : ThreadLocal<HashMap<String, SimpleDateFormat>>() {
     override fun initialValue() = HashMap<String, SimpleDateFormat>()
@@ -340,6 +337,8 @@ object Xmltv {
                     }
                 } catch (e: Exception) {
                     err = if (e is PlaylistError) e.message else e.javaClass.simpleName
+                    // T-678: the XZ dictionary of this file is too large for this device
+                    if (e is org.tukaani.xz.MemoryLimitException) Diag.note("Guide: .xz file needs ${e.memoryNeeded / 1024} MiB to unpack, limit on this device ${e.memoryLimit / 1024} MiB")
                     if (e is java.io.IOException && part.isNotEmpty()) brokeOff = true
                 } catch (e: OutOfMemoryError) {
                     // T-093: a guide too large for the memory: keep what was read (like the heap check in parse), no crash
@@ -493,12 +492,8 @@ object Xmltv {
         var matched = false
         call.execute().use { r ->
             if (!r.isSuccessful) throw PlaylistError("HTTP ${r.code}")
-            var ins: InputStream = BufferedInputStream((r.body ?: throw PlaylistError("leer")).byteStream())
-            ins.mark(2)
-            val b1 = ins.read()
-            val b2 = ins.read()
-            ins.reset()
-            if (b1 == 0x1f && b2 == 0x8b) ins = GZIPInputStream(ins)
+            // T-678: gzip, XZ or plain XML, told apart by the first bytes
+            val ins = EpgStreamLogic.open((r.body ?: throw PlaylistError("leer")).byteStream(), Runtime.getRuntime().maxMemory())
             val p = Xml.newPullParser()
             p.setInput(ins, null)
             val now = System.currentTimeMillis() / 1000

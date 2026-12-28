@@ -504,7 +504,7 @@ object DownloadStore {
     fun enqueue(c: Context, item: Item, url: String, variantUrl: String? = null): String? {
         // T-379a: the address without a playlist header suffix (the cache key is the address the player plays); downloads send no playlist headers
         val src = StreamHeaderLogic.clean(variantUrl ?: url)
-        if (!DownloadLogic.supported(src)) return DownloadFailureLogic.NOT_STARTED
+        if (ClearKeyLogic.of(url) != null || !DownloadLogic.supported(src)) return DownloadFailureLogic.NOT_STARTED
         if (!DownloadLogic.hasRoom(freeBytes(c))) return DownloadFailureLogic.NO_SPACE
         val id = DownloadLogic.keyFor(item)
         progress[id] = 0

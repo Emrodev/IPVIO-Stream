@@ -107,6 +107,11 @@ fun SourceSettingsSection(ctx: Context) {
         PlaybackPrefs.probe
     ) { PlaybackPrefs.setProbe(ctx, it) }
     ToggleRow(
+        "Letztes Bild beim Senderwechsel",
+        "Beim Umschalten bleibt das letzte Bild des alten Senders stehen, bis der neue sein erstes Bild zeigt, höchstens 8 Sekunden. Mit Tunneling-Wiedergabe oder wenn das Gerät das Bild nicht auslesen kann, bleibt der Bildschirm wie bisher schwarz. Aus: immer schwarz.",
+        PlaybackPrefs.keepFrame
+    ) { PlaybackPrefs.setKeepFrame(ctx, it) }
+    ToggleRow(
         "Tunneling-Wiedergabe (Live TV)",
         "Lässt Bild und Ton über einen gemeinsamen Hardware-Pfad des Geräts laufen. Kann bei Sendern helfen, bei denen das Bild ruckelt, während der Ton normal läuft. Wirkt nur, wenn das Gerät es für den Sender kann. Bleibt das Bild schwarz oder läuft der Ton versetzt, schalte es aus. Die Ton-Verzögerung kann dabei wirkungslos sein, und mit einem Zusatzbild ist es aus.",
         PlaybackPrefs.tunneling
