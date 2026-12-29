@@ -1,3 +1,7 @@
+## UPDATE 2026-12-29 - T-718 qualities from all categories (#612, branch claude/issue-612-quality-menu)
+
+- `docs/tasks/T-718-quality-menu-whole-list-PLAN.md`: implemented. No pull request, no merge: the maintainer tests on a device first (B-1130).
+
 ## UPDATE 2026-12-29 - T-714 and plans T-715 to T-719 (branch claude/sweet-cerf-t8bdx8)
 
 - `docs/tasks/T-714-key-groups-button-position-designs.md`: implemented, device steps of B-1124, B-1125 and B-710 open.

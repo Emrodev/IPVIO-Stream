@@ -105,6 +105,7 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 | T-706 | pages about the player and background playback | New: Android picture-in-picture (menu entry and Home switch, off by default) |
 | T-705 | pages about large playlists, hidden categories and first steps | New: "Tidy up the playlist" with undo |
 | T-704 | pages about missing TV guide data and privacy | New: "Public TV guides" (off by default, up to 3 countries) |
+| T-718 | pages about channel qualities and the channel menu | The channel menu (hold OK) lists the qualities of a channel from all categories, not only the open one |
 | T-703 | pages about channel logos and privacy | New: "Add channel logos" (off by default) and "Own logo" in the channel menu |
 | T-702 | pages about wrong times in the TV guide | The app corrects a time-zone shift of the provider's guide by itself; switch and "Detected correction" |
 | T-701 | pages about reminders and the TV guide | New: "Automatic reminders"; holding OK on a programme > "Remind automatically …" |

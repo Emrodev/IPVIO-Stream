@@ -29,6 +29,27 @@ The test steps of issue #612. Opening a category is not slower: no new work at t
 
 CHANGELOG, register entry **B-1130**, TESTING row T718, WEBSITE row, this file.
 
+## Implementation
+
+- `LiveBundle.kt`: `menuQualities` (variants of the category plus those of the visible channels of other categories, by the player's rule) and `zapList`.
+- `LiveTab.kt`: computed only while the menu is open, on a background thread; only the quality entries of `ChannelMenu` use it. The guide and logo windows keep their input (decision 5).
+- `LiveListLogic.kt`: `rowBack`. Not foreseen in the plan: a variant from another category has no row in the open list, so without it Back from the player lost the channel row, and Up and Down left the category. The variant takes its row's place in the zap list, and the way back ends on the row (session memory only, nothing stored).
+- Player unchanged.
+
+Reading of the decisions, for the maintainer to confirm:
+
+- "Over all playlists" = the playlists Live TV shows. A playlist taken out of Live TV adds nothing.
+- "All channels" and the genre rows already listed variants of hidden categories; those entries stay. Hidden categories add no new ones.
+
+Known limits: entries of the same quality look alike ("Quality: FHD" twice), and one stream listed in two categories shows twice, as in the player's menu.
+
+## Test results
+
+- `LiveBundleMenuTest` (13) and `LiveBundleCountryTest` (8) run locally with the Kotlin compiler against the real logic files and small stand-ins for `Item` and three unrelated objects: passed.
+- behaviour-check, ui-check, focus-check, untranslated-check: passed.
+- Full unit tests and debug build: GitHub Actions run of `build.yml` on this branch.
+- Device: not tested.
+
 ## Status
 
-Planned; implementation in a session of its own.
+Implemented; waiting for the maintainer's device test (B-1130).

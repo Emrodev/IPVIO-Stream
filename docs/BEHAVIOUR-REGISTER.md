@@ -5659,7 +5659,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `val shows by liveShows(item, clock, restMs = 150)` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Marker: `val shows by key(c.id) { liveShows(c, clock) }` in `app/src/main/java/com/ipvio/stream/LiveNow.kt`
 - Marker: `owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED)` in `app/src/main/java/com/ipvio/stream/LiveClock.kt`
-- Marker: `val i = LiveListLogic.rowOf(list, variantsOf, id) { it.id }` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `val i = LiveListLogic.rowBack(list, variantsOf, id, LiveVariantPick.last) { it.id }` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Marker: `if (restore.sel in names) { hot = restore.sel; sel = restore.sel }` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Marker: `if (focusOk(req)) return@launch   // T-568` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Marker: `if (focusGranted(req)) return@launch` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
@@ -7230,3 +7230,14 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `PlayerButtonsLogic.END -> Alignment.End` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps: 1. Each position with 2 to 3 and with all buttons: nothing is cut off, Left and Right reach every button, the first button has the cursor when the controls open. 2. At "Right" the last button ends at the same margin as the badges at the top right. 3. Restart: the choice is kept. 4. Reset the settings page: left again.
 - Status: JVM `PlayerButtonsLogicTest`; **not device tested**.
+
+### B-1130 Channel menu: qualities of a channel from all categories (T-718, #612)
+
+- Expected: in a Live TV list with bundled qualities ("Bundle channel qualities" on; "All channels", a category, a genre row, the search), holding OK on a channel lists "Quality: …" for every variant the viewer can see in the playlists Live TV shows, best first, also from other categories. The same rule as the player: same name and language, never two different countries. Hidden categories add none (what "All channels" already listed from them stays), private categories and hidden adult channels add none. The menu opens at once with the variants of the open category, the others follow; the cursor stays on the top entry. The list is unchanged: same rows, "+n" counts the open category only. After a variant from another category, Up and Down in the player stay in the list the viewer came from and Back ends on that row. Favorites, own channel lists, recordings and "Events by time" are as before. The guide and logo windows of the menu get the variants of the open category as before.
+- Marker: `LiveBundleLogic.menuQualities(item, variants, all, hidden)` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `if (choices.size > 1) for (v in choices)` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `val zap = LiveBundleLogic.zapList(list, ch, v, variantsOf[ch.id].orEmpty())` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `fun menuQualities(me: Item, here: List<Item>, all: List<Item>` in `app/src/main/java/com/ipvio/stream/LiveBundle.kt`
+- Test steps (**not device tested**, Fire TV first; a playlist with one channel in 3 or more qualities across categories): 1. Live TV, open a category with only one of them, hold OK on the channel: all of them are listed, best first. 2. Choose one from another category: it plays; Up and Down zap through the category you came from; Back: the cursor is on the channel's row. 3. Hide the category of one variant (hold OK on the category > "Hide category"): that variant is gone from the menu; the same with "Make private". 4. A channel that exists in two countries: the other country's variants are not listed. 5. Large playlist: a large category and "All channels" open as fast as before, the menu opens without a delay. 6. A channel without other variants: no "Quality" entry. 7. Favorites, an own list and "Recordings": the menu as before. 8. "Bundle channel qualities" off: no "Quality" entries.
+- Status: JVM `LiveBundleMenuTest`; **not device tested**.
+

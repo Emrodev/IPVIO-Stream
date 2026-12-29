@@ -12,6 +12,15 @@ object LiveListLogic {
         val best = variants.entries.firstOrNull { e -> e.value.any { idOf(it) == id } }?.key ?: return -1
         return list.indexOfFirst { idOf(it) == best }
     }
+
+    /**
+     * T-718: [rowOf] for the way back from the player. [picked] = (channel, row) of a quality chosen from another category:
+     * that channel has no row of its own here, so the cursor goes to the row it was chosen on.
+     */
+    fun <T> rowBack(list: List<T>, variants: Map<String, List<T>>, id: String, picked: Pair<String, String>?, idOf: (T) -> String): Int {
+        val row = rowOf(list, variants, id, idOf)
+        return if (row >= 0 || picked == null || picked.first != id) row else rowOf(list, variants, picked.second, idOf)
+    }
 }
 
 /** T-568: the list seen through [f], without a copy: a search over all channels builds no list of their ids. */

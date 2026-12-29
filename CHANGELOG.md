@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Live TV (#612): holding OK on a channel now lists the qualities of that channel from all categories, not only from the open one. The channel list itself is unchanged, hidden and private categories add nothing, and it needs "Bundle channel qualities" (on by default). Favorites, own channel lists and recordings are as before. Not device tested.
+
 - Color keys on the phone page (T-714): the actions are sorted into "Player", "Live TV", "Movies and series" and "General". "Technical info (popup)" shows the technical window for 8 seconds (before: one line of text), the new "Technical info (stays on)" keeps it until the key is pressed again. Assigned keys keep working. Not device tested.
 
 - Live TV player (T-714): new setting "Button position" under Settings > Live TV & guide: left (as before), center or right. Not device tested.
