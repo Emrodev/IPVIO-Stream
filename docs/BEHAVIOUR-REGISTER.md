@@ -7161,8 +7161,8 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `RecordLogic.sameRecording(it.channelId, it.endAtMs, ch.id, endAtMs)` in `app/src/main/java/com/ipvio/stream/Recorder.kt`
 - Marker: `android:name=".PlannedRecordingReceiver"` in `app/src/main/AndroidManifest.xml`
 - Marker: `.combinedClickable(onLongClick = { PlannedRecordings.asking = ch to e })` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
-- Test steps (required before a release; Android TV and Fire TV): 1. Plan a show starting in 5 minutes, stay in the app: the recording starts and ends with the extra minutes. 2. Plan, close the app, TV on: does it record? 3. Plan, put the TV into standby: does it record? Note the result per device. 4. Plan, restart the device before the start. 5. Without enough free space: "Failed". 6. Two at the same time: warning; note what the provider does. 7. Stalker portal channel. 8. Cancel a planned and a running one.
-- Status: JVM `PlannedRecLogicTest`; **not device tested**.
+- Test steps (required before a release; Android TV and Fire TV): 1. Plan a show starting in 5 minutes, stay in the app: the recording starts and ends with the extra minutes. 2. Plan, close the app, TV on: does it record? 3. Plan, put the TV into standby: does it record? Note the result per device. 4. Plan, restart the device before the start. 5. Without enough free space: "Failed". 6. Two at the same time: warning; note what the provider does. 7. Stalker portal channel. 8. Cancel a planned and a running one. 9. Two shows in a row on the same channel with extra minutes: two complete files; cancelling one while both run leaves the other.
+- Status: JVM `PlannedRecLogicTest`, `RecordLogicTest`; **not device tested**.
 
 ### B-1118 A Tvheadend playlist finds its guide (T-708, #622)
 
