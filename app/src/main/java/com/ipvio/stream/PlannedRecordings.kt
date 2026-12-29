@@ -50,7 +50,7 @@ object PlannedRecordings {
     /** Removes the entry; a recording that runs for it is stopped. */
     @Synchronized fun cancel(c: Context, e: PlannedRecLogic.Entry) {
         init(c)
-        if (e.state == PlannedRecLogic.State.STARTED) Recorder.stopFor(c, e.chId)
+        if (e.state == PlannedRecLogic.State.STARTED) Recorder.stopPlanned(c, e.chId, e.until * 1000)
         save(c, list.filter { it.key != e.key })
         schedule(c)
     }

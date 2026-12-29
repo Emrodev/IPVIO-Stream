@@ -46,6 +46,29 @@ class EpgShiftLogicTest {
         assertNull(EpgShiftLogic.next(13 * 3600L, 2 * 3600L))
     }
 
+    @Test fun aReloadThatFailedDoesNotDoubleTheCorrection() {
+        val host = "a.example"
+        // found on the uncorrected guide; the reload with the correction never came through, so the next start measures the same again
+        var applied = emptyMap<String, Long>()
+        val first = EpgShiftLogic.next(applied[host] ?: 0L, 7200)!!
+        assertEquals(7200L, first)
+        assertEquals(7200L, EpgShiftLogic.next(applied[host] ?: 0L, 7200))
+        // the reload came through: the guide is right and nothing is added
+        applied = EpgShiftLogic.applied(mapOf(host to first), applied, filled = false)
+        assertEquals(7200L, applied[host])
+        assertNull(EpgShiftLogic.next(applied[host]!!, 0))
+    }
+
+    @Test fun aGuideFilledFromOneWithAnotherCorrectionIsNotMeasured() {
+        val used = mapOf("a" to 7200L, "b" to 0L)
+        assertEquals(mapOf("a" to EpgShiftLogic.UNKNOWN, "b" to 0L), EpgShiftLogic.applied(used, emptyMap(), filled = true))
+        assertEquals(used, EpgShiftLogic.applied(used, mapOf("a" to 7200L), filled = true))
+        val unknown = mapOf("a" to EpgShiftLogic.UNKNOWN)
+        assertEquals(unknown, EpgShiftLogic.decode(EpgShiftLogic.encode(unknown)))
+        // the next complete load is known again
+        assertEquals(used, EpgShiftLogic.applied(used, unknown, filled = false))
+    }
+
     @Test fun storedTextAndLabel() {
         val m = mapOf("a.example:8080" to -7200L, "b" to 0L)
         assertEquals(mapOf("a.example:8080" to -7200L), EpgShiftLogic.decode(EpgShiftLogic.encode(m)))
