@@ -70,10 +70,11 @@ object Recorder {
 
     /**
      * Start a recording of channel [ch] from the buffer [tap] (the buffer is held for it).
-     * [prog] = running show (start/end), null = from now until stopped.
+     * [prog] = running show (start/end), null = from now until stopped. [endAtMs] = a planned recording with this end: it gets a
+     * file of its own from the same buffer, also while the channel is recorded already (T-707).
      */
     fun start(c: Context, ch: Item, prog: EpgEntry?, tap: LiveTap, endAtMs: Long? = null): Rec? {
-        active.firstOrNull { it.channelId == ch.id && it.running }?.let { return it }
+        active.firstOrNull { it.running && RecordLogic.sameRecording(it.channelId, it.endAtMs, ch.id, endAtMs) }?.let { return it }
         val now = System.currentTimeMillis()
         val dir = dir(c)
         if (dir.usableSpace < RecordLogic.RESERVE) return null
@@ -113,6 +114,11 @@ object Recorder {
     /** T-575 (S7-09): the system ends the service of the recordings: each one is broken off, not complete. */
     internal fun breakOff(why: String) {
         active.filter { it.running }.forEach { it.error = why; halt(it) }
+    }
+
+    /** T-707: stops only the planned recording of [channelId] that ends at [endAtMs]. */
+    fun stopPlanned(c: Context, channelId: String, endAtMs: Long) {
+        active.filter { it.running && RecordLogic.sameRecording(it.channelId, it.endAtMs, channelId, endAtMs) }.forEach { stop(c, it) }
     }
 
     fun stopFor(c: Context, channelId: String) { active.filter { it.channelId == channelId && it.running }.forEach { stop(c, it) } }
