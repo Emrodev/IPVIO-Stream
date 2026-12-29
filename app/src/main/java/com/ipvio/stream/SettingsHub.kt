@@ -153,7 +153,8 @@ internal val SETTING_HITS = listOf(
     SettingHit("Senderlogos ergänzen", 8, "live sender logo bild iptv-org", SettingsTabLogic.CHANNELS),   // T-703
     SettingHit("Uhrzeiten aus Sendernamen lesen", 8, "live sender event sport uhrzeit zeitzone ppv", SettingsTabLogic.CHANNELS),   // T-700
     SettingHit("Rückspulzeit", 8, "timeshift puffer stunden usb speicher", SettingsTabLogic.REWIND),   // T-527
-    SettingHit("Player-Tasten (Live TV)", 8, "player tasten knöpfe buttons live score overlay reihenfolge position mittig links rechts", SettingsTabLogic.CONTROLS),
+    SettingHit("Player-Tasten (Live TV)", 8, "player tasten knöpfe buttons live score overlay reihenfolge", SettingsTabLogic.CONTROLS),
+    SettingHit("Position der Tasten", 8, "", SettingsTabLogic.CONTROLS),   // T-714
     SettingHit("Automatische Erinnerungen", 8, "", SettingsTabLogic.REMINDERS),   // T-713
     SettingHit("Eigene Server", 9, "", SettingsTabLogic.SERVERS),
     SettingHit("Jellyfin", 9, "", SettingsTabLogic.SERVERS),
@@ -170,7 +171,7 @@ internal val SETTING_HITS = listOf(
     SettingHit("PIN", 12, "pin passwort jugendschutz"),
     SettingHit("Inhalte ab 18", 12, "adult erwachsene jugendschutz"),
     SettingHit("Cache und Speicher", 13, "cache speicher storage"),
-    SettingHit("Inkognito-Modus", 13, "inkognito incognito privat verlauf", "Verlauf"),
+    SettingHit("Inkognito-Modus", 13, "", "Verlauf"),
     SettingHit("Sicherung erstellen", SettingsNav.BACKUP, "backup sicherung"),
     SettingHit("Sicherung wiederherstellen", SettingsNav.BACKUP, "backup restore einspielen"),
     SettingHit("Google Drive", SettingsNav.BACKUP, "drive cloud google sync", BackupFlowLogic.TAB_DRIVE),

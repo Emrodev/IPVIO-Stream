@@ -7245,7 +7245,7 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 ### B-1127 Profile pictures (T-721)
 
 - Expected: Settings > Profiles > "Choose picture" opens a window with the first letter and twelve drawn pictures. The choice shows on the page, at "Who's watching?" and as the round button in the header (without a picture: the person icon). Kids profile: the main PIN is asked first when there is one. Stored per profile as `pic_<id>` in `ipvio_profiles`, part of the backup, removed with the profile; not synced between devices.
-- Marker: `m.getInt("pic_$it", ProfilePicLogic.NONE)` in `app/src/main/java/com/ipvio/stream/Profiles.kt`
+- Marker: `m.getString("pic_$it", null)` in `app/src/main/java/com/ipvio/stream/Profiles.kt`
 - Marker: `ProfileFace(Profiles.picture(p.id)` in `app/src/main/java/com/ipvio/stream/Profiles.kt`
 - Marker: `Profiles.picture(Profiles.active)` in `app/src/main/java/com/ipvio/stream/Header.kt`
 - Test steps: 1. Choose a picture with the D-pad: the cursor starts on the current one, every picture can be reached, the focus is clearly visible. 2. Header and "Who's watching?" show it; the focus stays visible around the picture. 3. Choose the letter: as before. 4. Delete a profile with a picture and add a new one: letter. 5. Phone: the window scrolls and closes by a tap outside.

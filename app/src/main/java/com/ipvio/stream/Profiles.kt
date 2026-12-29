@@ -85,7 +85,7 @@ object Profiles {
     /** T-688: the Kids profiles ([KidsLogic.ids]). */
     var kids by mutableStateOf<Set<Int>>(emptySet())
         private set
-    /** T-721: chosen picture per profile ([ProfilePicLogic]), stored as "pic_<id>"; no entry = the letter. */
+    /** T-721: chosen picture per profile ([ProfilePicLogic]), stored as the text "pic_<id>" (a backup keeps text of any key, BackupCheckLogic); no entry = the letter. */
     var pics by mutableStateOf<Map<Int, Int>>(emptyMap())
         private set
     /** T-688: a profile with a PIN asks for it at start, also the one used last. Off by default. */
@@ -107,7 +107,7 @@ object Profiles {
         askAtStart = m.getBoolean("ask", true)
         kids = KidsLogic.ids(m.getString("kids", null), ids)
         askAdultPin = m.getBoolean("strict", false)
-        pics = ids.associateWith { ProfilePicLogic.valid(m.getInt("pic_$it", ProfilePicLogic.NONE)) }.filterValues { it != ProfilePicLogic.NONE }
+        pics = ids.associateWith { ProfilePicLogic.valid(m.getString("pic_$it", null)?.toIntOrNull() ?: ProfilePicLogic.NONE) }.filterValues { it != ProfilePicLogic.NONE }
     }
 
     /** T-690: reads the stored profile list again after the live sync added or renamed one (at the start of the app). */
@@ -169,7 +169,7 @@ object Profiles {
     fun setPicture(c: Context, id: Int, pic: Int) {
         val v = ProfilePicLogic.valid(pic)
         pics = if (v == ProfilePicLogic.NONE) pics - id else pics + (id to v)
-        meta(c).edit().also { e -> if (v == ProfilePicLogic.NONE) e.remove("pic_$id") else e.putInt("pic_$id", v) }.apply()
+        meta(c).edit().also { e -> if (v == ProfilePicLogic.NONE) e.remove("pic_$id") else e.putString("pic_$id", v.toString()) }.apply()
     }
 
     fun setAsk(c: Context, v: Boolean) { askAtStart = v; save(c) }
