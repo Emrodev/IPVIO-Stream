@@ -27,6 +27,10 @@ Metadata services (TMDB, OMDb, subtitle services) are only used with keys you en
 
 Off by default (*Settings > Live TV > Add channel logos*). When on, the app downloads the channel and logo lists of the open project iptv-org (`https://iptv-org.github.io/api/`, hosted on GitHub Pages) about once a week and loads the pictures from the addresses listed there. These servers see your device's IP address and which pictures it asks for. No playlist addresses, logins or channel names are sent. A logo address you enter yourself is contacted the same way.
 
+## Open channel data (optional)
+
+Off by default (*Settings > Live TV > Use open channel data*). When on, the app downloads the channel list of iptv-org from the same address as the channel logos, about once a week. That server sees your device's IP address. The comparison with your playlist happens on the device; nothing about your playlist is sent.
+
 ## Public TV guides (optional)
 
 Off until you choose a country (*Settings > Live TV > TV guide > Public TV guides*). The app then reads the file list and downloads the guide files of those countries from `https://epgshare01.online/`. That server sees your device's IP address. Nothing about your playlist is sent.

@@ -21,7 +21,7 @@ internal object RemoteBrowse {
     fun visible(i: Item): Boolean =
         !PrivateCats.isPrivate(i.kind, i.group) &&
             !IgnoredGroups.has(IgnoredGroups.groupKey(i.kind, i.group)) &&
-            !(Parental.hideAdult && ParentalLogic.isAdult(i.group, i.title)) &&
+            !(Parental.hideAdult && ParentalLogic.isAdult(i)) &&
             i.lang !in PlaylistStore.hiddenNow
 
     /**

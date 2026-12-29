@@ -94,6 +94,7 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 | T-676 | pages about changing channels and the player settings (page names not checked) | New setting "Keep last picture when changing channels" (on by default): no black picture between two channels |
 | T-678 | pages about the TV guide (page text not checked) | A TV guide address may also deliver an XZ file (`.xml.xz`), besides `.gz` and plain XML |
 | T-682 | pages that describe Live TV or its quick settings | New setting "Card style" with "Colored" and "Normal" for the channel cards of Live TV |
+| T-712 | pages about Live TV categories, parental controls and privacy | New switch "Use open channel data" (off by default); with a PIN and hidden adult content it is switched off under Parental controls |
 | T-711 | pages about the Sports Hub | New: playing field on the page of a running football game |
 | T-710 | pages about recordings and storage | New: copy recordings to a WebDAV folder; no SMB |
 | T-709 | pages about sources and playlists | New: Jellyfin window under Settings > Playlists (browse and play; no progress sync) |

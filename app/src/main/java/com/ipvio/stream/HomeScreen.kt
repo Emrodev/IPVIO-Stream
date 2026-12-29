@@ -670,15 +670,15 @@ fun HomeScreen(
     // Adult titles never show up in the history rows (home, movie/series tab, history page), independent of the parental switch
     // derivedStateOf: the lists are rebuilt only when history / favorites / My list really change, not on every
     // recomposition; the same list object lets the rows below skip instead of recomposing all their cards
-    val hist by remember(byIdKey) { derivedStateOf { Parental.filter(History.ids.mapNotNull { byId[it] }) } }
+    val hist by remember(byIdKey, ChannelData.version) { derivedStateOf { Parental.filter(History.ids.mapNotNull { byId[it] }) } }
     val watchList by remember(byIdKey) { derivedStateOf { Library.watch.mapNotNull { byId[it] } } }
     val favLive by remember(byIdKey) { derivedStateOf { Library.favs.mapNotNull { byId[it] }.filter { it.kind == Kind.LIVE } } }
     // Home rows: the same short lists without adult titles if wanted (Live TV, favorites tab and history keep them)
     // T-563: a private title can be in the history merged from another device
     val histShown = remember(hist, PrivateCats.version) { PrivateCats.filter(hist) }
-    val histHome = remember(histShown, noAdult) { homeSafe(histShown, noAdult) }
+    val histHome = remember(histShown, noAdult, ChannelData.version) { homeSafe(histShown, noAdult) }
     val watchHome = remember(watchList, noAdult) { homeSafe(watchList, noAdult) }
-    val favLiveHome = remember(favLive, noAdult) { homeSafe(favLive, noAdult) }
+    val favLiveHome = remember(favLive, noAdult, ChannelData.version) { homeSafe(favLive, noAdult) }
     val rowMovies = data.rowMovies
     val rowSeries = data.rowSeries
     // Row lists that were built anew inside the rows on every recomposition
@@ -900,7 +900,7 @@ fun HomeScreen(
         )
     }
     // T-633: HD, FHD and 4K of one channel are one card, as in the Live TV list
-    val nowChannels = remember(favLiveHome, histHome, live, General.bundleLive) {
+    val nowChannels = remember(favLiveHome, histHome, live, General.bundleLive, noAdult, ChannelData.version) {
         HomeLiveRowLogic.own(favLiveHome + histHome.filter { it.kind == Kind.LIVE }, General.bundleLive)
             .ifEmpty { HomeLiveRowLogic.first(homeSafe(live.take(40), noAdult), General.bundleLive) }
     }
@@ -1915,4 +1915,4 @@ private fun BillboardLayer(fade: () -> Float, calm: () -> Float, item: State<Ite
 
 /** Home rows without adult titles when Parental control > "never on the home pages" is on ([on]). */
 private fun homeSafe(list: List<Item>, on: Boolean): List<Item> =
-    PrivateCats.filter(if (!on) list else list.filterNot { ParentalLogic.isAdult(it.group, it.title) })
+    PrivateCats.filter(if (!on) list else list.filterNot { ParentalLogic.isAdult(it) })

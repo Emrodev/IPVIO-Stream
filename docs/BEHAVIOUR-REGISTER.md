@@ -7161,8 +7161,8 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `RecordLogic.sameRecording(it.channelId, it.endAtMs, ch.id, endAtMs)` in `app/src/main/java/com/ipvio/stream/Recorder.kt`
 - Marker: `android:name=".PlannedRecordingReceiver"` in `app/src/main/AndroidManifest.xml`
 - Marker: `.combinedClickable(onLongClick = { PlannedRecordings.asking = ch to e })` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
-- Test steps (required before a release; Android TV and Fire TV): 1. Plan a show starting in 5 minutes, stay in the app: the recording starts and ends with the extra minutes. 2. Plan, close the app, TV on: does it record? 3. Plan, put the TV into standby: does it record? Note the result per device. 4. Plan, restart the device before the start. 5. Without enough free space: "Failed". 6. Two at the same time: warning; note what the provider does. 7. Stalker portal channel. 8. Cancel a planned and a running one.
-- Status: JVM `PlannedRecLogicTest`; **not device tested**.
+- Test steps (required before a release; Android TV and Fire TV): 1. Plan a show starting in 5 minutes, stay in the app: the recording starts and ends with the extra minutes. 2. Plan, close the app, TV on: does it record? 3. Plan, put the TV into standby: does it record? Note the result per device. 4. Plan, restart the device before the start. 5. Without enough free space: "Failed". 6. Two at the same time: warning; note what the provider does. 7. Stalker portal channel. 8. Cancel a planned and a running one. 9. Two shows in a row on the same channel with extra minutes: two complete files; cancelling one while both run leaves the other.
+- Status: JVM `PlannedRecLogicTest`, `RecordLogicTest`; **not device tested**.
 
 ### B-1118 A Tvheadend playlist finds its guide (T-708, #622)
 
@@ -7195,3 +7195,13 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `situation = if (l.sport == "nfl") situation(comp) else null` in `app/src/main/java/com/ipvio/stream/SportData.kt`
 - Test steps (during a live game): 1. Open the game: after about the delay the field shows. 2. Compare the ball position and the possession with the picture, also after a change of possession (which end each team is on). 3. "Hide results": no field. 4. A soccer game: no change. 5. Cursor and tabs work as before with the remote.
 - Status: JVM `PlayingFieldLogicTest`; **not device tested**, the field names of the interface were not checked against a live answer.
+
+### B-1122 Genres and adult marks from open channel data (T-712)
+
+- Expected: "Use open channel data" (Settings > Live TV, also Settings > Parental controls) is off by default; then nothing is loaded for it and genres and adult detection are as before. On: the app loads the channel list of iptv-org about once a week. A live channel joins the genre categories the collection gives it and counts as adult when it is marked there, everywhere adult channels are treated specially (hidden, home pages, private categories, Kids profile, reminders, phone remote, picture-in-picture). The data only adds: no channel leaves a genre or loses its adult detection. Match by guide ID, else by cleaned name and named country; of several channels with one name only what they have in common. Movies and series are not affected. New data takes effect without a restart. With a PIN and hidden adult content the switch cannot be turned off outside the unlocked parental control page, also not by a settings reset.
+- Marker: `fun isAdult(i: Item): Boolean = isAdult(i.group, i.title) || KnownChannels.isAdult(i)` in `app/src/main/java/com/ipvio/stream/ParentalLogic.kt`
+- Marker: `ChannelDataLogic.inGenre(facts, g.key)` in `app/src/main/java/com/ipvio/stream/LiveGenre.kt`
+- Marker: `ChannelData.prepare(l, adult)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `if (!v && locked) return false` in `app/src/main/java/com/ipvio/stream/ChannelData.kt`
+- Test steps: 1. After the update: switch off, genre categories as before. 2. Switch on, wait a minute, open Live TV: genre categories have more channels, none is missing; check some for wrong matches. 3. Hide adult content: marked channels are gone from Live TV, search, Home and the phone remote; restart: they do not show for a moment. 4. Set a PIN, leave the page, switch it off under Live TV: a message, it stays on; reset the Live TV settings: it stays on; under Parental controls it goes off and the channels are back to the app's own detection. 5. No internet: no crash, the stored data stays in use. 6. Large playlist on a weak device: start with adult content hidden and opening Live TV are not noticeably slower. 7. Channel logos on and off as in B-1113.
+- Status: JVM `ChannelDataLogicTest`, `DictT712Test`; **not device tested**; the download was never run (the host is blocked in the build environment).

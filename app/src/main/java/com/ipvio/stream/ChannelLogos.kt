@@ -34,7 +34,8 @@ object ChannelLogos {
     private class Found(val url: String?)
     private val memo = ConcurrentHashMap<String, Found>()
     private val scope = CoroutineScope(SupervisorJob() + BgWork.io + BgWork.guard)
-    @Volatile private var loading = false
+    private var loading = false
+    private var again = false
     private var inited = false
 
     @Synchronized fun init(c: Context) {
@@ -72,24 +73,40 @@ object ChannelLogos {
         memo.getOrPut(item.id) { Found(i.find(item.tvgId, item.title)) }.url
     }
 
-    /** Reads the stored list, then loads a new one when it is missing or a week old. */
-    private fun load(c: Context) {
+    /** T-712: loads what is missing or a week old: the logos when they are on, the channel data when that is on. */
+    fun loadLists(c: Context) = load(c.applicationContext)
+
+    /** Reads the stored list, then loads a new one when it is missing or a week old. A call during a run is done after it. */
+    @Synchronized private fun load(c: Context) {
+        again = true
         if (loading) return
         loading = true
-        scope.launch {
-            try {
-                val file = File(c.cacheDir, FILE)
-                if (index == null && file.exists()) use(file)
-                if (!file.exists() || System.currentTimeMillis() - file.lastModified() > MAX_AGE_MS) {
-                    if (download(file)) use(file)
-                }
-            } catch (e: Exception) {
-                Diag.note("Logos: not loaded (${e.javaClass.simpleName})")
-            } catch (e: OutOfMemoryError) {
-                Diag.note("Logos: not loaded (memory)")
-            } finally {
-                loading = false
-            }
+        scope.launch { while (next()) pass(c) }
+    }
+
+    @Synchronized private fun next(): Boolean {
+        if (!again) loading = false
+        return again.also { again = false }
+    }
+
+    private fun old(f: File) = !f.exists() || System.currentTimeMillis() - f.lastModified() > MAX_AGE_MS
+
+    private fun pass(c: Context) {
+        try {
+            val logos = File(c.cacheDir, FILE)
+            val data = ChannelData.file(c)
+            if (mode != LogoLogic.OFF && index == null && logos.exists()) use(logos)
+            if (ChannelData.on && !KnownChannels.active) ChannelData.read(c)
+            val newLogos = mode != LogoLogic.OFF && old(logos)
+            val newData = ChannelData.on && old(data)
+            if (!newLogos && !newData) return
+            download(logos.takeIf { newLogos }, data.takeIf { newData })
+            if (newLogos && logos.exists()) use(logos)
+            if (newData) ChannelData.read(c)
+        } catch (e: Exception) {
+            Diag.note("Channel lists: not loaded (${e.javaClass.simpleName})")
+        } catch (e: OutOfMemoryError) {
+            Diag.note("Channel lists: not loaded (memory)")
         }
     }
 
@@ -129,43 +146,62 @@ object ChannelLogos {
         return out
     }
 
-    private fun download(file: File): Boolean {
-        val logos = fetch("logos.json") { j ->
-            val m = HashMap<String, LogoLogic.Logo>()
-            j.beginArray()
-            while (j.hasNext()) {
-                val o = flat(j)
-                val id = o["channel"] as? String ?: continue
-                val url = o["url"] as? String ?: continue
-                // a logo of one regional feed counts only when the channel has no general one
-                val logo = LogoLogic.Logo(url, o["in_use"] != false && o["feed"] == null, o["format"] as? String ?: "",
-                    (o["width"] as? String)?.toDoubleOrNull()?.toInt() ?: 0)
-                LogoLogic.choose(listOfNotNull(m[id], logo))?.let { m[id] = it }
-            }
-            j.endArray()
-            m
+    /** The logo of each channel of the collection. */
+    private fun fetchLogos(): Map<String, LogoLogic.Logo> = fetch("logos.json") { j ->
+        val m = HashMap<String, LogoLogic.Logo>()
+        j.beginArray()
+        while (j.hasNext()) {
+            val o = flat(j)
+            val id = o["channel"] as? String ?: continue
+            val url = o["url"] as? String ?: continue
+            // a logo of one regional feed counts only when the channel has no general one
+            val logo = LogoLogic.Logo(url, o["in_use"] != false && o["feed"] == null, o["format"] as? String ?: "",
+                (o["width"] as? String)?.toDoubleOrNull()?.toInt() ?: 0)
+            LogoLogic.choose(listOfNotNull(m[id], logo))?.let { m[id] = it }
         }
-        if (logos.isEmpty()) return false
-        val tmp = File(file.path + ".tmp")
-        var n = 0
+        j.endArray()
+        m
+    }
+
+    /** A new stored list, written beside the old one and swapped in only when it is complete and not empty. */
+    private class Out(val file: File) {
+        private val tmp = File(file.path + ".tmp")
+        private val w = tmp.bufferedWriter()
+        private var n = 0
+        fun line(s: String) { w.write(s); w.write("\n"); n++ }
+        fun close(ok: Boolean) {
+            w.close()
+            if (!ok || n == 0) { tmp.delete(); return }
+            if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
+        }
+    }
+
+    /** Writes the list of the logos and, T-712, the channel data (null = not asked for) from one read of the channels. */
+    private fun download(logoFile: File?, dataFile: File?) {
+        val logos = if (logoFile == null) emptyMap() else fetchLogos()
         fetch("channels.json") { j ->
-            tmp.bufferedWriter().use { w ->
+            val logoOut = logoFile?.let { Out(it) }
+            val dataOut = dataFile?.let { Out(it) }
+            var ok = false
+            try {
                 j.beginArray()
                 while (j.hasNext()) {
                     val o = flat(j)
                     val id = o["id"] as? String ?: continue
-                    val logo = logos[id] ?: continue
-                    val names = listOfNotNull(o["name"] as? String) + (o["alt_names"] as? List<*>).orEmpty().filterIsInstance<String>()
+                    val names = listOfNotNull(o["name"] as? String) + strings(o["alt_names"])
                     val country = (o["country"] as? String).orEmpty().lowercase().let { if (it == "uk") "gb" else it }
-                    w.write(LogoLogic.encodeIndex(LogoLogic.Entry(id, country, logo.url, names)))
-                    w.write("\n")
-                    n++
+                    logos[id]?.let { logoOut?.line(LogoLogic.encodeIndex(LogoLogic.Entry(id, country, it.url, names))) }
+                    dataOut?.line(ChannelDataLogic.encode(ChannelDataLogic.Entry(
+                        id, country, ChannelDataLogic.facts(strings(o["categories"]), o["is_nsfw"] == true), names)))
                 }
                 j.endArray()
+                ok = true
+            } finally {
+                logoOut?.close(ok)
+                dataOut?.close(ok)
             }
         }
-        if (n == 0) { tmp.delete(); return false }
-        if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
-        return true
     }
+
+    private fun strings(v: Any?): List<String> = (v as? List<*>).orEmpty().filterIsInstance<String>()
 }

@@ -149,6 +149,7 @@ internal val SETTING_HITS = listOf(
     SettingHit("Genre-Kategorien in Live TV", 8, "live tv kategorie", SettingsTabLogic.CHANNELS),
     SettingHit("Senderzeilen", 8, "live sender zeilen", SettingsTabLogic.CHANNELS),
     SettingHit("Kartenstil", 8, "live sender karten farbe", SettingsTabLogic.CHANNELS),   // T-682
+    SettingHit("Freie Senderdaten nutzen", 8, "live sender genre erwachsene iptv-org", SettingsTabLogic.CHANNELS),   // T-712
     SettingHit("Senderlogos ergänzen", 8, "live sender logo bild iptv-org", SettingsTabLogic.CHANNELS),   // T-703
     SettingHit("Uhrzeiten aus Sendernamen lesen", 8, "live sender event sport uhrzeit zeitzone ppv", SettingsTabLogic.CHANNELS),   // T-700
     SettingHit("Rückspulzeit", 8, "timeshift puffer stunden usb speicher", SettingsTabLogic.REWIND),   // T-527
@@ -733,7 +734,7 @@ private fun ParentalPage(ctx: Context, onExit: () -> Unit) {
     // Counting via regex over all titles: in the background, not while drawing
     val src = PlaylistStore.channels
     val hideNow = Parental.hideAdult
-    val hiddenCount by produceState(0, Parental.version, src, hideNow, PlaylistStore.dbKey) {
+    val hiddenCount by produceState(0, Parental.version, src, hideNow, PlaylistStore.dbKey, ChannelData.version) {
         value = if (hideNow) 0 else withContext(Dispatchers.IO) { adultCount(ctx, src) }
     }
     when (step) {
@@ -775,6 +776,7 @@ private fun ParentalPage(ctx: Context, onExit: () -> Unit) {
                 "Zeigt Titel und Sender für Erwachsene nie in den Reihen der Startseiten (Start, Filme, Serien), auch nicht unter „Zuletzt geschaut“ oder „Weiter schauen“. In Live TV, in den Kategorien und in der Suche bleiben sie erreichbar.",
                 Parental.homeHide
             ) { Parental.setHomeHide(ctx, it) }
+            ChannelDataRow(ctx)   // T-712
             PrivateCatsSection(ctx)
             SectionTitle("PIN")
             SettingBox {
@@ -1354,7 +1356,7 @@ private fun adultCount(c: Context, src: List<Item>): Int {
         n += found
         fromDb.add(k)
     }
-    return n + src.count { it.kind !in fromDb && ParentalLogic.isAdult(it.group, it.title) }
+    return n + src.count { it.kind !in fromDb && ParentalLogic.isAdult(it) }
 }
 
 /** Unsaved "ignore" switches of the filter page, shared by both sections. */
@@ -1661,6 +1663,7 @@ private fun LivePage(ctx: Context) {
     }
     if (tab == 1) {
     ToggleRow("Genre-Kategorien in Live TV", "Sport, Filme, Dokumentationen, Kinder, Nachrichten und Musik stehen vor den Kategorien deines Anbieters. Aus = nur die Kategorien deines Anbieters, in seiner Reihenfolge, direkt nach „Alle Sender“.", LiveSettings.genres) { LiveSettings.setGenres(ctx, it) }
+    ChannelDataRow(ctx)   // T-712
     ToggleRow("Sender-Qualitäten bündeln", SettingsTouchLogic.hint(isTouch(), SettingsTouchLogic.BUNDLE_TV), General.bundleLive) { General.setBundleLive(ctx, it) }
     val rowSizes = listOf("Klein", "Normal", "Groß")
     SelectRow("Senderzeilen", rowSizes[General.channelRowSize], rowSizes, General.channelRowSize, help = listOf("Kleinere Zeilen zeigen mehr Sender auf einmal, das hilft auf großen Fernsehern. Größere Zeilen lassen sich aus der Ferne leichter lesen.")) { General.setChannelRowSize(ctx, it) }

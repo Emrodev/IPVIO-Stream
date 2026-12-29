@@ -147,6 +147,7 @@ object PlaylistStore {
     }
 
     private fun shownOf(l: List<Item>, adult: Boolean = Parental.hideAdult): List<Item> {
+        ChannelData.prepare(l, adult)   // T-712
         var r = if (adult) Parental.filter(l) else l
         if (DeadLinks.hide) r = DeadLinks.filter(r)
         if (!IgnoredGroups.isEmpty) r = IgnoredGroups.filter(r)
@@ -275,7 +276,7 @@ object PlaylistStore {
         val ignored = if (IgnoredGroups.isEmpty) null else IgnoredGroups.tester()   // T-549: the tag once per category, not per title
         val langs = hiddenLangs()
         return { i ->
-            !(adult && ParentalLogic.isAdult(i.group, i.title)) && !(broken && DeadLinks.isDead(i.url)) &&
+            !(adult && ParentalLogic.isAdult(i)) && !(broken && DeadLinks.isDead(i.url)) &&
                 !(ignored != null && ignored(i)) && (langs.isEmpty() || i.lang !in langs)
         }
     }

@@ -88,7 +88,7 @@ object WatchList {
         val before = autos(c).filter { it.start > now }
         val found = withContext(Dispatchers.Default) {
             val usable = channels.filter {
-                it.kind == Kind.LIVE && it.group !in hidden && !PrivateCats.isPrivate(it) && !ParentalLogic.isAdult(it.group, it.title)
+                it.kind == Kind.LIVE && it.group !in hidden && !PrivateCats.isPrivate(it) && !ParentalLogic.isAdult(it)
             }.sortedByDescending { it.id in favs }
             val shows = usable.asSequence().flatMap { ch ->
                 Xmltv.forItem(ch).asSequence().map { WatchListLogic.Show(ch.id, ch.title, it.title, it.desc, it.start, it.end) }

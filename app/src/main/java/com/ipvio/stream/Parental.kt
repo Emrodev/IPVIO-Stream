@@ -51,6 +51,9 @@ object Parental {
         version++
     }
 
+    /** T-712: other channels count as adult now, so the shown list is filtered again. */
+    fun refilter() { version++ }
+
     private val guard = PinGuard()
 
     /** Seconds until a PIN may be entered again after too many failed attempts (0 = immediately). */
@@ -120,5 +123,5 @@ object Parental {
         pinSet = false
     }
 
-    fun filter(list: List<Item>): List<Item> = list.filterNot { ParentalLogic.isAdult(it.group, it.title) }
+    fun filter(list: List<Item>): List<Item> = list.filterNot { ParentalLogic.isAdult(it) }
 }

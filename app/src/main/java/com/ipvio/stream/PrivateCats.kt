@@ -94,6 +94,13 @@ object PrivateCats {
     /** Recomputes the private ids after a playlist load, in the background. */
     fun reload(all: List<Item>) { worker.execute { ids = PrivateLogic.ids(all, keys, parental) } }
 
+    /** T-712: other channels are flagged now: lists and ids are made again; history and resume points stay stored. */
+    fun refresh() {
+        gen++
+        version++
+        reload(PlaylistStore.channels)
+    }
+
     /** Marks a category private (or not). Marking also removes its titles from history and continue watching. */
     fun set(c: Context, kind: Kind, group: String, on: Boolean) {
         init(c)

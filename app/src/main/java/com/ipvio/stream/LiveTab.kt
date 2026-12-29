@@ -153,7 +153,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     // T-277 (ANR 01, 08, 10): the genre pass (patterns over every channel) runs in the background, never while composing.
     // The result carries the list it was made from, so after a source or playlist change no genre row of the previous list
     // shows; until the new one is ready the genre rows are left out (first time: no genre rows).
-    val genresFor by produceState<Pair<Any, Map<String, List<Item>>>?>(LiveGenre.cached(live)?.let { live to it }, IdentityKey(live)) {
+    val genresFor by produceState<Pair<Any, Map<String, List<Item>>>?>(LiveGenre.cached(live)?.let { live to it }, IdentityKey(live), ChannelData.version) {
         value = live to kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { LiveGenre.split(live) }
     }
     val genres: Map<String, List<Item>> = ListWorkLogic.forInput(genresFor, live) ?: LiveGenre.cached(live) ?: NO_GENRES
@@ -548,7 +548,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                         CatRow("TV-Guide", -1, false, Modifier, onFocus = { catFocusIdx = i }, onRight = { enterChannels() }, onFav = {}, icon = AIcon.Grid) {
                             val src = list.ifEmpty { live }
                             val known = ScreenCacheLogic.byIds(History.ids, src.asReversed()) { it.id }   // the first channel of an id; no index cache entry for a category list
-                            val ch = History.ids.firstNotNullOfOrNull { id -> known[id]?.takeIf { !ParentalLogic.isAdult(it.group, it.title) } } ?: src.firstOrNull()
+                            val ch = History.ids.firstNotNullOfOrNull { id -> known[id]?.takeIf { !ParentalLogic.isAdult(it) } } ?: src.firstOrNull()
                             if (ch != null) { ZapContext.list = src; ZapContext.key = sel; AppNav.openGuide = true; onOpen(ch) }
                         }
                         return@itemsIndexed
@@ -1259,7 +1259,7 @@ fun ReminderCard(r: Reminder, modifier: Modifier, onClose: () -> Unit, onSwitch:
 private fun LiveHome(live: List<Item>, genres: Map<String, List<Item>>, favs: List<Item>, firstReq: FocusRequester, state: LazyListState, onOpen: (Item, List<Item>) -> Unit) {
     val ctx = androidx.compose.ui.platform.LocalContext.current
     // T-069: one pass that keeps only the watched channels, instead of a map of every channel on each visit
-    val recent = remember(IdentityKey(live), History.ids.size) { Parental.filter(ScreenCacheLogic.inOrder(History.ids.toList(), live) { it.id }).take(24) }
+    val recent = remember(IdentityKey(live), History.ids.size, ChannelData.version) { Parental.filter(ScreenCacheLogic.inOrder(History.ids.toList(), live) { it.id }).take(24) }
     val rows = ArrayList<Pair<String, List<Item>>>()
     if (recent.isNotEmpty()) rows.add("Zuletzt gesehen" to recent)
     if (favs.isNotEmpty()) rows.add("Favoriten" to favs.take(40))
