@@ -7,6 +7,13 @@ object PipLogic {
 
     fun mayEnter(supported: Boolean, c: Candidate?): Boolean = supported && c != null && c.playing && !c.restricted
 
+    /**
+     * Whether the title that plays must stay off the home screen. [known] = its entry, null when it was not found: then the answer
+     * is yes. [isPrivate] = in a private category.
+     */
+    fun restricted(kids: Boolean, known: Item?, isPrivate: Boolean): Boolean =
+        kids || isPrivate || known == null || ParentalLogic.isAdult(known.group, known.title)
+
     /** Width and height for the window; Android refuses shapes beyond 2.39 : 1. An unknown size gives 16 : 9. */
     fun aspect(width: Int, height: Int): Pair<Int, Int> = when {
         width <= 0 || height <= 0 -> 16 to 9
