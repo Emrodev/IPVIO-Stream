@@ -62,6 +62,10 @@ Recordings are listed under *Live TV > Recordings* and in the settings, where yo
 
 Settings > Live TV: "Add channel logos": Off (default), Missing only, All known channels. Source: iptv-org (channel and logo lists, refreshed weekly). "Own logo" in the channel menu takes a picture address; blank removes it. SVG pictures are skipped.
 
+## Picture-in-picture
+
+Settings > Player: "Picture-in-picture when pressing Home", off by default; shown only where Android supports it. The player menu offers the same window at any time. Not in the Kids profile or with adult or private content.
+
 ## Tidy up the playlist
 
 Settings > Playlists. A guided tour over the Live TV list; hides categories and turns on existing switches only after "Apply". "Undo the clean-up" reverts it. Per profile.

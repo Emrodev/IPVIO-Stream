@@ -1,3 +1,8 @@
+## UPDATE 2026-12-29 - T-706 picture-in-picture (#617, branch claude/issue-617-picture-in-picture, on top of T-705)
+
+- `docs/tasks/T-706-picture-in-picture.md`. PR #630 (T-705) green, not merged. Player change: device test before a release.
+- Open: device steps of B-1116 (phone, Android TV, Fire TV).
+
 ## UPDATE 2026-12-29 - T-705 guided clean-up (#620, branch claude/issue-620-tidy-up, on top of T-704)
 
 - `docs/tasks/T-705-guided-clean-up.md`. PR #629 (T-704) green, not merged.

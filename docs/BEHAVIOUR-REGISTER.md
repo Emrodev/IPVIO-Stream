@@ -7141,3 +7141,12 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `fun countries(categories: List<Category>)` in `app/src/main/java/com/ipvio/stream/TidyLogic.kt`
 - Test steps (TV, remote): 1. Settings > Playlists > "Tidy up the playlist": walk through with OK and Down; the cursor never leaves the window. 2. Uncheck a country, "Apply": its categories are gone from Live TV. 3. "Undo the clean-up": they are back. 4. Cancel half way: nothing changed. 5. Large playlist: the first page appears without freezing.
 - Status: JVM `TidyLogicTest`; **not device tested**.
+
+### B-1116 Android picture-in-picture (T-706, #617)
+
+- Expected: on devices with picture-in-picture, the player menu has "Android picture-in-picture", and the switch "Picture-in-picture when pressing Home" (Settings > Player, off by default) makes Home do the same while a video plays. The window shows the picture only; selecting it returns to the player without reloading. Closing it stops playback as leaving the app does (decoder released after 8 s). Never in the Kids profile or with adult or private content. With the switch off, Home behaves as before. Devices without the feature show neither.
+- Marker: `android:supportsPictureInPicture="true"` in `app/src/main/AndroidManifest.xml`
+- Marker: `findActivity(ctx)?.isInPictureInPictureMode == true` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `if (PlaybackPrefs.pipHome && Pip.enter(this)) return` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Test steps (required before a release; phone, Android TV and Fire TV): 1. Switch off: Home while playing stops as before; coming back goes to the home screen. 2. Switch on: live channel, Home: small window with sound. Select it: full screen, no reload. 3. Close the window: no sound any more; open the app: home screen. 4. Movie: position is kept. 5. Menu entry in the player. 6. Adult or private channel and Kids profile: no window. 7. Turn the TV off with the window open: no sound. 8. Fire TV: note whether the entries show at all.
+- Status: JVM `PipLogicTest`; **not device tested**.

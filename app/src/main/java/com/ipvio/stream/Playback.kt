@@ -127,6 +127,7 @@ object PlaybackPrefs {
         probe = p.getBoolean("probe", true)
         tunneling = p.getBoolean("tunneling", false)
         keepFrame = p.getBoolean("keep_frame", true)
+        pipHome = p.getBoolean("pip_home", false)
         retryLevel = PlaybackTuningLogic.clamp(p.getInt("retry_level", PlaybackTuningLogic.NORMAL))
         liveFallback = p.getBoolean("live_fallback", false)
         // T-307g: no stored value yet -> the default of the device (off on a weak device); a stored value always wins
@@ -157,6 +158,10 @@ object PlaybackPrefs {
     fun setFallback(c: Context, v: Boolean) { autoFallback = v; prefs(c).edit().putBoolean("fallback", v).apply() }
     fun setProbe(c: Context, v: Boolean) { probe = v; prefs(c).edit().putBoolean("probe", v).apply() }
     fun setTunneling(c: Context, v: Boolean) { tunneling = v; prefs(c).edit().putBoolean("tunneling", v).apply() }
+    /** T-706 (#617): the Home key puts the playing video into Android's small window. Off by default. */
+    var pipHome by mutableStateOf(false)
+        private set
+    fun setPipHome(c: Context, v: Boolean) { pipHome = v; prefs(c).edit().putBoolean("pip_home", v).apply() }
     fun setKeepFrame(c: Context, v: Boolean) { keepFrame = v; prefs(c).edit().putBoolean("keep_frame", v).apply() }
     fun setRetryLevel(c: Context, v: Int) { retryLevel = PlaybackTuningLogic.clamp(v); prefs(c).edit().putInt("retry_level", retryLevel).apply() }
     fun setLiveFallback(c: Context, v: Boolean) { liveFallback = v; prefs(c).edit().putBoolean("live_fallback", v).apply() }

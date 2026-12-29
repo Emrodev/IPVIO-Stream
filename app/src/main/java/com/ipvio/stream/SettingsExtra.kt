@@ -114,6 +114,12 @@ fun SourceSettingsSection(ctx: Context) {
         "Beim Umschalten bleibt das letzte Bild des alten Senders stehen, bis der neue sein erstes Bild zeigt, höchstens 8 Sekunden. Mit Tunneling-Wiedergabe oder wenn das Gerät das Bild nicht auslesen kann, bleibt der Bildschirm wie bisher schwarz. Aus: immer schwarz.",
         PlaybackPrefs.keepFrame
     ) { PlaybackPrefs.setKeepFrame(ctx, it) }
+    // T-706: only on devices that have Android's picture-in-picture
+    if (Pip.supported(ctx)) ToggleRow(
+        "Bild-in-Bild beim Drücken von Home",
+        "Läuft ein Video und du drückst Home, läuft es in einem kleinen Fenster weiter. Nicht im Kinderprofil und nicht bei Inhalten für Erwachsene oder privaten Kategorien.",
+        PlaybackPrefs.pipHome
+    ) { PlaybackPrefs.setPipHome(ctx, it) }
     ToggleRow(
         "Tunneling-Wiedergabe (Live TV)",
         "Lässt Bild und Ton über einen gemeinsamen Hardware-Pfad des Geräts laufen. Kann bei Sendern helfen, bei denen das Bild ruckelt, während der Ton normal läuft. Wirkt nur, wenn das Gerät es für den Sender kann. Bleibt das Bild schwarz oder läuft der Ton versetzt, schalte es aus. Die Ton-Verzögerung kann dabei wirkungslos sein, und mit einem Zusatzbild ist es aus.",
