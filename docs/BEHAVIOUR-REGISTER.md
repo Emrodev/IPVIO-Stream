@@ -7135,3 +7135,11 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `const val MAX_COUNTRIES = 3` in `app/src/main/java/com/ipvio/stream/PublicGuideLogic.kt`
 - Test steps: 1. After the update nothing changes. 2. Choose a country: the list shows countries, the guide reloads, channels without programme get one; channels with a guide are unchanged. 3. Three countries on a Fire TV Stick: no crash, note load time and whether the guide is cut for memory. 4. "Turn off": the added programmes go. 5. Without internet: toast "The collection cannot be reached".
 - Status: JVM `PublicGuideLogicTest`; **not device tested**; the source was never contacted during development.
+
+### B-1115 Guided clean-up of a playlist (T-705, #620)
+
+- Expected: Settings > Playlists > "Tidy up the playlist" looks at the Live TV list and shows one page per topic that applies (countries, divider-only categories, readable names, duplicates, event times, missing logos), then a summary. Nothing changes before "Apply"; "Cancel" and Back change nothing. It uses hidden categories and existing switches. "Undo the clean-up" shows the categories again and turns those switches off. Categories without a recognisable country are never hidden by the country page. Hidden channels stay usable as fallbacks. Per profile.
+- Marker: `Tidy.apply(ctx, TidyLogic.toHide(` in `app/src/main/java/com/ipvio/stream/TidyUi.kt`
+- Marker: `fun countries(categories: List<Category>)` in `app/src/main/java/com/ipvio/stream/TidyLogic.kt`
+- Test steps (TV, remote): 1. Settings > Playlists > "Tidy up the playlist": walk through with OK and Down; the cursor never leaves the window. 2. Uncheck a country, "Apply": its categories are gone from Live TV. 3. "Undo the clean-up": they are back. 4. Cancel half way: nothing changed. 5. Large playlist: the first page appears without freezing.
+- Status: JVM `TidyLogicTest`; **not device tested**.

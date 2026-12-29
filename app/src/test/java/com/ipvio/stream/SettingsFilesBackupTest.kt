@@ -27,6 +27,7 @@ class SettingsFilesBackupTest {
         "ipvio_tls" to "certificates accepted on this device",
         "ipvio_vpn" to "VPN of this device",
         "ipvio_dns" to "DNS of this network",
+        "ipvio_tour" to "what the clean-up changed on this device, only to undo it (T-705)",
     )
 
     /** Not carried today although a viewer sets something there: open, the backup keys are the maintainer's decision. */

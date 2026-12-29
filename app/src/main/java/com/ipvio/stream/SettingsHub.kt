@@ -1768,6 +1768,14 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
         PillButton("Aktive Playlist neu laden", icon = AIcon.Refresh) { reload() }
         PillButton("Mit Handy bearbeiten", icon = AIcon.Phone) { phoneEdit = true }
     }
+    // T-705: guided clean-up of the Live TV list
+    var tidy by remember { mutableStateOf(false) }
+    var tidyDone by remember { mutableStateOf(Tidy.done(ctx) != null) }
+    PillRow {
+        PillButton("Playlist aufräumen") { tidy = true }
+        if (tidyDone) PillButton("Aufräumen rückgängig machen") { Tidy.undo(ctx); tidyDone = false }
+    }
+    if (tidy) TidyDialog(ctx) { tidy = false; tidyDone = Tidy.done(ctx) != null }
     // T-100: live status of the reload right below the buttons (the full loading screen does not appear while a list is shown)
     PlaylistLoadInline()
     PlaylistStore.refreshError?.let { Text(Lang.tr("Aktualisierung fehlgeschlagen: {0}").replace("{0}", Lang.tr(it)), color = DS.Error, fontSize = 15.sp, raw = true) }
