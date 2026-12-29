@@ -158,7 +158,7 @@ private fun PhoneChoiceCard(ip: String, server: PhoneImport, phoneOpen: Boolean,
 }
 
 /** Name of a country row in the language of the app. */
-internal fun countryName(key: String): String = CountryTagLogic.iso(key)?.let { java.util.Locale("", it).getDisplayCountry(Lang.locale()) } ?: when (key) {
+internal fun countryRowName(key: String): String = CountryTagLogic.iso(key)?.let { java.util.Locale("", it).getDisplayCountry(Lang.locale()) } ?: when (key) {
     CountryTagLogic.NONE -> Lang.tr("Ohne erkennbares Land")
     "#EU" -> Lang.tr("Europa")
     "#NORDIC" -> Lang.tr("Skandinavien")
@@ -180,7 +180,7 @@ private fun ContentCountries(
         if (last != null && focusSoon(FocusSwapLogic.waitMs(300)) { runCatching { lastTile.requestFocus() }.getOrDefault(false) }) return@LaunchedEffect
         focusSoon(FocusSwapLogic.waitMs(150)) { runCatching { go.requestFocus() }.getOrDefault(false) }
     }
-    val names = remember(rows) { rows.associate { it.key to countryName(it.key) } }
+    val names = remember(rows) { rows.associate { it.key to countryRowName(it.key) } }
     val german = remember(rows) { CountryTagLogic.germanNames(rows) }
     val touch = FirstStartTouchLogic.headerScrollsWithList(currentSizeClass())
     val header: @Composable () -> Unit = {
@@ -309,7 +309,7 @@ private fun ContentCategories(
     val touch = FirstStartTouchLogic.headerScrollsWithList(currentSizeClass())
     val header: @Composable ColumnScope.() -> Unit = {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(country?.let { countryName(it.key) } ?: Lang.tr("Kategorien auswählen"), raw = true, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.focusParkAnchor(park))   // T-230
+            Text(country?.let { countryRowName(it.key) } ?: Lang.tr("Kategorien auswählen"), raw = true, color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold, modifier = Modifier.focusParkAnchor(park))   // T-230
             if (openFolder != null) {
                 Text("  ·  ", color = Muted, fontSize = 26.sp, fontWeight = FontWeight.Bold, raw = true)
                 Text(openFolder ?: "", color = Accent2, fontSize = 26.sp, fontWeight = FontWeight.Bold, raw = true)

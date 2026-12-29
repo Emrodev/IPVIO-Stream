@@ -119,7 +119,7 @@ internal fun TidyDialog(ctx: Context, onClose: () -> Unit) {
                         step == TidyLogic.Step.COUNTRIES -> {
                             Hint("Welche Länder willst du behalten? Kategorien ohne erkennbares Land bleiben immer.")
                             TidyLogic.countries(f.categories).forEach { (key, count) ->
-                                ToggleRow(countryName(key), "$count Kategorien", key !in leftOut) { keep -> leftOut = if (keep) leftOut - key else leftOut + key }
+                                ToggleRow(countryRowName(key), "$count Kategorien", key !in leftOut) { keep -> leftOut = if (keep) leftOut - key else leftOut + key }
                             }
                         }
                         step == TidyLogic.Step.EMPTY -> {
