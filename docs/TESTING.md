@@ -557,7 +557,7 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T620 | Card style of the Live TV channel cards (T-682): `DictT682Test` (all languages, row in the quick settings, key in the backup list), `SettingsResetCoverageTest` (reset). Look, focus and scrolling speed: device only, B-1060 | run by CI; not device tested |
 | T560 | The side menu never opens over the content on touch, so a remote on a box counted as touch keeps the cursor there (T-670): `TouchLayoutLogicTest`. Cursor on the real box: device only, B-1000 | run with Gradle; not device tested |
 | T700 | Events read from channel names (T-700, #613): `EventNameLogicTest` (formats, zones, European dates, false positives, order), `DictT700Test`. Guide, category and Sports Hub: device only, B-1110 | parser tests run locally with kotlinc and JUnit; run by CI; not device tested |
-| T701 | Reminder words (T-701, #614): `WatchListLogicTest`, `DictT701Test`. Scan, guide long press, settings: device only, B-1111 | logic run locally; run by CI; not device tested |
+| T701 | Automatic reminders (T-701, #614): `WatchListLogicTest`, `DictT701Test`. Scan, guide long press, settings: device only, B-1111 | logic run locally; run by CI; not device tested |
 | T702 | Guide time-zone correction (T-702, #615): `EpgShiftLogicTest`, `DictT702Test`. Real providers: device only, B-1112 | logic run locally; run by CI; not device tested |
 | T703 | Channel logos (T-703, #619): `LogoLogicTest`, `DictT703Test`. Download and pictures: device only, B-1113 | logic run locally; run by CI; not device tested |
 | T704 | Public guides (T-704, #618): `PublicGuideLogicTest`, `DictT704Test`. Download and filling: device only, B-1114 | logic run locally; run by CI; not device tested |
@@ -567,5 +567,6 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T708 | Tvheadend guide address (T-708, #622): `TvheadendLogicTest`. Real server: device only, B-1118 | logic run locally; run by CI; not device tested |
 | T709 | Jellyfin browsing (T-709, #621): `JellyfinLogicTest`, `DictT709Test`. Real server: device only, B-1119 | run by CI; not device tested |
 | T710 | WebDAV copies (T-710, #623): `WebDavLogicTest`, `DictT710Test`. Upload: device only, B-1120 | logic run locally; run by CI; not device tested |
+| T713 | Automatic reminders, own servers tab, football field switch (T-713): `DictT713Test`, `WatchListLogicTest`, `SportQuickLogicTest`, `PlayerMenuLogicTest`. Windows, focus and search: device only, B-1111, B-1123 | see the pull request or CI; not device tested |
 | T712 | Open channel data (T-712): `ChannelDataLogicTest`, `DictT712Test`. Download, timing at the start and the PIN lock: device only, B-1122 | logic run locally; run by CI; not device tested |
 | T711 | Playing field (T-711, #624): `PlayingFieldLogicTest`, `DictT711Test`. Data of a live game and drawing: device only, B-1121 | logic run locally; run by CI; not device tested |

@@ -118,6 +118,7 @@ object SettingsReset {
         SportHubPrefs.resetLayout(ctx)   // T-404: order, parts and size of the Sports Hub
         SportHubPrefs.setJump(ctx, true)
         SportHubPrefs.setHideResults(ctx, false)
+        SportHubPrefs.setShowField(ctx, true)
         SportAlerts.resetSettings(ctx)
         DiscoverStore.resetSettings(ctx)
         // Only when changed: both setters also wake the download engine. The storage location is not touched (it moves files).

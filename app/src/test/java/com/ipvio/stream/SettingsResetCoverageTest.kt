@@ -82,6 +82,7 @@ class SettingsResetCoverageTest {
         "Xmltv.setOwnFirst" to "Xmltv.setOwnFirst(", "Xmltv.setPreferGuideLogos" to "Xmltv.setPreferGuideLogos(",
         "AudioLevel.setMode" to "AudioLevel.reset(", "AudioLevel.setCustom" to "AudioLevel.reset(",
         "SportHubPrefs.setJump" to "SportHubPrefs.setJump(", "SportHubPrefs.setHideResults" to "SportHubPrefs.setHideResults(",
+        "SportHubPrefs.setShowField" to "SportHubPrefs.setShowField(",   // T-713
         "SportHubPrefs.setStart" to "SportHubPrefs.resetLayout(", "SportHubPrefs.showTab" to "SportHubPrefs.resetLayout(",
         "SportAlerts.setEnabled" to "SportAlerts.resetSettings(", "SportAlerts.setRemindersOn" to "SportAlerts.resetSettings(",
         "DiscoverStore.setFlag" to "DiscoverStore.resetSettings(",

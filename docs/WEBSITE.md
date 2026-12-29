@@ -94,10 +94,11 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 | T-676 | pages about changing channels and the player settings (page names not checked) | New setting "Keep last picture when changing channels" (on by default): no black picture between two channels |
 | T-678 | pages about the TV guide (page text not checked) | A TV guide address may also deliver an XZ file (`.xml.xz`), besides `.gz` and plain XML |
 | T-682 | pages that describe Live TV or its quick settings | New setting "Card style" with "Colored" and "Normal" for the channel cards of Live TV |
+| T-713 | pages about the Sports Hub, sources and playlists | New tab "Own servers" (Jellyfin, Tvheadend, network folder); switch "Football field" |
 | T-712 | pages about Live TV categories, parental controls and privacy | New switch "Use open channel data" (off by default); with a PIN and hidden adult content it is switched off under Parental controls |
 | T-711 | pages about the Sports Hub | New: playing field on the page of a running football game |
 | T-710 | pages about recordings and storage | New: copy recordings to a WebDAV folder; no SMB |
-| T-709 | pages about sources and playlists | New: Jellyfin window under Settings > Playlists (browse and play; no progress sync) |
+| T-709 | pages about sources and playlists | New: Jellyfin window under Settings > Playlists > "Own servers" (browse and play; no progress sync) |
 | T-708 | pages about adding a playlist | Tvheadend: add the playlist address; the guide is found by itself. Password login is not supported |
 | T-707 | pages about recordings | New: plan a recording by holding OK in the TV guide; list under Settings > Live TV; standby behaviour not verified |
 | T-706 | pages about the player and background playback | New: Android picture-in-picture (menu entry and Home switch, off by default) |
@@ -105,7 +106,7 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 | T-704 | pages about missing TV guide data and privacy | New: "Public TV guides" (off by default, up to 3 countries) |
 | T-703 | pages about channel logos and privacy | New: "Add channel logos" (off by default) and "Own logo" in the channel menu |
 | T-702 | pages about wrong times in the TV guide | The app corrects a time-zone shift of the provider's guide by itself; switch and "Detected correction" |
-| T-701 | pages about reminders and the TV guide | New: "Reminders by word"; holding OK on a programme saves its title |
+| T-701 | pages about reminders and the TV guide | New: "Automatic reminders"; holding OK on a programme > "Remind automatically …" |
 | T-700 | pages about Live TV, the TV guide and event or pay-per-view channels | New switch "Event times from channel names" (off by default), the time zone choice and the category "Events by time" |
 
 The list was started on 2026-12-23 from the CHANGELOG since 1.5.8. The page texts were searched for these topics, not read line by line. Only the English source was searched.

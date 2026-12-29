@@ -2,13 +2,15 @@
 
 ## Unreleased
 
+- Settings > Playlists has the new tab "Own servers" with Jellyfin, Tvheadend and the network folder for recordings; the settings search finds them (T-713). Not device tested.
+
 - Live TV: new switch "Use open channel data" under Settings > Live TV and Settings > Parental controls, off by default (T-712). It adds the genres and adult marks of the open collection iptv-org to the app's own detection, for live channels only: more channels appear in the genre categories, and marked adult channels follow your parental control settings. It never removes a channel from a genre or clears an adult one, and it does not know every channel. With a PIN and hidden adult content it can only be switched off under Parental controls. The collection sees your device's IP address. How many channels of a real playlist it knows has not been measured; not device tested.
 
-- Sports Hub (#624): the page of a running NFL or college football game shows a small playing field with the ball, down and distance and the last play. It lags by the delay of the score window and is hidden with "Hide results". Uses data already loaded; not tested during a live game.
+- Sports Hub (#624): the page of a running NFL or college football game shows a small playing field with the ball, down and distance and the last play. It lags by the delay of the score window and can be switched off with "Football field" in the quick settings of the Sports Hub, under Settings > Sports Hub and in the player menu of live channels (T-713). Uses data already loaded; not tested during a live game.
 
 - Recordings can be copied to a WebDAV folder on your own NAS or PC (#623), by hand or automatically after each recording; the file on the device stays. Settings > Live TV. SMB shares and playing files from a share are not included yet. Not tested with a server.
 
-- Jellyfin (#621), first step: Settings > Playlists > "Jellyfin" signs in to your own server and plays its movies and episodes directly, from the position the server stored. Read-only: progress is not sent back, and these titles do not appear in the app's history. Not tested with a server.
+- Jellyfin (#621), first step: Settings > Playlists > "Own servers" > "Open Jellyfin" signs in to your own server and plays its movies and episodes directly, from the position the server stored. Read-only: progress is not sent back, and these titles do not appear in the app's history. Not tested with a server.
 
 - Tvheadend (#622): when you add a Tvheadend server's channel playlist, the app now loads the server's TV guide by itself. It works with open access or an access code in the address; login with user name and password is not supported yet. Not tested with a server.
 
@@ -24,7 +26,7 @@
 
 - TV guide: a provider guide that is shifted by hours is now detected and corrected by comparing it with the provider's short guide of a few channels (#615). On by default, with a switch and the detected value under Settings > Live TV, TV guide. An own TV guide is not changed. Not device tested.
 
-- New: "Reminders by word" (#614). Enter a league, team or name under Settings > Live TV and the app sets reminders for matching programmes of the TV guide by itself (look ahead 6 to 48 hours, at most 5 per word). Holding OK on a programme in the TV guide saves its title. It searches only while the app is open. Not device tested.
+- New: "Automatic reminders" (#614, T-713). Enter a programme, team or league under Settings > Live TV and the app sets reminders for matching programmes of the TV guide by itself (look ahead 6 to 48 hours, at most 5 per name). Holding OK on a programme in the TV guide and choosing "Remind automatically …" uses its title or a name of your own. It searches only while the app is open. Not device tested.
 
 - Live TV can read events and start times from channel names, for pay-per-view and sports channels without a guide (#613). Switch "Event times from channel names" under Settings > Live TV, off by default. The event shows as a programme, the new category "Events by time" lists what is on or coming up, and the Sports Hub can find it. A real guide entry always wins; channel names and favorites do not change. Not device tested.
 

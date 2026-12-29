@@ -194,16 +194,23 @@ fun ReminderSettingsSection(ctx: Context) {
     WatchListSection(ctx)
 }
 
-/** T-701 (#614): words that set reminders by themselves. */
+/** T-713: saves [name] as an automatic reminder and says what happened. */
+internal fun addAutoReminder(ctx: Context, name: String) {
+    val added = WatchList.add(ctx, name)
+    if (added) Reminders.askPermission(ctx as? android.app.Activity)
+    AppToast.show(ctx, Lang.tr(if (added) "Automatische Erinnerung gespeichert" else "Nicht gespeichert: Den Namen gibt es schon, er ist zu kurz oder die Liste ist voll."))
+}
+
+/** T-701 (#614): names that set reminders by themselves. */
 @Composable
 private fun WatchListSection(ctx: Context) {
     WatchList.init(ctx)
     var adding by remember { mutableStateOf(false) }
-    SectionTitle("Erinnern nach Wörtern")
+    SectionTitle("Automatische Erinnerungen")
     Hint(
-        "Trage ein Wort ein, zum Beispiel eine Liga, eine Mannschaft oder einen Namen. Kommt es als ganzes Wort in einem Sendungstitel im " +
-            "TV-Guide vor, setzt die App die Erinnerung selbst, höchstens 5 offene je Wort. Gesucht wird, solange die App offen ist, " +
-            "und nur im geladenen TV-Guide. Eine gelöschte Erinnerung kommt nicht wieder."
+        "Trage einen Namen ein, zum Beispiel eine Sendung, eine Mannschaft oder eine Liga. Steht er im TV-Guide im Titel einer " +
+            "Sendung, erinnert dich die App von selbst daran, höchstens 5 offene Erinnerungen je Name. Gesucht wird, solange die App " +
+            "offen ist, und nur im geladenen TV-Guide. Eine gelöschte Erinnerung kommt nicht wieder."
     )
     WatchList.words.toList().forEach { w ->
         PillRow(androidx.compose.ui.Alignment.CenterVertically) {
@@ -211,17 +218,17 @@ private fun WatchListSection(ctx: Context) {
             SmallPill("Löschen") { WatchList.remove(ctx, w) }
         }
     }
-    PillRow { SmallPill("Wort hinzufügen", icon = AIcon.Plus) { adding = true } }
-    if (adding) NameDialog("Wort hinzufügen", "", { adding = false }) {
+    PillRow { SmallPill("Name hinzufügen", icon = AIcon.Plus) { adding = true } }
+    if (adding) NameDialog("Name hinzufügen", "", { adding = false }, maxLength = WatchListLogic.MAX_LENGTH) {
         adding = false
-        if (WatchList.add(ctx, it)) Reminders.askPermission(ctx as? android.app.Activity)
+        addAutoReminder(ctx, it)
     }
     if (WatchList.words.isNotEmpty()) {
         val hours = WatchListLogic.HOURS
         val labels = hours.map { "$it h" }
         val i = hours.indexOf(WatchList.hours).coerceAtLeast(0)
         SelectRow("Vorausschau", labels[i], labels, i, help = listOf("So weit im Voraus werden Erinnerungen gesetzt.")) { WatchList.setHours(ctx, hours[it]) }
-        ToggleRow("Auch in Beschreibungen suchen", "Findet mehr, aber auch Sendungen, die das Wort nur erwähnen.", WatchList.inDesc) { WatchList.setInDesc(ctx, it) }
+        ToggleRow("Auch in Beschreibungen suchen", "Findet mehr, aber auch Sendungen, die den Namen nur erwähnen.", WatchList.inDesc) { WatchList.setInDesc(ctx, it) }
     }
 }
 

@@ -9,7 +9,7 @@ Show where the ball is during a live American football game.
 - Data: `competitions[0].situation` of the scoreboard the hub already polls; no new requests, no key.
 - Position from `possessionText` ("KC 35"), which does not depend on how `yardLine` counts.
 - Football only (NFL, college). Other sports left open.
-- Delayed by the score window's delay; hidden with "Hide results".
+- Delayed by the score window's delay; has its own switch since T-713 ("Hide results" only covers finished games and never hid it).
 
 ## Affected files
 

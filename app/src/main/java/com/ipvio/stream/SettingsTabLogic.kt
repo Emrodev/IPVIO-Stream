@@ -31,7 +31,8 @@ internal object SettingsTabLogic {
     const val LISTS = "Playlists"
     const val LANGUAGES = "Sprachen der Inhalte"
     const val REFRESH = "Automatisch aktualisieren"
-    val PLAYLISTS = listOf(LISTS, LANGUAGES, REFRESH)
+    const val SERVERS = "Eigene Server"   // T-713
+    val PLAYLISTS = listOf(LISTS, LANGUAGES, REFRESH, SERVERS)
 
     const val FILM_KEYS = "TMDB & OMDb"
     const val SUB_KEYS = "Untertitel"

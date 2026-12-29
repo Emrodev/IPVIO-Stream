@@ -7099,14 +7099,14 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Test steps (TV): 1. After the update nothing changes. 2. Switch "Event times from channel names" on. 3. Live TV: "Events by time" lists event channels, soonest first; the running one shows its title and progress. 4. TV guide: the event stands at its time in the app's time zone. 5. Change "Time zone of channel names": times move. 6. A channel with a real guide is unchanged. 7. Sports Hub: a sports event from a name can be found. 8. Switch off: category and entries are gone. 9. Large playlist on a Fire TV Stick: opening Live TV stays smooth.
 - Status: JVM `EventNameLogicTest`; **not device tested**.
 
-### B-1111 Reminders by word (T-701, #614)
+### B-1111 Automatic reminders (T-701, T-713, #614)
 
-- Expected: under Settings > Live TV (tab of the reminders), "Reminders by word" holds words. While the app is open, a programme of the loaded TV guide whose title has a word as whole word gets a normal reminder, up to "Look ahead" (6, 12, 24 default, 48 hours), at most 5 waiting per word, favorites' channel first, once per broadcast. A deleted reminder does not come back. Removing a word removes its waiting reminders. Holding OK on a programme in the TV guide opens a window (B-1117) that can save its title as a word. Words are per profile and in the backup. Without words nothing is searched.
+- Expected: under Settings > Live TV (tab of the reminders), "Automatic reminders" holds names. While the app is open, a programme of the loaded TV guide whose title has a word as whole word gets a normal reminder, up to "Look ahead" (6, 12, 24 default, 48 hours), at most 5 waiting per word, favorites' channel first, once per broadcast. A deleted reminder does not come back. Removing a word removes its waiting reminders. Holding OK on a programme in the TV guide opens a window (B-1117) with "Remind automatically …", which saves its title or a name of your own (a long title is cut between two words). Words are per profile and in the backup. Without words nothing is searched.
 - Marker: `fun pick(` in `app/src/main/java/com/ipvio/stream/WatchListLogic.kt`
 - Marker: `fun setHours(c: Context, v: Int) { init(c);` in `app/src/main/java/com/ipvio/stream/WatchList.kt`
 - Marker: `WatchList.scan(ctx, PlaylistStore.channels)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Marker: `"ipvio_watchlist" to flags("desc")` in `app/src/main/java/com/ipvio/stream/BackupCheckLogic.kt`
-- Test steps (TV): 1. Add a word that stands in an upcoming title; within a minute a reminder appears in the list. 2. Delete that reminder, restart the app: it stays away. 3. Short OK on a later programme in the guide still sets or deletes a reminder; hold OK: the window opens, "As reminder word" saves the title. 4. Remove the word: its reminders go. 5. Second profile has its own words. 6. Large guide on a Fire TV Stick: no stutter while the search runs. 7. Start without a loaded playlist, reset the Live TV settings: the words are still there.
+- Test steps (TV): 1. Add a word that stands in an upcoming title; within a minute a reminder appears in the list. 2. Delete that reminder, restart the app: it stays away. 3. Short OK on a later programme in the guide still sets or deletes a reminder; hold OK: the window opens; "Remind automatically …" asks: "Always for …" saves the title, "Enter your own name …" opens an input window; Back leads to the window before. 4. Remove the word: its reminders go. 5. Second profile has its own words. 6. Large guide on a Fire TV Stick: no stutter while the search runs. 7. Start without a loaded playlist, reset the Live TV settings: the words are still there.
 - Status: JVM `WatchListLogicTest`, `WatchListSourceTest`; **not device tested**.
 
 ### B-1112 Time-zone correction of the provider's guide (T-702, #615)
@@ -7156,7 +7156,7 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 
 ### B-1117 Planned recordings from the TV guide (T-707, #616)
 
-- Expected: holding OK on a programme in the TV guide opens a window: for a later programme "Record" with minutes before (default 2) and after (default the recording setting), else "Cancel recording" when planned; always "As reminder word". Short OK is unchanged. At the start time (30 s lead) the recording starts with the existing recorder, also with the app closed if Android allows the exact alarm; after a restart it is armed again and starts late if the show still runs. Overlapping plans ask once ("Record anyway"); on the same channel both get a file of their own over one connection. Settings > Live TV lists planned, running, failed and missed ones; deleting one that runs stops it. The stream address is stored encrypted and is not in any backup.
+- Expected: holding OK on a programme in the TV guide opens a window: for a later programme "Record" with minutes before (default 2) and after (default the recording setting), else "Cancel recording" when planned; always "Remind automatically …" (B-1111). Short OK is unchanged. At the start time (30 s lead) the recording starts with the existing recorder, also with the app closed if Android allows the exact alarm; after a restart it is armed again and starts late if the show still runs. Overlapping plans ask once ("Record anyway"); on the same channel both get a file of their own over one connection. Settings > Live TV lists planned, running, failed and missed ones; deleting one that runs stops it. The stream address is stored encrypted and is not in any backup.
 - Marker: `fun due(list: List<Entry>, now: Long)` in `app/src/main/java/com/ipvio/stream/PlannedRecLogic.kt`
 - Marker: `RecordLogic.sameRecording(it.channelId, it.endAtMs, ch.id, endAtMs)` in `app/src/main/java/com/ipvio/stream/Recorder.kt`
 - Marker: `android:name=".PlannedRecordingReceiver"` in `app/src/main/AndroidManifest.xml`
@@ -7173,7 +7173,7 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 
 ### B-1119 The own Jellyfin server: browse and play (T-709, #621)
 
-- Expected: Settings > Playlists > "Jellyfin" opens a window: sign in with address, name and password; then "Movies" and "Series" (with episodes), 200 per page. OK plays the file directly, from the position the server stored. Nothing is written back to the server, and the app keeps no history or resume point for these titles. The password is not stored; the token is stored encrypted and is in no backup. "Sign out" removes it. Without the window the app behaves as before.
+- Expected: Settings > Playlists > "Own servers" > "Open Jellyfin" opens a window: sign in with address, name and password; then "Movies" and "Series" (with episodes), 200 per page. OK plays the file directly, from the position the server stored. Nothing is written back to the server, and the app keeps no history or resume point for these titles. The password is not stored; the token is stored encrypted and is in no backup. "Sign out" removes it. Without the window the app behaves as before.
 - Marker: `if (id.startsWith(JellyfinLogic.ID_PREFIX)) return` in `app/src/main/java/com/ipvio/stream/Store.kt`
 - Marker: `if (e.itemId.startsWith(JellyfinLogic.ID_PREFIX)) return` in `app/src/main/java/com/ipvio/stream/Store.kt`
 - Marker: `val sealed = Secrets.encrypt(token)` in `app/src/main/java/com/ipvio/stream/Jellyfin.kt`
@@ -7190,10 +7190,10 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 
 ### B-1121 Playing field of a running football game (T-711, #624)
 
-- Expected: the overview of a running NFL or college football game shows a drawn field with the ball, the line to gain, down and distance and the last play, when ESPN's scoreboard carries them. It lags by the delay of the score window (default 30 s). Not with "Hide results". No additional requests. Without data the page is as before.
+- Expected: the overview of a running NFL or college football game shows a drawn field with the ball, the line to gain, down and distance and the last play, when ESPN's scoreboard carries them. It lags by the delay of the score window (default 30 s). With its own switch "Football field" (B-1123); "Hide results" is about finished games and does not touch it. No additional requests. Without data the page is as before.
 - Marker: `HubFieldPanel(g, Modifier.fillMaxWidth())` in `app/src/main/java/com/ipvio/stream/SportMatch.kt`
 - Marker: `situation = if (l.sport == "nfl") situation(comp) else null` in `app/src/main/java/com/ipvio/stream/SportData.kt`
-- Test steps (during a live game): 1. Open the game: after about the delay the field shows. 2. Compare the ball position and the possession with the picture, also after a change of possession (which end each team is on). 3. "Hide results": no field. 4. A soccer game: no change. 5. Cursor and tabs work as before with the remote.
+- Test steps (during a live game): 1. Open the game: after about the delay the field shows. 2. Compare the ball position and the possession with the picture, also after a change of possession (which end each team is on). 3. "Football field" off: no field, scores as before. 4. A soccer game: no change. 5. Cursor and tabs work as before with the remote.
 - Status: JVM `PlayingFieldLogicTest`; **not device tested**, the field names of the interface were not checked against a live answer.
 
 ### B-1122 Genres and adult marks from open channel data (T-712)
@@ -7205,3 +7205,11 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `if (!v && locked) return false` in `app/src/main/java/com/ipvio/stream/ChannelData.kt`
 - Test steps: 1. After the update: switch off, genre categories as before. 2. Switch on, wait a minute, open Live TV: genre categories have more channels, none is missing; check some for wrong matches. 3. Hide adult content: marked channels are gone from Live TV, search, Home and the phone remote; restart: they do not show for a moment. 4. Set a PIN, leave the page, switch it off under Live TV: a message, it stays on; reset the Live TV settings: it stays on; under Parental controls it goes off and the channels are back to the app's own detection. 5. No internet: no crash, the stored data stays in use. 6. Large playlist on a weak device: start with adult content hidden and opening Live TV are not noticeably slower. 7. Channel logos on and off as in B-1113.
 - Status: JVM `ChannelDataLogicTest`, `DictT712Test`; **not device tested**; the download was never run (the host is blocked in the build environment).
+
+### B-1123 Own servers tab and football field switch (T-713)
+
+- Expected: Settings > Playlists has a fourth tab "Own servers" with Jellyfin, Tvheadend (adds a playlist) and the network folder, which also stays with the recordings under Settings > Live TV. "Football field" (on by default, per profile, in the backup) shows or hides the field of B-1121 and nothing else. It stands in the quick settings of the Sports Hub, under Settings > Sports Hub and in the player menu of live channels.
+- Marker: `if (SportHubPrefs.showField && g.state == 1 && g.situation != null)` in `app/src/main/java/com/ipvio/stream/SportMatch.kt`
+- Marker: `val PLAYLISTS = listOf(LISTS, LANGUAGES, REFRESH, SERVERS)` in `app/src/main/java/com/ipvio/stream/SettingsTabLogic.kt`
+- Test steps: 1. Settings > Playlists > "Own servers": reach every button with the remote; "Open Jellyfin" and Back; add a playlist from there. 2. The settings search finds "Jellyfin", "Tvheadend" and "Automatic reminders" and opens the right tab. 3. Switch "Football field" in one of the three places: the other two show the same. 4. During a live football game: off hides the field at once, the scores stay.
+- Status: JVM `DictT713Test`, `SportQuickLogicTest`, `PlayerMenuLogicTest`; **not device tested**.

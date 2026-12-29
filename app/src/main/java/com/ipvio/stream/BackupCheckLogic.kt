@@ -76,7 +76,7 @@ object BackupCheckLogic {
         "ipvio_sportleagues" to ints("seed"),
         "ipvio_watchlist" to flags("desc") + ints("hours"),
         "ipvio_sportset" to
-            flags("jump", "hideResults", "yours", "rowCrests", "rowChannel", "rowLeague") +
+            flags("jump", "hideResults", "field", "yours", "rowCrests", "rowChannel", "rowLeague") +
             ints("start", "density"),
     )
 

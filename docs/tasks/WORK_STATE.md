@@ -1,3 +1,9 @@
+## UPDATE 2026-12-29 - T-713 feedback of the first device test (branch claude/sweet-cerf-t8bdx8)
+
+- `docs/tasks/T-713-feedback-reminders-servers-field.md`. T-712 is merged into `dev` (pull request #637), issues #613 to #624 are closed.
+- No release until the maintainer has tested everything.
+- Open: device steps of B-1111 and B-1123. To decide: hint about the missing exact-alarm permission for planned recordings (Android 14 and newer).
+
 ## UPDATE 2026-12-29 - T-712 open channel data (branch claude/sweet-cerf-t8bdx8)
 
 - `docs/tasks/T-712-channel-data-genres-adult.md`. Implemented; the three decisions are the maintainer's.

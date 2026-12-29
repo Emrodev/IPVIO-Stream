@@ -37,7 +37,7 @@ Off until you choose a country (*Settings > Live TV > TV guide > Public TV guide
 
 ## Your own Jellyfin server (optional)
 
-Only when you sign in (*Settings > Playlists > Jellyfin*). The app talks to the server you enter; the server receives your name and password once, the device model and the app version. The password is not stored; the access token is stored encrypted on the device and is not in any backup. Stream addresses carry the token.
+Only when you sign in (*Settings > Playlists > Own servers*). The app talks to the server you enter; the server receives your name and password once, the device model and the app version. The password is not stored; the access token is stored encrypted on the device and is not in any backup. Stream addresses carry the token.
 
 ## Network folder (optional)
 

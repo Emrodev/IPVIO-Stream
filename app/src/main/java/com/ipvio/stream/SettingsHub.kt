@@ -154,6 +154,11 @@ internal val SETTING_HITS = listOf(
     SettingHit("Uhrzeiten aus Sendernamen lesen", 8, "live sender event sport uhrzeit zeitzone ppv", SettingsTabLogic.CHANNELS),   // T-700
     SettingHit("Rückspulzeit", 8, "timeshift puffer stunden usb speicher", SettingsTabLogic.REWIND),   // T-527
     SettingHit("Player-Tasten (Live TV)", 8, "player tasten knöpfe buttons live score overlay reihenfolge", SettingsTabLogic.CONTROLS),
+    SettingHit("Automatische Erinnerungen", 8, "", SettingsTabLogic.REMINDERS),   // T-713
+    SettingHit("Eigene Server", 9, "", SettingsTabLogic.SERVERS),
+    SettingHit("Jellyfin", 9, "", SettingsTabLogic.SERVERS),
+    SettingHit("Tvheadend", 9, "", SettingsTabLogic.SERVERS),
+    SettingHit("Netzwerkfreigabe (WebDAV)", 9, "", SettingsTabLogic.SERVERS),
     SettingHit("Playlists verwalten", 9, "playlist liste", SettingsTabLogic.LISTS),
     SettingHit("Staffeln zusammenfassen", 9, "serien staffel", SettingsTabLogic.LISTS),
     SettingHit("Playlists automatisch aktualisieren", 9, "refresh update aktualisieren", SettingsTabLogic.REFRESH),
@@ -175,6 +180,7 @@ internal val SETTING_HITS = listOf(
     SettingHit("Startseite anpassen (Reihen und Widgets)", 17, "home startseite reihen"),
     SettingHit("Einfacher Modus", StudioLogic.BOOMER, "boomer senioren eltern großeltern große kacheln"),
     SettingHit("Sports Hub", 18, "sport liga"),
+    SettingHit("Football-Spielfeld", 18, ""),   // T-713
     SettingHit("Sports Hub anpassen", 18, "sport reiter abschnitte dichte reihenfolge übersicht start-reiter anpassen", SPORT_STUDIO_ROW),
     SettingHit("Update-Prüfung", SettingsNav.UPDATES, "update version"),
     SettingHit("Automatisch nach Updates suchen", SettingsNav.UPDATES, "update glocke"),
@@ -1776,7 +1782,6 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
     var tidyDone by remember { mutableStateOf(Tidy.done(ctx) != null) }
     PillRow {
         PillButton("Playlist aufräumen") { tidy = true }
-        PillButton("Jellyfin") { Jellyfin.open = true }   // T-709
         if (tidyDone) PillButton("Aufräumen rückgängig machen") { Tidy.undo(ctx); tidyDone = false }
     }
     if (tidy) TidyDialog(ctx) { tidy = false; tidyDone = Tidy.done(ctx) != null }
@@ -1846,6 +1851,17 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
             General.setPlan(ctx, minute = mins[it])
         }
     }
+    }
+    // T-713: everything that needs a server of the user's own
+    if (tab == 3) {
+    Hint("Nur nötig, wenn du zu Hause selbst einen Server betreibst, zum Beispiel auf einem Computer oder NAS.")
+    SectionTitle("Jellyfin")
+    Hint("Filme und Serien von deinem eigenen Jellyfin-Server ansehen.")
+    PillRow { PillButton("Jellyfin öffnen") { Jellyfin.open = true } }   // T-709
+    SectionTitle("Tvheadend")
+    Hint("Tvheadend ist ein Programm, das Fernsehen über Antenne, Kabel oder Satellit in dein Heimnetz bringt. Füge seine Senderliste als Playlist hinzu, der TV-Guide kommt dann von selbst. Adresse, zum Beispiel: http://192.168.1.10:9981/playlist/channels")
+    PillRow { PillButton("+ Weitere Playlist hinzufügen") { onAdd() } }
+    NetworkFolderSection(ctx)   // T-710: also with the recordings in Settings > Live TV
     }
     }
 }

@@ -78,6 +78,14 @@ Hold OK on a later programme in the TV guide > "Record". The list is under Setti
 
 Settings > Player: "Picture-in-picture when pressing Home", off by default; shown only where Android supports it. The player menu offers the same window at any time. Not in the Kids profile or with adult or private content.
 
+## Own servers
+
+Settings > Playlists > "Own servers": Jellyfin, Tvheadend and the WebDAV folder for recordings (the same setting as under Settings > Live TV).
+
+## Football field
+
+On by default, key `field` in `ipvio_sportset`. Quick settings of the Sports Hub, Settings > Sports Hub, player menu of live channels.
+
 ## Tidy up the playlist
 
 Settings > Playlists. A guided tour over the Live TV list; hides categories and turns on existing switches only after "Apply". "Undo the clean-up" reverts it. Per profile.
@@ -90,9 +98,9 @@ Settings > Live TV, TV guide. Off until a country is chosen (at most 3). Source:
 
 Settings > Live TV, TV guide: "Correct the TV guide's time zone automatically", on by default. Compares the provider's XMLTV with the short guide of up to 8 channels once in 12 hours; moves it only when two channels agree. Not for own guides. A per-channel offset (#555, point 4) does not exist yet; it would apply on top.
 
-## Reminders by word
+## Automatic reminders
 
-Settings > Live TV, reminders. Words are matched as whole words against programme titles of the loaded TV guide, optionally also descriptions. Searched while the app is open: after a guide load, after a change and every 30 minutes. Words are stored per profile and are part of the backup.
+Settings > Live TV, reminders. Names are matched as whole words against programme titles of the loaded TV guide, optionally also descriptions. Searched while the app is open: after a guide load, after a change and every 30 minutes. Names are stored per profile and are part of the backup.
 
 ## Event times from channel names
 

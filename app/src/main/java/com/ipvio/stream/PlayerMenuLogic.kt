@@ -34,6 +34,8 @@ object PlayerMenuLogic {
     const val TRACKS = 40
     /** T-706: Android's picture-in-picture. */
     const val PIP = 41
+    /** T-713: the football field on the game pages of the Sports Hub. */
+    const val FIELD = 42
 
     /**
      * T-450: the menu "Settings" of a film, an episode or an archived programme, everything on one level (before: "More
@@ -74,6 +76,7 @@ object PlayerMenuLogic {
         if (speed) add(SPEED)
         if (seekable) add(STEP)
         add(CLOCK)
+        add(FIELD)
         add(TECH)
         add(EXTERNAL)
     }
@@ -92,7 +95,7 @@ object PlayerMenuLogic {
     }
 
     /** Rows that are a plain switch: they show the switch instead of a word. */
-    fun isSwitch(id: Int): Boolean = id == AUTO_NEXT || id == SKIP_OUTRO || id == BAR_END_TIME || id == TECH
+    fun isSwitch(id: Int): Boolean = id == AUTO_NEXT || id == SKIP_OUTRO || id == BAR_END_TIME || id == TECH || id == FIELD
 
     /** A value that means "not in use" is shown quietly, every other one in the accent colour. [value] is the German text. */
     fun isActive(value: String): Boolean = value != "Aus" && value != "0 s"

@@ -2410,6 +2410,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     val split = splitMode == 1
                     val subtitles = hasSubtitles(player, tracksVer)
                     // T-706: offered only where it works and for content that may show on the home screen
+                    SportHubPrefs.init(ctx)
                     val pipOk = Pip.supported(ctx) && !pipRestricted()
                     val ids = when (here) {
                         Panel.SECOND -> PlayerMenuLogic.second(split)
@@ -2447,6 +2448,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                             PlayerMenuLogic.CLOCK -> MenuEntry(id, "Uhrzeit im Bild", if (AppSettings.clockOn) "An" else "Aus", true)
                             PlayerMenuLogic.END_TIME -> MenuEntry(id, "Endzeit im Bild", if (AppSettings.endOverlayOn) "An" else "Aus", true)
                             PlayerMenuLogic.TECH -> toggle(id, "Technik-Info", techOn)
+                            PlayerMenuLogic.FIELD -> toggle(id, "Football-Spielfeld (Sports Hub)", SportHubPrefs.showField)
                             PlayerMenuLogic.PIP -> MenuEntry(id, "Android-Bild-in-Bild", null, false)
                             else -> MenuEntry(PlayerMenuLogic.EXTERNAL, "Extern öffnen", null, false)
                         }
@@ -2478,6 +2480,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                                     PlayerMenuLogic.SUB_DELAY -> openPanel(Panel.SUBDELAY, here)
                                     PlayerMenuLogic.AV_DELAY -> openPanel(Panel.AVDELAY, here)
                                     PlayerMenuLogic.TECH -> techOn = !techOn
+                                    PlayerMenuLogic.FIELD -> SportHubPrefs.setShowField(ctx, !SportHubPrefs.showField)
                                     PlayerMenuLogic.SKIP_OUTRO -> AppSettings.setAutoOutro(ctx, !AppSettings.autoSkipOutro)
                                     PlayerMenuLogic.LAST_CHANNEL -> { panel = Panel.NONE; panelParent = Panel.NONE; lastChannel() }
                                     PlayerMenuLogic.SECOND -> {

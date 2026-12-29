@@ -70,4 +70,14 @@ class WatchListLogicTest {
         val a = listOf(WatchListLogic.Auto("derby@5", "derby", "c@5", 5))
         assertEquals(WatchListLogic.encode(a), WatchListLogic.encode(WatchListLogic.decode(WatchListLogic.encode(a) + "\nbroken")))
     }
+
+    // T-713: a long programme title is cut between words, so the saved name still matches the title
+    @Test fun aLongTitleIsCutBetweenWords() {
+        val title = "The Very Long Evening Programme About Countries And Mountains Around The World"
+        val saved = WatchListLogic.add(emptyList(), title).single()
+        assertTrue(saved.length <= WatchListLogic.MAX_LENGTH)
+        assertTrue(WatchListLogic.matches(title, WatchListLogic.tokens(saved)))
+        assertEquals("News", WatchListLogic.short("News"))
+        assertTrue(WatchListLogic.short(title).endsWith(" …"))
+    }
 }

@@ -185,11 +185,17 @@ internal fun PlanRecordingHost() {
     var before by remember(show) { mutableIntStateOf(2) }
     var after by remember(show) { mutableIntStateOf(LiveSettings.recPad) }
     var confirmed by remember(show) { mutableStateOf(false) }
+    var choosing by remember(show) { mutableStateOf(false) }
+    var naming by remember(show) { mutableStateOf(false) }
     val first = remember { androidx.compose.ui.focus.FocusRequester() }
     fun close() { PlannedRecordings.asking = null }
     val planned = PlannedRecordings.list.firstOrNull { it.chId == ch.id && it.start == show.start }
     val canPlan = planned == null && PlannedRecLogic.canPlan(show.start, System.currentTimeMillis() / 1000)
     fun next(v: Int) = minutes[(minutes.indexOf(v).coerceAtLeast(0) + 1) % minutes.size]
+    if (naming) {
+        NameDialog("Name hinzufügen", "", { naming = false }, maxLength = WatchListLogic.MAX_LENGTH) { addAutoReminder(ctx, it); close() }
+        return
+    }
     PageWindow({ close() }) {
         androidx.compose.foundation.layout.Box(
             Modifier.fillMaxSize().background(DS.Scrim).touchScrim { close() }, contentAlignment = Alignment.Center
@@ -223,11 +229,16 @@ internal fun PlanRecordingHost() {
                         }
                     }
                     if (planned != null) PillButton("Aufnahme abbrechen", Modifier.focusRequester(first), light = true) { PlannedRecordings.cancel(ctx, planned); close() }
-                    PillButton("Als Erinnerungswort", if (!canPlan && planned == null) Modifier.focusRequester(first) else Modifier) {
-                        val added = WatchList.add(ctx, show.title)
-                        if (added) Reminders.askPermission(ctx as? android.app.Activity)
-                        AppToast.show(ctx, Lang.tr(if (added) "Als Erinnerungswort gespeichert" else "Schon als Erinnerungswort gespeichert"))
-                        close()
+                    // T-713: the name of the programme, or an own one
+                    androidx.compose.foundation.layout.Box {
+                        PillButton("Automatisch erinnern …", if (!canPlan && planned == null) Modifier.focusRequester(first) else Modifier) { choosing = true }
+                        if (choosing) OptionPopup(
+                            listOf(Lang.tr("Immer bei „{0}“").replace("{0}", WatchListLogic.short(show.title)), Lang.tr("Eigenen Namen eingeben …")),
+                            -1, { choosing = false }, listOf(AIcon.Bell, AIcon.Edit)
+                        ) { i ->
+                            choosing = false
+                            if (i == 0) { addAutoReminder(ctx, show.title); close() } else naming = true
+                        }
                     }
                     PillButton("Abbrechen") { close() }
                 }
@@ -238,7 +249,7 @@ internal fun PlanRecordingHost() {
 
 /** T-710 (#623): the WebDAV folder recordings are copied to. */
 @Composable
-private fun NetworkFolderSection(ctx: Context) {
+internal fun NetworkFolderSection(ctx: Context) {
     var open by remember { mutableStateOf(false) }
     var folder by remember { mutableStateOf(WebDav.folder(ctx)) }
     var auto by remember(SettingsReset.count) { mutableStateOf(WebDav.auto(ctx)) }
