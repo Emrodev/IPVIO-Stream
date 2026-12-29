@@ -94,6 +94,7 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 | T-676 | pages about changing channels and the player settings (page names not checked) | New setting "Keep last picture when changing channels" (on by default): no black picture between two channels |
 | T-678 | pages about the TV guide (page text not checked) | A TV guide address may also deliver an XZ file (`.xml.xz`), besides `.gz` and plain XML |
 | T-682 | pages that describe Live TV or its quick settings | New setting "Card style" with "Colored" and "Normal" for the channel cards of Live TV |
+| T-707 | pages about recordings | New: plan a recording by holding OK in the TV guide; list under Settings > Live TV; standby behaviour not verified |
 | T-706 | pages about the player and background playback | New: Android picture-in-picture (menu entry and Home switch, off by default) |
 | T-705 | pages about large playlists, hidden categories and first steps | New: "Tidy up the playlist" with undo |
 | T-704 | pages about missing TV guide data and privacy | New: "Public TV guides" (off by default, up to 3 countries) |

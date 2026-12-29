@@ -343,6 +343,7 @@ class BootReceiver : BroadcastReceiver() {
         if (a != Intent.ACTION_BOOT_COMPLETED && a != "android.intent.action.QUICKBOOT_POWERON") return
         // Reminders for shows: set the alarm again after the restart
         runCatching { Reminders.schedule(c) }
+        runCatching { PlannedRecordings.schedule(c) }   // T-707
         if (!General.autoStartEnabled(c) && !Boomer.isOn(c)) return
         try {
             c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))

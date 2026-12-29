@@ -1,3 +1,8 @@
+## UPDATE 2026-12-29 - T-707 planned recordings (#616, branch claude/issue-616-planned-recordings, on top of T-706)
+
+- `docs/tasks/T-707-planned-recordings.md`. PR #631 (T-706) green, not merged.
+- Open: series and custom rules, watching a recording channel over the same connection; device steps of B-1117 (standby, restart).
+
 ## UPDATE 2026-12-29 - T-706 picture-in-picture (#617, branch claude/issue-617-picture-in-picture, on top of T-705)
 
 - `docs/tasks/T-706-picture-in-picture.md`. PR #630 (T-705) green, not merged. Player change: device test before a release.

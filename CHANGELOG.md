@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Recordings can be planned from the TV guide (#616): hold OK on a later programme, choose "Record" with extra minutes before and after. Planned, failed and missed ones are listed under Settings > Live TV. Whether a device records from standby or with the app closed has not been tested. Series and time-based rules are not included yet.
+
 - Picture-in-picture (#617): on devices that support it, the player menu can move the video into Android's small window, and a new switch under Settings > Player does the same on the Home key (off by default). Not in the Kids profile or with adult or private content. Not device tested.
 
 - New: "Tidy up the playlist" under Settings > Playlists (#620). A short tour keeps the countries you want in Live TV, hides divider-only categories and offers readable names, combined duplicates, event times and missing logos. Nothing changes before "Apply", and "Undo the clean-up" takes it back. Not device tested.

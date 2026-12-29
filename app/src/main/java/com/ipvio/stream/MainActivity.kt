@@ -578,6 +578,7 @@ private fun AppContent() {
         while (!LateInitLogic.ready(1, StartGate.homeShown, android.os.SystemClock.uptimeMillis() - t0)) delay(200)
         val t1 = android.os.SystemClock.uptimeMillis()
         runCatching { Reminders.init(ctx); Reminders.schedule(ctx) }
+        runCatching { PlannedRecordings.schedule(ctx) }   // T-707: also starts one that is due already
         runCatching { AudioLevel.init(ctx) }
         runCatching { DownloadStore.hasAny(ctx) }   // T-613: waiting downloads go on also without the sidebar (Simple Mode)
         while (!LateInitLogic.liveSyncMayStart(Reminders.foreground)) delay(500)
@@ -1358,6 +1359,7 @@ private fun AppContent() {
         // T-153: guide channel picker of the channel menu (Live TV and player)
         EpgPickerHost()
         OwnLogoHost()
+        PlanRecordingHost()
         // W-004: not over the player or the add screen, and not at the same time as the update dialog
         if (p == null && !adding && !discoverSetup && BoomerLogic.allows(BoomerLogic.Notice.WHATS_NEW, Boomer.enabled) && (AppUpdate.available == null || AppUpdate.promptDismissed)) WhatsNewHost()
         // T-388: Appearance studio: settings in a rail, the real app smaller next to it (studioFrame)

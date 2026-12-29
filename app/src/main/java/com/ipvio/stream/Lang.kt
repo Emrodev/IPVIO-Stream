@@ -111,6 +111,7 @@ object Lang {
         loadT674Texts()  // T-674: connection possibly used by another device
         loadT686Texts()  // T-686: preload the next episode
         loadT676Texts()  // T-676: last picture when changing channels
+        loadT707Texts()  // T-707: planned recordings
         loadT706Texts()  // T-706: picture-in-picture
         loadT705Texts()  // T-705: clean-up
         loadT704Texts()  // T-704: public guides
