@@ -6373,7 +6373,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-930 The TV guide switches are in the backup (T-625)
 - Expected: "own guide first" and "guide logos" are carried by every backup. An older backup without them changes nothing.
 - Marker: `"ipvio_epg"` in `app/src/main/java/com/ipvio/stream/Backup.kt`
-- Marker: `"ipvio_epg" to flags("own_first", "guide_logos")` in `app/src/main/java/com/ipvio/stream/BackupCheckLogic.kt`
+- Marker: `"ipvio_epg" to flags("own_first", "guide_logos", "tz_auto")` in `app/src/main/java/com/ipvio/stream/BackupCheckLogic.kt`
 - Test steps (**not device tested**): manual test steps 1 and 4.
 
 ### B-931 The own guide address is never in a readable backup (T-625)
