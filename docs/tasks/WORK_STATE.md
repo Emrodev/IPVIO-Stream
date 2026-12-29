@@ -1,3 +1,9 @@
+## UPDATE 2026-12-29 - T-730 short Xtream lists (branch claude/great-gauss-bo4jx5)
+
+- `docs/tasks/T-730-short-xtream-lists.md`, B-1142. Cause of the report not confirmed; waits for the user's log.
+- Run here: `testDebugUnitTest` 5,124 tests, 0 failed, 3 skipped; behaviour-check, ui-check, focus-check, untranslated-check and protected-check clean. No APK built, Android Lint not run. **Not device tested.**
+- IDs T-713 to T-729 and B-1123 to B-1141 are used by pull request #652. Next free: T-731, B-1143.
+
 ## UPDATE 2026-12-29 - T-712 open channel data (branch claude/sweet-cerf-t8bdx8)
 
 - `docs/tasks/T-712-channel-data-genres-adult.md`. Implemented; the three decisions are the maintainer's.
