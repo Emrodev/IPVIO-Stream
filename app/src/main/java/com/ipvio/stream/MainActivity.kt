@@ -144,7 +144,8 @@ class MainActivity : ComponentActivity() {
         if (KeyTestLogic.honourOnCreate(intent.flags, savedInstanceState != null)) intent.getStringExtra(Reminders.EXTRA_CH)?.let { AppNav.openChannel = it }
         intent?.removeExtra(Reminders.EXTRA_CH)
         // T-376d: note after a restore restart; taken off the intent so a recreation (rotation) does not show it again
-        if (savedInstanceState == null) intent?.getStringExtra(BackupFlowLogic.EXTRA_NOTE)?.let { AppNav.restoreNote = it }
+        // Also after a restored activity (process death); the extra is removed below, so it stays once
+        if (AppNav.restoreNote == null) intent?.getStringExtra(BackupFlowLogic.EXTRA_NOTE)?.let { AppNav.restoreNote = it }
         intent?.removeExtra(BackupFlowLogic.EXTRA_NOTE)
         // T-361: a Watch Next card; not again when the system hands the old intent back (restore, Recents)
         if (KeyTestLogic.honourOnCreate(intent.flags, savedInstanceState != null)) { WatchNext.fromIntent(intent); PreviewRow.fromIntent(intent) }
