@@ -1144,9 +1144,9 @@ object PlaylistStore {
         PlaylistExpiry.clear(c, lists[i].url)   // T-210
         setCustomUa(c, lists[i].url, "")   // T-628
         if (adding == lists[i].url) adding = null
-        // Shown next to the main list: its entry stays until applyMulti below has rebuilt the screen without it
+        // Shown next to the main list: its titles are dropped by the rebuild below, the entry does not need to stay
         val wasShown = PlaylistListLogic.shownBesideMain(i, active, key(lists[i].url), multi)
-        if (!wasShown) extras.remove(lists[i].url)
+        extras.remove(lists[i].url)
         multi = multi - key(lists[i].url)
         lists.removeAt(i)
         active = PlaylistListLogic.activeAfterRemoval(active, i, lists.size)   // T-548: before, removing one above it made the next one active
@@ -1156,6 +1156,8 @@ object PlaylistStore {
         else if (wasShown) {
             val app = c.applicationContext
             switchScope.launch {
+                // Rebuild without the load lock, so the deleted titles leave the screen at once
+                withContext(Dispatchers.Default) { rebuild(app) }
                 repeat(30) {
                     if (applyMulti(app)) return@launch   // false while a load runs: try again
                     delay(1000)
@@ -2608,12 +2610,14 @@ object PlaylistStore {
         }
         if (acct != null && cats.isEmpty()) return "Der Anbieter hat seine Kategorien nicht geliefert."
         if (cats.size < 2) return "Diese Playlist hat nur eine Kategorie."
-        val a = ContentAsk(cats, systemLang(), ContentChoiceStore.get(c, u) ?: emptySet(), ContentChoiceStore.seen(c, u))
+        // The category list file (.cats) is read and written on IO; the prefs stay as they are
+        val seen = withContext(Dispatchers.IO) { ContentChoiceStore.seen(c, u) }
+        val a = ContentAsk(cats, systemLang(), ContentChoiceStore.get(c, u) ?: emptySet(), seen)
         rechooseAsk = a
         val excluded = try { a.answer.await() } finally { rechooseAsk = null }
         if (excluded == null) return null
         if (excluded == (ContentChoiceStore.get(c, u) ?: emptySet<String>())) return null   // nothing changed
-        ContentChoiceStore.set(c, u, excluded, cats.map { it.name }, onlyChosen = only)
+        withContext(Dispatchers.IO) { ContentChoiceStore.set(c, u, excluded, cats.map { it.name }, onlyChosen = only) }
         Diag.note("Content choice changed: ${excluded.size} of ${cats.size} categories left out")
         if (only) {
             // the stored list lacks what was left out: download again (the active list here, another one in the background)
@@ -2640,7 +2644,7 @@ object PlaylistStore {
         phase = "Inhalte auswählen"
         val excluded = try { a.answer.await() } finally { contentAsk = null }
         if (excluded == null) throw PlaylistError(MSG_CANCEL)
-        ContentChoiceStore.set(c, url, excluded, cats.map { it.name }, onlyChosen)
+        withContext(Dispatchers.IO) { ContentChoiceStore.set(c, url, excluded, cats.map { it.name }, onlyChosen) }
         val kept = ContentChoiceLogic.keptSummary(cats, excluded)
         Diag.note("Content choice: ${kept.first} of ${cats.size} categories kept, ${excluded.size} left out" + (if (onlyChosen && excluded.isNotEmpty()) ", only the chosen are downloaded" else ""))
         loadStarted = System.currentTimeMillis()   // the time spent answering is not load time
@@ -3011,7 +3015,7 @@ object PlaylistStore {
         val aliasBefore = IdAlias.list()
         if (oldAcct != null && newAcct != null) IdAlias.setMemory(IdAliasLogic.extend(aliasBefore, oldAcct, newAcct))
         // S16-14: the categories left out go along when it is certainly the same playlist; before the new list is read
-        val choiceBack = if (PlaylistFormLogic.samePlaylist(old, u, RemoteConfig.get(c, old) != null)) ContentChoiceStore.carry(c, old, u) else null
+        val choiceBack = if (PlaylistFormLogic.samePlaylist(old, u, RemoteConfig.get(c, old) != null)) withContext(Dispatchers.IO) { ContentChoiceStore.carry(c, old, u) } else null   // .cats copy on IO
         if (choiceBack != null || PlaylistFormLogic.samePlaylist(old, u, RemoteConfig.get(c, old) != null)) withContext(Dispatchers.IO) { NewChannels.carry(c, old, u) }   // T-632
         var loaded = false
         // T-628: the own identifier goes along before the check, the provider may answer only to it
@@ -3066,7 +3070,16 @@ object PlaylistStore {
         prefs(c).edit().remove(backupKey(old)).apply()
         persistSoon(c)
         if (at == active) switchTo(c, at)
-        else if (shown) applyMulti(c)   // shown next to the main list: its titles come from the new address
+        else if (shown) {
+            // shown next to the main list: its titles come from the new address; try again while a load holds the lock
+            val app = c.applicationContext
+            if (!applyMulti(app)) switchScope.launch {
+                repeat(30) {
+                    delay(1000)
+                    if (applyMulti(app)) return@launch
+                }
+            }
+        }
         return null
     }
 
@@ -3185,7 +3198,9 @@ object PlaylistStore {
         if (add.isEmpty() || primaryUrl != u) return emptyList()
         synchronized(listWork) {
             val base = primaryItems
-            val fresh = ShownListLogic.fresh(base, add, { it.id }) { it.lang !in shownHidden }
+            // The content mode applies to titles added later as well (the whole-list rebuild filters them too)
+            val mask = PlaylistMode.types(c, u)
+            val fresh = ShownListLogic.fresh(base, add, { it.id }) { it.lang !in shownHidden && PlaylistModeLogic.allows(mask, it.kind) }
             if (fresh.isEmpty()) return fresh
             // Titles loaded on demand are older than the loaded ones: insert in front (the app reads "new" from the end of the list)
             val next = fresh + base
@@ -3765,13 +3780,16 @@ object PlaylistStore {
         phase = "Gespeicherte Playlist wird gelesen …"; bytesRead = 0L; totalBytes = -1L; downloadDone = false
         var forceAsk = false
         if (save) {
-            val prev = pending(c)
-            // Last attempt crashed or was too big, now restarted by hand: show the languages again for a large list
-            forceAsk = !resumed && prev != null && prev.url == u && (prev.interrupted || prev.msg == MSG_TOO_BIG)
-            val started = LoadLogic.started(prev, u, resumed)
-            writePending(c, started)
-            leanResume = resumed && LoadLogic.leanResume(started.attempts)
-            if (leanResume) Diag.note("Start: continued load (attempt ${started.attempts}), lean mode, other background work waits")
+            // Keystore and commit() below are disk work, not on the main thread
+            withContext(NonCancellable + Dispatchers.IO) {
+                val prev = pending(c)
+                // Last attempt crashed or was too big, now restarted by hand: show the languages again for a large list
+                forceAsk = !resumed && prev != null && prev.url == u && (prev.interrupted || prev.msg == MSG_TOO_BIG)
+                val started = LoadLogic.started(prev, u, resumed)
+                writePending(c, started)
+                leanResume = resumed && LoadLogic.leanResume(started.attempts)
+                if (leanResume) Diag.note("Start: continued load (attempt ${started.attempts}), lean mode, other background work waits")
+            }
         }
         if (askNext && ask) forceAsk = true
         // T-109c: a playlist that is added now (not resumed, no choice yet) asks for its content, when the switch is on

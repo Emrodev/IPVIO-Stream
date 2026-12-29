@@ -278,7 +278,10 @@ object General {
 
     fun resetAll(c: Context) {
         // Parental control (PIN) survives a reset, otherwise it could be bypassed with one click
-        val keep = prefs(c).all.filterKeys { it.startsWith("parental_") }
+        // The one-time default markers survive too, so the trailer migration does not run again after the reset
+        val keep = prefs(c).all.filterKeys {
+            it.startsWith("parental_") || it == TrailerDefaultLogic.DONE_KEY || it == KeepAwakeDefaultLogic.DONE_KEY
+        }
         val e = prefs(c).edit().clear()
         for ((k, v) in keep) when (v) { is Boolean -> e.putBoolean(k, v); is String -> e.putString(k, v) }
         e.apply(); init(c); Updater.apply(c)
