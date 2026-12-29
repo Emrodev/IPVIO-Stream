@@ -278,6 +278,11 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     val curItem = remember(cur.itemId, liveAll, zapSrc) { liveAll.firstOrNull { it.id == cur.itemId } ?: zapSrc.firstOrNull { it.id == cur.itemId } }
     // T-706: what the small window may take over, asked at the moment of the Home key
     val pipItem = androidx.compose.runtime.rememberUpdatedState(curItem)
+    // movies and series are in none of the channel lists: what was started says their category
+    fun pipRestricted(): Boolean {
+        val it = pipItem.value ?: PrivateCats.startedTitle(cur.itemId)
+        return PipLogic.restricted(Kids.active, it, PrivateCats.isPrivateId(cur.itemId) || (it != null && PrivateCats.isPrivate(it)))
+    }
     val curIdx = remember(cur.itemId, zapSrc) { zapSrc.indexOfFirst { it.id == cur.itemId } }
     val step = AppSettings.seekStep * 1000L
     val firstFocus = if (cur.live) liveFirst else playBtn
@@ -1203,8 +1208,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     DisposableEffect(player) {
         Pip.candidate = {
             val size = player.videoSize
-            val restricted = Kids.active || pipItem.value?.let { ParentalLogic.isAdult(it.group, it.title) || PrivateCats.isPrivate(it) } == true
-            PipLogic.Candidate(player.isPlaying, size.width, size.height, restricted)
+            PipLogic.Candidate(player.isPlaying, size.width, size.height, pipRestricted())
         }
         onDispose { Pip.candidate = null }
     }
@@ -2406,7 +2410,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     val split = splitMode == 1
                     val subtitles = hasSubtitles(player, tracksVer)
                     // T-706: offered only where it works and for content that may show on the home screen
-                    val pipOk = Pip.supported(ctx) && !Kids.active && curItem?.let { ParentalLogic.isAdult(it.group, it.title) || PrivateCats.isPrivate(it) } != true
+                    val pipOk = Pip.supported(ctx) && !pipRestricted()
                     val ids = when (here) {
                         Panel.SECOND -> PlayerMenuLogic.second(split)
                         else -> if (!cur.live) PlayerMenuLogic.film(epList.size > 1) else PlayerMenuLogic.live(
