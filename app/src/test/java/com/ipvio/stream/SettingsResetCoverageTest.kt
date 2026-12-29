@@ -93,6 +93,7 @@ class SettingsResetCoverageTest {
         "SportLeagues.setSport",                                   // what the user follows, like favorites
         "SportAlerts.setTeamMute", "SportAlerts.setGameMute",      // chosen per team and game
         "Xmltv.setCustom", "AppUpdate.setUrl",                     // own addresses
+        "ChannelLogos.setOwn",                                     // T-703: own logos, chosen per channel
         "AppDns.set",                                              // DNS server: kept by both resets (maintainer decision)
         "Parental.setHide", "Parental.setHomeHide", "Parental.setPin", "Parental.setPinFor", "PrivateCats.setParental",   // child protection
         "Profiles.setAsk",                                         // part of the profile setup
