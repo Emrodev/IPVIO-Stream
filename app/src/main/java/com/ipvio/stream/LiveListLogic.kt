@@ -55,7 +55,7 @@ internal class LiveRestore(val sel: String, private val keys: Long, private val 
     /** T-641: the channel has no row in the list shown ([row] < 0): where the cursor goes instead. */
     fun fallback(selNow: String, row: Int, hasCards: Boolean, touch: Boolean, keysNow: Long, nowMs: Long): Fallback = when {
         row >= 0 || selNow != sel || done || touch || keysNow != keys || nowMs - sinceMs >= MAX_MS -> Fallback.NONE
-        selNow == "HOME" && hasCards -> Fallback.FIRST_CARD
+        selNow == LIVE_HOME && hasCards -> Fallback.FIRST_CARD
         else -> Fallback.CATEGORY
     }
 

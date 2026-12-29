@@ -4,6 +4,43 @@ package com.ipvio.stream
 const val FAV_CAT = "#FAV"
 /** T-632: the category of the channels the provider added ("NEW" is the row "New channel list"). */
 const val NEW_CAT = "#NEW"
+/** Internal rows of the Live TV category column: '#' prefix like [FAV_CAT] and [NEW_CAT], so provider category names do not collide. */
+const val LIVE_PL = "#PL"
+const val LIVE_HOME = "#HOME"
+const val LIVE_GUIDE = "#GUIDE"
+const val LIVE_SEARCH = "#SEARCH"
+const val LIVE_MULTI = "#MULTI"
+const val LIVE_REC = "#REC"
+const val LIVE_NEW_ROW = "#NEWLIST"
+const val LIVE_ALL = "#ALL"
+const val LIVE_HIDDEN = "#HIDDEN"
+/** Prefix of a provider group row key in the Live TV category column when its name is a reserved key. */
+const val LIVE_GROUP_ESCAPE = "#G:"
+
+/** The provider group name of a Live TV category row key (inverse of [liveGroupKey]). */
+fun liveGroupName(k: String): String = if (k.startsWith(LIVE_GROUP_ESCAPE)) k.removePrefix(LIVE_GROUP_ESCAPE) else k
+
+/** Row key of the provider group [g] in the Live TV category column: the name itself, or escaped when it is a reserved key. */
+fun liveGroupKey(g: String): String =
+    if (g.startsWith("#") || g.startsWith(ChannelListLogic.PREFIX) || LiveGenre.isGenreKey(g)) LIVE_GROUP_ESCAPE + g else g
+
+/** Whether the Live TV category row key [k] stands for a provider group (not an internal row, genre row or own list). */
+fun liveIsGroupKey(k: String): Boolean = liveGroupKey(liveGroupName(k)) == k
+
+/** The remembered Live TV row of an older version (internal rows without '#'): maps it to the current row key. */
+fun liveSelFromOld(k: String): String = when (k) {
+    "PL" -> LIVE_PL
+    "HOME" -> LIVE_HOME
+    "GUIDE" -> LIVE_GUIDE
+    "SEARCH" -> LIVE_SEARCH
+    "MULTI" -> LIVE_MULTI
+    "REC" -> LIVE_REC
+    "NEW" -> LIVE_NEW_ROW
+    "ALL" -> LIVE_ALL
+    "HIDDEN" -> LIVE_HIDDEN
+    else -> k
+}
+
 /** T-700: the category "Events by time". */
 const val EVENTS_CAT = "#EVENTS"
 
