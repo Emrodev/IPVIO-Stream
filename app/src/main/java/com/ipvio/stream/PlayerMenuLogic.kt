@@ -32,6 +32,8 @@ object PlayerMenuLogic {
     const val SUB_DELAY = 30
     const val AV_DELAY = 31
     const val TRACKS = 40
+    /** T-706: Android's picture-in-picture. */
+    const val PIP = 41
 
     /**
      * T-450: the menu "Settings" of a film, an episode or an archived programme, everything on one level (before: "More
@@ -75,6 +77,10 @@ object PlayerMenuLogic {
         add(TECH)
         add(EXTERNAL)
     }
+
+    /** T-706: [rows] with picture-in-picture before "Open externally", where it is offered. */
+    fun withPip(rows: List<Int>, offered: Boolean): List<Int> =
+        if (!offered) rows else rows - EXTERNAL + listOf(PIP, EXTERNAL)
 
     /** Menu of a running second picture. Size and corner only for the small window. */
     fun second(split: Boolean): List<Int> = buildList {

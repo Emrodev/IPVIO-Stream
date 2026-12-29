@@ -276,6 +276,13 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     val btn = remember { Panel.entries.associateWith { FocusRequester() } }
 
     val curItem = remember(cur.itemId, liveAll, zapSrc) { liveAll.firstOrNull { it.id == cur.itemId } ?: zapSrc.firstOrNull { it.id == cur.itemId } }
+    // T-706: what the small window may take over, asked at the moment of the Home key
+    val pipItem = androidx.compose.runtime.rememberUpdatedState(curItem)
+    // movies and series are in none of the channel lists: what was started says their category
+    fun pipRestricted(): Boolean {
+        val it = pipItem.value ?: PrivateCats.startedTitle(cur.itemId)
+        return PipLogic.restricted(Kids.active, it, PrivateCats.isPrivateId(cur.itemId) || (it != null && PrivateCats.isPrivate(it)))
+    }
     val curIdx = remember(cur.itemId, zapSrc) { zapSrc.indexOfFirst { it.id == cur.itemId } }
     val step = AppSettings.seekStep * 1000L
     val firstFocus = if (cur.live) liveFirst else playBtn
@@ -1198,6 +1205,14 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
 
     // Pauses when the app goes to the background (Home key, other dialog) and continues afterwards.
     val lifecycle = remember(ctx) { findActivity(ctx)?.lifecycle }
+    DisposableEffect(player) {
+        Pip.candidate = {
+            val size = player.videoSize
+            PipLogic.Candidate(player.isPlaying, size.width, size.height, pipRestricted())
+        }
+        onDispose { Pip.candidate = null }
+    }
+    LaunchedEffect(Pip.active) { if (Pip.active) { controls = false; panel = Panel.NONE; panelParent = Panel.NONE } }
     DisposableEffect(lifecycle) {
         var resumeAfter = false
         // T-157 (#209): after a while in the background the decoder is released (stop keeps playlist and position)
@@ -1221,13 +1236,19 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 Lifecycle.Event.ON_START -> { foreground = true; stopped = false; relH.removeCallbacks(releaseRun); relH.removeCallbacks(bufferRun) }
                 Lifecycle.Event.ON_STOP -> {
                     foreground = false; stopped = true
+                    // T-706: closed from the small window, or the screen went off there: still playing, so pause now
+                    if (player.playWhenReady) { resumeAfter = true; player.pause(); saveProgress() }
                     relH.postDelayed(releaseRun, BackgroundReleaseLogic.DELAY_MS)
                     relH.postDelayed(bufferRun, BackgroundReleaseLogic.BUFFER_DELAY_MS)
                 }
                 Lifecycle.Event.ON_PAUSE -> {
-                    resumeAfter = player.playWhenReady
-                    player.pause()
-                    saveProgress()
+                    // T-706: in the small window playback goes on
+                    if (android.os.Build.VERSION.SDK_INT >= 26 && findActivity(ctx)?.isInPictureInPictureMode == true) saveProgress()
+                    else {
+                        resumeAfter = player.playWhenReady
+                        player.pause()
+                        saveProgress()
+                    }
                 }
                 Lifecycle.Event.ON_RESUME -> {
                     val failed = player.playerError != null
@@ -2388,6 +2409,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     val here = panel
                     val split = splitMode == 1
                     val subtitles = hasSubtitles(player, tracksVer)
+                    // T-706: offered only where it works and for content that may show on the home screen
+                    val pipOk = Pip.supported(ctx) && !pipRestricted()
                     val ids = when (here) {
                         Panel.SECOND -> PlayerMenuLogic.second(split)
                         else -> if (!cur.live) PlayerMenuLogic.film(epList.size > 1) else PlayerMenuLogic.live(
@@ -2399,7 +2422,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                         )
                     }
                     fun toggle(id: Int, label: String, on: Boolean) = MenuEntry(id, label, if (on) "An" else "Aus", false, on)
-                    val entries = ids.map { id ->
+                    val entries = PlayerMenuLogic.withPip(ids, pipOk && here != Panel.SECOND).map { id ->
                         when (id) {
                             PlayerMenuLogic.TRACKS -> MenuEntry(id, if (cur.live && !subtitles) "Audio" else "Audio & Untertitel", null, true)
                             PlayerMenuLogic.ASPECT -> MenuEntry(id, "Bildformat", ASPECTS[aspect].substringBefore(" ("), true)
@@ -2424,6 +2447,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                             PlayerMenuLogic.CLOCK -> MenuEntry(id, "Uhrzeit im Bild", if (AppSettings.clockOn) "An" else "Aus", true)
                             PlayerMenuLogic.END_TIME -> MenuEntry(id, "Endzeit im Bild", if (AppSettings.endOverlayOn) "An" else "Aus", true)
                             PlayerMenuLogic.TECH -> toggle(id, "Technik-Info", techOn)
+                            PlayerMenuLogic.PIP -> MenuEntry(id, "Android-Bild-in-Bild", null, false)
                             else -> MenuEntry(PlayerMenuLogic.EXTERNAL, "Extern öffnen", null, false)
                         }
                     }
@@ -2438,6 +2462,11 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                                 if (here == Panel.SECOND) secondSel = i else menuSel = i
                                 when (e.id) {
                                     PlayerMenuLogic.TRACKS -> openPanel(Panel.TRACKS, here)
+                                    PlayerMenuLogic.PIP -> {
+                                        panel = Panel.NONE; panelParent = Panel.NONE; controls = false
+                                        val a = findActivity(ctx)
+                                        if (a == null || !Pip.enter(a)) AppToast.show(ctx, Lang.tr("Bild-in-Bild ist gerade nicht möglich"))
+                                    }
                                     PlayerMenuLogic.STEP -> openPanel(Panel.STEP, here)
                                     PlayerMenuLogic.SUB_STYLE -> openPanel(Panel.SUBSTYLE, here)
                                     PlayerMenuLogic.QUALITY -> openPanel(Panel.QUALITY, here)

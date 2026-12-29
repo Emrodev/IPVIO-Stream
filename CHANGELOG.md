@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Picture-in-picture (#617): on devices that support it, the player menu can move the video into Android's small window, and a new switch under Settings > Player does the same on the Home key (off by default). Not in the Kids profile or with adult or private content. Not device tested.
+
 - New: "Tidy up the playlist" under Settings > Playlists (#620). A short tour keeps the countries you want in Live TV, hides divider-only categories and offers readable names, combined duplicates, event times and missing logos. Nothing changes before "Apply", and "Undo the clean-up" takes it back. Not device tested.
 
 - TV guide (#618): channels without programme data can be filled from the free public collection epgshare01.online. Choose up to 3 countries under Settings > Live TV, TV guide; off until you do. The provider's guide and your own always come first; the collection sees your device's IP address. Its terms of use could not be checked. Not device tested.

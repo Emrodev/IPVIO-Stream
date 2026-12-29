@@ -303,6 +303,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         Reminders.foreground = false
+        if (Pip.active) AppNav.leftByUser = true   // T-706: the small window was closed
         PlayerHandover.releaseKept("stop")   // T-342b (b4): no kept player in the background
         stopFrameLog()
         // W-010b: upload pending changes when leaving the app
@@ -316,7 +317,20 @@ class MainActivity : ComponentActivity() {
     /** Home key (or app switch) by the user – not on the screensaver and not on trailer/external player. */
     override fun onUserLeaveHint() {
         super.onUserLeaveHint()
+        // T-706: the video goes on in the small window; coming back from it stays in the player
+        PlaybackPrefs.init(this)
+        if (PlaybackPrefs.pipHome && Pip.enter(this)) return
         AppNav.leftByUser = true
+    }
+
+    /** T-706: into and out of the small window. */
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: android.content.res.Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        Pip.active = isInPictureInPictureMode
+        // no reminder cards inside the small window
+        Reminders.foreground = !isInPictureInPictureMode && lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)
+        // closed, not opened again: the next start behaves like after the Home key
+        if (!isInPictureInPictureMode && !lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) AppNav.leftByUser = true
     }
 
     /** Back in the app after the Home key: to the home screen (see AppContent). */

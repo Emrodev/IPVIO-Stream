@@ -562,3 +562,4 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T703 | Channel logos (T-703, #619): `LogoLogicTest`, `DictT703Test`. Download and pictures: device only, B-1113 | logic run locally; run by CI; not device tested |
 | T704 | Public guides (T-704, #618): `PublicGuideLogicTest`, `DictT704Test`. Download and filling: device only, B-1114 | logic run locally; run by CI; not device tested |
 | T705 | Guided clean-up (T-705, #620): `TidyLogicTest`, `DictT705Test`. Dialog and focus: device only, B-1115 | logic run locally; run by CI; not device tested |
+| T706 | Picture-in-picture (T-706, #617): `PipLogicTest`, `DictT706Test`. The window and background behaviour: device only, B-1116 | logic run locally; run by CI; not device tested |
