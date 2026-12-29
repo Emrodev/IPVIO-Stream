@@ -30,7 +30,7 @@ object BackupCheckLogic {
             flags(
                 "auto_start", "resume_live", "resume_vod", "watch_next", "recommend_row", "confirm_exit",
                 "keep_awake_browse_on_v1", "keep_awake_browse", "trailer_preview", "trailer_home", "trailer_defaults_v2", "home_classic",
-                "home_tiles", "vod_cats", "bundle_live", "refresh_daily_v2", "show_clock", "sport_live", "parental_hide",
+                "home_tiles", "vod_cats", "bundle_live", "bundle_all", "refresh_daily_v2", "show_clock", "sport_live", "parental_hide",
                 "parental_home_hide",
             ) +
             ints(
@@ -44,7 +44,7 @@ object BackupCheckLogic {
             flags(
                 "ipvio_filter", "merge_seasons", "choose_content_set", "choose_content", "choose_only_download", "hide_title_prefixes",
                 "sub_only_chosen", "play_opts_open", "original_first", "cc_pref", "skip_intro", "show_info", "sys_kb", "auto_next", "show_end",
-                "auto_skip", "auto_outro", "preload_next", "clock_on", "auto_fps", "clock_bg", "endov_on", "endov_bg", "endov_label",
+                "auto_skip", "auto_outro", "preload_next", "still_watching", "clock_on", "auto_fps", "clock_bg", "endov_on", "endov_bg", "endov_label",
             ) +
             ints(
                 "grid_cols", "grid_rows", "card_w", "browse_sort", "sub_size", "sub_color", "sub_bg", "sub_edge", "sub_mode",

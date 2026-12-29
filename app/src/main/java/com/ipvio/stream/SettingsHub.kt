@@ -135,6 +135,7 @@ internal val SETTING_HITS = listOf(
     SettingHit("Stream-Info am Start", 5, "player info technik", SettingsTabLogic.PLAYBACK),
     SettingHit("Intro überspringen", 5, "serie intro", SettingsTabLogic.INTRO),
     SettingHit("Nächste Folge automatisch", 5, "serie autoplay folge", SettingsTabLogic.INTRO),
+    SettingHit("Nach drei Folgen nachfragen", 5, "serie folge schlafen sleep", SettingsTabLogic.INTRO),   // T-727
     SettingHit("Nächste Folge vorab laden", 5, "serie folge preload", SettingsTabLogic.INTRO),
     SettingHit("Uhrzeit im Bild (Player)", 5, "player clock", SettingsTabLogic.CLOCK),
     SettingHit("Puffer bei langsamem Internet", 5, "buffer netz", SettingsTabLogic.BUFFER),
@@ -989,6 +990,9 @@ private fun PlayerPage(ctx: Context) {
     ToggleRow("Nächste Folge automatisch", "Startet die nächste Folge nach dem Abspann von selbst.", AppSettings.autoNext) {
         AppSettings.setPlayerExtra(ctx, it, AppSettings.hideSec, AppSettings.showEndTime, AppSettings.autoSkipIntro)
     }
+    if (AppSettings.autoNext) ToggleRow("Nach drei Folgen nachfragen", "Laufen drei Folgen nacheinander, ohne dass du eine Taste drückst, fragt der Player vor der nächsten, ob du noch schaust.", AppSettings.stillWatching) {
+        AppSettings.setStillWatching(ctx, it)
+    }
     ToggleRow("Nächste Folge vorab laden", "Lädt die nächste Folge kurz vor dem Ende, sobald die laufende vollständig geladen ist. Dann startet sie fast ohne Wartezeit. Nicht bei Portal-Zugängen (Stalker).", AppSettings.preloadNext) {
         AppSettings.setPreloadNext(ctx, it)
     }
@@ -1710,6 +1714,8 @@ private fun LivePage(ctx: Context) {
     ToggleRow("Genre-Kategorien in Live TV", "Sport, Filme, Dokumentationen, Kinder, Nachrichten und Musik stehen vor den Kategorien deines Anbieters. Aus = nur die Kategorien deines Anbieters, in seiner Reihenfolge, direkt nach „Alle Sender“.", LiveSettings.genres) { LiveSettings.setGenres(ctx, it) }
     ChannelDataRow(ctx)   // T-712
     ToggleRow("Sender-Qualitäten bündeln", SettingsTouchLogic.hint(isTouch(), SettingsTouchLogic.BUNDLE_TV), General.bundleLive) { General.setBundleLive(ctx, it) }
+    // T-718 (#612): off by default
+    if (General.bundleLive) ToggleRow("Qualitäten aus allen Kategorien", "Das Menü eines Senders zeigt seine Qualitäten aus allen Kategorien, nicht nur aus der geöffneten. Ausgeblendete und private Kategorien zählen nicht mit.", General.bundleAll) { General.setBundleAll(ctx, it) }
     val rowSizes = listOf("Klein", "Normal", "Groß")
     SelectRow("Senderzeilen", rowSizes[General.channelRowSize], rowSizes, General.channelRowSize, help = listOf("Kleinere Zeilen zeigen mehr Sender auf einmal, das hilft auf großen Fernsehern. Größere Zeilen lassen sich aus der Ferne leichter lesen.")) { General.setChannelRowSize(ctx, it) }
     val cardStyles = listOf("Normal", "Farbig")

@@ -85,6 +85,9 @@ object AppSettings {
     var seekStep by mutableIntStateOf(10)
     var autoNext by mutableStateOf(true)
     /** T-686 (#584): queue the next episode near the end of the running one. */
+    /** T-727 (#555): asks after some episodes in a row without any input ([StillWatchingLogic]). */
+    var stillWatching by mutableStateOf(true)
+        private set
     var preloadNext by mutableStateOf(true)
     var hideSec by mutableIntStateOf(4)
     var showEndTime by mutableStateOf(true)
@@ -166,6 +169,7 @@ object AppSettings {
         seekStep = p.getInt("seek_step", 10).coerceIn(5, 120)
         autoNext = p.getBoolean("auto_next", true)
         preloadNext = p.getBoolean("preload_next", true)
+        stillWatching = p.getBoolean("still_watching", true)
         hideSec = p.getInt("hide_sec", 4).coerceIn(3, 15)
         showEndTime = p.getBoolean("show_end", true)
         tzMode = p.getInt("tz_mode", 0).coerceIn(0, 1)
@@ -400,6 +404,8 @@ object AppSettings {
         prefs(c).edit().putBoolean("auto_next", autoNext).putInt("hide_sec", this.hideSec)
             .putBoolean("show_end", endTime).putBoolean("auto_skip", autoSkip).apply()
     }
+
+    fun setStillWatching(c: Context, on: Boolean) { stillWatching = on; prefs(c).edit().putBoolean("still_watching", on).apply() }
 
     fun setPreloadNext(c: Context, on: Boolean) {
         preloadNext = on

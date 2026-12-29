@@ -115,6 +115,7 @@ object Lang {
         loadT714Texts()  // T-714: technical window by key, button position, colour designs
         loadT715Texts()  // T-715, T-716: keys of the TV remote, buttons in the live view
         loadT717Texts()  // T-717: layouts of the series page
+        loadT727Texts()  // T-718, T-727, T-728: qualities of all categories, "Still watching?", guide time offset
         loadT722Texts()  // T-722, T-724: remote keys, "Recently watched" of the player
         loadT719Texts()  // T-719: larger read-ahead for movies
         loadT720Texts()  // T-720, T-721: incognito mode, profile pictures

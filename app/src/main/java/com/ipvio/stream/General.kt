@@ -47,6 +47,8 @@ object General {
     var vodCats by mutableStateOf(false)
     /** Live TV: show the quality variants of one channel (8K/4K/FHD/HD/SD) as a single row. */
     var bundleLive by mutableStateOf(true)
+    /** T-718 (#612): the channel menu lists the qualities of all categories, not only of the open one. Off by default. */
+    var bundleAll by mutableStateOf(false)
     /** Live TV channel row size: 0 = small, 1 = normal (default), 2 = large. */
     var channelRowSize by mutableIntStateOf(ChannelRowLogic.DEFAULT_SIZE)
     /** Playlist refresh: 0 = at every start, 1 = every X hours, 2 = daily, 3 = weekly, 4 = by hand only */
@@ -168,6 +170,7 @@ object General {
         homeTiles = p.getBoolean("home_tiles", false)
         vodCats = p.getBoolean("vod_cats", false)
         bundleLive = p.getBoolean("bundle_live", true)
+        bundleAll = p.getBoolean("bundle_all", false)
         channelRowSize = p.getInt("channel_row_size", ChannelRowLogic.DEFAULT_SIZE).coerceIn(0, 2)
         // Users who never chose a mode get "daily": the first start still loads the list once (lastRefresh = 0),
         // later starts use the cache. Before 1.4 the default was "at every start", which re-downloaded the whole line each time.
@@ -227,6 +230,7 @@ object General {
     fun setResumeVod(c: Context, v: Boolean) { resumeVod = v; prefs(c).edit().putBoolean("resume_vod", v).apply() }
     fun setWatchNext(c: Context, v: Boolean) { watchNext = v; prefs(c).edit().putBoolean("watch_next", v).apply() }
     fun setRecommendRow(c: Context, v: Boolean) { recommendRow = v; prefs(c).edit().putBoolean("recommend_row", v).apply() }   // T-383
+    fun setBundleAll(c: Context, v: Boolean) { bundleAll = v; prefs(c).edit().putBoolean("bundle_all", v).apply() }
     fun setBundleLive(c: Context, v: Boolean) { bundleLive = v; prefs(c).edit().putBoolean("bundle_live", v).apply() }
     fun setChannelRowSize(c: Context, v: Int) { channelRowSize = v.coerceIn(0, 2); prefs(c).edit().putInt("channel_row_size", channelRowSize).apply() }
     fun setVodCats(c: Context, v: Boolean) { vodCats = v; prefs(c).edit().putBoolean("vod_cats", v).apply() }

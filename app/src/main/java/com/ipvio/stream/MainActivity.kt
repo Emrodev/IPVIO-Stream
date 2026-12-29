@@ -169,6 +169,11 @@ class MainActivity : ComponentActivity() {
         StartPerf.created()   // T-339
     }
 
+    override fun dispatchTouchEvent(event: android.view.MotionEvent): Boolean {
+        if (event.actionMasked == android.view.MotionEvent.ACTION_DOWN) Calm.onTouch()   // T-727
+        return super.dispatchTouchEvent(event)
+    }
+
     /** T-049a: OK on a sports alert (goal, kick-off) jumps to a channel that shows the game; every other key as usual. */
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
         // T-096: background work waits while the viewer presses keys
@@ -1408,6 +1413,7 @@ private fun AppContent() {
         if (RemoteUi.show) RemoteOverlay(Modifier.align(Alignment.Center))
         // T-153: guide channel picker of the channel menu (Live TV and player)
         EpgPickerHost()
+        EpgOffsetHost()   // T-728
         OwnLogoHost()
         PlanRecordingHost()
         if (playing == null) JellyfinHost()

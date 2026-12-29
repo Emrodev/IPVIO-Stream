@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Three points of #555: after three episodes without a key press the player asks "Still watching?" before the next one starts; switch it off under Settings > Player > "Ask after three episodes" (T-727). Hold OK on a channel > "Time offset in the TV guide …" moves the guide of this channel by up to 3 hours (T-728). DVB subtitles of a live channel whose clock is far away from the picture are corrected automatically (T-729). Not device tested.
+
 - After the first device test: the window for the function of a remote key has one tab per topic, and a second quick press of a key counts as holding it, for remotes that report no hold (T-722). The series page layout "Episode cards" is now called "TIVIM8" and has the seasons as tabs above the cards, so the cursor no longer jumps to "Play"; the settings show a real series page as preview (T-723). "Recently watched" in the Live TV player can be hidden (T-724). "10 seconds back" on a channel with archive stays in the Live TV player and shows a timeline (T-725). Friendlier text about the PIN of the Kids profile (T-726). Not device tested.
 
 - Live TV (#638, by @jo2dan94, extended): a provider category called "ALL", "HOME", "SEARCH" or like another built-in row opens its own channels, also in the channel list of the player; searching for such a name no longer ends the app. Switching, reloading or adding a playlist works while shown playlists are rebuilt in the background (#642, by @jo2dan94, extended); the other due playlists are no longer affected by that stop. Not device tested.
@@ -14,7 +16,7 @@
 
 - Series page on TV (T-717): choose between three layouts under Settings > View > "Series page": "Two columns" (as before), "Classic" (info on top, seasons and large episode rows below) and "TIVIM8" (the seasons as tabs, one season as a row of cards). With the last two, a series also opens as a full page from the cinema view. Not device tested.
 
-- Live TV (#612): holding OK on a channel now lists the qualities of that channel from all categories, not only from the open one. The channel list itself is unchanged, hidden and private categories add nothing, and it needs "Bundle channel qualities" (on by default). Favorites, own channel lists and recordings are as before. Not device tested.
+- Live TV (#612): new switch "Qualities from all categories" under Settings > Live TV & guide, off by default: holding OK on a channel lists its qualities from all categories, not only from the open one. The channel list itself is unchanged, hidden and private categories add nothing, and it needs "Bundle channel qualities" (on by default). Favorites, own channel lists and recordings are as before. Not device tested.
 
 - New switch "Larger read-ahead for movies (beta)" under Settings > Player > "Network and frame rate", off by default (#586, T-719). Movies and episodes are read further ahead into working memory, up to 128 MB on top of the player buffer, over the same single connection, to bridge short slowdowns of line or provider. Only on devices with Android 8.1 or newer and more than 3 GB of working memory; not for Live TV, catch-up, downloads, HLS or DASH. It does not help when the line is permanently slower than the movie. Not device tested.
 

@@ -759,6 +759,18 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         ping()
     }
 
+    // T-727 (#555): the next episode starts by itself, but after some episodes without any input the player asks first
+    val still = remember { StillWatchingLogic.Counter() }
+    var askStill by remember { mutableStateOf<Episode?>(null) }
+    fun inputs() = Calm.keyCount + Calm.touchCount
+    fun autoEpisode(ep: Episode) {
+        if (askStill != null) return
+        if (!still.ask(inputs(), AppSettings.stillWatching)) { playEpisode(ep); return }
+        player.pause()
+        sleepExpired = true   // nobody may be there: the screen is released, as after the sleep timer
+        askStill = ep
+    }
+
     /** T-686 (#584): queues the next episode once the running one is completely loaded and near its end. */
     fun preloadNext() {
         val si = seriesItem ?: return
@@ -850,7 +862,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 // Archive: continue seamlessly with the next show, otherwise back to the live picture
                 val nx = archNext
                 if (nx != null) playArchive(ch, nx, fromLive = rewound) else backToLive()
-            } else if (!cur.live && hasNext && AppSettings.autoNext && !nextDismissed) playEpisode(epList[epIdx + 1])
+            } else if (!cur.live && hasNext && AppSettings.autoNext && !nextDismissed) autoEpisode(epList[epIdx + 1])
             // #224: a movie or an episode that ended with nothing to play next: back to the page it was started from (as Back does)
             else if (!cur.live) onBack()
         }
@@ -1482,7 +1494,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         val s = activeSeg
         if (s != null && AppSettings.autoSkipIntro && s.label.startsWith("Intro")) player.seekTo(s.end)
         // Credits start: go straight to the next episode (only if the credits time is known)
-        if (s != null && AppSettings.autoSkipOutro && s.label.startsWith("Abspann") && hasNext && !nextDismissed && player.isPlaying) playEpisode(epList[epIdx + 1])
+        if (s != null && AppSettings.autoSkipOutro && s.label.startsWith("Abspann") && hasNext && !nextDismissed && player.isPlaying) autoEpisode(epList[epIdx + 1])
     }
     // Skip button: visible for 10 s, then hidden. If the control bar is opened in that time (or afterwards while the section runs)
     // it appears again.
@@ -1958,6 +1970,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         if ((AppSettings.clockOn || AppSettings.endOverlayOn) && !controls && panel == Panel.NONE) POverlays(posNow, durNow) { SPEEDS[speedIdx] }
         if (techOn || techPopup) PTechOverlay(player)
 
+        askStill?.let { ep -> StillWatchingWindow({ askStill = null; onBack() }) { askStill = null; playEpisode(ep) } }   // T-727
+
         // ---------------------------------------------------------------- Skip & next episode
         val seg0 = activeSeg?.takeIf { segVisible || controls }
         if ((seg0 != null || showNextCard) && !SimplePlayer.on && panel == Panel.NONE && !showChannels && !showGuide) {
@@ -1970,7 +1984,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                 val outro = seg0 != null && seg0.label.startsWith("Abspann") && hasNext
                 if (seg0 != null && !outro) PSkipPill(seg0.label + (if (!controls) "  (OK)" else "")) { skipSeg(seg0) }
                 if (outro || (showNextCard && hasNext && !controls)) {
-                    NextPill({ (dur - pos).coerceAtLeast(0L) }, AppSettings.autoNext, !controls) { playEpisode(epList[epIdx + 1]) }
+                    NextPill({ (dur - pos).coerceAtLeast(0L) }, AppSettings.autoNext && !still.wouldAsk(inputs(), AppSettings.stillWatching), !controls) { playEpisode(epList[epIdx + 1]) }
                 }
             }
         }

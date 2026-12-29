@@ -854,7 +854,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                             variants = variantsOf[ch.id].orEmpty(),
                             favShown = if (sel == FAV_CAT) list else null,
                             onSearch = if (findBar) ({ openFind() }) else null,
-                            allChannels = if (bundleOn) live else null,
+                            allChannels = if (bundleOn && General.bundleAll) live else null,
                             onVariant = { v ->
                                 val zap = LiveBundleLogic.zapList(list, ch, v, variantsOf[ch.id].orEmpty())
                                 LiveVariantPick.last = if (zap !== list) v.id to ch.id else null
@@ -1201,6 +1201,8 @@ fun ChannelMenu(item: Item, inList: ChList?, onNewList: (() -> Unit)?, variants:
     })
     // T-153: tie the channel to any channel of the TV guide by hand
     acts.add(Triple(if (Xmltv.manualFor(item) != null) "TV-Guide wählen (eigene Wahl) …" else "TV-Guide wählen …", AIcon.Edit) { EpgPicker.open(item, variants) })
+    // T-728 (#555): own time offset of the guide
+    acts.add(Triple(Lang.tr("Zeitversatz im TV-Guide") + (Xmltv.offsetOf(item).takeIf { it != 0 }?.let { " (" + EpgOffsetLogic.label(it) + ")" } ?: "") + " …", AIcon.Edit) { EpgPicker.openOffset(item, variants) })
     // T-703: an own logo by address
     acts.add(Triple("Eigenes Logo …", AIcon.Edit) { ChannelLogos.asking = (listOf(item) + variants).distinctBy { it.id } })
     // T-636: from any row; last, so the other entries keep their place

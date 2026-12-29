@@ -113,7 +113,10 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 | T-706 | pages about the player and background playback | New: Android picture-in-picture (menu entry and Home switch, off by default) |
 | T-705 | pages about large playlists, hidden categories and first steps | New: "Tidy up the playlist" with undo |
 | T-704 | pages about missing TV guide data and privacy | New: "Public TV guides" (off by default, up to 3 countries) |
-| T-718 | pages about channel qualities and the channel menu | The channel menu (hold OK) lists the qualities of a channel from all categories, not only the open one |
+| T-718 | pages about channel qualities and the channel menu | New switch "Qualities from all categories" (off by default): the channel menu lists the qualities of all categories |
+| T-727 | pages about the player and series | New: "Still watching?" after three episodes without a key press; switch "Ask after three episodes" |
+| T-728 | pages about wrong times in the TV guide | New: hold OK on a channel > "Time offset in the TV guide …" |
+| T-729 | pages about subtitles | DVB subtitles with a wrong clock are corrected automatically on live channels |
 | T-703 | pages about channel logos and privacy | New: "Add channel logos" (off by default) and "Own logo" in the channel menu |
 | T-702 | pages about wrong times in the TV guide | The app corrects a time-zone shift of the provider's guide by itself; switch and "Detected correction" |
 | T-701 | pages about reminders and the TV guide | New: "Automatic reminders"; holding OK on a programme > "Remind automatically …" |

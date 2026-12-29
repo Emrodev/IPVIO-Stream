@@ -43,6 +43,8 @@ Reading of the decisions, for the maintainer to confirm:
 
 Known limits: entries of the same quality look alike ("Quality: FHD" twice), and one stream listed in two categories shows twice, as in the player's menu.
 
+**Changed by the maintainer (2026-12-29): a setting, off by default.** `General.bundleAll` (key `bundle_all`), switch "Qualities from all categories".
+
 ## Test results
 
 - `LiveBundleMenuTest` (13) and `LiveBundleCountryTest` (8) run locally with the Kotlin compiler against the real logic files and small stand-ins for `Item` and three unrelated objects: passed.

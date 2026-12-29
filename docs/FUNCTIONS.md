@@ -63,6 +63,7 @@ Order, visibility and position: **Settings > Menu**. At the top right: quick set
 | Up goes to the next channel | **Settings > Live TV & guide** | off | – |
 | Genre categories in Live TV | **Settings > Live TV & guide** | on | – |
 | One row for all qualities of a channel | **Settings > Live TV & guide > Bundle channel qualities** | on | Same channel name |
+| Qualities from other categories in the channel menu | **Settings > Live TV & guide > Qualities from all categories** | off | Needs "Bundle channel qualities" |
 | Favorites, own lists, sorting | Hold OK | – | – |
 | Start channel | Hold OK > **Set as start channel** | none | – |
 | Preview in the TV guide | **Settings > Live TV & guide** | off | Second connection |
@@ -70,6 +71,7 @@ Order, visibility and position: **Settings > Menu**. At the top right: quick set
 | Guide search | **Search the TV guide** | – | – |
 | Own XMLTV guide | **Settings > Live TV & guide** | none | Several addresses, separated by spaces |
 | Guide for one channel by hand | Hold OK > **Choose TV guide …** | automatic | – |
+| Guide times of one channel are off | Hold OK > **Time offset in the TV guide …** | none | -180 to +180 minutes |
 | Reminders | OK on a later show | 5 minutes before | Device must be on |
 | Archive (catch-up) | Guide, player or menu | – | Provider must offer it |
 | Rewind live TV | **Settings > Live TV & guide** | off | Not for HLS. 256 MB to 2 GB |
@@ -113,6 +115,7 @@ Order, visibility and position: **Settings > Menu**. At the top right: quick set
 | Jump to 0 to 90 % | Number keys (movies) | – |
 | Offer to skip intro / skip automatically | **Settings > Player > Intro and next episode** | on / off |
 | Next episode automatically | same page | on |
+| "Still watching?" after three episodes without a key press | same page > **Ask after three episodes** | on |
 | Skip credits automatically | same page | off |
 | Clock and end time on the picture | **Settings > Player > Clock on screen** | off |
 | Buffer | **Settings > Player > Network and frame rate** | **Automatic** |

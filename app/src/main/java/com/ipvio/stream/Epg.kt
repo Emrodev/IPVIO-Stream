@@ -153,6 +153,7 @@ object Xmltv {
         ownFirst = p.getBoolean("own_first", false)
         preferGuideLogos = p.getBoolean("guide_logos", false)
         manual = EpgOverrideLogic.decode(c.getSharedPreferences(MAP_PREFS, Context.MODE_PRIVATE).getString("map", ""))
+        offsets = EpgOffsetLogic.decode(c.getSharedPreferences(MAP_PREFS, Context.MODE_PRIVATE).getString("shift", ""))
     }
     fun setOwnFirst(c: Context, on: Boolean) { ownFirst = on; prefs(c).edit().putBoolean("own_first", on).apply() }
     fun setPreferGuideLogos(c: Context, on: Boolean) { preferGuideLogos = on; prefs(c).edit().putBoolean("guide_logos", on).apply(); logoVersion++ }
@@ -172,6 +173,25 @@ object Xmltv {
         c.getSharedPreferences(MAP_PREFS, Context.MODE_PRIVATE).edit().putString("map", EpgOverrideLogic.encode(m)).apply()
         Epg.trim()
         logoVersion++
+    }
+
+    /** T-728 (#555): own time offset per channel in minutes, stored next to the manual choices. */
+    @Volatile private var offsets: Map<String, Int> = emptyMap()
+    fun offsetOf(i: Item): Int = if (offsets.isEmpty()) 0 else offsets[i.id] ?: 0
+
+    /** T-728: moved lists, kept so that a channel gives the same list until its guide or its offset changes. */
+    private class Moved(val from: List<EpgEntry>, val min: Int, val list: List<EpgEntry>)
+    private val moved = java.util.concurrent.ConcurrentHashMap<String, Moved>()
+
+    fun setOffset(c: Context, items: List<Item>, min: Int) {
+        loadSettings(c)
+        val m = EpgOffsetLogic.with(offsets, items.map { it.id }, min)
+        offsets = m
+        c.getSharedPreferences(MAP_PREFS, Context.MODE_PRIVATE).edit().putString("shift", EpgOffsetLogic.encode(m)).apply()
+        moved.clear()
+        Epg.trim()
+        EpgFull.trim()
+        guideChanged()
     }
 
     /** T-153: all channels of the last loaded guide files (for the picker), empty when none was stored yet. Reads a file. */
@@ -207,8 +227,17 @@ object Xmltv {
     /** T-700: the guide or a setting that changes what channels show changed: rows and the sports scan read again. */
     fun guideChanged() { logoVersion++ }
 
-    /** Program of a channel: by its tvg-id, or (T-067) by the guide channel its name was matched with. */
+    /** Program of a channel with its own time offset (T-728): by its tvg-id, or (T-067) by the guide channel its name was matched with. */
     fun realForItem(i: Item): List<EpgEntry> {
+        val raw = asSent(i)
+        val min = offsetOf(i)
+        if (min == 0 || raw.isEmpty()) return raw
+        moved[i.id]?.let { if (it.from === raw && it.min == min) return it.list }
+        return EpgOffsetLogic.shift(raw, min).also { moved[i.id] = Moved(raw, min, it) }
+    }
+
+    /** The program as the guide has it, without the channel's own offset. */
+    fun asSent(i: Item): List<EpgEntry> {
         val g = onScreen
         val k = guideKey(i, g) ?: return emptyList()
         return g.progs[k] ?: emptyList()
@@ -703,7 +732,7 @@ object Epg {
         if (url != null && !EpgNet.nothing.skip(url, nowMs)) {
             val body = EpgNet.fetch("$url&limit=8")
             if (body != null) {
-                val out = parseListings(body)
+                val out = EpgOffsetLogic.shift(parseListings(body), Xmltv.offsetOf(item)).filter { it.end > nowSec }
                 if (out.isNotEmpty()) { cache[item.id] = nowMs to out; return out }
                 EpgNet.nothing.empty(url, System.currentTimeMillis())
             }

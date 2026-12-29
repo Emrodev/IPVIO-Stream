@@ -85,7 +85,7 @@ object EpgShift {
                     if (asked >= EpgShiftLogic.MAX_ASKED || EpgShiftLogic.agreed(found) != null) break
                     val url = Epg.xtreamApi(item, "get_short_epg") ?: continue
                     if (EpgOverrideLogic.hostOf(url) != host) continue
-                    val full = Xmltv.realForItem(item)
+                    val full = Xmltv.asSent(item)   // T-728: without the viewer's own offset
                     if (full.none { it.end > nowSec }) continue
                     asked++
                     val body = EpgNet.fetch("$url&limit=8") ?: continue
