@@ -24,7 +24,8 @@
 ## UPDATE 2026-12-29 - T-719 larger read-ahead for movies (#586, branch claude/issue-586-read-ahead, on top of claude/sweet-cerf-t8bdx8)
 
 - `docs/tasks/T-719-large-movie-read-ahead-PLAN.md`. Both steps implemented; the switch is off by default. No pull request, the maintainer tests on a device first. CI green on 3ed6d22 (run 52516644321); the base branch with T-720 and T-721 is merged in.
-- Open: device steps of B-1131; the report lines of real 4K movies decide whether it stays and whether it can become the default.
+- 2026-12-29: the maintainer reported the device test as passed (2026-12-29); device, build and single steps not recorded. Merged into claude/sweet-cerf-t8bdx8 (d9e4433d); the switch stays off by default.
+- Open: report lines of real 4K movies, to decide whether it stays and whether it can become the default.
 
 ## UPDATE 2026-12-29 - T-720 incognito mode, T-721 profile pictures (branch claude/sweet-cerf-t8bdx8)
 

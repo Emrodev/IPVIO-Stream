@@ -74,4 +74,6 @@ WEBSITE. PRIVACY unchanged (it does not describe the report's lines). Run locall
 `ReadAheadLogicTest`, `ReadAheadPipeTest`, `PlaybackSummaryLogicTest`; `ReadAhead.kt` type-checked against Android 35 and
 Media3 1.11.1; behaviour, UI, focus and translation checks. CI (build.yml run 52516644321 on 3ed6d22, after merging the
 base branch): unit tests, debug and bench APK green. The run before the merge failed only on two tests that were already red on
-the base commit 25bfe45. **Not device tested.**
+the base commit 25bfe45.
+
+**Device test:** the maintainer reported the device test as passed (2026-12-29); device, build and single steps not recorded. The switch stays off by default; making it the default is the maintainer's decision.
