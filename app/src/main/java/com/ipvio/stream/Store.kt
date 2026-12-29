@@ -891,11 +891,13 @@ object EpProgress {
     private fun store(c: Context, seriesId: String, m: Map<Long, ResumeLogic.EpPos>) {
         val p = prefs(c)
         val e = p.edit().putString(seriesId, System.currentTimeMillis().toString() + "|" + ResumeLogic.encode(m))
-        if (p.all.size > MAX_SERIES) {
+        // Count the entry that is written now, so the store never holds more than MAX_SERIES series
+        val over = p.all.size + (if (p.contains(seriesId)) 0 else 1) - MAX_SERIES
+        if (over > 0) {
             // forget the oldest series
             p.all.entries.filter { it.key != seriesId }
                 .sortedBy { (it.value as? String)?.substringBefore('|')?.toLongOrNull() ?: 0L }
-                .take(p.all.size - MAX_SERIES).forEach { e.remove(it.key); cache.remove(it.key) }
+                .take(over).forEach { e.remove(it.key); cache.remove(it.key) }
         }
         e.apply()
     }
