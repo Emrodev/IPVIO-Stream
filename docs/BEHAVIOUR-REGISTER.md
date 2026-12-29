@@ -7107,3 +7107,11 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `"ipvio_watchlist" to flags("desc")` in `app/src/main/java/com/ipvio/stream/BackupCheckLogic.kt`
 - Test steps (TV): 1. Add a word that stands in an upcoming title; within a minute a reminder appears in the list. 2. Delete that reminder, restart the app: it stays away. 3. Short OK on a later programme in the guide still sets or deletes a reminder; hold OK: toast, the title is a word. 4. Remove the word: its reminders go. 5. Second profile has its own words. 6. Large guide on a Fire TV Stick: no stutter while the search runs.
 - Status: JVM `WatchListLogicTest`; **not device tested**.
+
+### B-1112 Time-zone correction of the provider's guide (T-702, #615)
+
+- Expected: on by default ("Correct the TV guide's time zone automatically"). After a guide load the app compares the provider's XMLTV with the short guide of up to 8 channels, at most once in 12 hours. Only when at least two channels show the same shift (whole quarter hours, at most 14 h) the provider's `xmltv.php` guide is moved and loaded once again; the value shows as "Detected correction". A repaired provider guide takes the correction back. An own TV guide is never moved. Reminders already set keep their time. A right guide stays as it is.
+- Marker: `fun shiftFor(url: String): Long` in `app/src/main/java/com/ipvio/stream/EpgShift.kt`
+- Marker: `EpgShift.shiftFor(u)` in `app/src/main/java/com/ipvio/stream/Epg.kt`
+- Test steps: 1. Xtream provider with a right guide: nothing changes, no "Detected correction". 2. Provider with a shifted guide: after about a minute the guide times match the running programme and the correction shows. 3. Switch off: the guide reloads with the provider's times. 4. An own XMLTV address is unchanged. 5. M3U-only playlist: nothing happens.
+- Status: JVM `EpgShiftLogicTest`; **not device tested**, no provider with a shifted guide was available.

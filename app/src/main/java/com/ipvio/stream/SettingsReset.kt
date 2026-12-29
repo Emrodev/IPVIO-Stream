@@ -128,6 +128,7 @@ object SettingsReset {
     /** The two switches of Live TV for an own TV guide. The guide is read again only when its order changes, as by the switch. */
     private fun resetGuideSwitches(ctx: Context) {
         Xmltv.loadSettings(ctx)
+        if (!EpgShift.on) EpgShift.setOn(ctx, true)
         if (Xmltv.preferGuideLogos) Xmltv.setPreferGuideLogos(ctx, false)
         if (Xmltv.ownFirst) {
             Xmltv.setOwnFirst(ctx, false)

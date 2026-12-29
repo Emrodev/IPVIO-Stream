@@ -111,6 +111,7 @@ object Lang {
         loadT674Texts()  // T-674: connection possibly used by another device
         loadT686Texts()  // T-686: preload the next episode
         loadT676Texts()  // T-676: last picture when changing channels
+        loadT702Texts()  // T-702: time zone of the guide
         loadT701Texts()  // T-701: watchlist
         loadT700Texts()  // T-700: events in channel names
         loadT682Texts()  // T-682: card style of the Live TV channel cards

@@ -143,6 +143,7 @@ object Xmltv {
         if (settingsRead) return
         settingsRead = true
         EventNames.init(c)
+        EpgShift.init(c)
         val p = prefs(c)
         ownFirst = p.getBoolean("own_first", false)
         preferGuideLogos = p.getBoolean("guide_logos", false)
@@ -226,12 +227,20 @@ object Xmltv {
     @Volatile private var lastUrls: List<String> = emptyList()
     @Volatile private var lastItems: List<Item> = emptyList()
 
+    @Volatile private var customUrlSet = false
+    @Volatile private var appContext: Context? = null
+
+    /** T-702: downloads the guide again for the last addresses and channels. */
+    private fun reload() { appContext?.let { start(it, lastUrls, lastItems, force = true) } }
+
     /** T-153: loads again for the last addresses and channels (after a manual choice: the stored copy is shown meanwhile). */
     fun restart(c: Context) { if (lastItems.isNotEmpty()) start(c, lastUrls, lastItems) }
 
     fun start(c: Context, urls: List<String>, items: List<Item>, delayMs: Long = 0L, force: Boolean = false) {
         ProviderUa.attach(c)
         loadSettings(c)
+        appContext = c.applicationContext
+        customUrlSet = customUrl(c).isNotBlank()
         // T-566: only the live channels, so the movies and series of a replaced list are not kept in memory here
         val live = items.filter { it.kind == Kind.LIVE }
         lastUrls = urls; lastItems = live
@@ -340,7 +349,7 @@ object Xmltv {
                 try {
                     val call = client.newCall(Request.Builder().url(u).build())
                     load.blocking(run, { call.cancel() }) {
-                        parse(call, wanted, part, map, past, chans, red, bi, weak, allIcons, dir, EpgOverrideLogic.hostOf(u)) { run?.isActive != false }
+                        parse(call, wanted, part, map, past, chans, red, bi, weak, allIcons, dir, EpgOverrideLogic.hostOf(u), EpgShift.shiftFor(u)) { run?.isActive != false }
                     }
                 } catch (e: Exception) {
                     err = if (e is PlaylistError) e.message else e.javaClass.simpleName
@@ -475,6 +484,8 @@ object Xmltv {
             logoVersion++
         }
         if (ok) runCatching { noteMissingSports() }   // T-378
+        // T-702: not when an own guide comes first, its times would be compared instead of the provider's
+        if (ok && !(ownFirst && customUrlSet)) runCatching { EpgShift.check(lastUrls, lastItems) { reload() } }
         return ok
     }
 
@@ -491,6 +502,8 @@ object Xmltv {
         call: Call, wantedIds: Set<String>, out: HashMap<String, MutableList<EpgEntry>>, have: Map<String, List<EpgEntry>>, past: Map<String, Int> = emptyMap(),
         chans: List<EpgMatchLogic.Channel> = emptyList(), red: HashMap<String, String> = HashMap(), bi: HashMap<String, String> = HashMap(),
         weak: HashSet<String> = HashSet(), icons: HashMap<String, String> = HashMap(), dir: LinkedHashMap<String, EpgOverrideLogic.GuideChannel> = LinkedHashMap(), source: String = "",
+        /** T-702: the shows of this file are moved by this many seconds. */
+        shiftSec: Long = 0L,
         active: () -> Boolean = { true }
     ) {
         // T-067: the <channel> elements come before the programmes (XMLTV order); collected first, matched at the first programme
@@ -558,8 +571,8 @@ object Xmltv {
                 if (ev == XmlPullParser.START_TAG && p.name == "programme") {
                     val ch = p.getAttributeValue(null, "channel")?.lowercase()?.takeIf { it in wanted }
                     val pd = if (ch != null) past[ch] ?: 0 else 0
-                    val s = if (ch != null) parseTime(p.getAttributeValue(null, "start")) else null
-                    val e = if (ch != null) parseTime(p.getAttributeValue(null, "stop")) else null
+                    val s = if (ch != null) parseTime(p.getAttributeValue(null, "start"))?.plus(shiftSec) else null
+                    val e = if (ch != null) parseTime(p.getAttributeValue(null, "stop"))?.plus(shiftSec) else null
                     // T-315 (PR #376): no text for channels, time ranges or programmes over the limit that are not stored
                     val keep = ch != null && s != null && e != null &&
                         e > now - (if (pd > 0) pd * 86400L else 3600L) && s < now + 129600 && epgSane(s, e) &&
