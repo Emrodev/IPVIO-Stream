@@ -279,7 +279,7 @@ private fun snapshotTitle(id: String): Item? {
 }
 
 /** The categories page of movies (tab 1) or series (tab 2) from the computed home data. */
-private suspend fun catReqOf(ctx: Context, tab: Int, data: HomeData, builtFor: CatStamp = catStamp()): CatReq {
+private suspend fun catReqOf(ctx: Context, tab: Int, data: HomeData, builtFor: CatStamp = catStamp(), made: CatContent = catContent()): CatReq {
     val vodBase = if (tab == 1) data.movies else data.series
     // T-287: over the home snapshot (a part of the playlist) neither the genres nor the imported lists are built: they would show only those titles
     val g: Map<String, List<Item>> = if (!data.genresOk || data.partial) emptyMap()
@@ -301,11 +301,14 @@ private suspend fun catReqOf(ctx: Context, tab: Int, data: HomeData, builtFor: C
     val colls = if (data.partial) emptyMap() else SmartCatTitles.get(ctx, data, data.rowMovies, data.rowSeries, Parental.adultOffHome).of(kind)
         .mapKeys { SmartCatTexts.name(it.key) }
     return CatReq("$vodNoun · Kategorien", imported + g + colls, imported + prov, SORT_NEW, area = if (tab == 1) CatOrder.MOVIE else CatOrder.SERIES,
-        counts = db?.second ?: emptyMap(), dbKind = if (db != null) kind else null, builtFor = builtFor)
+        counts = db?.second ?: emptyMap(), dbKind = if (db != null) kind else null, builtFor = builtFor, made = made)
 }
 
 /** T-659: what a categories page is built from now. Read before building, so a change meanwhile builds it again. */
 private fun catStamp() = CatStamp(AreaSource.version, PlaylistStore.sourceNames)
+
+/** T-732: what there is to show now (all state, so a flow follows it). Read before building, as [catStamp]. */
+internal fun catContent() = CatContent(Classifier.version, SmartCatFetch.version, PlaylistStore.channels.let { if (it.isEmpty()) 0 else System.identityHashCode(it) })
 
 /**
  * T-108e (E16): the provider categories of [kind] in the database mode: every category of the database in the provider's
@@ -332,13 +335,14 @@ private fun dbProvider(ctx: Context, kind: Kind, window: Map<String, List<Item>>
  */
 internal suspend fun catReqFor(ctx: Context, tab: Int): CatReq {
     val stamp = catStamp()
+    val made = catContent()
     val data = withContext(Dispatchers.Default) {
         val raw = PlaylistStore.channels
         val ks = AreaSource.sources(ctx, tab)
         val all = AreaCache.get(raw, tab, ks)
         homeBuilds.run { step -> buildHome(all, AppSettings.ipvioFilter, HomeVer.trend, Parental.adultOffHome, PlaylistStore.dbVodTotal, liveCached = false, step = step) }
     }
-    return catReqOf(ctx, tab, data, stamp)
+    return catReqOf(ctx, tab, data, stamp, made)
 }
 
 /**
@@ -404,6 +408,9 @@ private object HomeCache {
 
     /** For the wait after a change: better show the previous state than an empty skeleton. */
     @Synchronized fun last(): HomeData? = data
+
+    /** T-732: [d] was built from the list [all]. */
+    @Synchronized fun madeFrom(d: HomeData, all: List<Item>): Boolean = d === data && all === this.all
 
     /** T-108 (F36): forget the kept Home data (it holds the whole previous list) before a database-mode reload. */
     @Synchronized fun clear() { all = null; order = null; trend = null; data = null; ver = -1 }
@@ -808,10 +815,17 @@ fun HomeScreen(
     val isAreaPage = isVod || hub   // T-276f/g: Movies, Series and the hubs look and behave alike
     val hubNoun = if (kidsTab) SmartCatTexts.KIDS_NOUN else "Anime"
     val hubTitle = if (kidsTab) "Kinder" else "Anime"
+    // T-732: a category row opened as a list; "New info" there reads the category again
+    val rowFrom: (Int, String, Boolean) -> BrowseFrom = { area, name, auto -> BrowseFrom(area, name, auto, if (HomeCache.madeFrom(data, all)) catContent().list else 0) }
+    val genreRows = wantIpvio && data.genresOk
     val openCats: () -> Unit = {
         // The hub's own categories and nothing else
         if (hub) snapCats(CatReq("$hubTitle · Kategorien", hubCats, emptyMap(), SORT_NEW, fixed = true))
-        else scope.launch { snapCats(catReqOf(ctx, tab, data)) }
+        else {
+            // T-732: the Home data can be older than the list or the genres: then the page builds itself again in a calm moment
+            val made = catContent().let { m -> m.copy(genres = if (data.genresDb) ver else m.genres, list = if (HomeCache.madeFrom(data, all)) m.list else 0) }
+            scope.launch { snapCats(catReqOf(ctx, tab, data, made = made)) }
+        }
     }
     // One header button per imported service (Letterboxd, Trakt, MyAnimeList) that has titles in this area
     val importedTabs = if (!isVod) emptyList() else remember(tab, byIdKey, PrivateCats.version) {
@@ -1395,10 +1409,10 @@ fun HomeScreen(
                                     } }
                                     // T-285c: genre rows need the full list (not shown from the home snapshot)
                                     "sg" -> if (!data.partial) { seriesG.entries.take(3).forEach { (g, l) ->
-                                        item(key = "sg:$g", contentType = "row") { ItemsRow("Serien · $g", seriesNew[g] ?: l, cardW, snapOpen, total = l.size) { snapBrowse(BrowseReq("Serien · $g", l, SORT_NEW)) } }
+                                        item(key = "sg:$g", contentType = "row") { ItemsRow("Serien · $g", seriesNew[g] ?: l, cardW, snapOpen, total = l.size) { snapBrowse(BrowseReq("Serien · $g", l, SORT_NEW, from = rowFrom(2, g, genreRows))) } }
                                     } }
                                     "mg" -> if (!data.partial) { movieG.entries.take(3).forEach { (g, l) ->
-                                        item(key = "mg:$g", contentType = "row") { ItemsRow("Filme · $g", movieNew[g] ?: l, cardW, snapOpen, total = l.size) { snapBrowse(BrowseReq("Filme · $g", l, SORT_NEW)) } }
+                                        item(key = "mg:$g", contentType = "row") { ItemsRow("Filme · $g", movieNew[g] ?: l, cardW, snapOpen, total = l.size) { snapBrowse(BrowseReq("Filme · $g", l, SORT_NEW, from = rowFrom(1, g, genreRows))) } }
                                     } }
                                     // T-276d: up to 5 smart collections, others every day; empty while the smart categories are off
                                     HomeLayout.COLLECTIONS -> homeColls.forEach { (g, l) ->
@@ -1426,7 +1440,7 @@ fun HomeScreen(
                                     empty = (if (isM) movies else series).isEmpty(), hero = heroItems, trend = trendK, top = if (isM) topM else topS,
                                     resume = resumeK, watch = watchK, recent = histK,
                                     new = if (isM) newMovies else newSeries, newAll = if (isM) rowMovies else rowSeries,
-                                    newDb = BrowseDbReq(if (isM) Kind.MOVIE else Kind.SERIES, null), groups = if (isM) movieG else seriesG, groupNew = if (isM) movieNew else seriesNew,
+                                    newDb = BrowseDbReq(if (isM) Kind.MOVIE else Kind.SERIES, null), groups = if (isM) movieG else seriesG, from = { name, coll -> rowFrom(if (isM) 1 else 2, name, coll || genreRows) }, groupNew = if (isM) movieNew else seriesNew,
                                     colls = vodColls, collCount = vodCollCount, undo = ResumeUndo.last?.item?.kind == vodKind
                                 ),
                                 states[tab], scope, heroH, cardW, header, snapOpen, snapPlay, snapResume, snapBrowse
@@ -1558,7 +1572,9 @@ private class VodPage(
     /** T-276f: false = an empty page does not point to the playlist's content mode (Anime hub: titles may not be recognised yet). */
     val modeHint: Boolean = true,
     /** T-633: a title of this page was just removed from "Continue watching": the row stays for its "Undo". */
-    val undo: Boolean = false
+    val undo: Boolean = false,
+    /** T-732: where the list of a category row comes from (name, is it a smart collection); null = it cannot be read again (hubs). */
+    val from: ((String, Boolean) -> BrowseFrom)? = null
 )
 
 /**
@@ -1605,11 +1621,12 @@ private fun LazyListScope.vodPage(
     val newDb = p.newDb
     if (!p.empty && new.isNotEmpty()) item(key = "new$id") { ItemsRow("Neu hinzugefügt", new, cardW, onOpen) { onBrowse(BrowseReq("Neu hinzugefügt · $noun", newAll, SORT_NEW, db = newDb)) } }
     if (VodPageLogic.showsTop(top.size)) item(key = "best$id") { ItemsRow("Top bewertet", top, cardW, onOpen, total = top.size) { onBrowse(BrowseReq("Top bewertet · $noun", top, SORT_RATING)) } }
+    val from = p.from
     p.groups.entries.take(VodPageLogic.GROUPS_MAX).forEach { (g, l) ->
         val row = p.groupNew[g] ?: l   // T-663
-        item(key = "G$id:$g", contentType = "row") { ItemsRow(g, row, cardW, onOpen, total = l.size) { onBrowse(BrowseReq(g, l, SORT_NEW)) } }
+        item(key = "G$id:$g", contentType = "row") { ItemsRow(g, row, cardW, onOpen, total = l.size) { onBrowse(BrowseReq(g, l, SORT_NEW, from = from?.invoke(g, false))) } }
     }
-    p.colls.forEach { (g, l) -> item(key = "C$id:$g", contentType = "row") { ItemsRow(g, l, cardW, onOpen, total = l.size) { onBrowse(BrowseReq(g, l, SORT_PLAYLIST)) } } }
+    p.colls.forEach { (g, l) -> item(key = "C$id:$g", contentType = "row") { ItemsRow(g, l, cardW, onOpen, total = l.size) { onBrowse(BrowseReq(g, l, SORT_PLAYLIST, from = from?.invoke(g, true))) } } }
     if (VodPageLogic.showsMoreHint(p.groups.size, p.collCount)) item(key = "more$id", contentType = "hint") { EmptyHint("Weitere Kategorien findest du unter „Kategorien“ oben.") }
 }
 

@@ -7205,3 +7205,12 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `if (!v && locked) return false` in `app/src/main/java/com/ipvio/stream/ChannelData.kt`
 - Test steps: 1. After the update: switch off, genre categories as before. 2. Switch on, wait a minute, open Live TV: genre categories have more channels, none is missing; check some for wrong matches. 3. Hide adult content: marked channels are gone from Live TV, search, Home and the phone remote; restart: they do not show for a moment. 4. Set a PIN, leave the page, switch it off under Live TV: a message, it stays on; reset the Live TV settings: it stays on; under Parental controls it goes off and the channels are back to the app's own detection. 5. No internet: no crash, the stored data stays in use. 6. Large playlist on a weak device: start with adult content hidden and opening Live TV are not noticeably slower. 7. Channel logos on and off as in B-1113.
 - Status: JVM `ChannelDataLogicTest`, `DictT712Test`; **not device tested**; the download was never run (the host is blocked in the build environment).
+
+### B-1144 The open categories page and title list take over new genres (T-732)
+
+- Expected: while Movies or Series > Categories is open, new genres, smart collections and a reloaded playlist appear by themselves, after 8 s without a key and at most every 45 s (a page without any genre: 3 s and 10 s). Not while a playlist loads or the cursor is on a poster. The selection stays on its category, an open folder and the search stay. With provider categories only a reloaded playlist counts. An open title list changes only on "New info · refresh", which reads the category again.
+- Marker: `snapshotFlow { CatRebuildLogic.outdated(latest.made, catContent(), auto = mode == 0) }.first { it }` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
+- Marker: `sel = CatRebuildLogic.follow(names, seen[1] as String?, sel)` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
+- Marker: `state.req = rereadOf(state.req, from.copy(list = now), fresh)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Test steps: see `docs/tasks/T-732-live-categories.md`.
+- Status: JVM `CatRebuildLogicTest`; **not device tested**.

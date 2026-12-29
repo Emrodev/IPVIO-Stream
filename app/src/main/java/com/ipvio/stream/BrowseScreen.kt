@@ -63,7 +63,9 @@ data class BrowseReq(val title: String, val items: List<Item>, val sort: Int = 0
     /** T-369 (#430): [sort] is the user's category sort choice and wins over the global "Default sort". */
     val sortFixed: Boolean = false,
     /** T-637: set with [siblings]: [CatSortLogic.scope] of the categories page, for the sort of the picked category. */
-    val sortScope: String? = null)
+    val sortScope: String? = null,
+    /** T-732: the category [items] are from, to read it again; null = the list stays as it was opened. */
+    val from: BrowseFrom? = null)
 
 /**
  * #27: the categories currently shown on the Categories page; read when a category is picked (set while that page is composed).
@@ -298,6 +300,15 @@ internal suspend fun categoryPreview(
     unique(filterAndSort(base, key)).take(max)
 }
 
+/** T-732: [req] with the titles its category has in [fresh]; a category that is gone keeps its titles. The Category pill gets the new lists too. */
+private fun rereadOf(req: BrowseReq, from: BrowseFrom, fresh: CatReq): BrowseReq {
+    val titles = CatRebuildLogic.titles(from.auto, from.name, fresh.ipvio, fresh.provider) ?: return req.copy(from = from)
+    return req.copy(
+        items = if (from.auto) titles else StalkerMore.withAdded(from.name, titles), from = from,
+        siblings = req.siblings?.map { (n, l) -> n to (if (isTopEntry(n)) l else CatRebuildLogic.titles(from.auto, n, fresh.ipvio, fresh.provider) ?: l) }
+    )
+}
+
 @Composable
 fun BrowseScreen(
     state: BrowseState, gridState: LazyGridState, tab: Int,
@@ -310,7 +321,9 @@ fun BrowseScreen(
     val req = state.req
     val ver = state.ver
     // T-096: derived, so the whole screen is recomposed once when new info exists, not at every genre detection step
-    val newer by remember(ver) { derivedStateOf { Classifier.version != ver } }
+    // T-732: also when the playlist of an opened category was loaded again
+    val newer by remember(ver, req.from) { derivedStateOf { Classifier.version != ver || (req.from != null && catContent().list.let { it != 0 && it != req.from.list }) } }
+    var rereading by remember { mutableStateOf(false) }
     val sideFocus = remember { FocusRequester() }
     val filterFocus = remember { FocusRequester() }
     val restoreFocus = remember { FocusRequester() }
@@ -515,8 +528,23 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                     modifier = Modifier.weight(1f, fill = false))
                 Text(if (ready) "${list.size} Titel" else "Lade …", color = Muted, fontSize = 16.sp)
                 // New info from the genre detection: re-sort only on request so nothing shifts under the cursor
-                if (newer && ready) SmallPill("Neue Infos · aktualisieren") {
-                    state.ver = Classifier.version; state.focused = 0; restoreIdx = 0; jumpTick++; jumpFirst = true
+                if ((newer || rereading) && ready) SmallPill(if (rereading) "Wird neu geladen …" else "Neue Infos · aktualisieren") {
+                    val show = { v: Int -> state.ver = v; state.focused = 0; restoreIdx = 0; jumpTick++; jumpFirst = true }
+                    val from = state.req.from
+                    if (from == null || !CatRebuildLogic.reread(from, catContent().list)) show(Classifier.version)
+                    // T-732: the category is read again, so titles recognised since then come in (before, the same titles were only sorted again)
+                    else if (!rereading) {
+                        rereading = true
+                        scope.launch {
+                            try {
+                                val v = Classifier.version
+                                val now = catContent().list
+                                val fresh = try { catReqFor(ctx, from.tab) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
+                                if (fresh != null && state.req.from == from) state.req = rereadOf(state.req, from.copy(list = now), fresh)
+                                if (state.req.from?.name == from.name) show(v)
+                            } finally { rereading = false }
+                        }
+                    }
                 }
                 Spacer(Modifier.weight(1f))
                 // Position and hint now sit discreetly in the header instead of above the titles
@@ -556,7 +584,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                     req.siblings?.let { sibs -> item {
                         val names = sibs.map { it.first }
                         DropdownPill("Kategorie", req.category ?: "", names, names.indexOf(req.category).coerceAtLeast(0), active = true, modifier = pill("category"), icon = FIcon.Genre) { i ->
-                            var next = req.copy(title = names[i], items = sibs[i].second, category = names[i], siblings = sibs, db = req.db?.copy(category = names[i]))
+                            var next = req.copy(title = names[i], items = sibs[i].second, category = names[i], siblings = sibs, from = req.from?.copy(name = names[i]), db = req.db?.copy(category = names[i]))
                             // T-637: the picked category opens with its own sort, else the default
                             req.sortScope?.let { sc ->
                                 next = next.copy(sort = CatPrefs.sortOf(sc, names[i]), sortFixed = true)

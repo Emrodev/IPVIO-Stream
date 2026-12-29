@@ -3763,3 +3763,10 @@ Everything is in `docs/tasks/RECAP-2026-12-10.md` (code changes, decisions, rele
 - A rebuilt categories page was forgotten on leaving it; the request now carries what it was built from. B-987, TESTING T538.
   4,847 tests, 0 failed. No row for `docs/WEBSITE.md` (no page affected). **Not device tested.** Next: steps of the task file.
 - Next free: T-662, B-990, TESTING T541.
+
+## UPDATE 2026-12-29 - T-732 categories page takes over new genres, branch `claude/t-732-live-categories`
+
+- Done: the open page and "New info" in a title list read again (B-1144, TESTING T732). 5,108 JVM tests, 0 failed, 3 skipped.
+  No row for `docs/WEBSITE.md`: no page describes this. **Not device tested**; steps in the task file.
+- Next: T-733 (TV guide, archive and search load again when a new guide is there) on its own branch from `dev`.
+- T-730/T-731 are on `claude/great-gauss-bo4jx5`, T-713 to T-729 in pull request #652. Next free: T-734, B-1146.
