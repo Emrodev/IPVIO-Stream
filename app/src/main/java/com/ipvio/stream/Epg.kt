@@ -118,6 +118,9 @@ object Xmltv {
     @Volatile private var onScreen = GuideData.EMPTY
     private val progs: Map<String, List<EpgEntry>> get() = onScreen.progs
     private val client = ProviderUa.client(Net.withTimeouts(20, 180))
+    private val publicClient by lazy { Net.withTimeouts(20, 180) }
+    private const val PUBLIC_KEYS_FILE = "xmltv_public.txt"
+    @Volatile private var publicKeys: Set<String> = emptySet()
     // T-093: background priority, so parsing the guide does not slow down the screens and the player
     private val scope = CoroutineScope(SupervisorJob() + BgWork.io + BgWork.guard)
     /** T-566: one guide load at a time; a new one ends the old one first. */
@@ -145,6 +148,7 @@ object Xmltv {
         EventNames.init(c)
         ChannelLogos.init(c)
         EpgShift.init(c)
+        PublicGuides.init(c)
         val p = prefs(c)
         ownFirst = p.getBoolean("own_first", false)
         preferGuideLogos = p.getBoolean("guide_logos", false)
@@ -190,6 +194,9 @@ object Xmltv {
         // T-703: an own logo, or (when switched on) one of the open collection
         return ChannelLogos.apply(i, EpgOverrideLogic.logo(i.logo, guideKey(i, g)?.let { g.icons[it] }, preferGuideLogos))
     }
+
+    /** T-704: true when the programme of [i] comes from a public guide. */
+    fun isPublic(i: Item): Boolean { val g = onScreen; return guideKey(i, g)?.let { it in publicKeys } == true }
 
     fun has(id: String?): Boolean = id != null && onScreen.let { it.progs.containsKey(it.keyOf(id)) }
     fun forChannel(id: String?): List<EpgEntry> = if (id == null) emptyList() else onScreen.let { it.progs[it.keyOf(id)] } ?: emptyList()
@@ -247,7 +254,10 @@ object Xmltv {
         val live = items.filter { it.kind == Kind.LIVE }
         lastUrls = urls; lastItems = live
         // T-153: several own addresses, and their place before or after the playlist's guide
-        val all = EpgOverrideLogic.orderUrls(urls, EpgOverrideLogic.splitUrls(customUrl(c)), ownFirst)
+        val own = EpgOverrideLogic.orderUrls(urls, EpgOverrideLogic.splitUrls(customUrl(c)), ownFirst)
+        // T-704: public guides come last and only fill channels the others left empty
+        val public = PublicGuides.urls.filter { it !in own }.toSet()
+        val all = own + public
         // T-566: a load that still runs is for other addresses or channels; without an address the old guide goes, too
         if (all.isEmpty()) { load.stop { if (progs.isNotEmpty()) { clear(); logoVersion++ } }; status = GuideSetupLogic.NO_ADDRESS; return }
         // T-067: channels without tvg-id are matched by name, so a list without IDs can still get the program
@@ -258,6 +268,7 @@ object Xmltv {
         val app = c.applicationContext
         load.launch {
             val run = coroutineContext[Job]
+            publicKeys = runCatching { java.io.File(app.cacheDir, PUBLIC_KEYS_FILE).readLines().toSet() }.getOrDefault(emptySet())
             // T-315 (PR #376): preparing a large playlist (56,000 live channels) runs here, not on the caller
             val chans = ArrayList<EpgMatchLogic.Channel>()
             val wanted = HashSet<String>()
@@ -326,6 +337,7 @@ object Xmltv {
             if (!force && progs.isNotEmpty()) Calm.await()
             if (progs.isEmpty()) status = "Wird geladen …"
             val map = HashMap<String, List<EpgEntry>>()   // sorted, without doubles ([EpgMergeLogic])
+            val fromPublic = HashSet<String>()   // T-704: guide IDs only a public file has
             var err: String? = null
             var brokeOff = false   // T-566: a download ended in the middle
             truncated = false
@@ -353,7 +365,8 @@ object Xmltv {
                 val part = HashMap<String, MutableList<EpgEntry>>()
                 var full = false
                 try {
-                    val call = client.newCall(Request.Builder().url(u).build())
+                    // T-704: a public source is not the provider: no provider identification, no backup servers
+                    val call = (if (u in public) publicClient else client).newCall(Request.Builder().url(u).build())
                     load.blocking(run, { call.cancel() }) {
                         parse(call, wanted, part, map, past, chans, red, bi, weak, allIcons, dir, EpgOverrideLogic.hostOf(u), shift) { run?.isActive != false }
                     }
@@ -366,7 +379,13 @@ object Xmltv {
                     // T-093: a guide too large for the memory: keep what was read (like the heap check in parse), no crash
                     truncated = true; err = "OutOfMemoryError"; full = true
                 }
-                for ((k, v) in part) map[k] = EpgMergeLogic.fill(map[k], EpgMergeLogic.tidy(v))
+                for ((k, v) in part) {
+                    if (u in public) {
+                        if (!PublicGuideLogic.mayFill(k, map, red, fromPublic)) continue
+                        fromPublic.add(k)
+                    }
+                    map[k] = EpgMergeLogic.fill(map[k], EpgMergeLogic.tidy(v))
+                }
                 if (full) break
             }
             // T-108 (F47): freed while downloading ([release], a database-mode reload needs the memory): the download is dropped
@@ -394,6 +413,9 @@ object Xmltv {
                 incomplete = EpgCacheLogic.isPart(brokeOff, true, before != null, done?.channels ?: 0)
                 Diag.note("Guide: a guide file failed ($err), ${map.size} channels came, ${done?.channels ?: 0} filled from the guide before" + if (incomplete) ", next try at a start after an hour" else "")
             }
+            // T-704: which channels stand on a public guide, so the provider's short guide still goes first for them
+            publicKeys = fromPublic
+            runCatching { java.io.File(app.cacheDir, PUBLIC_KEYS_FILE).writeText(fromPublic.joinToString("\n")) }
             val data = EpgCacheLogic.Data(uk, sig, EpgCacheLogic.savedAt(now, incomplete), shown.progs, shown.redirect, shown.byItem, truncated, icons = shown.icons)
             if (!publish(run, data, err)) return@launch
             EpgShift.shown(moved, filled)
@@ -676,7 +698,7 @@ object Epg {
 
     private suspend fun nowFresh(item: Item, nowMs: Long, nowSec: Long): List<EpgEntry> {
         val local = Xmltv.realForItem(item).filter { it.end > nowSec }
-        if (local.isNotEmpty() && current(local) != null) return local.take(8).also { cache[item.id] = nowMs to it }
+        if (local.isNotEmpty() && current(local) != null && !Xmltv.isPublic(item)) return local.take(8).also { cache[item.id] = nowMs to it }
         val url = xtreamApi(item, "get_short_epg")
         if (url != null && !EpgNet.nothing.skip(url, nowMs)) {
             val body = EpgNet.fetch("$url&limit=8")

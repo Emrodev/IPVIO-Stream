@@ -40,7 +40,7 @@ object EpgFull {
         val days = Catchup.of(item)?.days ?: 0
         val from = EpgFullLogic.from(days, nowSec)
         val local = local(item, days, nowSec)
-        if (EpgFullLogic.enough(local, days, nowSec)) return local
+        if (EpgFullLogic.enough(local, days, nowSec) && !Xmltv.isPublic(item)) return local
         val url = Epg.xtreamApi(item, "get_simple_data_table")
         // T-515: a channel whose table was empty a moment ago is not asked again; the loaded XMLTV above is always read
         if (url != null && !EpgNet.nothing.skip(url, nowMs)) {

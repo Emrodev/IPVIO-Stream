@@ -560,3 +560,4 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T701 | Reminder words (T-701, #614): `WatchListLogicTest`, `DictT701Test`. Scan, guide long press, settings: device only, B-1111 | logic run locally; run by CI; not device tested |
 | T702 | Guide time-zone correction (T-702, #615): `EpgShiftLogicTest`, `DictT702Test`. Real providers: device only, B-1112 | logic run locally; run by CI; not device tested |
 | T703 | Channel logos (T-703, #619): `LogoLogicTest`, `DictT703Test`. Download and pictures: device only, B-1113 | logic run locally; run by CI; not device tested |
+| T704 | Public guides (T-704, #618): `PublicGuideLogicTest`, `DictT704Test`. Download and filling: device only, B-1114 | logic run locally; run by CI; not device tested |

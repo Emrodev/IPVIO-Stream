@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- TV guide (#618): channels without programme data can be filled from the free public collection epgshare01.online. Choose up to 3 countries under Settings > Live TV, TV guide; off until you do. The provider's guide and your own always come first; the collection sees your device's IP address. Its terms of use could not be checked. Not device tested.
+
 - Channel logos (#619): a new setting "Add channel logos" under Settings > Live TV (off by default) fills in logos from the open collection iptv-org, for missing ones or all known channels; "Own logo" in the channel menu sets a logo by address. With the setting on, the collection and the picture servers see your device's IP address. Not device tested; the download was not run before release.
 
 - TV guide: a provider guide that is shifted by hours is now detected and corrected by comparing it with the provider's short guide of a few channels (#615). On by default, with a switch and the detected value under Settings > Live TV, TV guide. An own TV guide is not changed. Not device tested.

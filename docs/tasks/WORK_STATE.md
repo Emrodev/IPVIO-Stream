@@ -1,3 +1,8 @@
+## UPDATE 2026-12-29 - T-704 public guides (#618, branch claude/issue-618-public-guides, on top of T-703)
+
+- `docs/tasks/T-704-public-guides.md`. PR #628 (T-703) green, not merged.
+- Open: terms of epgshare01 not verified; never contacted from here; device steps of B-1114.
+
 ## UPDATE 2026-12-29 - T-703 channel logos (#619, branch claude/issue-619-logos, on top of T-702)
 
 - `docs/tasks/T-703-channel-logos.md`. PR #627 (T-702) green, not merged.

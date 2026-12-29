@@ -62,6 +62,10 @@ Recordings are listed under *Live TV > Recordings* and in the settings, where yo
 
 Settings > Live TV: "Add channel logos": Off (default), Missing only, All known channels. Source: iptv-org (channel and logo lists, refreshed weekly). "Own logo" in the channel menu takes a picture address; blank removes it. SVG pictures are skipped.
 
+## Public TV guides
+
+Settings > Live TV, TV guide. Off until a country is chosen (at most 3). Source: epgshare01.online. Only fills channels that the provider's and the own guide left empty; the provider's short guide goes first.
+
 ## Time zone of the provider's guide
 
 Settings > Live TV, TV guide: "Correct the TV guide's time zone automatically", on by default. Compares the provider's XMLTV with the short guide of up to 8 channels once in 12 hours; moves it only when two channels agree. Not for own guides. A per-channel offset (#555, point 4) does not exist yet; it would apply on top.

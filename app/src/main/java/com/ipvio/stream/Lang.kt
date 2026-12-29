@@ -111,6 +111,7 @@ object Lang {
         loadT674Texts()  // T-674: connection possibly used by another device
         loadT686Texts()  // T-686: preload the next episode
         loadT676Texts()  // T-676: last picture when changing channels
+        loadT704Texts()  // T-704: public guides
         loadT703Texts()  // T-703: channel logos
         loadT702Texts()  // T-702: time zone of the guide
         loadT701Texts()  // T-701: watchlist
