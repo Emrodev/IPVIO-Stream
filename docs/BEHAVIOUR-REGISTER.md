@@ -7103,17 +7103,19 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 
 - Expected: under Settings > Live TV (tab of the reminders), "Reminders by word" holds words. While the app is open, a programme of the loaded TV guide whose title has a word as whole word gets a normal reminder, up to "Look ahead" (6, 12, 24 default, 48 hours), at most 5 waiting per word, favorites' channel first, once per broadcast. A deleted reminder does not come back. Removing a word removes its waiting reminders. Holding OK on a programme in the TV guide saves its title as a word. Words are per profile and in the backup. Without words nothing is searched.
 - Marker: `fun pick(` in `app/src/main/java/com/ipvio/stream/WatchListLogic.kt`
+- Marker: `fun setHours(c: Context, v: Int) { init(c);` in `app/src/main/java/com/ipvio/stream/WatchList.kt`
 - Marker: `WatchList.scan(ctx, PlaylistStore.channels)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Marker: `"ipvio_watchlist" to flags("desc")` in `app/src/main/java/com/ipvio/stream/BackupCheckLogic.kt`
-- Test steps (TV): 1. Add a word that stands in an upcoming title; within a minute a reminder appears in the list. 2. Delete that reminder, restart the app: it stays away. 3. Short OK on a later programme in the guide still sets or deletes a reminder; hold OK: toast, the title is a word. 4. Remove the word: its reminders go. 5. Second profile has its own words. 6. Large guide on a Fire TV Stick: no stutter while the search runs.
-- Status: JVM `WatchListLogicTest`; **not device tested**.
+- Test steps (TV): 1. Add a word that stands in an upcoming title; within a minute a reminder appears in the list. 2. Delete that reminder, restart the app: it stays away. 3. Short OK on a later programme in the guide still sets or deletes a reminder; hold OK: toast, the title is a word. 4. Remove the word: its reminders go. 5. Second profile has its own words. 6. Large guide on a Fire TV Stick: no stutter while the search runs. 7. Start without a loaded playlist, reset the Live TV settings: the words are still there.
+- Status: JVM `WatchListLogicTest`, `WatchListSourceTest`; **not device tested**.
 
 ### B-1112 Time-zone correction of the provider's guide (T-702, #615)
 
 - Expected: on by default ("Correct the TV guide's time zone automatically"). After a guide load the app compares the provider's XMLTV with the short guide of up to 8 channels, at most once in 12 hours. Only when at least two channels show the same shift (whole quarter hours, at most 14 h) the provider's `xmltv.php` guide is moved and loaded once again; the value shows as "Detected correction". A repaired provider guide takes the correction back. An own TV guide is never moved. Reminders already set keep their time. A right guide stays as it is.
 - Marker: `fun shiftFor(url: String): Long` in `app/src/main/java/com/ipvio/stream/EpgShift.kt`
-- Marker: `EpgShift.shiftFor(u)` in `app/src/main/java/com/ipvio/stream/Epg.kt`
-- Test steps: 1. Xtream provider with a right guide: nothing changes, no "Detected correction". 2. Provider with a shifted guide: after about a minute the guide times match the running programme and the correction shows. 3. Switch off: the guide reloads with the provider's times. 4. An own XMLTV address is unchanged. 5. M3U-only playlist: nothing happens.
+- Marker: `val shift = EpgShift.shiftFor(u)` in `app/src/main/java/com/ipvio/stream/Epg.kt`
+- Marker: `EpgShift.shown(moved, filled)` in `app/src/main/java/com/ipvio/stream/Epg.kt`
+- Test steps: 1. Xtream provider with a right guide: nothing changes, no "Detected correction". 2. Provider with a shifted guide: after about a minute the guide times match the running programme and the correction shows. 3. Switch off: the guide reloads with the provider's times. 4. An own XMLTV address is unchanged. 5. M3U-only playlist: nothing happens. 6. Shifted provider: close the app right after the correction shows and start it again: the correction stays the same value, it does not double.
 - Status: JVM `EpgShiftLogicTest`; **not device tested**, no provider with a shifted guide was available.
 
 ### B-1113 Channel logos from an open collection and own logos (T-703, #619)

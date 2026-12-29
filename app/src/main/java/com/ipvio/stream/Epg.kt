@@ -282,6 +282,7 @@ object Xmltv {
             val sig = EpgCacheLogic.channelSig(chans) * 31 + EpgOverrideLogic.sig(man)
             val file = java.io.File(app.cacheDir, EpgCacheLogic.FILE)
             val inMemory = memKey == uk && progs.isNotEmpty()
+            if (!inMemory) EpgShift.readApplied(app)   // T-702: of the stored copy
             val head = when {
                 force -> null
                 inMemory -> Triple(memKey, memSig, memAt)
@@ -355,8 +356,11 @@ object Xmltv {
             // T-153: logos of all guide channels, and the channel list for the picker (first guide file wins an ID)
             val allIcons = HashMap<String, String>()
             val dir = LinkedHashMap<String, EpgOverrideLogic.GuideChannel>()
+            val moved = HashMap<String, Long>()   // T-702: provider host → the correction its shows are read with
             for (u in all) {
                 if (!isActive) break
+                val shift = EpgShift.shiftFor(u)
+                if (EpgShift.isProviderGuide(u)) moved[EpgOverrideLogic.hostOf(u)] = shift
                 // T-566: the shows of this file; it adds only what the files before it left open, so no show is there twice
                 val part = HashMap<String, MutableList<EpgEntry>>()
                 var full = false
@@ -364,7 +368,7 @@ object Xmltv {
                     // T-704: a public source is not the provider: no provider identification, no backup servers
                     val call = (if (u in public) publicClient else client).newCall(Request.Builder().url(u).build())
                     load.blocking(run, { call.cancel() }) {
-                        parse(call, wanted, part, map, past, chans, red, bi, weak, allIcons, dir, EpgOverrideLogic.hostOf(u), EpgShift.shiftFor(u)) { run?.isActive != false }
+                        parse(call, wanted, part, map, past, chans, red, bi, weak, allIcons, dir, EpgOverrideLogic.hostOf(u), shift) { run?.isActive != false }
                     }
                 } catch (e: Exception) {
                     err = if (e is PlaylistError) e.message else e.javaClass.simpleName
@@ -401,10 +405,11 @@ object Xmltv {
             // T-566: a file failed: what is missing stays from the guide before, and the guide is loaded again earlier. Not when
             // memory was short: then the guide is smaller on purpose
             var incomplete = false
+            var filled = false
             if (err != null && !truncated) {
                 val before = (if (memKey == uk && progs.isNotEmpty()) onScreen else stored(file, uk))?.takeIf { it.isCurrent(now / 1000) }
                 val done = before?.let { EpgMergeLogic.complete(shown, it, wanted, chans.mapTo(HashSet()) { ch -> ch.id }, past, now / 1000) }
-                if (done != null) shown = done.guide
+                if (done != null) { shown = done.guide; filled = true }
                 incomplete = EpgCacheLogic.isPart(brokeOff, true, before != null, done?.channels ?: 0)
                 Diag.note("Guide: a guide file failed ($err), ${map.size} channels came, ${done?.channels ?: 0} filled from the guide before" + if (incomplete) ", next try at a start after an hour" else "")
             }
@@ -413,6 +418,7 @@ object Xmltv {
             runCatching { java.io.File(app.cacheDir, PUBLIC_KEYS_FILE).writeText(fromPublic.joinToString("\n")) }
             val data = EpgCacheLogic.Data(uk, sig, EpgCacheLogic.savedAt(now, incomplete), shown.progs, shown.redirect, shown.byItem, truncated, icons = shown.icons)
             if (!publish(run, data, err)) return@launch
+            EpgShift.shown(moved, filled)
             // T-566: the picker keeps the channels of the file that failed
             if (incomplete) runCatching {
                 val old = java.io.File(app.cacheDir, EpgCacheLogic.CHANNELS_FILE).inputStream().buffered(1 shl 16).use { EpgCacheLogic.readChannels(it) }
@@ -431,6 +437,7 @@ object Xmltv {
                     val tmp = java.io.File(app.cacheDir, EpgCacheLogic.FILE + ".tmp")
                     tmp.outputStream().buffered(1 shl 16).use { EpgCacheLogic.write(it, data) }
                     if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
+                    EpgShift.storeApplied(app)
                 }.onFailure { runCatching { java.io.File(app.cacheDir, EpgCacheLogic.FILE + ".tmp").delete() } }
             }
         }
