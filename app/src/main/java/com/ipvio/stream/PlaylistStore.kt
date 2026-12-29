@@ -3185,7 +3185,9 @@ object PlaylistStore {
         if (add.isEmpty() || primaryUrl != u) return emptyList()
         synchronized(listWork) {
             val base = primaryItems
-            val fresh = ShownListLogic.fresh(base, add, { it.id }) { it.lang !in shownHidden }
+            // The content mode applies to titles added later as well (the whole-list rebuild filters them too)
+            val mask = PlaylistMode.types(c, u)
+            val fresh = ShownListLogic.fresh(base, add, { it.id }) { it.lang !in shownHidden && PlaylistModeLogic.allows(mask, it.kind) }
             if (fresh.isEmpty()) return fresh
             // Titles loaded on demand are older than the loaded ones: insert in front (the app reads "new" from the end of the list)
             val next = fresh + base
