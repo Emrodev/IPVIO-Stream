@@ -54,6 +54,9 @@ object AppSettings {
     var cardW by mutableIntStateOf(150)
     /** Sort every list opens with: -1 = as before (per tab), otherwise an index from [SORTS]. */
     var browseSort by mutableIntStateOf(-1)
+    /** T-717: layout of the series page on TV ([SeriesLayoutLogic]). */
+    var seriesPage by mutableIntStateOf(SeriesLayoutLogic.COLUMNS)
+        private set
     var subSize by mutableIntStateOf(1)
     var subColor by mutableIntStateOf(0)
     var subBg by mutableIntStateOf(1)
@@ -141,6 +144,7 @@ object AppSettings {
         gridRows = p.getInt("grid_rows", 3).coerceIn(2, 8)
         cardW = p.getInt("card_w", 150).coerceIn(110, 220)
         browseSort = p.getInt("browse_sort", -1).coerceIn(-1, SORTS.lastIndex)
+        seriesPage = SeriesLayoutLogic.sanitize(p.getInt("look_series", SeriesLayoutLogic.COLUMNS))
         subSize = p.getInt("sub_size", 1).coerceIn(0, SubStyle.SIZES.lastIndex)
         subColor = p.getInt("sub_color", 0).coerceIn(0, SubStyle.COLORS.lastIndex)
         subBg = p.getInt("sub_bg", 1).coerceIn(0, SubStyle.BGS.lastIndex)
@@ -243,6 +247,11 @@ object AppSettings {
         // T-212: missing key = IPVIO (today's look); nothing is written until the user picks a style
         Look.styleIdx = StyleLogic.sanitize(p.getInt(StyleLogic.KEY, StyleLogic.IPVIO))
         Look.focusStyle = FocusLogic.sanitize(p.getInt("look_focus", FocusLogic.WHITE))
+    }
+
+    fun setSeriesPage(c: Context, layout: Int) {
+        seriesPage = SeriesLayoutLogic.sanitize(layout)
+        prefs(c).edit().putInt("look_series", seriesPage).apply()
     }
 
     /** Focus look (Appearance > Design and color). */

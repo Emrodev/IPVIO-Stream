@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.nativeKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalContext
@@ -786,6 +787,11 @@ private fun CinemaView(
             if (!open) { delay(380); (if (list is BrowsePaged) list.at(cur) else list.getOrNull(cur))?.let { shown = it } }
         }
         val posterReq = restoreFocus
+        // T-717: with another layout of the series page a series opens as a page of its own
+        val touch = isTouch()
+        val unfold: (Item) -> Unit = {
+            if (SeriesLayoutLogic.ownPage(AppSettings.seriesPage, it.kind == Kind.SERIES, touch)) onOpen(it) else { shown = it; open = true }
+        }
         // T-225: the title row gets the focus BEFORE the detail closes. Closing first removed the focused button; for the 60 ms
         // until the delayed request the focus fell back to the sidebar (its icon lit up for a moment). The delayed request
         // stays only as a fallback when the card cannot take the focus at once.
@@ -856,14 +862,14 @@ private fun CinemaView(
                     val mod = Modifier
                         .onPreviewKeyEvent { ev ->
                             if (ev.type == androidx.compose.ui.input.key.KeyEventType.KeyDown && ev.key == androidx.compose.ui.input.key.Key.DirectionDown) {
-                                shown = item; open = true; true
+                                if (ev.nativeKeyEvent.repeatCount == 0) unfold(item); true
                             } else false
                         }
                         .onFocusChanged { st -> if (st.hasFocus) { cur = idx; state.focused = idx; if (open) open = false } }
                         .then(if (isCur) Modifier.focusRequester(posterReq) else Modifier)
                     RowPosterCard(item, baseW, mod, overlay = 0, aspect = aspect, expand = false, quick = true) {
                         // OK: push the detail up, focus on "Play" (another OK starts)
-                        shown = item; open = true
+                        unfold(item)
                     }
                 }
             }

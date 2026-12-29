@@ -1,3 +1,7 @@
+## UPDATE 2026-12-29 - T-717 three layouts of the series page (branch claude/sweet-cerf-t8bdx8)
+
+- Implemented after the maintainer's photo; device steps of B-1128 open. Waiting for approval: T-715 and T-716.
+
 ## UPDATE 2026-12-29 - T-720 incognito mode, T-721 profile pictures (branch claude/sweet-cerf-t8bdx8)
 
 - Both implemented on the maintainer's request (`docs/tasks/T-720-incognito-mode.md`, `docs/tasks/T-721-profile-pictures.md`); device steps of B-1126 and B-1127 open.

@@ -117,6 +117,7 @@ internal val SETTING_HITS = listOf(
     SettingHit("Standard-Ansicht", 2, "raster kino liste grid cinema", "Standard-Ansicht"),
     SettingHit("Titel pro Zeile", 2, "raster spalten kino grid columns"),
     SettingHit("Standardsortierung", 2, "sortierung sort", "Standardsortierung"),
+    SettingHit("Serienseite", 2, "", "Serienseite"),   // T-717
     SettingHit("Ansicht der Kategorien", 2, "kategorien kacheln liste", "Ansicht der Kategorien"),
     SettingHit("Seitenleiste (links, rechts, oben)", 4, "sidebar menü", "Position"),
     SettingHit("Schriftgröße der ganzen App", 3, "text schrift font", "Schriftgröße"),

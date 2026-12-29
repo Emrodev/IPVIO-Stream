@@ -153,6 +153,15 @@ private fun ViewRail(st: StudioState) {
         trial = { v, i -> v.copy(previewStyle = i) }
     ) { General.setPreviewStyle(ctx, it) }
 
+    // T-717: phone and tablet have their own page. The preview shows lists, not a series page
+    if (!st.touch) StudioChoice(
+        "Serienseite", SeriesLayoutLogic.NAMES, AppSettings.seriesPage, StudioLogic.BROWSE,
+        listOf(
+            "Zwei Spalten: Infos links, Staffeln und Folgen rechts. Klassisch: Infos oben, darunter Staffeln und große Folgenzeilen. Folgenkarten: eine Staffel als Reihe von Karten, Hoch und Runter wechseln die Staffel.",
+            "Mit „Klassisch“ und „Folgenkarten“ öffnet auch die Kino-Ansicht eine Serie als ganze Seite."
+        )
+    ) { AppSettings.setSeriesPage(ctx, it) }
+
     StudioHeading("Kategorien")
     StudioChoice(
         "Ansicht der Kategorien", listOf("Liste mit Vorschau", "Kacheln"), if (CatPrefs.listView) 0 else 1, StudioLogic.CATEGORIES,

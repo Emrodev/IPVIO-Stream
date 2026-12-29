@@ -113,6 +113,7 @@ object Lang {
         loadT676Texts()  // T-676: last picture when changing channels
         loadT713Texts()  // T-713: automatic reminders, own servers, football field
         loadT714Texts()  // T-714: technical window by key, button position, colour designs
+        loadT717Texts()  // T-717: layouts of the series page
         loadT720Texts()  // T-720, T-721: incognito mode, profile pictures
         loadT712Texts()  // T-712: open channel data
         loadT711Texts()  // T-711: playing field

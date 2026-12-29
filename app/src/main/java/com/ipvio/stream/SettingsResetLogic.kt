@@ -35,7 +35,7 @@ object SettingsResetLogic {
     /** Keys in the preference file `ipvio_settings` (object `AppSettings`), per tab. */
     private val appSettingsKeyMap: Map<Int, Set<String>> = mapOf(
         GENERAL to setOf("sys_kb"),
-        VIEW to setOf("grid_cols", "grid_rows", "card_w", "browse_sort"),
+        VIEW to setOf("grid_cols", "grid_rows", "card_w", "browse_sort", "look_series"),
         DESIGN to setOf("look_accent", "look_custom", "look_custom2", "look_bg", "look_motion", "look_scale", "look_focus", StyleLogic.KEY),
         MENU to setOf("menu_order", "menu_hidden"),
         PLAYER to setOf(

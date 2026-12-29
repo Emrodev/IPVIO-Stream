@@ -101,6 +101,7 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 | T-714 | `remote-keys`, `design-menu`, pages about the Live TV player | Color key actions in groups, "Technical info (popup)" and "Technical info (stays on)"; "Button position"; eight more colour designs |
 | T-720 | `remote-keys`, pages about the player menu, history and privacy | New: incognito mode (player menu, Settings > Storage > "History", color key) |
 | T-721 | pages about profiles | New: "Choose picture" with twelve drawn pictures |
+| T-717 | pages about the series page, settings and view | New: "Series page" with "Two columns", "Classic" and "Episode cards" (TV) |
 | T-709 | pages about sources and playlists | New: Jellyfin window under Settings > Playlists > "Own servers" (browse and play; no progress sync) |
 | T-708 | pages about adding a playlist | Tvheadend: add the playlist address; the guide is found by itself. Password login is not supported |
 | T-707 | pages about recordings | New: plan a recording by holding OK in the TV guide; list under Settings > Live TV; standby behaviour not verified |

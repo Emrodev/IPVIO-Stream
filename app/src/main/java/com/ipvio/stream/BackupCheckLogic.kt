@@ -51,7 +51,7 @@ object BackupCheckLogic {
                 "seek_step", "hide_sec", "tz_mode", "clock_bg_op", "buf_mode", "buf_learned", "buf_clean", "clock_pos",
                 "clock_opacity", "clock_size", "endov_pos", "endov_opacity", "endov_size", "endov_bg_op", "menu_ver",
                 "look_ver", "look_accent", "look_bg", "look_custom", "look_custom2", "look_custom_was", "look_motion",
-                "look_scale", "look_style", "look_focus",
+                "look_scale", "look_style", "look_focus", "look_series",
             ),
         "ipvio_boomer" to flags("on", "logos", "lock") + ints("size", "tile", "text"),
         "ipvio_browse" to flags("detail2"),

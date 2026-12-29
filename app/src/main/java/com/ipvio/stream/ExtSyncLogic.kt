@@ -324,7 +324,7 @@ object ExtSyncLogic {
         "show_end", "tz_mode", "auto_skip", "auto_outro", "clock_on", "clock_bg", "clock_bg_op", "clock_pos", "clock_opacity",
         "clock_size", "endov_on", "endov_pos", "endov_opacity", "endov_size", "endov_bg", "endov_bg_op", "endov_label",
         "menu_order", "menu_hidden", "look_accent", "look_bg", "look_custom", "look_custom2", "look_focus", "look_motion",
-        "look_style",
+        "look_style", "look_series",
     )
 
     /**
