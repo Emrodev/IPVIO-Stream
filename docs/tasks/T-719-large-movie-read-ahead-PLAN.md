@@ -72,4 +72,6 @@ Sources: Android 15 SDK sources (`source-35_r01.zip`), Media3 1.11.1 sources fro
 Step 1 and step 2 implemented; the switch is off by default. Register B-1131, TESTING T719, docs PLAYER, SETTINGS, TECH-DEBT 17,
 WEBSITE. PRIVACY unchanged (it does not describe the report's lines). Run locally: `MovieBufferLogicTest`,
 `ReadAheadLogicTest`, `ReadAheadPipeTest`, `PlaybackSummaryLogicTest`; `ReadAhead.kt` type-checked against Android 35 and
-Media3 1.11.1; behaviour, UI, focus and translation checks. Everything else by CI. **Not device tested.**
+Media3 1.11.1; behaviour, UI, focus and translation checks. CI (build.yml run 52516644321 on 3ed6d22, after merging the
+base branch): unit tests, debug and bench APK green. The run before the merge failed only on two tests that were already red on
+the base commit 25bfe45. **Not device tested.**
