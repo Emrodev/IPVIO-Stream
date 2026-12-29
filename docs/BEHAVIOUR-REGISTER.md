@@ -7205,3 +7205,14 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `if (!v && locked) return false` in `app/src/main/java/com/ipvio/stream/ChannelData.kt`
 - Test steps: 1. After the update: switch off, genre categories as before. 2. Switch on, wait a minute, open Live TV: genre categories have more channels, none is missing; check some for wrong matches. 3. Hide adult content: marked channels are gone from Live TV, search, Home and the phone remote; restart: they do not show for a moment. 4. Set a PIN, leave the page, switch it off under Live TV: a message, it stays on; reset the Live TV settings: it stays on; under Parental controls it goes off and the channels are back to the app's own detection. 5. No internet: no crash, the stored data stays in use. 6. Large playlist on a weak device: start with adult content hidden and opening Live TV are not noticeably slower. 7. Channel logos on and off as in B-1113.
 - Status: JVM `ChannelDataLogicTest`, `DictT712Test`; **not device tested**; the download was never run (the host is blocked in the build environment).
+
+### B-1145 Guide, archive and search take over a guide that arrives later (T-733)
+
+- Expected: when a TV guide finishes loading, the open TV guide (rows and detail panel), the archive page, the archive in the player, the search and "Search the TV guide" read their programme again, after 3 s without a key. A row, archive or hit list with the cursor on one of its shows waits until the cursor has left it. The cursor never moves by itself, except from a text or button that disappears. A programme that is there is not replaced by an empty answer.
+- Marker: `val step by rememberGuideStep { onShow[0] }` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `val step by rememberGuideStep { inside[0] }` in `app/src/main/java/com/ipvio/stream/ArchivePage.kt`
+- Marker: `val step by rememberGuideStep { (inDays[0] || inShows[0]) && filled[0] }` in `app/src/main/java/com/ipvio/stream/PlayerArchive.kt`
+- Marker: `val guideStep by rememberGuideStep { inHits[0] }` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Marker: `val step by rememberGuideStep { inHits[0] }` in `app/src/main/java/com/ipvio/stream/GuideSearch.kt`
+- Test steps: see `docs/tasks/T-733-guide-refresh.md`.
+- Status: JVM `GuideStepLogicTest`; **not device tested**.

@@ -625,7 +625,14 @@ private fun GuideHint(key: String?, text: String, vararg keys: AIcon) {
 private fun GuideDetailPanel(sel: EpgEntry?, ch: Item?, nowSec: Long, modifier: Modifier) {
     // Channel focused but no show picked (its program was not loaded yet at focus time): show what runs now,
     // or the channel name with "no guide data" instead of the general help text
-    val loaded by produceState(if (sel == null && ch != null) EpgFull.peek(ch) else null, ch, sel == null) {
+    val step by rememberGuideStep()   // T-733: a new guide counts here too
+    val stepSeen = remember(ch, sel == null) { intArrayOf(step) }
+    val loaded by produceState(if (sel == null && ch != null) EpgFull.peek(ch) else null, ch, sel == null, step) {
+        if (stepSeen[0] != step) {
+            stepSeen[0] = step
+            if (sel == null && ch != null) value = GuideStepLogic.keep(value, EpgFull.get(ch))
+            return@produceState
+        }
         // Reset for the new channel first: the state keeps the previous channel's list when the keys change
         value = if (sel == null && ch != null) EpgFull.peek(ch) else null
         if (sel == null && ch != null && value == null) value = EpgFull.get(ch)
@@ -714,7 +721,17 @@ private fun GuideRow(
     // While Up/Down is held even cached rows stay empty: a row with its program builds a dozen focusable fields
     // T-577 (S7-23): a cached program is looked up and cleaned once per row, a loaded one is cleaned off the main thread
     val cached = remember(ch.id) { if (LiveHold.active()) null else EpgFull.peek(ch)?.let { cleanEpg(it) } }
-    val clean by produceState(cached, ch.id) {
+    // T-733: read again when a new guide is there, unless the cursor is on a show of this row
+    val onShow = remember { booleanArrayOf(false) }
+    val step by rememberGuideStep { onShow[0] }
+    val stepSeen = remember(ch.id) { intArrayOf(step) }
+    val clean by produceState(cached, ch.id, step) {
+        if (stepSeen[0] != step) {
+            stepSeen[0] = step
+            while (LiveHold.active()) delay(120)
+            value = withContext(Dispatchers.Default) { GuideStepLogic.keep(value, cleanEpg(EpgFull.get(ch))) }
+            return@produceState
+        }
         value = cached ?: if (LiveHold.active()) null else EpgFull.peek(ch)?.let { cleanEpg(it) }
         if (value != null) return@produceState
         delay(150)
@@ -838,7 +855,7 @@ private fun GuideRow(
                                         true
                                     } else false
                                 }
-                                .onFocusChanged { bf = it.isFocused; if (it.isFocused) { onBlock(true, cellReq); onInfo(e); onShift(e) } }
+                                .onFocusChanged { bf = it.isFocused; onShow[0] = it.isFocused; if (it.isFocused) { onBlock(true, cellReq); onInfo(e); onShift(e) } }
                                 // Later show: OK sets/deletes the reminder (round 14: without a selection window);
                                 // in the archive: play the show; otherwise watch the channel
                                 // T-701, T-707: holding OK offers to record the show or to save its title as a reminder word
