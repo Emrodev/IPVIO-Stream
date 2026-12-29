@@ -149,6 +149,7 @@ internal val SETTING_HITS = listOf(
     SettingHit("Genre-Kategorien in Live TV", 8, "live tv kategorie", SettingsTabLogic.CHANNELS),
     SettingHit("Senderzeilen", 8, "live sender zeilen", SettingsTabLogic.CHANNELS),
     SettingHit("Kartenstil", 8, "live sender karten farbe", SettingsTabLogic.CHANNELS),   // T-682
+    SettingHit("Senderlogos ergänzen", 8, "live sender logo bild iptv-org", SettingsTabLogic.CHANNELS),   // T-703
     SettingHit("Uhrzeiten aus Sendernamen lesen", 8, "live sender event sport uhrzeit zeitzone ppv", SettingsTabLogic.CHANNELS),   // T-700
     SettingHit("Rückspulzeit", 8, "timeshift puffer stunden usb speicher", SettingsTabLogic.REWIND),   // T-527
     SettingHit("Player-Tasten (Live TV)", 8, "player tasten knöpfe buttons live score overlay reihenfolge", SettingsTabLogic.CONTROLS),
@@ -1666,6 +1667,7 @@ private fun LivePage(ctx: Context) {
     val cardStyle = if (LiveSettings.cardColors) 1 else 0
     SelectRow("Kartenstil", cardStyles[cardStyle], cardStyles, cardStyle, help = listOf("Farbig: Jede Senderkarte auf der Startseite von Live TV hat hinter dem Logo eine eigene Farbe. Normal: schlichte Karten.")) { LiveSettings.setCardColors(ctx, it == 1) }
     EventNamesSection(ctx)
+    ChannelLogosSection(ctx)
     SettingBox {
         Text("Favoriten: ${Library.favs.size} Sender · ${CatFavs.list.size} Kategorien", color = Color.White, fontSize = settingsMetrics().rowTitle.sp, fontWeight = FontWeight.SemiBold)
         Hint(SettingsTouchLogic.hint(isTouch(), SettingsTouchLogic.FAVS_TV))

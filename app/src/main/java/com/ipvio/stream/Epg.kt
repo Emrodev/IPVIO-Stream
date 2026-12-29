@@ -143,6 +143,7 @@ object Xmltv {
         if (settingsRead) return
         settingsRead = true
         EventNames.init(c)
+        ChannelLogos.init(c)
         EpgShift.init(c)
         val p = prefs(c)
         ownFirst = p.getBoolean("own_first", false)
@@ -186,7 +187,8 @@ object Xmltv {
         if (i.kind != Kind.LIVE) return i.logo
         @Suppress("UNUSED_VARIABLE") val v = logoVersion   // read so the rows draw again when logos arrive
         val g = onScreen
-        return EpgOverrideLogic.logo(i.logo, guideKey(i, g)?.let { g.icons[it] }, preferGuideLogos)
+        // T-703: an own logo, or (when switched on) one of the open collection
+        return ChannelLogos.apply(i, EpgOverrideLogic.logo(i.logo, guideKey(i, g)?.let { g.icons[it] }, preferGuideLogos))
     }
 
     fun has(id: String?): Boolean = id != null && onScreen.let { it.progs.containsKey(it.keyOf(id)) }

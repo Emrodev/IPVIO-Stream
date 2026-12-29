@@ -559,3 +559,4 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T700 | Events read from channel names (T-700, #613): `EventNameLogicTest` (formats, zones, European dates, false positives, order), `DictT700Test`. Guide, category and Sports Hub: device only, B-1110 | parser tests run locally with kotlinc and JUnit; run by CI; not device tested |
 | T701 | Reminder words (T-701, #614): `WatchListLogicTest`, `DictT701Test`. Scan, guide long press, settings: device only, B-1111 | logic run locally; run by CI; not device tested |
 | T702 | Guide time-zone correction (T-702, #615): `EpgShiftLogicTest`, `DictT702Test`. Real providers: device only, B-1112 | logic run locally; run by CI; not device tested |
+| T703 | Channel logos (T-703, #619): `LogoLogicTest`, `DictT703Test`. Download and pictures: device only, B-1113 | logic run locally; run by CI; not device tested |

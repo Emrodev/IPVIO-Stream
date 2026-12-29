@@ -7115,3 +7115,12 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `EpgShift.shiftFor(u)` in `app/src/main/java/com/ipvio/stream/Epg.kt`
 - Test steps: 1. Xtream provider with a right guide: nothing changes, no "Detected correction". 2. Provider with a shifted guide: after about a minute the guide times match the running programme and the correction shows. 3. Switch off: the guide reloads with the provider's times. 4. An own XMLTV address is unchanged. 5. M3U-only playlist: nothing happens.
 - Status: JVM `EpgShiftLogicTest`; **not device tested**, no provider with a shifted guide was available.
+
+### B-1113 Channel logos from an open collection and own logos (T-703, #619)
+
+- Expected: "Add channel logos" (Settings > Live TV) is "Off" by default; then nothing is loaded from the collection and logos are as before. "Missing only": channels without a logo get one; "All known channels": the collection's logo replaces the playlist's. Matching by guide ID, else by cleaned name with country; more than one candidate means no logo. "Own logo …" in the channel menu sets or (blank) removes a logo by address for a channel and its variants; it wins over everything. Both are in the backup.
+- Marker: `var mode by mutableIntStateOf(LogoLogic.OFF)` in `app/src/main/java/com/ipvio/stream/ChannelLogos.kt`
+- Marker: `ChannelLogos.apply(i, EpgOverrideLogic.logo(` in `app/src/main/java/com/ipvio/stream/Epg.kt`
+- Marker: `ChannelLogos.asking = (listOf(item) + variants)` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Test steps: 1. After the update nothing changes. 2. "Missing only": within a minute channels without logo get one, others stay. 3. "All known channels": logos change; check some for wrong matches. 4. Hold a channel > "Own logo …", enter a picture address (also with the phone keyboard): it shows everywhere; clear the field: it goes. 5. No internet: no crash, old logos stay. 6. Weak device: opening the setting does not freeze or crash.
+- Status: JVM `LogoLogicTest`; **not device tested**; the download was never run (the host is blocked in the build environment).

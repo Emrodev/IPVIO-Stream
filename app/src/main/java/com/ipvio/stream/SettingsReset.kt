@@ -85,6 +85,7 @@ object SettingsReset {
                 LiveSettings.setCardColors(ctx, false)
                 EventNames.setOn(ctx, false)
                 EventNames.setZone(ctx, 0)
+                ChannelLogos.setMode(ctx, LogoLogic.OFF)
                 Reminders.setLead(ctx, DEFAULT_REMINDER_LEAD_MIN)
                 WatchList.setHours(ctx, WatchListLogic.DEFAULT_HOURS)
                 WatchList.setInDesc(ctx, false)

@@ -1343,6 +1343,7 @@ private fun AppContent() {
         if (RemoteUi.show) RemoteOverlay(Modifier.align(Alignment.Center))
         // T-153: guide channel picker of the channel menu (Live TV and player)
         EpgPickerHost()
+        OwnLogoHost()
         // W-004: not over the player or the add screen, and not at the same time as the update dialog
         if (p == null && !adding && !discoverSetup && BoomerLogic.allows(BoomerLogic.Notice.WHATS_NEW, Boomer.enabled) && (AppUpdate.available == null || AppUpdate.promptDismissed)) WhatsNewHost()
         // T-388: Appearance studio: settings in a rail, the real app smaller next to it (studioFrame)

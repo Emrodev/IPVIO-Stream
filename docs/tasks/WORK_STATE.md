@@ -1,3 +1,8 @@
+## UPDATE 2026-12-29 - T-703 channel logos (#619, branch claude/issue-619-logos, on top of T-702)
+
+- `docs/tasks/T-703-channel-logos.md`. PR #627 (T-702) green, not merged.
+- Open: licence of iptv-org/database not verified; download never run (host blocked here); device steps of B-1113.
+
 ## UPDATE 2026-12-29 - T-702 time zone of the provider's guide (#615, branch claude/issue-615-guide-zone, on top of T-701)
 
 - `docs/tasks/T-702-guide-time-zone.md`. PR #626 (T-701) green, not merged.

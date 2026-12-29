@@ -945,7 +945,9 @@ internal fun Modifier.touchCard(): Modifier =
 
 /** Small dialog: enter a name (on-screen keyboard), save or cancel. */
 @Composable
-internal fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+internal fun NameDialog(
+    title: String, initial: String, onDismiss: () -> Unit, maxLength: Int = ChannelListLogic.MAX_NAME, label: String = "Name", onSave: (String) -> Unit
+) {
     var text by remember { mutableStateOf(initial) }
     val fr = remember { FocusRequester() }
     // Focus on "Save", not in the text field: otherwise the on-screen keyboard opens immediately and "Back" first closes it, only then the window
@@ -958,7 +960,7 @@ internal fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, o
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             WindowTitle(title)
-            Field(text, { text = it.take(ChannelListLogic.MAX_NAME) }, "Name", onDone = { onSave(text) }, phone = PhoneKeyboardLogic.Mode.SHARED)
+            Field(text, { text = it.take(maxLength) }, label, onDone = { onSave(text) }, phone = PhoneKeyboardLogic.Mode.SHARED)
             KeyGroup { group ->
                 Row(group, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     PillButton("Speichern", Modifier.focusRequester(fr), light = true) { onSave(text) }
@@ -1177,6 +1179,8 @@ fun ChannelMenu(item: Item, inList: ChList?, onNewList: (() -> Unit)?, variants:
     })
     // T-153: tie the channel to any channel of the TV guide by hand
     acts.add(Triple(if (Xmltv.manualFor(item) != null) "TV-Guide wählen (eigene Wahl) …" else "TV-Guide wählen …", AIcon.Edit) { EpgPicker.open(item, variants) })
+    // T-703: an own logo by address
+    acts.add(Triple("Eigenes Logo …", AIcon.Edit) { ChannelLogos.asking = (listOf(item) + variants).distinctBy { it.id } })
     // T-636: from any row; last, so the other entries keep their place
     if (onSearch != null) acts.add(Triple("Sender suchen", AIcon.Search, onSearch))
     OptionPopup(acts.map { it.first }, -1, onClose, acts.map { it.second }) { i -> onClose(); acts[i].third() }

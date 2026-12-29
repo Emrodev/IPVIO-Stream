@@ -66,6 +66,32 @@ internal fun GuideShiftSection(ctx: Context) {
     if (EpgShift.on) for ((_, seconds) in EpgShift.shifts) Text(raw = true, text = Lang.tr("Erkannte Korrektur") + ": " + EpgShiftLogic.label(seconds), color = Muted, fontSize = 15.sp)
 }
 
+/** T-703 (#619): the dialog of "Own logo" in the channel menu. */
+@Composable
+internal fun OwnLogoHost() {
+    val targets = ChannelLogos.asking ?: return
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    NameDialog("Eigenes Logo", ChannelLogos.ownFor(targets.first()).orEmpty(), { ChannelLogos.asking = null }, maxLength = 500, label = "https://…") { text ->
+        val url = text.trim()
+        if (url.isNotEmpty() && !LogoLogic.isAddress(url)) AppToast.show(ctx, Lang.tr("Bitte eine Adresse mit http eingeben"))
+        else {
+            ChannelLogos.asking = null
+            ChannelLogos.setOwn(ctx, targets, url)
+        }
+    }
+}
+
+/** T-703 (#619): logos of the open collection for channels of the playlist. */
+@Composable
+internal fun ChannelLogosSection(ctx: Context) {
+    ChannelLogos.init(ctx)
+    val modes = listOf("Aus", "Nur fehlende", "Alle bekannten Sender")
+    val mode = ChannelLogos.mode.coerceIn(0, modes.lastIndex)
+    SelectRow("Senderlogos ergänzen", modes[mode], modes, mode, help = listOf(
+        "Lädt Logos aus der offenen Sammlung iptv-org, zugeordnet über die TV-Guide-Kennung oder den Sendernamen mit Land. Im Zweifel bleibt es ohne Logo. Die Sammlung und die Server der Bilder sehen dabei die IP-Adresse deines Geräts. Ein eigenes Logo für einen Sender: Sender gedrückt halten > „Eigenes Logo“."
+    )) { ChannelLogos.setMode(ctx, it) }
+}
+
 /** Settings > Live TV: rewind (buffer on the device) and recordings. */
 @Composable
 internal fun LiveBufferSection(ctx: Context) {
