@@ -49,7 +49,9 @@ internal fun DriveTab(ctx: Context) {
     if (!DriveSync.connected) {
         DriveConnect(ctx) { status = it }
     } else {
-        var pass by remember { mutableStateOf(DriveSync.passphrase(ctx).orEmpty()) }
+        var pass by remember { mutableStateOf("") }
+        // Keystore decrypt off the main thread, as in AddPlaylistRestoreUi
+        LaunchedEffect(Unit) { pass = withContext(Dispatchers.IO) { DriveSync.passphrase(ctx).orEmpty() } }
         var remotes by remember { mutableStateOf<List<DriveSync.Remote>?>(null) }
         var asking by remember { mutableStateOf(false) }
         val validPass = SyncLogic.validPassphrase(pass)
