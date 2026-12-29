@@ -3362,7 +3362,7 @@ object PlaylistStore {
     suspend fun applyMulti(c: Context, background: Boolean = false): Boolean {
         ensure(c)
         val u = primaryUrl ?: return true
-        if (!(if (background) loadLock.tryTake(LoadLockLogic.Owner.LOAD, u) else takeLoadLock(u))) return false
+        if (!(if (background) loadLock.tryTake(LoadLockLogic.Owner.BACKGROUND, u) else takeLoadLock(u))) return false
         try {
             job = currentCoroutineContext()[Job]
             loading = true; error = null
