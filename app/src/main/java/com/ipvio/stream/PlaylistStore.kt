@@ -3066,7 +3066,16 @@ object PlaylistStore {
         prefs(c).edit().remove(backupKey(old)).apply()
         persistSoon(c)
         if (at == active) switchTo(c, at)
-        else if (shown) applyMulti(c)   // shown next to the main list: its titles come from the new address
+        else if (shown) {
+            // shown next to the main list: its titles come from the new address; try again while a load holds the lock
+            val app = c.applicationContext
+            if (!applyMulti(app)) switchScope.launch {
+                repeat(30) {
+                    delay(1000)
+                    if (applyMulti(app)) return@launch
+                }
+            }
+        }
         return null
     }
 
