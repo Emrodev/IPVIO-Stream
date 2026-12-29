@@ -1,3 +1,7 @@
+## UPDATE 2026-12-29 - device test passed, branch claude/sweet-cerf-t8bdx8 goes into dev
+
+- The maintainer reported the 13 points of the test list as tested (bench build of run 52543515643): T-718, T-722 to T-729, corrections of #638 and #642. T-719 was reported before. Device and single steps not recorded. No release yet.
+
 ## UPDATE 2026-12-29 - T-722 to T-726, feedback of the second device test (branch claude/sweet-cerf-t8bdx8)
 
 - `docs/tasks/T-722-feedback-second-device-test.md`: implemented, device steps of B-1128, B-1132, B-1137 and B-1138 open. `docs/tasks/T-727-issue-555-points-4-5-6.md`: T-727 to T-729 implemented (B-1139 to B-1141). #612 (T-718, now a switch, off by default) and #586 (T-719, off by default) are merged into this branch. Next free: T-730, B-1142.

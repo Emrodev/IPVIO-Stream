@@ -7261,7 +7261,7 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `if (SeriesLayoutLogic.ownPage(AppSettings.seriesPage, it.kind == Kind.SERIES, touch)) onOpen(it)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Marker: `p.getInt("look_series", SeriesLayoutLogic.COLUMNS)` in `app/src/main/java/com/ipvio/stream/Store.kt`
 - Test steps, for each layout, with a series of several seasons and one with more than 60 episodes in a season: 1. Open it: "Play" has the cursor, info and episodes are both on the screen. 2. Down into the episodes, through all seasons and back up to the buttons; the cursor is never lost. 3. TIVIM8: "Play", Down: season tab, Right to season 3: its cards show, the cursor stays on the tab; Down: a card; Up: the tab of season 3; Up: the buttons. Left on the first card: "Play". Right on the last card: nothing. A series with one season: Up on a card leads to the buttons. 4. Play an episode, Back: the same episode has the cursor. 5. Choose a season and "Jump to episode". 5b. Settings > View > "Series page": the preview shows a series page and changes with the marked layout; on another row the lists are back; close the settings: no series page stays open. 6. A person or a similar title and Back: the same card. 7. Cinema view: OK and Down on a series, then Back. 8. Trailer on: it starts only while the buttons have the cursor. 9. Large display size and large text: nothing overlaps.
-- Status: JVM `SeriesLayoutLogicTest`; **not device tested**, no pictures of the two new layouts yet.
+- Status: JVM `SeriesLayoutLogicTest`; the maintainer reported the device test as passed (2026-12-29); device and single steps not recorded, no pictures of the two new layouts yet.
 
 ### B-1132 Own functions for the keys of the TV remote (T-715)
 
@@ -7274,7 +7274,7 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `p.getString("tv_keys", null)` in `app/src/main/java/com/ipvio/stream/General.kt`
 - Marker: `if (tab == 4) RemoteKeysSection(ctx)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
 - Test steps: 1. Without any assignment: OK short and long, arrows, Info, Guide and Menu in the player and in the menus as before. 2. Hold OK = "TV guide in the player": holding opens it once, a short OK shows the controls, OK in lists and windows is unchanged. 3. Hold Up = a channel: it starts; with the controls or a list open, Up only moves the cursor. 4. "Add key" with a free key of the remote, press and hold, in the four tabs; press the key twice quickly: the hold runs, once, and the press does not; with Volume: the text says it cannot be assigned. 5. Back held for 5 seconds in the player: message, all keys normal, the player stays open; a short Back works as always. 6. Kids profile: no assigned key runs. 7. Restart: the keys are kept.
-- Status: JVM `RemoteMapLogicTest`; **not device tested**. Which keys a device passes on is unknown until tried.
+- Status: JVM `RemoteMapLogicTest`; the maintainer reported the device test as passed (2026-12-29); device and single steps not recorded. Which keys a device passes on is unknown until tried.
 
 ### B-1133 Arrange the buttons of the Live TV player in the picture (T-716)
 
@@ -7305,7 +7305,7 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `LIVE_OLD_ROWS[k] ?: k` in `app/src/main/java/com/ipvio/stream/LiveLogic.kt`
 - Marker: `chanCat == LIVE_ALL -> liveAll` in `app/src/main/java/com/ipvio/stream/PlayerLive.kt`
 - Test steps: 1. A playlist with a category "ALL" and one "HOME": both open their channels, next to "All channels" and "Start". 2. Play a channel from "ALL", Back: the category is still "ALL". 3. In the player press Left: the list shows "ALL" of the provider, not every channel. 4. Search channels, "Categories only", "ALL": one hit, no crash. 5. Move, hide and favourite such a category.
-- Status: JVM `GroupIndexLogicTest`, `PlayerOverlayFilterLogicTest`; **not device tested**.
+- Status: JVM `GroupIndexLogicTest`, `PlayerOverlayFilterLogicTest`; the maintainer reported the device test as passed (2026-12-29); device and single steps not recorded.
 
 ### B-1136 A playlist action stops the background rebuild of shown playlists (#642)
 
@@ -7313,7 +7313,7 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `loadLock.tryTake(LoadLockLogic.Owner.BACKGROUND, u) else takeLoadLock(u)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Marker: `extras[url] = r; extrasRenewed.remove(url)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Test steps: 1. Two playlists shown together, the second with its own refresh plan that is due. Shortly after the start switch or reload the main playlist: it works. 2. Both playlists show their titles afterwards.
-- Status: source check in `BackgroundMergeLockSourceTest`; **not device tested**.
+- Status: source check in `BackgroundMergeLockSourceTest`; the maintainer reported the device test as passed (2026-12-29); device and single steps not recorded.
 
 ### B-1137 "Recently watched" of the Live TV player can be hidden (T-724)
 
@@ -7321,7 +7321,7 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `if (PlayerButtonPrefs.recent) RecentChannelsRow(liveAll, cur.itemId)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `recent = p.getBoolean("recent", true)` in `app/src/main/java/com/ipvio/stream/PlayerButtonPrefs.kt`
 - Test steps: 1. Live channel, OK: the row is there. 2. Switch it off, OK in the player: only the buttons; Up from them does nothing harmful. 3. Home still shows the last channels.
-- Status: **not device tested**.
+- Status: the maintainer reported the device test as passed (2026-12-29); device and single steps not recorded.
 
 ### B-1138 Rewinding live through the archive stays in the Live TV player (T-725)
 
@@ -7330,7 +7330,7 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `if (rewound && jumpOut[0]?.invoke(base + d * amount) == true)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Marker: `playArchive(ch, pick.show, pick.offsetSec * 1000L, fromLive = true)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps, on a channel with archive, Settings > Live TV & guide > "Rewind live TV" off: 1. OK, "10 seconds back": the same bar stays, a timeline appears, the cursor stays on the button. 2. Again back, forward, Up to the timeline, Left and Right, Down to the buttons. 3. Forward until now: LIVE. 4. Back once, then "Back to live"; back once, then the Back key twice. 5. Shortly after the start of a show go back several times: the show before plays. 6. While rewound: Up / Down switch the channel, Left opens the list, Right the guide. 7. A show from the archive menu: the archive player as before. 8. With "Rewind live TV" on: as before.
-- Status: JVM `CatchupSeekLogicTest`, `PlayerButtonsLogicTest`; **not device tested**.
+- Status: JVM `CatchupSeekLogicTest`, `PlayerButtonsLogicTest`; the maintainer reported the device test as passed (2026-12-29); device and single steps not recorded.
 
 ### B-1130 Channel menu: qualities of a channel from all categories (T-718, #612)
 
@@ -7341,7 +7341,7 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `val zap = LiveBundleLogic.zapList(list, ch, v, variantsOf[ch.id].orEmpty())` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Marker: `fun menuQualities(me: Item, here: List<Item>, all: List<Item>` in `app/src/main/java/com/ipvio/stream/LiveBundle.kt`
 - Test steps (**not device tested**, Fire TV first; a playlist with one channel in 3 or more qualities across categories): 0. Switch off: the menu as before. Then switch it on. 1. Live TV, open a category with only one of them, hold OK on the channel: all of them are listed, best first. 2. Choose one from another category: it plays; Up and Down zap through the category you came from; Back: the cursor is on the channel's row. 3. Hide the category of one variant (hold OK on the category > "Hide category"): that variant is gone from the menu; the same with "Make private". 4. A channel that exists in two countries: the other country's variants are not listed. 5. Large playlist: a large category and "All channels" open as fast as before, the menu opens without a delay. 6. A channel without other variants: no "Quality" entry. 7. Favorites, an own list and "Recordings": the menu as before. 8. "Bundle channel qualities" off: no "Quality" entries.
-- Status: JVM `LiveBundleMenuTest`; **not device tested**.
+- Status: JVM `LiveBundleMenuTest`; the maintainer reported the device test as passed (2026-12-29); device and single steps not recorded.
 
 ### B-1131 Movie buffer in the diagnostics report and larger read-ahead (T-719, #586)
 
@@ -7367,7 +7367,7 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `Calm.onTouch()   // T-727` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Marker: `p.getBoolean("still_watching", true)` in `app/src/main/java/com/ipvio/stream/Store.kt`
 - Test steps: 1. A series with short episodes: start one, jump near its end, let it go on, and again near the end of the following ones: every jump is input, no question. 2. Four short episodes without touching the remote: the question comes at the end of the fourth. 3. "Continue watching": the next episode starts. 4. Again, then Back: the series page; "Continue watching" on Home offers the next episode. 5. Leave the question open: the screen goes dark after the time of the device. 6. Switch off: no question. 7. With "skip credits automatically" and with "preload the next episode".
-- Status: JVM `StillWatchingLogicTest`; **not device tested**.
+- Status: JVM `StillWatchingLogicTest`; the maintainer reported the device test as passed (2026-12-29); device and single steps not recorded.
 
 ### B-1140 Time offset of the TV guide per channel (T-728, #555)
 
@@ -7378,7 +7378,7 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `EpgOffsetHost()` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Marker: `Channel("ipvio_epgmap", "epgshift", Category.EPG, GuideOffsets(), scoped = false)` in `app/src/main/java/com/ipvio/stream/ExtSyncLogic.kt`
 - Test steps: 1. Choose +60: guide, info bar and channel row of this channel move by one hour, the neighbours do not. 2. Open the window again: the cursor is on +60. 3. "No time offset": as before. 4. Set it, restart the app: still there. 5. Play an archive show of the moved channel: the right show starts. 6. From the channel list in the player. 7. Phone: the window scrolls and closes by a tap outside.
-- Status: JVM `EpgOffsetLogicTest`, `ExtSyncLogicTest`; **not device tested**.
+- Status: JVM `EpgOffsetLogicTest`, `ExtSyncLogicTest`; the maintainer reported the device test as passed (2026-12-29); device and single steps not recorded.
 
 ### B-1141 DVB subtitles with a clock of their own (T-729, #555)
 
@@ -7386,4 +7386,4 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `t.textClock?.map(it, newestUs) ?: it` in `app/src/main/java/com/ipvio/stream/TsSpliceLogic.kt`
 - Marker: `text = type == C.TRACK_TYPE_TEXT)` in `app/src/main/java/com/ipvio/stream/TsSpliceExtractor.kt`
 - Test steps: 1. A channel with working DVB subtitles: as before. 2. A channel whose subtitles come too early or in bursts: they fit now, and the report has the line "subtitles had another clock".
-- Status: JVM `TsSpliceLogicTest`; **not device tested**, no such channel was available.
+- Status: JVM `TsSpliceLogicTest`; the maintainer reported the device test as passed (2026-12-29); device and single steps not recorded, no such channel was available.
