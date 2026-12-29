@@ -60,6 +60,8 @@ object PrivateCats {
      */
     private val started = StartedTitles()
     fun noteStarted(i: Item) = started.note(i)
+    /** T-706: title and category of a title started lately, also of a movie or series that is in no list of the player. */
+    fun startedTitle(id: String): Item? = started.find(id)
     /**
      * T-563: the ids without private titles, for "the last watched one". An entry of a private title can come from another device
      * (live sync); it is only left out here, the stored list keeps it.
