@@ -6,6 +6,8 @@ IPVIO Stream is a free, open-source (GPL-3.0) IPTV player for Android TV, Google
 
 Playlists and their login data, favorites, watch history, settings and API keys are stored on your device only. Playlist addresses with their login data are encrypted with the Android keystore where the device has one. A backup file is only created when you ask for it, and you choose where it goes (a file, your phone, or your own Google Drive if you turn that on).
 
+In the *incognito mode* (player menu or *Settings > Storage > History*) the app stores no history, no resume points, no watched marks and no search terms. Your provider still sees what you play.
+
 ## Trakt (optional)
 
 IPVIO Stream uses Trakt but is not endorsed or certified by Trakt.

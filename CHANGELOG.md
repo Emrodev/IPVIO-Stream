@@ -6,6 +6,10 @@
 
 - Diagnostics report: for every movie and episode a new line "Movie buffer" with bitrate, byte limit, the most that was buffered and, for each interruption, the seconds in the buffer and the seconds until it went on. Numbers only, no address, title or account (#586, T-719 step 1). Not device tested.
 
+- Incognito mode (T-720): while it is on, the app remembers nothing: no history, no "Continue watching", no watched marks, no search history. Switch it in the player menu, under Settings > Storage > "History" or with a color key. It ends when you switch it off or close the app; an eye icon shows that it is on. Not device tested.
+
+- Profile pictures (T-721): twelve drawn pictures to choose from under Settings > Profiles > "Choose picture", shown at "Who's watching?" and in the header. Without a picture the first letter stays. Not device tested.
+
 - Color keys on the phone page (T-714): the actions are sorted into "Player", "Live TV", "Movies and series" and "General". "Technical info (popup)" shows the technical window for 8 seconds (before: one line of text), the new "Technical info (stays on)" keeps it until the key is pressed again. Assigned keys keep working. Not device tested.
 
 - Live TV player (T-714): new setting "Button position" under Settings > Live TV & guide: left (as before), center or right. Not device tested.

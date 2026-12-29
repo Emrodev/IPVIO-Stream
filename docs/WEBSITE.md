@@ -100,6 +100,8 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 | T-710 | pages about recordings and storage | New: copy recordings to a WebDAV folder; no SMB |
 | T-719 | pages about buffering, stutter and movies that stop | New switch "Larger read-ahead for movies (beta)" under Settings > Player > "Network and frame rate" (off by default; Android 8.1 and more than 3 GB of memory; not for Live TV) |
 | T-714 | `remote-keys`, `design-menu`, pages about the Live TV player | Color key actions in groups, "Technical info (popup)" and "Technical info (stays on)"; "Button position"; eight more colour designs |
+| T-720 | `remote-keys`, pages about the player menu, history and privacy | New: incognito mode (player menu, Settings > Storage > "History", color key) |
+| T-721 | pages about profiles | New: "Choose picture" with twelve drawn pictures |
 | T-709 | pages about sources and playlists | New: Jellyfin window under Settings > Playlists > "Own servers" (browse and play; no progress sync) |
 | T-708 | pages about adding a playlist | Tvheadend: add the playlist address; the guide is found by itself. Password login is not supported |
 | T-707 | pages about recordings | New: plan a recording by holding OK in the TV guide; list under Settings > Live TV; standby behaviour not verified |

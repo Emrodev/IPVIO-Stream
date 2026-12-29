@@ -85,6 +85,9 @@ object Profiles {
     /** T-688: the Kids profiles ([KidsLogic.ids]). */
     var kids by mutableStateOf<Set<Int>>(emptySet())
         private set
+    /** T-721: chosen picture per profile ([ProfilePicLogic]), stored as the text "pic_<id>" (a backup keeps text of any key, BackupCheckLogic); no entry = the letter. */
+    var pics by mutableStateOf<Map<Int, Int>>(emptyMap())
+        private set
     /** T-688: a profile with a PIN asks for it at start, also the one used last. Off by default. */
     var askAdultPin by mutableStateOf(false)
         private set
@@ -104,6 +107,7 @@ object Profiles {
         askAtStart = m.getBoolean("ask", true)
         kids = KidsLogic.ids(m.getString("kids", null), ids)
         askAdultPin = m.getBoolean("strict", false)
+        pics = ids.associateWith { ProfilePicLogic.valid(m.getString("pic_$it", null)?.toIntOrNull() ?: ProfilePicLogic.NONE) }.filterValues { it != ProfilePicLogic.NONE }
     }
 
     /** T-690: reads the stored profile list again after the live sync added or renamed one (at the start of the app). */
@@ -160,6 +164,14 @@ object Profiles {
             .commit()
     }
 
+    fun picture(id: Int): ProfilePicLogic.Pic? = ProfilePicLogic.pic(pics[id] ?: ProfilePicLogic.NONE)
+
+    fun setPicture(c: Context, id: Int, pic: Int) {
+        val v = ProfilePicLogic.valid(pic)
+        pics = if (v == ProfilePicLogic.NONE) pics - id else pics + (id to v)
+        meta(c).edit().also { e -> if (v == ProfilePicLogic.NONE) e.remove("pic_$id") else e.putString("pic_$id", v.toString()) }.apply()
+    }
+
     fun setAsk(c: Context, v: Boolean) { askAtStart = v; save(c) }
 
     fun setAskAdultPin(c: Context, v: Boolean) { askAdultPin = v; save(c) }
@@ -208,6 +220,7 @@ object Profiles {
         if (id == 0 || id == active || id == nextStart) return false
         if (!list.removeAll { it.id == id }) return false
         kids = kids - id
+        setPicture(c, id, ProfilePicLogic.NONE)   // the number is given to the next new profile
         clearFiles(c, id)
         save(c)
         return true
@@ -354,10 +367,8 @@ fun ProfilePicker(atStart: Boolean = false, onPick: (Int) -> Unit) {
                                 .then(if (f) Modifier.border(DS.PictureFocusBorder, Color.White, CircleShape) else Modifier),
                             contentAlignment = Alignment.Center
                         ) {
-                            androidx.compose.foundation.text.BasicText(
-                                Profiles.displayName(p).take(1).uppercase(),
-                                style = androidx.compose.ui.text.TextStyle(color = if (f) focusInk() else Color.White, fontSize = 48.sp, fontWeight = FontWeight.ExtraBold)
-                            )
+                            // T-721: smaller than the circle, so the focus colour stays around the picture
+                            ProfileFace(Profiles.picture(p.id), Profiles.displayName(p).take(1).uppercase(), if (Profiles.picture(p.id) != null) 98.dp else 110.dp, f)
                         }
                         androidx.compose.foundation.text.BasicText(
                             Profiles.displayName(p),

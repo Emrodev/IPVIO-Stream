@@ -103,6 +103,8 @@ class SettingsResetCoverageTest {
         "Parental.setHide", "Parental.setHomeHide", "Parental.setPin", "Parental.setPinFor", "PrivateCats.setParental",   // child protection
         "Profiles.setAsk",                                         // part of the profile setup
         "Profiles.setAskAdultPin",                                 // T-688: child protection, only with the main PIN
+        "Profiles.setPicture",                                     // T-721: part of the profile, like its name
+        "Incognito.set",                                           // T-720: never stored, ends with the app
         "Parental.setPinOnly",
         "Kids.setAge", "Kids.setUnrated", "Kids.setLiveIds",       // T-688: settings of the Kids profile
         "PlaylistRefresh.set", "PlaylistMode.set"                  // per playlist
