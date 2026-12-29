@@ -5659,7 +5659,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `val shows by liveShows(item, clock, restMs = 150)` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Marker: `val shows by key(c.id) { liveShows(c, clock) }` in `app/src/main/java/com/ipvio/stream/LiveNow.kt`
 - Marker: `owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED)` in `app/src/main/java/com/ipvio/stream/LiveClock.kt`
-- Marker: `val i = LiveListLogic.rowOf(list, variantsOf, id) { it.id }` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `val i = LiveListLogic.rowBack(list, variantsOf, id, LiveVariantPick.last) { it.id }` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Marker: `if (restore.sel in names) { hot = restore.sel; sel = restore.sel }` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Marker: `if (focusOk(req)) return@launch   // T-568` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Marker: `if (focusGranted(req)) return@launch` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
@@ -7331,3 +7331,13 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `playArchive(ch, pick.show, pick.offsetSec * 1000L, fromLive = true)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps, on a channel with archive, Settings > Live TV & guide > "Rewind live TV" off: 1. OK, "10 seconds back": the same bar stays, a timeline appears, the cursor stays on the button. 2. Again back, forward, Up to the timeline, Left and Right, Down to the buttons. 3. Forward until now: LIVE. 4. Back once, then "Back to live"; back once, then the Back key twice. 5. Shortly after the start of a show go back several times: the show before plays. 6. While rewound: Up / Down switch the channel, Left opens the list, Right the guide. 7. A show from the archive menu: the archive player as before. 8. With "Rewind live TV" on: as before.
 - Status: JVM `CatchupSeekLogicTest`, `PlayerButtonsLogicTest`; **not device tested**.
+
+### B-1130 Channel menu: qualities of a channel from all categories (T-718, #612)
+
+- Expected: in a Live TV list with bundled qualities ("Bundle channel qualities" on; "All channels", a category, a genre row, the search), holding OK on a channel lists "Quality: …" for every variant the viewer can see in the playlists Live TV shows, best first, also from other categories. The same rule as the player: same name and language, never two different countries. Hidden categories add none (what "All channels" already listed from them stays), private categories and hidden adult channels add none. The menu opens at once with the variants of the open category, the others follow; the cursor stays on the top entry. The list is unchanged: same rows, "+n" counts the open category only. After a variant from another category, Up and Down in the player stay in the list the viewer came from and Back ends on that row. Favorites, own channel lists, recordings and "Events by time" are as before. The guide and logo windows of the menu get the variants of the open category as before.
+- Marker: `LiveBundleLogic.menuQualities(item, variants, all, hidden)` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `if (choices.size > 1) for (v in choices)` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `val zap = LiveBundleLogic.zapList(list, ch, v, variantsOf[ch.id].orEmpty())` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Marker: `fun menuQualities(me: Item, here: List<Item>, all: List<Item>` in `app/src/main/java/com/ipvio/stream/LiveBundle.kt`
+- Test steps (**not device tested**, Fire TV first; a playlist with one channel in 3 or more qualities across categories): 1. Live TV, open a category with only one of them, hold OK on the channel: all of them are listed, best first. 2. Choose one from another category: it plays; Up and Down zap through the category you came from; Back: the cursor is on the channel's row. 3. Hide the category of one variant (hold OK on the category > "Hide category"): that variant is gone from the menu; the same with "Make private". 4. A channel that exists in two countries: the other country's variants are not listed. 5. Large playlist: a large category and "All channels" open as fast as before, the menu opens without a delay. 6. A channel without other variants: no "Quality" entry. 7. Favorites, an own list and "Recordings": the menu as before. 8. "Bundle channel qualities" off: no "Quality" entries.
+- Status: JVM `LiveBundleMenuTest`; **not device tested**.

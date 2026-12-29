@@ -114,6 +114,11 @@ private object LiveNewCache {
     @Volatile var last: Result? = null
 }
 
+/** T-718: (channel, row) of a quality chosen from another category (session only), for the way back from the player. */
+private object LiveVariantPick {
+    var last: Pair<String, String>? = null
+}
+
 /** Reads the focused channel only here, so a focus change recomposes the panel and not the whole Live TV tab. */
 @Composable
 private fun FocusedNowPanel(focused: State<Item?>, fallback: Item?, clock: LiveClock, compact: Boolean = false) { LiveNowPanel(focused.value ?: fallback, clock, compact = compact) }
@@ -365,7 +370,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
             if (restore.sel in names) { hot = restore.sel; sel = restore.sel }
             return@LaunchedEffect
         }
-        val i = LiveListLogic.rowOf(list, variantsOf, id) { it.id }
+        val i = LiveListLogic.rowBack(list, variantsOf, id, LiveVariantPick.last) { it.id }
         if (i < 0) return@LaunchedEffect
         restoreRow = list[i].id
         runCatching { chanState.scrollToItem(maxOf(i - 2, 0)) }
@@ -430,7 +435,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     LaunchedEffect(IdentityKey(list), IdentityKey(genres)) {
         val id = restoreId ?: return@LaunchedEffect
         kotlinx.coroutines.delay(LiveRestore.FALLBACK_WAIT_MS)
-        val row = LiveListLogic.rowOf(list, variantsOf, id) { it.id }
+        val row = LiveListLogic.rowBack(list, variantsOf, id, LiveVariantPick.last) { it.id }
         repeat(15) {
             val ok = when (restore.fallback(sel, row, live.isNotEmpty(), restoreTouch, Calm.keyCount, android.os.SystemClock.uptimeMillis())) {
                 LiveRestore.Fallback.NONE -> return@LaunchedEffect
@@ -849,7 +854,12 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                             variants = variantsOf[ch.id].orEmpty(),
                             favShown = if (sel == FAV_CAT) list else null,
                             onSearch = if (findBar) ({ openFind() }) else null,
-                            onVariant = { v -> ZapContext.list = list; ZapContext.key = sel; LiveMemory.setSel(ctx, sel); onOpen(v) }
+                            allChannels = if (bundleOn) live else null,
+                            onVariant = { v ->
+                                val zap = LiveBundleLogic.zapList(list, ch, v, variantsOf[ch.id].orEmpty())
+                                LiveVariantPick.last = if (zap !== list) v.id to ch.id else null
+                                ZapContext.list = zap; ZapContext.key = sel; LiveMemory.setSel(ctx, sel); onOpen(v)
+                            }
                         ) {
                             if (addList != null) {
                                 val has = ch.id in addList.ids
@@ -1019,11 +1029,20 @@ private fun CatRow(
 }
 
 @Composable
-private fun ChannelLine(item: Item, clock: LiveClock, modifier: Modifier, inList: ChList?, onNewList: () -> Unit, onFocus: () -> Unit = {}, variants: List<Item> = emptyList(), onVariant: (Item) -> Unit = {}, favShown: List<Item>? = null, onSearch: (() -> Unit)? = null, onClick: () -> Unit) {
+private fun ChannelLine(item: Item, clock: LiveClock, modifier: Modifier, inList: ChList?, onNewList: () -> Unit, onFocus: () -> Unit = {}, variants: List<Item> = emptyList(), onVariant: (Item) -> Unit = {}, favShown: List<Item>? = null, onSearch: (() -> Unit)? = null, allChannels: List<Item>? = null, onClick: () -> Unit) {
     var f by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     Box {
-    if (menu) ChannelMenu(item, inList, onNewList, variants, onVariant, favShown, onSearch = onSearch) { menu = false }
+    if (menu) {
+        // T-718 (#612): the qualities of the other categories are looked for only while the menu is open, off the main thread;
+        // it opens at once with those of this category. [allChannels] = null: this list is not bundled.
+        val choices by produceState(variants, item.id, IdentityKey(variants), allChannels?.let { IdentityKey(it) }) {
+            val all = allChannels ?: return@produceState
+            val hidden = HiddenCats.list.toHashSet()
+            value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { LiveBundleLogic.menuQualities(item, variants, all, hidden) }
+        }
+        ChannelMenu(item, inList, onNewList, variants, onVariant, favShown, onSearch = onSearch, choices = choices) { menu = false }
+    }
     val shape = RoundedCornerShape(DS.RadiusKey)
     // Wait briefly before loading the guide data: rows that only fly past while scrolling are cancelled and cost nothing
     // While Up/Down is held no guide data is loaded: the row would grow by two lines and the list would re-measure while it scrolls
@@ -1140,11 +1159,11 @@ internal fun ChannelLogo(logo: String?, title: String, size: Dp) {
  * move within the list, new list. [onNewList] = null hides "New channel list" (player).
  */
 @Composable
-fun ChannelMenu(item: Item, inList: ChList?, onNewList: (() -> Unit)?, variants: List<Item> = emptyList(), onVariant: (Item) -> Unit = {}, favShown: List<Item>? = null, beforeUnfav: () -> Unit = {}, onSearch: (() -> Unit)? = null, onClose: () -> Unit) {
+fun ChannelMenu(item: Item, inList: ChList?, onNewList: (() -> Unit)?, variants: List<Item> = emptyList(), onVariant: (Item) -> Unit = {}, favShown: List<Item>? = null, beforeUnfav: () -> Unit = {}, onSearch: (() -> Unit)? = null, choices: List<Item> = variants, onClose: () -> Unit) {
     val ctx = LocalContext.current
     val acts = ArrayList<Triple<String, AIcon?, () -> Unit>>()
-    // Bundled quality variants: pick one to play (best first)
-    if (variants.size > 1) for (v in variants) acts.add(Triple(Lang.tr("Qualität") + ": " + (v.quality ?: v.title), AIcon.Play) { onVariant(v) })
+    // Quality variants: pick one to play (best first). [choices] may hold more than the row's [variants] (T-718)
+    if (choices.size > 1) for (v in choices) acts.add(Triple(Lang.tr("Qualität") + ": " + (v.quality ?: v.title), AIcon.Play) { onVariant(v) })
     acts.add(Triple(if (Library.isFav(item.id)) "Aus Favoriten entfernen" else "Zu Favoriten", AIcon.Star) { toggleFavKeepingCursor(Library.isFav(item.id), beforeUnfav) { Library.toggleFav(ctx, item.id) } })
     // In the favorites category of the Live tab: move the channel (favShown = the favorites on screen)
     if (favShown != null) acts.addAll(favMoveActions(ctx, item, favShown))

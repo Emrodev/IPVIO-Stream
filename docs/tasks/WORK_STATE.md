@@ -17,6 +17,10 @@
 
 - Implemented after the maintainer's photo; device steps of B-1128 open.
 
+## UPDATE 2026-12-29 - T-718 qualities from all categories (#612, branch claude/issue-612-quality-menu)
+
+- `docs/tasks/T-718-quality-menu-whole-list-PLAN.md`: implemented. No pull request, no merge: the maintainer tests on a device first (B-1130).
+
 ## UPDATE 2026-12-29 - T-720 incognito mode, T-721 profile pictures (branch claude/sweet-cerf-t8bdx8)
 
 - Both implemented on the maintainer's request (`docs/tasks/T-720-incognito-mode.md`, `docs/tasks/T-721-profile-pictures.md`); device steps of B-1126 and B-1127 open.

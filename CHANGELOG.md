@@ -14,6 +14,8 @@
 
 - Series page on TV (T-717): choose between three layouts under Settings > View > "Series page": "Two columns" (as before), "Classic" (info on top, seasons and large episode rows below) and "TIVIM8" (the seasons as tabs, one season as a row of cards). With the last two, a series also opens as a full page from the cinema view. Not device tested.
 
+- Live TV (#612): holding OK on a channel now lists the qualities of that channel from all categories, not only from the open one. The channel list itself is unchanged, hidden and private categories add nothing, and it needs "Bundle channel qualities" (on by default). Favorites, own channel lists and recordings are as before. Not device tested.
+
 - Incognito mode (T-720): while it is on, the app remembers nothing: no history, no "Continue watching", no watched marks, no search history. Switch it in the player menu, under Settings > Storage > "History" or with a color key. It ends when you switch it off or close the app; an eye icon shows that it is on. Not device tested.
 
 - Profile pictures (T-721): twelve drawn pictures to choose from under Settings > Profiles > "Choose picture", shown at "Who's watching?" and in the header. Without a picture the first letter stays. Not device tested.
