@@ -1,3 +1,8 @@
+## UPDATE 2026-12-29 - T-709 Jellyfin browsing (#621, branch claude/issue-621-jellyfin, on top of T-708)
+
+- `docs/tasks/T-709-jellyfin.md`. First step only. PR #633 (T-708) green, not merged.
+- Open: test server, Quick Connect, server conversion, progress sync, place in Movies/Series; device steps of B-1119.
+
 ## UPDATE 2026-12-29 - T-708 Tvheadend guide (#622, branch claude/issue-622-tvheadend, on top of T-707)
 
 - `docs/tasks/T-708-tvheadend.md`. Small step only. PR #632 (T-707) green, not merged.

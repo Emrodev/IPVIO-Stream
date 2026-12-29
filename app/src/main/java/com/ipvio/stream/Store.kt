@@ -631,6 +631,7 @@ object History {
 
     fun add(c: Context, id: String) {
         if (PrivateCats.isPrivateId(id)) return   // private categories are never recorded (T-028)
+        if (id.startsWith(JellyfinLogic.ID_PREFIX)) return   // T-709: its address holds the server token, nothing of it is stored
         PlaylistStore.adopt(c, id)   // T-108f (F4): a title read from the database stays in memory for the history rows
         ids.remove(id)
         ids.add(0, id)
@@ -740,6 +741,7 @@ object WatchStore {
      */
     fun save(c: Context, e: Entry, next: Entry? = null) {
         if (PrivateCats.isPrivateId(e.itemId)) return   // private categories: no resume point, no log line (T-028)
+        if (e.itemId.startsWith(JellyfinLogic.ID_PREFIX)) return   // T-709: the address holds the server token
         val fin = ResumeLogic.finished(e.pos, e.dur)
         val old = entries.firstOrNull { it.itemId == e.itemId }
         val what = e.title.take(40) + " #" + e.itemId.takeLast(4) + " " + (e.pos / 1000) + "s/" + (e.dur / 1000) + "s"

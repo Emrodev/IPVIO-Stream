@@ -7170,3 +7170,12 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `TvheadendLogic.guideUrl(u)?.let { urls.add(it) }` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Test steps (needs a Tvheadend server): 1. Add `http://<server>:9981/playlist/channels` (open access): channels load and play, the guide shows. 2. With an access code in the address: the same. 3. An Xtream and a plain M3U playlist: guide as before.
 - Status: JVM `TvheadendLogicTest`; **not device tested**, no Tvheadend server was available.
+
+### B-1119 The own Jellyfin server: browse and play (T-709, #621)
+
+- Expected: Settings > Playlists > "Jellyfin" opens a window: sign in with address, name and password; then "Movies" and "Series" (with episodes), 200 per page. OK plays the file directly, from the position the server stored. Nothing is written back to the server, and the app keeps no history or resume point for these titles. The password is not stored; the token is stored encrypted and is in no backup. "Sign out" removes it. Without the window the app behaves as before.
+- Marker: `if (id.startsWith(JellyfinLogic.ID_PREFIX)) return` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Marker: `if (e.itemId.startsWith(JellyfinLogic.ID_PREFIX)) return` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Marker: `val sealed = Secrets.encrypt(token)` in `app/src/main/java/com/ipvio/stream/Jellyfin.kt`
+- Test steps (needs a Jellyfin server): 1. Sign in with a wrong, then the right password. 2. Movies: list with posters, "Load more"; play one; Back returns to the list. 3. A title left half-watched elsewhere starts there. 4. Series > episodes > play. 5. Home shows no Jellyfin title in history or Continue watching. 6. A file the device cannot play: a readable error. 7. Sign out, restart: signed out. 8. Remote only: the cursor stays in the window.
+- Status: JVM `JellyfinLogicTest`; **not device tested**, no server was available.
