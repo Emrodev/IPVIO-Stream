@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Sports Hub (#624): the page of a running NFL or college football game shows a small playing field with the ball, down and distance and the last play. It lags by the delay of the score window and is hidden with "Hide results". Uses data already loaded; not tested during a live game.
+
 - Recordings can be copied to a WebDAV folder on your own NAS or PC (#623), by hand or automatically after each recording; the file on the device stays. Settings > Live TV. SMB shares and playing files from a share are not included yet. Not tested with a server.
 
 - Jellyfin (#621), first step: Settings > Playlists > "Jellyfin" signs in to your own server and plays its movies and episodes directly, from the position the server stored. Read-only: progress is not sent back, and these titles do not appear in the app's history. Not tested with a server.

@@ -7187,3 +7187,11 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `"Aufnahme wird auf die Netzwerkfreigabe kopiert"` in `app/src/main/java/com/ipvio/stream/WebDav.kt`
 - Test steps (NAS or PC with WebDAV and basic login): 1. Wrong password: "Sign-in refused". 2. Right one: stored. 3. Record a few minutes: the file arrives in the folder and plays on the PC. 4. Server off during the copy: the recording stays; the copy comes later. 5. A recording over 2 GB. 6. Drive copy still works.
 - Status: JVM `WebDavLogicTest`; **not device tested**, no server was available.
+
+### B-1121 Playing field of a running football game (T-711, #624)
+
+- Expected: the overview of a running NFL or college football game shows a drawn field with the ball, the line to gain, down and distance and the last play, when ESPN's scoreboard carries them. It lags by the delay of the score window (default 30 s). Not with "Hide results". No additional requests. Without data the page is as before.
+- Marker: `HubFieldPanel(g, Modifier.fillMaxWidth())` in `app/src/main/java/com/ipvio/stream/SportMatch.kt`
+- Marker: `situation = if (l.sport == "nfl") situation(comp) else null` in `app/src/main/java/com/ipvio/stream/SportData.kt`
+- Test steps (during a live game): 1. Open the game: after about the delay the field shows. 2. Compare the ball position and the possession with the picture, also after a change of possession (which end each team is on). 3. "Hide results": no field. 4. A soccer game: no change. 5. Cursor and tabs work as before with the remote.
+- Status: JVM `PlayingFieldLogicTest`; **not device tested**, the field names of the interface were not checked against a live answer.

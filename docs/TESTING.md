@@ -567,3 +567,4 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T708 | Tvheadend guide address (T-708, #622): `TvheadendLogicTest`. Real server: device only, B-1118 | logic run locally; run by CI; not device tested |
 | T709 | Jellyfin browsing (T-709, #621): `JellyfinLogicTest`, `DictT709Test`. Real server: device only, B-1119 | run by CI; not device tested |
 | T710 | WebDAV copies (T-710, #623): `WebDavLogicTest`, `DictT710Test`. Upload: device only, B-1120 | logic run locally; run by CI; not device tested |
+| T711 | Playing field (T-711, #624): `PlayingFieldLogicTest`, `DictT711Test`. Data of a live game and drawing: device only, B-1121 | logic run locally; run by CI; not device tested |
