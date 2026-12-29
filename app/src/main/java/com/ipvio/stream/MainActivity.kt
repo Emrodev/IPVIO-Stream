@@ -1076,16 +1076,17 @@ private fun AppContent() {
         // The request stays set until then: clearing it cancels this effect
         val before = playing
         val ready = !LazySeries.isStub(item) || LazySeries.load(ctx, item) != null
-        WatchNext.request = null
-        if (item.kind == Kind.LIVE || playing !== before) return@LaunchedOnList   // something else was started meanwhile
+        if (item.kind == Kind.LIVE || playing !== before) { WatchNext.request = null; return@LaunchedOnList }   // something else was started meanwhile
         RemoteUi.show = false
         top = null; trail.clear(); browse = null; cats = null; adding = false
         pushTop(item)
-        if (!ready) return@LaunchedOnList   // the series page says why and tries again
+        if (!ready) { WatchNext.request = null; return@LaunchedOnList }   // the series page says why and tries again
         Sources.prepareResume(item, e)   // T-530
-        if (playing !== before) return@LaunchedOnList
+        if (playing !== before) { WatchNext.request = null; return@LaunchedOnList }
         val t = WatchStore.target(ctx, item, e)
         start(item, t.first, t.second, e.pos)
+        // Clear the request only after the suspending call above, else this effect cancels itself before start()
+        WatchNext.request = null
     }
     // T-383: a recommendation card opens the page of its title (nothing to resume). Only titles this app published are believed.
     LaunchedEffect(PreviewRow.request) {
