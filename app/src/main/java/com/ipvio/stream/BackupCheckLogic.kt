@@ -73,6 +73,7 @@ object BackupCheckLogic {
             ints("kidsAge"),
         "ipvio_sportalerts" to flags("remindersOn", "on", "mini", "mnames", "mtime") + ints("delay", "mpos", "msize", "mlayout"),
         "ipvio_sportleagues" to ints("seed"),
+        "ipvio_watchlist" to flags("desc") + ints("hours"),
         "ipvio_sportset" to
             flags("jump", "hideResults", "yours", "rowCrests", "rowChannel", "rowLeague") +
             ints("start", "density"),

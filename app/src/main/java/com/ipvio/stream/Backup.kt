@@ -55,7 +55,9 @@ object Backup {
         // T-625: switches of the own TV guide; its address can hold a login and only travels sealed (GUIDE)
         "ipvio_epg",
         // T-688: live channels of the Kids profile
-        "ipvio_kidslive"
+        "ipvio_kidslive",
+        // T-701: reminder words
+        "ipvio_watchlist"
     )
 
     /** Own API keys (TMDB, OMDb); not profile-scoped. Only travel inside the encrypted part of a sync. */

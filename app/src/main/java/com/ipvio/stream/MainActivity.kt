@@ -1120,6 +1120,17 @@ private fun AppContent() {
         }
     }
 
+    // T-701: the watchlist searches the loaded guide, after a guide load, after a change of the words and every 30 minutes
+    LaunchedEffect(Xmltv.channelCount, WatchList.version, Profiles.active, hasChannels) {
+        if (!hasChannels || Kids.active) return@LaunchedEffect
+        WatchList.init(ctx)
+        delay(20_000)
+        while (true) {
+            runCatching { WatchList.scan(ctx, PlaylistStore.channels) }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+            delay(1_800_000)
+        }
+    }
+
     // Settings "Play last channel / last movie or series at start" (once per app start).
     // What counts is what ran last: a channel or a movie / series.
     LaunchedEffect(hasChannels) {

@@ -7098,3 +7098,13 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `sel == EVENTS_CAT -> eventChannels` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Test steps (TV): 1. After the update nothing changes. 2. Switch "Event times from channel names" on. 3. Live TV: "Events by time" lists event channels, soonest first; the running one shows its title and progress. 4. TV guide: the event stands at its time in the app's time zone. 5. Change "Time zone of channel names": times move. 6. A channel with a real guide is unchanged. 7. Sports Hub: a sports event from a name can be found. 8. Switch off: category and entries are gone. 9. Large playlist on a Fire TV Stick: opening Live TV stays smooth.
 - Status: JVM `EventNameLogicTest`; **not device tested**.
+
+### B-1111 Reminders by word (T-701, #614)
+
+- Expected: under Settings > Live TV (tab of the reminders), "Reminders by word" holds words. While the app is open, a programme of the loaded TV guide whose title has a word as whole word gets a normal reminder, up to "Look ahead" (6, 12, 24 default, 48 hours), at most 5 waiting per word, favorites' channel first, once per broadcast. A deleted reminder does not come back. Removing a word removes its waiting reminders. Holding OK on a programme in the TV guide saves its title as a word. Words are per profile and in the backup. Without words nothing is searched.
+- Marker: `fun pick(` in `app/src/main/java/com/ipvio/stream/WatchListLogic.kt`
+- Marker: `fun setHours(c: Context, v: Int) { init(c);` in `app/src/main/java/com/ipvio/stream/WatchList.kt`
+- Marker: `WatchList.scan(ctx, PlaylistStore.channels)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `"ipvio_watchlist" to flags("desc")` in `app/src/main/java/com/ipvio/stream/BackupCheckLogic.kt`
+- Test steps (TV): 1. Add a word that stands in an upcoming title; within a minute a reminder appears in the list. 2. Delete that reminder, restart the app: it stays away. 3. Short OK on a later programme in the guide still sets or deletes a reminder; hold OK: toast, the title is a word. 4. Remove the word: its reminders go. 5. Second profile has its own words. 6. Large guide on a Fire TV Stick: no stutter while the search runs. 7. Start without a loaded playlist, reset the Live TV settings: the words are still there.
+- Status: JVM `WatchListLogicTest`, `WatchListSourceTest`; **not device tested**.

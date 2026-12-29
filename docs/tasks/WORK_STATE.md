@@ -1,3 +1,8 @@
+## UPDATE 2026-12-29 - T-701 reminders by word (#614, branch claude/issue-614-watchlist, on top of T-700)
+
+- `docs/tasks/T-701-reminder-words.md`. PR #625 (T-700) is green but not merged: the merge was refused by the session's permission check. Later branches build on the earlier ones.
+- Open: device steps of B-1111; adding a word from the search; website row.
+
 ## UPDATE 2026-12-28 - T-700 events from channel names (#613, branch claude/issue-613-event-names)
 
 - Session implementing #613 to #624 one after another (maintainer instruction); IDs from T-700, B-1110, T700 upwards.
