@@ -26,20 +26,20 @@ import kotlinx.coroutines.delay
  */
 @Composable
 internal fun HubFieldPanel(g: SportData.Game, modifier: Modifier = Modifier) {
-    var history by remember(g.key) { mutableStateOf(emptyList<Pair<Long, FieldLogic.Situation?>>()) }
+    var history by remember(g.key) { mutableStateOf(emptyList<Pair<Long, PlayingFieldLogic.Situation?>>()) }
     var now by remember(g.key) { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(g.key, g.situation) { history = FieldLogic.seen(history, g.situation, System.currentTimeMillis()) }
+    LaunchedEffect(g.key, g.situation) { history = PlayingFieldLogic.seen(history, g.situation, System.currentTimeMillis()) }
     LaunchedEffect(g.key) { while (true) { delay(5_000); now = System.currentTimeMillis() } }
-    val s = FieldLogic.delayed(history, maxOf(now, System.currentTimeMillis()), SportAlerts.delaySec * 1000L)
+    val s = PlayingFieldLogic.delayed(history, maxOf(now, System.currentTimeMillis()), SportAlerts.delaySec * 1000L)
     HubPanel(modifier) {
         Text("Spielfeld", color = Tok.TextHi, fontSize = 14.sp, fontWeight = FontWeight.Bold)
         if (s == null) {
             Text("Das Spielfeld folgt etwas später, damit es dem Bild nicht voraus ist.", color = Tok.TextLow, fontSize = 12.5.sp)
             return@HubPanel
         }
-        val pos = FieldLogic.position(s.spot, g.home.abbr, g.away.abbr)
+        val pos = PlayingFieldLogic.position(s.spot, g.home.abbr, g.away.abbr)
         val homeHas = s.possession == g.home.id
-        val gain = if (pos != null && s.possession.isNotEmpty()) FieldLogic.toGain(pos, s.distance, homeHas) else null
+        val gain = if (pos != null && s.possession.isNotEmpty()) PlayingFieldLogic.toGain(pos, s.distance, homeHas) else null
         val turf = Surf2
         val zone = Surf
         val line = Tok.TextLow

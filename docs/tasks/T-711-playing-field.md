@@ -13,7 +13,7 @@ Show where the ball is during a live American football game.
 
 ## Affected files
 
-`FieldLogic.kt`, `SportField.kt`, `DictT711.kt` (new); `SportData.kt`, `SportMatch.kt`, `Lang.kt`.
+`PlayingFieldLogic.kt`, `SportField.kt`, `DictT711.kt` (new); `SportData.kt`, `SportMatch.kt`, `Lang.kt`.
 
 ## Acceptance criteria
 
@@ -29,7 +29,7 @@ CHANGELOG, BEHAVIOUR-REGISTER B-1121, TESTING T711, WEBSITE.md.
 
 ## Test results
 
-`FieldLogicTest` locally. Rest in CI. Not device tested.
+`PlayingFieldLogicTest` locally. Rest in CI. Not device tested.
 
 ## Status
 

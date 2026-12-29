@@ -1,33 +1,38 @@
 package com.ipvio.stream
 
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
-/** T-711 (#624, B-1121): position of the ball. */
+/** T-460: input fields are recognisable on every background, also on "OLED black". */
 class FieldLogicTest {
-    @Test fun yardLineToPosition() {
-        assertEquals(35, FieldLogic.position("KC 35", "KC", "BUF"))
-        assertEquals(65, FieldLogic.position("BUF 35", "KC", "BUF"))
-        assertEquals(50, FieldLogic.position("50", "KC", "BUF"))
-        listOf("", "35", "NYG 35", "KC 60", "KC x").forEach { assertNull(it, FieldLogic.position(it, "KC", "BUF")) }
+    private fun half(rgb: Int): Int = (rgb shr 1) and 0x7F7F7F
+
+    @Test fun edgeStandsOutOnEveryBackground() = Look.BGS.forEach { b ->
+        // A field is sunken on a page or panel and a surface in a window (Field in Ui.kt)
+        val well = half(b.bg)
+        for (fill in listOf(well, b.surf)) for (around in listOf(b.bg, b.surf, well)) {
+            // Either the line or the fill itself sets the field apart
+            val c = maxOf(ThemeMath.contrast(FieldLogic.edgeOn(fill), around), ThemeMath.contrast(fill, around))
+            assertTrue("${b.name}: edge on ${Integer.toHexString(fill)} against ${Integer.toHexString(around)} = $c", c >= FieldLogic.MIN_CONTRAST)
+        }
     }
 
-    @Test fun lineToGainFollowsTheDirectionOfPlay() {
-        assertEquals(45, FieldLogic.toGain(35, 10, homeHasBall = true))
-        assertEquals(25, FieldLogic.toGain(35, 10, homeHasBall = false))
-        assertEquals(100, FieldLogic.toGain(97, 8, homeHasBall = true))
-        assertNull(FieldLogic.toGain(35, 0, homeHasBall = true))
+    @Test fun fieldAndSearchButtonsDrawTheEdgeAtRest() {
+        for (f in listOf("Ui.kt", "Header.kt", "CategoriesScreen.kt")) {
+            val src = File("src/main/java/com/ipvio/stream/$f").readText()
+            assertTrue(f, src.contains("else DS.FieldEdge"))
+        }
     }
+}
 
-    @Test fun nothingIsShownBeforeTheDelayIsOver() {
-        var h = FieldLogic.seen(emptyList<Pair<Long, String>>(), "a", 1_000)
-        h = FieldLogic.seen(h, "a", 2_000)
-        h = FieldLogic.seen(h, "b", 31_000)
-        assertEquals(2, h.size)
-        assertNull(FieldLogic.delayed(h, 20_000, 30_000))
-        assertEquals("a", FieldLogic.delayed(h, 40_000, 30_000))
-        assertEquals("b", FieldLogic.delayed(h, 61_000, 30_000))
-        assertEquals("b", FieldLogic.delayed(h, 31_000, 0))
+/** T-460: channel cards that are too narrow for a name beside the logo stack it. */
+class StackedChannelNameTest {
+    private val k = 960f / Design.WIDTH   // TV
+
+    @Test fun narrowCardsStackTheName() {
+        assertTrue(CardSizeLogic.stacksChannelName(112f, k))    // "Compact": eight cards in a row
+        assertTrue(!CardSizeLogic.stacksChannelName(141f, k))   // the default size keeps logo and name side by side
+        assertTrue(!CardSizeLogic.stacksChannelName(170f, k))
     }
 }

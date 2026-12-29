@@ -40,7 +40,7 @@ object SportData {
         /** End of a multi-day event (golf, cricket test), 0 = unknown. */
         val end: Long = 0L,
         /** T-711: state of play of a running American football game, null otherwise. */
-        val situation: FieldLogic.Situation? = null
+        val situation: PlayingFieldLogic.Situation? = null
     ) {
         val groupName: String get() = group.ifBlank { league }
         val key: String get() = "$league|$id"
@@ -275,11 +275,11 @@ object SportData {
     }
 
     /** T-711: "situation" of a football game; only with a yard line that can be read. */
-    private fun situation(comp: JSONObject): FieldLogic.Situation? {
+    private fun situation(comp: JSONObject): PlayingFieldLogic.Situation? {
         val s = comp.optJSONObject("situation") ?: return null
         val spot = s.optString("possessionText")
         if (spot.isBlank()) return null
-        return FieldLogic.Situation(
+        return PlayingFieldLogic.Situation(
             spot, s.optInt("distance", 0), s.optString("possession"), s.optString("downDistanceText"),
             s.optJSONObject("lastPlay")?.optString("text").orEmpty()
         )

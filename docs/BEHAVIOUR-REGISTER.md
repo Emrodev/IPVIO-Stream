@@ -7190,4 +7190,4 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `HubFieldPanel(g, Modifier.fillMaxWidth())` in `app/src/main/java/com/ipvio/stream/SportMatch.kt`
 - Marker: `situation = if (l.sport == "nfl") situation(comp) else null` in `app/src/main/java/com/ipvio/stream/SportData.kt`
 - Test steps (during a live game): 1. Open the game: after about the delay the field shows. 2. Compare the ball position and the possession with the picture, also after a change of possession (which end each team is on). 3. "Hide results": no field. 4. A soccer game: no change. 5. Cursor and tabs work as before with the remote.
-- Status: JVM `FieldLogicTest`; **not device tested**, the field names of the interface were not checked against a live answer.
+- Status: JVM `PlayingFieldLogicTest`; **not device tested**, the field names of the interface were not checked against a live answer.
