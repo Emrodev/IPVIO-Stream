@@ -86,6 +86,7 @@ object Mem {
         runCatching { SeriesMod.trim() }
         PlayerHandover.releaseKept("trim")   // T-342b (b4): the kept player is not worth memory on a shortage
         BillboardBake.clear()   // T-294: the baked billboard pictures (made again on the next title)
+        ReadAhead.giveBack()   // T-719: the ring of the larger read-ahead; playback asks for the rest again
     }
 }
 

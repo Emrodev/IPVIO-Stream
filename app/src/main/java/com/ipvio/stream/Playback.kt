@@ -127,6 +127,7 @@ object PlaybackPrefs {
         probe = p.getBoolean("probe", true)
         tunneling = p.getBoolean("tunneling", false)
         keepFrame = p.getBoolean("keep_frame", true)
+        readAhead = p.getBoolean("read_ahead", false)
         pipHome = p.getBoolean("pip_home", false)
         retryLevel = PlaybackTuningLogic.clamp(p.getInt("retry_level", PlaybackTuningLogic.NORMAL))
         liveFallback = p.getBoolean("live_fallback", false)
@@ -158,6 +159,10 @@ object PlaybackPrefs {
     fun setFallback(c: Context, v: Boolean) { autoFallback = v; prefs(c).edit().putBoolean("fallback", v).apply() }
     fun setProbe(c: Context, v: Boolean) { probe = v; prefs(c).edit().putBoolean("probe", v).apply() }
     fun setTunneling(c: Context, v: Boolean) { tunneling = v; prefs(c).edit().putBoolean("tunneling", v).apply() }
+    /** T-719 (#586): larger read-ahead for movies (beta). Off by default; read when a stream is opened ([ReadAhead]). */
+    var readAhead by mutableStateOf(false)
+        private set
+    fun setReadAhead(c: Context, v: Boolean) { readAhead = v; prefs(c).edit().putBoolean("read_ahead", v).apply() }
     /** T-706 (#617): the Home key puts the playing video into Android's small window. Off by default. */
     var pipHome by mutableStateOf(false)
         private set

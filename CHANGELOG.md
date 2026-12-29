@@ -16,6 +16,10 @@
 
 - Live TV (#612): holding OK on a channel now lists the qualities of that channel from all categories, not only from the open one. The channel list itself is unchanged, hidden and private categories add nothing, and it needs "Bundle channel qualities" (on by default). Favorites, own channel lists and recordings are as before. Not device tested.
 
+- New switch "Larger read-ahead for movies (beta)" under Settings > Player > "Network and frame rate", off by default (#586, T-719). Movies and episodes are read further ahead into working memory, up to 128 MB on top of the player buffer, over the same single connection, to bridge short slowdowns of line or provider. Only on devices with Android 8.1 or newer and more than 3 GB of working memory; not for Live TV, catch-up, downloads, HLS or DASH. It does not help when the line is permanently slower than the movie. Not device tested.
+
+- Diagnostics report: for every movie and episode a new line "Movie buffer" with bitrate, byte limit, the most that was buffered and, for each interruption, the seconds in the buffer and the seconds until it went on. Numbers only, no address, title or account (#586, T-719 step 1). Not device tested.
+
 - Incognito mode (T-720): while it is on, the app remembers nothing: no history, no "Continue watching", no watched marks, no search history. Switch it in the player menu, under Settings > Storage > "History" or with a color key. It ends when you switch it off or close the app; an eye icon shows that it is on. Not device tested.
 
 - Profile pictures (T-721): twelve drawn pictures to choose from under Settings > Profiles > "Choose picture", shown at "Who's watching?" and in the header. Without a picture the first letter stays. Not device tested.

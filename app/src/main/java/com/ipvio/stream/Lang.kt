@@ -116,6 +116,7 @@ object Lang {
         loadT715Texts()  // T-715, T-716: keys of the TV remote, buttons in the live view
         loadT717Texts()  // T-717: layouts of the series page
         loadT722Texts()  // T-722, T-724: remote keys, "Recently watched" of the player
+        loadT719Texts()  // T-719: larger read-ahead for movies
         loadT720Texts()  // T-720, T-721: incognito mode, profile pictures
         loadT712Texts()  // T-712: open channel data
         loadT711Texts()  // T-711: playing field
