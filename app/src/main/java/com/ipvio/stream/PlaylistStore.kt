@@ -308,6 +308,7 @@ object PlaylistStore {
      * the playlist's real counts (the window is smaller), and the clean-up of old files runs when switched on (G5).
      */
     private fun afterStore(c: Context, u: String, b: Built) {
+        prefs(c).edit().putInt("cut_" + key(u), b.parsed.report.leftOut).apply()   // T-731
         setDbMarker(c, u, if (b.db != null) b.stamp else 0L)
         val w = b.db ?: return
         prefs(c).edit().putString("cnt_" + key(u), PlaylistCountLogic.encode(PlaylistCountLogic.TypeCounts(w.total[0], w.total[1], w.total[2]))).apply()
@@ -680,7 +681,7 @@ object PlaylistStore {
      */
     class ContentAsk(
         val cats: List<ContentChoiceLogic.Category>, val appLang: String,
-        /** The categories left out by an earlier choice of this playlist (null = first choice: the languages decide). */
+        /** The categories left out by an earlier choice of this playlist (null = first choice: everything starts selected). */
         val initial: Set<String>? = null,
         /** Categories of the earlier choice's scan; those not in it are new (empty = none known). */
         val known: Set<String> = emptySet(),
@@ -1139,7 +1140,7 @@ object PlaylistStore {
      * again took over both without asking.
      */
     private fun forgetLoad(c: Context, url: String) {
-        prefs(c).edit().remove(apiKey(url)).apply()
+        prefs(c).edit().remove(apiKey(url)).remove("cut_" + key(url)).apply()
         listRefused.remove(key(url))
         ContentChoiceStore.clear(c, url)
     }
@@ -1247,6 +1248,21 @@ object PlaylistStore {
 
     fun typeCounts(c: Context, url: String): PlaylistCountLogic.TypeCounts? =
         PlaylistCountLogic.decode(prefs(c).getString("cnt_" + key(url), null))
+
+    /**
+     * T-731: what the content choice of a playlist hides, for Settings > Playlists: the entries (counted at the last read, 0 = not known,
+     * e.g. when only the chosen categories are downloaded) and the categories. null = the playlist has no choice.
+     */
+    fun leftOut(c: Context, url: String): Pair<Int, Int>? =
+        ContentChoiceStore.get(c, url)?.takeIf { it.isNotEmpty() }?.let { prefs(c).getInt("cut_" + key(url), 0) to it.size }
+
+    /** T-731: is a stored content choice of [u] left over from a playlist that was deleted? [prev] = the unfinished add. */
+    private fun oldChoice(u: String, prev: LoadLogic.Pending?, save: Boolean, resumed: Boolean): Boolean =
+        ContentChoiceLogic.isOld(save, resumed, lists.any { PlaylistLogic.normalizeUrl(it.url) == u }, prev?.url == u)
+
+    /** Adding [u] now shows the question for its content (see [loadInner]). Reads the disk. */
+    fun asksContent(c: Context, u: String): Boolean =
+        AppSettings.chooseContent && (ContentChoiceStore.get(c, u) == null || oldChoice(u, pending(c), save = true, resumed = false))
     private fun gzFile(c: Context, url: String) = File(c.filesDir, "pl_" + key(url) + ".m3u.gz")
     private fun rawFile(c: Context, url: String) = File(c.filesDir, "pl_" + key(url) + ".m3u")
     /** Stalker portal: categories of which only the newest titles were fetched while loading (see [StalkerMore]). */
@@ -3818,6 +3834,11 @@ object PlaylistStore {
                 val prev = pending(c)
                 // Last attempt crashed or was too big, now restarted by hand: show the languages again for a large list
                 forceAsk = !resumed && prev != null && prev.url == u && (prev.interrupted || prev.msg == MSG_TOO_BIG)
+                // T-731: up to 1.6 deleting a playlist kept its content choice; it must not hide titles of the playlist added now
+                if (oldChoice(u, prev, save, resumed) && ContentChoiceStore.get(c, u) != null) {
+                    ContentChoiceStore.clear(c, u)
+                    Diag.note("Content choice: an old one of this address was dropped, the playlist is added anew")
+                }
                 val started = LoadLogic.started(prev, u, resumed)
                 writePending(c, started)
                 leanResume = resumed && LoadLogic.leanResume(started.attempts)

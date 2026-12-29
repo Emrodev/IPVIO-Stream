@@ -111,6 +111,7 @@ object Lang {
         loadT674Texts()  // T-674: connection possibly used by another device
         loadT686Texts()  // T-686: preload the next episode
         loadT676Texts()  // T-676: last picture when changing channels
+        loadT731Texts()  // T-731: what the content choice hides
         loadT712Texts()  // T-712: open channel data
         loadT711Texts()  // T-711: playing field
         loadT710Texts()  // T-710: network folder
