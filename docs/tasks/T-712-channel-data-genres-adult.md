@@ -26,22 +26,23 @@ Steps 2 and 3 can be two pull requests; step 2 first, it carries less risk.
 | News | `news` (not `business` or `weather`) |
 | Music | `music` |
 
-### Decisions for the maintainer
+### Decisions of the maintainer (2026-12-29)
 
-1. Switch off by default (recommended: the app contacts another server only when asked), or on for everyone?
-2. Genres and adult detection under one switch (recommended), or two?
-3. Should an adult channel found this way also ask for the PIN and disappear from Home and search, exactly like one found by name (recommended), or only be left out of the genres?
+1. The switch is off by default.
+2. One switch for genres and adult detection.
+3. An adult channel found this way is treated exactly like one found by name.
 
 ## Changes
 
-- `LogoLogic.kt`: the index entry gets genres and the adult mark; the lookup returns the entry, not only the logo address. New line format, because the reader accepts exactly four columns.
-- `ChannelLogos.kt`: reads `categories` and `is_nsfw`; also keeps channels without a logo; loads when logos *or* the new switch is on. New cache file name, so an old copy is loaded again instead of being read wrongly (a cache, no user data).
-- New `ChannelDataLogic.kt` (no Android imports): the table above, the "or" rules, the answer for ambiguous names.
-- `LiveGenre.kt`: `matches` and `compute` add the genres of the collection; the stored results are dropped once the data is there.
-- `ParentalLogic.kt`: a check that takes the whole `Item`. Today's `isAdult(group, title)` has no channel ID or kind, so it stays for movies, series and category names.
-- Callers that decide about live channels switch to that check: `Parental.kt`, `PlaylistStore.kt`, `PrivateLogic.kt`, `WatchList.kt`, `KidsSettings.kt`, `KidsScreen.kt`, `LiveTab.kt`, `RemoteBrowse.kt`, `SublistLogic.kt`, `Boomer.kt`, `HomeScreen.kt`, `PipLogic.kt`, `SettingsHub.kt`. The full list is checked at the start of the work; about 35 places use the old check.
-- Settings page and a new dictionary file: the switch and its description in every UI language.
-- `Backup.kt`, `BackupCheckLogic.kt`: only if the switch gets a new preferences file. Preferred: a new key in `ipvio_logos`.
+- New `ChannelDataLogic.kt` (no Android imports): genre table, adult mark, stored form, matching by guide ID, then name and country; `KnownChannels` holds the index and the names already looked up.
+- New `ChannelData.kt`: the switch (new key `data` in `ipvio_logos`), the stored copy, and what is made again when new data arrives. The file is not in the cache folder: when Android clears that, marked channels would show until the next download.
+- `ChannelLogos.kt`: one read of `channels.json` writes the logo list and the channel data, whichever is needed. The format of the logo list stays, so existing copies stay valid (changed from the plan).
+- `LiveGenre.kt`, `ParentalLogic.kt`: the "or" rules. The check with an `Item` is used wherever live channels can come up; movies and series keep the text check.
+- `PlaylistStore.kt`: waits up to five seconds for the stored copy before it filters adult channels at the start, off the main thread, so none shows for a moment.
+- `StartedTitlesLogic.kt`: keeps the guide ID, or a private channel found by it would be recorded in the history.
+- `Parental.kt`, `PrivateCats.kt`, `HomeScreen.kt`, `LiveTab.kt`, `KidsScreen.kt`, `KidsSettings.kt`, `SettingsHub.kt`: lists are made again with new data.
+- `LiveSettingsUi.kt`, `SettingsHub.kt`, `DictT712.kt`, `Lang.kt`: the switch on two pages. With a PIN and hidden adult content it cannot be switched off outside the unlocked parental control page (added while implementing: otherwise the PIN could be bypassed there).
+- `SettingsReset.kt`, `BackupCheckLogic.kt`, `General.kt`: reset, backup, start.
 
 ## Not changed
 
@@ -68,7 +69,7 @@ Steps 2 and 3 can be two pull requests; step 2 first, it carries less risk.
 
 - **A wrong mark hides a normal channel.** Off by default; ambiguous names are not marked.
 - **False sense of safety.** The collection is not complete. The description must not promise that every adult channel is found.
-- **Timing.** Until the data is loaded, an adult channel can be visible. Loading the stored copy first shortens this to the first use; a missed caller would leave a gap for good, so every caller is checked.
+- **Timing.** Until the first download is done, an adult channel can be visible. Later starts wait for the stored copy. A missed caller would leave a gap for good; a test checks the files with live channels.
 - **Speed and memory.** One lookup per channel on large playlists, and more entries in memory than for logos alone. `channels.json` is about 8 MB, read as a stream. Not measured on a device.
 - **Privacy.** A request to `iptv-org.github.io` shows that server the IP address. No playlist data is sent.
 - **Match rate unknown.** Never tried with a real provider playlist.
@@ -82,13 +83,13 @@ Steps 2 and 3 can be two pull requests; step 2 first, it carries less risk.
 
 ## Test results
 
-- JVM tests (table, "or" rules, ambiguous names, movies unaffected, old cache file, genres with and without data): not run, not written yet.
-- `behaviour-check.sh`, `ui-check.sh`, `focus-check.py`, `untranslated-check.py`: not run.
-- CI: not run.
+- `ChannelDataLogicTest` and the tests of the changed logic: `ChannelDataLogicTest`, `StartedTitlesLogicTest`, `ParentalLogicTest`, `LogoLogicTest`: 24 of 24 locally (with a stand-in for `Models.kt`). `PipLogicTest`, `DictT712Test`, `SettingsResetCoverageTest`: only in CI.
+- Real `channels.json` on a computer, channel names of the collection itself: of 378 marked channels the text rule finds 16, with the data 371; no unmarked channel is marked. The index takes about 7 MB. Match rate with a real playlist: not measured.
+- `behaviour-check.sh`, `ui-check.sh`, `focus-check.py`, `untranslated-check.py`: passed.
+- CI: not run at the time of writing; see the pull request or the commit.
+- Download from iptv-org: not run (the host is blocked in the build environment). The fields were compared with the published `channels.json`.
 - Device test on Fire TV and Android TV, with a large playlist: not run.
 
 ## Status
 
-Needs maintainer approval before implementation.
-
-planned
+Implemented, approved by the maintainer. Device test open.

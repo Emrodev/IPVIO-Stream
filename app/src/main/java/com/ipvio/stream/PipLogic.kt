@@ -12,7 +12,7 @@ object PipLogic {
      * is yes. [isPrivate] = in a private category.
      */
     fun restricted(kids: Boolean, known: Item?, isPrivate: Boolean): Boolean =
-        kids || isPrivate || known == null || ParentalLogic.isAdult(known.group, known.title)
+        kids || isPrivate || known == null || ParentalLogic.isAdult(known)
 
     /** Width and height for the window; Android refuses shapes beyond 2.39 : 1. An unknown size gives 16 : 9. */
     fun aspect(width: Int, height: Int): Pair<Int, Int> = when {

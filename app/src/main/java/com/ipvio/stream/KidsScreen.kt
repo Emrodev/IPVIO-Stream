@@ -77,7 +77,7 @@ internal fun KidsRoot() {
 
     val all = PlaylistStore.channels
     val titles by produceState<KidsTitles?>(
-        null, all, SmartCatFetch.version, SmartCatFetch.ageVersion, Classifier.version, MetaRepo.indexReady, PrivateCats.version
+        null, all, SmartCatFetch.version, SmartCatFetch.ageVersion, Classifier.version, MetaRepo.indexReady, PrivateCats.version, ChannelData.version
     ) {
         value = withContext(BgWork.io) {
             runCatching {
@@ -86,7 +86,7 @@ internal fun KidsRoot() {
                     ctx, MenuLogic.KIDS, all, shown.filter { it.kind == Kind.MOVIE }, shown.filter { it.kind == Kind.SERIES }, true
                 )
                 val index = ChannelIndexes.of(all.filter { it.kind == Kind.LIVE })
-                val live = liveIds.mapNotNull { index.find(it) }.filterNot { ParentalLogic.isAdult(it.group, it.title) }
+                val live = liveIds.mapNotNull { index.find(it) }.filterNot { ParentalLogic.isAdult(it) }
                 KidsTitles(LangVersions.merge(hub?.movies.orEmpty()), LangVersions.merge(hub?.series.orEmpty()), live, hub)
             }.getOrNull()
         }

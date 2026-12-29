@@ -202,6 +202,7 @@ object General {
         cardArt = p.getInt("card_art", 0).coerceIn(0, 1)
         previewStyle = p.getInt("preview_style", 0).coerceIn(0, 1)
         Parental.init(c)
+        ChannelData.init(c)   // T-712: before the playlist is read
         LangFilter.init(c)
         PlayerLocale.locale = Lang.locale()
     }

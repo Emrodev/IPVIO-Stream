@@ -97,6 +97,19 @@ internal fun ChannelLogosSection(ctx: Context) {
     )) { ChannelLogos.setMode(ctx, it) }
 }
 
+/** T-712: genres and adult marks of the open collection, on the Live TV and the parental control page. */
+@Composable
+internal fun ChannelDataRow(ctx: Context) {
+    ChannelData.init(ctx)
+    ToggleRow(
+        "Freie Senderdaten nutzen",
+        "Ergänzt die Genre-Kategorien in Live TV und die Erkennung von Sendern für Erwachsene mit der offenen Sammlung iptv-org, zugeordnet über die TV-Guide-Kennung oder den Sendernamen. Die eigene Erkennung der App bleibt. Nicht jeder Sender ist in der Sammlung. Sie sieht die IP-Adresse deines Geräts.",
+        ChannelData.on
+    ) { v ->
+        if (!ChannelData.setOn(ctx, v)) AppToast.show(ctx, Lang.tr("Mit PIN geschützt: bitte unter Jugendschutz ausschalten"))
+    }
+}
+
 /** T-704 (#618): countries of the public guides. */
 @Composable
 internal fun PublicGuideSection(ctx: Context) {

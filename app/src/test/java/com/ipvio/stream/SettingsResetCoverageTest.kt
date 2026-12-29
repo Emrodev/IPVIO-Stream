@@ -75,6 +75,7 @@ class SettingsResetCoverageTest {
         "WatchList.setHours" to "WatchList.setHours(", "WatchList.setInDesc" to "WatchList.setInDesc(",   // T-701
         "EpgShift.setOn" to "EpgShift.setOn(",   // T-702
         "ChannelLogos.setMode" to "ChannelLogos.setMode(",   // T-703
+        "ChannelData.setOn" to "ChannelData.setOn(",   // T-712
         "PlaybackPrefs.setPipHome" to "PlaybackPrefs.setPipHome(",   // T-706
         "WebDav.setAuto" to "WebDav.setAuto(",   // T-710
         "Reminders.setLead" to "Reminders.setLead(", "DriveSync.setAutoRecordings" to "DriveSync.setAutoRecordings(",

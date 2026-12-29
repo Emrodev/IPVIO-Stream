@@ -180,7 +180,7 @@ private const val ALL_GROUPS = "*all"
 @Composable
 private fun KidsChannels(ctx: Context, id: Int, onClose: () -> Unit) {
     val all = PlaylistStore.channels
-    val list = remember(all) { PrivateCats.filter(all).filter { it.kind == Kind.LIVE && !ParentalLogic.isAdult(it.group, it.title) } }
+    val list = remember(all, ChannelData.version) { PrivateCats.filter(all).filter { it.kind == Kind.LIVE && !ParentalLogic.isAdult(it) } }
     var chosen by remember { mutableStateOf(Kids.liveIds(ctx, id)) }
     var group by remember { mutableStateOf(ALL_GROUPS) }
     val groups by produceState(emptyList<String>(), list) {

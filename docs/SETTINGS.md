@@ -62,6 +62,10 @@ Recordings are listed under *Live TV > Recordings* and in the settings, where yo
 
 Settings > Live TV: "Add channel logos": Off (default), Missing only, All known channels. Source: iptv-org (channel and logo lists, refreshed weekly). "Own logo" in the channel menu takes a picture address; blank removes it. SVG pictures are skipped.
 
+## Open channel data
+
+Settings > Live TV and Settings > Parental controls: "Use open channel data", off by default. Adds genres and adult marks of iptv-org to the app's own detection for live channels (list refreshed weekly). With a PIN and hidden adult content it can only be switched off under Parental controls.
+
 ## Network folder for recordings
 
 Settings > Live TV: WebDAV folder with basic login (digest login and SMB are not supported). Copies after a recording, only on unmetered networks.

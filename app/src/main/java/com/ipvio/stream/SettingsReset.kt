@@ -87,6 +87,7 @@ object SettingsReset {
                 EventNames.setOn(ctx, false)
                 EventNames.setZone(ctx, 0)
                 ChannelLogos.setMode(ctx, LogoLogic.OFF)
+                ChannelData.setOn(ctx, false)   // T-712: stays on while the parental PIN protects it
                 Reminders.setLead(ctx, DEFAULT_REMINDER_LEAD_MIN)
                 WatchList.setHours(ctx, WatchListLogic.DEFAULT_HOURS)
                 WatchList.setInDesc(ctx, false)

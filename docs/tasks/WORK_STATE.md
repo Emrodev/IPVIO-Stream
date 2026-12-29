@@ -1,3 +1,9 @@
+## UPDATE 2026-12-29 - T-712 open channel data (branch claude/sweet-cerf-t8bdx8)
+
+- `docs/tasks/T-712-channel-data-genres-adult.md`. Implemented; the three decisions are the maintainer's.
+- Pull requests #625 to #636 are merged into `dev`, with fixes for the reminder words (T-701), the guide time zone (T-702), picture-in-picture for movies (T-706) and two planned recordings in a row (T-707).
+- Open: device steps of B-1122 and of the entries of T-700 to T-711.
+
 ## UPDATE 2026-12-29 - T-711 playing field (#624, branch claude/issue-624-playing-field, on top of T-710) and end of the run
 
 - `docs/tasks/T-711-playing-field.md`. PR #635 (T-710) green, not merged.
