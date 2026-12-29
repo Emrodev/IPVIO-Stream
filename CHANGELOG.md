@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Channel logos (#619): a new setting "Add channel logos" under Settings > Live TV (off by default) fills in logos from the open collection iptv-org, for missing ones or all known channels; "Own logo" in the channel menu sets a logo by address. With the setting on, the collection and the picture servers see your device's IP address. Not device tested; the download was not run before release.
+
 - TV guide: a provider guide that is shifted by hours is now detected and corrected by comparing it with the provider's short guide of a few channels (#615). On by default, with a switch and the detected value under Settings > Live TV, TV guide. An own TV guide is not changed. Not device tested.
 
 - New: "Reminders by word" (#614). Enter a league, team or name under Settings > Live TV and the app sets reminders for matching programmes of the TV guide by itself (look ahead 6 to 48 hours, at most 5 per word). Holding OK on a programme in the TV guide saves its title. It searches only while the app is open. Not device tested.

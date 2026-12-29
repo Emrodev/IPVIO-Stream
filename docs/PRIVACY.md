@@ -23,6 +23,10 @@ Connecting Trakt is optional and off until you do it in *Settings > Import & Tra
 
 Metadata services (TMDB, OMDb, subtitle services) are only used with keys you enter yourself, and receive the titles you look up. If you switch on *Smart categories* and agree, the app also asks TMDB for general lists of titles (for example all heist movies; with the *Anime hub* switched on also lists of anime), about once a month; your playlist is compared with them on the device and not sent. With the *Kids hub* switched on and agreed to, the app additionally asks TMDB for the age rating of every title of your playlist with the genre Kids, Family or Animation, by its TMDB number (again after six months, unrated ones after one month). Your playlist provider receives the requests needed to play and list content. The app checks GitHub for updates.
 
+## Channel logos (optional)
+
+Off by default (*Settings > Live TV > Add channel logos*). When on, the app downloads the channel and logo lists of the open project iptv-org (`https://iptv-org.github.io/api/`, hosted on GitHub Pages) about once a week and loads the pictures from the addresses listed there. These servers see your device's IP address and which pictures it asks for. No playlist addresses, logins or channel names are sent. A logo address you enter yourself is contacted the same way.
+
 ## Help on your phone
 
 The help QR codes and buttons open the project's help website on GitHub Pages (`https://emrodev.github.io/IPVIO-Stream/`). The TV itself sends nothing. The link contains the topic, the error code, the app language, the app version and the device model, never playlist addresses, logins or channel names. The website sets no cookies and has no tracking; GitHub, as the host, sees the request like for any website.

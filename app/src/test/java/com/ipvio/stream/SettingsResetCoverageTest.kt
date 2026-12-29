@@ -74,6 +74,7 @@ class SettingsResetCoverageTest {
         "EventNames.setOn" to "EventNames.setOn(", "EventNames.setZone" to "EventNames.setZone(",   // T-700
         "WatchList.setHours" to "WatchList.setHours(", "WatchList.setInDesc" to "WatchList.setInDesc(",   // T-701
         "EpgShift.setOn" to "EpgShift.setOn(",   // T-702
+        "ChannelLogos.setMode" to "ChannelLogos.setMode(",   // T-703
         "Reminders.setLead" to "Reminders.setLead(", "DriveSync.setAutoRecordings" to "DriveSync.setAutoRecordings(",
         "Xmltv.setOwnFirst" to "Xmltv.setOwnFirst(", "Xmltv.setPreferGuideLogos" to "Xmltv.setPreferGuideLogos(",
         "AudioLevel.setMode" to "AudioLevel.reset(", "AudioLevel.setCustom" to "AudioLevel.reset(",
@@ -92,6 +93,7 @@ class SettingsResetCoverageTest {
         "SportLeagues.setSport",                                   // what the user follows, like favorites
         "SportAlerts.setTeamMute", "SportAlerts.setGameMute",      // chosen per team and game
         "Xmltv.setCustom", "AppUpdate.setUrl",                     // own addresses
+        "ChannelLogos.setOwn",                                     // T-703: own logos, chosen per channel
         "AppDns.set",                                              // DNS server: kept by both resets (maintainer decision)
         "Parental.setHide", "Parental.setHomeHide", "Parental.setPin", "Parental.setPinFor", "PrivateCats.setParental",   // child protection
         "Profiles.setAsk",                                         // part of the profile setup

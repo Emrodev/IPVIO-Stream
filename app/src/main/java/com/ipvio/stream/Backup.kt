@@ -57,7 +57,9 @@ object Backup {
         // T-688: live channels of the Kids profile
         "ipvio_kidslive",
         // T-701: reminder words
-        "ipvio_watchlist"
+        "ipvio_watchlist",
+        // T-703: logo setting and own channel logos
+        "ipvio_logos"
     )
 
     /** Own API keys (TMDB, OMDb); not profile-scoped. Only travel inside the encrypted part of a sync. */

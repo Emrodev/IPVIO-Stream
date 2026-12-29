@@ -58,6 +58,10 @@ missing anything, jump back with the rewind keys or "30 s back", and return with
 player records the current show until its end in the TV guide (from its beginning if it is still in the buffer).
 Recordings are listed under *Live TV > Recordings* and in the settings, where you can also choose internal storage or a USB stick.
 
+## Channel logos
+
+Settings > Live TV: "Add channel logos": Off (default), Missing only, All known channels. Source: iptv-org (channel and logo lists, refreshed weekly). "Own logo" in the channel menu takes a picture address; blank removes it. SVG pictures are skipped.
+
 ## Time zone of the provider's guide
 
 Settings > Live TV, TV guide: "Correct the TV guide's time zone automatically", on by default. Compares the provider's XMLTV with the short guide of up to 8 channels once in 12 hours; moves it only when two channels agree. Not for own guides. A per-channel offset (#555, point 4) does not exist yet; it would apply on top.
