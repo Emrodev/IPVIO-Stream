@@ -1,6 +1,6 @@
 ## UPDATE 2026-12-29 - T-731 content choice visible (branch claude/great-gauss-bo4jx5)
 
-- `docs/tasks/T-731-content-choice-visible.md`, B-1143. Waits for the user: does "Choose content" > "Load everything" bring all titles back?
+- `docs/tasks/T-731-content-choice-visible.md`, B-1143. Confirmed by the user: "Choose content" > "Load everything" brought all titles back.
 - Run here: `testDebugUnitTest` 5,127 tests, 0 failed, 3 skipped; behaviour-check, ui-check, focus-check, untranslated-check and protected-check clean. No APK built, Android Lint not run. **Not device tested.**
 
 ## UPDATE 2026-12-29 - T-730 short Xtream lists (branch claude/great-gauss-bo4jx5)

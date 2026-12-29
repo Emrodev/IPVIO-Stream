@@ -4,7 +4,7 @@
 
 Follow-up of T-730. The log of the user (1.6): 62,430 entries downloaded (8,304 + 37,192 + 16,934, exactly the provider's numbers), 2,758 live, 6 movies and 6 series shown, 374 divider lines, 72 by the language filter. 59,214 entries are not explained by the visible part of the line, and `contentChoice=true` says that the playlist has a stored choice. There is no "Content choice: ..." line, so the app did not ask while adding.
 
-**Very likely, not confirmed by the user:** the choice came from an earlier add of the same address; 1.6 kept it at deletion. "Reload from scratch" does not touch it. Not explained: the first attempt had 246,587 entries.
+**Confirmed by the user:** "Choose content" > "Load everything" brought all titles back, so the stored choice hid them. **Not proven:** where it came from. The user never left anything out on purpose; likely the old preselection (other languages switched off, "Load" focused) at an earlier add of the same address, which 1.6 kept at deletion. "Reload from scratch" does not touch it. Not explained: the first attempt had 246,587 entries.
 
 ## Changes (approved by the maintainer)
 

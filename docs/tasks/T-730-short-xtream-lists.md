@@ -4,7 +4,7 @@
 
 A user of 1.6 (Google TV Streamer) added a second Xtream playlist with "Load everything". First attempt: 2,758 of 8,304 channels, 0 of 37,192 movies, 18 of 16,934 series. After deleting and adding it again: 8,304 channels, 6 movies, 6 series. The app reported nothing.
 
-**Update: the log showed another cause.** All 62,430 entries arrived; the app hid 59,214 of them, very likely through an old content choice. See T-731. Point 4 below removes that choice at deletion; the check for short lists would not have helped here and stays as a safeguard: it closes gaps in the code that let a short list pass as complete.
+**Update: the log showed another cause.** All 62,430 entries arrived; the app hid 59,214 of them, through a stored content choice (confirmed by the user). See T-731. Point 4 below removes that choice at deletion; the check for short lists would not have helped here and stays as a safeguard: it closes gaps in the code that let a short list pass as complete.
 
 ## Found
 
