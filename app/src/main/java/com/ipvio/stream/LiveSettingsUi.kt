@@ -24,6 +24,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Settings > Live TV: the Up and Down keys of the player. */
@@ -90,6 +91,49 @@ internal fun ChannelLogosSection(ctx: Context) {
     SelectRow("Senderlogos ergänzen", modes[mode], modes, mode, help = listOf(
         "Lädt Logos aus der offenen Sammlung iptv-org, zugeordnet über die TV-Guide-Kennung oder den Sendernamen mit Land. Im Zweifel bleibt es ohne Logo. Die Sammlung und die Server der Bilder sehen dabei die IP-Adresse deines Geräts. Ein eigenes Logo für einen Sender: Sender gedrückt halten > „Eigenes Logo“."
     )) { ChannelLogos.setMode(ctx, it) }
+}
+
+/** T-704 (#618): countries of the public guides. */
+@Composable
+internal fun PublicGuideSection(ctx: Context) {
+    Xmltv.loadSettings(ctx)
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var listing by remember { mutableStateOf<Map<String, List<String>>?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    fun name(code: String) = java.util.Locale("", PublicGuideLogic.iso(code)).getDisplayCountry(Lang.locale()).ifBlank { code }
+    fun reload() = Xmltv.start(ctx, PlaylistStore.epgUrls, PlaylistStore.channels, force = true)
+    SectionTitle("Freie TV-Guides")
+    Hint(
+        "Füllt Sender ohne Programm aus der freien Sammlung epgshare01.online, höchstens 3 Länder. Der TV-Guide des Anbieters und dein eigener gehen immer vor. " +
+            "Die Sammlung sieht dabei die IP-Adresse deines Geräts. Sie kann jederzeit verschwinden."
+    )
+    val chosen = PublicGuides.countries
+    androidx.compose.foundation.layout.Box {
+        PillRow {
+            SmallPill("Land wählen") {
+                if (!loading) {
+                    loading = true
+                    scope.launch {
+                        val found = PublicGuides.listing()
+                        loading = false
+                        if (found == null) AppToast.show(ctx, Lang.tr("Die Sammlung ist nicht erreichbar"))
+                        else listing = found
+                    }
+                }
+            }
+            if (chosen.isNotEmpty()) SmallPill("Ausschalten") { PublicGuides.clear(ctx); reload() }
+        }
+        listing?.let { found ->
+            val codes = found.keys.sortedBy { name(it) }
+            OptionPopup(codes.map { name(it) }, -1, { listing = null }, codes.map { if (it in PublicGuides.countries) AIcon.Check else null }) { i ->
+                listing = null
+                val next = PublicGuideLogic.toggle(PublicGuides.countries, codes[i])
+                if (next == PublicGuides.countries) AppToast.show(ctx, Lang.tr("Höchstens 3 Länder"))
+                else { PublicGuides.choose(ctx, next, found); reload() }
+            }
+        }
+    }
+    if (chosen.isNotEmpty()) Text(raw = true, text = chosen.joinToString(", ") { name(it) }, color = Muted, fontSize = 15.sp)
 }
 
 /** Settings > Live TV: rewind (buffer on the device) and recordings. */

@@ -7124,3 +7124,12 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `ChannelLogos.asking = (listOf(item) + variants)` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
 - Test steps: 1. After the update nothing changes. 2. "Missing only": within a minute channels without logo get one, others stay. 3. "All known channels": logos change; check some for wrong matches. 4. Hold a channel > "Own logo …", enter a picture address (also with the phone keyboard): it shows everywhere; clear the field: it goes. 5. No internet: no crash, old logos stay. 6. Weak device: opening the setting does not freeze or crash.
 - Status: JVM `LogoLogicTest`; **not device tested**; the download was never run (the host is blocked in the build environment).
+
+### B-1114 Public guides fill gaps (T-704, #618)
+
+- Expected: off until a country is chosen (Settings > Live TV, TV guide, "Public TV guides"); nothing is contacted before. With up to 3 countries, channels without programmes in the provider's and the own guide get them from epgshare01.online, matched by guide ID, then name and country. The provider's XMLTV, the own guide and the provider's short guide always go first. "Turn off" removes them with the next load. A source that cannot be reached leaves the app as before.
+- Marker: `PublicGuideLogic.mayFill(k, map, red, fromPublic)` in `app/src/main/java/com/ipvio/stream/Epg.kt`
+- Marker: `!Xmltv.isPublic(item)) return local.take(8)` in `app/src/main/java/com/ipvio/stream/Epg.kt`
+- Marker: `const val MAX_COUNTRIES = 3` in `app/src/main/java/com/ipvio/stream/PublicGuideLogic.kt`
+- Test steps: 1. After the update nothing changes. 2. Choose a country: the list shows countries, the guide reloads, channels without programme get one; channels with a guide are unchanged. 3. Three countries on a Fire TV Stick: no crash, note load time and whether the guide is cut for memory. 4. "Turn off": the added programmes go. 5. Without internet: toast "The collection cannot be reached".
+- Status: JVM `PublicGuideLogicTest`; **not device tested**; the source was never contacted during development.

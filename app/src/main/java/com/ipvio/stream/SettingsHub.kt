@@ -1650,6 +1650,7 @@ private fun LivePage(ctx: Context) {
     }
     // T-153: own guide as fallback or first, guide logos, own choice per channel
     GuideShiftSection(ctx)
+    PublicGuideSection(ctx)
     ToggleRow("Eigenen TV-Guide zuerst verwenden", "Aus: das Programm des Anbieters zuerst, dein TV-Guide füllt nur die Lücken. An: dein TV-Guide zuerst.", Xmltv.ownFirst) {
         Xmltv.setOwnFirst(ctx, it)
         Xmltv.start(ctx, PlaylistStore.epgUrls, PlaylistStore.channels, force = true)
