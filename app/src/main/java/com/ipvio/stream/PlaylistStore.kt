@@ -2687,6 +2687,8 @@ object PlaylistStore {
     private fun epgFor(u: String, fromList: List<String>): List<String> {
         val urls = ArrayList(fromList)
         XTREAM.find(u)?.let { urls.add("${it.groupValues[1]}/xmltv.php?username=${it.groupValues[2]}&password=${it.groupValues[3]}") }
+        // T-708: a Tvheadend channel playlist does not name its guide
+        if (urls.isEmpty()) TvheadendLogic.guideUrl(u)?.let { urls.add(it) }
         return urls.distinct()
     }
 

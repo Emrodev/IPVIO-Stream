@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Tvheadend (#622): when you add a Tvheadend server's channel playlist, the app now loads the server's TV guide by itself. It works with open access or an access code in the address; login with user name and password is not supported yet. Not tested with a server.
+
 - Recordings can be planned from the TV guide (#616): hold OK on a later programme, choose "Record" with extra minutes before and after. Planned, failed and missed ones are listed under Settings > Live TV. Whether a device records from standby or with the app closed has not been tested. Series and time-based rules are not included yet.
 
 - Picture-in-picture (#617): on devices that support it, the player menu can move the video into Android's small window, and a new switch under Settings > Player does the same on the Home key (off by default). Not in the Kids profile or with adult or private content. Not device tested.
