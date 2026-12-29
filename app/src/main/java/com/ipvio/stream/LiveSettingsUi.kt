@@ -54,6 +54,18 @@ internal fun EventNamesSection(ctx: Context) {
     }
 }
 
+/** T-702 (#615): the automatic time-zone correction of the provider's guide. */
+@Composable
+internal fun GuideShiftSection(ctx: Context) {
+    Xmltv.loadSettings(ctx)
+    ToggleRow(
+        "Zeitzone des TV-Guides automatisch korrigieren",
+        "Manche Anbieter liefern den TV-Guide um Stunden verschoben. Die App vergleicht ihn mit dem Kurzprogramm einiger Sender deines Anbieters und verschiebt ihn, wenn mindestens zwei Sender dieselbe Abweichung zeigen. Gilt nicht für einen eigenen TV-Guide.",
+        EpgShift.on
+    ) { EpgShift.setOn(ctx, it); Xmltv.start(ctx, PlaylistStore.epgUrls, PlaylistStore.channels, force = true) }
+    if (EpgShift.on) for ((_, seconds) in EpgShift.shifts) Text(raw = true, text = Lang.tr("Erkannte Korrektur") + ": " + EpgShiftLogic.label(seconds), color = Muted, fontSize = 15.sp)
+}
+
 /** Settings > Live TV: rewind (buffer on the device) and recordings. */
 @Composable
 internal fun LiveBufferSection(ctx: Context) {

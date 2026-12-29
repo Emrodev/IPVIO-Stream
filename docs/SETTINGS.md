@@ -58,6 +58,10 @@ missing anything, jump back with the rewind keys or "30 s back", and return with
 player records the current show until its end in the TV guide (from its beginning if it is still in the buffer).
 Recordings are listed under *Live TV > Recordings* and in the settings, where you can also choose internal storage or a USB stick.
 
+## Time zone of the provider's guide
+
+Settings > Live TV, TV guide: "Correct the TV guide's time zone automatically", on by default. Compares the provider's XMLTV with the short guide of up to 8 channels once in 12 hours; moves it only when two channels agree. Not for own guides. A per-channel offset (#555, point 4) does not exist yet; it would apply on top.
+
 ## Reminders by word
 
 Settings > Live TV, reminders. Words are matched as whole words against programme titles of the loaded TV guide, optionally also descriptions. Searched while the app is open: after a guide load, after a change and every 30 minutes. Words are stored per profile and are part of the backup.

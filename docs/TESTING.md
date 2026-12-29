@@ -558,3 +558,4 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T560 | The side menu never opens over the content on touch, so a remote on a box counted as touch keeps the cursor there (T-670): `TouchLayoutLogicTest`. Cursor on the real box: device only, B-1000 | run with Gradle; not device tested |
 | T700 | Events read from channel names (T-700, #613): `EventNameLogicTest` (formats, zones, European dates, false positives, order), `DictT700Test`. Guide, category and Sports Hub: device only, B-1110 | parser tests run locally with kotlinc and JUnit; run by CI; not device tested |
 | T701 | Reminder words (T-701, #614): `WatchListLogicTest`, `DictT701Test`. Scan, guide long press, settings: device only, B-1111 | logic run locally; run by CI; not device tested |
+| T702 | Guide time-zone correction (T-702, #615): `EpgShiftLogicTest`, `DictT702Test`. Real providers: device only, B-1112 | logic run locally; run by CI; not device tested |

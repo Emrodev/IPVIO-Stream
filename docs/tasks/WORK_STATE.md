@@ -1,3 +1,8 @@
+## UPDATE 2026-12-29 - T-702 time zone of the provider's guide (#615, branch claude/issue-615-guide-zone, on top of T-701)
+
+- `docs/tasks/T-702-guide-time-zone.md`. PR #626 (T-701) green, not merged.
+- Open: device steps of B-1112 with a really shifted provider; website row.
+
 ## UPDATE 2026-12-29 - T-701 reminders by word (#614, branch claude/issue-614-watchlist, on top of T-700)
 
 - `docs/tasks/T-701-reminder-words.md`. PR #625 (T-700) is green but not merged: the merge was refused by the session's permission check. Later branches build on the earlier ones.
