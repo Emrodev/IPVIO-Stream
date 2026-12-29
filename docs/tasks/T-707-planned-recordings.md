@@ -10,6 +10,7 @@ Record later programmes without being at the TV when they start. First step: one
 - The existing `Recorder` and `RecordService` do the recording; an exact alarm (`setExactAndAllowWhileIdle`, permission already declared) starts it.
 - The stream address is stored with `Secrets.encrypt`; without a keystore nothing is planned. File `ipvio_plannedrec`, not in backup or sync.
 - Connections: the provider's limit is not known, so an overlap asks once.
+- Shows in a row on one channel overlap by their extra minutes: each gets its own file from the same buffer.
 - Holding OK now opens a window with "Record" and "As reminder word" (T-701 saved the word at once; T-701 is not released).
 
 ## Affected files
