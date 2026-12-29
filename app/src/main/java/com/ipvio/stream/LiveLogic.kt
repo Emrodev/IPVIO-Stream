@@ -4,6 +4,8 @@ package com.ipvio.stream
 const val FAV_CAT = "#FAV"
 /** T-632: the category of the channels the provider added ("NEW" is the row "New channel list"). */
 const val NEW_CAT = "#NEW"
+/** T-700: the category "Events by time". */
+const val EVENTS_CAT = "#EVENTS"
 
 /** Own channel list: name and channels in own order (channel IDs as with the favorites). */
 data class ChList(val id: Int, val name: String, val ids: List<String>)

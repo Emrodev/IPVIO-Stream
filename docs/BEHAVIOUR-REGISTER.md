@@ -6510,7 +6510,7 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `val minutes = TapLogic.effectiveRewindMin(LiveSettings.timeshift, LiveSettings.rewindMin)` in `app/src/main/java/com/ipvio/stream/LiveTap.kt`
 - Marker: `p.getInt("ts_min", 0)` in `app/src/main/java/com/ipvio/stream/LiveTimeshift.kt`
 - Marker: `LiveSettings.setRewindMin(ctx, 0)` in `app/src/main/java/com/ipvio/stream/SettingsReset.kt`
-- Marker: `ints("mb", "dir", "pad", "ts_min", "ts_dir")` in `app/src/main/java/com/ipvio/stream/BackupCheckLogic.kt`
+- Marker: `ints("mb", "dir", "pad", "ts_min", "ts_dir", "names_zone")` in `app/src/main/java/com/ipvio/stream/BackupCheckLogic.kt`
 - Test steps (**not device tested**): 1. Update an installation: "Rewind time" shows "By buffer size". 2. Choose 4 h, switch rewinding off, record a channel for ten minutes: the storage used stays about the recording plus the buffer size. 3. "Reset" on the Live TV page: "By buffer size". 4. Export a backup with 2 h, reset, restore: 2 h.
 
 ### B-950 Live buffer on a full or failing storage, and after a long pause (T-527)
@@ -7089,3 +7089,12 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `demo || (focusIn && keyPressed && !preview && !touch)` in `app/src/main/java/com/ipvio/stream/TouchLayoutLogic.kt`
 - Test steps (the affected box; otherwise a tablet with a remote or keyboard): 1. Home: rest on the first card of a row, press Left: the cursor is in the menu and stays there. 2. Up to the search field, Left: the same. 3. Down, OK on Live TV, Movies, Series, Sports and Settings; from each, Left (several times if needed) reaches the menu. 4. Right: back into the page. 5. Android TV: the menu opens with its names as before. 6. Phone by touch: the menu entries open their areas as before.
 - Status: JVM `TouchLayoutLogicTest`; reproduced and checked in a local Robolectric run with sample titles (TV and touch); **not device tested**.
+
+### B-1110 Event times from channel names (T-700, #613)
+
+- Expected: off by default (Settings > Live TV, "Event times from channel names"). On: a Live TV channel without a guide entry whose name holds a game or show with a start time shows it as a programme (assumed length 3 hours), and Live TV has the category "Events by time" with everything on now or coming up, soonest first. A real guide entry always wins. Names without a time zone use "Time zone of channel names". Channel names, ids and favorites are unchanged.
+- Marker: `getBoolean("names_events", false)` in `app/src/main/java/com/ipvio/stream/EventNames.kt`
+- Marker: `fun forItem(i: Item): List<EpgEntry> = realForItem(i).ifEmpty { EventNames.entries(i) }` in `app/src/main/java/com/ipvio/stream/Epg.kt`
+- Marker: `sel == EVENTS_CAT -> eventChannels` in `app/src/main/java/com/ipvio/stream/LiveTab.kt`
+- Test steps (TV): 1. After the update nothing changes. 2. Switch "Event times from channel names" on. 3. Live TV: "Events by time" lists event channels, soonest first; the running one shows its title and progress. 4. TV guide: the event stands at its time in the app's time zone. 5. Change "Time zone of channel names": times move. 6. A channel with a real guide is unchanged. 7. Sports Hub: a sports event from a name can be found. 8. Switch off: category and entries are gone. 9. Large playlist on a Fire TV Stick: opening Live TV stays smooth.
+- Status: JVM `EventNameLogicTest`; **not device tested**.

@@ -225,6 +225,26 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     // T-264: the rows of the category column are built once and reused while the highlight moves (the tab recomposes for every
     // highlighted category; sorting and de-duplicating all groups each time was the work of a held Down key). Built again when
     // one of its inputs changes: the groups, the genre rows, the favourite / hidden categories, own lists, the order (CatOrder.version).
+    // T-700: channels with an event in their name and no guide of their own, soonest first; looked at again every 5 minutes
+    EventNames.init(ctx)
+    val eventsOn = EventNames.on
+    val eventKey = listOf(eventsOn, EventNames.zoneChoice, Xmltv.logoVersion, Xmltv.channelCount)
+    val eventsFor by produceState<Pair<Any, List<Item>>?>(null, IdentityKey(live), eventKey) {
+        while (eventsOn) {
+            value = live to kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                val nowSec = System.currentTimeMillis() / 1000
+                EventNameLogic.byTime(live, nowSec) { if (Xmltv.realForItem(it).isEmpty()) EventNames.of(it) else null }
+            }
+            kotlinx.coroutines.delay(300_000)
+        }
+        value = null
+    }
+    val eventsReady = eventsFor?.takeIf { it.first === live }
+    val eventChannels = remember(eventsReady, HiddenCats.list.toList()) {
+        val hidden = HiddenCats.list.toHashSet()
+        if (eventsOn) eventsReady?.second?.filter { it.group !in hidden }.orEmpty() else emptyList()
+    }
+    LaunchedEffect(sel, eventsOn, eventsReady) { if (sel == EVENTS_CAT && (!eventsOn || (eventsReady != null && eventChannels.isEmpty()))) { sel = "ALL"; hot = "ALL" } }
     val hiddenNow = HiddenCats.list.toList()
     val favCatsNow = CatFavs.list.toList()
     val ownListKeys = myLists.map { ChannelListLogic.key(it) }
@@ -233,10 +253,10 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     val genresOn = LiveSettings.genres
     val orderVer = CatOrder.version
     val hasNew = newChannels.isNotEmpty()
-    val layout = remember(IdentityKey(groups), IdentityKey(genres), IdentityKey(groupsAll), hiddenNow, favCatsNow, ownListKeys, multiPl, hasRecs, hasNew, genresOn, orderVer) {
+    val layout = remember(IdentityKey(groups), IdentityKey(genres), IdentityKey(groupsAll), hiddenNow, favCatsNow, ownListKeys, multiPl, hasRecs, hasNew, genresOn, orderVer, eventChannels.isNotEmpty()) {
         LiveCatLayoutLogic.build(
             genres.keys, genresOn, favCatsNow, hiddenNow, groups, groupsAll.keys, ownListKeys, multiPl, hasRecs,
-            { CatOrder.sorted(CatOrder.LIVE, it) }, hasNew
+            { CatOrder.sorted(CatOrder.LIVE, it) }, hasNew, eventChannels.isNotEmpty()
         )
     }
     val liveOrderKeys = layout.orderKeys
@@ -280,6 +300,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     }
     val catList = when {
         sel == NEW_CAT -> newChannels
+        sel == EVENTS_CAT -> eventChannels
         sel == FAV_CAT -> favs
         sel == "ALL" -> live
         sel == "SEARCH" -> if (catsOnly) emptyList() else searchRes
@@ -292,7 +313,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
     val rawList = find.hits(sel, catList, hiddenNow)
     val findBar = LiveListSearchLogic.offered(sel, catList.size)
     // Quality variants of one channel as a single row (not in favorites, own lists, recordings or while filling a list)
-    val bundleOn = General.bundleLive && sel != FAV_CAT && sel != "REC" && curList == null && addTo == null
+    val bundleOn = General.bundleLive && sel != FAV_CAT && sel != "REC" && sel != EVENTS_CAT && curList == null && addTo == null
     // T-277: a small list is bundled at once; a big one (all channels, a big genre) in the background, and until it is ready
     // the unbundled channels of the same list show. The result carries its list, so no row of the previous category stays.
     val bundleNow = remember(IdentityKey(rawList), bundleOn) {
@@ -593,6 +614,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                         n == "HOME" -> "Start"
                         n == "ALL" -> "Alle Sender"
                         n == NEW_CAT -> "Neu dabei"
+                        n == EVENTS_CAT -> "Events nach Uhrzeit"
                         n == "REC" -> "Aufnahmen"
                         LiveGenre.isGenreKey(n) -> LiveGenre.byKey(n)?.label ?: n
                         ml != null -> ml.name
@@ -603,6 +625,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                         n == "REC" -> AIcon.Download
                         n == "HOME" -> AIcon.Live
                         n == NEW_CAT -> AIcon.Sparkle
+                        n == EVENTS_CAT -> AIcon.Live
                         LiveGenre.isGenreKey(n) -> AIcon.Live
                         ml != null -> AIcon.Lists
                         else -> null
@@ -611,6 +634,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                         n == FAV_CAT -> favs.size
                         n == "ALL" -> live.size
                         n == NEW_CAT -> newChannels.size
+                        n == EVENTS_CAT -> eventChannels.size
                         n == "HOME" -> -1   // T-396: a page, not a list: no number
                         n == "REC" -> recs.size
                         LiveGenre.isGenreKey(n) -> genres[n]?.size ?: 0
@@ -621,7 +645,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                     var deleteId by remember { mutableStateOf<Int?>(null) }
                     var catMenu by remember { mutableStateOf(false) }
                     var genMenu by remember { mutableStateOf(false) }
-                    val plainCat = ml == null && n != FAV_CAT && n != NEW_CAT && n != "ALL" && n != "REC" && n != "HOME" && !LiveGenre.isGenreKey(n) && groups.containsKey(n)
+                    val plainCat = ml == null && n != FAV_CAT && n != NEW_CAT && n != EVENTS_CAT && n != "ALL" && n != "REC" && n != "HOME" && !LiveGenre.isGenreKey(n) && groups.containsKey(n)
                     // Movable: provider categories and genre rows (T-077)
                     val moveCat = plainCat || LiveGenre.isGenreKey(n)
                     Box {
@@ -645,7 +669,7 @@ fun LiveTab(liveAll: List<Item>, groupsAll: Map<String, List<Item>>, favsAll: Li
                                 } else Modifier
                             ),
                             onFocus = { hot = n; inChannels = false; catFocusIdx = i }, onRight = { enterChannels() },
-                            onFav = { if (ml != null) listMenu = true else if (plainCat) catMenu = true else if (LiveGenre.isGenreKey(n)) genMenu = true else if (n != FAV_CAT && n != NEW_CAT && n != "ALL" && n != "REC" && !LiveGenre.isGenreKey(n)) CatFavs.toggle(ctx, n) },
+                            onFav = { if (ml != null) listMenu = true else if (plainCat) catMenu = true else if (LiveGenre.isGenreKey(n)) genMenu = true else if (n != FAV_CAT && n != NEW_CAT && n != EVENTS_CAT && n != "ALL" && n != "REC" && !LiveGenre.isGenreKey(n)) CatFavs.toggle(ctx, n) },
                             icon = icon, raw = ml != null,
                             floating = moveCat && floatingCat == n
                         ) { if (floatingCat == null) { hot = n; enterChannels() } }   // touch: a tap does not move focus, so set the category here

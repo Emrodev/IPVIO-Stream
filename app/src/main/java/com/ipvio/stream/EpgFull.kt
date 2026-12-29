@@ -33,7 +33,7 @@ object EpgFull {
 
     private fun local(item: Item, days: Int, nowSec: Long): List<EpgEntry> {
         val from = EpgFullLogic.from(days, nowSec)
-        return Xmltv.forItem(item).filter { it.end > from }
+        return Xmltv.realForItem(item).filter { it.end > from }
     }
 
     private suspend fun getFresh(item: Item, nowMs: Long, nowSec: Long): List<EpgEntry> {
