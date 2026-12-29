@@ -7282,3 +7282,16 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `PlayerButtonEditorEntry(ctx)` in `app/src/main/java/com/ipvio/stream/PlayerButtonPrefs.kt`
 - Test steps: 1. Open it from the player menu: the picture keeps running, the first button has the cursor. 2. Pick up a button and move it to both ends; the cursor stays on it. 3. Hide a button, show it again. Hide all of them, show one. 4. Left, Center, Right and "Default". 5. "Done", then the controls: same buttons, same order, same place. 6. From the settings with a channel watched before, and in a new profile (black picture). 7. Back with a picked button puts it down, the next Back closes; keys reach the player again. 8. Arabic or Hebrew: Left moves to the left.
 - Status: JVM `PlayerButtonEditLogicTest`, `PlayerMenuLogicTest`; **not device tested**.
+
+### B-1134 Fixes of pull requests #639, #640 and #643 to #651
+
+- Expected: (1) a movie card of the Watch Next row starts the movie, also when the stored address differs from the list. (2) A shortcut of a color key or the phone that waits for a playlist is dropped after 2 hours. (3) Deleting a playlist shown next to the main one removes its titles at once, also while a load runs. (4) Titles loaded on demand follow the content mode of the playlist. (5) A shown playlist with a new address is rebuilt also when a load was running (tried for 30 seconds). (6) "Reset all settings" with a parental PIN leaves both trailer switches off. (7) Episode progress holds at most its maximum of series.
+- Marker: `if (playing !== before) { WatchNext.request = null; return@LaunchedOnList }` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `if (all.isEmpty()) { awaitRequestExpired(navSince)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `withContext(Dispatchers.Default) { rebuild(app) }` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `it.lang !in shownHidden && PlaylistModeLogic.allows(mask, it.kind)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `if (!applyMulti(app)) switchScope.launch {` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `it == TrailerDefaultLogic.DONE_KEY` in `app/src/main/java/com/ipvio/stream/General.kt`
+- Marker: `val over = p.all.size + (if (p.contains(seriesId)) 0 else 1) - MAX_SERIES` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Test steps: 1. Watch Next: press a movie there: it starts at the stored position. 2. Show two playlists, delete the second: its titles are gone at once. 3. Playlist on "Live TV only" (portal), search for a movie: none is added. 4. Change the address of the second playlist during a refresh: its titles come from the new address. 5. Set a parental PIN, "Reset all settings", restart: trailers are off, the PIN is still there. 6. Add a playlist, change its categories, open the Drive page with a stored password (the field fills), disconnect Trakt and restart (still disconnected).
+- Status: source checks in JVM tests; **not device tested**.
