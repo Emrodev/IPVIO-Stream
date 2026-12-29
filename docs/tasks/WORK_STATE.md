@@ -1,3 +1,9 @@
+## UPDATE 2026-12-29 - T-711 playing field (#624, branch claude/issue-624-playing-field, on top of T-710) and end of the run
+
+- `docs/tasks/T-711-playing-field.md`. PR #635 (T-710) green, not merged.
+- The run #613 to #624 is finished: pull requests #625 to #635 and the one of this branch, stacked in this order, all into `dev`, **none merged** (the session's permission check refused the merge). Merge them in order, or merge the last one, which contains all.
+- Next: merge, then the device tests (B-1116 picture-in-picture, B-1117 planned recordings, B-1119 Jellyfin, B-1120 WebDAV first). Website rows T-700 to T-711 are open.
+
 ## UPDATE 2026-12-29 - T-710 WebDAV copies (#623, branch claude/issue-623-webdav, on top of T-709)
 
 - `docs/tasks/T-710-network-folder.md`. Step 1 (WebDAV only). PR #634 (T-709) green, not merged.
