@@ -140,6 +140,8 @@ object Recorder {
         val c = appCtx
         // #280: a recording that ended without an error goes to Google Drive by itself when the switch is on
         if (c != null && r.error == null && !r.deleted && DriveSync.available() && DriveSync.connected && DriveSync.autoRecordings(c)) DriveRecUpload.enqueue(c, r.file)
+        // T-710: and to the network folder, after the recording is complete on the device
+        if (c != null && r.error == null && !r.deleted && WebDav.auto(c)) WebDav.enqueue(c, r.file)
         Handler(Looper.getMainLooper()).post {
             active.remove(r)
             if (c != null) RecordService.update(c)

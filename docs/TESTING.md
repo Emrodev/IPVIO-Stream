@@ -566,3 +566,4 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T707 | Planned recordings (T-707, #616): `PlannedRecLogicTest`, `DictT707Test`. Alarms, standby, restart: device only, B-1117 | logic run locally; run by CI; not device tested |
 | T708 | Tvheadend guide address (T-708, #622): `TvheadendLogicTest`. Real server: device only, B-1118 | logic run locally; run by CI; not device tested |
 | T709 | Jellyfin browsing (T-709, #621): `JellyfinLogicTest`, `DictT709Test`. Real server: device only, B-1119 | run by CI; not device tested |
+| T710 | WebDAV copies (T-710, #623): `WebDavLogicTest`, `DictT710Test`. Upload: device only, B-1120 | logic run locally; run by CI; not device tested |

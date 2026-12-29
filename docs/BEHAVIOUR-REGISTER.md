@@ -7175,3 +7175,11 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `val sealed = Secrets.encrypt(token)` in `app/src/main/java/com/ipvio/stream/Jellyfin.kt`
 - Test steps (needs a Jellyfin server): 1. Sign in with a wrong, then the right password. 2. Movies: list with posters, "Load more"; play one; Back returns to the list. 3. A title left half-watched elsewhere starts there. 4. Series > episodes > play. 5. Home shows no Jellyfin title in history or Continue watching. 6. A file the device cannot play: a readable error. 7. Sign out, restart: signed out. 8. Remote only: the cursor stays in the window.
 - Status: JVM `JellyfinLogicTest`; **not device tested**, no server was available.
+
+### B-1120 Recordings copied to a WebDAV folder (T-710, #623)
+
+- Expected: Settings > Live TV, recordings: "Network folder (WebDAV)". The folder is checked before it is stored. With "Copy recordings automatically" each complete recording is copied after it ends, only on Wi-Fi or LAN, with a notification; each recording can also be copied by hand. The file on the device is never removed. A failed copy tries again for server and connection errors. Password encrypted, nothing in backups. Without a folder nothing changes.
+- Marker: `if (c != null && r.error == null && !r.deleted && WebDav.auto(c)) WebDav.enqueue(c, r.file)` in `app/src/main/java/com/ipvio/stream/Recorder.kt`
+- Marker: `"Aufnahme wird auf die Netzwerkfreigabe kopiert"` in `app/src/main/java/com/ipvio/stream/WebDav.kt`
+- Test steps (NAS or PC with WebDAV and basic login): 1. Wrong password: "Sign-in refused". 2. Right one: stored. 3. Record a few minutes: the file arrives in the folder and plays on the PC. 4. Server off during the copy: the recording stays; the copy comes later. 5. A recording over 2 GB. 6. Drive copy still works.
+- Status: JVM `WebDavLogicTest`; **not device tested**, no server was available.

@@ -62,6 +62,10 @@ Recordings are listed under *Live TV > Recordings* and in the settings, where yo
 
 Settings > Live TV: "Add channel logos": Off (default), Missing only, All known channels. Source: iptv-org (channel and logo lists, refreshed weekly). "Own logo" in the channel menu takes a picture address; blank removes it. SVG pictures are skipped.
 
+## Network folder for recordings
+
+Settings > Live TV: WebDAV folder with basic login (digest login and SMB are not supported). Copies after a recording, only on unmetered networks.
+
 ## Planned recordings
 
 Hold OK on a later programme in the TV guide > "Record". The list is under Settings > Live TV with the recordings. Stored on this device only; the stream address is encrypted with the Android keystore (devices without one cannot plan).
