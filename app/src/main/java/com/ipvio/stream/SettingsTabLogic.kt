@@ -9,7 +9,8 @@ internal object SettingsTabLogic {
     const val CONTROLS = "Bedienung"
     const val TRAILER = "Trailer"
     const val NETWORK = "DNS & VPN"
-    val GENERAL = listOf(AT_START, CONTROLS, TRAILER, NETWORK)
+    const val REMOTE = "Fernbedienung"   // T-715
+    val GENERAL = listOf(AT_START, CONTROLS, TRAILER, NETWORK, REMOTE)
 
     const val PLAYBACK = "Wiedergabe"
     const val INTRO = "Intro und nächste Folge"

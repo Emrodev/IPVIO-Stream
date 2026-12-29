@@ -31,6 +31,8 @@ object General {
     var confirmExit by mutableStateOf(true)
     /** T-160c: binding per colour key, press and hold (8 slots, all empty at first, see [ColourKeyLogic]); stored as "colour_keys". */
     var colourKeys by mutableStateOf(ColourKeyLogic.DEFAULTS)
+    /** T-715: own functions of the other keys of the TV remote ([RemoteMapLogic]); stored as "tv_keys". */
+    var tvKeys by mutableStateOf<List<RemoteMapLogic.Entry>>(emptyList())
     /** #95: keep the screen awake while the app is open, not only during playback (default off = as before). */
     var keepAwakeBrowse by mutableStateOf(true)
     /** Detail page: the trailer starts behind the header after 2 s, like Prime Video (default off since T-642). */
@@ -144,6 +146,7 @@ object General {
         recommendRow = p.getBoolean("recommend_row", false)   // T-383
         confirmExit = p.getBoolean("confirm_exit", true)
         colourKeys = ColourKeyLogic.parse(p.getString("colour_keys", null))
+        tvKeys = RemoteMapLogic.parse(p.getString("tv_keys", null))
         // T-642: off for new installs; existing installs keep "on" once (TrailerDefaultLogic). Must run before the writes below
         val trailerMig = TrailerDefaultLogic.resolve(p.getBoolean(TrailerDefaultLogic.DONE_KEY, false), p.all.isEmpty())
         if (trailerMig.keepOn || trailerMig.markDone) {
@@ -213,6 +216,11 @@ object General {
         colourKeys = ColourKeyLogic.with(colourKeys, slot, b)
         prefs(c).edit().putString("colour_keys", ColourKeyLogic.write(colourKeys)).apply()
     }
+    fun setTvKey(c: Context, key: Int, hold: Boolean, b: ColourKeyLogic.Binding) {
+        tvKeys = RemoteMapLogic.with(tvKeys, key, hold, b)
+        prefs(c).edit().putString("tv_keys", RemoteMapLogic.write(tvKeys)).apply()
+    }
+    fun resetTvKeys(c: Context) { tvKeys = emptyList(); prefs(c).edit().remove("tv_keys").apply() }
     fun setStartTab(c: Context, v: Int) { startTab = v.coerceIn(0, 4); prefs(c).edit().putInt("start_tab", startTab).apply() }
     fun setStartChannel(c: Context, id: String) { startChannel = id; prefs(c).edit().putString("start_channel", id).apply() }
     fun setResumeLive(c: Context, v: Boolean) { resumeLive = v; prefs(c).edit().putBoolean("resume_live", v).apply() }

@@ -232,7 +232,9 @@ Everything is optional. Without keys the app shows what your provider sends.
 | Device performance | same page | **Automatic** | Plain look by itself on devices with about 1.5 GB memory or less |
 | DNS server | same page | **System default** | Not for the video stream |
 | VPN (WireGuard) | same page | none | `.conf` file. No kill switch. Not verified on all devices |
-| Color keys | Phone page > **Setup > Color keys** | free | 8 actions: press and hold |
+| Color keys | Phone page > **Setup > Color keys**, or Settings > General > **Remote** | free | 8 actions: press and hold |
+| Keys of the TV remote | Settings > General > **Remote** | free | press and hold per key, "Add key" for others |
+| Arrange player buttons | Live TV player > Settings > **Arrange buttons** | free | also Settings > Live TV & guide |
 | Update check | **Settings > Updates** | once a day | – |
 | Diagnostics and report | **Settings > Diagnostics** | – | Contains no logins |
 | Help by QR code | **Settings > Help**, and at errors | – | Phone with internet |

@@ -1,6 +1,10 @@
+## UPDATE 2026-12-29 - T-715 keys of the TV remote, T-716 buttons in the live view (branch claude/sweet-cerf-t8bdx8)
+
+- Both plans approved and implemented; device steps of B-1132 and B-1133 open. Next free: T-722, B-1134 (B-1129 unused; B-1130 and B-1131 belong to T-718 and T-719).
+
 ## UPDATE 2026-12-29 - T-717 three layouts of the series page (branch claude/sweet-cerf-t8bdx8)
 
-- Implemented after the maintainer's photo; device steps of B-1128 open. Waiting for approval: T-715 and T-716.
+- Implemented after the maintainer's photo; device steps of B-1128 open.
 
 ## UPDATE 2026-12-29 - T-720 incognito mode, T-721 profile pictures (branch claude/sweet-cerf-t8bdx8)
 

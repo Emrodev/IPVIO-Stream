@@ -46,4 +46,4 @@ New `RemoteMapLogic.kt` (keys, parsing, hold; JVM tests) and `RemoteMapUi.kt`; `
 
 ## Status
 
-Planned. Needs maintainer approval before implementation (player, visible change, new stored key).
+Approved by the maintainer and implemented on 2026-12-29 (branch `claude/sweet-cerf-t8bdx8`). Register entry B-1132, not device tested.

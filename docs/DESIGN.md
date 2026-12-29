@@ -175,6 +175,7 @@ Parts of the key look (all in `KeyLook.kt` unless named). A new page gets it by 
 | Key hint (T-402) | one short line of small text in the top right corner of the series page, TV only, not a button | `KeyHint` |
 | Series in the cinema view (T-496) | the same series page as the full one, fitted to the height under the filter row; the closed strip already has the look of its left column and loads no episodes. No second layout | `DetailScreen(embedded = true, viewHeight = …)`, `DetailTouchLogic.wideSeries` |
 | Layouts of the series page (T-717, maintainer decision, December 2026) | the user chooses between "Two columns" (default), "Classic" and "Episode cards"; TV only. Colours, keys, focus and buttons are the same in all three. Full page only, the cinema view opens it | `SeriesLayoutLogic`, `EpisodeCard` |
+| Row of Live TV player buttons (T-716) | one row and one set of icons for the player and the page that arranges them; never copy the row | `LiveKeyRow`, `PlayerButtonIcon`, `PlayerButtonEditor` |
 
 **Button colours (T-401, the maintainer's rule).** A button's colour says what it acts on. Every screen uses these roles (`KeyRole`, `keyRest` in `KeyLook.kt`); no screen picks a button colour of its own.
 

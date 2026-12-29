@@ -38,6 +38,8 @@ object PlayerMenuLogic {
     const val FIELD = 42
     /** T-720: incognito mode. */
     const val INCOGNITO = 43
+    /** T-716: arrange the buttons of the Live TV player in the picture. */
+    const val ARRANGE = 44
 
     /**
      * T-450: the menu "Settings" of a film, an episode or an archived programme, everything on one level (before: "More
@@ -79,6 +81,7 @@ object PlayerMenuLogic {
         if (seekable) add(STEP)
         add(CLOCK)
         add(FIELD)
+        add(ARRANGE)
         add(TECH)
         add(EXTERNAL)
     }
@@ -87,8 +90,8 @@ object PlayerMenuLogic {
     fun withPip(rows: List<Int>, offered: Boolean): List<Int> =
         if (!offered) rows else rows - EXTERNAL + listOf(PIP, EXTERNAL)
 
-    /** T-720: [rows] with the incognito mode at the end; not in the Kids profile, where the parents see what was watched. */
-    fun withIncognito(rows: List<Int>, kids: Boolean): List<Int> = if (kids) rows else rows + INCOGNITO
+    /** T-720: [rows] with the incognito mode at the end; not in the Kids profile, where the parents see what was watched (and arrange the buttons, T-716). */
+    fun withIncognito(rows: List<Int>, kids: Boolean): List<Int> = if (kids) rows - ARRANGE else rows + INCOGNITO
 
     /** Menu of a running second picture. Size and corner only for the small window. */
     fun second(split: Boolean): List<Int> = buildList {

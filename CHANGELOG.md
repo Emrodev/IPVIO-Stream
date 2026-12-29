@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Keys of the TV remote (T-715): the new tab Settings > General > "Remote" gives keys their own function, for a press and for a hold: a held OK or arrow in the Live TV player, the color keys, and Info, Guide, Menu, Subtitles and others. "Add key" learns any other key the device passes on. Nothing is assigned at first, so everything works as before. Back, digits and volume stay free. Holding Back for 5 seconds in the player gives all keys except the color keys their normal function again. Off in the Kids profile and the simple mode. Not device tested.
+
+- Live TV player (T-716): arrange the buttons in the picture. Player menu > "Arrange buttons", or Settings > Live TV & guide > "Arrange in the live view": OK picks up a button, Left and Right move it, Up hides it. The lists in the settings stay. Not device tested.
+
 - Series page on TV (T-717): choose between three layouts under Settings > View > "Series page": "Two columns" (as before), "Classic" (info on top, seasons and large episode rows below) and "Episode cards" (one season as a row of cards, Up and Down change the season). With the last two, a series also opens as a full page from the cinema view. Not device tested.
 
 - Incognito mode (T-720): while it is on, the app remembers nothing: no history, no "Continue watching", no watched marks, no search history. Switch it in the player menu, under Settings > Storage > "History" or with a color key. It ends when you switch it off or close the app; an eye icon shows that it is on. Not device tested.

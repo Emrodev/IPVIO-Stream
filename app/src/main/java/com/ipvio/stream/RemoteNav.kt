@@ -32,6 +32,29 @@ object RemoteNav {
     /** Press and hold of the TV remote's colour keys. */
     val tracker = ColourKeyLogic.Tracker()
 
+    /** T-715: the other keys of the TV remote. */
+    val keyTracker = RemoteMapLogic.Tracker()
+    val backHold = RemoteMapLogic.BackHold()
+
+    /** T-715: true while the Live TV player fills the screen with nothing open: only then a held OK or arrow runs its own function. */
+    var holdReady: (() -> Boolean)? = null
+
+    /** T-715: a key from the phone, or one given back to the app: it always keeps its normal function. */
+    var plainKey = false
+        private set
+
+    /** T-715: a short press that waited for a hold reaches the app now, as press and release. [up] is the release. */
+    fun replay(a: Activity, up: KeyEvent) = plain {
+        a.dispatchKeyEvent(KeyEvent(up.downTime, up.eventTime, KeyEvent.ACTION_DOWN, up.keyCode, 0, up.metaState, up.deviceId, up.scanCode, up.flags, up.source))
+        a.dispatchKeyEvent(up)
+    }
+
+    private fun <T> plain(block: () -> T): T {
+        val before = plainKey
+        plainKey = true
+        try { return block() } finally { plainKey = before }
+    }
+
     fun attach(a: Activity) { front = WeakReference(a) }
     fun detach(a: Activity) { if (front?.get() === a) front = null }
 
@@ -85,8 +108,8 @@ object RemoteNav {
             if (!d && !u) runCatching { (a as? ComponentActivity)?.onBackPressedDispatcher?.onBackPressed() }
             return true
         }
-        val d = runCatching { a.dispatchKeyEvent(down) }.getOrDefault(false)
-        val u = runCatching { a.dispatchKeyEvent(up) }.getOrDefault(false)
+        val d = runCatching { plain { a.dispatchKeyEvent(down) } }.getOrDefault(false)
+        val u = runCatching { plain { a.dispatchKeyEvent(up) } }.getOrDefault(false)
         return d || u
     }
 

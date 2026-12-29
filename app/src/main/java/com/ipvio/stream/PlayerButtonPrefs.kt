@@ -72,6 +72,7 @@ internal fun PlayerButtonsSection(ctx: Context) {
     val shown = PlayerButtonPrefs.live
     SectionTitle("Player-Tasten (Live TV)")
     Hint("Wähle, welche Tasten der Live-TV-Player zeigt und in welcher Reihenfolge. Die Spultasten (bei Sendern mit Archiv oder Zeitversatz) und „Einstellungen“ sind immer da. Bildformat, Zusatzbild und Extern öffnen findest du auch im Player-Menü „Einstellungen“.")
+    PlayerButtonEditorEntry(ctx)   // T-716
     val sides = listOf("Links", "Mittig", "Rechts")
     SelectRow("Position der Tasten", sides[PlayerButtonPrefs.align], sides, PlayerButtonPrefs.align) { PlayerButtonPrefs.setAlign(ctx, it) }
     for (id in PlayerButtonsLogic.ALL) {

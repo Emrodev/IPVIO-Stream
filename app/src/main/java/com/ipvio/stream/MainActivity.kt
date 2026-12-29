@@ -191,12 +191,40 @@ class MainActivity : ComponentActivity() {
                 return true
             }
         }
+        if (!RemoteNav.plainKey && ownKey(event)) return true   // T-715
         val ok = event.keyCode == android.view.KeyEvent.KEYCODE_DPAD_CENTER || event.keyCode == android.view.KeyEvent.KEYCODE_ENTER
         if (ok && !SimplePlayer.on && SportAlerts.current?.game != null && SportAlerts.jumpTarget(SportAlerts.current) != null) {
             if (event.action == android.view.KeyEvent.ACTION_DOWN && event.repeatCount == 0) SportAlerts.jump()
             return true
         }
         return super.dispatchKeyEvent(event)
+    }
+
+    /** T-715: own functions of the other keys of the TV remote (Settings > General). True = the key is used up. */
+    private fun ownKey(event: android.view.KeyEvent): Boolean {
+        val down = event.action == android.view.KeyEvent.ACTION_DOWN
+        if (!down && event.action != android.view.KeyEvent.ACTION_UP) return false
+        if (event.keyCode == android.view.KeyEvent.KEYCODE_BACK) {
+            return RemoteNav.backHold.key(down, event.repeatCount, event.eventTime, AppNav.playing && General.tvKeys.isNotEmpty()) {
+                General.resetTvKeys(this)
+                AppToast.show(this, Lang.tr("Die Tasten der Fernbedienung sind wieder normal."), long = true)
+            }
+        }
+        val key = RemoteMapLogic.keyOf(event.keyCode, event.scanCode)
+        val step = if (down) {
+            // As for the color keys: nothing in the Kids profile and the simple mode, and nothing while a text is typed
+            val off = General.tvKeys.isEmpty() || Kids.active || Boomer.enabled || SimplePlayer.on || currentFocus?.onCheckIsTextEditor() == true ||
+                (key in RemoteMapLogic.HOLD_ONLY && RemoteNav.holdReady?.invoke() != true)
+            RemoteNav.keyTracker.down(key, if (off) null else RemoteMapLogic.of(General.tvKeys, key), event.repeatCount, event.eventTime)
+        } else RemoteNav.keyTracker.up(key, event.eventTime, event.isCanceled)
+        when (step) {
+            RemoteMapLogic.Step.PASS -> return false
+            RemoteMapLogic.Step.WAIT -> {}
+            RemoteMapLogic.Step.PRESS -> RemoteNav.run(this, RemoteMapLogic.of(General.tvKeys, key).press)
+            RemoteMapLogic.Step.HOLD -> RemoteNav.run(this, RemoteMapLogic.of(General.tvKeys, key).hold)
+            RemoteMapLogic.Step.REPLAY -> RemoteNav.replay(this, event)
+        }
+        return true
     }
 
     /** T-548: a key, touch or mouse event: a playlist list that comes back late does not close a page the viewer works in. */

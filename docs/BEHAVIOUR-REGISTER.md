@@ -7227,7 +7227,7 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 
 - Expected: Settings > Live TV & guide > controls tab > "Button position": "Left" (default, as before), "Center" or "Right". It moves the row of buttons of the Live TV player, on TV and touch; the movie player, the recent channels and the rewind bar stay. More buttons than fit still scroll. Per profile, in the backup, reset with the page.
 - Marker: `fun setAlign(c: Context, side: Int)` in `app/src/main/java/com/ipvio/stream/PlayerButtonPrefs.kt`
-- Marker: `PlayerButtonsLogic.END -> Alignment.End` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `PlayerButtonsLogic.END -> Alignment.End` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
 - Test steps: 1. Each position with 2 to 3 and with all buttons: nothing is cut off, Left and Right reach every button, the first button has the cursor when the controls open. 2. At "Right" the last button ends at the same margin as the badges at the top right. 3. Restart: the choice is kept. 4. Reset the settings page: left again.
 - Status: JVM `PlayerButtonsLogicTest`; **not device tested**.
 
@@ -7260,3 +7260,25 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `p.getInt("look_series", SeriesLayoutLogic.COLUMNS)` in `app/src/main/java/com/ipvio/stream/Store.kt`
 - Test steps, for each layout, with a series of several seasons and one with more than 60 episodes in a season: 1. Open it: "Play" has the cursor, info and episodes are both on the screen. 2. Down into the episodes, through all seasons and back up to the buttons; the cursor is never lost. 3. Episode cards: Left on the first card of a late season: "Play". Right on the last card: nothing. 4. Play an episode, Back: the same episode has the cursor. 5. Choose a season and "Jump to episode" in the buttons. 6. A person or a similar title and Back: the same card. 7. Cinema view: OK and Down on a series, then Back. 8. Trailer on: it starts only while the buttons have the cursor. 9. Large display size and large text: nothing overlaps.
 - Status: JVM `SeriesLayoutLogicTest`; **not device tested**, no pictures of the two new layouts yet.
+
+### B-1132 Own functions for the keys of the TV remote (T-715)
+
+- Expected: Settings > General > "Remote". Nothing is assigned at first: every key works as before, also the held OK in Live TV (last channel). A key can have one action on a press and one on a hold (600 ms), from the same groups as the color keys, plus one channel or one category. OK and the arrows have only a hold; it runs only in the Live TV player with nothing open, and a short press does exactly what it always does. "Add key" learns a key. Back, Home, digits, volume and keys that type a character cannot be assigned. A key without a "press" keeps its normal function on a short press. Inactive in the Kids profile, in the simple mode, while a text is typed and for keys of the phone remote. Way back: "Reset all keys", or Back held for 5 seconds in the player (not the color keys). Stored for the device as `tv_keys`, in the backup, reset with the page.
+- Marker: `if (!RemoteNav.plainKey && ownKey(event)) return true` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `General.tvKeys.isEmpty() || Kids.active || Boomer.enabled || SimplePlayer.on` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `RemoteNav.backHold.key(down, event.repeatCount, event.eventTime, AppNav.playing && General.tvKeys.isNotEmpty())` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `RemoteNav.holdReady = ready` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `p.getString("tv_keys", null)` in `app/src/main/java/com/ipvio/stream/General.kt`
+- Marker: `if (tab == 4) RemoteKeysSection(ctx)` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Test steps: 1. Without any assignment: OK short and long, arrows, Info, Guide and Menu in the player and in the menus as before. 2. Hold OK = "TV guide in the player": holding opens it once, a short OK shows the controls, OK in lists and windows is unchanged. 3. Hold Up = a channel: it starts; with the controls or a list open, Up only moves the cursor. 4. "Add key" with a free key of the remote, press and hold; with Volume: the text says it cannot be assigned. 5. Back held for 5 seconds in the player: message, all keys normal, the player stays open; a short Back works as always. 6. Kids profile: no assigned key runs. 7. Restart: the keys are kept.
+- Status: JVM `RemoteMapLogicTest`; **not device tested**. Which keys a device passes on is unknown until tried.
+
+### B-1133 Arrange the buttons of the Live TV player in the picture (T-716)
+
+- Expected: player menu > "Arrange buttons" (Live TV, not in the Kids profile) and Settings > Live TV & guide > controls tab > "Arrange in the live view". The row of the player stands at its real place, the channel keeps playing (from the settings: the last watched channel, muted). OK picks up a button, Left and Right move it, Up hides it, Down, OK or Back put it down; OK on a button in the "Hidden" row shows it again at the end. "Left", "Center", "Right" set the side, "Default" restores the row. Every step is stored at once, in the same place as the lists in the settings. Buttons this channel cannot use are dimmed. Touch: tap a button, then "Move left", "Move right" or "Hide".
+- Marker: `if (arrange) {` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `PlayerMenuLogic.ARRANGE -> { panel = Panel.NONE` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `internal fun LiveKeyRow(` in `app/src/main/java/com/ipvio/stream/PlayerControls.kt`
+- Marker: `PlayerButtonEditorEntry(ctx)` in `app/src/main/java/com/ipvio/stream/PlayerButtonPrefs.kt`
+- Test steps: 1. Open it from the player menu: the picture keeps running, the first button has the cursor. 2. Pick up a button and move it to both ends; the cursor stays on it. 3. Hide a button, show it again. Hide all of them, show one. 4. Left, Center, Right and "Default". 5. "Done", then the controls: same buttons, same order, same place. 6. From the settings with a channel watched before, and in a new profile (black picture). 7. Back with a picked button puts it down, the next Back closes; keys reach the player again. 8. Arabic or Hebrew: Left moves to the left.
+- Status: JVM `PlayerButtonEditLogicTest`, `PlayerMenuLogicTest`; **not device tested**.

@@ -155,6 +155,8 @@ internal val SETTING_HITS = listOf(
     SettingHit("Uhrzeiten aus Sendernamen lesen", 8, "live sender event sport uhrzeit zeitzone ppv", SettingsTabLogic.CHANNELS),   // T-700
     SettingHit("Rückspulzeit", 8, "timeshift puffer stunden usb speicher", SettingsTabLogic.REWIND),   // T-527
     SettingHit("Player-Tasten (Live TV)", 8, "player tasten knöpfe buttons live score overlay reihenfolge", SettingsTabLogic.CONTROLS),
+    SettingHit("Tasten anordnen", 8, "", SettingsTabLogic.CONTROLS),   // T-716
+    SettingHit("Fernbedienung", 0, "", SettingsTabLogic.REMOTE),   // T-715
     SettingHit("Position der Tasten", 8, "", SettingsTabLogic.CONTROLS),   // T-714
     SettingHit("Automatische Erinnerungen", 8, "", SettingsTabLogic.REMINDERS),   // T-713
     SettingHit("Eigene Server", 9, "", SettingsTabLogic.SERVERS),
@@ -714,6 +716,28 @@ internal fun SelectRow(label: String, value: String, options: List<String>, sele
     }
 }
 
+/** T-715: a row that opens a window: name on the left, what is set below it (both already translated). */
+@Composable
+internal fun KeyMapRow(name: String, value: String, onClick: () -> Unit) {
+    var f by remember { mutableStateOf(false) }
+    val focus = focusColors()
+    val shape = RoundedCornerShape(DS.RadiusKey)
+    val m = settingsMetrics()
+    FocusInkScope(f) {
+        Row(
+            Modifier.fillMaxWidth().widthIn(max = m.rowMaxWidth.dp).clip(shape).background(focusFill(f, Surf)).focusOutline(f, shape)
+                .border(DS.Line, if (f) focus.line else Color.Transparent, shape)
+                .onFocusChanged { f = it.isFocused }.clickable(onClick = onClick).heightIn(min = touchMin())
+                .padding(horizontal = 18.dp, vertical = m.selectPadV.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text(raw = true, text = name, color = if (f) focus.text else Color.White, fontSize = m.rowTitle.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.widthIn(min = 120.dp))
+            Text(raw = true, text = value, color = if (f) focus.text else Accent2, fontSize = m.rowTitle.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            AppIcon(AIcon.Right, if (f) focus.text else Muted, size = 18.dp)
+        }
+    }
+}
+
 @Composable
 private fun RegionPage(ctx: Context) {
     val langOpts = listOf("Automatisch (Gerät)") + I18nCore.NATIVE
@@ -885,6 +909,7 @@ private fun GeneralPage(ctx: Context) {
     DnsSection(ctx)
     VpnSection(ctx)
     }
+    if (tab == 4) RemoteKeysSection(ctx)   // T-715
     }
 }
 

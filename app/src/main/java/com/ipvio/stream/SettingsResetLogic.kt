@@ -56,7 +56,7 @@ object SettingsResetLogic {
         // S14-04: a fixed start channel ("start_channel") is a choice with its own remove button and stays
         GENERAL to setOf(
             "auto_start", "start_tab", "resume_live", "resume_vod", "watch_next", "recommend_row", "vod_cats", "confirm_exit",
-            "keep_awake_browse", "trailer_preview", "trailer_home"
+            "keep_awake_browse", "trailer_preview", "trailer_home", "tv_keys"
         ),
         REGION to setOf("lang", "tz_id", "time_fmt"),
         VIEW to setOf("per_row", "kino_per_row", "preview_style"),

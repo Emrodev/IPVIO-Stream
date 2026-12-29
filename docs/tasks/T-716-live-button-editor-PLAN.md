@@ -28,4 +28,4 @@ New `PlayerButtonEditor.kt` and `PlayerButtonEditLogic.kt` (steps, JVM tests); i
 
 ## Status
 
-Planned. Needs maintainer approval before implementation (player).
+Approved by the maintainer and implemented on 2026-12-29 (branch `claude/sweet-cerf-t8bdx8`). Register entry B-1133, not device tested.

@@ -55,6 +55,14 @@ object PlayerButtonsLogic {
         return rest.take(index.coerceIn(0, rest.size)) + id + rest.drop(index.coerceIn(0, rest.size))
     }
 
+    /** True when the player shows the button [id] now: some need an archive, several qualities or a stream that can be recorded. */
+    fun offered(id: String, canRec: Boolean, archive: Boolean, qualities: Boolean): Boolean = when (id) {
+        REC -> canRec
+        FROMSTART, ARCHIVE -> archive
+        QUALITY -> qualities
+        else -> true
+    }
+
     // T-714: where the row of keys stands
     const val START = 0
     const val CENTER = 1
