@@ -841,12 +841,8 @@ private fun GuideRow(
                                 .onFocusChanged { bf = it.isFocused; if (it.isFocused) { onBlock(true, cellReq); onInfo(e); onShift(e) } }
                                 // Later show: OK sets/deletes the reminder (round 14: without a selection window);
                                 // in the archive: play the show; otherwise watch the channel
-                                // T-701: holding OK saves the title as a reminder word
-                                .combinedClickable(onLongClick = {
-                                    val added = WatchList.add(ctx, e.title)
-                                    if (added) Reminders.askPermission(ctx as? android.app.Activity)
-                                    AppToast.show(ctx, Lang.tr(if (added) "Als Erinnerungswort gespeichert" else "Schon als Erinnerungswort gespeichert"))
-                                }) {
+                                // T-701, T-707: holding OK offers to record the show or to save its title as a reminder word
+                                .combinedClickable(onLongClick = { PlannedRecordings.asking = ch to e }) {
                                     val n = System.currentTimeMillis() / 1000
                                     if (ReminderLogic.canRemind(e.start, n)) {
                                         val on = Reminders.toggle(ctx, Reminder(ch.id, ch.title, e.title, e.start, e.end))

@@ -1,6 +1,10 @@
 package com.ipvio.stream
 
 import android.content.Context
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -136,6 +140,89 @@ internal fun PublicGuideSection(ctx: Context) {
     if (chosen.isNotEmpty()) Text(raw = true, text = chosen.joinToString(", ") { name(it) }, color = Muted, fontSize = 15.sp)
 }
 
+/** T-707 (#616): the planned recordings, each can be cancelled. */
+@Composable
+private fun PlannedList(ctx: Context) {
+    PlannedRecordings.init(ctx)
+    val list = PlannedRecordings.list.toList()
+    if (list.isEmpty()) return
+    SectionTitle("Geplante Aufnahmen")
+    for (e in list) {
+        val state = when (e.state) {
+            PlannedRecLogic.State.PLANNED -> "Geplant"
+            PlannedRecLogic.State.STARTED -> "Läuft"
+            PlannedRecLogic.State.FAILED -> "Fehlgeschlagen"
+            PlannedRecLogic.State.MISSED -> "Verpasst"
+        }
+        PillRow(Alignment.CenterVertically) {
+            Text(raw = true, text = Lang.tr(state) + " · " + dayLabel(e.start) + " " + hhmm(e.start) + "  " + e.title + "  ·  " + e.channel, color = Color.White, fontSize = 16.sp, maxLines = 1)
+            SmallPill("Löschen") { PlannedRecordings.cancel(ctx, e) }
+        }
+    }
+}
+
+/** T-707: opened by holding OK on a show of the TV guide. */
+@Composable
+internal fun PlanRecordingHost() {
+    val (ch, show) = PlannedRecordings.asking ?: return
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    LiveSettings.init(ctx)
+    PlannedRecordings.init(ctx)
+    val minutes = PlannedRecLogic.MINUTES
+    var before by remember(show) { mutableIntStateOf(2) }
+    var after by remember(show) { mutableIntStateOf(LiveSettings.recPad) }
+    var confirmed by remember(show) { mutableStateOf(false) }
+    val first = remember { androidx.compose.ui.focus.FocusRequester() }
+    fun close() { PlannedRecordings.asking = null }
+    val planned = PlannedRecordings.list.firstOrNull { it.chId == ch.id && it.start == show.start }
+    val canPlan = planned == null && PlannedRecLogic.canPlan(show.start, System.currentTimeMillis() / 1000)
+    fun next(v: Int) = minutes[(minutes.indexOf(v).coerceAtLeast(0) + 1) % minutes.size]
+    PageWindow({ close() }) {
+        androidx.compose.foundation.layout.Box(
+            Modifier.fillMaxSize().background(DS.Scrim).touchScrim { close() }, contentAlignment = Alignment.Center
+        ) {
+            Column(
+                Modifier.widthIn(max = 620.dp).fillMaxWidth(0.92f).touchCard().windowSurface().padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                WindowTitle(show.title)
+                LaunchedEffect(show) { focusSoon(FocusSwapLogic.waitMs(600)) { runCatching { first.requestFocus() }.getOrDefault(false) } }
+                Hint(ch.title + " · " + dayLabel(show.start) + " " + hhmm(show.start))
+                if (canPlan) {
+                    val overlap = PlannedRecLogic.overlapping(
+                        PlannedRecordings.list.toList(), PlannedRecLogic.Entry(ch.id, ch.title, show.title, show.start, show.end, before, after, "")
+                    )
+                    if (overlap.isNotEmpty()) Hint("Zur selben Zeit ist eine weitere Aufnahme geplant. Dein Anbieter erlaubt vielleicht nur eine Verbindung.")
+                    PillRow {
+                        SmallPill(Lang.tr("Vorlauf") + ": $before min") { before = next(before) }
+                        SmallPill(Lang.tr("Nachlauf") + ": $after min") { after = next(after) }
+                    }
+                } else if (planned != null) Hint("Für diese Sendung ist eine Aufnahme geplant.")
+                PillRow {
+                    if (canPlan) PillButton(if (confirmed) "Trotzdem aufnehmen" else "Aufnehmen", Modifier.focusRequester(first), light = true) {
+                        val entry = PlannedRecLogic.Entry(ch.id, ch.title, show.title, show.start, show.end, before, after, "")
+                        if (!confirmed && PlannedRecLogic.overlapping(PlannedRecordings.list.toList(), entry).isNotEmpty()) confirmed = true
+                        else {
+                            val ok = PlannedRecordings.plan(ctx, ch, show, before, after)
+                            if (ok) Reminders.askPermission(ctx as? android.app.Activity)
+                            AppToast.show(ctx, Lang.tr(if (ok) "Aufnahme geplant" else "Aufnahme kann auf diesem Gerät nicht geplant werden"))
+                            close()
+                        }
+                    }
+                    if (planned != null) PillButton("Aufnahme abbrechen", Modifier.focusRequester(first), light = true) { PlannedRecordings.cancel(ctx, planned); close() }
+                    PillButton("Als Erinnerungswort", if (!canPlan && planned == null) Modifier.focusRequester(first) else Modifier) {
+                        val added = WatchList.add(ctx, show.title)
+                        if (added) Reminders.askPermission(ctx as? android.app.Activity)
+                        AppToast.show(ctx, Lang.tr(if (added) "Als Erinnerungswort gespeichert" else "Schon als Erinnerungswort gespeichert"))
+                        close()
+                    }
+                    PillButton("Abbrechen") { close() }
+                }
+            }
+        }
+    }
+}
+
 /** Settings > Live TV: rewind (buffer on the device) and recordings. */
 @Composable
 internal fun LiveBufferSection(ctx: Context) {
@@ -191,6 +278,7 @@ internal fun LiveBufferSection(ctx: Context) {
         ) { recAuto = it; DriveSync.setAutoRecordings(ctx, it) }
         if (DriveRecUpload.lastError.isNotEmpty()) Text(raw = true, text = Lang.tr("Letzter Fehler") + ": " + DriveRecUpload.lastError, color = Muted, fontSize = 15.sp)
     }
+    PlannedList(ctx)
     RecordingsList(ctx)
 }
 

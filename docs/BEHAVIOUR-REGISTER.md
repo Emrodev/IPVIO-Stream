@@ -7101,11 +7101,11 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 
 ### B-1111 Reminders by word (T-701, #614)
 
-- Expected: under Settings > Live TV (tab of the reminders), "Reminders by word" holds words. While the app is open, a programme of the loaded TV guide whose title has a word as whole word gets a normal reminder, up to "Look ahead" (6, 12, 24 default, 48 hours), at most 5 waiting per word, favorites' channel first, once per broadcast. A deleted reminder does not come back. Removing a word removes its waiting reminders. Holding OK on a programme in the TV guide saves its title as a word. Words are per profile and in the backup. Without words nothing is searched.
+- Expected: under Settings > Live TV (tab of the reminders), "Reminders by word" holds words. While the app is open, a programme of the loaded TV guide whose title has a word as whole word gets a normal reminder, up to "Look ahead" (6, 12, 24 default, 48 hours), at most 5 waiting per word, favorites' channel first, once per broadcast. A deleted reminder does not come back. Removing a word removes its waiting reminders. Holding OK on a programme in the TV guide opens a window (B-1117) that can save its title as a word. Words are per profile and in the backup. Without words nothing is searched.
 - Marker: `fun pick(` in `app/src/main/java/com/ipvio/stream/WatchListLogic.kt`
 - Marker: `WatchList.scan(ctx, PlaylistStore.channels)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Marker: `"ipvio_watchlist" to flags("desc")` in `app/src/main/java/com/ipvio/stream/BackupCheckLogic.kt`
-- Test steps (TV): 1. Add a word that stands in an upcoming title; within a minute a reminder appears in the list. 2. Delete that reminder, restart the app: it stays away. 3. Short OK on a later programme in the guide still sets or deletes a reminder; hold OK: toast, the title is a word. 4. Remove the word: its reminders go. 5. Second profile has its own words. 6. Large guide on a Fire TV Stick: no stutter while the search runs.
+- Test steps (TV): 1. Add a word that stands in an upcoming title; within a minute a reminder appears in the list. 2. Delete that reminder, restart the app: it stays away. 3. Short OK on a later programme in the guide still sets or deletes a reminder; hold OK: the window opens, "As reminder word" saves the title. 4. Remove the word: its reminders go. 5. Second profile has its own words. 6. Large guide on a Fire TV Stick: no stutter while the search runs.
 - Status: JVM `WatchListLogicTest`; **not device tested**.
 
 ### B-1112 Time-zone correction of the provider's guide (T-702, #615)
@@ -7150,3 +7150,12 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `if (PlaybackPrefs.pipHome && Pip.enter(this)) return` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Test steps (required before a release; phone, Android TV and Fire TV): 1. Switch off: Home while playing stops as before; coming back goes to the home screen. 2. Switch on: live channel, Home: small window with sound. Select it: full screen, no reload. 3. Close the window: no sound any more; open the app: home screen. 4. Movie: position is kept. 5. Menu entry in the player. 6. Adult or private channel and Kids profile: no window. 7. Turn the TV off with the window open: no sound. 8. Fire TV: note whether the entries show at all.
 - Status: JVM `PipLogicTest`; **not device tested**.
+
+### B-1117 Planned recordings from the TV guide (T-707, #616)
+
+- Expected: holding OK on a programme in the TV guide opens a window: for a later programme "Record" with minutes before (default 2) and after (default the recording setting), else "Cancel recording" when planned; always "As reminder word". Short OK is unchanged. At the start time (30 s lead) the recording starts with the existing recorder, also with the app closed if Android allows the exact alarm; after a restart it is armed again and starts late if the show still runs. Overlapping plans ask once ("Record anyway"). Settings > Live TV lists planned, running, failed and missed ones; deleting one that runs stops it. The stream address is stored encrypted and is not in any backup.
+- Marker: `fun due(list: List<Entry>, now: Long)` in `app/src/main/java/com/ipvio/stream/PlannedRecLogic.kt`
+- Marker: `android:name=".PlannedRecordingReceiver"` in `app/src/main/AndroidManifest.xml`
+- Marker: `.combinedClickable(onLongClick = { PlannedRecordings.asking = ch to e })` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Test steps (required before a release; Android TV and Fire TV): 1. Plan a show starting in 5 minutes, stay in the app: the recording starts and ends with the extra minutes. 2. Plan, close the app, TV on: does it record? 3. Plan, put the TV into standby: does it record? Note the result per device. 4. Plan, restart the device before the start. 5. Without enough free space: "Failed". 6. Two at the same time: warning; note what the provider does. 7. Stalker portal channel. 8. Cancel a planned and a running one.
+- Status: JVM `PlannedRecLogicTest`; **not device tested**.

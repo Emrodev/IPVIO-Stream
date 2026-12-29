@@ -72,7 +72,7 @@ object Recorder {
      * Start a recording of channel [ch] from the buffer [tap] (the buffer is held for it).
      * [prog] = running show (start/end), null = from now until stopped.
      */
-    fun start(c: Context, ch: Item, prog: EpgEntry?, tap: LiveTap): Rec? {
+    fun start(c: Context, ch: Item, prog: EpgEntry?, tap: LiveTap, endAtMs: Long? = null): Rec? {
         active.firstOrNull { it.channelId == ch.id && it.running }?.let { return it }
         val now = System.currentTimeMillis()
         val dir = dir(c)
@@ -82,7 +82,7 @@ object Recorder {
         val fromTapMs = if (progStartMs != null) (progStartMs - tap.startedWall).coerceIn(tap.oldestMs(), tap.nowMs()) else tap.nowMs()
         val fromByte = if (tap.index.size() == 0) tap.start else tap.index.byteAt(fromTapMs)
         val startMs = tap.startedWall + tap.index.msAt(fromByte).coerceAtMost(tap.nowMs())
-        val end = prog?.end?.let { it * 1000 + LiveSettings.recPad * 60_000L } ?: (now + MAX_MS)
+        val end = endAtMs ?: prog?.end?.let { it * 1000 + LiveSettings.recPad * 60_000L } ?: (now + MAX_MS)
         val title = prog?.title?.takeIf { it.isNotBlank() } ?: ch.title
         // T-575 (S7-08): a file of this name (same minute) is not overwritten; a recording that just started may not have its file yet
         val name = RecordLogic.freeName(TapLogic.fileName(ch.title, if (prog != null) title else "", startMs)) { n ->
