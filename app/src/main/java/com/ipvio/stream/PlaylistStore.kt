@@ -1144,9 +1144,9 @@ object PlaylistStore {
         PlaylistExpiry.clear(c, lists[i].url)   // T-210
         setCustomUa(c, lists[i].url, "")   // T-628
         if (adding == lists[i].url) adding = null
-        // Shown next to the main list: its entry stays until applyMulti below has rebuilt the screen without it
+        // Shown next to the main list: its titles are dropped by the rebuild below, the entry does not need to stay
         val wasShown = PlaylistListLogic.shownBesideMain(i, active, key(lists[i].url), multi)
-        if (!wasShown) extras.remove(lists[i].url)
+        extras.remove(lists[i].url)
         multi = multi - key(lists[i].url)
         lists.removeAt(i)
         active = PlaylistListLogic.activeAfterRemoval(active, i, lists.size)   // T-548: before, removing one above it made the next one active
@@ -1156,6 +1156,8 @@ object PlaylistStore {
         else if (wasShown) {
             val app = c.applicationContext
             switchScope.launch {
+                // Rebuild without the load lock, so the deleted titles leave the screen at once
+                withContext(Dispatchers.Default) { rebuild(app) }
                 repeat(30) {
                     if (applyMulti(app)) return@launch   // false while a load runs: try again
                     delay(1000)
