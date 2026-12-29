@@ -1,3 +1,8 @@
+## UPDATE 2026-12-29 - T-710 WebDAV copies (#623, branch claude/issue-623-webdav, on top of T-709)
+
+- `docs/tasks/T-710-network-folder.md`. Step 1 (WebDAV only). PR #634 (T-709) green, not merged.
+- Open: SMB (needs a dependency), browsing and playing, metadata; device steps of B-1120.
+
 ## UPDATE 2026-12-29 - T-709 Jellyfin browsing (#621, branch claude/issue-621-jellyfin, on top of T-708)
 
 - `docs/tasks/T-709-jellyfin.md`. First step only. PR #633 (T-708) green, not merged.

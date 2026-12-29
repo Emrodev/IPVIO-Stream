@@ -223,6 +223,67 @@ internal fun PlanRecordingHost() {
     }
 }
 
+/** T-710 (#623): the WebDAV folder recordings are copied to. */
+@Composable
+private fun NetworkFolderSection(ctx: Context) {
+    var open by remember { mutableStateOf(false) }
+    var folder by remember { mutableStateOf(WebDav.folder(ctx)) }
+    var auto by remember(SettingsReset.count) { mutableStateOf(WebDav.auto(ctx)) }
+    SectionTitle("Netzwerkfreigabe (WebDAV)")
+    Hint("Fertige Aufnahmen auf dein eigenes NAS oder deinen PC kopieren. Die Aufnahme bleibt auf dem Gerät. Ohne https gehen Login und Aufnahme unverschlüsselt durch dein Netzwerk.")
+    if (folder.isNotEmpty()) Text(raw = true, text = folder, color = Muted, fontSize = 15.sp)
+    PillRow {
+        SmallPill(if (folder.isEmpty()) "Ordner einrichten" else "Ordner ändern") { open = true }
+        if (folder.isNotEmpty()) SmallPill("Entfernen") { WebDav.clear(ctx); folder = ""; auto = false }
+    }
+    if (folder.isNotEmpty()) ToggleRow("Aufnahmen automatisch kopieren", "Jede fertige Aufnahme, nur im WLAN oder LAN.", auto) { auto = it; WebDav.setAuto(ctx, it) }
+    if (WebDav.lastError.value.isNotEmpty()) Text(raw = true, text = Lang.tr("Letzter Fehler") + ": " + Lang.tr(WebDav.lastError.value), color = Muted, fontSize = 15.sp)
+    if (open) NetworkFolderDialog(ctx, { open = false }) { open = false; folder = WebDav.folder(ctx) }
+}
+
+@Composable
+private fun NetworkFolderDialog(ctx: Context, onClose: () -> Unit, onSaved: () -> Unit) {
+    var address by remember { mutableStateOf(WebDav.folder(ctx)) }
+    var user by remember { mutableStateOf(WebDav.user(ctx)) }
+    var password by remember { mutableStateOf("") }
+    var busy by remember { mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val save = remember { androidx.compose.ui.focus.FocusRequester() }
+    PageWindow(onClose) {
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(DS.Scrim).touchScrim(onClose), contentAlignment = Alignment.Center) {
+            Column(
+                Modifier.widthIn(max = 640.dp).fillMaxWidth(0.92f).touchCard().windowSurface().padding(24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                WindowTitle("Netzwerkfreigabe (WebDAV)")
+                LaunchedEffect(Unit) { focusSoon(FocusSwapLogic.waitMs(600)) { runCatching { save.requestFocus() }.getOrDefault(false) } }
+                Field(address, { address = it }, "Ordneradresse, z. B. http://192.168.1.10/webdav/aufnahmen", phone = PhoneKeyboardLogic.Mode.SHARED)
+                Field(user, { user = it }, "Benutzername", phone = PhoneKeyboardLogic.Mode.SHARED)
+                Field(password, { password = it }, "Passwort", password = true)
+                PillRow {
+                    PillButton(if (busy) "Wird geprüft …" else "Prüfen und speichern", Modifier.focusRequester(save), light = true) {
+                        if (!busy) {
+                            busy = true
+                            scope.launch {
+                                val result = WebDav.save(ctx, address, user.trim(), password)
+                                busy = false
+                                if (result == WebDav.Saved.OK) onSaved()
+                                else AppToast.show(ctx, Lang.tr(when (result) {
+                                    WebDav.Saved.BAD_ADDRESS -> "Bitte eine Adresse mit http eingeben"
+                                    WebDav.Saved.REFUSED -> "Anmeldung abgelehnt"
+                                    WebDav.Saved.NO_KEYSTORE -> "Anmelden ist auf diesem Gerät nicht möglich: kein sicherer Schlüsselspeicher"
+                                    else -> "Server nicht erreichbar"
+                                }))
+                            }
+                        }
+                    }
+                    PillButton("Abbrechen") { onClose() }
+                }
+            }
+        }
+    }
+}
+
 /** Settings > Live TV: rewind (buffer on the device) and recordings. */
 @Composable
 internal fun LiveBufferSection(ctx: Context) {
@@ -278,6 +339,7 @@ internal fun LiveBufferSection(ctx: Context) {
         ) { recAuto = it; DriveSync.setAutoRecordings(ctx, it) }
         if (DriveRecUpload.lastError.isNotEmpty()) Text(raw = true, text = Lang.tr("Letzter Fehler") + ": " + DriveRecUpload.lastError, color = Muted, fontSize = 15.sp)
     }
+    NetworkFolderSection(ctx)
     PlannedList(ctx)
     RecordingsList(ctx)
 }
@@ -320,6 +382,13 @@ private fun RecordingsList(ctx: Context) {
                 if (pct != null) Text("$pct %", color = Accent2, fontSize = 15.sp)
                 else if (f.uploaded) Text("In Drive", color = Accent2, fontSize = 15.sp)
                 else if (!f.running && DriveSync.available() && DriveSync.connected) SmallPill("In Drive kopieren") { DriveRecUpload.enqueue(ctx, f.file); tick++ }
+                // T-710: state of the copy on the network folder
+                val sent = WebDav.progress[f.file.path]
+                if (sent != null) Text("Wird kopiert …", color = Accent2, fontSize = 15.sp)
+                else if (!f.running && WebDav.folder(ctx).isNotEmpty()) {
+                    if (WebDav.isCopied(ctx, f.file)) Text("Auf der Freigabe", color = Accent2, fontSize = 15.sp)
+                    else SmallPill("Auf Freigabe kopieren") { WebDav.enqueue(ctx, f.file); tick++ }
+                }
                 if (f.running) SmallPill("Stoppen") { Recorder.active.firstOrNull { it.file == f.file }?.let { Recorder.stop(ctx, it) }; tick++ }
                 SmallPill("Löschen") { Recorder.delete(ctx, f); tick++ }
             }

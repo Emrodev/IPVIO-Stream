@@ -35,6 +35,10 @@ Off until you choose a country (*Settings > Live TV > TV guide > Public TV guide
 
 Only when you sign in (*Settings > Playlists > Jellyfin*). The app talks to the server you enter; the server receives your name and password once, the device model and the app version. The password is not stored; the access token is stored encrypted on the device and is not in any backup. Stream addresses carry the token.
 
+## Network folder (optional)
+
+Only when you set it up (*Settings > Live TV > Network folder (WebDAV)*). The app sends your recordings, their file names and your login to the server you enter. The password is stored encrypted and is in no backup. With `http` the transfer is not encrypted.
+
 ## Help on your phone
 
 The help QR codes and buttons open the project's help website on GitHub Pages (`https://emrodev.github.io/IPVIO-Stream/`). The TV itself sends nothing. The link contains the topic, the error code, the app language, the app version and the device model, never playlist addresses, logins or channel names. The website sets no cookies and has no tracking; GitHub, as the host, sees the request like for any website.

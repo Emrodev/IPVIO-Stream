@@ -92,6 +92,7 @@ object SettingsReset {
                 WatchList.setInDesc(ctx, false)
                 PlayerButtonPrefs.reset(ctx)
                 DriveSync.setAutoRecordings(ctx, false)
+                WebDav.setAuto(ctx, false)   // T-710: the folder and login stay
                 resetGuideSwitches(ctx)
             }
         }
