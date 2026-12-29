@@ -1,3 +1,8 @@
+## UPDATE 2026-12-29 - T-708 Tvheadend guide (#622, branch claude/issue-622-tvheadend, on top of T-707)
+
+- `docs/tasks/T-708-tvheadend.md`. Small step only. PR #632 (T-707) green, not merged.
+- Open: own source with login, tags, recordings on the server; a test server.
+
 ## UPDATE 2026-12-29 - T-707 planned recordings (#616, branch claude/issue-616-planned-recordings, on top of T-706)
 
 - `docs/tasks/T-707-planned-recordings.md`. PR #631 (T-706) green, not merged.

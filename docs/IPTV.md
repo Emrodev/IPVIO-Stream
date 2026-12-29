@@ -2,6 +2,10 @@
 
 Only the parts that were checked against the code are listed here. Everything else about playlist sources is described in `ARCHITECTURE.md`; unknown details are not listed.
 
+## Tvheadend
+
+Add the server's channel playlist as an M3U address, for example `http://<server>:9981/playlist/channels`. The guide `/xmltv/channels` of the same server is then loaded by itself (T-708). Works with open access or with an access code in the address (`?auth=…`, Tvheadend "persistent authentication"; not tested). Login with user name and password, channel tags as categories and recordings on the server are not supported.
+
 ## Xtream loading: parallel requests (T-273)
 
 - `XtreamApi.verify` reads `max_connections` from `user_info` (text or number; missing, zero or unreadable = unknown). `XtreamWorkersLogic.workers` turns it into 1 to 3 parallel requests, 3 when unknown (same rule as the reference app).

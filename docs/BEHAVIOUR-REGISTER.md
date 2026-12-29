@@ -7161,5 +7161,12 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `RecordLogic.sameRecording(it.channelId, it.endAtMs, ch.id, endAtMs)` in `app/src/main/java/com/ipvio/stream/Recorder.kt`
 - Marker: `android:name=".PlannedRecordingReceiver"` in `app/src/main/AndroidManifest.xml`
 - Marker: `.combinedClickable(onLongClick = { PlannedRecordings.asking = ch to e })` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
-- Test steps (required before a release; Android TV and Fire TV): 1. Plan a show starting in 5 minutes, stay in the app: the recording starts and ends with the extra minutes. 2. Plan, close the app, TV on: does it record? 3. Plan, put the TV into standby: does it record? Note the result per device. 4. Plan, restart the device before the start. 5. Without enough free space: "Failed". 6. Two at the same time: warning; note what the provider does. 7. Stalker portal channel. 8. Cancel a planned and a running one. 9. Two shows in a row on the same channel with extra minutes: two complete files; cancelling one while both run leaves the other.
-- Status: JVM `PlannedRecLogicTest`, `RecordLogicTest`; **not device tested**.
+- Test steps (required before a release; Android TV and Fire TV): 1. Plan a show starting in 5 minutes, stay in the app: the recording starts and ends with the extra minutes. 2. Plan, close the app, TV on: does it record? 3. Plan, put the TV into standby: does it record? Note the result per device. 4. Plan, restart the device before the start. 5. Without enough free space: "Failed". 6. Two at the same time: warning; note what the provider does. 7. Stalker portal channel. 8. Cancel a planned and a running one.
+- Status: JVM `PlannedRecLogicTest`; **not device tested**.
+
+### B-1118 A Tvheadend playlist finds its guide (T-708, #622)
+
+- Expected: a playlist address ending in `/playlist/channels` (also `.m3u`, `/playlist/auth/channels`, with a web root and a query) that names no guide of its own gets `/xmltv/channels` of the same server, with the same query. Other playlists are unchanged.
+- Marker: `TvheadendLogic.guideUrl(u)?.let { urls.add(it) }` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps (needs a Tvheadend server): 1. Add `http://<server>:9981/playlist/channels` (open access): channels load and play, the guide shows. 2. With an access code in the address: the same. 3. An Xtream and a plain M3U playlist: guide as before.
+- Status: JVM `TvheadendLogicTest`; **not device tested**, no Tvheadend server was available.

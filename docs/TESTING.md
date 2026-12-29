@@ -564,3 +564,4 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T705 | Guided clean-up (T-705, #620): `TidyLogicTest`, `DictT705Test`. Dialog and focus: device only, B-1115 | logic run locally; run by CI; not device tested |
 | T706 | Picture-in-picture (T-706, #617): `PipLogicTest`, `DictT706Test`. The window and background behaviour: device only, B-1116 | logic run locally; run by CI; not device tested |
 | T707 | Planned recordings (T-707, #616): `PlannedRecLogicTest`, `DictT707Test`. Alarms, standby, restart: device only, B-1117 | logic run locally; run by CI; not device tested |
+| T708 | Tvheadend guide address (T-708, #622): `TvheadendLogicTest`. Real server: device only, B-1118 | logic run locally; run by CI; not device tested |
