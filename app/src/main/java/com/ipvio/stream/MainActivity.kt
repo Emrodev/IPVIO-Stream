@@ -999,11 +999,14 @@ private fun AppContent() {
         }
     }
     // T-160: area or shortcut from the phone remote or a colour key (RemoteNav.run)
+    val navSince = remember(RemoteNav.request) { android.os.SystemClock.elapsedRealtime() }   // As for the reminder below
     LaunchedOnList(RemoteNav.request) { all ->
         val b = RemoteNav.request ?: return@LaunchedOnList
         val a = b.action
         if (!BoomerLogic.allowsShortcut(a, Boomer.enabled)) { RemoteNav.request = null; return@LaunchedOnList }
-        if (all.isEmpty()) return@LaunchedOnList
+        // A shortcut pressed while the list is empty must not fire hours later
+        if (all.isEmpty()) { awaitRequestExpired(navSince); if (RemoteNav.request === b) RemoteNav.request = null; return@LaunchedOnList }
+        if (OpenRequestLogic.expired(android.os.SystemClock.elapsedRealtime() - navSince)) { RemoteNav.request = null; return@LaunchedOnList }
         val liveAll = liveOf(all)
         RemoteNav.request = null
         RemoteUi.show = false
