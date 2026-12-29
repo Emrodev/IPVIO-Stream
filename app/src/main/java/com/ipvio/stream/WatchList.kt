@@ -66,8 +66,9 @@ object WatchList {
         save(c)
     }
 
-    fun setHours(c: Context, v: Int) { hours = v; save(c) }
-    fun setInDesc(c: Context, v: Boolean) { inDesc = v; save(c) }
+    // [save] writes the words too, so the stored ones are read first (a reset can come before anything else read them)
+    fun setHours(c: Context, v: Int) { init(c); hours = v; save(c) }
+    fun setInDesc(c: Context, v: Boolean) { init(c); inDesc = v; save(c) }
 
     private fun autos(c: Context) = WatchListLogic.decode(prefs(c).getString("auto", ""))
 

@@ -17,6 +17,19 @@ class PipLogicTest {
         assertFalse(PipLogic.mayEnter(true, c(restricted = true)))
     }
 
+    @Test fun adultPrivateAndUnknownTitlesStayOffTheHomeScreen() {
+        fun movie(title: String, group: String) = Item("1", Kind.MOVIE, title, null, "", null, group)
+        assertFalse(PipLogic.restricted(false, movie("Film", "Drama"), false))
+        assertTrue(PipLogic.restricted(true, movie("Film", "Drama"), false))
+        assertTrue(PipLogic.restricted(false, movie("Film", "Drama"), true))
+        assertTrue(PipLogic.restricted(false, movie("Film", "XXX"), false))
+        // a movie is in no channel list: what was started lately says its category, and without that the answer is no window
+        val started = StartedTitles()
+        started.note(movie("Film", "XXX"))
+        assertTrue(PipLogic.restricted(false, started.find("1"), false))
+        assertTrue(PipLogic.restricted(false, started.find("2"), false))
+    }
+
     @Test fun theWindowKeepsTheShapeInsideAndroidsLimits() {
         assertEquals(1920 to 1080, PipLogic.aspect(1920, 1080))
         assertEquals(16 to 9, PipLogic.aspect(0, 0))

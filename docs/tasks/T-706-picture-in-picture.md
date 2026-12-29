@@ -8,7 +8,7 @@ Press Home while something plays and it goes on in a small window.
 
 - Home switch off by default; a menu entry in the player for using it once. Both only where `FEATURE_PICTURE_IN_PICTURE` exists and Android 8 or newer.
 - Player change kept small: in the window the pause on `ON_PAUSE` is left out; `ON_STOP` pauses anything still playing, so the decoder release in the background stays as before.
-- Never in the Kids profile, with adult content or a private category.
+- Never in the Kids profile, with adult content or a private category. Movies and series are looked up in the titles started last; a title that is not found gets no window.
 - Back from the window stays in the player; closing it behaves like having pressed Home.
 - Only the full player; not the dual view's second screen or trailers.
 
