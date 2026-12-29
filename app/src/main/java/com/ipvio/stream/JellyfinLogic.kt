@@ -15,11 +15,12 @@ object JellyfinLogic {
 
     /** The server address as typed, with "http://" when no scheme is given and without a trailing slash; null when unusable. */
     fun base(typed: String): String? {
-        var s = typed.trim().trimEnd('/')
-        if (s.isEmpty() || s.any { it.isWhitespace() }) return null
+        var s = typed.trim()
+        if (s.isEmpty() || s.any { it.isWhitespace() } || '?' in s || '#' in s) return null
         if (!s.startsWith("http://", true) && !s.startsWith("https://", true)) s = "http://$s"
-        val host = s.substringAfter("://")
-        return s.takeIf { host.isNotEmpty() && !host.startsWith("/") && '?' !in s && '#' !in s }
+        // the part after "://" must name a host, also when only the scheme was typed
+        val rest = s.substringAfter("://").trimEnd('/')
+        return if (rest.isEmpty() || rest.startsWith("/")) null else s.substringBefore("://") + "://" + rest
     }
 
     private fun quoted(s: String) = s.filter { it != '"' && it != '\\' && it.code in 32..126 }
