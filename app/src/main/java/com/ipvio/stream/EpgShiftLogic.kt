@@ -43,14 +43,24 @@ object EpgShiftLogic {
     }
 
     /**
-     * The new correction, or null to keep the current one. [found] is measured on the already corrected guide, so it adds to
-     * [current]; a provider that repaired its guide gives -current and the correction goes back to 0.
+     * The new correction, or null to keep the current one. [found] is measured on the guide on screen, so it adds to [current],
+     * what that guide was moved by ([applied], not the stored correction: a reload with it may have failed); a provider that repaired its guide gives -current and the correction goes back to 0.
      */
     fun next(current: Long, found: Long?): Long? {
         if (found == null || found == 0L) return null
         val sum = current + found
         return sum.takeIf { kotlin.math.abs(it) <= MAX_SHIFT }
     }
+
+    /** The guide mixes shows read with different corrections: nothing can be measured on it. */
+    const val UNKNOWN = Long.MIN_VALUE
+
+    /**
+     * What the shows on screen were moved by, per provider host, after a load that used [used]. [filled] = a file failed and gaps
+     * were filled from the guide before, which was moved by [before]: where both differ the guide is a mixture.
+     */
+    fun applied(used: Map<String, Long>, before: Map<String, Long>, filled: Boolean): Map<String, Long> =
+        used.mapValues { (host, shift) -> if (filled && (before[host] ?: 0L) != shift) UNKNOWN else shift }
 
     private fun key(title: String) = WatchListLogic.tokens(title).joinToString(" ")
 
@@ -59,7 +69,7 @@ object EpgShiftLogic {
     fun decode(s: String?): Map<String, Long> = s.orEmpty().split(';').mapNotNull { part ->
         val i = part.lastIndexOf('=')
         val v = if (i > 0) part.substring(i + 1).toLongOrNull() else null
-        if (v == null || kotlin.math.abs(v) > MAX_SHIFT) null else part.substring(0, i) to v
+        if (v == null || (v != UNKNOWN && kotlin.math.abs(v) > MAX_SHIFT)) null else part.substring(0, i) to v
     }.toMap()
 
     /** "+2 h", "-1:30 h". */
