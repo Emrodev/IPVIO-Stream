@@ -3765,13 +3765,16 @@ object PlaylistStore {
         phase = "Gespeicherte Playlist wird gelesen …"; bytesRead = 0L; totalBytes = -1L; downloadDone = false
         var forceAsk = false
         if (save) {
-            val prev = pending(c)
-            // Last attempt crashed or was too big, now restarted by hand: show the languages again for a large list
-            forceAsk = !resumed && prev != null && prev.url == u && (prev.interrupted || prev.msg == MSG_TOO_BIG)
-            val started = LoadLogic.started(prev, u, resumed)
-            writePending(c, started)
-            leanResume = resumed && LoadLogic.leanResume(started.attempts)
-            if (leanResume) Diag.note("Start: continued load (attempt ${started.attempts}), lean mode, other background work waits")
+            // Keystore and commit() below are disk work, not on the main thread
+            withContext(NonCancellable + Dispatchers.IO) {
+                val prev = pending(c)
+                // Last attempt crashed or was too big, now restarted by hand: show the languages again for a large list
+                forceAsk = !resumed && prev != null && prev.url == u && (prev.interrupted || prev.msg == MSG_TOO_BIG)
+                val started = LoadLogic.started(prev, u, resumed)
+                writePending(c, started)
+                leanResume = resumed && LoadLogic.leanResume(started.attempts)
+                if (leanResume) Diag.note("Start: continued load (attempt ${started.attempts}), lean mode, other background work waits")
+            }
         }
         if (askNext && ask) forceAsk = true
         // T-109c: a playlist that is added now (not resumed, no choice yet) asks for its content, when the switch is on
