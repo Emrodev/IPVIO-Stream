@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New: "Tidy up the playlist" under Settings > Playlists (#620). A short tour keeps the countries you want in Live TV, hides divider-only categories and offers readable names, combined duplicates, event times and missing logos. Nothing changes before "Apply", and "Undo the clean-up" takes it back. Not device tested.
+
 - TV guide (#618): channels without programme data can be filled from the free public collection epgshare01.online. Choose up to 3 countries under Settings > Live TV, TV guide; off until you do. The provider's guide and your own always come first; the collection sees your device's IP address. Its terms of use could not be checked. Not device tested.
 
 - Channel logos (#619): a new setting "Add channel logos" under Settings > Live TV (off by default) fills in logos from the open collection iptv-org, for missing ones or all known channels; "Own logo" in the channel menu sets a logo by address. With the setting on, the collection and the picture servers see your device's IP address. Not device tested; the download was not run before release.

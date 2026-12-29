@@ -62,6 +62,10 @@ Recordings are listed under *Live TV > Recordings* and in the settings, where yo
 
 Settings > Live TV: "Add channel logos": Off (default), Missing only, All known channels. Source: iptv-org (channel and logo lists, refreshed weekly). "Own logo" in the channel menu takes a picture address; blank removes it. SVG pictures are skipped.
 
+## Tidy up the playlist
+
+Settings > Playlists. A guided tour over the Live TV list; hides categories and turns on existing switches only after "Apply". "Undo the clean-up" reverts it. Per profile.
+
 ## Public TV guides
 
 Settings > Live TV, TV guide. Off until a country is chosen (at most 3). Source: epgshare01.online. Only fills channels that the provider's and the own guide left empty; the provider's short guide goes first.

@@ -64,7 +64,7 @@ object Profiles {
         "ipvio_live", "ipvio_livequal", "ipvio_dual", "ipvio_playerbtns", "ipvio_audio", "ipvio_sync",
         "ipvio_sportfavs", "ipvio_sportalerts", "ipvio_sportleagues", "ipvio_sporthub", "ipvio_sportfix", "ipvio_sportset",
         DiscoverPrefsLogic.FILE, SmartCatPrefsLogic.FILE,
-        "ipvio_kidslive", "ipvio_watchlist"
+        "ipvio_kidslive", "ipvio_watchlist", "ipvio_tour"
     )
 
     /** The logs of [LiveSync], one file for all profiles (`PREFS` there; `ProfileStoredDataTest` compares the names). */

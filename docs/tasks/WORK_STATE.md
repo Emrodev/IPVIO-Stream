@@ -1,3 +1,8 @@
+## UPDATE 2026-12-29 - T-705 guided clean-up (#620, branch claude/issue-620-tidy-up, on top of T-704)
+
+- `docs/tasks/T-705-guided-clean-up.md`. PR #629 (T-704) green, not merged.
+- Open: offer after adding a playlist; public guides page; device steps of B-1115.
+
 ## UPDATE 2026-12-29 - T-704 public guides (#618, branch claude/issue-618-public-guides, on top of T-703)
 
 - `docs/tasks/T-704-public-guides.md`. PR #628 (T-703) green, not merged.

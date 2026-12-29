@@ -158,7 +158,7 @@ private fun PhoneChoiceCard(ip: String, server: PhoneImport, phoneOpen: Boolean,
 }
 
 /** Name of a country row in the language of the app. */
-private fun countryName(key: String): String = CountryTagLogic.iso(key)?.let { java.util.Locale("", it).getDisplayCountry(Lang.locale()) } ?: when (key) {
+internal fun countryName(key: String): String = CountryTagLogic.iso(key)?.let { java.util.Locale("", it).getDisplayCountry(Lang.locale()) } ?: when (key) {
     CountryTagLogic.NONE -> Lang.tr("Ohne erkennbares Land")
     "#EU" -> Lang.tr("Europa")
     "#NORDIC" -> Lang.tr("Skandinavien")
