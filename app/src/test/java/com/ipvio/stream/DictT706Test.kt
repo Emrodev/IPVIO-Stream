@@ -17,7 +17,7 @@ class DictT706Test {
 
     @Test fun theManifestAllowsPictureInPicture() {
         val dir = listOf("src/main/java/com/ipvio/stream", "app/src/main/java/com/ipvio/stream").map { java.io.File(it) }.first { it.isDirectory }
-        val text = java.io.File(dir, "../../../AndroidManifest.xml").readText()
+        val text = java.io.File(dir, "../../../../AndroidManifest.xml").readText()
         assertTrue("android:supportsPictureInPicture=\"true\"" in text)
     }
 }

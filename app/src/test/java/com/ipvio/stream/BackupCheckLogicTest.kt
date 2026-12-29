@@ -117,7 +117,7 @@ class BackupCheckLogicTest {
 
     /** Preference files of other parts of the app that are read in the same source file; not part of a backup. */
     private val elsewhere = mapOf(
-        "Playback.kt" to setOf("quality", "fallback", "probe", "tunneling", "retry_level", "live_fallback", "home_preview", "fps_always", "sound_mode", "learned_cap", "fails_4k", "_hide", "_retry_at", "_retry_on", "keep_frame"),
+        "Playback.kt" to setOf("quality", "fallback", "probe", "tunneling", "retry_level", "live_fallback", "home_preview", "fps_always", "sound_mode", "learned_cap", "fails_4k", "_hide", "_retry_at", "_retry_on", "keep_frame", "pip_home"),
         "Epg.kt" to setOf("own_first", "guide_logos"),
         "LiveSync.kt" to setOf("auto", "auto_fav", "auto_hist"),
     )
