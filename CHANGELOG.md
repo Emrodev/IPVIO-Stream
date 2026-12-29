@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Diagnostics report: for every movie and episode a new line "Movie buffer" with bitrate, byte limit, the most that was buffered and, for each interruption, the seconds in the buffer and the seconds until it went on. Numbers only, no address, title or account (#586, T-719 step 1). Not device tested.
+
 - Color keys on the phone page (T-714): the actions are sorted into "Player", "Live TV", "Movies and series" and "General". "Technical info (popup)" shows the technical window for 8 seconds (before: one line of text), the new "Technical info (stays on)" keeps it until the key is pressed again. Assigned keys keep working. Not device tested.
 
 - Live TV player (T-714): new setting "Button position" under Settings > Live TV & guide: left (as before), center or right. Not device tested.

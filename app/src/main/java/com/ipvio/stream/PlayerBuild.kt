@@ -78,6 +78,7 @@ fun buildMainPlayer(ctx: Context): BuiltPlayer {
     StreamHeaders.bind(player, headerHolder)
     ChannelOpenPerf.watch(player)   // T-342b (b1): test builds only
     PlaybackSummary.attach(player)   // T-379d: quality line per playback and summary in the report
+    PlaybackSummary.watchBuffer(player, loadControl)   // T-719: buffer line per movie in the report
     return BuiltPlayer(player, loadControl, tsSplice, player.trackSelectionParameters, PlayerHandover.signature(ctx), videoDecoders)
 }
 

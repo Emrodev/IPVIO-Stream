@@ -7230,3 +7230,11 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `PlayerButtonsLogic.END -> Alignment.End` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps: 1. Each position with 2 to 3 and with all buttons: nothing is cut off, Left and Right reach every button, the first button has the cursor when the controls open. 2. At "Right" the last button ends at the same margin as the badges at the top right. 3. Restart: the choice is kept. 4. Reset the settings page: left again.
 - Status: JVM `PlayerButtonsLogicTest`; **not device tested**.
+
+### B-1131 Movie buffer in the diagnostics report and larger read-ahead (T-719, #586)
+
+- Expected (report): each movie or episode playback of at least 10 s, or with an interruption, adds one line "Movie buffer: … Mbit/s, limit … MB or no app limit, at most … s, …" after its "Playback on demand" line. Each interruption is listed as buffered / waited seconds, "+" when the viewer jumped or left while it was waiting. A buffer emptied by a jump is no interruption. Numbers only. Live, archive and the home preview add no such line.
+- Marker: `PlaybackSummary.watchBuffer(player, loadControl)` in `app/src/main/java/com/ipvio/stream/PlayerBuild.kt`
+- Marker: `movie = !cur.live && cur.archive == null)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps (report): 1. Play a movie for a minute, leave the player, open the diagnostics report: one "Movie buffer" line with a believable bitrate. 2. Cut the network during a movie until the picture stands, restore it: the line lists one stop with the waiting time. 3. Jump far ahead: no stop for the jump. 4. A live channel and an archive show: no line.
+- Status: JVM `MovieBufferLogicTest`; **not device tested**.

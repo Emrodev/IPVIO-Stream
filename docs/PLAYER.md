@@ -224,6 +224,14 @@ context that began before its start (`PlaybackSummaryLogic.pick`), a taken-over 
 fatal error), rates it (stutter: 2 rebuffers, 5 % buffering time or 60 dropped frames per minute) and keeps the last 20 in memory. The report shows one log line per
 playback plus the values "Playbacks" and "Player settings" (`diagReportLines`). Nothing is stored. Unverified: the `PlaybackStats` getter names (written from memory).
 
+## Movie buffer line (T-719 step 1)
+
+For movies and episodes (`!cur.live && cur.archive == null`) the report gets a second line per playback, `MovieBufferLog.line`:
+`PlaybackSummary.watchBuffer` notes each rebuffer that does not follow a jump (seconds buffered when it began, seconds until it
+went on), `OnDemandLoadControl` reports the app's byte limit in force, the most playout time buffered and the bitrate seen
+there (announced or measured, the larger one). At the start of an interruption the buffer is nearly empty by definition, so
+"at most" is the figure that says how much the buffer could hold. A rebuffer that ends in a player error is listed with "+".
+
 ## Display frame rate (T-270)
 
 "Match frame rate" (`AppSettings.autoFps`) sets Media3's `videoChangeFrameRateStrategy` (`PlayerScreen.kt`): only a seamless switch. Media3 takes the rate from the format, and without one from its own estimator, which needs 15 frame durations within 1 ms of each other. `FrameRateProbe.kt` adds the case of a format without a rate: it takes the presentation times of the first 16 frames (`VideoFrameMetadataListener`), `FrameRateProbeLogic` averages the gaps (leaves out gaps under 0.6 or over 1.6 times the median, needs two thirds usable) and snaps to 23.976, 24, 25, 29.97, 30, 50, 59.94 or 60 within 1.5 %. The result goes to `Surface.setFrameRate(rate, FIXED_SOURCE)` of the player's `SurfaceView` (Android 11 and newer) on the main thread. A new stream, a seek or a stop restarts the probe; a stream where no rate is found takes back a rate this probe set before. The second picture and the previews are not probed. Not handled: a `TextureView` surface (the player uses a `SurfaceView`), interlaced streams whose decoder outputs fields (not seen, **unverified**).

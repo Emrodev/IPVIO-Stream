@@ -42,6 +42,19 @@ Player core. Thread or connection left open: the provider reports "too many conn
 
 CHANGELOG, PLAYER.md, SETTINGS, PRIVACY only if the report changes what it says, TECH-DEBT row 17, register entry **B-1131**, TESTING row T719, WEBSITE row, this file.
 
+## Checked before the implementation (2026-12-29)
+
+Sources: Android 15 SDK sources (`source-35_r01.zip`), Media3 1.11.1 sources from Google's Maven repository.
+
+| Finding of the plan | Result |
+|---|---|
+| Byte limit "at most 64 MB" | **Wrong for the largest memory class.** Its plan has no byte limit (`Mem.bufferPlan` = -1), so Media3's own target applies (about 140 MB for video and audio, `DefaultLoadControl.DEFAULT_VIDEO_BUFFER_SIZE` and `DEFAULT_AUDIO_BUFFER_SIZE`). 14 MB and 28 MB (up to 64 MB with a larger buffer mode) apply to the two smaller classes. |
+| `ByteBuffer.allocateDirect` counts to the app heap | Confirmed: `DirectByteBuffer.MemoryRef` allocates a `byte[]` with `VMRuntime.newNonMovableArray`. `SharedMemory.map` uses `mmap`, outside the heap. |
+| Media3 keeps the buffer in Java arrays | Confirmed (`DefaultAllocator`: `new byte[]`). |
+| "Seconds in the buffer when the interruption began" | Near 0 by definition (playback stops when the buffer is empty). Step 1 also reports the most that was buffered before. |
+| "Seek inside the ring: from memory" together with "`close()` ends thread and connection at once" | **Not possible together.** `ProgressiveMediaPeriod` closes the data source before every new position, seeks included, and a `DataSource` cannot tell that `close()` from the last one. See step 2. |
+
 ## Status
 
-Planned; implementation in a session of its own (ordered by the maintainer), off by default until the device test.
+Step 1 implemented (`MovieBufferLogic.kt`, `PlaybackSummary.watchBuffer`, report values in `OnDemandLoadControl`); register
+B-1131. `MovieBufferLogicTest` and `PlaybackSummaryLogicTest` run locally; the rest by CI. **Not device tested.**

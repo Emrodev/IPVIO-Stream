@@ -42,6 +42,17 @@ class OnDemandLoadControl(
     @Volatile private var announcedBps = 0L
     @Volatile private var raiseNoted = false
 
+    /**
+     * T-719: for the diagnostics report (read by [PlaybackSummary]): the app's byte limit in force (0 = none of its own, then
+     * Media3's applies), and the most playout time buffered so far with the bitrate seen there.
+     */
+    @Volatile var reportLimitBytes = 0L
+        private set
+    @Volatile var reportMostUs = 0L
+        private set
+    @Volatile var reportBps = 0L
+        private set
+
     /** Written by the main thread, read by the playback thread. */
     @Volatile private var onDemand = false
 
@@ -84,6 +95,7 @@ class OnDemandLoadControl(
                 .filter { MimeTypes.isVideo(it.sampleMimeType) || MimeTypes.isAudio(it.sampleMimeType) }.map { it.bitrate }
         )
         raiseNoted = false
+        reportLimitBytes = byteLimit.coerceAtLeast(0).toLong(); reportMostUs = 0L; reportBps = 0L   // T-719
         delegate.onTracksSelected(parameters, trackGroups, trackSelections)
     }
 
@@ -102,6 +114,7 @@ class OnDemandLoadControl(
                 parameters.bufferedDurationUs, delegate.getAllocator(parameters.playerId).totalBytesAllocated.toLong(), previewMaxUs, previewMaxBytes
             )
         ) return false
+        if (parameters.bufferedDurationUs > reportMostUs) noteForReport(parameters)   // T-719: reads only
         val load = delegate.shouldContinueLoading(parameters)
         if (load || preview || minBufferUs <= 0L || byteLimit <= 0) return load
         // T-379e: the delegate stopped at its byte limit; a high bitrate stream may not have its minimum seconds yet, so loading goes on up to the raised limit
@@ -111,8 +124,17 @@ class OnDemandLoadControl(
         val bps = BufferTuneLogic.bitrateBps(announcedBps, BufferTuneLogic.measuredBps(allocated, parameters.bufferedDurationUs + back))
         val limit = BufferTuneLogic.limit(byteLimit, minBufferUs + back, bps, maxHeapBytes)
         val go = BufferTuneLogic.keepLoading(false, parameters.bufferedDurationUs, minBufferUs, allocated, limit)
+        if (go && limit > byteLimit) reportLimitBytes = limit   // T-719
         if (go && !raiseNoted && limit > byteLimit) { raiseNoted = true; Diag.note(BufferTuneLogic.line(limit, bps)) }
         return go
+    }
+
+    /** T-719: a new most for the report line; nothing here changes what is loaded. */
+    private fun noteForReport(parameters: LoadControl.Parameters) {
+        val allocated = delegate.getAllocator(parameters.playerId).totalBytesAllocated.toLong()
+        val back = PlayerFocusBufferLogic.heldBackUs(onDemand, backBufferUs, parameters.playbackPositionUs)
+        reportMostUs = parameters.bufferedDurationUs
+        reportBps = BufferTuneLogic.bitrateBps(announcedBps, BufferTuneLogic.measuredBps(allocated, parameters.bufferedDurationUs + back))
     }
 
     override fun shouldContinuePreloading(playerId: PlayerId, timeline: Timeline, mediaPeriodId: MediaPeriodId, bufferedDurationUs: Long): Boolean =
