@@ -153,7 +153,7 @@ internal val SETTING_HITS = listOf(
     SettingHit("Senderlogos ergänzen", 8, "live sender logo bild iptv-org", SettingsTabLogic.CHANNELS),   // T-703
     SettingHit("Uhrzeiten aus Sendernamen lesen", 8, "live sender event sport uhrzeit zeitzone ppv", SettingsTabLogic.CHANNELS),   // T-700
     SettingHit("Rückspulzeit", 8, "timeshift puffer stunden usb speicher", SettingsTabLogic.REWIND),   // T-527
-    SettingHit("Player-Tasten (Live TV)", 8, "player tasten knöpfe buttons live score overlay reihenfolge", SettingsTabLogic.CONTROLS),
+    SettingHit("Player-Tasten (Live TV)", 8, "player tasten knöpfe buttons live score overlay reihenfolge position mittig links rechts", SettingsTabLogic.CONTROLS),
     SettingHit("Automatische Erinnerungen", 8, "", SettingsTabLogic.REMINDERS),   // T-713
     SettingHit("Eigene Server", 9, "", SettingsTabLogic.SERVERS),
     SettingHit("Jellyfin", 9, "", SettingsTabLogic.SERVERS),

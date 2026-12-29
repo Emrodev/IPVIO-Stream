@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- Color keys on the phone page (T-714): the actions are sorted into "Player", "Live TV", "Movies and series" and "General". "Technical info (popup)" shows the technical window for 8 seconds (before: one line of text), the new "Technical info (stays on)" keeps it until the key is pressed again. Assigned keys keep working. Not device tested.
+
+- Live TV player (T-714): new setting "Button position" under Settings > Live TV & guide: left (as before), center or right. Not device tested.
+
+- Design and color (T-714): eight more designs that only change colors, 15 in all: Northern lights, Cherry blossom, Campfire, Lemonade, Fog, Espresso, Wine cellar and Lagoon, with four new backgrounds. Not device tested.
+
 - Settings > Playlists has the new tab "Own servers" with Jellyfin, Tvheadend and the network folder for recordings; the settings search finds them (T-713). Not device tested.
 
 - Live TV: new switch "Use open channel data" under Settings > Live TV and Settings > Parental controls, off by default (T-712). It adds the genres and adult marks of the open collection iptv-org to the app's own detection, for live channels only: more channels appear in the genre categories, and marked adult channels follow your parental control settings. It never removes a channel from a genre or clears an adult one, and it does not know every channel. With a PIN and hidden adult content it can only be switched off under Parental controls. The collection sees your device's IP address. How many channels of a real playlist it knows has not been measured; not device tested.

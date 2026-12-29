@@ -112,6 +112,7 @@ object Lang {
         loadT686Texts()  // T-686: preload the next episode
         loadT676Texts()  // T-676: last picture when changing channels
         loadT713Texts()  // T-713: automatic reminders, own servers, football field
+        loadT714Texts()  // T-714: technical window by key, button position, colour designs
         loadT712Texts()  // T-712: open channel data
         loadT711Texts()  // T-711: playing field
         loadT710Texts()  // T-710: network folder

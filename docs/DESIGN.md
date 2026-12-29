@@ -104,7 +104,7 @@ Rules:
 
 ### 2.6 Ready-made designs (T-497)
 
-Settings > "Design and color" > "Ready-made designs" (`Look.DESIGNS`) has two groups. A **colour design** sets colour theme and background. A **complete design** (`ReadyDesignLogic.Full`) sets colour theme, background, style, font, text size and focus look, and may adjust the style's settings (menu, start page, cards). It never touches animations, display size or custom colours.
+Settings > "Design and color" > "Ready-made designs" (`Look.DESIGNS`) has two groups. A **colour design** sets colour theme and background; there are 15 (T-714). A **complete design** (`ReadyDesignLogic.Full`) sets colour theme, background, style, font, text size and focus look, and may adjust the style's settings (menu, start page, cards). It never touches animations, display size or custom colours.
 
 | Design | Colour theme / background | Style | Font, text | Focus |
 |---|---|---|---|---|

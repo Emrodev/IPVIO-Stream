@@ -54,4 +54,15 @@ object PlayerButtonsLogic {
         val rest = list - id
         return rest.take(index.coerceIn(0, rest.size)) + id + rest.drop(index.coerceIn(0, rest.size))
     }
+
+    // T-714: where the row of keys stands
+    const val START = 0
+    const val CENTER = 1
+    const val END = 2
+
+    /** A stored value outside the three places counts as [START], as before T-714. */
+    fun side(stored: Int): Int = if (stored in START..END) stored else START
+
+    /** Direction in which the row moves by its inner margin, so that the outermost key stands exactly on the margin of the picture. */
+    fun shift(side: Int): Int = side(side) - 1
 }

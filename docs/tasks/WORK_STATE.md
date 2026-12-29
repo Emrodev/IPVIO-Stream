@@ -1,3 +1,9 @@
+## UPDATE 2026-12-29 - T-714 and plans T-715 to T-719 (branch claude/sweet-cerf-t8bdx8)
+
+- `docs/tasks/T-714-key-groups-button-position-designs.md`: implemented, device steps of B-1124, B-1125 and B-710 open.
+- Plans that need the maintainer's approval: T-715 (keys of the TV remote), T-716 (arrange buttons in the live view), T-717 (three series layouts; a picture of layout 3 is missing).
+- T-718 (#612) and T-719 (#586): plans, implementation in sessions of their own. The register entries B-1130 and B-1131 are reserved for them. #591 is already closed.
+
 ## UPDATE 2026-12-29 - T-713 feedback of the first device test (branch claude/sweet-cerf-t8bdx8)
 
 - `docs/tasks/T-713-feedback-reminders-servers-field.md`. T-712 is merged into `dev` (pull request #637), issues #613 to #624 are closed.

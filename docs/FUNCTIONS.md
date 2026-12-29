@@ -75,7 +75,7 @@ Order, visibility and position: **Settings > Menu**. At the top right: quick set
 | Rewind live TV | **Settings > Live TV & guide** | off | Not for HLS. 256 MB to 2 GB |
 | Recording | **Record** button in the player | 3 min extra time | Not for HLS. 300 MB free. 4 hours without guide data |
 | Copy recordings to Google Drive | **Settings > Live TV & guide** | off | Drive connected, Wi-Fi or LAN |
-| Player buttons (Live TV) | **Settings > Live TV & guide** | 7 buttons | – |
+| Player buttons (Live TV) | **Settings > Live TV & guide** | 7 buttons, left | Position: left, center, right |
 | Size of the channel rows | **Settings > Live TV & guide** | **Small** | – |
 | Second picture | Player **Settings > Extra picture** | off | Second connection, strong device |
 | Multi view with 2 to 4 tiles | **Live TV > Multi view** | – | One connection per tile |

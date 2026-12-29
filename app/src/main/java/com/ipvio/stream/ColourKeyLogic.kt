@@ -33,7 +33,9 @@ object ColourKeyLogic {
         /** Opens one category (argument: kind "l", "m" or "s", then "|" and the category name). */
         CATEGORY("cat", "Eine Kategorie …", true),
         // T-506: actions for the running player; without a player they do nothing
-        PLAYER_INFO("pinfo", "Technische Infos", player = true),
+        PLAYER_INFO("pinfo", "Technische Infos (Popup)", player = true),
+        /** T-714: the same window, but it stays until the key is pressed again. */
+        PLAYER_INFO_STAY("pinfostay", "Technische Infos (bleiben an)", player = true),
         PLAYER_END_TIME("pend", "Endzeit ein/aus", player = true),
         PLAYER_SUBS("psubs", "Untertitel ein/aus", player = true),
         PLAYER_SUB_SEARCH("psubsearch", "Untertitel online suchen", player = true),
@@ -132,13 +134,29 @@ object ColourKeyLogic {
     /** Menu area of a category kind ("l" Live TV, "m" movies, "s" series). */
     fun tabOfKind(k: String): Int = when (k) { "m" -> 1; "s" -> 2; else -> 3 }
 
-    /** Actions without an argument, in the order of the choice list (TV Settings and phone). */
-    val SIMPLE: List<Action> = listOf(
-        Action.NONE, Action.LAST_CHANNEL, Action.CONTINUE, Action.FAVORITES, Action.MY_LIST, Action.HISTORY, Action.GUIDE,
-        Action.LIVE, Action.MOVIES, Action.SERIES, Action.HOME, Action.SPORTS, Action.MUTE, Action.PHONE, Action.SURPRISE,
-        Action.PLAYER_INFO, Action.PLAYER_END_TIME, Action.PLAYER_SUBS, Action.PLAYER_SUB_SEARCH, Action.PLAYER_AUDIO, Action.PLAYER_ASPECT,
-        Action.PLAYER_SLEEP, Action.PLAYER_SCORE, Action.PLAYER_CHANNELS, Action.PLAYER_GUIDE, Action.PLAYER_FAV
+    /** T-714: how long the popup window of [Action.PLAYER_INFO] stays. */
+    const val INFO_POPUP_MS = 8_000L
+
+    /**
+     * A group of the choice list (T-714): [de] and [en] are its name, [entries] are bindings as sent by the phone. An action
+     * that still needs an argument stands as "ch:" or "cat:"; the phone then asks for the channel or category.
+     */
+    class Group(val de: String, val en: String, val entries: List<String>)
+
+    private fun group(de: String, en: String, vararg entries: Any) = Group(de, en, entries.map { if (it is Action) it.id else it as String })
+
+    /** The choice list of the phone, sorted by topic. "None" stands above the groups and belongs to none. */
+    val GROUPS: List<Group> = listOf(
+        group("Player", "Player",
+            Action.PLAYER_INFO, Action.PLAYER_INFO_STAY, Action.PLAYER_SUBS, Action.PLAYER_SUB_SEARCH, Action.PLAYER_AUDIO, Action.PLAYER_ASPECT,
+            Action.PLAYER_SCORE, Action.PLAYER_CHANNELS, Action.PLAYER_GUIDE, Action.PLAYER_FAV, Action.PLAYER_END_TIME, Action.PLAYER_SLEEP, Action.MUTE),
+        group("Live TV", "Live TV", Action.LIVE, Action.LAST_CHANNEL, Action.GUIDE, "ch:"),
+        group("Filme und Serien", "Movies and series", Action.MOVIES, Action.SERIES, Action.CONTINUE, Action.SURPRISE, "cats:m", "cats:s"),
+        group("Allgemein", "General", Action.HOME, Action.FAVORITES, Action.MY_LIST, Action.HISTORY, Action.SPORTS, Action.PHONE, "cat:")
     )
+
+    /** Every action without an argument, "None" first, then in the order of [GROUPS]. */
+    val SIMPLE: List<Action> = listOf(Action.NONE) + GROUPS.flatMap { g -> g.entries.mapNotNull { Action.of(it) } }
 
     /**
      * Press or hold of one colour key on the TV remote. Remotes either repeat a held key (key down with a repeat count)

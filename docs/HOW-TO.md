@@ -347,7 +347,7 @@ Some Fire TV models block this. The app cannot change it.
 ### Use the color keys
 Red, green, yellow and blue are free at first. You assign them on the phone, there is no page for it on the TV.
 1. Open the [phone page](#use-the-phone-as-remote-and-keyboard), then **Setup > Color keys**.
-2. Choose what a key does on **Press** and on **Hold**, for example **Last channel**, **TV guide** or **A channel …**.
+2. Choose what a key does on **Press** and on **Hold**, for example **Last channel**, **TV guide** or **A channel …**. The actions are sorted into **Player**, **Live TV**, **Movies and series** and **General**.
 
 No color keys on your remote? They also work on the phone remote.
 

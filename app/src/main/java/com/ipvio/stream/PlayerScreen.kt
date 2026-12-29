@@ -145,6 +145,9 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     // Technical info and subtitle search (OpenSubtitles)
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     var techOn by remember { mutableStateOf(false) }
+    // T-714: the same window from the key "Technical info (popup)"
+    var techPopup by remember { mutableStateOf(false) }
+    LaunchedEffect(techPopup) { if (techPopup) { delay(ColourKeyLogic.INFO_POPUP_MS); techPopup = false } }
     var panelParent by remember { mutableStateOf(Panel.NONE) }
     var lastPanel by remember { mutableStateOf(Panel.NONE) }
     // T-393: the menu has a second level ("More", "Extra picture"): the parent of the parent, and the last row of each level
@@ -662,11 +665,9 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         if (req0.first == actionStart) return@LaunchedEffect
         fun tracksChanged() { manualTracks = true; scope.launch { delay(400); tracksVer++; rememberTracks() } }
         when (req0.second) {
-            ColourKeyLogic.Action.PLAYER_INFO -> {
-                val v = player.videoFormat
-                val a = player.audioFormat
-                notice = PlayerInfoLogic.line(v?.width ?: 0, v?.height ?: 0, v?.frameRate ?: 0f, v?.sampleMimeType, v?.bitrate ?: 0, a?.sampleMimeType, a?.channelCount ?: 0)
-            }
+            // T-714: the technical window, for a few seconds or until the key is pressed again (the switch of the player menu)
+            ColourKeyLogic.Action.PLAYER_INFO -> techPopup = !techPopup
+            ColourKeyLogic.Action.PLAYER_INFO_STAY -> { techOn = !techOn; techPopup = false }
             ColourKeyLogic.Action.PLAYER_END_TIME -> AppSettings.setPlayerExtra(ctx, AppSettings.autoNext, AppSettings.hideSec, !AppSettings.showEndTime, AppSettings.autoSkipIntro)
             ColourKeyLogic.Action.PLAYER_SUBS -> {
                 val off = player.trackSelectionParameters.disabledTrackTypes.contains(C.TRACK_TYPE_TEXT)
@@ -1914,7 +1915,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         }
 
         if ((AppSettings.clockOn || AppSettings.endOverlayOn) && !controls && panel == Panel.NONE) POverlays(posNow, durNow) { SPEEDS[speedIdx] }
-        if (techOn) PTechOverlay(player)
+        if (techOn || techPopup) PTechOverlay(player)
 
         // ---------------------------------------------------------------- Skip & next episode
         val seg0 = activeSeg?.takeIf { segVisible || controls }
@@ -2009,11 +2010,15 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                         Row(
                             // Full width and the free line below are part of the scrolled row: the names of the keys are not cut off
                             // ([keyPad] at both ends: room for the focus frame and, on touch, for a name wider than its key)
-                            Modifier.fillMaxWidth().offset(x = -keyPad).horizontalScroll(rememberScrollState()).onPreviewKeyEvent { e ->
+                            Modifier.fillMaxWidth().offset(x = keyPad * PlayerButtonsLogic.shift(PlayerButtonPrefs.align)).horizontalScroll(rememberScrollState()).onPreviewKeyEvent { e ->
                                 if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionDown) { controls = false; true } else false
                             }.padding(start = keyPad, end = keyPad, bottom = if (touchUi) PT.CaptionLine else PT.LabelLine),
                             // T-504: with "Very large" the names below the keys need more room between them
-                            horizontalArrangement = Arrangement.spacedBy(if (!touchUi) PT.BtnGap else if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.2f) PT.BtnGapTouch + 8.dp else PT.BtnGapTouch), verticalAlignment = Alignment.CenterVertically
+                            horizontalArrangement = Arrangement.spacedBy(
+                                if (!touchUi) PT.BtnGap else if (androidx.compose.ui.platform.LocalDensity.current.fontScale > 1.2f) PT.BtnGapTouch + 8.dp else PT.BtnGapTouch,
+                                // T-714: chosen side; keys wider than the screen scroll as before
+                                when (PlayerButtonPrefs.align) { PlayerButtonsLogic.CENTER -> Alignment.CenterHorizontally; PlayerButtonsLogic.END -> Alignment.End; else -> Alignment.Start }
+                            ), verticalAlignment = Alignment.CenterVertically
                         ) {
                             // T-062: rewind and fast-forward first (fixed, only where they can work), then the buttons chosen in
                             // Settings > Live TV, "Settings" last. The channel list and the TV guide are on Left and Right.

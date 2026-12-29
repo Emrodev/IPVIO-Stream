@@ -5019,7 +5019,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-710 Ready-made designs: complete looks and colour designs (T-497)
 
-- Expected: Settings > "Design and color" > "Ready-made designs" lists the group "Complete designs" (Clear view, Neon night, Velvet hall, Floodlight, Terminal, Sage, Candy, Cockpit) above "Colours only" (the seven former designs). A marked design is shown in the preview at once and nothing is stored; Back or leaving the row drops it. OK stores it, "Undo" restores everything. A complete design sets colour theme, background, style, font, text size, focus look, menu, start page and cards; animations, display size and custom colours stay. A colour design sets colour theme and background only. The text below the preview lists what would change. Nothing changes by itself after an update. Stored numbers of colour themes, backgrounds and styles are unchanged (new backgrounds are appended).
+- Expected: Settings > "Design and color" > "Ready-made designs" lists the group "Complete designs" (Clear view, Neon night, Velvet hall, Floodlight, Terminal, Sage, Candy, Cockpit) above "Colours only" (the seven former designs and, since T-714, eight more: Northern lights, Cherry blossom, Campfire, Lemonade, Fog, Espresso, Wine cellar, Lagoon). A marked design is shown in the preview at once and nothing is stored; Back or leaving the row drops it. OK stores it, "Undo" restores everything. A complete design sets colour theme, background, style, font, text size, focus look, menu, start page and cards; animations, display size and custom colours stay. A colour design sets colour theme and background only. The text below the preview lists what would change. Nothing changes by itself after an update. Stored numbers of colour themes, backgrounds and styles are unchanged (new backgrounds are appended).
 - Marker: `fun applyDesign(c: Context, d: Look.ReadyDesign)` in `app/src/main/java/com/ipvio/stream/Store.kt`
 - Marker: `class Full(val style: Int, val values: StyleLogic.Values` in `app/src/main/java/com/ipvio/stream/ReadyDesignLogic.kt`
 - Marker: `StudioHeading("Komplette Designs")` in `app/src/main/java/com/ipvio/stream/StudioPages.kt`
@@ -5167,11 +5167,11 @@ _T-392: look, order of the first step and place of the content types changed, se
 
 ### B-784 Colour keys: actions for the running player (T-506)
 
-- Expected: each colour key (press and hold) can also run: technical info, end time on/off, subtitles on/off, search subtitles online, next audio track, change picture format, next sleep timer step, score overlay settings, channel list, TV guide and favorite for the running channel. Without a running player these do nothing.
+- Expected: each colour key (press and hold) can also run: technical info as a popup or staying (B-1124), end time on/off, subtitles on/off, search subtitles online, next audio track, change picture format, next sleep timer step, score overlay settings, channel list, TV guide and favorite for the running channel. Without a running player these do nothing.
 - Marker: `PLAYER_INFO("pinfo"` in `app/src/main/java/com/ipvio/stream/ColourKeyLogic.kt`
 - Marker: `LaunchedEffect(RemoteNav.playerRequest)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps (**not device tested**): assign several of them on the phone (Setup > Color keys), play a film and a channel, press each key.
-- Status: **not device tested**. JVM `PlayerInfoLogicTest`.
+- Status: **not device tested**. JVM `ColourKeyLogicTest`.
 
 ### B-785 Phone: search subtitles online (T-506)
 
@@ -7213,3 +7213,20 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `val PLAYLISTS = listOf(LISTS, LANGUAGES, REFRESH, SERVERS)` in `app/src/main/java/com/ipvio/stream/SettingsTabLogic.kt`
 - Test steps: 1. Settings > Playlists > "Own servers": reach every button with the remote; "Open Jellyfin" and Back; add a playlist from there. 2. The settings search finds "Jellyfin", "Tvheadend" and "Automatic reminders" and opens the right tab. 3. Switch "Football field" in one of the two places: the other one shows the same. 4. During a live football game: off hides the field at once, the scores stay.
 - Status: JVM `DictT713Test`, `PlayerMenuLogicTest`; **not device tested**.
+
+### B-1124 Color keys: actions by topic, technical window as a popup or staying (T-714)
+
+- Expected: on the phone page, Setup > "Color keys" > a key shows "None" and below it four groups: "Player" (everything for the running player, and "Mute"), "Live TV", "Movies and series" (also "Surprise me") and "General". The group of the current choice is open. "Technical info (popup)" shows the technical window (top left) for 8 seconds, a second press closes it earlier. "Technical info (stays on)" shows it until the key is pressed again or the player closes; it is the same switch as in the player menu. A key assigned to the former "Technical info" is the popup now.
+- Marker: `val GROUPS: List<Group>` in `app/src/main/java/com/ipvio/stream/ColourKeyLogic.kt`
+- Marker: `if (techOn || techPopup) PTechOverlay(player)` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Marker: `function ckGroup(slot,cur,g)` in `app/src/main/java/com/ipvio/stream/RemoteLogic.kt`
+- Test steps: 1. Phone: open a key, look through the four groups, assign one action of each; reopen the key: the right group is open and the choice is ticked. 2. A channel and a movie: popup goes after 8 seconds; staying window stays after switching channels, a second press removes it. 3. Player menu: the switch for the technical window shows the same state.
+- Status: page checked in a desktop browser with test data; JVM `ColourKeyLogicTest`, `RemoteLogicTest`; **not device tested**.
+
+### B-1125 Live TV player: position of the buttons (T-714)
+
+- Expected: Settings > Live TV & guide > controls tab > "Button position": "Left" (default, as before), "Center" or "Right". It moves the row of buttons of the Live TV player, on TV and touch; the movie player, the recent channels and the rewind bar stay. More buttons than fit still scroll. Per profile, in the backup, reset with the page.
+- Marker: `fun setAlign(c: Context, side: Int)` in `app/src/main/java/com/ipvio/stream/PlayerButtonPrefs.kt`
+- Marker: `PlayerButtonsLogic.END -> Alignment.End` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
+- Test steps: 1. Each position with 2 to 3 and with all buttons: nothing is cut off, Left and Right reach every button, the first button has the cursor when the controls open. 2. At "Right" the last button ends at the same margin as the badges at the top right. 3. Restart: the choice is kept. 4. Reset the settings page: left again.
+- Status: JVM `PlayerButtonsLogicTest`; **not device tested**.

@@ -65,4 +65,13 @@ class PlayerButtonsLogicTest {
         assertEquals(listOf("score", "rec"), PlayerButtonsLogic.resolve("score,rec", "fav"))
         assertEquals(emptyList<String>(), PlayerButtonsLogic.resolve("", "fav"))
     }
+
+    // T-714
+    @Test fun buttonsStandOnTheLeftUntilAnotherSideIsChosen() {
+        assertEquals(listOf(0, 1, 2), listOf(0, 1, 2).map { PlayerButtonsLogic.side(it) })
+        assertEquals(PlayerButtonsLogic.START, PlayerButtonsLogic.side(-1))
+        assertEquals(PlayerButtonsLogic.START, PlayerButtonsLogic.side(3))
+        // The row moves outwards by its margin on the left and on the right, not in the middle
+        assertEquals(listOf(-1, 0, 1), listOf(PlayerButtonsLogic.START, PlayerButtonsLogic.CENTER, PlayerButtonsLogic.END).map { PlayerButtonsLogic.shift(it) })
+    }
 }
