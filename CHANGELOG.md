@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Jellyfin (#621), first step: Settings > Playlists > "Jellyfin" signs in to your own server and plays its movies and episodes directly, from the position the server stored. Read-only: progress is not sent back, and these titles do not appear in the app's history. Not tested with a server.
+
 - Tvheadend (#622): when you add a Tvheadend server's channel playlist, the app now loads the server's TV guide by itself. It works with open access or an access code in the address; login with user name and password is not supported yet. Not tested with a server.
 
 - Recordings can be planned from the TV guide (#616): hold OK on a later programme, choose "Record" with extra minutes before and after. Planned, failed and missed ones are listed under Settings > Live TV. Whether a device records from standby or with the app closed has not been tested. Series and time-based rules are not included yet.

@@ -27,6 +27,7 @@ class SettingsFilesBackupTest {
         "ipvio_tls" to "certificates accepted on this device",
         "ipvio_vpn" to "VPN of this device",
         "ipvio_dns" to "DNS of this network",
+        "ipvio_jellyfin" to "sign-in at the own Jellyfin server, token encrypted, only for this device (T-709)",
         "ipvio_plannedrec" to "planned recordings with encrypted stream addresses, only for this device (T-707)",
         "ipvio_tour" to "what the clean-up changed on this device, only to undo it (T-705)",
     )

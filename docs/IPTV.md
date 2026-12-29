@@ -2,6 +2,10 @@
 
 Only the parts that were checked against the code are listed here. Everything else about playlist sources is described in `ARCHITECTURE.md`; unknown details are not listed.
 
+## Jellyfin
+
+A window of its own under Settings > Playlists (T-709), not a playlist: movies, series and episodes with posters, direct play (`/Videos/<id>/stream?static=true`), no conversion by the server, no Quick Connect, no progress sync.
+
 ## Tvheadend
 
 Add the server's channel playlist as an M3U address, for example `http://<server>:9981/playlist/channels`. The guide `/xmltv/channels` of the same server is then loaded by itself (T-708). Works with open access or with an access code in the address (`?auth=…`, Tvheadend "persistent authentication"; not tested). Login with user name and password, channel tags as categories and recordings on the server are not supported.

@@ -31,6 +31,10 @@ Off by default (*Settings > Live TV > Add channel logos*). When on, the app down
 
 Off until you choose a country (*Settings > Live TV > TV guide > Public TV guides*). The app then reads the file list and downloads the guide files of those countries from `https://epgshare01.online/`. That server sees your device's IP address. Nothing about your playlist is sent.
 
+## Your own Jellyfin server (optional)
+
+Only when you sign in (*Settings > Playlists > Jellyfin*). The app talks to the server you enter; the server receives your name and password once, the device model and the app version. The password is not stored; the access token is stored encrypted on the device and is not in any backup. Stream addresses carry the token.
+
 ## Help on your phone
 
 The help QR codes and buttons open the project's help website on GitHub Pages (`https://emrodev.github.io/IPVIO-Stream/`). The TV itself sends nothing. The link contains the topic, the error code, the app language, the app version and the device model, never playlist addresses, logins or channel names. The website sets no cookies and has no tracking; GitHub, as the host, sees the request like for any website.

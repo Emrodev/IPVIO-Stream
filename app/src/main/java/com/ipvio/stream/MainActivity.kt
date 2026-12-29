@@ -1124,6 +1124,10 @@ private fun AppContent() {
     }
     // "Stop" on the phone: close the player
     LaunchedEffect(RemoteHub.closeTick) { if (RemoteHub.closeTick > 0 && playing != null) playing = null }
+    // T-709: a title chosen in the Jellyfin window
+    LaunchedEffect(Jellyfin.play) {
+        Jellyfin.play?.let { (item, url, at) -> Jellyfin.play = null; start(item, item.title, url, at) }
+    }
     // Reminders while the app is open: card with "Switch" (instead of a notification)
     var remindNow by remember { mutableStateOf<Reminder?>(null) }
     LaunchedEffect(Unit) {
@@ -1360,6 +1364,7 @@ private fun AppContent() {
         EpgPickerHost()
         OwnLogoHost()
         PlanRecordingHost()
+        if (playing == null) JellyfinHost()
         // W-004: not over the player or the add screen, and not at the same time as the update dialog
         if (p == null && !adding && !discoverSetup && BoomerLogic.allows(BoomerLogic.Notice.WHATS_NEW, Boomer.enabled) && (AppUpdate.available == null || AppUpdate.promptDismissed)) WhatsNewHost()
         // T-388: Appearance studio: settings in a rail, the real app smaller next to it (studioFrame)

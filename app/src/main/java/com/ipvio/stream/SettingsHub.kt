@@ -1773,6 +1773,7 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
     var tidyDone by remember { mutableStateOf(Tidy.done(ctx) != null) }
     PillRow {
         PillButton("Playlist aufräumen") { tidy = true }
+        PillButton("Jellyfin") { Jellyfin.open = true }   // T-709
         if (tidyDone) PillButton("Aufräumen rückgängig machen") { Tidy.undo(ctx); tidyDone = false }
     }
     if (tidy) TidyDialog(ctx) { tidy = false; tidyDone = Tidy.done(ctx) != null }
