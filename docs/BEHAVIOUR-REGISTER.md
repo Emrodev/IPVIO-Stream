@@ -7230,3 +7230,23 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `PlayerButtonsLogic.END -> Alignment.End` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
 - Test steps: 1. Each position with 2 to 3 and with all buttons: nothing is cut off, Left and Right reach every button, the first button has the cursor when the controls open. 2. At "Right" the last button ends at the same margin as the badges at the top right. 3. Restart: the choice is kept. 4. Reset the settings page: left again.
 - Status: JVM `PlayerButtonsLogicTest`; **not device tested**.
+
+### B-1126 Incognito mode (T-720)
+
+- Expected: off by default and never stored. Switch in the player menu (movie and live, not in the Kids profile), under Settings > Storage > "History" and as color key action "Incognito mode on/off". While it is on, nothing new is written: history and recent channels, resume points, episode and movie progress, search history. What was stored before stays; a movie that was already started keeps its old position. A title watched in the mode also stays unrecorded after switching off, until it is started again. Marks set by hand, favorites and chosen audio tracks are still stored. An eye icon stands in the header, a badge in the player. It ends when the app is closed (not when the Home key only sends it to the background).
+- Marker: `if (!Incognito.records(e.itemId)) return` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Marker: `if (!Incognito.started(id)) return` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Marker: `!Incognito.records(seriesId)` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Marker: `if (t.length < 2 || Incognito.on) return` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Marker: `if (isFinishing) Incognito.set(false)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Test steps: 1. Switch it on in Settings; watch a channel, a movie and an episode for a minute each and search for something: none of it in History, "Continue watching", recent channels or the search history. 2. A movie with a stored position: after watching in the mode the old position is still there. 3. Switch it off in the player during a movie, wait 10 s, leave: still nothing stored. Start it again: now it is stored. 4. Close the app with Back and open it: off. 5. Color key: message on screen, eye icon in the header. 6. Kids profile: no such row in the player menu.
+- Status: JVM `IncognitoLogicTest`; **not device tested**.
+
+### B-1127 Profile pictures (T-721)
+
+- Expected: Settings > Profiles > "Choose picture" opens a window with the first letter and twelve drawn pictures. The choice shows on the page, at "Who's watching?" and as the round button in the header (without a picture: the person icon). Kids profile: the main PIN is asked first when there is one. Stored per profile as `pic_<id>` in `ipvio_profiles`, part of the backup, removed with the profile; not synced between devices.
+- Marker: `m.getInt("pic_$it", ProfilePicLogic.NONE)` in `app/src/main/java/com/ipvio/stream/Profiles.kt`
+- Marker: `ProfileFace(Profiles.picture(p.id)` in `app/src/main/java/com/ipvio/stream/Profiles.kt`
+- Marker: `Profiles.picture(Profiles.active)` in `app/src/main/java/com/ipvio/stream/Header.kt`
+- Test steps: 1. Choose a picture with the D-pad: the cursor starts on the current one, every picture can be reached, the focus is clearly visible. 2. Header and "Who's watching?" show it; the focus stays visible around the picture. 3. Choose the letter: as before. 4. Delete a profile with a picture and add a new one: letter. 5. Phone: the window scrolls and closes by a tap outside.
+- Status: JVM `ProfilePicLogicTest`; **not device tested**.

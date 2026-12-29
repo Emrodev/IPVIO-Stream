@@ -321,7 +321,7 @@ You prefer the simple home page? Choose **Classic** under **Settings > Customize
 Open **Settings > Menu**. It works like the home page. **Search**, the TV guide and **Archive** are hidden at first. **Home** and **Settings** always stay.
 
 ### Set up profiles and a PIN
-1. **Settings > Profiles > Add profile**. Up to five. Each has its own history, favorites and settings.
+1. **Settings > Profiles > Add profile**. Up to five. Each has its own history, favorites and settings. **Choose picture** gives it a picture.
 2. **Add PIN** locks a profile.
 3. **Settings > Parental controls > Set PIN**, then switch on **Hide adult content**.
 

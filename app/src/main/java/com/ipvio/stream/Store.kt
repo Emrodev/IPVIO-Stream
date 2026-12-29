@@ -536,7 +536,7 @@ object AppSettings {
 
     fun addSearch(c: Context, q: String) {
         val t = q.trim()
-        if (t.length < 2) return
+        if (t.length < 2 || Incognito.on) return   // T-720
         searchHistory.removeAll { it.equals(t, true) }
         searchHistory.add(0, t)
         while (searchHistory.size > 10) searchHistory.removeAt(searchHistory.lastIndex)
@@ -630,6 +630,7 @@ object History {
     }
 
     fun add(c: Context, id: String) {
+        if (!Incognito.started(id)) return   // T-720
         if (PrivateCats.isPrivateId(id)) return   // private categories are never recorded (T-028)
         if (id.startsWith(JellyfinLogic.ID_PREFIX)) return   // T-709: its address holds the server token, nothing of it is stored
         PlaylistStore.adopt(c, id)   // T-108f (F4): a title read from the database stays in memory for the history rows
@@ -697,6 +698,7 @@ object ResumeLog {
     private val TAIL_RE = Regex("#([^\\s:]{1,4})")
 
     fun add(c: Context, msg: String) {
+        if (Incognito.on) return   // T-720
         init(c)
         val t = java.text.SimpleDateFormat("dd.MM. HH:mm:ss", java.util.Locale.US).format(java.util.Date())
         lines.add(0, "$t  $msg")
@@ -740,6 +742,7 @@ object WatchStore {
      * Under 30 seconds nothing changes – a short peek does not delete an old resume point.
      */
     fun save(c: Context, e: Entry, next: Entry? = null) {
+        if (!Incognito.records(e.itemId)) return   // T-720
         if (PrivateCats.isPrivateId(e.itemId)) return   // private categories: no resume point, no log line (T-028)
         if (e.itemId.startsWith(JellyfinLogic.ID_PREFIX)) return   // T-709: the address holds the server token
         val fin = ResumeLogic.finished(e.pos, e.dur)
@@ -834,7 +837,7 @@ object EpProgress {
 
     @Synchronized
     fun put(c: Context, seriesId: String, season: Int, ep: Int, posMs: Long, durMs: Long) {
-        if (durMs <= 0 || PrivateCats.isPrivateId(seriesId)) return
+        if (durMs <= 0 || PrivateCats.isPrivateId(seriesId) || !Incognito.records(seriesId)) return
         val m = load(c, seriesId)
         val v = ResumeLogic.EpPos((posMs / 1000).toInt(), (durMs / 1000).toInt())
         val k = ResumeLogic.key(season, ep)

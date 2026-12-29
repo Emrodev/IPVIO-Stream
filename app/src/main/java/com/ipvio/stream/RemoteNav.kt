@@ -96,6 +96,7 @@ object RemoteNav {
             ColourKeyLogic.Action.NONE -> return false
             ColourKeyLogic.Action.MUTE -> a?.let { toggleMute(it) }
             ColourKeyLogic.Action.PHONE -> RemoteUi.show = true
+            ColourKeyLogic.Action.INCOGNITO -> a?.let { Incognito.toggle(it) }
             ColourKeyLogic.Action.LAST_CHANNEL -> {
                 // In the player on a live channel: "0" is the player's own "last channel" key (PlayerScreen is not changed)
                 if (a != null && AppNav.playing && RemoteHub.player != null && RemoteHub.nowLive) inject(a, KeyEvent.KEYCODE_0)

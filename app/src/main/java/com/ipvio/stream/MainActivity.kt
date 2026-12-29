@@ -360,6 +360,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        if (isFinishing) Incognito.set(false)   // T-720: ends with the app; what ran until now stays unrecorded
         // T-602: the frame thread ends with its activity (before: one more for every activity of the process)
         stopFrameLog()
         if (frameThreadLazy.isInitialized()) frameThread.quitSafely()

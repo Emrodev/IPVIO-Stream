@@ -1,3 +1,7 @@
+## UPDATE 2026-12-29 - T-720 incognito mode, T-721 profile pictures (branch claude/sweet-cerf-t8bdx8)
+
+- Both implemented on the maintainer's request (`docs/tasks/T-720-incognito-mode.md`, `docs/tasks/T-721-profile-pictures.md`); device steps of B-1126 and B-1127 open.
+
 ## UPDATE 2026-12-29 - T-714 and plans T-715 to T-719 (branch claude/sweet-cerf-t8bdx8)
 
 - `docs/tasks/T-714-key-groups-button-position-designs.md`: implemented, device steps of B-1124, B-1125 and B-710 open.
