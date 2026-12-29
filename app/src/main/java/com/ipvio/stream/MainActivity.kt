@@ -881,7 +881,7 @@ private fun AppContent() {
         val liveAll = liveNow()
         val ch = ChannelIndexes.of(liveAll).firstKnown(PrivateCats.shownIds(History.ids)) ?: liveAll.firstOrNull() ?: return
         AppNav.focusTab = -1
-        ZapContext.list = liveAll; ZapContext.key = "ALL"
+        ZapContext.list = liveAll; ZapContext.key = LIVE_ALL
         AppNav.openGuide = true
         start(ch, ch.title, ch.url)
     }

@@ -116,11 +116,23 @@ object LiveCatLayoutLogic {
         val orderKeys = (genreRows + favCats + groups.keys.toList()).distinct()
         val moveKeys = (orderKeys + allGroupKeys.toList()).distinct()
         val anyHiddenShown = hidden.any { it in groups || it in genreKeys }
-        val names = (if (multiPlaylist) listOf("PL") else emptyList()) + listOf("HOME", "GUIDE", "SEARCH", "MULTI", FAV_CAT) +
-            (if (hasRecordings) listOf("REC") else emptyList()) + ownListKeys + listOf("NEW", "ALL") +
+        // Internal rows start with '#'; a provider group whose name is a reserved key (an internal row, a genre key, an
+        // own list key or in the '#' namespace) gets an escaped row key. Its raw name stays in orderKeys/moveKeys for CatOrder,
+        // HiddenCats and CatFavs. A genre row keeps its key, also when a provider group has the same name.
+        val sortedKeys = sort(orderKeys).filter { it !in hiddenSet }
+        val names = (if (multiPlaylist) listOf(LIVE_PL) else emptyList()) + listOf(LIVE_HOME, LIVE_GUIDE, LIVE_SEARCH, LIVE_MULTI, FAV_CAT) +
+            (if (hasRecordings) listOf(LIVE_REC) else emptyList()) + ownListKeys + listOf(LIVE_NEW_ROW, LIVE_ALL) +
             (if (hasNew) listOf(NEW_CAT) else emptyList()) +
             (if (hasEvents) listOf(EVENTS_CAT) else emptyList()) +
-            sort(orderKeys).filter { it !in hiddenSet } + (if (anyHiddenShown) listOf("HIDDEN") else emptyList())
+            sortedKeys.flatMap { k ->
+                val genre = k in genreRows
+                val group = k in groups
+                when {
+                    genre && group -> listOf(k, liveGroupKey(k)).distinct()
+                    group -> listOf(liveGroupKey(k))
+                    else -> listOf(k)
+                }
+            } + (if (anyHiddenShown) listOf(LIVE_HIDDEN) else emptyList())
         return Layout(orderKeys, moveKeys, names, anyHiddenShown)
     }
 }
