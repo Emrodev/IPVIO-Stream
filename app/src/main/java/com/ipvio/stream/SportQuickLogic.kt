@@ -5,10 +5,10 @@ package com.ipvio.stream
  * The panel reuses the existing settings; only the switch "reminders on" is new (key `remindersOn` of the alert file, default on).
  */
 object SportQuickLogic {
-    enum class Row { ALERTS, DELAY, REMINDER, OVERLAY, HIDE_RESULTS, FIELD, START_TAB, ALL_SETTINGS }
+    enum class Row { ALERTS, DELAY, REMINDER, OVERLAY, HIDE_RESULTS, START_TAB, ALL_SETTINGS }
 
     /** Order of the rows on screen (as in the approved draft); the first one gets the focus. */
-    val ROWS: List<Row> = listOf(Row.ALERTS, Row.DELAY, Row.REMINDER, Row.OVERLAY, Row.HIDE_RESULTS, Row.FIELD, Row.START_TAB, Row.ALL_SETTINGS)
+    val ROWS: List<Row> = listOf(Row.ALERTS, Row.DELAY, Row.REMINDER, Row.OVERLAY, Row.HIDE_RESULTS, Row.START_TAB, Row.ALL_SETTINGS)
 
     /** Stored value of `remindersOn`: a missing value (old installs) means on. */
     fun remindersOn(stored: Boolean?): Boolean = stored ?: true
@@ -26,7 +26,6 @@ object SportQuickLogic {
         Row.REMINDER -> "Erinnerung für markierte Spiele"
         Row.OVERLAY -> "Score-Overlay"
         Row.HIDE_RESULTS -> "Ergebnisse verbergen"
-        Row.FIELD -> "Football-Spielfeld"
         Row.START_TAB -> "Start-Reiter"
         Row.ALL_SETTINGS -> "Alle Sports-Hub-Einstellungen"
     }
@@ -38,7 +37,6 @@ object SportQuickLogic {
         Row.REMINDER -> "Hinweis kurz vor dem Anstoß, auch wenn die Hinweise für deine Teams aus sind"
         Row.OVERLAY -> "Position auf dem Bildschirm"
         Row.HIDE_RESULTS -> "Zeigt – : – statt der Ergebnisse beendeter Spiele"
-        Row.FIELD -> "Zeigt bei laufenden NFL- und College-Spielen im Sports Hub, wo der Ball ist"
         Row.START_TAB -> "Reiter beim Öffnen"
         Row.ALL_SETTINGS -> null
     }

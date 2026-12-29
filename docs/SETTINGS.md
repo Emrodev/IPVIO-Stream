@@ -84,7 +84,7 @@ Settings > Playlists > "Own servers": Jellyfin, Tvheadend and the WebDAV folder 
 
 ## Football field
 
-On by default, key `field` in `ipvio_sportset`. Quick settings of the Sports Hub, Settings > Sports Hub, player menu of live channels.
+On by default, key `field` in `ipvio_sportset`. Settings > Sports Hub, player menu of live channels.
 
 ## Tidy up the playlist
 

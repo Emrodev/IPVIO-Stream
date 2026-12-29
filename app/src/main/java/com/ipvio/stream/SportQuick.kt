@@ -36,7 +36,6 @@ internal fun SportQuickSettings(onClose: () -> Unit, onAll: () -> Unit) {
                 if (pos != null) SportAlerts.setMini(ctx, on = on, pos = pos) else SportAlerts.setMini(ctx, on = on)
             }
             SportQuickLogic.Row.HIDE_RESULTS -> QuickEntry.Switch(title, SportHubPrefs.hideResults, desc) { SportHubPrefs.setHideResults(ctx, it) }
-            SportQuickLogic.Row.FIELD -> QuickEntry.Switch(title, SportHubPrefs.showField, desc) { SportHubPrefs.setShowField(ctx, it) }
             SportQuickLogic.Row.START_TAB -> {
                 val tabs = SportHubPrefs.layout().tabs
                 QuickEntry.Choice(title, tabs.map { Lang.tr(tabName(it)) }, QuickPanelLogic.index(tabs, SportHubPrefs.startingTab()), desc) { SportHubPrefs.setStart(ctx, tabs[it]) }

@@ -7208,8 +7208,8 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 
 ### B-1123 Own servers tab and football field switch (T-713)
 
-- Expected: Settings > Playlists has a fourth tab "Own servers" with Jellyfin, Tvheadend (adds a playlist) and the network folder, which also stays with the recordings under Settings > Live TV. "Football field" (on by default, per profile, in the backup) shows or hides the field of B-1121 and nothing else. It stands in the quick settings of the Sports Hub, under Settings > Sports Hub and in the player menu of live channels.
+- Expected: Settings > Playlists has a fourth tab "Own servers" with Jellyfin, Tvheadend (adds a playlist) and the network folder, which also stays with the recordings under Settings > Live TV. "Football field" (on by default, per profile, in the backup) shows or hides the field of B-1121 and nothing else. It stands under Settings > Sports Hub ("Sports Hub tabs" tab) and in the player menu of live channels. Not in the quick settings: they hold at most 7 rows and are full.
 - Marker: `if (SportHubPrefs.showField && g.state == 1 && g.situation != null)` in `app/src/main/java/com/ipvio/stream/SportMatch.kt`
 - Marker: `val PLAYLISTS = listOf(LISTS, LANGUAGES, REFRESH, SERVERS)` in `app/src/main/java/com/ipvio/stream/SettingsTabLogic.kt`
-- Test steps: 1. Settings > Playlists > "Own servers": reach every button with the remote; "Open Jellyfin" and Back; add a playlist from there. 2. The settings search finds "Jellyfin", "Tvheadend" and "Automatic reminders" and opens the right tab. 3. Switch "Football field" in one of the three places: the other two show the same. 4. During a live football game: off hides the field at once, the scores stay.
-- Status: JVM `DictT713Test`, `SportQuickLogicTest`, `PlayerMenuLogicTest`; **not device tested**.
+- Test steps: 1. Settings > Playlists > "Own servers": reach every button with the remote; "Open Jellyfin" and Back; add a playlist from there. 2. The settings search finds "Jellyfin", "Tvheadend" and "Automatic reminders" and opens the right tab. 3. Switch "Football field" in one of the two places: the other one shows the same. 4. During a live football game: off hides the field at once, the scores stay.
+- Status: JVM `DictT713Test`, `PlayerMenuLogicTest`; **not device tested**.
