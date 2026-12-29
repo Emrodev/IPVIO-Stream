@@ -127,7 +127,7 @@ object PlaybackSummary {
         }
         if (c.movie) {
             see(c.buffer)
-            Diag.note(c.buffer.line(SystemClock.elapsedRealtime(), null))
+            Diag.note(c.buffer.line(SystemClock.elapsedRealtime(), ReadAhead.report(c.startedAt)))
         }
         c.buffer.reset()
     }

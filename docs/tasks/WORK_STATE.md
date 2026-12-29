@@ -1,3 +1,8 @@
+## UPDATE 2026-12-29 - T-719 larger read-ahead for movies (#586, branch claude/issue-586-read-ahead, on top of claude/sweet-cerf-t8bdx8)
+
+- `docs/tasks/T-719-large-movie-read-ahead-PLAN.md`. Both steps implemented; the switch is off by default. No pull request, the maintainer tests on a device first.
+- Open: device steps of B-1131; the report lines of real 4K movies decide whether it stays and whether it can become the default.
+
 ## UPDATE 2026-12-29 - T-714 and plans T-715 to T-719 (branch claude/sweet-cerf-t8bdx8)
 
 - `docs/tasks/T-714-key-groups-button-position-designs.md`: implemented, device steps of B-1124, B-1125 and B-710 open.

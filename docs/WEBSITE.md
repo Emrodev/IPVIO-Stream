@@ -98,6 +98,7 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 | T-712 | pages about Live TV categories, parental controls and privacy | New switch "Use open channel data" (off by default); with a PIN and hidden adult content it is switched off under Parental controls |
 | T-711 | pages about the Sports Hub | New: playing field on the page of a running football game |
 | T-710 | pages about recordings and storage | New: copy recordings to a WebDAV folder; no SMB |
+| T-719 | pages about buffering, stutter and movies that stop | New switch "Larger read-ahead for movies (beta)" under Settings > Player > "Network and frame rate" (off by default; Android 8.1 and more than 3 GB of memory; not for Live TV) |
 | T-714 | `remote-keys`, `design-menu`, pages about the Live TV player | Color key actions in groups, "Technical info (popup)" and "Technical info (stays on)"; "Button position"; eight more colour designs |
 | T-709 | pages about sources and playlists | New: Jellyfin window under Settings > Playlists > "Own servers" (browse and play; no progress sync) |
 | T-708 | pages about adding a playlist | Tvheadend: add the playlist address; the guide is found by itself. Password login is not supported |

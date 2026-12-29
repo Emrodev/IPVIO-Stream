@@ -76,9 +76,13 @@ class OnDemandLoadControl(
 
     val isOnDemand: Boolean get() = onDemand
 
+    /** T-719: a movie or an episode, not live and not from the archive: only those get the larger read-ahead ([ReadAhead]). */
+    @Volatile var isMovie = false
+
     /** Movie, episode or catch-up show (true) or live channel (false). Set before the stream is opened. */
     fun setOnDemand(on: Boolean) {
         onDemand = on
+        if (!on) isMovie = false
     }
 
     override fun onPrepared(playerId: PlayerId) {

@@ -137,6 +137,7 @@ internal val SETTING_HITS = listOf(
     SettingHit("Nächste Folge vorab laden", 5, "serie folge preload", SettingsTabLogic.INTRO),
     SettingHit("Uhrzeit im Bild (Player)", 5, "player clock", SettingsTabLogic.CLOCK),
     SettingHit("Puffer bei langsamem Internet", 5, "buffer netz", SettingsTabLogic.BUFFER),
+    SettingHit("Größeres Vorauslesen für Filme (Beta)", 5, "buffer netz", SettingsTabLogic.BUFFER),   // T-719
     SettingHit("Bildrate anpassen", 5, "fps framerate", SettingsTabLogic.BUFFER),
     SettingHit("Untertitel-Stil", 6, "untertitel subtitles cc", SettingsTabLogic.SUB_STYLE),
     SettingHit("Ton und Sprachen der Spur", 6, "audio ton sprache", SettingsTabLogic.SOUND),
@@ -1030,6 +1031,13 @@ private fun PlayerPage(ctx: Context) {
     SelectRow("Puffer (bei langsamem Internet)", bufNames[AppSettings.bufferMode], bufNames, AppSettings.bufferMode, help = listOf("Ein größerer Puffer lädt mehr Film im Voraus und verhindert Ruckeln bei schwacher Leitung; dafür dauert der Start etwas länger und es wird mehr Speicher gebraucht. „Automatisch“ beginnt normal und vergrößert den Puffer von selbst, wenn es mehrfach ruckelt (aktuell Stufe ${AppSettings.bufferLearned}). Gilt ab dem nächsten gestarteten Titel.")) { AppSettings.setBufferMode(ctx, it) }
     // T-222: playback tuning (new keys in ipvio_playback; the defaults keep the old behaviour)
     PlaybackPrefs.init(ctx)
+    // T-719 (#586): off by default; on a device without the memory for it the text says so
+    ToggleRow(
+        "Größeres Vorauslesen für Filme (Beta)",
+        if (ReadAhead.supported(ctx)) "Lädt Filme und Folgen weiter im Voraus in den Arbeitsspeicher, bis zu 128 MB zusätzlich. Das kann Aussetzer überbrücken, wenn Leitung oder Anbieter kurz langsam sind. Ist die Leitung dauerhaft zu langsam, hilft es nicht. Nicht für Live TV und Archiv. Gilt ab dem nächsten gestarteten Titel."
+        else "Auf diesem Gerät ohne Wirkung: Dafür braucht es mindestens Android 8.1 und mehr als 3 GB Arbeitsspeicher.",
+        PlaybackPrefs.readAhead
+    ) { PlaybackPrefs.setReadAhead(ctx, it) }
     val retryNames = listOf("Weniger – schneller aufgeben", "Normal", "Mehr – länger versuchen")
     SelectRow("Automatische Neuversuche", retryNames[PlaybackPrefs.retryLevel], retryNames, PlaybackPrefs.retryLevel, help = listOf("Wie oft der Player nach einem Verbindungsfehler selbst neu startet, bevor er eine Meldung zeigt oder eine andere Quelle nimmt: Filme und Serien 1, 3 oder 6 Mal, Live TV 20, 50 oder 100 Mal. „Mehr“ hilft bei Anbietern, die oft kurz abbrechen; „Weniger“ zeigt einen Fehler schneller.")) { PlaybackPrefs.setRetryLevel(ctx, it) }
     ToggleRow("Live-Vorschau auf der Startseite", "Spielt einen markierten Sender auf der Startseite ohne Ton im großen Bild. Das braucht eine zweite Verbindung zum Anbieter und etwas Arbeitsspeicher. Aus: nur das letzte Standbild oder das Logo.", PlaybackPrefs.homePreview) {

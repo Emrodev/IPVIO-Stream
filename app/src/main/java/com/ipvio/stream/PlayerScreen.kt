@@ -1330,6 +1330,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
 
     LaunchedEffect(cur.url, openTick) {
         loadControl.setOnDemand(!cur.live || cur.archive != null)
+        loadControl.isMovie = !cur.live && cur.archive == null   // T-719: movie or episode, for the larger read-ahead
         tsSplice.on = cur.live && cur.archive == null
         readyOnce = false; stalls = emptyList()
         stuck = false; stallWatch.fill(0L)

@@ -15,7 +15,8 @@ How playback works in the code (state of T-222, December 2026). Paths are under 
 
 `DefaultHttpDataSource` (redirects across http/https, 10 s connect, 15 s read) → `DefaultDataSource` →
 `HostFailover.DataSourceWrapper` (backup servers of a login) → `DownloadStore.playbackFactory` (finished downloads and
-cached segments are read from the device) → `TapAwareDataSource` (`tap://` addresses of the live buffer, `LiveTimeshift.kt`)
+cached segments are read from the device; with "Larger read-ahead for movies" on, `ReadAhead.factory` sits between
+`HostFailover` and this step, T-719) → `TapAwareDataSource` (`tap://` addresses of the live buffer, `LiveTimeshift.kt`)
 → `NonIdrHlsMediaSourceFactory` (HLS live channels without IDR frames) with `CuelessMkvExtractor` and the load error policy
 `IptvLoadErrorPolicy` (`PlayerNet.kt`: 6 retries inside Media3 with a growing pause up to 5 s, none for final HTTP 4xx and
 certificate mismatches).
@@ -231,6 +232,30 @@ For movies and episodes (`!cur.live && cur.archive == null`) the report gets a s
 went on), `OnDemandLoadControl` reports the app's byte limit in force, the most playout time buffered and the bitrate seen
 there (announced or measured, the larger one). At the start of an interruption the buffer is nearly empty by definition, so
 "at most" is the figure that says how much the buffer could hold. A rebuffer that ends in a player error is listed with "+".
+
+## Larger read-ahead for movies (T-719 step 2)
+
+`PlaybackPrefs.readAhead` (`read_ahead` in `ipvio_playback`), off by default. `ReadAhead.factory` hands out the data sources
+behind it unwrapped while the switch is off or the device is below `ReadAheadLogic.supported` (Android 8.1, memory class 2).
+
+`ReadAheadDataSource.open` opens the upstream as before, on the loader thread, so open errors, the backup servers and the TLS
+fallback behave as before. A ring is considered when the length is known, the address is http or https, the player says movie or
+episode (`OnDemandLoadControl.isMovie`) and the request carries `Icy-MetaData`, which only `ProgressiveMediaPeriod` sends (MP4,
+MKV, TS in one piece; not HLS, DASH or subtitles). The first 8 MB of each open are read directly, so the short opens for header,
+index or a badly interleaved file never start one. Then `ReadAheadPipe` takes the open connection: its thread reads into a
+`ReadRing` in `SharedMemory` (at most 128 MB, at most an eighth of the free memory, at least 32 MB), the loader reads from the
+ring. One ring at a time.
+
+- End and errors: the thread closes the connection at the end of the file or after an error. The loader gets an error only when
+  the ring is empty, the same object, so retry, source switch and messages work as before.
+- `close()`: stops the thread, waits until it has closed the connection, frees the ring. Media3 closes before every new
+  position, so **a jump outside the player's buffer reconnects as before**; nothing is served from the ring after a jump.
+- Short memory (`Mem.trim`, which includes the app going to the background, or the system's low-memory flag, checked every 2 s by
+  the thread): the ring is freed at once; the next read closes the old connection and asks for the rest at its position.
+
+Known limits: a read that waits for a silent network ends only with the read timeout (15 s), so closing can take that long while
+the line is dead. Data read ahead is thrown away on a jump or when leaving (up to 128 MB more traffic each time). An MP4 whose
+sound and picture lie more than 8 MB apart would start a ring again and again (**unverified** whether such files occur).
 
 ## Display frame rate (T-270)
 

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New switch "Larger read-ahead for movies (beta)" under Settings > Player > "Network and frame rate", off by default (#586, T-719). Movies and episodes are read further ahead into working memory, up to 128 MB on top of the player buffer, over the same single connection, to bridge short slowdowns of line or provider. Only on devices with Android 8.1 or newer and more than 3 GB of working memory; not for Live TV, catch-up, downloads, HLS or DASH. It does not help when the line is permanently slower than the movie. Not device tested.
+
 - Diagnostics report: for every movie and episode a new line "Movie buffer" with bitrate, byte limit, the most that was buffered and, for each interruption, the seconds in the buffer and the seconds until it went on. Numbers only, no address, title or account (#586, T-719 step 1). Not device tested.
 
 - Color keys on the phone page (T-714): the actions are sorted into "Player", "Live TV", "Movies and series" and "General". "Technical info (popup)" shows the technical window for 8 seconds (before: one line of text), the new "Technical info (stays on)" keeps it until the key is pressed again. Assigned keys keep working. Not device tested.

@@ -65,6 +65,7 @@ class SettingsResetCoverageTest {
         "PlaybackPrefs.setSoundMode" to "PlaybackPrefs.setSoundMode(", "PlaybackPrefs.setFpsAlways" to "PlaybackPrefs.setFpsAlways(",
         "PlaybackPrefs.setHomePreview" to "PlaybackPrefs.setHomePreview(",
         "PlaybackPrefs.setKeepFrame" to "PlaybackPrefs.setKeepFrame(",
+        "PlaybackPrefs.setReadAhead" to "PlaybackPrefs.setReadAhead(",   // T-719
         "LiveSettings.setTimeshift" to "LiveSettings.setTimeshift(", "LiveSettings.setBufferMb" to "LiveSettings.setBufferMb(",
         "LiveSettings.setRewindMin" to "LiveSettings.setRewindMin(", "LiveSettings.setBufferDir" to "LiveSettings.setBufferDir(",
         "LiveSettings.setRecDir" to "LiveSettings.setRecDir(", "LiveSettings.setRecPad" to "LiveSettings.setRecPad(",

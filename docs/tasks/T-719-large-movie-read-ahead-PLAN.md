@@ -54,7 +54,22 @@ Sources: Android 15 SDK sources (`source-35_r01.zip`), Media3 1.11.1 sources fro
 | "Seconds in the buffer when the interruption began" | Near 0 by definition (playback stops when the buffer is empty). Step 1 also reports the most that was buffered before. |
 | "Seek inside the ring: from memory" together with "`close()` ends thread and connection at once" | **Not possible together.** `ProgressiveMediaPeriod` closes the data source before every new position, seeks included, and a `DataSource` cannot tell that `close()` from the last one. See step 2. |
 
+## Step 2 as built (differences from the plan)
+
+- **No seeking inside the ring.** `close()` ends thread, connection and ring at once, so a jump outside the player's own buffer
+  behaves exactly as without the switch. Keeping the bytes across `close()` would mean memory or a connection living on with no
+  owner; not done.
+- The ring starts only after 8 MB of one open, so header and index reads and files read in short pieces never start one.
+- "Movie file" is told by the `Icy-MetaData` request header of `ProgressiveMediaPeriod`; without it nothing changes.
+- A ring is given back at once; the rest is then asked for again at the same place (old connection closed first). It is also
+  given back when the app goes to the background (`Mem.trim`).
+- The 2 GB class gets no ring, as planned. Devices sold with 3 GB usually report less than 3072 MB and fall into it (**not
+  measured**), so in practice the switch works from about 4 GB.
+- VesperTV's source was not looked at or copied.
+
 ## Status
 
-Step 1 implemented (`MovieBufferLogic.kt`, `PlaybackSummary.watchBuffer`, report values in `OnDemandLoadControl`); register
-B-1131. `MovieBufferLogicTest` and `PlaybackSummaryLogicTest` run locally; the rest by CI. **Not device tested.**
+Step 1 and step 2 implemented; the switch is off by default. Register B-1131, TESTING T719, docs PLAYER, SETTINGS, TECH-DEBT 17,
+WEBSITE. PRIVACY unchanged (it does not describe the report's lines). Run locally: `MovieBufferLogicTest`,
+`ReadAheadLogicTest`, `ReadAheadPipeTest`, `PlaybackSummaryLogicTest`; `ReadAhead.kt` type-checked against Android 35 and
+Media3 1.11.1; behaviour, UI, focus and translation checks. Everything else by CI. **Not device tested.**
