@@ -1,7 +1,8 @@
 ## UPDATE 2026-12-29 - pull requests #638 to #651 reviewed (branch claude/sweet-cerf-t8bdx8)
 
-- Merged into `dev`: #639, #640, #643 to #651 (B-1134, device steps open). `dev` is merged into this branch. Next free: T-722, B-1135.
-- Not merged: #641 (the restore note would come again after every process death), #642 (stops the caller's whole refresh run; needs its own job as in `refreshCacheOnly`), #638 (a remembered category named like an old internal row opens the internal row; the player's channel list still mixes up "ALL").
+- Merged into `dev`: #639, #640, #643 to #651 (B-1134, device steps open). `dev` is merged into this branch. Next free: T-722, B-1137.
+- #638 (B-1135) and #642 (B-1136) are merged into this branch only, with corrections: old row names are escaped, the player's channel list uses the new key; the background rebuild has its own job and keeps the old titles until the new ones are read.
+- Not merged: #641 (the restore note would come again after every process death).
 
 ## UPDATE 2026-12-29 - T-715 keys of the TV remote, T-716 buttons in the live view (branch claude/sweet-cerf-t8bdx8)
 

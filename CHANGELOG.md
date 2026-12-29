@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Live TV (#638, by @jo2dan94, extended): a provider category called "ALL", "HOME", "SEARCH" or like another built-in row opens its own channels, also in the channel list of the player; searching for such a name no longer ends the app. Switching, reloading or adding a playlist works while shown playlists are rebuilt in the background (#642, by @jo2dan94, extended); the other due playlists are no longer affected by that stop. Not device tested.
+
 - Fixes by @jo2dan94 (#639, #640, #643 to #651): a movie from the system's Watch Next row starts also when its address has to be looked up; a shortcut pressed while no playlist is loaded is dropped after 2 hours; the titles of a deleted playlist that was shown next to the main one leave the screen at once; the content mode ("Live TV only" and so on) also applies to titles loaded later; a new address of a shown playlist is taken over also when a load is running; "Reset all settings" leaves the trailers off; episode progress keeps to its limit of series. Less work on the main thread when a playlist is added, its categories are chosen, the Drive page opens and Trakt is disconnected. Not device tested.
 
 - Keys of the TV remote (T-715): the new tab Settings > General > "Remote" gives keys their own function, for a press and for a hold: a held OK or arrow in the Live TV player, the color keys, and Info, Guide, Menu, Subtitles and others. "Add key" learns any other key the device passes on. Nothing is assigned at first, so everything works as before. Back, digits and volume stay free. Holding Back for 5 seconds in the player gives all keys except the color keys their normal function again. Off in the Kids profile and the simple mode. Not device tested.

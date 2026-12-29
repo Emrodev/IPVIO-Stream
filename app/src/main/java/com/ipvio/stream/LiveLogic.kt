@@ -22,24 +22,19 @@ fun liveGroupName(k: String): String = if (k.startsWith(LIVE_GROUP_ESCAPE)) k.re
 
 /** Row key of the provider group [g] in the Live TV category column: the name itself, or escaped when it is a reserved key. */
 fun liveGroupKey(g: String): String =
-    if (g.startsWith("#") || g.startsWith(ChannelListLogic.PREFIX) || LiveGenre.isGenreKey(g)) LIVE_GROUP_ESCAPE + g else g
+    if (g.startsWith("#") || g in LIVE_OLD_ROWS || g.startsWith(ChannelListLogic.PREFIX) || LiveGenre.isGenreKey(g)) LIVE_GROUP_ESCAPE + g else g
 
 /** Whether the Live TV category row key [k] stands for a provider group (not an internal row, genre row or own list). */
 fun liveIsGroupKey(k: String): Boolean = liveGroupKey(liveGroupName(k)) == k
 
+/** The keys internal rows had in older versions. A provider group with such a name is escaped, so a remembered "ALL" is always the old row. */
+private val LIVE_OLD_ROWS = mapOf(
+    "PL" to LIVE_PL, "HOME" to LIVE_HOME, "GUIDE" to LIVE_GUIDE, "SEARCH" to LIVE_SEARCH, "MULTI" to LIVE_MULTI,
+    "REC" to LIVE_REC, "NEW" to LIVE_NEW_ROW, "ALL" to LIVE_ALL, "HIDDEN" to LIVE_HIDDEN
+)
+
 /** The remembered Live TV row of an older version (internal rows without '#'): maps it to the current row key. */
-fun liveSelFromOld(k: String): String = when (k) {
-    "PL" -> LIVE_PL
-    "HOME" -> LIVE_HOME
-    "GUIDE" -> LIVE_GUIDE
-    "SEARCH" -> LIVE_SEARCH
-    "MULTI" -> LIVE_MULTI
-    "REC" -> LIVE_REC
-    "NEW" -> LIVE_NEW_ROW
-    "ALL" -> LIVE_ALL
-    "HIDDEN" -> LIVE_HIDDEN
-    else -> k
-}
+fun liveSelFromOld(k: String): String = LIVE_OLD_ROWS[k] ?: k
 
 /** T-700: the category "Events by time". */
 const val EVENTS_CAT = "#EVENTS"

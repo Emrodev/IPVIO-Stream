@@ -7295,3 +7295,19 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `val over = p.all.size + (if (p.contains(seriesId)) 0 else 1) - MAX_SERIES` in `app/src/main/java/com/ipvio/stream/Store.kt`
 - Test steps: 1. Watch Next: press a movie there: it starts at the stored position. 2. Show two playlists, delete the second: its titles are gone at once. 3. Playlist on "Live TV only" (portal), search for a movie: none is added. 4. Change the address of the second playlist during a refresh: its titles come from the new address. 5. Set a parental PIN, "Reset all settings", restart: trailers are off, the PIN is still there. 6. Add a playlist, change its categories, open the Drive page with a stored password (the field fills), disconnect Trakt and restart (still disconnected).
 - Status: source checks in JVM tests; **not device tested**.
+
+### B-1135 Provider categories named like a built-in row of Live TV (#638)
+
+- Expected: internal rows have keys that start with `#`. A provider category called ALL, HOME, GUIDE, SEARCH, MULTI, REC, NEW, HIDDEN or PL shows its own channels in Live TV and in the player's channel list, can be found with "Categories only", and is selected again after Back from the player. The remembered row of an older version is mapped to its new key. Order, hidden, favourite and private categories keep the plain names.
+- Marker: `LIVE_OLD_ROWS[k] ?: k` in `app/src/main/java/com/ipvio/stream/LiveLogic.kt`
+- Marker: `chanCat == LIVE_ALL -> liveAll` in `app/src/main/java/com/ipvio/stream/PlayerLive.kt`
+- Test steps: 1. A playlist with a category "ALL" and one "HOME": both open their channels, next to "All channels" and "Start". 2. Play a channel from "ALL", Back: the category is still "ALL". 3. In the player press Left: the list shows "ALL" of the provider, not every channel. 4. Search channels, "Categories only", "ALL": one hit, no crash. 5. Move, hide and favourite such a category.
+- Status: JVM `GroupIndexLogicTest`, `PlayerOverlayFilterLogicTest`; **not device tested**.
+
+### B-1136 A playlist action stops the background rebuild of shown playlists (#642)
+
+- Expected: while playlists shown together are rebuilt after an automatic refresh, switching, reloading or adding a playlist starts at once. Only the rebuild stops; the refresh run itself goes on. The renewed playlist keeps its old titles until the next load reads the new ones.
+- Marker: `loadLock.tryTake(LoadLockLogic.Owner.BACKGROUND, u) else takeLoadLock(u)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `extras[url] = r; extrasRenewed.remove(url)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Test steps: 1. Two playlists shown together, the second with its own refresh plan that is due. Shortly after the start switch or reload the main playlist: it works. 2. Both playlists show their titles afterwards.
+- Status: source check in `BackgroundMergeLockSourceTest`; **not device tested**.

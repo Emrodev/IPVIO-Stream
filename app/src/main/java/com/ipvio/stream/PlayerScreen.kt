@@ -262,7 +262,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
     // Started from an own channel list/favorites: show this selection in channel switching, otherwise the channel's category
     var chanCat by remember {
         mutableStateOf(ZapContext.key?.takeIf { k -> (k == FAV_CAT || ChannelLists.byKey(k) != null) && zapList.any { it.id == req.itemId } }
-            ?: liveAll.firstOrNull { it.id == req.itemId }?.group ?: "ALL")
+            ?: liveAll.firstOrNull { it.id == req.itemId }?.group ?: LIVE_ALL)
     }
     var playCat by remember { mutableStateOf(chanCat) }
     val rootFocus = remember { FocusRequester() }

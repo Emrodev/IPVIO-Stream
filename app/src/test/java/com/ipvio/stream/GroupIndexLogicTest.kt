@@ -246,7 +246,9 @@ class GroupIndexLogicTest {
         assertEquals("no duplicate row keys", l.names.size, l.names.toSet().size)
         for (raw in groups.keys) assertTrue(raw, liveGroupKey(raw) in l.names)
         assertEquals(groups.keys.toList(), l.orderKeys)   // raw names stay for CatOrder, HiddenCats and CatFavs
-        assertEquals("ALL", liveGroupKey("ALL"))   // the internal row is "#ALL", so the plain name is free
+        assertEquals("#G:ALL", liveGroupKey("ALL"))   // the plain name is the old key of the internal row
+        // the remembered row of a provider category stays that category, whatever its name is
+        for (raw in groups.keys + listOf("GUIDE", "SEARCH", "MULTI")) assertEquals(raw, liveGroupName(liveSelFromOld(liveGroupKey(raw))))
         assertEquals("#G:#ALL", liveGroupKey("#ALL"))
         assertEquals("#G:#FAV", liveGroupKey("#FAV"))
         assertEquals("GEN:news", liveGroupName(liveGroupKey("GEN:news")))
