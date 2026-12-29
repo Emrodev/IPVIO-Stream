@@ -18,6 +18,9 @@ object PlayerButtonPrefs {
     /** T-714: left, centred or right ([PlayerButtonsLogic.START] ...), key "align"; missing = left as before. */
     var align by mutableStateOf(PlayerButtonsLogic.START)
         private set
+    /** T-724: the row "Recently watched" above the buttons, key "recent"; missing = shown as before. */
+    var recent by mutableStateOf(true)
+        private set
     private var inited = false
     private fun prefs(c: Context) = Profiles.sp(c, "ipvio_playerbtns")
 
@@ -27,6 +30,13 @@ object PlayerButtonPrefs {
         val p = prefs(c)
         live = PlayerButtonsLogic.resolve(p.getString("live2", null), p.getString("live", null))
         align = PlayerButtonsLogic.side(p.getInt("align", PlayerButtonsLogic.START))
+        recent = p.getBoolean("recent", true)
+    }
+
+    fun setRecent(c: Context, on: Boolean) {
+        init(c)
+        recent = on
+        prefs(c).edit().putBoolean("recent", on).apply()
     }
 
     fun setAlign(c: Context, side: Int) {
@@ -45,7 +55,8 @@ object PlayerButtonPrefs {
         init(c)
         live = PlayerButtonsLogic.DEFAULT
         align = PlayerButtonsLogic.START
-        prefs(c).edit().remove("live").remove("live2").remove("align").apply()
+        recent = true
+        prefs(c).edit().remove("live").remove("live2").remove("align").remove("recent").apply()
     }
 
     /** German UI text of a button (the translation key; same text as on the button in the player). */
@@ -75,6 +86,7 @@ internal fun PlayerButtonsSection(ctx: Context) {
     PlayerButtonEditorEntry(ctx)   // T-716
     val sides = listOf("Links", "Mittig", "Rechts")
     SelectRow("Position der Tasten", sides[PlayerButtonPrefs.align], sides, PlayerButtonPrefs.align) { PlayerButtonPrefs.setAlign(ctx, it) }
+    ToggleRow("„Zuletzt gesehen“ zeigen", "Die Reihe mit den letzten Sendern über den Tasten des Live-TV-Players.", PlayerButtonPrefs.recent) { PlayerButtonPrefs.setRecent(ctx, it) }
     for (id in PlayerButtonsLogic.ALL) {
         ToggleRow(PlayerButtonPrefs.label(id), null, id in shown) { PlayerButtonPrefs.set(ctx, PlayerButtonsLogic.toggle(shown, id)) }
     }

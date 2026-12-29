@@ -173,6 +173,7 @@ class MainActivity : ComponentActivity() {
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
         // T-096: background work waits while the viewer presses keys
         if (event.action == android.view.KeyEvent.ACTION_DOWN) { Calm.onKey(); StartKeys.onKey(event.keyCode) }   // T-285g: first key opens the sidebar
+        if (RemoteNav.pairKey(event)) return true   // T-722
         // T-160c: colour keys run the shortcut chosen in Settings (press and hold); keys without an action pass on as before
         val colour = RemoteNav.colourOf(event.keyCode)
         // T-688: no shortcuts in the Kids profile
@@ -183,11 +184,13 @@ class MainActivity : ComponentActivity() {
             val hold = acts[ColourKeyLogic.slot(colour, true)]
             if (!press.empty || !hold.empty) {
                 val fire = when (event.action) {
-                    android.view.KeyEvent.ACTION_DOWN -> RemoteNav.tracker.down(colour, event.repeatCount, event.eventTime)
+                    android.view.KeyEvent.ACTION_DOWN -> RemoteNav.tracker.down(colour, event.repeatCount, event.eventTime, event.isLongPress)
                     android.view.KeyEvent.ACTION_UP -> RemoteNav.tracker.up(colour, event.eventTime)
                     else -> null
                 }
-                if (fire != null) RemoteNav.run(this, if (fire) hold else press)
+                if (fire == false && !hold.empty && !RemoteNav.plainKey)
+                    RemoteNav.pressOrPair(event.keyCode, event.eventTime, { RemoteNav.run(this, press) }) { RemoteNav.run(this, hold) }
+                else if (fire != null) RemoteNav.run(this, if (fire) hold else press)
                 return true
             }
         }
@@ -215,14 +218,21 @@ class MainActivity : ComponentActivity() {
             // As for the color keys: nothing in the Kids profile and the simple mode, and nothing while a text is typed
             val off = General.tvKeys.isEmpty() || Kids.active || Boomer.enabled || SimplePlayer.on || currentFocus?.onCheckIsTextEditor() == true ||
                 (key in RemoteMapLogic.HOLD_ONLY && RemoteNav.holdReady?.invoke() != true)
-            RemoteNav.keyTracker.down(key, if (off) null else RemoteMapLogic.of(General.tvKeys, key), event.repeatCount, event.eventTime)
+            RemoteNav.keyTracker.down(key, if (off) null else RemoteMapLogic.of(General.tvKeys, key), event.repeatCount, event.eventTime, event.isLongPress)
         } else RemoteNav.keyTracker.up(key, event.eventTime, event.isCanceled)
+        val own = RemoteMapLogic.of(General.tvKeys, key)
+        // T-722: a short press of a key with a "hold" waits for a second one; not OK and the arrows, they have to answer at once
+        val pairs = !down && !own.hold.empty && key !in RemoteMapLogic.HOLD_ONLY
         when (step) {
             RemoteMapLogic.Step.PASS -> return false
             RemoteMapLogic.Step.WAIT -> {}
-            RemoteMapLogic.Step.PRESS -> RemoteNav.run(this, RemoteMapLogic.of(General.tvKeys, key).press)
-            RemoteMapLogic.Step.HOLD -> RemoteNav.run(this, RemoteMapLogic.of(General.tvKeys, key).hold)
-            RemoteMapLogic.Step.REPLAY -> RemoteNav.replay(this, event)
+            RemoteMapLogic.Step.PRESS, RemoteMapLogic.Step.REPLAY -> if (pairs) {
+                val up = android.view.KeyEvent(event)
+                RemoteNav.pressOrPair(key, event.eventTime, {
+                    if (step == RemoteMapLogic.Step.PRESS) RemoteNav.run(this, own.press) else if (!isFinishing) RemoteNav.replay(this, up)
+                }) { RemoteNav.run(this, own.hold) }
+            } else if (step == RemoteMapLogic.Step.PRESS) RemoteNav.run(this, own.press) else RemoteNav.replay(this, event)
+            RemoteMapLogic.Step.HOLD -> RemoteNav.run(this, own.hold)
         }
         return true
     }
@@ -635,6 +645,8 @@ private fun AppContent() {
     val trail = remember { mutableStateListOf<Any>() }
     val detail = top as? Item
     val personTop = top as? PersonRef
+    /** T-723: series page in the preview of the Appearance studio. */
+    var studioSeries by remember { mutableStateOf<Item?>(null) }
     fun pushTop(x: Any) {
         (x as? Item)?.let { PlaylistStore.noteOpened(it) }   // T-108f (F4)
         if (!BoomerLogic.hasPage(Boomer.enabled, (x as? Item)?.kind)) return
@@ -1217,7 +1229,7 @@ private fun AppContent() {
         val minSp = TouchLayoutLogic.minText(touch, LocalUiFactor.current)
         SideEffect { if (Design.k != dk) Design.k = dk; Design.narrow = slim; Design.minSp = minSp }
         val p = playing
-        val d = detail
+        val d = detail ?: studioSeries?.takeIf { ViewLive.active }
         val b = browse
         val c = cats
         // T-056: name of the shown screen, for the opening time in the diagnostics log
@@ -1326,7 +1338,8 @@ private fun AppContent() {
                 // T-356: the version shown (a series may switch to its version in a preferred language) is played and recorded
                 val shown = rememberShownVersion(d)
                 // the page keeps its state per id, which the language versions of a series share: rebuild it per language
-                key(shown.lang) { DetailScreen(
+                // T-723: in the preview of the settings each layout starts anew
+                key(shown.lang, if (ViewLive.active) AppSettings.seriesPage else 0) { DetailScreen(
                     shown, all, onPlay = { url, t, pos -> start(shown, t, url, pos) },
                     onPerson = { pushTop(it) }, onOpenItem = { pushTop(it) }, onBack = { popTop() }
                 ) }
@@ -1411,7 +1424,13 @@ private fun AppContent() {
                 ViewLive.close()
                 rows.launch { states[MenuLogic.HOME].scrollToItem(0) }
             }
-            AppearanceStudio(ctx, goTab = { goTab(it) }, closeLists = { cats = null; browse = null }) { closeStudio(ViewLive.returnTab) }
+            AppearanceStudio(ctx, goTab = { goTab(it) }, closeLists = { cats = null; browse = null; studioSeries = null }, openSeries = {
+                studioSeries = withContext(kotlinx.coroutines.Dispatchers.Default) {
+                    val series = PlaylistStore.channels.toList().asSequence().filter { it.kind == Kind.SERIES && !PrivateCats.isPrivate(it) }
+                    StudioLogic.sample(series) { i -> if (LazySeries.isStub(i)) 0 else i.episodes.distinctBy { it.season }.size }
+                }
+                studioSeries != null
+            }) { closeStudio(ViewLive.returnTab) }
             // Playback from outside (a reminder) and the Home key end the studio
             val homeAt = remember { AppNav.homeSignal }
             LaunchedEffect(playing, AppNav.homeSignal) { if (playing != null || AppNav.homeSignal != homeAt) { studioCats = null; ViewLive.close() } }

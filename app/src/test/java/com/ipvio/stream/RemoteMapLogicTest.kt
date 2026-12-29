@@ -66,6 +66,35 @@ class RemoteMapLogicTest {
         t.down(info, Entry(info, guide, mute), 0, 4000); assertEquals(Step.PRESS, t.up(info, 4100))
     }
 
+    /** T-722: remotes that report no hold. */
+    @Test fun aSecondPressInTimeIsAHold() {
+        val g = RemoteMapLogic.PressGate(); val n = RemoteMapLogic.PressGate.Next.NORMAL
+        assertEquals(n, g.key(info, true, 0, 0)); assertEquals(n, g.key(info, false, 0, 40)); g.short(info, 40)
+        assertEquals(RemoteMapLogic.PressGate.Next.HOLD, g.key(info, true, 0, 300)); assertFalse("the press does not run as well", g.due(info))
+        // the release, and pulses of a key that is still held
+        for (t in listOf(340L, 600L, 640L, 900L)) assertEquals(RemoteMapLogic.PressGate.Next.SWALLOW, g.key(info, t == 600L || t == 900L, 0, t))
+        assertEquals(RemoteMapLogic.PressGate.Next.SWALLOW, g.key(info, false, 0, 3000))
+        assertEquals("a new press later", n, g.key(info, true, 0, 3500))
+    }
+
+    @Test fun aSinglePressRunsAfterTheWait() {
+        val g = RemoteMapLogic.PressGate(); g.short(info, 40)
+        assertTrue(g.due(info)); assertFalse(g.due(info))
+        assertEquals(RemoteMapLogic.PressGate.Next.NORMAL, g.key(info, true, 0, 300))
+        g.short(info, 1000); assertEquals("too late", RemoteMapLogic.PressGate.Next.NORMAL, g.key(info, true, 0, 1000 + L.PAIR_MS + 1))
+        g.short(info, 5000); assertEquals("another key", RemoteMapLogic.PressGate.Next.NORMAL, g.key(174, true, 0, 5100)); assertEquals(info, g.pending)
+    }
+
+    @Test fun androidSaysItIsALongPress() {
+        val t = RemoteMapLogic.Tracker(); val e = Entry(info, guide, mute)
+        t.down(info, e, 0, 0); assertEquals(Step.HOLD, t.down(info, e, 1, 5, long = true)); assertEquals(Step.WAIT, t.up(info, 6))
+    }
+
+    @Test fun everyActionHasATab() {
+        ColourKeyLogic.GROUPS.forEachIndexed { i, g -> g.entries.forEach { assertEquals(it, i, ColourKeyLogic.groupOf(it)) } }
+        assertEquals(0, ColourKeyLogic.groupOf(""))
+    }
+
     @Test fun backHeldForFiveSecondsResetsOnce() {
         val b = RemoteMapLogic.BackHold(); var n = 0
         assertFalse(b.key(true, 0, 0, true) { n++ }); assertFalse(b.key(true, 1, 4000, true) { n++ })
@@ -78,7 +107,7 @@ class RemoteMapLogicTest {
     }
 
     @Test fun everyTextHasAllLanguages() {
-        DictT715.lineSequence().filter { it.isNotBlank() }.map { it.split("¦") }.forEach { r ->
+        (DictT715 + DictT722).lineSequence().filter { it.isNotBlank() }.map { it.split("¦") }.forEach { r ->
             assertEquals("row: " + r[0], I18nCore.CODES.size, r.size)
             assertTrue("empty text in row: " + r[0], r.all { it.isNotBlank() })
         }

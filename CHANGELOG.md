@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- After the first device test: the window for the function of a remote key has one tab per topic, and a second quick press of a key counts as holding it, for remotes that report no hold (T-722). The series page layout "Episode cards" is now called "TIVIM8" and has the seasons as tabs above the cards, so the cursor no longer jumps to "Play"; the settings show a real series page as preview (T-723). "Recently watched" in the Live TV player can be hidden (T-724). "10 seconds back" on a channel with archive stays in the Live TV player and shows a timeline (T-725). Friendlier text about the PIN of the Kids profile (T-726). Not device tested.
+
 - Live TV (#638, by @jo2dan94, extended): a provider category called "ALL", "HOME", "SEARCH" or like another built-in row opens its own channels, also in the channel list of the player; searching for such a name no longer ends the app. Switching, reloading or adding a playlist works while shown playlists are rebuilt in the background (#642, by @jo2dan94, extended); the other due playlists are no longer affected by that stop. Not device tested.
 
 - Fixes by @jo2dan94 (#639, #640, #643 to #651): a movie from the system's Watch Next row starts also when its address has to be looked up; a shortcut pressed while no playlist is loaded is dropped after 2 hours; the titles of a deleted playlist that was shown next to the main one leave the screen at once; the content mode ("Live TV only" and so on) also applies to titles loaded later; a new address of a shown playlist is taken over also when a load is running; "Reset all settings" leaves the trailers off; episode progress keeps to its limit of series. Less work on the main thread when a playlist is added, its categories are chosen, the Drive page opens and Trakt is disconnected. Not device tested.
@@ -10,7 +12,7 @@
 
 - Live TV player (T-716): arrange the buttons in the picture. Player menu > "Arrange buttons", or Settings > Live TV & guide > "Arrange in the live view": OK picks up a button, Left and Right move it, Up hides it. The lists in the settings stay. Not device tested.
 
-- Series page on TV (T-717): choose between three layouts under Settings > View > "Series page": "Two columns" (as before), "Classic" (info on top, seasons and large episode rows below) and "Episode cards" (one season as a row of cards, Up and Down change the season). With the last two, a series also opens as a full page from the cinema view. Not device tested.
+- Series page on TV (T-717): choose between three layouts under Settings > View > "Series page": "Two columns" (as before), "Classic" (info on top, seasons and large episode rows below) and "TIVIM8" (the seasons as tabs, one season as a row of cards). With the last two, a series also opens as a full page from the cinema view. Not device tested.
 
 - Incognito mode (T-720): while it is on, the app remembers nothing: no history, no "Continue watching", no watched marks, no search history. Switch it in the player menu, under Settings > Storage > "History" or with a color key. It ends when you switch it off or close the app; an eye icon shows that it is on. Not device tested.
 

@@ -80,8 +80,8 @@ object RemoteMapLogic {
         private var downAt = 0L
         private var fired = false
 
-        /** [e] = the mapping of the key that goes down, null when none applies now. It counts until the key is released. */
-        fun down(key: Int, e: Entry?, repeat: Int, now: Long): Step {
+        /** [e] = the mapping of the key that goes down, null when none applies now. It counts until the key is released. [long] = Android says it is a long press. */
+        fun down(key: Int, e: Entry?, repeat: Int, now: Long, long: Boolean = false): Step {
             if (repeat == 0) {
                 entry = e?.takeIf { !it.empty }
                 downAt = now
@@ -90,7 +90,7 @@ object RemoteMapLogic {
                 return if (entry == null) Step.PASS else if (fired) Step.PRESS else Step.WAIT
             }
             if (entry?.code != key) return Step.PASS
-            if (!fired && now - downAt >= ColourKeyLogic.HOLD_MS) { fired = true; return Step.HOLD }
+            if (!fired && (long || now - downAt >= ColourKeyLogic.HOLD_MS)) { fired = true; return Step.HOLD }
             return Step.WAIT
         }
 
@@ -104,6 +104,48 @@ object RemoteMapLogic {
                 e.press.empty -> Step.REPLAY
                 else -> Step.PRESS
             }
+        }
+    }
+
+    /** T-722: a second press of the same key this soon after the first counts as "hold". */
+    const val PAIR_MS = 400L
+
+    /** Pulses that follow each other faster than this belong to the same hold. */
+    const val PULSE_GAP_MS = 400L
+
+    /**
+     * T-722: some remotes report no hold: a key sends press and release at once, or pulses while it is held. A short press of a
+     * key with a "hold" therefore waits [PAIR_MS]: another press in that time runs the hold, and the pulses after it do nothing.
+     */
+    class PressGate {
+        enum class Next { NORMAL, HOLD, SWALLOW }
+
+        private var waiting = 0
+        private var waitingSince = 0L
+        private var held = 0
+        private var heldDown = false
+        private var heldAt = 0L
+
+        /** The key whose short press waits, 0 = none. */
+        val pending: Int get() = waiting
+
+        /** A short press of [key] ended and waits for a second one. */
+        fun short(key: Int, now: Long) { waiting = key; waitingSince = now }
+
+        /** The wait is over; true when the press is still to be run. */
+        fun due(key: Int): Boolean { val r = waiting == key; if (r) waiting = 0; return r }
+
+        /** Every key event, before anything else looks at it. */
+        fun key(key: Int, down: Boolean, repeat: Int, now: Long): Next {
+            if (held != 0) {
+                if (key == held && (heldDown || now - heldAt < PULSE_GAP_MS)) { heldDown = down; heldAt = now; return Next.SWALLOW }
+                held = 0
+            }
+            if (down && repeat == 0 && key != 0 && key == waiting && now - waitingSince <= PAIR_MS) {
+                waiting = 0; held = key; heldDown = true; heldAt = now
+                return Next.HOLD
+            }
+            return Next.NORMAL
         }
     }
 

@@ -183,7 +183,7 @@ Scores, schedules, tables, teams and players come from ESPN, an unofficial sourc
 | Private categories | Hold OK > **Make private** | none | No history |
 | Profiles | **Settings > Profiles** | 1, question at the start | Up to 5, each with an optional PIN |
 | Profile picture | **Settings > Profiles > Choose picture** | first letter | Twelve drawn pictures |
-| Layout of the series page (TV) | **Settings > View > Series page** | Two columns | Also "Classic" and "Episode cards" |
+| Layout of the series page (TV) | **Settings > View > Series page** | Two columns | Also "Classic" and "TIVIM8" |
 | Incognito mode | **Settings > Storage > History**, player menu, color key | off | Nothing watched or searched is remembered; ends with the app |
 | Parental controls | **Settings > Parental controls** | off | 4-digit PIN. 5 wrong tries lock for 60 s |
 | Never show adult content on the home pages | same page | on | – |

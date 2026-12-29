@@ -9,11 +9,11 @@ object SeriesLayoutLogic {
     const val COLUMNS = 0
     /** The page before T-380: info on top, below it the seasons as a list on the left and the episodes with large pictures. */
     const val CLASSIC = 1
-    /** Info on top, below it one season as a row of episode cards; Up and Down change the season. */
+    /** Info on top, below it the seasons as tabs and one season as a row of episode cards. */
     const val CARDS = 2
 
     /** German keys (dictionary) of the names, by value. */
-    val NAMES = listOf("Zwei Spalten", "Klassisch", "Folgenkarten")
+    val NAMES = listOf("Zwei Spalten", "Klassisch", "TIVIM8")
 
     fun sanitize(stored: Int): Int = if (stored in NAMES.indices) stored else COLUMNS
 
@@ -30,16 +30,18 @@ object SeriesLayoutLogic {
     enum class Press { UP, DOWN, BACKWARD, FORWARD }
 
     /** What a key does on an episode card. MOVE = the usual way to the neighbour in that direction. */
-    enum class Step { MOVE, PREVIOUS, NEXT, BUTTONS, STAY }
+    enum class Step { MOVE, TABS, BUTTONS, STAY }
+
+    /** T-723: this long a season tab has to be highlighted until the cards follow it. */
+    const val TAB_MS = 250L
 
     /**
-     * Up and Down: the season before and after (a long season: its sections first). Above the first one are the buttons, below
-     * the last one cast and similar titles. [Press.BACKWARD] (Left) on the first card goes to the buttons at once, so the way
-     * there does not lead through all seasons.
+     * T-723: Up goes to the tabs of the seasons ([tabs] = there are some), Down to cast and similar titles. [Press.BACKWARD]
+     * (Left) on the first card goes to the buttons at once. The season never changes under the cursor of the cards.
      */
-    fun step(key: Press, card: Int, cards: Int, section: Int, sections: Int, season: Int, seasons: Int): Step = when (key) {
-        Press.UP -> if (section > 0 || season > 0) Step.PREVIOUS else Step.MOVE
-        Press.DOWN -> if (section < sections - 1 || season < seasons - 1) Step.NEXT else Step.MOVE
+    fun step(key: Press, card: Int, cards: Int, tabs: Boolean): Step = when (key) {
+        Press.UP -> if (tabs) Step.TABS else Step.MOVE
+        Press.DOWN -> Step.MOVE
         Press.BACKWARD -> if (card == 0) Step.BUTTONS else Step.MOVE
         Press.FORWARD -> if (card >= cards - 1) Step.STAY else Step.MOVE
     }

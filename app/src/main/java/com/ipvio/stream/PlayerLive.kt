@@ -90,6 +90,11 @@ fun LiveInfoBlock(item: Item?, title: String, number: Int, epg: List<EpgEntry>, 
     }
 }
 
+/** T-725: which show the timeline belongs to and what time its picture is from. Read in here only, it changes every second. */
+@Composable
+internal fun RewoundNote(show: EpgEntry, pos: () -> Long) =
+    Text(raw = true, text = hhmm(show.start + pos() / 1000) + "  ·  " + show.title, color = PT.T2, fontSize = 16.sp, style = TNUM, maxLines = 1, overflow = TextOverflow.Ellipsis)
+
 /**
  * Info bar when switching (1.2): across the full width at the bottom edge, soft dark gradient instead of a box.
  * Logo, LIVE, number, channel, quality, running show with time and progress, "Next" on the right.

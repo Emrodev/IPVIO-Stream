@@ -106,14 +106,14 @@ internal fun KidsCreate(ctx: Context, onDone: (Int) -> Unit, onClose: () -> Unit
                 SelectRow(T.AGE_LABEL, names[at], names, at) { age = SmartCatLogic.AGE_STEPS[it] }
                 if (!MetaRepo.enabled()) WindowText("Das Kinderprofil braucht einen TMDB-Schlüssel für die Altersfreigaben (Einstellungen > API-Schlüssel).")
                 if (hasPin) {
-                    WindowText("Vergisst du diese PIN, gibt es in der App keinen Weg hinaus. Dann hilft nur, in den Einstellungen des Geräts die App-Daten zu löschen; danach kannst du eine Sicherung wiederherstellen.")
+                    WindowText("Notiere dir diese PIN: Du brauchst sie, um das Kinderprofil zu verlassen. Falls du sie einmal vergisst, lösche die App-Daten in den Einstellungen des Geräts und spiele danach deine Sicherung ein.")
                     WindowButtons {
                         PillButton("Abbrechen", Modifier.focusRequester(start)) { onClose() }
                         PillButton("Kinderprofil anlegen", light = true) { create() }
                     }
                 } else {
                     WindowText("Das Hauptprofil hat keine PIN. Ohne PIN lässt sich das Kinderprofil nicht abschließen.")
-                    WindowText("Vergisst du diese PIN, gibt es in der App keinen Weg hinaus. Dann hilft nur, in den Einstellungen des Geräts die App-Daten zu löschen; danach kannst du eine Sicherung wiederherstellen.")
+                    WindowText("Notiere dir diese PIN: Du brauchst sie, um das Kinderprofil zu verlassen. Falls du sie einmal vergisst, lösche die App-Daten in den Einstellungen des Geräts und spiele danach deine Sicherung ein.")
                     WindowButtons {
                         PillButton("PIN jetzt festlegen", Modifier.focusRequester(start), light = true) { step = 1 }
                         PillButton("Ohne Sperre anlegen") { create() }

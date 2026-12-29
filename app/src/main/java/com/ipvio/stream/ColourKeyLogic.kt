@@ -157,6 +157,9 @@ object ColourKeyLogic {
         group("Allgemein", "General", Action.HOME, Action.FAVORITES, Action.MY_LIST, Action.HISTORY, Action.SPORTS, Action.PHONE, Action.INCOGNITO, "cat:")
     )
 
+    /** T-722: the group (tab) an entry stands in; the first one for "none". */
+    fun groupOf(entry: String): Int = GROUPS.indexOfFirst { entry in it.entries }.coerceAtLeast(0)
+
     /** Every action without an argument, "None" first, then in the order of [GROUPS]. */
     val SIMPLE: List<Action> = listOf(Action.NONE) + GROUPS.flatMap { g -> g.entries.mapNotNull { Action.of(it) } }
 
@@ -171,9 +174,9 @@ object ColourKeyLogic {
         private var fired = false
 
         /** Key down of [c] (0..3); returns true (hold) when the hold fires now, null otherwise. */
-        fun down(c: Int, repeatCount: Int, now: Long): Boolean? {
+        fun down(c: Int, repeatCount: Int, now: Long, long: Boolean = false): Boolean? {
             if (repeatCount == 0 || colour != c) { colour = c; downAt = now; fired = false; return null }
-            if (!fired && now - downAt >= HOLD_MS) { fired = true; return true }
+            if (!fired && (long || now - downAt >= HOLD_MS)) { fired = true; return true }
             return null
         }
 

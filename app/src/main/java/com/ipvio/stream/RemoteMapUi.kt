@@ -7,11 +7,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -21,7 +22,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ipvio.stream.ColourKeyLogic.Action
 import com.ipvio.stream.ColourKeyLogic.Binding
@@ -31,6 +31,9 @@ import kotlinx.coroutines.withContext
 
 /** Longest list of the channel window; a search finds the others. */
 private const val MAX_CHANNELS = 200
+
+/** Height of the list of actions. */
+private val ACTIONS_H = 340.dp
 
 /** Name of a key in the language of the app. */
 private fun keyName(key: Int): String = when (key) {
@@ -125,13 +128,15 @@ private fun KeyWindow(ctx: Context, key: Int, onClose: () -> Unit) {
             WindowTitle(keyName(key))
             PPanelRow("Drücken", false, Modifier.focusRequester(start), trailing = actionName(bound(key, false), colour), chevron = true) { hold = false }
             PPanelRow("Halten", false, trailing = actionName(bound(key, true), colour), chevron = true) { hold = true }
+            // T-722: some remotes report no hold
+            WindowText("Klappt Halten mit deiner Fernbedienung nicht, drücke die Taste zweimal schnell. Das wirkt wie Halten.")
             WindowButtons { PillButton("Schließen") { onClose() } }
         }
     }
     hold?.let { h -> ActionWindow(ctx, key, h) { hold = null } }
 }
 
-/** The actions by topic, the same groups as on the phone page ([ColourKeyLogic.GROUPS]). */
+/** The actions by topic, one tab per group as on the phone page ([ColourKeyLogic.GROUPS]); every tab starts with "none". */
 @Composable
 private fun ActionWindow(ctx: Context, key: Int, hold: Boolean, onClose: () -> Unit) {
     var channel by remember { mutableStateOf(false) }
@@ -139,40 +144,33 @@ private fun ActionWindow(ctx: Context, key: Int, hold: Boolean, onClose: () -> U
     val now = bound(key, hold)
     val colour = key in RemoteMapLogic.COLOURS
     fun pick(b: Binding) { bind(ctx, key, hold, b); onClose() }
-    // Headings are null, entries as in the groups; "" = none
-    val rows: List<Pair<String?, String>> = remember {
-        listOf<Pair<String?, String>>("" to "") + ColourKeyLogic.GROUPS.flatMap { g -> listOf<Pair<String?, String>>(null to g.de) + g.entries.map { it to "" } }
-    }
-    fun chosen(wire: String): Boolean = when (wire) {
-        "" -> now.empty
-        "ch:" -> now.action == Action.CHANNEL
-        "cat:" -> now.action == Action.CATEGORY
-        else -> now.wire == wire
-    }
-    val at = remember { rows.indexOfFirst { (w, _) -> w != null && chosen(w) }.coerceAtLeast(0) }
+    val wire = remember { when (now.action) { Action.CHANNEL -> "ch:"; Action.CATEGORY -> "cat:"; else -> if (now.empty) "" else now.wire } }
+    val first = remember { ColourKeyLogic.groupOf(wire) }
+    var tab by remember { mutableIntStateOf(first) }
+    val rows = listOf("") + ColourKeyLogic.GROUPS[tab].entries
+    val at = if (tab == first) rows.indexOf(wire).coerceAtLeast(0) else 0
     AppDialog(onClose) {
         val start = rememberStartFocus()
         WindowCard(620.dp, gap = 8.dp) {
             WindowTitle(keyName(key) + "  ·  " + Lang.tr(if (hold) "Halten" else "Drücken"))
-            LazyColumn(Modifier.weight(1f, fill = false), state = rememberLazyListState(maxOf(at - 2, 0)), verticalArrangement = Arrangement.spacedBy(PT.RowGap)) {
+            SettingsTabBar(ColourKeyLogic.GROUPS.map { Lang.tr(it.de) }, tab) { tab = it }
+            // T-722: one height for all tabs, so the window does not jump
+            LazyColumn(Modifier.weight(1f, fill = false).height(ACTIONS_H), state = remember(tab) { LazyListState(maxOf(at - 2, 0)) }, verticalArrangement = Arrangement.spacedBy(PT.RowGap)) {
                 items(rows.size) { i ->
-                    val (wire, title) = rows[i]
-                    if (wire == null) Text(title, color = Accent2, fontSize = DS.TextBody, fontWeight = FontWeight.Bold, modifier = Modifier.padding(start = 14.dp, top = 10.dp, bottom = 2.dp))
-                    else {
-                        val on = chosen(wire)
-                        val name = when (wire) {
-                            "" -> actionName(ColourKeyLogic.NONE, colour)
-                            "ch:" -> if (on) actionName(now, colour) else Lang.tr("Ein Sender …")
-                            "cat:" -> if (on) actionName(now, colour) else Lang.tr("Eine Kategorie …")
-                            else -> ColourKeyLogic.parseSlot(wire)?.let { actionName(it, colour) }.orEmpty()
-                        }
-                        PPanelRow(name, on, if (i == at) Modifier.focusRequester(start) else Modifier, raw = true) {
-                            when (wire) {
-                                "" -> pick(ColourKeyLogic.NONE)
-                                "ch:" -> channel = true
-                                "cat:" -> category = true
-                                else -> ColourKeyLogic.parseSlot(wire)?.let { pick(it) }
-                            }
+                    val w = rows[i]
+                    val on = w == wire
+                    val name = when (w) {
+                        "" -> actionName(ColourKeyLogic.NONE, colour)
+                        "ch:" -> if (on) actionName(now, colour) else Lang.tr("Ein Sender …")
+                        "cat:" -> if (on) actionName(now, colour) else Lang.tr("Eine Kategorie …")
+                        else -> ColourKeyLogic.parseSlot(w)?.let { actionName(it, colour) }.orEmpty()
+                    }
+                    PPanelRow(name, on, if (tab == first && i == at) Modifier.focusRequester(start) else Modifier, raw = true) {
+                        when (w) {
+                            "" -> pick(ColourKeyLogic.NONE)
+                            "ch:" -> channel = true
+                            "cat:" -> category = true
+                            else -> ColourKeyLogic.parseSlot(w)?.let { pick(it) }
                         }
                     }
                 }

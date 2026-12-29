@@ -249,6 +249,9 @@ object AppSettings {
         Look.focusStyle = FocusLogic.sanitize(p.getInt("look_focus", FocusLogic.WHITE))
     }
 
+    /** T-723: only in memory, for the preview of the settings ([StudioTrial]). */
+    fun previewSeriesPage(layout: Int) { seriesPage = SeriesLayoutLogic.sanitize(layout) }
+
     fun setSeriesPage(c: Context, layout: Int) {
         seriesPage = SeriesLayoutLogic.sanitize(layout)
         prefs(c).edit().putInt("look_series", seriesPage).apply()

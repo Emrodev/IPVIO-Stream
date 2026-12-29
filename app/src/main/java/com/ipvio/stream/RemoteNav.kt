@@ -3,6 +3,8 @@ package com.ipvio.stream
 import android.app.Activity
 import android.content.Context
 import android.media.AudioManager
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.KeyCharacterMap
@@ -54,6 +56,43 @@ object RemoteNav {
         plainKey = true
         try { return block() } finally { plainKey = before }
     }
+
+    private val gate = RemoteMapLogic.PressGate()
+    private val timer = Handler(Looper.getMainLooper())
+    private var waitingPress: (() -> Unit)? = null
+    private var waitingHold: (() -> Unit)? = null
+
+    /**
+     * T-722: runs [press] when no second press of [key] follows within [RemoteMapLogic.PAIR_MS], otherwise [hold]. For remotes
+     * that report no hold. Only for keys with an own function on hold; every other key answers at once.
+     */
+    fun pressOrPair(key: Int, now: Long, press: () -> Unit, hold: () -> Unit) {
+        flushPress()
+        waitingPress = press; waitingHold = hold
+        gate.short(key, now)
+        timer.postDelayed({ if (waitingPress === press && gate.due(key)) { clearWaiting(); press() } }, RemoteMapLogic.PAIR_MS)
+    }
+
+    /** T-722: true = the event belongs to a pair or to the pulses of a hold and is used up. */
+    fun pairKey(event: KeyEvent): Boolean {
+        if (plainKey) return false
+        val down = event.action == KeyEvent.ACTION_DOWN
+        val key = RemoteMapLogic.keyOf(event.keyCode, event.scanCode)
+        return when (gate.key(key, down, event.repeatCount, event.eventTime)) {
+            RemoteMapLogic.PressGate.Next.SWALLOW -> true
+            RemoteMapLogic.PressGate.Next.HOLD -> { val run = waitingHold; clearWaiting(); run?.invoke(); true }
+            // Another key: the waiting press comes first
+            RemoteMapLogic.PressGate.Next.NORMAL -> { if (down) flushPress(); false }
+        }
+    }
+
+    private fun flushPress() {
+        val run = waitingPress ?: return
+        clearWaiting()
+        if (gate.due(gate.pending)) run()
+    }
+
+    private fun clearWaiting() { waitingPress = null; waitingHold = null }
 
     fun attach(a: Activity) { front = WeakReference(a) }
     fun detach(a: Activity) { if (front?.get() === a) front = null }

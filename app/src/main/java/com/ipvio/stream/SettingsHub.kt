@@ -157,6 +157,7 @@ internal val SETTING_HITS = listOf(
     SettingHit("Player-Tasten (Live TV)", 8, "player tasten knöpfe buttons live score overlay reihenfolge", SettingsTabLogic.CONTROLS),
     SettingHit("Tasten anordnen", 8, "", SettingsTabLogic.CONTROLS),   // T-716
     SettingHit("Fernbedienung", 0, "", SettingsTabLogic.REMOTE),   // T-715
+    SettingHit("„Zuletzt gesehen“ zeigen", 8, "zuletzt gesehen recent sender reihe", SettingsTabLogic.CONTROLS),   // T-724
     SettingHit("Position der Tasten", 8, "", SettingsTabLogic.CONTROLS),   // T-714
     SettingHit("Automatische Erinnerungen", 8, "", SettingsTabLogic.REMINDERS),   // T-713
     SettingHit("Eigene Server", 9, "", SettingsTabLogic.SERVERS),

@@ -84,8 +84,10 @@ private val QORDER = listOf("4K", "FHD", "HD")
 /** Position of the episodes area (seasons left, episodes right) in the page list: 0 = header, 1 = episodes */
 private const val EP_PANE = 1
 
-/** T-717: height of the row of episode cards with its heading, in design pixels. The info above fills the rest of the screen. */
-private const val CARDS_H = 370
+/** T-717: height of the row of episode cards with the season tabs, in design pixels. The info above fills the rest of the screen. */
+private const val CARDS_H = 396
+/** T-723: one more row for the sections of a long season. */
+private const val SECTIONS_H = 60
 
 /** Up to this length the description is always shown completely (no "Read more"). */
 private const val FULL_TEXT_CHARS = 800
@@ -481,9 +483,16 @@ private fun DetailScreenFull(
         } else switchSeason(delta)
     }
 
+    /** T-723: with tabs the row only moves when the season is not on it, so it does not jump under the cursor. */
+    suspend fun revealSeason() {
+        val i = seasons.indexOf(season)
+        if (cards && seasonRowState.layoutInfo.visibleItemsInfo.any { it.index == i }) return
+        seasonRowState.scrollToItem((i - 2).coerceAtLeast(0))
+    }
+
     fun focusActiveSeason() {
         scope.launch {
-            seasonRowState.scrollToItem((seasons.indexOf(season) - 2).coerceAtLeast(0))
+            revealSeason()
             withFrameNanos { }
             withFrameNanos { }
             runCatching { seasonReq.requestFocus() }
@@ -492,7 +501,7 @@ private fun DetailScreenFull(
 
     fun focusActiveGroup() {
         scope.launch {
-            groupRowState.scrollToItem((gi - 2).coerceAtLeast(0))
+            if (!cards || groupRowState.layoutInfo.visibleItemsInfo.none { it.index == gi }) groupRowState.scrollToItem((gi - 2).coerceAtLeast(0))
             withFrameNanos { }
             withFrameNanos { }
             runCatching { groupReq.requestFocus() }
@@ -549,11 +558,11 @@ private fun DetailScreenFull(
     }
 
     LaunchedEffect(season, gi, focusTick) {
-        seasonRowState.scrollToItem((seasons.indexOf(season) - 2).coerceAtLeast(0))
+        revealSeason()
         // T-717: the row of cards starts at the resume point, there is no "Watch now" card beside it
         if (cards && !refocusEp) { epFocusIdx[0] = anchor; epListState.scrollToItem((anchor - (group?.from ?: 0) - 1).coerceAtLeast(0)) }
         else epListState.scrollToItem(0)
-        if (groups.size > 1) groupRowState.scrollToItem((gi - 2).coerceAtLeast(0))
+        if (groups.size > 1 && (!cards || groupRowState.layoutInfo.visibleItemsInfo.none { it.index == gi })) groupRowState.scrollToItem((gi - 2).coerceAtLeast(0))
         if (refocusEp) {
             refocusEp = false
             val g = group ?: return@LaunchedEffect
@@ -600,7 +609,7 @@ private fun DetailScreenFull(
     val trailerOk = showActions && item.kind != Kind.LIVE && !DemoMode.active && General.trailerPreview && TrailerLogic.validKey(meta?.trailerKey)
     // T-224g (D6): no automatic trailer on phone and tablet; it would cover the button rows. The "Trailer" button plays it.
     val touchDevice = isTouch()
-    val trailerAuto = trailerOk && DetailTouchLogic.autoTrailer(touchDevice)
+    val trailerAuto = trailerOk && !ViewLive.active && DetailTouchLogic.autoTrailer(touchDevice)
     // T-349: the trailer plays only while the cursor is still (no key for CalmLogic.QUIET_MS); a key press stops it within about 250 ms
     // T-588: only while a trailer can start by itself; without one the page was composed again for nothing
     var cursorStill by remember(trailerAuto) { mutableStateOf(Calm.isCalm(CalmLogic.QUIET_MS)) }
@@ -909,17 +918,67 @@ private fun DetailScreenFull(
         if (!seen && resume != null && resumeSE?.let { ResumeLogic.key(it.first, it.second) } == k) advanceResume(ctx, item, k)
         progVer++
     }
-    // T-717: one season (or section) as a row of cards; Up and Down change it (SeriesLayoutLogic.step)
+    // T-723: the seasons (a long season: its sections as well) as tabs above the cards. The cards follow the highlighted tab
+    // after a moment, OK and Down at once; Down goes on to the cards, Up on a card comes back.
+    val seasonTabs = seasons.size > 1
+    val sectionTabs = groups.size > 1
+    var tabSeason by remember(item.id) { mutableIntStateOf(-1) }
+    var tabSection by remember(item.id) { mutableIntStateOf(-1) }
+    fun openSection(k: Int) { groups.getOrNull(k)?.let { anchor = it.from; epFocusIdx[0] = it.from } }
+    if (cards) {
+        LaunchedEffect(tabSeason) { if (tabSeason >= 0 && tabSeason != season) { delay(SeriesLayoutLogic.TAB_MS); enterAtEnd[0] = false; season = tabSeason } }   // not selectSeason: the cursor stays on the tab
+        LaunchedEffect(tabSection) { if (tabSection >= 0 && tabSection != gi) { delay(SeriesLayoutLogic.TAB_MS); openSection(tabSection) } }
+    }
+    /** From the tabs to the cards: the card that had the cursor, or the first one of a newly chosen season or section. */
+    fun toCards(newSeason: Int, section: Int) {
+        val moved = newSeason != season || (section >= 0 && section != gi)
+        if (newSeason != season) selectSeason(newSeason) else if (moved) openSection(section)
+        targetIdx[0] = if (newSeason != season || moved) (if (section >= 0) groups.getOrNull(section)?.from ?: -1 else -1) else epFocusIdx[0]
+        refocusEp = true; focusTick++
+    }
+    fun Modifier.tabDown(go: () -> Unit) = onPreviewKeyEvent { ev ->
+        if (ev.key != Key.DirectionDown || ev.type != KeyEventType.KeyDown) false else { if (ev.nativeKeyEvent.repeatCount == 0) go(); true }
+    }
     val cardsBody: @Composable () -> Unit = {
         val rtl = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
         Column(verticalArrangement = Arrangement.spacedBy(dpx(4))) {
-            Row(horizontalArrangement = Arrangement.spacedBy(dpx(20)), verticalAlignment = Alignment.CenterVertically) {
-                Text(raw = true, text = Lang.tr("Staffel") + " $season" + (group?.takeIf { groups.size > 1 }?.let { "  ·  " + EpisodeLogic.label(it) } ?: ""),
-                    color = Tok.TextHi, fontSize = spx(26), fontWeight = FontWeight.Bold, maxLines = 1)
-                Text(raw = true, text = if (epLoading) Lang.tr("lade Infos …") else listOfNotNull(
-                    if (seasons.size > 1 || groups.size > 1) "Hoch / Runter: Staffel wechseln" else null, "Links: zu den Tasten", "OK halten: gesehen"
-                ).joinToString("  ·  ") { Lang.tr(it) }, color = Muted, fontSize = spx(15), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(dpx(16)), verticalAlignment = Alignment.CenterVertically) {
+                if (seasonTabs) CompositionLocalProvider(LocalBringIntoViewSpec provides InstantSpec) {
+                    LazyRow(
+                        Modifier.weight(1f, fill = false), state = seasonRowState, horizontalArrangement = Arrangement.spacedBy(dpx(10)),
+                        contentPadding = PaddingValues(horizontal = dpx(6), vertical = dpx(8))
+                    ) {
+                        items(seasons, key = { it }) { sn ->
+                            SeasonChip(
+                                sn, sn == season, item.episodes.count { it.season == sn },
+                                item.episodes.count { it.season == sn && progress[ResumeLogic.key(it.season, it.num)]?.done == true },
+                                (if (sn == season) Modifier.focusRequester(seasonReq) else Modifier)
+                                    .onFocusChanged { if (it.isFocused) tabSeason = sn else if (tabSeason == sn) tabSeason = -1 }
+                                    .tabDown { if (sectionTabs && sn == season) focusActiveGroup() else toCards(sn, -1) },
+                                onSelect = { selectSeason(sn) }
+                            )
+                        }
+                    }
+                } else Text(raw = true, text = Lang.tr("Staffel") + " $season", color = Tok.TextHi, fontSize = spx(26), fontWeight = FontWeight.Bold, maxLines = 1)
+                if (seasonTabs && (seasonRowState.canScrollForward || seasonRowState.canScrollBackward)) MoreArrow(seasonRowState.canScrollForward, AIcon.Right)
+                jumpControl()
             }
+            if (sectionTabs) CompositionLocalProvider(LocalBringIntoViewSpec provides InstantSpec) {
+                LazyRow(state = groupRowState, horizontalArrangement = Arrangement.spacedBy(dpx(10)), contentPadding = PaddingValues(horizontal = dpx(6), vertical = dpx(6))) {
+                    itemsIndexed(groups) { k, g ->
+                        DetailPill(
+                            EpisodeLogic.label(g),
+                            (if (k == gi) Modifier.focusRequester(groupReq) else Modifier)
+                                .onFocusChanged { if (it.hasFocus) tabSection = k else if (tabSection == k) tabSection = -1 }
+                                .tabDown { toCards(season, k) },
+                            light = k == gi
+                        ) { openSection(k) }
+                    }
+                }
+            }
+            Text(raw = true, text = if (epLoading) Lang.tr("lade Infos …") else listOfNotNull(
+                if (seasonTabs) "Hoch: Staffeln" else null, "OK halten: gesehen"
+            ).joinToString("  ·  ") { Lang.tr(it) }, color = Muted, fontSize = spx(15), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = dpx(6)))
             CompositionLocalProvider(LocalBringIntoViewSpec provides InstantSpec) {
                 LazyRow(
                     state = epListState, horizontalArrangement = Arrangement.spacedBy(dpx(20)),
@@ -941,12 +1000,11 @@ private fun DetailScreenFull(
                                     else -> return@onPreviewKeyEvent false
                                 }
                                 if (ev.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
-                                val step = SeriesLayoutLogic.step(press, j, shown.size, gi, groups.size, seasons.indexOf(season), seasons.size)
-                                // a held key runs along the row, but never through seasons or out of the row
+                                val step = SeriesLayoutLogic.step(press, j, shown.size, seasonTabs || sectionTabs)
+                                // a held key runs along the row, but never out of it
                                 if (ev.nativeKeyEvent.repeatCount > 0) return@onPreviewKeyEvent step != SeriesLayoutLogic.Step.MOVE || press == SeriesLayoutLogic.Press.UP || press == SeriesLayoutLogic.Press.DOWN
                                 when (step) {
-                                    SeriesLayoutLogic.Step.PREVIOUS -> switchGroup(-1)
-                                    SeriesLayoutLogic.Step.NEXT -> switchGroup(1)
+                                    SeriesLayoutLogic.Step.TABS -> if (sectionTabs) focusActiveGroup() else focusActiveSeason()
                                     SeriesLayoutLogic.Step.BUTTONS -> runCatching { playFocus.requestFocus() }
                                     SeriesLayoutLogic.Step.STAY -> {}
                                     SeriesLayoutLogic.Step.MOVE -> return@onPreviewKeyEvent false
@@ -1097,7 +1155,10 @@ private fun DetailScreenFull(
                 enterTo { dir ->
                     val row = epFocusIdx[0] - (group?.from ?: 0)
                     // T-496: the field of "Jump to episode" takes the cursor itself; in the cinema view it was sent to the season
-                    if (cards) (if (epListState.layoutInfo.visibleItemsInfo.any { it.index == row }) epReq(epFocusIdx[0]) else FocusRequester.Default)
+                    // T-723: from above the season (or section) comes first, from below and by itself the card
+                    if (cards && dir == androidx.compose.ui.focus.FocusDirection.Down && seasonTabs) seasonReq
+                    else if (cards && dir == androidx.compose.ui.focus.FocusDirection.Down && sectionTabs) groupReq
+                    else if (cards) (if (epListState.layoutInfo.visibleItemsInfo.any { it.index == row }) epReq(epFocusIdx[0]) else FocusRequester.Default)
                     else if (jumpOpen) FocusRequester.Default
                     else if (dir == androidx.compose.ui.focus.FocusDirection.Up && focusedIdx == epFocusIdx[0] &&
                         epListState.layoutInfo.visibleItemsInfo.any { it.index == row }) epReq(epFocusIdx[0]) else seasonReq
@@ -1238,7 +1299,7 @@ private fun DetailScreenFull(
         LazyColumn(Modifier.fillMaxSize().graphicsLayer { alpha = if (trailerVisible) 0f else 1f }, state = listState, contentPadding = PaddingValues(horizontal = 28.dp, vertical = pagePad)) {
             item {
                 Box(
-                    Modifier.fillMaxWidth().heightIn(min = if (twoCol) headerH else if (cards) (paneH - dpx(CARDS_H)).coerceAtLeast(dpx(360)) else dpx(if (embedded) 400 else 560))
+                    Modifier.fillMaxWidth().heightIn(min = if (twoCol) headerH else if (cards) (paneH - dpx(CARDS_H + if (sectionTabs) SECTIONS_H else 0)).coerceAtLeast(dpx(360)) else dpx(if (embedded) 400 else 560))
                         .onPreviewKeyEvent { ev ->
                             if (ev.type == KeyEventType.KeyDown && ev.key == Key.DirectionUp) {
                                 if (onTopUp != null) {
@@ -1393,11 +1454,6 @@ private fun DetailScreenFull(
                                 }
                             }
                             Text("gilt für alle Folgen", color = Muted, fontSize = 15.sp)
-                        }
-                        // T-717: the seasons and "Jump to episode" of the card layout, above its row
-                        if (cards && item.episodes.isNotEmpty()) Row(horizontalArrangement = Arrangement.spacedBy(dpx(16)), verticalAlignment = Alignment.CenterVertically) {
-                            if (seasons.size > 1) DropdownPill("Staffel", "$season", seasons.map { Lang.tr("Staffel") + " $it" }, seasons.indexOf(season)) { selectSeason(seasons[it]) }
-                            jumpControl()
                         }
                         if (!cards) directorRow()
                         }

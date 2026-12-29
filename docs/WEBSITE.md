@@ -101,8 +101,10 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 | T-714 | `remote-keys`, `design-menu`, pages about the Live TV player | Color key actions in groups, "Technical info (popup)" and "Technical info (stays on)"; "Button position"; eight more colour designs |
 | T-720 | `remote-keys`, pages about the player menu, history and privacy | New: incognito mode (player menu, Settings > Storage > "History", color key) |
 | T-721 | pages about profiles | New: "Choose picture" with twelve drawn pictures |
-| T-717 | pages about the series page, settings and view | New: "Series page" with "Two columns", "Classic" and "Episode cards" (TV) |
-| T-715 | `remote-keys` | New: Settings > General > "Remote": own functions for held OK and arrows in the Live TV player, color keys, Info, Guide, Menu and learned keys; way back: hold Back for 5 seconds in the player |
+| T-717 | pages about the series page, settings and view | New: "Series page" with "Two columns", "Classic" and "TIVIM8" (TV) |
+| T-724, T-725 | pages about the Live TV player, rewinding and the archive | New switch "Show “Recently watched”"; rewinding a channel with archive stays in the Live TV player with a timeline |
+| T-726 | pages about the Kids profile and the main PIN | Friendlier wording about a forgotten PIN; the way back (clear the app data, restore a backup) is the same |
+| T-715 | `remote-keys` | New: Settings > General > "Remote": own functions for held OK and arrows in the Live TV player, color keys, Info, Guide, Menu and learned keys; way back: hold Back for 5 seconds in the player; pressing a key twice quickly counts as holding it (T-722) |
 | T-716 | pages about the Live TV player | New: "Arrange buttons" in the player menu and "Arrange in the live view" in the settings |
 | T-709 | pages about sources and playlists | New: Jellyfin window under Settings > Playlists > "Own servers" (browse and play; no progress sync) |
 | T-708 | pages about adding a playlist | Tvheadend: add the playlist address; the guide is found by itself. Password login is not supported |

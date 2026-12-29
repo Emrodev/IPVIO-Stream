@@ -29,6 +29,9 @@ object PlayerButtonsLogic {
      */
     val DEFAULT = listOf(BACKLIVE, REC, FROMSTART, ARCHIVE, FAV, TRACKS, QUALITY)
 
+    /** T-725: after rewinding through the archive the way back is always there, also when "Back to live" is switched off. */
+    fun withLive(shown: List<String>, rewound: Boolean): List<String> = if (rewound && BACKLIVE !in shown) listOf(BACKLIVE) + shown else shown
+
     /** Stored text to list. null = never changed = default. Unknown ids and repeats are dropped; an empty text means none. */
     fun decode(stored: String?): List<String> {
         if (stored == null) return DEFAULT

@@ -63,7 +63,7 @@ internal data class StudioValues(
         SidebarPrefs.preview(menuPos, menuLabels)
         Look.styleIdx = style; Look.accentIdx = accent; Look.bgIdx = bg; Look.motionChoice = motion; Look.uiScale = scale; Look.focusStyle = focus
         General.fontIdx = font; General.textScaleIdx = textScale
-        SportHubPrefs.preview(hub)
+        SportHubPrefs.preview(hub); AppSettings.previewSeriesPage(seriesPage)
     }
 
     companion object {

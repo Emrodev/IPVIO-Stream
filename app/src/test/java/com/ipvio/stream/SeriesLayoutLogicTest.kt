@@ -29,23 +29,15 @@ class SeriesLayoutLogicTest {
         }
     }
 
-    private fun step(k: Press, card: Int = 1, section: Int = 0, sections: Int = 1, season: Int = 0, seasons: Int = 3) =
-        L.step(k, card, 10, section, sections, season, seasons)
+    private fun step(k: Press, card: Int = 1, tabs: Boolean = true) = L.step(k, card, 10, tabs)
 
-    @Test fun upAndDownChangeTheSeason() {
-        assertEquals(Step.NEXT, step(Press.DOWN)); assertEquals(Step.PREVIOUS, step(Press.UP, season = 1))
-        // out of the seasons: buttons above, cast below
-        assertEquals(Step.MOVE, step(Press.UP)); assertEquals(Step.MOVE, step(Press.DOWN, season = 2))
-    }
-
-    @Test fun aLongSeasonGoesThroughItsSectionsFirst() {
-        assertEquals(Step.NEXT, step(Press.DOWN, sections = 2, seasons = 1))
-        assertEquals(Step.PREVIOUS, step(Press.UP, section = 1, sections = 2, seasons = 1))
-        assertEquals(Step.MOVE, step(Press.DOWN, section = 1, sections = 2, seasons = 1))
+    @Test fun upLeadsToTheSeasonTabsAndDownToTheCast() {
+        assertEquals(Step.TABS, step(Press.UP)); assertEquals(Step.MOVE, step(Press.DOWN))
+        assertEquals("one season: the buttons are above", Step.MOVE, step(Press.UP, tabs = false))
     }
 
     @Test fun leftOnTheFirstCardLeadsToTheButtonsAndTheLastCardIsTheEnd() {
-        assertEquals(Step.BUTTONS, step(Press.BACKWARD, card = 0, season = 2)); assertEquals(Step.MOVE, step(Press.BACKWARD, card = 3))
+        assertEquals(Step.BUTTONS, step(Press.BACKWARD, card = 0)); assertEquals(Step.MOVE, step(Press.BACKWARD, card = 3))
         assertEquals(Step.MOVE, step(Press.FORWARD, card = 8)); assertEquals(Step.STAY, step(Press.FORWARD, card = 9))
     }
 
