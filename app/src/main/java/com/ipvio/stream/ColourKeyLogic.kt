@@ -26,6 +26,8 @@ object ColourKeyLogic {
         MUTE("mute", "Ton aus"),
         PHONE("phone", "Handy-Fernbedienung"),
         SURPRISE("surprise", "Überrasch mich"),
+        /** T-720: incognito mode on or off. */
+        INCOGNITO("incognito", "Inkognito-Modus ein/aus"),
         /** Starts one live channel (argument: channel id). */
         CHANNEL("ch", "Ein Sender …", true),
         /** Opens the categories page of movies or series (argument: "m" or "s"). */
@@ -152,7 +154,7 @@ object ColourKeyLogic {
             Action.PLAYER_SCORE, Action.PLAYER_CHANNELS, Action.PLAYER_GUIDE, Action.PLAYER_FAV, Action.PLAYER_END_TIME, Action.PLAYER_SLEEP, Action.MUTE),
         group("Live TV", "Live TV", Action.LIVE, Action.LAST_CHANNEL, Action.GUIDE, "ch:"),
         group("Filme und Serien", "Movies and series", Action.MOVIES, Action.SERIES, Action.CONTINUE, Action.SURPRISE, "cats:m", "cats:s"),
-        group("Allgemein", "General", Action.HOME, Action.FAVORITES, Action.MY_LIST, Action.HISTORY, Action.SPORTS, Action.PHONE, "cat:")
+        group("Allgemein", "General", Action.HOME, Action.FAVORITES, Action.MY_LIST, Action.HISTORY, Action.SPORTS, Action.PHONE, Action.INCOGNITO, "cat:")
     )
 
     /** Every action without an argument, "None" first, then in the order of [GROUPS]. */

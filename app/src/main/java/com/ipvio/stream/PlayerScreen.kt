@@ -1983,6 +1983,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                     horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically
                 ) {
                     if (cur.live && Recorder.isRecording(cur.itemId)) PRecChip()
+                    if (Incognito.on) PChip("Inkognito", icon = AIcon.EyeOff)
                     // T-222: read in its own scope; the value changes about once a second on HLS channels
                     if (cur.live) LiveChipSlot { behindSec }
                     else badges.forEachIndexed { i, b -> PChip(b, filled = i == 0 && b == "4K") }
@@ -2428,7 +2429,8 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                         )
                     }
                     fun toggle(id: Int, label: String, on: Boolean) = MenuEntry(id, label, if (on) "An" else "Aus", false, on)
-                    val entries = PlayerMenuLogic.withPip(ids, pipOk && here != Panel.SECOND).map { id ->
+                    val rows = PlayerMenuLogic.withPip(ids, pipOk && here != Panel.SECOND)
+                    val entries = (if (here == Panel.SECOND) rows else PlayerMenuLogic.withIncognito(rows, Kids.active)).map { id ->
                         when (id) {
                             PlayerMenuLogic.TRACKS -> MenuEntry(id, if (cur.live && !subtitles) "Audio" else "Audio & Untertitel", null, true)
                             PlayerMenuLogic.ASPECT -> MenuEntry(id, "Bildformat", ASPECTS[aspect].substringBefore(" ("), true)
@@ -2454,6 +2456,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                             PlayerMenuLogic.END_TIME -> MenuEntry(id, "Endzeit im Bild", if (AppSettings.endOverlayOn) "An" else "Aus", true)
                             PlayerMenuLogic.TECH -> toggle(id, "Technik-Info", techOn)
                             PlayerMenuLogic.FIELD -> toggle(id, "Football-Spielfeld (Sports Hub)", SportHubPrefs.showField)
+                            PlayerMenuLogic.INCOGNITO -> toggle(id, "Inkognito-Modus", Incognito.on)
                             PlayerMenuLogic.PIP -> MenuEntry(id, "Android-Bild-in-Bild", null, false)
                             else -> MenuEntry(PlayerMenuLogic.EXTERNAL, "Extern öffnen", null, false)
                         }
@@ -2485,6 +2488,7 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
                                     PlayerMenuLogic.SUB_DELAY -> openPanel(Panel.SUBDELAY, here)
                                     PlayerMenuLogic.AV_DELAY -> openPanel(Panel.AVDELAY, here)
                                     PlayerMenuLogic.TECH -> techOn = !techOn
+                                    PlayerMenuLogic.INCOGNITO -> Incognito.toggle(ctx)
                                     PlayerMenuLogic.FIELD -> SportHubPrefs.setShowField(ctx, !SportHubPrefs.showField)
                                     PlayerMenuLogic.SKIP_OUTRO -> AppSettings.setAutoOutro(ctx, !AppSettings.autoSkipOutro)
                                     PlayerMenuLogic.LAST_CHANNEL -> { panel = Panel.NONE; panelParent = Panel.NONE; lastChannel() }

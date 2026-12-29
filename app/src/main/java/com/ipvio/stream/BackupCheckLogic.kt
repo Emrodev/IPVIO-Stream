@@ -67,6 +67,7 @@ object BackupCheckLogic {
         "ipvio_logos" to ints("mode") + flags("data"),
         "ipvio_livetv" to flags("ts", "up_next", "genres", "guide_preview", "card_colors", "names_events") + ints("mb", "dir", "pad", "ts_min", "ts_dir", "names_zone"),
         "ipvio_mobile" to flags("landscape"),
+        "ipvio_playerbtns" to ints("align"),
         "ipvio_privatecats" to flags("parental"),
         "ipvio_side" to flags("labels") + ints("pos"),
         "ipvio_smartcat" to

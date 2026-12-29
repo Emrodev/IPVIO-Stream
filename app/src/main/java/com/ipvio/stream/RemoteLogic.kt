@@ -837,6 +837,7 @@ kbPoll();
         ColourKeyLogic.Action.SERIES to "Series", ColourKeyLogic.Action.HOME to "Start page",
         ColourKeyLogic.Action.SPORTS to "Sports", ColourKeyLogic.Action.MUTE to "Mute",
         ColourKeyLogic.Action.PHONE to "Phone remote", ColourKeyLogic.Action.SURPRISE to "Surprise me",
+        ColourKeyLogic.Action.INCOGNITO to "Incognito mode on/off",
         ColourKeyLogic.Action.CHANNEL to "A channel …", ColourKeyLogic.Action.CATEGORIES to "Categories",
         ColourKeyLogic.Action.CATEGORY to "A category …",
         ColourKeyLogic.Action.PLAYER_INFO to "Technical info (popup)", ColourKeyLogic.Action.PLAYER_INFO_STAY to "Technical info (stays on)",

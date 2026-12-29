@@ -153,7 +153,8 @@ internal val SETTING_HITS = listOf(
     SettingHit("Senderlogos ergänzen", 8, "live sender logo bild iptv-org", SettingsTabLogic.CHANNELS),   // T-703
     SettingHit("Uhrzeiten aus Sendernamen lesen", 8, "live sender event sport uhrzeit zeitzone ppv", SettingsTabLogic.CHANNELS),   // T-700
     SettingHit("Rückspulzeit", 8, "timeshift puffer stunden usb speicher", SettingsTabLogic.REWIND),   // T-527
-    SettingHit("Player-Tasten (Live TV)", 8, "player tasten knöpfe buttons live score overlay reihenfolge position mittig links rechts", SettingsTabLogic.CONTROLS),
+    SettingHit("Player-Tasten (Live TV)", 8, "player tasten knöpfe buttons live score overlay reihenfolge", SettingsTabLogic.CONTROLS),
+    SettingHit("Position der Tasten", 8, "", SettingsTabLogic.CONTROLS),   // T-714
     SettingHit("Automatische Erinnerungen", 8, "", SettingsTabLogic.REMINDERS),   // T-713
     SettingHit("Eigene Server", 9, "", SettingsTabLogic.SERVERS),
     SettingHit("Jellyfin", 9, "", SettingsTabLogic.SERVERS),
@@ -170,6 +171,7 @@ internal val SETTING_HITS = listOf(
     SettingHit("PIN", 12, "pin passwort jugendschutz"),
     SettingHit("Inhalte ab 18", 12, "adult erwachsene jugendschutz"),
     SettingHit("Cache und Speicher", 13, "cache speicher storage"),
+    SettingHit("Inkognito-Modus", 13, "", "Verlauf"),
     SettingHit("Sicherung erstellen", SettingsNav.BACKUP, "backup sicherung"),
     SettingHit("Sicherung wiederherstellen", SettingsNav.BACKUP, "backup restore einspielen"),
     SettingHit("Google Drive", SettingsNav.BACKUP, "drive cloud google sync", BackupFlowLogic.TAB_DRIVE),
@@ -911,6 +913,8 @@ private fun StoragePage(ctx: Context, openDownloads: () -> Unit) {
     Text("Gesamt: " + SettingsLogic.fmtBytes(sizes.sum()), color = Accent2, fontSize = 15.sp)
     }
     if (tab == 1) {
+    // T-720
+    ToggleRow("Inkognito-Modus", "Solange er an ist, merkt sich die App nichts: kein Verlauf, kein „Weiterschauen“, keine Gesehen-Markierung, keine Suchbegriffe. Er endet, wenn du ihn ausschaltest oder die App beendest.", Incognito.on) { Incognito.set(it) }
     SettingBox {
         Hint("Meine Liste und Favoriten bleiben immer erhalten.")
         PillRow {
@@ -1902,6 +1906,7 @@ private fun ProfilesPage(ctx: Context, onExit: () -> Unit) {
     val gate = remember { KidsGate(ctx) }
     var kidsNew by remember { mutableStateOf(false) }
     var kidsOptions by remember { mutableIntStateOf(-1) }
+    var picFor by remember { mutableIntStateOf(-1) }   // T-721
     Profiles.list.toList().forEach { p -> androidx.compose.runtime.key(p.id) {
         val isActive = p.id == Profiles.active
         val isKids = p.id in Profiles.kids
@@ -1911,6 +1916,7 @@ private fun ProfilesPage(ctx: Context, onExit: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Profiles.picture(p.id)?.let { ProfilePicture(it, 36.dp) }   // T-721
                 androidx.compose.foundation.text.BasicText(
                     Profiles.displayName(p) + if (isActive) "  ·  " + Lang.tr("aktiv") else "",
                     modifier = Modifier.weight(1f),
@@ -1925,6 +1931,7 @@ private fun ProfilesPage(ctx: Context, onExit: () -> Unit) {
                 // T-688: a Kids profile opens without a PIN
                 if (!isActive) SmallPill("Wechseln") { if (!isKids && Parental.hasPinFor(ctx, p.id)) { enterFor = p.id; enterMsg = null } else Profiles.switchTo(ctx, p.id) }
                 SmallPill("Umbenennen", profileFocus.target(p.id.toString())) { val edit = { editing = p.id; name = p.name }; if (isKids) gate.run(edit) else edit() }
+                SmallPill("Bild wählen") { if (isKids) gate.run { picFor = p.id } else picFor = p.id }   // T-721
                 if (isKids) SmallPill("Einstellungen") { gate.run { kidsOptions = p.id } }
                 else SmallPill(if (Parental.hasPinFor(ctx, p.id)) "PIN ändern" else "PIN hinzufügen") {
                     pinFor = p.id; pinStep = if (Parental.hasPinFor(ctx, p.id)) 0 else 1; firstPin = null; pinMsg = null
@@ -1943,6 +1950,11 @@ private fun ProfilesPage(ctx: Context, onExit: () -> Unit) {
     if (editing >= 0) {
         Field(name, { name = it }, "Name des Profils", phone = PhoneKeyboardLogic.Mode.SHARED)
         PillButton("Name speichern", light = true) { Profiles.rename(ctx, editing, name); editing = -1 }
+    }
+    Profiles.list.firstOrNull { it.id == picFor }?.let { p ->
+        ProfilePictureDialog(Profiles.displayName(p), Profiles.displayName(p).take(1).uppercase(), Profiles.pics[p.id] ?: ProfilePicLogic.NONE, { picFor = -1 }) {
+            Profiles.setPicture(ctx, p.id, it); picFor = -1
+        }
     }
     // T-079: the PIN is set per profile with its own button (not right after "Add profile")
     if (Profiles.list.size < Profiles.MAX) PillButton("Profil hinzufügen") { Profiles.add(ctx) }

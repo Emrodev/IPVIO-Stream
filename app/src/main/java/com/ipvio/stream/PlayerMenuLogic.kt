@@ -36,6 +36,8 @@ object PlayerMenuLogic {
     const val PIP = 41
     /** T-713: the football field on the game pages of the Sports Hub. */
     const val FIELD = 42
+    /** T-720: incognito mode. */
+    const val INCOGNITO = 43
 
     /**
      * T-450: the menu "Settings" of a film, an episode or an archived programme, everything on one level (before: "More
@@ -85,6 +87,9 @@ object PlayerMenuLogic {
     fun withPip(rows: List<Int>, offered: Boolean): List<Int> =
         if (!offered) rows else rows - EXTERNAL + listOf(PIP, EXTERNAL)
 
+    /** T-720: [rows] with the incognito mode at the end; not in the Kids profile, where the parents see what was watched. */
+    fun withIncognito(rows: List<Int>, kids: Boolean): List<Int> = if (kids) rows else rows + INCOGNITO
+
     /** Menu of a running second picture. Size and corner only for the small window. */
     fun second(split: Boolean): List<Int> = buildList {
         add(SECOND_SOUND)
@@ -95,7 +100,7 @@ object PlayerMenuLogic {
     }
 
     /** Rows that are a plain switch: they show the switch instead of a word. */
-    fun isSwitch(id: Int): Boolean = id == AUTO_NEXT || id == SKIP_OUTRO || id == BAR_END_TIME || id == TECH || id == FIELD
+    fun isSwitch(id: Int): Boolean = id == AUTO_NEXT || id == SKIP_OUTRO || id == BAR_END_TIME || id == TECH || id == FIELD || id == INCOGNITO
 
     /** A value that means "not in use" is shown quietly, every other one in the accent colour. [value] is the German text. */
     fun isActive(value: String): Boolean = value != "Aus" && value != "0 s"
