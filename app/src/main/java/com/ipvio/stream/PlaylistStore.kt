@@ -2608,12 +2608,14 @@ object PlaylistStore {
         }
         if (acct != null && cats.isEmpty()) return "Der Anbieter hat seine Kategorien nicht geliefert."
         if (cats.size < 2) return "Diese Playlist hat nur eine Kategorie."
-        val a = ContentAsk(cats, systemLang(), ContentChoiceStore.get(c, u) ?: emptySet(), ContentChoiceStore.seen(c, u))
+        // The category list file (.cats) is read and written on IO; the prefs stay as they are
+        val seen = withContext(Dispatchers.IO) { ContentChoiceStore.seen(c, u) }
+        val a = ContentAsk(cats, systemLang(), ContentChoiceStore.get(c, u) ?: emptySet(), seen)
         rechooseAsk = a
         val excluded = try { a.answer.await() } finally { rechooseAsk = null }
         if (excluded == null) return null
         if (excluded == (ContentChoiceStore.get(c, u) ?: emptySet<String>())) return null   // nothing changed
-        ContentChoiceStore.set(c, u, excluded, cats.map { it.name }, onlyChosen = only)
+        withContext(Dispatchers.IO) { ContentChoiceStore.set(c, u, excluded, cats.map { it.name }, onlyChosen = only) }
         Diag.note("Content choice changed: ${excluded.size} of ${cats.size} categories left out")
         if (only) {
             // the stored list lacks what was left out: download again (the active list here, another one in the background)
@@ -2640,7 +2642,7 @@ object PlaylistStore {
         phase = "Inhalte auswählen"
         val excluded = try { a.answer.await() } finally { contentAsk = null }
         if (excluded == null) throw PlaylistError(MSG_CANCEL)
-        ContentChoiceStore.set(c, url, excluded, cats.map { it.name }, onlyChosen)
+        withContext(Dispatchers.IO) { ContentChoiceStore.set(c, url, excluded, cats.map { it.name }, onlyChosen) }
         val kept = ContentChoiceLogic.keptSummary(cats, excluded)
         Diag.note("Content choice: ${kept.first} of ${cats.size} categories kept, ${excluded.size} left out" + (if (onlyChosen && excluded.isNotEmpty()) ", only the chosen are downloaded" else ""))
         loadStarted = System.currentTimeMillis()   // the time spent answering is not load time
@@ -3011,7 +3013,7 @@ object PlaylistStore {
         val aliasBefore = IdAlias.list()
         if (oldAcct != null && newAcct != null) IdAlias.setMemory(IdAliasLogic.extend(aliasBefore, oldAcct, newAcct))
         // S16-14: the categories left out go along when it is certainly the same playlist; before the new list is read
-        val choiceBack = if (PlaylistFormLogic.samePlaylist(old, u, RemoteConfig.get(c, old) != null)) ContentChoiceStore.carry(c, old, u) else null
+        val choiceBack = if (PlaylistFormLogic.samePlaylist(old, u, RemoteConfig.get(c, old) != null)) withContext(Dispatchers.IO) { ContentChoiceStore.carry(c, old, u) } else null   // .cats copy on IO
         if (choiceBack != null || PlaylistFormLogic.samePlaylist(old, u, RemoteConfig.get(c, old) != null)) withContext(Dispatchers.IO) { NewChannels.carry(c, old, u) }   // T-632
         var loaded = false
         // T-628: the own identifier goes along before the check, the provider may answer only to it
