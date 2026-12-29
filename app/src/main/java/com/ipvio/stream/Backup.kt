@@ -24,7 +24,7 @@ import java.util.UUID
 object Backup {
     private val NAMES = listOf(
         "ipvio_general", "ipvio_settings", "ipvio_lib", "ipvio_quality", "ipvio_hist", "ipvio_watch",
-        "ipvio_catfavs", "ipvio_variants", "ipvio_guide", "ipvio_browse", "ipvio_cat", "ipvio_lang",
+        "ipvio_catfavs", "ipvio_watchlist", "ipvio_variants", "ipvio_guide", "ipvio_browse", "ipvio_cat", "ipvio_lang",
         "ipvio_chlists", "ipvio_tracks", "ipvio_eprog",
         // Round 20: live buffer/recordings, sidebar, phone, updates
         "ipvio_livetv", "ipvio_side", "ipvio_mobile", "ipvio_upd",

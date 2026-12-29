@@ -1,9 +1,12 @@
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+
 package com.ipvio.stream
 
 import android.content.Context
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -838,7 +841,12 @@ private fun GuideRow(
                                 .onFocusChanged { bf = it.isFocused; if (it.isFocused) { onBlock(true, cellReq); onInfo(e); onShift(e) } }
                                 // Later show: OK sets/deletes the reminder (round 14: without a selection window);
                                 // in the archive: play the show; otherwise watch the channel
-                                .clickable {
+                                // T-701: holding OK saves the title as a reminder word
+                                .combinedClickable(onLongClick = {
+                                    val added = WatchList.add(ctx, e.title)
+                                    if (added) Reminders.askPermission(ctx as? android.app.Activity)
+                                    AppToast.show(ctx, Lang.tr(if (added) "Als Erinnerungswort gespeichert" else "Schon als Erinnerungswort gespeichert"))
+                                }) {
                                     val n = System.currentTimeMillis() / 1000
                                     if (ReminderLogic.canRemind(e.start, n)) {
                                         val on = Reminders.toggle(ctx, Reminder(ch.id, ch.title, e.title, e.start, e.end))

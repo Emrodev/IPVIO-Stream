@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- New: "Reminders by word" (#614). Enter a league, team or name under Settings > Live TV and the app sets reminders for matching programmes of the TV guide by itself (look ahead 6 to 48 hours, at most 5 per word). Holding OK on a programme in the TV guide saves its title. It searches only while the app is open. Not device tested.
+
 - Live TV can read events and start times from channel names, for pay-per-view and sports channels without a guide (#613). Switch "Event times from channel names" under Settings > Live TV, off by default. The event shows as a programme, the new category "Events by time" lists what is on or coming up, and the Sports Hub can find it. A real guide entry always wins; channel names and favorites do not change. Not device tested.
 
 - Google Drive live sync can now carry more than favorites and history (#576). Under "Sync more areas" there are seven

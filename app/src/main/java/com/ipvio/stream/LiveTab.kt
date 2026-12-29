@@ -945,7 +945,7 @@ internal fun Modifier.touchCard(): Modifier =
 
 /** Small dialog: enter a name (on-screen keyboard), save or cancel. */
 @Composable
-private fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
+internal fun NameDialog(title: String, initial: String, onDismiss: () -> Unit, onSave: (String) -> Unit) {
     var text by remember { mutableStateOf(initial) }
     val fr = remember { FocusRequester() }
     // Focus on "Save", not in the text field: otherwise the on-screen keyboard opens immediately and "Back" first closes it, only then the window

@@ -86,6 +86,8 @@ object SettingsReset {
                 EventNames.setOn(ctx, false)
                 EventNames.setZone(ctx, 0)
                 Reminders.setLead(ctx, DEFAULT_REMINDER_LEAD_MIN)
+                WatchList.setHours(ctx, WatchListLogic.DEFAULT_HOURS)
+                WatchList.setInDesc(ctx, false)
                 PlayerButtonPrefs.reset(ctx)
                 DriveSync.setAutoRecordings(ctx, false)
                 resetGuideSwitches(ctx)

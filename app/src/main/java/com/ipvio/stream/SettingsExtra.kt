@@ -1,5 +1,8 @@
 package com.ipvio.stream
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -181,6 +184,38 @@ fun ReminderSettingsSection(ctx: Context) {
                 SmallPill("Löschen") { Reminders.toggle(ctx, r) }
             }
         }
+    }
+    WatchListSection(ctx)
+}
+
+/** T-701 (#614): words that set reminders by themselves. */
+@Composable
+private fun WatchListSection(ctx: Context) {
+    WatchList.init(ctx)
+    var adding by remember { mutableStateOf(false) }
+    SectionTitle("Erinnern nach Wörtern")
+    Hint(
+        "Trage ein Wort ein, zum Beispiel eine Liga, eine Mannschaft oder einen Namen. Kommt es als ganzes Wort in einem Sendungstitel im " +
+            "TV-Guide vor, setzt die App die Erinnerung selbst, höchstens 5 offene je Wort. Gesucht wird, solange die App offen ist, " +
+            "und nur im geladenen TV-Guide. Eine gelöschte Erinnerung kommt nicht wieder."
+    )
+    WatchList.words.toList().forEach { w ->
+        PillRow(androidx.compose.ui.Alignment.CenterVertically) {
+            Text(raw = true, text = w, color = Color.White, fontSize = 16.sp, maxLines = 1)
+            SmallPill("Löschen") { WatchList.remove(ctx, w) }
+        }
+    }
+    PillRow { SmallPill("Wort hinzufügen", icon = AIcon.Plus) { adding = true } }
+    if (adding) NameDialog("Wort hinzufügen", "", { adding = false }) {
+        adding = false
+        if (WatchList.add(ctx, it)) Reminders.askPermission(ctx as? android.app.Activity)
+    }
+    if (WatchList.words.isNotEmpty()) {
+        val hours = WatchListLogic.HOURS
+        val labels = hours.map { "$it h" }
+        val i = hours.indexOf(WatchList.hours).coerceAtLeast(0)
+        SelectRow("Vorausschau", labels[i], labels, i, help = listOf("So weit im Voraus werden Erinnerungen gesetzt.")) { WatchList.setHours(ctx, hours[it]) }
+        ToggleRow("Auch in Beschreibungen suchen", "Findet mehr, aber auch Sendungen, die das Wort nur erwähnen.", WatchList.inDesc) { WatchList.setInDesc(ctx, it) }
     }
 }
 
