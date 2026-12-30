@@ -1,3 +1,9 @@
+## UPDATE 2026-12-30 - T-735 to T-737 VPN: connect at start, warning, kill switch (planned)
+
+- Plans: `T-735-vpn-auto-connect.md`, `T-736-vpn-disconnect-warning.md`, `T-737-vpn-kill-switch.md`. One session each, one after the
+  other, because all three change `AppVpn.kt` and `VpnSettings.kt`; each branch starts from the one before.
+- IDs reserved: T-735 to T-737, B-1147 to B-1149, TESTING T735 to T737. Next free: T-738, B-1150, TESTING T738.
+
 ## UPDATE 2026-12-30 - T-734 daily titles of the big picture (branch claude/lucid-dirac-kbrd5w)
 
 - `docs/tasks/T-734-daily-big-picture.md`, B-1146. Run here: `testDebugUnitTest` 5,145 tests, 0 failed, 3 skipped; check scripts clean. Android Lint not run. **Not device tested.** Next: device steps of the task file.
