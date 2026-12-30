@@ -19,7 +19,9 @@ private const val VPN_DENIED = "Die VPN-Berechtigung wurde nicht erteilt."
 
 /**
  * T-736: the window for a dropped or silent VPN, above every screen. Playback goes on behind it. Not shown in the small picture
- * window; there and while the app is away [VpnNotice] tells it. T-737 adds a form of this window for the blocked app.
+ * window; there and while the app is away [VpnNotice] tells it.
+ * T-737: while the kill switch blocks the app, the window says so instead: "Reconnect" (cursor there) or "Continue without
+ * VPN"; Back closes it and the app stays blocked.
  */
 @Composable
 internal fun VpnWarningHost() {
@@ -29,19 +31,32 @@ internal fun VpnWarningHost() {
     val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         if (r.resultCode == Activity.RESULT_OK) AppVpn.reconnect(ctx) else denied()
     }
-    val warning = AppVpn.warning ?: return
-    if (!AppVpn.inFront || Pip.active) return
-    LaunchedEffect(warning) { VpnNotice.cancel(ctx) }
-    AskDialog(
-        title = VpnNotice.title(warning), text = VpnNotice.text(warning), yes = VPN_RECONNECT,
-        onNo = { AppVpn.dismissWarning() }, no = "Schließen", danger = false
-    ) {
-        AppVpn.dismissWarning()
+    val warning = AppVpn.warning
+    val connecting = AppVpn.state == AppVpn.St.CONNECTING || AppVpn.connectingAtStart
+    val window = VpnLogic.window(AppVpn.blocked, connecting, AppVpn.blockDismissed, warning)
+    if (window == VpnLogic.Window.NONE || !AppVpn.inFront || Pip.active) return
+    LaunchedEffect(window, warning) { VpnNotice.cancel(ctx) }
+    fun reconnect() {
         // After another VPN app took over, Android asks again; a device without that window must not close the app
         try {
             val i = AppVpn.consentIntent(ctx)
             if (i == null) AppVpn.reconnect(ctx) else consent.launch(i)
         } catch (e: Exception) { denied() }
+    }
+    if (window == VpnLogic.Window.BLOCKED) {
+        // The first button has the cursor: the safe one. A stray OK never opens the app without the VPN
+        AskDialog(
+            title = if (warning == VpnLogic.Warning.GONE) VPN_GONE_TITLE else VPN_BLOCKED_TITLE, text = VPN_BLOCKED_TEXT,
+            yes = VPN_CONTINUE, onNo = { reconnect() }, no = VPN_RECONNECT, onDismiss = { AppVpn.dismissBlocked() }
+        ) { AppVpn.continueWithout(ctx) }
+    } else if (warning != null) {
+        AskDialog(
+            title = VpnNotice.title(warning), text = VpnNotice.text(warning), yes = VPN_RECONNECT,
+            onNo = { AppVpn.dismissWarning() }, no = "Schließen", danger = false
+        ) {
+            AppVpn.dismissWarning()
+            reconnect()
+        }
     }
 }
 
@@ -52,7 +67,11 @@ internal object VpnNotice {
 
     fun title(w: VpnLogic.Warning): String = if (w == VpnLogic.Warning.GONE) VPN_GONE_TITLE else VPN_SILENT_TITLE
 
-    fun text(w: VpnLogic.Warning): String = if (w == VpnLogic.Warning.GONE) VPN_GONE_TEXT else VPN_SILENT_TEXT
+    fun text(w: VpnLogic.Warning): String = when {
+        NetGate.blocked -> VPN_BLOCKED_TEXT
+        w == VpnLogic.Warning.GONE -> VPN_GONE_TEXT
+        else -> VPN_SILENT_TEXT
+    }
 
     fun show(c: Context, w: VpnLogic.Warning) {
         runCatching {

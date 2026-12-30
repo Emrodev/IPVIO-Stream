@@ -507,6 +507,7 @@ fun App(pick: Boolean = false) {
         // Provider certificate does not match its address: ask once per host before an unencrypted connection (#69)
         TlsConsentDialog()
         // T-736: the VPN dropped or its server is silent (above every screen, also Boomer mode and the player)
+        // T-737: also the window of the app blocked by the kill switch
         VpnWarningHost()
         // #95: keep the screen awake while the app is open, if the user switched it on (default off)
         KeepScreenOn("browse", General.keepAwakeBrowse)
@@ -734,6 +735,22 @@ private fun AppContent() {
         StartQueue.run(StartQueueLogic.RANK_UPDATE_CHECK) { runCatching { AppUpdate.startCheck(ctx) } }   // T-318c
     }
 
+    // T-737: see the start load below
+    var reloadAfterBlock by remember { mutableStateOf(false) }
+    LaunchedEffect(reloadAfterBlock, AppVpn.blocked) {
+        if (!reloadAfterBlock || AppVpn.blocked) return@LaunchedEffect
+        val u = PlaylistStore.savedUrl(ctx) ?: return@LaunchedEffect
+        while (PlaylistStore.loading || AppNav.playing || adding) delay(500)
+        val startedAt = System.currentTimeMillis()
+        val skip = !SettingsLogic.refreshDue(PlaylistRefresh.effective(ctx, u), PlaylistRefresh.lastFor(ctx, u), startedAt, General.zone())
+        if (!skip || PlaylistStore.channels.isEmpty()) {
+            val ok = PlaylistStore.load(ctx, u, false, skip)
+            if (StartupLogic.shouldMarkRefreshed(ok, skip, PlaylistStore.refreshError)) PlaylistRefresh.markFor(ctx, u)
+        }
+        StartQueue.run(StartQueueLogic.RANK_OTHERS) { runCatching { PlaylistStore.refreshOthersDue(ctx, launchStartedAt = startedAt) } }
+        reloadAfterBlock = false
+    }
+
     LaunchedEffect(Unit) {
         val emptyAtStart = adding   // T-548: read before the first wait (with resumeAdd the effect ends below)
         // T-285a: every way out (no saved playlist, resumed add, early return of load, error, cancel) ends the pending start
@@ -757,7 +774,10 @@ private fun AppContent() {
             // T-048b: the plan of this playlist (its own, otherwise the general one)
             val startedAt = System.currentTimeMillis()
             val skip = !RefreshTestHook.due && !SettingsLogic.refreshDue(PlaylistRefresh.effective(ctx, u), PlaylistRefresh.lastFor(ctx, u), startedAt, General.zone())
+            val blockedBefore = NetGate.blocked
             val ok = try { PlaylistStore.load(ctx, u, false, skip, startup = true) } finally { startupPending = false; PlaylistStore.dropHomeSnap() }
+            // T-737: the load of the start met the kill switch: it runs again when the gate opens
+            if (NetGate.blocked || (blockedBefore && (PlaylistStore.refreshError != null || PlaylistStore.channels.isEmpty()))) reloadAfterBlock = true
             // T-172 (#233): a failed download with the stored list on screen must not count as today's refresh
             if (StartupLogic.shouldMarkRefreshed(ok, skip, PlaylistStore.refreshError)) PlaylistRefresh.markFor(ctx, u)
             // Other playlists with their own plan that is due: in the background, after the first screens
@@ -1210,11 +1230,14 @@ private fun AppContent() {
     // What counts is what ran last: a channel or a movie / series.
     LaunchedEffect(hasChannels) {
         // T-735: the last channel would connect before the tunnel is up and break when it comes up
-        if (hasChannels && !General.startupHandled && AppVpn.connectingAtStart) {
+        // T-737: with the kill switch it also waits while the app is blocked; "Reconnect" or "Continue without VPN" opens it
+        if (hasChannels && !General.startupHandled && (AppVpn.connectingAtStart || AppVpn.blocked)) {
             val used = StartGate.used
+            val wasBlocked = AppVpn.blocked
             AppVpn.awaitStart()
+            snapshotFlow { AppVpn.blocked }.first { !it }
             // A key pressed during the wait: the viewer is already busy, nothing is opened over that
-            if (!used && StartGate.used) General.startupHandled = true
+            if (StartGate.used && (!used || wasBlocked)) General.startupHandled = true
         }
         val all = PlaylistStore.channels   // T-263: read when the effect runs, not while composing
         if (all.isNotEmpty() && !General.startupHandled && WatchNext.request == null && PreviewRow.request == null) {

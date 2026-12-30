@@ -1,5 +1,6 @@
 package com.ipvio.stream
 
+import kotlinx.coroutines.flow.drop
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
@@ -1313,6 +1314,11 @@ fun PlayerScreen(req: PlayReq, zapList: List<Item>, liveAll: List<Item>, seriesI
         }
         lifecycle?.addObserver(obs)
         onDispose { lifecycle?.removeObserver(obs); relH.removeCallbacks(releaseRun); relH.removeCallbacks(bufferRun) }
+    }
+
+    // T-737: the kill switch blocked the app while this plays: playback stops (nothing is loaded anyway, see NetGate)
+    LaunchedEffect(player) {
+        snapshotFlow { AppVpn.blocked }.drop(1).collect { if (it) player.pause() }
     }
 
     // Network is back (Wi-Fi drop, router restart): if the player hangs in an error, reconnect immediately

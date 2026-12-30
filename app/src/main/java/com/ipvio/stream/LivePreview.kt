@@ -116,7 +116,7 @@ fun LivePreview(item: Item, active: Boolean, modifier: Modifier = Modifier, star
             val headerHolder = StreamHeaderHolder()   // T-379a
             ExoPlayer.Builder(ctx, SoftAudio.factory(ctx))
                 .setLoadControl(lc)
-                .setMediaSourceFactory(DefaultMediaSourceFactory(ctx).setDrmSessionManagerProvider(ClearKeyDrm()).setDataSourceFactory(HostFailover.DataSourceWrapper.Factory(DefaultDataSource.Factory(ctx, PlayerUaHttp.wrap(ctx, http, headerHolder)))))
+                .setMediaSourceFactory(DefaultMediaSourceFactory(ctx).setDrmSessionManagerProvider(ClearKeyDrm()).setDataSourceFactory(HostFailover.DataSourceWrapper.Factory(GatedDataSource.Factory(DefaultDataSource.Factory(ctx, PlayerUaHttp.wrap(ctx, http, headerHolder))))))
                 .build()
                 .also { p ->
                     StreamHeaders.bind(p, headerHolder)

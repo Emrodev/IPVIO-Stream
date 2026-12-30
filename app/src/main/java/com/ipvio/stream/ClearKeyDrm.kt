@@ -19,7 +19,8 @@ import androidx.media3.exoplayer.drm.LocalMediaDrmCallback
  */
 @OptIn(UnstableApi::class)
 class ClearKeyDrm : DrmSessionManagerProvider {
-    private val other = DefaultDrmSessionManagerProvider()
+    // T-737: license requests pass the kill switch
+    private val other = DefaultDrmSessionManagerProvider().apply { setDrmHttpDataSourceFactory(GatedDataSource.Factory(DefaultHttpDataSource.Factory())) }
 
     override fun get(mediaItem: MediaItem): DrmSessionManager {
         val config = mediaItem.localConfiguration?.tag as? ClearKeyLogic.Config ?: return other.get(mediaItem)
@@ -27,7 +28,7 @@ class ClearKeyDrm : DrmSessionManagerProvider {
             LocalMediaDrmCallback(ClearKeyLogic.license(config.keys).toByteArray(Charsets.UTF_8))
         } else {
             // without an address here, the one named in the manifest is used
-            HttpMediaDrmCallback(config.licenseUrl, DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true)).also {
+            HttpMediaDrmCallback(config.licenseUrl, GatedDataSource.Factory(DefaultHttpDataSource.Factory().setAllowCrossProtocolRedirects(true))).also {
                 for ((name, value) in config.headers) it.setKeyRequestProperty(name, value)
             }
         }

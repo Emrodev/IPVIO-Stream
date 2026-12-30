@@ -71,4 +71,84 @@ Default behaviour (switch off = no gate effect), stored formats, player and play
 
 ## Status
 
-Planned. Ordered by the maintainer. Starts after T-736.
+Implemented on branch `claude/t737-vpn-kill-switch`. **Not device tested.**
+
+## Where the plan's facts were wrong
+
+- **The proxy selector does not close `HttpURLConnection`.** Android builds it on OkHttp 2.7, which tries a direct connection after
+  every configured proxy (`RouteSelector.resetNextProxy` adds `NO_PROXY`; read in the 2.7.5 sources, the Android fork could not be
+  read here). The player, previews and downloads would have gone out. Instead every Media3 data source is wrapped in
+  `GatedDataSource`. OkHttp 4.12 has no such fallback.
+- The image loader (Coil) had its own `OkHttpClient`, so `Net.base` alone did not cover it: it has a gated client now.
+- Android can replace the default proxy selector when the system proxy changes (**unverified**), so the clients get the selector set
+  explicitly and it is installed again whenever the block starts.
+- The `Application` class is needed. It installs in `attachBaseContext`, which is before the content providers (WorkManager starts
+  from one). Manifest change: only `android:name=".IpvioApp"` on `<application>`.
+
+## Network paths of the app
+
+| Path | Used by | Closed by |
+|---|---|---|
+| `Net.base` and derived clients (`withTimeouts`, `newBuilder`) | playlists (M3U, Xtream), Stalker, TV guide, metadata, sports, updates, APK download, Google Drive, Trakt, WebDAV, live buffer (`LiveTap`), dead-link retry, backup servers | interceptor (application and network), proxy selector; running calls cancelled, pool emptied |
+| Coil image loader | posters, logos, backdrops | own client with the same gate; while blocked, stored pictures are read without asking the server |
+| `AppDns` DoH client | own DNS server over HTTPS | gated client; `lookup` refuses names while blocked |
+| `AppDns` `DatagramSocket` and `InetAddress` | own DNS server, system DNS | refused in `lookup` / `ask` |
+| Media3 `DefaultDataSource` (HTTP through `HttpURLConnection`, UDP through `DatagramSocket`/`MulticastSocket`) | player, live preview, DualView, `MediaProbe`, downloads, side-loaded subtitles | `GatedDataSource`, at open and at every read |
+| `DefaultHttpDataSource` for DRM | ClearKey and other licence requests | `GatedDataSource` |
+| Media3 `SntpClient` (UDP) | time server of some DASH streams | not closed by itself; only after a manifest that was loaded |
+| WebView | trailer (`TrailerPreview`, `TrailerWarm`) | not created while blocked, a running one is removed. Background traffic of the WebView package: **unverified**, not closable |
+| `ProcessBuilder("getprop")`, `ContentResolver`, `NetworkInterface`, `ConnectivityManager` | local only | no traffic |
+| `ServerSocket` (`PhoneImport`) | phone remote and import | incoming on the own network, stays on |
+| WireGuard library (native, system name lookup) | the tunnel | must get out |
+| Other apps (intents, system services) | external player, YouTube or browser, speech recognition, launcher rows (`WatchNext`, `PreviewRow` posters), package installer | **not closed**: another app's traffic |
+| WorkManager: `UpdateWorker`, `DriveBackupWorker`, `DriveRecUploadWorker`, `WebDavWorker` | background | leave early (retry later); `PlaylistExpiryWorker` is local only |
+| Receivers: `BootReceiver`, `ReminderReceiver`, `PlannedRecordingReceiver`; services `RecordService`, `VodDownloadService` | alarms, recordings, downloads | covered by the gate (installed by `IpvioApp`) |
+
+No other `OkHttpClient`, `openConnection`, `URL(...)`, `Socket(...)` or native network code was found in `app/src/main`; Google
+libraries are not part of the app.
+
+## Deviations from the plan
+
+- `GatedDataSource` as a third layer (see above).
+- A playing stream: loading stops at once and the player is paused. Video that was already buffered can be shown when the viewer
+  presses play. Previews and DualView only stop loading.
+- No trailer while blocked; "Trailer" then shows a short message and does not open another app.
+- Downloads: the engine waits while blocked; one that fails anyway is started again when the gate opens (only in the same process).
+- Window: "Reconnect" has the cursor, Back closes it and keeps the block (`AskDialog.onDismiss`, new).
+- The last channel at the start waits until the gate opens; a key pressed outside the window cancels it, as before.
+- The description of "Connect when the app starts" (T-735) has a new text key: it named no kill switch.
+- `DeviceCaps.online` answers "no" while blocked, so no other source is tried and no link is marked as broken.
+
+## Limits and open points
+
+- While the app is closed there is no VPN, so with the kill switch playlist updates, Drive backup, uploads and planned recordings
+  do not reach the internet. Jobs retry later; a **planned recording is lost** (its alarm does not connect the VPN).
+- An upload job that waited many times gives up sooner on a later real error (the attempts are counted). The file stays.
+- "Continue without VPN" holds also while a later connect attempt runs, and is offered in the Kids profile and simple mode too.
+- Multicast addresses (`udp://239.x`) are not private addresses and are blocked.
+- A file played from this device is also paused at the moment the block starts.
+- Translations not checked by native speakers.
+
+## Test results (2026-12-30, cloud session)
+
+- `testDebugUnitTest`: 5,273 tests, 0 failed, 3 skipped. `assembleDebug`: built.
+- behaviour-check (0 missing), ui-check (0 over baseline), focus-check (0 findings), untranslated-check (0 findings),
+  protected-check against `claude/t736-vpn-disconnect-warning`: passed.
+- Not run: Android Lint, release build (R8), any device or emulator test.
+
+## Device test steps (not done; a WireGuard file of a real provider)
+
+1. Switch off (default): playlist, pictures, guide, playback, trailer, download behave as before.
+2. Settings > General > DNS & VPN, "Kill switch" on: the permission window if needed, then "VPN connected"; everything works.
+3. Start another VPN app while a channel plays: playback stops, the window "VPN disconnected" appears, the cursor on "Reconnect".
+   Back: the window closes, no channel, picture or list loads; the VPN page says the internet is blocked. "Reconnect": all works.
+4. Again, choose "Continue without VPN": everything loads without the VPN; connect the VPN again, drop it: blocked again.
+5. "Connect when the app starts" off, force stop, start: the window at once; stored lists are visible behind it.
+6. Server unreachable (wrong file), start: nothing loads (check in the router's log that only the name lookup and the tunnel's
+   packets leave); "Reconnect" shows the reason and the window returns.
+7. With a slow server (more than 8 s) or connect after the start: the playlist refresh and the last channel follow by themselves.
+8. Start a movie download, drop the VPN: it waits, nothing is deleted; reconnect: it goes on, also with the screen off.
+9. While blocked: phone remote works; a network folder or home server given by a private IP address works.
+10. While blocked: no trailer on Home or the detail page; the "Trailer" button shows the message.
+11. "Disconnect" by hand: blocked with the window. "Delete VPN configuration": open again, the switch is gone.
+12. Old Fire TV: start time unchanged; restart after a profile change or restore shows no wrong window when the VPN connects.

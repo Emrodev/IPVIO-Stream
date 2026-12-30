@@ -548,6 +548,7 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T734 | Daily titles of the big picture (T-734): `HeroPickLogicTest`, `HomeSnapshotLogicTest`. Picture at the start and change of day: device only, B-1146 | run with Gradle; not device tested |
 | T735 | VPN at the start of the app (T-735): `VpnLogicTest` (decision, 8 s limit), `DictT735Test`. Tunnel, permission, waiting load and switch: device only, B-1147 | run with Gradle; not device tested |
 | T736 | VPN warning (T-736): `VpnLogicTest` (drop by itself, silent server, idle, keepalive, standby), `DictT736Test`. Tunnel, statistics, reconnect, window, notification: device only, B-1148 | run with Gradle; not device tested |
+| T737 | VPN kill switch (T-737): `VpnKillSwitchLogicTest` (decision, private addresses, window), `NetGateTest` (switch off = previous selector's answer, closed port, lift, redirect, interceptor), `DictT737Test`. Media3 data source, WebView, downloads, workers, window: device only, B-1149 | run with Gradle; not device tested |
 | T660 | Further live sync areas (T-690): `ExtSyncLogicTest` (join, removals, never-removed areas, device settings, lists, order, profiles, PIN, restore, old versions, sealed block) | logic tests run with kotlinc and JUnit; run by CI |
 | T661 | Texts of the further areas (T-690): `DictT690Test` | run by CI |
 | T662 | Upload, download, apply at start, switches and focus of the further areas (T-690): device only, B-1100 to B-1107 | not device tested |

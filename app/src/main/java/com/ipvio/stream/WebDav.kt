@@ -19,6 +19,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Credentials
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Request
@@ -119,6 +120,8 @@ class WebDavWorker(ctx: Context, params: WorkerParameters) : CoroutineWorker(ctx
         if (target == null || !file.isFile) return@withContext Result.success()
         val rec = Recorder.list(c).firstOrNull { it.file == file }
         if (rec == null || rec.running) return@withContext Result.success()
+        // T-737: a folder on the own network stays reachable; anything else waits
+        if (NetGate.blocks(target.folder.toHttpUrlOrNull()?.host)) return@withContext Result.retry()
         WebDav.progress[path] = 0
         var code = 0
         try {

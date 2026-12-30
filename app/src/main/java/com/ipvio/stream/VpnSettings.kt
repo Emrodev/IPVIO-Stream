@@ -53,6 +53,12 @@ internal fun VpnSection(ctx: Context) {
     val autoConsent = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         if (r.resultCode == Activity.RESULT_OK) setAuto(true) else info = "Die VPN-Berechtigung wurde nicht erteilt."
     }
+    // T-737: kill switch; the same permission step
+    var kill by remember(AppVpn.configVersion) { mutableStateOf(AppVpn.killOn(ctx)) }
+    fun setKill(on: Boolean) { kill = on; AppVpn.setKill(ctx, on) }
+    val killConsent = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        if (r.resultCode == Activity.RESULT_OK) setKill(true) else info = "Die VPN-Berechtigung wurde nicht erteilt."
+    }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
@@ -86,7 +92,7 @@ internal fun VpnSection(ctx: Context) {
     DisposableEffect(Unit) { onDispose { server.stop() } }
 
     SectionTitle("VPN")
-    Hint("Verbindet das Gerät über WireGuard mit dem Server deines VPN-Anbieters, auch für den Videostream. Lade bei deinem Anbieter eine WireGuard-Konfigurationsdatei (.conf) herunter und wähle sie hier aus. Der Schlüssel wird verschlüsselt gespeichert und nie angezeigt. Es gibt keinen Kill-Switch: bricht die Verbindung ab, läuft der Verkehr ohne VPN weiter. Ob das VPN auf deinem Gerät läuft, ist nicht geprüft.")
+    Hint(VPN_HINT)
     KeyGroup { group ->
         Column(group, verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (!has) {
@@ -105,6 +111,7 @@ internal fun VpnSection(ctx: Context) {
                         AppVpn.St.OFF -> "VPN aus"
                     }
                 )
+                if (AppVpn.blocked) StatusLine(VPN_BLOCKED_TEXT)
                 if (st == AppVpn.St.ON || st == AppVpn.St.CONNECTING) {
                     PillButton("VPN trennen") { AppVpn.disconnect(ctx) }
                 } else {
@@ -121,6 +128,13 @@ internal fun VpnSection(ctx: Context) {
                     else try {
                         val i = AppVpn.consentIntent(ctx)
                         if (i == null) setAuto(true) else autoConsent.launch(i)
+                    } catch (e: Exception) { info = "Die VPN-Berechtigung wurde nicht erteilt." }
+                }
+                ToggleRow(VPN_KILL_TITLE, VPN_KILL_DESC, kill) { on ->
+                    if (!on) setKill(false)
+                    else try {
+                        val i = AppVpn.consentIntent(ctx)
+                        if (i == null) setKill(true) else killConsent.launch(i)
                     } catch (e: Exception) { info = "Die VPN-Berechtigung wurde nicht erteilt." }
                 }
                 PillButton("Andere Datei auswählen") {

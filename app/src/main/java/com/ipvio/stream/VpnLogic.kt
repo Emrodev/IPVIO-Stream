@@ -97,6 +97,58 @@ object VpnLogic {
     fun nextCheckMs(h: Health, now: Long): Long =
         if ((h.last?.handshake ?: 0L) == 0L && now - h.since < FIRST_HANDSHAKE_MS) CHECK_FIRST_MS else CHECK_MS
 
+    /**
+     * T-737: the kill switch blocks the app's internet. [up] = the state is ON; every other state, also an unknown one, is
+     * not. [lifted] = "Continue without VPN".
+     */
+    fun blocked(switchOn: Boolean, stored: Boolean, up: Boolean, lifted: Boolean): Boolean = switchOn && stored && !up && !lifted
+
+    /** T-737: false for sources on the device itself. */
+    fun networkScheme(scheme: String?): Boolean = when (scheme?.lowercase()) {
+        null, "", "file", "content", "asset", "data", "rawresource", "android.resource", "tap" -> false
+        else -> true
+    }
+
+    /**
+     * T-737: true for the device itself and for private addresses given as numbers; these stay reachable while blocked.
+     * A name is never local (it would have to be looked up).
+     */
+    fun localHost(host: String?): Boolean {
+        val h = host?.removePrefix("[")?.removeSuffix("]")?.substringBefore('%')?.lowercase() ?: return false
+        if (h == "localhost") return true
+        ipv4(h)?.let { return privateV4(it) }
+        // Only a number can contain a colon here, so nothing is looked up
+        if (':' !in h || h.any { it !in "0123456789abcdef:." }) return false
+        val a = runCatching { java.net.InetAddress.getByName(h) }.getOrNull() ?: return false
+        val b = a.address
+        if (b.size == 4) return privateV4(IntArray(4) { b[it].toInt() and 0xFF })
+        return a.isLoopbackAddress || a.isLinkLocalAddress || (b[0].toInt() and 0xFE) == 0xFC
+    }
+
+    private fun ipv4(h: String): IntArray? {
+        val parts = h.split('.')
+        if (parts.size != 4) return null
+        return IntArray(4) { i ->
+            val p = parts[i]
+            // A leading zero is read differently by different stacks (octal): not treated as a known number
+            if (p.isEmpty() || p.length > 3 || p.any { it !in '0'..'9' } || (p.length > 1 && p[0] == '0') || p.toInt() > 255) return null
+            p.toInt()
+        }
+    }
+
+    private fun privateV4(a: IntArray): Boolean =
+        a[0] == 10 || a[0] == 127 || (a[0] == 172 && a[1] in 16..31) || (a[0] == 192 && a[1] == 168) || (a[0] == 169 && a[1] == 254)
+
+    /** T-737: which window is shown: none, the blocked app, or the warning of T-736. */
+    enum class Window { NONE, BLOCKED, WARNING }
+
+    /** T-737: [connecting] = a connect runs or the one of the start is about to; [dismissed] = the blocked window was closed. */
+    fun window(blocked: Boolean, connecting: Boolean, dismissed: Boolean, warning: Warning?): Window = when {
+        blocked -> if (connecting || dismissed) Window.NONE else Window.BLOCKED
+        warning != null -> Window.WARNING
+        else -> Window.NONE
+    }
+
     /** null = looks like a WireGuard configuration, otherwise the reason (German settings text). */
     fun check(text: String?): String? {
         if (text.isNullOrBlank()) return "Die Datei ist leer."

@@ -31,7 +31,8 @@ import java.io.ByteArrayInputStream
  * the device that goes through the app's VPN service (this includes the video stream) leaves through the tunnel.
  * T-735: optionally connects at every app start ([autoConnect]).
  * T-736: says when the tunnel ends without the user ([warning] = GONE) or its server stops answering (SILENT).
- * Not built here: no kill switch, no start with the device, no per-app routing. Device support (Fire OS) is **unverified**.
+ * T-737: the kill switch ([NetGate]) blocks this app's internet while the state is not ON.
+ * Not built here: no start with the device, no per-app routing. Device support (Fire OS) is **unverified**.
  */
 object AppVpn {
     enum class St { OFF, CONNECTING, ON, ERROR }
@@ -40,8 +41,15 @@ object AppVpn {
     private const val SERVICE_END_MS = 1_000L
     private const val VPN_FAILED = "Verbindung fehlgeschlagen"
 
-    var state by mutableStateOf(St.OFF)
-        private set
+    private var stateValue by mutableStateOf(St.OFF)
+    /** T-737: the gate of the kill switch closes before another state shows, and opens only after ON shows. */
+    var state: St
+        get() = stateValue
+        private set(value) {
+            if (value != St.ON) NetGate.tunnel(false)
+            stateValue = value
+            if (value == St.ON) NetGate.tunnel(true)
+        }
     var message by mutableStateOf<String?>(null)
         private set
     /** Counts every stored configuration, so the settings page refreshes after an import from the phone. */
@@ -83,9 +91,21 @@ object AppVpn {
     private var stoppedByHand = false
     private var triedAtStart = false
     /** T-735: true while the automatic connect of the start runs. */
-    @Volatile var connectingAtStart = false
+    var connectingAtStart by mutableStateOf(false)
+        private set
+    /** T-737: the kill switch blocks the app's internet ([NetGate.blocked] for the screen). */
+    var blocked by mutableStateOf(NetGate.blocked)
+        private set
+    /** T-737: the window of the blocked app was closed; it comes again with the next connect or drop. */
+    var blockDismissed by mutableStateOf(false)
         private set
     @Volatile private var startedAt = 0L
+
+    init {
+        // Read again, so a late report of an older change cannot leave a wrong value
+        NetGate.observe { blocked = NetGate.blocked }
+        blocked = NetGate.blocked
+    }
 
     private val tunnel = object : Tunnel {
         override fun getName(): String = "ipvio"
@@ -105,6 +125,7 @@ object AppVpn {
             if (!VpnLogic.droppedByItself(wanted, state == St.ON)) return
             state = St.OFF; silent = false; health = null
             warning = VpnLogic.Warning.GONE
+            blockDismissed = false
         }
         notifyIfAway(VpnLogic.Warning.GONE)
     }
@@ -121,6 +142,28 @@ object AppVpn {
 
     /** T-736: the window was closed. It comes again only after the next successful connection or answer. */
     fun dismissWarning() { warning = null }
+
+    /** T-737: Back in the window of the blocked app: it closes, the app stays blocked. */
+    fun dismissBlocked() { warning = null; blockDismissed = true }
+
+    /** T-737: "Continue without VPN". */
+    fun continueWithout(c: Context) {
+        warning = null
+        NetGate.lift()
+        VpnNotice.cancel(c.applicationContext)
+    }
+
+    /** T-737: "Kill switch" (a setting of this device). */
+    fun killOn(c: Context): Boolean = prefs(c).getBoolean("kill", false)
+
+    /** T-737: switched on without a connection, the app connects right away. */
+    fun setKill(c: Context, on: Boolean) {
+        val app = c.applicationContext
+        prefs(app).edit().putBoolean("kill", on).apply()
+        blockDismissed = false
+        NetGate.configure(on, hasConfig(app))
+        if (on) beginConnect(app)
+    }
 
     /** Device-level file, not part of the backup (it holds a private key). */
     private fun prefs(c: Context) = c.applicationContext.getSharedPreferences("ipvio_vpn", Context.MODE_PRIVATE)
@@ -146,13 +189,16 @@ object AppVpn {
         prefs(c).edit().putString("cfg", enc).apply()
         message = null
         configVersion++
+        NetGate.configure(killOn(c), true)
         return null
     }
 
-    /** Removes the configuration, ends the tunnel and switches "Connect when the app starts" off. */
+    /** Removes the configuration, ends the tunnel and switches "Connect when the app starts" and the kill switch off. */
     fun remove(c: Context) {
+        // T-737: first, so removing never blocks: nobody locks themselves out
+        NetGate.configure(false, false)
         disconnect(c)
-        prefs(c).edit().remove("cfg").remove("auto").apply()
+        prefs(c).edit().remove("cfg").remove("auto").remove("kill").apply()
         configVersion++
     }
 
@@ -171,7 +217,7 @@ object AppVpn {
         val id = synchronized(gate) {
             // The automatic connect never overrides a "Disconnect" pressed meanwhile
             if (busy || (atStart && stoppedByHand)) return null
-            state = St.CONNECTING; message = null; stoppedByHand = false; warning = null
+            state = St.CONNECTING; message = null; stoppedByHand = false; warning = null; blockDismissed = false
             ++newest
         }
         return scope.launch {
@@ -189,6 +235,7 @@ object AppVpn {
         val id = synchronized(gate) {
             if (state == St.CONNECTING) return
             state = St.CONNECTING; message = null; stoppedByHand = false; warning = null; silent = false; health = null
+            blockDismissed = false
             ++newest
         }
         scope.launch {
@@ -202,7 +249,7 @@ object AppVpn {
             val ok = state == St.ON
             val text = if (ok) Lang.tr("VPN verbunden")
             // The tunnel is down now: say so, because the window of a silent server said something else
-            else Lang.tr(message ?: VPN_FAILED).trimEnd('.', '。') + ". " + Lang.tr(VPN_GONE_TEXT)
+            else Lang.tr(message ?: VPN_FAILED).trimEnd('.', '。') + ". " + Lang.tr(if (NetGate.blocked) VPN_BLOCKED_TEXT else VPN_GONE_TEXT)
             withContext(Dispatchers.Main) { AppToast.show(app, text, long = !ok) }
         }
     }
@@ -270,7 +317,7 @@ object AppVpn {
         val app = c.applicationContext
         val id = synchronized(gate) {
             wanted = false; stoppedByHand = true; state = St.OFF; message = null
-            warning = null; silent = false; health = null
+            warning = null; silent = false; health = null; blockDismissed = false
             ++newest
         }
         VpnNotice.cancel(app)

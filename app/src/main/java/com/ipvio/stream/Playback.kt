@@ -71,7 +71,8 @@ object DeviceCaps {
     }
 
     /** Does the device currently have internet? (Without a network an error does not count against the link.) */
-    fun online(c: Context): Boolean = runCatching {
+    // T-737: blocked by the kill switch counts as offline: no other source is tried and nothing is marked as broken
+    fun online(c: Context): Boolean = !NetGate.blocked && runCatching {
         val cm = c.getSystemService(ConnectivityManager::class.java)
         cm?.activeNetwork != null
     }.getOrDefault(true)
