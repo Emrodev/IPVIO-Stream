@@ -308,6 +308,7 @@ object PlaylistStore {
      * the playlist's real counts (the window is smaller), and the clean-up of old files runs when switched on (G5).
      */
     private fun afterStore(c: Context, u: String, b: Built) {
+        prefs(c).edit().putInt("cut_" + key(u), b.parsed.report.leftOut).apply()   // T-731
         setDbMarker(c, u, if (b.db != null) b.stamp else 0L)
         val w = b.db ?: return
         prefs(c).edit().putString("cnt_" + key(u), PlaylistCountLogic.encode(PlaylistCountLogic.TypeCounts(w.total[0], w.total[1], w.total[2]))).apply()
@@ -680,7 +681,7 @@ object PlaylistStore {
      */
     class ContentAsk(
         val cats: List<ContentChoiceLogic.Category>, val appLang: String,
-        /** The categories left out by an earlier choice of this playlist (null = first choice: the languages decide). */
+        /** The categories left out by an earlier choice of this playlist (null = first choice: everything starts selected). */
         val initial: Set<String>? = null,
         /** Categories of the earlier choice's scan; those not in it are new (empty = none known). */
         val known: Set<String> = emptySet(),
@@ -1134,6 +1135,16 @@ object PlaylistStore {
         if (i in lists.indices && name.isNotBlank()) { lists[i] = PL(name.trim(), lists[i].url); persistSoon(c) }
     }
 
+    /**
+     * T-730: how a deleted playlist was loaded (API or get.php) and its content choice go with it. Before, the same address added
+     * again took over both without asking.
+     */
+    private fun forgetLoad(c: Context, url: String) {
+        prefs(c).edit().remove(apiKey(url)).remove("cut_" + key(url)).apply()
+        listRefused.remove(key(url))
+        ContentChoiceStore.clear(c, url)
+    }
+
     fun remove(c: Context, i: Int) {
         ensure(c)
         if (i !in lists.indices) return
@@ -1141,6 +1152,7 @@ object PlaylistStore {
         PlaylistRefresh.clear(c, lists[i].url)
         RemoteConfig.set(c, lists[i].url, null)   // T-169 (#226)
         prefs(c).edit().remove(backupKey(lists[i].url)).apply()
+        forgetLoad(c, lists[i].url)
         PlaylistExpiry.clear(c, lists[i].url)   // T-210
         setCustomUa(c, lists[i].url, "")   // T-628
         if (adding == lists[i].url) adding = null
@@ -1236,6 +1248,21 @@ object PlaylistStore {
 
     fun typeCounts(c: Context, url: String): PlaylistCountLogic.TypeCounts? =
         PlaylistCountLogic.decode(prefs(c).getString("cnt_" + key(url), null))
+
+    /**
+     * T-731: what the content choice of a playlist hides, for Settings > Playlists: the entries (counted at the last read, 0 = not known,
+     * e.g. when only the chosen categories are downloaded) and the categories. null = the playlist has no choice.
+     */
+    fun leftOut(c: Context, url: String): Pair<Int, Int>? =
+        ContentChoiceStore.get(c, url)?.takeIf { it.isNotEmpty() }?.let { prefs(c).getInt("cut_" + key(url), 0) to it.size }
+
+    /** T-731: is a stored content choice of [u] left over from a playlist that was deleted? [prev] = the unfinished add. */
+    private fun oldChoice(u: String, prev: LoadLogic.Pending?, save: Boolean, resumed: Boolean): Boolean =
+        ContentChoiceLogic.isOld(save, resumed, lists.any { PlaylistLogic.normalizeUrl(it.url) == u }, prev?.url == u)
+
+    /** Adding [u] now shows the question for its content (see [loadInner]). Reads the disk. */
+    fun asksContent(c: Context, u: String): Boolean =
+        AppSettings.chooseContent && (ContentChoiceStore.get(c, u) == null || oldChoice(u, pending(c), save = true, resumed = false))
     private fun gzFile(c: Context, url: String) = File(c.filesDir, "pl_" + key(url) + ".m3u.gz")
     private fun rawFile(c: Context, url: String) = File(c.filesDir, "pl_" + key(url) + ".m3u")
     /** Stalker portal: categories of which only the newest titles were fetched while loading (see [StalkerMore]). */
@@ -1679,6 +1706,7 @@ object PlaylistStore {
 
     /** Downloads the list into a file, with up to two retries on connection loss (resumed if the server allows it). */
     private suspend fun downloadWithRetry(c: Context, u: String): Pair<File, Charset> {
+        shortList = false
         var last: IOException? = null
         for (attempt in 0 until 3) {
             try {
@@ -1699,6 +1727,12 @@ object PlaylistStore {
 
     /** true if the size of the last list download was unknown (then [download] checks it for completeness). */
     @Volatile private var lastUnsized = false
+
+    /**
+     * T-730: the list of the last download is short, or could not be checked because the provider did not answer. It is shown all the
+     * same (as before), but the user is told ([tellShort]). One load at a time ([loadLock]), so one value is enough.
+     */
+    @Volatile private var shortList = false
 
     /** true if the last list download has part of the list, received or kept for resume (#282, see [PlaylistLogic.apiAfterNoData]). */
     @Volatile private var lastHasData = false
@@ -1826,11 +1860,16 @@ object PlaylistStore {
             SpeedLog.since("S7", "provider categories asked", ta, vodApi.size + serApi.size, "categories")
             val partial = LoadLogic.missingCategories(vodApi, groups.movies) || LoadLogic.missingCategories(serApi, groups.series)
             PlaylistDiag.log("vod", "get.php movie categories ${groups.movies.size}/${vodApi.size}, series ${groups.series.size}/${serApi.size}, partial=$partial")
-            if (!partial) { Diag.note("$host: Xtream list (get.php) with movies or series"); return got }
+            if (!partial) {
+                Diag.note("$host: Xtream list (get.php) with movies or series" + (if (api.noAnswer) ", categories not checked (no answer)" else ""))
+                if (api.noAnswer && lastUnsized) shortList = true   // T-730
+                return got
+            }
             Diag.note("$host: Xtream list (get.php) misses most movie or series categories (movies ${groups.movies.size} of ${vodApi.size}, series ${groups.series.size} of ${serApi.size}): loading through the API")
         } else {
             if (!runCatching { api.hasVodCategories(acct) }.getOrDefault(false)) {
-                Diag.note("$host: Xtream list (get.php) without movies or series; the provider's API lists no movie or series categories either")
+                Diag.note("$host: Xtream list (get.php) without movies or series; the provider's API " + (if (api.noAnswer) "did not answer" else "lists no movie or series categories either"))
+                if (api.noAnswer && lastUnsized) shortList = true   // T-730
                 return got
             }
             Diag.note("$host: Xtream list (get.php) without movies or series, the provider's API has them: loading through the API")
@@ -1852,6 +1891,8 @@ object PlaylistStore {
             throw e
         } catch (e: Exception) {
             PlaylistDiag.log("vod", "API failed, keeping the get.php list: " + e.javaClass.simpleName)
+            // T-730: titles are missing, unless the API answered and its categories are empty for this login
+            shortList = shortList || !(e is PlaylistError && e.incomplete)
             Diag.note("$host: API failed (" + e.javaClass.simpleName + "), the live channels of get.php are kept")
             got.first.delete()
             if (keep.renameTo(got.first)) got else throw e
@@ -1872,7 +1913,7 @@ object PlaylistStore {
     } catch (e: PlaylistError) {
         if (e.incomplete) {
             prefs(c).edit().putBoolean(apiKey(u), false).apply()   // T-300: false, not removed (a missing key now means API first)
-            downloadList(c, u)
+            downloadViaList(c, u, acct)   // T-730: with the checks of a first load (before: whatever get.php sent was taken)
         } else if (XtreamFirstLogic.triesListAfterBlock(e.status, key(u) in listRefused)) listAfterBlock(c, u, e)
         else throw e
     }
@@ -1982,6 +2023,8 @@ object PlaylistStore {
         } catch (e: Throwable) {
             part.delete()
             throw e
+        } finally {
+            shortList = api.shortList   // T-730
         }
         info.writeText(LoadLogic.PartInfo(key(u), null, null, "UTF-8").encode())
         if (!StoredFileLogic.replace(part, raw)) throw IOException("Datei konnte nicht umbenannt werden")
@@ -2029,6 +2072,7 @@ object PlaylistStore {
 
     private fun downloadList(c: Context, u: String): Pair<File, Charset> {
         lastHasData = false
+        shortList = false
         val raw = rawFile(c, u)
         val info = infoFile(c, u)
         val part = partFile(c, u)
@@ -2153,8 +2197,10 @@ object PlaylistStore {
     }
 
     private fun missesCategories(acct: XtreamLogic.Acct, f: File, cs: Charset, ua: String): Boolean {
-        fun names(ua: String) = runCatching { XtreamApi(client, ua).liveCategoryNames(acct) }.getOrNull().orEmpty()
+        var silent = false
+        fun names(ua: String) = XtreamApi(client, ua).let { x -> runCatching { x.liveCategoryNames(acct) }.getOrNull().orEmpty().also { silent = x.noAnswer } }
         val api = names(ua).ifEmpty { names(UA) }   // T-580 (S4-13): as in [fetchOrder]
+        if (silent) { shortList = true; Diag.note(hostOf(acct.base) + ": Xtream list (get.php) of unknown size, live categories not checked (no answer)") }   // T-730
         if (api.size < 5) return false
         phase = "Playlist wird geprüft …"
         val found = scanOf(f, cs).all
@@ -2245,6 +2291,7 @@ object PlaylistStore {
             try {
                 val w = pipe.writer
                 val n = api.write(acct, w, cut)
+                shortList = api.shortList   // T-730
                 w.close()
                 if (n == 0) throw PlaylistError("Keine Sender in der Playlist gefunden.")
                 SeriesMod.save(c, key(u), acct.base, api.seriesMod)
@@ -3301,6 +3348,7 @@ object PlaylistStore {
             if (cancelled()) throw CancellationException("abgebrochen")
             if (Mem.heapTight(0.6)) { extraError = "Zu wenig Speicher für eine weitere Playlist auf diesem Gerät."; break }
             phase = "Weitere Playlist wird geladen: " + nameOf(url)
+            shortList = false
             val r = try {
                 loadExtra(c, url, network)
             } catch (e: CancellationException) {
@@ -3315,6 +3363,7 @@ object PlaylistStore {
                 null
             }
             if (r != null) { extras[url] = r; changed = true }
+            if (r != null && shortList && extraError == null) extraError = nameOf(url) + ": " + Lang.tr(MSG_INCOMPLETE)   // T-730
         }
         if (changed || extras.keys.any { it !in urls }) rebuild(c)
     }
@@ -3785,6 +3834,11 @@ object PlaylistStore {
                 val prev = pending(c)
                 // Last attempt crashed or was too big, now restarted by hand: show the languages again for a large list
                 forceAsk = !resumed && prev != null && prev.url == u && (prev.interrupted || prev.msg == MSG_TOO_BIG)
+                // T-731: up to 1.6 deleting a playlist kept its content choice; it must not hide titles of the playlist added now
+                if (oldChoice(u, prev, save, resumed) && ContentChoiceStore.get(c, u) != null) {
+                    ContentChoiceStore.clear(c, u)
+                    Diag.note("Content choice: an old one of this address was dropped, the playlist is added anew")
+                }
                 val started = LoadLogic.started(prev, u, resumed)
                 writePending(c, started)
                 leanResume = resumed && LoadLogic.leanResume(started.attempts)
@@ -3838,8 +3892,10 @@ object PlaylistStore {
                         if (src.path == rawFile(c, u).path) dropRaw(c, u)
                         downloadDone = true
                         Diag.note(hostOf(u) + ": list unchanged since the last load, parse and database write skipped")
+                        val short = shortList
                         loadExtras(c, network = !startup && !scheduled)   // T-316: automatic extras follow their own plan
                         if (save) finishSave(c, u)
+                        if (short) tellShort(c, u, toast = !startup && !scheduled)   // T-730
                         runCatching { PlaylistRefresh.markFor(c, u) }
                         askNext = false
                         refreshError = null
@@ -3847,6 +3903,7 @@ object PlaylistStore {
                     }
                     build(c, u, src, false, cs, ask, gzTmp, forceAsk, newch = newch)
                 }
+                val short = shortList   // T-730: read before the further playlists load
                 val parsed = b.parsed
                 PlaylistDiag.log("parsed", PlaylistDiag.summary(parsed.items) + " languages=${parsed.counts.size} hidden=${b.hidden.sorted()}")
                 if (parsed.counts.isEmpty()) throw PlaylistError("Keine Sender in der Playlist gefunden.")
@@ -3872,6 +3929,7 @@ object PlaylistStore {
                 // one follows its own plan (T-316, PR #374; see refreshOthersDue).
                 loadExtras(c, network = !startup && !scheduled)
                 if (save) finishSave(c, u)
+                if (short) tellShort(c, u, toast = !startup && !scheduled)
                 // T-108 (E32): every successful download counts as the playlist's refresh (adding, reloading by hand, the start).
                 // Before, only the start and the background job remembered it, so the first start after adding a playlist
                 // downloaded and read the whole list again.
@@ -3959,6 +4017,16 @@ object PlaylistStore {
         throw e
     } catch (e: Exception) {
         false
+    }
+
+    /**
+     * T-730: the list of [u] is shown but titles are probably missing: a line in Settings > Playlists ([extraError]) and, for a load the
+     * user started, a short message. Call it after [loadExtras], which clears the line.
+     */
+    private suspend fun tellShort(c: Context, u: String, toast: Boolean) {
+        Diag.note(hostOf(u) + ": the list is probably incomplete, shown as it is")
+        if (extraError == null) extraError = nameOf(u) + ": " + Lang.tr(MSG_INCOMPLETE)
+        if (toast) withContext(Dispatchers.Main) { AppToast.show(c, Lang.tr(MSG_INCOMPLETE), true) }
     }
 
     /** T-067: load report for Settings > Diagnostics (where the provider's entries went). Never fails the load. */
@@ -4076,6 +4144,7 @@ object PlaylistStore {
                         val newch = NewChannelsLogic.Collector()   // T-632
                         val b = build(c, u, src, false, cs, false, gzTmp, db = db, newch = newch)
                         if (b.parsed.counts.isEmpty()) return@launch
+                        if (shortList) Diag.note(hostOf(u) + ": the list is probably incomplete, stored as it is")   // T-730
                         val order = fetchOrder(c, u)
                         // T-548: stopped meanwhile: the order can be cut short, and the stored copy keeps its own
                         if (cancelled()) throw CancellationException("abgebrochen")
@@ -4143,7 +4212,7 @@ object PlaylistStore {
 
     fun clear(c: Context) {
         ensure(c)
-        lists.forEach { deleteFiles(c, it.url); setCustomUa(c, it.url, "") }
+        lists.forEach { deleteFiles(c, it.url); setCustomUa(c, it.url, ""); forgetLoad(c, it.url) }
         extras.clear(); multi = emptySet()
         emptyShown()
         lists.clear(); persist(c); langCounts = emptyMap(); langBytes = emptyMap()

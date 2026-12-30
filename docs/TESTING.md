@@ -570,3 +570,5 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T710 | WebDAV copies (T-710, #623): `WebDavLogicTest`, `DictT710Test`. Upload: device only, B-1120 | logic run locally; run by CI; not device tested |
 | T712 | Open channel data (T-712): `ChannelDataLogicTest`, `DictT712Test`. Download, timing at the start and the PIN lock: device only, B-1122 | logic run locally; run by CI; not device tested |
 | T711 | Playing field (T-711, #624): `PlayingFieldLogicTest`, `DictT711Test`. Data of a live game and drawing: device only, B-1121 | logic run locally; run by CI; not device tested |
+| T730 | Short Xtream lists (T-730): `XtreamShortLogicTest`, `XtreamShortListTest` (whole `XtreamApi.write` against a simulated provider, with a test double of `android.util.JsonReader`). Message, get.php path and deletion: device only, B-1142 | run locally; run by CI; not device tested |
+| T731 | Content choice (T-731): `ContentLeftOutTest` (count, log line, when a choice is old, texts). Settings line, question and phone page: device only, B-1143 | run locally; run by CI; not device tested |
