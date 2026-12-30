@@ -1,4 +1,4 @@
-"""Colour versions of the IPVIO emblem as app icons and TV banners (T-739).
+"""Colour versions of the IPVIO emblem as app icons and TV banners (T-740).
 
 The shape, light and shadow come unchanged from docs/brand/ipvio-logo-source.png; only the colours are mapped.
 Run from the repository root: python3 docs/brand/make_logo_variants.py (needs Pillow and numpy).

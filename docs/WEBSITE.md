@@ -124,6 +124,7 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 | T-728 | pages about wrong times in the TV guide | New: hold OK on a channel > "Time offset in the TV guide …" |
 | T-729 | pages about subtitles | DVB subtitles with a wrong clock are corrected automatically on live channels |
 | T-703 | pages about channel logos and privacy | New: "Add channel logos" (off by default) and "Own logo" in the channel menu |
+| T-739 | pages about Discover | Two large buttons "Like" and "Dislike" (before "More like this" and "Not interested") above "Play", "More info", "Trailer", "My list", "Next"; new screenshot |
 | T-702 | pages about wrong times in the TV guide | The app corrects a time-zone shift of the provider's guide by itself; switch and "Detected correction" |
 | T-701 | pages about reminders and the TV guide | New: "Automatic reminders"; holding OK on a programme > "Remind automatically …" |
 | T-700 | pages about Live TV, the TV guide and event or pay-per-view channels | New switch "Event times from channel names" (off by default), the time zone choice and the category "Events by time" |

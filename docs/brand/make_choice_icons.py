@@ -1,4 +1,4 @@
-"""Blender scenes of the app icons to choose from (T-739).
+"""Blender scenes of the app icons to choose from (T-740).
 
 Needs Python 3.13 with bpy 5.2.6. Usage: scenes.py NAME OUT.png SIZE SAMPLES [w = banner view]
 Names: aurora gold glass neon soft tv disc (night); chrome and prism are unused drafts.

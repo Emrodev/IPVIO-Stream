@@ -1,4 +1,4 @@
-# T-739: App icon to choose from
+# T-740: App icon to choose from
 
 Status: icons drawn, **app part planned, waiting for approval** (manifest components, CLAUDE.md sections 5 and 6).
 
@@ -25,7 +25,7 @@ Pictures in `docs/brand/icons/`: per icon the adaptive picture (864 px = 108 dp)
 | `AppIconLogic.kt`, `AppIcon.kt` (new) | List of icons; switch with `PackageManager.setComponentEnabledSetting`: enable the new alias first, then disable the others. The system remembers the choice, no new preference |
 | Appearance settings | A picker with pictures, from the shared components |
 | `Dict*.kt` | Names and texts in all languages |
-| Tests, register, docs | Logic test (exactly one icon active), manifest test, new entry B-1151, TESTING, CHANGELOG, DESIGN.md section 5, `docs/WEBSITE.md` |
+| Tests, register, docs | Logic test (exactly one icon active), manifest test, new entry B-1152, TESTING, CHANGELOG, DESIGN.md section 5, `docs/WEBSITE.md` |
 
 The logo inside the app stays as it is.
 
