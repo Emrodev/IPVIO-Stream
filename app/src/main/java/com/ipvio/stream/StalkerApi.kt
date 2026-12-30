@@ -118,10 +118,11 @@ object StalkerApi {
      * Log in: find the API, get the token, fetch the profile (some portals only unlock with it). [until]: from this time on
      * ([now]) a request without a connection ends the search for the API.
      */
+    // T-738: the whole login is compared: the choice for empty fields is not part of the key
     private fun login(src: StalkerLogic.Source, force: Boolean = false, until: Long = Long.MAX_VALUE): Session {
         val before = synchronized(sessions) {
             val s = sessions[src.key]
-            if (!force && s != null && System.currentTimeMillis() - s.at < SESSION_MS) return s
+            if (!force && s != null && s.src == src && System.currentTimeMillis() - s.at < SESSION_MS) return s
             s
         }
         // S4-06: one login per portal at a time, a second one can end the first one's token. Who waited takes the session the
@@ -690,7 +691,7 @@ object StalkerApi {
     private const val PROBE_BYTES = 2048L
 
     private fun sourceOf(key: Int): StalkerLogic.Source? =
-        PlaylistStore.lists.asSequence().mapNotNull { StalkerLogic.parse(it.url) }.firstOrNull { it.key == key }
+        StalkerLogic.sourceOf(key, PlaylistStore.lists.toList().map { it.url }, PlaylistStore.lists.getOrNull(PlaylistStore.active)?.url)
 
     /**
      * Play command of the first file of a movie/episode with its own files ("/media/file_<file ID>.mpg"), as the MAG box

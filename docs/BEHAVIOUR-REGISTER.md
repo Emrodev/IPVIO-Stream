@@ -7480,3 +7480,15 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `if (kill && partial)` in `app/src/main/java/com/ipvio/stream/VpnSettings.kt`
 - Test steps: see `docs/tasks/T-737-vpn-kill-switch.md`.
 - Status: JVM `NetGateTest`, `VpnKillSwitchLogicTest`, `DictT737Test`; **not device tested**.
+
+### B-1150 Stalker: empty serial number and device IDs can be sent empty (T-738)
+
+- Expected: a Stalker playlist has the choice "Empty fields": "Automatic" (default) or "Send empty". It is under "Advanced" when adding a portal, in the edit window and on both phone pages. "Automatic" sends the same values as before, made from the MAC address. "Send empty" sends every empty field empty, each on its own; filled fields are sent unchanged. An interrupted entry with "Send empty" opens with "Advanced" open.
+- Expected: existing playlists keep their stored address and key. Changing the choice loads the list again with a new login and keeps favorites, history, "Continue watching", content choice and the other settings of the playlist. If the new login fails, the playlist stays as it was.
+- Marker: `val key: Int get() = details().trim().hashCode()` in `app/src/main/java/com/ipvio/stream/StalkerLogic.kt`
+- Marker: `val dev2 = if (src.sendEmpty) src.id2 else src.id2.ifEmpty { dev }` in `app/src/main/java/com/ipvio/stream/StalkerLogic.kt`
+- Marker: `if (!force && s != null && s.src == src && System` in `app/src/main/java/com/ipvio/stream/StalkerApi.kt`
+- Marker: `SelectRow("Leere Felder", if (sendEmpty)` in `app/src/main/java/com/ipvio/stream/PlaylistEditDialog.kt`
+- Marker: `StalkerLogic.sendsEmpty(f["ids"])` in `app/src/main/java/com/ipvio/stream/PhoneEditLogic.kt`
+- Test steps: see `docs/tasks/T-738-stalker-send-empty-ids.md`.
+- Status: JVM `StalkerSendEmptyTest`, `StalkerResolveTest`; **not device tested**.

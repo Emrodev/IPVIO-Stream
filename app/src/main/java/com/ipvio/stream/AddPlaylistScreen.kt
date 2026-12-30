@@ -54,6 +54,9 @@ fun AddPlaylistScreen(restore: Boolean = false, onDone: (firstPlaylistLoaded: Bo
     var sn by remember { mutableStateOf(pendS?.sn ?: "") }
     var devId by remember { mutableStateOf(pendS?.id1 ?: "") }
     var devId2 by remember { mutableStateOf(pendS?.id2 ?: "") }
+    // T-738: what the portal gets for the fields left empty
+    val startSendEmpty = remember { pendS?.sendEmpty ?: false }
+    var sendEmpty by remember { mutableStateOf(startSendEmpty) }
     var url by remember { mutableStateOf(if (pend != null && pendX == null && pendS == null) pend.url else "") }
     var host by remember { mutableStateOf(pendX?.first ?: "") }
     var user by remember { mutableStateOf(pendX?.second ?: "") }
@@ -215,12 +218,12 @@ fun AddPlaylistScreen(restore: Boolean = false, onDone: (firstPlaylistLoaded: Bo
     var types by remember { mutableStateOf(pend?.let { PlaylistMode.types(ctx, it.url) } ?: PlaylistModeLogic.ALL) }
     var typesErr by remember { mutableStateOf<String?>(null) }
     // T-376c: the rarely needed fields (and the content type switches, problem 5) sit behind "Advanced", on TV and touch
-    var advanced by remember { mutableStateOf(backups.any { it.isNotBlank() } || sn.isNotBlank() || devId.isNotBlank() || devId2.isNotBlank() || startNativeUa || startCustomUa.isNotEmpty() || startModel != StalkerModelLogic.DEFAULT) }
+    var advanced by remember { mutableStateOf(backups.any { it.isNotBlank() } || sn.isNotBlank() || devId.isNotBlank() || devId2.isNotBlank() || startNativeUa || startCustomUa.isNotEmpty() || startModel != StalkerModelLogic.DEFAULT || startSendEmpty) }
     // #75: box model for portals that accept only certain models (pressed again for the next one)
     var stbModel by remember { mutableStateOf(startModel) }
     if (PlaylistStore.loading) { PlaylistLoadingOverlay(); return }
 
-    fun address(): String? = if (stalker) StalkerLogic.source(portal, mac, sn, devId, devId2, stbModel)?.encode() else if (xtream) PlaylistStore.xtreamUrl(host, user, pass) else url
+    fun address(): String? = if (stalker) StalkerLogic.source(portal, mac, sn, devId, devId2, stbModel, sendEmpty)?.encode() else if (xtream) PlaylistStore.xtreamUrl(host, user, pass) else url
 
     // Same start for "Add" and "Choose languages"; the second one asks for the languages first (#73, 19 Nov feedback)
     fun startLoad(chooseLanguages: Boolean, reset: Boolean = false) {
@@ -373,7 +376,10 @@ fun AddPlaylistScreen(restore: Boolean = false, onDone: (firstPlaylistLoaded: Bo
                                     Field(sn, { sn = it }, "Seriennummer (optional)", height = FieldH)
                                     Field(devId, { devId = it }, "Device ID (optional)", height = FieldH)
                                     Field(devId2, { devId2 = it }, "Device ID 2 (optional)", height = FieldH)
-                                    Text("Seriennummer und Device IDs nur eintragen, wenn dein Anbieter sie verlangt (wie bei TiviMate oder STB Emu). Leer = die App erzeugt eigene Werte.", color = Tok.TextMid, fontSize = DS.TextHint, lineHeight = 21.sp)
+                                    ListButton(if (sendEmpty) "Leere Felder: Leer senden" else "Leere Felder: Automatisch", Modifier.fillMaxWidth(), chevron = false) { sendEmpty = !sendEmpty }
+                                    Text(SEND_EMPTY_HINT, color = Tok.TextMid, fontSize = DS.TextHint, lineHeight = 21.sp)
+                                    // It also says what the app does with empty fields, so it only fits "Automatic"
+                                    if (!sendEmpty) Text("Seriennummer und Device IDs nur eintragen, wenn dein Anbieter sie verlangt (wie bei TiviMate oder STB Emu). Leer = die App erzeugt eigene Werte.", color = Tok.TextMid, fontSize = DS.TextHint, lineHeight = 21.sp)
                                     ListButton("STB $stbModel", Modifier.fillMaxWidth(), chevron = false) { stbModel = StalkerModelLogic.next(stbModel) }
                                 } else {
                                     ListButton(Lang.tr(if (customOn) "Kennung: eigene" else if (nativeUa) "Kennung: IPVIO" else "Kennung: VLC"), Modifier.fillMaxWidth(), chevron = false) {

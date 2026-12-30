@@ -111,6 +111,7 @@ object Lang {
         loadT674Texts()  // T-674: connection possibly used by another device
         loadT686Texts()  // T-686: preload the next episode
         loadT676Texts()  // T-676: last picture when changing channels
+        loadT738Texts()  // T-738: empty serial number and device IDs of a portal
         loadT731Texts()  // T-731: what the content choice hides
         loadT735Texts()  // T-735: VPN at the start
         loadT736Texts()  // T-736: VPN dropped or server silent
