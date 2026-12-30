@@ -4979,7 +4979,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `AutoStartGuide.open = true` in `app/src/main/java/com/ipvio/stream/AutoStartUi.kt`
 - Marker: `AutoStartGuideHost()` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Marker: `android.settings.action.MANAGE_OVERLAY_PERMISSION` in `app/src/main/AndroidManifest.xml`
-- Marker: `c.startActivity(Intent(c, MainActivity::class.java)` in `app/src/main/java/com/ipvio/stream/General.kt`
+- Marker: `c.startActivity(Intent(c, AppActivity::class.java)` in `app/src/main/java/com/ipvio/stream/General.kt`
 - Test steps (**not device tested**): 1. Android TV emulator (API 34), permission missing: Settings > General, switch "Open when the device is switched on" on: a system page or, after at most a few seconds, the instructions window. 2. Run the adb command shown, go back to the app: "Permission granted", window closed. 3. Restart the emulator (cold boot, or `adb reboot`): the app opens by itself. 4. Phone: "Open setting" opens the system page; allow, go back: the line shows the check mark. 5. Fire TV: note which of the two happens.
 - JVM `AutoStartLogicTest`, `DictT493Test`.
 
@@ -7509,3 +7509,11 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `fun left(state: BrowseState)` in `app/src/main/java/com/ipvio/stream/StalkerMore.kt`
 - Test steps: see `docs/tasks/T-741-filter-keeps-loading.md`.
 - Status: JVM `BrowseMoreLogicTest`, `DictT741Test`; run on the emulator with the mock portal; **not device tested**.
+### B-1152 App icon to choose from (T-740)
+
+- Expected: Settings > Design and color > "App icon" lists eight icons with a picture: Original (default), Gold, Platinum, Red, Ice blue, White, Soft, Night. OK switches icon and TV banner on the home screen of the device at once; the app keeps running, there is always exactly one entry to start it. "Undo" and "Reset" of the page act on it too. After an update everyone who chose nothing keeps the same start entry (`.MainActivity`). An entry of the manifest is never removed or renamed: a device that uses it could not start the app any more.
+- Marker: `android:name=".MainActivity"` in `app/src/main/AndroidManifest.xml`
+- Marker: `android:name=".IconNight"` in `app/src/main/AndroidManifest.xml`
+- Marker: `for ((icon, on) in AppIconLogic.steps(target))` in `app/src/main/java/com/ipvio/stream/AppIcon.kt`
+- Marker: `StudioSub.ICON -> IconPicks(st)` in `app/src/main/java/com/ipvio/stream/StudioPages.kt`
+- Test steps (**not device tested**): see `docs/tasks/T-740-selectable-app-icon.md`.

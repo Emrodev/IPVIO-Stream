@@ -102,7 +102,7 @@ object WatchNext {
 
     @RequiresApi(Build.VERSION_CODES.O)
     private fun values(c: Context, card: WatchNextLogic.Card): ContentValues {
-        val open = Intent(c, MainActivity::class.java)
+        val open = Intent(c, AppActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
             .putExtra(EXTRA_ID, card.id)
         return ContentValues().apply {

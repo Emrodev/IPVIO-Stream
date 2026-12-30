@@ -362,6 +362,8 @@ Chosen mark: **a remote with a round hole and a white play sign**.
 - Monochrome (Android themed icon, small sizes): the body in one colour, the play stays a cut-out shape.
 - In code since T-129: the chosen mark in `res/drawable/ic_brand_mark.png`, `banner.png`, `ic_logo_fg.png`, `ic_logo_mono.png` and the legacy launcher icons, all rendered by `docs/brand/make_assets.py`. The wordmark is not Manrope (no new font): the banner uses Inter Bold.
 
+App icons to choose from (T-740, maintainer, December 2026): the original plus Gold, Platinum, Red, Ice blue and White (the neon emblem in other colours) and Soft and Night. They are used only on the home screen of the device and in the settings list, never as the logo inside the app. Pictures in `docs/brand/icons/`, resources built by `docs/brand/make_launcher_icons.py`.
+
 ## 6. Rules for new code
 
 1. Look for the shared component first (section 7). Do not copy its look into a screen, and do not call `Dialog` or `Popup` directly.
@@ -405,7 +407,7 @@ All files are in `app/src/main/java/com/ipvio/stream/`.
 | Input field | `Field` | `Ui.kt` |
 | Setting: switch, selection, chip | `ToggleRow`, `SelectRow`, `ChoiceChip` | `SettingsHub.kt` |
 | Box for a control with its text; group surface | `SettingBox`, `Modifier.settingsPanel` | `SettingBox.kt`, `SettingsTabs.kt` |
-| Setting that changes the look (studio page) | `StudioChoice`, `StudioSwitch`, `StudioLink` | `StudioRows.kt`, `StudioPages.kt`, `AppearanceStudio.kt` |
+| Setting that changes the look (studio page) | `StudioChoice`, `StudioSwitch`, `StudioLink`, `StudioPick` (list one level deeper; with `picture` for the app icons, T-740) | `StudioRows.kt`, `StudioPages.kt`, `AppearanceStudio.kt` |
 | Live rewind bar (player, T-527) | `TimeshiftSection`: the film timeline `PSeekTrack` with a preview, one jump on OK or after a pause | `TimeshiftBar.kt` |
 | Loading | `LoadingCircle`, `LoadingLine`; list reload `ReloadLine`; `KeyLoader` only when adding a playlist | `LoadKeys.kt`, `LoadingOverlay.kt` |
 | Empty page | `EmptyState`; in the Sports Hub `HubEmpty` | `Visuals.kt`, `SportUi.kt` |

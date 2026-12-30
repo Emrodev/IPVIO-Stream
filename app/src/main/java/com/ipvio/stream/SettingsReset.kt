@@ -28,7 +28,10 @@ object SettingsReset {
         // Settings of this tab that live in their own stores
         when (page) {
             // S14-05: without its key the background falls back to the one of old installs; "Reset" means the default one
-            SettingsResetLogic.DESIGN -> AppSettings.setLook(ctx, Look.accentIdx, Look.custom, Look.DEFAULT_BG, Look.motionChoice, Look.uiScale, Look.custom2)
+            SettingsResetLogic.DESIGN -> {
+                AppSettings.setLook(ctx, Look.accentIdx, Look.custom, Look.DEFAULT_BG, Look.motionChoice, Look.uiScale, Look.custom2)
+                AppIcon.set(ctx, AppIconLogic.DEFAULT.id)   // T-740
+            }
             SettingsResetLogic.GENERAL -> {
                 DevicePerf.set(ctx, DevicePerfLogic.AUTO)
                 resetPhoneOrientation(ctx)

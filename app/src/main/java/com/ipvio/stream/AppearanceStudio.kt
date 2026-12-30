@@ -70,7 +70,7 @@ internal class StudioInfo(val title: String, val spot: StudioLogic.Spot, val key
 
 /** Lists one level below the rail's page. */
 internal enum class StudioSub(val title: String) {
-    STYLE("Stil"), DESIGNS("Fertige Designs"), ACCENT("Farbthema"), CUSTOM("Eigene Farben"), BACKGROUND("Hintergrund")
+    STYLE("Stil"), DESIGNS("Fertige Designs"), ACCENT("Farbthema"), CUSTOM("Eigene Farben"), BACKGROUND("Hintergrund"), ICON("App-Symbol")
 }
 
 /** State of the open studio: the explained row, the open list, undo and the row that gets the focus next. */
@@ -129,7 +129,7 @@ internal fun Modifier.studioRow(id: String, info: StudioInfo): Modifier {
 @Composable
 internal fun AppearanceStudio(ctx: Context, goTab: (Int) -> Unit, closeLists: () -> Unit, openSeries: suspend () -> Boolean, onDone: () -> Unit) {
     val touch = isTouch()
-    val st = remember(ViewLive.page) { CatPrefs.init(ctx); BrowsePrefs.init(ctx); SportHubPrefs.init(ctx); StudioState(ctx, touch).also { it.landing = ViewLive.row ?: StudioPages.first(ViewLive.page) } }
+    val st = remember(ViewLive.page) { CatPrefs.init(ctx); BrowsePrefs.init(ctx); SportHubPrefs.init(ctx); AppIcon.load(ctx); StudioState(ctx, touch).also { it.landing = ViewLive.row ?: StudioPages.first(ViewLive.page) } }
     // The app behind opens the screen of the marked setting; a quick move over several rows opens nothing
     val screen = ViewLive.spot.screen
     var shown by remember { mutableStateOf<StudioLogic.Screen?>(null) }

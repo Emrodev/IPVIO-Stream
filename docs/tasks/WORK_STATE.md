@@ -1,6 +1,18 @@
 ## UPDATE 2026-12-30 - T-741 filter in a portal category (branch fix/filter-keeps-loading)
 
 - `docs/tasks/T-741-filter-keeps-loading.md`, B-1153. Reproduced and tested on the emulator with the mock portal; **not device tested**. Visible change: the maintainer decides. Next free: T-742, B-1154 (T-740 and B-1152 belong to #661).
+## UPDATE 2026-12-30 - release 1.7 prepared (branch claude/kind-johnson-93rnvq, pull request 661)
+
+- `versionName` 1.7, `versionCode` 26, CHANGELOG `## 1.7`, `docs/release-notes/v1.7.md` (highlights 254 of 300 characters).
+- Pre-release check: 12 errors. 11 are words that are the same in the target language; the secret hit is the prose "Wrong password" of a test step. Judged false positives, the maintainer decides.
+- Open: most changes since 1.6 are not device tested, first the update over 1.6 and the app icon; 100 website rows; native speakers have not read the new texts; Android Lint not run.
+- Next: merge into `dev`, then the pull request `dev` into `main`; its merge publishes the release (maintainer).
+
+## UPDATE 2026-12-30 - T-740 app icon to choose from (branch claude/kind-johnson-93rnvq)
+
+- Implemented: Settings > Design and color > "App icon", eight icons with TV banner. `.MainActivity` is now an alias of `.AppActivity` (start entry unchanged for everyone). B-1152, TESTING T740, task file `T-740-selectable-app-icon.md`.
+- Run here: `testDebugUnitTest` 5,295 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean. Android Lint not run. **Not device tested.** No pull request.
+- Next: device steps of the task file, first the update over 1.6. Next free: T-741, B-1153, TESTING T741.
 
 ## UPDATE 2026-12-30 - T-739 Discover rating row (branch claude/pensive-thompson-r581uq)
 

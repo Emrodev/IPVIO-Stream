@@ -16,13 +16,16 @@ internal data class StudioValues(
     /** T-404: the arrangement of the Sports Hub. */
     val hub: SportHubLogic.Layout,
     /** T-717: layout of the series page. */
-    val seriesPage: Int
+    val seriesPage: Int,
+    /** T-740: the app icon on the home screen of the device. */
+    val icon: String
 ) {
     /** T-389: the simple mode (not whether it is on, and not the PIN itself). */
     data class Simple(val order: List<String>, val hidden: Set<String>, val size: Int, val logos: Boolean, val lock: Boolean, val tv: List<String>, val films: List<String>)
 
     fun apply(c: Context) {
         val n = now()
+        if (icon != n.icon) AppIcon.set(c, icon)
         if (hub != n.hub) SportHubPrefs.apply(c, hub)
         if (simple.order != n.simple.order || simple.hidden != n.simple.hidden) BoomerLayout.set(c, simple.order, simple.hidden)
         if (simple.size != n.simple.size) Boomer.setSize(c, simple.size)
@@ -75,7 +78,7 @@ internal data class StudioValues(
             Look.styleIdx, Look.accentIdx, Look.custom, Look.custom2, Look.bgIdx, Look.motionChoice, Look.uiScale,
             Look.focusStyle, General.fontIdx, General.textScaleIdx, General.showClock, General.fitX, General.fitY,
             Simple(BoomerLayout.order, BoomerLayout.hidden, Boomer.size, Boomer.logos, Boomer.lock, Boomer.custom.toList(), Boomer.vod.toList()),
-            SportHubPrefs.layout(), AppSettings.seriesPage
+            SportHubPrefs.layout(), AppSettings.seriesPage, AppIcon.current
         )
     }
 }
