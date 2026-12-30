@@ -87,7 +87,7 @@ A very simple interface for people who just want to watch: at most three big are
 
 ### Your phone as the remote
 
-Scan a QR code on the TV with your phone (same Wi-Fi). No app needed on the phone. The phone asks once for the 4-digit code shown on the TV, and again after the app was restarted.
+Scan a QR code on the TV with your phone (same Wi-Fi). No app needed on the phone. The phone asks once for the 6-digit code shown on the TV, and again after the app was restarted.
 
 - **Quick setup:** send an M3U link, an Xtream login, a Stalker portal or a playlist file from the phone to the TV.
 - **Phone search:** search movies, series, live channels, sports and the TV guide, and start them on the TV.
@@ -250,7 +250,7 @@ Under *Settings > API keys > MDBList lists* you can add up to 10 public MDBList 
 - **Xtream backup servers** receive the login of their playlist. Add only addresses you trust.
 - **Phone remote** pages use plain HTTP on your local network and are protected only by a 4-digit code shown on the TV. Use them only on your own, trusted Wi-Fi.
 - **Cleartext traffic** is allowed in the app, because many IPTV providers serve their streams over plain HTTP.
-- **VPN** (*Settings > General > VPN*): there is no kill switch yet. If the tunnel drops, traffic continues without the VPN.
+- **VPN** (*Settings > General > VPN*): if the tunnel drops, traffic continues without the VPN. The optional "Kill switch" blocks the internet of this app while the VPN is not connected; it does not protect other apps or the device.
 - **Own DNS server** (*Settings > General > DNS server*): plain DNS sends the names of visited hosts unencrypted. Use an https address for encrypted lookups. The setting does not cover the video stream.
 
 - **Trakt** (optional): the app only reads your watch history and watchlist and never changes your Trakt account. IPVIO Stream uses Trakt but is not endorsed or certified by Trakt. Details: [docs/PRIVACY.md](docs/PRIVACY.md).
@@ -290,7 +290,7 @@ Releases published before the attestation step was added have no attestation.
 - **Most changes in 1.6 are not tested on a real device.** The [CHANGELOG](CHANGELOG.md) marks them as "Not device tested".
 - Additional sports competitions start switched off (*Settings > Sports Hub*). Competitions from TheSportsDB have no live minute and only the top of a table, and no team crests are shown for them.
 - Free subtitle search access depends on the service. See [docs/SUBTITLES.md](docs/SUBTITLES.md).
-- VPN has no kill switch yet.
+- The VPN kill switch covers this app only and is not tested on a device yet.
 - Ukrainian is almost complete: a few texts still show English. Newer texts in all languages are not yet reviewed by a native speaker.
 
 ---
