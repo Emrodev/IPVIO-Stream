@@ -8,6 +8,8 @@
 
 - Movies and Series: the open categories page now takes over newly recognised genres, smart collections and a reloaded playlist by itself; before, they appeared only after leaving the page. It changes only in a pause without key presses, and the selected category stays selected. "New info · refresh" in an open title list now brings in the new titles instead of only sorting the old ones again (T-732). Not device tested.
 
+- TV guide, archive and search now fill in by themselves when the guide finishes loading while they are open; before, "No program available" or missing hits stayed until the page was opened again. Nothing changes while keys are pressed or under the cursor (T-733). Not device tested.
+
 - Live TV: new switch "Use open channel data" under Settings > Live TV and Settings > Parental controls, off by default (T-712). It adds the genres and adult marks of the open collection iptv-org to the app's own detection, for live channels only: more channels appear in the genre categories, and marked adult channels follow your parental control settings. It never removes a channel from a genre or clears an adult one, and it does not know every channel. With a PIN and hidden adult content it can only be switched off under Parental controls. The collection sees your device's IP address. How many channels of a real playlist it knows has not been measured; not device tested.
 
 - Sports Hub (#624): the page of a running NFL or college football game shows a small playing field with the ball, down and distance and the last play. It lags by the delay of the score window and is hidden with "Hide results". Uses data already loaded; not tested during a live game.

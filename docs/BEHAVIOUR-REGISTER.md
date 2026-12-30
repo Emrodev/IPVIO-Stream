@@ -7234,3 +7234,14 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `state.req = rereadOf(state.req, from.copy(list = now), fresh)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Test steps: see `docs/tasks/T-732-live-categories.md`.
 - Status: JVM `CatRebuildLogicTest`; **not device tested**.
+
+### B-1145 Guide, archive and search take over a guide that arrives later (T-733)
+
+- Expected: when a TV guide finishes loading, the open TV guide (rows and detail panel), the archive page, the archive in the player, the search and "Search the TV guide" read their programme again, after 3 s without a key. A row, archive or hit list with the cursor on one of its shows waits until the cursor has left it. The cursor never moves by itself, except from a text or button that disappears. A programme that is there is not replaced by an empty answer.
+- Marker: `val step by rememberGuideStep { onShow[0] }` in `app/src/main/java/com/ipvio/stream/PlayerGuide.kt`
+- Marker: `val step by rememberGuideStep { inside[0] }` in `app/src/main/java/com/ipvio/stream/ArchivePage.kt`
+- Marker: `val step by rememberGuideStep { (inDays[0] || inShows[0]) && filled[0] }` in `app/src/main/java/com/ipvio/stream/PlayerArchive.kt`
+- Marker: `val guideStep by rememberGuideStep { inHits[0] }` in `app/src/main/java/com/ipvio/stream/SearchScreen.kt`
+- Marker: `val step by rememberGuideStep { inHits[0] }` in `app/src/main/java/com/ipvio/stream/GuideSearch.kt`
+- Test steps: see `docs/tasks/T-733-guide-refresh.md`.
+- Status: JVM `GuideStepLogicTest`; **not device tested**.
