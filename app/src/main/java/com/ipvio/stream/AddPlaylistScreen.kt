@@ -134,10 +134,10 @@ fun AddPlaylistScreen(restore: Boolean = false, onDone: (firstPlaylistLoaded: Bo
             Handler(Looper.getMainLooper()).post { ListImportApply.run(ctx, name, bytes) }
         }
         // T-648: the phone page stays and moves on to the content choice. Only where the TV asks and serves that choice
-        // ([ContentPicker]): on a TV, with the switch on, for a playlist without a stored choice
+        // ([ContentPicker]): on a TV, with the switch on, for a playlist without a choice of its own
         receiver.follow = { inp ->
             val u = (if (inp.isXtream) PlaylistStore.xtreamUrl(inp.host, inp.user, inp.pass) else inp.url)?.let { PlaylistLogic.normalizeUrl(it) }
-            if (u != null && tv && AppSettings.chooseContent && ContentChoiceStore.get(ctx, u) == null) PhoneHandover.shared.start(u) else null
+            if (u != null && tv && PlaylistStore.asksContent(ctx, u)) PhoneHandover.shared.start(u) else null
         }
         serving = receiver.start()
         onDispose { receiver.stop(); PhoneHandover.shared.clear() }

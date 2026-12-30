@@ -1,3 +1,14 @@
+## UPDATE 2026-12-29 - T-731 content choice visible (branch claude/great-gauss-bo4jx5)
+
+- `docs/tasks/T-731-content-choice-visible.md`, B-1143. Confirmed by the user: "Choose content" > "Load everything" brought all titles back.
+- Run here: `testDebugUnitTest` 5,127 tests, 0 failed, 3 skipped; behaviour-check, ui-check, focus-check, untranslated-check and protected-check clean. No APK built, Android Lint not run. **Not device tested.**
+
+## UPDATE 2026-12-29 - T-730 short Xtream lists (branch claude/great-gauss-bo4jx5)
+
+- `docs/tasks/T-730-short-xtream-lists.md`, B-1142. The log showed another cause, see T-731.
+- Run here: `testDebugUnitTest` 5,124 tests, 0 failed, 3 skipped; behaviour-check, ui-check, focus-check, untranslated-check and protected-check clean. No APK built, Android Lint not run. **Not device tested.**
+- IDs T-713 to T-729 and B-1123 to B-1141 are used by pull request #652. Next free: T-732, B-1144.
+
 ## UPDATE 2026-12-29 - T-712 open channel data (branch claude/sweet-cerf-t8bdx8)
 
 - `docs/tasks/T-712-channel-data-genres-adult.md`. Implemented; the three decisions are the maintainer's.
@@ -3763,6 +3774,13 @@ Everything is in `docs/tasks/RECAP-2026-12-10.md` (code changes, decisions, rele
 - A rebuilt categories page was forgotten on leaving it; the request now carries what it was built from. B-987, TESTING T538.
   4,847 tests, 0 failed. No row for `docs/WEBSITE.md` (no page affected). **Not device tested.** Next: steps of the task file.
 - Next free: T-662, B-990, TESTING T541.
+
+## UPDATE 2026-12-29 - T-732 categories page takes over new genres, branch `claude/t-732-live-categories`
+
+- Done: the open page and "New info" in a title list read again (B-1144, TESTING T732). 5,108 JVM tests, 0 failed, 3 skipped.
+  No row for `docs/WEBSITE.md`: no page describes this. **Not device tested**; steps in the task file.
+- Next: T-733 (TV guide, archive and search load again when a new guide is there) on its own branch from `dev`.
+- T-730/T-731 are on `claude/great-gauss-bo4jx5`, T-713 to T-729 in pull request #652. Next free: T-734, B-1146.
 
 ## UPDATE 2026-12-29 - T-733 pages take over a guide that arrives later, branch `claude/t-733-guide-refresh`
 

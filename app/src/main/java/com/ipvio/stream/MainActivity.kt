@@ -1318,7 +1318,9 @@ private fun AppContent() {
                     val sibs = BrowseSiblings.entries.takeIf { !fixed && genre == null && it.any { e -> e.first == name } }
                     // T-108e: a provider category can page from the database in the test build (list = exactly that category)
                     val dbReq = list.firstOrNull()?.kind?.takeIf { genre == null && it != Kind.LIVE && !fixed && !isTopEntry(name) }?.let { BrowseDbReq(it, name) }
-                    browse = BrowseState(BrowseReq(name, list, sort, genre, category = if (genre == null && !fixed) name else null, siblings = sibs, db = dbReq, sortFixed = !isTopEntry(name), sortScope = BrowseSiblings.scope.takeIf { sibs != null }))
+                    browse = BrowseState(BrowseReq(name, list, sort, genre, category = if (genre == null && !fixed) name else null, siblings = sibs, db = dbReq, sortFixed = !isTopEntry(name), sortScope = BrowseSiblings.scope.takeIf { sibs != null },
+                        // T-732: "New info" in the list reads the category again
+                        from = c.made?.takeIf { !fixed && !isTopEntry(name) && c.area != null }?.let { BrowseFrom(if (c.area == CatOrder.MOVIE) 1 else 2, name, genre != null || c.ipvio[name] === list, it.list) }))
                 },
                 onOpen = open,
                 onBack = { cats = null },
