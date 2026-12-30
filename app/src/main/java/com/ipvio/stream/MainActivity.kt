@@ -78,6 +78,8 @@ class MainActivity : ComponentActivity() {
         StartPerf.step("General.init")
         AppDns.init(this)   // T-049f: before the first connection
         StartPerf.step("AppDns.init")
+        AppVpn.autoConnect(this)   // T-735: connect the VPN at the start, if switched on (once per process)
+        StartPerf.step("AppVpn.autoConnect")
         // T-047: read the stored playlist while the first screen is built (not with the profile picker: the profile is not chosen yet)
         // T-307f: weak device = tier 0 or a small heap (same rule as the small start window, T-302)
         val weakStart = CatalogModeLogic.weakWindow(Mem.tier(this), Runtime.getRuntime().maxMemory() / 1_000_000)
@@ -1203,6 +1205,13 @@ private fun AppContent() {
     // Settings "Play last channel / last movie or series at start" (once per app start).
     // What counts is what ran last: a channel or a movie / series.
     LaunchedEffect(hasChannels) {
+        // T-735: the last channel would connect before the tunnel is up and break when it comes up
+        if (hasChannels && !General.startupHandled && AppVpn.connectingAtStart) {
+            val used = StartGate.used
+            AppVpn.awaitStart()
+            // A key pressed during the wait: the viewer is already busy, nothing is opened over that
+            if (!used && StartGate.used) General.startupHandled = true
+        }
         val all = PlaylistStore.channels   // T-263: read when the effect runs, not while composing
         if (all.isNotEmpty() && !General.startupHandled && WatchNext.request == null && PreviewRow.request == null) {
             General.startupHandled = true

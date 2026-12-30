@@ -101,6 +101,7 @@ Task status is tracked in `docs/REFACTORING-PROGRESS.md` and `docs/tasks/WORK_ST
 
 ## VPN and DNS (T-049e, T-049f)
 - VPN: the WireGuard configuration (it contains a private key) is stored encrypted with the Android key store in `ipvio_vpn` and is refused when no key store exists. It is not part of the backup and never shown or logged. No kill switch: if the tunnel drops, traffic continues unprotected (open item). The tunnel library is `com.wireguard.android:tunnel`.
+- "Connect when the app starts" (T-735, off by default, key `auto` in `ipvio_vpn`): until the tunnel is up, requests can leave the device without the VPN (pictures, guide, update check, and after 8 s also the playlist download). Only the first playlist download and the start of the last channel wait. A resolvable server that does not answer looks "connected" (T-736). At the start no system window is opened and an active VPN app is left alone (`ConnectivityManager`, `TRANSPORT_VPN`), because `VpnService.prepare()` can hand the VPN to an app that was allowed before without asking.
 - Own DNS: plain DNS over UDP sends the names of the visited hosts unencrypted to the chosen server; the https form (DNS over HTTPS) encrypts them. If the server does not answer, the device DNS is used (so the setting cannot lock the app out, but it also does not guarantee the DNS is used). The setting covers the app's OkHttp traffic, not the video stream.
 
 ## Login file for an Xtream playlist (T-169, issue #226)

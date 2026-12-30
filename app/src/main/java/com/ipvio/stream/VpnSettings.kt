@@ -47,6 +47,12 @@ internal fun VpnSection(ctx: Context) {
     val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         if (r.resultCode == Activity.RESULT_OK) scope.launch { AppVpn.connect(ctx) } else info = "Die VPN-Berechtigung wurde nicht erteilt."
     }
+    // T-735: "Connect when the app starts"
+    var auto by remember(AppVpn.configVersion) { mutableStateOf(AppVpn.autoOn(ctx)) }
+    fun setAuto(on: Boolean) { auto = on; AppVpn.setAuto(ctx, on) }
+    val autoConsent = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        if (r.resultCode == Activity.RESULT_OK) setAuto(true) else info = "Die VPN-Berechtigung wurde nicht erteilt."
+    }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
@@ -99,7 +105,7 @@ internal fun VpnSection(ctx: Context) {
                     }
                 )
                 if (st == AppVpn.St.ON || st == AppVpn.St.CONNECTING) {
-                    PillButton("VPN trennen") { scope.launch { AppVpn.disconnect(ctx) } }
+                    PillButton("VPN trennen") { AppVpn.disconnect(ctx) }
                 } else {
                     PillButton("VPN verbinden", light = true) {
                         // T-591 (S15-02): a device without Android's VPN window must not close the app (as with the file picker)
@@ -109,6 +115,13 @@ internal fun VpnSection(ctx: Context) {
                         } catch (e: Exception) { info = "Die VPN-Berechtigung wurde nicht erteilt." }
                     }
                 }
+                ToggleRow(VPN_AUTO_TITLE, VPN_AUTO_DESC, auto) { on ->
+                    if (!on) setAuto(false)
+                    else try {
+                        val i = AppVpn.consentIntent(ctx)
+                        if (i == null) setAuto(true) else autoConsent.launch(i)
+                    } catch (e: Exception) { info = "Die VPN-Berechtigung wurde nicht erteilt." }
+                }
                 PillButton("Andere Datei auswählen") {
                     try { pick.launch(arrayOf("*/*")) } catch (e: Exception) { noPicker = true }
                 }
@@ -117,7 +130,7 @@ internal fun VpnSection(ctx: Context) {
                 val fm = androidx.compose.ui.platform.LocalFocusManager.current
                 ConfirmPill("VPN-Konfiguration löschen") {
                     fm.moveAway(androidx.compose.ui.focus.FocusDirection.Down)
-                    scope.launch { AppVpn.disconnect(ctx); AppVpn.remove(ctx); info = null }
+                    AppVpn.remove(ctx); info = null
                 }
             }
         }

@@ -1,8 +1,10 @@
 package com.ipvio.stream
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class VpnLogicTest {
@@ -35,4 +37,30 @@ class VpnLogicTest {
         assertEquals("2001:db8::1", VpnLogic.serverName(ok.replace("vpn.example.net:51820", "[2001:db8::1]:51820")))
         assertNull(VpnLogic.serverName("[Interface]\nPrivateKey = A"))
     }
+
+    private fun at(
+        switchOn: Boolean = true, stored: Boolean = true, permitted: Boolean = true,
+        busy: Boolean = false, tried: Boolean = false, stoppedByHand: Boolean = false,
+    ) = VpnLogic.atStart(switchOn, stored, permitted, busy, tried, stoppedByHand)
+
+    @Test fun connectsAtStartWhenEverythingIsThere() = assertEquals(VpnLogic.AtStart.CONNECT, at())
+
+    @Test fun nothingHappensWithoutSwitchOrFileOrTwice() {
+        assertEquals(VpnLogic.AtStart.SKIP, at(switchOn = false))
+        assertEquals(VpnLogic.AtStart.SKIP, at(stored = false))
+        assertEquals(VpnLogic.AtStart.SKIP, at(busy = true))
+        assertEquals(VpnLogic.AtStart.SKIP, at(tried = true))
+        assertEquals(VpnLogic.AtStart.SKIP, at(stoppedByHand = true))
+        assertEquals(VpnLogic.AtStart.SKIP, at(switchOn = false, permitted = false))
+    }
+
+    @Test fun withoutPermissionItOnlySaysSo() = assertEquals(VpnLogic.AtStart.NOT_POSSIBLE, at(permitted = false))
+
+    @Test fun theLoadWaitsAtMostEightSeconds() {
+        assertTrue(VpnLogic.keepWaiting(true, 0))
+        assertTrue(VpnLogic.keepWaiting(true, 7_999))
+        assertFalse(VpnLogic.keepWaiting(true, 8_000))
+        assertFalse(VpnLogic.keepWaiting(false, 0))
+    }
 }
+

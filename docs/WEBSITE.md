@@ -94,6 +94,7 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 | T-676 | pages about changing channels and the player settings (page names not checked) | New setting "Keep last picture when changing channels" (on by default): no black picture between two channels |
 | T-678 | pages about the TV guide (page text not checked) | A TV guide address may also deliver an XZ file (`.xml.xz`), besides `.gz` and plain XML |
 | T-682 | pages that describe Live TV or its quick settings | New setting "Card style" with "Colored" and "Normal" for the channel cards of Live TV |
+| T-735 | pages about VPN | New switch "Connect when the app starts" (Settings > General > DNS & VPN); toast "The VPN could not connect. See Settings > General > DNS & VPN." |
 | T-731 | pages about adding a playlist and missing movies, series or channels | Missing titles: look at the line "... hidden by your choice" in Settings > Playlists, then "Choose content" > "Load everything"; up to 1.6 an old choice survived deleting the playlist. The country question starts with everything selected |
 | T-730 | pages about adding a playlist and missing movies, series or channels | "The playlist arrived incomplete" now also comes when only part of the list arrived: reload later, close other devices on the same login; deleting and adding a playlist starts fresh |
 | T-713 | pages about the Sports Hub, sources and playlists | New tab "Own servers" (Jellyfin, Tvheadend, network folder); switch "Football field" |

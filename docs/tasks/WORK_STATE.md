@@ -1,3 +1,9 @@
+## UPDATE 2026-12-30 - T-735 VPN connects at app start (branch claude/t735-vpn-auto-connect)
+
+- Implemented: `docs/tasks/T-735-vpn-auto-connect.md` (deviations, open points, device steps), B-1147.
+- Run here: `testDebugUnitTest` 5,246 tests, 0 failed, 3 skipped; check scripts clean. Android Lint not run. **Not device tested.** No pull request.
+- Next: T-736 from this branch.
+
 ## UPDATE 2026-12-30 - T-735 to T-737 VPN: connect at start, warning, kill switch (planned)
 
 - Plans: `T-735-vpn-auto-connect.md`, `T-736-vpn-disconnect-warning.md`, `T-737-vpn-kill-switch.md`. One session each, one after the

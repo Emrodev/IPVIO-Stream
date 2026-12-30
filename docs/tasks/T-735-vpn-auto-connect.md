@@ -51,4 +51,51 @@ Stored `cfg`, manifest, player, playlist formats, start with the device. No new 
 
 ## Status
 
-Planned. Ordered by the maintainer.
+Implemented on branch `claude/t735-vpn-auto-connect`. **Not device tested.**
+
+## Deviations from the plan
+
+- `VpnService.prepare()` does not protect another VPN app: Android hands the VPN to an app that was allowed before without asking.
+  At the start the app therefore also looks for an active VPN network and leaves it alone (criterion 5).
+- A login file (T-169) is fetched before the stored list is read. Only with such a file and the switch on, the stored list appears
+  after the VPN connect (at most 8 s).
+- A key pressed while the start waits for the VPN cancels the start of the last or chosen channel.
+- A load resumed after a broken start waits as well.
+- `disconnect()` and `remove()` no longer suspend; connect and disconnect run in a scope of `AppVpn`, one at a time. This also
+  fixes: "Disconnect" during "Connecting …" had no effect.
+
+## Open points
+
+- Criterion 4: a server name that does not resolve gives the message. A resolvable server that does not answer counts as connected
+  (WireGuard has no such error); no message. T-736 covers it.
+- "Every app start" means every new app process (as planned). If the process lives on after leaving, nothing connects again.
+- Only the first playlist download and the channel start wait. Pictures, guide, update check, a Watch Next card and a tapped
+  reminder do not (T-737).
+- Switching the switch on, like "Connect VPN", can let Android take the VPN from another active app without a question.
+
+## For T-736 and T-737
+
+`AppVpn.wanted` (true after a connect, false after "Disconnect" and removing). `onStateChange` ignores reports while an own call
+holds `backendLock`; an external end of the tunnel arrives outside it.
+
+## Test results (2026-12-30, cloud session)
+
+- `testDebugUnitTest`: 5,246 tests, 0 failed, 3 skipped. behaviour-check (0 missing), ui-check (0 over baseline), focus-check
+  (0 findings), untranslated-check (0 findings), protected-check against the base branch: passed.
+- Not run: Android Lint, APK build, any device test.
+- Build setup, outside the repository: SDK `platforms;android-37.1`, JDK 25, and a Gradle init script that replaces Maven Central
+  (HTTP 429) with its Google mirror.
+
+## Device test steps (not done; a WireGuard file of a real provider)
+
+1. Settings > General > DNS & VPN, import the file: the switch is there and off. Force stop, start: no VPN.
+2. Switch on (allow the system window if asked). Force stop, start: after a few seconds the page shows "VPN connected"; the list and
+   a channel play.
+3. Same with "Play last channel at start" on: the channel starts after the VPN and keeps playing.
+4. "Disconnect", press Home and return, rotate (phone): stays off. Force stop, start: connected again.
+5. Import a file with a server name that does not exist, force stop, start: Home appears at once, a message after about 10 s.
+6. Connect another VPN app, start IPVIO Stream: a message, no system window, the other VPN stays.
+7. Switch on without permission (revoke it in the system settings), refuse the window: the switch stays off.
+8. Press "Connect VPN" and at once "Disconnect": ends "VPN off".
+9. Remove the configuration and import it again: the switch is off.
+10. Switch off: the start is as before.

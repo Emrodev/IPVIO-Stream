@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- VPN: new switch "Connect when the app starts" under Settings > General > DNS & VPN, off by default (T-735, suggested by a user). With it on, the app connects the stored WireGuard configuration at every start; the first playlist download and the start of the last channel wait up to 8 seconds for it. Nothing opens a system window at the start: without the VPN permission, or while another VPN app is active, a message says that the VPN could not connect. "Disconnect" holds until the app is started anew. Until the VPN is connected, requests may go out without it. Also fixed: "Disconnect" pressed while the VPN was still connecting had no effect. Not device tested.
+
 - The slideshow at the top of Home, Movies, Series and the hubs now shows other titles every day (T-734). Before, it always took the first trending titles in the order of the playlist, so the same film could stay in first place for weeks. Not device tested.
 
 - Xtream: a list that arrives much too short (reported: 6 of 37,192 movies after adding a second playlist) is no longer taken as complete (T-730). The app loads that part again on its own and asks for missing categories one by one; if titles are still missing, it shows what came and says "The playlist arrived incomplete. Please try again later.". Categories that are empty at the provider are not reported. Deleting a playlist now also forgets how it was loaded and its content choice, so adding it again starts fresh. The log of the report later showed another cause (T-731, next entry); this stays as a safeguard. Not device tested.

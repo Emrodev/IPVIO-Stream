@@ -7437,3 +7437,14 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `val nextHero = (1..HeroPickLogic.DAYS_AHEAD)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Test steps: see `docs/tasks/T-734-daily-big-picture.md`.
 - Status: JVM `HeroPickLogicTest`; **not device tested**.
+
+### B-1147 VPN connects at the start of the app (T-735)
+
+- Expected: Settings > General > DNS & VPN, with a stored configuration: "Connect when the app starts" (off by default) below the connect button. Switching it on asks for the system's VPN permission when it is missing; refused: the switch stays off. With it on, the VPN connects once per app process without a key press; the stored list and Home appear at once, the first playlist download and the start of the last or chosen channel wait at most 8 s. A key pressed during that wait cancels the channel start. No system window at the start: without permission or with another VPN app active a toast names the settings page; the same after a failed connection. "Disconnect" stays until the next app process. Removing the configuration switches the switch off. With the switch off the start is unchanged. "Disconnect" during "Connecting …" ends disconnected.
+- Marker: `AppVpn.autoConnect(this)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `if (startup || resumed) AppVpn.awaitStart()` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `ToggleRow(VPN_AUTO_TITLE, VPN_AUTO_DESC, auto)` in `app/src/main/java/com/ipvio/stream/VpnSettings.kt`
+- Marker: `val permitted = !other && runCatching { consentIntent(app) == null }` in `app/src/main/java/com/ipvio/stream/AppVpn.kt`
+- Marker: `if (busy || (atStart && stoppedByHand)) return null` in `app/src/main/java/com/ipvio/stream/AppVpn.kt`
+- Test steps: see `docs/tasks/T-735-vpn-auto-connect.md`.
+- Status: JVM `VpnLogicTest`, `DictT735Test`; **not device tested**.

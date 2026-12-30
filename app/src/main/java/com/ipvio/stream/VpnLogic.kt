@@ -8,6 +8,26 @@ package com.ipvio.stream
 object VpnLogic {
     const val MAX_BYTES = 16 * 1024
 
+    /** T-735: the first network load of the start waits at most this long for the VPN. */
+    const val START_WAIT_MS = 8_000L
+
+    /** T-735: what "Connect when the app starts" does at a start. */
+    enum class AtStart { SKIP, CONNECT, NOT_POSSIBLE }
+
+    /**
+     * T-735: the decision at the start. [permitted] = the app may bring the tunnel up without a system window and without
+     * pushing another VPN app aside. [busy] = connected or connecting. [tried] and [stoppedByHand] belong to this process.
+     */
+    fun atStart(switchOn: Boolean, stored: Boolean, permitted: Boolean, busy: Boolean, tried: Boolean, stoppedByHand: Boolean): AtStart =
+        when {
+            !switchOn || !stored || busy || tried || stoppedByHand -> AtStart.SKIP
+            !permitted -> AtStart.NOT_POSSIBLE
+            else -> AtStart.CONNECT
+        }
+
+    /** T-735: true while a load still waits for the VPN. [sinceStartMs] counts from the start of the automatic connect. */
+    fun keepWaiting(connecting: Boolean, sinceStartMs: Long): Boolean = connecting && sinceStartMs < START_WAIT_MS
+
     /** null = looks like a WireGuard configuration, otherwise the reason (German settings text). */
     fun check(text: String?): String? {
         if (text.isNullOrBlank()) return "Die Datei ist leer."
