@@ -1,149 +1,185 @@
-"""Draws the app icons the user can choose from (T-739): one SVG master per icon in docs/brand/icons/.
+"""Blender scenes of the app icons to choose from (T-739).
 
-Every master is 108 x 108 (adaptive icon grid) with two groups: "bg" fills the square, "fg" is the mark and stays inside
-the safe circle (radius 33 around 54, 54), so round and squircle launcher masks cut nothing off.
-Run from the repository root: python3 docs/brand/make_choice_icons.py
+Needs Python 3.13 with bpy 5.2.6. Usage: scenes.py NAME OUT.png SIZE SAMPLES [w = banner view]
+Names: aurora gold glass neon soft tv disc (night); chrome and prism are unused drafts.
+The glow of neon and disc and the wordmark on the banners are added afterwards with Pillow.
 """
-import math
-import os
+import bpy,sys,math,os
+from math import pi,sin,cos
+from mathutils import Vector
+name,out=sys.argv[1],sys.argv[2]; res=int(sys.argv[3]); spp=int(sys.argv[4])
+bpy.ops.wm.read_factory_settings(use_empty=True)
+S=bpy.context.scene; C=S.collection
+def hexc(h,a=1):
+    v=[int(h[i:i+2],16)/255 for i in (1,3,5)]
+    return tuple(x/12.92 if x<=.04045 else ((x+.055)/1.055)**2.4 for x in v)+(a,)
+def mat(col='#ffffff',metal=0,rough=.4,trans=0,ior=1.45,coat=0,emit=None,es=0,sss=0,sheen=0,vcol=False,alpha=1):
+    m=bpy.data.materials.new('m'); 
+    try: m.use_nodes=True
+    except Exception: pass
+    b=next(n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED'); I=b.inputs
+    I['Base Color'].default_value=hexc(col); I['Metallic'].default_value=metal; I['Roughness'].default_value=rough
+    I['Transmission Weight'].default_value=trans; I['IOR'].default_value=ior; I['Coat Weight'].default_value=coat; I['Coat Roughness'].default_value=.04
+    I['Subsurface Weight'].default_value=sss; I['Sheen Weight'].default_value=sheen
+    if emit: I['Emission Color'].default_value=hexc(emit); I['Emission Strength'].default_value=es
+    if vcol:
+        n=m.node_tree.nodes.new('ShaderNodeVertexColor'); n.layer_name='c'
+        m.node_tree.links.new(n.outputs[0],I['Base Color'])
+        if es: m.node_tree.links.new(n.outputs[0],I['Emission Color']); I['Emission Strength'].default_value=es
+    return m
+def add(me,m,loc=(0,0,0),rot=(0,0,0),smooth=True):
+    o=bpy.data.objects.new('o',me); C.objects.link(o); o.location=loc; o.rotation_euler=rot
+    if m: me.materials.append(m)
+    if smooth and hasattr(me,'polygons'):
+        for p in me.polygons: p.use_smooth=True
+    return o
+def light(loc,size,power,col='#ffffff',target=(0,0,0),sy=None):
+    l=bpy.data.lights.new('l','AREA'); l.energy=power; l.color=hexc(col)[:3]; l.size=size
+    if sy: l.shape='RECTANGLE'; l.size_y=sy
+    o=bpy.data.objects.new('l',l); C.objects.link(o); o.location=loc
+    o.rotation_euler=(Vector(target)-Vector(loc)).to_track_quat('-Z','Y').to_euler(); o.visible_camera=False; return o
+def world(col,s=1):
+    w=bpy.data.worlds.new('w'); S.world=w
+    try: w.use_nodes=True
+    except Exception: pass
+    b=next(n for n in w.node_tree.nodes if n.type=='BACKGROUND'); b.inputs[0].default_value=hexc(col); b.inputs[1].default_value=s
+def studio(lo,hi,scale=2.2):
+    """Light and dark bands around the object, so polished metal has something to reflect."""
+    world('#000000'); T=S.world.node_tree; N=T.nodes; b=next(n for n in N if n.type=='BACKGROUND')
+    c=N.new('ShaderNodeTexCoord'); w=N.new('ShaderNodeTexWave'); w.bands_direction='DIAGONAL'; w.inputs['Scale'].default_value=scale/3; w.inputs['Distortion'].default_value=1.5; w.inputs['Detail'].default_value=0
+    r=N.new('ShaderNodeValToRGB'); r.color_ramp.elements[0].color=hexc(lo); r.color_ramp.elements[0].position=.25; r.color_ramp.elements[1].color=hexc(hi); r.color_ramp.elements[1].position=.8
+    T.links.new(c.outputs['Generated'],w.inputs[0]); T.links.new(w.outputs[0],r.inputs[0]); T.links.new(r.outputs[0],b.inputs[0])
+def roundpoly(P,r,n=24):
+    out=[]
+    for i,p in enumerate(P):
+        p=Vector(p); a=(Vector(P[i-1])-p).normalized(); b=(Vector(P[(i+1)%len(P)])-p).normalized()
+        h=math.acos(max(-1,min(1,a.dot(b))))/2; c=p+(a+b).normalized()*(r/sin(h)); t=r/math.tan(h)
+        s=p+a*t-c; e=p+b*t-c; a0=math.atan2(s.y,s.x); d=(math.atan2(e.y,e.x)-a0+pi)%(2*pi)-pi
+        out+=[(c.x+r*cos(a0+d*k/n),c.y+r*sin(a0+d*k/n)) for k in range(n+1)]
+    return out
+def tri(R,r,cx=0,cy=0): return roundpoly([(cx+R*cos(a),cy+R*sin(a)) for a in (0,2*pi/3,4*pi/3)],r)
+def box(w,h,r,cx=0,cy=0): return roundpoly([(cx+w/2,cy+h/2),(cx-w/2,cy+h/2),(cx-w/2,cy-h/2),(cx+w/2,cy-h/2)],r)
+def circ(R,n=128): return [(R*cos(2*pi*k/n),R*sin(2*pi*k/n)) for k in range(n)]
+def slab(outlines,depth,bev,m,loc=(0,0,0),rot=(0,0,0)):
+    """Solid plate with round edges; more than one outline = holes."""
+    cu=bpy.data.curves.new('c','CURVE'); cu.dimensions='2D'; cu.fill_mode='BOTH'; cu.extrude=max(depth/2-bev,0); cu.bevel_depth=bev; cu.bevel_resolution=12; cu.offset=-bev
+    for pts in outlines:
+        s=cu.splines.new('POLY'); s.points.add(len(pts)-1); s.use_cyclic_u=True
+        for i,p in enumerate(pts): s.points[i].co=(p[0],p[1],0,1)
+    t=bpy.data.objects.new('t',cu); C.objects.link(t); bpy.context.view_layer.update()
+    me=bpy.data.meshes.new_from_object(t.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(t)
+    o=add(me,m,loc,rot); w=o.modifiers.new('w','WELD'); w.merge_threshold=1e-4
+    e=o.modifiers.new('e','EDGE_SPLIT'); e.split_angle=math.radians(35); return o
+def tube(pts,r,m,cyc=True,loc=(0,0,0)):
+    cu=bpy.data.curves.new('c','CURVE'); cu.dimensions='3D'; cu.bevel_depth=r; cu.bevel_resolution=12; cu.use_fill_caps=True
+    s=cu.splines.new('POLY'); s.points.add(len(pts)-1); s.use_cyclic_u=cyc
+    for i,p in enumerate(pts): s.points[i].co=(p[0],p[1],p[2] if len(p)>2 else 0,1)
+    return add(cu,m,loc,smooth=False)
+def ball(r,m,loc,sc=(1,1,1)):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=96,ring_count=48,radius=r,location=loc); o=bpy.context.object; o.scale=sc; o.data.materials.append(m)
+    for p in o.data.polygons: p.use_smooth=True
+    return o
+def grad(stops,t):
+    t%=1; n=len(stops); i=int(t*n)%n; f=t*n-int(t*n); f=f*f*(3-2*f); a,b=hexc(stops[i]),hexc(stops[(i+1)%n]); return [a[k]*(1-f)+b[k]*f for k in range(4)]
+def ribbon(m,R=1.3,a=.4,b=.17,stops=None,phase=0,turns=1.5,loc=(-.08,0,0)):
+    """The band of the IPVIO mark: a rounded triangle whose flat profile turns over at every side."""
+    N,M=720,64; V=[];F=[];col=[]
+    def path(t):
+        r=R*(1+.0*cos(3*t)); k=.115   # deltoid-like mix gives a soft triangle that points right
+        return Vector((r*(cos(t)+k*cos(2*t)),r*(sin(t)-k*sin(2*t)),0))
+    for i in range(N):
+        t=2*pi*i/N; p=path(t); d=(path(t+1e-3)-path(t-1e-3)).normalized(); n=Vector((d.y,-d.x,0)); z=Vector((0,0,1)); w=turns*t+phase
+        u=n*cos(w)+z*sin(w); v=-n*sin(w)+z*cos(w)
+        for j in range(M):
+            s=2*pi*j/M; V.append(p+u*a*math.copysign(abs(cos(s))**.85,cos(s))+v*b*math.copysign(abs(sin(s))**.85,sin(s)))
+            if stops: col.append(grad(stops,i/N+.02*cos(s)))
+    sh=M//2 if round(2*turns)%2 else 0
+    for i in range(N):
+        for j in range(M):
+            e=0 if i<N-1 else sh; q=(i+1)%N
+            F.append((i*M+j,q*M+(j+e)%M,q*M+(j+1+e)%M,i*M+(j+1)%M))
+    me=bpy.data.meshes.new('r'); me.from_pydata(V,[],F); me.update()
+    if stops:
+        ca=me.color_attributes.new('c','FLOAT_COLOR','POINT')
+        for i,c in enumerate(col): ca.data[i].color=c
+    return add(me,m,loc)
+def back(c1,c2,z=-1.2,glow=1.0,cx=0,cy=0,rad=4.2,lit=False):
+    """Backdrop with a soft round gradient."""
+    m=bpy.data.materials.new('b')
+    try: m.use_nodes=True
+    except Exception: pass
+    N=m.node_tree.nodes; L=m.node_tree.links; o=next(n for n in N if n.type=='OUTPUT_MATERIAL')
+    g=N.new('ShaderNodeTexCoord'); mp=N.new('ShaderNodeMapping'); mp.inputs['Location'].default_value=(-cx/rad,-cy/rad,0); mp.inputs['Scale'].default_value=(1/rad,1/rad,0)
+    gr=N.new('ShaderNodeTexGradient'); gr.gradient_type='SPHERICAL'; r=N.new('ShaderNodeValToRGB'); r.color_ramp.interpolation='EASE'
+    r.color_ramp.elements[0].color=hexc(c2); r.color_ramp.elements[1].color=hexc(c1)
+    L.new(g.outputs['Object'],mp.inputs[0]); L.new(mp.outputs[0],gr.inputs[0]); L.new(gr.outputs[0],r.inputs[0])
+    if lit:
+        b=next(n for n in N if n.type=='BSDF_PRINCIPLED'); b.inputs['Roughness'].default_value=.6; L.new(r.outputs[0],b.inputs['Base Color'])
+    else:
+        e=N.new('ShaderNodeEmission'); e.inputs[1].default_value=glow; L.new(r.outputs[0],e.inputs[0]); L.new(e.outputs[0],o.inputs[0])
+    me=bpy.data.meshes.new('p'); s=30; me.from_pydata([(-s,-s,0),(s,-s,0),(s,s,0),(-s,s,0)],[],[(0,1,2,3)]); return add(me,m,(0,0,z),smooth=False)
 
-OUT = 'docs/brand/icons'
-
-
-def play(cx, cy, r, fill, rnd=3.0):
-    """Play sign with round corners; cx, cy is the centre of its circumscribed circle."""
-    p = [(cx + r * math.cos(a), cy + r * math.sin(a)) for a in (0, 2 * math.pi / 3, 4 * math.pi / 3)]
-    d = 'M' + 'L'.join(f'{x:.2f} {y:.2f}' for x, y in p) + 'Z'
-    return f'<path d="{d}" fill="{fill}" stroke="{fill}" stroke-width="{rnd}" stroke-linejoin="round"/>'
-
-
-def lin(i, a, b, x2=0, y2=1):
-    return (f'<linearGradient id="{i}" x1="0" y1="0" x2="{x2}" y2="{y2}"><stop offset="0" stop-color="{a}"/>'
-            f'<stop offset="1" stop-color="{b}"/></linearGradient>')
-
-
-def full(fill):
-    return f'<rect width="108" height="108" fill="{fill}"/>'
-
-
-def remote():
-    # The mark of DESIGN.md section 5 (docs/brand/ipvio-mark.svg), scaled into the safe circle.
-    return (lin('body', '#4ADE80', '#2DD4BF', .4) + lin('back', '#12241F', '#07100E') +
-            '<mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/>'
-            '<circle cx="50" cy="34" r="14"/><rect x="42" y="57" width="16" height="5.5" rx="2.75"/>'
-            '<rect x="42" y="67" width="16" height="5.5" rx="2.75"/><circle cx="50" cy="81" r="3"/></mask>',
-            full('url(#back)'),
-            '<g transform="translate(54 54) scale(.68) translate(-50 -50)">'
-            '<rect x="28" y="5" width="44" height="90" rx="22" fill="url(#body)" mask="url(#cut)"/>'
-            '<path d="M46.5 28.5L56 34L46.5 39.5Z" fill="#fff" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></g>')
-
-
-def retro_tv():
-    return (lin('back', '#F7A440', '#E4572E'), full('url(#back)'),
-            '<path d="M43 26L54 38L66 25" fill="none" stroke="#3B2218" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'
-            '<circle cx="43" cy="26" r="2.6" fill="#3B2218"/><circle cx="66" cy="25" r="2.6" fill="#3B2218"/>'
-            '<path d="M39 74L36 80M69 74L72 80" stroke="#3B2218" stroke-width="4" stroke-linecap="round"/>'
-            '<rect x="27" y="37" width="54" height="39" rx="8" fill="#FFF1D6"/>'
-            '<rect x="32" y="42" width="34" height="29" rx="7" fill="#234B55"/>' + play(47.6, 56.5, 7.2, '#FFF1D6', 2.4) +
-            '<circle cx="73.5" cy="48" r="3.2" fill="#E4572E"/><circle cx="73.5" cy="57" r="3.2" fill="#3B2218"/>'
-            '<path d="M71 65H76M71 69H76" stroke="#3B2218" stroke-width="1.6" stroke-linecap="round"/>')
-
-
-def paper():
-    # Flat version of the ribbon play mark: three folded strips around an empty play sign.
-    cx, cy, ro, ri = 50, 54, 34, 11
-    ang = [0, 2 * math.pi / 3, 4 * math.pi / 3]
-    o = [(cx + ro * math.cos(a), cy + ro * math.sin(a)) for a in ang]
-    n = [(cx + ri * math.cos(a), cy + ri * math.sin(a)) for a in ang]
-
-    def meet(p, q, r, s):
-        d = (p[0] - q[0]) * (r[1] - s[1]) - (p[1] - q[1]) * (r[0] - s[0])
-        a, b = p[0] * q[1] - p[1] * q[0], r[0] * s[1] - r[1] * s[0]
-        return ((a * (r[0] - s[0]) - (p[0] - q[0]) * b) / d, (a * (r[1] - s[1]) - (p[1] - q[1]) * b) / d)
-
-    def inset(pts, d):
-        # Moves every side inwards by d, so the gaps between the strips are equally wide.
-        mx, my = sum(p[0] for p in pts) / 4, sum(p[1] for p in pts) / 4
-        side = []
-        for i, a in enumerate(pts):
-            b = pts[(i + 1) % 4]
-            nx, ny = b[1] - a[1], a[0] - b[0]
-            k = d / math.hypot(nx, ny) * (1 if (mx - a[0]) * nx + (my - a[1]) * ny > 0 else -1)
-            side.append(((a[0] + nx * k, a[1] + ny * k), (b[0] + nx * k, b[1] + ny * k)))
-        return [meet(*side[i - 1], *side[i]) for i in range(4)]
-    x = [meet(n[i - 1], n[i], o[i], o[(i + 1) % 3]) for i in range(3)]
-    fg = ''
-    for i, c in enumerate(['#FF7A45', '#6D4AFF', '#14B8A6']):
-        j = (i + 1) % 3
-        pts = [x[i], o[j], x[j], n[i]]
-        pts = inset(pts, 2.4)
-        fg += (f'<path d="M{"L".join(f"{a:.2f} {b:.2f}" for a, b in pts)}Z" fill="{c}" stroke="{c}" '
-               'stroke-width="3" stroke-linejoin="round"/>')
-    return '', full('#F6F7F9'), fg
-
-
-def signal():
-    def arc(r, w, op):
-        s = math.radians(48)
-        dx, dy = r * math.cos(s), r * math.sin(s)
-        return ''.join(f'<path d="M{54 + k * dx:.2f} {54 - dy:.2f}A{r} {r} 0 0 {1 if k > 0 else 0} {54 + k * dx:.2f} {54 + dy:.2f}" '
-                       f'fill="none" stroke="#fff" stroke-opacity="{op}" stroke-width="{w}" stroke-linecap="round"/>' for k in (1, -1))
-    return (lin('back', '#3B82F6', '#1E2A8A', .6), full('url(#back)'),
-            arc(19.5, 4.6, 1) + arc(29.5, 4.6, .6) + play(52.8, 54, 9.5, '#fff', 3.4))
-
-
-def popcorn():
-    puffs = [(38, 43, 7), (70, 43, 7), (46, 35.5, 7.5), (62, 35.5, 7.5), (54, 31, 7), (54, 42, 8)]
-    # Stripes run towards the narrow bottom of the box.
-    top, bot = [33 + 6 * i for i in range(8)], [38.5 + 31 / 7 * i for i in range(8)]
-    stripes = ''.join(f'<path d="M{top[i]} 45L{top[i + 1]} 45L{bot[i + 1]:.2f} 82L{bot[i]:.2f} 82Z" fill="{"#E11D2E" if i % 2 == 0 else "#FFFFFF"}"/>'
-                      for i in range(7))
-    return (lin('back', '#4A1020', '#1C060D') +
-            '<clipPath id="box"><path d="M33 45H75L70.2 78.5Q69.7 82 66.2 82H41.8Q38.3 82 37.8 78.5Z"/></clipPath>',
-            full('url(#back)'),
-            ''.join(f'<circle cx="{a}" cy="{b}" r="{r}" fill="{"#FFE08A" if i % 2 else "#FFD15C"}"/>' for i, (a, b, r) in enumerate(puffs)) +
-            '<rect x="37" y="40" width="34" height="8" fill="#FFD15C"/>' +
-            f'<g clip-path="url(#box)">{stripes}</g><circle cx="54" cy="62" r="10.5" fill="#1C060D"/>' + play(53, 62, 5.4, '#FFD15C', 2))
-
-
-def football():
-    r, fg = 28, '<circle cx="54" cy="54" r="28" fill="#fff"/>'
-    ink = '#10251A'
-    edge = ''
-    for k in range(3):
-        a = 2 * math.pi / 3 * k
-        # Seam from every corner of the play sign to a patch at the rim, and rim patches joined in between.
-        pt = lambda rad, off: (54 + rad * math.cos(a + off), 54 + rad * math.sin(a + off))
-        s, e = pt(11, 0), pt(21, 0)
-        edge += f'<path d="M{s[0]:.2f} {s[1]:.2f}L{e[0]:.2f} {e[1]:.2f}" stroke="{ink}" stroke-width="2.4"/>'
-        patch = [pt(20, 0), pt(23.5, .36), pt(32, .33), pt(32, -.33), pt(23.5, -.36)]
-        edge += f'<path d="M{"L".join(f"{x:.2f} {y:.2f}" for x, y in patch)}Z" fill="{ink}"/>'
-        m, p1, p2 = pt(20, math.pi / 3), pt(24.5, .28), pt(24.5, 2 * math.pi / 3 - .28)
-        out = pt(30, math.pi / 3)
-        edge += (f'<path d="M{p1[0]:.2f} {p1[1]:.2f}L{m[0]:.2f} {m[1]:.2f}L{p2[0]:.2f} {p2[1]:.2f}M{m[0]:.2f} {m[1]:.2f}L{out[0]:.2f} {out[1]:.2f}" '
-                 f'fill="none" stroke="{ink}" stroke-width="2.4" stroke-linejoin="round"/>')
-    return (lin('back', '#22A95B', '#0B5F35') + f'<clipPath id="ball"><circle cx="54" cy="54" r="{r}"/></clipPath>',
-            full('url(#back)') + '<path d="M54 0V108M0 54H7M101 54H108" stroke="#fff" stroke-opacity=".22" stroke-width="2.5"/>'
-            '<circle cx="54" cy="54" r="40" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="2.5"/>',
-            fg + f'<g clip-path="url(#ball)">{edge}</g>' + play(54, 54, 10.5, ink, 3))
-
-
+def chrome():
+    back('#1b2030','#020308'); world('#0a0c14',.6)
+    ribbon(mat('#f2f4fa',1,.05),phase=.4)
+    light((-3,4,4),1.2,420,sy=5); light((4,1,3),1,260,'#7db4ff',sy=5); light((-2,-4,3),4,200,'#ff9ad5',sy=.8); light((0,0,7),2.5,120)
 def gold():
-    # Monogram: the "I" of IPVIO beside a play sign.
-    return (lin('au', '#FBE7A1', '#B9832B', .5) + lin('back', '#1B1B1F', '#050506'), full('url(#back)'),
-            '<g fill="none" stroke="url(#au)"><circle cx="54" cy="54" r="30.5" stroke-width="2.2"/></g>'
-            '<rect x="37" y="38.5" width="8" height="31" rx="2.5" fill="url(#au)"/>'
-            '<path d="M52 41L73 54L52 67Z" fill="url(#au)" stroke="url(#au)" stroke-width="4.5" stroke-linejoin="round"/>')
-
-
-ICONS = {'remote': remote, 'retro-tv': retro_tv, 'paper': paper, 'signal': signal,
-         'popcorn': popcorn, 'football': football, 'gold': gold}
-
-if __name__ == '__main__':
-    os.makedirs(OUT, exist_ok=True)
-    for name, make in ICONS.items():
-        defs, bg, fg = make()
-        with open(f'{OUT}/{name}.svg', 'w', encoding='utf-8') as f:
-            f.write('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="432" height="432">\n'
-                    f'<defs>{defs}</defs>\n<g id="bg">{bg}</g>\n<g id="fg">{fg}</g>\n</svg>\n')
-        print(name)
+    back('#241a0c','#050403',rad=3.4); studio('#6b4210','#fff2d0',.5)
+    au=mat('#ffbe45',1,.2)
+    slab([circ(1.7),circ(1.44)[::-1]],.4,.11,au,(0,0,0)); slab([tri(1.0,.2,-.08)],.6,.2,au,(0,0,.1))
+    light((-3,4,5),1.8,300,'#fff4dc'); light((4,-1,3),1,140,'#ffb060',sy=5)
+def glass():
+    back('#ff6f91','#5a18c8',cx=1.3,cy=1.5,rad=5.2,z=-1.6); world('#ffffff',.5)
+    slab([circ(1.0)],.5,.24,mat('#ff9a1f',0,.3,coat=1,emit='#ff8a10',es=.35),(.62,.68,-.9))
+    slab([circ(.62)],.5,.24,mat('#ff3d9a',0,.3,coat=1,emit='#ff2f92',es=.4),(-.95,-.95,-.9))
+    g=mat('#ffffff',0,.2,.9,1.18,coat=1,emit='#ffffff',es=.10)
+    slab([box(2.75,2.75,.8)],.34,.15,g,(0,0,0)); slab([tri(.85,.2,-.1)],.3,.13,mat('#ffffff',0,.18,coat=1,emit='#ffffff',es=.35),(0,0,.35))
+    light((-3,4,5),2.5,260); light((4,-2,4),1,120,'#ffd0f0',sy=5)
+def neon():
+    slab([box(30,30,1)],.2,.05,mat('#0d1230',0,.3,coat=.5),(0,0,-.6)); world('#101840',.2)
+    tube(tri(1.06,.24,-.02),.085,mat('#ffffff',emit='#ff2f92',es=5),loc=(0,0,.05))
+    tube(circ(1.6),.075,mat('#ffffff',emit='#12b8ff',es=4),loc=(0,0,.05))
+def soft():
+    back('#c9c4ff','#8d84f5',lit=True,z=-.75); world('#f0eeff',.5)
+    slab([box(2.9,2.9,.95)],.8,.38,mat('#ffffff',0,.42),(0,0,-.25))
+    slab([tri(1.12,.4,-.12)],.72,.3,mat('#5a35f0',0,.2,coat=.8),(0,0,.42))
+    light((-3.5,4.5,6),2.5,400,'#fffaf4'); light((4,-3,5),4,60,'#c0b8ff')
+def tv():
+    back('#3fd0c9','#0c6f86',lit=True,z=-1.1); world('#c8f4ff',.45)
+    rot=(-.10,.26,0); em=bpy.data.objects.new('e',None); C.objects.link(em)
+    P=[slab([box(3.0,2.35,.62,0,-.22)],1.1,.3,mat('#ff6a3d',0,.28,coat=.6),(0,0,0)),
+       slab([box(2.1,1.72,.5,-.3,-.22)],.24,.11,mat('#fff0dc',0,.35),(0,0,.55)),
+       slab([box(1.78,1.4,.4,-.3,-.22)],.2,.09,mat('#0a1c33',0,.08,coat=1),(0,0,.62)),
+       slab([tri(.46,.12,-.34,-.22)],.12,.05,mat('#ffffff',emit='#ffe9b8',es=1.6),(0,0,.74))]
+    for y in (.38,-.12): P.append(ball(.17,mat('#fff0dc',0,.3),(1.1,y,.56),(1,1,.7)))
+    for k in range(3): P.append(slab([box(.42,.075,.037,1.1,-.58-.15*k)],.1,.03,mat('#a8371a',0,.4),(0,0,.54)))
+    am=mat('#fff0dc',.0,.3)
+    for x,s in ((-.75,-1),(.72,1)):
+        P.append(tube([(0,.9,0),(x,1.62,0)],.055,am,cyc=False)); P.append(ball(.14,mat('#ffd23f',0,.25,coat=.6),(x,1.62,0)))
+        P.append(tube([(s*.85,-1.3,0),(s*1.0,-1.68,0)],.12,am,cyc=False))
+    for o in P: o.parent=em
+    em.rotation_euler=rot; em.scale=(.98,)*3
+    light((-3.5,4.5,6),2.5,520,'#fff6e8'); light((4,-2,5),3,110,'#a0f0ff')
+def prism():
+    back('#141a3a','#04050f'); world('#8090c0',.12)
+    for k,(c,z) in enumerate((('#7a2bff',-.55),('#ff2d87',0.0),('#ff9a2e',.55))):
+        slab([tri(1.45,.36)],.26,.11,mat(c,0,.12,.55,1.25,coat=1,emit=c,es=.38),(-.55+.5*k,.0,z),(0,-.0,0))
+    light((-3,4,5),2,300); light((4,2,4),.8,160,'#ffd0a0',sy=5); light((0,-4,3),4,80,'#8060ff',sy=.6)
+def aurora():
+    back('#1a1450','#05030f'); world('#6070b0',.25)
+    ribbon(mat(rough=.2,coat=1,vcol=True,es=.35),phase=.4,stops=['#ff3d8b','#ff9b3d','#ffe14d','#35e0a1','#28a8ff','#8a4dff'],b=.19)
+    light((-3,4,5),2,330); light((4,-1,4),1,150,'#b0c8ff',sy=5); light((0,0,7),2,60)
+def disc():
+    back('#23272e','#060709',z=-1.2,rad=3.8); world('#90a0c0',.10)
+    slab([circ(1.72),circ(1.4)[::-1]],.5,.1,mat('#30343d',1,.26),(0,0,0))
+    tube(circ(1.33),.035,mat('#ffffff',emit='#1fff8a',es=2.4),loc=(0,0,.12))
+    slab([circ(1.28)],.3,.1,mat('#0a0b0e',.2,.22,coat=1),(0,0,-.05))
+    slab([tri(.76,.18,-.06)],.24,.08,mat('#22e884',0,.3,emit='#1fff8a',es=.75),(0,0,.16))
+    light((-3,4,4),1.5,300,sy=5); light((4,2,3),.8,140,'#a0c8ff',sy=5)
+globals()[name]()
+cam=bpy.data.cameras.new('c'); co=bpy.data.objects.new('c',cam); C.objects.link(co); co.location=(0,0,14); cam.lens=36*14/6; cam.sensor_width=36; S.camera=co; WIDE=len(sys.argv)>5
+if WIDE: cam.lens=36*14/8.2; co.location.x=2.1
+S.render.engine='CYCLES'; S.render.threads_mode='FIXED'; S.render.threads=1; S.cycles.samples=spp; S.cycles.use_denoising=True; S.cycles.max_bounces=12; S.cycles.transmission_bounces=10
+S.cycles.sample_clamp_indirect=8
+S.view_settings.view_transform='Standard' ; S.render.resolution_x=res; S.render.resolution_y=res*9//16 if WIDE else res; S.render.filepath=out; S.render.image_settings.file_format='PNG'
+bpy.ops.render.render(write_still=True)

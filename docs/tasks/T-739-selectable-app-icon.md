@@ -8,10 +8,10 @@ The user chooses the app icon and TV banner in the settings: the current logo (d
 
 ## Icons
 
-Masters in `docs/brand/icons/*.svg`, drawn by `docs/brand/make_choice_icons.py`; overview in `docs/brand/icons/preview.png`
-(squircle, circle, small, banner layout as a draft).
+Second set, rendered in 3D (`docs/brand/make_choice_icons.py`, Blender). The first, flat set was rejected by the maintainer.
+Pictures in `docs/brand/icons/`: per icon the adaptive picture (864 px = 108 dp) and the banner (640 x 360); overview `preview.png`.
 
-Remote (the mark of DESIGN.md section 5), Retro TV, Paper, Signal, Popcorn, Football, Gold.
+Aurora, Gold, Glass, Neon, Soft, Retro TV, Night.
 
 ## Plan
 
@@ -50,4 +50,4 @@ The logo inside the app stays as it is.
 
 ## Test results
 
-The masters were rendered in Chromium and looked at. No app code changed, no build run, nothing device tested.
+The pictures were rendered and looked at (square, circle, small, banner). No app code changed, no build run, nothing device tested.
