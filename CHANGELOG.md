@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Docs: only the branches `main`, `dev` and `gh-pages` are permanent; every other branch is deleted when its work is finished.
+
 - The slideshow at the top of Home, Movies, Series and the hubs now shows other titles every day (T-734). Before, it always took the first trending titles in the order of the playlist, so the same film could stay in first place for weeks. Not device tested.
 
 - Xtream: a list that arrives much too short (reported: 6 of 37,192 movies after adding a second playlist) is no longer taken as complete (T-730). The app loads that part again on its own and asks for missing categories one by one; if titles are still missing, it shows what came and says "The playlist arrived incomplete. Please try again later.". Categories that are empty at the provider are not reported. Deleting a playlist now also forgets how it was loaded and its content choice, so adding it again starts fresh. The log of the report later showed another cause (T-731, next entry); this stays as a safeguard. Not device tested.
