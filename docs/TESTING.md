@@ -545,6 +545,7 @@ Unit tests cannot cover these. Each needs a test step for the maintainer after a
 | T545 | Phone pages (T-667): `PhoneImportTest` (six digits, requests of another page are recognised and neither act nor count; the move to `/choose` on another port stays allowed). Real browsers: device only, B-994 | run by CI; not device tested |
 | T732 | Open categories page takes over new genres (T-732): `CatRebuildLogicTest` (what counts as new, when the page may change, the selection follows its category, a list is read again from its own source). Focus and scroll position: device only, B-1144 | run with Gradle; not device tested |
 | T733 | Open pages take over a guide that arrives later (T-733): `GuideStepLogicTest` (pause and cursor, an empty answer never replaces a programme). Focus and timing: device only, B-1145 | run with Gradle; not device tested |
+| T734 | Daily titles of the big picture (T-734): `HeroPickLogicTest`, `HomeSnapshotLogicTest`. Picture at the start and change of day: device only, B-1146 | run with Gradle; not device tested |
 | T660 | Further live sync areas (T-690): `ExtSyncLogicTest` (join, removals, never-removed areas, device settings, lists, order, profiles, PIN, restore, old versions, sealed block) | logic tests run with kotlinc and JUnit; run by CI |
 | T661 | Texts of the further areas (T-690): `DictT690Test` | run by CI |
 | T662 | Upload, download, apply at start, switches and focus of the further areas (T-690): device only, B-1100 to B-1107 | not device tested |
