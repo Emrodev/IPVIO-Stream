@@ -56,7 +56,7 @@ A user wants empty fields to reach the portal empty. Until now the app always re
 
 - Check scripts (behaviour, ui, focus, untranslated, protected, english): run, no findings.
 - B-023 and B-186: markers checked, their device steps not run.
-- `testDebugUnitTest`: not run to the end yet.
+- `testDebugUnitTest` in the cloud session: 5,253 tests, 0 failed, 3 skipped. The app sources compile (debug); no APK built.
 - Android Lint: not run. Device: not run.
 
 ## Status

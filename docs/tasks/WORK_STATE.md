@@ -1,7 +1,7 @@
 ## UPDATE 2026-12-30 - T-738 Stalker: send empty serial number and device IDs (branch claude/keen-faraday-nbzkps)
 
 - `docs/tasks/T-738-stalker-send-empty-ids.md`, B-1150. Variant A approved by the maintainer: the key of a playlist leaves the choice out, so favorites, history and resume points stay.
-- Run here: behaviour-check, ui-check, focus-check, untranslated-check, protected-check and english-check clean. Unit tests and build: see "Test results" of the task file. **Not device tested.** No pull request yet, the maintainer says when.
+- Run here: behaviour-check, ui-check, focus-check, untranslated-check, protected-check and english-check clean; `testDebugUnitTest` 5,253 tests, 0 failed, 3 skipped. No APK built, Android Lint not run. **Not device tested.** No pull request yet, the maintainer says when.
 - T-735 to T-737 and B-1147 to B-1149 are reserved by branch claude/beautiful-brahmagupta-z0quhh. Next free: T-739, B-1151.
 - Open, not part of T-738: changing the serial number, a device ID, the box model or the MAC address of a portal still gives channels and movies new ids.
 
