@@ -70,7 +70,7 @@ class DriveRecUploadWorker(ctx: Context, params: WorkerParameters) : CoroutineWo
         runCatching { General.init(c) }   // the chosen language, when no screen of the app was opened in this process
         if (Build.VERSION.SDK_INT >= 26) c.getSystemService(NotificationManager::class.java)
             .createNotificationChannel(NotificationChannel(CHANNEL, Lang.tr("Aufnahmen"), NotificationManager.IMPORTANCE_LOW))
-        val open = Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val open = Intent(c, AppActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         @Suppress("DEPRECATION")
         val b = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(c, CHANNEL) else Notification.Builder(c)
         val n = b.setSmallIcon(android.R.drawable.stat_sys_upload)

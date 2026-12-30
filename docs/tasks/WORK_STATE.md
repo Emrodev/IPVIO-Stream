@@ -1,7 +1,9 @@
 ## UPDATE 2026-12-30 - T-740 app icon to choose from (branch claude/kind-johnson-93rnvq)
 
-- Seven icons and banners (`docs/brand/icons/`): five colour versions of the logo, Soft and Night; look not approved yet. Plan in `docs/tasks/T-740-selectable-app-icon.md`. No app code changed.
-- Next: maintainer approves the manifest change, then implement. B-1152 reserved. Next free: T-741, B-1153.
+- Implemented: Settings > Design and colour > "App icon", eight icons with TV banner. `.MainActivity` is now an alias of `.AppActivity` (start entry unchanged for everyone). B-1152, TESTING T740, task file `T-740-selectable-app-icon.md`.
+- Run here: `testDebugUnitTest` 5,295 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean. Android Lint not run. **Not device tested.** No pull request.
+- Next: device steps of the task file, first the update over 1.6. Next free: T-741, B-1153, TESTING T741.
+
 ## UPDATE 2026-12-30 - T-739 Discover rating row (branch claude/pensive-thompson-r581uq)
 
 - Two rows of keys on the Discover results, "Like" / "Dislike" on top. B-1151, TESTING T739, task file `T-739-discover-rating-row.md`.

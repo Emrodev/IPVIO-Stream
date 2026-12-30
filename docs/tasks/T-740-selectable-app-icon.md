@@ -1,6 +1,6 @@
 # T-740: App icon to choose from
 
-Status: icons drawn, **app part planned, waiting for approval** (manifest components, CLAUDE.md sections 5 and 6).
+Status: implemented, approved by the maintainer on 2026-12-30. **Not device tested.**
 
 ## Goal
 
@@ -16,41 +16,49 @@ Third set. The maintainer rejected a flat set and most of a 3D set, chose "varia
 
 Pictures in `docs/brand/icons/`: per icon the adaptive picture (864 px = 108 dp) and the banner (640 x 360); overview `preview.png`.
 
-## Plan
+## Implementation
 
 | File | Change |
 |---|---|
-| `AndroidManifest.xml` | One `activity-alias` per icon, all with target `.MainActivity`, own `icon`, `roundIcon` and `banner`. The launcher filter moves from `.MainActivity` to the aliases; only the alias of the current logo is enabled. `.MainActivity` keeps its name and stays exported, so notifications, Watch Next and preview cards still open it |
-| `res/` | Per icon: adaptive icon, icons for Android 7, one-colour version, banner 640 x 360 |
-| `AppIconLogic.kt`, `AppIcon.kt` (new) | List of icons; switch with `PackageManager.setComponentEnabledSetting`: enable the new alias first, then disable the others. The system remembers the choice, no new preference |
-| Appearance settings | A picker with pictures, from the shared components |
-| `Dict*.kt` | Names and texts in all languages |
-| Tests, register, docs | Logic test (exactly one icon active), manifest test, new entry B-1152, TESTING, CHANGELOG, DESIGN.md section 5, `docs/WEBSITE.md` |
+| `AndroidManifest.xml` | One `activity-alias` per icon, exactly one enabled. The real activity is now `.AppActivity`; `.MainActivity` is the alias of the original icon |
+| `MainActivity.kt` and callers | Class renamed to `AppActivity` (file name kept), so notifications, Watch Next, autostart and preview cards open the app with every icon |
+| `AppIconLogic.kt`, `AppIcon.kt` | List, order of the switch, `PackageManager` calls |
+| `AppearanceStudio.kt`, `StudioPages.kt`, `StudioRows.kt`, `StudioValues.kt` | List "App icon" on Design and colour, picture in a row, undo |
+| `SettingsReset.kt`, `SettingsHub.kt`, `DictT740.kt`, `Lang.kt` | Reset, settings search, texts |
+| `res/` | Pictures, built by `docs/brand/make_launcher_icons.py` |
 
-The logo inside the app stays as it is.
+**Changed from the plan:** the plan kept `.MainActivity` as the activity and moved the start entry to a new name. Then every user's
+home screen entry would have changed with the update. With `.MainActivity` as an alias the entry keeps its name, so the update
+changes nothing for users who choose no other icon.
+
+## Decisions
+
+- No stored setting: Android remembers the entry. It is per device, for all profiles, and not part of a backup.
+- The logo inside the app stays.
 
 ## Risks
 
-- With the update the launcher entry changes its component once for **every** user, also without choosing an icon. Some launchers
-  may drop a pinned icon or its position on the home screen. Must be tested as an update over 1.6, not only as a new installation.
-- After a switch the launcher may need seconds or a restart to show the new icon; some may move it.
+- After a switch the home screen may need seconds or a restart; a pinned icon or its position can be lost.
 - Fire TV: whether its home screen shows the changed icon or banner is **unverified**.
-- `Profiles.restart` uses `getLaunchIntentForPackage`: must always find exactly one enabled alias.
-- The settings of Android and the installer always show the default icon.
+- Entries must never be removed or renamed (guarded by `AppIconLogicTest`).
+- Launchers or scripts that start `com.ipvio.stream/.MainActivity` directly work only with the original icon; `tools/device-test` does so.
+- The settings of Android and the installer always show the original icon.
+- Translations are written by the assistant, not checked by native speakers.
 
-## Acceptance criteria
+## Manual test steps
 
-- Exactly one launcher entry at any time; the default is the current logo.
-- The choice survives a restart of the device and an app update.
-- Profile change, notifications, Watch Next, autostart and in-app update work with every icon.
-
-## Manual test steps (after implementation)
-
-1. Install 1.6, pin the app on the home screen, update: the app is still there once and opens.
-2. Choose every icon on Android TV, Fire TV and a phone: launcher shows it, only one entry, the app opens.
-3. With a changed icon: switch the profile, open a reminder, open a Watch Next card, restart the device.
-4. Go back to the current logo.
+1. Install 1.6, pin the app on the home screen, update: the icon is still in its place and starts the app.
+2. Settings > Design and colour > "App icon": eight rows with pictures, the cursor on the chosen one; Back returns to the row.
+3. Choose every icon on Android TV, Fire TV and a phone: the app keeps running, the home screen shows icon and banner (restart if
+   not), only one entry, it starts the app.
+4. "Undo" and "Reset" on the page bring the previous and the original icon back.
+5. With a changed icon: switch the profile, open a reminder, open a Watch Next card, restart the device (autostart on), update the app.
+6. Settings search "icon" opens the page on this row.
+7. Android 13+: themed icons on: the original and the five colour versions show the emblem, Soft and Night the play sign.
+8. Android 7 (older Fire TV): icon with round corners, not cut off.
 
 ## Test results
 
-The pictures were rendered and looked at (square, circle, small, banner). No app code changed, no build run, nothing device tested.
+- Run in the cloud session on 2026-12-30: `testDebugUnitTest` 5,295 tests, 0 failed, 3 skipped; `assembleDebug` succeeded; behaviour-check, ui-check,
+  focus-check, untranslated-check and protected-check clean. Android Lint and a release build were not run.
+- Nothing device tested: the switch itself, the home screens and the look of the list were not seen on a device.

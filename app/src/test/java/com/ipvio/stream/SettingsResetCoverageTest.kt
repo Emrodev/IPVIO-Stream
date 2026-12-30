@@ -55,6 +55,7 @@ class SettingsResetCoverageTest {
      * brings it back to the default.
      */
     private val handled = mapOf(
+        "AppIcon.set" to "AppIcon.set(ctx, AppIconLogic.DEFAULT.id)",   // T-740
         "DevicePerf.set" to "DevicePerf.set(", "MobilePrefs.set" to "MobilePrefs.set(",
         "BrowsePrefs.set" to "BrowsePrefs.set(", "CatPrefs.set" to "CatPrefs.set(", "SidebarPrefs.set" to "SidebarPrefs.set(",
         "DualPrefs.set" to "DualPrefs.set(", "DeadLinks.setHide" to "DeadLinks.setHide(",
