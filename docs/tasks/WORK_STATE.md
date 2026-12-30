@@ -1,3 +1,9 @@
+## UPDATE 2026-12-30 - pull requests #638 to #653 reviewed again (branch claude/fervent-lovelace-vk94hs)
+
+- Merged into `dev`: #653. #652 had conflicts with T-730 to T-733; they are resolved on this branch, with #638 and #642 as corrected there.
+- Not merged: #641, as before (the system hands the old intent back after process death, so the restore note would come again).
+- **Not device tested.** Next free: T-734, B-1146.
+
 ## UPDATE 2026-12-29 - T-731 content choice visible (branch claude/great-gauss-bo4jx5)
 
 - `docs/tasks/T-731-content-choice-visible.md`, B-1143. Confirmed by the user: "Choose content" > "Load everything" brought all titles back.
