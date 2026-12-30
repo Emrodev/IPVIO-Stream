@@ -2,6 +2,17 @@
 
 Only the parts that were checked against the code are listed here. Everything else about playlist sources is described in `ARCHITECTURE.md`; unknown details are not listed.
 
+## Stalker portals: serial number and device IDs (T-738)
+
+- `StalkerLogic.profileExtra` sends `sn`, `device_id` and `device_id2` with `get_profile`. A value entered by the user is always sent unchanged.
+- "Automatic" (default): an empty `sn` is the first 13 characters of the MD5 of the MAC address, an empty `device_id` its SHA-256, an empty `device_id2` the value of `device_id`. Always the same values, nothing random.
+- "Send empty": each empty field is sent as an empty parameter, looked at on its own. The parameters stay in the request.
+- Stored only for "Send empty", as `#ids=empty` at the end of the stored login; any other value means "Automatic". Phone field: `ids`.
+- `Source.key`, the number in the play addresses, leaves the choice out. Ids of channels and movies are the hash of these addresses, so favorites, history and resume points stay when it is changed. `StalkerApi` therefore compares the whole login before it uses a session again.
+- The same portal stored twice, once per choice, has one key: a play address uses the login of the main playlist, otherwise the first one in the list.
+- Changing the serial number, a device ID, the box model or the MAC address still changes the key and with it these ids (as before T-738; the aliases of T-170 are for Xtream only).
+- Backups with playlists and the live sync carry the choice in the address. A version without T-738 ignores and drops it and sends the automatic values.
+
 ## Jellyfin
 
 A window of its own under Settings > Playlists > "Own servers" (T-709, T-713), not a playlist: movies, series and episodes with posters, direct play (`/Videos/<id>/stream?static=true`), no conversion by the server, no Quick Connect, no progress sync.

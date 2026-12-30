@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Stalker portals: new choice "Empty fields" per playlist for the serial number and the device IDs (T-738). "Automatic" (default) works as before: the app makes the values from the MAC address. "Send empty" sends every empty field empty; filled fields are always sent as entered. On the TV under "Advanced" and in the edit window, on the phone on both pages. Changing it keeps favorites, history and "Continue watching". Not device tested.
+
 - Docs: only the branches `main`, `dev` and `gh-pages` are permanent; every other branch is deleted when its work is finished.
 
 - The slideshow at the top of Home, Movies, Series and the hubs now shows other titles every day (T-734). Before, it always took the first trending titles in the order of the playlist, so the same film could stay in first place for weeks. Not device tested.
