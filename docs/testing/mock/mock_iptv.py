@@ -36,6 +36,9 @@ Faults are read from <state>/config.json on every request (edit it while the app
   {"stalker_single_device": true} only the newest handshake token of a MAC works; an older one gets "Authorization
                                  failed." (a second box or app logged in with the same MAC)
   {"stalker_no_all_channels": true} get_all_channels is empty; channels only page by page
+  {"vod_deep": 600}              one more movie category "DEEP | MOVIES" with this many titles: the newest three quarters are of
+                                 2025 except one of 2010, the older ones of 2003 (a filter whose hits are far behind the
+                                 first pages, and one with a single hit, T-741)
   {"stalker_page": 14}           Stalker page size (max_page_items)
   {"rate_limit_rps": 5}          more than 5 API requests per second answer 429 with Retry-After: 1
   {"epg_cut": true}              xmltv.php promises the whole guide and closes the connection half way (T-611)
@@ -97,11 +100,11 @@ _cat = {}
 
 def catalogue():
     c = cfg()
-    key = (int(c.get("live_extra", 0)), c.get("profile", "small"))
+    key = (int(c.get("live_extra", 0)), c.get("profile", "small"), int(c.get("vod_deep", 0)))
     with _cat_lock:
         if _cat.get("key") != key:
             t0 = time.time()
-            ch, mv, se = mockdata.build(key[0], key[1])
+            ch, mv, se = mockdata.build(key[0], key[1], key[2])
             _cat.clear()
             _cat.update(key=key, ch=ch, mv=mv, se=se, chid={x.id: x for x in ch}, mvid={x.id: x for x in mv},
                         seid={x.id: x for x in se}, idx={"ch": index(ch), "mv": index(mv), "se": index(se)}, cache={})

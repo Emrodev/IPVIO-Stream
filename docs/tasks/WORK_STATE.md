@@ -1,3 +1,7 @@
+## UPDATE 2026-12-30 - T-741 filter in a portal category (branch fix/filter-keeps-loading)
+
+- `docs/tasks/T-741-filter-keeps-loading.md`, B-1153. Reproduced and tested on the emulator with the mock portal; **not device tested**. Visible change: the maintainer decides. Next free: T-742, B-1154 (T-740 and B-1152 belong to #661).
+
 ## UPDATE 2026-12-30 - T-739 Discover rating row (branch claude/pensive-thompson-r581uq)
 
 - Two rows of keys on the Discover results, "Like" / "Dislike" on top. B-1151, TESTING T739, task file `T-739-discover-rating-row.md`.

@@ -49,6 +49,10 @@ object StalkerMore {
     var changes by mutableStateOf(0, CountUp)
         private set
 
+    /** T-741: a portion for the open view is on its way. */
+    var loading by mutableStateOf(false)
+        private set
+
     /** Two snapshots that both count up (a load and a new list at once) merge instead of failing. */
     private object CountUp : SnapshotMutationPolicy<Int> {
         override fun equivalent(a: Int, b: Int) = a == b
@@ -88,7 +92,7 @@ object StalkerMore {
         val ctx = c.applicationContext
         app = ctx
         synchronized(lock) {
-            job?.cancel(); view = null
+            job?.cancel(); view = null; loading = false
             val myGen = ++gen
             job = scope.launch {
                 try { next(ctx, group, kinds, null, myGen) } catch (e: CancellationException) { throw e } catch (e: Throwable) {
@@ -121,12 +125,29 @@ object StalkerMore {
     /** View [state] opened: fetch the next portion of its category right away. */
     fun attach(c: Context, state: BrowseState) {
         app = c.applicationContext
-        synchronized(lock) { job?.cancel(); job = null; view = state; gen++ }
+        synchronized(lock) { job?.cancel(); job = null; loading = false; view = state; gen++ }
         wantMore(state)
     }
 
     /** View left: cancel the running request. */
-    fun detach() { synchronized(lock) { job?.cancel(); job = null; view = null; gen++ } }
+    fun detach() { synchronized(lock) { job?.cancel(); job = null; loading = false; view = null; gen++ } }
+
+    /** T-741: what the portal still has for the category of [state], and its total number of titles (null = unknown: not every portal gives one). */
+    fun left(state: BrowseState): Pair<BrowseMoreLogic.Rest, Int?> {
+        val none = BrowseMoreLogic.Rest.NONE to null
+        val c = app ?: return none
+        val u = PlaylistStore.shownUrl ?: return none
+        val group = groupOf(state.req) ?: return none
+        val open = refsFor(c, u, group, state.req.items.mapTo(HashSet()) { it.kind })
+        if (open.isEmpty()) return none
+        val now = System.currentTimeMillis()
+        val waits = synchronized(lock) { open.all { now - (failedAt[refKey(it)] ?: 0L) <= RETRY_AFTER_MS } }
+        val total = if (open.any { it.total <= 0 }) null else open.sumOf { it.total }
+        return (if (waits) BrowseMoreLogic.Rest.WAIT else BrowseMoreLogic.Rest.OPEN) to total
+    }
+
+    /** T-741: the user asks to go on: a portal that did not answer a moment ago is asked again at once. */
+    fun askAgain() = synchronized(lock) { failedAt.clear() }
 
     /** User is near the end of the list: fetch the next portion (nothing if one is already on its way or everything is there). */
     fun wantMore(state: BrowseState) {
@@ -145,6 +166,9 @@ object StalkerMore {
                     Log.w("StalkerMore", "load failed: ${e.javaClass.simpleName}")
                 }
             }
+            loading = true
+            // Not when another portion has taken over (then [job] is that one)
+            job?.let { mine -> mine.invokeOnCompletion { synchronized(lock) { if (job === mine || job == null) loading = false } } }
         }
     }
 
