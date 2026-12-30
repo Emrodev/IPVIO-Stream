@@ -1,7 +1,8 @@
 ## UPDATE 2026-12-30 - T-737 VPN kill switch (branch claude/t737-vpn-kill-switch)
 
 - Implemented: `docs/tasks/T-737-vpn-kill-switch.md` (network paths, deviations, limits, device steps), B-1149.
-- Run here: `testDebugUnitTest` 5,273 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean. Android Lint not run. **Not device tested.** No pull request.
+- After review: no http/https to private addresses for Media3 while blocked (redirects); warning line for a file that does not route everything; `dev` merged (CHANGELOG).
+- Run here: `testDebugUnitTest` 5,276 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean. Android Lint not run. **Not device tested.** No pull request.
 - Note for later changes: a new network path must pass `NetGate` (`HttpURLConnection` is not covered by the proxy selector).
 - Next: device steps of T-735 to T-737.
 

@@ -84,8 +84,8 @@ object NetGate {
     /** True when a connection to [host] is refused now. */
     fun blocks(host: String?): Boolean = blocked && !VpnLogic.localHost(host)
 
-    /** True when an address with this [scheme] and [host] is refused now (files and other local sources never). */
-    fun blocksAddress(scheme: String?, host: String?): Boolean = VpnLogic.networkScheme(scheme) && blocks(host)
+    /** True when Media3 may not open or read this address now (files and other local sources never). */
+    fun blocksMedia(scheme: String?, host: String?): Boolean = blocked && VpnLogic.mediaRefused(scheme, host)
 
     /** A client whose calls and connections end when the block starts. Derived clients share both. */
     fun watch(client: OkHttpClient): OkHttpClient = client.also { clients.add(it) }

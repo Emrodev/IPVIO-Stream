@@ -44,6 +44,9 @@ internal fun VpnSection(ctx: Context) {
     // T-602: read once per stored configuration and off the main thread (it is encrypted)
     val serverName by produceState<String?>(null, AppVpn.configVersion) { value = withContext(Dispatchers.IO) { AppVpn.server(ctx) } }
 
+    // T-737: does the stored file send everything through the tunnel? Off the main thread like the server name
+    val partial by produceState(false, AppVpn.configVersion) { value = withContext(Dispatchers.IO) { AppVpn.partial(ctx) } }
+
     val consent = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
         if (r.resultCode == Activity.RESULT_OK) scope.launch { AppVpn.connect(ctx) } else info = "Die VPN-Berechtigung wurde nicht erteilt."
     }
@@ -137,6 +140,7 @@ internal fun VpnSection(ctx: Context) {
                         if (i == null) setKill(true) else killConsent.launch(i)
                     } catch (e: Exception) { info = "Die VPN-Berechtigung wurde nicht erteilt." }
                 }
+                if (kill && partial) Text(VPN_PARTIAL, color = DS.Warning, fontSize = 15.sp)
                 PillButton("Andere Datei auswählen") {
                     try { pick.launch(arrayOf("*/*")) } catch (e: Exception) { noPicker = true }
                 }

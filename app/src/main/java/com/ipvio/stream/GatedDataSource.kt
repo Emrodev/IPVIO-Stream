@@ -9,7 +9,8 @@ import androidx.media3.datasource.TransferListener
 
 /**
  * T-737: the kill switch for everything Media3 loads. Opening a network address while blocked fails, and a stream that was
- * opened before the block stops at the next read. Files and other local sources are not touched.
+ * opened before the block stops at the next read. Files and other local sources are not touched. While blocked, http and
+ * https are refused for private addresses too, see [VpnLogic.mediaRefused]; this covers the DRM requests as well.
  */
 class GatedDataSource(private val inner: DataSource) : DataSource {
     private var scheme: String? = null
@@ -22,12 +23,13 @@ class GatedDataSource(private val inner: DataSource) : DataSource {
         scheme = dataSpec.uri.scheme
         host = dataSpec.uri.host
         epoch = NetGate.epoch
-        if (NetGate.blocksAddress(scheme, host)) throw NetBlockedException()
+        // Before the request: the source follows redirects on its own, so a later look at the address would be too late
+        if (NetGate.blocksMedia(scheme, host)) throw NetBlockedException()
         return inner.open(dataSpec)
     }
 
     override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
-        if (NetGate.blocksAddress(scheme, host) || (epoch != NetGate.epoch && VpnLogic.networkScheme(scheme) && !VpnLogic.localHost(host))) {
+        if (NetGate.blocksMedia(scheme, host) || (epoch != NetGate.epoch && VpnLogic.mediaRefused(scheme, host))) {
             throw NetBlockedException()
         }
         return inner.read(buffer, offset, length)

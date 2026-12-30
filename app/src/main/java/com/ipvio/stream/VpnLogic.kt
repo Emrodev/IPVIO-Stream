@@ -110,6 +110,71 @@ object VpnLogic {
     }
 
     /**
+     * T-737: may Media3 open this address while blocked? Never over http or https, also not to a private address: its HTTP
+     * source follows redirects itself and a local server can send it anywhere (there is no check per hop). Everything else
+     * as in [localHost].
+     */
+    fun mediaRefused(scheme: String?, host: String?): Boolean =
+        networkScheme(scheme) && (scheme.equals("http", true) || scheme.equals("https", true) || !localHost(host))
+
+    /**
+     * T-737: does this configuration send all traffic of the app [packageName] through the tunnel? As `GoBackend` builds it
+     * (1.0.20260102): per family the whole range must be routed, unless there is exactly one peer with a default route and
+     * the family is not configured at all (Android then blocks it). The app must not be left out by the lists of apps.
+     */
+    fun coversApp(text: String, packageName: String): Boolean {
+        var section = ""
+        var peers = 0
+        val allowed = ArrayList<String>()
+        val own = ArrayList<String>()
+        val included = ArrayList<String>()
+        val excluded = ArrayList<String>()
+        for (raw in text.lines()) {
+            val line = raw.substringBefore('#').trim()
+            if (line.startsWith("[")) {
+                section = line.lowercase()
+                if (section == "[peer]") peers++
+                continue
+            }
+            val i = line.indexOf('=')
+            if (i <= 0) continue
+            val key = line.substring(0, i).trim().lowercase()
+            val values = line.substring(i + 1).split(',').map { it.trim() }.filter { it.isNotEmpty() }
+            when {
+                section == "[peer]" && key == "allowedips" -> allowed += values
+                section != "[interface]" -> Unit
+                key == "address" || key == "dns" -> own += values
+                key == "includedapplications" -> included += values
+                key == "excludedapplications" -> excluded += values
+            }
+        }
+        if (packageName in excluded || (included.isNotEmpty() && packageName !in included)) return false
+        val routes = allowed.mapNotNull { a ->
+            val mask = a.substringAfter('/', "").trim().toIntOrNull() ?: return@mapNotNull null
+            a.substringBefore('/').trim() to mask
+        }
+        val blocksUnused = peers == 1 && routes.any { it.second == 0 }
+        fun covered(v6: Boolean): Boolean {
+            val family = routes.filter { (':' in it.first) == v6 }
+            if (family.any { it.second == 0 }) return true
+            val halves = family.filter { it.second == 1 }.mapNotNull { upperHalf(it.first) }
+            if (true in halves && false in halves) return true
+            // A name in "DNS =" is a search domain and configures no family
+            val used = own.map { it.substringBefore('/') }.any { if (v6) ':' in it else ipv4(it) != null }
+            return blocksUnused && !used && allowed.none { (':' in it) == v6 }
+        }
+        return covered(false) && covered(true)
+    }
+
+    /** True for the upper half of the address range, false for the lower, null when [address] is no number. */
+    private fun upperHalf(address: String): Boolean? {
+        ipv4(address)?.let { return it[0] >= 128 }
+        if (':' !in address || address.any { it !in "0123456789abcdefABCDEF:." }) return null
+        val b = runCatching { java.net.InetAddress.getByName(address).address }.getOrNull() ?: return null
+        return (b[0].toInt() and 0x80) != 0
+    }
+
+    /**
      * T-737: true for the device itself and for private addresses given as numbers; these stay reachable while blocked.
      * A name is never local (it would have to be looked up).
      */

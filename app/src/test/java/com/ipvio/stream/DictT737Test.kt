@@ -16,7 +16,7 @@ class DictT737Test {
     }
 
     @Test fun theKeysOfTheCodeHaveTheirRows() = assertEquals(
-        listOf(VPN_HINT, VPN_KILL_TITLE, VPN_KILL_DESC, VPN_BLOCKED_TITLE, VPN_BLOCKED_TEXT, VPN_CONTINUE),
+        listOf(VPN_HINT, VPN_KILL_TITLE, VPN_KILL_DESC, VPN_BLOCKED_TITLE, VPN_BLOCKED_TEXT, VPN_CONTINUE, VPN_PARTIAL),
         rows.map { it[0] }
     )
 }

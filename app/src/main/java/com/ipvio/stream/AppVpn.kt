@@ -180,6 +180,9 @@ object AppVpn {
     /** The server of the stored configuration, for the settings page. */
     fun server(c: Context): String? = text(c)?.let { VpnLogic.serverName(it) }
 
+    /** T-737: the stored configuration leaves traffic of the app outside the tunnel (the kill switch cannot see that). */
+    fun partial(c: Context): Boolean = text(c)?.let { !VpnLogic.coversApp(it, c.packageName) } ?: false
+
     /** Stores a configuration after checking it. null = stored, otherwise the reason (German settings text). */
     fun save(c: Context, conf: String): String? {
         VpnLogic.check(conf)?.let { return it }

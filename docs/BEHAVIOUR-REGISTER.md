@@ -7463,7 +7463,7 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 
 ### B-1149 VPN: kill switch for the app (T-737)
 
-- Expected: switch "Kill switch" on the VPN page (only with a stored configuration), off by default; on needs the VPN permission and connects right away. With it on and the VPN not connected (also while connecting or reconnecting, and in a process started in the background) no request of the app leaves the device, except the WireGuard library's own; loopback and private addresses written as numbers stay reachable. A window "VPN not connected" or "VPN disconnected" with "Reconnect" (cursor) and "Continue without VPN"; Back closes it and the app stays blocked; it comes again after a failed connect or the next drop. "Continue without VPN" holds until the app is ended or the VPN connects. A playing stream is paused, no trailer is shown, downloads wait and go on later, nothing is marked as broken or counted as refreshed; the first playlist load and the last channel follow when the gate opens. "Delete VPN configuration" switches it off. With the switch off nothing changes.
+- Expected: switch "Kill switch" on the VPN page (only with a stored configuration), off by default; on needs the VPN permission and connects right away. With it on and the VPN not connected (also while connecting or reconnecting, and in a process started in the background) no request of the app leaves the device, except the WireGuard library's own; loopback and private addresses written as numbers stay reachable, but video and licence requests over http or https are refused also to them (redirects). A file that does not route all traffic shows a warning line under the switches while the switch is on. A window "VPN not connected" or "VPN disconnected" with "Reconnect" (cursor) and "Continue without VPN"; Back closes it and the app stays blocked; it comes again after a failed connect or the next drop. "Continue without VPN" holds until the app is ended or the VPN connects. A playing stream is paused, no trailer is shown, downloads wait and go on later, nothing is marked as broken or counted as refreshed; the first playlist load and the last channel follow when the gate opens. "Delete VPN configuration" switches it off. With the switch off nothing changes.
 - Marker: `NetGate.install()` in `app/src/main/java/com/ipvio/stream/IpvioApp.kt`
 - Marker: `android:name=".IpvioApp"` in `app/src/main/AndroidManifest.xml`
 - Marker: `.addInterceptor(NetGate.interceptor)` in `app/src/main/java/com/ipvio/stream/Net.kt`
@@ -7476,5 +7476,7 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `if (value != St.ON) NetGate.tunnel(false)` in `app/src/main/java/com/ipvio/stream/AppVpn.kt`
 - Marker: `if (NetGate.blocked) return Result.success()` in `app/src/main/java/com/ipvio/stream/Updater.kt`
 - Marker: `onDismiss = { AppVpn.dismissBlocked() }` in `app/src/main/java/com/ipvio/stream/VpnWarning.kt`
+- Marker: `if (NetGate.blocksMedia(scheme, host)) throw NetBlockedException()` in `app/src/main/java/com/ipvio/stream/GatedDataSource.kt`
+- Marker: `if (kill && partial)` in `app/src/main/java/com/ipvio/stream/VpnSettings.kt`
 - Test steps: see `docs/tasks/T-737-vpn-kill-switch.md`.
 - Status: JVM `NetGateTest`, `VpnKillSwitchLogicTest`, `DictT737Test`; **not device tested**.

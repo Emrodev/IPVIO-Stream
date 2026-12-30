@@ -93,7 +93,7 @@ Implemented on branch `claude/t737-vpn-kill-switch`. **Not device tested.**
 | Coil image loader | posters, logos, backdrops | own client with the same gate; while blocked, stored pictures are read without asking the server |
 | `AppDns` DoH client | own DNS server over HTTPS | gated client; `lookup` refuses names while blocked |
 | `AppDns` `DatagramSocket` and `InetAddress` | own DNS server, system DNS | refused in `lookup` / `ask` |
-| Media3 `DefaultDataSource` (HTTP through `HttpURLConnection`, UDP through `DatagramSocket`/`MulticastSocket`) | player, live preview, DualView, `MediaProbe`, downloads, side-loaded subtitles | `GatedDataSource`, at open and at every read |
+| Media3 `DefaultDataSource` (HTTP through `HttpURLConnection`, UDP through `DatagramSocket`/`MulticastSocket`) | player, live preview, DualView, `MediaProbe`, downloads, side-loaded subtitles | `GatedDataSource`, at open and at every read; http/https refused also for private addresses |
 | `DefaultHttpDataSource` for DRM | ClearKey and other licence requests | `GatedDataSource` |
 | Media3 `SntpClient` (UDP) | time server of some DASH streams | not closed by itself; only after a manifest that was loaded |
 | WebView | trailer (`TrailerPreview`, `TrailerWarm`) | not created while blocked, a running one is removed. Background traffic of the WebView package: **unverified**, not closable |
@@ -110,6 +110,11 @@ libraries are not part of the app.
 ## Deviations from the plan
 
 - `GatedDataSource` as a third layer (see above).
+- Private addresses over http or https are **not** reachable for Media3 while blocked (plan: they stay allowed).
+  `DefaultHttpDataSource` 1.11.1 follows redirects itself (its own loop with cross-protocol redirects, the platform without),
+  and offers no check per hop; a redirect from a local proxy would leave without the VPN. DRM requests use the same source.
+  OkHttp (lists, pictures, live buffer, uploads) checks every hop, so private addresses stay allowed there. UDP stays.
+- The kill switch cannot see a configuration that routes only a part: `VpnLogic.coversApp` and one warning line on the page.
 - A playing stream: loading stops at once and the player is paused. Video that was already buffered can be shown when the viewer
   presses play. Previews and DualView only stop loading.
 - No trailer while blocked; "Trailer" then shows a short message and does not open another app.
@@ -131,7 +136,7 @@ libraries are not part of the app.
 
 ## Test results (2026-12-30, cloud session)
 
-- `testDebugUnitTest`: 5,273 tests, 0 failed, 3 skipped. `assembleDebug`: built.
+- `testDebugUnitTest`: 5,276 tests, 0 failed, 3 skipped (after the review fixes and the merge of `dev`). `assembleDebug`: built.
 - behaviour-check (0 missing), ui-check (0 over baseline), focus-check (0 findings), untranslated-check (0 findings),
   protected-check against `claude/t736-vpn-disconnect-warning`: passed.
 - Not run: Android Lint, release build (R8), any device or emulator test.
@@ -148,7 +153,9 @@ libraries are not part of the app.
    packets leave); "Reconnect" shows the reason and the window returns.
 7. With a slow server (more than 8 s) or connect after the start: the playlist refresh and the last channel follow by themselves.
 8. Start a movie download, drop the VPN: it waits, nothing is deleted; reconnect: it goes on, also with the screen off.
-9. While blocked: phone remote works; a network folder or home server given by a private IP address works.
+9. While blocked: phone remote works; a network folder and the list and pictures of a home server given by a private IP address
+   work; a video from that server over http does not play (also not through a local playlist proxy).
 10. While blocked: no trailer on Home or the detail page; the "Trailer" button shows the message.
-11. "Disconnect" by hand: blocked with the window. "Delete VPN configuration": open again, the switch is gone.
-12. Old Fire TV: start time unchanged; restart after a profile change or restore shows no wrong window when the VPN connects.
+11. A file with `AllowedIPs = 10.0.0.0/8`, kill switch on: the warning line shows; a normal full-tunnel file: no line.
+12. "Disconnect" by hand: blocked with the window. "Delete VPN configuration": open again, the switch is gone.
+13. Old Fire TV: start time unchanged; restart after a profile change or restore shows no wrong window when the VPN connects.
