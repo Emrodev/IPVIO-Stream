@@ -48,7 +48,7 @@ changes nothing for users who choose no other icon.
 ## Manual test steps
 
 1. Install 1.6, pin the app on the home screen, update: the icon is still in its place and starts the app.
-2. Settings > Design and colour > "App icon": eight rows with pictures, the cursor on the chosen one; Back returns to the row.
+2. Settings > Design and color > "App icon": eight rows with pictures, the cursor on the chosen one; Back returns to the row.
 3. Choose every icon on Android TV, Fire TV and a phone: the app keeps running, the home screen shows icon and banner (restart if
    not), only one entry, it starts the app.
 4. "Undo" and "Reset" on the page bring the previous and the original icon back.

@@ -7502,7 +7502,7 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 
 ### B-1152 App icon to choose from (T-740)
 
-- Expected: Settings > Design and colour > "App icon" lists eight icons with a picture: Original (default), Gold, Platinum, Red, Ice blue, White, Soft, Night. OK switches icon and TV banner on the home screen of the device at once; the app keeps running, there is always exactly one entry to start it. "Undo" and "Reset" of the page act on it too. After an update everyone who chose nothing keeps the same start entry (`.MainActivity`). An entry of the manifest is never removed or renamed: a device that uses it could not start the app any more.
+- Expected: Settings > Design and color > "App icon" lists eight icons with a picture: Original (default), Gold, Platinum, Red, Ice blue, White, Soft, Night. OK switches icon and TV banner on the home screen of the device at once; the app keeps running, there is always exactly one entry to start it. "Undo" and "Reset" of the page act on it too. After an update everyone who chose nothing keeps the same start entry (`.MainActivity`). An entry of the manifest is never removed or renamed: a device that uses it could not start the app any more.
 - Marker: `android:name=".MainActivity"` in `app/src/main/AndroidManifest.xml`
 - Marker: `android:name=".IconNight"` in `app/src/main/AndroidManifest.xml`
 - Marker: `for ((icon, on) in AppIconLogic.steps(target))` in `app/src/main/java/com/ipvio/stream/AppIcon.kt`
