@@ -8,10 +8,13 @@ The user chooses the app icon and TV banner in the settings: the current logo (d
 
 ## Icons
 
-Second set, rendered in 3D (`docs/brand/make_choice_icons.py`, Blender). The first, flat set was rejected by the maintainer.
-Pictures in `docs/brand/icons/`: per icon the adaptive picture (864 px = 108 dp) and the banner (640 x 360); overview `preview.png`.
+Third set. The maintainer rejected a flat set and most of a 3D set, chose "variants of the current logo" and kept Soft and Night.
 
-Aurora, Gold, Glass, Neon, Soft, Retro TV, Night.
+- Gold, Platinum, Crimson, Ice, Light: the original emblem (`docs/brand/ipvio-logo-source.png`) in other colours,
+  `docs/brand/make_logo_variants.py`.
+- Soft, Night: rendered with Blender, scenes `soft` and `disc` in `docs/brand/make_choice_icons.py`. Its other scenes are unused.
+
+Pictures in `docs/brand/icons/`: per icon the adaptive picture (864 px = 108 dp) and the banner (640 x 360); overview `preview.png`.
 
 ## Plan
 

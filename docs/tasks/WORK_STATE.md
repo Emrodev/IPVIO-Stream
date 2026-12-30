@@ -1,6 +1,6 @@
 ## UPDATE 2026-12-30 - T-739 app icon to choose from (branch claude/kind-johnson-93rnvq)
 
-- Seven 3D icons and banners rendered (`docs/brand/icons/`; a first flat set was rejected), plan in `docs/tasks/T-739-selectable-app-icon.md`. No app code changed.
+- Seven icons and banners (`docs/brand/icons/`): five colour versions of the logo, Soft and Night; look not approved yet. Plan in `docs/tasks/T-739-selectable-app-icon.md`. No app code changed.
 - Next: maintainer approves the manifest change, then implement. B-1151 reserved. Next free: T-740, B-1152.
 
 ## UPDATE 2026-12-30 - T-737 VPN kill switch (branch claude/t737-vpn-kill-switch)
