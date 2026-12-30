@@ -7492,3 +7492,10 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `StalkerLogic.sendsEmpty(f["ids"])` in `app/src/main/java/com/ipvio/stream/PhoneEditLogic.kt`
 - Test steps: see `docs/tasks/T-738-stalker-send-empty-ids.md`.
 - Status: JVM `StalkerSendEmptyTest`, `StalkerResolveTest`; **not device tested**.
+
+### B-1151 Discover results: rating row above the other buttons (T-739)
+
+- Expected: on the results, below the description, two large buttons with a thumb icon and text: "Like" and "Dislike". Below them in a second row "Play", "More info", "Trailer", "My list", "Next". "Like" does what "More like this" did (stores the reaction with "Learn from my reactions" on and shows similar titles, the cursor stays on it). "Dislike" does what "Not interested" did (stores the reaction and replaces the title). New results still put the cursor on "Play"; Up reaches the rating row. The welcome screen and "My profile" use the same two names. Replaces the button names and the single row of B-360.
+- Marker: `HeroButton(S.LIKE, AIcon.ThumbUp, false, Modifier.widthIn(min = dpx(F.RATE_WIDTH)), F.RATE_HEIGHT, showText = true)` in `app/src/main/java/com/ipvio/stream/DiscoverScreen.kt`
+- Marker: `HeroButton(S.DISLIKE, AIcon.ThumbDown, false, Modifier.widthIn(min = dpx(F.RATE_WIDTH)), F.RATE_HEIGHT, showText = true)` in `app/src/main/java/com/ipvio/stream/DiscoverScreen.kt`
+- Test steps (**not device tested**): see `docs/tasks/T-739-discover-rating-row.md`.

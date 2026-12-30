@@ -1,3 +1,9 @@
+## UPDATE 2026-12-30 - T-739 Discover rating row (branch claude/pensive-thompson-r581uq)
+
+- Two rows of keys on the Discover results, "Like" / "Dislike" on top. B-1151, TESTING T739, task file `T-739-discover-rating-row.md`.
+- Run here: `testDebugUnitTest` 5,289 tests, 0 failed, 3 skipped (debug Kotlin compiled); behaviour-check, ui-check, focus-check, untranslated-check clean. **Not device tested**, layout height only calculated.
+- Next: device steps of the task file. Next free: T-740, B-1152, TESTING T740.
+
 ## UPDATE 2026-12-30 - T-737 VPN kill switch (branch claude/t737-vpn-kill-switch)
 
 - Implemented: `docs/tasks/T-737-vpn-kill-switch.md` (network paths, deviations, limits, device steps), B-1149.
