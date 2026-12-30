@@ -133,6 +133,8 @@ button{width:100%;padding:14px;margin-top:10px;border:0;border-radius:10px;backg
 <input name="sn" placeholder="${t("Seriennummer (optional)", "Serial number (optional)")}" autocapitalize="off">
 <input name="id1" placeholder="${t("Device ID (optional)", "Device ID (optional)")}" autocapitalize="off">
 <input name="id2" placeholder="${t("Device ID 2 (optional)", "Device ID 2 (optional)")}" autocapitalize="off">
+<select name="ids" aria-label="${t("Leere Felder", "Empty fields")}">${PhoneEditLogic.idsOptions(false, t("Leere Felder: Automatisch", "Empty fields: Automatic"), t("Leere Felder: Leer senden", "Empty fields: Send empty"))}</select>
+<p>${t(SEND_EMPTY_HINT, "Choose “Send empty” only if your provider requires it or the login fails otherwise.")}</p>
 <select name="model" aria-label="${t("Box-Modell (optional)", "STB model (optional)")}">${PhoneEditLogic.modelOptions(StalkerModelLogic.DEFAULT)}</select>
 <button type="submit">${t("An den Fernseher senden", "Send to TV")}</button></form>""" +
             (if (feats.upload) """<h2>${t("oder Playlist-Datei vom Handy", "or a playlist file from your phone")}</h2>
