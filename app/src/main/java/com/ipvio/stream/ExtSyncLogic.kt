@@ -175,6 +175,16 @@ object ExtSyncLogic {
             if (read(all) == want) emptyMap() else mapOf("map" to EpgOverrideLogic.encode(want))
     }
 
+    /** T-728: guide time offset per channel (`ipvio_epgmap`, key "shift"). */
+    class GuideOffsets : Codec {
+        override fun read(all: Map<String, Any?>) =
+            LinkedHashMap<String, String>().also { m -> for ((k, v) in EpgOffsetLogic.decode(all["shift"] as? String).toSortedMap()) m[k] = v.toString() }
+
+        override fun write(all: Map<String, Any?>, want: Map<String, String>): Map<String, Any?> =
+            if (read(all) == want) emptyMap()
+            else mapOf("shift" to EpgOffsetLogic.encode(want.mapNotNull { (k, v) -> v.toIntOrNull()?.let { k to it } }.toMap()))
+    }
+
     /** Channels chosen for a game (`ipvio_sportfix`, key "m"): one entry per game and channel. */
     class SportFix : Codec {
         override fun read(all: Map<String, Any?>): LinkedHashMap<String, String> {
@@ -311,7 +321,7 @@ object ExtSyncLogic {
     private fun settings(vararg k: String) = Keys(k.toSet())
 
     private val GENERAL_KEYS = settings(
-        "start_tab", "resume_live", "resume_vod", "start_channel", "watch_next", "recommend_row", "bundle_live", "channel_row_size",
+        "start_tab", "resume_live", "resume_vod", "start_channel", "watch_next", "recommend_row", "bundle_live", "bundle_all", "channel_row_size",
         "vod_cats", "confirm_exit", "keep_awake_browse", "trailer_preview", "trailer_home", "home_tiles", "home_classic",
         "refresh_mode", "refresh_interval", "refresh_hour", "refresh_minute", "refresh_dow", "lang", "tz_id", "time_fmt", "font2",
         "aspect", "card_art", "preview_style", "sport_live", "show_clock", "hero_sec",
@@ -324,7 +334,7 @@ object ExtSyncLogic {
         "show_end", "tz_mode", "auto_skip", "auto_outro", "clock_on", "clock_bg", "clock_bg_op", "clock_pos", "clock_opacity",
         "clock_size", "endov_on", "endov_pos", "endov_opacity", "endov_size", "endov_bg", "endov_bg_op", "endov_label",
         "menu_order", "menu_hidden", "look_accent", "look_bg", "look_custom", "look_custom2", "look_focus", "look_motion",
-        "look_style",
+        "look_style", "look_series", "still_watching",
     )
 
     /**
@@ -358,6 +368,7 @@ object ExtSyncLogic {
         Channel("ipvio_epg", "epg", Category.EPG, settings("own_first", "guide_logos"), scoped = false, removals = false),
         Channel("ipvio_epg", "epgurl", Category.EPG, settings("custom"), scoped = false, removals = false, secret = true),
         Channel("ipvio_epgmap", "epgmap", Category.EPG, GuideMap(), scoped = false),
+        Channel("ipvio_epgmap", "epgshift", Category.EPG, GuideOffsets(), scoped = false),
         Channel("ipvio_fallbacks", "fallbacks", Category.EPG, Keys(null)),
         Channel("ipvio_sportfix", "sportfix", Category.EPG, SportFix()),
 

@@ -3343,8 +3343,8 @@ object PlaylistStore {
         heavy = false
         var changed = false
         for (url in urls) {
-            if (extrasRenewed.remove(url)) extras.remove(url)
-            if (!network && extras.containsKey(url)) continue
+            // A renewed list keeps its old titles and its mark until the new ones are read: this step can be stopped
+            if (!network && extras.containsKey(url) && url !in extrasRenewed) continue
             if (cancelled()) throw CancellationException("abgebrochen")
             if (Mem.heapTight(0.6)) { extraError = "Zu wenig Speicher für eine weitere Playlist auf diesem Gerät."; break }
             phase = "Weitere Playlist wird geladen: " + nameOf(url)
@@ -3354,6 +3354,7 @@ object PlaylistStore {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                if (cancelled()) throw CancellationException("abgebrochen")   // a stopped request is no error of the server
                 // Server unreachable: take the old state if there is one
                 val old = if (network) runCatching { loadExtra(c, url, false) }.getOrNull() else null
                 if (old == null) extraError = nameOf(url) + ": " + (if (e is ParseStop) MSG_TOO_BIG else PlaylistLogic.friendlyError(e))
@@ -3362,7 +3363,7 @@ object PlaylistStore {
                 extraError = nameOf(url) + ": " + MSG_TOO_BIG
                 null
             }
-            if (r != null) { extras[url] = r; changed = true }
+            if (r != null) { extras[url] = r; extrasRenewed.remove(url); changed = true }
             if (r != null && shortList && extraError == null) extraError = nameOf(url) + ": " + Lang.tr(MSG_INCOMPLETE)   // T-730
         }
         if (changed || extras.keys.any { it !in urls }) rebuild(c)
@@ -3406,17 +3407,29 @@ object PlaylistStore {
 
     /**
      * Selection "show at the same time" changed: load missing playlists (cache, otherwise server) and merge again.
-     * false = currently busy. [background] as in [refreshOtherNow].
+     * false = currently busy, or stopped for a viewer's action. [background] as in [refreshOtherNow].
      */
     suspend fun applyMulti(c: Context, background: Boolean = false): Boolean {
         ensure(c)
         val u = primaryUrl ?: return true
-        if (!(if (background) loadLock.tryTake(LoadLockLogic.Owner.LOAD, u) else takeLoadLock(u))) return false
+        if (!(if (background) loadLock.tryTake(LoadLockLogic.Owner.BACKGROUND, u) else takeLoadLock(u))) return false
         try {
-            job = currentCoroutineContext()[Job]
             loading = true; error = null
-            withContext(Dispatchers.IO) { loadExtras(c, network = false) }
-            return true
+            if (!background) {
+                job = currentCoroutineContext()[Job]
+                withContext(Dispatchers.IO) { loadExtras(c, network = false) }
+                return true
+            }
+            // Its own job, as in [refreshCacheOnly]: a viewer's action stops this step, not the caller with the playlists still to come
+            var done = false
+            coroutineScope {
+                launch(Dispatchers.IO) {
+                    job = currentCoroutineContext()[Job]
+                    loadExtras(c, network = false)
+                    done = true
+                }
+            }
+            return done
         } finally {
             loading = false; heavy = false; job = null
             loadLock.give()

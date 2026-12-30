@@ -294,6 +294,19 @@ class ExtSyncLogicTest {
         assertNull(b.get("ipvio_fallbacks", "ch1"))
     }
 
+    /** T-728: the offsets share the file of the manual choices, each keeps to its own key. */
+    @Test fun guideOffsetsTravelNextToTheManualChoice() {
+        val a = Device().apply { put("ipvio_epgmap", "map", "ch1\tard"); put("ipvio_epgmap", "shift", "ch2\t-15") }
+        val b = Device()
+        a.record(all, 100)
+        b.start(all, 200, a)
+        assertEquals("ch1\tard", b.get("ipvio_epgmap", "map")); assertEquals("ch2\t-15", b.get("ipvio_epgmap", "shift"))
+        a.put("ipvio_epgmap", "shift", "")
+        a.record(all, 300, b)
+        b.start(all, 400, a)
+        assertEquals("", b.get("ipvio_epgmap", "shift")); assertEquals("ch1\tard", b.get("ipvio_epgmap", "map"))
+    }
+
     @Test fun restoreNeverRemovesOnOtherDevicesAndTheRestoredValueCounts() {
         val a = Device().apply { put("ipvio_hidecats", "k", "News\nSport") }
         val b = Device()

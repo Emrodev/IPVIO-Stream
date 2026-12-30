@@ -78,6 +78,14 @@ Hold OK on a later programme in the TV guide > "Record". The list is under Setti
 
 Settings > Player: "Picture-in-picture when pressing Home", off by default; shown only where Android supports it. The player menu offers the same window at any time. Not in the Kids profile or with adult or private content.
 
+## Own servers
+
+Settings > Playlists > "Own servers": Jellyfin, Tvheadend and the WebDAV folder for recordings (the same setting as under Settings > Live TV).
+
+## Football field
+
+On by default, key `field` in `ipvio_sportset`. Settings > Sports Hub, player menu of live channels.
+
 ## Tidy up the playlist
 
 Settings > Playlists. A guided tour over the Live TV list; hides categories and turns on existing switches only after "Apply". "Undo the clean-up" reverts it. Per profile.
@@ -90,9 +98,9 @@ Settings > Live TV, TV guide. Off until a country is chosen (at most 3). Source:
 
 Settings > Live TV, TV guide: "Correct the TV guide's time zone automatically", on by default. Compares the provider's XMLTV with the short guide of up to 8 channels once in 12 hours; moves it only when two channels agree. Not for own guides. A per-channel offset (#555, point 4) does not exist yet; it would apply on top.
 
-## Reminders by word
+## Automatic reminders
 
-Settings > Live TV, reminders. Words are matched as whole words against programme titles of the loaded TV guide, optionally also descriptions. Searched while the app is open: after a guide load, after a change and every 30 minutes. Words are stored per profile and are part of the backup.
+Settings > Live TV, reminders. Names are matched as whole words against programme titles of the loaded TV guide, optionally also descriptions. Searched while the app is open: after a guide load, after a change and every 30 minutes. Names are stored per profile and are part of the backup.
 
 ## Event times from channel names
 
@@ -111,6 +119,7 @@ the defaults keep the behaviour of earlier versions, and resetting the player se
 |---|---|---|---|
 | Automatic retries | Fewer (movies and series 1, live 20, stuck buffering 1), Normal (3, 50, 2), More (6, 100, 4) | Normal | `retry_level` |
 | Live preview on the home screen | on, off | on | `home_preview` |
+| Larger read-ahead for movies (beta) (T-719): up to 128 MB more of a movie or episode in working memory; Android 8.1 and more than 3 GB, otherwise without effect; from the next title | on, off | off | `read_ahead` |
 | Sound output (T-379c, under Source & quality) | Automatic, Always decode in the app (prefers the FFmpeg decoder, no passthrough; from the next channel) | Automatic | `sound_mode` |
 | Match frame rate (T-379f) | Off, Only seamless (the old switch, `auto_fps` in `ipvio_settings`), Always (short black picture; new key `fps_always`, counts only with matching on) | Only seamless | `auto_fps`, `fps_always` |
 | Live TV: other quality on stutter (shown while "Switch source on trouble" is on) | on, off | off | `live_fallback` |

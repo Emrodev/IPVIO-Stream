@@ -153,6 +153,16 @@ private fun ViewRail(st: StudioState) {
         trial = { v, i -> v.copy(previewStyle = i) }
     ) { General.setPreviewStyle(ctx, it) }
 
+    // T-717: phone and tablet have their own page. The preview opens a series of the playlist (T-723)
+    if (!st.touch) StudioChoice(
+        "Serienseite", SeriesLayoutLogic.NAMES, AppSettings.seriesPage, StudioLogic.SERIES,
+        listOf(
+            "Zwei Spalten: Infos links, Staffeln und Folgen rechts. Klassisch: Infos oben, darunter Staffeln und große Folgenzeilen. TIVIM8: Infos oben, darunter die Staffeln als Reiter und die Folgen als Reihe von Karten.",
+            "Mit „Klassisch“ und „TIVIM8“ öffnet auch die Kino-Ansicht eine Serie als ganze Seite."
+        ),
+        trial = { v, i -> v.copy(seriesPage = i) }
+    ) { AppSettings.setSeriesPage(ctx, it) }
+
     StudioHeading("Kategorien")
     StudioChoice(
         "Ansicht der Kategorien", listOf("Liste mit Vorschau", "Kacheln"), if (CatPrefs.listView) 0 else 1, StudioLogic.CATEGORIES,

@@ -3,6 +3,12 @@
 - `docs/tasks/T-734-daily-big-picture.md`, B-1146. Run here: `testDebugUnitTest` 5,145 tests, 0 failed, 3 skipped; check scripts clean. Android Lint not run. **Not device tested.** Next: device steps of the task file.
 - Open: "Top 10 today" is in playlist order, not in TMDB's order (maintainer decides). Next free: T-735, B-1147.
 
+## UPDATE 2026-12-30 - pull requests #638 to #653 reviewed again (branch claude/fervent-lovelace-vk94hs)
+
+- Merged into `dev`: #653. #652 had conflicts with T-730 to T-733; they are resolved on this branch, with #638 and #642 as corrected there.
+- Not merged: #641, as before (the system hands the old intent back after process death, so the restore note would come again).
+- **Not device tested.** Next free: T-734, B-1146.
+
 ## UPDATE 2026-12-29 - T-731 content choice visible (branch claude/great-gauss-bo4jx5)
 
 - `docs/tasks/T-731-content-choice-visible.md`, B-1143. Confirmed by the user: "Choose content" > "Load everything" brought all titles back.
@@ -13,6 +19,55 @@
 - `docs/tasks/T-730-short-xtream-lists.md`, B-1142. The log showed another cause, see T-731.
 - Run here: `testDebugUnitTest` 5,124 tests, 0 failed, 3 skipped; behaviour-check, ui-check, focus-check, untranslated-check and protected-check clean. No APK built, Android Lint not run. **Not device tested.**
 - IDs T-713 to T-729 and B-1123 to B-1141 are used by pull request #652. Next free: T-732, B-1144.
+
+## UPDATE 2026-12-29 - device test passed, branch claude/sweet-cerf-t8bdx8 goes into dev
+
+- The maintainer reported the 13 points of the test list as tested (bench build of run 52543515643): T-718, T-722 to T-729, corrections of #638 and #642. T-719 was reported before. Device and single steps not recorded. No release yet.
+
+## UPDATE 2026-12-29 - T-722 to T-726, feedback of the second device test (branch claude/sweet-cerf-t8bdx8)
+
+- `docs/tasks/T-722-feedback-second-device-test.md`: implemented, device steps of B-1128, B-1132, B-1137 and B-1138 open. `docs/tasks/T-727-issue-555-points-4-5-6.md`: T-727 to T-729 implemented (B-1139 to B-1141). #612 (T-718, now a switch, off by default) and #586 (T-719, off by default) are merged into this branch. Next free: T-730, B-1142.
+- No release until the maintainer has tested everything.
+
+## UPDATE 2026-12-29 - pull requests #638 to #651 reviewed (branch claude/sweet-cerf-t8bdx8)
+
+- Merged into `dev`: #639, #640, #643 to #651 (B-1134, device steps open). `dev` is merged into this branch. Next free: T-722, B-1137.
+- #638 (B-1135) and #642 (B-1136) are merged into this branch only, with corrections: old row names are escaped, the player's channel list uses the new key; the background rebuild has its own job and keeps the old titles until the new ones are read.
+- Not merged: #641 (the restore note would come again after every process death).
+
+## UPDATE 2026-12-29 - T-715 keys of the TV remote, T-716 buttons in the live view (branch claude/sweet-cerf-t8bdx8)
+
+- Both plans approved and implemented; device steps of B-1132 and B-1133 open. Next free: T-722, B-1134 (B-1129 unused; B-1130 and B-1131 belong to T-718 and T-719).
+
+## UPDATE 2026-12-29 - T-717 three layouts of the series page (branch claude/sweet-cerf-t8bdx8)
+
+- Implemented after the maintainer's photo; device steps of B-1128 open.
+
+## UPDATE 2026-12-29 - T-718 qualities from all categories (#612, branch claude/issue-612-quality-menu)
+
+- `docs/tasks/T-718-quality-menu-whole-list-PLAN.md`: implemented. No pull request, no merge: the maintainer tests on a device first (B-1130).
+
+## UPDATE 2026-12-29 - T-719 larger read-ahead for movies (#586, branch claude/issue-586-read-ahead, on top of claude/sweet-cerf-t8bdx8)
+
+- `docs/tasks/T-719-large-movie-read-ahead-PLAN.md`. Both steps implemented; the switch is off by default. No pull request, the maintainer tests on a device first. CI green on 3ed6d22 (run 52516644321); the base branch with T-720 and T-721 is merged in.
+- 2026-12-29: the maintainer reported the device test as passed (2026-12-29); device, build and single steps not recorded. Merged into claude/sweet-cerf-t8bdx8 (d9e4433d); the switch stays off by default.
+- Open: report lines of real 4K movies, to decide whether it stays and whether it can become the default.
+
+## UPDATE 2026-12-29 - T-720 incognito mode, T-721 profile pictures (branch claude/sweet-cerf-t8bdx8)
+
+- Both implemented on the maintainer's request (`docs/tasks/T-720-incognito-mode.md`, `docs/tasks/T-721-profile-pictures.md`); device steps of B-1126 and B-1127 open.
+
+## UPDATE 2026-12-29 - T-714 and plans T-715 to T-719 (branch claude/sweet-cerf-t8bdx8)
+
+- `docs/tasks/T-714-key-groups-button-position-designs.md`: implemented, device steps of B-1124, B-1125 and B-710 open.
+- Plans that need the maintainer's approval: T-715 (keys of the TV remote), T-716 (arrange buttons in the live view), T-717 (three series layouts; a picture of layout 3 is missing).
+- T-718 (#612) and T-719 (#586): plans, implementation in sessions of their own. The register entries B-1130 and B-1131 are reserved for them. #591 is already closed.
+
+## UPDATE 2026-12-29 - T-713 feedback of the first device test (branch claude/sweet-cerf-t8bdx8)
+
+- `docs/tasks/T-713-feedback-reminders-servers-field.md`. T-712 is merged into `dev` (pull request #637), issues #613 to #624 are closed.
+- No release until the maintainer has tested everything.
+- Open: device steps of B-1111 and B-1123. To decide: hint about the missing exact-alarm permission for planned recordings (Android 14 and newer).
 
 ## UPDATE 2026-12-29 - T-712 open channel data (branch claude/sweet-cerf-t8bdx8)
 
