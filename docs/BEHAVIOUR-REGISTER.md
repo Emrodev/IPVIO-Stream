@@ -7225,3 +7225,12 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `by the content choice of the playlist` in `app/src/main/java/com/ipvio/stream/LoadReportLogic.kt`
 - Test steps: 1. In 1.6 add a playlist, leave a country out, delete it. Update, add the same address: the question comes and everything is selected. 2. Press "Load": the full numbers, no line about hidden entries. 3. "Choose content", leave a category out: the line shows a number; "Load everything" removes it. 4. Update with a playlist that has a choice: nothing changes in it, the line counts categories, after a reload with a changed list entries. 5. Start adding, answer the question, cut the network, try again: no second question. 6. Send a playlist from the phone whose address was deleted before: the phone page moves on to the question.
 - Status: JVM `ContentLeftOutTest`; **not device tested**.
+
+### B-1144 The open categories page and title list take over new genres (T-732)
+
+- Expected: while Movies or Series > Categories is open, new genres, smart collections and a reloaded playlist appear by themselves, after 8 s without a key and at most every 45 s (a page without any genre: 3 s and 10 s). Not while a playlist loads or the cursor is on a poster. The selection stays on its category, an open folder and the search stay. With provider categories only a reloaded playlist counts. An open title list changes only on "New info · refresh", which reads the category again.
+- Marker: `snapshotFlow { CatRebuildLogic.outdated(latest.made, catContent(), auto = mode == 0) }.first { it }` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
+- Marker: `sel = CatRebuildLogic.follow(names, seen[1] as String?, sel)` in `app/src/main/java/com/ipvio/stream/CategoriesScreen.kt`
+- Marker: `state.req = rereadOf(state.req, from.copy(list = now), fresh)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Test steps: see `docs/tasks/T-732-live-categories.md`.
+- Status: JVM `CatRebuildLogicTest`; **not device tested**.
