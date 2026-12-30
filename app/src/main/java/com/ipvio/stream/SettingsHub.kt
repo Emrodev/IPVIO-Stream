@@ -1740,6 +1740,15 @@ private fun PlaylistPage(ctx: Context, onAdd: () -> Unit, reload: () -> Unit, on
                 PlaylistStore.typeCounts(ctx, pl.url)?.let { t ->
                     Text(PlaylistCountLogic.summary(t, Lang.tr("Live TV"), Lang.tr("Filme"), Lang.tr("Serien")), color = Muted, fontSize = 15.sp, maxLines = 1)
                 }
+                // T-731: what the content choice hides, so missing titles have a visible reason
+                val out by produceState<Pair<Int, Int>?>(null, pl.url, PlaylistStore.loading, PlaylistStore.reloadingOther, PlaylistStore.rechooseAsk, PlaylistStore.channels.size) {
+                    value = withContext(Dispatchers.IO) { PlaylistStore.leftOut(ctx, pl.url) }
+                }
+                out?.let { (entries, cats) ->
+                    val line = if (entries > 0) CUT_ENTRIES else CUT_CATEGORIES
+                    val n = java.text.NumberFormat.getIntegerInstance().format(if (entries > 0) entries else cats)
+                    Text(Lang.tr(line).replace("{#0}", n), color = Muted, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis, raw = true)
+                }
                 val nb = PlaylistStore.backups(ctx, pl.url).size
                 if (nb > 0) Text("Backup-Server: $nb", color = Muted, fontSize = 15.sp, maxLines = 1)
                 val down = PlaylistStore.downServers(ctx, pl.url)

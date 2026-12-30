@@ -1,3 +1,14 @@
+## UPDATE 2026-12-29 - T-731 content choice visible (branch claude/great-gauss-bo4jx5)
+
+- `docs/tasks/T-731-content-choice-visible.md`, B-1143. Confirmed by the user: "Choose content" > "Load everything" brought all titles back.
+- Run here: `testDebugUnitTest` 5,127 tests, 0 failed, 3 skipped; behaviour-check, ui-check, focus-check, untranslated-check and protected-check clean. No APK built, Android Lint not run. **Not device tested.**
+
+## UPDATE 2026-12-29 - T-730 short Xtream lists (branch claude/great-gauss-bo4jx5)
+
+- `docs/tasks/T-730-short-xtream-lists.md`, B-1142. The log showed another cause, see T-731.
+- Run here: `testDebugUnitTest` 5,124 tests, 0 failed, 3 skipped; behaviour-check, ui-check, focus-check, untranslated-check and protected-check clean. No APK built, Android Lint not run. **Not device tested.**
+- IDs T-713 to T-729 and B-1123 to B-1141 are used by pull request #652. Next free: T-732, B-1144.
+
 ## UPDATE 2026-12-29 - T-712 open channel data (branch claude/sweet-cerf-t8bdx8)
 
 - `docs/tasks/T-712-channel-data-genres-adult.md`. Implemented; the three decisions are the maintainer's.
