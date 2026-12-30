@@ -3797,6 +3797,8 @@ object PlaylistStore {
         // T-548 (S2-08): the hourly job does not end the start's calm wait and does not count another load as its refresh
         if (scheduled && loadLock.isLocked) return false
         // T-169 (#226): a login file set for this playlist is read first; a changed login is applied (and loaded) by the address change
+        // T-735: the login file is fetched before the stored list is read, so it waits for the VPN here
+        if (startup && !skipNetworkWhenCached && AppVpn.connectingAtStart && RemoteConfig.get(c, url) != null) AppVpn.awaitStart()
         if (!save && !skipNetworkWhenCached && !loadLock.busy && RemoteConfig.sync(c, url)) return rawChannels.isNotEmpty()
         // T-548 (S2-01): with nothing on screen the start does not give up when a job holds the lock: work in the background gives
         // way (it goes on or starts again with the next refresh), a real load is waited for
@@ -3883,6 +3885,8 @@ object PlaylistStore {
             if (!awaitCalmRefresh()) return false
             pausedMs = 0L; pauses = 0
         }
+        // T-735: the stored list is on screen; the download of the start waits while the VPN connects (at most 8 s)
+        if (startup || resumed) AppVpn.awaitStart()
         error = null
         heavy = true
         if (loadStarted == 0L) loadStarted = System.currentTimeMillis()

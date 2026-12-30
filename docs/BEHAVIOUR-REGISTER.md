@@ -7348,7 +7348,7 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 
 - Expected (report): each movie or episode playback of at least 10 s, or with an interruption, adds one line "Movie buffer: … Mbit/s, limit … MB or no app limit, at most … s, …" after its "Playback on demand" line. Each interruption is listed as buffered / waited seconds, "+" when the viewer jumped or left while it was waiting. A buffer emptied by a jump is no interruption. Numbers only. Live, archive and the home preview add no such line.
 - Expected (read-ahead): Settings > Player > "Network and frame rate" > "Larger read-ahead for movies (beta)", off by default and after a player reset. Off: the data sources are the same as before. On: a movie or episode file over http or https with a known length is read ahead into up to 128 MB outside the Java heap, over one connection; playback, jumps, resume, source switch, host change and error messages behave as without it, apart from fewer interruptions. A jump outside the player's buffer reconnects as before. Leaving the player, the next episode and a source switch end thread and connection; never two connections of one playback. Not on devices below Android 8.1 or with 3 GB or less (the row says so), never for live, archive, downloads, recordings, HLS or DASH. Short memory gives the ring back and playback goes on. Report line: "read-ahead off / not on this device / not used / N MB".
-- Marker: `ReadAhead.factory(ctx, HostFailover.DataSourceWrapper.Factory(DefaultDataSource.Factory(ctx, http))) { loadControl.isMovie }` in `app/src/main/java/com/ipvio/stream/PlayerBuild.kt`
+- Marker: `ReadAhead.factory(ctx, HostFailover.DataSourceWrapper.Factory(GatedDataSource.Factory(DefaultDataSource.Factory(ctx, http)))) { loadControl.isMovie }` in `app/src/main/java/com/ipvio/stream/PlayerBuild.kt`
 - Marker: `if (PlaybackPrefs.readAhead && possible) ReadAheadDataSource(app, upstream, movie) else upstream` in `app/src/main/java/com/ipvio/stream/ReadAhead.kt`
 - Marker: `p.getBoolean("read_ahead", false)` in `app/src/main/java/com/ipvio/stream/Playback.kt`
 - Marker: `loadControl.isMovie = !cur.live && cur.archive == null` in `app/src/main/java/com/ipvio/stream/PlayerScreen.kt`
@@ -7437,6 +7437,49 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `val nextHero = (1..HeroPickLogic.DAYS_AHEAD)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Test steps: see `docs/tasks/T-734-daily-big-picture.md`.
 - Status: JVM `HeroPickLogicTest`; **not device tested**.
+
+### B-1147 VPN connects at the start of the app (T-735)
+
+- Expected: Settings > General > DNS & VPN, with a stored configuration: "Connect when the app starts" (off by default) below the connect button. Switching it on asks for the system's VPN permission when it is missing; refused: the switch stays off. With it on, the VPN connects once per app process without a key press; the stored list and Home appear at once, the first playlist download and the start of the last or chosen channel wait at most 8 s. A key pressed during that wait cancels the channel start. No system window at the start: without permission or with another VPN app active a toast names the settings page; the same after a failed connection. "Disconnect" stays until the next app process. Removing the configuration switches the switch off. With the switch off the start is unchanged. "Disconnect" during "Connecting …" ends disconnected.
+- Marker: `AppVpn.autoConnect(this)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `if (startup || resumed) AppVpn.awaitStart()` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `ToggleRow(VPN_AUTO_TITLE, VPN_AUTO_DESC, auto)` in `app/src/main/java/com/ipvio/stream/VpnSettings.kt`
+- Marker: `val permitted = !other && runCatching { consentIntent(app) == null }` in `app/src/main/java/com/ipvio/stream/AppVpn.kt`
+- Marker: `if (busy || (atStart && stoppedByHand)) return null` in `app/src/main/java/com/ipvio/stream/AppVpn.kt`
+- Test steps: see `docs/tasks/T-735-vpn-auto-connect.md`.
+- Status: JVM `VpnLogicTest`, `DictT735Test`; **not device tested**.
+
+### B-1148 VPN: warning when the connection drops (T-736)
+
+- Expected: a window over every screen (player, simple mode, Kids profile) when the VPN ends without "Disconnect" or "Delete VPN configuration" ("VPN disconnected"), or when its server does not answer ("The VPN server does not answer": no handshake about 20 s after connecting although data was sent, or a handshake older than 200 s while data goes out and nothing comes back). Buttons "Reconnect" and "Close", the cursor starts on "Close"; playback goes on; after closing the focus is where it was. One window per drop; armed again after a successful connection or an answer of the server. The window of a silent server closes by itself when the server answers again. "Reconnect" takes the tunnel down and up again, shows the system's permission window when Android asks for it, and ends with a toast (connected, or the reason). No warning for an idle tunnel, right after standby, while the device has no network, or during a connect. App not visible or small picture window: notification (channel "VPN"), only with the permission; the window follows. The status line of the VPN page shows the silent server.
+- Marker: `VpnWarningHost()` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `AppVpn.onStart(this)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `if (ownCall) return` in `app/src/main/java/com/ipvio/stream/AppVpn.kt`
+- Marker: `takeDown(app)` in `app/src/main/java/com/ipvio/stream/AppVpn.kt`
+- Marker: `if (AppVpn.silent) VPN_SILENT_TITLE` in `app/src/main/java/com/ipvio/stream/VpnSettings.kt`
+- Marker: `fun health(h: Health, s: Sample): Health` in `app/src/main/java/com/ipvio/stream/VpnLogic.kt`
+- Test steps: see `docs/tasks/T-736-vpn-disconnect-warning.md`.
+- Status: JVM `VpnLogicTest`, `DictT736Test`; **not device tested**.
+
+### B-1149 VPN: kill switch for the app (T-737)
+
+- Expected: switch "Kill switch" on the VPN page (only with a stored configuration), off by default; on needs the VPN permission and connects right away. With it on and the VPN not connected (also while connecting or reconnecting, and in a process started in the background) no request of the app leaves the device, except the WireGuard library's own; loopback and private addresses written as numbers stay reachable, but video and licence requests over http or https are refused also to them (redirects). A file that does not route all traffic shows a warning line under the switches while the switch is on. A window "VPN not connected" or "VPN disconnected" with "Reconnect" (cursor) and "Continue without VPN"; Back closes it and the app stays blocked; it comes again after a failed connect or the next drop. "Continue without VPN" holds until the app is ended or the VPN connects. A playing stream is paused, no trailer is shown, downloads wait and go on later, nothing is marked as broken or counted as refreshed; the first playlist load and the last channel follow when the gate opens. "Delete VPN configuration" switches it off. With the switch off nothing changes.
+- Marker: `NetGate.install()` in `app/src/main/java/com/ipvio/stream/IpvioApp.kt`
+- Marker: `android:name=".IpvioApp"` in `app/src/main/AndroidManifest.xml`
+- Marker: `.addInterceptor(NetGate.interceptor)` in `app/src/main/java/com/ipvio/stream/Net.kt`
+- Marker: `.addNetworkInterceptor(NetGate.interceptor)` in `app/src/main/java/com/ipvio/stream/Net.kt`
+- Marker: `GatedDataSource.Factory(DefaultDataSource.Factory` in `app/src/main/java/com/ipvio/stream/PlayerBuild.kt`
+- Marker: `GatedDataSource.Factory(DefaultDataSource.Factory` in `app/src/main/java/com/ipvio/stream/DownloadStore.kt`
+- Marker: `GatedDataSource.Factory(DefaultDataSource.Factory` in `app/src/main/java/com/ipvio/stream/LivePreview.kt`
+- Marker: `GatedDataSource.Factory(DefaultDataSource.Factory` in `app/src/main/java/com/ipvio/stream/DualView.kt`
+- Marker: `GatedDataSource.Factory(DefaultDataSource.Factory` in `app/src/main/java/com/ipvio/stream/MediaProbe.kt`
+- Marker: `if (value != St.ON) NetGate.tunnel(false)` in `app/src/main/java/com/ipvio/stream/AppVpn.kt`
+- Marker: `if (NetGate.blocked) return Result.success()` in `app/src/main/java/com/ipvio/stream/Updater.kt`
+- Marker: `onDismiss = { AppVpn.dismissBlocked() }` in `app/src/main/java/com/ipvio/stream/VpnWarning.kt`
+- Marker: `if (NetGate.blocksMedia(scheme, host)) throw NetBlockedException()` in `app/src/main/java/com/ipvio/stream/GatedDataSource.kt`
+- Marker: `if (kill && partial)` in `app/src/main/java/com/ipvio/stream/VpnSettings.kt`
+- Test steps: see `docs/tasks/T-737-vpn-kill-switch.md`.
+- Status: JVM `NetGateTest`, `VpnKillSwitchLogicTest`, `DictT737Test`; **not device tested**.
 
 ### B-1150 Stalker: empty serial number and device IDs can be sent empty (T-738)
 

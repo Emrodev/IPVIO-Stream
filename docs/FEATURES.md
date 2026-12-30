@@ -102,7 +102,7 @@ Branch `claude/t-275-discover` (T-275a to T-275h), not in `dev` yet. Plan: `docs
 | Feature | Code anchor | Code present | Device tested | Notes |
 |---|---|---|---|---|
 | Own DNS server (plain and DNS over HTTPS, system fallback) | `AppDns.kt`, `DnsLogic.kt` | yes | no | T-049f |
-| VPN with WireGuard (import a `.conf`, encrypted storage) | `AppVpn.kt`, `VpnLogic.kt`, `VpnSettings.kt` | yes | no | T-049e. No kill switch |
+| VPN with WireGuard (import a `.conf`, encrypted storage) | `AppVpn.kt`, `VpnLogic.kt`, `VpnSettings.kt` | yes | no | T-049e; connect at app start T-735 (off by default); warning when the tunnel ends or the server is silent T-736; kill switch for this app's traffic T-737 (off by default, `NetGate.kt`) |
 | Certificate consent for plain HTTP (TLS fallback) | `TlsFallback.kt`, `TlsFallbackLogic.kt` | yes | no | Open security item: silent HTTPS-to-HTTP downgrade, see `docs/SECURITY.md` |
 | Phone import, transfer, crash report | `PhoneImport.kt` | yes | unknown | Ports 8765-8775. Plain HTTP on the local network |
 | Phone remote and phone search | `RemoteHub.kt`, `RemoteLogic.kt`, `RemoteUi.kt`, `RemoteMore.kt`, `RemoteNav.kt`, `RemoteBrowse.kt`, `RemoteKeyLogic.kt` | yes | unknown | Routes `/r` and `/b/CODE` are protected (CLAUDE.md, section 5). T-160: tabs Remote, Search, Setup; T-382: now playing card, tracks, quick start bar, touchpad (B-635); D-pad and keys (`key`); browsing with posters (`browse`, `info`); colour key labels (`ckeys`). `/b/CODE` is not in the code (T-037, T-160) |

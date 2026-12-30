@@ -1,3 +1,29 @@
+## UPDATE 2026-12-30 - T-737 VPN kill switch (branch claude/t737-vpn-kill-switch)
+
+- Implemented: `docs/tasks/T-737-vpn-kill-switch.md` (network paths, deviations, limits, device steps), B-1149.
+- After review: no http/https to private addresses for Media3 while blocked (redirects); warning line for a file that does not route everything; `dev` merged (CHANGELOG).
+- Run here: `testDebugUnitTest` 5,276 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean. Android Lint not run. **Not device tested.** No pull request.
+- Note for later changes: a new network path must pass `NetGate` (`HttpURLConnection` is not covered by the proxy selector).
+- Next: device steps of T-735 to T-737.
+
+## UPDATE 2026-12-30 - T-736 VPN warning when the connection drops (branch claude/t736-vpn-disconnect-warning)
+
+- Implemented: `docs/tasks/T-736-vpn-disconnect-warning.md` (deviations, open points, device steps), B-1148.
+- Run here: see the test results of the task file. **Not device tested.** No pull request.
+- Next: T-737 from this branch.
+
+## UPDATE 2026-12-30 - T-735 VPN connects at app start (branch claude/t735-vpn-auto-connect)
+
+- Implemented: `docs/tasks/T-735-vpn-auto-connect.md` (deviations, open points, device steps), B-1147.
+- Run here: `testDebugUnitTest` 5,246 tests, 0 failed, 3 skipped; check scripts clean. Android Lint not run. **Not device tested.** No pull request.
+- Next: T-736 from this branch.
+
+## UPDATE 2026-12-30 - T-735 to T-737 VPN: connect at start, warning, kill switch (planned)
+
+- Plans: `T-735-vpn-auto-connect.md`, `T-736-vpn-disconnect-warning.md`, `T-737-vpn-kill-switch.md`. One session each, one after the
+  other, because all three change `AppVpn.kt` and `VpnSettings.kt`; each branch starts from the one before.
+- IDs reserved: T-735 to T-737, B-1147 to B-1149, TESTING T735 to T737. Next free: see T-738 below.
+
 ## UPDATE 2026-12-30 - T-738 Stalker: send empty serial number and device IDs (branch claude/keen-faraday-nbzkps)
 
 - `docs/tasks/T-738-stalker-send-empty-ids.md`, B-1150. Variant A approved by the maintainer: the key of a playlist leaves the choice out, so favorites, history and resume points stay.

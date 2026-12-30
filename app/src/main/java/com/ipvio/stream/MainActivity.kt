@@ -78,6 +78,8 @@ class MainActivity : ComponentActivity() {
         StartPerf.step("General.init")
         AppDns.init(this)   // T-049f: before the first connection
         StartPerf.step("AppDns.init")
+        AppVpn.autoConnect(this)   // T-735: connect the VPN at the start, if switched on (once per process)
+        StartPerf.step("AppVpn.autoConnect")
         // T-047: read the stored playlist while the first screen is built (not with the profile picker: the profile is not chosen yet)
         // T-307f: weak device = tier 0 or a small heap (same rule as the small start window, T-302)
         val weakStart = CatalogModeLogic.weakWindow(Mem.tier(this), Runtime.getRuntime().maxMemory() / 1_000_000)
@@ -337,6 +339,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         Reminders.foreground = true
+        AppVpn.onStart(this)   // T-736: watch the VPN server while the app is visible
         if (Mem.trimTick != trimSeen) { trimSeen = Mem.trimTick; indexRun++ }   // T-555
         startFrameLog()
         BbSwitch.logMask()   // T-292: the mask next to the `Frames:` lines
@@ -346,6 +349,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         Reminders.foreground = false
+        AppVpn.onStop()   // T-736
         if (Pip.active) AppNav.leftByUser = true   // T-706: the small window was closed
         PlayerHandover.releaseKept("stop")   // T-342b (b4): no kept player in the background
         stopFrameLog()
@@ -502,6 +506,9 @@ fun App(pick: Boolean = false) {
         if (!Kids.active && BoomerLogic.allows(BoomerLogic.Notice.UPDATE, Boomer.enabled)) UpdatePromptHost()
         // Provider certificate does not match its address: ask once per host before an unencrypted connection (#69)
         TlsConsentDialog()
+        // T-736: the VPN dropped or its server is silent (above every screen, also Boomer mode and the player)
+        // T-737: also the window of the app blocked by the kill switch
+        VpnWarningHost()
         // #95: keep the screen awake while the app is open, if the user switched it on (default off)
         KeepScreenOn("browse", General.keepAwakeBrowse)
         // T-140: the first-start update card (T-014) is no longer shown: it covered the phone code on the Add playlist screen.
@@ -728,6 +735,22 @@ private fun AppContent() {
         StartQueue.run(StartQueueLogic.RANK_UPDATE_CHECK) { runCatching { AppUpdate.startCheck(ctx) } }   // T-318c
     }
 
+    // T-737: see the start load below
+    var reloadAfterBlock by remember { mutableStateOf(false) }
+    LaunchedEffect(reloadAfterBlock, AppVpn.blocked) {
+        if (!reloadAfterBlock || AppVpn.blocked) return@LaunchedEffect
+        val u = PlaylistStore.savedUrl(ctx) ?: return@LaunchedEffect
+        while (PlaylistStore.loading || AppNav.playing || adding) delay(500)
+        val startedAt = System.currentTimeMillis()
+        val skip = !SettingsLogic.refreshDue(PlaylistRefresh.effective(ctx, u), PlaylistRefresh.lastFor(ctx, u), startedAt, General.zone())
+        if (!skip || PlaylistStore.channels.isEmpty()) {
+            val ok = PlaylistStore.load(ctx, u, false, skip)
+            if (StartupLogic.shouldMarkRefreshed(ok, skip, PlaylistStore.refreshError)) PlaylistRefresh.markFor(ctx, u)
+        }
+        StartQueue.run(StartQueueLogic.RANK_OTHERS) { runCatching { PlaylistStore.refreshOthersDue(ctx, launchStartedAt = startedAt) } }
+        reloadAfterBlock = false
+    }
+
     LaunchedEffect(Unit) {
         val emptyAtStart = adding   // T-548: read before the first wait (with resumeAdd the effect ends below)
         // T-285a: every way out (no saved playlist, resumed add, early return of load, error, cancel) ends the pending start
@@ -751,7 +774,10 @@ private fun AppContent() {
             // T-048b: the plan of this playlist (its own, otherwise the general one)
             val startedAt = System.currentTimeMillis()
             val skip = !RefreshTestHook.due && !SettingsLogic.refreshDue(PlaylistRefresh.effective(ctx, u), PlaylistRefresh.lastFor(ctx, u), startedAt, General.zone())
+            val blockedBefore = NetGate.blocked
             val ok = try { PlaylistStore.load(ctx, u, false, skip, startup = true) } finally { startupPending = false; PlaylistStore.dropHomeSnap() }
+            // T-737: the load of the start met the kill switch: it runs again when the gate opens
+            if (NetGate.blocked || (blockedBefore && (PlaylistStore.refreshError != null || PlaylistStore.channels.isEmpty()))) reloadAfterBlock = true
             // T-172 (#233): a failed download with the stored list on screen must not count as today's refresh
             if (StartupLogic.shouldMarkRefreshed(ok, skip, PlaylistStore.refreshError)) PlaylistRefresh.markFor(ctx, u)
             // Other playlists with their own plan that is due: in the background, after the first screens
@@ -1203,6 +1229,16 @@ private fun AppContent() {
     // Settings "Play last channel / last movie or series at start" (once per app start).
     // What counts is what ran last: a channel or a movie / series.
     LaunchedEffect(hasChannels) {
+        // T-735: the last channel would connect before the tunnel is up and break when it comes up
+        // T-737: with the kill switch it also waits while the app is blocked; "Reconnect" or "Continue without VPN" opens it
+        if (hasChannels && !General.startupHandled && (AppVpn.connectingAtStart || AppVpn.blocked)) {
+            val used = StartGate.used
+            val wasBlocked = AppVpn.blocked
+            AppVpn.awaitStart()
+            snapshotFlow { AppVpn.blocked }.first { !it }
+            // A key pressed during the wait: the viewer is already busy, nothing is opened over that
+            if (StartGate.used && (!used || wasBlocked)) General.startupHandled = true
+        }
         val all = PlaylistStore.channels   // T-263: read when the effect runs, not while composing
         if (all.isNotEmpty() && !General.startupHandled && WatchNext.request == null && PreviewRow.request == null) {
             General.startupHandled = true

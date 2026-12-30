@@ -62,7 +62,7 @@ fun buildMainPlayer(ctx: Context): BuiltPlayer {
             // T-152: HLS whose live channels have no IDR frames (open GOP) only starts with non-IDR keyframes allowed
             NonIdrHlsMediaSourceFactory(
                 // T-719: the larger read-ahead for movies (off by default) sits behind the finished downloads and the live buffer
-                TapAwareDataSource.Factory(DownloadStore.playbackFactory(ctx, ReadAhead.factory(ctx, HostFailover.DataSourceWrapper.Factory(DefaultDataSource.Factory(ctx, http))) { loadControl.isMovie })),
+                TapAwareDataSource.Factory(DownloadStore.playbackFactory(ctx, ReadAhead.factory(ctx, HostFailover.DataSourceWrapper.Factory(GatedDataSource.Factory(DefaultDataSource.Factory(ctx, http)))) { loadControl.isMovie })),
                 // MKV files without a Cues index stay seekable (#10, see CuelessMkvExtractor)
                 // T-268: live MPEG-TS keeps its sample times continuous when the provider's clock jumps (see TsSpliceExtractor)
                 { dsf -> DefaultMediaSourceFactory(ctx, TsSpliceExtractor.Factory(CuelessMkvExtractor.Factory(), tsSplice)).setDataSourceFactory(dsf) },

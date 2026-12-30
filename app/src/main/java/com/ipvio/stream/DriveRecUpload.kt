@@ -38,6 +38,7 @@ class DriveRecUploadWorker(ctx: Context, params: WorkerParameters) : CoroutineWo
         if (!DriveSync.available() || !DriveSync.connected || !file.isFile) return Result.success()
         val rec = Recorder.list(c).firstOrNull { it.file == file }
         if (rec == null || rec.running || rec.uploaded) return Result.success()
+        if (NetGate.blocked) return Result.retry()   // T-737: later, as without a network
         DriveRecUpload.progress[path] = 0
         try {
             val foreground = goForeground(c, path, rec.title)

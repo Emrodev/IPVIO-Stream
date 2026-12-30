@@ -113,6 +113,8 @@ object Lang {
         loadT676Texts()  // T-676: last picture when changing channels
         loadT738Texts()  // T-738: empty serial number and device IDs of a portal
         loadT731Texts()  // T-731: what the content choice hides
+        loadT735Texts()  // T-735: VPN at the start
+        loadT736Texts()  // T-736: VPN dropped or server silent
         loadT713Texts()  // T-713: automatic reminders, own servers, football field
         loadT714Texts()  // T-714: technical window by key, button position, colour designs
         loadT715Texts()  // T-715, T-716: keys of the TV remote, buttons in the live view
@@ -141,6 +143,7 @@ object Lang {
         loadT362Texts()  // T-362: "Always show playback options" switch
         loadT276Texts()  // T-276d: smart categories
         loadT479Texts()  // T-479: settings search words for what came from dev
+        loadT737Texts()  // T-737: VPN kill switch
         loadT647Texts()  // T-647: sports of the extra sources
         // 1.4.5: only registered here; I18nCore parses a language the first time it is used (German: never)
         I18nCore.loadColumn(I18nCore.CODES.indexOf("nl"), DictNl1, DictNl2, DictNl3, DictNl4, DictNl5, DictNl6, DictEnNl, DictNlW, DictT051Nl, DictT055Nl, DictT070Nl, DictT071Nl, DictT078Nl, DictT079Nl, DictTrailerNl, DictT080Nl, DictT081Nl, DictT106Nl, DictT109Nl, DictLastModNl)

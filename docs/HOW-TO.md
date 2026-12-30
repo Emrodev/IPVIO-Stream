@@ -369,7 +369,7 @@ To undo everything, choose **Reset all keys**, or hold Back for 5 seconds in the
 
 ### Use a VPN or another DNS server
 Both are under **Settings > General**.
-- **VPN:** download a WireGuard file (`.conf`) from your VPN provider and choose it. There is no kill switch.
+- **VPN:** download a WireGuard file (`.conf`) from your VPN provider and choose it. "Kill switch" (off by default) blocks the internet of this app while the VPN is not connected. It does not cover other apps, external players or the device.
 - **DNS server:** pick Cloudflare, Google, Quad9 or your own address, then **Test DNS**. It does not apply to the video stream itself.
 
 ---

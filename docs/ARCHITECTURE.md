@@ -71,6 +71,8 @@ Technology stack (audit section 3):
 
 Android components declared in `AndroidManifest.xml:54-90`: `MainActivity`, `RestartActivity` (process `:restart`), `FileProvider`, `ReminderReceiver`, `VodDownloadService` (type dataSync), `RecordService` (type dataSync), `BootReceiver` (exported).
 
+Application class `IpvioApp` (T-737): its only work is to install the gate of the VPN kill switch (`NetGate`) before anything can send a request, also in processes started by WorkManager, an alarm or a boot receiver.
+
 Logical building blocks, derived from the audit's feature table. The package is flat, so these are groupings, not packages:
 
 | Block | Main files |
@@ -83,7 +85,7 @@ Logical building blocks, derived from the audit's feature table. The package is 
 | Phone server | `PhoneImport.kt`, `RemoteHub.kt`, `RemoteLogic.kt`, `RemoteUi.kt` |
 | Local data | `Store.kt`, `Profiles.kt`, `Backup.kt`, `Secrets.kt`, `Parental.kt`, `ParentalLogic.kt` |
 | Discover (T-275) | `DiscoverScreen.kt` (screen, `DiscoverGate`, `DiscoverSession`), `DiscoverIntro.kt`, `DiscoverSettingsPage.kt`, `DiscoverStore.kt`, `DiscoverPool.kt`; pure logic with JVM tests: `DiscoverLogic.kt` (engine), `DiscoverPrefsLogic.kt`, `DiscoverPoolLogic.kt`, `DiscoverScreenLogic.kt`, `DiscoverMenuLogic.kt`, `DiscoverSettingsLogic.kt`, `DiscoverIntroLogic.kt`; texts in `DictT275.kt` |
-| Network and security | `Net.kt`, `TlsFallback.kt` |
+| Network and security | `Net.kt`, `TlsFallback.kt`, `NetGate.kt`, `GatedDataSource.kt` (VPN kill switch, T-737: every new network path must pass it, see `docs/SECURITY.md`) |
 | Updates | `AppUpdate.kt`, `Round17Logic.kt` (contains `UpdateLogic`), `Updater.kt` |
 | Languages | `Lang.kt`, `I18nCore.kt` (16 languages), dictionaries `Dict*` |
 
