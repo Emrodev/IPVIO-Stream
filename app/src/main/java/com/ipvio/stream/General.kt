@@ -362,7 +362,7 @@ class BootReceiver : BroadcastReceiver() {
         runCatching { PlannedRecordings.schedule(c) }   // T-707
         if (!General.autoStartEnabled(c) && !Boomer.isOn(c)) return
         try {
-            c.startActivity(Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            c.startActivity(Intent(c, AppActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (e: Exception) {
         }
     }

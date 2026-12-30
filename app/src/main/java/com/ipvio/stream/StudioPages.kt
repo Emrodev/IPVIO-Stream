@@ -44,6 +44,7 @@ internal object StudioPages {
             StudioSub.ACCENT -> AccentPicks(st)
             StudioSub.CUSTOM -> CustomColours(st)
             StudioSub.BACKGROUND -> BackgroundPicks(st)
+            StudioSub.ICON -> IconPicks(st)
             null -> when (page) {
                 StudioLogic.VIEW -> ViewRail(st)
                 StudioLogic.DESIGN -> DesignRail(st)
@@ -272,6 +273,9 @@ private fun DesignRail(st: StudioState) {
         CUSTOM_SLOT
     )
     StudioLink(StudioSub.BACKGROUND, Lang.tr(Look.BGS[Look.bgIdx].name), listOf(now.bg, now.surf2), top, "Die Farbe der Seite und der Flächen darauf.", Look.BGS[Look.bgIdx].name)
+    // T-740: icon and banner on the home screen of the device
+    val icon = AppIconLogic.byId(AppIcon.current).title
+    StudioLink(StudioSub.ICON, Lang.tr(icon), emptyList(), top, APP_ICON_HINT, icon)
 
     StudioChoice(
         "Fokus", FOCUS_NAMES, Look.focusStyle, top,
@@ -407,6 +411,12 @@ private fun BackgroundPicks(st: StudioState) = Look.BGS.indices.forEach { i ->
     StudioPick(Look.BGS[i].name, Look.bgIdx == i, listOf(p.bg, p.surf2), p) {
         AppSettings.setLook(st.ctx, Look.accentIdx, Look.custom, i, Look.motionChoice, Look.uiScale, Look.custom2)
     }
+}
+
+/** T-740: OK switches at once. It cannot be tried in the preview, because it changes the home screen of the device and not the app. */
+@Composable
+private fun IconPicks(st: StudioState) = AppIconLogic.ALL.forEach { i ->
+    StudioPick(i.title, AppIcon.current == i.id, emptyList(), null, listOf(APP_ICON_HINT, APP_ICON_WAIT), picture = AppIcon.picture(i.id)) { AppIcon.set(st.ctx, i.id) }
 }
 
 private const val CUSTOM_SLOT = "Farbe wählen"

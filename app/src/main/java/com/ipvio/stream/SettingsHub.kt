@@ -123,6 +123,7 @@ internal val SETTING_HITS = listOf(
     SettingHit("Schriftgröße der ganzen App", 3, "text schrift font", "Schriftgröße"),
     SettingHit("Farbthema", 3, "theme farbe color design", "Farbthema"),
     SettingHit("Eigene Farben", 3, "farbe color", "Eigene Farben"),
+    SettingHit("App-Symbol", 3, "icon logo launcher banner startbildschirm", "App-Symbol"),   // T-740
     SettingHit("Anzeigegröße", 3, "größe skalierung scale size", "Anzeigegröße"),
     SettingHit("Animationen", 3, "bewegung motion", "Animationen"),
     SettingHit("Fokus", 3, "fokus focus markierung weiß akzent umrandung rahmen", "Fokus"),
