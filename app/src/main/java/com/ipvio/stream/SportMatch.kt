@@ -358,8 +358,8 @@ private fun AlertsButton(g: SportData.Game, ctx: android.content.Context) {
 }
 
 private fun LazyListScope.overviewItems(g: SportData.Game, det: SportMatch.Detail?, done: Boolean, kind: Int) {
-    // T-711: the field of a running football game; not with hidden results (the last play tells the score)
-    if (g.state == 1 && g.situation != null && !SportFilterLogic.hidesScore(SportHubPrefs.hideResults, g.state)) item(key = "field") {
+    // T-711: the field of a running football game; T-713: with a switch of its own
+    if (SportHubPrefs.showField && g.state == 1 && g.situation != null) item(key = "field") {
         HubFieldPanel(g, Modifier.fillMaxWidth())
     }
     item(key = "panels") {

@@ -10,13 +10,45 @@
 
 - TV guide, archive and search now fill in by themselves when the guide finishes loading while they are open; before, "No program available" or missing hits stayed until the page was opened again. Nothing changes while keys are pressed or under the cursor (T-733). Not device tested.
 
+- Three points of #555: after three episodes without a key press the player asks "Still watching?" before the next one starts; switch it off under Settings > Player > "Ask after three episodes" (T-727). Hold OK on a channel > "Time offset in the TV guide …" moves the guide of this channel by up to 3 hours (T-728). DVB subtitles of a live channel whose clock is far away from the picture are corrected automatically (T-729). Device test reported as passed.
+
+- After the first device test: the window for the function of a remote key has one tab per topic, and a second quick press of a key counts as holding it, for remotes that report no hold (T-722). The series page layout "Episode cards" is now called "TIVIM8" and has the seasons as tabs above the cards, so the cursor no longer jumps to "Play"; the settings show a real series page as preview (T-723). "Recently watched" in the Live TV player can be hidden (T-724). "10 seconds back" on a channel with archive stays in the Live TV player and shows a timeline (T-725). Friendlier text about the PIN of the Kids profile (T-726). Device test reported as passed.
+
+- Live TV (#638, by @jo2dan94, extended): a provider category called "ALL", "HOME", "SEARCH" or like another built-in row opens its own channels, also in the channel list of the player; searching for such a name no longer ends the app. Switching, reloading or adding a playlist works while shown playlists are rebuilt in the background (#642, by @jo2dan94, extended); the other due playlists are no longer affected by that stop. Device test reported as passed.
+
+- Fixes by @jo2dan94 (#639, #640, #643 to #651): a movie from the system's Watch Next row starts also when its address has to be looked up; a shortcut pressed while no playlist is loaded is dropped after 2 hours; the titles of a deleted playlist that was shown next to the main one leave the screen at once; the content mode ("Live TV only" and so on) also applies to titles loaded later; a new address of a shown playlist is taken over also when a load is running; "Reset all settings" leaves the trailers off; episode progress keeps to its limit of series. Less work on the main thread when a playlist is added, its categories are chosen, the Drive page opens and Trakt is disconnected. Not device tested.
+
+- Keys of the TV remote (T-715): the new tab Settings > General > "Remote" gives keys their own function, for a press and for a hold: a held OK or arrow in the Live TV player, the color keys, and Info, Guide, Menu, Subtitles and others. "Add key" learns any other key the device passes on. Nothing is assigned at first, so everything works as before. Back, digits and volume stay free. Holding Back for 5 seconds in the player gives all keys except the color keys their normal function again. Off in the Kids profile and the simple mode. Not device tested.
+
+- Live TV player (T-716): arrange the buttons in the picture. Player menu > "Arrange buttons", or Settings > Live TV & guide > "Arrange in the live view": OK picks up a button, Left and Right move it, Up hides it. The lists in the settings stay. Not device tested.
+
+- Series page on TV (T-717): choose between three layouts under Settings > View > "Series page": "Two columns" (as before), "Classic" (info on top, seasons and large episode rows below) and "TIVIM8" (the seasons as tabs, one season as a row of cards). With the last two, a series also opens as a full page from the cinema view. Not device tested.
+
+- Live TV (#612): new switch "Qualities from all categories" under Settings > Live TV & guide, off by default: holding OK on a channel lists its qualities from all categories, not only from the open one. The channel list itself is unchanged, hidden and private categories add nothing, and it needs "Bundle channel qualities" (on by default). Favorites, own channel lists and recordings are as before. Device test reported as passed.
+
+- New switch "Larger read-ahead for movies (beta)" under Settings > Player > "Network and frame rate", off by default (#586, T-719). Movies and episodes are read further ahead into working memory, up to 128 MB on top of the player buffer, over the same single connection, to bridge short slowdowns of line or provider. Only on devices with Android 8.1 or newer and more than 3 GB of working memory; not for Live TV, catch-up, downloads, HLS or DASH. It does not help when the line is permanently slower than the movie. Device test reported as passed.
+
+- Diagnostics report: for every movie and episode a new line "Movie buffer" with bitrate, byte limit, the most that was buffered and, for each interruption, the seconds in the buffer and the seconds until it went on. Numbers only, no address, title or account (#586, T-719 step 1). Device test reported as passed.
+
+- Incognito mode (T-720): while it is on, the app remembers nothing: no history, no "Continue watching", no watched marks, no search history. Switch it in the player menu, under Settings > Storage > "History" or with a color key. It ends when you switch it off or close the app; an eye icon shows that it is on. Not device tested.
+
+- Profile pictures (T-721): twelve drawn pictures to choose from under Settings > Profiles > "Choose picture", shown at "Who's watching?" and in the header. Without a picture the first letter stays. Not device tested.
+
+- Color keys on the phone page (T-714): the actions are sorted into "Player", "Live TV", "Movies and series" and "General". "Technical info (popup)" shows the technical window for 8 seconds (before: one line of text), the new "Technical info (stays on)" keeps it until the key is pressed again. Assigned keys keep working. Not device tested.
+
+- Live TV player (T-714): new setting "Button position" under Settings > Live TV & guide: left (as before), center or right. Not device tested.
+
+- Design and color (T-714): eight more designs that only change colors, 15 in all: Northern lights, Cherry blossom, Campfire, Lemonade, Fog, Espresso, Wine cellar and Lagoon, with four new backgrounds. Not device tested.
+
+- Settings > Playlists has the new tab "Own servers" with Jellyfin, Tvheadend and the network folder for recordings; the settings search finds them (T-713). Not device tested.
+
 - Live TV: new switch "Use open channel data" under Settings > Live TV and Settings > Parental controls, off by default (T-712). It adds the genres and adult marks of the open collection iptv-org to the app's own detection, for live channels only: more channels appear in the genre categories, and marked adult channels follow your parental control settings. It never removes a channel from a genre or clears an adult one, and it does not know every channel. With a PIN and hidden adult content it can only be switched off under Parental controls. The collection sees your device's IP address. How many channels of a real playlist it knows has not been measured; not device tested.
 
-- Sports Hub (#624): the page of a running NFL or college football game shows a small playing field with the ball, down and distance and the last play. It lags by the delay of the score window and is hidden with "Hide results". Uses data already loaded; not tested during a live game.
+- Sports Hub (#624): the page of a running NFL or college football game shows a small playing field with the ball, down and distance and the last play. It lags by the delay of the score window and can be switched off with "Football field" under Settings > Sports Hub and in the player menu of live channels (T-713). Uses data already loaded; not tested during a live game.
 
 - Recordings can be copied to a WebDAV folder on your own NAS or PC (#623), by hand or automatically after each recording; the file on the device stays. Settings > Live TV. SMB shares and playing files from a share are not included yet. Not tested with a server.
 
-- Jellyfin (#621), first step: Settings > Playlists > "Jellyfin" signs in to your own server and plays its movies and episodes directly, from the position the server stored. Read-only: progress is not sent back, and these titles do not appear in the app's history. Not tested with a server.
+- Jellyfin (#621), first step: Settings > Playlists > "Own servers" > "Open Jellyfin" signs in to your own server and plays its movies and episodes directly, from the position the server stored. Read-only: progress is not sent back, and these titles do not appear in the app's history. Not tested with a server.
 
 - Tvheadend (#622): when you add a Tvheadend server's channel playlist, the app now loads the server's TV guide by itself. It works with open access or an access code in the address; login with user name and password is not supported yet. Not tested with a server.
 
@@ -32,7 +64,7 @@
 
 - TV guide: a provider guide that is shifted by hours is now detected and corrected by comparing it with the provider's short guide of a few channels (#615). On by default, with a switch and the detected value under Settings > Live TV, TV guide. An own TV guide is not changed. Not device tested.
 
-- New: "Reminders by word" (#614). Enter a league, team or name under Settings > Live TV and the app sets reminders for matching programmes of the TV guide by itself (look ahead 6 to 48 hours, at most 5 per word). Holding OK on a programme in the TV guide saves its title. It searches only while the app is open. Not device tested.
+- New: "Automatic reminders" (#614, T-713). Enter a programme, team or league under Settings > Live TV and the app sets reminders for matching programmes of the TV guide by itself (look ahead 6 to 48 hours, at most 5 per name). Holding OK on a programme in the TV guide and choosing "Remind automatically …" uses its title or a name of your own. It searches only while the app is open. Not device tested.
 
 - Live TV can read events and start times from channel names, for pay-per-view and sports channels without a guide (#613). Switch "Event times from channel names" under Settings > Live TV, off by default. The event shows as a programme, the new category "Events by time" lists what is on or coming up, and the Sports Hub can find it. A real guide entry always wins; channel names and favorites do not change. Not device tested.
 

@@ -33,6 +33,16 @@ object WatchListLogic {
         return out
     }
 
+    /** [s] in at most [max] characters, cut between two words: a half word would never be found in a title. */
+    fun cut(s: String, max: Int): String {
+        if (s.length <= max) return s
+        val head = s.take(max)
+        return (if (s[max].isLetterOrDigit()) head.dropLastWhile { it.isLetterOrDigit() }.ifBlank { head } else head).trim()
+    }
+
+    /** A programme title for a menu row. */
+    fun short(title: String): String = cut(title.trim(), 40).let { if (it.length < title.trim().length) "$it …" else it }
+
     /** Whole words only: "art" does not match "Party"; several words must stand next to each other. */
     fun matches(text: String, word: List<String>): Boolean {
         if (word.isEmpty() || !text.contains(word[0], ignoreCase = true)) return false
@@ -43,7 +53,7 @@ object WatchListLogic {
 
     /** The list with [word] added, unchanged when the word is too short, already there or the list is full. */
     fun add(words: List<String>, word: String): List<String> {
-        val w = word.replace('\n', ' ').replace('\t', ' ').trim().take(MAX_LENGTH).trim()
+        val w = word.replace('\n', ' ').replace('\t', ' ').trim().let { cut(it, MAX_LENGTH) }
         val key = tokens(w)
         if (key.sumOf { it.length } < 2 || words.size >= MAX_WORDS || words.any { tokens(it) == key }) return words
         return words + w

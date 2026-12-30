@@ -46,7 +46,8 @@ object EpgFull {
         if (url != null && !EpgNet.nothing.skip(url, nowMs)) {
             val body = EpgNet.fetch(url)
             if (body != null) {
-                val out = Epg.parseListings(body) { _, e -> e > from }
+                val min = Xmltv.offsetOf(item)   // T-728
+                val out = EpgOffsetLogic.shift(Epg.parseListings(body) { _, e -> e + min * 60L > from }, min)
                 if (out.isNotEmpty()) { cache[item.id] = nowMs to out; return out }
                 EpgNet.nothing.empty(url, System.currentTimeMillis())
             }

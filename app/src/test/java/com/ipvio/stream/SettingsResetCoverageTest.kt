@@ -65,6 +65,7 @@ class SettingsResetCoverageTest {
         "PlaybackPrefs.setSoundMode" to "PlaybackPrefs.setSoundMode(", "PlaybackPrefs.setFpsAlways" to "PlaybackPrefs.setFpsAlways(",
         "PlaybackPrefs.setHomePreview" to "PlaybackPrefs.setHomePreview(",
         "PlaybackPrefs.setKeepFrame" to "PlaybackPrefs.setKeepFrame(",
+        "PlaybackPrefs.setReadAhead" to "PlaybackPrefs.setReadAhead(",   // T-719
         "LiveSettings.setTimeshift" to "LiveSettings.setTimeshift(", "LiveSettings.setBufferMb" to "LiveSettings.setBufferMb(",
         "LiveSettings.setRewindMin" to "LiveSettings.setRewindMin(", "LiveSettings.setBufferDir" to "LiveSettings.setBufferDir(",
         "LiveSettings.setRecDir" to "LiveSettings.setRecDir(", "LiveSettings.setRecPad" to "LiveSettings.setRecPad(",
@@ -82,6 +83,7 @@ class SettingsResetCoverageTest {
         "Xmltv.setOwnFirst" to "Xmltv.setOwnFirst(", "Xmltv.setPreferGuideLogos" to "Xmltv.setPreferGuideLogos(",
         "AudioLevel.setMode" to "AudioLevel.reset(", "AudioLevel.setCustom" to "AudioLevel.reset(",
         "SportHubPrefs.setJump" to "SportHubPrefs.setJump(", "SportHubPrefs.setHideResults" to "SportHubPrefs.setHideResults(",
+        "SportHubPrefs.setShowField" to "SportHubPrefs.setShowField(",   // T-713
         "SportHubPrefs.setStart" to "SportHubPrefs.resetLayout(", "SportHubPrefs.showTab" to "SportHubPrefs.resetLayout(",
         "SportAlerts.setEnabled" to "SportAlerts.resetSettings(", "SportAlerts.setRemindersOn" to "SportAlerts.resetSettings(",
         "DiscoverStore.setFlag" to "DiscoverStore.resetSettings(",
@@ -101,6 +103,8 @@ class SettingsResetCoverageTest {
         "Parental.setHide", "Parental.setHomeHide", "Parental.setPin", "Parental.setPinFor", "PrivateCats.setParental",   // child protection
         "Profiles.setAsk",                                         // part of the profile setup
         "Profiles.setAskAdultPin",                                 // T-688: child protection, only with the main PIN
+        "Profiles.setPicture",                                     // T-721: part of the profile, like its name
+        "Incognito.set",                                           // T-720: never stored, ends with the app
         "Parental.setPinOnly",
         "Kids.setAge", "Kids.setUnrated", "Kids.setLiveIds",       // T-688: settings of the Kids profile
         "PlaylistRefresh.set", "PlaylistMode.set"                  // per playlist
