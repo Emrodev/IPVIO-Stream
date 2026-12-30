@@ -149,6 +149,9 @@ The status list lives only in `docs/tasks/WORK_STATE.md` and `docs/REFACTORING-P
 - Merge `dev` into `main` with **"Create a merge commit"**, not squash. This keeps `dev` related to `main`.
 - Prepare a release in `dev`: raise `versionCode` and `versionName` in `app/build.gradle.kts`, add the CHANGELOG entry. After the merge into `main`, `release.yml` publishes `v<versionName>`. Manual fallback: `docs/RELEASE.md`.
 - No force pushes to `main` or `dev`.
+- **Only three permanent branches exist: `main`, `dev` and `gh-pages`** (maintainer decision, December 2026). Every other branch is temporary and **must always be deleted as soon as its work is finished**, on GitHub and locally. This covers feature, fix, `claude/*`, `audit/*`, `release/*` and helper branches such as `device-reports` and `test/speed-compare-results`.
+  - Finished means merged into `dev`, or dropped by the maintainer's decision. Before deleting a branch with unmerged commits, show them to the maintainer and ask.
+  - The session that created a branch deletes it. If it cannot, its report names the branch so the maintainer can delete it.
 - **Before every release** (before the `dev` to `main` merge, before any "release" step, and whenever the maintainer says "release"): run the skill `/pre-release-check` (`.claude/skills/pre-release-check/SKILL.md`, script `.claude/scripts/pre-release-check.py`). Show the maintainer every ERROR and WARN. Do not call a release ready while an ERROR is open.
 
 ## 17. Tests for every change
