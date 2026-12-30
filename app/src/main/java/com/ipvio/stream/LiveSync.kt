@@ -314,6 +314,7 @@ object LiveSync {
             }
             val me = Backup.deviceId(c)
             val present = HashSet<String>()
+            var failedAny = false
             var complete = true
             for (r in files) {
                 val dev = r.deviceId ?: continue
@@ -323,7 +324,7 @@ object LiveSync {
                 if (seen[r.id] == r.modified && remote.containsKey(dev) && ExtSync.knows(dev)) continue
                 val got = DriveSync.download(c, r)
                 val text = got.getOrNull()
-                if (text == null) { got.exceptionOrNull()?.let { failed(it) }; complete = false; continue }
+                if (text == null) { failedAny = true; got.exceptionOrNull()?.let { failed(it) }; complete = false; continue }
                 val logs = withContext(Dispatchers.IO) { parseLive(text)?.also { ExtSync.onRemote(dev, text) } } ?: continue
                 remote[dev] = logs
                 seen[r.id] = r.modified
@@ -332,8 +333,8 @@ object LiveSync {
             // A device whose live file is gone (deleted in Drive) no longer counts
             if (remote.keys.retainAll(present)) unmerged = true
             ExtSync.keepRemotes(present)
-            lastOk = System.currentTimeMillis()
-            lastError = ""
+            // A failed download keeps its error and does not count as a successful sync
+            if (!failedAny) { lastOk = System.currentTimeMillis(); lastError = "" }
             recordExt(c, complete)
             if (!unmerged || !merge(c)) return
             // Our own file should show the merged state too (keeps tombstones of other devices alive)
