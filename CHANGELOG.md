@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- The slideshow at the top of Home, Movies, Series and the hubs now shows other titles every day (T-734). Before, it always took the first trending titles in the order of the playlist, so the same film could stay in first place for weeks. Not device tested.
+
 - Xtream: a list that arrives much too short (reported: 6 of 37,192 movies after adding a second playlist) is no longer taken as complete (T-730). The app loads that part again on its own and asks for missing categories one by one; if titles are still missing, it shows what came and says "The playlist arrived incomplete. Please try again later.". Categories that are empty at the provider are not reported. Deleting a playlist now also forgets how it was loaded and its content choice, so adding it again starts fresh. The log of the report later showed another cause (T-731, next entry); this stays as a safeguard. Not device tested.
 
 - Playlists: titles hidden by a content choice are now visible as such (T-731). Up to 1.6 a deleted playlist kept its content choice; adding the same address again used it without asking, so most of a complete download was hidden (reported: 59,214 of 62,430 entries). Adding a playlist now always starts without an old choice. Settings > Playlists shows how many entries or categories your choice hides, and the diagnostics log names the choice. **Changed:** the country question no longer starts with other languages switched off; everything is selected and you leave out what you do not want. Large playlists can therefore take longer to load and need more memory if you leave nothing out. Choices of playlists you already have stay as they are; to show everything, use "Choose content" > "Load everything". Not device tested.

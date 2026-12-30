@@ -1,3 +1,8 @@
+## UPDATE 2026-12-30 - T-734 daily titles of the big picture (branch claude/lucid-dirac-kbrd5w)
+
+- `docs/tasks/T-734-daily-big-picture.md`, B-1146. Run here: `testDebugUnitTest` 5,145 tests, 0 failed, 3 skipped; check scripts clean. Android Lint not run. **Not device tested.** Next: device steps of the task file.
+- Open: "Top 10 today" is in playlist order, not in TMDB's order (maintainer decides). Next free: T-735, B-1147.
+
 ## UPDATE 2026-12-30 - pull requests #638 to #653 reviewed again (branch claude/fervent-lovelace-vk94hs)
 
 - Merged into `dev`: #653. #652 had conflicts with T-730 to T-733; they are resolved on this branch, with #638 and #642 as corrected there.

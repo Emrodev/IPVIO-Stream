@@ -69,7 +69,12 @@ private object HeroCache {
     val byTab = HashMap<Int, Pair<List<String>, List<Item>>>()
     /** T-285e: the tab whose titles the big picture shows now (-1: none yet) */
     var shownTab = -1
+    /** T-734: the day those titles were picked for */
+    var shownDay = -1L
 }
+
+/** T-734: today's number for the choice of the big picture. */
+private fun heroToday(): Long = System.currentTimeMillis().let { HeroPickLogic.day(it, java.util.TimeZone.getDefault().getOffset(it)) }
 
 private object HomeReturn {
     var returning = false
@@ -785,17 +790,24 @@ fun HomeScreen(
     val trendHub = remember(hubData, hubView, data.hubTrend) { data.hubTrend.filter(hubFilter) }
     val watchHub = remember(hubData, hubView, watchHome) { watchHome.filter(hubFilter) }
     val recentHub = remember(hubData, hubView, histHome) { histHome.filter(hubFilter) }
-    val candidates = remember(all, trendItems, rowMovies.size, rowSeries.size, tab, trendHub, hubNew) {
+    // T-734: other titles every day; a new day counts in a pause without key presses
+    val heroDay by produceState(heroToday()) {
+        while (true) {
+            delay(HeroPickLogic.DAY_CHECK_MS)
+            if (heroToday() != value) { Calm.await(); value = heroToday() }
+        }
+    }
+    val candidates = remember(all, trendItems, rowMovies.size, rowSeries.size, tab, trendHub, hubNew, heroDay) {
         when (tab) {
-            MenuLogic.ANIME, MenuLogic.KIDS -> (trendHub.take(8) + hubNew)
-            1 -> (trendItems.filter { it.kind == Kind.MOVIE }.take(8) + rowMovies.takeLast(30).reversed())
-            2 -> (trendItems.filter { it.kind == Kind.SERIES }.take(8) + rowSeries.takeLast(30).reversed())
-            else -> HomeSnapshotLogic.heroCandidates(trendItems, rowMovies, rowSeries) { it.id }
-        }.distinctBy { it.id }
+            MenuLogic.ANIME, MenuLogic.KIDS -> HeroPickLogic.candidates(trendHub, hubNew, heroDay) { it.id }
+            1 -> HeroPickLogic.candidates(trendItems.filter { it.kind == Kind.MOVIE }, rowMovies.takeLast(30), heroDay) { it.id }
+            2 -> HeroPickLogic.candidates(trendItems.filter { it.kind == Kind.SERIES }, rowSeries.takeLast(30), heroDay) { it.id }
+            else -> HomeSnapshotLogic.heroCandidates(trendItems, rowMovies, rowSeries, heroDay) { it.id }
+        }
     }
     // T-338: the big picture's candidates of the home page, on every tab (the snapshot is written on every tab)
-    val homeCandidates = remember(all, trendItems, rowMovies.size, rowSeries.size) {
-        HomeSnapshotLogic.heroCandidates(trendItems, rowMovies, rowSeries) { it.id }
+    val homeCandidates = remember(all, trendItems, rowMovies.size, rowSeries.size, heroDay) {
+        HomeSnapshotLogic.heroCandidates(trendItems, rowMovies, rowSeries, heroDay) { it.id }
     }
     // T-285f: until the lookup below has filled the big picture, the titles the stored index has a picture for are drawn in the
     // same frame as the rows (memory only). Before, the picture came about 0.4 s after the cached rows and pushed them down.
@@ -954,7 +966,7 @@ fun HomeScreen(
         val hit = HeroCache.byTab[tab]
         if (hit != null && hit.first == ids) {
             if (ready.toList() != hit.second) { ready.clear(); ready.addAll(hit.second) }
-            HeroCache.shownTab = tab
+            HeroCache.shownTab = tab; HeroCache.shownDay = heroDay
             return@LaunchedEffect
         }
         // T-285e: the pictures shown stay when they are all still candidates of the same tab (the full list replaced the cached
@@ -962,9 +974,9 @@ fun HomeScreen(
         // ones are looked up and appended. Otherwise the old pictures stay until the first new one is found and are then
         // replaced at once (before: cleared first, so the picture vanished and the rows moved up while it was looked up).
         val byId = candidates.associateBy { it.id }
-        val kept = TrendingLogic.keepHero(ready.map { it.id }, ids, HeroCache.shownTab == tab).mapNotNull { byId[it] }
+        val kept = TrendingLogic.keepHero(ready.map { it.id }, ids, HeroCache.shownTab == tab && HeroCache.shownDay == heroDay).mapNotNull { byId[it] }
         if (kept.isNotEmpty() && kept != ready.toList()) { ready.clear(); ready.addAll(kept) }
-        HeroCache.shownTab = tab
+        HeroCache.shownTab = tab; HeroCache.shownDay = heroDay
         var swapped = kept.isNotEmpty() || ready.isEmpty()
         val taken = kept.mapTo(HashSet()) { it.id }
         // T-285e: two passes. First the titles the stored index knows with a backdrop (no file read, no network), so the first
@@ -995,6 +1007,10 @@ fun HomeScreen(
         quickFirst?.let { MetaRepo.basic(ctx, it) }
         if (!swapped) ready.clear()   // none of the new candidates has a picture
         HeroCache.byTab[tab] = ids to ready.toList()
+        // T-734: titles already looked up are taken first, so a trending title without stored info would never get its turn:
+        // look the day's ones up now, for the next start
+        Calm.await()
+        for (c in candidates.take(HeroPickLogic.TREND_MAX)) if (MetaRepo.cached(c) == null) MetaRepo.basic(ctx, c)
     }
     // Switched here from another screen via the sidebar (e.g. search): focus the content
     // T-069b: composed while hidden under a page (e.g. back from the player to a detail page): the focus steps below run
@@ -1138,7 +1154,9 @@ fun HomeScreen(
         delay(HomeSnapshotLogic.WRITE_DELAY_MS)
         while (!Calm.isCalm(CalmLogic.HOME_QUIET_MS)) delay(2_000)
         val n = HomeSnapshotLogic.PERSONAL_ROW
-        val picked = homeCandidates + newMovies + newSeries + trendItems.take(n) + topM.take(n) + topS.take(n) + nowChannels +
+        // T-734: the trending titles of the next days too, so the big picture of the next start does not change when the list is there
+        val nextHero = (1..HeroPickLogic.DAYS_AHEAD).flatMap { d -> HeroPickLogic.trending(trendItems, heroDay + d) { it.id } }
+        val picked = homeCandidates + nextHero + newMovies + newSeries + trendItems.take(n) + topM.take(n) + topS.take(n) + nowChannels +
             live.take(HomeSnapshotLogic.LIVE_ROW) + resumeList.take(n).map { it.second } + histHome.take(n) + watchHome.take(n) +
             favLiveHome.take(n) + favVod.take(n)
         withContext(BgWork.io) { PlaylistStore.writeHomeSnapshot(ctx, all, picked, profile) }
