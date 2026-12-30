@@ -379,6 +379,7 @@ All files are in `app/src/main/java/com/ipvio/stream/`.
 | Purpose | Use | File |
 |---|---|---|
 | Main action of a page | `HeroButton(…, primary = true)` (`KeyRole.MAIN`) | `HomeParts.kt`, `KeyLook.kt` |
+| Rating of a suggestion (Discover, T-739) | its own row above the other buttons: two large `HeroButton(…, showText = true)` with `AIcon.ThumbUp` / `AIcon.ThumbDown`, in one `KeyGroup` with the row below; Play stays the one accent key | `DiscoverScreen.kt` |
 | Black and blue buttons of a title page | `HeroButton(…, title = true)` (black) or plain `HeroButton` (blue): `KeyButton`, `KeyRole`, `keyRest` | `HomeParts.kt`, `KeyLook.kt` |
 | Buttons in one line that never wraps | `KeyRow` | `KeyLook.kt` |
 | Ordinary button, small button | `PillButton`, `SmallPill` (keys despite the names); a button that removes something passes `danger = true` | `Components.kt` |
