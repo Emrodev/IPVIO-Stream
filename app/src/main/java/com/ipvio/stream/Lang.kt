@@ -112,6 +112,14 @@ object Lang {
         loadT686Texts()  // T-686: preload the next episode
         loadT676Texts()  // T-676: last picture when changing channels
         loadT731Texts()  // T-731: what the content choice hides
+        loadT713Texts()  // T-713: automatic reminders, own servers, football field
+        loadT714Texts()  // T-714: technical window by key, button position, colour designs
+        loadT715Texts()  // T-715, T-716: keys of the TV remote, buttons in the live view
+        loadT717Texts()  // T-717: layouts of the series page
+        loadT727Texts()  // T-718, T-727, T-728: qualities of all categories, "Still watching?", guide time offset
+        loadT722Texts()  // T-722, T-724: remote keys, "Recently watched" of the player
+        loadT719Texts()  // T-719: larger read-ahead for movies
+        loadT720Texts()  // T-720, T-721: incognito mode, profile pictures
         loadT712Texts()  // T-712: open channel data
         loadT711Texts()  // T-711: playing field
         loadT710Texts()  // T-710: network folder

@@ -96,18 +96,32 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 | T-682 | pages that describe Live TV or its quick settings | New setting "Card style" with "Colored" and "Normal" for the channel cards of Live TV |
 | T-731 | pages about adding a playlist and missing movies, series or channels | Missing titles: look at the line "... hidden by your choice" in Settings > Playlists, then "Choose content" > "Load everything"; up to 1.6 an old choice survived deleting the playlist. The country question starts with everything selected |
 | T-730 | pages about adding a playlist and missing movies, series or channels | "The playlist arrived incomplete" now also comes when only part of the list arrived: reload later, close other devices on the same login; deleting and adding a playlist starts fresh |
+| T-713 | pages about the Sports Hub, sources and playlists | New tab "Own servers" (Jellyfin, Tvheadend, network folder); switch "Football field" |
 | T-712 | pages about Live TV categories, parental controls and privacy | New switch "Use open channel data" (off by default); with a PIN and hidden adult content it is switched off under Parental controls |
 | T-711 | pages about the Sports Hub | New: playing field on the page of a running football game |
 | T-710 | pages about recordings and storage | New: copy recordings to a WebDAV folder; no SMB |
-| T-709 | pages about sources and playlists | New: Jellyfin window under Settings > Playlists (browse and play; no progress sync) |
+| T-719 | pages about buffering, stutter and movies that stop | New switch "Larger read-ahead for movies (beta)" under Settings > Player > "Network and frame rate" (off by default; Android 8.1 and more than 3 GB of memory; not for Live TV) |
+| T-714 | `remote-keys`, `design-menu`, pages about the Live TV player | Color key actions in groups, "Technical info (popup)" and "Technical info (stays on)"; "Button position"; eight more colour designs |
+| T-720 | `remote-keys`, pages about the player menu, history and privacy | New: incognito mode (player menu, Settings > Storage > "History", color key) |
+| T-721 | pages about profiles | New: "Choose picture" with twelve drawn pictures |
+| T-717 | pages about the series page, settings and view | New: "Series page" with "Two columns", "Classic" and "TIVIM8" (TV) |
+| T-724, T-725 | pages about the Live TV player, rewinding and the archive | New switch "Show “Recently watched”"; rewinding a channel with archive stays in the Live TV player with a timeline |
+| T-726 | pages about the Kids profile and the main PIN | Friendlier wording about a forgotten PIN; the way back (clear the app data, restore a backup) is the same |
+| T-715 | `remote-keys` | New: Settings > General > "Remote": own functions for held OK and arrows in the Live TV player, color keys, Info, Guide, Menu and learned keys; way back: hold Back for 5 seconds in the player; pressing a key twice quickly counts as holding it (T-722) |
+| T-716 | pages about the Live TV player | New: "Arrange buttons" in the player menu and "Arrange in the live view" in the settings |
+| T-709 | pages about sources and playlists | New: Jellyfin window under Settings > Playlists > "Own servers" (browse and play; no progress sync) |
 | T-708 | pages about adding a playlist | Tvheadend: add the playlist address; the guide is found by itself. Password login is not supported |
 | T-707 | pages about recordings | New: plan a recording by holding OK in the TV guide; list under Settings > Live TV; standby behaviour not verified |
 | T-706 | pages about the player and background playback | New: Android picture-in-picture (menu entry and Home switch, off by default) |
 | T-705 | pages about large playlists, hidden categories and first steps | New: "Tidy up the playlist" with undo |
 | T-704 | pages about missing TV guide data and privacy | New: "Public TV guides" (off by default, up to 3 countries) |
+| T-718 | pages about channel qualities and the channel menu | New switch "Qualities from all categories" (off by default): the channel menu lists the qualities of all categories |
+| T-727 | pages about the player and series | New: "Still watching?" after three episodes without a key press; switch "Ask after three episodes" |
+| T-728 | pages about wrong times in the TV guide | New: hold OK on a channel > "Time offset in the TV guide …" |
+| T-729 | pages about subtitles | DVB subtitles with a wrong clock are corrected automatically on live channels |
 | T-703 | pages about channel logos and privacy | New: "Add channel logos" (off by default) and "Own logo" in the channel menu |
 | T-702 | pages about wrong times in the TV guide | The app corrects a time-zone shift of the provider's guide by itself; switch and "Detected correction" |
-| T-701 | pages about reminders and the TV guide | New: "Reminders by word"; holding OK on a programme saves its title |
+| T-701 | pages about reminders and the TV guide | New: "Automatic reminders"; holding OK on a programme > "Remind automatically …" |
 | T-700 | pages about Live TV, the TV guide and event or pay-per-view channels | New switch "Event times from channel names" (off by default), the time zone choice and the category "Events by time" |
 
 The list was started on 2026-12-23 from the CHANGELOG since 1.5.8. The page texts were searched for these topics, not read line by line. Only the English source was searched.

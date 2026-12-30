@@ -4,7 +4,7 @@ Only the parts that were checked against the code are listed here. Everything el
 
 ## Jellyfin
 
-A window of its own under Settings > Playlists (T-709), not a playlist: movies, series and episodes with posters, direct play (`/Videos/<id>/stream?static=true`), no conversion by the server, no Quick Connect, no progress sync.
+A window of its own under Settings > Playlists > "Own servers" (T-709, T-713), not a playlist: movies, series and episodes with posters, direct play (`/Videos/<id>/stream?static=true`), no conversion by the server, no Quick Connect, no progress sync.
 
 ## Tvheadend
 

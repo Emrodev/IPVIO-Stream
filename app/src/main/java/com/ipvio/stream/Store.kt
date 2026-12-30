@@ -54,6 +54,9 @@ object AppSettings {
     var cardW by mutableIntStateOf(150)
     /** Sort every list opens with: -1 = as before (per tab), otherwise an index from [SORTS]. */
     var browseSort by mutableIntStateOf(-1)
+    /** T-717: layout of the series page on TV ([SeriesLayoutLogic]). */
+    var seriesPage by mutableIntStateOf(SeriesLayoutLogic.COLUMNS)
+        private set
     var subSize by mutableIntStateOf(1)
     var subColor by mutableIntStateOf(0)
     var subBg by mutableIntStateOf(1)
@@ -82,6 +85,9 @@ object AppSettings {
     var seekStep by mutableIntStateOf(10)
     var autoNext by mutableStateOf(true)
     /** T-686 (#584): queue the next episode near the end of the running one. */
+    /** T-727 (#555): asks after some episodes in a row without any input ([StillWatchingLogic]). */
+    var stillWatching by mutableStateOf(true)
+        private set
     var preloadNext by mutableStateOf(true)
     var hideSec by mutableIntStateOf(4)
     var showEndTime by mutableStateOf(true)
@@ -141,6 +147,7 @@ object AppSettings {
         gridRows = p.getInt("grid_rows", 3).coerceIn(2, 8)
         cardW = p.getInt("card_w", 150).coerceIn(110, 220)
         browseSort = p.getInt("browse_sort", -1).coerceIn(-1, SORTS.lastIndex)
+        seriesPage = SeriesLayoutLogic.sanitize(p.getInt("look_series", SeriesLayoutLogic.COLUMNS))
         subSize = p.getInt("sub_size", 1).coerceIn(0, SubStyle.SIZES.lastIndex)
         subColor = p.getInt("sub_color", 0).coerceIn(0, SubStyle.COLORS.lastIndex)
         subBg = p.getInt("sub_bg", 1).coerceIn(0, SubStyle.BGS.lastIndex)
@@ -162,6 +169,7 @@ object AppSettings {
         seekStep = p.getInt("seek_step", 10).coerceIn(5, 120)
         autoNext = p.getBoolean("auto_next", true)
         preloadNext = p.getBoolean("preload_next", true)
+        stillWatching = p.getBoolean("still_watching", true)
         hideSec = p.getInt("hide_sec", 4).coerceIn(3, 15)
         showEndTime = p.getBoolean("show_end", true)
         tzMode = p.getInt("tz_mode", 0).coerceIn(0, 1)
@@ -243,6 +251,14 @@ object AppSettings {
         // T-212: missing key = IPVIO (today's look); nothing is written until the user picks a style
         Look.styleIdx = StyleLogic.sanitize(p.getInt(StyleLogic.KEY, StyleLogic.IPVIO))
         Look.focusStyle = FocusLogic.sanitize(p.getInt("look_focus", FocusLogic.WHITE))
+    }
+
+    /** T-723: only in memory, for the preview of the settings ([StudioTrial]). */
+    fun previewSeriesPage(layout: Int) { seriesPage = SeriesLayoutLogic.sanitize(layout) }
+
+    fun setSeriesPage(c: Context, layout: Int) {
+        seriesPage = SeriesLayoutLogic.sanitize(layout)
+        prefs(c).edit().putInt("look_series", seriesPage).apply()
     }
 
     /** Focus look (Appearance > Design and color). */
@@ -388,6 +404,8 @@ object AppSettings {
         prefs(c).edit().putBoolean("auto_next", autoNext).putInt("hide_sec", this.hideSec)
             .putBoolean("show_end", endTime).putBoolean("auto_skip", autoSkip).apply()
     }
+
+    fun setStillWatching(c: Context, on: Boolean) { stillWatching = on; prefs(c).edit().putBoolean("still_watching", on).apply() }
 
     fun setPreloadNext(c: Context, on: Boolean) {
         preloadNext = on
@@ -536,7 +554,7 @@ object AppSettings {
 
     fun addSearch(c: Context, q: String) {
         val t = q.trim()
-        if (t.length < 2) return
+        if (t.length < 2 || Incognito.on) return   // T-720
         searchHistory.removeAll { it.equals(t, true) }
         searchHistory.add(0, t)
         while (searchHistory.size > 10) searchHistory.removeAt(searchHistory.lastIndex)
@@ -630,6 +648,7 @@ object History {
     }
 
     fun add(c: Context, id: String) {
+        if (!Incognito.started(id)) return   // T-720
         if (PrivateCats.isPrivateId(id)) return   // private categories are never recorded (T-028)
         if (id.startsWith(JellyfinLogic.ID_PREFIX)) return   // T-709: its address holds the server token, nothing of it is stored
         PlaylistStore.adopt(c, id)   // T-108f (F4): a title read from the database stays in memory for the history rows
@@ -697,6 +716,7 @@ object ResumeLog {
     private val TAIL_RE = Regex("#([^\\s:]{1,4})")
 
     fun add(c: Context, msg: String) {
+        if (Incognito.on) return   // T-720
         init(c)
         val t = java.text.SimpleDateFormat("dd.MM. HH:mm:ss", java.util.Locale.US).format(java.util.Date())
         lines.add(0, "$t  $msg")
@@ -740,6 +760,7 @@ object WatchStore {
      * Under 30 seconds nothing changes – a short peek does not delete an old resume point.
      */
     fun save(c: Context, e: Entry, next: Entry? = null) {
+        if (!Incognito.records(e.itemId)) return   // T-720
         if (PrivateCats.isPrivateId(e.itemId)) return   // private categories: no resume point, no log line (T-028)
         if (e.itemId.startsWith(JellyfinLogic.ID_PREFIX)) return   // T-709: the address holds the server token
         val fin = ResumeLogic.finished(e.pos, e.dur)
@@ -834,7 +855,7 @@ object EpProgress {
 
     @Synchronized
     fun put(c: Context, seriesId: String, season: Int, ep: Int, posMs: Long, durMs: Long) {
-        if (durMs <= 0 || PrivateCats.isPrivateId(seriesId)) return
+        if (durMs <= 0 || PrivateCats.isPrivateId(seriesId) || !Incognito.records(seriesId)) return
         val m = load(c, seriesId)
         val v = ResumeLogic.EpPos((posMs / 1000).toInt(), (durMs / 1000).toInt())
         val k = ResumeLogic.key(season, ep)

@@ -30,7 +30,7 @@ object BackupCheckLogic {
             flags(
                 "auto_start", "resume_live", "resume_vod", "watch_next", "recommend_row", "confirm_exit",
                 "keep_awake_browse_on_v1", "keep_awake_browse", "trailer_preview", "trailer_home", "trailer_defaults_v2", "home_classic",
-                "home_tiles", "vod_cats", "bundle_live", "refresh_daily_v2", "show_clock", "sport_live", "parental_hide",
+                "home_tiles", "vod_cats", "bundle_live", "bundle_all", "refresh_daily_v2", "show_clock", "sport_live", "parental_hide",
                 "parental_home_hide",
             ) +
             ints(
@@ -44,14 +44,14 @@ object BackupCheckLogic {
             flags(
                 "ipvio_filter", "merge_seasons", "choose_content_set", "choose_content", "choose_only_download", "hide_title_prefixes",
                 "sub_only_chosen", "play_opts_open", "original_first", "cc_pref", "skip_intro", "show_info", "sys_kb", "auto_next", "show_end",
-                "auto_skip", "auto_outro", "preload_next", "clock_on", "auto_fps", "clock_bg", "endov_on", "endov_bg", "endov_label",
+                "auto_skip", "auto_outro", "preload_next", "still_watching", "clock_on", "auto_fps", "clock_bg", "endov_on", "endov_bg", "endov_label",
             ) +
             ints(
                 "grid_cols", "grid_rows", "card_w", "browse_sort", "sub_size", "sub_color", "sub_bg", "sub_edge", "sub_mode",
                 "seek_step", "hide_sec", "tz_mode", "clock_bg_op", "buf_mode", "buf_learned", "buf_clean", "clock_pos",
                 "clock_opacity", "clock_size", "endov_pos", "endov_opacity", "endov_size", "endov_bg_op", "menu_ver",
                 "look_ver", "look_accent", "look_bg", "look_custom", "look_custom2", "look_custom_was", "look_motion",
-                "look_scale", "look_style", "look_focus",
+                "look_scale", "look_style", "look_focus", "look_series",
             ),
         "ipvio_boomer" to flags("on", "logos", "lock") + ints("size", "tile", "text"),
         "ipvio_browse" to flags("detail2"),
@@ -67,6 +67,7 @@ object BackupCheckLogic {
         "ipvio_logos" to ints("mode") + flags("data"),
         "ipvio_livetv" to flags("ts", "up_next", "genres", "guide_preview", "card_colors", "names_events") + ints("mb", "dir", "pad", "ts_min", "ts_dir", "names_zone"),
         "ipvio_mobile" to flags("landscape"),
+        "ipvio_playerbtns" to flags("recent") + ints("align"),
         "ipvio_privatecats" to flags("parental"),
         "ipvio_side" to flags("labels") + ints("pos"),
         "ipvio_smartcat" to
@@ -76,7 +77,7 @@ object BackupCheckLogic {
         "ipvio_sportleagues" to ints("seed"),
         "ipvio_watchlist" to flags("desc") + ints("hours"),
         "ipvio_sportset" to
-            flags("jump", "hideResults", "yours", "rowCrests", "rowChannel", "rowLeague") +
+            flags("jump", "hideResults", "field", "yours", "rowCrests", "rowChannel", "rowLeague") +
             ints("start", "density"),
     )
 

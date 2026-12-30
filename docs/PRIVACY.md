@@ -6,6 +6,8 @@ IPVIO Stream is a free, open-source (GPL-3.0) IPTV player for Android TV, Google
 
 Playlists and their login data, favorites, watch history, settings and API keys are stored on your device only. Playlist addresses with their login data are encrypted with the Android keystore where the device has one. A backup file is only created when you ask for it, and you choose where it goes (a file, your phone, or your own Google Drive if you turn that on).
 
+In the *incognito mode* (player menu or *Settings > Storage > History*) the app stores no history, no resume points, no watched marks and no search terms. Your provider still sees what you play.
+
 ## Trakt (optional)
 
 IPVIO Stream uses Trakt but is not endorsed or certified by Trakt.
@@ -37,7 +39,7 @@ Off until you choose a country (*Settings > Live TV > TV guide > Public TV guide
 
 ## Your own Jellyfin server (optional)
 
-Only when you sign in (*Settings > Playlists > Jellyfin*). The app talks to the server you enter; the server receives your name and password once, the device model and the app version. The password is not stored; the access token is stored encrypted on the device and is not in any backup. Stream addresses carry the token.
+Only when you sign in (*Settings > Playlists > Own servers*). The app talks to the server you enter; the server receives your name and password once, the device model and the app version. The password is not stored; the access token is stored encrypted on the device and is not in any backup. Stream addresses carry the token.
 
 ## Network folder (optional)
 
