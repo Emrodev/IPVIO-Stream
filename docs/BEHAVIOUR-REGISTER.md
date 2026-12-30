@@ -7448,3 +7448,15 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `if (busy || (atStart && stoppedByHand)) return null` in `app/src/main/java/com/ipvio/stream/AppVpn.kt`
 - Test steps: see `docs/tasks/T-735-vpn-auto-connect.md`.
 - Status: JVM `VpnLogicTest`, `DictT735Test`; **not device tested**.
+
+### B-1148 VPN: warning when the connection drops (T-736)
+
+- Expected: a window over every screen (player, simple mode, Kids profile) when the VPN ends without "Disconnect" or "Delete VPN configuration" ("VPN disconnected"), or when its server does not answer ("The VPN server does not answer": no handshake about 20 s after connecting although data was sent, or a handshake older than 200 s while data goes out and nothing comes back). Buttons "Reconnect" and "Close", the cursor starts on "Close"; playback goes on; after closing the focus is where it was. One window per drop; armed again after a successful connection or an answer of the server. The window of a silent server closes by itself when the server answers again. "Reconnect" takes the tunnel down and up again, shows the system's permission window when Android asks for it, and ends with a toast (connected, or the reason). No warning for an idle tunnel, right after standby, while the device has no network, or during a connect. App not visible or small picture window: notification (channel "VPN"), only with the permission; the window follows. The status line of the VPN page shows the silent server.
+- Marker: `VpnWarningHost()` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `AppVpn.onStart(this)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `if (ownCall) return` in `app/src/main/java/com/ipvio/stream/AppVpn.kt`
+- Marker: `takeDown(app)` in `app/src/main/java/com/ipvio/stream/AppVpn.kt`
+- Marker: `if (AppVpn.silent) VPN_SILENT_TITLE` in `app/src/main/java/com/ipvio/stream/VpnSettings.kt`
+- Marker: `fun health(h: Health, s: Sample): Health` in `app/src/main/java/com/ipvio/stream/VpnLogic.kt`
+- Test steps: see `docs/tasks/T-736-vpn-disconnect-warning.md`.
+- Status: JVM `VpnLogicTest`, `DictT736Test`; **not device tested**.

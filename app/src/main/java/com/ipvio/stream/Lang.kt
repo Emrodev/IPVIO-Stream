@@ -113,6 +113,7 @@ object Lang {
         loadT676Texts()  // T-676: last picture when changing channels
         loadT731Texts()  // T-731: what the content choice hides
         loadT735Texts()  // T-735: VPN at the start
+        loadT736Texts()  // T-736: VPN dropped or server silent
         loadT713Texts()  // T-713: automatic reminders, own servers, football field
         loadT714Texts()  // T-714: technical window by key, button position, colour designs
         loadT715Texts()  // T-715, T-716: keys of the TV remote, buttons in the live view

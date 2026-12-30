@@ -47,4 +47,66 @@ Stored data, manifest, player code (the window sits above the app). No automatic
 
 ## Status
 
-Planned. Ordered by the maintainer. Starts after T-735.
+Implemented on branch `claude/t736-vpn-disconnect-warning`. **Not device tested.**
+
+## Facts checked in the code and the library (2026-12-30)
+
+- `GoBackend` 1.0.20260102: DOWN calls `stopSelf()`; the service is destroyed later. A direct UP can get the ending service, and its
+  `onDestroy` then ends the new tunnel. `onDestroy` with a running tunnel is the only report of an outside end.
+- `latestHandshakeEpochMillis` is wall clock time. The code only compares it for a change and measures its age with
+  `SystemClock.elapsedRealtime()`.
+- `VpnService.prepare()` is not used to detect another VPN app during the check, because it can take the VPN away from that app.
+
+## How it works
+
+- `VpnLogic`: `droppedByItself`, `health` (two readings), `nextCheckMs`. Silent: never a handshake, 20 s after connecting and data
+  waiting for 10 s; or a handshake older than 200 s, data waiting for 30 s and still going out.
+- `AppVpn`: own calls set `ownCall` (before: the lock). An outside end that falls into an own call is found by comparing with
+  `GoBackend.getState` after the call and in the check. After a "down" the next "up" waits 1 s, is looked at again after 1 s and is
+  repeated once if the tunnel is gone. Readings every 5 s until the first handshake (at most 20 s), then every 15 s, only while the
+  activity is started.
+- `VpnWarning.kt`: the window (`AskDialog`) and the notification. `DictT736.kt`: the texts.
+
+## Deviations from the plan
+
+- The window of a dropped tunnel says "Traffic no longer goes through this VPN." instead of "without VPN": after another VPN app took
+  over, the traffic goes through that one.
+- The reason of a failed "Reconnect" is new for a server name that is not found. A failed "Reconnect" toast also says that the traffic
+  no longer goes through this VPN (the tunnel is down then, also when the window before was about a silent server).
+- The window of a silent server closes by itself when the server answers again.
+- No silent server warning while the device has no network of its own.
+- The first readings come every 5 s instead of 15 s, so that a wrong server is named after about 20 s.
+
+## Open points
+
+- With no traffic at all after connecting, a wrong server is not noticed until something is sent.
+- With the app not visible a silent server is not noticed; the window can come up to about 4 minutes after returning.
+- A tunnel that Android ends without ending the library's service is not seen (**unverified** per device).
+- A split tunnel (`AllowedIPs` not everything): "The app has no internet at the moment." is then too strong.
+- No automatic reconnect (maintainer decides later). Translations not checked by native speakers.
+- T-737: add a value to `VpnLogic.Warning` (or a flag) and its texts in `VpnNotice`; the window is in `VpnWarningHost`.
+
+## Test results (2026-12-30, cloud session)
+
+- `testDebugUnitTest`: 5,259 tests, 0 failed, 3 skipped. behaviour-check (0 missing), ui-check (0 over baseline), focus-check
+  (0 findings), untranslated-check (0 findings), protected-check against `claude/t735-vpn-auto-connect`: passed.
+- Not run: Android Lint, APK build, any device test.
+
+## Device test steps (not done; a WireGuard file of a real provider)
+
+1. Connect, then start another VPN app and connect it. Come back: "VPN disconnected", cursor on "Close". "Reconnect": the system
+   window (if asked), then "VPN connected" as toast and on the VPN page; the other VPN is off.
+2. Same while a channel plays: playback goes on behind the window. "Close": the focus is back in the player and the keys work.
+3. Connect, then block or switch off the server while a channel plays: "The VPN server does not answer" within about 4 minutes; the
+   VPN page shows the same line. Server on again: the window closes by itself.
+4. With the server still off, "Reconnect": a toast, and the window again after about 20 s while something loads. Server on,
+   "Reconnect": playback works.
+5. A file with a wrong key or port: connect, open a channel: the message after about 20 s.
+6. A file whose server name is deleted meanwhile (or the device's DNS blocked), "Reconnect": a toast with the reason.
+7. "Disconnect", "Delete VPN configuration", "Connect" and at once "Disconnect": no warning.
+8. An hour idle on Home, and standby overnight with the VPN on: no warning.
+9. Press "Reconnect" several times on different devices (also an old Fire TV): the VPN is still connected 10 s later.
+10. Phone: connect, press Home (or use the small picture window), start another VPN: a notification (with the permission); tapping
+    it opens the app with the window. Without the permission: the window on return, no system question.
+11. Switch Wi-Fi off with the VPN on: no "server does not answer".
+12. Simple mode and the Kids profile: the window appears there too.

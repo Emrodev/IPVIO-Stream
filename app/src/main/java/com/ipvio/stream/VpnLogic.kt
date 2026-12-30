@@ -28,6 +28,75 @@ object VpnLogic {
     /** T-735: true while a load still waits for the VPN. [sinceStartMs] counts from the start of the automatic connect. */
     fun keepWaiting(connecting: Boolean, sinceStartMs: Long): Boolean = connecting && sinceStartMs < START_WAIT_MS
 
+    /** T-736: what the warning window says. [GONE] = the tunnel ended by itself, [SILENT] = it is up but the server does not answer. */
+    enum class Warning { GONE, SILENT }
+
+    /** T-736: a server that never answered counts as silent this long after connecting, when data was sent. */
+    const val FIRST_HANDSHAKE_MS = 20_000L
+    /** T-736: and after data has been waiting for an answer at least this long. */
+    const val FIRST_ANSWER_MS = 10_000L
+    /** T-736: WireGuard renews the handshake about every two minutes while data is sent; older than this is not normal. */
+    const val STALE_HANDSHAKE_MS = 200_000L
+    /** T-736: one lost packet or a renewal on its way is not silence: data has to stay unanswered at least this long. */
+    const val UNANSWERED_MS = 30_000L
+    /** T-736: samples further apart than this (standby, app not in front) are not compared for silence. */
+    const val SAMPLE_GAP_MS = 45_000L
+    const val CHECK_MS = 15_000L
+    const val CHECK_FIRST_MS = 5_000L
+
+    /**
+     * T-736: the tunnel is down without the user. [wanted] as in T-735; [connected] is false after "Disconnect" and while an
+     * own connect or reconnect runs.
+     */
+    fun droppedByItself(wanted: Boolean, connected: Boolean): Boolean = wanted && connected
+
+    /** T-736: one reading of the tunnel. [now] is a monotonic clock with standby; [handshake] is the library's value, 0 = never. */
+    data class Sample(val now: Long, val rx: Long, val tx: Long, val handshake: Long)
+
+    /**
+     * T-736: what the readings say about the server. [since] = connected (or looked at again after a pause), [handshakeAt] = when
+     * the newest handshake was first seen, [waitingSince] = when data was sent that nothing has answered yet. [answered] = this
+     * reading shows a sign of life.
+     */
+    data class Health(
+        val since: Long, val last: Sample? = null, val handshakeAt: Long? = null, val waitingSince: Long? = null,
+        val silent: Boolean = false, val answered: Boolean = false,
+    )
+
+    /** T-736: the next state from a reading. The age of a handshake is measured by [Sample.now], not by the wall clock. */
+    fun health(h: Health, s: Sample): Health {
+        val last = h.last
+        if (last == null) {
+            return h.copy(
+                last = s, handshakeAt = if (s.handshake > 0) s.now else null,
+                waitingSince = if (s.handshake == 0L && s.tx > 0 && s.rx == 0L) s.now else null,
+                silent = false, answered = s.handshake > 0,
+            ).judged(s, sending = false)
+        }
+        val newHandshake = s.handshake > 0 && s.handshake != last.handshake
+        val answered = newHandshake || s.rx > last.rx
+        val handshakeAt = if (newHandshake) s.now else h.handshakeAt
+        // After a pause the old readings say nothing about the last seconds: start waiting anew
+        if (s.now - last.now > SAMPLE_GAP_MS) {
+            return h.copy(since = s.now, last = s, handshakeAt = handshakeAt, waitingSince = null, silent = false, answered = answered)
+        }
+        val sending = s.tx > last.tx
+        val waiting = if (answered) null else h.waitingSince ?: if (sending) s.now else null
+        return h.copy(last = s, handshakeAt = handshakeAt, waitingSince = waiting, silent = h.silent && !answered, answered = answered)
+            .judged(s, sending)
+    }
+
+    private fun Health.judged(s: Sample, sending: Boolean): Health {
+        val waiting = waitingSince ?: return this
+        val dead = if (s.handshake == 0L) s.now - since >= FIRST_HANDSHAKE_MS && s.now - waiting >= FIRST_ANSWER_MS
+        else sending && s.now - waiting >= UNANSWERED_MS && s.now - (handshakeAt ?: s.now) >= STALE_HANDSHAKE_MS
+        return if (dead) copy(silent = true) else this
+    }
+
+    /** T-736: how long until the next reading. Faster until the first handshake of a new connection. */
+    fun nextCheckMs(h: Health, now: Long): Long =
+        if ((h.last?.handshake ?: 0L) == 0L && now - h.since < FIRST_HANDSHAKE_MS) CHECK_FIRST_MS else CHECK_MS
+
     /** null = looks like a WireGuard configuration, otherwise the reason (German settings text). */
     fun check(text: String?): String? {
         if (text.isNullOrBlank()) return "Die Datei ist leer."

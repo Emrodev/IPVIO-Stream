@@ -1,3 +1,9 @@
+## UPDATE 2026-12-30 - T-736 VPN warning when the connection drops (branch claude/t736-vpn-disconnect-warning)
+
+- Implemented: `docs/tasks/T-736-vpn-disconnect-warning.md` (deviations, open points, device steps), B-1148.
+- Run here: see the test results of the task file. **Not device tested.** No pull request.
+- Next: T-737 from this branch.
+
 ## UPDATE 2026-12-30 - T-735 VPN connects at app start (branch claude/t735-vpn-auto-connect)
 
 - Implemented: `docs/tasks/T-735-vpn-auto-connect.md` (deviations, open points, device steps), B-1147.

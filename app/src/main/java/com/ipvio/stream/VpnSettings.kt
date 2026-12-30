@@ -98,7 +98,8 @@ internal fun VpnSection(ctx: Context) {
                 val st = AppVpn.state
                 StatusLine(
                     when (st) {
-                        AppVpn.St.ON -> "VPN verbunden"
+                        // T-736: up, but nothing comes back
+                        AppVpn.St.ON -> if (AppVpn.silent) VPN_SILENT_TITLE else "VPN verbunden"
                         AppVpn.St.CONNECTING -> "Verbinde …"
                         AppVpn.St.ERROR -> AppVpn.message ?: "Fehler"
                         AppVpn.St.OFF -> "VPN aus"

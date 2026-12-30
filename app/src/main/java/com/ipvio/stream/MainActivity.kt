@@ -339,6 +339,7 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         Reminders.foreground = true
+        AppVpn.onStart(this)   // T-736: watch the VPN server while the app is visible
         if (Mem.trimTick != trimSeen) { trimSeen = Mem.trimTick; indexRun++ }   // T-555
         startFrameLog()
         BbSwitch.logMask()   // T-292: the mask next to the `Frames:` lines
@@ -348,6 +349,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         Reminders.foreground = false
+        AppVpn.onStop()   // T-736
         if (Pip.active) AppNav.leftByUser = true   // T-706: the small window was closed
         PlayerHandover.releaseKept("stop")   // T-342b (b4): no kept player in the background
         stopFrameLog()
@@ -504,6 +506,8 @@ fun App(pick: Boolean = false) {
         if (!Kids.active && BoomerLogic.allows(BoomerLogic.Notice.UPDATE, Boomer.enabled)) UpdatePromptHost()
         // Provider certificate does not match its address: ask once per host before an unencrypted connection (#69)
         TlsConsentDialog()
+        // T-736: the VPN dropped or its server is silent (above every screen, also Boomer mode and the player)
+        VpnWarningHost()
         // #95: keep the screen awake while the app is open, if the user switched it on (default off)
         KeepScreenOn("browse", General.keepAwakeBrowse)
         // T-140: the first-start update card (T-014) is no longer shown: it covered the phone code on the Add playlist screen.
