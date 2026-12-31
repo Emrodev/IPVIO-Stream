@@ -1371,7 +1371,7 @@ object PlaylistStore {
             snapRead = HomeSnapshotLogic.StartReason.USED
             if (items.isEmpty() || rawChannels.isNotEmpty()) return
             homeSnap = items
-            if (rawChannels.isNotEmpty()) homeSnap = null   // the full list came in meanwhile
+            if (rawChannels.isNotEmpty() || readAheadGate.dropped) homeSnap = null   // the full list came in meanwhile, or T-750b
             SpeedLog.since("S7", "home snapshot read", t0, items.size)
         } catch (e: Throwable) {
             snapRead = HomeSnapshotLogic.StartReason.NOT_READABLE
@@ -1412,11 +1412,14 @@ object PlaylistStore {
         }
     }
 
-    private fun readCache(c: Context, url: String, hidden: Set<String>): PlaylistCacheIO.Cached? {
+    private fun readCache(c: Context, url: String, hidden: Set<String>, unwanted: () -> Boolean = { false }): PlaylistCacheIO.Cached? {
         val f = cacheFile(c, url)
         if (!f.exists()) return null
         return try {
-            BufferedInputStream(FileInputStream(f), 1 shl 16).use { PlaylistCacheIO.read(it, url, hidden, guard(askable = false)) }
+            val keep = guard(askable = false)
+            BufferedInputStream(FileInputStream(f), 1 shl 16).use {
+                PlaylistCacheIO.read(it, url, hidden) { if (unwanted()) throw CancellationException("read-ahead dropped"); keep() }
+            }
         } catch (e: ParseStop) {
             Diag.note(CacheStartLogic.miss(CacheStartLogic.READ_FAILED, "ParseStop"))   // T-241 (#217)
             null
@@ -1438,15 +1441,32 @@ object PlaylistStore {
 
     private fun stampOf(f: File): Long = f.length() * 31 + f.lastModified()
 
+    /** T-750b: the read-ahead also runs while "Who's watching?" is open; a memory warning then drops it. */
+    private val readAheadGate = ReadAheadGate()
+
+    /** Main thread, before the read-ahead thread starts; [question] = "Who's watching?" is on screen. */
+    fun readAheadBegins(question: Boolean) = readAheadGate.begin(question)
+
+    /** T-750b: the question was answered with the profile read ahead: what was read now belongs to the start. */
+    fun readAheadKept() = readAheadGate.answered()
+
+    /** T-750b: memory warning ([Mem.trim]): while the question is open, what was read ahead is let go. Main thread. */
+    fun dropReadAhead() {
+        if (!readAheadGate.memoryWarning()) return
+        if (pre != null || homeSnap != null) Diag.note("Start: memory warning at the profile question, read-ahead dropped")
+        pre = null
+        homeSnap = null
+    }
+
     /**
      * Starts reading the stored list of the active playlist while the first screen is built (call from a background thread).
      * Same conditions as [fromLocal]; if anything differs there, the result is simply not used. Nothing is shown from here.
      */
-    fun preread(c: Context) {
+    fun preread(c: Context, mergeSeasons: Boolean = AppSettings.mergeSeasons) {
         try {
             val u = savedUrl(c)?.let { PlaylistLogic.normalizeUrl(it) } ?: return
             if (pending(c)?.autoResume == true) return   // the add screen continues loading instead
-            val hidden = PlaylistMode.withMode(c, u, LangFilter.hidden)
+            val hidden = PlaylistMode.withMode(c, u, LangFilter.hidden, mergeSeasons)   // T-750b: with the question [AppSettings] is not read yet
             val head = readHeader(c, u)
             if (head == null || head.counts.isEmpty()) snapRead = HomeSnapshotLogic.StartReason.NO_STORED_LIST   // T-750a
             if (head == null) return
@@ -1456,9 +1476,9 @@ object PlaylistStore {
             if (head.counts.isNotEmpty()) readHomeSnapshot(c, u, hidden)
             if (head.hidden != hidden || head.counts.isEmpty()) return
             val f = cacheFile(c, u)
-            val task = java.util.concurrent.FutureTask<PlaylistCacheIO.Cached?> { readCache(c, u, hidden) }
+            val task = java.util.concurrent.FutureTask<PlaylistCacheIO.Cached?> { readCache(c, u, hidden) { readAheadGate.dropped } }
             pre = Pre(u, hidden, stampOf(f), task)
-            task.run()
+            if (readAheadGate.dropped) pre = null else task.run()   // T-750b: looked at after [pre] is set, so a warning is not missed
         } catch (e: Throwable) {
             pre = null
         }

@@ -1,3 +1,10 @@
+## UPDATE 2026-12-31 - T-750b read ahead while "Who's watching?" is on screen (branch claude/t742b-read-ahead-profile-pick)
+
+- `docs/tasks/T-750b-read-ahead-profile-pick.md`, B-1162, TESTING T750b. Step b of the start plan (T-750); steps a, c and d run in other sessions on their own branches.
+- Numbers: first T-742b / B-1155; the Sports Hub plans (entry below) took them, so now T-750b / B-1162 as in the plan file of step a. The branch name keeps t742b.
+- Run here: `testDebugUnitTest` 5,313 tests, 0 failed, 3 skipped (`StartupLogicTest` 38 of them); behaviour-check, ui-check, focus-check, untranslated-check, protected-check and english-check clean. No APK built, Android Lint not run. **Not device tested.**
+- Next: device steps of the task file.
+
 ## UPDATE 2026-12-31 - T-750a the log says why a start was slow (branch claude/t742a-start-reason-log)
 
 - Plan `T-750-instant-home-PLAN.md`, approved 2026-12-31, one session per step (a to d in parallel). Step a implemented: B-1165, TESTING T750a.

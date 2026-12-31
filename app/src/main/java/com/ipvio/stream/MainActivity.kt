@@ -81,15 +81,22 @@ class AppActivity : ComponentActivity() {
         StartPerf.step("AppDns.init")
         AppVpn.autoConnect(this)   // T-735: connect the VPN at the start, if switched on (once per process)
         StartPerf.step("AppVpn.autoConnect")
-        // T-047: read the stored playlist while the first screen is built (not with the profile picker: the profile is not chosen yet)
+        // T-047: read the stored playlist while the first screen is built. T-750b: also with the profile picker, for the profile
+        // used last: it is in memory when that profile is chosen (another one restarts the app). Not shown before the choice.
         // T-307f: weak device = tier 0 or a small heap (same rule as the small start window, T-302)
         val weakStart = CatalogModeLogic.weakWindow(Mem.tier(this), Runtime.getRuntime().maxMemory() / 1_000_000)
         StartGate.weak = weakStart   // T-313
         StartPerf.step("Mem.tier+weakWindow")
-        StartGate.listRead = pick
-        if (!pick) Thread({
-            try { runCatching { PlaylistStore.preread(applicationContext) } } finally { StartGate.listRead = true }
-        }, "list-preread").start()
+        // T-750b: read here, on the main thread: it also creates the screen state of the settings before the thread below does
+        val mergeSeasons = if (pick) AppSettings.storedMergeSeasons(this) else AppSettings.mergeSeasons
+        val readAhead = StartupLogic.readAhead(pick, PlaylistStore.hasData, PlaylistStore.loading)
+        StartGate.listRead = !readAhead
+        if (readAhead) {
+            PlaylistStore.readAheadBegins(pick)
+            Thread({
+                try { runCatching { PlaylistStore.preread(applicationContext, mergeSeasons) } } finally { StartGate.listRead = true }
+            }, "list-preread").start()
+        }
         StartPerf.step("start-preread-thread")
         // T-285d: the stored covers, backdrops and ratings (TMDB index, the same file for every profile) are read next to the
         // list. Read later (in the first screen), the cached home rows came before them: every card then waited 250 ms and read
@@ -490,7 +497,11 @@ fun App(pick: Boolean = false) {
             // T-526: another profile needs a restart. Memory may still hold the previous profile's lists and settings (the
             // process lives on after Back), and they would be shown and saved as the new profile's.
             if (id != Profiles.active) Profiles.switchTo(c, id)
-            else { AppSettings.init(c); Parental.init(c); LangFilter.init(c); Boomer.init(c); HomeLayout.init(c); BoomerLayout.init(c); StartKeys.reset(); picked = true }
+            else {
+                PlaylistStore.savedUrl(c)   // T-750b: waits for the read-ahead to fill the lists; without them "Add playlist" would open (T-285a)
+                PlaylistStore.readAheadKept()
+                AppSettings.init(c); Parental.init(c); LangFilter.init(c); Boomer.init(c); HomeLayout.init(c); BoomerLayout.init(c); StartKeys.reset(); picked = true
+            }
         }
         // T-688: the Kids profile has its own screen; the app (and with it every way into it from outside) is not composed
         else if (Kids.active) Box(Modifier.fillMaxSize()) { KidsRoot(); AppToastHost() }

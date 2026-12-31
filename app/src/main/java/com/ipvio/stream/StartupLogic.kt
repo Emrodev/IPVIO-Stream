@@ -58,6 +58,15 @@ object StartupLogic {
     fun startupPending(hasSaved: Boolean, resumeAdd: Boolean): Boolean = hasSaved && !resumeAdd
 
     /**
+     * T-750b: is the stored list read ahead at this start? Without "Who's watching?" as before. With it only when no list is in
+     * memory or being loaded: a process that lived on after Back still has its list, a second copy would only cost memory.
+     */
+    fun readAhead(question: Boolean, listInMemory: Boolean, loading: Boolean): Boolean = !question || !(listInMemory || loading)
+
+    /** #151: "Combine seasons": the stored choice; before one is stored it is on for new installs only (no saved playlist). */
+    fun mergeSeasons(stored: Boolean?, savedPlaylist: Boolean): Boolean = stored ?: !savedPlaylist
+
+    /**
      * T-285b: the home rows are still being built when the list has entries but the rows on screen were built from none: the
      * first build ran on the empty list before the start-up load, and that result stays until the real rows are built. Rows
      * built from a list always hold its entries, so this ends with the first real build. Includes the old rule (nothing built
@@ -105,6 +114,28 @@ object StartupLogic {
      */
     fun startAfterRecovery(adding: Boolean, used: Boolean, loading: Boolean, listShown: Boolean): Boolean =
         !loading && !listShown && !(adding && used)
+}
+
+/**
+ * T-750b: is what is read ahead still wanted? A memory warning while "Who's watching?" is open lets it go. After the answer it
+ * belongs to the start, so a later warning leaves it alone (dropping it then would read the list a second time).
+ */
+class ReadAheadGate {
+    @Volatile private var question = false
+    @Volatile var dropped = false
+        private set
+
+    /** A read-ahead starts; [question] = "Who's watching?" is on screen. */
+    fun begin(question: Boolean) { this.question = question; dropped = false }
+
+    /** The question was answered. */
+    fun answered() { question = false }
+
+    /** A memory warning. True = what was read ahead has to be dropped now. */
+    fun memoryWarning(): Boolean {
+        if (question) dropped = true
+        return question
+    }
 }
 
 /** T-307f: set when the stored list read at the start has ended (also when there was nothing to read). Memory only. */
