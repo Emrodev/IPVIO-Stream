@@ -22,7 +22,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
@@ -187,7 +189,10 @@ internal fun SportSearchPage(hub: HubCtx) {
         val spoken = Lang.tr("Suche löschen")
         HubKey({ clear() }, Modifier.size(touchHeight(36.dp)).semantics { contentDescription = spoken }, fill = Surf2) { AppIcon(AIcon.Close, if (query.isEmpty()) hubLow() else hubHi(), size = 15.dp) }
     }) {
-        LazyColumn(Modifier.weight(1f).fillMaxWidth().onFocusChanged { inList[0] = it.hasFocus }.entersAt { listOfNotNull(first.takeIf { cells.isNotEmpty() && results }) }, state = list, contentPadding = PaddingValues(top = 4.dp, bottom = 20.dp)) {
+        LazyColumn(Modifier.weight(1f).fillMaxWidth().onFocusChanged { inList[0] = it.hasFocus }
+            // Up from the first line goes to the field, also from the left column below "Back"
+            .focusProperties { onExit = { if (requestedFocusDirection == FocusDirection.Up) toField() } }
+            .entersAt { listOfNotNull(first.takeIf { cells.isNotEmpty() && results }) }, state = list, contentPadding = PaddingValues(top = 4.dp, bottom = 20.dp)) {
             if (!results) item(key = "off") { HubNotice(Lang.tr("Live-Ergebnisse sind aus"), "Einschalten", AIcon.Info) { toField(); General.setSportLive(ctx, true) } }
             when (SportSearchLogic.view(query, h?.size ?: 0, h?.ready == true, loading)) {
                 SportSearchLogic.View.START -> item(key = "start") { HubEmpty(AIcon.Search, HUB_SEARCH_TITLE, HUB_SEARCH_START) }
