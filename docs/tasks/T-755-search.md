@@ -68,3 +68,35 @@ The maintainer has **not** approved this plan or the points below; they follow t
 2. The sport filter, "Favorites only" and "On my channels" do not apply to the search.
 3. The number of requests above.
 4. Running games of other teams stand below coming games of favorites (order of the plan: favorites, live, next start).
+
+## Built
+
+New: `SportSearch.kt` (page, pool of teams, competitions and games, loading of tables), `SportSearchLogic.kt` (rules), `DictT755.kt`.
+Changed: `SportHub.kt` (page, memory of the text), `SportFrame.kt` and `SportFrameLogic.kt` (key, room for three keys; on a very narrow line the title goes last),
+`SportUi.kt` (page type), `SportData.kt` (`peekAll`) and `SportLeague.kt` (`SportStandings.peek`), both without a request, `SportChannels.kt` (opening and choosing a channel as shared code,
+link to the search), `SportChannelShows.kt` (an entry knows its game), `SportMine.kt` (link), `Lang.kt`.
+
+Where the plan and the code differ:
+
+- The search of the Channels tab also finds the names of channels, so a sports show is found by the name of its channel too. Kept the same in this search.
+- `SportData.kt` was not in the list of files; reading all stored days of a competition fits there.
+- Nothing new is stored, so backup, `BackupCheckLogic.kt` and "Reset all settings" need no change. The text is forgotten when the app is closed.
+
+## Device steps
+
+**Not device tested.** Fire TV:
+
+1. Sports, view "New": Up to line 1, to the magnifier, OK. The cursor is on the field. OK opens the keyboard; type "dor". After a moment teams, games and shows stand below.
+2. Down: the first team. Down to a game, OK: its page. Back: the cursor is on that game, the text is still there.
+3. "Watch live" on a running game, Back from the player: the hub comes back to where you were.
+4. In the search Back: the text is empty, the cursor is on the field. Back again: the hub, the cursor is on the magnifier.
+5. Type the name of a team from a switched-on league you never opened: "Loading teams" may show, then the team appears. The cursor does not move by itself.
+6. Type "xyzxyz": "No results" with an explanation, only after the loading has ended.
+7. Settings > Sports Hub > "Hide results" on: finished games in the search show "– : –".
+8. "Live results" off: a notice with "Turn on" and only the TV guide; after "Turn on" teams and games appear.
+9. Tab Channels: search a team, first heading of the results > "Search Sports Hub": the page has the text. Tab Teams: search a name that is not there, the same key.
+10. View "Classic": the hub looks as before; step 9 again.
+11. Weak stick with a large playlist: typing stays smooth.
+
+Phone (upright and sideways) and tablet: the key stands in line 1, the keyboard opens with the page, scrolling closes nothing, all keys can be hit with a finger, Back gesture as in step 4.
+On a tablet held sideways a game from the search opens as a full page.

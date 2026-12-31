@@ -163,6 +163,9 @@ internal fun SportSearchPage(hub: HubCtx) {
     val h = hits.takeIf { SportSearchLogic.searches(query) }
     val cells = remember(h) { h?.let { x -> x.teams.map { teamKey(it) } + x.leagues.map { "c" + it.path } + x.games.map { "g" + it.key } + x.shows.map { "s" + it.id } }.orEmpty() }
     val heir = rememberCellHeir(true, cells) { toField() }
+    // Down from the field or the clear key goes to the first hit, not to the one below the middle of the field
+    val first = remember { FocusRequester() }
+    fun cell(id: String, m: Modifier) = heir.modifier(id, if (id == cells.firstOrNull()) m.focusRequester(first) else m)
     val list = rememberLazyListState()
     val inList = remember { booleanArrayOf(false) }
     // A new text starts at the top. Later hits are put in above: they are shown, unless the user is in the list already
@@ -182,30 +185,30 @@ internal fun SportSearchPage(hub: HubCtx) {
         val spoken = Lang.tr("Suche löschen")
         HubKey({ clear() }, Modifier.size(touchHeight(36.dp)).semantics { contentDescription = spoken }, fill = Surf2) { AppIcon(AIcon.Close, if (query.isEmpty()) hubLow() else hubHi(), size = 15.dp) }
     }) {
-        LazyColumn(Modifier.weight(1f).fillMaxWidth().onFocusChanged { inList[0] = it.hasFocus }, state = list, contentPadding = PaddingValues(top = 4.dp, bottom = 20.dp)) {
+        LazyColumn(Modifier.weight(1f).fillMaxWidth().onFocusChanged { inList[0] = it.hasFocus }.entersAt { listOfNotNull(first.takeIf { cells.isNotEmpty() && results }) }, state = list, contentPadding = PaddingValues(top = 4.dp, bottom = 20.dp)) {
             if (!results) item(key = "off") { HubNotice(Lang.tr("Live-Ergebnisse sind aus"), "Einschalten", AIcon.Info) { toField(); General.setSportLive(ctx, true) } }
             when (SportSearchLogic.view(query, h?.size ?: 0, h?.ready == true, loading)) {
                 SportSearchLogic.View.START -> item(key = "start") { HubEmpty(AIcon.Search, HUB_SEARCH_TITLE, HUB_SEARCH_START) }
                 SportSearchLogic.View.WAIT -> item(key = "wait") { HubLoading("Lade …") }
                 SportSearchLogic.View.NOTHING -> item(key = "none") { HubEmpty(AIcon.Info, "Keine Treffer", if (Xmltv.channelCount == 0) "TV-Guide wird noch geladen" else HUB_SEARCH_NONE) }
                 SportSearchLogic.View.HITS -> h?.let { x ->
-                    teamItems(x.teams, per, heir, hub)
+                    teamItems(x.teams, per, ::cell, hub)
                     if (x.leagues.isNotEmpty()) {
                         item(key = "ch") { HubHead("Wettbewerbe", count = x.leagues.size, top = 6.dp) }
-                        hubCells(x.leagues, per, { "c" + it.path }) { l, m -> HubLeagueTile(l, Lang.tr(sportName(l.sport)), false, l.path in SportHubFavs.leagues, heir.modifier("c" + l.path, m)) { hub.nav.open(HubPage.League(l)) } }
+                        hubCells(x.leagues, per, { "c" + it.path }) { l, m -> HubLeagueTile(l, Lang.tr(sportName(l.sport)), false, l.path in SportHubFavs.leagues, cell("c" + l.path, m)) { hub.nav.open(HubPage.League(l)) } }
                     }
                     if (x.games.isNotEmpty()) {
                         val (from, until) = SportData.dayRange(SportData.ymd(0, General.zone()), General.zone())
                         item(key = "gh") { HubHead("Spiele", count = x.games.size, top = 6.dp) }
                         hubCells(x.games, two, { "g" + it.key }) { g, m ->
-                            GameCell(SportFeed.latest[g.key] ?: g, hub, heir.modifier("g" + g.key, m), day = if (g.start in from until until) null else dayNumLabel(g.start))
+                            GameCell(SportFeed.latest[g.key] ?: g, hub, cell("g" + g.key, m), day = if (g.start in from until until) null else dayNumLabel(g.start))
                         }
                     }
                     if (x.shows.isNotEmpty()) {
                         val playlist = x.shows.map { it.shows[0].ch }.distinctBy { it.id }
                         item(key = "sh") { HubHead("Sport im TV-Programm", count = x.shows.size, top = 6.dp) }
                         hubCells(x.shows, 1, { "s" + it.id }) { e, m ->
-                            Box(heir.modifier("s" + e.id, m)) { EntryRow(e, nowSec, General.zone(), { actions.remind(e, ctx) }) { actions.open(e, hub, playlist) } }
+                            Box(cell("s" + e.id, m)) { EntryRow(e, nowSec, General.zone(), { actions.remind(e, ctx) }) { actions.open(e, hub, playlist) } }
                         }
                     }
                     if (loading) item(key = "more") { HubLoading("Lade Teams …") }
@@ -221,10 +224,10 @@ private const val NEAR_TOP = 4
 
 private fun teamKey(h: TeamHit) = "t" + h.l.path + "|" + h.t.id + "|" + h.t.name
 
-private fun LazyListScope.teamItems(teams: List<TeamHit>, per: Int, heir: CellHeir, hub: HubCtx) {
+private fun LazyListScope.teamItems(teams: List<TeamHit>, per: Int, cell: (String, Modifier) -> Modifier, hub: HubCtx) {
     if (teams.isEmpty()) return
     item(key = "th") { HubHead("Teams", count = teams.size, top = 2.dp) }
-    hubCells(teams, per, ::teamKey) { x, m -> TeamHitTile(x, heir.modifier(teamKey(x), m)) { hub.nav.open(HubPage.Team(x.l, x.t)) } }
+    hubCells(teams, per, ::teamKey) { x, m -> TeamHitTile(x, cell(teamKey(x), m)) { hub.nav.open(HubPage.Team(x.l, x.t)) } }
 }
 
 /** A team with its league below the name: teams of several leagues stand beside each other here. Looks like [HubLeagueTile]. */
