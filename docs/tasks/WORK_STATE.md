@@ -2,8 +2,11 @@
 
 - Decided by the maintainer: navigation **on top only** (no side navigation, no `navPos`), the new view is the default for everyone, "Classic" keeps the
   complete earlier hub. This replaces the recommendation and the open decisions in the T-749 entry further down.
-- Critique (27 of 40) and brief are in `docs/tasks/T-749-sports-hub-own-app.md`. **No app code changed.**
-- Next: OK of the maintainer for the plan, then build.
+- **Step 1 is built**, draft pull request into `dev`, **not device tested**, not merged. Critique before (27 of 40), audit after (16 of 20), counts, file list and
+  device steps are in `docs/tasks/T-749-sports-hub-own-app.md`; B-1161, TESTING T749.
+- Sessions 5, 6 and 7 build on this branch: tools of a tab go into `HubTabTools` (`SportFrame.kt`), a tab never asks for the view.
+- Checks: see "Test results" of the task file. Android Lint not run, speed not measured.
+- Next: device steps of the maintainer, then the merge; the website row of T-749 with the release.
 
 ## UPDATE 2026-12-31 - Sports Hub tasks merged into dev (T-742, T-743, T-746, T-747, T-748)
 

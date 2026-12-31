@@ -1199,6 +1199,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follow the new code._
 
 - Expected: the four areas at the top are text tabs with an icon and an accent underline, not pills (T-390, before: eight tabs). The focused tab is filled with the accent colour.
+- T-749: this look belongs to the view "Classic". In the new view (B-1161) a tab has an icon and its name, and the chosen one a tinted accent surface instead of the underline. The page tabs inside the hub (`HubTabs`) keep the underline in both views.
 - Marker: `HubTab(Lang.tr(tabName(t)), t == shownTab, if (t == shownTab) ContentFocus.req else null)` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
 - Marker: `Top-level navigation tab (B-133)` in `app/src/main/java/com/ipvio/stream/TopTab.kt`
 - Test steps: Sports Hub: the chosen area is underlined; Left and Right move over the areas, then to the filter and the quick settings.
@@ -2282,6 +2283,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-249 Rows remember the chosen element: cast / similar titles, person tabs, Sports Hub tabs, filter pills, header tabs (T-230)
 
 - Expected: 1. Detail page: in "Cast" move right to the third person, Down to "Similar titles in your playlist", right to the fourth title, Up: the cursor is on the third person again; Down: on the fourth title again (before: the card that happened to be above / below). Back from a person page or a similar title still lands on the card that was opened (DetailFocus, B-243). 2. Person page: with "Filmography" open, Down into the titles, Up: the cursor is on "Filmography", also when the first title sits under "Overview". 3. Sports Hub: with a tab open (e.g. "Schedule"), Down into the content, Up: the cursor is on that tab. On "Live", Down from the tab still goes to the sport filter first. 4. Movies / Series > a title list: focus "Genre" in the filter row, Down into the grid, scroll, Up from the first grid row: the cursor is on "Genre". Back still goes to "Sort" ("Back = Filters"), Menu too. 5. Movies / Series home: focus "Top rated" in the header, Down into the rows, Up into the header from below the tabs: the cursor is on "Top rated". Back from "All Movies" still highlights the tab that opened it.
+- T-749, new view of the Sports Hub: Up from the content enters the tab row at the chosen tab as before; with the tools of the tab below the tabs (narrow screen) it enters the tools first, then the tab. "On "Live", Down from the tab still goes to the sport filter first" does not apply any more in either view.
 - Sideways (Left / Right) and direct jumps (sidebar Right, "Back = Filters", return from a sub page) keep their own target.
 - Marker: `fun Modifier.enterRemembered(choice: FocusChoice): Modifier =` in `app/src/main/java/com/ipvio/stream/FocusPark.kt`
 - Marker: `fun rowEntersRemembered(dir: Dir): Boolean = dir == Dir.UP || dir == Dir.DOWN` in `app/src/main/java/com/ipvio/stream/FocusSwapLogic.kt`
@@ -3137,6 +3139,7 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follow the new code._
 
 - Expected: Back in the content of the hub goes to the chosen tab first, from there into the sidebar. In a list below an area (all running games, all leagues, find teams) Back first returns to the area.
+- T-749: the same in the new view. Line 1 (tools of the tab, sport filter, "Customize Sports Hub", quick settings) counts like the tab row: Back leads to the sidebar. Tools that stand below the tabs count as content.
 - Marker: `fun back(hubFocused: Boolean, inTabRow: Boolean, pageOpen: Boolean, quickOpen: Boolean): Back` in `app/src/main/java/com/ipvio/stream/SportHubLogic.kt`
 - Marker: `BackHandler(enabled = backStep != SportHubLogic.Back.PASS)` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
 - Test steps: cursor in a list of Today: Back goes to the tab, Back again to the sidebar. "Show all" at "On now": Back returns to Today.
@@ -3168,7 +3171,8 @@ _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follo
 _Sports Hub layout changed by T-403, see B-480 to B-486; the markers below follow the new code._
 
 - Expected: one filter button in the tab row (T-390, before: a bar of sport chips under the tabs). It names the active choice ("All sports", "Football · Favorites"); its list has "Favorites only" and the sports with games, each with its number. The choice applies to every area and lasts for the session. The quick settings button is the last one in the row.
-- Marker: `internal fun HubFilterButton(filter: HubFilter)` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
+- T-749: in the new view the button stands in line 1 on all eight tabs, also on Channels and Archive. Where line 1 is too narrow (phone held upright) it is an icon with an accent edge and the number of choices.
+- Marker: `internal fun HubFilterButton(filter: HubFilter, compact: Boolean = false)` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
 - Marker: `HubFilterButton(filter)` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
 - Marker: `val TABS: List<Tab> = listOf(` in `app/src/main/java/com/ipvio/stream/SportHubLogic.kt`
 - Marker: `fun filterLabel(names: List<String>, favOnly: Boolean` in `app/src/main/java/com/ipvio/stream/SportFilterLogic.kt`
@@ -4355,24 +4359,27 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-480 Sports Hub: eight tabs (T-403)
 
 - Expected: Overview, Live, Schedule, Leagues, Teams, Favorites, Channels, Archive in one row; Leagues and Teams are tabs of their own. On a narrow screen or with large text the row scrolls sideways and the chosen tab is in view. OK on a tab opens it; the hub opens on the tab used last, after an app start on the start tab. Back in a tab goes to the chosen tab, then to the menu. Tabs and the parts of the overview are ordered lists with fixed ids.
+- T-749: this order is the default of the view "Classic". Without a stored order the new view has Overview, Live, Schedule, Favorites, Leagues, Teams, Channels, Archive. A stored order, hidden tabs and the start tab apply to both views.
 - Marker: `enum class Tab(val index: Int, val id: String)` in `app/src/main/java/com/ipvio/stream/SportHubLogic.kt`
 - Marker: `enum class Section(val id: String)` in `app/src/main/java/com/ipvio/stream/SportHubLogic.kt`
 - Marker: `if (i >= 0 && tabList.layoutInfo.visibleItemsInfo.none { it.index == i }) tabList.scrollToItem(i)` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
 - Test steps: walk through all eight tabs with Right and OK; Down into each, Back returns to its tab, Back again to the menu. Leave the hub on "Teams", open it again. Watch a channel from the hub and press Back: same tab.
 - Status: JVM `SportHubLogicTest`; pictures; not device tested.
+- Marker (T-749): `val NEW_TABS: List<Tab> = listOf(` in `app/src/main/java/com/ipvio/stream/SportHubLogic.kt`
 
 ### B-481 Sports Hub: several sports at once (T-403)
 
 - Expected: the sport button lists "All sports", each sport with a check box and "Favorites only"; the list stays open. "All sports" is its own state: the first sport picked is the only one, more are added, removing the last or ticking all is "All sports". The button shows the name of one sport or "Sports · n". The choice works on every tab and is kept after an app restart.
 - Marker: `fun toggleSport(selected: Set<String>, sport: String, all: Collection<String>): Set<String>` in `app/src/main/java/com/ipvio/stream/SportHubLogic.kt`
 - Marker: `fun pickSports(c: Context, v: Set<String>)` in `app/src/main/java/com/ipvio/stream/SportHubPrefs.kt`
-- Marker: `internal fun HubFilterButton(filter: HubFilter)` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
+- Marker: `internal fun HubFilterButton(filter: HubFilter, compact: Boolean = false)` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
 - Test steps: pick two sports, check Overview, Live, Schedule, Teams, Channels; restart the app; choose "All sports" again. Check that the list takes the cursor and Back closes it.
 - Status: JVM `SportHubLogicTest`, `SportFilterLogicTest`; the list was not operated with keys here (picture tool), not device tested.
 
 ### B-482 Sports Hub: compact layout, two columns (T-403)
 
 - Expected: games stand in two columns (one on a phone held upright or beside an open page): time or minute, both teams with the score, below competition and channel. The featured game is a low strip. On a 960x540 TV the overview shows at least 14 games at once and the schedule at least 16. OK opens the page of the game, Menu or long OK its menu; on touch a play or bell key stands in the cell.
+- T-749: the limits of 14 and 16 games hold in both views in the size "Compact" (counted in pictures of the new view: overview 17, schedule 22; "Classic" 19 and 24).
 - Marker: `internal fun HubGameCell(` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
 - Marker: `internal fun <T> LazyListScope.hubCells(` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
 - Marker: `internal fun hubColumns(): Int` in `app/src/main/java/com/ipvio/stream/SportUi.kt`
@@ -4390,6 +4397,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-484 Sports Hub: tab Archive, schedule without an archive filter (T-403)
 
 - Expected: the tab Archive shows all sports as keys, the days back to the archive of the playlist, "Hide results", and the finished games a channel has in its archive; OK plays from the start. The schedule has no "In the archive only" switch any more, so nothing can stay on and hide coming games.
+- T-749: in the new view the days and "Hide results" stand in line 1 and the sports are in the filter button (B-1161). In both views the chosen day is scrolled into view.
 - Marker: `internal fun HubArchive(hub: HubCtx, filter: HubFilter)` in `app/src/main/java/com/ipvio/stream/SportSchedule.kt`
 - Marker: `if (archive) SportHubLogic.Tab.ARCHIVE else SportHubLogic.Tab.SCHEDULE` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
 - Test steps: with a playlist that has catch-up open Archive, choose yesterday, start a game from it; with a playlist without catch-up the tab says so.
@@ -4398,6 +4406,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-485 Sports Hub: sports as visible keys on Channels and Archive (T-403)
 
 - Expected: both tabs show "All", every sport and "Favorites only" as keys in one row that scrolls sideways; several can be on. It is the same choice as the sport button of the other tabs.
+- T-749: this row belongs to the view "Classic" now. In the new view the one sport filter in line 1 is the same choice on these tabs too.
 - Marker: `internal fun HubSportChips(` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
 - Test steps: on Channels move Right through the keys, switch two sports on and off with OK: the cursor stays on the key and the list below changes.
 - Status: pictures; not device tested.
@@ -4434,6 +4443,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 ### B-490 Sports Hub: "Customize Sports Hub" with a live preview (T-404)
 
 - Expected: the pencil key beside the tabs, the button on Settings > Sports Hub and the settings search open the studio: the rail at the side, the real hub smaller beside it with invented games ("Arena Sport 1"), no request to the results service. Each marked row brings its tab or part into view with a ring. "Undo" takes back step by step, "Reset" restores the hub as it comes. Back closes to where it was opened from.
+- T-749: the first row of the rail is "Sports Hub view" ("New", "Classic"); the preview shows the marked value at once.
 - Marker: `internal fun openSportStudio(from: Int)` in `app/src/main/java/com/ipvio/stream/SportCustomize.kt`
 - Marker: `internal fun HubPreview(hub: HubCtx, tab: SportHubLogic.Tab, layout: SportHubLogic.Layout)` in `app/src/main/java/com/ipvio/stream/SportCustomize.kt`
 - Marker: `if (preview) return@produceState` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
@@ -7556,6 +7566,25 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `val watchable = SportOnlyMine.apply(filter.mine, liveG)` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
 - Test steps (**not device tested**): see `docs/tasks/T-743-only-my-channels-filter.md`.
 - Status: JVM `SportOnlyMineLogicTest`, `DictT743Test`; **not device tested**.
+
+### B-1161 Sports Hub: one frame for all tabs, and the view "Classic" (T-749)
+
+- Expected: "Sports Hub view" ("New" by default, also after an update, and "Classic") is in Settings > Sports Hub, as the first row of "Customize Sports Hub" and in the settings search. It works at once, is stored per profile, is part of the backup and goes back to "New" with "Reset all settings" and with "Reset" in "Customize Sports Hub". Changing it keeps the open tab, the filter, favorites, reminders and assigned channels.
+- "New": two lines stand above every tab at the same place, and the content of all eight tabs begins at the same height. Line 1: title, running games and games of today (only with live results, following the filter), the tools of the open tab, the sport filter, "Customize Sports Hub", quick settings. Line 2: the tabs with icon and name, the number of running games in red on "Live" (nothing at 0), the chosen tab on a tinted accent surface. Tools: Live the competition and "Conference"; Schedule the days and the calendar; Leagues the table; Teams the search and the league; Channels the search and its clear key; Archive the days and "Hide results"; none on Overview and Favorites. When the screen is too narrow, first the numbers go, then the tools stand in a line of their own below the tabs (on every tab the same), last the filter is an icon with the number of choices.
+- Cursor in "New": from the menu and after a tab change on the chosen tab. Up from the content: chosen tab; Up again: the tool of the tab (the chosen day), without tools the sport filter. With the tools below the tabs Up from the content reaches the tools first, then the tab (decision of the maintainer, 2026-12-31). Down goes the same way back. Back: content, chosen tab, menu; from line 1 to the menu. After choosing a day or a sport the cursor stays there. If "Conference" or the choice of the competition goes away under the cursor, the chosen tab takes it (both views).
+- "Classic": the hub as before T-749 with its tab row, filter button, sport keys on Channels and Archive, headings, order and cursor paths.
+- Both views: a day key says "Yesterday", "Today", "Tomorrow" or weekday and date once ("Sat 2 Jan"), and the chosen day is always in view.
+- Marker: `val frame = remember { HubFrameSlot() }.takeIf { SportHubLogic.lookOf(layout.look) == SportHubLogic.Look.NEW }` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
+- Marker: `if (slot == null) classic() else HandTools(slot, entry) { { tools() } }` in `app/src/main/java/com/ipvio/stream/SportFrame.kt`
+- Marker: `private fun Modifier.entersAt(targets: () -> List<FocusRequester>): Modifier` in `app/src/main/java/com/ipvio/stream/SportFrame.kt`
+- Marker: `Box(Modifier.handsOverToTab(offered))` in `app/src/main/java/com/ipvio/stream/ConferencePicker.kt`
+- Marker: `fun lookOf(id: Int): Look` in `app/src/main/java/com/ipvio/stream/SportHubLogic.kt`
+- Marker: `look = SportHubLogic.lookOf(p.getInt("look", 0)).id` in `app/src/main/java/com/ipvio/stream/SportHubPrefs.kt`
+- Marker: `SelectRow(SPORT_LOOK,` in `app/src/main/java/com/ipvio/stream/SportSettings.kt`
+- Marker: `SettingHit(SPORT_LOOK, 18,` in `app/src/main/java/com/ipvio/stream/SettingsHub.kt`
+- Marker: `if (room > 0 && chosen[1] > 0) scroll.scrollTo(SportFrameLogic.inView(` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
+- Test steps (**not device tested**): see "Step 1: device steps" in `docs/tasks/T-749-sports-hub-own-app.md`.
+- Status: JVM `SportFrameLogicTest`, `SportLayoutTest`, `DictT749Test`; key runs and pictures with Robolectric (TV, phone, tablet); **not device tested**.
 
 ### B-1158 Sports Hub: conference, several running games side by side (T-746)
 

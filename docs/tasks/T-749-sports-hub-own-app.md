@@ -163,6 +163,80 @@ Working well: one key base (`HubKey`) with one focus look, every empty state say
   installs have a stored order, so the new default order does not reach them. From step 1 on an order is only written when the user arranged one.
 - **Requests:** none new. The numbers come from the games of today that the hub already loads for every tab.
 
+## Step 1: answers of the maintainer (2026-12-31)
+
+1. A stored order stays, also when only the size was changed at the time; "Reset" gives the new order.
+2. Schedule on TV: the days in line 1, scrolling sideways, the calendar key fixed at the end.
+3. Tools below the tabs: Up from the content reaches the tools first, then the tab. Intended deviation from acceptance criterion 2.
+4. Phone upright: the sport filter as an icon with an accent edge and the number of choices.
+
+## Step 1: built (2026-12-31)
+
+| File | What |
+|---|---|
+| `SportFrame.kt` (new) | `HubFrame` (the two lines), `HubTabTools` (a tab hands over its tools), `handsOverToTab`, numbers of the day |
+| `SportFrameLogic.kt` (new, pure) | what fits into line 1, targets of Up and Down, numbers, day label, chosen day in view |
+| `DictT749.kt` (new) | three texts in all app languages |
+| `SportHub.kt` | the only place that asks for the view; the earlier header is unchanged in the other branch |
+| `SportHubLogic.kt`, `SportHubPrefs.kt` | `Look`, `NEW_TABS`, key `look`; the order is only stored when the user arranged one |
+| `SportToday.kt`, `SportSchedule.kt`, `SportMine.kt`, `SportChannels.kt`, `ConferencePicker.kt`, `SportBar.kt` | tools through `HubTabTools`, day keys, filter as an icon |
+| `SportCustomize.kt`, `SportSettings.kt`, `SettingsHub.kt`, `Lang.kt`, `BackupCheckLogic.kt` | the choice, preview, settings search, texts, backup type |
+
+**For the sessions that build on this:** put a new tool of a tab into the last block of its `HubTabTools`, and the earlier look into `classic`. Local
+parts used in both are `@Composable fun`, not a stored lambda: the frame is composed before the tab, and Compose lost updates of a stored lambda there
+(the archive kept the days it knew first). A key that can disappear goes into `Modifier.handsOverToTab`. A tab without tools needs nothing.
+
+**Counted in pictures** (960x540, "Compact", invented games, only fully visible rows): overview 17 games (featured 1, "Today for you" 3, "On now" 5,
+"Up next" 8), before 19; schedule 22, before 24. The calculation in the brief said 17 and 20. B-482 holds. All seven day keys fit into line 1 in
+German and Arabic, in Ukrainian all but the edge of the last one; with a font size of 130 % five do and the row scrolls.
+
+**"Classic" against `dev`:** 24 pictures compared point by point. Only the day keys, the clock times of the invented games and the new row in
+"Customize Sports Hub" differ. The key runs of `SportFocusTest` give the same elements at TV width.
+
+**Different from the plan:** "Large" on a TV keeps the tools in line 1; they stand below the tabs only on a phone held upright, on a tablet beside
+an open game and similar narrow widths. Up and Down into a line are answered in `onEnter` without cancelling the move: after a cancelled one Compose
+goes on to the next element above.
+
+## Step 1: audit (2026-12-31)
+
+Technical audit for native Android on the code and the pictures, visual authority `docs/DESIGN.md`, not on a device. **16 of 20 ("Good").**
+
+| Part | Score | Reason |
+|---|---|---|
+| Accessibility | 3 | every key has a spoken name, the chosen tab and day are marked as selected; TalkBack was not run, and the red number is read as a plain number |
+| Performance | 3 | numbers counted off the main thread from games that are there anyway, lists stay lazy; not measured on a weak device |
+| Theming | 4 | only tokens; the three focus looks and the weak device seen in pictures |
+| Platform | 3 | own components of the design system, tab gaps of 3 dp on touch as before |
+| Adaptivity | 3 | phone in both directions, tablet, open game, mirrored and 130 % text seen in pictures; folding devices not looked at |
+
+Found and fixed: the plan of line 1 did not know the text size of the device; line 1 had a fixed height that cut large text; tools 2 dp lower than the
+filter beside them; the archive kept old days (see above). Polish pass once, checklist of DESIGN.md section 8 done; of the seven styles only the
+standard and the weak device were drawn.
+
+Listed, not fixed: the glow of the featured strip and the double games (later steps); on the overview the first heading keeps its gap when the
+featured strip is off; "New" uses an existing text of the app that reads "Added" in Chinese and has another gender than "Classic" in Spanish and Italian.
+
+## Step 1: device steps (**not device tested**)
+
+Fire TV:
+
+1. Update over the last release, with a changed tab order and a hidden tab: both are kept, the new view shows. A profile without an order: Overview,
+   Live, Schedule, Favorites, Leagues, Teams, Channels, Archive.
+2. Menu > "Sports": the cursor is on the chosen tab. Up: sport filter (Overview, Favorites), competition or "Conference" (Live, when shown), the chosen
+   day (Schedule, Archive), table (Leagues), search (Teams, Channels). Down: tab, then content. Left at the start of a line: menu.
+3. Scroll down in the schedule, Up to the top and once more: the chosen tab. Back from the content: tab, then menu; from line 1: menu.
+4. Schedule: choose another day, the cursor stays on it; choose a day two weeks ahead in the calendar, its key is visible. Archive: the same, "Hide results".
+5. Sport filter: choose a sport on Channels and Archive, look at the other tabs; the numbers in line 1 and the red number follow. Settings: "Live results" off: no numbers.
+6. "Conference" with two running games: stand on the key and wait until one game ends (or remove its channel): the cursor is on the tab.
+7. Settings > Sports Hub > "Sports Hub view" > "Classic": the earlier hub with sport keys on Channels and Archive. Walk through all tabs. The same choice in
+   "Customize Sports Hub" (Left and Right change the preview, "Undo", "Reset") and in the settings search ("view").
+8. Size "Normal" and "Large", one long language (German), Arabic.
+9. Backup, "Reset all settings", restore: the view comes back. A second profile has its own view.
+10. Speed on a weak stick: change tabs quickly, open the hub from the menu, compare with "Classic".
+
+Phone: upright and sideways, turn it with a day chosen; filter icon with its number; tabs scroll sideways; every key easy to hit; a text size of 130 %.
+Tablet: open a game beside the schedule: the days move below the tabs, close it: they go back.
+
 ## Documentation
 
 CHANGELOG, B-1161 (and B-133, B-249, B-350, B-378, B-480, B-482, B-484, B-485, B-490 to B-493), TESTING T749, DESIGN.md (frame, game row, section 9), FUNCTIONS.md,
@@ -170,8 +244,11 @@ SETTINGS.md, WEBSITE.md.
 
 ## Test results
 
-No app code changed. Run 2026-12-31: 14 pictures of today's hub for the critique (with the one-word fix of the picture test in a temporary folder).
+Step 1, 2026-12-31: `testDebugUnitTest` 5,421 tests, 0 failed, 3 skipped; `assembleDebug`; the check scripts clean. In one of the earlier full runs
+`DeadRetryProbeTest.noServerIsNoAnswer` failed (it closes its server and then asks the same port, where something else answered); it does not touch the
+hub and passed in the runs before and after. Pictures and key runs: `shots.sh` in both views, the key runs also on the code of `dev`.
+**Not run:** Android Lint, a real device, speed on a weak device, TalkBack.
 
 ## Status
 
-Steps 1 to 4: the decisions above are made. Step 1 is planned and waits for the maintainer's OK; branch `feature/t-749-1-frame`.
+Step 1: built on branch `feature/t-749-1-frame`, draft pull request into `dev`, **not device tested**. Steps 2 to 4: decided, not started.
