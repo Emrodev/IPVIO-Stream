@@ -117,13 +117,13 @@ object PlaylistStore {
     fun dropHomeSnap() { homeSnap = null }
     /** T-285c: signature of the snapshot on disk (written again only when the entries change). */
     @Volatile private var homeSig = 0L
-    /** T-742a: what the read of the snapshot at the start found (null = nothing read). */
+    /** T-749a: what the read of the snapshot at the start found (null = nothing read). */
     @Volatile private var snapRead: HomeSnapshotLogic.StartReason? = null
-    /** T-742a: the home page showed rows built from the snapshot in this process. */
+    /** T-749a: the home page showed rows built from the snapshot in this process. */
     @Volatile var snapShown = false
     private var snapStartNoted = false
 
-    /** T-742a: one line per app process in Settings > Diagnostics > Log: the start used the home snapshot, or why not. Main thread. */
+    /** T-749a: one line per app process in Settings > Diagnostics > Log: the start used the home snapshot, or why not. Main thread. */
     fun noteSnapshotStart(asked: Boolean, simple: Boolean, startTab: Int) {
         if (snapStartNoted) return
         snapStartNoted = true
@@ -1350,7 +1350,7 @@ object PlaylistStore {
     private fun readHomeSnapshot(c: Context, u: String, hidden: Set<String>) {
         val f = homeFile(c, u)
         try {
-            // T-742a: each way out names itself for the start line in the log
+            // T-749a: each way out names itself for the start line in the log
             val skipped = when {
                 extraUrls(c).isNotEmpty() -> HomeSnapshotLogic.StartReason.SEVERAL_PLAYLISTS
                 SublistStore.active(c, key(u)) != null -> HomeSnapshotLogic.StartReason.SUBLIST
@@ -1448,7 +1448,7 @@ object PlaylistStore {
             if (pending(c)?.autoResume == true) return   // the add screen continues loading instead
             val hidden = PlaylistMode.withMode(c, u, LangFilter.hidden)
             val head = readHeader(c, u)
-            if (head == null || head.counts.isEmpty()) snapRead = HomeSnapshotLogic.StartReason.NO_STORED_LIST   // T-742a
+            if (head == null || head.counts.isEmpty()) snapRead = HomeSnapshotLogic.StartReason.NO_STORED_LIST   // T-749a
             if (head == null) return
             // T-277: before the stored list (small, read in a few ms). T-367: also when the stored list was written for another
             // language choice (after a profile switch): the snapshot is per profile and checks its own language choice, and

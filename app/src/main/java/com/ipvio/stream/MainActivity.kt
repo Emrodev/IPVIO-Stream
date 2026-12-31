@@ -71,7 +71,7 @@ class AppActivity : ComponentActivity() {
         TlsFallback.init(this)   // #69: hosts the user agreed to (ipvio_tls)
         StartPerf.step("TlsFallback.init")
         val pick = Profiles.needsPicker(this)
-        StartGate.asked = pick   // T-742a
+        StartGate.asked = pick   // T-749a
         StartPerf.step("Profiles.needsPicker")
         if (!pick) AppSettings.init(this)
         StartPerf.step("AppSettings.init")
@@ -752,7 +752,7 @@ private fun AppContent() {
         reloadAfterBlock = false
     }
 
-    // T-742a: why this start used the home snapshot or not, one line in the log. Written when the whole list is there (the
+    // T-749a: why this start used the home snapshot or not, one line in the log. Written when the whole list is there (the
     // snapshot can no longer appear then) or the start load ended without it
     LaunchedEffect(Unit) {
         if (adding) return@LaunchedEffect

@@ -7519,11 +7519,11 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `StudioSub.ICON -> IconPicks(st)` in `app/src/main/java/com/ipvio/stream/StudioPages.kt`
 - Test steps (**not device tested**): see `docs/tasks/T-740-selectable-app-icon.md`.
 
-### B-1154 The log says why a start was slow (T-742a)
+### B-1161 The log says why a start was slow (T-749a)
 
 - Expected: Settings > Diagnostics > Log holds one line per app process about the start with a saved playlist: "Start: home snapshot used", or "Start: home snapshot not used: <reason>" (profile question, simple mode, several playlists, sublist, other language or content choice, no snapshot yet, not readable, no usable stored list, other start page, not read, read but not shown). It is written when the whole list is there, or when the start load ended without it. "Speed U5: home rows of the whole list shown (since app start)" is written when Home first shows rows built from the whole list. No names and no addresses. No line in the Kids profile. Nothing changes on screen.
 - Marker: `PlaylistStore.noteSnapshotStart(StartGate.asked, Boomer.enabled, startTab)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Marker: `if (data.partial) PlaylistStore.snapShown = true` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `SpeedLog.milestone("U5", data.byId.size)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `"Start: home snapshot not used: "` in `app/src/main/java/com/ipvio/stream/HomeSnapshotLogic.kt`
-- Test steps (**not device tested**): see step a in `docs/tasks/T-742-instant-home-PLAN.md`.
+- Test steps (**not device tested**): see step a in `docs/tasks/T-749-instant-home-PLAN.md`.

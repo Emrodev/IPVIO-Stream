@@ -228,7 +228,7 @@ class HomeSnapshotLogicTest {
         assertFalse("other tab", use(tab = 1))
     }
 
-    // T-742a: the reason of a start
+    // T-749a: the reason of a start
 
     private fun reason(shown: Boolean = false, read: HomeSnapshotLogic.StartReason? = HomeSnapshotLogic.StartReason.USED,
                        asked: Boolean = false, simple: Boolean = false, startTab: Int = 0) =
