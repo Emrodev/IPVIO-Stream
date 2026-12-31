@@ -1,10 +1,17 @@
-## UPDATE 2026-12-31 - T-749a the log says why a start was slow (branch claude/t742a-start-reason-log)
+## UPDATE 2026-12-31 - T-750a the log says why a start was slow (branch claude/t742a-start-reason-log)
 
 - Plan `T-749-instant-home-PLAN.md`, approved 2026-12-31, one session per step (a to d in parallel). Step a implemented: B-1161, TESTING T749a.
 - Run here: `testDebugUnitTest` 5,313 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean. Android Lint not run. **Not device tested.** No website row (diagnostics lines only).
-- Numbers: the plan was renumbered to T-749 (a to d = B-1161 to B-1164, TESTING T749a to T749d), because T-742 to T-748 and B-1154 to B-1160 belong to the Sports Hub plans. The branch name keeps t742a. Next free: T-750, B-1165.
+- Numbers: the plan was renumbered to T-749 (a = B-1165, b to d = B-1162 to B-1164, TESTING T749a to T749d), because T-742 to T-748 and B-1154 to B-1160 belong to the Sports Hub plans. The branch name keeps t742a. Next free: T-750, B-1165.
 - With T-749c: `readHomeSnapshot` then reads with several playlists too, so the reason "several playlists" goes away there.
 - Next: device steps of step a in the plan file; then the log decides the order of the other steps.
+
+## UPDATE 2026-12-31 - T-749 Sports Hub: one frame, cleaner lists, more to customize (branch dev, documentation only)
+
+- Review and plan in `docs/tasks/T-749-sports-hub-own-app.md`, with a clickable draft. **Nothing implemented**, six decisions for the maintainer.
+- Its step 1 (the frame) should come before T-743, T-745 and T-746, because they place elements into it. T-742 and T-748 are independent.
+- IDs reserved: T-749, B-1161, TESTING T749. Next free: T-750, B-1162.
+- Next: the maintainer chooses the direction (side or top navigation) and approves step 1.
 
 ## UPDATE 2026-12-31 - T-742 to T-748 Sports Hub: seven plans (branch dev, documentation only)
 
@@ -21,7 +28,7 @@
 | 7 | `T-748-knockout-rounds.md` | medium, two steps | - |
 
 - One session and one pull request each. No new tab at the top of the hub; betting odds and videos of the results service are left out on purpose.
-- IDs reserved: T-742 to T-748, B-1154 to B-1160, TESTING T742 to T748. Next free: T-749, B-1161.
+- IDs reserved: T-742 to T-748, B-1154 to B-1160, TESTING T742 to T748. Next free: see T-749 above.
 - Next: the maintainer decides the open points of T-742 and T-743.
 
 ## UPDATE 2026-12-30 - T-741 filter in a portal category (branch fix/filter-keeps-loading)
