@@ -75,6 +75,18 @@ class SportSavedFilterLogicTest {
         assertTrue(next.endsWith(" 2") && next.length <= L.MAX_NAME)
     }
 
+    @Test fun aNameThatIsStoredTwiceGetsANumber() {
+        val list = L.decode("m\t\t\tA\nl\t\t\ta", setOf("soccer"))
+        assertEquals(listOf("A", "a 2"), list.map { it.name })
+    }
+
+    @Test fun severalSportsByName() {
+        assertEquals(listOf("A"), L.sportNames(listOf("A")))
+        assertEquals(listOf("A, B, C"), L.sportNames(listOf("A", "B", "C")))
+        assertEquals(4, L.sportNames(listOf("A", "B", "C", "D")).size)
+        assertEquals(emptyList<String>(), L.sportNames(emptyList()))
+    }
+
     @Test fun renameAndRemove() {
         val list = listOf(Saved("A", soccer, Tab.LIVE), Saved("B", german))
         assertEquals(listOf("C", "B"), L.rename(list, 0, " C ").map { it.name })

@@ -63,13 +63,19 @@ internal class HubSavedFilters(private val ctx: Context, private val filter: Hub
 }
 
 /** The choice in words, as on the filter button: "Soccer · In my languages". */
-internal fun choiceText(c: Choice): String = SportFilterLogic.filterLabel(
-    c.sports.map { Lang.tr(sportName(it)) }, c.favOnly, Lang.tr("Alle Sportarten"), Lang.tr("Sportarten"), Lang.tr("Nur Favoriten"), Lang.tr("Favoriten"),
+internal fun choiceText(c: Choice, sports: List<String> = c.sports.map { Lang.tr(sportName(it)) }): String = SportFilterLogic.filterLabel(
+    sports, c.favOnly, Lang.tr("Alle Sportarten"), Lang.tr("Sportarten"), Lang.tr("Nur Favoriten"), Lang.tr("Favoriten"),
     c.onMine, Lang.tr(ONLY_MINE), Lang.tr(ONLY_MINE_SHORT), c.lang, Lang.tr(MINE_LANG))
+
+/** The same with up to three sports by name: "Soccer, Tennis" says more than "Sports · 2" where a filter is saved. */
+internal fun choiceDetail(c: Choice): String {
+    val names = SportHubPrefs.SPORT_KEYS.filter { it in c.sports }.map { Lang.tr(sportName(it)) }
+    return choiceText(c, SportSavedFilterLogic.sportNames(names))
+}
 
 /** Suggested name of a filter, so nobody has to type: the tab it opens and the choice in words. */
 internal fun suggestedName(c: Choice, tab: SportHubLogic.Tab?): String =
-    SportSavedFilterLogic.cleanName(listOfNotNull(tab?.let { Lang.tr(tabName(it)) }, choiceText(c)).joinToString(" · "))
+    SportSavedFilterLogic.cleanName(listOfNotNull(tab?.let { Lang.tr(tabName(it)) }, choiceDetail(c)).joinToString(" · "))
 
 /** The saved filters and "Save this filter", on top of the list; a line parts them from the choices below. [start] = attached to row [at]. */
 internal fun LazyListScope.savedFilterRows(filter: HubFilter, saved: HubSavedFilters, at: Int, start: Modifier) {
@@ -81,7 +87,7 @@ internal fun LazyListScope.savedFilterRows(filter: HubFilter, saved: HubSavedFil
         val state = saved.state
         // The second line is always there, so the list does not move when a choice below changes what this row can do
         val note = when (state) {
-            State.CAN -> choiceText(filter.choice)
+            State.CAN -> choiceDetail(filter.choice)
             State.EMPTY -> Lang.tr(SAVE_EMPTY)
             State.SAVED -> Lang.tr("Gespeichert")
             State.FULL -> Lang.tr(SAVE_FULL).replace("{0}", SportSavedFilterLogic.MAX.toString())
@@ -144,7 +150,7 @@ private fun SaveWindow(choice: Choice, tab: SportHubLogic.Tab, old: Saved?, onDi
         Box(Modifier.fillMaxSize().background(DS.Scrim).touchScrim(onDismiss).aboveKeyboard(), contentAlignment = Alignment.Center) {
             WindowCard(520.dp, Modifier.touchCard(), scroll = true, gap = 16.dp) {
                 WindowTitle(if (old == null) SAVE_THIS else REPLACE_FILTER)
-                WindowText(choiceText(choice), raw = true)
+                WindowText(choiceDetail(choice), raw = true)
                 Field(typed ?: suggested, { typed = it.take(SportSavedFilterLogic.MAX_NAME) }, "Name", onDone = save, phone = PhoneKeyboardLogic.Mode.SHARED)
                 ToggleRow(Lang.tr(OPENS_TAB).replace("{0}", Lang.tr(tabName(tab))), null, withTab) { withTab = it }
                 WindowButtons {

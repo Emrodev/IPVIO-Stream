@@ -392,7 +392,7 @@ All files are in `app/src/main/java/com/ipvio/stream/`.
 | Tabs | `TopTab` (header), `SettingsTabBar` (inside settings) | `TopTab.kt`, `SettingsTabs.kt` |
 | Switch in the header (Anime hub: all, movies, series) | `HeaderTab` with `selected`: the chosen key has the accent outline and accent text, and its label stays in a narrow header | `Header.kt` |
 | Filters | `FilterPill`, `FilterTile`, `DropdownTile`, `ActiveChip`; Sports Hub `HubFilterButton` | `Dropdown.kt`, `SportBar.kt` |
-| List of choices (menu); a second action on a row is long OK / long press (`onHold`), named by the line below the list (`hint`); a second line in a row that says what the choice means just now (`OptionRow(note = …)`, 13 sp, up to two lines, T-753) | `OptionPopup`, `OptionRow` | `Dropdown.kt` |
+| List of choices (menu); a second action on a row is long OK / long press (`onHold`), named by the line below the list (`hint`); a second line in a row that says what the choice means just now (`OptionRow(note = …)`, 13 sp, up to two lines, T-753); a name the user gave (`OptionRow(own = true)`: not translated, up to two lines, T-754) | `OptionPopup`, `OptionRow` | `Dropdown.kt` |
 | Window | `AppDialog` with `WindowCard`, `WindowTitle`, `WindowText`, `WindowButtons`, `rememberStartFocus` | `AppWindow.kt` |
 | Window hosted by a page or the player that brings its own scrim (phone search, TV guide choice, list name) | `PageWindow` (T-601): on TV an `AppDialog` without extra dimming or animation, so the cursor cannot leave it; on touch the content stays in the page | `LiveTab.kt` |
 | Yes / no question | `AskDialog`; when "no" is an action of its own, `onDismiss` says what Back does (T-737: Back never chooses it) | `AppWindow.kt` |
@@ -421,6 +421,7 @@ All files are in `app/src/main/java/com/ipvio/stream/`.
 | Trailer | `TrailerPreview` under the page with `TrailerControls`; pages without automatic trailer `PageTrailer`, `PageTrailerPlayer`, `PageTrailerControls`. Never a WebView in a window | `TrailerPreview.kt`, `TrailerView.kt`, `PageTrailer.kt` |
 | Person page | `PersonScreen`, `PersonCard` | `CastUi.kt` |
 | Sports Hub element | `HubKey`, `HubGameCell`, `HubNum` | `SportBar.kt`, `SportUi.kt` |
+| Saved filters of the Sports Hub (T-754) | on top of the list of `HubFilterButton`, a hairline parts them from the choices: `savedFilterRows`, `SavedFilterMenu`, `SavedFilterWindows`; one popup or window at a time (`FilterStep`), afterwards the list is back with the cursor on the same row; a row that can do nothing just now stays and says why in its second line | `SportSavedFilters.kt` |
 | Tool of a Sports Hub tab (search, day, choice) | `HubTabTools`, inside it `HubDropdown`, `HubChip`, `HubDayTools`; a key that can go away under the cursor stands in `Modifier.handsOverToTab` | `SportFrame.kt`, `SportBar.kt` |
 | Simple mode button | `BoomerButton` | `Boomer.kt` |
 | Help on the phone (T-481): QR code beside an error; "Help" button in an error box | `HelpQr`, `HelpButton`, `openHelp` | `HelpUi.kt` |

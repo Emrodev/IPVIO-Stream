@@ -38,6 +38,9 @@ object SportSavedFilterLogic {
         return (2..MAX + 1).map { n -> base.take(MAX_NAME - 1 - n.toString().length).trim() + " $n" }.first { it.lowercase() !in taken }
     }
 
+    /** Two or three sports in one text ("Soccer, Tennis"); one, none or more stay as they are and are counted by the label. */
+    fun sportNames(names: List<String>): List<String> = if (names.size in 2..3) listOf(names.joinToString(", ")) else names
+
     fun encode(list: List<Saved>): String = list.take(MAX).joinToString("\n") { s ->
         val c = s.choice
         listOf(
@@ -49,6 +52,7 @@ object SportSavedFilterLogic {
     /**
      * The stored filters. Left out: damaged lines, lines without a name or a choice, and lines whose sports are all unknown (they would show
      * every sport). Of a line with known and unknown sports the known ones stay. An unknown tab is no tab.
+     * A name that comes twice gets a number, as when saving: the list on screen needs every name once.
      */
     fun decode(text: String?, known: Collection<String>): List<Saved> = (text ?: "").split('\n').mapNotNull { line ->
         val p = line.trimEnd('\r').split('\t', limit = 4)
@@ -58,7 +62,7 @@ object SportSavedFilterLogic {
         val choice = Choice(sports, 'f' in p[0], 'm' in p[0], 'l' in p[0])
         val name = cleanName(p[3])
         if (name.isEmpty() || choice.empty) null else Saved(name, choice, SportHubLogic.Tab.entries.firstOrNull { it.id == p[2] })
-    }.take(MAX)
+    }.fold(emptyList()) { list, s -> put(list, s) }
 
     /** The tab [s] opens; null = the open one stays. A tab that is switched off is not opened. */
     fun opens(s: Saved, hidden: Set<Int>): SportHubLogic.Tab? = s.tab?.takeIf { it.index !in hidden }

@@ -7578,6 +7578,22 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Test steps (**not device tested**): see `docs/tasks/T-753-language-filter.md`.
 - Status: JVM `SportMineLangTest`, `DictT753Test`; **not device tested**.
 
+### B-1172 Sports Hub: saved filters (T-754)
+
+- Expected: the list of the filter button begins with the saved filters, then "Save this filter", a thin line and the choices as before. A saved filter holds a name, the sports, "Favorites only", "On my channels", "In my languages" and, if chosen, the tab it opens. OK applies it and closes the list; with a tab that tab opens and has the cursor, else the cursor stays on the filter button. OK on the active one resets the filter. Long OK, Menu or a long press: rename, replace with the current choice (only while something else is chosen), delete (asks first). At most eight per profile, part of backup and sync; "Reset all settings" keeps them.
+- "Save this filter" opens a window with a suggested name, the switch "Opens the tab …" (on when saved on "Live") and the cursor on "Save". It is always in the list; its second line says what would be saved, or why nothing can be (nothing chosen, saved already, eight filters).
+- The active filter has a check mark and gives the filter button its name. Another choice, or another tab for a filter with a tab, is no longer that filter. A hidden tab is not opened: the filter applies on the open tab and is active there. "On my channels" is not saved as chosen when only "In my languages" was.
+- Cursor: the list starts on the active filter, else on the first saved one, without saved ones on "All sports". After the menu or a window the list is open again with the cursor on the same filter.
+- "Classic": the same on all tabs with the filter button; Channels and Archive have none there.
+- Marker: `if (saved != null) savedFilterRows(filter, saved, start, Modifier.focusRequester(first))` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
+- Marker: `val label = filter.saved?.activeName ?: choiceText(filter.choice)` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
+- Marker: `fun choose(c: SportSavedFilterLogic.Choice) { pick(c.sports, c.favOnly); pickMine(c.mine); pickLang(c.lang) }` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
+- Marker: `if (off) { filter.reset(); return }` in `app/src/main/java/com/ipvio/stream/SportSavedFilters.kt`
+- Marker: `SavedFilterWindows(filter)` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
+- Marker: `savedFilters = SportSavedFilterLogic.decode(p.getString("filters", ""), SPORT_KEYS)` in `app/src/main/java/com/ipvio/stream/SportHubPrefs.kt`
+- Test steps (**not device tested**): see `docs/tasks/T-754-saved-filters.md`.
+- Status: JVM `SportSavedFilterLogicTest`, `DictT754Test`; pictures; **not device tested**.
+
 ### B-1161 Sports Hub: one frame for all tabs, and the view "Classic" (T-749)
 
 - Expected: "Sports Hub view" ("New" by default, also after an update, and "Classic") is in Settings > Sports Hub, as the first row of "Customize Sports Hub" and in the settings search. It works at once, is stored per profile, is part of the backup and goes back to "New" with "Reset all settings" and with "Reset" in "Customize Sports Hub". Changing it keeps the open tab, the filter, favorites, reminders and assigned channels.
