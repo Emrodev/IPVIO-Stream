@@ -7500,6 +7500,17 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `HeroButton(S.DISLIKE, AIcon.ThumbDown, false, Modifier.widthIn(min = dpx(F.RATE_WIDTH)), F.RATE_HEIGHT, showText = true)` in `app/src/main/java/com/ipvio/stream/DiscoverScreen.kt`
 - Test steps (**not device tested**): see `docs/tasks/T-739-discover-rating-row.md`.
 
+### B-1160 Knockout rounds of a competition (T-748)
+
+- Expected: the page of a soccer cup or tournament has the tab "Knockout" after "Table" once a round from the round of 32 on has started or a loaded game names it; a league without knockout rounds has no such tab. The rounds are keys in one row, the one that started last is chosen. Below them the pairs (two columns, one on a narrow screen or with the size "Large"): a line per team with the score of each leg and the aggregate the service gives, penalties in the line below, the team that went through bold with a check mark. A round without games says "Not drawn yet" (or "No games for this round" when it is over). OK opens the latest game of the pair. With "Hide results" no finished score, aggregate, shootout or winner is shown, the tab opens on the earliest unfinished round (the first one when all are over) and a line says so. The cursor enters the row of rounds at the chosen one. A league page without the tab open makes no request for it.
+- Marker: `if (knockout) add(KNOCKOUT_TAB)` in `app/src/main/java/com/ipvio/stream/SportLeague.kt`
+- Marker: `val shownRound = if (cur != KNOCKOUT_TAB) null` in `app/src/main/java/com/ipvio/stream/SportLeague.kt`
+- Marker: `focusProperties { enterTo { chip } }.focusGroup()` in `app/src/main/java/com/ipvio/stream/SportBracket.kt`
+- Marker: `if (hideResults) rounds.indexOfFirst { it.end > now }` in `app/src/main/java/com/ipvio/stream/SportBracketLogic.kt`
+- Marker: `SportBracketLogic.remember(l.path, o, it, ::parseDate)` in `app/src/main/java/com/ipvio/stream/SportData.kt`
+- Test steps (**not device tested**): see `docs/tasks/T-748-knockout-rounds.md`.
+- Status: JVM `SportBracketLogicTest` (shortened real answers), `DictT748Test`; **not device tested**.
+
 ### B-1153 A filter in a portal category goes on loading until it has results (T-741)
 
 - Expected: in an opened Stalker category with a filter, further portions are loaded while the results do not reach 30 titles beyond the cursor, also when no loaded title matches. The header shows "... of ... titles searched" while the portal has more. Without a result the page says "Searching more titles …"; after 10 portions for the same choice and cursor position "No results so far" with the button "Keep searching" (with results: the button is in the header). "There are no titles here with these filters." appears only when the whole category was searched. Only one portion at a time; leaving the list stops it. A portal that did not answer is asked again by itself only after 2 minutes. Lists without a filter load as before.

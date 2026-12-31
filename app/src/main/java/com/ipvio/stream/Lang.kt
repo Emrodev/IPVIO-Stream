@@ -146,6 +146,7 @@ object Lang {
         loadT479Texts()  // T-479: settings search words for what came from dev
         loadT737Texts()  // T-737: VPN kill switch
         loadT741Texts()  // T-741: filter that still searches a portal category
+        loadT748Texts()  // T-748: knockout rounds of a competition
         loadT647Texts()  // T-647: sports of the extra sources
         // 1.4.5: only registered here; I18nCore parses a language the first time it is used (German: never)
         I18nCore.loadColumn(I18nCore.CODES.indexOf("nl"), DictNl1, DictNl2, DictNl3, DictNl4, DictNl5, DictNl6, DictEnNl, DictNlW, DictT051Nl, DictT055Nl, DictT070Nl, DictT071Nl, DictT078Nl, DictT079Nl, DictTrailerNl, DictT080Nl, DictT081Nl, DictT106Nl, DictT109Nl, DictLastModNl)

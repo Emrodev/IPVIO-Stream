@@ -171,6 +171,7 @@ Scores, schedules, tables, teams and players come from ESPN, an unofficial sourc
 | Match Center: events, statistics, lineups, head to head | OK or hold OK on a game | – |
 | Assign a channel to a game | Page of the game | automatic |
 | Hide results | **Settings > Sports Hub** | off |
+| Knockout rounds of a cup or tournament: pairs, both legs, who went through | Page of the competition > **Knockout** | shown once a knockout round has started |
 | Finished games from the archive | **Sports > Archive** | – |
 | Order, show or hide tabs and sections, first tab, size | **Customize Sports Hub** | **Overview** first |
 

@@ -426,9 +426,15 @@ internal fun LeagueCenterPage(l: SportData.League, hub: HubCtx, start: String? =
     val leaders by produceState<List<SportLeaders.Category>?>(null, l.path) { value = SportLeaders.fetch(l) }
     var tab by remember { mutableStateOf(start ?: "Übersicht") }
     val topTitle = if (soccer) "Torjäger" else "Topspieler"
+    // T-748: from the calendar of the answers this page or the feed loaded anyway (read again when [loaded] below changes)
+    val rounds = SportBracketLogic.knockout(SportBracketLogic.calendar(l.path))
+    val knockout = SportBracketLogic.hasTab(rounds, System.currentTimeMillis() / 1000, SportBracketLogic.seen(l.path))
+    var round by remember(l.path) { mutableStateOf<String?>(null) }   // chosen chip; null = not chosen yet
+    var retry by remember(l.path) { mutableStateOf(0) }
     val tabs = ArrayList<String>().apply {
         add("Übersicht")
         if (standings?.isNotEmpty() == true) add("Tabelle")
+        if (knockout) add(KNOCKOUT_TAB)
         add("Spielplan"); add("Ergebnisse")
         if (leaders?.isNotEmpty() == true) add(topTitle)
         if ((leaders?.size ?: 0) > 1) add("Statistik")
@@ -467,13 +473,19 @@ internal fun LeagueCenterPage(l: SportData.League, hub: HubCtx, start: String? =
     val games = loaded?.let { current(it) }   // the newest scores of the feed
     val per = hubColumns()
     val first = remember { FocusRequester() }
+    val shownRound = if (cur != KNOCKOUT_TAB) null else rounds.firstOrNull { it.key == round }
+        ?: rounds.getOrNull(SportBracketLogic.openAt(rounds, System.currentTimeMillis() / 1000, SportHubPrefs.hideResults))
+    val bracket = bracketData(l, shownRound, retry, hub)   // loads only while the tab is shown
+    val chip = remember { FocusRequester() }
     HubPageFrame(l.name, Lang.tr(SportData.sportLabel(l.sport)), { hub.nav.pop() }, first, end = {
         FavoriteButton(SportHubFavs.leagues.contains(l.path)) { SportHubFavs.toggleLeague(ctx, l.path) }
     }) {
         HubTabs(tabs, cur, first) { tab = it }
+        if (shownRound != null) BracketChips(rounds, shownRound.key, chip) { round = it }
         LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             val onTeam: ((SportData.Team) -> Unit)? = if (team) ({ t: SportData.Team -> hub.nav.open(HubPage.Team(l, t)) }) else null
             when (cur) {
+                KNOCKOUT_TAB -> shownRound?.let { r -> bracketItems(bracket, r, hub, per) { runCatching { chip.requestFocus() }; retry++ } }
                 "Tabelle" -> standings.orEmpty().let { gs -> gs.forEach { hubStandingsItems(it, gs.size, onTeam, wide = true) } }
                 "Spielplan" -> gameList(games, hub, upcoming = true, per)
                 "Ergebnisse" -> gameList(games, hub, upcoming = false, per)

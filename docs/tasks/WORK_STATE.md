@@ -1,3 +1,10 @@
+## UPDATE 2026-12-31 - T-748 knockout rounds, step 1 (branch feature/t-748-knockout-rounds)
+
+- Implemented: tab "Knockout" on the page of a soccer cup or tournament (`SportBracketLogic.kt`, `SportBracket.kt`), B-1160, TESTING T748, task file `T-748-knockout-rounds.md` (choices made, device steps).
+- Run here: `testDebugUnitTest` 5,320 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean. Android Lint not run. **Not device tested.** No pull request.
+- Open: the match page shows the note of the service (for example "... advance 5-3 on aggregate") also with "Hide results" on, existing behaviour, belongs to T-742. Step 2 (drawn tree) is decided after step 1 was seen on a TV.
+- Next: device steps of the task file.
+
 ## UPDATE 2026-12-31 - T-742 to T-748 Sports Hub: seven plans (branch dev, documentation only)
 
 - Plans written on the maintainer's request, **nothing implemented**. Each has its own decisions for the maintainer.
