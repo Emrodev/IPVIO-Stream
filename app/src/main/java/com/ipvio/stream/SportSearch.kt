@@ -143,6 +143,7 @@ internal fun SportSearchPage(hub: HubCtx) {
     val nowSec = shows.nowSec
     val entries = rememberShowEntries(shows)
     val pool by produceState<SearchPool?>(null, SportSearchTables.loaded, nowSec / 120, results, SportHubFavs.leagues.size, SportFavs.keys.size) {
+        if (value != null) delay(300)   // tables that arrive together are read once
         value = if (results) withContext(Dispatchers.Default) { searchPool(nowSec) } else SearchPool(emptyList(), emptyList(), emptyList())
     }
     // The hits of the last text stay until the new ones are there
@@ -176,9 +177,10 @@ internal fun SportSearchPage(hub: HubCtx) {
     val two = hubColumns()
 
     HubPageFrame("", "", { if (query.isNotEmpty()) clear() else hub.nav.pop() }, field, heading = false, end = {
+        val name = listOf(Lang.tr(HUB_SEARCH), query).filter { it.isNotBlank() }.joinToString(", ")
         Box(Modifier.weight(1f)) {
             Field(
-                query, type, HUB_SEARCH_HINT, inner = Modifier.focusRequester(field), autoOpen = touch && query.isEmpty(), height = touchHeight(36.dp), textSize = 15.sp, padStart = 10.dp,
+                query, type, HUB_SEARCH_HINT, inner = Modifier.focusRequester(field).semantics { contentDescription = name }, autoOpen = touch && query.isEmpty(), height = touchHeight(36.dp), textSize = 15.sp, padStart = 10.dp,
                 leading = { AppIcon(AIcon.Search, Tok.TextLow, size = 16.dp) }, phone = PhoneKeyboardLogic.Mode.SHARED
             )
         }

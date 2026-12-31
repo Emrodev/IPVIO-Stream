@@ -100,3 +100,17 @@ Where the plan and the code differ:
 
 Phone (upright and sideways) and tablet: the key stands in line 1, the keyboard opens with the page, scrolling closes nothing, all keys can be hit with a finger, Back gesture as in step 4.
 On a tablet held sideways a game from the search opens as a full page.
+
+## Design checks
+
+`/impeccable audit` (native, visual authority `docs/DESIGN.md`, mode Operate), from the code and the pictures, by the session that built the page, so not independent:
+**15 of 20** (accessibility 3, performance 3, appearance 3, platform 3, adaptivity 3).
+
+Fixed after the audit (`polish`): Down from the field went to the hit below the middle of the field, now to the first one; the field had no name for a screen reader;
+tables that arrive together made the list be built again for each one.
+
+Left open: the number in a heading stops at the limit of the group (40 games, 40 shows, 24 teams, 12 competitions) without saying so; headings are not marked as headings for a
+screen reader and the box of the shared `Field` has no name of its own anywhere else (both shared components, not part of this task); only the dark style "White" was looked at for the page itself.
+
+Seen in pictures (invented data): start, hits, many hits, no hits, results off, 130 % text, Arabic, weak device, phone upright and sideways, tablet. Only read in the code: TV guide still loading,
+"Loading teams", the choice between several channels, the on-screen keyboard, the looks "Accent colour" and "Outline only", light styles.
