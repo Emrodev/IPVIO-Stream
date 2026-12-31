@@ -85,6 +85,10 @@ internal fun teamColor(hex: String?): Color? = try {
     if (hex.isNullOrBlank()) null else Color(android.graphics.Color.parseColor("#" + hex.removePrefix("#")))
 } catch (_: Exception) { null }
 
+/** T-742: the service's game note, empty while the result of the game is hidden. */
+internal fun gameNote(g: SportData.Game, revealed: Boolean = false): String =
+    SportFilterLogic.shownNote(SportFilterLogic.hidesScore(SportHubPrefs.hideResults, g.state, revealed), g.note)
+
 /** Score line "2 : 1", for upcoming games "vs". */
 internal fun scoreLine(g: SportData.Game, revealed: Boolean = false): String =
     if (SportFilterLogic.hidesScore(SportHubPrefs.hideResults, g.state, revealed) && !g.solo) SportFilterLogic.HIDDEN_SCORE   // T-262f (D5): "Hide results"
@@ -338,7 +342,7 @@ internal fun HubScore(g: SportData.Game, size: TextUnit = 12.5.sp, col: Dp = 30.
 
 /** Names of a game in one text ("Team A – Team B"), or the title of a field event. */
 internal fun gameTitle(g: SportData.Game): String =
-    if (g.solo) listOf(g.title, g.note).filter { it.isNotBlank() }.joinToString(" · ") else g.home.short + " – " + g.away.short
+    if (g.solo) listOf(g.title, gameNote(g)).filter { it.isNotBlank() }.joinToString(" · ") else g.home.short + " – " + g.away.short
 
 /**
  * T-390: the one row for a game, everywhere in the hub (before: eight rows with their own columns). Columns: time, or the live mark or the final
@@ -695,7 +699,7 @@ internal fun HubHero(g: SportData.Game, line: ChanLine, modifier: Modifier, onMa
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 MatchStatus(g)
-                Text(raw = true, text = listOf(g.groupName, g.note).filter { it.isNotBlank() }.distinct().joinToString(" · "), color = Tok.TextMid, fontSize = 12.5.sp,
+                Text(raw = true, text = listOf(g.groupName, gameNote(g)).filter { it.isNotBlank() }.distinct().joinToString(" · "), color = Tok.TextMid, fontSize = 12.5.sp,
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                 if (SportHubFavs.isFavGame(g)) AppIcon(AIcon.Star, DS.Gold, size = 12.dp)
             }
@@ -871,7 +875,7 @@ internal fun MatchHeader(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 MatchStatus(g, revealed = revealed)
                 Text(raw = true, text = g.title, color = Tok.TextHi, fontSize = 21.sp, lineHeight = 35.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text(raw = true, text = listOf(g.note, g.venue).filter { it.isNotBlank() }.joinToString(" · "), color = Tok.TextLow, fontSize = 13.sp)
+                Text(raw = true, text = listOf(gameNote(g, revealed), g.venue).filter { it.isNotBlank() }.joinToString(" · "), color = Tok.TextLow, fontSize = 13.sp)
             }
             league()
         }

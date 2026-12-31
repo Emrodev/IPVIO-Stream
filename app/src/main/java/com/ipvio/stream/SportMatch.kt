@@ -310,7 +310,7 @@ internal fun MatchCenterPage(g0: SportData.Game, hub: HubCtx) {
         if (pane == null || SportHubPrefs.revealed(g.key)) focusSoon(400) { runCatching { first.requestFocus() }.getOrDefault(false) }
         wasHidden = hidden
     }
-    HubPageFrame(g.groupName, listOf(g.note, if (l != null && l.name != g.groupName) l.name else "").filter { it.isNotBlank() }.joinToString(" · "), { hub.nav.pop() }, first) {
+    HubPageFrame(g.groupName, listOf(gameNote(g, revealed), if (l != null && l.name != g.groupName) l.name else "").filter { it.isNotBlank() }.joinToString(" · "), { hub.nav.pop() }, first) {
         MatchHeader(
             g, 48.dp,
             onHome = if (kind == SportData.KIND_TEAM && l != null && g.home.id.isNotBlank()) ({ hub.nav.open(HubPage.Team(l, g.home)) }) else null,
@@ -383,7 +383,7 @@ private fun LazyListScope.overviewItems(g: SportData.Game, det: SportMatch.Detai
                 Text("Spielbericht", color = Tok.TextHi, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 val text = if (hidden) "" else det?.summary?.takeIf { it.isNotBlank() } ?: SportMatch.sentence(g)
                 if (text.isNotBlank()) Text(raw = true, text = text, color = Tok.TextMid, fontSize = 13.5.sp, lineHeight = 17.sp, maxLines = 6, overflow = TextOverflow.Ellipsis)
-                val info = listOf(g.note, det?.venue?.takeIf { it.isNotBlank() } ?: g.venue, g.tv.takeIf { it.isNotBlank() }?.let { "TV: $it" } ?: "",
+                val info = listOf(SportFilterLogic.shownNote(hidden, g.note), det?.venue?.takeIf { it.isNotBlank() } ?: g.venue, g.tv.takeIf { it.isNotBlank() }?.let { "TV: $it" } ?: "",
                     det?.attendance?.takeIf { it.isNotBlank() }?.let { Lang.tr("Zuschauer") + ": " + it } ?: "").filter { it.isNotBlank() }.distinct()
                 info.forEach { Text(raw = true, text = it, color = Tok.TextLow, fontSize = 12.5.sp) }
                 if (kind == SportData.KIND_TEAM && det == null) Text(if (done) "Keine Details verfügbar." else "Lade Details …", color = Tok.TextLow, fontSize = 13.sp)

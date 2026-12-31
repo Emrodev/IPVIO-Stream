@@ -36,6 +36,11 @@ class SportHiddenResultTest {
         assertEquals(null, SportFilterLogic.finalDetail("", team = false, hidden = false))
     }
 
+    @Test fun theGameNoteIsNotShownWhileHidden() {
+        assertEquals("", SportFilterLogic.shownNote(true, "Arsenal advance 5-3 on aggregate"))
+        assertEquals("World Series - Game 5", SportFilterLogic.shownNote(false, "World Series - Game 5"))
+    }
+
     @Test fun thePhoneGetsADashForAHiddenScore() {
         assertEquals("–", SportFilterLogic.phoneScore(true, "3"))
         assertEquals("–", SportFilterLogic.phoneScore(true, null))

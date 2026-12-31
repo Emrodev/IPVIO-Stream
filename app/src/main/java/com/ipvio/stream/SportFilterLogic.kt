@@ -177,6 +177,9 @@ object SportFilterLogic {
      */
     fun finalDetail(detail: String, team: Boolean, hidden: Boolean): String? = detail.takeIf { it.isNotBlank() && !team && !hidden }
 
+    /** The service's game note can name the result ("... advance 5-3 on aggregate"), so none of it is shown while the result is [hidden]. */
+    fun shownNote(hidden: Boolean, note: String): String = if (hidden) "" else note
+
     /** A score as the phone page gets it: a dash while the result is [hidden]. */
     fun phoneScore(hidden: Boolean, score: String?): String = if (hidden) "–" else score.orEmpty()
 
