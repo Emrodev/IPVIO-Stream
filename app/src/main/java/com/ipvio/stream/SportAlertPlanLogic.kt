@@ -27,7 +27,7 @@ object SportAlertPlanLogic {
         g.state == 1 || (g.state == 0 && g.start - nowSec <= BEFORE_SEC && nowSec - g.start <= AFTER_SEC)
 
     /**
-     * T-752: the games ahead of each league from its last answer. "Plays soon" is checked against them in every round, so a long
+     * T-758: the games ahead of each league from its last answer. "Plays soon" is checked against them in every round, so a long
      * lead is on time to the minute without asking the service more often than the planner does.
      */
     class Ahead<L, G> {

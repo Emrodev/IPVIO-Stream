@@ -132,7 +132,7 @@ object Reminders {
         setAlarm(am, next * 1000L, pi)
     }
 
-    /** One reminder alarm at [at] (ms), also for the Sports Hub (T-752). */
+    /** One reminder alarm at [at] (ms), also for the Sports Hub (T-758). */
     internal fun setAlarm(am: AlarmManager, at: Long, pi: PendingIntent) {
         try {
             // Exact if allowed; otherwise approximate (the system may shift by a few minutes)
@@ -164,7 +164,7 @@ object Reminders {
     private fun notify(c: Context, r: Reminder, nowSec: Long) =
         show(c, r.key, whenText(r, nowSec) + ": " + r.title, r.chTitle + " · " + Lang.tr("Antippen öffnet den Sender"), r.chId)
 
-    /** The notification of a reminder; a tap opens the channel [chId], without one the app (T-752). */
+    /** The notification of a reminder; a tap opens the channel [chId], without one the app (T-758). */
     internal fun show(c: Context, key: String, title: String, text: String, chId: String?) {
         runCatching {
             val nm = c.getSystemService(NotificationManager::class.java) ?: return
@@ -204,6 +204,6 @@ class ReminderReceiver : BroadcastReceiver() {
         // Language of the app for the notification text (the app may be closed)
         runCatching { General.init(c) }
         runCatching { Reminders.fire(c) }
-        runCatching { SportReminderAlarm.fire(c) }   // T-752
+        runCatching { SportReminderAlarm.fire(c) }   // T-758
     }
 }

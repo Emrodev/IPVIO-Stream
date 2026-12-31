@@ -71,7 +71,7 @@ class SportReminderLogicTest {
     }
     @Test fun broadcastKeyHasChannelAndStart() = assertEquals("ch|42|1700", L.broadcastKey("42", 1700))
 
-    // T-752: the notification while the app is closed
+    // T-758: the notification while the app is closed
     private fun next(list: List<SportReminderLogic.Reminder>, now: Long, lead: Int = 10, on: Boolean = true, front: Boolean = false, may: Boolean = true) =
         L.nextAlarm(on, list, now, lead * 60L, front, may)
 

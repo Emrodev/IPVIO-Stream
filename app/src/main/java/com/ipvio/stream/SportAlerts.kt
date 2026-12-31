@@ -125,7 +125,7 @@ object SportAlerts {
     /** T-262h: "Reminder for games you marked" switch (new key `remindersOn` of the alert file, on by default, see [SportQuickLogic]). */
     var remindersOn by mutableStateOf(true)
     fun setRemindersOn(c: Context, v: Boolean) { init(c); remindersOn = v; prefs(c).edit().putBoolean("remindersOn", v).apply(); SportReminderAlarm.schedule(c) }
-    /** T-752: minutes before the start for reminders and "plays soon" (new key `lead` of the alert file, see [SportReminderLogic.LEADS]). */
+    /** T-758: minutes before the start for reminders and "plays soon" (new key `lead` of the alert file, see [SportReminderLogic.LEADS]). */
     var leadMin by mutableIntStateOf(SportReminderLogic.DEFAULT_LEAD)
         private set
     internal val leadSec: Long get() = leadMin * 60L
@@ -141,7 +141,7 @@ object SportAlerts {
         SportReminderAlarm.schedule(c)
         return reminders.containsKey(key)
     }
-    /** T-752: the reminders to show now, taken off the list together with the stale ones. For the card and for the notification. */
+    /** T-758: the reminders to show now, taken off the list together with the stale ones. For the card and for the notification. */
     internal fun takeDue(c: Context, now: Long): List<SportReminderLogic.Reminder> {
         val dueR = SportReminderLogic.dueIf(remindersOn, reminders.values, now, leadSec)
         val rest = SportReminderLogic.rest(reminders.values, dueR, now)
@@ -215,7 +215,7 @@ object SportAlerts {
         val last = HashMap<String, Snap>()
         val soonDone = HashSet<String>()
         val plan = SportAlertPlanLogic.Planner<SportData.League>()   // T-513
-        val ahead = SportAlertPlanLogic.Ahead<SportData.League, SportData.Game>()   // T-752
+        val ahead = SportAlertPlanLogic.Ahead<SportData.League, SportData.Game>()   // T-758
         val days = SportAlertDayLogic.Memory<SportData.League>()   // T-593
         coroutineScope {
             // T-593: kick-offs show one after the other here, so several of them do not hold up the next round and the reminders
@@ -223,7 +223,7 @@ object SportAlerts {
             launch { for (a in kickOffs) post(a, 0) }
             while (true) {
                 // T-262f: reminders of single games and broadcasts, independent of the team alerts below
-                // T-752: only in front; else nobody sees the card, and the notification takes them (SportReminderAlarm)
+                // T-758: only in front; else nobody sees the card, and the notification takes them (SportReminderAlarm)
                 if (Reminders.foreground) {
                     takeDue(c, System.currentTimeMillis() / 1000).forEachIndexed { i, r -> launch { post(Alert(Lang.tr("Erinnerung"), r.label + "  ·  " + hhmm(r.start), SportFeed.latest[r.key]), i * 10) } }
                 }
@@ -266,7 +266,7 @@ object SportAlerts {
                     live = games.filter { it.state == 1 }.sortedBy { if (it.key in pinned) 0 else 1 }
                     val over = games.filter { it.state == 2 && it.key in pinned }.map { it.key }
                     if (over.isNotEmpty()) { pinned.removeAll(over.toSet()); savePins(c) }
-                    // T-752: also the games of leagues that were not asked in this round
+                    // T-758: also the games of leagues that were not asked in this round
                     if (enabled) for (g in ahead.all()) {
                         if (!isMuted(g) && SportReminderLogic.soon(g.start, now, leadSec) && soonDone.add(g.league + "|" + g.id)) {
                             kickOffs.trySend(Alert(Lang.tr("Dein Team spielt gleich"), g.home.short + " – " + g.away.short + "  ·  " + hhmm(g.start)))

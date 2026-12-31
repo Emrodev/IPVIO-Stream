@@ -641,7 +641,7 @@ private fun AppContent() {
         while (!LateInitLogic.ready(1, StartGate.homeShown, android.os.SystemClock.uptimeMillis() - t0)) delay(200)
         val t1 = android.os.SystemClock.uptimeMillis()
         runCatching { Reminders.init(ctx); Reminders.schedule(ctx) }
-        runCatching { SportReminderAlarm.schedule(ctx) }   // T-752: also after a profile switch, which restarts the app
+        runCatching { SportReminderAlarm.schedule(ctx) }   // T-758: also after a profile switch, which restarts the app
         runCatching { PlannedRecordings.schedule(ctx) }   // T-707: also starts one that is due already
         runCatching { AudioLevel.init(ctx) }
         runCatching { DownloadStore.hasAny(ctx) }   // T-613: waiting downloads go on also without the sidebar (Simple Mode)

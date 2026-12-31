@@ -4,9 +4,9 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** T-752: texts of the Sports Hub reminders. */
-class DictT752Test {
-    private val rows = DictT752.lineSequence().filter { it.isNotBlank() }.map { it.split("¦") }.toList()
+/** T-758: texts of the Sports Hub reminders. */
+class DictT758Test {
+    private val rows = DictT758.lineSequence().filter { it.isNotBlank() }.map { it.split("¦") }.toList()
 
     @Test fun everyRowHasAllLanguages() = rows.forEach { r ->
         assertEquals("row: " + r[0], I18nCore.CODES.size, r.size)

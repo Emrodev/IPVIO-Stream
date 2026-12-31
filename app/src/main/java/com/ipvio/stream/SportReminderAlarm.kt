@@ -7,7 +7,7 @@ import android.content.Context
 import android.content.Intent
 
 /**
- * T-752: games and shows marked in the Sports Hub as a notification while the app is closed or in the background. In front the card of
+ * T-758: games and shows marked in the Sports Hub as a notification while the app is closed or in the background. In front the card of
  * [SportAlerts] shows them; both take them off the same list ([SportAlerts.takeDue]), so a reminder comes once. Uses the alarm, the receiver
  * and the notification of the Live TV reminders ([Reminders]). Only the active profile counts; a Kids profile has no Sports Hub.
  */

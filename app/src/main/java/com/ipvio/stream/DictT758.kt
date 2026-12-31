@@ -1,6 +1,6 @@
 package com.ipvio.stream
 
-// T-752: how early the reminders of the Sports Hub come, and the notification while the app is closed.
+// T-758: how early the reminders of the Sports Hub come, and the notification while the app is closed.
 // Format: de ¦ en ¦ tr ¦ bs ¦ hr ¦ sr ¦ es ¦ fr ¦ it ¦ nl ¦ ar ¦ pl ¦ zh ¦ pt ¦ he ¦ uk.
 // Written by the assistant; not yet checked by native speakers.
 
@@ -9,12 +9,12 @@ internal const val SPORT_LEAD = "Erinnern"
 internal const val SPORT_LEAD_HELP = "Gilt für markierte Spiele und Sendungen und für den Hinweis „Dein Team spielt gleich“."
 internal const val SPORT_LEAD_CLOSED = "Markierte Spiele und Sendungen kommen bei geschlossener App als Benachrichtigung. Das Gerät muss dafür eingeschaltet sein (Standby reicht meist)."
 
-/** Registers the rows of DictT752. Called once at app start (see Lang.kt). */
-fun loadT752Texts() {
-    I18nCore.load(DictT752)
+/** Registers the rows of DictT758. Called once at app start (see Lang.kt). */
+fun loadT758Texts() {
+    I18nCore.load(DictT758)
 }
 
-val DictT752 = """
+val DictT758 = """
 Gilt für markierte Spiele und Sendungen und für den Hinweis „Dein Team spielt gleich“.¦Applies to games and shows you marked and to the alert “Your team plays soon”.¦İşaretlediğin maçlar ve yayınlar ile “Takımın birazdan oynuyor” bildirimi için geçerlidir.¦Važi za označene utakmice i emisije i za obavijest „Tvoj tim uskoro igra“.¦Vrijedi za označene utakmice i emisije i za obavijest „Tvoj tim uskoro igra“.¦Важи за означене утакмице и емисије и за обавештење „Твој тим ускоро игра“.¦Se aplica a los partidos y programas marcados y al aviso «Tu equipo juega pronto».¦S'applique aux matchs et émissions marqués et à l'alerte « Ton équipe joue bientôt ».¦Vale per le partite e i programmi segnati e per l'avviso «La tua squadra gioca a breve».¦Geldt voor gemarkeerde wedstrijden en programma's en voor de melding "Je team speelt zo".¦ينطبق على المباريات والبرامج التي حددتها وعلى تنبيه «فريقك سيلعب قريبًا».¦Dotyczy zaznaczonych meczów i programów oraz powiadomienia „Twoja drużyna wkrótce gra”.¦适用于你标记的比赛和节目，以及“你的球队即将比赛”提示。¦Vale para os jogos e programas marcados e para o aviso “Seu time joga em breve”.¦חל על משחקים ותוכניות שסימנת ועל ההתראה "הקבוצה שלך משחקת בקרוב".¦Діє для позначених матчів і передач та для підказки «Твоя команда грає незабаром».
 Markierte Spiele und Sendungen kommen bei geschlossener App als Benachrichtigung. Das Gerät muss dafür eingeschaltet sein (Standby reicht meist).¦Marked games and shows come as a notification while the app is closed. The device must be switched on for this (standby is usually enough).¦İşaretlenen maçlar ve yayınlar, uygulama kapalıyken bildirim olarak gelir. Bunun için cihaz açık olmalıdır (bekleme modu genelde yeterlidir).¦Označene utakmice i emisije stižu kao obavijest dok je aplikacija zatvorena. Uređaj za to mora biti uključen (stanje pripravnosti je obično dovoljno).¦Označene utakmice i emisije stižu kao obavijest dok je aplikacija zatvorena. Uređaj za to mora biti uključen (stanje pripravnosti obično je dovoljno).¦Означене утакмице и емисије стижу као обавештење док је апликација затворена. Уређај за то мора бити укључен (стање приправности је обично довољно).¦Los partidos y programas marcados llegan como notificación cuando la app está cerrada. Para ello el dispositivo debe estar encendido (normalmente basta con el modo de espera).¦Les matchs et émissions marqués arrivent sous forme de notification quand l'application est fermée. L'appareil doit être allumé (la veille suffit en général).¦Le partite e i programmi segnati arrivano come notifica quando l'app è chiusa. Il dispositivo deve essere acceso (di solito basta lo standby).¦Gemarkeerde wedstrijden en programma's komen als melding wanneer de app gesloten is. Het apparaat moet daarvoor aan staan (stand-by is meestal genoeg).¦تصل المباريات والبرامج المحددة كإشعار عندما يكون التطبيق مغلقًا. يجب أن يكون الجهاز قيد التشغيل (وضع الاستعداد يكفي عادةً).¦Zaznaczone mecze i programy przychodzą jako powiadomienie, gdy aplikacja jest zamknięta. Urządzenie musi być włączone (zwykle wystarczy tryb czuwania).¦应用关闭时，标记的比赛和节目会以通知形式提醒。设备必须处于开机状态（通常待机即可）。¦Os jogos e programas marcados chegam como notificação quando o app está fechado. Para isso o aparelho precisa estar ligado (o modo de espera costuma bastar).¦משחקים ותוכניות שסומנו מגיעים כהתראה כשהאפליקציה סגורה. לשם כך המכשיר חייב להיות דלוק (בדרך כלל מצב המתנה מספיק).¦Позначені матчі й передачі надходять як сповіщення, коли застосунок закрито. Для цього пристрій має бути увімкнений (зазвичай достатньо режиму очікування).
 """

@@ -8,7 +8,7 @@ package com.ipvio.stream
 object SportReminderLogic {
     class Reminder(val key: String, val start: Long, val label: String)
 
-    /** T-752: how many minutes before the start a reminder can come (key `lead` of the alert file). */
+    /** T-758: how many minutes before the start a reminder can come (key `lead` of the alert file). */
     val LEADS = listOf(5, 10, 15, 30)
     const val DEFAULT_LEAD = 10
     /** The stored lead; a missing or unknown value (old installs, a foreign backup) means [DEFAULT_LEAD]. */
@@ -63,7 +63,7 @@ object SportReminderLogic {
     const val IN_FRONT_SEC = 60L
 
     /**
-     * T-752: when the next alarm is due (seconds), or null. [on]: the switch for marked games. [inFront]: the card of the app takes
+     * T-758: when the next alarm is due (seconds), or null. [on]: the switch for marked games. [inFront]: the card of the app takes
      * due reminders. [canNotify] = false: a due reminder waits for the card, an alarm for it would come again and again.
      */
     fun nextAlarm(on: Boolean, list: Collection<Reminder>, now: Long, leadSec: Long, inFront: Boolean, canNotify: Boolean): Long? {

@@ -1,6 +1,7 @@
-# T-752 – Sports Hub: lead time and notifications for reminders
+# T-758 – Sports Hub: lead time and notifications for reminders
 
-Session 3 of the Sports Hub plan. IDs: B-1167, TESTING T752. Plan and the two decisions below approved by the maintainer on 2026-12-31.
+Session 3 of the Sports Hub plan. IDs: B-1176, TESTING T758. The plan had T-752, B-1167 and T752; pull request #678 uses them already, so the next
+numbers were taken. The branch name and the first commits keep T-752. The short plan was confirmed by a contributor, not by the maintainer.
 
 ## Goal
 
@@ -18,7 +19,7 @@ Choose how early a reminder comes, and get it with the app closed.
 - The app asks for the notification permission when a reminder is set, as in Live TV. Without it the reminder stays for the card, which still shows up
   to 30 minutes after the start.
 
-## Decisions of the maintainer
+## Decisions for the maintainer to confirm
 
 1. A game marked inside its lead (starts in 20 minutes, lead 30) is reminded of at once, as before and as in Live TV.
 2. In Simple mode the notification comes too. The card inside the app stays off there, as before.
@@ -34,7 +35,7 @@ Choose how early a reminder comes, and get it with the app closed.
 
 `SportReminderLogic.kt`, `SportAlertPlanLogic.kt`, `SportAlerts.kt`, `SportReminderAlarm.kt` (new), `Live.kt` (receiver; alarm and notification code shared),
 `General.kt` (restart), `MainActivity.kt` (alarm at the start), `SportUi.kt`, `SportChannels.kt` (permission), `SportSettings.kt`, `SettingsHub.kt` (search),
-`BackupCheckLogic.kt`, `DictT752.kt` (new), `Lang.kt`. No new manifest component, permission or dependency.
+`BackupCheckLogic.kt`, `DictT758.kt` (new), `Lang.kt`. No new manifest component, permission or dependency.
 
 ## Limits
 
