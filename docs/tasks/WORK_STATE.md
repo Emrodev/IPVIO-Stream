@@ -1,3 +1,11 @@
+## UPDATE 2026-12-31 - T-752, audio and video far apart in transport streams (branch fix/t-752-ts-av-offset)
+
+- Implemented. Pull request into `dev` opened.
+- Changed files: `TsAvSyncExtractor.kt`, `TsClockLogic.kt` (new), `CuelessMkvExtractor.kt`; test `TsClockLogicTest.kt`, and the documents.
+- Test results: see `docs/tasks/T-752-ts-av-offset.md`.
+- Open: Lip sync on a repaired channel is approximate; subtitles when the video is moved, Fire TV and phones not device tested.
+- Next: the maintainer's approval (player core).
+
 ## UPDATE 2026-12-31 - Sports Hub tasks merged into dev (T-742, T-743, T-746, T-747, T-748)
 
 - Merged on the user's request: pull requests #670, #672, #674, #671 and #673, without a review. **None is device tested.**
