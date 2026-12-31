@@ -239,6 +239,69 @@ Fire TV:
 Phone: upright and sideways, turn it with a day chosen; filter icon with its number; tabs scroll sideways; every key easy to hit; a text size of 130 %.
 Tablet: open a game beside the schedule: the days move below the tabs, close it: they go back.
 
+## Step 2: critique before the plan (2026-12-31)
+
+Method: design review only (native platform, no detector), visual authority `docs/DESIGN.md`, mode Operate. Pictures of step 1 drawn by `shots.sh` with
+invented games: overview, Live, Schedule, Favorites, league page, focus on a game, "All sports channels" on TV, phone upright and sideways, tablet with an
+open game, mirrored. The Archive was only read in the code (the invented archive shows did not reach the picture). Nothing was seen on a device.
+
+**Score: 26 of 40 ("Acceptable")** for the lists of games. Status 3, real world 2, control 3, consistency 2, error prevention 3, recognition 3,
+efficiency 3, minimalist 2, error recovery 3, help 2.
+
+| ID | Level | Where | What | Step 2 |
+|---|---|---|---|---|
+| G1 | P1 | `SportUi.kt` (`HubGameCell`) | no scan line: names are aligned to the middle, "88 : 104" moves them, each competition and channel starts elsewhere | time, teams, scores and channel in columns |
+| G2 | P1 | `SportUi.kt` (`HubChannelLine`) | "No channel" up to twelve times on one screen, as strong as real information | the column stays empty |
+| G3 | P1 | `SportUi.kt` (`hubCells`) | a box around every game and the competition in each of them; the eye cannot jump from competition to competition | one panel per competition, its name as the heading |
+| G4 | P2 | phone upright, `HubGameCell` | names cut to "Grau…", "Lindw…" because two names, two crests and the score share one line | one line per team |
+| G5 | P2 | `SportUi.kt` (`HubHero`) | colour glow behind the featured game (DESIGN.md section 9) | gone in the new view |
+| G6 | P2 | `SportFilterLogic.longScore` | a cricket score leaves its place and moves to the grey second line | stands in the score column |
+| G7 | P2 | `SportToday.kt` (`YourGamesPanel`) | three boxes of their own beside the featured game | one panel |
+| G8 | P3 | `HubGameCell` | a dash between the teams of every game that has not started | gone |
+
+Listed, not part of step 2: the same game up to three times on the overview; half-empty Live tab; featured strip about 200 dp high on a phone in
+landscape; the abbreviation inside a small crest is unreadable until the logo is there; the results on the page of a team and the fights of a card keep
+their one-line row (`HubGameRow`).
+
+Working well: 17 to 22 games at a glance, the live mark is found at once, the focus is clear, one cell on all tabs.
+
+## Step 2: short plan
+
+**Brief.** Job: run down one column (minute, score or channel) and stop at the right game. Direction: a scoreboard line inside one panel per competition;
+only existing tokens and texts. Not touched: data, filters, actions, the page of a game, "Classic". The brief was not confirmed by a person; assumptions are
+listed under "decisions".
+
+| File | Change |
+|---|---|
+| `SportRowLogic.kt` (new, pure) | groups a list by competition and lays the groups into one or two columns |
+| `SportRows.kt` (new) | `HubBoardRow` (the scoreboard line), `BoardLine` (panel, heading, thin lines), `HubLayout` |
+| `SportUi.kt` | `HubGameCell` and a second `hubCells` lead to the new row in the new view; the glow only in "Classic" |
+| `SportToday.kt`, `SportSchedule.kt`, `SportMine.kt`, `SportLeague.kt`, `SportCustomize.kt` | hand over `hubLayout()`; the cursor rules use the order on the screen |
+| `SportHub.kt` | the one choice of the view also reaches the pages above the tabs (league page) |
+
+**Row.** Time, live mark or status (day below) | crest, name, both teams one below the other | star and bell | scores right-aligned in one column | channel or
+archive channel, below it a long status. Names, times and scores keep 14 and 15 sp. On touch a slot for the play or bell key at the end; on a narrow screen
+the channel stands below the teams.
+
+**Panel.** Competitions in the order in which their first game stands in the list today; inside a competition the order stays. Two small competitions
+stand side by side, a larger one takes both columns. Every line of games is one lazy item; the heading belongs to the first line of its competition.
+"League" off in "Customize Sports Hub": one panel in the earlier order, without headings.
+
+**Cursor.** As in T-594 and T-603: the line with the cursor keeps its key, the cell belongs to its game, a game that goes hands the cursor to the next one
+on the screen. Left from the right column without a neighbour goes to the last game of the left column, not to the menu.
+
+**Tests.** JVM `SportRowLogicTest` (order, packing, nothing lost or doubled, headings, smallest number of games); key runs of `SportFocusTest`; pictures in both
+views.
+
+## Step 2: decisions for the maintainer to confirm
+
+Step 2 is built on the request of the contributor who runs these sessions. The maintainer has **not** approved the plan or these answers.
+
+1. Games without a channel no longer say so in the lists ("searching" stays while the match runs; the page of the game still says it).
+2. The lists are grouped by competition, also Live (T-262 decision D4 chose a flat list) and the Schedule (before: by kick-off time only). The first
+   game of the list decides which competition comes first.
+3. "League" off brings the list by time back, without headings.
+
 ## Documentation
 
 CHANGELOG, B-1161 (and B-133, B-249, B-350, B-378, B-480, B-482, B-484, B-485, B-490 to B-493), TESTING T749, DESIGN.md (frame, game row, section 9), FUNCTIONS.md,
