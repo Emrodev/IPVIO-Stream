@@ -59,7 +59,7 @@ Two profiles with different history, one playlist, start page Home. Open Home on
 
 ## Test results
 
-See the pull request.
+Run on 2026-12-31: `testDebugUnitTest` 5,313 tests, 0 failed, 3 skipped (`StartupLogicTest` 38 of them); behaviour-check, ui-check, focus-check, untranslated-check, protected-check and english-check clean. No APK built, Android Lint not run.
 
 ## Status
 

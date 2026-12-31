@@ -2,7 +2,7 @@
 
 - `docs/tasks/T-742b-read-ahead-profile-pick.md`, B-1155, TESTING T742b. Step b of the start plan (T-742); steps a, c and d run in other sessions on their own branches.
 - **ID clash, open:** the Sports Hub plans on `dev` (entry below) reserve T-742 and B-1155 as well (B-1155 for their T-743). The maintainer or the coordinating session decides the new numbers before the merge.
-- Run here: see the test results of the pull request. **Not device tested.**
+- Run here: `testDebugUnitTest` 5,313 tests, 0 failed, 3 skipped (`StartupLogicTest` 38 of them); behaviour-check, ui-check, focus-check, untranslated-check, protected-check and english-check clean. No APK built, Android Lint not run. **Not device tested.**
 - Next: device steps of the task file.
 
 ## UPDATE 2026-12-31 - T-742 to T-748 Sports Hub: seven plans (branch dev, documentation only)
