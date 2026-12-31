@@ -13,6 +13,17 @@ object SportOnlyMineLogic {
     fun channelKnown(hits: Int, matchReady: Boolean, guideKnown: Boolean): Boolean? =
         if (hits > 0) true else if (matchReady && guideKnown) false else null
 
+    /**
+     * T-753: the same for "Channels in my languages": true = a channel in one of the languages [preferred] or one chosen by hand
+     * ([own]) shows the game. [channel] = the answer of [channelKnown], [langs] = languages of the channels found. A channel in
+     * another language or without a known one decides nothing until the search is [complete]; then the answer is false.
+     */
+    fun languageKnown(channel: Boolean?, own: Boolean, langs: Set<String>, complete: Boolean, preferred: List<String>): Boolean? = when {
+        channel != true -> channel
+        own || langs.any { SportChannelLangLogic.matches(it, preferred) } -> true
+        else -> if (complete) false else null
+    }
+
     /** Is the TV guide still to come? [channels] = channels with a programme on screen, [loading] = a load can still bring some. */
     fun guidePending(channels: Int, loading: Boolean): Boolean = channels == 0 && loading
 

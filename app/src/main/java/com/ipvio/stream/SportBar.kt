@@ -166,9 +166,10 @@ internal fun HubTabs(tabs: List<String>, cur: String, first: FocusRequester? = n
     }
 }
 
-/** Chosen sports, "Favorites only" and "On my channels" of the hub, with the number of entries per sport on the open tab. Every tab reads the same choice. */
+/** Chosen sports, "Favorites only", "On my channels" and "Channels in my languages" of the hub, with the number of entries per sport on the open tab. Every tab reads the same choice. */
 internal class HubFilter(
     sports: Set<String>, favOnly: Boolean, mine: Boolean = false, private val mineChanged: (Boolean) -> Unit = {},
+    lang: Boolean = false, private val langChanged: (Boolean) -> Unit = {},
     private val changed: (Set<String>, Boolean) -> Unit
 ) {
     /** Empty = "All sports". */
@@ -176,15 +177,20 @@ internal class HubFilter(
         private set
     var favOnly by mutableStateOf(favOnly)
         private set
-    /** T-743: only games the user can watch ([SportOnlyMine]); stored, unlike "Favorites only". */
-    var mine by mutableStateOf(mine)
+    private var onMine by mutableStateOf(mine)
+    /** T-753: only games on a channel in the user's languages; stored. Includes [mine]. */
+    var lang by mutableStateOf(lang)
         private set
+    /** T-743: only games the user can watch ([SportOnlyMine]); stored, unlike "Favorites only". Also on while [lang] is on. */
+    val mine: Boolean get() = onMine || lang
     /** Entries per sport on the open tab; the tab writes it ([Counts]). */
     var counts by mutableStateOf<Map<String, Int>>(emptyMap())
     val active: Boolean get() = sports.isNotEmpty() || favOnly || mine
     fun pick(sports: Set<String>, favOnly: Boolean = this.favOnly) { this.sports = sports; this.favOnly = favOnly; changed(sports, favOnly) }
     fun toggle(sport: String) = pick(SportHubLogic.toggleSport(sports, sport, SportHubPrefs.SPORT_KEYS))
-    fun pickMine(on: Boolean) { mine = on; mineChanged(on) }
+    /** Off switches [lang] off too: without "On my channels" there is nothing left to choose languages from. */
+    fun pickMine(on: Boolean) { onMine = on; mineChanged(on); if (!on && lang) pickLang(false) }
+    fun pickLang(on: Boolean) { lang = on; langChanged(on) }
     fun reset() { pick(emptySet(), false); pickMine(false) }
 
     @Composable
@@ -209,7 +215,7 @@ internal fun HubFilterButton(filter: HubFilter, compact: Boolean = false) {
     var open by remember { mutableStateOf(false) }
     val label = SportFilterLogic.filterLabel(
         filter.sports.map { Lang.tr(sportName(it)) }, filter.favOnly, Lang.tr("Alle Sportarten"), Lang.tr("Sportarten"), Lang.tr("Nur Favoriten"), Lang.tr("Favoriten"),
-        filter.mine, Lang.tr(ONLY_MINE), Lang.tr(ONLY_MINE_SHORT))
+        filter.mine, Lang.tr(ONLY_MINE), Lang.tr(ONLY_MINE_SHORT), filter.lang, Lang.tr(MINE_LANG_SHORT))
     Box {
         if (compact) HubKey(
             { open = true }, Modifier.height(touchHeight(30.dp)).widthIn(min = touchHeight(30.dp)).semantics { contentDescription = label },
@@ -245,6 +251,7 @@ private fun SportPopup(filter: HubFilter, onDismiss: () -> Unit) {
                 }
                 item(key = "fav") { OptionRow(Lang.tr("Nur Favoriten"), filter.favOnly, icon = AIcon.StarOutline) { filter.pick(filter.sports, !filter.favOnly) } }
                 item(key = "mine") { OptionRow(Lang.tr(ONLY_MINE), filter.mine, icon = AIcon.Live) { filter.pickMine(!filter.mine) } }
+                item(key = "lang") { OptionRow(Lang.tr(MINE_LANG), filter.lang, icon = AIcon.Globe, note = SportChannelLangLogic.names(SportOnlyMine.userLangs())) { filter.pickLang(!filter.lang) } }
             }
         }
     }

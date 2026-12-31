@@ -26,6 +26,12 @@ object SportChannelLangLogic {
         }
     }
 
+    /** T-753: is a channel of [lang] in one of the user's languages? No language tag is no match. [preferred] as made by [preferred]. */
+    fun matches(lang: String, preferred: List<String>): Boolean = lang != LangTagLogic.UNKNOWN && lang in preferred
+
+    /** T-753: the names of the languages [preferred] ("Deutsch, English"). */
+    fun names(preferred: List<String>): String = preferred.joinToString(", ") { LangTagLogic.name(it) }
+
     /** [hits] with the ones chosen by hand first, in their order; the rest by language. [preferred] as made by [preferred]. */
     fun <T> order(hits: List<T>, chosen: (T) -> Boolean, lang: (T) -> String, preferred: List<String>): List<T> {
         val (own, found) = hits.partition(chosen)
