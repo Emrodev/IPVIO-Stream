@@ -168,7 +168,7 @@ private val PAD = 8.dp
 /**
  * Scoreboard line of a game, for [HubGameCell] in the new view: time, live mark or status with [day] below | both teams, one below the other,
  * with the scores in one column | star and bell | channel or archive channel. A game without a channel leaves that column empty. On a narrow screen
- * the channel stands below the teams. On touch the place of the play or bell key stays, so the scores of all rows stand under each other.
+ * and on a phone the channel stands below the teams. On touch the place of the play or bell key stays, so the scores of all rows stand under each other.
  */
 @Composable
 internal fun HubBoardRow(
@@ -179,7 +179,7 @@ internal fun HubBoardRow(
     val hide = SportFilterLogic.hidesScore(SportHubPrefs.hideResults, g.state)
     val lead = SportFilterLogic.scheduleLead(kind, statusText(g))
     val shown = LocalHubPane.current?.game == g.key
-    val slim = hubNarrow() || Design.narrow
+    val slim = hubNarrow() || Design.narrow || SportTouchLogic.channelBelow(currentSizeClass())
     val names = SportHubPrefs.rowChannel
     // The competition only where no heading names it (calendar)
     val info = listOfNotNull(g.groupName.takeIf { comp && SportHubPrefs.rowLeague && !LocalPanel.current }, lead?.note).filter { it.isNotBlank() }.joinToString(" · ")
@@ -210,7 +210,7 @@ internal fun HubBoardRow(
                     BoardTeam(g.away, g.home, g.state, hide)
                 }
                 if (slim) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    channel(Modifier.weight(1f, fill = false), false)
+                    channel(Modifier, false)   // first: it takes the room it needs, the clock gets the rest
                     if (info.isNotEmpty()) BoardInfo(info, Modifier.weight(1f, fill = false))
                 }
             }
