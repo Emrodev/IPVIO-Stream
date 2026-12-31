@@ -3533,9 +3533,12 @@ object PlaylistStore {
      * values again; [leaveEarlyDb] takes them back when no list comes. Nothing is stored.
      */
     @Volatile private var dbEarly = false
+    /** T-750d: the address and the stored category order of the playlist the database was opened for early. */
+    @Volatile private var earlyOf: Pair<String, Map<String, Int>>? = null
 
-    private fun enterEarlyDb(c: Context, u: String, hidden: Set<String>) {
+    private fun enterEarlyDb(c: Context, u: String, hidden: Set<String>, order: Map<String, Int>) {
         if (dbKey != null || rawChannels.isNotEmpty() || extraUrls(c).isNotEmpty() || SublistStore.active(c, key(u)) != null) return
+        earlyOf = u to order
         shownHidden = hidden
         dbKey = key(u)
         dbEarly = true
@@ -3547,8 +3550,16 @@ object PlaylistStore {
      * addresses as the stored list, T-108d), for Live TV while only the home snapshot is on screen. Null when no database is
      * readable, the language choice differs or the heap is too tight (the caller keeps waiting for the stored list). Background
      * thread only.
+     *
+     * T-750d: filtered as the shown list (content mode, parental control, hidden broken titles, ignored categories), with the
+     * category order of the stored list: before the list is shown [catOrder] is still empty.
      */
-    fun earlyLive(c: Context): List<Item>? = catalog(c)?.live(shownHidden)?.items
+    fun earlyLive(c: Context): Pair<List<Item>, Map<String, Int>>? {
+        val read = catalog(c)?.live(shownHidden)?.items ?: return null
+        val u = primaryUrl ?: earlyOf?.first ?: return null
+        IgnoredGroups.init(c)
+        return shownOf(PlaylistMode.filter(c, u, read)) to catOrder.ifEmpty { earlyOf?.second.orEmpty() }
+    }
 
     private fun leaveEarlyDb() {
         if (!dbEarly) return
@@ -3576,7 +3587,7 @@ object PlaylistStore {
             // T-272 (P2): the database is opened here (meta, categories) so a missing or damaged file is found before the window is shown
             if (marker != 0L) Diag.note("Start: database checked in ${android.os.SystemClock.elapsedRealtime() - tCheck} ms (" + (if (valid) "valid" else "not valid") + ")")
             when (CatalogModeLogic.start(head != null, marker != 0L, valid, gzOk, CatalogSwitch.forced)) {
-                CatalogModeLogic.Start.STORED -> if (marker != 0L && valid && head != null && head.hidden == hidden) enterEarlyDb(c, u, hidden)   // T-287
+                CatalogModeLogic.Start.STORED -> if (marker != 0L && valid && head != null && head.hidden == hidden) enterEarlyDb(c, u, hidden, head.order)   // T-287
                 CatalogModeLogic.Start.BUILD_FROM_STORED -> {
                     Diag.note("Database mode: database built from the stored list (no download)")
                     skipStored = true; useGz = true

@@ -77,8 +77,8 @@ class HomeSnapshotLogicTest {
     @Test fun snapshotNeverShowsOutsideItsCase() {
         fun use(tab: Int = 0, listEmpty: Boolean = true, pending: Boolean = true, snap: Boolean = true, heavy: Boolean = false, ask: Boolean = false, err: Boolean = false) =
             HomeSnapshotLogic.use(tab, listEmpty, pending, snap, heavy, ask, err)
-        assertFalse("other tab", use(tab = 1))
-        assertFalse("Live TV", use(tab = 3))
+        assertFalse("favorites", use(tab = 7))
+        assertFalse("settings", use(tab = 5))
         assertFalse("list is there", use(listEmpty = false))
         assertFalse("start-up load returned", use(pending = false))
         assertFalse("no snapshot", use(snap = false))
@@ -174,6 +174,33 @@ class HomeSnapshotLogicTest {
         assertFalse(HomeSnapshotLogic.liveEarlyWanted(partial = false, tab = 3, dbReady = true))
     }
 
+    // T-750d: Live TV as the start page
+
+    @Test fun liveTvWorksOverTheSnapshotDuringThePendingStart() {
+        fun use(pending: Boolean = true, snap: Boolean = true, heavy: Boolean = false, reparse: Boolean = false, err: Boolean = false) =
+            HomeSnapshotLogic.use(HomeSnapshotLogic.LIVE_TAB, listEmpty = true, startupPending = pending, hasSnap = snap, heavyLoading = heavy, asking = false, hasError = err, reparsing = reparse)
+        assertTrue(use())
+        assertFalse("start-up load returned", use(pending = false))
+        assertFalse("no snapshot", use(snap = false))
+        assertFalse("load error", use(err = true))
+        assertFalse("loading screen", use(heavy = true))
+        assertFalse("parsed again: no early channels, the loading screen stays", use(heavy = true, reparse = true))
+    }
+
+    @Test fun earlyChannelsStayWhileOnlyTheSnapshotIsThere() {
+        assertTrue(HomeSnapshotLogic.keepEarlyLive(tab = 3, partial = true, same = false))
+    }
+
+    @Test fun earlyChannelsStayWhenTheFullListHoldsTheSameOnes() {
+        assertTrue(HomeSnapshotLogic.keepEarlyLive(tab = 3, partial = false, same = true))
+        assertFalse("other channels in the full list", HomeSnapshotLogic.keepEarlyLive(tab = 3, partial = false, same = false))
+    }
+
+    @Test fun earlyChannelsAreLetGoWithTheTab() {
+        assertFalse(HomeSnapshotLogic.keepEarlyLive(tab = 0, partial = true, same = true))
+        assertFalse(HomeSnapshotLogic.keepEarlyLive(tab = 1, partial = false, same = true))
+    }
+
     // T-338: the snapshot is written on every tab once the full list is shown
 
     @Test fun snapshotIsWantedForTheFullList() {
@@ -219,7 +246,36 @@ class HomeSnapshotLogicTest {
         assertFalse("language or content question wins", use(ask = true))
         assertFalse("load error wins", use(err = true))
         assertFalse("start-up load returned", use(pending = false))
-        assertFalse("other tab", use(tab = 1))
+        assertFalse("other tab", use(tab = 7))
+    }
+
+    // T-750d: Movies and Series over the snapshot
+
+    @Test fun moviesAndSeriesWorkOverTheSnapshotDuringThePendingStart() {
+        for (tab in listOf(1, 2)) {
+            fun use(pending: Boolean = true, heavy: Boolean = false, reparse: Boolean = false, filtered: Boolean = false) =
+                HomeSnapshotLogic.use(tab, listEmpty = true, startupPending = pending, hasSnap = true, heavyLoading = heavy, asking = false, hasError = false, reparsing = reparse, areaFiltered = filtered)
+            assertTrue(use())
+            assertTrue("parsed again, as on Home", use(heavy = true, reparse = true))
+            assertFalse("loading screen", use(heavy = true))
+            assertFalse("start-up load returned", use(pending = false))
+            assertFalse("a playlist is chosen for this page", use(filtered = true))
+        }
+    }
+
+    @Test fun thePlaylistChoiceOfAPageDoesNotConcernHome() {
+        assertTrue(HomeSnapshotLogic.use(0, listEmpty = true, startupPending = true, hasSnap = true, heavyLoading = false, asking = false, hasError = false, areaFiltered = true))
+    }
+
+    @Test fun moviesAndSeriesShowTheRowsTheSnapshotHolds() {
+        for (tab in listOf(1, 2)) {
+            assertFalse(HomeSnapshotLogic.computing(listEmpty = false, rowsEmpty = false, partial = true, tab = tab, areaRows = true))
+            assertTrue("no title of this page in it", HomeSnapshotLogic.computing(listEmpty = false, rowsEmpty = false, partial = true, tab = tab, areaRows = false))
+        }
+    }
+
+    @Test fun snapshotRowsDoNotOpenOtherPages() {
+        for (tab in listOf(4, 5, 7)) assertTrue(HomeSnapshotLogic.computing(listEmpty = false, rowsEmpty = false, partial = true, tab = tab, areaRows = true))
     }
 
     // T-750c: several playlists shown at the same time
@@ -319,7 +375,8 @@ class HomeSnapshotLogicTest {
     }
 
     @Test fun aReadSnapshotOnAnotherStartPageNamesThePage() {
-        assertEquals(HomeSnapshotLogic.StartReason.OTHER_START_PAGE, reason(startTab = 3))
+        assertEquals(HomeSnapshotLogic.StartReason.OTHER_START_PAGE, reason(startTab = 4))
+        for (tab in 1..3) assertEquals(HomeSnapshotLogic.StartReason.NOT_SHOWN, reason(startTab = tab))
         assertEquals(HomeSnapshotLogic.StartReason.NOT_SHOWN, reason())
     }
 

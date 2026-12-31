@@ -4,7 +4,9 @@ package com.ipvio.stream
  * T-285c: the home snapshot. A small file next to the stored list (`pl_<key>.home`, per profile) holds the entries the home
  * page showed last time: the big picture's candidates, the rows, the live channels of the live rows and the titles of the
  * personal rows. At a cold start it is read before the stored list, so the home page shows its rows at the first frame; the
- * full list replaces it a moment later. Only the home page (tab 0) uses it, and only until the start-up load returned.
+ * full list replaces it a moment later. The home page (tab 0), Movies, Series and Live TV (T-750d) use it, and only until
+ * the start-up load returned. Movies and Series show the rows it holds, the category rows follow with the full list. Live TV
+ * shows none of its rows: over the snapshot it reads its channels from the database.
  * Pure logic, no Android imports.
  */
 object HomeSnapshotLogic {
@@ -19,6 +21,9 @@ object HomeSnapshotLogic {
 
     /** The snapshot is written this long after the home rows changed (the rows settle first: Top lists, database lists). */
     const val WRITE_DELAY_MS = 5_000L
+
+    /** T-750d: the newest titles of an area the big picture of Movies and Series chooses from; the snapshot holds them too. */
+    const val AREA_HERO_ROW = 30
 
     /** T-285g: the rows built from the snapshot wait at most this long for the stored cover index (then they are shown without it). */
     const val INDEX_WAIT_MS = 300L
@@ -102,13 +107,22 @@ object HomeSnapshotLogic {
         return s
     }
 
+    /** T-750d: Movies (tab 1) and Series (tab 2). */
+    fun isAreaTab(tab: Int): Boolean = tab == 1 || tab == 2
+
     /**
-     * The home page shows the snapshot: on the home tab, while the start-up load of the saved playlist is pending and the
-     * list is not there yet, and not while a heavy load (loading screen), a language or content question, or an error has to
-     * be shown instead.
+     * The page works over the snapshot: on the home tab, on Movies, Series and Live TV (T-750d), while the start-up load of the saved playlist is
+     * pending and the list is not there yet, and not while a heavy load (loading screen), a language or content question, or an
+     * error has to be shown instead. T-750d: on Live TV not while the stored list is parsed again ([reparsing]): there are no
+     * early channels then, so the loading screen with its progress stays. Movies and Series do not use it while a playlist is
+     * chosen for them ([areaFiltered]): the snapshot is not filtered by playlist.
      */
-    fun use(tab: Int, listEmpty: Boolean, startupPending: Boolean, hasSnap: Boolean, heavyLoading: Boolean, asking: Boolean, hasError: Boolean, reparsing: Boolean = false): Boolean =
-        tab == 0 && listEmpty && startupPending && hasSnap && (!heavyLoading || reparsing) && !asking && !hasError
+    fun use(
+        tab: Int, listEmpty: Boolean, startupPending: Boolean, hasSnap: Boolean, heavyLoading: Boolean, asking: Boolean, hasError: Boolean,
+        reparsing: Boolean = false, areaFiltered: Boolean = false
+    ): Boolean =
+        (tab == 0 || tab == LIVE_TAB || (isAreaTab(tab) && !areaFiltered)) && listEmpty && startupPending && hasSnap &&
+            (!heavyLoading || (reparsing && tab != LIVE_TAB)) && !asking && !hasError
 
     /**
      * The snapshot is written only without a sublist and without a playlist selection of the area: the start reads it for
@@ -136,10 +150,12 @@ object HomeSnapshotLogic {
 
     /**
      * The skeleton shows while the home rows are built ([StartupLogic.homeComputing]) and on the other tabs while the rows on
-     * screen still come from the snapshot (they hold only part of the playlist).
+     * screen still come from the snapshot (they hold only part of the playlist). T-750d: not on Movies or Series when the
+     * snapshot holds titles of that page ([areaRows]), and not on Live TV once its channels are read ([liveEarly]).
      */
-    fun computing(listEmpty: Boolean, rowsEmpty: Boolean, partial: Boolean, tab: Int, liveEarly: Boolean = false): Boolean =
-        StartupLogic.homeComputing(listEmpty, rowsEmpty) || (partial && tab != 0 && !(tab == LIVE_TAB && liveEarly))
+    fun computing(listEmpty: Boolean, rowsEmpty: Boolean, partial: Boolean, tab: Int, liveEarly: Boolean = false, areaRows: Boolean = false): Boolean =
+        StartupLogic.homeComputing(listEmpty, rowsEmpty) ||
+            (partial && tab != 0 && !(tab == LIVE_TAB && liveEarly) && !(isAreaTab(tab) && areaRows))
 
     /** The Live TV tab of the menu (T-289). */
     const val LIVE_TAB = 3
@@ -149,6 +165,13 @@ object HomeSnapshotLogic {
      * snapshot is there: only on the Live TV tab, only over the snapshot, only when the database is readable.
      */
     fun liveEarlyWanted(partial: Boolean, tab: Int, dbReady: Boolean): Boolean = partial && tab == LIVE_TAB && dbReady
+
+    /**
+     * T-750d: how long Live TV keeps the channels it read early: while the tab is open and only the snapshot is there, and after
+     * that while the full list holds the same channels ([same]). So genre rows, bundled channels and the cursor do not change
+     * when the list arrives. Leaving the tab lets them go.
+     */
+    fun keepEarlyLive(tab: Int, partial: Boolean, same: Boolean): Boolean = tab == LIVE_TAB && (partial || same)
 
     /**
      * T-750a: why the rows of a start came from the snapshot or not. [text] goes into the log as it is: no names, no addresses.
@@ -171,7 +194,7 @@ object HomeSnapshotLogic {
     /**
      * T-750a: the one reason of a start. [shown]: rows built from the snapshot were on screen. [read]: what the read at the start
      * found, null when nothing was read. [asked]: "Who's watching?" or the PIN question came first. [simple]: simple mode, which
-     * has its own home screen. [startTab]: the page the app opened (0 = Home).
+     * has its own home screen. [startTab]: the page the app opened (0 = Home, 1 to 3 = Movies, Series, Live TV).
      */
     fun startReason(shown: Boolean, read: StartReason?, asked: Boolean, simple: Boolean, startTab: Int): StartReason = when {
         shown -> StartReason.USED
@@ -179,7 +202,7 @@ object HomeSnapshotLogic {
         simple -> StartReason.SIMPLE_MODE
         read == null -> StartReason.NOT_READ
         read != StartReason.USED -> read
-        startTab != 0 -> StartReason.OTHER_START_PAGE
+        startTab !in 0..LIVE_TAB -> StartReason.OTHER_START_PAGE   // T-750d: Home, Movies, Series and Live TV use it
         else -> StartReason.NOT_SHOWN
     }
 
