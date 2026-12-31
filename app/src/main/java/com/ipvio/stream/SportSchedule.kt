@@ -2,6 +2,7 @@ package com.ipvio.stream
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +17,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -177,13 +179,52 @@ private fun rememberDayGames(day: Int, retry: Int): DayGames {
 }
 
 /**
- * Schedule (T-262d, T-390, T-403): day row (7 days back, 14 ahead, calendar), then the games of the day by kick-off time in two columns.
- * A finished game of a past day carries the archive mark with the channel when a channel has the show. The filter "archive only" moved to
- * the Archive tab, so it can never stay on and hide the coming games.
+ * Schedule (T-262d, T-390, T-403): day row (7 days back, 14 ahead, calendar), then the games of the day ([ScheduleDay]) or, since T-756, of the week
+ * that starts with it ([HubWeek]). The tools stand here once for both, so the key "Day / Week" keeps the cursor when it changes the view.
  */
 @Composable
 internal fun HubSchedule(hub: HubCtx, filter: HubFilter) {
     var day by remember { mutableIntStateOf(HubMemory.day) }
+    var week by remember { mutableStateOf(HubWeekMemory.on) }
+    var start by remember { mutableIntStateOf(SportWeekLogic.startFor(HubMemory.day, HubWeekMemory.start)) }
+    var picked by remember { mutableStateOf(HubWeekMemory.choice) }
+    val choice = SportWeekLogic.choice(picked, SportHubFavs.teamList().map { it.key })
+    var aim by remember { mutableStateOf<Int?>(day) }   // the day the week scrolls to
+    var searching by remember { mutableStateOf(false) }
+    // A day of the week is a jump to its heading, any other day starts a new week
+    val pick: (Int) -> Unit = { d -> day = d; HubMemory.day = d; if (week) { start = SportWeekLogic.startFor(d, start); HubWeekMemory.start = start; aim = d } }
+    val choose: (String) -> Unit = { picked = it; HubWeekMemory.choice = it; aim = day }
+    val show: (Boolean) -> Unit = { on -> if (on != week) { week = on; HubWeekMemory.on = on; start = day; HubWeekMemory.start = day; aim = day } }
+    Column(Modifier.fillMaxSize()) {
+        val busy: (@Composable () -> Unit)? = if (searching && !week) ({ LoadingCircle(14.dp) }) else null
+        val chips = if (week) SportWeekLogic.days(start) else SportFilterLogic.scheduleChips(day)
+        val chosen = remember { FocusRequester() }
+        val twoLines = SportFrameLogic.weekInTwoLines(week, isTouch(), Design.narrow)
+        HubTabTools(chosen, classic = {
+            HubDayBar(day, chips, SportFilterLogic.SCHEDULE_RANGE, {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) { busy?.invoke(); if (week) HubWeekChoice(choice, choose); HubViewKey(week, show) }
+            }, pick)
+        }) {
+            if (twoLines) Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { HubViewKey(week, show); HubWeekChoice(choice, choose) }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { HubDayTools(day, chips, SportFilterLogic.SCHEDULE_RANGE, chosen, busy, pick) }
+            } else {
+                HubViewKey(week, show)
+                HubDayTools(day, chips, SportFilterLogic.SCHEDULE_RANGE, chosen, busy, pick)
+                if (week) HubWeekChoice(choice, choose)
+            }
+        }
+        if (week) HubWeek(hub, filter, start, choice, aim, onArrived = { aim = null }) { choose(SportWeekLogic.ALL) }
+        else ScheduleDay(hub, filter, day, pick) { searching = it }
+    }
+}
+
+/**
+ * The games of a day by kick-off time in two columns. A finished game of a past day carries the archive mark with the channel when a channel has the
+ * show. The filter "archive only" moved to the Archive tab, so it can never stay on and hide the coming games. [onSearch] = the archives are searched.
+ */
+@Composable
+private fun ColumnScope.ScheduleDay(hub: HubCtx, filter: HubFilter, day: Int, pick: (Int) -> Unit, onSearch: (Boolean) -> Unit) {
     var retry by remember { mutableIntStateOf(0) }
     val data = rememberDayGames(day, retry)
     val list = current(data.games)
@@ -198,45 +239,38 @@ internal fun HubSchedule(hub: HubCtx, filter: HubFilter) {
     val leagues = SportLeagues.enabled()
     val service = SportStateLogic.feed(leagues.map { SportData.state(it) }, list.size)
     val pad = Modifier.padding(horizontal = DS.PageX)
-    Column(Modifier.fillMaxSize()) {
-        val pick: (Int) -> Unit = { day = it; HubMemory.day = it }
-        val busy: (@Composable () -> Unit)? = if (search.running && day < 0) ({ LoadingCircle(14.dp) }) else null
-        val chips = SportFilterLogic.scheduleChips(day)
-        val chosen = remember { FocusRequester() }
-        HubTabTools(chosen, classic = { HubDayBar(day, chips, SportFilterLogic.SCHEDULE_RANGE, busy, pick) }) {
-            HubDayTools(day, chips, SportFilterLogic.SCHEDULE_RANGE, chosen, busy, pick)
-        }
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 4.dp)) {
-            if (service == SportStateLogic.Feed.STALE) item(key = "stale") { Box(pad.padding(bottom = 4.dp)) { HubStaleNotice(leagues) { retry++ } } }
-            fun state(key: String, content: @Composable () -> Unit) = item(key = key) { Box(pad) { content() } }
-            when {
-                leagues.isEmpty() -> state("none") { HubEmpty(AIcon.Info, "Keine Liga aktiv.", "Alle Wettbewerbe sind ausgeschaltet. Schalte in den Einstellungen die ein, die du verfolgen willst.") }
-                shown.isNotEmpty() -> hubCells(shown, lay, { "g" + it.key }, pad) { g, cell ->
-                    val mod = heir.modifier(g.key, cell)
-                    val found = hits[g.key]
-                    // T-594: one call for both, so the cell (and the cursor on it) stays when the archive search finds its show
-                    var archive: String? = null
-                    if (!found.isNullOrEmpty()) archive = found.first().channel.title
-                    GameCell(g, hub, mod, archive = archive)
-                }
-                !data.done -> state("load") { HubLoading("Lade Spiele …") }
-                service == SportStateLogic.Feed.FAILED -> state("err") {
-                    HubEmpty(AIcon.Warning, "Der Ergebnisdienst antwortet gerade nicht.", "Prüfe die Internetverbindung oder versuche es später noch einmal.", "Erneut versuchen", code = SportData.lastError) { retry++; hub.stay(SportHubLogic.Tab.SCHEDULE) }
-                }
-                // Tennis, racing, fights, golf and cricket: the service lists only the current events, so "no games" would be wrong
-                day != 0 && filter.sports.isNotEmpty() && filter.sports.none { SportData.hasDays(it) } -> state("nodays") {
-                    HubEmpty(AIcon.Info, "Für diese Sportart gibt es keinen Kalender.", "Der Ergebnisdienst zeigt hier nur die laufenden Turniere und Wochenenden.", "Heute") { day = 0; HubMemory.day = 0; hub.stay(SportHubLogic.Tab.SCHEDULE) }
-                }
-                filter.mine && filter.of(list).isNotEmpty() -> state("mine") { HubOnlyMineEmpty { filter.reset(); hub.stay(SportHubLogic.Tab.SCHEDULE) } }
-                filter.active && list.isNotEmpty() -> state("filtered") { HubEmpty(AIcon.Info, "Keine Spiele für diese Auswahl.", "Den Filter findest du oben rechts.", "Filter zurücksetzen") { filter.reset(); hub.stay(SportHubLogic.Tab.SCHEDULE) } }
-                else -> state("empty") {
-                    HubEmpty(AIcon.Info, "Keine Spiele an diesem Tag", "An diesem Tag ist in deinen Ligen nichts angesetzt. Tennis, Formel 1, UFC, Golf und Cricket zeigt ESPN nur für die laufenden Turniere und Wochenenden.")
-                }
+    val busy = search.running && day < 0
+    SideEffect { onSearch(busy) }
+    LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 4.dp)) {
+        if (service == SportStateLogic.Feed.STALE) item(key = "stale") { Box(pad.padding(bottom = 4.dp)) { HubStaleNotice(leagues) { retry++ } } }
+        fun state(key: String, content: @Composable () -> Unit) = item(key = key) { Box(pad) { content() } }
+        when {
+            leagues.isEmpty() -> state("none") { HubEmpty(AIcon.Info, "Keine Liga aktiv.", "Alle Wettbewerbe sind ausgeschaltet. Schalte in den Einstellungen die ein, die du verfolgen willst.") }
+            shown.isNotEmpty() -> hubCells(shown, lay, { "g" + it.key }, pad) { g, cell ->
+                val mod = heir.modifier(g.key, cell)
+                val found = hits[g.key]
+                // T-594: one call for both, so the cell (and the cursor on it) stays when the archive search finds its show
+                var archive: String? = null
+                if (!found.isNullOrEmpty()) archive = found.first().channel.title
+                GameCell(g, hub, mod, archive = archive)
+            }
+            !data.done -> state("load") { HubLoading("Lade Spiele …") }
+            service == SportStateLogic.Feed.FAILED -> state("err") {
+                HubEmpty(AIcon.Warning, "Der Ergebnisdienst antwortet gerade nicht.", "Prüfe die Internetverbindung oder versuche es später noch einmal.", "Erneut versuchen", code = SportData.lastError) { retry++; hub.stay(SportHubLogic.Tab.SCHEDULE) }
+            }
+            // Tennis, racing, fights, golf and cricket: the service lists only the current events, so "no games" would be wrong
+            day != 0 && filter.sports.isNotEmpty() && filter.sports.none { SportData.hasDays(it) } -> state("nodays") {
+                HubEmpty(AIcon.Info, "Für diese Sportart gibt es keinen Kalender.", "Der Ergebnisdienst zeigt hier nur die laufenden Turniere und Wochenenden.", "Heute") { pick(0); hub.stay(SportHubLogic.Tab.SCHEDULE) }
+            }
+            filter.mine && filter.of(list).isNotEmpty() -> state("mine") { HubOnlyMineEmpty { filter.reset(); hub.stay(SportHubLogic.Tab.SCHEDULE) } }
+            filter.active && list.isNotEmpty() -> state("filtered") { HubEmpty(AIcon.Info, "Keine Spiele für diese Auswahl.", "Den Filter findest du oben rechts.", "Filter zurücksetzen") { filter.reset(); hub.stay(SportHubLogic.Tab.SCHEDULE) } }
+            else -> state("empty") {
+                HubEmpty(AIcon.Info, "Keine Spiele an diesem Tag", "An diesem Tag ist in deinen Ligen nichts angesetzt. Tennis, Formel 1, UFC, Golf und Cricket zeigt ESPN nur für die laufenden Turniere und Wochenenden.")
             }
         }
-        HubBeyondGuide(filter.mine, shown)
-        if (shown.isNotEmpty()) HubHint(listOf("OK: Zum Spiel", "Menü oder OK lang: Ansehen und Erinnern"))
     }
+    HubBeyondGuide(filter.mine, shown)
+    if (shown.isNotEmpty()) HubHint(listOf("OK: Zum Spiel", "Menü oder OK lang: Ansehen und Erinnern"))
 }
 
 /** Day row of the archive with "Hide results" and the search circle at its end; [chosen] is attached to the chosen day. */

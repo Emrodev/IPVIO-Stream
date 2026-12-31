@@ -82,6 +82,12 @@ object SportFrameLogic {
         else -> now
     }
 
+    /**
+     * T-756: do the tools of the schedule need two lines? Only the week on a [narrow] touch screen: two choices beside the days would leave room for one
+     * day. With a remote it stays one line, so the choice keeps the cursor when it changes the view.
+     */
+    fun weekInTwoLines(week: Boolean, touch: Boolean, narrow: Boolean): Boolean = week && touch && narrow
+
     /** The number on the filter icon: chosen sports, "Favorites only" and "On my channels"; null = nothing chosen. */
     fun filterCount(sports: Int, favOnly: Boolean, mine: Boolean): String? =
         (sports + (if (favOnly) 1 else 0) + (if (mine) 1 else 0)).takeIf { it > 0 }?.toString()
