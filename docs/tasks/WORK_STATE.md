@@ -1,3 +1,6 @@
+## UPDATE 2026-12-30 - T-741 filter in a portal category (branch fix/filter-keeps-loading)
+
+- `docs/tasks/T-741-filter-keeps-loading.md`, B-1153. Reproduced and tested on the emulator with the mock portal; **not device tested**. Visible change: the maintainer decides. Next free: T-742, B-1154 (T-740 and B-1152 belong to #661).
 ## UPDATE 2026-12-30 - release 1.7 prepared (branch claude/kind-johnson-93rnvq, pull request 661)
 
 - `versionName` 1.7, `versionCode` 26, CHANGELOG `## 1.7`, `docs/release-notes/v1.7.md` (highlights 254 of 300 characters).

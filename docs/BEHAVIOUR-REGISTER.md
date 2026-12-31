@@ -5647,7 +5647,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Expected: with a saved language filter a list in Movies or Series that is opened right after the start shows every title that has a version in that language; it does not change afterwards under the cursor. Without a filter the "Language" filter gets its missing languages while the list is open, but never while the cursor is in the filter row. After a detail page the "Genre" and "Country" filters also offer what that page has loaded.
 - Marker: `if (key.lang != null) LangVersions.ensure()` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Marker: `if (kept != null && counted != kept.second) snapshotFlow { inFilters }.first { !it }` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
-- Marker: `ReadAhead(state, list, ready, gridState, listState)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `ReadAhead(state, list, ready && shownKey == key && shownReq === req, shownKey, gridState, listState)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Marker: `if (kept != null && kept.made.sameAs(made)) return@withContext kept` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
 - Marker: `fun build(all: List<Item>) = synchronized(buildLock) { buildNow(all) }` in `app/src/main/java/com/ipvio/stream/LangVersions.kt`
 - Marker: `private val slim = MetaMap()` in `app/src/main/java/com/ipvio/stream/Meta.kt`
@@ -7500,6 +7500,15 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `HeroButton(S.DISLIKE, AIcon.ThumbDown, false, Modifier.widthIn(min = dpx(F.RATE_WIDTH)), F.RATE_HEIGHT, showText = true)` in `app/src/main/java/com/ipvio/stream/DiscoverScreen.kt`
 - Test steps (**not device tested**): see `docs/tasks/T-739-discover-rating-row.md`.
 
+### B-1153 A filter in a portal category goes on loading until it has results (T-741)
+
+- Expected: in an opened Stalker category with a filter, further portions are loaded while the results do not reach 30 titles beyond the cursor, also when no loaded title matches. The header shows "... of ... titles searched" while the portal has more. Without a result the page says "Searching more titles …"; after 10 portions for the same choice and cursor position "No results so far" with the button "Keep searching" (with results: the button is in the header). "There are no titles here with these filters." appears only when the whole category was searched. Only one portion at a time; leaving the list stops it. A portal that did not answer is asked again by itself only after 2 minutes. Lists without a filter load as before.
+- Marker: `BrowseMoreLogic.step(settled, StalkerMore.loading, needed, rest, state.moreSteps)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `if (searchPaused) SmallPill(MORE_GO_ON)` in `app/src/main/java/com/ipvio/stream/BrowseScreen.kt`
+- Marker: `const val MAX_STEPS = 10` in `app/src/main/java/com/ipvio/stream/BrowseMoreLogic.kt`
+- Marker: `fun left(state: BrowseState)` in `app/src/main/java/com/ipvio/stream/StalkerMore.kt`
+- Test steps: see `docs/tasks/T-741-filter-keeps-loading.md`.
+- Status: JVM `BrowseMoreLogicTest`, `DictT741Test`; run on the emulator with the mock portal; **not device tested**.
 ### B-1152 App icon to choose from (T-740)
 
 - Expected: Settings > Design and color > "App icon" lists eight icons with a picture: Original (default), Gold, Platinum, Red, Ice blue, White, Soft, Night. OK switches icon and TV banner on the home screen of the device at once; the app keeps running, there is always exactly one entry to start it. "Undo" and "Reset" of the page act on it too. After an update everyone who chose nothing keeps the same start entry (`.MainActivity`). An entry of the manifest is never removed or renamed: a device that uses it could not start the app any more.
