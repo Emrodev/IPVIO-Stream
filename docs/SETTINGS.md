@@ -86,6 +86,10 @@ Settings > Playlists > "Own servers": Jellyfin, Tvheadend and the WebDAV folder 
 
 On by default, key `field` in `ipvio_sportset`. Settings > Sports Hub, player menu of live channels.
 
+## Running games in the player
+
+The panel "Running games" of the Live TV player is in the player menu. Settings > Live TV > the player buttons add the button "Games" (id `games`, off by default, stored in `ipvio_playerbtns` as the other buttons). The color keys can carry "Running games". It uses the competitions, favorite teams and "Live results" of Settings > Sports Hub.
+
 ## Tidy up the playlist
 
 Settings > Playlists. A guided tour over the Live TV list; hides categories and turns on existing switches only after "Apply". "Undo the clean-up" reverts it. Per profile.

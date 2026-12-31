@@ -75,6 +75,18 @@ class PlayerButtonsLogicTest {
         assertEquals(listOf(-1, 0, 1), listOf(PlayerButtonsLogic.START, PlayerButtonsLogic.CENTER, PlayerButtonsLogic.END).map { PlayerButtonsLogic.shift(it) })
     }
 
+    /** T-747 */
+    @Test fun runningGamesAreOffUntilAddedAndStoredChoicesStay() {
+        val L = PlayerButtonsLogic
+        assertEquals("games", L.GAMES)
+        assertTrue(L.GAMES in L.ALL)
+        assertTrue(L.GAMES !in L.DEFAULT)
+        assertEquals(listOf("tracks", "fav", "score"), L.decode("tracks,fav,score"))
+        assertEquals(listOf("fav", "games"), L.decode(L.encode(L.toggle(listOf("fav"), L.GAMES))))
+        assertEquals(listOf(L.GAMES), L.withLive(listOf(L.GAMES), rewound = false))
+        assertEquals(listOf(L.BACKLIVE, L.FAV), L.withLive(listOf(L.FAV, L.GAMES), rewound = true))
+    }
+
     /** T-725 */
     @Test fun afterRewindingTheWayBackIsAlwaysThere() {
         val L = PlayerButtonsLogic

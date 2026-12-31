@@ -304,6 +304,10 @@ The other player menus and parts are in `PlayerPanels.kt` (`PChoiceList`, `Track
 `PlayerControls.kt` (`PSimplePanel`, `PPanelRow`, control bar parts) and `SubSearchUi.kt`. What stayed in
 `PlayerScreen.kt` and why is listed in the task file (phase 3).
 
+## Running games (T-747)
+
+`Panel.GAMES` draws `SportGamesPanel` over the live picture (menu row, optional button `games`, color key action `pgames`). Only for a live channel, not for films, the archive or Simple mode (`SportGamesPanelLogic.offered`). `rememberGamesNow` (`SportGamesNow.kt`) lives as long as the panel: it asks the results service for today's games of the switched-on competitions with the intervals of `SportFeed`, reads the sports shows of the TV guide (`SportWatch.guideScan` / `setSlots`) and matches the channels on a background thread. It stops while the app is not in front. Channels of hidden or private categories and of playlists not chosen for Live TV are left out. Picking a row calls `switchTo` with the list of `SportGamesPanelLogic.zapList`.
+
 ## Still picture on channel change (T-676)
 
 `switchTo` copies the surface of the old live channel (`ZapFrame.hold`, PixelCopy) before the new address reaches the player; the open effect waits at most 150 ms for it. The picture is drawn over the video area with the shape of the old video and removed by `onRenderedFirstFrame`, a player error, a channel without video, a failed open, or after 8 s. Rules in `ZapFrameLogic`. DRM is not set up by the player; a surface that cannot be copied gives no picture.

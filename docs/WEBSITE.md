@@ -29,6 +29,8 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 
 | Task | Page | What to change |
 |---|---|---|
+| T-747 | pages about the Live TV player, the Sports Hub and the color keys | New panel "Running games" (player menu, optional button "Games", color key): score, minute and channel of the running games, OK switches; no score for the running channel |
+| T-748 | pages about the Sports Hub | New tab "Knockout" on the page of a cup or tournament: rounds, pairs, both legs, who went through; "Hide results" behaviour there |
 | T-742 | pages about the Sports Hub | "Hide results" also covers the page of a game (several tabs are left out) and the phone remote; new button "Show result"; headlines under News can still name results |
 | T-738 | `add-playlist`, `error-messages` | Stalker portals: new choice "Empty fields" ("Automatic" or "Send empty") for serial number and device IDs; try "Send empty" when the provider requires it or the portal rejects the login |
 | T-680 | `add-playlist`, `channel-not-playing` | ClearKey channels of M3U lists play; Widevine and PlayReady do not; no download of such streams |

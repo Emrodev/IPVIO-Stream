@@ -12,6 +12,7 @@ class EspnLogicTest {
     @Test fun `every address uses the host that answers`() {
         assertEquals(host + "site/v2/sports/football/nfl/scoreboard?dates=20261227", EspnLogic.scoreboard("football/nfl", "20261227"))
         assertEquals(host + "site/v2/sports/racing/f1/scoreboard", EspnLogic.scoreboard("racing/f1"))
+        assertEquals(host + "site/v2/sports/soccer/uefa.champions/scoreboard?dates=202602&limit=200", EspnLogic.month("soccer/uefa.champions", "202602"))
         assertEquals(host + "v2/scoreboard/header?sport=cricket", EspnLogic.CRICKET)
         assertEquals(host + "v2/sports/soccer/eng.1/standings", EspnLogic.standings("soccer/eng.1"))
         assertEquals(host + "site/v2/sports/soccer/eng.1/statistics", EspnLogic.site("soccer/eng.1", "statistics"))

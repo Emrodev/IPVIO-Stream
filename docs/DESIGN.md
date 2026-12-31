@@ -414,7 +414,8 @@ All files are in `app/src/main/java/com/ipvio/stream/`.
 | Problem with a next step | `ProblemBox` (setup), `HubNotice` (Sports Hub) | `AddPlaylistParts.kt`, `SportUi.kt` |
 | Short message | `AppToast.show` | `AppToast.kt` |
 | Badge or mark | `Badge`, `KeySign` | `Components.kt` |
-| Player keys and menu | `PDiscButton`, `PSkipPill`, `PSeekBar`, `PPanelRow` | `PlayerControls.kt` |
+| Player keys and menu | `PDiscButton`, `PSkipPill`, `PSeekBar`, `PPanelRow`; a row with two lines and a value at the end (running games, T-747): `PPanelRow(sub = …, value = …)` | `PlayerControls.kt` |
+| Pair of a knockout round (T-748) | `HubPairCell` in the tab "Knockout" (private: extend it there): `HubKey` with a line per team, leg scores, aggregate, check mark on the team that went through; rounds as `HubChip` in one focus group that the cursor enters at the chosen one | `SportBracket.kt` |
 | Player surfaces and messages | `playerSurface`, `playerHead`, `playerFoot`; `PlayerLoading`, `PlayerMessage`, `PlayerFlash` | `PlayerTheme.kt`, `PlayerOverlays.kt` |
 | Trailer | `TrailerPreview` under the page with `TrailerControls`; pages without automatic trailer `PageTrailer`, `PageTrailerPlayer`, `PageTrailerControls`. Never a WebView in a window | `TrailerPreview.kt`, `TrailerView.kt`, `PageTrailer.kt` |
 | Person page | `PersonScreen`, `PersonCard` | `CastUi.kt` |

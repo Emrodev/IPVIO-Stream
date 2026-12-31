@@ -15,6 +15,10 @@ class SpeedMilestoneTest {
         assertEquals("Speed U4: search hits ready (since screen opened) 700 ms, 12 hits", SpeedLogic.milestoneLine("U4", 700, 12, "hits", false))
     }
 
+    @Test fun milestone_line_for_the_rows_of_the_whole_list() {
+        assertEquals("Speed U5: home rows of the whole list shown (since app start) 3400 ms, 61632 titles", SpeedLogic.milestoneLine("U5", 3400, 61632, "titles", true))
+    }
+
     @Test fun unknown_milestone_has_no_line() {
         assertNull(SpeedLogic.milestoneLine("U9", 1, 1, "titles", true))
     }
