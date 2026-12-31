@@ -141,7 +141,7 @@ private class LiveHomeIndex(val live: List<Item>, val index: GroupIndex<Item>)
 
 /**
  * T-289: the live channels read from the database over the home snapshot, with their index and a lookup by id (built in the
- * background). [adult]: parental control hid adult channels when they were read (T-749d).
+ * background). [adult]: parental control hid adult channels when they were read (T-750d).
  */
 private class LiveEarly(val idx: LiveHomeIndex, val byId: Map<String, Item>, val adult: Boolean)
 
@@ -464,13 +464,13 @@ fun HomeScreen(
         if (tab in 1..2) AreaSource.sources(ctx, tab) else emptySet()
     }
     val allShown = remember(allRaw, areaK, tab) { AreaCache.get(allRaw, tab, areaK) }
-    // T-285c: at a cold start the home page builds its rows from the home snapshot until the full list is there; T-749d: Movies,
+    // T-285c: at a cold start the home page builds its rows from the home snapshot until the full list is there; T-750d: Movies,
     // Series and Live TV too
     val snap = PlaylistStore.homeSnap
-    // T-749c: with several playlists the snapshot stays while only the active one is in memory
+    // T-750c: with several playlists the snapshot stays while only the active one is in memory
     val holding = PlaylistStore.homeSnapHold && allRaw.isNotEmpty()
     val useSnap = HomeSnapshotLogic.use(
-        tab, allRaw.isEmpty() || (holding && tab != HomeSnapshotLogic.LIVE_TAB), startupPending,   // T-749d: Live TV shows the list at once snap != null, !holding && PlaylistStore.loading && PlaylistStore.heavy,
+        tab, allRaw.isEmpty() || (holding && tab != HomeSnapshotLogic.LIVE_TAB), startupPending, snap != null, !holding && PlaylistStore.loading && PlaylistStore.heavy,   // T-750d: not held on Live TV
         PlaylistStore.langAsk != null || PlaylistStore.contentAsk != null, PlaylistStore.error != null,
         reparsing = PlaylistStore.reparse,   // T-367: after a profile switch the snapshot shows while the stored list is parsed again
         areaFiltered = areaK.isNotEmpty()
@@ -552,7 +552,7 @@ fun HomeScreen(
     // T-285c: on the other tabs also while the rows still come from the home snapshot
     // T-289: Live TV over the snapshot: the channels come from the playlist database at once (one query), not after the stored list.
     // Null while they are read, when no database is readable, or when the heap is tight: Live TV then waits for the list as before.
-    // T-749d: when the full list holds the same channels, Live TV keeps the ones it shows while the tab is open
+    // T-750d: when the full list holds the same channels, Live TV keeps the ones it shows while the tab is open
     val liveRead by produceState<LiveEarly?>(null, data.partial, tab, if (data.partial) null else IdentityKey(data.live)) {
         val had = value
         if (had != null) {
@@ -571,22 +571,22 @@ fun HomeScreen(
         }
         value?.let { SpeedLog.since("U3a", "live channels read from the database", t0, it.idx.live.size, "channels") }
     }
-    // T-749d: parental control switched since the read: these channels are not shown any more
+    // T-750d: parental control switched since the read: these channels are not shown any more
     val liveEarly = liveRead?.takeIf { it.adult == Parental.hideAdult }
-    // T-749d: Movies and Series show the snapshot's rows when it holds titles of that page
+    // T-750d: Movies and Series show the snapshot's rows when it holds titles of that page
     val areaRows = if (tab == 1) data.rowMovies.isNotEmpty() else data.rowSeries.isNotEmpty()
     val computing = HomeSnapshotLogic.computing(listEmpty = all.isEmpty(), rowsEmpty = data.byId.isEmpty(), partial = data.partial, tab = tab, liveEarly = liveEarly != null, areaRows = areaRows)
     // T-286: U1, the first rows (from the snapshot or the whole list) are on screen; once per app process
     LaunchedEffect(computing, data.byId.isEmpty()) {
         if (!computing && data.byId.isNotEmpty()) {
             SpeedLog.milestone("U1", data.byId.size, if (data.partial) "titles (snapshot)" else "titles")
-            if (data.partial) PlaylistStore.snapShown = true   // T-749a
+            if (data.partial) PlaylistStore.snapShown = true   // T-750a
             if (StartGate.homeShownAtMs == 0L) StartGate.homeShownAtMs = android.os.SystemClock.uptimeMillis()   // T-318b
             StartGate.homeShown = true   // T-313: background jobs of a weak device may start now
             HomeMemory.noteOnce(ctx)   // T-307a: one Diagnostics line with the memory 3 s later
         }
     }
-    // T-749a: the first Home rows built from the whole list, so their time is measured when U1 came from the snapshot
+    // T-750a: the first Home rows built from the whole list, so their time is measured when U1 came from the snapshot
     val wholeRows = tab == 0 && !computing && !data.partial && data.byId.isNotEmpty()
     LaunchedEffect(wholeRows) { if (wholeRows) SpeedLog.milestone("U5", data.byId.size) }
     val live = data.live
@@ -863,7 +863,7 @@ fun HomeScreen(
         }
     }
     // One header button per imported service (Letterboxd, Trakt, MyAnimeList) that has titles in this area
-    // T-749d: not from the home snapshot, which holds only part of those titles
+    // T-750d: not from the home snapshot, which holds only part of those titles
     val importedTabs = if (!isVod || data.partial) emptyList() else remember(tab, byIdKey, PrivateCats.version) {
         val g = ImportedLists.groups(ctx, if (tab == 1) Kind.MOVIE else Kind.SERIES, byId)
         ImportedLists.SOURCES.mapNotNull { src ->
@@ -872,7 +872,7 @@ fun HomeScreen(
         }
     }
     // W-002: chosen in the menu with "straight to the categories" on: open them once the titles of this area are there
-    // T-749d: the snapshot's titles are not "there": the categories open with the full list, as before
+    // T-750d: the snapshot's titles are not "there": the categories open with the full list, as before
     LaunchedEffect(AppNav.pendingVodCats, tab, vodBase.isNotEmpty(), data.partial) {
         if (AppNav.pendingVodCats == tab && tab in 1..2 && vodBase.isNotEmpty() && !data.partial) { AppNav.pendingVodCats = -1; openCats() }
     }
@@ -969,7 +969,7 @@ fun HomeScreen(
     if (series.isNotEmpty()) lastSeries[0] = series.size
     val movieCount = snapCounts?.movies ?: if (movies.isEmpty() && PlaylistStore.loading) lastMovies[0] else movies.size
     val seriesCount = snapCounts?.series ?: if (series.isEmpty() && PlaylistStore.loading) lastSeries[0] else series.size
-    // T-749c: with several playlists no counts over the snapshot: only the active one's are stored, the merged ones follow
+    // T-750c: with several playlists no counts over the snapshot: only the active one's are stored, the merged ones follow
     val noCounts = remember(data.partial) { data.partial && PlaylistStore.extraUrls(ctx).isNotEmpty() }
     // T-212c: the style decides between the areas' own hues and the neutral tone (DS.tileTone)
     val tLive = DS.tileTone(DS.TileLive); val tMovies = DS.tileTone(DS.TileMovies); val tSeries = DS.tileTone(DS.TileSeries)
@@ -1174,7 +1174,7 @@ fun HomeScreen(
     // T-285c: keep the home snapshot up to date: what the home page shows now, written a few seconds after it changed.
     // T-338: on every tab, not only on Home: after a playlist load the next start must find a snapshot even when the app was
     // left on another tab (the inputs below do not depend on the tab; the big picture's candidates are the home page's own)
-    // T-749c: also when the shown playlists change while the rows stay the same: the header names them
+    // T-750c: also when the shown playlists change while the rows stay the same: the header names them
     LaunchedEffect(data, dbLists, homeCandidates, histHome, watchHome, favLiveHome, favVod, resumeList, areaK, PlaylistStore.sourceUrls) {
         if (!HomeSnapshotLogic.writeWanted(all.isEmpty(), data.partial, PlaylistStore.sublistOn, areaK.isNotEmpty()))
             return@LaunchedEffect
@@ -1182,7 +1182,7 @@ fun HomeScreen(
         delay(HomeSnapshotLogic.WRITE_DELAY_MS)
         while (!Calm.isCalm(CalmLogic.HOME_QUIET_MS)) delay(2_000)
         val n = HomeSnapshotLogic.PERSONAL_ROW
-        // T-749d: the newest titles the big pictures of Movies and Series choose from, so they stay when the list arrives
+        // T-750d: the newest titles the big pictures of Movies and Series choose from, so they stay when the list arrives
         val areaHero = rowMovies.takeLast(HomeSnapshotLogic.AREA_HERO_ROW) + rowSeries.takeLast(HomeSnapshotLogic.AREA_HERO_ROW)
         // T-734: the trending titles of the next days too, so the big picture of the next start does not change when the list is there
         val nextHero = (1..HeroPickLogic.DAYS_AHEAD).flatMap { d -> HeroPickLogic.trending(trendItems, heroDay + d) { it.id } }
@@ -1376,7 +1376,7 @@ fun HomeScreen(
                 tab == 3 -> {
                     val liveSettings = { SettingsNav.openPage = QuickPanelLogic.PAGE_LIVE; onTab(MenuLogic.SETTINGS) }
                     // T-289: over the snapshot the channels of the database; the same channels and order as the stored list.
-                    // T-749d: one call for both, so the chosen category and the cursor stay when the list arrives
+                    // T-750d: one call for both, so the chosen category and the cursor stay when the list arrives
                     val early = liveEarly
                     val favEarly = early?.let { e -> Library.favs.mapNotNull { e.byId[it] } }
                     LiveTab(early?.idx?.live ?: live, early?.idx?.index?.groups ?: liveP, favEarly ?: favLive, snapOpen, snapPlay, onSettings = liveSettings)
@@ -1488,7 +1488,7 @@ fun HomeScreen(
                                     resume = resumeK, watch = watchK, recent = histK,
                                     new = if (isM) newMovies else newSeries, newAll = if (isM) rowMovies else rowSeries,
                                     newDb = BrowseDbReq(if (isM) Kind.MOVIE else Kind.SERIES, null),
-                                    // T-749d: the category rows need the full list; they follow below the rows of the home snapshot
+                                    // T-750d: the category rows need the full list; they follow below the rows of the home snapshot
                                     groups = if (data.partial) emptyMap() else if (isM) movieG else seriesG, from = { name, coll -> rowFrom(if (isM) 1 else 2, name, coll || genreRows) }, groupNew = if (isM) movieNew else seriesNew,
                                     colls = vodColls, collCount = vodCollCount, undo = ResumeUndo.last?.item?.kind == vodKind
                                 ),

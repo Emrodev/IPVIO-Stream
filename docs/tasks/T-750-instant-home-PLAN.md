@@ -1,7 +1,7 @@
-# T-749 – Home at once at every start (plan)
+# T-750 – Home at once at every start (plan)
 
 Maintainer request, 2026-12-30: the loading skeleton shows for about 4 to 5 s after opening the app; it was faster before.
-IDs: step a = T-749a / B-1161, b = T-749b / B-1162, c = T-749c / B-1163, d = T-749d / B-1164; TESTING T749a to T749d. Next free after
+IDs: step a = T-750a / B-1165, b = T-750b / B-1162, c = T-750c / B-1163, d = T-750d / B-1164; TESTING T750a to T750d. Next free after
 it: T-750, B-1165. (The plan was written as T-741; that number, B-1153 and TESTING T741 were taken on `dev` meanwhile by
 "filter keeps loading", and T-742 to T-748, B-1154 to B-1160 by the Sports Hub plans.)
 
@@ -42,7 +42,7 @@ stick, not measured. **A skeleton of 4 to 5 s is therefore not fully explained y
 
 Each step is its own commit and can be released on its own. Order: a, b, c, d, e. Step a may change the order of the others.
 
-### T-749a – Say in the log why the start was slow (small)
+### T-750a – Say in the log why the start was slow (small)
 
 - `HomeSnapshotLogic.kt`: pure function that names the reason: used / profile question / several playlists / sublist / other
   language or content choice / no snapshot yet / not readable / other start page.
@@ -57,7 +57,7 @@ Each step is its own commit and can be released on its own. Order: a, b, c, d, e
 3. Compile the installed app once and start it twice:
    `adb shell cmd package compile -m speed-profile -f com.ipvio.stream`. Clearly faster afterwards: the update was the cause.
 
-**Implemented (T-749a, B-1161).**
+**Implemented (T-750a, B-1165).**
 
 - One line per app process: `Start: home snapshot used`, or `Start: home snapshot not used: <reason>`. Reasons: profile question,
   simple mode, sublist, other playlists, language or content choice, no snapshot yet, not readable, no usable stored list,
@@ -78,7 +78,7 @@ Device test (Fire TV stick, a build with this step):
 4. Two profiles with "Who's watching?": "… not used: profile question".
 5. No line holds a name or an address.
 
-### T-749b – Read ahead while "Who's watching?" is on screen (small, largest effect for case 1)
+### T-750b – Read ahead while "Who's watching?" is on screen (small, largest effect for case 1)
 
 - `MainActivity.kt`: start the read-ahead thread also with the profile question, for the profile used last. When that profile is
   chosen, its snapshot and list are already in memory. Another profile restarts the app as today; nothing read is shown or kept.
@@ -90,7 +90,7 @@ Device test (Fire TV stick, a build with this step):
 - Kids profile: the same read-ahead shortens its list load; its screen has no snapshot and stays as it is.
 - PIN: a profile that asks for its PIN is read into memory before the PIN, but not shown. Nothing of it is visible or logged.
 
-### T-749c – Fast start with several playlists (medium)
+### T-750c – Fast start with several playlists (medium)
 
 - The snapshot is also written and read with several playlists shown. It is valid only for exactly this combination, each with its
   language and content choice: a mark in the existing "hidden" field of the file header (a pseudo code with `~`, as for the content
@@ -100,7 +100,7 @@ Device test (Fire TV stick, a build with this step):
 - Deleting a playlist deletes the snapshots of every playlist: they can hold titles and addresses of the deleted one.
 - Known limit: OK on a card waits until the whole list is there (no database with several playlists), as in B-289.
 
-### T-749d – Fast start on Live TV, Movies and Series (medium)
+### T-750d – Fast start on Live TV, Movies and Series (medium)
 
 - d1 Live TV: `HomeSnapshotLogic.use` also for the Live TV tab, so the existing early read from the database (B-300) is reached.
   Until its channels are there: skeleton as today. Only for one playlist with a database.
@@ -108,7 +108,7 @@ Device test (Fire TV stick, a build with this step):
   follow below when the list is there. Also when the viewer opens these pages right after the start. Visible change: rows appear
   below the ones on screen instead of a skeleton.
 
-### T-749e – No stutter while the whole list arrives (measure first)
+### T-750e – No stutter while the whole list arrives (measure first)
 
 - Measure with the bench build and the existing scripts `t339-start-perf` and `t340-main-thread-stalls` (keys pressed from 2 s on).
 - Known from 17 Dec 2026: the graphics chip is the limit at the top of Home, not the main thread (GPU 95th percentile about 70 ms).
@@ -155,7 +155,7 @@ the background.
 ## Tests and documentation
 
 - JVM tests: `HomeSnapshotLogicTest` (reason, mark of the combination, use per tab, hand-over rule), `StartupLogicTest`.
-- Per step: CHANGELOG, `docs/BEHAVIOUR-REGISTER.md` (B-1161 to B-1164; B-289 and B-300 updated), `docs/TESTING.md` T749a to T749d,
+- Per step: CHANGELOG, `docs/BEHAVIOUR-REGISTER.md` (B-1165 to B-1164; B-289 and B-300 updated), `docs/TESTING.md` T750a to T750d,
   `docs/WEBSITE.md` (checked: no page expected), WORK_STATE. d2: `/ui-system`, `ui-check.sh`, `focus-check.py`.
 - Device steps are listed in this file with each step when it is implemented.
 

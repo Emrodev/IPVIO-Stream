@@ -1,31 +1,35 @@
-## UPDATE 2026-12-31 - T-749d fast start on Live TV, Movies and Series (branch claude/t742d-snapshot-start-pages)
+## UPDATE 2026-12-31 - T-750d fast start on Live TV, Movies and Series (branch claude/t742d-snapshot-start-pages)
 
-- `docs/tasks/T-749d-snapshot-start-pages.md`, B-1164, TESTING T749d. Step d of the plan "Home at once at every start" (now T-749, B-1161 to B-1164; the branch keeps the old number). Two commits (d1, d2).
+- `docs/tasks/T-750d-snapshot-start-pages.md`, B-1164, TESTING T749d. Step d of the plan "Home at once at every start" (now T-749, B-1161 to B-1164; the branch keeps the old number). Two commits (d1, d2).
 - Run here: see the task file. **Not device tested.** Next: device steps of the task file.
 - Merge with T-749a and T-749c: two points under "Merge notes" in the task file. Next free: T-750, B-1165.
 
+## UPDATE 2026-12-31 - T-750c fast start with several playlists (branch claude/t742c-snapshot-multi-playlist)
 
-## UPDATE 2026-12-31 - T-749c fast start with several playlists (branch claude/t742c-snapshot-multi-playlist)
-
-- `docs/tasks/T-749c-snapshot-multi-playlist.md`, B-1163, TESTING T749c. Step c of the plan "Home at once at every start" (now T-749; the branch name keeps the old number, as does the first commit). Steps a, b and d run in parallel sessions on the same files.
+- `docs/tasks/T-750c-snapshot-multi-playlist.md`, B-1163, TESTING T749c. Step c of the plan "Home at once at every start" (now T-749; the branch name keeps the old number, as does the first commit). Steps a, b and d run in parallel sessions on the same files.
 - **Not device tested.** Next: device steps of the task file.
 
+## UPDATE 2026-12-31 - T-750b read ahead while "Who's watching?" is on screen (branch claude/t742b-read-ahead-profile-pick)
 
-## UPDATE 2026-12-31 - T-749b read ahead while "Who's watching?" is on screen (branch claude/t742b-read-ahead-profile-pick)
-
-- `docs/tasks/T-749b-read-ahead-profile-pick.md`, B-1162, TESTING T749b. Step b of the start plan (T-749); steps a, c and d run in other sessions on their own branches.
-- Numbers: first T-742b / B-1155; the Sports Hub plans (entry below) took them, so now T-749b / B-1162 as in the plan file of step a. The branch name keeps t742b.
+- `docs/tasks/T-750b-read-ahead-profile-pick.md`, B-1162, TESTING T749b. Step b of the start plan (T-749); steps a, c and d run in other sessions on their own branches.
+- Numbers: first T-742b / B-1155; the Sports Hub plans (entry below) took them, so now T-750b / B-1162 as in the plan file of step a. The branch name keeps t742b.
 - Run here: `testDebugUnitTest` 5,313 tests, 0 failed, 3 skipped (`StartupLogicTest` 38 of them); behaviour-check, ui-check, focus-check, untranslated-check, protected-check and english-check clean. No APK built, Android Lint not run. **Not device tested.**
 - Next: device steps of the task file.
 
-
-## UPDATE 2026-12-31 - T-749a the log says why a start was slow (branch claude/t742a-start-reason-log)
+## UPDATE 2026-12-31 - T-750a the log says why a start was slow (branch claude/t742a-start-reason-log)
 
 - Plan `T-749-instant-home-PLAN.md`, approved 2026-12-31, one session per step (a to d in parallel). Step a implemented: B-1161, TESTING T749a.
 - Run here: `testDebugUnitTest` 5,313 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean. Android Lint not run. **Not device tested.** No website row (diagnostics lines only).
-- Numbers: the plan was renumbered to T-749 (a to d = B-1161 to B-1164, TESTING T749a to T749d), because T-742 to T-748 and B-1154 to B-1160 belong to the Sports Hub plans. The branch name keeps t742a. Next free: T-750, B-1165.
+- Numbers: the plan was renumbered to T-749 (a = B-1165, b to d = B-1162 to B-1164, TESTING T749a to T749d), because T-742 to T-748 and B-1154 to B-1160 belong to the Sports Hub plans. The branch name keeps t742a. Next free: T-750, B-1165.
 - With T-749c: `readHomeSnapshot` then reads with several playlists too, so the reason "several playlists" goes away there.
 - Next: device steps of step a in the plan file; then the log decides the order of the other steps.
+
+## UPDATE 2026-12-31 - T-749 Sports Hub: one frame, cleaner lists, more to customize (branch dev, documentation only)
+
+- Review and plan in `docs/tasks/T-749-sports-hub-own-app.md`, with a clickable draft. **Nothing implemented**, six decisions for the maintainer.
+- Its step 1 (the frame) should come before T-743, T-745 and T-746, because they place elements into it. T-742 and T-748 are independent.
+- IDs reserved: T-749, B-1161, TESTING T749. Next free: T-750, B-1162.
+- Next: the maintainer chooses the direction (side or top navigation) and approves step 1.
 
 ## UPDATE 2026-12-31 - T-742 to T-748 Sports Hub: seven plans (branch dev, documentation only)
 
@@ -42,7 +46,7 @@
 | 7 | `T-748-knockout-rounds.md` | medium, two steps | - |
 
 - One session and one pull request each. No new tab at the top of the hub; betting odds and videos of the results service are left out on purpose.
-- IDs reserved: T-742 to T-748, B-1154 to B-1160, TESTING T742 to T748. Next free: T-749, B-1161.
+- IDs reserved: T-742 to T-748, B-1154 to B-1160, TESTING T742 to T748. Next free: see T-749 above.
 - Next: the maintainer decides the open points of T-742 and T-743.
 
 ## UPDATE 2026-12-30 - T-741 filter in a portal category (branch fix/filter-keeps-loading)

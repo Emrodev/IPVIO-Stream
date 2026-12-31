@@ -1,6 +1,6 @@
-# T-749d – Fast start on Live TV, Movies and Series
+# T-750d – Fast start on Live TV, Movies and Series
 
-Step d of the plan "Home at once at every start" (`T-749-instant-home-PLAN.md`, added by the session of step a). Behaviour B-1164, TESTING T749d. The branch is named `claude/t742d-snapshot-start-pages`: the plan had the number T-742 when the work started.
+Step d of the plan "Home at once at every start" (`T-750-instant-home-PLAN.md`, added by the session of step a). Behaviour B-1164, TESTING T750d. The branch is named `claude/t742d-snapshot-start-pages`: the plan had the number T-742 when the work started.
 
 ## Goal
 
@@ -27,8 +27,8 @@ No new UI element, no new text, no preference, file name or format change.
 
 ## Merge notes (steps a and c)
 
-- With T-749c: while Home holds the snapshot for further playlists, Live TV must not count the list as empty (`allRaw.isEmpty() || (holding && tab != HomeSnapshotLogic.LIVE_TAB)`), else it shows a skeleton for up to 10 s instead of the channels of the first playlist.
-- With T-749a: `startReason` names "other start page" for every tab but Home; it should do so only outside the tabs 0 to 3.
+- With T-750c: while Home holds the snapshot for further playlists, Live TV must not count the list as empty (`allRaw.isEmpty() || (holding && tab != HomeSnapshotLogic.LIVE_TAB)`), else it shows a skeleton for up to 10 s instead of the channels of the first playlist.
+- With T-750a: `startReason` names "other start page" for every tab but Home; it should do so only outside the tabs 0 to 3.
 
 ## Device steps
 

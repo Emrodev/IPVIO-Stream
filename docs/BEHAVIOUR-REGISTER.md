@@ -2730,7 +2730,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Test steps (Fire TV, playlist with more than 60,000 movies and series, TMDB key, genres not yet detected, **not device tested**): 1. Movies > Categories > "Auto genres" right after the first start of the build: the page says "Detecting genres" and the text about the newest titles (no "limit 60,000"). 2. Set the app language to German and another language (for example Dutch): the text is translated. 3. After the detection, the page lists the genres (B-298). 4. A list of up to 60,000 titles with the language filter off: the old text with the limit appears only if no genre exists. 5. Remove the TMDB key: the API key text appears.
 - Status: **not device tested**. Texts: one new row in 8 dictionary files (all 15 translations); `pre-release-check.py` section 2: all new texts translated. Translation quality not reviewed by a native speaker.
 
-### B-300 Live TV opens from the playlist database while only the home snapshot is on screen (T-289, T-749d)
+### B-300 Live TV opens from the playlist database while only the home snapshot is on screen (T-289, T-750d)
 
 - Expected: with a saved playlist in the database mode (valid database, one playlist, no sublist) and a stored home snapshot, Live TV (as the start page, or opened right after a cold start while Home still shows its snapshot rows) shows the groups and channels before the stored list is read. Until the channels are there it shows the loading skeleton. The channels are read from the playlist database in one background query (same channels and addresses as the stored list, T-108d), filtered as the stored list (content mode, parental control, hidden broken channels, ignored categories, private categories) and grouped by the same code in the category order of the stored list. OK on a channel starts it (looked up by id in the database, as for other snapshot clicks) and the channel list of its group is the zapping list. When the stored list arrives with the same channels, Live TV keeps what it shows while the tab is open: genre rows, bundled qualities, the chosen category and the cursor do not change. Guide data, Sports Hub, Archive and catch-up marks appear when the stored list is there. While the stored list is parsed again (another language choice) the loading screen stays. If the database cannot be read or the memory is tight, Live TV waits for the stored list.
 - Marker: `fun liveEarlyWanted(partial: Boolean, tab: Int, dbReady: Boolean)` in `app/src/main/java/com/ipvio/stream/HomeSnapshotLogic.kt`
@@ -2739,8 +2739,8 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `return shownOf(PlaylistMode.filter(c, u, read))` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Marker: `PlaylistStore.earlyLive(ctx)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `it.adult == Parental.hideAdult` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
-- Test steps (Fire TV, large playlist, **not device tested**): see `docs/tasks/T-749d-snapshot-start-pages.md`, steps 1 to 3 and 8 to 11.
-- Status: **not device tested**. Until T-749d this could never show: the snapshot was not used on the Live TV tab. JVM tests in `HomeSnapshotLogicTest`.
+- Test steps (Fire TV, large playlist, **not device tested**): see `docs/tasks/T-750d-snapshot-start-pages.md`, steps 1 to 3 and 8 to 11.
+- Status: **not device tested**. Until T-750d this could never show: the snapshot was not used on the Live TV tab. JVM tests in `HomeSnapshotLogicTest`.
 
 ### B-301 Search right after the start: database hits first, the Search tab opens with the database (T-290)
 
@@ -7503,16 +7503,16 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `HeroButton(S.DISLIKE, AIcon.ThumbDown, false, Modifier.widthIn(min = dpx(F.RATE_WIDTH)), F.RATE_HEIGHT, showText = true)` in `app/src/main/java/com/ipvio/stream/DiscoverScreen.kt`
 - Test steps (**not device tested**): see `docs/tasks/T-739-discover-rating-row.md`.
 
-### B-1162 The start is read ahead while "Who's watching?" is on screen (T-749b)
+### B-1162 The start is read ahead while "Who's watching?" is on screen (T-750b)
 
 - Expected: with the profile question (two or more profiles, or a PIN at start) the stored playlist and the home snapshot (B-289) of the profile used last are read while the question is on screen. Choosing that profile (with its PIN, when it asks for one): Home shows its rows without the loading skeleton. Also after a very fast choice "Add playlist" never opens when a playlist is saved. Choosing another profile restarts the app as before; its Home shows its own rows, never one of the profile before. Before the choice and before the PIN nothing of the playlist is shown, and the diagnostics log gets no titles, names or addresses. A memory warning (also leaving the app) while the question is open drops what was read ahead (log "Start: memory warning at the profile question, read-ahead dropped"); the start then reads as without the read-ahead. A Kids profile gains the shorter list load only. A process that still has the list in memory reads nothing ahead. Without the question nothing changes.
 - Marker: `val readAhead = StartupLogic.readAhead(pick, PlaylistStore.hasData, PlaylistStore.loading)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
-- Marker: `PlaylistStore.savedUrl(c)   // T-749b: waits for the read-ahead to fill the lists` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `PlaylistStore.savedUrl(c)   // T-750b: waits for the read-ahead to fill the lists` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Marker: `PlaylistStore.readAheadKept()` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Marker: `runCatching { PlaylistStore.dropReadAhead() }` in `app/src/main/java/com/ipvio/stream/Mem.kt`
 - Marker: `if (!readAheadGate.memoryWarning()) return` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Marker: `fun storedMergeSeasons(c: Context): Boolean` in `app/src/main/java/com/ipvio/stream/Store.kt`
-- Test steps (**not device tested**): see `docs/tasks/T-749b-read-ahead-profile-pick.md`.
+- Test steps (**not device tested**): see `docs/tasks/T-750b-read-ahead-profile-pick.md`.
 
 ### B-1153 A filter in a portal category goes on loading until it has results (T-741)
 
@@ -7533,7 +7533,7 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `StudioSub.ICON -> IconPicks(st)` in `app/src/main/java/com/ipvio/stream/StudioPages.kt`
 - Test steps (**not device tested**): see `docs/tasks/T-740-selectable-app-icon.md`.
 
-### B-1164 A start on Live TV, Movies or Series uses the home snapshot (T-749d)
+### B-1164 A start on Live TV, Movies or Series uses the home snapshot (T-750d)
 
 - Expected, start page Live TV: groups and channels appear before the stored list is read (B-300).
 - Expected, Movies and Series (as the start page or opened before the whole list is read): the big picture, "Popular", "Continue watching", "My list", "Recently watched", "Newly added" and "Top rated" show from the home snapshot instead of the loading skeleton. The category rows and smart collections are added below when the list is there; rows above them are not added or removed, and the marked card stays. Clicks, "Show all" and "Categories" work as on Home over the snapshot (B-289, B-295). "Straight to the categories" waits for the whole list. The buttons of imported lists come with the whole list. When the snapshot holds no title of that page, when a playlist is chosen for the page, or without a snapshot: skeleton as before. Parental control, private categories and the content choice hide the same titles as on Home.
@@ -7541,10 +7541,10 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `groups = if (data.partial) emptyMap() else if (isM) movieG else seriesG,` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `vodBase.isNotEmpty() && !data.partial) { AppNav.pendingVodCats = -1; openCats() }` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `val areaHero = rowMovies.takeLast(HomeSnapshotLogic.AREA_HERO_ROW) + rowSeries.takeLast(HomeSnapshotLogic.AREA_HERO_ROW)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
-- Test steps (Fire TV, **not device tested**): see `docs/tasks/T-749d-snapshot-start-pages.md`.
+- Test steps (Fire TV, **not device tested**): see `docs/tasks/T-750d-snapshot-start-pages.md`.
 - Status: JVM `HomeSnapshotLogicTest`; **not device tested**.
 
-### B-1163 Fast start with several playlists shown at the same time (T-749c)
+### B-1163 Fast start with several playlists shown at the same time (T-750c)
 
 - Expected: with several playlists shown, Home shows the rows of the last session from the home snapshot and keeps them until the further playlists are read from their stored copies, then the merged list replaces them once (the first playlist is not shown alone in between). It waits at most 10 s after the first playlist is there; when a further playlist has no stored copy it does not wait. The snapshot is written only when the list holds every shown playlist, and is used only for exactly that combination: the same playlists, the same main playlist and order, each with the same languages and content choice. Otherwise the start is as without a snapshot, so a playlist that is no longer shown leaves no title on Home. While the rows come from the snapshot: OK on a card waits until the list is there (no database, as in B-289), "Show all" and the categories say that the playlist is still loading, and the tiles "Live TV", "Movies" and "Series" show no counts. Deleting a playlist (or changing its address) deletes the snapshots of every playlist and profile. A playlist that cannot be loaded at all means no new snapshot is written.
 - Marker: `fun headerHidden(sources: List<Source>): Set<String>` in `app/src/main/java/com/ipvio/stream/HomeSnapshotLogic.kt`
@@ -7554,14 +7554,14 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `refilterScope.launch { delay(HomeSnapshotLogic.HOLD_MS); releaseSnapHold() }` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Marker: `val holding = PlaylistStore.homeSnapHold && allRaw.isNotEmpty()` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `HomeSnapshotLogic.isSnapshotFile(n)` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
-- Test steps: see `docs/tasks/T-749c-snapshot-multi-playlist.md`.
+- Test steps: see `docs/tasks/T-750c-snapshot-multi-playlist.md`.
 - Status: JVM `HomeSnapshotLogicTest`; **not device tested**.
 
-### B-1161 The log says why a start was slow (T-749a)
+### B-1165 The log says why a start was slow (T-750a)
 
 - Expected: Settings > Diagnostics > Log holds one line per app process about the start with a saved playlist: "Start: home snapshot used", or "Start: home snapshot not used: <reason>" (profile question, simple mode, sublist, other playlists, language or content choice, no snapshot yet, not readable, no usable stored list, other start page, not read, read but not shown). It is written when the whole list is there, or when the start load ended without it. "Speed U5: home rows of the whole list shown (since app start)" is written when Home first shows rows built from the whole list. No names and no addresses. No line in the Kids profile. Nothing changes on screen.
 - Marker: `PlaylistStore.noteSnapshotStart(StartGate.asked, Boomer.enabled, startTab)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
 - Marker: `if (data.partial) PlaylistStore.snapShown = true` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `SpeedLog.milestone("U5", data.byId.size)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
 - Marker: `"Start: home snapshot not used: "` in `app/src/main/java/com/ipvio/stream/HomeSnapshotLogic.kt`
-- Test steps (**not device tested**): see step a in `docs/tasks/T-749-instant-home-PLAN.md`.
+- Test steps (**not device tested**): see step a in `docs/tasks/T-750-instant-home-PLAN.md`.

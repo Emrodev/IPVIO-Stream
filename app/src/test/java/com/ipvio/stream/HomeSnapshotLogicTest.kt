@@ -174,7 +174,7 @@ class HomeSnapshotLogicTest {
         assertFalse(HomeSnapshotLogic.liveEarlyWanted(partial = false, tab = 3, dbReady = true))
     }
 
-    // T-749d: Live TV as the start page
+    // T-750d: Live TV as the start page
 
     @Test fun liveTvWorksOverTheSnapshotDuringThePendingStart() {
         fun use(pending: Boolean = true, snap: Boolean = true, heavy: Boolean = false, reparse: Boolean = false, err: Boolean = false) =
@@ -249,7 +249,7 @@ class HomeSnapshotLogicTest {
         assertFalse("other tab", use(tab = 7))
     }
 
-    // T-749d: Movies and Series over the snapshot
+    // T-750d: Movies and Series over the snapshot
 
     @Test fun moviesAndSeriesWorkOverTheSnapshotDuringThePendingStart() {
         for (tab in listOf(1, 2)) {
@@ -278,7 +278,7 @@ class HomeSnapshotLogicTest {
         for (tab in listOf(4, 5, 7)) assertTrue(HomeSnapshotLogic.computing(listEmpty = false, rowsEmpty = false, partial = true, tab = tab, areaRows = true))
     }
 
-    // T-749c: several playlists shown at the same time
+    // T-750c: several playlists shown at the same time
 
     private fun source(key: Int, vararg hidden: String) = HomeSnapshotLogic.Source(key, hidden.toSet())
     private fun header(vararg s: HomeSnapshotLogic.Source) = HomeSnapshotLogic.headerHidden(s.toList())
@@ -345,7 +345,7 @@ class HomeSnapshotLogicTest {
         assertNotEquals("not used with one playlist", setOf("~vod"), r.hidden)
     }
 
-    // T-749a: the reason of a start
+    // T-750a: the reason of a start
 
     private fun reason(shown: Boolean = false, read: HomeSnapshotLogic.StartReason? = HomeSnapshotLogic.StartReason.USED,
                        asked: Boolean = false, simple: Boolean = false, startTab: Int = 0) =

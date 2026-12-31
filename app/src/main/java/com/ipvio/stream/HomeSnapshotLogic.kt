@@ -4,7 +4,7 @@ package com.ipvio.stream
  * T-285c: the home snapshot. A small file next to the stored list (`pl_<key>.home`, per profile) holds the entries the home
  * page showed last time: the big picture's candidates, the rows, the live channels of the live rows and the titles of the
  * personal rows. At a cold start it is read before the stored list, so the home page shows its rows at the first frame; the
- * full list replaces it a moment later. The home page (tab 0), Movies, Series and Live TV (T-749d) use it, and only until
+ * full list replaces it a moment later. The home page (tab 0), Movies, Series and Live TV (T-750d) use it, and only until
  * the start-up load returned. Movies and Series show the rows it holds, the category rows follow with the full list. Live TV
  * shows none of its rows: over the snapshot it reads its channels from the database.
  * Pure logic, no Android imports.
@@ -22,23 +22,23 @@ object HomeSnapshotLogic {
     /** The snapshot is written this long after the home rows changed (the rows settle first: Top lists, database lists). */
     const val WRITE_DELAY_MS = 5_000L
 
-    /** T-749d: the newest titles of an area the big picture of Movies and Series chooses from; the snapshot holds them too. */
+    /** T-750d: the newest titles of an area the big picture of Movies and Series chooses from; the snapshot holds them too. */
     const val AREA_HERO_ROW = 30
 
     /** T-285g: the rows built from the snapshot wait at most this long for the stored cover index (then they are shown without it). */
     const val INDEX_WAIT_MS = 300L
 
-    /** T-749c: the longest Home keeps the snapshot while the further shown playlists are read from their stored copies. */
+    /** T-750c: the longest Home keeps the snapshot while the further shown playlists are read from their stored copies. */
     const val HOLD_MS = 10_000L
 
-    /** T-749c: the pseudo code ("~", as for the content mode) in the header's "hidden" field that marks several shown playlists. */
+    /** T-750c: the pseudo code ("~", as for the content mode) in the header's "hidden" field that marks several shown playlists. */
     const val COMBINATION = "~with:"
 
-    /** T-749c: one shown playlist: the key of its address and the codes it is read with (languages and content choice). */
+    /** T-750c: one shown playlist: the key of its address and the codes it is read with (languages and content choice). */
     class Source(val key: Int, val hidden: Set<String>)
 
     /**
-     * T-749c: the "hidden" field of the file header. One playlist: its codes, as before. Several ([sources], the active one
+     * T-750c: the "hidden" field of the file header. One playlist: its codes, as before. Several ([sources], the active one
      * first): the active one's codes plus one mark of exactly this combination, its order and every playlist's codes. A start
      * with another combination, or with one playlist, finds another field and does not use the file; so does an older app.
      */
@@ -51,19 +51,19 @@ object HomeSnapshotLogic {
     }
 
     /**
-     * T-749c: the codes the entries are filtered with while the file is read. None with several playlists: each entry was
+     * T-750c: the codes the entries are filtered with while the file is read. None with several playlists: each entry was
      * stored already filtered by its own playlist's choice, and the active one's choice must not remove the others' titles.
      */
     fun readFilter(sources: List<Source>): Set<String> = if (sources.size <= 1) sources.firstOrNull()?.hidden.orEmpty() else emptySet()
 
-    /** T-749c: Home waits for the further playlists only when there are some and each has a stored copy. */
+    /** T-750c: Home waits for the further playlists only when there are some and each has a stored copy. */
     fun holdWanted(storedCopies: List<Boolean>): Boolean = storedCopies.isNotEmpty() && storedCopies.all { it }
 
     /** File name of the snapshot: profile 0 keeps the plain name, other profiles get the suffix `_p<id>` (as [Profiles]). */
     fun fileName(key: Int, profile: Int): String = "pl_" + key + (if (profile == 0) "" else "_p$profile") + ".home"
 
     /**
-     * True for any snapshot file, of every playlist and profile (and what a stopped write left). T-749c: all of them go when a
+     * True for any snapshot file, of every playlist and profile (and what a stopped write left). T-750c: all of them go when a
      * playlist is deleted, a snapshot of several playlists holds titles and addresses of each.
      */
     fun isSnapshotFile(name: String): Boolean = Regex("pl_-?\\d+(_p\\d+)?\\.home(\\.tmp)?").matches(name)
@@ -99,7 +99,7 @@ object HomeSnapshotLogic {
         return out
     }
 
-    /** Signature of the stored ids and of the header's "hidden" field (T-749c): the file is written again only when it changes. */
+    /** Signature of the stored ids and of the header's "hidden" field (T-750c): the file is written again only when it changes. */
     fun sig(ids: List<String>, header: Set<String> = emptySet()): Long {
         var s = ids.size.toLong()
         for (i in ids) s = s * 31 + i.hashCode()
@@ -107,13 +107,13 @@ object HomeSnapshotLogic {
         return s
     }
 
-    /** T-749d: Movies (tab 1) and Series (tab 2). */
+    /** T-750d: Movies (tab 1) and Series (tab 2). */
     fun isAreaTab(tab: Int): Boolean = tab == 1 || tab == 2
 
     /**
-     * The page works over the snapshot: on the home tab, on Movies, Series and Live TV (T-749d), while the start-up load of the saved playlist is
+     * The page works over the snapshot: on the home tab, on Movies, Series and Live TV (T-750d), while the start-up load of the saved playlist is
      * pending and the list is not there yet, and not while a heavy load (loading screen), a language or content question, or an
-     * error has to be shown instead. T-749d: on Live TV not while the stored list is parsed again ([reparsing]): there are no
+     * error has to be shown instead. T-750d: on Live TV not while the stored list is parsed again ([reparsing]): there are no
      * early channels then, so the loading screen with its progress stays. Movies and Series do not use it while a playlist is
      * chosen for them ([areaFiltered]): the snapshot is not filtered by playlist.
      */
@@ -126,7 +126,7 @@ object HomeSnapshotLogic {
 
     /**
      * The snapshot is written only without a sublist and without a playlist selection of the area: the start reads it for
-     * exactly that case. T-749c: also with several playlists shown (before, one only); [PlaylistStore] writes it only when the
+     * exactly that case. T-750c: also with several playlists shown (before, one only); [PlaylistStore] writes it only when the
      * list holds every one of them.
      */
     fun writeAllowed(sublist: Boolean, areaFiltered: Boolean): Boolean = !sublist && !areaFiltered
@@ -150,7 +150,7 @@ object HomeSnapshotLogic {
 
     /**
      * The skeleton shows while the home rows are built ([StartupLogic.homeComputing]) and on the other tabs while the rows on
-     * screen still come from the snapshot (they hold only part of the playlist). T-749d: not on Movies or Series when the
+     * screen still come from the snapshot (they hold only part of the playlist). T-750d: not on Movies or Series when the
      * snapshot holds titles of that page ([areaRows]), and not on Live TV once its channels are read ([liveEarly]).
      */
     fun computing(listEmpty: Boolean, rowsEmpty: Boolean, partial: Boolean, tab: Int, liveEarly: Boolean = false, areaRows: Boolean = false): Boolean =
@@ -167,14 +167,14 @@ object HomeSnapshotLogic {
     fun liveEarlyWanted(partial: Boolean, tab: Int, dbReady: Boolean): Boolean = partial && tab == LIVE_TAB && dbReady
 
     /**
-     * T-749d: how long Live TV keeps the channels it read early: while the tab is open and only the snapshot is there, and after
+     * T-750d: how long Live TV keeps the channels it read early: while the tab is open and only the snapshot is there, and after
      * that while the full list holds the same channels ([same]). So genre rows, bundled channels and the cursor do not change
      * when the list arrives. Leaving the tab lets them go.
      */
     fun keepEarlyLive(tab: Int, partial: Boolean, same: Boolean): Boolean = tab == LIVE_TAB && (partial || same)
 
     /**
-     * T-749a: why the rows of a start came from the snapshot or not. [text] goes into the log as it is: no names, no addresses.
+     * T-750a: why the rows of a start came from the snapshot or not. [text] goes into the log as it is: no names, no addresses.
      * The read at the start reports [USED] when the snapshot is ready to be shown.
      */
     enum class StartReason(val text: String) {
@@ -192,7 +192,7 @@ object HomeSnapshotLogic {
     }
 
     /**
-     * T-749a: the one reason of a start. [shown]: rows built from the snapshot were on screen. [read]: what the read at the start
+     * T-750a: the one reason of a start. [shown]: rows built from the snapshot were on screen. [read]: what the read at the start
      * found, null when nothing was read. [asked]: "Who's watching?" or the PIN question came first. [simple]: simple mode, which
      * has its own home screen. [startTab]: the page the app opened (0 = Home, 1 to 3 = Movies, Series, Live TV).
      */
@@ -202,11 +202,11 @@ object HomeSnapshotLogic {
         simple -> StartReason.SIMPLE_MODE
         read == null -> StartReason.NOT_READ
         read != StartReason.USED -> read
-        startTab !in 0..LIVE_TAB -> StartReason.OTHER_START_PAGE   // T-749d: Home, Movies, Series and Live TV use it
+        startTab !in 0..LIVE_TAB -> StartReason.OTHER_START_PAGE   // T-750d: Home, Movies, Series and Live TV use it
         else -> StartReason.NOT_SHOWN
     }
 
-    /** T-749a: the line of a start in Settings > Diagnostics > Log. */
+    /** T-750a: the line of a start in Settings > Diagnostics > Log. */
     fun startLine(reason: StartReason): String =
         if (reason == StartReason.USED) "Start: home snapshot used" else "Start: home snapshot not used: " + reason.text
 
