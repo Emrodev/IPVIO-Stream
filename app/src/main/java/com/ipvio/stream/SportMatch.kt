@@ -276,7 +276,10 @@ internal fun MatchCenterPage(g0: SportData.Game, hub: HubCtx) {
         if (kind == SportData.KIND_FIGHT && l != null) value = SportData.fetchCurrent(l).filter { it.group == g.group }.sortedByDescending { it.start }
     }
     val det = d
-    val tabs = ArrayList<String>().apply {
+    // T-742: "Hide results" on this page, until "Show result" is pressed for this game
+    val revealed = SportHubPrefs.revealed(g.key)
+    val hidden = SportFilterLogic.hidesScore(SportHubPrefs.hideResults, g.state, revealed)
+    val allTabs = ArrayList<String>().apply {
         add("Übersicht")
         when (kind) {
             SportData.KIND_RACE, SportData.KIND_GOLF -> if (g.field.isNotEmpty()) add("Klassement")
@@ -290,6 +293,7 @@ internal fun MatchCenterPage(g0: SportData.Game, hub: HubCtx) {
             }
         }
     }
+    val tabs = SportFilterLogic.shownTabs(allTabs, hidden)
     var tab by remember(g.key) { mutableStateOf("Übersicht") }
     val cur = if (tab in tabs) tab else "Übersicht"
     val chans = hub.chansShown(g)
@@ -297,12 +301,22 @@ internal fun MatchCenterPage(g0: SportData.Game, hub: HubCtx) {
     val main = SportStateLogic.main(g.state, hub.lineOf(g).state, archive.isNotEmpty())
     val first = remember { FocusRequester() }
     val hasMain = main != SportStateLogic.Main.NONE
+    // T-742: tabs and keys go or come when the result is shown, or the game ends while the page is open: the cursor gets a place again.
+    // Next to the game list only after "Show result", so a game that ends does not take the cursor from the list.
+    val pane = LocalHubPane.current
+    var wasHidden by remember(g.key) { mutableStateOf(hidden) }
+    LaunchedEffect(hidden, onScreen) {
+        if (!onScreen || wasHidden == hidden) return@LaunchedEffect
+        if (pane == null || SportHubPrefs.revealed(g.key)) focusSoon(400) { runCatching { first.requestFocus() }.getOrDefault(false) }
+        wasHidden = hidden
+    }
     HubPageFrame(g.groupName, listOf(g.note, if (l != null && l.name != g.groupName) l.name else "").filter { it.isNotBlank() }.joinToString(" · "), { hub.nav.pop() }, first) {
         MatchHeader(
             g, 48.dp,
             onHome = if (kind == SportData.KIND_TEAM && l != null && g.home.id.isNotBlank()) ({ hub.nav.open(HubPage.Team(l, g.home)) }) else null,
             onAway = if (kind == SportData.KIND_TEAM && l != null && g.away.id.isNotBlank()) ({ hub.nav.open(HubPage.Team(l, g.away)) }) else null,
-            onLeague = l?.let { { hub.nav.open(HubPage.League(it)) } }
+            onLeague = l?.let { { hub.nav.open(HubPage.League(it)) } },
+            revealed = revealed
         )
         // T-224k (T3): on touch the buttons scroll sideways instead of being cut off
         val actionScroll = androidx.compose.foundation.rememberScrollState()
@@ -311,6 +325,7 @@ internal fun MatchCenterPage(g0: SportData.Game, hub: HubCtx) {
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)
         ) {
             if (hasMain) HubMainButton(main, Modifier.focusRequester(first)) { if (main == SportStateLogic.Main.ARCHIVE) hub.playArchive(archive) else hub.watch(g) }
+            if (hidden) HeroButton(RESULT_SHOW, AIcon.Eye, false, h = HUB_KEY, showText = true) { SportHubPrefs.reveal(g.key) }
             // The channel that plays, and the way to another one
             if (g.state != 2 && chans.isNotEmpty()) HeroButton(SportFilterLogic.channelText(chans.map { it.title }), AIcon.Live, false, h = HUB_KEY, label = "Anderen Sender wählen", showText = true) { hub.nav.open(HubPage.Watch(g)) }
             if (canRemind(g)) HeroButton("Erinnern", AIcon.Bell, false, h = HUB_KEY, on = SportAlerts.hasReminder(g.key), label = if (SportAlerts.hasReminder(g.key)) "Erinnerung entfernen" else "Erinnern") { toggleGameReminder(ctx, g) }
@@ -331,7 +346,7 @@ internal fun MatchCenterPage(g0: SportData.Game, hub: HubCtx) {
                 "Direktvergleich" -> h2hItems(det)
                 "Klassement" -> fieldItems(g)
                 "Kampfabend" -> items(card.distinctBy { it.key }, key = { it.key }) { x -> HubGameRow(x, null, null, comp = false) { hub.nav.open(HubPage.Match(x)) } }
-                else -> overviewItems(g, det, done, kind)
+                else -> overviewItems(g, det, done, kind, hidden)
             }
         }
     }
@@ -357,7 +372,7 @@ private fun AlertsButton(g: SportData.Game, ctx: android.content.Context) {
     }
 }
 
-private fun LazyListScope.overviewItems(g: SportData.Game, det: SportMatch.Detail?, done: Boolean, kind: Int) {
+private fun LazyListScope.overviewItems(g: SportData.Game, det: SportMatch.Detail?, done: Boolean, kind: Int, hidden: Boolean) {
     // T-711: the field of a running football game; T-713: with a switch of its own
     if (SportHubPrefs.showField && g.state == 1 && g.situation != null) item(key = "field") {
         HubFieldPanel(g, Modifier.fillMaxWidth())
@@ -366,8 +381,7 @@ private fun LazyListScope.overviewItems(g: SportData.Game, det: SportMatch.Detai
         val report = @Composable { m: Modifier ->
             HubPanel(m) {
                 Text("Spielbericht", color = Tok.TextHi, fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                val hide = SportFilterLogic.hidesScore(SportHubPrefs.hideResults, g.state)
-                val text = if (hide) "" else det?.summary?.takeIf { it.isNotBlank() } ?: SportMatch.sentence(g)
+                val text = if (hidden) "" else det?.summary?.takeIf { it.isNotBlank() } ?: SportMatch.sentence(g)
                 if (text.isNotBlank()) Text(raw = true, text = text, color = Tok.TextMid, fontSize = 13.5.sp, lineHeight = 17.sp, maxLines = 6, overflow = TextOverflow.Ellipsis)
                 val info = listOf(g.note, det?.venue?.takeIf { it.isNotBlank() } ?: g.venue, g.tv.takeIf { it.isNotBlank() }?.let { "TV: $it" } ?: "",
                     det?.attendance?.takeIf { it.isNotBlank() }?.let { Lang.tr("Zuschauer") + ": " + it } ?: "").filter { it.isNotBlank() }.distinct()
@@ -378,7 +392,7 @@ private fun LazyListScope.overviewItems(g: SportData.Game, det: SportMatch.Detai
         val key = det?.events.orEmpty().filter { e ->
             val t = e.type.lowercase()
             e.goal || t.contains("card") || t.contains("penalty")
-        }.takeIf { !SportFilterLogic.hidesScore(SportHubPrefs.hideResults, g.state) }.orEmpty()
+        }.takeIf { !hidden }.orEmpty()
         val events = @Composable { m: Modifier ->
             HubPanel(m) {
                 Text("Wichtige Ereignisse", color = Tok.TextHi, fontSize = 14.sp, fontWeight = FontWeight.Bold)
@@ -396,7 +410,7 @@ private fun LazyListScope.overviewItems(g: SportData.Game, det: SportMatch.Detai
         else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(9.dp)) { report(Modifier.weight(1f)); events(Modifier.weight(1f)) }
     }
     // Score per period (quarters, periods, innings) or sets in tennis
-    if (!g.solo && (g.homeLines.isNotEmpty() || g.awayLines.isNotEmpty()) && !SportFilterLogic.hidesScore(SportHubPrefs.hideResults, g.state)) {
+    if (!g.solo && (g.homeLines.isNotEmpty() || g.awayLines.isNotEmpty()) && !hidden) {
         val n = maxOf(g.homeLines.size, g.awayLines.size)
         val tennis = kind == SportData.KIND_TENNIS
         val col = SportFilterLogic.periodColDp(n).dp
@@ -420,7 +434,7 @@ private fun LazyListScope.overviewItems(g: SportData.Game, det: SportMatch.Detai
             }
         }
     }
-    if (g.solo && g.field.isNotEmpty()) {
+    if (g.solo && g.field.isNotEmpty() && !hidden) {
         item(key = "top") { HubSectionTitle("Spitze") }
         fieldItems(g, 5)
     }

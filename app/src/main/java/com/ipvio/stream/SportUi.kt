@@ -68,11 +68,12 @@ internal fun statusKind(g: SportData.Game): Int = when {
 }
 
 /** Shared status text of a game (live minute, finished, postponed, canceled or start time). */
-internal fun statusText(g: SportData.Game): String = when (statusKind(g)) {
+internal fun statusText(g: SportData.Game, revealed: Boolean = false): String = when (statusKind(g)) {
     3 -> Lang.tr("Verschoben")
     4 -> Lang.tr("Abgesagt")
     1 -> g.detail.ifBlank { g.clock }.ifBlank { "LIVE" }
-    2 -> if (g.detail.isNotBlank() && SportData.kindOf(g) != SportData.KIND_TEAM) g.detail else Lang.tr("Beendet")
+    2 -> SportFilterLogic.finalDetail(g.detail, SportData.kindOf(g) == SportData.KIND_TEAM, SportFilterLogic.hidesScore(SportHubPrefs.hideResults, g.state, revealed))
+        ?: Lang.tr("Beendet")
     else -> hhmm(g.start)
 }
 
@@ -85,8 +86,8 @@ internal fun teamColor(hex: String?): Color? = try {
 } catch (_: Exception) { null }
 
 /** Score line "2 : 1", for upcoming games "vs". */
-internal fun scoreLine(g: SportData.Game): String =
-    if (SportFilterLogic.hidesScore(SportHubPrefs.hideResults, g.state) && !g.solo) SportFilterLogic.HIDDEN_SCORE   // T-262f (D5): "Hide results"
+internal fun scoreLine(g: SportData.Game, revealed: Boolean = false): String =
+    if (SportFilterLogic.hidesScore(SportHubPrefs.hideResults, g.state, revealed) && !g.solo) SportFilterLogic.HIDDEN_SCORE   // T-262f (D5): "Hide results"
     else if (g.state == 0 || (g.home.score == null && g.away.score == null)) "vs" else (g.home.score ?: "–") + " : " + (g.away.score ?: "–")
 
 // ───────── Navigation inside the hub (pages above the tabs) ─────────
@@ -204,9 +205,9 @@ internal fun LiveMark(status: String, size: Int = 15) = Box(
 
 /** Status of a game on its page ([time] false: the day alone, the time stands large below): live mark, start time, final, postponed or cancelled, each with its own colour and always as text. */
 @Composable
-internal fun MatchStatus(g: SportData.Game, time: Boolean = true) {
+internal fun MatchStatus(g: SportData.Game, time: Boolean = true, revealed: Boolean = false) {
     val k = statusKind(g)
-    val status = statusText(g)
+    val status = statusText(g, revealed)
     if (k == 1) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         LiveMark(status, 16)
         SportFilterLogic.liveNote(status)?.let { Text(raw = true, text = it, color = hubHi(), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis) }
@@ -858,12 +859,17 @@ internal fun ResultRow(date: Long, home: String, homeLogo: String?, away: String
  * open the team and the league (T-390; before: three more buttons in the action row).
  */
 @Composable
-internal fun MatchHeader(g: SportData.Game, crest: Dp, onHome: (() -> Unit)? = null, onAway: (() -> Unit)? = null, onLeague: (() -> Unit)? = null) {
+internal fun MatchHeader(
+    g: SportData.Game, crest: Dp, onHome: (() -> Unit)? = null, onAway: (() -> Unit)? = null, onLeague: (() -> Unit)? = null,
+    /** T-742: the viewer asked for the result of this game. */
+    revealed: Boolean = false
+) {
+    val hidden = SportFilterLogic.hidesScore(SportHubPrefs.hideResults, g.state, revealed)
     val league: @Composable () -> Unit = { if (onLeague != null) HubMore(SportData.leagueOf(g)?.name ?: g.groupName, onClick = onLeague) }
     if (g.solo) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                MatchStatus(g)
+                MatchStatus(g, revealed = revealed)
                 Text(raw = true, text = g.title, color = Tok.TextHi, fontSize = 21.sp, lineHeight = 35.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(raw = true, text = listOf(g.note, g.venue).filter { it.isNotBlank() }.joinToString(" · "), color = Tok.TextLow, fontSize = 13.sp)
             }
@@ -876,7 +882,7 @@ internal fun MatchHeader(g: SportData.Game, crest: Dp, onHome: (() -> Unit)? = n
             Column(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
                 LiveCrest(t.logo, t.abbr.ifBlank { t.short }, crest)
                 Text(raw = true, text = t.name, color = hubHi(), fontSize = 14.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                t.record?.let { HubNum(it, hubLow(), 12.5.sp, weight = FontWeight.Medium) }
+                t.record?.takeIf { !hidden }?.let { HubNum(it, hubLow(), 12.5.sp, weight = FontWeight.Medium) }
             }
         }
         if (click != null) HubKey(click, m, fill = Color.Transparent) { body() } else Box(m) { body() }
@@ -884,11 +890,11 @@ internal fun MatchHeader(g: SportData.Game, crest: Dp, onHome: (() -> Unit)? = n
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         side(g.home, Modifier.weight(1f), onHome)
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            MatchStatus(g, time = false)
-            if (SportFilterLogic.longScore(g.home.score, g.away.score) && !SportFilterLogic.hidesScore(SportHubPrefs.hideResults, g.state)) {
+            MatchStatus(g, time = false, revealed = revealed)
+            if (SportFilterLogic.longScore(g.home.score, g.away.score) && !hidden) {
                 HubNum(g.home.score ?: "–", Tok.TextHi, 16.sp)
                 HubNum(g.away.score ?: "–", Tok.TextHi, 16.sp)
-            } else HubNum(if (g.state == 0) hhmm(g.start) else scoreLine(g), Tok.TextHi, if (g.state == 0 && hhmm(g.start).length > 5) 24.sp else 34.sp)
+            } else HubNum(if (g.state == 0) hhmm(g.start) else scoreLine(g, revealed), Tok.TextHi, if (g.state == 0 && hhmm(g.start).length > 5) 24.sp else 34.sp)
             if (g.venue.isNotBlank()) Text(raw = true, text = g.venue, color = Tok.TextLow, fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 260.dp))
             league()
         }
