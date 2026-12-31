@@ -7519,6 +7519,15 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `StudioSub.ICON -> IconPicks(st)` in `app/src/main/java/com/ipvio/stream/StudioPages.kt`
 - Test steps (**not device tested**): see `docs/tasks/T-740-selectable-app-icon.md`.
 
+### B-1165 The log says why a start was slow (T-750a)
+
+- Expected: Settings > Diagnostics > Log holds one line per app process about the start with a saved playlist: "Start: home snapshot used", or "Start: home snapshot not used: <reason>" (profile question, simple mode, several playlists, sublist, other language or content choice, no snapshot yet, not readable, no usable stored list, other start page, not read, read but not shown). It is written when the whole list is there, or when the start load ended without it. "Speed U5: home rows of the whole list shown (since app start)" is written when Home first shows rows built from the whole list. No names and no addresses. No line in the Kids profile. Nothing changes on screen.
+- Marker: `PlaylistStore.noteSnapshotStart(StartGate.asked, Boomer.enabled, startTab)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `if (data.partial) PlaylistStore.snapShown = true` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `SpeedLog.milestone("U5", data.byId.size)` in `app/src/main/java/com/ipvio/stream/HomeScreen.kt`
+- Marker: `"Start: home snapshot not used: "` in `app/src/main/java/com/ipvio/stream/HomeSnapshotLogic.kt`
+- Test steps (**not device tested**): see step a in `docs/tasks/T-750-instant-home-PLAN.md`.
+
 ### B-1154 Sports Hub: "Hide results" hides everything on the game page (T-742)
 
 - Expected: with "Hide results" on, the page of a finished game shows "– : –" and no tab, text or number that tells the result: only "Overview", for soccer also "Lineups", for a fight card also "Fight card". "Events", "Commentary", "Statistics", "Players", "Head to head" and "Standings" are left out, as are the match report, the key events, the score per period, the top five of a race or golf tournament, the team records, the service's game note (subtitle, head, report; it can name an aggregate or series result) and the service's status text of sports without two teams (it says "Finished"). The note and that status text are not shown in the game rows either. The button "Show result" in the action row shows the page as with the switch off, for this game until the app is closed (memory only); the cursor moves to the main button, else to the tab "Overview". The lists keep "– : –". A game that ends while its page is open hides the result at once and the cursor lands on the main button or "Overview"; on a tablet with the page beside the list the cursor is not moved. The phone remote shows "– : –" and "Finished" for finished games. Running games and the switch off are unchanged. Headlines under "News" can still name results; the description of the switch says so.

@@ -1,3 +1,11 @@
+## UPDATE 2026-12-31 - T-750a the log says why a start was slow (branch claude/t742a-start-reason-log)
+
+- Plan `T-750-instant-home-PLAN.md`, approved 2026-12-31, one session per step (a to d in parallel). Step a implemented: B-1165, TESTING T750a.
+- Run here: `testDebugUnitTest` 5,313 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean. Android Lint not run. **Not device tested.** No website row (diagnostics lines only).
+- Numbers: the plan was renumbered to T-750 (a = B-1165, b to d = B-1162 to B-1164, TESTING T750a to T750d), because T-742 to T-748 and B-1154 to B-1160 belong to the Sports Hub plans. The branch name keeps t742a. Next free: T-750, B-1165.
+- With T-750c: `readHomeSnapshot` then reads with several playlists too, so the reason "several playlists" goes away there.
+- Next: device steps of step a in the plan file; then the log decides the order of the other steps.
+
 ## UPDATE 2026-12-31 - T-742 "Hide results" on the game page (branch feature/t-742-hide-results-complete)
 
 - Implemented: `docs/tasks/T-742-hide-results-complete.md` (decisions, additions, limits), B-1154 (B-357 text corrected), TESTING T742.
