@@ -463,7 +463,7 @@ fun HomeScreen(
     val allShown = remember(allRaw, areaK, tab) { AreaCache.get(allRaw, tab, areaK) }
     // T-285c: at a cold start the home page builds its rows from the home snapshot until the full list is there
     val snap = PlaylistStore.homeSnap
-    // T-749c: with several playlists the snapshot stays while only the active one is in memory
+    // T-750c: with several playlists the snapshot stays while only the active one is in memory
     val holding = PlaylistStore.homeSnapHold && allRaw.isNotEmpty()
     val useSnap = HomeSnapshotLogic.use(
         tab, allRaw.isEmpty() || holding, startupPending, snap != null, !holding && PlaylistStore.loading && PlaylistStore.heavy,
@@ -563,13 +563,13 @@ fun HomeScreen(
     LaunchedEffect(computing, data.byId.isEmpty()) {
         if (!computing && data.byId.isNotEmpty()) {
             SpeedLog.milestone("U1", data.byId.size, if (data.partial) "titles (snapshot)" else "titles")
-            if (data.partial) PlaylistStore.snapShown = true   // T-749a
+            if (data.partial) PlaylistStore.snapShown = true   // T-750a
             if (StartGate.homeShownAtMs == 0L) StartGate.homeShownAtMs = android.os.SystemClock.uptimeMillis()   // T-318b
             StartGate.homeShown = true   // T-313: background jobs of a weak device may start now
             HomeMemory.noteOnce(ctx)   // T-307a: one Diagnostics line with the memory 3 s later
         }
     }
-    // T-749a: the first Home rows built from the whole list, so their time is measured when U1 came from the snapshot
+    // T-750a: the first Home rows built from the whole list, so their time is measured when U1 came from the snapshot
     val wholeRows = tab == 0 && !computing && !data.partial && data.byId.isNotEmpty()
     LaunchedEffect(wholeRows) { if (wholeRows) SpeedLog.milestone("U5", data.byId.size) }
     val live = data.live
@@ -950,7 +950,7 @@ fun HomeScreen(
     if (series.isNotEmpty()) lastSeries[0] = series.size
     val movieCount = snapCounts?.movies ?: if (movies.isEmpty() && PlaylistStore.loading) lastMovies[0] else movies.size
     val seriesCount = snapCounts?.series ?: if (series.isEmpty() && PlaylistStore.loading) lastSeries[0] else series.size
-    // T-749c: with several playlists no counts over the snapshot: only the active one's are stored, the merged ones follow
+    // T-750c: with several playlists no counts over the snapshot: only the active one's are stored, the merged ones follow
     val noCounts = remember(data.partial) { data.partial && PlaylistStore.extraUrls(ctx).isNotEmpty() }
     // T-212c: the style decides between the areas' own hues and the neutral tone (DS.tileTone)
     val tLive = DS.tileTone(DS.TileLive); val tMovies = DS.tileTone(DS.TileMovies); val tSeries = DS.tileTone(DS.TileSeries)
@@ -1155,7 +1155,7 @@ fun HomeScreen(
     // T-285c: keep the home snapshot up to date: what the home page shows now, written a few seconds after it changed.
     // T-338: on every tab, not only on Home: after a playlist load the next start must find a snapshot even when the app was
     // left on another tab (the inputs below do not depend on the tab; the big picture's candidates are the home page's own)
-    // T-749c: also when the shown playlists change while the rows stay the same: the header names them
+    // T-750c: also when the shown playlists change while the rows stay the same: the header names them
     LaunchedEffect(data, dbLists, homeCandidates, histHome, watchHome, favLiveHome, favVod, resumeList, areaK, PlaylistStore.sourceUrls) {
         if (!HomeSnapshotLogic.writeWanted(all.isEmpty(), data.partial, PlaylistStore.sublistOn, areaK.isNotEmpty()))
             return@LaunchedEffect

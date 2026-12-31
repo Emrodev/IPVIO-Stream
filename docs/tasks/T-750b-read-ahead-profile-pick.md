@@ -1,6 +1,6 @@
-# T-749b – Read ahead while "Who's watching?" is on screen
+# T-750b – Read ahead while "Who's watching?" is on screen
 
-Step b of the plan "Home at once at every start" (`T-749-instant-home-PLAN.md`, which comes with step a). B-1162, TESTING T749b.
+Step b of the plan "Home at once at every start" (`T-750-instant-home-PLAN.md`, which comes with step a). B-1162, TESTING T750b.
 The step was first numbered T-742b / B-1155; `dev` gave those numbers to the Sports Hub plans, so the branch name and the first
 commits still say T-742b.
 

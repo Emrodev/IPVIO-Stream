@@ -1,6 +1,6 @@
-# T-749c – Fast start with several playlists
+# T-750c – Fast start with several playlists
 
-Step c of the plan "Home at once at every start" (approved by the maintainer on 2026-12-31). B-1163, TESTING T749c.
+Step c of the plan "Home at once at every start" (approved by the maintainer on 2026-12-31). B-1163, TESTING T750c.
 
 ## Goal
 

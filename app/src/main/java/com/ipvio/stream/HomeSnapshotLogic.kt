@@ -23,17 +23,17 @@ object HomeSnapshotLogic {
     /** T-285g: the rows built from the snapshot wait at most this long for the stored cover index (then they are shown without it). */
     const val INDEX_WAIT_MS = 300L
 
-    /** T-749c: the longest Home keeps the snapshot while the further shown playlists are read from their stored copies. */
+    /** T-750c: the longest Home keeps the snapshot while the further shown playlists are read from their stored copies. */
     const val HOLD_MS = 10_000L
 
-    /** T-749c: the pseudo code ("~", as for the content mode) in the header's "hidden" field that marks several shown playlists. */
+    /** T-750c: the pseudo code ("~", as for the content mode) in the header's "hidden" field that marks several shown playlists. */
     const val COMBINATION = "~with:"
 
-    /** T-749c: one shown playlist: the key of its address and the codes it is read with (languages and content choice). */
+    /** T-750c: one shown playlist: the key of its address and the codes it is read with (languages and content choice). */
     class Source(val key: Int, val hidden: Set<String>)
 
     /**
-     * T-749c: the "hidden" field of the file header. One playlist: its codes, as before. Several ([sources], the active one
+     * T-750c: the "hidden" field of the file header. One playlist: its codes, as before. Several ([sources], the active one
      * first): the active one's codes plus one mark of exactly this combination, its order and every playlist's codes. A start
      * with another combination, or with one playlist, finds another field and does not use the file; so does an older app.
      */
@@ -46,19 +46,19 @@ object HomeSnapshotLogic {
     }
 
     /**
-     * T-749c: the codes the entries are filtered with while the file is read. None with several playlists: each entry was
+     * T-750c: the codes the entries are filtered with while the file is read. None with several playlists: each entry was
      * stored already filtered by its own playlist's choice, and the active one's choice must not remove the others' titles.
      */
     fun readFilter(sources: List<Source>): Set<String> = if (sources.size <= 1) sources.firstOrNull()?.hidden.orEmpty() else emptySet()
 
-    /** T-749c: Home waits for the further playlists only when there are some and each has a stored copy. */
+    /** T-750c: Home waits for the further playlists only when there are some and each has a stored copy. */
     fun holdWanted(storedCopies: List<Boolean>): Boolean = storedCopies.isNotEmpty() && storedCopies.all { it }
 
     /** File name of the snapshot: profile 0 keeps the plain name, other profiles get the suffix `_p<id>` (as [Profiles]). */
     fun fileName(key: Int, profile: Int): String = "pl_" + key + (if (profile == 0) "" else "_p$profile") + ".home"
 
     /**
-     * True for any snapshot file, of every playlist and profile (and what a stopped write left). T-749c: all of them go when a
+     * True for any snapshot file, of every playlist and profile (and what a stopped write left). T-750c: all of them go when a
      * playlist is deleted, a snapshot of several playlists holds titles and addresses of each.
      */
     fun isSnapshotFile(name: String): Boolean = Regex("pl_-?\\d+(_p\\d+)?\\.home(\\.tmp)?").matches(name)
@@ -94,7 +94,7 @@ object HomeSnapshotLogic {
         return out
     }
 
-    /** Signature of the stored ids and of the header's "hidden" field (T-749c): the file is written again only when it changes. */
+    /** Signature of the stored ids and of the header's "hidden" field (T-750c): the file is written again only when it changes. */
     fun sig(ids: List<String>, header: Set<String> = emptySet()): Long {
         var s = ids.size.toLong()
         for (i in ids) s = s * 31 + i.hashCode()
@@ -112,7 +112,7 @@ object HomeSnapshotLogic {
 
     /**
      * The snapshot is written only without a sublist and without a playlist selection of the area: the start reads it for
-     * exactly that case. T-749c: also with several playlists shown (before, one only); [PlaylistStore] writes it only when the
+     * exactly that case. T-750c: also with several playlists shown (before, one only); [PlaylistStore] writes it only when the
      * list holds every one of them.
      */
     fun writeAllowed(sublist: Boolean, areaFiltered: Boolean): Boolean = !sublist && !areaFiltered
@@ -151,7 +151,7 @@ object HomeSnapshotLogic {
     fun liveEarlyWanted(partial: Boolean, tab: Int, dbReady: Boolean): Boolean = partial && tab == LIVE_TAB && dbReady
 
     /**
-     * T-749a: why the rows of a start came from the snapshot or not. [text] goes into the log as it is: no names, no addresses.
+     * T-750a: why the rows of a start came from the snapshot or not. [text] goes into the log as it is: no names, no addresses.
      * The read at the start reports [USED] when the snapshot is ready to be shown.
      */
     enum class StartReason(val text: String) {
@@ -169,7 +169,7 @@ object HomeSnapshotLogic {
     }
 
     /**
-     * T-749a: the one reason of a start. [shown]: rows built from the snapshot were on screen. [read]: what the read at the start
+     * T-750a: the one reason of a start. [shown]: rows built from the snapshot were on screen. [read]: what the read at the start
      * found, null when nothing was read. [asked]: "Who's watching?" or the PIN question came first. [simple]: simple mode, which
      * has its own home screen. [startTab]: the page the app opened (0 = Home).
      */
@@ -183,7 +183,7 @@ object HomeSnapshotLogic {
         else -> StartReason.NOT_SHOWN
     }
 
-    /** T-749a: the line of a start in Settings > Diagnostics > Log. */
+    /** T-750a: the line of a start in Settings > Diagnostics > Log. */
     fun startLine(reason: StartReason): String =
         if (reason == StartReason.USED) "Start: home snapshot used" else "Start: home snapshot not used: " + reason.text
 

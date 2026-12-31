@@ -222,7 +222,7 @@ class HomeSnapshotLogicTest {
         assertFalse("other tab", use(tab = 1))
     }
 
-    // T-749c: several playlists shown at the same time
+    // T-750c: several playlists shown at the same time
 
     private fun source(key: Int, vararg hidden: String) = HomeSnapshotLogic.Source(key, hidden.toSet())
     private fun header(vararg s: HomeSnapshotLogic.Source) = HomeSnapshotLogic.headerHidden(s.toList())
@@ -289,7 +289,7 @@ class HomeSnapshotLogicTest {
         assertNotEquals("not used with one playlist", setOf("~vod"), r.hidden)
     }
 
-    // T-749a: the reason of a start
+    // T-750a: the reason of a start
 
     private fun reason(shown: Boolean = false, read: HomeSnapshotLogic.StartReason? = HomeSnapshotLogic.StartReason.USED,
                        asked: Boolean = false, simple: Boolean = false, startTab: Int = 0) =
