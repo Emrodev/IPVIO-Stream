@@ -139,8 +139,11 @@ private fun providerGroups(list: List<Item>): Map<String, List<Item>> =
  */
 private class LiveHomeIndex(val live: List<Item>, val index: GroupIndex<Item>)
 
-/** T-289: the live channels read from the database over the home snapshot, with their index and a lookup by id (built in the background). */
-private class LiveEarly(val idx: LiveHomeIndex, val byId: Map<String, Item>)
+/**
+ * T-289: the live channels read from the database over the home snapshot, with their index and a lookup by id (built in the
+ * background). [adult]: parental control hid adult channels when they were read (T-749d).
+ */
+private class LiveEarly(val idx: LiveHomeIndex, val byId: Map<String, Item>, val adult: Boolean)
 
 private object LiveHomeCache {
     private val last = LastResults<LiveHomeIndex>(max = 1)
@@ -545,17 +548,27 @@ fun HomeScreen(
     // T-285c: on the other tabs also while the rows still come from the home snapshot
     // T-289: Live TV over the snapshot: the channels come from the playlist database at once (one query), not after the stored list.
     // Null while they are read, when no database is readable, or when the heap is tight: Live TV then waits for the list as before.
-    val liveEarly by produceState<LiveEarly?>(null, data.partial, tab) {
-        if (!HomeSnapshotLogic.liveEarlyWanted(data.partial, tab, true)) { value = null; return@produceState }
-        if (value != null) return@produceState
+    // T-749d: when the full list holds the same channels, Live TV keeps the ones it shows while the tab is open
+    val liveRead by produceState<LiveEarly?>(null, data.partial, tab, if (data.partial) null else IdentityKey(data.live)) {
+        val had = value
+        if (had != null) {
+            // Compared title by title: not on the main thread
+            val same = !data.partial && tab == HomeSnapshotLogic.LIVE_TAB && withContext(Dispatchers.Default) { had.idx.live == data.live }
+            if (!HomeSnapshotLogic.keepEarlyLive(tab, data.partial, same)) value = null
+            return@produceState
+        }
+        if (!HomeSnapshotLogic.liveEarlyWanted(data.partial, tab, true)) return@produceState
         // The database check of the start takes about 0.25 s: a press on the Live TV key before it waits for the key (dbKey is state)
         if (PlaylistStore.dbKey == null) snapshotFlow { PlaylistStore.dbKey != null }.first { it }
         val t0 = SpeedLog.now()
         value = withContext(BgWork.io) {
-            runCatching { PlaylistStore.earlyLive(ctx)?.let { l -> LiveEarly(LiveHomeCache.build(l, PlaylistStore.catOrder), l.associateBy { it.id }) } }.getOrNull()
+            val adult = Parental.hideAdult
+            runCatching { PlaylistStore.earlyLive(ctx)?.let { (l, o) -> LiveEarly(LiveHomeCache.build(l, o), l.associateBy { it.id }, adult) } }.getOrNull()
         }
         value?.let { SpeedLog.since("U3a", "live channels read from the database", t0, it.idx.live.size, "channels") }
     }
+    // T-749d: parental control switched since the read: these channels are not shown any more
+    val liveEarly = liveRead?.takeIf { it.adult == Parental.hideAdult }
     val computing = HomeSnapshotLogic.computing(listEmpty = all.isEmpty(), rowsEmpty = data.byId.isEmpty(), partial = data.partial, tab = tab, liveEarly = liveEarly != null)
     // T-286: U1, the first rows (from the snapshot or the whole list) are on screen; once per app process
     LaunchedEffect(computing, data.byId.isEmpty()) {
@@ -1345,12 +1358,11 @@ fun HomeScreen(
                 }
                 tab == 3 -> {
                     val liveSettings = { SettingsNav.openPage = QuickPanelLogic.PAGE_LIVE; onTab(MenuLogic.SETTINGS) }
-                    // T-289: over the snapshot the channels of the database; the same order as the stored list, so the hand-over keeps the position
-                    val early = liveEarly?.takeIf { data.partial }
-                    if (early != null) {
-                        val favEarly = Library.favs.mapNotNull { early.byId[it] }
-                        LiveTab(early.idx.live, early.idx.index.groups, favEarly, snapOpen, snapPlay, onSettings = liveSettings)
-                    } else LiveTab(live, liveP, favLive, snapOpen, snapPlay, onSettings = liveSettings)
+                    // T-289: over the snapshot the channels of the database; the same channels and order as the stored list.
+                    // T-749d: one call for both, so the chosen category and the cursor stay when the list arrives
+                    val early = liveEarly
+                    val favEarly = early?.let { e -> Library.favs.mapNotNull { e.byId[it] } }
+                    LiveTab(early?.idx?.live ?: live, early?.idx?.index?.groups ?: liveP, favEarly ?: favLive, snapOpen, snapPlay, onSettings = liveSettings)
                 }
                 tab == MenuLogic.ARCHIVE -> ArchivePage(live) { c, e, l -> ZapContext.list = l; ZapContext.key = null; AppNav.archiveShow = c.id to e; snapOpen(c) }
                 tab == MenuLogic.SPORT -> SportHub(live, onSettings = { SettingsNav.openPage = SettingsNav.SPORT; onTab(MenuLogic.SETTINGS) }) { ch, l -> ZapContext.list = l; ZapContext.key = null; snapOpen(ch) }

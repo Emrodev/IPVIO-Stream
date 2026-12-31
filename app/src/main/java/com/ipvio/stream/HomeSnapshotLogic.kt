@@ -4,7 +4,8 @@ package com.ipvio.stream
  * T-285c: the home snapshot. A small file next to the stored list (`pl_<key>.home`, per profile) holds the entries the home
  * page showed last time: the big picture's candidates, the rows, the live channels of the live rows and the titles of the
  * personal rows. At a cold start it is read before the stored list, so the home page shows its rows at the first frame; the
- * full list replaces it a moment later. Only the home page (tab 0) uses it, and only until the start-up load returned.
+ * full list replaces it a moment later. The home page (tab 0) and, as the start page, Live TV (T-749d) use it, and only until
+ * the start-up load returned. Live TV shows none of its rows: over the snapshot it reads its channels from the database.
  * Pure logic, no Android imports.
  */
 object HomeSnapshotLogic {
@@ -68,12 +69,14 @@ object HomeSnapshotLogic {
     }
 
     /**
-     * The home page shows the snapshot: on the home tab, while the start-up load of the saved playlist is pending and the
-     * list is not there yet, and not while a heavy load (loading screen), a language or content question, or an error has to
-     * be shown instead.
+     * The page works over the snapshot: on the home tab and on the Live TV tab, while the start-up load of the saved playlist is
+     * pending and the list is not there yet, and not while a heavy load (loading screen), a language or content question, or an
+     * error has to be shown instead. T-749d: on Live TV not while the stored list is parsed again ([reparsing]): there are no
+     * early channels then, so the loading screen with its progress stays.
      */
     fun use(tab: Int, listEmpty: Boolean, startupPending: Boolean, hasSnap: Boolean, heavyLoading: Boolean, asking: Boolean, hasError: Boolean, reparsing: Boolean = false): Boolean =
-        tab == 0 && listEmpty && startupPending && hasSnap && (!heavyLoading || reparsing) && !asking && !hasError
+        (tab == 0 || tab == LIVE_TAB) && listEmpty && startupPending && hasSnap &&
+            (!heavyLoading || (reparsing && tab != LIVE_TAB)) && !asking && !hasError
 
     /**
      * The snapshot is written only for one playlist shown on its own, without a sublist and without a playlist selection of
@@ -113,6 +116,13 @@ object HomeSnapshotLogic {
      * snapshot is there: only on the Live TV tab, only over the snapshot, only when the database is readable.
      */
     fun liveEarlyWanted(partial: Boolean, tab: Int, dbReady: Boolean): Boolean = partial && tab == LIVE_TAB && dbReady
+
+    /**
+     * T-749d: how long Live TV keeps the channels it read early: while the tab is open and only the snapshot is there, and after
+     * that while the full list holds the same channels ([same]). So genre rows, bundled channels and the cursor do not change
+     * when the list arrives. Leaving the tab lets them go.
+     */
+    fun keepEarlyLive(tab: Int, partial: Boolean, same: Boolean): Boolean = tab == LIVE_TAB && (partial || same)
 
     /** What the user chose on a snapshot row: it runs once the full list is there (by id; nothing when the title is gone). */
     enum class Action { OPEN, PLAY, RESUME }

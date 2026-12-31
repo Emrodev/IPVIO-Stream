@@ -82,7 +82,7 @@ class HomeSnapshotLogicTest {
         fun use(tab: Int = 0, listEmpty: Boolean = true, pending: Boolean = true, snap: Boolean = true, heavy: Boolean = false, ask: Boolean = false, err: Boolean = false) =
             HomeSnapshotLogic.use(tab, listEmpty, pending, snap, heavy, ask, err)
         assertFalse("other tab", use(tab = 1))
-        assertFalse("Live TV", use(tab = 3))
+        assertFalse("settings", use(tab = 6))
         assertFalse("list is there", use(listEmpty = false))
         assertFalse("start-up load returned", use(pending = false))
         assertFalse("no snapshot", use(snap = false))
@@ -177,6 +177,33 @@ class HomeSnapshotLogicTest {
         assertFalse(HomeSnapshotLogic.liveEarlyWanted(partial = true, tab = 3, dbReady = false))
         assertFalse(HomeSnapshotLogic.liveEarlyWanted(partial = true, tab = 0, dbReady = true))
         assertFalse(HomeSnapshotLogic.liveEarlyWanted(partial = false, tab = 3, dbReady = true))
+    }
+
+    // T-749d: Live TV as the start page
+
+    @Test fun liveTvWorksOverTheSnapshotDuringThePendingStart() {
+        fun use(pending: Boolean = true, snap: Boolean = true, heavy: Boolean = false, reparse: Boolean = false, err: Boolean = false) =
+            HomeSnapshotLogic.use(HomeSnapshotLogic.LIVE_TAB, listEmpty = true, startupPending = pending, hasSnap = snap, heavyLoading = heavy, asking = false, hasError = err, reparsing = reparse)
+        assertTrue(use())
+        assertFalse("start-up load returned", use(pending = false))
+        assertFalse("no snapshot", use(snap = false))
+        assertFalse("load error", use(err = true))
+        assertFalse("loading screen", use(heavy = true))
+        assertFalse("parsed again: no early channels, the loading screen stays", use(heavy = true, reparse = true))
+    }
+
+    @Test fun earlyChannelsStayWhileOnlyTheSnapshotIsThere() {
+        assertTrue(HomeSnapshotLogic.keepEarlyLive(tab = 3, partial = true, same = false))
+    }
+
+    @Test fun earlyChannelsStayWhenTheFullListHoldsTheSameOnes() {
+        assertTrue(HomeSnapshotLogic.keepEarlyLive(tab = 3, partial = false, same = true))
+        assertFalse("other channels in the full list", HomeSnapshotLogic.keepEarlyLive(tab = 3, partial = false, same = false))
+    }
+
+    @Test fun earlyChannelsAreLetGoWithTheTab() {
+        assertFalse(HomeSnapshotLogic.keepEarlyLive(tab = 0, partial = true, same = true))
+        assertFalse(HomeSnapshotLogic.keepEarlyLive(tab = 1, partial = false, same = true))
     }
 
     // T-338: the snapshot is written on every tab once the full list is shown
