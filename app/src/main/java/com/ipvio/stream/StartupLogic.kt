@@ -58,7 +58,7 @@ object StartupLogic {
     fun startupPending(hasSaved: Boolean, resumeAdd: Boolean): Boolean = hasSaved && !resumeAdd
 
     /**
-     * T-749b: is the stored list read ahead at this start? Without "Who's watching?" as before. With it only when no list is in
+     * T-750b: is the stored list read ahead at this start? Without "Who's watching?" as before. With it only when no list is in
      * memory or being loaded: a process that lived on after Back still has its list, a second copy would only cost memory.
      */
     fun readAhead(question: Boolean, listInMemory: Boolean, loading: Boolean): Boolean = !question || !(listInMemory || loading)
@@ -117,7 +117,7 @@ object StartupLogic {
 }
 
 /**
- * T-749b: is what is read ahead still wanted? A memory warning while "Who's watching?" is open lets it go. After the answer it
+ * T-750b: is what is read ahead still wanted? A memory warning while "Who's watching?" is open lets it go. After the answer it
  * belongs to the start, so a later warning leaves it alone (dropping it then would read the list a second time).
  */
 class ReadAheadGate {
@@ -142,7 +142,7 @@ class ReadAheadGate {
 object StartGate {
     @Volatile var listRead = false
 
-    /** T-749a: "Who's watching?" or the PIN question came before the app at this start. */
+    /** T-750a: "Who's watching?" or the PIN question came before the app at this start. */
     @Volatile var asked = false
 
     /** T-313: this device is weak (the rule of the small start window); set once at the start. */

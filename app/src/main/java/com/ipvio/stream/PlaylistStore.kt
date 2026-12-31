@@ -117,13 +117,13 @@ object PlaylistStore {
     fun dropHomeSnap() { homeSnap = null }
     /** T-285c: signature of the snapshot on disk (written again only when the entries change). */
     @Volatile private var homeSig = 0L
-    /** T-749a: what the read of the snapshot at the start found (null = nothing read). */
+    /** T-750a: what the read of the snapshot at the start found (null = nothing read). */
     @Volatile private var snapRead: HomeSnapshotLogic.StartReason? = null
-    /** T-749a: the home page showed rows built from the snapshot in this process. */
+    /** T-750a: the home page showed rows built from the snapshot in this process. */
     @Volatile var snapShown = false
     private var snapStartNoted = false
 
-    /** T-749a: one line per app process in Settings > Diagnostics > Log: the start used the home snapshot, or why not. Main thread. */
+    /** T-750a: one line per app process in Settings > Diagnostics > Log: the start used the home snapshot, or why not. Main thread. */
     fun noteSnapshotStart(asked: Boolean, simple: Boolean, startTab: Int) {
         if (snapStartNoted) return
         snapStartNoted = true
@@ -1350,7 +1350,7 @@ object PlaylistStore {
     private fun readHomeSnapshot(c: Context, u: String, hidden: Set<String>) {
         val f = homeFile(c, u)
         try {
-            // T-749a: each way out names itself for the start line in the log
+            // T-750a: each way out names itself for the start line in the log
             val skipped = when {
                 extraUrls(c).isNotEmpty() -> HomeSnapshotLogic.StartReason.SEVERAL_PLAYLISTS
                 SublistStore.active(c, key(u)) != null -> HomeSnapshotLogic.StartReason.SUBLIST
@@ -1371,7 +1371,7 @@ object PlaylistStore {
             snapRead = HomeSnapshotLogic.StartReason.USED
             if (items.isEmpty() || rawChannels.isNotEmpty()) return
             homeSnap = items
-            if (rawChannels.isNotEmpty() || readAheadGate.dropped) homeSnap = null   // the full list came in meanwhile, or T-749b
+            if (rawChannels.isNotEmpty() || readAheadGate.dropped) homeSnap = null   // the full list came in meanwhile, or T-750b
             SpeedLog.since("S7", "home snapshot read", t0, items.size)
         } catch (e: Throwable) {
             snapRead = HomeSnapshotLogic.StartReason.NOT_READABLE
@@ -1441,16 +1441,16 @@ object PlaylistStore {
 
     private fun stampOf(f: File): Long = f.length() * 31 + f.lastModified()
 
-    /** T-749b: the read-ahead also runs while "Who's watching?" is open; a memory warning then drops it. */
+    /** T-750b: the read-ahead also runs while "Who's watching?" is open; a memory warning then drops it. */
     private val readAheadGate = ReadAheadGate()
 
     /** Main thread, before the read-ahead thread starts; [question] = "Who's watching?" is on screen. */
     fun readAheadBegins(question: Boolean) = readAheadGate.begin(question)
 
-    /** T-749b: the question was answered with the profile read ahead: what was read now belongs to the start. */
+    /** T-750b: the question was answered with the profile read ahead: what was read now belongs to the start. */
     fun readAheadKept() = readAheadGate.answered()
 
-    /** T-749b: memory warning ([Mem.trim]): while the question is open, what was read ahead is let go. Main thread. */
+    /** T-750b: memory warning ([Mem.trim]): while the question is open, what was read ahead is let go. Main thread. */
     fun dropReadAhead() {
         if (!readAheadGate.memoryWarning()) return
         if (pre != null || homeSnap != null) Diag.note("Start: memory warning at the profile question, read-ahead dropped")
@@ -1466,9 +1466,9 @@ object PlaylistStore {
         try {
             val u = savedUrl(c)?.let { PlaylistLogic.normalizeUrl(it) } ?: return
             if (pending(c)?.autoResume == true) return   // the add screen continues loading instead
-            val hidden = PlaylistMode.withMode(c, u, LangFilter.hidden, mergeSeasons)   // T-749b: with the question [AppSettings] is not read yet
+            val hidden = PlaylistMode.withMode(c, u, LangFilter.hidden, mergeSeasons)   // T-750b: with the question [AppSettings] is not read yet
             val head = readHeader(c, u)
-            if (head == null || head.counts.isEmpty()) snapRead = HomeSnapshotLogic.StartReason.NO_STORED_LIST   // T-749a
+            if (head == null || head.counts.isEmpty()) snapRead = HomeSnapshotLogic.StartReason.NO_STORED_LIST   // T-750a
             if (head == null) return
             // T-277: before the stored list (small, read in a few ms). T-367: also when the stored list was written for another
             // language choice (after a profile switch): the snapshot is per profile and checks its own language choice, and
@@ -1478,7 +1478,7 @@ object PlaylistStore {
             val f = cacheFile(c, u)
             val task = java.util.concurrent.FutureTask<PlaylistCacheIO.Cached?> { readCache(c, u, hidden) { readAheadGate.dropped } }
             pre = Pre(u, hidden, stampOf(f), task)
-            if (readAheadGate.dropped) pre = null else task.run()   // T-749b: looked at after [pre] is set, so a warning is not missed
+            if (readAheadGate.dropped) pre = null else task.run()   // T-750b: looked at after [pre] is set, so a warning is not missed
         } catch (e: Throwable) {
             pre = null
         }

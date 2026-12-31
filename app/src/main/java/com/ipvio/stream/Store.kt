@@ -125,7 +125,7 @@ object AppSettings {
     val searchHistory = mutableStateListOf<String>()
     private fun prefs(c: Context) = Profiles.sp(c, "ipvio_settings")
 
-    /** T-749b: "Combine seasons" as [init] takes it, read alone and nothing stored: the read-ahead while "Who's watching?" is open. */
+    /** T-750b: "Combine seasons" as [init] takes it, read alone and nothing stored: the read-ahead while "Who's watching?" is open. */
     fun storedMergeSeasons(c: Context): Boolean {
         val p = prefs(c)
         val old = c.getSharedPreferences("ipvio", Context.MODE_PRIVATE)
