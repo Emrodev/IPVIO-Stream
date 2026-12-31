@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -143,8 +144,8 @@ internal fun HubChannels(hub: HubCtx, filter: HubFilter) {
     }
 
     Column(Modifier.fillMaxSize()) {
-        HubSportChips(filter)
-        Row(pad.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        // A function, not a stored lambda: see HubTabTools
+        @Composable fun RowScope.tools() {
             Box(Modifier.weight(1f, fill = false).widthIn(max = 420.dp)) {
                 Field(
                     query, search, "Spiel, Team, Liga oder Sender suchen …", modifier = Modifier.fillMaxWidth(), height = touchHeight(32.dp), textSize = 13.sp, padStart = 10.dp,
@@ -156,6 +157,10 @@ internal fun HubChannels(hub: HubCtx, filter: HubFilter) {
                 AppIcon(AIcon.Close, if (query.isEmpty()) hubLow() else hubHi(), size = 15.dp)
             }
         }
+        HubTabTools(classic = {
+            HubSportChips(filter)
+            Row(pad.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { tools() }
+        }) { tools() }
         LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 2.dp, bottom = 20.dp)) {
             if (query.isNotBlank()) {
                 searchItems(hub, found, nowSec, zone, pad, { open(it) }, { remind(it) })

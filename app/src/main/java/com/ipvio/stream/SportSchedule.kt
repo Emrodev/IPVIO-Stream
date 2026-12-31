@@ -9,10 +9,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -23,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -195,10 +199,13 @@ internal fun HubSchedule(hub: HubCtx, filter: HubFilter) {
     val per = hubColumns()
     val pad = Modifier.padding(horizontal = DS.PageX)
     Column(Modifier.fillMaxSize()) {
-        HubDayBar(
-            day, SportFilterLogic.scheduleChips(day), SportFilterLogic.SCHEDULE_RANGE,
-            end = if (search.running && day < 0) ({ LoadingCircle(14.dp) }) else null
-        ) { day = it; HubMemory.day = it }
+        val pick: (Int) -> Unit = { day = it; HubMemory.day = it }
+        val busy: (@Composable () -> Unit)? = if (search.running && day < 0) ({ LoadingCircle(14.dp) }) else null
+        val chips = SportFilterLogic.scheduleChips(day)
+        val chosen = remember { FocusRequester() }
+        HubTabTools(chosen, classic = { HubDayBar(day, chips, SportFilterLogic.SCHEDULE_RANGE, busy, pick) }) {
+            HubDayTools(day, chips, SportFilterLogic.SCHEDULE_RANGE, chosen, busy, pick)
+        }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 4.dp)) {
             if (service == SportStateLogic.Feed.STALE) item(key = "stale") { Box(pad.padding(bottom = 4.dp)) { HubStaleNotice(leagues) { retry++ } } }
             fun state(key: String, content: @Composable () -> Unit) = item(key = key) { Box(pad) { content() } }
@@ -232,13 +239,27 @@ internal fun HubSchedule(hub: HubCtx, filter: HubFilter) {
     }
 }
 
+/** Day row of the archive with "Hide results" and the search circle at its end; [chosen] is attached to the chosen day. */
+@Composable
+private fun ArchiveDays(state: LazyListState, range: IntRange, day: Int, chosen: FocusRequester, busy: Boolean, modifier: Modifier, padding: PaddingValues, onDay: (Int) -> Unit) {
+    val ctx = LocalContext.current
+    LazyRow(modifier, state, contentPadding = padding, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        items(range.reversed().toList(), key = { it }) { d -> HubDayChip(d, d == day, req = chosen.takeIf { d == day }) { onDay(d) } }
+        item(key = "hide") {
+            HubChip("Ergebnisse verbergen", null, SportHubPrefs.hideResults, aicon = if (SportHubPrefs.hideResults) AIcon.Check else null, translate = true) { SportHubPrefs.setHideResults(ctx, !SportHubPrefs.hideResults) }
+        }
+        if (busy) item(key = "busy") {
+            Row(verticalAlignment = Alignment.CenterVertically) { LoadingCircle(14.dp); Text("Suche im Archiv …", color = Tok.TextLow, fontSize = 12.sp, modifier = Modifier.padding(start = 6.dp)) }
+        }
+    }
+}
+
 /**
  * Archive (T-262g, back as a tab in T-403): the sports as keys, the days back to the archive of the playlist, and the finished games of the
  * day that a channel has in its archive. OK plays the show from its start, Menu or long OK the menu of the game.
  */
 @Composable
 internal fun HubArchive(hub: HubCtx, filter: HubFilter) {
-    val ctx = LocalContext.current
     var day by remember { mutableIntStateOf(HubMemory.archiveDay) }
     var retry by remember { mutableIntStateOf(0) }
     val pool = rememberArchivePool(hub)
@@ -257,20 +278,20 @@ internal fun HubArchive(hub: HubCtx, filter: HubFilter) {
     val pad = Modifier.padding(horizontal = DS.PageX)
     val now = System.currentTimeMillis() / 1000
     Column(Modifier.fillMaxSize()) {
-        HubSportChips(filter)
-        LazyRow(Modifier.fillMaxWidth(), contentPadding = PaddingValues(horizontal = DS.PageX, vertical = 3.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            items(range.reversed().toList(), key = { it }) { d ->
-                val sec = now + d * 86_400L
-                val top = when (d) { 0 -> Lang.tr("Heute"); -1 -> Lang.tr("Gestern"); else -> weekdayShort(sec) }
-                HubDayChip(top, shortDateLabel(sec), d == shownDay) { day = d; HubMemory.archiveDay = d }
-            }
-            item(key = "hide") {
-                HubChip("Ergebnisse verbergen", null, SportHubPrefs.hideResults, aicon = if (SportHubPrefs.hideResults) AIcon.Check else null, translate = true) { SportHubPrefs.setHideResults(ctx, !SportHubPrefs.hideResults) }
-            }
-            if (search.running && shown.isNotEmpty()) item(key = "busy") {
-                Row(verticalAlignment = Alignment.CenterVertically) { LoadingCircle(14.dp); Text("Suche im Archiv …", color = Tok.TextLow, fontSize = 12.sp, modifier = Modifier.padding(start = 6.dp)) }
-            }
+        val chosen = remember { FocusRequester() }
+        val days = rememberLazyListState()
+        // T-749: the chosen day is always in view
+        LaunchedEffect(shownDay, range) {
+            val i = range.last - shownDay
+            val v = days.layoutInfo
+            if (v.visibleItemsInfo.none { it.index == i && it.offset >= 0 && it.offset + it.size <= v.viewportEndOffset }) days.scrollToItem(i)
         }
+        val pick = { d: Int -> day = d; HubMemory.archiveDay = d }
+        val busy = search.running && shown.isNotEmpty()
+        HubTabTools(chosen, classic = {
+            HubSportChips(filter)
+            ArchiveDays(days, range, shownDay, chosen, busy, Modifier.fillMaxWidth(), PaddingValues(horizontal = DS.PageX, vertical = 3.dp), pick)
+        }) { ArchiveDays(days, range, shownDay, chosen, busy, Modifier.weight(1f, fill = false), PaddingValues(), pick) }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(vertical = 4.dp)) {
             fun state(key: String, content: @Composable () -> Unit) = item(key = key) { Box(pad) { content() } }
             when {

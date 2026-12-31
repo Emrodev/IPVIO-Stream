@@ -21,6 +21,8 @@ internal fun SportSettingsPage(ctx: Context) {
 
     Hint("Wähle, was der Sports Hub zeigt. Ausgeschaltete Sportarten und Wettbewerbe erscheinen nicht und werden nicht abgefragt. Die Ergebnisse kommen von ESPN (inoffizielle Quelle).")
     PillButton("Sports Hub anpassen") { openSportStudio(MenuLogic.SETTINGS) }
+    val look = SportHubLogic.lookOf(SportHubPrefs.look).id
+    SelectRow(SPORT_LOOK, Lang.tr(SPORT_LOOKS[look]), SPORT_LOOKS.map { Lang.tr(it) }, look) { SportHubPrefs.setLook(ctx, it) }   // T-749
     ToggleRow("Live-Ergebnisse", "Ergebnisse, Tabellen und Spielpläne von ESPN", General.sportLive) { General.setSportLive(ctx, it) }
 
     SettingsTabs(listOf("Sportarten", "Wettbewerbe", "Hinweise", "Reiter des Sports Hub"), "sportsettings") { tab ->

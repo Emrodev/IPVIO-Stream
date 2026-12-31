@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -24,6 +25,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -34,6 +36,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.onPreviewKeyEvent
@@ -48,6 +51,10 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -58,6 +65,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -194,15 +202,26 @@ internal fun sportName(key: String): String = if (key == SPORT_OTHER) "Sonstige"
 /**
  * T-403: the one sport filter of the hub, several sports at once (like the playlist choice). The button names the choice or counts it;
  * its list has "All sports", the sports with a check box each and "Favorites only", and stays open until Back.
+ * T-749: [compact] = the icon alone with the number of choices, where the line has no room for the name (phone held upright).
  */
 @Composable
-internal fun HubFilterButton(filter: HubFilter) {
+internal fun HubFilterButton(filter: HubFilter, compact: Boolean = false) {
     var open by remember { mutableStateOf(false) }
     val label = SportFilterLogic.filterLabel(
         filter.sports.map { Lang.tr(sportName(it)) }, filter.favOnly, Lang.tr("Alle Sportarten"), Lang.tr("Sportarten"), Lang.tr("Nur Favoriten"), Lang.tr("Favoriten"),
         filter.mine, Lang.tr(ONLY_MINE), Lang.tr(ONLY_MINE_SHORT))
     Box {
-        HubChip(label, null, filter.active, Modifier.widthIn(max = 190.dp), icon = FIcon.Genre, caret = true) { open = true }
+        if (compact) HubKey(
+            { open = true }, Modifier.height(touchHeight(30.dp)).widthIn(min = touchHeight(30.dp)).semantics { contentDescription = label },
+            fill = Surf2, line = if (filter.active) AccentMark else Color.Transparent, edge = true
+        ) {
+            val ink = if (LocalHubFocus.current) Color.White else if (filter.active) Accent2 else Tok.TextHi
+            Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                FilterIcon(FIcon.Genre, ink, 18.dp)
+                SportFrameLogic.filterCount(filter.sports.size, filter.favOnly, filter.mine)?.let { HubNum(it, ink, 13.sp) }
+            }
+        }
+        else HubChip(label, null, filter.active, Modifier.widthIn(max = SportFrameLogic.FILTER_MAX.dp), icon = FIcon.Genre, caret = true) { open = true }
         if (open) SportPopup(filter) { open = false }
     }
 }
@@ -279,14 +298,18 @@ internal fun HubDropdown(
     }
 }
 
-/** Day of the schedule or the archive: short day and date in one line; the chosen one with an accent line. Both parts are shown as given. */
+/**
+ * Day of the schedule or the archive, [offset] days from today: "Today" or weekday and date ([SportFrameLogic.dayText]); the chosen one with an
+ * accent line. [req] is attached to the key.
+ */
 @Composable
-internal fun HubDayChip(top: String, bottom: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    HubKey(onClick, modifier.height(touchHeight(30.dp)), fill = Surf2, line = if (selected) AccentMark else Color.Transparent, edge = true) {
-        Row(Modifier.padding(horizontal = 9.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text(top, color = if (LocalHubFocus.current) Color.White else if (selected) Accent2 else Tok.TextHi, fontSize = 13.5.sp, fontWeight = FontWeight.Bold, maxLines = 1, raw = true)
-            Text(bottom, color = hubLow(), fontSize = 12.5.sp, fontWeight = FontWeight.Medium, maxLines = 1, raw = true)
-        }
+internal fun HubDayChip(offset: Int, chosen: Boolean, modifier: Modifier = Modifier, req: FocusRequester? = null, onClick: () -> Unit) {
+    val text = SportFrameLogic.dayText(offset, Lang.tr("Gestern"), Lang.tr("Heute"), Lang.tr("Morgen"), shortDateLabel(System.currentTimeMillis() / 1000 + offset * 86_400L))
+    HubKey(onClick, modifier.height(touchHeight(30.dp)).semantics { selected = chosen }, fill = Surf2, line = if (chosen) AccentMark else Color.Transparent, edge = true, req = req) {
+        Text(
+            text, color = if (LocalHubFocus.current) Color.White else if (chosen) Accent2 else Tok.TextHi, fontSize = 13.5.sp,
+            fontWeight = if (chosen) FontWeight.Bold else FontWeight.SemiBold, maxLines = 1, raw = true, modifier = Modifier.padding(horizontal = 10.dp)
+        )
     }
 }
 
@@ -296,31 +319,66 @@ internal fun HubDayChip(top: String, bottom: String, selected: Boolean, modifier
  */
 @Composable
 internal fun HubDayBar(day: Int, chips: List<Int>, range: IntRange, end: (@Composable () -> Unit)? = null, onDay: (Int) -> Unit) {
-    val now = System.currentTimeMillis() / 1000
-    var open by remember { mutableStateOf(false) }
     Row(Modifier.fillMaxWidth().padding(end = DS.PageX), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-        Row(
-            Modifier.weight(1f).horizontalScroll(androidx.compose.foundation.rememberScrollState()).padding(start = DS.PageX, end = 6.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)
-        ) {
-            chips.forEach { d ->
-                val sec = now + d * 86_400L
-                val top = when (SportFilterLogic.dayChipKind(d)) { -1 -> Lang.tr("Gestern"); 0 -> Lang.tr("Heute"); 1 -> Lang.tr("Morgen"); else -> weekdayShort(sec) }
-                HubDayChip(top, shortDateLabel(sec), d == day) { onDay(d) }
-            }
-            Box {
-                val spoken = Lang.tr("Datum")
-                HubKey({ open = true }, Modifier.size(touchHeight(30.dp)).semantics { contentDescription = spoken }, fill = Surf2, edge = true) { FilterIcon(FIcon.Year, hubHi(), 17.dp) }
-                if (open) {
-                    val all = range.toList()
-                    val labels = all.map { d ->
-                        when (d) { -1 -> Lang.tr("Gestern") + " · "; 0 -> Lang.tr("Heute") + " · "; 1 -> Lang.tr("Morgen") + " · "; else -> "" } + dayLabel(now + d * 86_400L)
-                    }
-                    OptionPopup(labels, all.indexOf(day).coerceAtLeast(0), { open = false }) { onDay(all[it]); open = false }
-                }
+        DayKeys(day, chips, Modifier.weight(1f), DS.PageX, null, onDay) { CalendarKey(day, range, onDay) }
+        end?.invoke()
+    }
+}
+
+/** T-749: the day row as tools of the frame: the days scroll, [end] and the calendar key stand still at the right. [entry] = the chosen day. */
+@Composable
+internal fun RowScope.HubDayTools(day: Int, chips: List<Int>, range: IntRange, entry: FocusRequester, end: (@Composable () -> Unit)?, onDay: (Int) -> Unit) {
+    DayKeys(day, chips, Modifier.weight(1f, fill = false), 0.dp, entry, onDay)
+    end?.invoke()
+    CalendarKey(day, range, onDay)
+}
+
+/** The day keys, scrolling sideways; the chosen one is always in view. [last] scrolls with them. */
+@Composable
+private fun DayKeys(
+    day: Int, chips: List<Int>, modifier: Modifier, start: Dp, entry: FocusRequester?, onDay: (Int) -> Unit, last: @Composable () -> Unit = {}
+) {
+    val scroll = rememberScrollState()
+    val chosen = remember { IntArray(2) }   // start and width of the chosen key inside the scrolling row
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val lead = with(LocalDensity.current) { start.roundToPx() }
+    // T-749: the row may be shorter than its days; also when it gets its width later or changes it
+    LaunchedEffect(day, chips) {
+        snapshotFlow { scroll.viewportSize to scroll.maxValue }.collect { (room, _) ->
+            if (room > 0 && chosen[1] > 0) scroll.scrollTo(SportFrameLogic.inView(scroll.value, room, chosen[0], chosen[1]))
+        }
+    }
+    Row(modifier.horizontalScroll(scroll).padding(start = start, end = if (start > 0.dp) 6.dp else 0.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+        chips.forEach { d ->
+            // key: the cursor stays on its day when another one is added in front
+            key(d) {
+                val on = d == day
+                HubDayChip(d, on, if (on) Modifier.onPlaced {
+                    val x = it.positionInParent().x.toInt()
+                    chosen[0] = lead + if (rtl) (it.parentLayoutCoordinates?.size?.width ?: 0) - x - it.size.width else x
+                    chosen[1] = it.size.width
+                } else Modifier, entry.takeIf { on }) { onDay(d) }
             }
         }
-        end?.invoke()
+        last()
+    }
+}
+
+/** Opens the list of all days of [range]. */
+@Composable
+private fun CalendarKey(day: Int, range: IntRange, onDay: (Int) -> Unit) {
+    val now = System.currentTimeMillis() / 1000
+    var open by remember { mutableStateOf(false) }
+    Box {
+        val spoken = Lang.tr("Datum")
+        HubKey({ open = true }, Modifier.size(touchHeight(30.dp)).semantics { contentDescription = spoken }, fill = Surf2, edge = true) { FilterIcon(FIcon.Year, hubHi(), 17.dp) }
+        if (open) {
+            val all = range.toList()
+            val labels = all.map { d ->
+                when (d) { -1 -> Lang.tr("Gestern") + " · "; 0 -> Lang.tr("Heute") + " · "; 1 -> Lang.tr("Morgen") + " · "; else -> "" } + dayLabel(now + d * 86_400L)
+            }
+            OptionPopup(labels, all.indexOf(day).coerceAtLeast(0), { open = false }) { onDay(all[it]); open = false }
+        }
     }
 }
 

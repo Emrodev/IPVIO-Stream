@@ -14,8 +14,17 @@ object SportHubLogic {
         FAVORITES(5, "favorites"), CHANNELS(6, "channels"), ARCHIVE(7, "archive")
     }
 
-    /** Screen order of the tabs. */
+    /** Screen order of the tabs in the view "Classic"; also the neighbours a stored order is completed with ([order]). */
     val TABS: List<Tab> = listOf(Tab.OVERVIEW, Tab.LIVE, Tab.SCHEDULE, Tab.LEAGUES, Tab.TEAMS, Tab.FAVORITES, Tab.CHANNELS, Tab.ARCHIVE)
+
+    /** T-749: screen order of the tabs in the new view: what is followed first, what is looked up behind it. */
+    val NEW_TABS: List<Tab> = listOf(Tab.OVERVIEW, Tab.LIVE, Tab.SCHEDULE, Tab.FAVORITES, Tab.LEAGUES, Tab.TEAMS, Tab.CHANNELS, Tab.ARCHIVE)
+
+    /** T-749: the view of the hub (key `look` of `ipvio_sportset`): the frame with two lines on every tab, or the hub as it was before. */
+    enum class Look(val id: Int, val tabs: List<Tab>) { NEW(0, NEW_TABS), CLASSIC(1, TABS) }
+
+    /** The view of a stored value; a missing or unknown one is the new view. */
+    fun lookOf(id: Int): Look = Look.entries.firstOrNull { it.id == id } ?: Look.NEW
 
     /** T-403: the parts of the overview, in screen order, each with a fixed [id]. */
     enum class Section(val id: String) { FEATURED("featured"), LIVE("live"), UPCOMING("upcoming"), FINALS("finals"), NEWS("news") }
@@ -68,11 +77,12 @@ object SportHubLogic {
     fun densityOf(id: Int): Density = Density.entries.firstOrNull { it.id == id } ?: Density.COMPACT
 
     /**
-     * Everything the user arranges in "Customize Sports Hub", as one value (undo, reset, preview). The defaults are the hub as it was
-     * before. [tabOrder] and [sectionOrder] are complete lists, [hidden] holds tab indices, [sectionsOff] section ids.
+     * Everything the user arranges in "Customize Sports Hub", as one value (undo, reset, preview). The defaults are the hub as it
+     * comes. [ownOrder] and [sectionOrder] are complete lists, [hidden] holds tab indices, [sectionsOff] section ids.
      */
     data class Layout(
-        val tabOrder: List<Tab> = TABS,
+        /** T-749: the order the user chose, the same in both views; null = none, the order of the view applies. */
+        val ownOrder: List<Tab>? = null,
         val hidden: Set<Int> = emptySet(),
         val start: Int = 0,
         val sectionOrder: List<Section> = SECTIONS,
@@ -82,8 +92,11 @@ object SportHubLogic {
         val density: Int = 0,
         val crests: Boolean = true,
         val channel: Boolean = true,
-        val league: Boolean = true
+        val league: Boolean = true,
+        /** T-749: stored value of the view ([lookOf]). */
+        val look: Int = Look.NEW.id
     ) {
+        val tabOrder: List<Tab> get() = ownOrder ?: lookOf(look).tabs
         /** The tab the hub opens with. */
         val startTab: Tab get() = resolve(tabOf(start), hidden, tabOrder)
         val tabs: List<Tab> get() = visible(hidden, tabOrder)
@@ -102,6 +115,13 @@ object SportHubLogic {
     }
 
     fun tabOrder(text: String?): List<Tab> = order(text, TABS) { it.id }
+
+    /** T-749: the stored order of the user, or null when none is stored (or nothing in it is known). */
+    fun ownOrder(text: String?): List<Tab>? =
+        if ((text ?: "").split(',').any { n -> TABS.any { it.id == n.trim() } }) tabOrder(text) else null
+
+    /** T-749: what is stored for [own]; empty = no order of the user's own. */
+    fun encodeOrder(own: List<Tab>?): String = own.orEmpty().joinToString(",") { it.id }
 
     fun sectionOrder(text: String?): List<Section> = order(text, SECTIONS) { it.id }
 
