@@ -39,6 +39,56 @@ object SportOverviewLogic {
     /** "Live now": the games on the user's channels first, then the others; the order inside both parts is kept. */
     fun <G> watchableFirst(live: List<G>, hasChannel: (G) -> Boolean): List<G> = live.partition(hasChannel).let { it.first + it.second }
 
+    /** T-749: how many games "Today for you", "On now", "Up next" and the results show on the overview. */
+    const val YOURS = 3
+    const val LIVE = 6
+    const val NEXT = 8
+
+    /** T-749: the games of the overview, part by part. [yours] null = no "Today for you". [running] = all running games, [moreLive] = some of them stand nowhere on the page. */
+    class Parts<G>(val top: G?, val yours: List<G>?, val live: List<G>, val upcoming: List<G>, val finals: List<G>, val running: Int, val moreLive: Boolean)
+
+    /**
+     * T-749 (step 3): the parts of the overview with every game once. [order] = the parts that are shown, in the user's order: a part leaves out
+     * what an earlier one shows and fills up from the rest of its list. The featured game [top] is kept for its card wherever that stands; a
+     * part that is not shown keeps nothing back. [withYours] = "Today for you" stands beside the card. When all of the user's games stand
+     * elsewhere, it is left out (null); when there are none at all, it stays and says so (empty list).
+     */
+    fun <G> once(
+        order: List<SportHubLogic.Section>, top: G?, withYours: Boolean, yours: List<G>, live: List<G>, upcoming: List<G>, finals: List<G>, key: (G) -> String
+    ): Parts<G> {
+        val seen = HashSet<String>()
+        val card = top?.takeIf { SportHubLogic.Section.FEATURED in order }
+        card?.let { seen.add(key(it)) }
+        fun take(list: List<G>, max: Int): List<G> {
+            val out = ArrayList<G>()
+            for (g in list) if (out.size < max && seen.add(key(g))) out.add(g)
+            return out
+        }
+        var mine: List<G>? = null
+        var on = emptyList<G>()
+        var next = emptyList<G>()
+        var done = emptyList<G>()
+        var more = false
+        for (s in order) when (s) {
+            SportHubLogic.Section.FEATURED -> if (card != null && withYours) mine = take(yours, YOURS).takeIf { it.isNotEmpty() || yours.isEmpty() }
+            SportHubLogic.Section.LIVE -> { on = take(live, LIVE); more = live.any { key(it) !in seen } }
+            SportHubLogic.Section.UPCOMING -> next = take(upcoming, NEXT)
+            SportHubLogic.Section.FINALS -> done = take(finals, NEXT)
+            SportHubLogic.Section.NEWS -> Unit
+        }
+        return Parts(card, mine, on, next, done, live.size, more)
+    }
+
+    /** T-749: "Up next" below the running games: a game that starts within this time (seconds) … */
+    const val SOON = 3 * 3600L
+    /** … but at least so many of today, and never more than the second number. */
+    const val SOON_MIN = 8
+    const val SOON_MAX = 20
+
+    /** T-749: the games of [upcoming] (sorted by start) that stand below the running ones on the Live tab at [now]. */
+    fun <G> soon(upcoming: List<G>, now: Long, start: (G) -> Long): List<G> =
+        upcoming.filterIndexed { i, g -> i < SOON_MIN || start(g) - now <= SOON }.take(SOON_MAX)
+
     /**
      * T-336: the same channels as `items.filter { live && (re(group) || re(title)) }`, but the group test runs once per
      * distinct group (a playlist has tens of thousands of channels and only a few hundred or thousand groups).

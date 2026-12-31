@@ -126,4 +126,14 @@ class SportRowLogicTest {
         val days = List(500) { visible(*IntArray(24) { 1 + random.nextInt(3) }) }
         assertTrue("least ${days.min()}, below 16: ${days.count { it < 16 }}", days.min() >= 14 && days.count { it < 16 } <= 10)
     }
+
+    @Test
+    fun headingsGoWhenMostCompetitionsHaveOneGame() {
+        fun singles(vararg lists: List<String>) = SportRowLogic.mostlySingles(lists.toList()) { it.takeWhile { c -> c.isUpperCase() } }
+        assertTrue(singles(games(1, 1, 1, 1), games(1, 1, 2)))
+        assertFalse(singles(games(2, 2), games(3, 1)))        // two games per competition
+        assertTrue(singles(games(2, 2), games(1, 1, 1, 1)))   // counted over all parts
+        assertFalse(singles(games(1)))                        // a single game keeps its heading
+        assertFalse(singles(emptyList()))
+    }
 }

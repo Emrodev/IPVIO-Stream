@@ -39,6 +39,18 @@ object SportRowLogic {
         else items.groupBy { titleOf(it).trim() }.map { (t, l) -> Group(t, l) }
 
     /**
+     * T-749 (step 3): do most competitions of these [lists] have a single game, so that a heading per competition takes more room than it helps?
+     * [titleOf] as in [groups]; counted over all lists together, so the parts of a page look the same.
+     */
+    fun <T> mostlySingles(lists: List<List<T>>, titleOf: (T) -> String): Boolean {
+        val games = lists.sumOf { it.size }
+        return games > 1 && games < SINGLES * lists.sumOf { l -> l.distinctBy { titleOf(it).trim() }.size }
+    }
+
+    /** Games per competition below which the headings go. */
+    private const val SINGLES = 2
+
+    /**
      * May competitions with [a] and [b] games stand side by side? Only when that needs no more height than one after the other. Four games fill
      * both columns of their own panel without a gap, so they take a partner of the same size only.
      */

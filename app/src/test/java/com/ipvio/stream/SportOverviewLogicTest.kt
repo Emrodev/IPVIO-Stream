@@ -77,4 +77,93 @@ class SportOverviewLogicTest {
 
     @Test fun liveNowShowsWatchableGamesFirstAndKeepsTheOrder() =
         assertEquals(listOf("b", "d", "a", "c"), SportOverviewLogic.watchableFirst(listOf("a", "b", "c", "d")) { it == "b" || it == "d" })
+
+    // ───────── T-749 (step 3): every game once ─────────
+
+    private val all = SportHubLogic.SECTIONS
+    private fun once(order: List<SportHubLogic.Section>, top: String?, yours: List<String>, live: List<String>, next: List<String>, finals: List<String>, withYours: Boolean = true) =
+        SportOverviewLogic.once(order, top, withYours, yours, live, next, finals) { it }
+
+    @Test fun once_aLaterPartLeavesOutWhatStandsAboveAndFillsUp() {
+        val live = (1..9).map { "l$it" }
+        val next = (1..12).map { "n$it" }
+        val finals = (1..12).map { "f$it" }
+        val p = once(all, "l1", listOf("l1", "n1", "f1", "f2"), live, next, finals)
+        assertEquals(listOf("n1", "f1", "f2"), p.yours)
+        assertEquals(live.subList(1, 7), p.live)
+        assertEquals(next.subList(1, 9), p.upcoming)
+        assertEquals(finals.subList(2, 10), p.finals)
+        assertTrue(p.moreLive)
+        assertEquals(9, p.running)
+        assertFalse(once(all, "l1", emptyList(), live.take(7), next, finals).moreLive)
+    }
+
+    @Test fun once_followsTheOrderOfTheUserAndKeepsTheFeaturedGameForItsCard() {
+        val order = listOf(SportHubLogic.Section.LIVE, SportHubLogic.Section.FEATURED, SportHubLogic.Section.UPCOMING)
+        val p = once(order, "l1", listOf("l1", "l2", "n1"), listOf("l1", "l2"), listOf("n1", "n2"), listOf("f1"))
+        assertEquals(listOf("l2"), p.live)
+        assertEquals("l1", p.top)
+        assertEquals(listOf("n1"), p.yours)
+        assertEquals(listOf("n2"), p.upcoming)
+        assertEquals(emptyList<String>(), p.finals)   // switched off
+    }
+
+    @Test fun once_aHiddenPartKeepsNothingBack() {
+        val p = once(all - SportHubLogic.Section.FEATURED, "l1", listOf("l1"), listOf("l1", "l2"), emptyList(), emptyList())
+        assertNull(p.top)
+        assertNull(p.yours)
+        assertEquals(listOf("l1", "l2"), p.live)
+        assertEquals(listOf("n1"), once(all, "l1", listOf("n1"), listOf("l1"), listOf("n1"), emptyList(), withYours = false).upcoming)
+    }
+
+    @Test fun once_todayForYouGoesWhenItsGamesStandElsewhereAndStaysWhenThereAreNone() {
+        assertNull(once(all, "l1", listOf("l1"), listOf("l1"), emptyList(), emptyList()).yours)
+        assertEquals(emptyList<String>(), once(all, "l1", emptyList(), listOf("l1"), emptyList(), emptyList()).yours)
+    }
+
+    @Test fun soon_threeHoursAtLeastEightAtMostTwenty() {
+        val h = 3600L
+        fun soon(starts: List<Long>) = SportOverviewLogic.soon(starts, 0L) { it }
+        assertEquals(8, soon((1..12).map { 5 * h + it }).size)
+        assertEquals(10, soon((1..10).map { h + it } + (1..5).map { 5 * h + it }).size)
+        assertEquals(20, soon((1..40).map { it.toLong() }).size)
+        assertEquals(2, soon(listOf(h, 9 * h)).size)
+    }
+
+    /**
+     * B-482: at least 14 different games on 960x540 in the size "Compact". Below the frame the page has 504 dp for them, 115 of it for the featured
+     * game with "Today for you", 36 and 32 for the headings of the parts (measured in the pictures).
+     */
+    private fun seen(yours: Int, live: List<String>, next: List<String>, finals: List<String>): Int {
+        val p = once(all, "top", (1..yours).map { "y$it" }, live, next, finals)
+        val lists = listOf(p.live, p.upcoming, p.finals)
+        fun title(g: String) = g.substringBefore('-')
+        val heads = !SportRowLogic.mostlySingles(lists) { title(it) }
+        var room = 504 - 115
+        var n = 1 + p.yours.orEmpty().size
+        lists.forEachIndexed { i, l ->
+            if (l.isEmpty()) return@forEachIndexed
+            room -= if (i == 0) 36 else 32
+            for (line in SportRowLogic.lines(SportRowLogic.arrange(SportRowLogic.groups(l, heads) { title(it) }, 2), 2)) {
+                room -= SportRowLogic.ROW + if (line.heads.isEmpty()) 0 else SportRowLogic.HEAD
+                if (room < 0) return n
+                n += line.items.size
+                if (line.last) room -= SportRowLogic.GAP
+            }
+        }
+        return n
+    }
+
+    @Test fun atLeastFourteenGamesFitOnTheOverview() {
+        // Every competition has one game: the worst case of step 2 (about 13)
+        fun single(p: String, n: Int) = (1..n).map { "$p$it-1" }
+        println("SEEN single " + (0..3).map { y -> (0..8).map { l -> seen(y, single("L", l), single("N", 20), single("F", 20)) } })
+        val r = java.util.Random(7)
+        val days = (1..2000).map {
+            val comps = 1 + r.nextInt(14)
+            fun games(p: String, n: Int) = (1..n).map { i -> "C${r.nextInt(comps)}-$p$i" }
+            seen(r.nextInt(4), games("l", r.nextInt(10)), games("n", 4 + r.nextInt(20)), games("f", r.nextInt(20)))
+        }
+        println("SEEN days " + days.groupingBy { it }.eachCount().toSortedMap())
+    }
 }

@@ -630,11 +630,17 @@ internal fun HubChannelTile(channel: String, show: String, time: String, progres
     }
 }
 
-/** Row of a later sports show: time, sport, show, channel, bell. OK plays the channel, Menu key or long OK sets the reminder; on touch the bell is a key. */
+/**
+ * Row of a later sports show: time, sport, show, channel, bell. OK plays the channel, Menu key or long OK sets the reminder; on touch the bell is a key.
+ * [half] = the row has half of the width: sport and channel stand below the show, as on a narrow screen the channel does.
+ */
 @Composable
-internal fun HubBroadcastRow(time: String, day: String?, category: String, title: String, channel: String, reminder: Boolean, onMenu: (() -> Unit)?, onClick: () -> Unit) {
-    val narrow = hubNarrow()
-    FRow(onClick, fill = Surf, minHeight = 30.dp, onMenu = onMenu) {
+internal fun HubBroadcastRow(
+    time: String, day: String?, category: String, title: String, channel: String, reminder: Boolean, onMenu: (() -> Unit)?, modifier: Modifier = Modifier, half: Boolean = false,
+    onClick: () -> Unit
+) {
+    val narrow = hubNarrow() || half
+    FRow(onClick, modifier, fill = Surf, minHeight = if (half) 40.dp else 30.dp, onMenu = onMenu) {
         Column(Modifier.width(56.dp)) {
             HubNum(time, hubHi(), if (time.length > 5) 11.5.sp else 12.5.sp)
             if (day != null) Text(raw = true, text = day, color = hubLow(), fontSize = 12.5.sp, maxLines = 1, softWrap = false)
@@ -642,7 +648,7 @@ internal fun HubBroadcastRow(time: String, day: String?, category: String, title
         if (!narrow) Text(raw = true, text = category, color = hubLow(), fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.width(100.dp))
         Column(Modifier.weight(1f)) {
             Text(raw = true, text = title, color = hubHi(), fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (narrow) Text(raw = true, text = channel, color = hubLow(), fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (narrow) Text(raw = true, text = if (half) "$category · $channel" else channel, color = hubLow(), fontSize = 12.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (!narrow) Text(raw = true, text = channel, color = hubMark(), fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.End, modifier = Modifier.width(140.dp))
         if (isTouch()) { if (onMenu != null) HubIconKey(AIcon.Bell, "Erinnern", reminder, onMenu) }

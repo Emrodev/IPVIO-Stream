@@ -40,7 +40,8 @@ import kotlinx.coroutines.coroutineScope
 
 /**
  * Favorites (T-390, T-403): the user's teams with their next game, their running and next games in two columns, the leagues with a table,
- * then players, sports and the latest results. "Find teams" and "All leagues" lead to the tabs Teams and Leagues.
+ * then players, sports and the latest results. "Find teams" and "All leagues" lead to the tabs Teams and Leagues. New view (T-749): the games of
+ * today are a part of their own, running, coming and finished, the later parts leave them out, and the table is the one of the first team's league.
  */
 @Composable
 internal fun HubMine(feed: SportFeed.State, hub: HubCtx, filter: HubFilter) {
@@ -79,20 +80,25 @@ internal fun HubMine(feed: SportFeed.State, hub: HubCtx, filter: HubFilter) {
     val watchable = if (filter.mine) everything.filter { !canRemind(it) || SportOnlyMine.shows(it) } else everything
     filter.Counts(SportFilterLogic.counts(watchable, false, { SportData.sportOf(it) }, { true }))
     val all = SportFilterLogic.filter(watchable, sports, false, { SportData.sportOf(it) }, { true })
+    val nowSec = System.currentTimeMillis() / 1000
+    val zone = General.zone()
+    val board = hubBoard()
     val liveNow = all.filter { it.state == 1 }.sortedBy { it.start }
-    val next = all.filter { canRemind(it) }.sortedBy { it.start }.take(30)
-    val results = all.filter { it.state == 2 }.sortedByDescending { it.start }.take(20)
+    val ymd = SportData.ymd(0, zone)
+    val (today, rest) = if (board) SportFilterLogic.todayFirst(all, { it.state }, { it.start }) { SportData.onDay(it, ymd, zone) } else emptyList<SportData.Game>() to all
+    val next = rest.filter { canRemind(it) }.sortedBy { it.start }.take(30)
+    val results = rest.filter { it.state == 2 }.sortedByDescending { it.start }.take(20)
     val teamsShown = favTeams.filter { f -> SportFilterLogic.matchesSport(sports, SportData.LEAGUES.firstOrNull { it.path == f.path }?.sport) }
     // T-321g: the page padding sits on the items (not in the list), so a card at the edge is not cut
     val pad = Modifier.padding(horizontal = DS.PageX)
-    val nowSec = System.currentTimeMillis() / 1000
-    val zone = General.zone()
     fun day(g: SportData.Game): String? = if (SportLogic.startsIn(1, g.start, nowSec, zone)) null else dayNumLabel(g.start)
     val favLeagues = SportFilterLogic.yourLeagues(SportHubFavs.leagues.filter { p -> SportData.LEAGUES.any { it.path == p } }, SportData.POPULAR.mapNotNull { n -> SportData.league(n)?.path })
         .mapNotNull { p -> SportData.LEAGUES.firstOrNull { it.path == p } }.filter { SportFilterLogic.matchesSport(sports, it.sport) }
+    val tables = (if (board) teamsShown.mapNotNull { f -> SportData.LEAGUES.firstOrNull { it.path == f.path } }.take(1) else emptyList()).plus(favLeagues.take(8)).distinctBy { it.path }
     val lay = hubLayout()
-    val cells = if (filter.mine) lay.order(liveNow).map { "l" + it.key } + lay.order(next.take(8)).map { "n" + it.key } + lay.order(results).map { "r" + it.key } else emptyList()
-    val heir = rememberCellHeir(filter.mine, cells) { hub.stay(SportHubLogic.Tab.FAVORITES) }
+    val keep = filter.mine || board
+    val cells = if (keep) lay.order(if (board) today else liveNow).map { "l" + it.key } + lay.order(next.take(8)).map { "n" + it.key } + lay.order(results).map { "r" + it.key } else emptyList()
+    val heir = rememberCellHeir(keep, cells) { hub.stay(SportHubLogic.Tab.FAVORITES) }
     Column(Modifier.fillMaxSize()) {   // T-743: room for the line under the list (not indented on purpose)
     LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(top = 2.dp, bottom = 20.dp)) {
         item(key = "th") { HubHead("Meine Teams", pad, count = favTeams.size.takeIf { it > 0 }, top = 2.dp, action = "Teams suchen") { hub.go(SportHubLogic.Tab.TEAMS) } }
@@ -101,7 +107,7 @@ internal fun HubMine(feed: SportFeed.State, hub: HubCtx, filter: HubFilter) {
         } else item(key = "teams") {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(9.dp), contentPadding = PaddingValues(horizontal = DS.PageX, vertical = 3.dp)) {
                 items(teamsShown, key = { it.key }) { f ->
-                    FavTeamCard(f, liveNow.firstOrNull { favInGame(f, it) }, next.firstOrNull { favInGame(f, it) }, Modifier.width(174.dp)) {
+                    FavTeamCard(f, liveNow.firstOrNull { favInGame(f, it) }, (today + next).firstOrNull { canRemind(it) && favInGame(f, it) }, Modifier.width(174.dp)) {
                         val l = SportData.LEAGUES.firstOrNull { it.path == f.path }
                         if (l != null && f.id.isNotBlank()) hub.nav.open(HubPage.Team(l, f.team()))
                     }
@@ -110,7 +116,10 @@ internal fun HubMine(feed: SportFeed.State, hub: HubCtx, filter: HubFilter) {
                 item(key = "add") { HubAddTile(FAV_CARD, Modifier.width(80.dp)) { hub.go(SportHubLogic.Tab.TEAMS) } }
             }
         }
-        if (liveNow.isNotEmpty()) {
+        if (today.isNotEmpty()) {
+            item(key = "dt") { HubHead("Heute", pad) }
+            hubCells(today, lay, { "l" + it.key }, pad) { g, mod -> GameCell(g, hub, heir.modifier("l" + g.key, mod)) }
+        } else if (!board && liveNow.isNotEmpty()) {
             item(key = "lt") { HubHead("Läuft jetzt", pad, count = liveNow.size) }
             hubCells(liveNow, lay, { "l" + it.key }, pad) { g, mod -> GameCell(g, hub, heir.modifier("l" + g.key, mod)) }
         }
@@ -122,7 +131,7 @@ internal fun HubMine(feed: SportFeed.State, hub: HubCtx, filter: HubFilter) {
             else if (next.isEmpty()) item(key = "ne") { Text("In den nächsten Tagen keine Spiele deiner Favoriten.", color = Tok.TextLow, fontSize = 13.sp, modifier = pad) }
             hubCells(next.take(8), lay, { "n" + it.key }, pad) { g, mod -> GameCell(g, hub, heir.modifier("n" + g.key, mod), day = day(g)) }
         }
-        if (favLeagues.isNotEmpty()) item(key = "leagues") { MyLeagues(favLeagues.take(8), SportHubFavs.leagues.isNotEmpty(), feed, hub, pad) }
+        if (tables.isNotEmpty()) item(key = "leagues") { MyLeagues(favLeagues.take(8), tables, SportHubFavs.leagues.isNotEmpty(), feed, hub, pad) }
         val players = SportHubFavs.players.toList()
         if (players.isNotEmpty()) item(key = "players") {
             Column(pad) {
@@ -156,9 +165,9 @@ private val FAV_CARD = 100.dp
 private fun <T> Chips(items: List<T>, chip: @Composable (T) -> Unit) =
     FlowRow(horizontalArrangement = Arrangement.spacedBy(7.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) { items.forEach { chip(it) } }
 
-/** The user's leagues as tiles, beside them the top of the table of the chosen one. Without favourites the popular leagues. */
+/** The user's leagues as tiles, beside them the top of the table of one of [tables]. Without favourites the popular leagues. */
 @Composable
-private fun MyLeagues(leagues: List<SportData.League>, own: Boolean, feed: SportFeed.State, hub: HubCtx, pad: Modifier) {
+private fun MyLeagues(leagues: List<SportData.League>, tables: List<SportData.League>, own: Boolean, feed: SportFeed.State, hub: HubCtx, pad: Modifier) {
     val counts = SportFilterLogic.leagueCounts(current(feed.games), { it.league }, { it.state })
     val tiles = @Composable { m: Modifier ->
         Column(m) {
@@ -171,8 +180,8 @@ private fun MyLeagues(leagues: List<SportData.League>, own: Boolean, feed: Sport
     }
     Column(pad) {
         HubHead(if (own) "Meine Ligen" else "Beliebte Ligen", action = "Alle Ligen") { hub.go(SportHubLogic.Tab.LEAGUES) }
-        if (hubNarrow()) { tiles(Modifier.fillMaxWidth()); LeagueTable(leagues, 5, hub, Modifier.fillMaxWidth()) }
-        else Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) { tiles(Modifier.weight(1f)); LeagueTable(leagues, 5, hub, Modifier.weight(1f)) }
+        if (hubNarrow()) { tiles(Modifier.fillMaxWidth()); LeagueTable(tables, 5, hub, Modifier.fillMaxWidth()) }
+        else Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) { tiles(Modifier.weight(1f)); LeagueTable(tables, 5, hub, Modifier.weight(1f)) }
     }
 }
 
@@ -250,15 +259,18 @@ private fun FavTeamCard(f: SportHubFavs.TeamFav, live: SportData.Game?, next: Sp
 
 /**
  * All leagues (T-262e, opened from My teams & leagues): left the top leagues of the chosen sport as tiles and the other competitions as chips,
- * right the table with a league choice. OK on a tile or chip opens the league, OK on a table row the team.
+ * right the table with a league choice. OK on a tile or chip opens the league, OK on a table row the team. New view (T-749): a list with
+ * the games and the table of the league beside it ([HubLeaguePanes]); a narrow screen keeps the tiles.
  */
 @Composable
-internal fun HubLeagues(hub: HubCtx, filter: HubFilter) {
+internal fun HubLeagues(feed: SportFeed.State, hub: HubCtx, filter: HubFilter) {
     val isFav = { l: SportData.League -> SportHubFavs.leagues.contains(l.path) }
     filter.Counts(SportFilterLogic.counts(SportData.LEAGUES, filter.favOnly, { it.sport }, isFav))
     val shown = SportFilterLogic.filter(SportData.LEAGUES, filter.sports, filter.favOnly, { it.sport }, isFav)
     val (top, other) = SportFilterLogic.splitLeagues(shown, { it.name }, SportData.POPULAR)
     val ordered = top + other
+    val narrow = hubNarrow()
+    if (hubBoard() && !narrow && ordered.isNotEmpty()) return HubLeaguePanes(top, other, feed, hub)
     var chosen by remember { mutableStateOf<String?>(null) }
     val curPath = SportFilterLogic.chosenLeague(ordered.map { it.path }, chosen)
     val cur = ordered.firstOrNull { it.path == curPath }
@@ -267,18 +279,13 @@ internal fun HubLeagues(hub: HubCtx, filter: HubFilter) {
         value = null
         if (cur != null) value = SportStandings.fetch(cur)
     }
-    val narrow = hubNarrow()
     Column(Modifier.fillMaxSize()) {
-        // A function, not a stored lambda: see HubTabTools
-        @Composable fun table(high: Dp) {
-            if (cur != null && !narrow) HubDropdown("Tabelle", cur.name, ordered.map { it.name }, ordered.indexOf(cur), active = false, height = high) { chosen = ordered[it].path }
-        }
         HubTabTools(classic = {
             Row(Modifier.fillMaxWidth().padding(horizontal = DS.PageX), verticalAlignment = Alignment.CenterVertically) {
                 HubHead("Alle Ligen", Modifier.weight(1f), count = ordered.size, top = 2.dp)
-                table(28.dp)
+                if (cur != null && !narrow) HubDropdown("Tabelle", cur.name, ordered.map { it.name }, ordered.indexOf(cur), active = false, height = 28.dp) { chosen = ordered[it].path }
             }
-        }) { table(HUB_TOOL) }
+        }) { }
         if (ordered.isEmpty()) {
             Box(Modifier.padding(horizontal = DS.PageX)) { HubEmpty(AIcon.Info, "Keine Treffer", "Den Filter findest du oben rechts.", "Filter zurücksetzen") { filter.reset(); hub.stay(SportHubLogic.Tab.LEAGUES) } }
             return@Column

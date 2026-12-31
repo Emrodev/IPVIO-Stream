@@ -143,6 +143,14 @@ internal fun HubChannels(hub: HubCtx, filter: HubFilter) {
         (if (set.isEmpty()) e.shows else set).forEach { toggleShowReminder(ctx, it) }
     }
 
+    // T-749: the coming shows in two columns in the new view, so twice as many; a show that ends or begins hands the cursor on
+    val board = hubBoard()
+    val cols = if (board) hubColumns() else 1
+    val few = SOON * cols
+    val running = now.take(10)
+    val later = soon.take(if (allSoon) 60 else few)
+    val cells = if (!board || query.isNotBlank()) emptyList() else listOf("ta") + running.map { "t" + it.id } + (if (soon.size > few) listOf("ua") else emptyList()) + later.map { "u" + it.id }
+    val heir = rememberCellHeir(board, cells) { hub.stay(SportHubLogic.Tab.CHANNELS) }
     Column(Modifier.fillMaxSize()) {
         // A function, not a stored lambda: see HubTabTools
         @Composable fun RowScope.tools() {
@@ -172,25 +180,27 @@ internal fun HubChannels(hub: HubCtx, filter: HubFilter) {
                 }
                 return@LazyColumn
             }
-            item(key = "tvh") { HubHead("Sport im TV-Programm", pad, count = now.size.takeIf { it > 0 }, top = 2.dp, action = "Alle Sportsender", onAction = openAll) }
+            item(key = "tvh") { HubHead("Sport im TV-Programm", heir.modifier("ta", pad), count = now.size.takeIf { it > 0 }, top = 2.dp, action = "Alle Sportsender", onAction = openAll) }
             if (entries == null) item(key = "tvl") { Box(pad) { HubLoading("Lade …") } }
             else if (now.isEmpty()) item(key = "tvn") {
                 Text(if (Xmltv.channelCount == 0) "TV-Guide wird noch geladen" else "Gerade läuft keine passende Sendung.", color = Tok.TextLow, fontSize = 13.sp, modifier = pad.padding(vertical = 4.dp))
             } else item(key = "tvt") {
                 Box(pad) {
-                    HubGrid(now.take(10), 5) { e, m ->
+                    HubGrid(running, 5) { e, m ->
                         val s = e.shows.firstOrNull { it.prog.start <= nowSec } ?: e.shows[0]
-                        HubChannelTile(channelLabel(e), e.title, hhmm(s.prog.start) + " – " + hhmm(s.prog.end), SportFilterLogic.progress(s.prog.start, s.prog.end, nowSec), m) { open(e) }
+                        HubChannelTile(channelLabel(e), e.title, hhmm(s.prog.start) + " – " + hhmm(s.prog.end), SportFilterLogic.progress(s.prog.start, s.prog.end, nowSec), heir.modifier("t" + e.id, m)) { open(e) }
                     }
                 }
             }
             if (soon.isNotEmpty()) {
-                item(key = "ut") { HubHead("Kommende Sendungen", pad, action = if (soon.size <= SOON) null else if (allSoon) "Weniger" else "Alle anzeigen") { allSoon = !allSoon } }
-                val later = soon.take(if (allSoon) 60 else SOON)
-                val laterKeys = LazyKeysLogic.uniqueBy(later) { "u" + it.id }   // T-263, T-490: unique LazyColumn keys
-                items(later.size, key = { laterKeys[it] }) { i ->
-                    val e = later[i]
-                    Box(pad.padding(bottom = 4.dp)) { EntryRow(e, nowSec, zone, { remind(e) }) { open(e) } }
+                item(key = "ut") { HubHead("Kommende Sendungen", heir.modifier("ua", pad), action = if (soon.size <= few) null else if (allSoon) "Weniger" else "Alle anzeigen") { allSoon = !allSoon } }
+                if (cols > 1) hubCells(later, cols, { "u" + it.id }, pad) { e, m -> EntryRow(e, nowSec, zone, { remind(e) }, heir.modifier("u" + e.id, m), half = true) { open(e) } }
+                else {
+                    val laterKeys = LazyKeysLogic.uniqueBy(later) { "u" + it.id }   // T-263, T-490: unique LazyColumn keys
+                    items(later.size, key = { laterKeys[it] }) { i ->
+                        val e = later[i]
+                        Box(pad.padding(bottom = 4.dp)) { EntryRow(e, nowSec, zone, { remind(e) }, heir.modifier("u" + e.id, Modifier)) { open(e) } }
+                    }
                 }
                 if (!touch) item(key = "hint") { Text("Menü: Erinnern", color = Tok.TextLow, fontSize = 12.sp, modifier = pad.padding(top = 2.dp)) }
             }
@@ -217,13 +227,13 @@ private fun toggleShowReminder(ctx: android.content.Context, s: SportLogic.Slot)
 
 /** Row of one entry: time, day or "Live", sport, title, channel or number of channels, bell. */
 @Composable
-private fun EntryRow(e: ShowEntry, nowSec: Long, zone: java.util.TimeZone, onMenu: () -> Unit, onClick: () -> Unit) {
+private fun EntryRow(e: ShowEntry, nowSec: Long, zone: java.util.TimeZone, onMenu: () -> Unit, modifier: Modifier = Modifier, half: Boolean = false, onClick: () -> Unit) {
     val live = e.liveAt(nowSec)
     val day = if (live) Lang.tr("Live") else if (SportLogic.startsIn(1, e.start, nowSec, zone)) null else dayNumLabel(e.start)
     HubBroadcastRow(
         hhmm(e.start), day, Lang.tr(e.cat), e.title, channelLabel(e),
         e.shows.any { SportAlerts.hasReminder(SportReminderLogic.broadcastKey(it.ch.id, it.prog.start)) },
-        onMenu = if (live) null else onMenu, onClick = onClick
+        onMenu = if (live) null else onMenu, modifier = modifier, half = half, onClick = onClick
     )
 }
 

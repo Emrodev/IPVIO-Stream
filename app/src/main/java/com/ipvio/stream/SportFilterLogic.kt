@@ -60,6 +60,15 @@ object SportFilterLogic {
         return (live + up + fin).take(limit)
     }
 
+    /**
+     * T-749 (step 3): [items] split into the games of today (running ones first, also those that began yesterday, then the coming ones, then the
+     * finished ones, latest first) and all others in their order. [stateOf] as in [yourGames].
+     */
+    fun <T> todayFirst(items: List<T>, stateOf: (T) -> Int, startOf: (T) -> Long, isToday: (T) -> Boolean): Pair<List<T>, List<T>> {
+        val (today, rest) = items.partition { stateOf(it) == 1 || isToday(it) }
+        return yourGames(today, stateOf, startOf, { true }, limit = today.size) to rest
+    }
+
     /** Live and total games of one league, for the line "N live · N today" of the Overview. */
     class LeagueCount(val live: Int, val total: Int)
 
