@@ -1,22 +1,28 @@
 ## UPDATE 2026-12-31 - T-750c fast start with several playlists (branch claude/t742c-snapshot-multi-playlist)
 
-- `docs/tasks/T-750c-snapshot-multi-playlist.md`, B-1163, TESTING T749c. Step c of the plan "Home at once at every start" (now T-749; the branch name keeps the old number, as does the first commit). Steps a, b and d run in parallel sessions on the same files.
+- `docs/tasks/T-750c-snapshot-multi-playlist.md`, B-1163, TESTING T750c. Step c of the plan "Home at once at every start" (now T-750; the branch name keeps the old number, as does the first commit). Steps a, b and d run in parallel sessions on the same files.
 - **Not device tested.** Next: device steps of the task file.
 
 ## UPDATE 2026-12-31 - T-750b read ahead while "Who's watching?" is on screen (branch claude/t742b-read-ahead-profile-pick)
 
-- `docs/tasks/T-750b-read-ahead-profile-pick.md`, B-1162, TESTING T749b. Step b of the start plan (T-749); steps a, c and d run in other sessions on their own branches.
+- `docs/tasks/T-750b-read-ahead-profile-pick.md`, B-1162, TESTING T750b. Step b of the start plan (T-750); steps a, c and d run in other sessions on their own branches.
 - Numbers: first T-742b / B-1155; the Sports Hub plans (entry below) took them, so now T-750b / B-1162 as in the plan file of step a. The branch name keeps t742b.
 - Run here: `testDebugUnitTest` 5,313 tests, 0 failed, 3 skipped (`StartupLogicTest` 38 of them); behaviour-check, ui-check, focus-check, untranslated-check, protected-check and english-check clean. No APK built, Android Lint not run. **Not device tested.**
 - Next: device steps of the task file.
 
 ## UPDATE 2026-12-31 - T-750a the log says why a start was slow (branch claude/t742a-start-reason-log)
 
-- Plan `T-749-instant-home-PLAN.md`, approved 2026-12-31, one session per step (a to d in parallel). Step a implemented: B-1161, TESTING T749a.
+- Plan `T-750-instant-home-PLAN.md`, approved 2026-12-31, one session per step (a to d in parallel). Step a implemented: B-1165, TESTING T750a.
 - Run here: `testDebugUnitTest` 5,313 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean. Android Lint not run. **Not device tested.** No website row (diagnostics lines only).
-- Numbers: the plan was renumbered to T-749 (a = B-1165, b to d = B-1162 to B-1164, TESTING T749a to T749d), because T-742 to T-748 and B-1154 to B-1160 belong to the Sports Hub plans. The branch name keeps t742a. Next free: T-750, B-1165.
-- With T-749c: `readHomeSnapshot` then reads with several playlists too, so the reason "several playlists" goes away there.
+- Numbers: the plan was renumbered to T-750 (a = B-1165, b to d = B-1162 to B-1164, TESTING T750a to T750d), because T-742 to T-748 and B-1154 to B-1160 belong to the Sports Hub plans. The branch name keeps t742a. Next free: T-750, B-1165.
+- With T-750c: `readHomeSnapshot` then reads with several playlists too, so the reason "several playlists" goes away there.
 - Next: device steps of step a in the plan file; then the log decides the order of the other steps.
+
+## UPDATE 2026-12-31 - T-742 "Hide results" on the game page (branch feature/t-742-hide-results-complete)
+
+- Implemented: `docs/tasks/T-742-hide-results-complete.md` (decisions, additions, limits), B-1154 (B-357 text corrected), TESTING T742.
+- Run here: `testDebugUnitTest` 5,312 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean. Android Lint not run. **Not device tested.**
+- Next: review and pull request into `dev`; device steps of B-1154.
 
 ## UPDATE 2026-12-31 - T-749 Sports Hub: one frame, cleaner lists, more to customize (branch dev, documentation only)
 
