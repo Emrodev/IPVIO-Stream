@@ -110,6 +110,10 @@ Settings > Live TV, TV guide: "Correct the TV guide's time zone automatically", 
 
 Settings > Live TV, reminders. Names are matched as whole words against programme titles of the loaded TV guide, optionally also descriptions. Searched while the app is open: after a guide load, after a change and every 30 minutes. Names are stored per profile and are part of the backup.
 
+## Reminder time of the Sports Hub
+
+Settings > Sports Hub > Alerts: 5, 10 (default), 15 or 30 minutes before the start, for marked games and shows and for "Your team plays soon". Stored per profile (`lead` in `ipvio_sportalerts`), part of the backup and of "Reset all settings". Live TV reminders have their own lead time.
+
 ## Event times from channel names
 
 Settings > Live TV, off by default. For channels without a guide: a name such as `NCAAB 001 | TEAM A @ TEAM B | 12.18 11:00 AM` is shown as a programme (3 hours assumed) and listed under "Events by time". "Time zone of channel names" applies to names without one (default: the app's time zone). Numeric dates that could be read both ways are read month first with AM/PM or a US zone, else day first.

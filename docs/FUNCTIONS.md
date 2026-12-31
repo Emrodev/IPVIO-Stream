@@ -166,7 +166,8 @@ Scores, schedules, tables, teams and players come from ESPN, an unofficial sourc
 | Favorite teams, competitions, players, sports | **Sports > Favorites** | none |
 | Alerts at kick-off and goals | **Settings > Sports Hub > Alerts** | on, 30 s delay |
 | OK on an alert opens the channel | same page | on |
-| Reminder for single games | Menu key on a game | – |
+| Reminder for single games and shows, also with the app closed | Menu key on a game or show | – |
+| How early reminders and "plays soon" come | **Settings > Sports Hub > Alerts > Remind me** | 10 minutes before |
 | Conference: two to four running games side by side | **Sports > Live > Conference** | two games with a channel must run; one connection per game |
 | Score overlay over any program | Page of the game | off |
 | Running games over the live picture (score, minute, channel; OK switches) | Live TV player: menu, optional button "Games", color key | menu only |

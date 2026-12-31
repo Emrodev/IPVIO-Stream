@@ -1,3 +1,10 @@
+## UPDATE 2026-12-31 - T-752 reminders of the Sports Hub (branch feature/t-752-reminders)
+
+- Session 3 of the Sports Hub plan: lead time 5, 10, 15 or 30 minutes and notifications with the app closed. `docs/tasks/T-752-sports-reminders.md`, B-1167, TESTING T752.
+- Run here: `testDebugUnitTest` 5,410 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean. Android Lint not run. **Not device tested**; whether Fire TV shows the notification is unverified.
+- Open: `docs/redesign/tools/AppShotTest.kt.txt` still names `MainActivity` (now `AppActivity`), so `shots.sh` does not compile.
+- Next: device steps of the task file.
+
 ## UPDATE 2026-12-31 - Sports Hub tasks merged into dev (T-742, T-743, T-746, T-747, T-748)
 
 - Merged on the user's request: pull requests #670, #672, #674, #671 and #673, without a review. **None is device tested.**
