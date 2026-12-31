@@ -126,6 +126,7 @@ A bug fix needs a row only when a page describes the old behaviour or a workarou
 | T-703 | pages about channel logos and privacy | New: "Add channel logos" (off by default) and "Own logo" in the channel menu |
 | T-740 | pages about the look of the app | New: Settings > Design and color > "App icon", eight icons with TV banner; some devices show the change only after a restart, a pinned icon may have to be pinned again |
 | T-739 | pages about Discover | Two large buttons "Like" and "Dislike" (before "More like this" and "Not interested") above "Play", "More info", "Trailer", "My list", "Next"; new screenshot |
+| T-741 | pages about filters and Stalker portals | A filter in a portal category goes on loading by itself: "... of ... titles searched", "Searching more titles …", "No results so far" and the button "Keep searching" |
 | T-702 | pages about wrong times in the TV guide | The app corrects a time-zone shift of the provider's guide by itself; switch and "Detected correction" |
 | T-701 | pages about reminders and the TV guide | New: "Automatic reminders"; holding OK on a programme > "Remind automatically …" |
 | T-700 | pages about Live TV, the TV guide and event or pay-per-view channels | New switch "Event times from channel names" (off by default), the time zone choice and the category "Events by time" |

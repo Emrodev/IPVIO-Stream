@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Stalker portals: a filter in a category (year, rating, genre, language) now also finds titles that are not loaded yet (T-741). Before, it searched only the titles loaded so far; without a hit among them the app said "There are no titles here with these filters." and loaded nothing more. Now it goes on loading, shows "126 of 600 titles searched", and after 10 portions without enough results asks with "Keep searching". Tested on the emulator with a simulated portal, not on a device.
+
 ## 1.7 (versionCode 26)
 
 - Release: `versionCode` 26, `versionName` 1.7.

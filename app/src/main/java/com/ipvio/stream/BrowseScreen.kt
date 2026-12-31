@@ -110,6 +110,14 @@ class BrowseState(req0: BrowseReq) {
     internal var lastLangs: Pair<List<Item>, List<String>>? = null
     /** T-553: [lastLangs] was counted with the language index ([LangVersions.ready]); without it only the shown versions count. */
     internal var lastLangsFull = false
+    /** T-741: portal category: what [ReadAhead] does for the current choice, and whether the portal has more (with its number of titles, if it gives one). */
+    internal var more by mutableStateOf(BrowseMoreLogic.Step.STOP)
+    internal var moreLeft by mutableStateOf(false)
+    internal var moreTotal by mutableStateOf<Int?>(null)
+    /** Counts "Keep searching"; each press allows [BrowseMoreLogic.MAX_STEPS] further portions. */
+    internal var moreAsked by mutableIntStateOf(0)
+    internal var moreSteps = 0
+    internal var moreFor: Any? = null
 }
 
 internal data class BrowseKey(val sort: Int, val minRi: Int, val year: String, val genre: String?, val country: String?, val ver: Int, val source: Int = -1, val lang: String? = null)
@@ -394,9 +402,11 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
     var dbRetry by remember { mutableIntStateOf(0) }
     // T-400: the choice the shown list was computed for, as state: a new list equal to the old one changes nothing else
     var shownKey by remember { mutableStateOf<BrowseKey?>(null) }
+    // T-741: and the request; compared by identity (a request holds the whole title list)
+    var shownReq by remember { mutableStateOf<BrowseReq?>(null, referentialEqualityPolicy()) }
     val listOrNull by produceState(state.lastList?.takeIf { state.lastKey == key && state.lastReq === req }, req, key, dbRetry) {
         // T-108e: the paged list of the return from the detail page is kept with its page cache (S6); only for the same request
-        if (dbRetry == 0 && state.lastKey == key && state.lastReq === req && (state.lastList as? BrowsePaged)?.broken == false) { shownKey = key; return@produceState }
+        if (dbRetry == 0 && state.lastKey == key && state.lastReq === req && (state.lastList as? BrowsePaged)?.broken == false) { shownKey = key; shownReq = req; return@produceState }
         value = withContext(Dispatchers.Default) {
             // T-610: a new choice ends this pass (before, it ran to its end beside the new one)
             val stop: () -> Unit = { ensureActive() }
@@ -410,14 +420,18 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                 filterAndSort(req.items, key, stop).also { SpeedLog.since("S2", "category list filtered and sorted", t0, it.size) }   // T-108b
             }
         }.also { state.lastKey = key; state.lastList = it; state.lastReq = req }
-        shownKey = key
+        shownKey = key; shownReq = req
     }
     val list = listOrNull.orEmpty()
     val ready = listOrNull != null
     // T-400: titles the open year window shows; null while the list for the new choice is still computed
     val hits = if (ready && shownKey == key) list.size else null
     val paged = list as? BrowsePaged
-    ReadAhead(state, list, ready, gridState, listState)
+    ReadAhead(state, list, ready && shownKey == key && shownReq === req, shownKey, gridState, listState)
+    // T-741: a filter over a portal category that is not fully loaded: how far it has searched, and whether it goes on by itself
+    val searched = if (state.moreLeft && ready && list.size < req.items.size) moreCount(req.items.size, state.moreTotal) else null
+    val searchPaused = searched != null && state.more == BrowseMoreLogic.Step.PAUSE
+    val searchOn: () -> Unit = { StalkerMore.askAgain(); state.moreAsked++ }
     // T-108e: back to the old path when a page fails
     LaunchedEffect(paged?.broken) { if (paged?.broken == true) { state.lastKey = null; state.lastList = null; dbRetry++ } }
 
@@ -527,6 +541,10 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                 Text(req.title, color = Color.White, fontSize = spx(38), fontWeight = FontWeight.ExtraBold, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false))
                 Text(if (ready) "${list.size} Titel" else "Lade …", color = Muted, fontSize = 16.sp)
+                if (searched != null && list.isNotEmpty()) {
+                    if (!Design.narrow) Text(searched, color = Muted, fontSize = 16.sp, maxLines = 1)
+                    if (searchPaused) SmallPill(MORE_GO_ON) { runCatching { filterFocus.requestFocus() }; searchOn() }
+                }
                 // New info from the genre detection: re-sort only on request so nothing shifts under the cursor
                 if ((newer || rereading) && ready) SmallPill(if (rereading) "Wird neu geladen …" else "Neue Infos · aktualisieren") {
                     val show = { v: Int -> state.ver = v; state.focused = 0; restoreIdx = 0; jumpTick++; jumpFirst = true }
@@ -664,10 +682,15 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
                 if (ready && list.isEmpty()) Box(Modifier.fillMaxSize().onPreviewKeyEvent { e ->
                     if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionUp) { toFilters(); true } else false
                 }, contentAlignment = Alignment.Center) {
-                    EmptyState(AIcon.Sliders, "Keine Treffer", "Mit diesen Filtern gibt es hier keine Titel.", action = "Filter zurücksetzen") {
-                        runCatching { filterFocus.requestFocus() }
-                        state.minRi = 0; state.yearFrom = 0; state.yearTo = 0; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.sort = defaultSort(req)
-                    }
+                    KeyGroup { group -> Column(group, horizontalAlignment = Alignment.CenterHorizontally) {
+                        // T-741: "no titles here" only once the whole category was searched
+                        val title = if (searched == null) "Keine Treffer" else if (searchPaused) MORE_NONE_YET else MORE_SEARCHING
+                        EmptyState(AIcon.Sliders, title, searched ?: "Mit diesen Filtern gibt es hier keine Titel.", action = "Filter zurücksetzen") {
+                            runCatching { filterFocus.requestFocus() }
+                            state.minRi = 0; state.yearFrom = 0; state.yearTo = 0; state.genre = null; state.country = null; state.lang = null; BrowseLangPrefs.set(ctx, browseKind, null); state.source = -1; state.sort = defaultSort(req)
+                        }
+                        if (searchPaused) SmallPill(MORE_GO_ON) { runCatching { filterFocus.requestFocus() }; searchOn() }
+                    } }
                 }
                 if (!ready) {
                     // Loading skeleton in the shape of the grid until the list is computed in the background
@@ -745,7 +768,7 @@ var restoreIdx by remember { mutableIntStateOf(state.focused) }
  * changes on every step, and read in the body of [BrowseScreen] it recomposed the whole screen on every step.
  */
 @Composable
-private fun ReadAhead(state: BrowseState, list: List<Item>, ready: Boolean, gridState: LazyGridState, listState: androidx.compose.foundation.lazy.LazyListState) {
+private fun ReadAhead(state: BrowseState, list: List<Item>, settled: Boolean, key: BrowseKey?, gridState: LazyGridState, listState: androidx.compose.foundation.lazy.LazyListState) {
     val paged = list as? BrowsePaged
     // T-108e: read ahead around the focus (pages of the database list)
     // T-224f (M1): on touch nothing is focused while the finger scrolls, so the pages and the Stalker "load more" follow the visible range
@@ -761,8 +784,17 @@ private fun ReadAhead(state: BrowseState, list: List<Item>, ready: Boolean, grid
     LaunchedEffect(paged, readRange) { paged?.want(readRange.first, readRange.last) }
 
     // Stalker portal: near the end of the list fetch the next titles of the category (like IPTVnator when scrolling)
-    LaunchedEffect(readRange.last, list.size) {
-        if (ready && list.isNotEmpty() && BrowseDbLogic.nearEnd(readRange.last, list.size, StalkerMore.AHEAD)) StalkerMore.wantMore(state)
+    // T-741: also with no hit among the loaded titles, and again after a portion that brought none
+    LaunchedEffect(readRange.last, list.size, settled, key, state.req.items.size, StalkerMore.loading, state.moreAsked) {
+        val at = Triple(key, readRange.last, state.moreAsked)
+        if (state.moreFor != at) { state.moreFor = at; state.moreSteps = 0 }
+        val (rest, total) = StalkerMore.left(state)
+        val needed = BrowseMoreLogic.needed(state.req.items.size, list.size, BrowseDbLogic.nearEnd(readRange.last, list.size, StalkerMore.AHEAD))
+        val step = BrowseMoreLogic.step(settled, StalkerMore.loading, needed, rest, state.moreSteps)
+        state.moreLeft = rest != BrowseMoreLogic.Rest.NONE; state.moreTotal = total
+        if (step == BrowseMoreLogic.Step.KEEP) return@LaunchedEffect
+        state.more = step
+        if (step == BrowseMoreLogic.Step.LOAD) { state.moreSteps++; StalkerMore.wantMore(state) }
     }
 }
 
