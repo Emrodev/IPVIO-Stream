@@ -1,3 +1,9 @@
+## UPDATE 2026-12-31 - T-742b read ahead while "Who's watching?" is on screen (branch claude/t742b-read-ahead-profile-pick)
+
+- `docs/tasks/T-742b-read-ahead-profile-pick.md`, B-1155, TESTING T742b. Step b of the start plan (T-742); steps a, c and d run in other sessions on their own branches.
+- Run here: see the test results of the pull request. **Not device tested.**
+- Next: device steps of the task file.
+
 ## UPDATE 2026-12-30 - T-741 filter in a portal category (branch fix/filter-keeps-loading)
 
 - `docs/tasks/T-741-filter-keeps-loading.md`, B-1153. Reproduced and tested on the emulator with the mock portal; **not device tested**. Visible change: the maintainer decides. Next free: T-742, B-1154 (T-740 and B-1152 belong to #661).

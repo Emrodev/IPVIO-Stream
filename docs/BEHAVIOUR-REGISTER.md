@@ -2621,7 +2621,7 @@ _T-392: look, order of the first step and place of the content types changed, se
 - Marker: `runCatching { PlaylistStore.deleteProfileHomeFiles(c.applicationContext, id) }` in `app/src/main/java/com/ipvio/stream/Profiles.kt`
 - Marker: `if (all.isEmpty() || all !== channels || profile != Profiles.active) return` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
 - Test steps (TV): 1. Start the app, stay on the home page for 15 s, force-stop it. 2. Start it 5 times: the home rows show without a long skeleton; no crash. 3. Right after the rows show, press OK on a movie: its page opens about 2 s later. 4. Switch parental control on (hide adult content) with an adult title on a home row, restart: the title is not shown. 5. Delete the playlist: no snapshot rows of it at the next start. 6. Profile with its own history: its own rows at its start. 7. Delete a second profile, add a new one, switch to it and restart: none of the deleted profile's rows show. 8. With two profiles whose home rows differ, stay on one profile's home page for 3 s, switch to the other at once, then restart the app twice: each profile always shows its own rows.
-- Status: steps 1–2 device tested on a Smart TV Pro (release-like build, 25 starts without a crash plus 5 recorded, 13 Dec 2026). On a second Smart TV Pro (13 Dec 2026): step 3 tested for "Watch now" (held, then played); step 4 tested only without an adult title on a home row (6 starts, no crash, list filtered); step 6 tested (each profile read only its own snapshot); step 7 tested after the fix (the new profile showed its own rows). Step 5 **not device tested**. JVM test `HomeSnapshotLogicTest` 17/17.
+- Status: steps 1–2 device tested on a Smart TV Pro (release-like build, 25 starts without a crash plus 5 recorded, 13 Dec 2026). On a second Smart TV Pro (13 Dec 2026): step 3 tested for "Watch now" (held, then played); step 4 tested only without an adult title on a home row (6 starts, no crash, list filtered); step 6 tested (each profile read only its own snapshot); step 7 tested after the fix (the new profile showed its own rows). Step 5 **not device tested**. JVM test `HomeSnapshotLogicTest` 17/17. Start with "Who's watching?": B-1155.
 
 
 ### B-290 The stored covers are read at launch, before the cached home rows (T-285d)
@@ -7499,6 +7499,17 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `HeroButton(S.LIKE, AIcon.ThumbUp, false, Modifier.widthIn(min = dpx(F.RATE_WIDTH)), F.RATE_HEIGHT, showText = true)` in `app/src/main/java/com/ipvio/stream/DiscoverScreen.kt`
 - Marker: `HeroButton(S.DISLIKE, AIcon.ThumbDown, false, Modifier.widthIn(min = dpx(F.RATE_WIDTH)), F.RATE_HEIGHT, showText = true)` in `app/src/main/java/com/ipvio/stream/DiscoverScreen.kt`
 - Test steps (**not device tested**): see `docs/tasks/T-739-discover-rating-row.md`.
+
+### B-1155 The start is read ahead while "Who's watching?" is on screen (T-742b)
+
+- Expected: with the profile question (two or more profiles, or a PIN at start) the stored playlist and the home snapshot (B-289) of the profile used last are read while the question is on screen. Choosing that profile (with its PIN, when it asks for one): Home shows its rows without the loading skeleton. Also after a very fast choice "Add playlist" never opens when a playlist is saved. Choosing another profile restarts the app as before; its Home shows its own rows, never one of the profile before. Before the choice and before the PIN nothing of the playlist is shown, and the diagnostics log gets no titles, names or addresses. A memory warning (also leaving the app) while the question is open drops what was read ahead (log "Start: memory warning at the profile question, read-ahead dropped"); the start then reads as without the read-ahead. A Kids profile gains the shorter list load only. A process that still has the list in memory reads nothing ahead. Without the question nothing changes.
+- Marker: `val readAhead = StartupLogic.readAhead(pick, PlaylistStore.hasData, PlaylistStore.loading)` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `PlaylistStore.savedUrl(c)   // T-742b: waits for the read-ahead to fill the lists` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `PlaylistStore.readAheadKept()` in `app/src/main/java/com/ipvio/stream/MainActivity.kt`
+- Marker: `runCatching { PlaylistStore.dropReadAhead() }` in `app/src/main/java/com/ipvio/stream/Mem.kt`
+- Marker: `if (!readAheadGate.memoryWarning()) return` in `app/src/main/java/com/ipvio/stream/PlaylistStore.kt`
+- Marker: `fun storedMergeSeasons(c: Context): Boolean` in `app/src/main/java/com/ipvio/stream/Store.kt`
+- Test steps (**not device tested**): see `docs/tasks/T-742b-read-ahead-profile-pick.md`.
 
 ### B-1153 A filter in a portal category goes on loading until it has results (T-741)
 

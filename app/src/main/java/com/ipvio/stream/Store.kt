@@ -125,17 +125,23 @@ object AppSettings {
     val searchHistory = mutableStateListOf<String>()
     private fun prefs(c: Context) = Profiles.sp(c, "ipvio_settings")
 
+    /** T-742b: "Combine seasons" as [init] takes it, read alone and nothing stored: the read-ahead while "Who's watching?" is open. */
+    fun storedMergeSeasons(c: Context): Boolean {
+        val p = prefs(c)
+        val old = c.getSharedPreferences("ipvio", Context.MODE_PRIVATE)
+        return StartupLogic.mergeSeasons(
+            if (p.contains("merge_seasons")) p.getBoolean("merge_seasons", false) else null,
+            old.contains("lists_enc") || old.contains("lists")
+        )
+    }
+
     fun init(c: Context) {
         val p = prefs(c)
         // Default: provider categories; automatic genres only if chosen (setting or view "Categories")
         ipvioFilter = p.getBoolean("ipvio_filter", false)
         // #151: "Combine seasons" is on for new installs only. Users with a saved playlist keep off (their series ids stay).
         // The first start decides and stores the value once, so it does not change when a playlist is added later.
-        if (!p.contains("merge_seasons")) {
-            val old = c.getSharedPreferences("ipvio", Context.MODE_PRIVATE)
-            val existingUser = old.contains("lists_enc") || old.contains("lists")
-            p.edit().putBoolean("merge_seasons", !existingUser).apply()
-        }
+        if (!p.contains("merge_seasons")) p.edit().putBoolean("merge_seasons", storedMergeSeasons(c)).apply()
         mergeSeasons = p.getBoolean("merge_seasons", false)
         // T-109: the content question is on until the user switches it by hand ("choose_content_set" marks that choice).
         // An earlier build stored "choose_content" = false for users with a saved playlist; that value is ignored.
