@@ -1,0 +1,70 @@
+# T-755 – Sports Hub: one search
+
+IDs: B-1170, TESTING T755. Session 7 of the Sports Hub plan. Builds on step 1 of `T-749-sports-hub-own-app.md` (branch `feature/t-749-1-frame`).
+
+## Goal
+
+Type a team, a competition or a game once and get schedule, live state and channel.
+
+## Facts, checked in the code
+
+- The Channels tab searches the entries of the TV guide and the names of the sports channels (`SportChannels.kt`), nothing else.
+- The Teams tab searches the table of one league at a time (`HubTeams` in `SportMine.kt`).
+- Team lists come from `SportStandings.fetch`: kept for five minutes per league, then asked again.
+- Stored days: `SportData.peek` per league and day. Newest version of a game: `SportFeed.latest`.
+- 15 team leagues are switched on in a new profile. ESPN has 39 of them in all (`KIND_TEAM`, `espn`).
+
+## Brief (`/impeccable shape`)
+
+Visual authority is `docs/DESIGN.md`, native Android, mode Operate. No person answered the questions of the command; the assumptions are marked.
+
+- **Job:** someone on the sofa knows a name ("Dortmund") and wants to know when they play, how it stands and on which channel. Typing with a remote
+  is slow, so two or three letters must do, and the first hit must be one key press below the field.
+- **Result:** four groups in a fixed order: teams, competitions, games, sports on TV. A group without hits is not shown.
+- **Layout:** a page of the hub like "All sports channels", one line on top (back, field, clear), below it one list. Cells and rows the hub has.
+- **States:** nothing typed, one letter, hits, hits while more teams load, no hits, results switched off, TV guide not there yet.
+- **Ranges:** 1 to about 130 teams per table, up to some thousand stored games, guides with tens of thousands of shows.
+- **Not wanted:** suggestions, history, voice, players, a new cell for games. Assumption: the sport filter does not apply, because a search that
+  hides hits looks broken.
+
+## Short plan
+
+**Way in.** "New": a key with a magnifier in line 1, between sport filter and "Customize Sports Hub", on every tab. "Classic": no new key. In both views the search of the Channels tab
+(heading of its hits, and "No results") and the empty search of the Teams tab offer "Search Sports Hub" and take the typed text along.
+At rest "Classic" looks as before.
+
+**Behaviour**
+
+1. Searched at once, from two letters: favorite teams, all competitions, the stored days of the schedule (7 back, 14 ahead), stored tables, the
+   sports shows of the TV guide (48 h). Other spellings through `SportShowGroupLogic.haystack` and `matcher`, for teams also the other names of `SportMatchLogic`.
+2. Order. Teams and competitions: favorites, then names in which a word starts with the text, then by name. Games: favorites, live, next start, then finished ones,
+   newest first. Shows: favorites, running, next start.
+3. No doubles: a team stands once, under its national league; a game once; a show whose game is listed is left out.
+4. OK: team page, page of the competition, page of the game ("Watch live" there), channel of the show (with several channels the known choice). Menu or long OK
+   as elsewhere in the hub.
+5. "Hide results" applies, because the game cell of the hub is used and the search text holds no result.
+6. "Live results" off: only the TV guide is searched, with a notice and the way to switch them on. No request.
+
+**Focus.** The page opens on the field. Down: first hit. Up from the first line: field. Back: the text is emptied and the cursor goes to the field; Back again: leaves,
+the cursor is on the key that opened the page. Back from a result: on that result, the text stays, also after watching a channel.
+Late hits never move the cursor.
+
+**Requests.** None for steps 1 to 6. More teams: the tables of the switched-on ESPN team leagues that are not stored yet, from three letters and after 0.7 s
+without typing, at most three at a time. At most one request per league and session: **15 in a new profile, 39 with every ESPN team league on**, 0 for the next search.
+A league that did not answer is asked again after five minutes at the earliest. Closing the page or typing on stops what has not started. Left out: TheSportsDB (small limit) and
+the CFL (needs up to three requests for nine teams). Their teams are found through stored games.
+
+**Files.** New: `SportSearch.kt`, `SportSearchLogic.kt`, `DictT755.kt`. Changed: `SportHub.kt` (page, memory of the text), `SportFrame.kt` and `SportFrameLogic.kt` (key and its
+room), `SportUi.kt` (page type), `SportLeague.kt` (stored table without a request), `SportChannels.kt` (rows shared, link), `SportChannelShows.kt` (key of the game),
+`SportMine.kt` (link), `Lang.kt`.
+
+**Tests.** JVM: grouping, order, spellings, no doubles, empty and short text, which leagues are loaded, the room in line 1, texts. Pictures and key runs in both views.
+
+## Decisions for the maintainer to confirm
+
+The maintainer has **not** approved this plan or the points below; they follow the recommendations of the plan or were decided while building.
+
+1. "Classic" has no key of its own; the way in is the search of the Channels and Teams tabs.
+2. The sport filter, "Favorites only" and "On my channels" do not apply to the search.
+3. The number of requests above.
+4. Running games of other teams stand below coming games of favorites (order of the plan: favorites, live, next start).
