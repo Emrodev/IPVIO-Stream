@@ -1,6 +1,6 @@
 ## UPDATE 2026-12-31 - T-750d fast start on Live TV, Movies and Series (branch claude/t742d-snapshot-start-pages)
 
-- `docs/tasks/T-750d-snapshot-start-pages.md`, B-1164, TESTING T750d. Step d of the plan "Home at once at every start" (now T-750, B-1161 to B-1164; the branch keeps the old number). Two commits (d1, d2).
+- `docs/tasks/T-750d-snapshot-start-pages.md`, B-1164, TESTING T750d. Step d of the plan "Home at once at every start" (now T-750, a = B-1165, b to d = B-1162 to B-1164; the branch keeps the old number). Two commits (d1, d2).
 - Run here: see the task file. **Not device tested.** Next: device steps of the task file.
 - Merge with T-750a and T-750c: two points under "Merge notes" in the task file. Next free: T-750, B-1165.
 
