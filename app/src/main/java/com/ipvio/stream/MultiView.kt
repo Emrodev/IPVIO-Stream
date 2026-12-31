@@ -44,6 +44,19 @@ object MultiViewLogic {
     /** Tiles that the layout shows: two for the side-by-side layouts, four for the grid. */
     fun visibleTiles(layout: Int): Int = if (layout == GRID4) SLOTS else 2
 
+    /** T-746: the layouts that fit [maxTiles] tiles: the grid needs room for more than two. */
+    fun layouts(maxTiles: Int): List<Int> = if (maxTiles > 2) listOf(GRID, BIG, GRID4) else listOf(GRID, BIG)
+
+    /** The layout after [layout] on the layout key. */
+    fun nextLayout(layout: Int, maxTiles: Int): Int = layouts(maxTiles).let { it[(it.indexOf(layout) + 1) % it.size] }
+
+    /** The layout for [count] start channels: two tiles only show two, so more need the grid. */
+    fun startLayout(count: Int): Int = if (count > 2) GRID4 else GRID
+
+    /** T-746: does another tile than [tile] show this channel already (same id or same address)? */
+    fun shownElsewhere(slots: List<Item>, tile: Int, ch: Item): Boolean =
+        slots.indices.any { it != tile && (slots[it].id == ch.id || slots[it].url == ch.url) }
+
     /** Start channels: the first distinct live channels from favorites, then history, then the list. */
     fun startChannels(live: List<Item>, favs: List<String>, hist: List<String>, byId: Map<String, Item> = live.associateBy { it.id }): List<Item> {
         val out = LinkedHashMap<String, Item>()
@@ -56,27 +69,32 @@ object MultiViewLogic {
 /**
  * Multi view: up to four live streams at once. Only one tile has sound (highlighted border). OK on a tile = sound to this tile,
  * long OK = choose another channel for this tile. Many providers allow only one connection per account; failing tiles say so.
- * Opened as a full-screen dialog from the Live TV list.
+ * Opened as a full-screen dialog from the Live TV list, and by the conference of the Sports Hub (T-746): then [start] holds the
+ * channels of the chosen games, [maxTiles] the most tiles, and no channel can be chosen twice. [live] is what the picker offers.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun MultiViewScreen(live: List<Item>, onClose: () -> Unit) {
+fun MultiViewScreen(live: List<Item>, start: List<Item>? = null, maxTiles: Int = MultiViewLogic.SLOTS, onClose: () -> Unit) {
     val slots = remember { mutableStateListOf<Item>().also {
-        val favs = Library.favs.toList()
-        val hist = History.ids.toList()
-        it.addAll(MultiViewLogic.startChannels(live, favs, hist, ChannelIndexes.of(live).lookup(favs + hist)))
+        if (start != null) it.addAll(start.take(maxTiles)) else {
+            val favs = Library.favs.toList()
+            val hist = History.ids.toList()
+            it.addAll(MultiViewLogic.startChannels(live, favs, hist, ChannelIndexes.of(live).lookup(favs + hist)))
+        }
     } }
-    var layout by remember { mutableIntStateOf(MultiViewLogic.GRID) }
+    var layout by remember { mutableIntStateOf(MultiViewLogic.startLayout(start?.size ?: 0)) }
     var audio by remember { mutableIntStateOf(0) }
     var picking by remember { mutableIntStateOf(-1) }
+    // T-746: said in the line of the header, because a toast would lie behind this window
+    var refused by remember { mutableStateOf(false) }
     KeepScreenOn("multi", true)   // T-577 (S7-25): running pictures, also when the general setting for browsing is off
     AppDialog(onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Column(Modifier.fillMaxSize().background(Color.Black).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Mehrfachansicht", color = Tok.TextHi, fontSize = 22.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
-                SmallPill(MultiViewLogic.LAYOUT_NAMES[layout], icon = AIcon.Grid) { layout = (layout + 1) % MultiViewLogic.LAYOUT_NAMES.size }
+                Text(if (start == null) "Mehrfachansicht" else "Konferenz", color = Tok.TextHi, fontSize = 22.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold)
+                SmallPill(MultiViewLogic.LAYOUT_NAMES[layout], icon = AIcon.Grid) { layout = MultiViewLogic.nextLayout(layout, maxTiles) }
                 SmallPill("Schließen", icon = AIcon.Close) { onClose() }
-                Text(if (isTouch()) "Tippen = Ton hierher, lange berühren = Sender wechseln" else "OK = Ton hierher, OK lange = Sender wechseln", color = Tok.TextMid, fontSize = DS.TextHint)
+                Text(if (refused) CONF_DOUBLE else if (isTouch()) "Tippen = Ton hierher, lange berühren = Sender wechseln" else "OK = Ton hierher, OK lange = Sender wechseln", color = Tok.TextMid, fontSize = DS.TextHint)
             }
             @Composable
             fun tile(i: Int, m: Modifier) {
@@ -85,7 +103,8 @@ fun MultiViewScreen(live: List<Item>, onClose: () -> Unit) {
                 Box(
                     m.onFocusChanged { f = it.isFocused }
                         .border(if (f) DS.PictureFocusBorder else 0.dp, if (f) Color.White else Color.Transparent, RoundedCornerShape(DS.RadiusCard))
-                        .combinedClickable(onClick = { audio = i }, onLongClick = { picking = i })
+                        // T-746: a tile of the grid beyond the largest number stays empty and takes no cursor
+                        .then(if (i < maxTiles) Modifier.combinedClickable(onClick = { audio = i }, onLongClick = { refused = false; picking = i }) else Modifier)
                 ) {
                     // Tile i starts i * START_STEP_MS later; the grid uses the lighter settings for all tiles without sound
                     if (item != null) androidx.compose.runtime.key(item.id) {
@@ -114,7 +133,8 @@ fun MultiViewScreen(live: List<Item>, onClose: () -> Unit) {
         }
         if (picking >= 0) GuideSearchDialog(live, onPick = { ch ->
             val p = picking
-            if (p in 0 until slots.size) slots[p] = ch else if (p == slots.size) slots.add(ch)
+            if (start != null && MultiViewLogic.shownElsewhere(slots, p, ch)) refused = true
+            else if (p in 0 until slots.size) slots[p] = ch else if (p == slots.size) slots.add(ch)
             picking = -1
         }, onClose = { picking = -1 })
     }

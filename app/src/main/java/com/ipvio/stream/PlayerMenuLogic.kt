@@ -40,6 +40,8 @@ object PlayerMenuLogic {
     const val INCOGNITO = 43
     /** T-716: arrange the buttons of the Live TV player in the picture. */
     const val ARRANGE = 44
+    /** T-747: the panel "Running games". */
+    const val GAMES = 45
 
     /**
      * T-450: the menu "Settings" of a film, an episode or an archived programme, everything on one level (before: "More
@@ -75,6 +77,7 @@ object PlayerMenuLogic {
         add(ASPECT)
         if (quality) add(QUALITY)
         add(SECOND)
+        add(GAMES)
         add(SLEEP)
         if (lastChannel) add(LAST_CHANNEL)
         if (speed) add(SPEED)

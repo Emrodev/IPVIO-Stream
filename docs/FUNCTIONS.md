@@ -167,10 +167,13 @@ Scores, schedules, tables, teams and players come from ESPN, an unofficial sourc
 | Alerts at kick-off and goals | **Settings > Sports Hub > Alerts** | on, 30 s delay |
 | OK on an alert opens the channel | same page | on |
 | Reminder for single games | Menu key on a game | – |
+| Conference: two to four running games side by side | **Sports > Live > Conference** | two games with a channel must run; one connection per game |
 | Score overlay over any program | Page of the game | off |
+| Running games over the live picture (score, minute, channel; OK switches) | Live TV player: menu, optional button "Games", color key | menu only |
 | Match Center: events, statistics, lineups, head to head | OK or hold OK on a game | – |
 | Assign a channel to a game | Page of the game | automatic |
 | Only games on your channels | Filter button of the hub: "On my channels" | off |
+| Knockout rounds of a cup or tournament: pairs, both legs, who went through | Page of the competition > **Knockout** | shown once a knockout round has started |
 | Hide results (scores of finished games, their game page and the phone remote) | **Settings > Sports Hub** | off |
 | Show one hidden result | **Show result** on the page of the game | – |
 | Finished games from the archive | **Sports > Archive** | – |

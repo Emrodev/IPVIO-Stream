@@ -345,6 +345,7 @@ internal fun HubLive(feed: SportFeed.State, hub: HubCtx, filter: HubFilter) {
     Column(Modifier.fillMaxSize()) {
         Row(pad.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             HubHead("Läuft jetzt", Modifier.weight(1f), count = shown.size, top = 2.dp)
+            HubConference(inSport, hub)
             if (comps.size > 1) HubDropdown("Wettbewerb", c ?: Lang.tr("Alle"), listOf(Lang.tr("Alle Wettbewerbe")) + comps, if (c == null) 0 else comps.indexOf(c) + 1, active = c != null, height = 28.dp) { i ->
                 comp = if (i == 0) null else comps[i - 1]
             }
