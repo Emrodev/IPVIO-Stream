@@ -212,7 +212,7 @@ internal object RemoteMore {
     /** Games for the phone: v = "today" (all active leagues), "fav" (favorite teams, the next days) or "mine" (games picked by hand). */
     private fun sport(v: String, c: Context): String {
         if (!General.sportLive) return "{\"off\":true}"
-        SportLeagues.init(c); SportHubFavs.init(c); SportAlerts.init(c)
+        SportLeagues.init(c); SportHubFavs.init(c); SportAlerts.init(c); SportHubPrefs.init(c)
         val zone = General.zone()
         val pins = SportAlerts.pinned.toSet()
         // S17-04: team leagues are asked for the day, the other sports for their current event. Every answer counts at once, so a
@@ -251,9 +251,12 @@ internal object RemoteMore {
         sorted.forEach { games[it.key] = it }
         if (games.size > 2000) games.clear()
         return "{\"g\":" + RemoteLogic.arr(sorted.map { g ->
+            // T-742: "Hide results" counts here too; the status text of a finished game can name the winner
+            val hide = SportFilterLogic.hidesScore(SportHubPrefs.hideResults, g.state)
             RemoteLogic.game(
-                g.key, g.groupName, if (g.solo) g.title else "", g.home.name, g.away.name, g.home.score.orEmpty(), g.away.score.orEmpty(),
-                g.state, g.detail, g.start, SportWatch.channels(g, live).isNotEmpty(), SportHubFavs.isFavGame(g), SportAlerts.isPinned(g)
+                g.key, g.groupName, if (g.solo) g.title else "", g.home.name, g.away.name,
+                SportFilterLogic.phoneScore(hide, g.home.score), SportFilterLogic.phoneScore(hide, g.away.score),
+                g.state, if (hide) statusText(g) else g.detail, g.start, SportWatch.channels(g, live).isNotEmpty(), SportHubFavs.isFavGame(g), SportAlerts.isPinned(g)
             )
         }) + ",\"nofav\":" + SportHubFavs.isEmpty() + "}"
     }

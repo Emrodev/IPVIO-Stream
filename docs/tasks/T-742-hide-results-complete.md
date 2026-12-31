@@ -62,8 +62,22 @@ CHANGELOG, B-1154 (and B-357), TESTING T742, FUNCTIONS.md, WEBSITE.md.
 
 ## Test results
 
-not run
+Run 2026-12-31: `testDebugUnitTest` 5,312 tests, 0 failed, 3 skipped; `assembleDebug` successful. Every check script is clean. Android Lint not run. **Not device tested**: acceptance
+criteria 1 to 5 are covered by code and the JVM rules only (`SportHiddenResultTest`).
+
+## Implementation notes
+
+- Decision 1 as recommended (maintainer): the News headlines stay, the description of the switch says so.
+- Found by a code check and added with approval: "Standings" and the top five of a race or golf tournament, the status text
+  (`g.detail`) of finished sports without two teams, `SportHubPrefs.init` for the phone page.
+- Soccer lineups stay: they draw no statistics. The tab list is an allow list, so a new tab starts hidden.
+- "Show result" does not take the cursor when the page opens; the main button or "Overview" does, as before.
+- Not covered: pages opened from the game page (team, player, league) show what they always showed. The
+  phone remote does not use the game note.
+- The service's game note (`g.note`) can name the result (seen on real data by another task: "... advance 5-3 on
+  aggregate"). It is left out of a finished game while the result is hidden: page subtitle, head, report panel, the
+  Overview strip and the titles of race and golf rows. No note is parsed, so harmless ones ("Race", a round) go too.
 
 ## Status
 
-planned
+implemented, not device tested
