@@ -1,3 +1,9 @@
+## UPDATE 2027-01-01 - T-759 "Choose picture" crash on phone (branch fix/t-759-profile-picture-crash)
+
+- Fixed: `ProfilePictureDialog` is a window of its own (`docs/tasks/T-759-profile-picture-crash.md`, B-1127).
+- Checked on a phone and a TV emulator; unit tests and debug build in CI. **Not device tested.**
+- Next: review, device steps of B-1127.
+
 ## UPDATE 2026-12-31 - Sports Hub tasks merged into dev (T-742, T-743, T-746, T-747, T-748)
 
 - Merged on the user's request: pull requests #670, #672, #674, #671 and #673, without a review. **None is device tested.**

@@ -7251,8 +7251,9 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `m.getString("pic_$it", null)` in `app/src/main/java/com/ipvio/stream/Profiles.kt`
 - Marker: `ProfileFace(Profiles.picture(p.id)` in `app/src/main/java/com/ipvio/stream/Profiles.kt`
 - Marker: `Profiles.picture(Profiles.active)` in `app/src/main/java/com/ipvio/stream/Header.kt`
+- Marker: `WindowCard(560.dp, scroll = true` in `app/src/main/java/com/ipvio/stream/ProfilePicture.kt` (a window of its own on phone and tablet too, T-759)
 - Test steps: 1. Choose a picture with the D-pad: the cursor starts on the current one, every picture can be reached, the focus is clearly visible. 2. Header and "Who's watching?" show it; the focus stays visible around the picture. 3. Choose the letter: as before. 4. Delete a profile with a picture and add a new one: letter. 5. Phone: the window scrolls and closes by a tap outside.
-- Status: JVM `ProfilePicLogicTest`; **not device tested**.
+- Status: JVM `ProfilePicLogicTest`; **not device tested**. The window itself was checked on a phone emulator and a TV emulator (T-759).
 
 ### B-1128 Three layouts of the series page (T-717)
 
