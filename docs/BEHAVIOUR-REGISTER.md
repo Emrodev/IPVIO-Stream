@@ -7503,6 +7503,17 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `HeroButton(S.DISLIKE, AIcon.ThumbDown, false, Modifier.widthIn(min = dpx(F.RATE_WIDTH)), F.RATE_HEIGHT, showText = true)` in `app/src/main/java/com/ipvio/stream/DiscoverScreen.kt`
 - Test steps (**not device tested**): see `docs/tasks/T-739-discover-rating-row.md`.
 
+### B-1160 Knockout rounds of a competition (T-748)
+
+- Expected: the page of a soccer cup or tournament has the tab "Knockout" after "Table" once a round from the round of 32 on has started or a loaded game names it; a league without knockout rounds has no such tab. The rounds are keys in one row, the one that started last is chosen. Below them the pairs (two columns, one on a narrow screen or with the size "Large"): a line per team with the score of each leg and the aggregate the service gives, penalties in the line below, the team that went through bold with a check mark. A round without games says "Not drawn yet" (or "No games for this round" when it is over). OK opens the latest game of the pair. With "Hide results" no finished score, aggregate, shootout or winner is shown, the tab opens on the earliest unfinished round (the first one when all are over) and a line says so. The cursor enters the row of rounds at the chosen one. A league page without the tab open makes no request for it.
+- Marker: `if (knockout) add(KNOCKOUT_TAB)` in `app/src/main/java/com/ipvio/stream/SportLeague.kt`
+- Marker: `val shownRound = if (cur != KNOCKOUT_TAB) null` in `app/src/main/java/com/ipvio/stream/SportLeague.kt`
+- Marker: `focusProperties { enterTo { chip } }.focusGroup()` in `app/src/main/java/com/ipvio/stream/SportBracket.kt`
+- Marker: `if (hideResults) rounds.indexOfFirst { it.end > now }` in `app/src/main/java/com/ipvio/stream/SportBracketLogic.kt`
+- Marker: `SportBracketLogic.remember(l.path, o, it, ::parseDate)` in `app/src/main/java/com/ipvio/stream/SportData.kt`
+- Test steps (**not device tested**): see `docs/tasks/T-748-knockout-rounds.md`.
+- Status: JVM `SportBracketLogicTest` (shortened real answers), `DictT748Test`; **not device tested**.
+
 ### B-1162 The start is read ahead while "Who's watching?" is on screen (T-750b)
 
 - Expected: with the profile question (two or more profiles, or a PIN at start) the stored playlist and the home snapshot (B-289) of the profile used last are read while the question is on screen. Choosing that profile (with its PIN, when it asks for one): Home shows its rows without the loading skeleton. Also after a very fast choice "Add playlist" never opens when a playlist is saved. Choosing another profile restarts the app as before; its Home shows its own rows, never one of the profile before. Before the choice and before the PIN nothing of the playlist is shown, and the diagnostics log gets no titles, names or addresses. A memory warning (also leaving the app) while the question is open drops what was read ahead (log "Start: memory warning at the profile question, read-ahead dropped"); the start then reads as without the read-ahead. A Kids profile gains the shorter list load only. A process that still has the list in memory reads nothing ahead. Without the question nothing changes.

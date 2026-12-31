@@ -75,10 +75,50 @@ Store shortened answers as test data. JVM: criteria 1 to 4, penalties, a game wi
 
 CHANGELOG, B-1160, TESTING T748, FUNCTIONS.md, WEBSITE.md.
 
+## Implementation of step 1 (31 December 2026)
+
+Files: `SportBracketLogic.kt`, `SportBracket.kt`, `DictT748.kt` (new); `SportData.kt` (round, leg and pair facts on `Game`; the parser
+remembers the calendar), `SportLeague.kt` (tab), `EspnLogic.kt` (month address), `Lang.kt`. Test data: `app/src/test/resources/espn/`.
+
+Checked in real answers: penalties are `competitors[].shootoutScore`; a month answer carries the calendar of its season; a plain
+scoreboard answer of the current season too.
+
+Choices made where the plan left them open or did not fit:
+
+- "From the round of 32 on" for national cups that number their rounds: the two calendar entries before the quarterfinals count too
+  (DFB-Pokal "Second Round", FA Cup "Fourth Round" and "Fifth Round").
+- The tab is decided from answers that are loaded anyway, so no request is made for it. A round that is drawn but starts later gets the
+  tab only when a loaded game names it, otherwise from the first day of its calendar window.
+- "Hide results" with all rounds finished: the first knockout round is opened.
+- A running game shows its score also with "Hide results" on, as everywhere in the hub; finished scores, aggregate, shootout and winner do not.
+- The months come from the calendar window of the round, which begins when the round before ends; this can ask for one month without a
+  game of the round (DFB-Pokal quarterfinals: December to February).
+
+## Test steps on a device
+
+Switch the competitions on under Settings > Sports Hub.
+
+1. World Cup > "Knockout": keys "Round of 32" to "Final"; 16, 8, 4, 2, 1 and 1 pairs; penalties in the line of Germany against Paraguay.
+2. DFB-Pokal and Champions League: the current round; a round that is not drawn says "Not drawn yet". (In the season 2026/27 the Champions
+   League gets the tab in February 2027; before that there must be no tab.)
+3. Bundesliga: no tab "Knockout".
+4. Open a cup page, stay on "Overview", "Schedule": no loading of months (only when the tab is opened).
+5. Remote: Down from the keys into the pairs, move right and down, Up: the cursor is on the chosen key again. OK on a pair opens the game
+   (two legs: the second one), Back returns to the pair.
+6. "Hide results" on: earliest unfinished round, the line about hidden results, no finished scores or check marks.
+7. Network off, open the tab: a notice with "Try again"; network on, OK loads the round.
+8. Phone upright and landscape: one column, keys scroll sideways; large text: nothing cut off.
+
 ## Test results
 
-not run. The facts above come from requests to the service, not from the app.
+31 December 2026, not device tested:
+
+- `testDebugUnitTest assembleDebug`: 5320 tests, 0 failed, 3 skipped; build passed.
+- behaviour-check, ui-check (no new entry), focus-check, untranslated-check, protected-check: clean.
+- Criteria 1 and 2: JVM. Criterion 3: JVM for the empty list, the text on screen only on a device. Criterion 4: JVM for the logic.
+  Criteria 5 and 6: by code only, device test open.
+- Android Lint not run.
 
 ## Status
 
-planned
+step 1 implemented, not device tested; steps 2 and 3 not started

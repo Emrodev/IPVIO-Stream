@@ -1,3 +1,10 @@
+## UPDATE 2026-12-31 - T-748 knockout rounds, step 1 (branch feature/t-748-knockout-rounds)
+
+- Implemented: tab "Knockout" on the page of a soccer cup or tournament (`SportBracketLogic.kt`, `SportBracket.kt`), B-1160, TESTING T748, task file `T-748-knockout-rounds.md` (choices made, device steps).
+- Run here: `testDebugUnitTest` 5,320 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean. Android Lint not run. **Not device tested.** No pull request.
+- Open: the match page shows the note of the service (for example "... advance 5-3 on aggregate") also with "Hide results" on, existing behaviour, belongs to T-742. Step 2 (drawn tree) is decided after step 1 was seen on a TV.
+- Next: device steps of the task file.
+
 ## UPDATE 2026-12-31 - T-750d fast start on Live TV, Movies and Series (branch claude/t742d-snapshot-start-pages)
 
 - `docs/tasks/T-750d-snapshot-start-pages.md`, B-1164, TESTING T750d. Step d of the plan "Home at once at every start" (now T-750, a = B-1165, b to d = B-1162 to B-1164; the branch keeps the old number). Two commits (d1, d2).

@@ -15,6 +15,9 @@ object EspnLogic {
     /** [ymd] null = the current events. */
     fun scoreboard(path: String, ymd: String? = null): String = site(path, "scoreboard" + if (ymd != null) "?dates=$ymd" else "")
 
+    /** T-748: all games of one month ([yyyymm]); without `limit` the service returns at most 100. */
+    fun month(path: String, yyyymm: String): String = site(path, "scoreboard?dates=$yyyymm&limit=200")
+
     fun standings(path: String): String = "$BASE/v2/sports/$path/standings"
 
     fun athlete(path: String, id: String): String = "$BASE/common/v3/sports/$path/athletes/$id"
