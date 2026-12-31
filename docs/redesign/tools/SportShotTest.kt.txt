@@ -6,6 +6,9 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
+/** T-749: the view of the hub the pictures show (SHOT_LOOK of shots.sh): 0 = new, 1 = "Classic". */
+internal val LOOK = System.getProperty("shot.look")?.toInt() ?: 0
+
 /** The Sports Hub with invented leagues, teams, games, channels and programme. No network: every cache is filled, also with empty days. */
 abstract class SportShotBase : AppShotBase() {
     private val far = System.currentTimeMillis() + 3_600_000L
@@ -34,6 +37,7 @@ abstract class SportShotBase : AppShotBase() {
         (SportData.LEAGUES as MutableList<SportData.League>).apply { clear(); addAll(leagues) }
         (SportData.POPULAR as MutableList<String>).let { p -> p.indices.forEach { i -> p[i] = leagues.getOrNull(i)?.name ?: "-" } }
         SportHubFavs.init(c); SportLeagues.init(c)
+        SportHubPrefs.init(c); SportHubPrefs.setLook(c, LOOK)
         val h = 3600L
         val list = listOf(
             g("1", "Nordliga", 1, now - h, "67'", t("FC Halvern", "HAL", "1f6feb", "2"), t("SV Grauwacht", "GRA", "d29922", "1")),
@@ -141,7 +145,7 @@ class SportOverFocusTest : SportShotBase() {
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w960dp-h540dp-land-television-xhdpi")
 class SportFilterTest : SportShotBase() {
     private val F12 = android.view.KeyEvent.KEYCODE_F12
-    @Test fun shot() = app(MenuLogic.SPORT, false, "pop" to listOf(F12, R, R, R, R, R, R, R, R, R, OK, F12, F12, F12, D, D, OK, F12, F12, F12), items = channels) { seedSport(it) }
+    @Test fun shot() = app(MenuLogic.SPORT, false, "pop" to listOf(F12, R) + (if (LOOK == 1) List(8) { R } else listOf(android.view.KeyEvent.KEYCODE_DPAD_UP)) + listOf(OK, F12, F12, F12, D, D, OK, F12, F12, F12), items = channels) { seedSport(it) }
 }
 
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w960dp-h540dp-land-television-xhdpi")
@@ -189,6 +193,42 @@ class SportUprightTest : SportShotBase() {
 class SportTabletTest : SportShotBase() {
     private val F12 = android.view.KeyEvent.KEYCODE_F12
     @Test fun shot() = app(MenuLogic.SPORT, true, "tab" to listOf(F12, F12, F12), "tab1" to listOf(tap(300, 330), F12, F12, F12, F12), items = channels) { seedSport(it); HubMemory.tab = SportHubLogic.Tab.SCHEDULE }
+}
+
+// T-749: the frame in the cases of DESIGN.md section 8: mirrored, large text, a chosen filter on an upright phone, the other focus looks, a weak device
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "ar-w960dp-h540dp-land-television-xhdpi")
+class SportFrameArabicTest : SportShotBase() {
+    private val F12 = android.view.KeyEvent.KEYCODE_F12
+    @Test fun shot() = app(MenuLogic.SPORT, false, "far" to listOf(F12, F12, F12), items = channels) { seedSport(it); HubMemory.tab = SportHubLogic.Tab.SCHEDULE }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "w392dp-h850dp-port-xhdpi")
+class SportFrameUprightTest : SportShotBase() {
+    private val F12 = android.view.KeyEvent.KEYCODE_F12
+    @Test fun shot() = app(MenuLogic.SPORT, true, "fup" to listOf(F12, F12, F12), items = channels) {
+        org.robolectric.RuntimeEnvironment.setFontScale(1.3f)
+        seedSport(it); SportHubPrefs.pickSports(it, setOf("Fußball")); HubMemory.tab = SportHubLogic.Tab.SCHEDULE; HubMemory.day = 4
+    }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w960dp-h540dp-land-television-xhdpi")
+class SportFrameTextTest : SportShotBase() {
+    private val F12 = android.view.KeyEvent.KEYCODE_F12
+    @Test fun shot() = app(MenuLogic.SPORT, false, "ftx" to listOf(F12, F12, F12), items = channels) { org.robolectric.RuntimeEnvironment.setFontScale(1.3f); seedSport(it); HubMemory.tab = SportHubLogic.Tab.SCHEDULE }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w960dp-h540dp-land-television-xhdpi")
+class SportFrameAccentTest : SportShotBase() {
+    private val F12 = android.view.KeyEvent.KEYCODE_F12
+    @Test fun shot() = app(MenuLogic.SPORT, false, "fa1" to listOf(R, F12, F12), "fa2" to listOf(android.view.KeyEvent.KEYCODE_DPAD_UP, F12, F12), weak = false, items = channels) { seedSport(it) }
+    init { onStep = { Look.focusStyle = FocusLogic.ACCENT } }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w960dp-h540dp-land-television-xhdpi")
+class SportFrameOutlineTest : SportShotBase() {
+    private val F12 = android.view.KeyEvent.KEYCODE_F12
+    @Test fun shot() = app(MenuLogic.SPORT, false, "fo1" to listOf(R, F12, F12), "fo2" to listOf(android.view.KeyEvent.KEYCODE_DPAD_UP, F12, F12), weak = true, items = channels) { seedSport(it) }
+    init { onStep = { Look.focusStyle = FocusLogic.OUTLINE } }
 }
 
 @RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w960dp-h540dp-land-television-xhdpi")

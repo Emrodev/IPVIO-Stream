@@ -269,3 +269,36 @@ class SportFocusKickOffTest : SportFocusBase() {
         }
     }
 }
+
+/** T-749: the frame of the new view: Up, Down, Left and Back between content, tabs and line 1; [below] = a narrow screen, the tools stand below the tabs. */
+abstract class SportFocusFrame(private val below: Boolean) : SportFocusBase() {
+    private val U = KeyEvent.KEYCODE_DPAD_UP
+    private val B = KeyEvent.KEYCODE_BACK
+    private val ctx get() = RuntimeEnvironment.getApplication()
+    protected fun paths() {
+        val now = System.currentTimeMillis() / 1000
+        val games = (1..6).map { game(it, 1) } + (7..30).map { game(it, 0, now + it * 600) }
+        run({
+            live = channels.mapIndexed { i, c -> c.copy(url = "u$i") }   // the conference takes no address twice
+            SportHubPrefs.apply(it, SportHubLogic.Layout(look = LOOK)); day(0, 0, games); day(0, 1, (31..50).map { i -> game(i, 0, now + 86_400) })
+        }, { SportHub(live, {}, { _, _ -> }) }) {
+            fun tab() { ContentFocus.req.requestFocus(); pump(10) }
+            pump(60); tab(); say("overview, tab"); key(U); say("overview, Up"); key(L); say("overview, Left from line 1"); tab(); key(U, D); say("overview, Up Down"); key(D); say("overview, Down")
+            key(D); say("overview, Down Down"); key(U, U, U); say("overview, Up three times"); key(D, D, D, B); say("overview, Back from the content")
+            tab(); key(R, OK, n = 25); say("live"); key(U); say("live, Up"); key(U); say("live, Up Up"); key(D); say("live, Down"); key(D, R); say("live, Down Down Right"); key(U); say("live, Up from the right column")
+            tab(); SportFix.toggle(ctx, games[0], "ch0"); SportFix.toggle(ctx, games[1], "ch1"); pump(80); note("conference shown " + shown("Conference"))
+            if (below) key(D) else key(U)
+            say("live, at the conference")
+            SportFix.toggle(ctx, games[1], "ch1"); pump(80); note("conference shown " + shown("Conference")); say("live, conference gone under the cursor")
+            tab(); key(R, OK, n = 25); say("schedule"); key(D); say("schedule, Down"); tab(); key(if (below) D else U); say("schedule, on the days")
+            key(R, OK, n = 25); say("schedule, Tomorrow chosen"); key(D); say("schedule, Down from the day"); key(D, D, R); say("schedule, two down, right"); key(U, U); say("schedule, Up Up"); key(U); say("schedule, Up"); key(U); say("schedule, Up"); key(U); say("schedule, Up")
+            tab(); key(D, D, D, B); say("schedule, Back")
+            tab(); key(if (below) D else U); key(L); say("schedule, Left"); key(L); say("schedule, Left"); key(L); say("schedule, Left")
+            tab(); key(U); repeat(9) { key(R) }; say("schedule, end of the line"); key(R); say("schedule, Right at the end"); key(D); say("schedule, Down from the end")
+        }
+    }
+}
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = TV)
+class SportFocusFrameTest : SportFocusFrame(false) { @Test fun line() = paths() }
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "en-w620dp-h540dp-land-television-xhdpi")
+class SportFocusFrameBelowTest : SportFocusFrame(true) { @Test fun below() = paths() }
