@@ -130,15 +130,23 @@ object StalkerMore {
     }
 
     /** View left: cancel the running request. */
-    fun detach() { synchronized(lock) { job?.cancel(); job = null; loading = false; view = null; gen++ } }
+    fun detach() { synchronized(lock) { job?.cancel(); job = null; loading = false; view = null; scopeOf = null; gen++ } }
+
+    /** T-741: category and kinds of the list [left] was last asked about. */
+    @Volatile private var scopeOf: Pair<BrowseReq, Pair<String, Set<Kind>>?>? = null
 
     /** T-741: what the portal still has for the category of [state], and its total number of titles (null = unknown: not every portal gives one). */
     fun left(state: BrowseState): Pair<BrowseMoreLogic.Rest, Int?> {
         val none = BrowseMoreLogic.Rest.NONE to null
         val c = app ?: return none
         val u = PlaylistStore.shownUrl ?: return none
-        val group = groupOf(state.req) ?: return none
-        val open = refsFor(c, u, group, state.req.items.mapTo(HashSet()) { it.kind })
+        // Asked on every cursor step: no walk over the titles without a portal category left (Xtream, M3U), else once per list
+        if (synchronized(lock) { refsOf(c, u).isEmpty() }) return none
+        val req = state.req
+        val of = scopeOf?.takeIf { it.first === req }
+            ?: (req to groupOf(req)?.let { it to req.items.mapTo(HashSet()) { i -> i.kind } }).also { scopeOf = it }
+        val (group, kinds) = of.second ?: return none
+        val open = refsFor(c, u, group, kinds)
         if (open.isEmpty()) return none
         val now = System.currentTimeMillis()
         val waits = synchronized(lock) { open.all { now - (failedAt[refKey(it)] ?: 0L) <= RETRY_AFTER_MS } }

@@ -68,3 +68,10 @@ CHANGELOG, B-1153, TESTING T741, WEBSITE.md.
 ## Status
 
 Implemented. Needs maintainer approval (visible change).
+
+## Review of pull request #664
+
+- `StalkerMore.left` runs on the main thread on every cursor step and walked all titles of the list, also for Xtream and M3U
+  lists. It now returns first when no portal category has titles left, and works out category and kinds once per list.
+- Checks after this change: behaviour register, protected identifiers, design, focus and translation scripts pass. Not
+  compiled, no unit tests and no device test run after it.

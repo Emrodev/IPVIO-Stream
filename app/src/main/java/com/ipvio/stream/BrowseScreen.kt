@@ -114,7 +114,7 @@ class BrowseState(req0: BrowseReq) {
     internal var more by mutableStateOf(BrowseMoreLogic.Step.STOP)
     internal var moreLeft by mutableStateOf(false)
     internal var moreTotal by mutableStateOf<Int?>(null)
-    /** Counts "Weiter suchen"; each press allows [BrowseMoreLogic.MAX_STEPS] further portions. */
+    /** Counts "Keep searching"; each press allows [BrowseMoreLogic.MAX_STEPS] further portions. */
     internal var moreAsked by mutableIntStateOf(0)
     internal var moreSteps = 0
     internal var moreFor: Any? = null
