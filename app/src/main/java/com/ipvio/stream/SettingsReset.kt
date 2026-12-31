@@ -52,6 +52,7 @@ object SettingsReset {
                 PlaybackPrefs.setFallback(ctx, true)
                 PlaybackPrefs.setProbe(ctx, true)
                 PlaybackPrefs.setTunneling(ctx, false)
+                PlaybackPrefs.setFfmpegH264(ctx, false)
                 PlaybackPrefs.setKeepFrame(ctx, true)   // T-676
                 PlaybackPrefs.setReadAhead(ctx, false)   // T-719
                 PlaybackPrefs.setPipHome(ctx, false)   // T-706
