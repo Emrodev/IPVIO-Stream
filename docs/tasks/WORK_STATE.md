@@ -1,3 +1,11 @@
+## UPDATE 2026-12-31 - Sports Hub tasks merged into dev (T-742, T-743, T-746, T-747, T-748)
+
+- Merged on the user's request: pull requests #670, #672, #674, #671 and #673, without a review. **None is device tested.**
+- T-743 and T-746 went in before step 1 of T-749 (the earlier plan was to wait), so T-749 has to take their elements into its frame. Entries below that say "review and pull request" are done.
+- Open: speed of "On my channels" with a large playlist is not measured; the TV guide is loaded 36 h ahead while that filter assumes 48 h.
+- T-744 waits for the device test of T-707. T-745 waits for step 1 of T-749 and for recorded answers of running games (so far only soccer, first half and half-time, not committed).
+- Next: device steps of the five task files; delete the five merged feature branches.
+
 ## UPDATE 2026-12-31 - T-743 filter "On my channels" (branch feature/t-743-only-my-channels)
 
 - Implemented: `docs/tasks/T-743-only-my-channels-filter.md` (decisions, deviations, device steps), B-1155, TESTING T743.
