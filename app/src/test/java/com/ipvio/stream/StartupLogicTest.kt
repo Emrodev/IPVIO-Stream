@@ -141,7 +141,7 @@ class StartupLogicTest {
         assertFalse("a list is shown", StartupLogic.startAfterRecovery(adding = false, used = false, loading = false, listShown = true))
     }
 
-    // T-742b: read ahead while "Who's watching?" is on screen
+    // T-749b: read ahead while "Who's watching?" is on screen
 
     @Test fun startWithoutTheQuestionReadsAheadAsBefore() {
         assertTrue(StartupLogic.readAhead(question = false, listInMemory = false, loading = false))

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Faster start with "Who's watching?" (T-742b): while the question is on screen, the app already reads the stored playlist and the last Home rows of the profile used last. Choosing that profile shows Home without the loading skeleton. Another profile restarts the app as before and sees only its own rows; nothing is shown before the choice or before a PIN. A memory warning drops what was read. Not device tested.
+- Faster start with "Who's watching?" (T-749b): while the question is on screen, the app already reads the stored playlist and the last Home rows of the profile used last. Choosing that profile shows Home without the loading skeleton. Another profile restarts the app as before and sees only its own rows; nothing is shown before the choice or before a PIN. A memory warning drops what was read. Not device tested.
 - Stalker portals: a filter in a category (year, rating, genre, language) now also finds titles that are not loaded yet (T-741). Before, it searched only the titles loaded so far; without a hit among them the app said "There are no titles here with these filters." and loaded nothing more. Now it goes on loading, shows "126 of 600 titles searched", and after 10 portions without enough results asks with "Keep searching". Tested on the emulator with a simulated portal, not on a device.
 
 ## 1.7 (versionCode 26)

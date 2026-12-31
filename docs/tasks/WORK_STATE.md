@@ -1,7 +1,7 @@
-## UPDATE 2026-12-31 - T-742b read ahead while "Who's watching?" is on screen (branch claude/t742b-read-ahead-profile-pick)
+## UPDATE 2026-12-31 - T-749b read ahead while "Who's watching?" is on screen (branch claude/t742b-read-ahead-profile-pick)
 
-- `docs/tasks/T-742b-read-ahead-profile-pick.md`, B-1155, TESTING T742b. Step b of the start plan (T-742); steps a, c and d run in other sessions on their own branches.
-- **ID clash, open:** the Sports Hub plans on `dev` (entry below) reserve T-742 and B-1155 as well (B-1155 for their T-743). The maintainer or the coordinating session decides the new numbers before the merge.
+- `docs/tasks/T-749b-read-ahead-profile-pick.md`, B-1162, TESTING T749b. Step b of the start plan (T-749); steps a, c and d run in other sessions on their own branches.
+- Numbers: first T-742b / B-1155; the Sports Hub plans (entry below) took them, so now T-749b / B-1162 as in the plan file of step a. The branch name keeps t742b.
 - Run here: `testDebugUnitTest` 5,313 tests, 0 failed, 3 skipped (`StartupLogicTest` 38 of them); behaviour-check, ui-check, focus-check, untranslated-check, protected-check and english-check clean. No APK built, Android Lint not run. **Not device tested.**
 - Next: device steps of the task file.
 
