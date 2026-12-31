@@ -116,7 +116,7 @@ Not checked: library freshness and known vulnerabilities (OSV-Scanner has not be
 
 **App start** (checked against the code, T-047, T-069, T-093):
 
-1. `MainActivity.onCreate` reads the settings, then starts two helper threads: the stored playlist is read ahead (`PlaylistStore.preread`) and the dictionary of the UI language is parsed (`Lang.prewarm`).
+1. `MainActivity.onCreate` reads the settings, then starts two helper threads: the stored playlist is read ahead (`PlaylistStore.preread`, also while "Who's watching?" is on screen, for the profile used last, T-749b) and the dictionary of the UI language is parsed (`Lang.prewarm`).
 2. The first composition (`AppContent`) loads the stored playlist (`PlaylistStore.load(..., startup = true)`, takes the read-ahead result) and, at the same time, the stored TMDB metadata index (`MetaRepo.loadIndex`, T-093). The home screen takes the index over as soon as it is in memory (`MetaRepo.indexReady`).
 3. The stored TV guide is read from the cache folder about 1.5 s after the list is shown (`Xmltv.start`, `EpgCacheLogic`, T-093). The guide file is downloaded again only when the stored copy is older than 12 h (or after an hour when it is incomplete, T-566), the guide addresses or the channels changed, or the user reloads by hand.
 4. A due playlist refresh starts 4 s after the list is shown and runs at background priority (`BgWork.io`). The genre detection, the search index and the movie source index wait until that load has finished (at most 2 minutes, `BgWorkLogic`), so they run once on the new list.

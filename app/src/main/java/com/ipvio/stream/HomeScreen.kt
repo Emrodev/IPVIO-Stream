@@ -563,11 +563,15 @@ fun HomeScreen(
     LaunchedEffect(computing, data.byId.isEmpty()) {
         if (!computing && data.byId.isNotEmpty()) {
             SpeedLog.milestone("U1", data.byId.size, if (data.partial) "titles (snapshot)" else "titles")
+            if (data.partial) PlaylistStore.snapShown = true   // T-749a
             if (StartGate.homeShownAtMs == 0L) StartGate.homeShownAtMs = android.os.SystemClock.uptimeMillis()   // T-318b
             StartGate.homeShown = true   // T-313: background jobs of a weak device may start now
             HomeMemory.noteOnce(ctx)   // T-307a: one Diagnostics line with the memory 3 s later
         }
     }
+    // T-749a: the first Home rows built from the whole list, so their time is measured when U1 came from the snapshot
+    val wholeRows = tab == 0 && !computing && !data.partial && data.byId.isNotEmpty()
+    LaunchedEffect(wholeRows) { if (wholeRows) SpeedLog.milestone("U5", data.byId.size) }
     val live = data.live
     val movies = data.movies
     val series = data.series
