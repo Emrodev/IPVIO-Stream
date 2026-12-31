@@ -1,3 +1,9 @@
+## UPDATE 2026-12-31 - T-742 "Hide results" on the game page (branch feature/t-742-hide-results-complete)
+
+- Implemented: `docs/tasks/T-742-hide-results-complete.md` (decisions, additions, limits), B-1154 (B-357 text corrected), TESTING T742.
+- Run here: `testDebugUnitTest` 5,312 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean. Android Lint not run. **Not device tested.**
+- Next: review and pull request into `dev`; device steps of B-1154.
+
 ## UPDATE 2026-12-31 - T-749 Sports Hub: one frame, cleaner lists, more to customize (branch dev, documentation only)
 
 - Review and plan in `docs/tasks/T-749-sports-hub-own-app.md`, with a clickable draft. **Nothing implemented**, six decisions for the maintainer.

@@ -170,7 +170,8 @@ Scores, schedules, tables, teams and players come from ESPN, an unofficial sourc
 | Score overlay over any program | Page of the game | off |
 | Match Center: events, statistics, lineups, head to head | OK or hold OK on a game | – |
 | Assign a channel to a game | Page of the game | automatic |
-| Hide results | **Settings > Sports Hub** | off |
+| Hide results (scores of finished games, their game page and the phone remote) | **Settings > Sports Hub** | off |
+| Show one hidden result | **Show result** on the page of the game | – |
 | Finished games from the archive | **Sports > Archive** | – |
 | Order, show or hide tabs and sections, first tab, size | **Customize Sports Hub** | **Overview** first |
 
