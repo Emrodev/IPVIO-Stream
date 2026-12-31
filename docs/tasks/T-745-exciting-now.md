@@ -98,22 +98,31 @@ Every row was read from a live answer. No value is made up. Only the first examp
 | College football | break-halftime | `STATUS_HALFTIME` | `0:00` | 2 | `Halftime` | 2026-12-31 18:45 |
 | College football | final-phase | `STATUS_IN_PROGRESS` | `4:36` | 4 | `4:36 - 4th` | 2026-12-31 19:59 |
 | College football | last-period-early | `STATUS_IN_PROGRESS` | `15:00` | 4 | `15:00 - 4th` | 2026-12-31 19:32 |
+| NBA | break-end-of-period-1 | `STATUS_END_PERIOD` | `0.0` | 1 | `End of 1st` | 2026-12-31 20:37 |
 | NBA | break-end-of-period-3 | `STATUS_END_PERIOD` | `0.0` | 3 | `End of 3rd` | 2026-12-31 19:55 |
+| NBA | break-end-of-period-4 | `STATUS_END_PERIOD` | `0.1` | 4 | `End of 4th` | 2026-12-31 22:22 |
 | NBA | break-halftime | `STATUS_HALFTIME` | `12:00` | 2 | `Halftime` | 2026-12-31 19:12 |
 | NBA | final-phase | `STATUS_IN_PROGRESS` | `4:46` | 4 | `4:46 - 4th` | 2026-12-31 20:17 |
 | NBA | last-period-early | `STATUS_IN_PROGRESS` | `11:02` | 4 | `11:02 - 4th` | 2026-12-31 19:58 |
 | NHL | break-end-of-period-1 | `STATUS_END_PERIOD` | `0:00` | 1 | `End of 1st` | 2026-12-31 19:45 |
+| NHL | break-end-of-period-2 | `STATUS_END_PERIOD` | `0:00` | 2 | `End of 2nd` | 2026-12-31 20:41 |
+| NHL | break-end-of-period-2 | `STATUS_IN_PROGRESS` | `0:00` | 2 | `End of 2nd` | 2026-12-31 21:45 |
+| NHL | break-end-of-period-3 | `STATUS_END_PERIOD` | `0:00` | 3 | `End of 3rd` | 2026-12-31 21:36 |
+| NHL | final-phase | `STATUS_IN_PROGRESS` | `4:50` | 3 | `4:50 - 3rd` | 2026-12-31 21:24 |
+| NHL | last-period-early | `STATUS_IN_PROGRESS` | `20:00` | 3 | `20:00 - 3rd` | 2026-12-31 20:57 |
 
 ### Seen so far, for the rules
 
 - The status name of a break differs: `STATUS_HALFTIME`, `STATUS_END_PERIOD`, and in college football first
   `STATUS_IN_PROGRESS` with `End of 3rd`. The rules must not depend on the status name alone.
 - During a break `period` is the period that just ended.
+- `End of 4th` (NBA) and `End of 3rd` (NHL) also appear: the end of regular time, before an overtime or the final status.
+- A final NBA game can show `period` 4 with `clock` `12:00`: the clock of a finished game says nothing.
 - The clock of a break differs: `0:00`, `0.0` (NBA end of a period) and `12:00` (NBA half-time).
 
 ### Not recorded yet
 
-- Overtime: no sport. NHL: half of the breaks and the 3rd period. NFL and men's college basketball: everything.
+- Overtime: no sport. NFL and men's college basketball: everything.
 - Soccer (minute 75, stoppage time, extra time, penalties, half-time): no game on 31 December.
 - Baseball: out of season, cannot be recorded before spring 2027.
 

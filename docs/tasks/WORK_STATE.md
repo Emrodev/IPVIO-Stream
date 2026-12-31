@@ -1,7 +1,7 @@
 ## UPDATE 2026-12-31 - T-745 preparation: recorded answers of running games (branch feature/t-745-0-recorded-answers)
 
 - Table of `clock`, `period` and `detail` in `docs/tasks/T-745-exciting-now.md`; `SportLiveAnswersTest`. No app code.
-- So far: breaks and final phase of NBA and college football, one break of the NHL. Missing: overtime, NFL, college basketball, soccer. Baseball is out of season.
+- So far: breaks and final phase of NBA, NHL and college football. Missing: overtime, NFL, college basketball, soccer. Baseball is out of season.
 - Open for the maintainer: may the trimmed answers be in the public repository (terms of use not checked)? One file is already pushed (commit 09ebf44a).
 - Run here: `testDebugUnitTest` 5,397 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean. Android Lint not run.
 
