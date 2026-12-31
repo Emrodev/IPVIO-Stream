@@ -7544,6 +7544,17 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `StudioSub.ICON -> IconPicks(st)` in `app/src/main/java/com/ipvio/stream/StudioPages.kt`
 - Test steps (**not device tested**): see `docs/tasks/T-740-selectable-app-icon.md`.
 
+### B-1158 Sports Hub: conference, several running games side by side (T-746)
+
+- Expected: on the Live tab of the Sports Hub the key "Conference" is there while at least two running games (under the filter of the hub) have a channel of their own. It opens a window with the running games, score and channel; the suggested games are ticked and numbered (favorites first, then the bigger competition), and the cursor is on "Start". No more games can be ticked than allowed: four, two on a weak device, never more than the known connections of the login minus the channels being recorded; a line says why. With fewer than two free connections the window only offers "Try anyway" (two games). "Start" opens the pictures in the ticked order (two tiles, or the grid for more), the first with sound. No channel is opened twice, also not by holding OK on a tile. Back leads to the Live tab with the cursor on "Conference" and ends all streams. "Multi view" of Live TV (B-078) behaves as before.
+- Marker: `HubConference(inSport, hub)` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
+- Marker: `MultiViewScreen(hub.live, r.channels, r.max)` in `app/src/main/java/com/ipvio/stream/ConferencePicker.kt`
+- Marker: `fun limit(connections: Int, recordings: Int, weak: Boolean, tryAnyway: Boolean = false): Limit` in `app/src/main/java/com/ipvio/stream/ConferenceLogic.kt`
+- Marker: `MultiViewLogic.shownElsewhere(slots, p, ch)` in `app/src/main/java/com/ipvio/stream/MultiView.kt`
+- Marker: `lastMaxConnections = maxConnections` in `app/src/main/java/com/ipvio/stream/XtreamApi.kt`
+- Test steps (**not device tested**): see `docs/tasks/T-746-conference.md`.
+- Status: JVM `ConferenceLogicTest`, `MultiViewLogicTest`, `DictT746Test`; **not device tested**.
+
 ### B-1159 Panel "Running games" in the Live TV player (T-747)
 
 - Expected: over a live channel the player menu has "Running games"; the button "Games" (Settings > Live TV) is off until added; a color key can carry "Running games" (also from the phone). The panel stands over the running picture and lists only running games that a channel of the playlist shows: teams, score, minute, channel; favorite teams first, then the more popular competition, then the earlier start. The running channel is marked and its game shows "– : –". OK switches and closes the panel; OK on the running channel only closes it. Up and Down stay in the list used before when it holds both channels, otherwise they go through the listed channels; the channel watched before is always in that list, so "last channel" leads back. Back closes the panel only (opened from the menu: back to the menu). No channel of a hidden or private category, of a playlist not chosen for Live TV or hidden by parental control. Not in films, the archive (also not rewound) or Simple mode. "Live results" off: the panel says so. Results are asked for only while the panel is open and the app is in front. Arrow keys and OK of the live player are unchanged.

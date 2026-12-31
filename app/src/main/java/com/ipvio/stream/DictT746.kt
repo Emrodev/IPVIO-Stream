@@ -1,0 +1,36 @@
+package com.ipvio.stream
+
+// T-746: conference of the Sports Hub (several running games side by side).
+// Format: de ¦ en ¦ tr ¦ bs ¦ hr ¦ sr ¦ es ¦ fr ¦ it ¦ nl ¦ ar ¦ pl ¦ zh ¦ pt ¦ he ¦ uk.
+// Written by the assistant; not yet checked by native speakers.
+
+internal const val CONF_FOUR = "Höchstens vier Spiele gleichzeitig."
+internal const val CONF_WEAK = "Auf diesem Gerät höchstens zwei Spiele gleichzeitig."
+internal const val CONF_TOO_FEW = "Die Verbindungen deines Zugangs reichen nicht für mehrere Spiele."
+internal const val CONF_RECORDING = "Eine laufende Aufnahme braucht auch eine Verbindung."
+internal const val CONF_PICK_TWO = "Wähle mindestens zwei Spiele."
+internal const val CONF_TRY = "Trotzdem versuchen"
+internal const val CONF_TAKEN = "Sein Sender gehört schon zu einem gewählten Spiel"
+internal const val CONF_DOUBLE = "Dieser Sender läuft schon in einem anderen Bild."
+
+/** The login allows [connections] streams at once, fewer than the device could show. */
+internal fun conferenceLogin(connections: Int) = "Dein Zugang erlaubt $connections Verbindungen gleichzeitig."
+
+/** Registers the rows of DictT746. Called once at app start (see Lang.kt). */
+fun loadT746Texts() {
+    I18nCore.load(DictT746)
+}
+
+val DictT746 = """
+Konferenz¦Conference¦Konferans¦Konferencija¦Konferencija¦Конференција¦Conferencia¦Multiplex¦Diretta gol¦Conferentie¦البث المتعدد¦Multiliga¦同时观看¦Multijogos¦שידור מרובה¦Мультитрансляція
+Höchstens vier Spiele gleichzeitig.¦At most four games at once.¦Aynı anda en fazla dört maç.¦Najviše četiri utakmice istovremeno.¦Najviše četiri utakmice istodobno.¦Највише четири утакмице истовремено.¦Como máximo cuatro partidos a la vez.¦Quatre matchs au maximum à la fois.¦Al massimo quattro partite insieme.¦Maximaal vier wedstrijden tegelijk.¦أربع مباريات على الأكثر في وقت واحد.¦Najwyżej cztery mecze jednocześnie.¦最多同时观看四场比赛。¦No máximo quatro jogos ao mesmo tempo.¦ארבעה משחקים לכל היותר בו-זמנית.¦Щонайбільше чотири матчі одночасно.
+Auf diesem Gerät höchstens zwei Spiele gleichzeitig.¦At most two games at once on this device.¦Bu cihazda aynı anda en fazla iki maç.¦Na ovom uređaju najviše dvije utakmice istovremeno.¦Na ovom uređaju najviše dvije utakmice istodobno.¦На овом уређају највише две утакмице истовремено.¦En este dispositivo, como máximo dos partidos a la vez.¦Sur cet appareil, deux matchs au maximum à la fois.¦Su questo dispositivo al massimo due partite insieme.¦Op dit apparaat maximaal twee wedstrijden tegelijk.¦على هذا الجهاز مباراتان على الأكثر في وقت واحد.¦Na tym urządzeniu najwyżej dwa mecze jednocześnie.¦本设备最多同时观看两场比赛。¦Neste dispositivo, no máximo dois jogos ao mesmo tempo.¦במכשיר זה שני משחקים לכל היותר בו-זמנית.¦На цьому пристрої щонайбільше два матчі одночасно.
+Die Verbindungen deines Zugangs reichen nicht für mehrere Spiele.¦Your login does not have enough connections for several games.¦Hesabının bağlantı sayısı birden fazla maç için yetmiyor.¦Tvoj pristup nema dovoljno veza za više utakmica.¦Tvoj pristup nema dovoljno veza za više utakmica.¦Твој приступ нема довољно веза за више утакмица.¦Tu cuenta no tiene conexiones suficientes para varios partidos.¦Ton accès n’a pas assez de connexions pour plusieurs matchs.¦Il tuo accesso non ha abbastanza connessioni per più partite.¦Je account heeft niet genoeg verbindingen voor meerdere wedstrijden.¦عدد اتصالات حسابك لا يكفي لعدة مباريات.¦Twój dostęp ma za mało połączeń na kilka meczów.¦你的账号连接数不足以同时观看多场比赛。¦A tua conta não tem ligações suficientes para vários jogos.¦אין בחשבון שלך מספיק חיבורים לכמה משחקים.¦У вашому доступі замало з’єднань для кількох матчів.
+Eine laufende Aufnahme braucht auch eine Verbindung.¦A running recording uses a connection too.¦Süren bir kayıt da bir bağlantı kullanır.¦Snimanje koje traje također koristi jednu vezu.¦Snimanje u tijeku također koristi jednu vezu.¦Снимање које траје такође користи једну везу.¦Una grabación en curso también usa una conexión.¦Un enregistrement en cours utilise aussi une connexion.¦Anche una registrazione in corso usa una connessione.¦Een lopende opname gebruikt ook een verbinding.¦التسجيل الجاري يستخدم اتصالاً أيضاً.¦Trwające nagranie też zajmuje połączenie.¦正在进行的录制也会占用一个连接。¦Uma gravação em curso também usa uma ligação.¦גם הקלטה פעילה תופסת חיבור.¦Активний запис теж використовує з’єднання.
+Wähle mindestens zwei Spiele.¦Choose at least two games.¦En az iki maç seç.¦Odaberi najmanje dvije utakmice.¦Odaberi najmanje dvije utakmice.¦Изабери најмање две утакмице.¦Elige al menos dos partidos.¦Choisis au moins deux matchs.¦Scegli almeno due partite.¦Kies minstens twee wedstrijden.¦اختر مباراتين على الأقل.¦Wybierz co najmniej dwa mecze.¦请至少选择两场比赛。¦Escolhe pelo menos dois jogos.¦יש לבחור לפחות שני משחקים.¦Виберіть щонайменше два матчі.
+Trotzdem versuchen¦Try anyway¦Yine de dene¦Ipak pokušaj¦Ipak pokušaj¦Ипак покушај¦Probar de todos modos¦Essayer quand même¦Prova comunque¦Toch proberen¦المحاولة على أي حال¦Spróbuj mimo to¦仍要尝试¦Tentar mesmo assim¦לנסות בכל זאת¦Все одно спробувати
+Sein Sender gehört schon zu einem gewählten Spiel¦Its channel already belongs to a chosen game¦Kanalı zaten seçili bir maça ait¦Njen kanal već pripada odabranoj utakmici¦Njezin kanal već pripada odabranoj utakmici¦Њен канал већ припада изабраној утакмици¦Su canal ya es de un partido elegido¦Sa chaîne sert déjà à un match choisi¦Il suo canale è già di una partita scelta¦De zender hoort al bij een gekozen wedstrijd¦قناتها مستخدمة لمباراة مختارة¦Jego kanał należy już do wybranego meczu¦该频道已用于所选的另一场比赛¦O seu canal já pertence a um jogo escolhido¦הערוץ שלו כבר שייך למשחק שנבחר¦Його канал уже належить вибраному матчу
+Dieser Sender läuft schon in einem anderen Bild.¦This channel is already playing in another picture.¦Bu kanal zaten başka bir görüntüde oynuyor.¦Ovaj kanal se već prikazuje u drugoj slici.¦Ovaj kanal već se prikazuje u drugoj slici.¦Овај канал се већ приказује у другој слици.¦Este canal ya se está viendo en otra imagen.¦Cette chaîne est déjà affichée dans une autre image.¦Questo canale è già in un’altra immagine.¦Deze zender speelt al in een ander beeld.¦هذه القناة تعمل بالفعل في صورة أخرى.¦Ten kanał jest już w innym obrazie.¦该频道已在另一画面中播放。¦Este canal já está a passar noutra imagem.¦הערוץ הזה כבר מוצג בתמונה אחרת.¦Цей канал уже відтворюється в іншому зображенні.
+{#0} von {#1} gewählt¦{#0} of {#1} chosen¦{#1} maçtan {#0} tanesi seçildi¦Odabrano {#0} od {#1}¦Odabrano {#0} od {#1}¦Изабрано {#0} од {#1}¦{#0} de {#1} elegidos¦{#0} sur {#1} choisis¦{#0} di {#1} scelte¦{#0} van {#1} gekozen¦تم اختيار {#0} من {#1}¦Wybrano {#0} z {#1}¦已选 {#0} / {#1}¦{#0} de {#1} escolhidos¦{#0} מתוך {#1} נבחרו¦Вибрано {#0} з {#1}
+Dein Zugang erlaubt {#0} Verbindungen gleichzeitig.¦Your login allows {#0} connections at once.¦Hesabın aynı anda {#0} bağlantıya izin veriyor.¦Tvoj pristup dozvoljava {#0} veze istovremeno.¦Tvoj pristup dopušta {#0} veze istodobno.¦Твој приступ дозвољава {#0} везе истовремено.¦Tu cuenta permite {#0} conexiones a la vez.¦Ton accès autorise {#0} connexions à la fois.¦Il tuo accesso consente {#0} connessioni insieme.¦Je account staat {#0} verbindingen tegelijk toe.¦حسابك يسمح بعدد {#0} من الاتصالات في وقت واحد.¦Twój dostęp pozwala na {#0} połączenia jednocześnie.¦你的账号允许同时 {#0} 个连接。¦A tua conta permite {#0} ligações em simultâneo.¦החשבון שלך מאפשר {#0} חיבורים בו-זמנית.¦Ваш доступ дозволяє {#0} з’єднання одночасно.
+"""
