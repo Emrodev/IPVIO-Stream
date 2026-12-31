@@ -73,7 +73,7 @@ Run in the cloud session on 2026-12-31:
 - Pictures of the real code (Roborazzi on Robolectric, temporary test, not committed): TV, phone, tablet, Arabic, large text,
   before and after. Checked there: order with one and two audio languages, untagged channel, cursor on a lower row.
 - `/impeccable audit` of the page: 15/20. Fixed: the second line was cut at large text on a phone. Open, not part of this task:
-  "Add channel" is cut off on a phone at large text (existed before); a language name in another script is read by TalkBack
+  "Add channels" is cut off on a phone at large text (existed before); a language name in another script is read by TalkBack
   with the app's voice; the second line is 12.5 sp.
 - Not checked: the focus looks "Accent colour" and "Outline only", the other styles, phone in landscape, TalkBack.
 - Found on the way, not fixed: `docs/redesign/tools/AppShotTest.kt.txt` still names `MainActivity::class` (a class only until
