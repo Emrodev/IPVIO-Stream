@@ -4,8 +4,9 @@ package com.ipvio.stream
  * T-285c: the home snapshot. A small file next to the stored list (`pl_<key>.home`, per profile) holds the entries the home
  * page showed last time: the big picture's candidates, the rows, the live channels of the live rows and the titles of the
  * personal rows. At a cold start it is read before the stored list, so the home page shows its rows at the first frame; the
- * full list replaces it a moment later. The home page (tab 0) and, as the start page, Live TV (T-749d) use it, and only until
- * the start-up load returned. Live TV shows none of its rows: over the snapshot it reads its channels from the database.
+ * full list replaces it a moment later. The home page (tab 0), Movies, Series and Live TV (T-749d) use it, and only until
+ * the start-up load returned. Movies and Series show the rows it holds, the category rows follow with the full list. Live TV
+ * shows none of its rows: over the snapshot it reads its channels from the database.
  * Pure logic, no Android imports.
  */
 object HomeSnapshotLogic {
@@ -20,6 +21,9 @@ object HomeSnapshotLogic {
 
     /** The snapshot is written this long after the home rows changed (the rows settle first: Top lists, database lists). */
     const val WRITE_DELAY_MS = 5_000L
+
+    /** T-749d: the newest titles of an area the big picture of Movies and Series chooses from; the snapshot holds them too. */
+    const val AREA_HERO_ROW = 30
 
     /** T-285g: the rows built from the snapshot wait at most this long for the stored cover index (then they are shown without it). */
     const val INDEX_WAIT_MS = 300L
@@ -68,14 +72,21 @@ object HomeSnapshotLogic {
         return s
     }
 
+    /** T-749d: Movies (tab 1) and Series (tab 2). */
+    fun isAreaTab(tab: Int): Boolean = tab == 1 || tab == 2
+
     /**
-     * The page works over the snapshot: on the home tab and on the Live TV tab, while the start-up load of the saved playlist is
+     * The page works over the snapshot: on the home tab, on Movies, Series and Live TV (T-749d), while the start-up load of the saved playlist is
      * pending and the list is not there yet, and not while a heavy load (loading screen), a language or content question, or an
      * error has to be shown instead. T-749d: on Live TV not while the stored list is parsed again ([reparsing]): there are no
-     * early channels then, so the loading screen with its progress stays.
+     * early channels then, so the loading screen with its progress stays. Movies and Series do not use it while a playlist is
+     * chosen for them ([areaFiltered]): the snapshot is not filtered by playlist.
      */
-    fun use(tab: Int, listEmpty: Boolean, startupPending: Boolean, hasSnap: Boolean, heavyLoading: Boolean, asking: Boolean, hasError: Boolean, reparsing: Boolean = false): Boolean =
-        (tab == 0 || tab == LIVE_TAB) && listEmpty && startupPending && hasSnap &&
+    fun use(
+        tab: Int, listEmpty: Boolean, startupPending: Boolean, hasSnap: Boolean, heavyLoading: Boolean, asking: Boolean, hasError: Boolean,
+        reparsing: Boolean = false, areaFiltered: Boolean = false
+    ): Boolean =
+        (tab == 0 || tab == LIVE_TAB || (isAreaTab(tab) && !areaFiltered)) && listEmpty && startupPending && hasSnap &&
             (!heavyLoading || (reparsing && tab != LIVE_TAB)) && !asking && !hasError
 
     /**
@@ -103,10 +114,12 @@ object HomeSnapshotLogic {
 
     /**
      * The skeleton shows while the home rows are built ([StartupLogic.homeComputing]) and on the other tabs while the rows on
-     * screen still come from the snapshot (they hold only part of the playlist).
+     * screen still come from the snapshot (they hold only part of the playlist). T-749d: not on Movies or Series when the
+     * snapshot holds titles of that page ([areaRows]), and not on Live TV once its channels are read ([liveEarly]).
      */
-    fun computing(listEmpty: Boolean, rowsEmpty: Boolean, partial: Boolean, tab: Int, liveEarly: Boolean = false): Boolean =
-        StartupLogic.homeComputing(listEmpty, rowsEmpty) || (partial && tab != 0 && !(tab == LIVE_TAB && liveEarly))
+    fun computing(listEmpty: Boolean, rowsEmpty: Boolean, partial: Boolean, tab: Int, liveEarly: Boolean = false, areaRows: Boolean = false): Boolean =
+        StartupLogic.homeComputing(listEmpty, rowsEmpty) ||
+            (partial && tab != 0 && !(tab == LIVE_TAB && liveEarly) && !(isAreaTab(tab) && areaRows))
 
     /** The Live TV tab of the menu (T-289). */
     const val LIVE_TAB = 3

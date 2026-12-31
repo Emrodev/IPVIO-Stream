@@ -1,3 +1,9 @@
+## UPDATE 2026-12-31 - T-749d fast start on Live TV, Movies and Series (branch claude/t742d-snapshot-start-pages)
+
+- `docs/tasks/T-749d-snapshot-start-pages.md`, B-1164, TESTING T749d. Step d of the plan "Home at once at every start" (now T-749, B-1161 to B-1164; the branch keeps the old number). Two commits (d1, d2).
+- Run here: see the task file. **Not device tested.** Next: device steps of the task file.
+- Merge with T-749a and T-749c: two points under "Merge notes" in the task file. Next free: T-750, B-1165.
+
 ## UPDATE 2026-12-30 - T-741 filter in a portal category (branch fix/filter-keeps-loading)
 
 - `docs/tasks/T-741-filter-keeps-loading.md`, B-1153. Reproduced and tested on the emulator with the mock portal; **not device tested**. Visible change: the maintainer decides. Next free: T-742, B-1154 (T-740 and B-1152 belong to #661).

@@ -81,8 +81,8 @@ class HomeSnapshotLogicTest {
     @Test fun snapshotNeverShowsOutsideItsCase() {
         fun use(tab: Int = 0, listEmpty: Boolean = true, pending: Boolean = true, snap: Boolean = true, heavy: Boolean = false, ask: Boolean = false, err: Boolean = false) =
             HomeSnapshotLogic.use(tab, listEmpty, pending, snap, heavy, ask, err)
-        assertFalse("other tab", use(tab = 1))
-        assertFalse("settings", use(tab = 6))
+        assertFalse("favorites", use(tab = 7))
+        assertFalse("settings", use(tab = 5))
         assertFalse("list is there", use(listEmpty = false))
         assertFalse("start-up load returned", use(pending = false))
         assertFalse("no snapshot", use(snap = false))
@@ -252,6 +252,35 @@ class HomeSnapshotLogicTest {
         assertFalse("language or content question wins", use(ask = true))
         assertFalse("load error wins", use(err = true))
         assertFalse("start-up load returned", use(pending = false))
-        assertFalse("other tab", use(tab = 1))
+        assertFalse("other tab", use(tab = 7))
+    }
+
+    // T-749d: Movies and Series over the snapshot
+
+    @Test fun moviesAndSeriesWorkOverTheSnapshotDuringThePendingStart() {
+        for (tab in listOf(1, 2)) {
+            fun use(pending: Boolean = true, heavy: Boolean = false, reparse: Boolean = false, filtered: Boolean = false) =
+                HomeSnapshotLogic.use(tab, listEmpty = true, startupPending = pending, hasSnap = true, heavyLoading = heavy, asking = false, hasError = false, reparsing = reparse, areaFiltered = filtered)
+            assertTrue(use())
+            assertTrue("parsed again, as on Home", use(heavy = true, reparse = true))
+            assertFalse("loading screen", use(heavy = true))
+            assertFalse("start-up load returned", use(pending = false))
+            assertFalse("a playlist is chosen for this page", use(filtered = true))
+        }
+    }
+
+    @Test fun thePlaylistChoiceOfAPageDoesNotConcernHome() {
+        assertTrue(HomeSnapshotLogic.use(0, listEmpty = true, startupPending = true, hasSnap = true, heavyLoading = false, asking = false, hasError = false, areaFiltered = true))
+    }
+
+    @Test fun moviesAndSeriesShowTheRowsTheSnapshotHolds() {
+        for (tab in listOf(1, 2)) {
+            assertFalse(HomeSnapshotLogic.computing(listEmpty = false, rowsEmpty = false, partial = true, tab = tab, areaRows = true))
+            assertTrue("no title of this page in it", HomeSnapshotLogic.computing(listEmpty = false, rowsEmpty = false, partial = true, tab = tab, areaRows = false))
+        }
+    }
+
+    @Test fun snapshotRowsDoNotOpenOtherPages() {
+        for (tab in listOf(4, 5, 7)) assertTrue(HomeSnapshotLogic.computing(listEmpty = false, rowsEmpty = false, partial = true, tab = tab, areaRows = true))
     }
 }
