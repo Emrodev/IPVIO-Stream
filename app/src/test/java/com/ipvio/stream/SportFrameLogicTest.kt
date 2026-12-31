@@ -30,11 +30,17 @@ class SportFrameLogicTest {
 
     @Test fun theToolsAlwaysHaveTheirLeastRoomInLineOne() {
         for (w in 200..1200) line(w.toFloat()).let { l ->
-            if (l.tools) assertTrue(w - 60f - SportFrameLogic.FILTER_MAX - 2 * 36f - (if (l.numbers) 110f else 0f) >= SportFrameLogic.MIN_TOOLS)
+            if (l.tools) assertTrue(w - 60f - SportFrameLogic.FILTER_MAX - SportFrameLogic.KEYS * (36f + SportFrameLogic.GAP) - (if (l.numbers) 110f else 0f) >= SportFrameLogic.MIN_TOOLS)
         }
     }
 
-    @Test fun aPhoneHeldUprightShowsTheFilterAsAnIcon() = assertTrue(SportFrameLogic.line(352f, 60f, 110f, 48f).let { it.compact && !it.tools })
+    @Test fun aPhoneHeldUprightShowsTheFilterAsAnIcon() = assertEquals(Line(numbers = false, tools = false, compact = true), SportFrameLogic.line(352f, 60f, 110f, 48f))
+
+    @Test fun theTitleGoesBeforeAKeyLeavesTheLine() {
+        val narrow = SportFrameLogic.line(300f, title = 90f, numbers = 140f, key = 48f, text = 1.3f)
+        assertEquals(Line(numbers = false, tools = false, compact = true, title = false), narrow)
+        for (w in 230..1200) line(w.toFloat()).let { if (!it.compact) assertTrue(it.title) }
+    }
 
     @Test fun withLargerTextTheToolsMoveEarlier() {
         assertTrue(SportFrameLogic.line(700f, 60f, 110f, 36f).tools)

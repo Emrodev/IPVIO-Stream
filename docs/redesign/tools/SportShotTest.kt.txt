@@ -242,3 +242,48 @@ class SportLeaguePageTest : SportShotBase() {
     private val F12 = android.view.KeyEvent.KEYCODE_F12
     @Test fun shot() = app(MenuLogic.SPORT, false, "league" to listOf(F12, F12, F12, F12), items = channels) { seedSport(it); HubMemory.keep = listOf(HubPage.League(SportData.LEAGUES[0])) }
 }
+
+// T-755: the search page. The text is set beforehand; the picture tool cannot type into the field of the app
+private fun search(q: String) { HubMemory.searchQuery = q; HubMemory.keep = listOf(HubPage.Search) }
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w960dp-h540dp-land-television-xhdpi")
+class SportSearchTvTest : SportShotBase() {
+    private val F12 = android.view.KeyEvent.KEYCODE_F12
+    @Test fun start() = app(MenuLogic.SPORT, false, "se0" to listOf(F12, F12, F12, F12), items = channels) { seedSport(it); search("") }
+    @Test fun hits() = app(MenuLogic.SPORT, false, "se1" to listOf(F12, F12, F12, F12), "se2" to listOf(D, F12, F12), "se3" to listOf(D, D, D, F12, F12), items = channels) { seedSport(it); search("halvern") }
+    @Test fun many() = app(MenuLogic.SPORT, false, "se4" to listOf(F12, F12, F12, F12), "se5" to listOf(D, D, D, D, D, D, D, D, F12, F12), items = channels) { seedSport(it); search("liga") }
+    @Test fun none() = app(MenuLogic.SPORT, false, "se6" to listOf(F12, F12, F12, F12), items = channels) { seedSport(it); search("qwertz") }
+    @Test fun off() = app(MenuLogic.SPORT, false, "se7" to listOf(F12, F12, F12, F12), items = channels) { seedSport(it); General.setSportLive(it, false); search("halvern") }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w960dp-h540dp-land-television-xhdpi")
+class SportSearchTextTest : SportShotBase() {
+    private val F12 = android.view.KeyEvent.KEYCODE_F12
+    @Test fun large() = app(MenuLogic.SPORT, false, "set" to listOf(F12, F12, F12, F12), items = channels) { org.robolectric.RuntimeEnvironment.setFontScale(1.3f); seedSport(it); search("halvern") }
+    @Test fun weak() = app(MenuLogic.SPORT, false, "sew" to listOf(F12, F12, F12, D, F12, F12), weak = true, items = channels) { seedSport(it); search("halvern") }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "ar-w960dp-h540dp-land-television-xhdpi")
+class SportSearchArabicTest : SportShotBase() {
+    private val F12 = android.view.KeyEvent.KEYCODE_F12
+    @Test fun shot() = app(MenuLogic.SPORT, false, "sea" to listOf(F12, F12, F12, F12), items = channels) { seedSport(it); search("halvern") }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "de-w850dp-h392dp-land-xhdpi")
+class SportSearchPhoneTest : SportShotBase() {
+    private val F12 = android.view.KeyEvent.KEYCODE_F12
+    @Test fun shot() = app(MenuLogic.SPORT, true, "sep" to listOf(F12, F12, F12, F12), items = channels) { seedSport(it); search("halvern") }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "w392dp-h850dp-port-xhdpi")
+class SportSearchUprightTest : SportShotBase() {
+    private val F12 = android.view.KeyEvent.KEYCODE_F12
+    @Test fun hits() = app(MenuLogic.SPORT, true, "seu" to listOf(F12, F12, F12, F12), items = channels) { seedSport(it); search("halvern") }
+    @Test fun start() = app(MenuLogic.SPORT, true, "seu0" to listOf(F12, F12, F12, F12), items = channels) { seedSport(it); search("") }
+}
+
+@RunWith(RobolectricTestRunner::class) @GraphicsMode(GraphicsMode.Mode.NATIVE) @Config(sdk = [36], qualifiers = "w1280dp-h800dp-land-mdpi")
+class SportSearchTabletTest : SportShotBase() {
+    private val F12 = android.view.KeyEvent.KEYCODE_F12
+    @Test fun shot() = app(MenuLogic.SPORT, true, "seb" to listOf(F12, F12, F12, F12), items = channels) { seedSport(it); search("halvern") }
+}

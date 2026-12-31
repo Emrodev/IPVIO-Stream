@@ -14,5 +14,4 @@ class DictT755Test {
     }
 
     @Test fun theKeysOfTheCodeHaveTheirRows() = assertEquals(listOf(HUB_SEARCH, HUB_SEARCH_HINT, HUB_SEARCH_TITLE, HUB_SEARCH_START, HUB_SEARCH_NONE), rows.map { it[0] })
-
 }
