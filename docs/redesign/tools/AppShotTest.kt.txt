@@ -99,7 +99,7 @@ abstract class AppShotBase {
         if (weak) DevicePerf.set(app, DevicePerfLogic.WEAK)
         before(app)
         DemoMode.enter()
-        val c = Robolectric.buildActivity(MainActivity::class.java).setup()
+        val c = Robolectric.buildActivity(AppActivity::class.java).setup()
         DemoMode.enter()
         items?.let { PlaylistStore.showDemo(it) }   // own channels instead of the demo titles
         val a = c.get()
