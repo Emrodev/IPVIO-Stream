@@ -1,3 +1,9 @@
+## UPDATE 2026-12-31 - T-746 conference, step 1 (branch feature/t-746-conference)
+
+- Key "Conference" on the Live tab of the Sports Hub, B-1158, TESTING T746, task file `T-746-conference.md` (deviations, device steps).
+- Run here: `testDebugUnitTest` 5,321 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean. Android Lint not run. **Not device tested.**
+- Next: device steps of the task file, first on a Fire TV stick with two games. Step 2 is not approved.
+
 ## UPDATE 2026-12-31 - T-742 to T-748 Sports Hub: seven plans (branch dev, documentation only)
 
 - Plans written on the maintainer's request, **nothing implemented**. Each has its own decisions for the maintainer.

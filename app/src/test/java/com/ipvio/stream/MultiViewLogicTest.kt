@@ -31,4 +31,18 @@ class MultiViewLogicTest {
     @Test fun startStepIsSmallButPositive() {
         assertTrue(MultiViewLogic.START_STEP_MS in 100L..1000L)
     }
+
+    @Test fun layoutsFollowTheLargestNumberOfTiles() {
+        val all = MultiViewLogic.SLOTS
+        assertEquals("Live TV: as before", listOf(1, 2, 0), listOf(0, 1, 2).map { MultiViewLogic.nextLayout(it, all) })
+        assertEquals(listOf(1, 0), listOf(0, 1).map { MultiViewLogic.nextLayout(it, 2) })
+        assertEquals(listOf(MultiViewLogic.GRID, MultiViewLogic.BIG, MultiViewLogic.GRID4), MultiViewLogic.layouts(3))
+    }
+
+    @Test fun moreThanTwoStartChannelsNeedTheGrid() {
+        assertEquals(MultiViewLogic.GRID, MultiViewLogic.startLayout(0))
+        assertEquals(MultiViewLogic.GRID, MultiViewLogic.startLayout(2))
+        assertEquals(MultiViewLogic.GRID4, MultiViewLogic.startLayout(3))
+        assertEquals(MultiViewLogic.GRID4, MultiViewLogic.startLayout(4))
+    }
 }

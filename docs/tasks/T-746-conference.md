@@ -70,11 +70,38 @@ one and of several connections.
 
 CHANGELOG, B-1158 (and B-078), TESTING T746, FUNCTIONS.md, DESIGN.md if the picker becomes a shared part, WEBSITE.md.
 
+## Implementation of step 1 (2026-12-31)
+
+Files: `ConferenceLogic.kt`, `ConferencePicker.kt`, `DictT746.kt` (new); `SportToday.kt`, `MultiView.kt`, `XtreamApi.kt`, `Lang.kt`.
+
+Where the code differs from the plan, and additions:
+
+- `maxConnections` belongs to an `XtreamApi` instance, and the instances are short-lived. `XtreamApi.kt` now also keeps the value checked last in `lastMaxConnections` (one assignment, not stored). It is 0 (unknown) after a start from the stored list, and it may belong to another playlist.
+- The key needs two games with a channel of their own; two games that share their only channel do not count.
+- The games of the key follow the sport and favorites filter of the hub, not the competition list of the Live tab.
+- A game whose channels are all taken by ticked games stays in the list and says so; it cannot be ticked. The channel is chosen greedily in the ticked order.
+- `MultiViewScreen` has a largest number of tiles: with two, the four-tile layout is skipped; with three, the fourth tile of the grid stays empty and takes no cursor.
+- In the conference, holding OK and choosing a channel of another tile is refused; the line in the head says why.
+
+## Test steps on a device (**not run**)
+
+1. With fewer than two running games with a channel: **Sports > Live** has no "Conference" key.
+2. With two or more: open it. Suggested games ticked and numbered, cursor on "Start". Untick and tick again: the numbers follow the order.
+3. "Start": the pictures run in that order, sound on the first. OK moves the sound, holding OK changes the channel; a channel of another tile is refused.
+4. Back: Live tab, cursor on "Conference", no sound or stream left (check the connections at the provider).
+5. Login with one connection: the window says so; "Try anyway" allows two. Login with two: no third game can be ticked. During a recording one fewer.
+6. Fire TV stick: at most two games. Stronger device: three and four, layout key.
+7. Start the app from the stored list (no playlist update): the limit is the device limit only.
+8. **Live TV > Multi view**: start channels, layout key and holding OK as before.
+
 ## Test results
 
-not run
+2026-12-31, locally, no device or emulator:
+
+- `testDebugUnitTest`: 5321 tests, 0 failed, 3 skipped; `assembleDebug` successful.
+- `behaviour-check.sh`, `ui-check.sh`, `focus-check.py`, `untranslated-check.py`, `protected-check.sh`: clean.
+- **Not device tested.** Acceptance criteria 1, 3 and 4 are covered in their rules by JVM tests; 2, 5 and 6 only by reading the code, apart from the layout rules.
 
 ## Status
 
-Needs maintainer approval before implementation.
-planned
+Step 1 implemented (approved by the maintainer: task and the name "Conference"); not device tested. Step 2 is not approved.

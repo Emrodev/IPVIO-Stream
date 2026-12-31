@@ -10,6 +10,12 @@ import java.io.IOException
 import java.io.Writer
 
 /**
+ * T-746: [XtreamApi.maxConnections] of the login checked last by any instance, for screens without an [XtreamApi] of their own.
+ * 0 = unknown, also after a start from the stored list. A number only.
+ */
+@Volatile internal var lastMaxConnections = 0
+
+/**
  * Loads an Xtream login via player_api.php and writes a list in get.php format from it (see [XtreamLogic]).
  * Large responses (tens of thousands of movies) are read entry by entry and written immediately, never completely in memory.
  */
@@ -86,6 +92,7 @@ class XtreamApi(private val client: OkHttpClient, private val uaOf: (String) -> 
         val ok = XtreamLogic.authOk(ui?.opt("auth")?.toString(), ui?.optString("status"))
         if (ok == false) throw PlaylistError("Zugang abgelehnt. Benutzername, Passwort oder Abo prüfen.")
         maxConnections = XtreamWorkersLogic.parseMaxConnections(ui?.opt("max_connections"))
+        lastMaxConnections = maxConnections
     }
 
     /** #286: the subscription end of the login (one small request); null = the provider gave no user_info or did not answer. */
