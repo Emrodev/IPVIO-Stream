@@ -114,6 +114,44 @@ object HomeSnapshotLogic {
      */
     fun liveEarlyWanted(partial: Boolean, tab: Int, dbReady: Boolean): Boolean = partial && tab == LIVE_TAB && dbReady
 
+    /**
+     * T-749a: why the rows of a start came from the snapshot or not. [text] goes into the log as it is: no names, no addresses.
+     * The read at the start reports [USED] when the snapshot is ready to be shown.
+     */
+    enum class StartReason(val text: String) {
+        USED("used"),
+        PROFILE_QUESTION("profile question"),
+        SIMPLE_MODE("simple mode"),
+        SEVERAL_PLAYLISTS("several playlists"),
+        SUBLIST("sublist"),
+        OTHER_CHOICE("other language or content choice"),
+        NO_SNAPSHOT("no snapshot yet"),
+        NOT_READABLE("not readable"),
+        NO_STORED_LIST("no usable stored list"),
+        OTHER_START_PAGE("other start page"),
+        NOT_READ("not read"),
+        NOT_SHOWN("read but not shown")
+    }
+
+    /**
+     * T-749a: the one reason of a start. [shown]: rows built from the snapshot were on screen. [read]: what the read at the start
+     * found, null when nothing was read. [asked]: "Who's watching?" or the PIN question came first. [simple]: simple mode, which
+     * has its own home screen. [startTab]: the page the app opened (0 = Home).
+     */
+    fun startReason(shown: Boolean, read: StartReason?, asked: Boolean, simple: Boolean, startTab: Int): StartReason = when {
+        shown -> StartReason.USED
+        read == null && asked -> StartReason.PROFILE_QUESTION
+        simple -> StartReason.SIMPLE_MODE
+        read == null -> StartReason.NOT_READ
+        read != StartReason.USED -> read
+        startTab != 0 -> StartReason.OTHER_START_PAGE
+        else -> StartReason.NOT_SHOWN
+    }
+
+    /** T-749a: the line of a start in Settings > Diagnostics > Log. */
+    fun startLine(reason: StartReason): String =
+        if (reason == StartReason.USED) "Start: home snapshot used" else "Start: home snapshot not used: " + reason.text
+
     /** What the user chose on a snapshot row: it runs once the full list is there (by id; nothing when the title is gone). */
     enum class Action { OPEN, PLAY, RESUME }
 

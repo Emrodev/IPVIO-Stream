@@ -142,6 +142,9 @@ class ReadAheadGate {
 object StartGate {
     @Volatile var listRead = false
 
+    /** T-749a: "Who's watching?" or the PIN question came before the app at this start. */
+    @Volatile var asked = false
+
     /** T-313: this device is weak (the rule of the small start window); set once at the start. */
     @Volatile var weak = false
 
