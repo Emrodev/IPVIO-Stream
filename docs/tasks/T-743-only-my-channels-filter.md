@@ -59,10 +59,40 @@ JVM: decision table (known, searching, none, later than 48 hours, finished with 
 
 CHANGELOG, B-1155, TESTING T743, FUNCTIONS.md, SETTINGS.md, WEBSITE.md.
 
+## Decisions (maintainer, 2026-12-31)
+
+1. The choice is kept after a restart.
+2. Games more than 48 hours ahead stay visible, with a line under the list.
+3. Addition: a finished game for which nobody has searched the archive stays visible; it is hidden only when a search has ended without a result.
+
+## Implementation and deviations
+
+- The decision per game is in `SportOnlyMineLogic.kt` (pure), the store, background search and cursor handover in `SportOnlyMine.kt`, not in `SportFilterLogic.kt`.
+- The store keeps the last known decision per game, apart from the hit cache of `SportWatch`, so a new guide version does not bring hidden games back.
+- "No channel" counts only when the channel match is ready, the guide is loaded (or cannot come) and the hub has read its sports shows (`SportWatch.markScanned`).
+- A finished game follows the same rule on every day. A day older than the archive of the playlist is never searched, so its games stay.
+- Favorites: only the next games are filtered, as planned; "Live now" and the results there are not. The line under the list also stands on Overview and Favorites.
+- Leagues and Teams are not filtered, but their filter button names the switch and "Reset filters" switches it off.
+- The TV guide is stored up to 36 hours ahead when loaded (`Epg.kt`), the rule of the hub says 48. Between the two, a game can be hidden (and its card already says "no channel" today) although the guide does not reach it. Not changed.
+
+## Device test steps (not done)
+
+1. Right after a cold start, open the hub with the filter off: everything as before.
+2. Switch "On my channels" on (filter button). While channels are searched, the page is not empty and no game disappears and comes back.
+3. Overview, Live, Schedule today and tomorrow: no card with "No matching channel found". Wait two minutes on the page: hidden games stay hidden.
+4. Keep the cursor on a game without a channel right after a cold start: when it goes, the cursor is on its neighbour.
+5. Assign a channel by hand (filter off), switch the filter on: the game is listed. Also for a finished game.
+6. Schedule, three days ahead: all games, with the line under the list.
+7. Schedule, yesterday, with channels that have an archive: after the search only games with an archive show remain.
+8. Favorites: next games filtered.
+9. A selection with no watchable game: the page says why; "Reset filters" shows all again.
+10. Restart the app: the switch is still on. "Reset all settings" switches it off.
+11. With a very large playlist: time until the list settles and how the remote reacts meanwhile.
+
 ## Test results
 
-not run
+2026-12-31, local: `testDebugUnitTest` 5,316 tests, 0 failed, 3 skipped; `assembleDebug` successful; behaviour-check, ui-check, focus-check, untranslated-check, protected-check clean. Speed with `SportPerf` not measured. Not device tested.
 
 ## Status
 
-planned
+implemented, waiting for review and device test

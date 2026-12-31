@@ -72,8 +72,11 @@ internal fun HubMine(feed: SportFeed.State, hub: HubCtx, filter: HubFilter) {
         value = out.filter { SportHubFavs.isFavGame(it) }.distinctBy { it.key }
     }
     val everything = (around.orEmpty() + feed.games.filter { SportHubFavs.isFavGame(it) }).associateBy { it.key }.values.map { SportFeed.latest[it.key] ?: it }
-    filter.Counts(SportFilterLogic.counts(everything, false, { SportData.sportOf(it) }, { true }))
-    val all = SportFilterLogic.filter(everything, sports, false, { SportData.sportOf(it) }, { true })
+    // T-743: only the next games follow "On my channels"
+    SportOnlyMineSearch(filter.mine, if (filter.mine) everything.filter { canRemind(it) } else emptyList(), hub.live)
+    val watchable = if (filter.mine) everything.filter { !canRemind(it) || SportOnlyMine.shows(it) } else everything
+    filter.Counts(SportFilterLogic.counts(watchable, false, { SportData.sportOf(it) }, { true }))
+    val all = SportFilterLogic.filter(watchable, sports, false, { SportData.sportOf(it) }, { true })
     val liveNow = all.filter { it.state == 1 }.sortedBy { it.start }
     val next = all.filter { canRemind(it) }.sortedBy { it.start }.take(30)
     val results = all.filter { it.state == 2 }.sortedByDescending { it.start }.take(20)
@@ -86,7 +89,10 @@ internal fun HubMine(feed: SportFeed.State, hub: HubCtx, filter: HubFilter) {
     val favLeagues = SportFilterLogic.yourLeagues(SportHubFavs.leagues.filter { p -> SportData.LEAGUES.any { it.path == p } }, SportData.POPULAR.mapNotNull { n -> SportData.league(n)?.path })
         .mapNotNull { p -> SportData.LEAGUES.firstOrNull { it.path == p } }.filter { SportFilterLogic.matchesSport(sports, it.sport) }
     val per = hubColumns()
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = 2.dp, bottom = 20.dp)) {
+    val cells = if (filter.mine) liveNow.map { "l" + it.key } + next.take(8).map { "n" + it.key } + results.map { "r" + it.key } else emptyList()
+    val heir = rememberCellHeir(filter.mine, cells) { hub.stay(SportHubLogic.Tab.FAVORITES) }
+    Column(Modifier.fillMaxSize()) {   // T-743: room for the line under the list (not indented on purpose)
+    LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(top = 2.dp, bottom = 20.dp)) {
         item(key = "th") { HubHead("Meine Teams", pad, count = favTeams.size.takeIf { it > 0 }, top = 2.dp, action = "Teams suchen") { hub.go(SportHubLogic.Tab.TEAMS) } }
         if (favTeams.isEmpty()) item(key = "noteams") {
             Box(pad) { HubEmpty(AIcon.StarOutline, "Noch keine Teams gemerkt", "Merke dir deine Teams. Dann stehen hier ihre nächsten Spiele und Ergebnisse, und du bekommst Hinweise zu Anstoß und Toren.", "Teams auswählen") { hub.go(SportHubLogic.Tab.TEAMS) } }
@@ -104,13 +110,15 @@ internal fun HubMine(feed: SportFeed.State, hub: HubCtx, filter: HubFilter) {
         }
         if (liveNow.isNotEmpty()) {
             item(key = "lt") { HubHead("Läuft jetzt", pad, count = liveNow.size) }
-            hubCells(liveNow, per, { "l" + it.key }, pad) { g, mod -> GameCell(g, hub, mod) }
+            hubCells(liveNow, per, { "l" + it.key }, pad) { g, mod -> GameCell(g, hub, heir.modifier("l" + g.key, mod)) }
         }
         if (!SportHubFavs.isEmpty()) {
             item(key = "nt") { HubHead("Nächste Spiele deiner Teams und Ligen", pad) }
             if (around == null && next.isEmpty()) item(key = "nl") { Box(pad) { HubLoading("Lade Spiele …") } }
+            else if (next.isEmpty() && filter.mine && SportFilterLogic.filter(everything, sports, false, { SportData.sportOf(it) }, { true }).any { canRemind(it) })
+                item(key = "nm") { Box(pad) { HubOnlyMineEmpty { filter.reset(); hub.stay(SportHubLogic.Tab.FAVORITES) } } }
             else if (next.isEmpty()) item(key = "ne") { Text("In den nächsten Tagen keine Spiele deiner Favoriten.", color = Tok.TextLow, fontSize = 13.sp, modifier = pad) }
-            hubCells(next.take(8), per, { "n" + it.key }, pad) { g, mod -> GameCell(g, hub, mod, day = day(g)) }
+            hubCells(next.take(8), per, { "n" + it.key }, pad) { g, mod -> GameCell(g, hub, heir.modifier("n" + g.key, mod), day = day(g)) }
         }
         if (favLeagues.isNotEmpty()) item(key = "leagues") { MyLeagues(favLeagues.take(8), SportHubFavs.leagues.isNotEmpty(), feed, hub, pad) }
         val players = SportHubFavs.players.toList()
@@ -131,8 +139,10 @@ internal fun HubMine(feed: SportFeed.State, hub: HubCtx, filter: HubFilter) {
         }
         if (results.isNotEmpty()) {
             item(key = "rt") { HubHead("Letzte Ergebnisse", pad) }
-            hubCells(results, per, { "r" + it.key }, pad) { g, mod -> GameCell(g, hub, mod, day = day(g)) }
+            hubCells(results, per, { "r" + it.key }, pad) { g, mod -> GameCell(g, hub, heir.modifier("r" + g.key, mod), day = day(g)) }
         }
+    }
+    HubBeyondGuide(filter.mine, next.take(8))
     }
 }
 

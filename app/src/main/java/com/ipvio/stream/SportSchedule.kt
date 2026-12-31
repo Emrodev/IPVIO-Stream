@@ -48,12 +48,16 @@ internal object SportArchiveMemory {
     var hits by mutableStateOf<Map<String, List<SportArchiveLogic.Hit<Item>>>>(emptyMap())
         private set
     private var key = ""
+    /** T-743: games of the finished searches: without a hit they are in no archive. */
+    var searched by mutableStateOf<Set<String>>(emptySet())
+        private set
     /** Days (with the games they had) whose search is finished. */
     private val done = HashSet<String>()
 
-    fun use(k: String) { if (k != key) { key = k; hits = emptyMap(); done.clear() } }
+    fun use(k: String) { if (k != key) { key = k; hits = emptyMap(); searched = emptySet(); done.clear() } }
     fun isDone(day: String) = day in done
     fun finish(day: String) { done.add(day) }
+    fun markSearched(games: List<String>) { searched = searched + games }
     fun add(found: Map<String, List<SportArchiveLogic.Hit<Item>>>) { if (found.isNotEmpty()) hits = hits + found.mapValues { (_, l) -> SportArchiveLogic.rank(l) { it.id } } }
 }
 
@@ -122,6 +126,7 @@ private fun rememberArchiveSearch(hub: HubCtx, pool: List<Item>?, offset: Int, g
                 }.awaitAll()
             }
             if (read) SportArchiveMemory.finish(day)
+            if (read) SportArchiveMemory.markSearched(ended.map { it.key })   // T-743
             value = false
             if (read) return@produceState
             snapshotFlow { Xmltv.channelCount }.first { it != 0 && it != guide }
@@ -178,10 +183,13 @@ internal fun HubSchedule(hub: HubCtx, filter: HubFilter) {
     var retry by remember { mutableIntStateOf(0) }
     val data = rememberDayGames(day, retry)
     val list = current(data.games)
-    filter.Counts(SportFilterLogic.counts(list, filter.favOnly, { SportData.sportOf(it) }, { SportHubFavs.isFavGame(it) }))
+    SportOnlyMineSearch(filter.mine, list, hub.live)   // T-743
+    val watchable = SportOnlyMine.apply(filter.mine, list)
+    filter.Counts(SportFilterLogic.counts(watchable, filter.favOnly, { SportData.sportOf(it) }, { SportHubFavs.isFavGame(it) }))
     val search = rememberArchiveSearch(hub, rememberArchivePool(hub), day, list, data.done && SportStateLogic.searchesArchive(day, false))
     val hits = SportArchiveMemory.hits
-    val shown = SportFilterLogic.scheduleOrder(filter.of(list), { it.start }, { popularity(it) }, { it.groupName })
+    val shown = SportFilterLogic.scheduleOrder(filter.of(watchable), { it.start }, { popularity(it) }, { it.groupName })
+    val heir = rememberCellHeir(filter.mine, shown.map { it.key }) { hub.stay(SportHubLogic.Tab.SCHEDULE) }
     val leagues = SportLeagues.enabled()
     val service = SportStateLogic.feed(leagues.map { SportData.state(it) }, list.size)
     val per = hubColumns()
@@ -196,7 +204,8 @@ internal fun HubSchedule(hub: HubCtx, filter: HubFilter) {
             fun state(key: String, content: @Composable () -> Unit) = item(key = key) { Box(pad) { content() } }
             when {
                 leagues.isEmpty() -> state("none") { HubEmpty(AIcon.Info, "Keine Liga aktiv.", "Alle Wettbewerbe sind ausgeschaltet. Schalte in den Einstellungen die ein, die du verfolgen willst.") }
-                shown.isNotEmpty() -> hubCells(shown, per, { "g" + it.key }, pad) { g, mod ->
+                shown.isNotEmpty() -> hubCells(shown, per, { "g" + it.key }, pad) { g, cell ->
+                    val mod = heir.modifier(g.key, cell)
                     val found = hits[g.key]
                     // T-594: one call for both, so the cell (and the cursor on it) stays when the archive search finds its show
                     var archive: String? = null
@@ -211,12 +220,14 @@ internal fun HubSchedule(hub: HubCtx, filter: HubFilter) {
                 day != 0 && filter.sports.isNotEmpty() && filter.sports.none { SportData.hasDays(it) } -> state("nodays") {
                     HubEmpty(AIcon.Info, "Für diese Sportart gibt es keinen Kalender.", "Der Ergebnisdienst zeigt hier nur die laufenden Turniere und Wochenenden.", "Heute") { day = 0; HubMemory.day = 0; hub.stay(SportHubLogic.Tab.SCHEDULE) }
                 }
+                filter.mine && filter.of(list).isNotEmpty() -> state("mine") { HubOnlyMineEmpty { filter.reset(); hub.stay(SportHubLogic.Tab.SCHEDULE) } }
                 filter.active && list.isNotEmpty() -> state("filtered") { HubEmpty(AIcon.Info, "Keine Spiele für diese Auswahl.", "Den Filter findest du oben rechts.", "Filter zurücksetzen") { filter.reset(); hub.stay(SportHubLogic.Tab.SCHEDULE) } }
                 else -> state("empty") {
                     HubEmpty(AIcon.Info, "Keine Spiele an diesem Tag", "An diesem Tag ist in deinen Ligen nichts angesetzt. Tennis, Formel 1, UFC, Golf und Cricket zeigt ESPN nur für die laufenden Turniere und Wochenenden.")
                 }
             }
         }
+        HubBeyondGuide(filter.mine, shown)
         if (shown.isNotEmpty()) HubHint(listOf("OK: Zum Spiel", "Menü oder OK lang: Ansehen und Erinnern"))
     }
 }

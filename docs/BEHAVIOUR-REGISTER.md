@@ -7518,3 +7518,16 @@ B-601: its sentence "Queued downloads still go on after a restart of the app" is
 - Marker: `for ((icon, on) in AppIconLogic.steps(target))` in `app/src/main/java/com/ipvio/stream/AppIcon.kt`
 - Marker: `StudioSub.ICON -> IconPicks(st)` in `app/src/main/java/com/ipvio/stream/StudioPages.kt`
 - Test steps (**not device tested**): see `docs/tasks/T-740-selectable-app-icon.md`.
+
+### B-1155 Sports Hub: filter "On my channels" (T-743)
+
+- Expected: the list of the filter button has "On my channels" below "Favorites only"; the button names it; it is off by default and kept after a restart. With it on, Overview, Live, Schedule and the next games on Favorites list only games with a channel (found or chosen by hand), and the numbers per sport follow. A game stays while its channel is not known (channel match or TV guide not ready) and when it starts more than 48 hours ahead (line under the list). A finished game is hidden only after an archive search ended without a show for it. A hidden game does not come back while it is searched again after a new guide version. A game under the cursor that is hidden hands the cursor to its neighbour. When only this filter empties a list, the page says why and offers "Reset filters", which switches it off too. Leagues, Teams, Channels and Archive are not filtered. Off: everything as before.
+- Marker: `item(key = "mine") { OptionRow(Lang.tr(ONLY_MINE), filter.mine` in `app/src/main/java/com/ipvio/stream/SportBar.kt`
+- Marker: `state == 2 -> assigned || archiveFound || !archiveSearched` in `app/src/main/java/com/ipvio/stream/SportOnlyMineLogic.kt`
+- Marker: `else -> channel != false` in `app/src/main/java/com/ipvio/stream/SportOnlyMineLogic.kt`
+- Marker: `mine = p.getBoolean("mine", false)` in `app/src/main/java/com/ipvio/stream/SportHubPrefs.kt`
+- Marker: `SportWatch.markScanned(live, guide)` in `app/src/main/java/com/ipvio/stream/SportHub.kt`
+- Marker: `val watchable = SportOnlyMine.apply(filter.mine, list)` in `app/src/main/java/com/ipvio/stream/SportSchedule.kt`
+- Marker: `val watchable = SportOnlyMine.apply(filter.mine, liveG)` in `app/src/main/java/com/ipvio/stream/SportToday.kt`
+- Test steps (**not device tested**): see `docs/tasks/T-743-only-my-channels-filter.md`.
+- Status: JVM `SportOnlyMineLogicTest`, `DictT743Test`; **not device tested**.

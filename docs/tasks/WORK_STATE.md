@@ -1,3 +1,9 @@
+## UPDATE 2026-12-31 - T-743 filter "On my channels" (branch feature/t-743-only-my-channels)
+
+- Implemented: `docs/tasks/T-743-only-my-channels-filter.md` (decisions, deviations, device steps), B-1155, TESTING T743.
+- Run here: `testDebugUnitTest` 5,316 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean. Android Lint not run. **Not device tested**, speed not measured. No pull request yet.
+- Next: review, pull request into `dev`, device steps of the task file.
+
 ## UPDATE 2026-12-31 - T-742 to T-748 Sports Hub: seven plans (branch dev, documentation only)
 
 - Plans written on the maintainer's request, **nothing implemented**. Each has its own decisions for the maintainer.

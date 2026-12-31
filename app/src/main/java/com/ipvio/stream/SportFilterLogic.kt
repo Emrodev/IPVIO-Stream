@@ -9,8 +9,15 @@ object SportFilterLogic {
      * T-390, T-403: text of the one filter button in the tab row: "All sports", "Football", "Sports · 3", "Football · Favorites",
      * "Favorites only". [names] = the chosen sports; all parts are already in the user's language.
      */
-    fun filterLabel(names: List<String>, favOnly: Boolean, all: String, many: String, favOnlyText: String, favorites: String): String {
+    fun filterLabel(names: List<String>, favOnly: Boolean, all: String, many: String, favOnlyText: String, favorites: String,
+        mine: Boolean = false, mineText: String = "", mineShort: String = ""
+    ): String {
         val sport = if (names.size > 1) "$many · ${names.size}" else names.firstOrNull()
+        // T-743: "On my channels" is named too; alone with its full text, else with the short one
+        if (mine) {
+            val others = listOfNotNull(sport, favorites.takeIf { favOnly })
+            return if (others.isEmpty()) mineText else (others + mineShort).joinToString(" · ")
+        }
         return when {
             sport != null && favOnly -> "$sport · $favorites"
             sport != null -> sport

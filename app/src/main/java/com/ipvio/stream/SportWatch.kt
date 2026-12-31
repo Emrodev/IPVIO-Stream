@@ -74,6 +74,14 @@ object SportWatch {
         version++
     }
 
+    /** T-743: list and guide of the last [setSlots] of the hub; "no channel" is not known before the shows were read. */
+    private var scanned by mutableStateOf<Pair<Int, Int>?>(null)
+
+    /** T-743: the hub has set the shows of [live] with a guide of [guideChannels] channels. */
+    fun markScanned(live: List<Item>, guideChannels: Int) { scanned = sigOf(live) to guideChannels }
+
+    fun isScanned(live: List<Item>, guideChannels: Int): Boolean = scanned == sigOf(live) to guideChannels
+
     /** Shows starting in [from]..[to] (from the sorted list). */
     private fun window(from: Long, to: Long): List<SportLogic.Slot> {
         val st = starts

@@ -646,8 +646,8 @@ internal fun HubBroadcastRow(time: String, day: String?, category: String, title
 
 /** Row of "Today for you" beside the featured game: time or minute, names, score. */
 @Composable
-internal fun HubTodayRow(g: SportData.Game, onMenu: () -> Unit, onClick: () -> Unit) {
-    FRow(onClick, fill = Surf, minHeight = 28.dp, onMenu = onMenu) {
+internal fun HubTodayRow(g: SportData.Game, onMenu: () -> Unit, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    FRow(onClick, modifier = modifier, fill = Surf, minHeight = 28.dp, onMenu = onMenu) {
         val kind = statusKind(g)
         val status = statusText(g)
         val lead = statusColumn(46.dp, 12.5.sp)

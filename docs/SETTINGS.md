@@ -86,6 +86,10 @@ Settings > Playlists > "Own servers": Jellyfin, Tvheadend and the WebDAV folder 
 
 On by default, key `field` in `ipvio_sportset`. Settings > Sports Hub, player menu of live channels.
 
+## Sports Hub: On my channels
+
+Off by default, key `mine` in `ipvio_sportset`. Set in the filter button of the Sports Hub; "Reset filters" and "Reset all settings" switch it off.
+
 ## Tidy up the playlist
 
 Settings > Playlists. A guided tour over the Live TV list; hides categories and turns on existing switches only after "Apply". "Undo the clean-up" reverts it. Per profile.
