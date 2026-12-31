@@ -369,6 +369,78 @@ Fire TV:
 Phone: upright and sideways; the play and bell key is easy to hit and stands at the same place in all rows; a long press opens the menu; long channel names.
 Tablet: open a game beside the schedule: one column, its row stays marked; close it again.
 
+## Step 3: critique before the plan (2026-12-31)
+
+Method: design review only (native platform, no detector), visual authority `docs/DESIGN.md`, mode Operate. Pictures of step 2 drawn by `shots.sh` with
+invented games: overview, Live, Leagues, Favorites, Channels, the empty overview on TV; overview on a phone sideways and upright; schedule on a tablet. Judged by the session
+that builds the step, no second person. Nothing was seen on a device.
+
+**Score: 26 of 40 ("Acceptable")** for the content of the five tabs. Status 3, real world 3, control 3, consistency 2, error prevention 3, recognition 3,
+efficiency 2, minimalist 2, error recovery 3, help 2.
+
+| ID | Level | Where | What | Step 3 |
+|---|---|---|---|---|
+| C1 | P1 | `SportToday.kt` (`buildOverview`, `todayGames`) | the same game up to three times (featured, "Today for you", "On now"); of the 15 games in the picture only 12 are different ones | every game once |
+| C2 | P1 | `SportToday.kt` (`HubLive`) | with five running games more than half of the tab is empty, and it does not say what comes next | the next games below |
+| C3 | P1 | `SportMine.kt` (`HubLeagues`) | tiles fill a fifth of the left half; the table beside them belongs to a choice in line 1, not to the tile with the cursor | list and pane that belong together |
+| C4 | P2 | `SportMine.kt` (`HubMine`) | a game of today that has not started stands among the games of the next days; the table shows the first popular league, not the one of the team | "Today" as a part of its own, table of the first team |
+| C5 | P2 | `SportRows.kt` | on a day with many competitions of one game each a heading per game costs up to five games (B-482) | no headings when most competitions have one game |
+| C6 | P2 | `SportChannels.kt` | the coming shows are eight lines over the whole width with an empty middle | two columns |
+| C7 | P2 | `SportToday.kt`, `SportMine.kt`, `SportChannels.kt` | the cursor is only kept with the filter "On my channels"; a part that ends takes it along | kept always |
+| C8 | P3 | `SportToday.kt` | "On now 5" above a list that does not hold five games once doubles are gone; the number stands twice above it anyway | no number |
+
+Listed, not part of step 3: the featured strip is about 200 dp high on a phone held sideways, because the rows beside it are touch keys; the Teams tab starts with one
+league of tiles.
+
+## Step 3: short plan
+
+**Brief.** Job: see what is on, what follows and where, without reading a game twice. Direction: only the components and tokens of steps 1 and 2; no new look, no new
+setting. Not touched: data model, filters, actions, pages of games and leagues, the order, visibility and sizes the user chose, "Classic". The brief was not confirmed by a person.
+
+| File | Change |
+|---|---|
+| `SportOverviewLogic.kt` (pure) | `once`: lays the parts out in the order of the user without doubles; `soon`: which games stand below the running ones |
+| `SportRowLogic.kt` (pure) | `mostlySingles`: when headings cost more than they tell |
+| `SportRows.kt` | `HubLayout.named()`: one panel, each row names its competition |
+| `SportToday.kt` | overview from the parts, cursor rules for games and links; Live with "Up next" |
+| `SportLeaguePane.kt` (new), `SportMine.kt`, one line in `SportHub.kt` | list of leagues and pane; "Classic" and narrow screens keep tiles and chips |
+| `SportMine.kt` | Favorites: teams, today, next games, leagues with the table of the first team's league |
+| `SportChannels.kt` | coming shows in two columns, cursor rules |
+| `SportCustomize.kt` | the preview follows the parts; two more invented games, so no part of it is empty |
+
+`SportSchedule.kt` is not touched.
+
+**Overview.** Each part takes its limit (3, 6, 8, 8) from the games no earlier part shows, and fills up. The featured game is kept for its card, also when the user moved the card
+further down. A hidden part keeps no games back. When all of the user's games stand elsewhere already, "Today for you" is left out and the featured game takes the width.
+
+**Live.** Running games by competition; below "Up next" the games of today that start within three hours, at least eight and at most twenty, under the same
+filter and competition. From the games the hub has anyway.
+
+**Leagues.** Left a list: crest, name, running games, star. Right the league of the row: name with a link to its page, up to four games of today, the table. A row is loaded when the
+cursor rests on it for 0.4 s, or when Right is pressed. OK opens the page of the league, as before; on touch the first tap chooses, a tap on the chosen one opens.
+
+**Requests.** Per league the cursor rested on: the table (as today for the chosen league, 5 minutes cache) and, only when the league is not in the hub's own list of games and comes
+from ESPN, its games of today (one request, 5 minutes). Moving through the list sends nothing. Leagues of the other sources: only games that are loaded already. What was loaded stays for the session and
+shows at once. No polling. Overview, Live, Favorites and Channels: no new request.
+
+**Focus.** Overview, Live, Favorites, Channels: when a game or a link with the cursor goes, the cursor goes to its neighbour, and when nothing is left to the tab.
+Leagues: every way into the list leads to the chosen row; Right leads to the table or the games beside it, or to the link of the pane while that is still loading; Left leads back to the chosen row. The link of the pane is
+always there, so the cursor has a place while the content changes.
+
+**Tests.** JVM: `once` (no doubles, order of the user, hidden parts, refilling), `soon`, `mostlySingles`, at least 14 games on 960x540 over random days. Key runs for the overview, Live and
+Leagues; pictures in both views.
+
+## Step 3: decisions for the maintainer to confirm
+
+Step 3 is built on the request of the contributor who runs these sessions. The maintainer has **not** approved the plan or these answers.
+
+1. Live stays grouped by competition (T-262 decision D4 chose a flat list). "By time" comes as a choice with step 4.
+2. The featured game is kept for its card even if the card stands below other parts.
+3. When most competitions on the overview have a single game, the headings go and the rows name their competition, so that at least 14 games fit.
+4. "Up next" on Live: three hours, at least eight games, at most twenty.
+5. Leagues: the list with a pane replaces the tiles and the choice "Table" in line 1; the first tap on touch only chooses.
+6. Channels: "what follows" are the coming shows by time, as before. What follows on each single channel is not shown, because a game stands there once with all its channels.
+
 ## Documentation
 
 CHANGELOG, B-1161 (and B-133, B-249, B-350, B-378, B-480, B-482, B-484, B-485, B-490 to B-493), TESTING T749, DESIGN.md (frame, game row, section 9), FUNCTIONS.md,
