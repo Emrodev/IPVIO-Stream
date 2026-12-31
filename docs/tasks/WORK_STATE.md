@@ -1,3 +1,10 @@
+## UPDATE 2026-12-31 - T-749 step 1, frame of the Sports Hub and "Classic" (branch feature/t-749-1-frame, session 1 of 12)
+
+- Decided by the maintainer: navigation **on top only** (no side navigation, no `navPos`), the new view is the default for everyone, "Classic" keeps the
+  complete earlier hub. This replaces the recommendation and the open decisions in the T-749 entry further down.
+- Critique (27 of 40) and brief are in `docs/tasks/T-749-sports-hub-own-app.md`. **No app code changed.**
+- Next: OK of the maintainer for the plan, then build.
+
 ## UPDATE 2026-12-31 - Sports Hub tasks merged into dev (T-742, T-743, T-746, T-747, T-748)
 
 - Merged on the user's request: pull requests #670, #672, #674, #671 and #673, without a review. **None is device tested.**
@@ -69,7 +76,7 @@
 - Review and plan in `docs/tasks/T-749-sports-hub-own-app.md`, with a clickable draft. **Nothing implemented**, six decisions for the maintainer.
 - Its step 1 (the frame) should come before T-743, T-745 and T-746, because they place elements into it. T-742 and T-748 are independent.
 - IDs reserved: T-749, B-1161, TESTING T749. Next free: T-750, B-1162.
-- Next: the maintainer chooses the direction (side or top navigation) and approves step 1.
+- Direction decided since then: navigation on top (see the entry at the top).
 
 ## UPDATE 2026-12-31 - T-742 to T-748 Sports Hub: seven plans (branch dev, documentation only)
 
