@@ -1,3 +1,10 @@
+## UPDATE 2026-12-31 - T-745 preparation: recorded answers of running games (branch feature/t-745-0-recorded-answers)
+
+- Table of `clock`, `period` and `detail` in `docs/tasks/T-745-exciting-now.md`; `SportLiveAnswersTest`. No app code.
+- So far: breaks and final phase of NBA and college football, one break of the NHL. Missing: overtime, NFL, college basketball, soccer. Baseball is out of season.
+- Open for the maintainer: may the trimmed answers be in the public repository (terms of use not checked)? One file is already pushed (commit 09ebf44a).
+- Run here: `testDebugUnitTest` 5,397 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean. Android Lint not run.
+
 ## UPDATE 2026-12-31 - Sports Hub tasks merged into dev (T-742, T-743, T-746, T-747, T-748)
 
 - Merged on the user's request: pull requests #670, #672, #674, #671 and #673, without a review. **None is device tested.**

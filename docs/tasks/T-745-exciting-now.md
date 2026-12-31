@@ -75,9 +75,52 @@ overtime, unreadable clock. Device: criteria 1 to 5 on a match day.
 
 CHANGELOG, B-1157, TESTING T745, FUNCTIONS.md, SETTINGS.md, WEBSITE.md.
 
+## Recorded answers (preparation)
+
+Every row was read from a live answer. No value is made up. Only the first example of each situation and status name is listed.
+**The terms of use of the service are not checked.**
+
+- Address: `https://site.api.espn.com/apis/site/v2/sports/<path>/scoreboard?dates=YYYYMMDD`. The app asks the same path on
+  `site.web.api.espn.com` (`EspnLogic.kt`), which the recording environment does not allow. That both hosts answer alike during a
+  running game is **unverified**.
+- At most one request per minute and competition; every 3 minutes while no game is in a period of interest.
+- Kept fields: event id and date, `status.period`, `status.displayClock`, `status.type` (`state`, `name`, `shortDetail`), and per
+  competitor `homeAway`, `score`, `winner`, `shootoutScore`, `linescores`, team id. No names.
+- "Final phase" here: last period with 5:00 or less; soccer from minute 75. "Last period early" is the same period before that.
+- Test files: `app/src/test/resources/espn/live/`, read by `SportLiveAnswersTest`. One file is in the repository; the others are
+  kept outside it until the maintainer has decided.
+
+| Sport | Situation | `statusName` | `clock` | `period` | `detail` | Seen (UTC) |
+|---|---|---|---|---|---|---|
+| College football | break-end-of-period-1 | `STATUS_END_PERIOD` | `0:00` | 1 | `End of 1st` | 2026-12-31 19:47 |
+| College football | break-end-of-period-3 | `STATUS_END_PERIOD` | `0:00` | 3 | `End of 3rd` | 2026-12-31 19:30 |
+| College football | break-end-of-period-3 | `STATUS_IN_PROGRESS` | `0:00` | 3 | `End of 3rd` | 2026-12-31 19:26 |
+| College football | break-halftime | `STATUS_HALFTIME` | `0:00` | 2 | `Halftime` | 2026-12-31 18:45 |
+| College football | final-phase | `STATUS_IN_PROGRESS` | `4:36` | 4 | `4:36 - 4th` | 2026-12-31 19:59 |
+| College football | last-period-early | `STATUS_IN_PROGRESS` | `15:00` | 4 | `15:00 - 4th` | 2026-12-31 19:32 |
+| NBA | break-end-of-period-3 | `STATUS_END_PERIOD` | `0.0` | 3 | `End of 3rd` | 2026-12-31 19:55 |
+| NBA | break-halftime | `STATUS_HALFTIME` | `12:00` | 2 | `Halftime` | 2026-12-31 19:12 |
+| NBA | final-phase | `STATUS_IN_PROGRESS` | `4:46` | 4 | `4:46 - 4th` | 2026-12-31 20:17 |
+| NBA | last-period-early | `STATUS_IN_PROGRESS` | `11:02` | 4 | `11:02 - 4th` | 2026-12-31 19:58 |
+| NHL | break-end-of-period-1 | `STATUS_END_PERIOD` | `0:00` | 1 | `End of 1st` | 2026-12-31 19:45 |
+
+### Seen so far, for the rules
+
+- The status name of a break differs: `STATUS_HALFTIME`, `STATUS_END_PERIOD`, and in college football first
+  `STATUS_IN_PROGRESS` with `End of 3rd`. The rules must not depend on the status name alone.
+- During a break `period` is the period that just ended.
+- The clock of a break differs: `0:00`, `0.0` (NBA end of a period) and `12:00` (NBA half-time).
+
+### Not recorded yet
+
+- Overtime: no sport. NHL: half of the breaks and the 3rd period. NFL and men's college basketball: everything.
+- Soccer (minute 75, stoppage time, extra time, penalties, half-time): no game on 31 December.
+- Baseball: out of season, cannot be recorded before spring 2027.
+
 ## Test results
 
-not run
+Preparation only (31 December 2026): `testDebugUnitTest` 5,397 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean.
+Android Lint not run. The rules of this task are not implemented.
 
 ## Status
 
