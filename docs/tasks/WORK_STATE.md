@@ -1,8 +1,27 @@
 ## UPDATE 2026-12-31 - T-742b read ahead while "Who's watching?" is on screen (branch claude/t742b-read-ahead-profile-pick)
 
 - `docs/tasks/T-742b-read-ahead-profile-pick.md`, B-1155, TESTING T742b. Step b of the start plan (T-742); steps a, c and d run in other sessions on their own branches.
+- **ID clash, open:** the Sports Hub plans on `dev` (entry below) reserve T-742 and B-1155 as well (B-1155 for their T-743). The maintainer or the coordinating session decides the new numbers before the merge.
 - Run here: see the test results of the pull request. **Not device tested.**
 - Next: device steps of the task file.
+
+## UPDATE 2026-12-31 - T-742 to T-748 Sports Hub: seven plans (branch dev, documentation only)
+
+- Plans written on the maintainer's request, **nothing implemented**. Each has its own decisions for the maintainer.
+
+| Order | Task | Size | Depends on |
+|---|---|---|---|
+| 1 | `T-742-hide-results-complete.md` | small | - |
+| 2 | `T-743-only-my-channels-filter.md` | small to medium | - |
+| 3 | `T-744-record-a-game.md` | medium | device test of T-707 |
+| 4 | `T-745-exciting-now.md` | medium, two steps | recorded answers of running games |
+| 5 | `T-746-conference.md` | large, two steps | best after T-743 |
+| 6 | `T-747-games-panel-in-player.md` | medium, touches the player | best after T-743 and T-745 |
+| 7 | `T-748-knockout-rounds.md` | medium, two steps | - |
+
+- One session and one pull request each. No new tab at the top of the hub; betting odds and videos of the results service are left out on purpose.
+- IDs reserved: T-742 to T-748, B-1154 to B-1160, TESTING T742 to T748. Next free: T-749, B-1161.
+- Next: the maintainer decides the open points of T-742 and T-743.
 
 ## UPDATE 2026-12-30 - T-741 filter in a portal category (branch fix/filter-keeps-loading)
 
