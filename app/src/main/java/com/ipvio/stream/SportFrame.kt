@@ -146,13 +146,13 @@ private fun Modifier.gapAbove(gap: Dp): Modifier = this.layout { m, c ->
 
 /**
  * The two lines above the tabs of the hub. [width] = room between the side margins. [marked] = the studio marks this tab, [keys] = Customize
- * and quick settings. [onHead] tells whether the cursor is in line 1 or in the tabs (Back leads to the main menu from there).
+ * and quick settings; [onSearch] opens the search (T-755). [onHead] tells whether the cursor is in line 1 or in the tabs (Back leads to the main menu from there).
  */
 @Composable
 internal fun HubFrame(
     slot: HubFrameSlot, width: Dp, tabs: List<SportHubLogic.Tab>, cur: SportHubLogic.Tab, list: LazyListState,
     numbers: SportFrameLogic.Numbers?, filter: HubFilter, marked: (SportHubLogic.Tab) -> Boolean, onHead: (Boolean) -> Unit,
-    onPick: (SportHubLogic.Tab) -> Unit, keys: @Composable () -> Unit
+    onPick: (SportHubLogic.Tab) -> Unit, onSearch: () -> Unit, keys: @Composable () -> Unit
 ) {
     val touch = isTouch()
     val high = touchHeight(32.dp)
@@ -174,10 +174,11 @@ internal fun HubFrame(
                 Modifier.fillMaxWidth().zIndex(1f).entersAt { (if (line.tools) listOfNotNull(slot.entry, slot.group) else emptyList()) + filterGroup }.padding(horizontal = DS.PageX).heightIn(min = high),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SportFrameLogic.GAP.dp)
             ) {
-                Text("Sport", color = Tok.TextHi, fontSize = TITLE, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
+                if (line.title) Text("Sport", color = Tok.TextHi, fontSize = TITLE, fontWeight = FontWeight.Bold, maxLines = 1, softWrap = false)
                 if (line.numbers && numbers != null) HubNum(numbersText(numbers.live.toString(), numbers.today.toString()), Tok.TextMid, NUMBERS, Modifier.padding(start = 4.dp), weight = FontWeight.Medium)
                 if (line.tools) Box(Modifier.weight(1f).padding(start = 8.dp), contentAlignment = Alignment.CenterEnd) { tools(true) } else Spacer(Modifier.weight(1f))
                 Box(Modifier.focusRequester(filterGroup).focusGroup()) { HubFilterButton(filter, line.compact) }
+                HeaderKey(HUB_SEARCH, AIcon.Search, showText = false, onClick = onSearch)
                 keys()
             }
             LazyRow(

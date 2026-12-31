@@ -104,6 +104,8 @@ sealed class HubPage {
     class Watch(val g: SportData.Game) : HubPage()
     /** T-403: "All sports channels". */
     object AllChannels : HubPage()
+    /** T-755: the one search; its text is [HubMemory.searchQuery]. */
+    object Search : HubPage()
 }
 
 /**

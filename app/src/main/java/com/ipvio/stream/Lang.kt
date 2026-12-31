@@ -150,6 +150,7 @@ object Lang {
         loadT746Texts()  // T-746: conference of the Sports Hub
         loadT747Texts()  // T-747: running games in the Live TV player
         loadT749Texts()  // T-749: the view of the Sports Hub
+        loadT755Texts()  // T-755: the one search of the Sports Hub
         loadT748Texts()  // T-748: knockout rounds of a competition
         loadT742Texts()  // T-742: "Hide results" on the game page
         loadT647Texts()  // T-647: sports of the extra sources
