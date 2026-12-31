@@ -1,3 +1,8 @@
+## UPDATE 2026-12-31 - T-750c fast start with several playlists (branch claude/t742c-snapshot-multi-playlist)
+
+- `docs/tasks/T-750c-snapshot-multi-playlist.md`, B-1163, TESTING T750c. Step c of the plan "Home at once at every start" (now T-750; the branch name keeps the old number, as does the first commit). Steps a, b and d run in parallel sessions on the same files.
+- **Not device tested.** Next: device steps of the task file.
+
 ## UPDATE 2026-12-31 - T-750b read ahead while "Who's watching?" is on screen (branch claude/t742b-read-ahead-profile-pick)
 
 - `docs/tasks/T-750b-read-ahead-profile-pick.md`, B-1162, TESTING T750b. Step b of the start plan (T-750); steps a, c and d run in other sessions on their own branches.

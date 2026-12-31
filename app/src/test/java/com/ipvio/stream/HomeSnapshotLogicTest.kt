@@ -19,18 +19,14 @@ class HomeSnapshotLogicTest {
         assertEquals("pl_123_p2.home", HomeSnapshotLogic.fileName(123, 2))
     }
 
-    @Test fun filesOfThePlaylistAreFoundInEveryProfile() {
-        assertTrue(HomeSnapshotLogic.isFileOf("pl_123.home", 123))
-        assertTrue(HomeSnapshotLogic.isFileOf("pl_123_p3.home", 123))
-        assertTrue(HomeSnapshotLogic.isFileOf("pl_123.home.tmp", 123))
-        assertTrue(HomeSnapshotLogic.isFileOf("pl_-829043848.home", -829043848))
+    @Test fun everySnapshotFileGoesWithADeletedPlaylist() {
+        for (n in listOf("pl_123.home", "pl_123_p3.home", "pl_123.home.tmp", "pl_-829043848.home", "pl_7_p12.home.tmp"))
+            assertTrue(n, HomeSnapshotLogic.isSnapshotFile(n))
     }
 
-    @Test fun filesOfOtherPlaylistsAndOtherFilesAreNotMatched() {
-        assertFalse(HomeSnapshotLogic.isFileOf("pl_1234.home", 123))
-        assertFalse(HomeSnapshotLogic.isFileOf("pl_12.home", 123))
-        assertFalse(HomeSnapshotLogic.isFileOf("pl_123.bin", 123))
-        assertFalse(HomeSnapshotLogic.isFileOf("pl_-123.home", 123))
+    @Test fun otherFilesAreNotSnapshots() {
+        for (n in listOf("pl_123.bin", "pl_123.m3u.gz", "pl_123.info", "pl_.home", "pl_123.home.bak", "stalker_more_123.tsv", "x_pl_123.home"))
+            assertFalse(n, HomeSnapshotLogic.isSnapshotFile(n))
     }
 
     @Test fun filesOfADeletedProfileAreFoundInEveryPlaylist() {
@@ -91,11 +87,10 @@ class HomeSnapshotLogicTest {
         assertFalse("load error", use(err = true))
     }
 
-    @Test fun writtenOnlyForOnePlaylistWithoutFilters() {
-        assertTrue(HomeSnapshotLogic.writeAllowed(1, sublist = false, areaFiltered = false))
-        assertFalse(HomeSnapshotLogic.writeAllowed(2, sublist = false, areaFiltered = false))
-        assertFalse(HomeSnapshotLogic.writeAllowed(1, sublist = true, areaFiltered = false))
-        assertFalse(HomeSnapshotLogic.writeAllowed(1, sublist = false, areaFiltered = true))
+    @Test fun writtenOnlyWithoutFilters() {
+        assertTrue(HomeSnapshotLogic.writeAllowed(sublist = false, areaFiltered = false))
+        assertFalse(HomeSnapshotLogic.writeAllowed(sublist = true, areaFiltered = false))
+        assertFalse(HomeSnapshotLogic.writeAllowed(sublist = false, areaFiltered = true))
     }
 
     @Test fun snapshotRowsAreNotComputingOnTheHomeTab() {
@@ -181,19 +176,18 @@ class HomeSnapshotLogicTest {
 
     // T-338: the snapshot is written on every tab once the full list is shown
 
-    @Test fun snapshotIsWantedForTheFullListOfOnePlaylist() {
-        assertTrue(HomeSnapshotLogic.writeWanted(listEmpty = false, partial = false, sources = 1, sublist = false, areaFiltered = false))
+    @Test fun snapshotIsWantedForTheFullList() {
+        assertTrue(HomeSnapshotLogic.writeWanted(listEmpty = false, partial = false, sublist = false, areaFiltered = false))
     }
 
     @Test fun snapshotIsNotWantedWhileTheListIsEmptyOrOnlyTheSnapshot() {
-        assertFalse(HomeSnapshotLogic.writeWanted(listEmpty = true, partial = false, sources = 1, sublist = false, areaFiltered = false))
-        assertFalse(HomeSnapshotLogic.writeWanted(listEmpty = false, partial = true, sources = 1, sublist = false, areaFiltered = false))
+        assertFalse(HomeSnapshotLogic.writeWanted(listEmpty = true, partial = false, sublist = false, areaFiltered = false))
+        assertFalse(HomeSnapshotLogic.writeWanted(listEmpty = false, partial = true, sublist = false, areaFiltered = false))
     }
 
     @Test fun snapshotKeepsTheOldWriteConditions() {
-        assertFalse(HomeSnapshotLogic.writeWanted(false, false, sources = 2, sublist = false, areaFiltered = false))
-        assertFalse(HomeSnapshotLogic.writeWanted(false, false, sources = 1, sublist = true, areaFiltered = false))
-        assertFalse(HomeSnapshotLogic.writeWanted(false, false, sources = 1, sublist = false, areaFiltered = true))
+        assertFalse(HomeSnapshotLogic.writeWanted(false, false, sublist = true, areaFiltered = false))
+        assertFalse(HomeSnapshotLogic.writeWanted(false, false, sublist = false, areaFiltered = true))
     }
 
     @Test fun heroCandidatesAreTheHomePageSelection() {
@@ -228,6 +222,73 @@ class HomeSnapshotLogicTest {
         assertFalse("other tab", use(tab = 1))
     }
 
+    // T-750c: several playlists shown at the same time
+
+    private fun source(key: Int, vararg hidden: String) = HomeSnapshotLogic.Source(key, hidden.toSet())
+    private fun header(vararg s: HomeSnapshotLogic.Source) = HomeSnapshotLogic.headerHidden(s.toList())
+
+    @Test fun onePlaylistKeepsTheHeaderOfBefore() {
+        assertEquals(setOf("fr", "~live"), header(source(1, "fr", "~live")))
+        assertEquals(emptySet<String>(), header(source(1)))
+        assertEquals(setOf("fr", "~live"), HomeSnapshotLogic.readFilter(listOf(source(1, "fr", "~live"))))
+    }
+
+    @Test fun severalPlaylistsAddOneMarkToTheActiveOnesCodes() {
+        val h = header(source(1, "fr"), source(2, "fr", "~vod"))
+        assertEquals(2, h.size)
+        assertTrue("fr" in h)
+        val mark = h.single { it.startsWith(HomeSnapshotLogic.COMBINATION) }
+        assertFalse("a comma would break the stored field", ',' in mark)
+    }
+
+    @Test fun theMarkIsTheSameForTheSameCombination() {
+        assertEquals(header(source(1, "fr", "de"), source(2)), header(source(1, "de", "fr"), source(2)))
+    }
+
+    @Test fun everyChangeOfTheCombinationChangesTheHeader() {
+        val base = header(source(1, "fr"), source(2, "fr"))
+        assertNotEquals("a playlist switched off", base, header(source(1, "fr")))
+        assertNotEquals("another one", base, header(source(1, "fr"), source(3, "fr")))
+        assertNotEquals("one more", base, header(source(1, "fr"), source(2, "fr"), source(3, "fr")))
+        assertNotEquals("another active one", base, header(source(2, "fr"), source(1, "fr")))
+        assertNotEquals("content of the further one", base, header(source(1, "fr"), source(2, "fr", "~vod")))
+        assertNotEquals("content choice of the further one", base, header(source(1, "fr"), source(2, "fr", "~cut:4")))
+        assertNotEquals("language of the further one", base, header(source(1, "fr"), source(2)))
+    }
+
+    @Test fun severalPlaylistsAreNotFilteredByTheActiveOnesChoice() {
+        assertTrue(HomeSnapshotLogic.readFilter(listOf(source(1, "~vod"), source(2))).isEmpty())
+    }
+
+    @Test fun theSignatureFollowsTheHeader() {
+        val ids = listOf("a", "b")
+        assertEquals(HomeSnapshotLogic.sig(ids), HomeSnapshotLogic.sig(ids, emptySet()))
+        assertNotEquals(HomeSnapshotLogic.sig(ids, header(source(1), source(2))), HomeSnapshotLogic.sig(ids, header(source(1), source(3))))
+    }
+
+    @Test fun homeWaitsOnlyWhenEveryFurtherPlaylistHasAStoredCopy() {
+        assertTrue(HomeSnapshotLogic.holdWanted(listOf(true, true)))
+        assertFalse(HomeSnapshotLogic.holdWanted(listOf(true, false)))
+        assertFalse("one playlist", HomeSnapshotLogic.holdWanted(emptyList()))
+        assertEquals(10_000L, HomeSnapshotLogic.HOLD_MS)
+    }
+
+    @Test fun theStoredFileKeepsTheTitlesOfEveryPlaylist() {
+        // the active playlist shows live channels only, the further one movies: its movie must survive the read
+        val sources = listOf(source(1, "~vod"), source(2, "~live"))
+        val url = "http://example.invalid/list.m3u"
+        val items = listOf(
+            Item("l", Kind.LIVE, "Channel", null, "http://example.invalid/l", null, "News"),
+            Item("m", Kind.MOVIE, "Movie", 2000, "http://example.invalid/m", null, "Action")
+        )
+        val out = java.io.ByteArrayOutputStream()
+        PlaylistCacheIO.write(out, url, items, emptyList(), emptyMap(), hidden = HomeSnapshotLogic.headerHidden(sources))
+        val r = PlaylistCacheIO.read(out.toByteArray().inputStream(), url, HomeSnapshotLogic.readFilter(sources))!!
+        assertEquals(listOf("l", "m"), r.items.map { it.id })
+        assertEquals(HomeSnapshotLogic.headerHidden(sources), r.hidden)
+        assertNotEquals("not used with one playlist", setOf("~vod"), r.hidden)
+    }
+
     // T-750a: the reason of a start
 
     private fun reason(shown: Boolean = false, read: HomeSnapshotLogic.StartReason? = HomeSnapshotLogic.StartReason.USED,
@@ -251,7 +312,7 @@ class HomeSnapshotLogicTest {
 
     @Test fun theReasonOfTheReadComesBeforeTheStartPage() {
         for (r in listOf(
-            HomeSnapshotLogic.StartReason.SEVERAL_PLAYLISTS, HomeSnapshotLogic.StartReason.SUBLIST,
+            HomeSnapshotLogic.StartReason.SUBLIST,
             HomeSnapshotLogic.StartReason.OTHER_CHOICE, HomeSnapshotLogic.StartReason.NO_SNAPSHOT,
             HomeSnapshotLogic.StartReason.NOT_READABLE, HomeSnapshotLogic.StartReason.NO_STORED_LIST
         )) assertEquals(r, reason(read = r, startTab = 1))
@@ -268,6 +329,6 @@ class HomeSnapshotLogicTest {
 
     @Test fun startLinesNameTheReason() {
         assertEquals("Start: home snapshot used", HomeSnapshotLogic.startLine(HomeSnapshotLogic.StartReason.USED))
-        assertEquals("Start: home snapshot not used: several playlists", HomeSnapshotLogic.startLine(HomeSnapshotLogic.StartReason.SEVERAL_PLAYLISTS))
+        assertEquals("Start: home snapshot not used: sublist", HomeSnapshotLogic.startLine(HomeSnapshotLogic.StartReason.SUBLIST))
     }
 }

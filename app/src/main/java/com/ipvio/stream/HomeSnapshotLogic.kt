@@ -23,11 +23,45 @@ object HomeSnapshotLogic {
     /** T-285g: the rows built from the snapshot wait at most this long for the stored cover index (then they are shown without it). */
     const val INDEX_WAIT_MS = 300L
 
+    /** T-750c: the longest Home keeps the snapshot while the further shown playlists are read from their stored copies. */
+    const val HOLD_MS = 10_000L
+
+    /** T-750c: the pseudo code ("~", as for the content mode) in the header's "hidden" field that marks several shown playlists. */
+    const val COMBINATION = "~with:"
+
+    /** T-750c: one shown playlist: the key of its address and the codes it is read with (languages and content choice). */
+    class Source(val key: Int, val hidden: Set<String>)
+
+    /**
+     * T-750c: the "hidden" field of the file header. One playlist: its codes, as before. Several ([sources], the active one
+     * first): the active one's codes plus one mark of exactly this combination, its order and every playlist's codes. A start
+     * with another combination, or with one playlist, finds another field and does not use the file; so does an older app.
+     */
+    fun headerHidden(sources: List<Source>): Set<String> {
+        val first = sources.firstOrNull()?.hidden.orEmpty()
+        if (sources.size <= 1) return first
+        var h = -3750763034362895579L   // FNV-1a, 64 bit
+        for (s in sources) for (ch in s.key.toString() + ":" + s.hidden.sorted().joinToString(",") + ";") h = (h xor ch.code.toLong()) * 1099511628211L
+        return first + (COMBINATION + java.lang.Long.toHexString(h))
+    }
+
+    /**
+     * T-750c: the codes the entries are filtered with while the file is read. None with several playlists: each entry was
+     * stored already filtered by its own playlist's choice, and the active one's choice must not remove the others' titles.
+     */
+    fun readFilter(sources: List<Source>): Set<String> = if (sources.size <= 1) sources.firstOrNull()?.hidden.orEmpty() else emptySet()
+
+    /** T-750c: Home waits for the further playlists only when there are some and each has a stored copy. */
+    fun holdWanted(storedCopies: List<Boolean>): Boolean = storedCopies.isNotEmpty() && storedCopies.all { it }
+
     /** File name of the snapshot: profile 0 keeps the plain name, other profiles get the suffix `_p<id>` (as [Profiles]). */
     fun fileName(key: Int, profile: Int): String = "pl_" + key + (if (profile == 0) "" else "_p$profile") + ".home"
 
-    /** True for the snapshot file of playlist [key] in any profile (not for another key that starts with the same digits). */
-    fun isFileOf(name: String, key: Int): Boolean = Regex("pl_" + Regex.escape(key.toString()) + "(_p\\d+)?\\.home(\\.tmp)?").matches(name)
+    /**
+     * True for any snapshot file, of every playlist and profile (and what a stopped write left). T-750c: all of them go when a
+     * playlist is deleted, a snapshot of several playlists holds titles and addresses of each.
+     */
+    fun isSnapshotFile(name: String): Boolean = Regex("pl_-?\\d+(_p\\d+)?\\.home(\\.tmp)?").matches(name)
 
     /**
      * True for a snapshot file of profile [profile] (any playlist). A deleted profile's id is given to the next new profile,
@@ -60,10 +94,11 @@ object HomeSnapshotLogic {
         return out
     }
 
-    /** Signature of the stored ids: the file is written again only when it changes. */
-    fun sig(ids: List<String>): Long {
+    /** Signature of the stored ids and of the header's "hidden" field (T-750c): the file is written again only when it changes. */
+    fun sig(ids: List<String>, header: Set<String> = emptySet()): Long {
         var s = ids.size.toLong()
         for (i in ids) s = s * 31 + i.hashCode()
+        for (c in header.sorted()) s = s * 31 + c.hashCode()
         return s
     }
 
@@ -76,18 +111,19 @@ object HomeSnapshotLogic {
         tab == 0 && listEmpty && startupPending && hasSnap && (!heavyLoading || reparsing) && !asking && !hasError
 
     /**
-     * The snapshot is written only for one playlist shown on its own, without a sublist and without a playlist selection of
-     * the area: the start reads it for exactly that case.
+     * The snapshot is written only without a sublist and without a playlist selection of the area: the start reads it for
+     * exactly that case. T-750c: also with several playlists shown (before, one only); [PlaylistStore] writes it only when the
+     * list holds every one of them.
      */
-    fun writeAllowed(sources: Int, sublist: Boolean, areaFiltered: Boolean): Boolean = sources <= 1 && !sublist && !areaFiltered
+    fun writeAllowed(sublist: Boolean, areaFiltered: Boolean): Boolean = !sublist && !areaFiltered
 
     /**
      * T-338: the snapshot is kept up to date whatever tab is open: the start after a playlist load must not depend on the home
      * page having been visited. Written once the full list is shown ([partial] false, list not empty) and only for the case
      * [writeAllowed] names. The tab is not a condition any more (before, tab 0 only).
      */
-    fun writeWanted(listEmpty: Boolean, partial: Boolean, sources: Int, sublist: Boolean, areaFiltered: Boolean): Boolean =
-        !listEmpty && !partial && writeAllowed(sources, sublist, areaFiltered)
+    fun writeWanted(listEmpty: Boolean, partial: Boolean, sublist: Boolean, areaFiltered: Boolean): Boolean =
+        !listEmpty && !partial && writeAllowed(sublist, areaFiltered)
 
     /**
      * T-338: the candidates of the big picture on the home page (tab 0): trending titles, then the newest movies and series.
@@ -122,9 +158,8 @@ object HomeSnapshotLogic {
         USED("used"),
         PROFILE_QUESTION("profile question"),
         SIMPLE_MODE("simple mode"),
-        SEVERAL_PLAYLISTS("several playlists"),
         SUBLIST("sublist"),
-        OTHER_CHOICE("other language or content choice"),
+        OTHER_CHOICE("other playlists, language or content choice"),
         NO_SNAPSHOT("no snapshot yet"),
         NOT_READABLE("not readable"),
         NO_STORED_LIST("no usable stored list"),

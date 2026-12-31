@@ -60,9 +60,9 @@ Each step is its own commit and can be released on its own. Order: a, b, c, d, e
 **Implemented (T-750a, B-1165).**
 
 - One line per app process: `Start: home snapshot used`, or `Start: home snapshot not used: <reason>`. Reasons: profile question,
-  simple mode, several playlists, sublist, other language or content choice, no snapshot yet, not readable, no usable stored list,
+  simple mode, sublist, other playlists, language or content choice, no snapshot yet, not readable, no usable stored list,
   other start page, not read, read but not shown (the whole list, a loading screen, a question or an error came first). The read
-  reports its own reason; with several of them the first in this order is named: playlists, sublist, missing file, content of
+  reports its own reason; with several of them the first in this order is named: sublist, missing file, content of
   the file. "other start page" is only named when the snapshot itself was fine.
 - The line is written when the whole list is there, or when the start load ended without it.
 - `Speed U5: home rows of the whole list shown (since app start) … ms`: the first Home rows built from the whole list, once per
@@ -73,7 +73,7 @@ Device test (Fire TV stick, a build with this step):
 
 1. One profile, one playlist, start page Home, start the app, wait for the list, close it and remove it from memory, start again.
    Settings > Diagnostics > Log: "Start: home snapshot used", "Speed U1 … (snapshot)" and "Speed U5 …" with a larger time.
-2. Show two playlists, start twice: "… not used: several playlists", and "Speed U1" without "(snapshot)".
+2. Show two playlists, stay 15 s on Home, start again: "… used", and "Speed U1" with "(snapshot)" (step c).
 3. Start page Movies: "… not used: other start page".
 4. Two profiles with "Who's watching?": "… not used: profile question".
 5. No line holds a name or an address.
