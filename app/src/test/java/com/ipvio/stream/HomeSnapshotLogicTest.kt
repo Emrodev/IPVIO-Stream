@@ -227,4 +227,47 @@ class HomeSnapshotLogicTest {
         assertFalse("start-up load returned", use(pending = false))
         assertFalse("other tab", use(tab = 1))
     }
+
+    // T-742a: the reason of a start
+
+    private fun reason(shown: Boolean = false, read: HomeSnapshotLogic.StartReason? = HomeSnapshotLogic.StartReason.USED,
+                       asked: Boolean = false, simple: Boolean = false, startTab: Int = 0) =
+        HomeSnapshotLogic.startReason(shown, read, asked, simple, startTab)
+
+    @Test fun shownRowsCountAsUsedWhateverElseHolds() {
+        assertEquals(HomeSnapshotLogic.StartReason.USED, reason(shown = true))
+        assertEquals(HomeSnapshotLogic.StartReason.USED, reason(shown = true, read = null, asked = true, startTab = 3))
+    }
+
+    @Test fun nothingReadWithTheProfileQuestionNamesTheQuestion() {
+        assertEquals(HomeSnapshotLogic.StartReason.PROFILE_QUESTION, reason(read = null, asked = true))
+        assertEquals(HomeSnapshotLogic.StartReason.NOT_READ, reason(read = null))
+    }
+
+    @Test fun aReadDespiteTheQuestionNamesWhatItFound() {
+        assertEquals(HomeSnapshotLogic.StartReason.SUBLIST, reason(read = HomeSnapshotLogic.StartReason.SUBLIST, asked = true))
+        assertEquals(HomeSnapshotLogic.StartReason.NOT_SHOWN, reason(asked = true))
+    }
+
+    @Test fun theReasonOfTheReadComesBeforeTheStartPage() {
+        for (r in listOf(
+            HomeSnapshotLogic.StartReason.SEVERAL_PLAYLISTS, HomeSnapshotLogic.StartReason.SUBLIST,
+            HomeSnapshotLogic.StartReason.OTHER_CHOICE, HomeSnapshotLogic.StartReason.NO_SNAPSHOT,
+            HomeSnapshotLogic.StartReason.NOT_READABLE, HomeSnapshotLogic.StartReason.NO_STORED_LIST
+        )) assertEquals(r, reason(read = r, startTab = 1))
+    }
+
+    @Test fun aReadSnapshotOnAnotherStartPageNamesThePage() {
+        assertEquals(HomeSnapshotLogic.StartReason.OTHER_START_PAGE, reason(startTab = 3))
+        assertEquals(HomeSnapshotLogic.StartReason.NOT_SHOWN, reason())
+    }
+
+    @Test fun simpleModeHasItsOwnHomeScreen() {
+        assertEquals(HomeSnapshotLogic.StartReason.SIMPLE_MODE, reason(simple = true, read = HomeSnapshotLogic.StartReason.NO_SNAPSHOT))
+    }
+
+    @Test fun startLinesNameTheReason() {
+        assertEquals("Start: home snapshot used", HomeSnapshotLogic.startLine(HomeSnapshotLogic.StartReason.USED))
+        assertEquals("Start: home snapshot not used: several playlists", HomeSnapshotLogic.startLine(HomeSnapshotLogic.StartReason.SEVERAL_PLAYLISTS))
+    }
 }

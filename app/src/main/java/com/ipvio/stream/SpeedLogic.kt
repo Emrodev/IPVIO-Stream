@@ -20,12 +20,14 @@ object SpeedLogic {
     /**
      * T-286: the usable-start milestones of ADR 0009 (U1 to U4). Written once per app process. U1 counts from the start of the
      * process, U2 to U4 from the moment their screen was opened (the maintainer's bench knows when it pressed the key).
+     * T-742a: U5 is the Home rows of the whole list, counted from the start of the process (U1 may show the home snapshot).
      */
     val MILESTONES: Map<String, String> = mapOf(
         "U1" to "home rows shown",
         "U2" to "detail page shown",
         "U3" to "live channels shown",
-        "U4" to "search hits ready"
+        "U4" to "search hits ready",
+        "U5" to "home rows of the whole list shown"
     )
 
     /** Text of the milestone line; [sinceStart] tells whether [ms] counts from the process start or from the screen opening. */

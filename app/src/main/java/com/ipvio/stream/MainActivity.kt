@@ -71,6 +71,7 @@ class AppActivity : ComponentActivity() {
         TlsFallback.init(this)   // #69: hosts the user agreed to (ipvio_tls)
         StartPerf.step("TlsFallback.init")
         val pick = Profiles.needsPicker(this)
+        StartGate.asked = pick   // T-742a
         StartPerf.step("Profiles.needsPicker")
         if (!pick) AppSettings.init(this)
         StartPerf.step("AppSettings.init")
@@ -749,6 +750,15 @@ private fun AppContent() {
         }
         StartQueue.run(StartQueueLogic.RANK_OTHERS) { runCatching { PlaylistStore.refreshOthersDue(ctx, launchStartedAt = startedAt) } }
         reloadAfterBlock = false
+    }
+
+    // T-742a: why this start used the home snapshot or not, one line in the log. Written when the whole list is there (the
+    // snapshot can no longer appear then) or the start load ended without it
+    LaunchedEffect(Unit) {
+        if (adding) return@LaunchedEffect
+        val startTab = tab
+        snapshotFlow { hasChannels || !startupPending }.first { it }
+        PlaylistStore.noteSnapshotStart(StartGate.asked, Boomer.enabled, startTab)
     }
 
     LaunchedEffect(Unit) {
