@@ -6,7 +6,8 @@
   device steps are in `docs/tasks/T-749-sports-hub-own-app.md`; B-1161, TESTING T749.
 - Sessions 5, 6 and 7 build on this branch: tools of a tab go into `HubTabTools` (`SportFrame.kt`), a tab never asks for the view.
 - Checks: see "Test results" of the task file. Android Lint not run, speed not measured.
-- Next: device steps of the maintainer, then the merge; the website row of T-749 with the release.
+- Open: the maintainer has not approved the short plan and the four answers of step 1 yet ("decisions for the maintainer to confirm" in the task file).
+- Next: confirmation and device steps of the maintainer, then the merge; the website row of T-749 with the release.
 
 ## UPDATE 2026-12-31 - Sports Hub tasks merged into dev (T-742, T-743, T-746, T-747, T-748)
 

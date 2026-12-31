@@ -163,7 +163,9 @@ Working well: one key base (`HubKey`) with one focus look, every empty state say
   installs have a stored order, so the new default order does not reach them. From step 1 on an order is only written when the user arranged one.
 - **Requests:** none new. The numbers come from the games of today that the hub already loads for every tab.
 
-## Step 1: answers of the maintainer (2026-12-31)
+## Step 1: decisions for the maintainer to confirm
+
+Step 1 was built on the request of the contributor who runs these sessions. The maintainer has **not** approved the short plan or these four answers yet.
 
 1. A stored order stays, also when only the size was changed at the time; "Reset" gives the new order.
 2. Schedule on TV: the days in line 1, scrolling sideways, the calendar key fixed at the end.
@@ -251,4 +253,4 @@ hub and passed in the runs before and after. Pictures and key runs: `shots.sh` i
 
 ## Status
 
-Step 1: built on branch `feature/t-749-1-frame`, draft pull request into `dev`, **not device tested**. Steps 2 to 4: decided, not started.
+Step 1: built on branch `feature/t-749-1-frame`, draft pull request into `dev`, **not device tested**; four decisions wait for the maintainer's confirmation. Steps 2 to 4: decided, not started.
