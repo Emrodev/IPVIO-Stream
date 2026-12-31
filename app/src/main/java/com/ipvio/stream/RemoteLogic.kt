@@ -846,6 +846,7 @@ kbPoll();
         ColourKeyLogic.Action.PLAYER_AUDIO to "Next audio track", ColourKeyLogic.Action.PLAYER_ASPECT to "Change picture format",
         ColourKeyLogic.Action.PLAYER_SLEEP to "Next sleep timer step", ColourKeyLogic.Action.PLAYER_SCORE to "Score overlay settings",
         ColourKeyLogic.Action.PLAYER_CHANNELS to "Channel list in the player", ColourKeyLogic.Action.PLAYER_GUIDE to "TV guide in the player",
-        ColourKeyLogic.Action.PLAYER_FAV to "Favorite channel on/off"
+        ColourKeyLogic.Action.PLAYER_FAV to "Favorite channel on/off",
+        ColourKeyLogic.Action.PLAYER_GAMES to "Running games"
     )
 }

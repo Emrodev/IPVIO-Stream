@@ -169,6 +169,7 @@ internal fun PlayerButtonIcon(id: String, ink: Color, on: Boolean = false) = whe
     PlayerButtonsLogic.SCORE -> AppIcon(AIcon.Live, ink, size = 26.dp)
     PlayerButtonsLogic.ASPECT -> PlayerIcon(PIcon.Aspect, ink)
     PlayerButtonsLogic.SECOND -> AppIcon(AIcon.Layers, ink, size = 26.dp)
+    PlayerButtonsLogic.GAMES -> AppIcon(AIcon.Grid, ink, size = 26.dp)
     else -> PlayerIcon(PIcon.External, ink)
 }
 
@@ -627,7 +628,9 @@ fun BoxScope.PSimplePanel(
 fun PPanelRow(
     text: String, selected: Boolean, modifier: Modifier = Modifier,
     trailing: String? = null, chevron: Boolean = false, tinted: Boolean = false,
-    trailingIcon: AIcon? = null, raw: Boolean = false, nameSize: TextUnit = 17.sp, switch: Boolean? = null, onClick: () -> Unit
+    trailingIcon: AIcon? = null, raw: Boolean = false, nameSize: TextUnit = 17.sp, switch: Boolean? = null,
+    /** T-747: a second line under the name and a value at the end, both shown as they are; Right keeps its meaning (unlike [trailing]). */
+    sub: String? = null, value: String? = null, onClick: () -> Unit
 ) {
     var f by remember { mutableStateOf(false) }
     val press = remember { MutableInteractionSource() }
@@ -637,7 +640,7 @@ fun PPanelRow(
     val solid = tinted || chevron || trailing != null
     FocusInkScope(hot) {
         Row(
-            modifier.fillMaxWidth().height(touchHeight(PT.RowHeight)).clip(shape)
+            modifier.fillMaxWidth().then(if (sub == null) Modifier.height(touchHeight(PT.RowHeight)) else Modifier.heightIn(min = touchHeight(PT.RowHeight + 14.dp))).clip(shape)
                 .background(focusFill(hot, if (solid) Surf else Color.Transparent))
                     .focusOutline(hot, shape)
                 .onFocusChanged { f = it.isFocused }
@@ -649,11 +652,15 @@ fun PPanelRow(
                 .padding(horizontal = 14.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Text(
-                text, color = if (selected && !hot) Accent2 else Color.White, fontSize = nameSize,
-                fontWeight = if (selected) FontWeight.Bold else if (solid) FontWeight.SemiBold else FontWeight.Medium,
-                maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f), raw = raw
-            )
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text, color = if (selected && !hot) Accent2 else Color.White, fontSize = nameSize,
+                    fontWeight = if (selected) FontWeight.Bold else if (solid) FontWeight.SemiBold else FontWeight.Medium,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, raw = raw
+                )
+                if (sub != null) Text(raw = true, text = sub, color = if (hot) Color.White else PT.T2, fontSize = DS.TextHint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            if (value != null) Text(raw = true, text = value, color = Color.White, fontSize = DS.TextBody, fontWeight = FontWeight.Bold, maxLines = 1)
             if (switch != null) QuickSwitchMark(switch, hot)
             else if (trailing != null) {
                 Text(

@@ -19,9 +19,11 @@ object PlayerButtonsLogic {
     const val ASPECT = "aspect"
     const val SECOND = "second"
     const val EXTERNAL = "external"
+    /** T-747: the panel "Running games"; off until the user adds it. */
+    const val GAMES = "games"
 
     /** Every button that can be shown or hidden, in the order used by the settings page. */
-    val ALL = listOf(BACKLIVE, REC, FROMSTART, ARCHIVE, FAV, TRACKS, QUALITY, SCORE, ASPECT, SECOND, EXTERNAL)
+    val ALL = listOf(BACKLIVE, REC, FROMSTART, ARCHIVE, FAV, TRACKS, QUALITY, SCORE, GAMES, ASPECT, SECOND, EXTERNAL)
 
     /**
      * Shown by default. Aspect ratio, second picture and "Open externally" are in the player menu ("Settings"), the score
@@ -29,8 +31,12 @@ object PlayerButtonsLogic {
      */
     val DEFAULT = listOf(BACKLIVE, REC, FROMSTART, ARCHIVE, FAV, TRACKS, QUALITY)
 
-    /** T-725: after rewinding through the archive the way back is always there, also when "Back to live" is switched off. */
-    fun withLive(shown: List<String>, rewound: Boolean): List<String> = if (rewound && BACKLIVE !in shown) listOf(BACKLIVE) + shown else shown
+    /**
+     * T-725: after rewinding through the archive the way back is always there, also when "Back to live" is switched off.
+     * T-747: the panel of the running games is not offered there.
+     */
+    fun withLive(shown: List<String>, rewound: Boolean): List<String> =
+        if (!rewound) shown else (if (BACKLIVE !in shown) listOf(BACKLIVE) + shown else shown) - GAMES
 
     /** Stored text to list. null = never changed = default. Unknown ids and repeats are dropped; an empty text means none. */
     fun decode(stored: String?): List<String> {

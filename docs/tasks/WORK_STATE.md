@@ -1,3 +1,10 @@
+## UPDATE 2026-12-31 - T-747 panel of the running games in the Live TV player (branch feature/t-747-games-panel)
+
+- Implemented (B-1159, TESTING T747, `docs/tasks/T-747-games-panel-in-player.md`): menu row, optional button `games`, color key `pgames`, `SportGamesPanel.kt`, `SportGamesNow.kt`, `SportGamesPanelLogic.kt`.
+- `testDebugUnitTest` 5313 tests, 0 failed, 3 skipped; `assembleDebug`; check scripts clean. **Not device tested.** No pull request yet.
+- Open: T-745 (order) not there; the branch of T-746 has its own "one channel per game" logic, to compare when both are merged.
+- Next: device steps of the task file.
+
 ## UPDATE 2026-12-31 - T-749 Sports Hub: one frame, cleaner lists, more to customize (branch dev, documentation only)
 
 - Review and plan in `docs/tasks/T-749-sports-hub-own-app.md`, with a clickable draft. **Nothing implemented**, six decisions for the maintainer.

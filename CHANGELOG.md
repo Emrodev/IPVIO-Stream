@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Live TV player: new panel "Running games" (T-747). It lists the games that are running now and that one of your channels shows, with score, minute and channel; OK switches to it and "last channel" leads back. Open it from the player menu ("Settings"), with an optional button "Games" (Settings > Live TV, off by default) or with a color key ("Running games"). The running channel is marked and its game shows no score, because results are often ahead of the stream. Results are asked for only while the panel is open. Not in films, the archive or Simple mode. Not device tested.
 - Stalker portals: a filter in a category (year, rating, genre, language) now also finds titles that are not loaded yet (T-741). Before, it searched only the titles loaded so far; without a hit among them the app said "There are no titles here with these filters." and loaded nothing more. Now it goes on loading, shows "126 of 600 titles searched", and after 10 portions without enough results asks with "Keep searching". Tested on the emulator with a simulated portal, not on a device.
 
 ## 1.7 (versionCode 26)

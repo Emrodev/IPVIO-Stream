@@ -65,11 +65,41 @@ TV stick with a 50 fps channel, and touch.
 
 CHANGELOG, B-1159, TESTING T747, PLAYER.md, FUNCTIONS.md, SETTINGS.md, WEBSITE.md.
 
+## Implementation
+
+Approved by the maintainer with all three recommendations and one addition: the channel watched before stays in the list for Up and Down, otherwise "last channel" stops working.
+
+Where the code differed from the plan:
+
+- `PlayerScreen.kt` needs more than one branch and one call: the draw branch, the button, the menu row and its click, and the color key action. `Panel` is in `PlayerScreenTypes.kt`.
+- Also touched: `PlayerButtonPrefs.kt` (label), `PlayerControls.kt` (icon; `PPanelRow` got an optional second line and value), `RemoteLogic.kt` (English name of the action), `Lang.kt`.
+- T-745 does not exist, so the order is favorite teams, competition, start time.
+- `SportFeed` gives only the intervals. The panel also reads the sports shows of the TV guide, otherwise there are no guide matches when the hub was never opened.
+- Opened from the menu, Back and Left return to the menu, like the other pages of the menu.
+- With "Back to live" after rewinding (archive) the button is left out as well.
+- The score of the running channel is shown as "– : –".
+
+## Device test steps
+
+1. Live TV, a channel with a running game (or several): OK > "Settings" > "Running games". The picture goes on without a stutter; the running channel is marked and shows "– : –", other games show their score.
+2. OK on another game: its channel plays, the panel is gone. Hold OK (last channel): back to the channel before. Open again, switch to a channel outside the category: Up and Down go through the listed channels.
+3. Back in the panel: only the panel closes, the stream goes on.
+4. Settings > Live TV: add the button "Games"; open the panel with it; Back puts the cursor on the button. Assign "Running games" to a color key, also from the phone remote; press it with and without the control bar.
+5. A film, an episode, an archive show and a rewound live channel: no row, no button, the color key does nothing. Simple mode: no panel.
+6. Settings > Sports Hub: "Live results" off: the panel says "Live results are off".
+7. Hide a category and make another one private: their channels are not offered in the panel. Untick a playlist for Live TV: the same.
+8. Open the panel without having opened the Sports Hub since the start: games matched by the TV guide appear.
+9. Leave the cursor on a game until it ends: the cursor moves to the neighbour.
+10. Close the panel and watch the network: no further requests to the results service (unless alerts or the score overlay are on).
+11. Live player keys as before: Left, Right, Up, Down, OK, hold OK, digits, channel keys.
+12. Fire TV stick with a 50 fps channel: no stutter while the panel loads. Phone or tablet: open, scroll, tap a game, tap beside the panel.
+
 ## Test results
 
-not run
+- `./gradlew testDebugUnitTest assembleDebug`: 5313 tests, 0 failed, 3 skipped; debug APK built.
+- `behaviour-check.sh`, `ui-check.sh`, `focus-check.py`, `untranslated-check.py`, `protected-check.sh`: clean.
+- **Not device tested.** Acceptance criteria 1 to 6 are checked in the code only; stutter, focus and requests need a device.
 
 ## Status
 
-Needs maintainer approval before implementation.
-planned
+Implemented on branch `feature/t-747-games-panel`; waiting for review and the device test.
