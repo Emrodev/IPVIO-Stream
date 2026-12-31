@@ -1,3 +1,11 @@
+## UPDATE 2026-12-31 - T-755 one search in the Sports Hub (branch feature/t-755-search, session 7 of 12)
+
+- **Built**, draft pull request into `dev`, **not device tested**, not merged. It builds on step 1 of T-749 (pull request #681) and has to be merged after it.
+- New `SportSearch.kt`, `SportSearchLogic.kt`, `DictT755.kt`. Plan, requests, audit (15 of 20), test results and device steps: `docs/tasks/T-755-search.md`; B-1170, TESTING T755.
+- Checks: unit tests, debug build and all scripts clean. Android Lint not run, speed not measured.
+- Open: the maintainer has not approved the short plan and its four decisions yet. `DeadRetryProbeTest.noServerIsNoAnswer` failed once and passed in the next run (see the task file).
+- Next: merge of #681, confirmation and device steps of the maintainer; the website row of T-755 with the release.
+
 ## UPDATE 2026-12-31 - T-749 step 1, frame of the Sports Hub and "Classic" (branch feature/t-749-1-frame, session 1 of 12)
 
 - Decided by the maintainer: navigation **on top only** (no side navigation, no `navPos`), the new view is the default for everyone, "Classic" keeps the

@@ -106,7 +106,7 @@ On a tablet held sideways a game from the search opens as a full page.
 `/impeccable audit` (native, visual authority `docs/DESIGN.md`, mode Operate), from the code and the pictures, by the session that built the page, so not independent:
 **15 of 20** (accessibility 3, performance 3, appearance 3, platform 3, adaptivity 3).
 
-Fixed after the audit (`polish`): Down from the field went to the hit below the middle of the field, now to the first one; the field had no name for a screen reader;
+Fixed after the audit (`polish`): Down from the field went to the hit below the middle of the field, now to the first one; Up from the left column went to "Back", now to the field; the field had no name for a screen reader;
 tables that arrive together made the list be built again for each one.
 
 Left open: the number in a heading stops at the limit of the group (40 games, 40 shows, 24 teams, 12 competitions) without saying so; headings are not marked as headings for a
@@ -114,3 +114,17 @@ screen reader and the box of the shared `Field` has no name of its own anywhere 
 
 Seen in pictures (invented data): start, hits, many hits, no hits, results off, 130 % text, Arabic, weak device, phone upright and sideways, tablet. Only read in the code: TV guide still loading,
 "Loading teams", the choice between several channels, the on-screen keyboard, the looks "Accent colour" and "Outline only", light styles.
+
+## Test results
+
+- `testDebugUnitTest assembleDebug`: successful, 5441 tests, 0 failed, 3 skipped. One run before failed in `DeadRetryProbeTest.noServerIsNoAnswer` (404 instead of no answer); the next run passed.
+  Probable cause: another test running at the same time took over the port that had just been closed. Not touched by this task, not fixed.
+- `behaviour-check.sh`, `ui-check.sh` (baseline unchanged), `focus-check.py`, `untranslated-check.py`, `protected-check.sh`, `english-check.sh` (only translation keys): clean.
+- Key runs with Robolectric in both views (`SportFocusSearch*Test`, `SportFocusFrame*Test`): magnifier opens the page and gets the cursor back; Down first hit; result and Back on the same hit with the text kept;
+  Up to the field; Back empties, Back leaves; the guide arriving late leaves the cursor; the link from Channels takes the text along.
+- "Classic" before and after: Overview, Channels, Teams, Schedule and both phone positions differ only in clock times.
+- **Not run:** a device, Android Lint, a measurement of speed, real answers of the results service, a real playlist, TalkBack. The link from the Teams tab was only read in the code. The texts were not checked by native speakers.
+
+## Status
+
+Built, draft pull request into `dev`. Not device tested, not merged. The four decisions above wait for the maintainer.
